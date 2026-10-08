@@ -362,7 +362,16 @@ front grips will then each lower the vertical or horizontal recoil". Skipped in 
 (`mako_attachments_scale_the_t_per_axis`, `the_mako_climb_is_pinned`) and `data.rs`
 (`stocks_lower_the_climb_and_grips_the_sweep`).
 
-- **Mako pattern** (`recoil_patterns.ron`, standard stock, no grip; hip degrees, aimed x0.7):
+- **The user's tune after testing it (2026-10-09, standard stock, no grip):**
+  - a 15-round stem: kicks 1-14 go straight up, 15.65° in all;
+  - about 70 % more total climb: 17.6° over a 30-round mag, against 10.3° before;
+  - a 60 % wider bar: right +4.16° over kicks 15-20, then sweeps of ±8.32° looping from kick 21.
+
+  The first version below is kept for the record.
+- **Tapping:** the pattern restarts at the first bullet after 0.3 s without a shot (`reset_after_s` in
+  weapons.ron). Taps slower than about 3 a second always fire the first bullet, which is exact when standing
+  still.
+- **Mako pattern, first version** (`recoil_patterns.ron`, standard stock, no grip; hip degrees, aimed x0.7):
   - The stem: kicks 1-9 go straight up (no yaw), 8.8° in all, so rounds 1-10 stack in one column. After 10 rounds
     the climb is 9.1° (round 2: 8.87° with a small wiggle).
   - The bar: the climb flattens (0.3° a round falling to 0.05°) and the gun sweeps right over rounds 11-16
