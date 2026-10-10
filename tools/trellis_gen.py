@@ -23,7 +23,8 @@ TEMPLATE = (r"C:/Users/alexw/AppData/Roaming/StabilityMatrix/Packages/ComfyUI/ve
 COMFY_ROOT = r"C:/Users/alexw/AppData/Roaming/StabilityMatrix/Packages/ComfyUI"
 
 
-def build(image_name, seed, prefix, info, faces=80000, tex=2048, steps_mult=1.0, remesh=None, remesh_smooth=None):
+def build(image_name, seed, prefix, info, faces=80000, tex=2048, steps_mult=1.0, remesh=None, remesh_smooth=None,
+          upsample=None):
     ui = json.load(open(TEMPLATE, encoding="utf-8"))
     api = u2a.convert(ui, info)
     # choose the TRELLIS.2 branch (template default is Pixal3D)
@@ -40,6 +41,10 @@ def build(image_name, seed, prefix, info, faces=80000, tex=2048, steps_mult=1.0,
             n["inputs"]["seed"] = seed + int(nid)
             if steps_mult != 1.0:  # template steps: structure 12, shape 20, upsample 12, texture 12
                 n["inputs"]["steps"] = max(1, round(n["inputs"]["steps"] * steps_mult))
+        if n["class_type"] == "Trellis2UpsampleStage" and upsample:  # template: "1536" (OOMs with other GPU users)
+            for k, v in list(n["inputs"].items()):
+                if isinstance(v, (str, int)) and str(v) in ("512", "1024", "1536", "2048"):
+                    n["inputs"][k] = str(upsample) if isinstance(v, str) else int(upsample)
         if n["class_type"] == "RemeshMesh" and remesh_smooth is not None:  # template: 20 Taubin iterations
             n["inputs"]["smooth_iters"] = remesh_smooth
         if n["class_type"] == "RemeshMesh" and remesh:  # template: udf, no QEF (soft edges, double-layer sheets)
@@ -59,11 +64,12 @@ def build(image_name, seed, prefix, info, faces=80000, tex=2048, steps_mult=1.0,
     return u2a.prune(api, info, keep_outputs=save)
 
 
-def run(image, out, seed=42, dry=False, faces=80000, tex=2048, steps_mult=1.0, remesh=None, remesh_smooth=None):
+def run(image, out, seed=42, dry=False, faces=80000, tex=2048, steps_mult=1.0, remesh=None, remesh_smooth=None,
+        upsample=None):
     info = u2a.object_info(cg.COMFY)
     prefix = "valetf_" + os.path.splitext(os.path.basename(out))[0]
     name = cg.upload_image(image) if not dry else "dry.png"
-    api = build(name, seed, prefix, info, faces, tex, steps_mult, remesh, remesh_smooth)
+    api = build(name, seed, prefix, info, faces, tex, steps_mult, remesh, remesh_smooth, upsample)
     if dry:
         for nid, n in sorted(api.items(), key=lambda x: int(x[0])):
             print(nid, n["class_type"], json.dumps(n["inputs"])[:220])
@@ -113,5 +119,7 @@ if __name__ == "__main__":
                     help="override the template's RemeshMesh (udf, no QEF); sdf_qef = single surface, sharper edges")
     ap.add_argument("--remesh-smooth", type=int, default=None,
                     help="Taubin smoothing iterations after remesh (template 20; 2-3 keeps hard edges)")
+    ap.add_argument("--upsample", type=int, default=None,
+                    help="TRELLIS.2 upsample stage resolution (template 1536; 1024 needs much less VRAM)")
     a = ap.parse_args()
-    run(a.image, a.out, a.seed, a.dry, a.faces, a.tex, a.steps_mult, a.remesh, a.remesh_smooth)
+    run(a.image, a.out, a.seed, a.dry, a.faces, a.tex, a.steps_mult, a.remesh, a.remesh_smooth, a.upsample)
