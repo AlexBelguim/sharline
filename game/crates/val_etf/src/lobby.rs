@@ -90,7 +90,7 @@ struct ModeToggle;
 #[derive(Component)]
 struct MagCheckToggle;
 
-/// The host's VARIANT control in the match settings (Standard or SKYSHOT).
+/// The host's VARIANT control in the match settings (Standard, SKYSHOT or LAUNCHERS).
 #[derive(Component)]
 struct VariantToggle;
 
@@ -131,14 +131,33 @@ fn stepper_for(data: &vetf_sim::GameData, m: &MatchState, setting: MatchSetting,
 }
 
 /// VARIANT's options, in the toggle's order.
-const VARIANTS: [(Variant, &str); 2] = [(Variant::Standard, "Standard"), (Variant::Skyshot, "Skyshot")];
+const VARIANTS: [(Variant, &str); 3] =
+    [(Variant::Standard, "Standard"), (Variant::Skyshot, "Skyshot"), (Variant::Launchers, "Launchers")];
 
-/// The VARIANT row in the match settings, as everyone reads it.
-fn variant_row(v: Variant) -> String {
+/// The VARIANT row in the match settings, as everyone reads it (LAUNCHERS' speed from `rules.ron`).
+fn variant_row(data: &vetf_sim::GameData, v: Variant) -> String {
     match v {
         Variant::Standard => "STANDARD".into(),
         Variant::Skyshot => "SKYSHOT · LOW GRAVITY · WARDEN ONLY · ONE SHOT KILLS".into(),
+        Variant::Launchers => {
+            let mult = data.rules.variant(v).map_or(1.0, |r| r.move_speed_mult);
+            let faster = ((mult - 1.0) * 100.0).round() as i32;
+            format!("LAUNCHERS · GRENADE LAUNCHERS ONLY · NO JETPACK · RUN {faster:+} %")
+        }
     }
+}
+
+/// The LOADOUT row for a variant with its own loadout: the gun everyone carries, no halo and no throwables.
+fn variant_loadout_row(data: &vetf_sim::GameData, v: Variant) -> Option<String> {
+    let r = data.rules.variant(v)?;
+    let l = r.fixed_loadout.as_ref()?;
+    let gun = data.weapon(&l.weapon).map_or(l.weapon.to_uppercase(), |w| match v {
+        Variant::Skyshot => "WARDEN 6–12×".to_string(),
+        _ => w.name.to_uppercase(),
+    });
+    let halo = if l.halo { "HALO" } else { "NO HALO" };
+    let throws = if r.throwables.total() == 0 { " · NO THROWABLES" } else { "" };
+    Some(format!("THE VARIANT'S OWN: {gun} · {halo}{throws}"))
 }
 
 /// MAG CHECK's options, in the toggle's order.
@@ -264,7 +283,8 @@ fn spawn_root(
                             });
                         },
                     );
-                    // VARIANT: Standard, or SKYSHOT (low gravity, Warden only, one shot kills). Works in both modes.
+                    // VARIANT: Standard, SKYSHOT (low gravity, Warden only, one shot kills) or LAUNCHERS (grenade
+                    // launchers only, no jetpack, faster). Works in both modes.
                     p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
                         |row| {
                             row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
@@ -563,7 +583,7 @@ fn variant_toggle(
     }
 }
 
-/// A variant with its own loadout (SKYSHOT) has no Loadout screen: the LOADOUT button goes away.
+/// A variant with its own loadout (SKYSHOT, LAUNCHERS) has no Loadout screen: the LOADOUT button goes away.
 fn loadout_button_follows_variant(
     matches: Query<&MatchState>,
     data: Res<Data>,
@@ -907,9 +927,9 @@ fn refresh(
     let (upload_mbit, upload_high) = lobby_upload(&data, m.snapshot_hz as u32, &seats);
     // What everyone picks in this mode: one armor tier and one ammo type for six magazines, within the points
     // (the host's setting). Agents are dealt at random when the match starts (these modes have no abilities).
-    let fixed = data.rules.variant(m.settings.variant).and_then(|r| r.fixed_loadout.as_ref());
+    let fixed = variant_loadout_row(&data, m.settings.variant);
     let loadout = match (data.rules.fixed_loadout(m.mode), m.gear_budget()) {
-        _ if fixed.is_some() => "THE VARIANT'S OWN: WARDEN 6–12× · NO HALO · NO THROWABLES".to_string(),
+        _ if fixed.is_some() => fixed.unwrap_or_default(),
         (Some(k), Some(pts)) => {
             format!("NO HALO OR ARMOR T1–T{} · ONE AMMO TYPE · {} MAGS · {pts} PTS", k.armor.len(), k.mags)
         }
@@ -938,7 +958,7 @@ fn refresh(
         ("Kill refill", refill_row(m.settings.kill_refill_mags)),
         ("Loadout", loadout),
         ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
-        ("Variant", variant_row(m.settings.variant)),
+        ("Variant", variant_row(&data, m.settings.variant)),
         ("Mag check", mag_check_row(m.mag_check)),
         ("Tick rate", format!("{} HZ", m.tick_hz)),
         ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
@@ -1114,6 +1134,24 @@ fn open_slot(c: &mut ChildSpawnerCommands, fonts: &UiFonts) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// VARIANT offers every variant, LAUNCHERS among them; its rows say what it changes, from the data.
+    #[test]
+    fn the_variant_toggle_offers_launchers_and_says_what_it_is() {
+        let d = vetf_sim::GameData::embedded();
+        assert_eq!(VARIANTS.map(|(v, _)| v), Variant::ALL, "every variant, in order");
+        let row = variant_row(&d, Variant::Launchers);
+        assert!(row.starts_with("LAUNCHERS") && row.contains("NO JETPACK") && row.contains("+18 %"), "{row}");
+        assert_eq!(
+            variant_loadout_row(&d, Variant::Launchers).as_deref(),
+            Some("THE VARIANT'S OWN: GL-6 BULLFROG · NO HALO · NO THROWABLES")
+        );
+        assert_eq!(
+            variant_loadout_row(&d, Variant::Skyshot).as_deref(),
+            Some("THE VARIANT'S OWN: WARDEN 6–12× · NO HALO · NO THROWABLES")
+        );
+        assert_eq!(variant_loadout_row(&d, Variant::Standard), None);
+    }
 
     /// The lobby's upload counts every player's state in each snapshot, sent to the players on the network only:
     /// alone with bots it is nothing, and 9 friends at 120 snapshots is high.

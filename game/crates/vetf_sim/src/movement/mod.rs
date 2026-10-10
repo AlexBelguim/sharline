@@ -175,6 +175,35 @@ fn stance_height(m: &MovementSpec, s: Stance) -> f32 {
     }
 }
 
+/// The body's height in a stance (a grenade's blast and impact meet this capsule).
+pub fn body_height(m: &MovementSpec, s: Stance) -> f32 {
+    stance_height(m, s)
+}
+
+/// A push from outside (a grenade's blast) faster than this upward lifts a player off the ground.
+pub const KNOCK_LIFT_MPS: f32 = 0.5;
+
+/// A push from outside: `dv` added to the velocity, for the next step to carry (a grenade's blast, the shooter's
+/// own grenade jump among them). On the ground or in a slide, a push upward of more than [`KNOCK_LIFT_MPS`] lifts the
+/// player into the air, anything less only shoves them sideways; a mantle or a zipline ride is not pushed.
+pub fn knock(st: &mut MoveState, dv: Vec3) {
+    if !dv.is_finite() {
+        return;
+    }
+    match st.mode {
+        MoveMode::Mantle | MoveMode::Zipline => {}
+        MoveMode::Air | MoveMode::Jetpack => st.vel += dv,
+        MoveMode::Ground | MoveMode::Slide => {
+            if dv.y > KNOCK_LIFT_MPS {
+                st.vel = Vec3::new(st.vel.x, 0.0, st.vel.z) + dv;
+                enter_air(st);
+            } else {
+                st.vel += Vec3::new(dv.x, 0.0, dv.z);
+            }
+        }
+    }
+}
+
 fn stance_eye(m: &MovementSpec, s: Stance) -> f32 {
     match s {
         Stance::Stand => m.eye_height.stand,

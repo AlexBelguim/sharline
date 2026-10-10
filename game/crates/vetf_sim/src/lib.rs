@@ -8,6 +8,7 @@ pub mod build_mode;
 pub mod combat;
 pub mod data;
 pub mod gear;
+pub mod grenade;
 pub mod hitbox;
 pub mod input;
 pub mod items;

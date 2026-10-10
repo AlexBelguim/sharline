@@ -434,6 +434,7 @@ mod tests {
             speed_frac: 0.0,
             broken_arms: false,
             hands_busy: false,
+            raise: false,
         };
         for gun in ["ar7_mako", "vk50_warden"] {
             let lo = WeaponLoadout::resolve(&d, gun, &[AmmoChoice::STANDARD], &[]).unwrap();

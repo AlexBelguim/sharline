@@ -710,11 +710,16 @@ mod tests {
         assert!(tags("optic_thermal").iter().any(|t| t.text.starts_with("HEAT VIEW") && t.not_yet));
         let laser = tags("laser");
         assert!(laser.iter().any(|t| t.text == "EVERYONE SEES ITS BEAM WITHIN 25 M" && !t.not_yet), "{laser:?}");
-        for id in ["bipod", "ugl_launcher", "flashlight", "shield_front"] {
+        for id in ["bipod", "flashlight", "shield_front"] {
             let a = d.attachment(id).unwrap();
             assert!(tags(id).iter().any(|t| t.not_yet), "{id}: says what is not in yet");
             assert!(a.blurb.contains("not in yet"), "{id}: the blurb promises nothing: {:?}", a.blurb);
         }
+        // The UGL-40 is in the game now (playtest round 4, item I): its key in the blurb, and nothing "not yet".
+        let ugl = d.attachment("ugl_launcher").unwrap();
+        assert!(ugl.launcher && ugl.blurb.contains("{G}") && !ugl.blurb.contains("not in yet"), "{:?}", ugl.blurb);
+        assert!(tags("ugl_launcher").iter().all(|t| !t.not_yet), "{:?}", tags("ugl_launcher"));
+        assert!(tags("ugl_launcher").iter().any(|t| t.text.starts_with("FIRES 40 MM GRENADES")));
         assert!(tags("bipod").iter().any(|t| t.text.starts_with("DEPLOYS ON COVER")), "the deploy is not built yet");
         assert!(tags("mako_stock_precision").is_empty());
     }

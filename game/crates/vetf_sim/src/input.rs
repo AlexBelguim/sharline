@@ -26,6 +26,10 @@ impl Buttons {
     pub const LASER: u16 = 1 << 12;
     /// Put away a selected grenade without consuming it (also used by editor/pause guards).
     pub const THROW_CANCEL: u16 = 1 << 13;
+    /// The underbarrel launcher (the UGL-40): a press fires a 40 mm grenade (see `grenade::Launcher`).
+    pub const UGL: u16 = 1 << 14;
+    /// Equip a hand grenade (a kill streak's reward), like the smoke and molotov keys.
+    pub const THROW_GRENADE: u16 = 1 << 15;
 
     pub fn held(self, bit: u16) -> bool {
         self.0 & bit != 0

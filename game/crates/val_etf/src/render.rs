@@ -891,6 +891,18 @@ fn viewmodel_parts(class: WeaponClass) -> Vec<(Vec3, Vec3, Part)> {
             (v(0.045, 0.045, 0.30), v(0.0, 0.075, -0.05), Graphite), // scope tube
             (v(0.012, 0.012, 0.004), v(0.0, 0.075, 0.102), Glint),
         ],
+        // The LAUNCHERS GL-6 (no model yet): a fat short barrel over a six-round cylinder, a pistol grip and a
+        // front grip, a skeleton stock and a flip-up sight with a glint.
+        WeaponClass::Launcher => vec![
+            (v(0.06, 0.08, 0.22), v(0.0, 0.0, 0.0), Graphite),     // frame
+            (v(0.12, 0.12, 0.14), v(0.0, -0.01, -0.15), Graphite), // cylinder
+            (v(0.075, 0.075, 0.3), v(0.0, 0.02, -0.36), Sand),     // barrel
+            (v(0.04, 0.11, 0.05), v(0.0, -0.08, 0.04), Bone),      // grip
+            (v(0.035, 0.1, 0.045), v(0.0, -0.06, -0.38), Bone),    // front grip
+            (v(0.035, 0.06, 0.22), v(0.0, 0.0, 0.22), Bone),       // stock
+            (v(0.02, 0.04, 0.02), v(0.0, 0.08, -0.2), Graphite),   // sight post
+            (v(0.012, 0.012, 0.004), v(0.0, 0.095, -0.2), Glint),
+        ],
         _ => vec![
             (v(0.05, 0.07, 0.42), v(0.0, 0.0, 0.0), Graphite),
             (v(0.045, 0.05, 0.36), v(0.0, 0.0, -0.38), Graphite),

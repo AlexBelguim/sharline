@@ -19,7 +19,9 @@
 // with `not_yet: true` is promised but not in the game yet, and the screen says so. Every stat a part sets is listed
 // there too (a test holds it). `other` is a design note, never shown. `laser: true` marks a laser: the Laser key (V)
 // turns it on and off (on at spawn, everyone sees whether it is on), and its `hip_spread` counts only while it is on;
-// its other stats are the part's weight and always count (D2, DESIGN_DELTAS.md).
+// its other stats are the part's weight and always count (D2, DESIGN_DELTAS.md). `launcher: true` marks an
+// underbarrel grenade launcher: the Underbarrel key (G) fires 40 mm grenades, throwables.ron `grenade.ugl` of them per
+// life (DESIGN_DELTAS.md section 44).
 (
     attachments: [
         // optics
@@ -53,15 +55,19 @@
         (id: "mag_5", cat: mag, fits: ["vk50_warden"], name: "5-RND", blurb: "Standard capacity.", capacity: Some(5), default_for: ["vk50_warden"]),
         (id: "mag_8", cat: mag, fits: ["vk50_warden"], name: "8-RND", blurb: "Three more rounds, slower reload.", capacity: Some(8), reload: Some(1.15), ads_time: Some(1.06)),
         (id: "skink_mag_40", cat: mag, fits: ["sk9_skink"], name: "40-RND", blurb: "Standard capacity.", capacity: Some(40), default_for: ["sk9_skink"]),
+        // The GL-6 Bullfrog's cylinder (the LAUNCHERS variant's gun; no loadout offers it).
+        (id: "gl6_cylinder", cat: mag, fits: ["gl6_bullfrog"], name: "6-RND CYLINDER", short: "CYLINDER", blurb: "Six 40 mm grenades.", capacity: Some(6), default_for: ["gl6_bullfrog"]),
         (id: "skink_mag_60", cat: mag, fits: ["sk9_skink"], name: "60-RND", blurb: "More rounds, slower reload.", capacity: Some(60), reload: Some(1.12), ads_time: Some(1.05), move: Some(0.99)),
         // under-rail
         // front grips (under-rail): sideways recoil only. `grip_vertical` keeps its id (the model, saved loadouts).
         (id: "grip_vertical", cat: under, fits: ["ar7_mako"], name: "BRACE GRIP", short: "BRACE", blurb: "Steadiest side-to-side sweep. A little slower to aim.", recoil_h: Some(0.55), ads_time: Some(1.03), sway: Some(0.95)),
         (id: "grip_angled", cat: under, fits: ["ar7_mako"], name: "ANGLED GRIP", blurb: "Fast to aim. A much steadier sweep.", ads_time: Some(0.92), recoil_h: Some(0.7)),
         (id: "grip_stub", cat: under, fits: ["ar7_mako"], name: "STUB GRIP", blurb: "Hand stop. Tighter hip fire, a little steadier sweep.", hip_spread: Some(0.88), sprint_to_fire: Some(0.9), recoil_h: Some(0.82)),
-        (id: "ugl_launcher", cat: under, fits: ["ar7_mako"], name: "UGL-40 LAUNCHER", short: "UGL-40", blurb: "Grenades are not in yet: for now it is only weight.", ads_time: Some(1.15), sway: Some(1.1), move: Some(0.97),
-            other: Some("40 mm grenade, see UGL table; not simulated yet (no grenades in the sim)"),
-            effects: [(text: "Fires 40 mm grenades", not_yet: true)]),
+        (id: "ugl_launcher", cat: under, fits: ["ar7_mako"], name: "UGL-40 LAUNCHER", short: "UGL-40", blurb: "{G} fires 40 mm grenades that blast on impact.", ads_time: Some(1.15), sway: Some(1.1), move: Some(0.97),
+            launcher: true,
+            other: Some("40 mm grenade: throwables.ron grenade (flight, arming, blast) and grenade.ugl (rounds, cycle)"),
+            effects: [(text: "Fires 40 mm grenades: they go off on impact"), (text: "Arms in flight: a hit up close is a dud"),
+                (text: "The blast knocks everyone back, you too")]),
         (id: "bipod", cat: under, fits: ["vk50_warden"], name: "BIPOD", blurb: "Deploying is not in yet: for now it is only weight.", ads_time: Some(1.06), move: Some(0.99),
             other: Some("deployed: sway -80%, recoil -40%, look clamp yaw +-35 / pitch +-20 deg, deploy 0.40 s"),
             effects: [(text: "Deploys on cover: sway −80 %, recoil −40 %", not_yet: true)]),

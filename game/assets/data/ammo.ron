@@ -29,6 +29,8 @@
         // Neutral as well: 160 damage already breaks any arc up to 160 in one shot, and pen 1.0 keeps every design
         // kill breakpoint (a torso hit at 30 m on a Volt Line leaves 60 HP, as in the design).
         bolt_sniper: (pen: (1.0, 1.0, 1.0, 1.0)),
+        // The LAUNCHERS GL-6: its 40 mm grenades blast through the halo as throwables.ron says; neutral.
+        launcher: (pen: (1.0, 1.0, 1.0, 1.0)),
     },
     types: {
         // The baseline round.

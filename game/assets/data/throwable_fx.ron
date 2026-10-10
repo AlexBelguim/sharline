@@ -5,17 +5,20 @@
 // alike (fewer, bigger puffs on LOW). Lengths are metres, colours linear RGB.
 (
     smoke: (
-        // Puff cards per cloud, merged into one mesh. Each faces the camera; the cloud's puffs fill its volume.
-        cards: (56, 72, 88, 104),
+        // Puff cards per cloud, merged into one mesh. Each faces the camera; the cloud's puffs fill its volume, from
+        // the ground it sits on up (playtest round 4: "smaller orbs"): many small puffs rather than a few big ones.
+        cards: (100, 130, 160, 190),
         // Puff edge length at full size with `cards[HIGH]` cards, smallest and largest (other presets scale the
         // size so the cloud stays as covered).
-        card_size: (2.2, 3.6),
+        card_size: (1.2, 2.0),
         // The puff centres fill this share of the cloud's radii (the rim puffs reach past it by half a card).
         fill: 0.82,
         // A new cloud's puffs start at this share of their size and grow with the cloud.
         min_card_scale: 0.35,
         // The painted puffs' colour, per-puff brightness jitter, and the darkening toward the bottom and the core.
+        // rim_dark: each puff is painted darker toward its edge, this much of its middle's value (1: a flat disc).
         tint: (0.80, 0.81, 0.82),
+        rim_dark: 0.62,
         value_jitter: 0.07,
         ao_bottom: 0.66,
         ao_core: 0.82,
@@ -48,11 +51,13 @@
     ),
     fire: (
         // Flame cards and ember sparks per fire, merged into one mesh (flames stand up and turn to the camera).
-        flames: (24, 32, 40, 48),
-        embers: (8, 12, 18, 24),
+        // The flames are spread evenly over the whole burning disc (molotov radius_m in throwables.ron, the damage
+        // area), the edge as well as the middle (playtest round 4: "doesn't cover the full area that it damages").
+        flames: (40, 56, 72, 88),
+        embers: (10, 14, 20, 26),
         // Flame width (smallest, largest; with `flames[HIGH]`), height over width, flicker (a share of the
         // height) and its rate (Hz, smallest and largest).
-        flame_size: (0.55, 1.05),
+        flame_size: (0.45, 0.9),
         flame_aspect: 1.7,
         flicker: 0.28,
         flicker_hz: (4.0, 9.0),
@@ -71,6 +76,14 @@
         light_lumens: 40000.0,
         light_range_m: 8.0,
         light_flicker: 0.22,
+        // A flame at the edge is this share of a middle one's height and heat.
+        edge_height: 0.75,
+        // The burning ground under the flames: flat glowing blobs (the puff cells) filling the whole disc to its
+        // edge, this many per preset, this big (smallest, largest; with `ground_cards[HIGH]`), tint times glow.
+        ground_cards: (16, 22, 28, 34),
+        ground_size: (1.6, 2.4),
+        ground_tint: (1.0, 0.36, 0.08),
+        ground_glow: 1.4,
     ),
     grenade: (
         // A smoke canister and a molotov bottle in flight (a tumbling can and bottle, the molotov's rag lit).
@@ -82,5 +95,48 @@
         held_tilt_deg: 20.0,
         rag_glow: 6.0,
         tumble_rps: 1.6,
+        // A 40 mm round in flight: dark olive, its base glowing a faint amber (emissive times round_glow) so the
+        // arc can be followed.
+        round_color: (0.18, 0.2, 0.12),
+        round_glow: 2.5,
+    ),
+    // A 40 mm grenade's blast (playtest round 4, item I): the same painted cards as the fire and the smoke, short
+    // lived. Sizes are metres, times seconds from the blast.
+    blast: (
+        // The fireball: flame tongues whose feet fill a ball of fire_radius_m (flattened below, so it hugs what it
+        // hit) and sparks, per VIDEO preset. It flashes out to full size in grow_s and burns away by burn_s.
+        flames: (14, 18, 24, 30),
+        embers: (8, 12, 16, 22),
+        fire_radius_m: 0.9,
+        flame_size: (0.55, 1.0),
+        flame_aspect: 1.5,
+        flicker: 0.3,
+        flicker_hz: (6.0, 12.0),
+        grow_s: 0.08,
+        burn_s: 0.5,
+        // Unlit and additive, hotter than the molotov's flames.
+        tint: (1.0, 0.6, 0.22),
+        glow: 4.5,
+        ember_tint: (1.0, 0.7, 0.3),
+        ember_glow: 7.0,
+        ember_size: 0.06,
+        ember_rise_m: 1.6,
+        ember_rise_s: 0.6,
+        // The smoke: a small, dark cloud of puffs (the smoke grenade's look and light, darker), sitting on what the
+        // blast hit. It billows out over smoke_grow_s, holds smoke_hold_s and thins away over smoke_fade_s. Visual
+        // only: it hides nothing.
+        smoke_cards: (10, 14, 18, 22),
+        smoke_card_size: (1.0, 1.7),
+        smoke_radius_m: 1.5,
+        smoke_tint: (0.24, 0.22, 0.2),
+        smoke_opacity: 0.85,
+        smoke_grow_s: 0.45,
+        smoke_hold_s: 0.4,
+        smoke_fade_s: 1.6,
+        // The flash: a point light without shadows, dying with the fireball.
+        light_color: (1.0, 0.6, 0.3),
+        light_lumens: 250000.0,
+        light_range_m: 14.0,
+        light_s: 0.3,
     ),
 )

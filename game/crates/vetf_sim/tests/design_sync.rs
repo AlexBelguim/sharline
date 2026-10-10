@@ -62,6 +62,12 @@ fn superseded(path: &str) -> bool {
         || path == "movement.slice.json.movement.slide.boost"
         || path == "movement.slice.json.movement.slide.friction"
         || path.ends_with("slide_boost") && path.contains(".weight_effects.")
+        // Playtest round 4: the view aims a throw and the hold sets only its strength, a tap a soft lob (no per-kind
+        // charged lift; a softer tap, a harder full throw, a firmer underhand; DESIGN_DELTAS.md section 47).
+        || path == "throwables.slice.json.throw.charged_speed_mult"
+        || path == "throwables.slice.json.throw.charged_smoke_lift_deg"
+        || path == "throwables.slice.json.throw.charged_molotov_lift_deg"
+        || path == "throwables.slice.json.throw.underhand_speed_mult"
 }
 
 /// Playtest round 3 (DESIGN_DELTAS.md section 15): the Mako's pattern is a T, looping its two full sweeps, and

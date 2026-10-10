@@ -503,6 +503,7 @@ fn still() -> WeaponEnv {
         speed_frac: 0.0,
         broken_arms: false,
         hands_busy: false,
+        raise: false,
     }
 }
 

@@ -949,6 +949,117 @@ User: "currently stocks and grips have too little impact on the spray".
 - **Shown:** the lobby (VARIANT toggle and row, the title), the HUD subline ("SKYSHOT / TDM / FIRST TO 50") and the
   scoreboard header.
 
+## 44. 40 mm grenades and a working UGL-40 (2026-10-10)
+- **New (playtest round 4, item I, the base of LAUNCHERS):** the UGL-40 under the Mako is real. Its key
+  (Underbarrel, G) fires a 40 mm grenade with the gun up and idle; a press on the run waits for the gun to come up
+  from the sprint. Three a life (`throwables.ron` `grenade.ugl.rounds`), 1.5 s to load the next (`cycle_s`), a small
+  view kick. Kill refills and streak refills do not reload it. The design's "UGL table" never existed, so every
+  number here is new (`throwables.ron` `grenade`, placeholders until playtests tune them).
+- **The flight:** a fast, flat arc (45 m/s, its own gravity of 10 m/s², 2.5° of lift: on the crosshair to about 20 m,
+  a metre low at 30 m), flown in the throwables' world like smokes and molotovs (`ThrowKind::Grenade`,
+  `ThrowStyle::Launched`), host-authoritative, the shooter's client flying its own at once.
+- **Arming:** it goes off on its first impact once it has flown `arm_m` (1.5 m): a wall, the floor or a player's
+  body (never the shooter's own). An impact before that makes it a dud: it bounces off (off a body it only drops)
+  and never goes off. Short on purpose: a shot at your own feet while standing is a dud, but from a jump it arms.
+- **The blast:** 130 damage within 0.9 m, falling linearly to 15 at 4.5 m (to the nearest point of the body), on the
+  torso through the halo as a bullet's would (its arc first). A direct hit kills a bare torso; a T2 halo takes two.
+  A wall between the blast and the body blocks it (the nearest point, the chest and the head all hidden). The
+  shooter takes 20 % of it, teammates none (`self_mult`, `team_mult`). Hits show the shooter's hit marker and the
+  victim's damage indicator; a kill is the shooter's with cause GRENADE in the feed (`DeathCause::Blast`).
+- **Knockback:** everyone the blast reaches is pushed away from its centre and a little up (9 m/s at the centre down
+  to 1.5 m/s at the edge), the shooter too: jump, look down and fire is a grenade jump (about 2 m more). A push up
+  lifts a player off the ground; a mantle or a zipline ride is not pushed.
+- **Prediction:** the shooter's own knock is predicted. When a grenade leaves a launcher, the shooter's step flies it
+  against the level (exactly as the host will) and keeps where and after how many ticks it goes off
+  (`ItemState::gl`, `grenade::Launcher::pending`); on that tick the step knocks them, on the host and in their own
+  prediction alike, so a grenade jump needs no correction. A grenade that meets a body (which the level-only flight
+  cannot know) is settled by the host: it forgets that predicted blast and knocks the shooter itself (a correction
+  for a joined player). Everyone else's knock comes from the host (a correction for joined players).
+- **Look and sound:** the round flies nose first with a faint amber base; the blast is the throwables' painted cards:
+  a fireball of flame tongues that flashes out and burns off in half a second with sparks, a small dark cloud that
+  billows out and thins away, and a flash of light (`throwable_fx.ron` `blast`). Placeholder sounds: the Warden's
+  shot pitched down for the UGL, the molotov's burst pitched down for the blast (copies under their own names in
+  `assets/audio`, `sounds.ron`).
+- **HUD:** the throwables panel shows "G  UGL READY / LOADING / EMPTY". Never a count (they are rounds), except with
+  MAG CHECK on EXACT ("×2").
+- **Wire:** protocol 22 (`ItemState::gl`, `WeaponLoadout::ugl_rounds`, `ThrowKind::Grenade`, `ThrowStyle::Launched`,
+  `Buttons::UGL`, `DeathCause::Blast`).
+
+## 45. LAUNCHERS: grenade launchers only, no jetpack, faster (2026-10-10)
+- **New (user: "lets add a grenade launcher only mode, no jetpack, you move faster"):** a third VARIANT next to
+  Standard and SKYSHOT, for team deathmatch and free-for-all (`Variant::Launchers`, protocol 23). Switching to it
+  respawns everyone, like SKYSHOT.
+- **LAUNCHERS** (`rules.ron` `variants`):
+  - everyone carries the **GL-6 Bullfrog**, whatever they picked (bots included, a bot added mid-match too): a short
+    six-round revolver grenade launcher, a shot every 0.55 s, a long reload (3.4 s, 4 s from empty), six cylinders
+    (the deathmatch magazine count; a kill refills one as usual). Every shot is a 40 mm grenade (section 44), along
+    the aim. It is a new gun in `weapons.ron` (`cls: launcher`, `ballistics: grenade`, its cylinder `gl6_cylinder` in
+    `attachments.ron`), `hidden`, so no loadout offers it and the host refuses it as a pick; only the variant hands it
+    out. No halo, no throwables, no LOADOUT button;
+  - no jetpack (no fuel at all);
+  - **18 % faster** on foot: walking, jogging, sprinting and crouching (`move_speed_mult` 1.18, a new variant rule);
+    the slide and the air follow from the faster run. Jumps, gravity and fall damage stay as loaded;
+  - hits are not one-shot kills; the blast's numbers are the 40 mm grenade's.
+- **Variant rules are now all optional** (`VariantRules`): a field left out changes nothing (gravity, air control and
+  move speed 1.0, the loaded jump height, jetpack and fall damage on, no fixed loadout, no one-shot kills, no
+  throwables). SKYSHOT's jump height is now written `Some(2.2)`.
+- **How the speed follows:** like SKYSHOT's gravity, through the match's copy of the data (`GameData::with_variant`
+  scales `movement.speed`), kept on the match's variant on the host and every client, so prediction runs as fast as
+  the host.
+- **Bots lob:** with a launcher a bot aims at the target's feet (a miss still blasts them) and lifts its view to the
+  launch angle of the grenade's low arc for that distance and height (`bot::Lob`); it holds fire on a target closer
+  than the grenade arms.
+- **Shown:** the lobby (VARIANT toggle and row "LAUNCHERS · GRENADE LAUNCHERS ONLY · NO JETPACK · RUN +18 %", the
+  LOADOUT row "THE VARIANT'S OWN: GL-6 BULLFROG · NO HALO · NO THROWABLES"), the HUD subline and the scoreboard
+  header ("LAUNCHERS"). The GL-6 has no model yet: placeholder boxes in first person (a fat barrel over a cylinder),
+  a box in third person; the UGL's thump is its shot sound.
+
+## 46. The kill streak's grenade reward: a hand grenade (2026-10-10)
+- **New (the stub in `rules.ron` `streaks` now works):** the 5 tier (BOUNTY) gives a hand grenade on top of the
+  magazine refill: "5 STREAK: MAGAZINES REFILLED + GRENADE". It goes to the hand (`ItemState::throw.left.grenade`,
+  `ThrowKit::grenade`) and lasts the life; several add up.
+- **A hand grenade, not a UGL round:** a UGL round would only help a Mako that carries the UGL; a hand grenade works
+  with every gun and in every variant (LAUNCHERS and SKYSHOT included), and needs no new rules: it is the 40 mm
+  grenade (section 44) thrown by hand like a smoke (`ThrowKind::Grenade` without `ThrowStyle::Launched`): overhand
+  with a charge or a soft underhand toss, it bounces and rolls (through bodies) and goes off `fuse_s` (2.2 s) after
+  the throw wherever it is, with the same blast, falloff, self-damage and knockback. Its thrower's own knock is
+  predicted like a launcher's.
+- **Key 6** (`ThrowGrenade`, Settings > Keybinds "Grenade (throw; a kill streak reward)"), next to 4 smoke and 5
+  molotov. The throwables panel shows "6  GRENADE ×1" only while there is one (grenades are counted: the no-counter
+  rule is about rounds); a variant with no smokes or molotovs (LAUNCHERS) hides those lines. The THROW LINE draws its
+  arc and the blast's reach.
+- **Wire:** protocol 24 (`ThrowKit::grenade`, `Buttons::THROW_GRENADE`).
+
+## 47. Throwables after playtest round 4: the view aims, smoke on the ground, molotov fire (2026-10-10)
+- **The user:** "the nades feel off, like the trajectory should change at what angle you look; the holding is just
+  for how hard, and short should be a lob. Also the smoke doesn't seem to be on the ground and should have smaller
+  orbs, and maybe darker at the edge of the particles. Also the molotov looks bad and doesn't cover the full area
+  visually that it damages, and it only breaks shield, it doesn't do damage."
+- **The throw (supersedes section 32's charge model and `throwables.slice.json`'s charged lifts):** a throw leaves
+  along the view tilted `lift_deg` (10°) above it, the same at any charge, so looking up throws high and looking
+  down throws low. Holding LMB sets only the strength: a tap is a soft lob at `speed_mps` (9 m/s, about 5 m on a
+  level look), a full 1.2 s hold `charged_speed_mult` (3x) as fast (about 30 m level, 50 m looking well up), in
+  between in proportion. The per-kind charged lifts are gone; the RMB underhand toss is 0.7 of a tap (it was 0.4 of
+  a faster tap, about as fast as before). A launcher's 40 mm grenade keeps its own fixed muzzle speed.
+- **Smoke on the ground:** a cloud sits on the ground where the smoke popped and grows up and out from it (it used to
+  grow around a centre 1.6 m up, so a young cloud floated); its centre rises to `height_m` (now 2.2 m: the cloud is
+  4.4 m tall, about the old visible part). The simulation's sight-blocking ellipsoid is the very one the puffs fill
+  (`Smoke::centre` grows with it), so what hides you is what you see. A smoke popping in the air settles onto
+  ground within `lift_m` (now 2.5 m) below it.
+- **Smaller puffs, darker rims:** 130 to 190 puffs of 1.2 to 2 m (were 56 to 104 of 2.2 to 3.6 m), covering less
+  screen in all (bounded GPU work), each painted darker toward its rim (`rim_dark` 0.62 of its middle's value: a
+  soft painted edge, not a flat disc).
+- **Molotov look:** a glowing burning-ground patch (flat painted blobs, a ring of them just inside the edge and the
+  rest spread evenly) now covers the whole damage radius to its edge, with more, smaller flame tongues spread evenly
+  over it (a sunflower spiral, so the edge has as many as the middle; edge flames 75 % of the middle's height) and
+  more embers. New look numbers in `throwable_fx.ron` `fire` (`edge_height`, `ground_*`).
+- **Molotov damage:** the burn code did reach health (half of each pulse while the legs arc held), but the arc took
+  the first half, nothing marked the hits and a halo'd player barely felt it. Now the zone's arc takes each pulse
+  while it holds, exactly like a bullet (`shield_soak` 1.0), the pulse that empties it carries the rest on, and from
+  then on every pulse burns health (10 HP a quarter second). Chosen over "fire ignores the halo" so halos keep
+  their meaning against every damage source. The thrower now gets a hit marker for each pulse that hurts an enemy
+  (shield, health or kill), as for a shot.
+
 ## 48. The ShowhomeFull basement gets interior light; the sun's shadows reach its far end (2026-10-10)
 User: the basement parking "looks bad". The read-only diagnosis found it flat, bright and hazy: the outdoor ambient
 (900) and the outdoor fog everywhere, and the far end in full sun past the shadow cascades. The code fixes are below.

@@ -436,7 +436,8 @@ pub(crate) fn new_player(
     spawn: SpawnPoint,
     sp: ServerPlayer,
 ) -> impl Bundle {
-    let loadout = default_loadout(data, mode);
+    // The match's variant may hand out its own (the session's data carries the match's variant).
+    let loadout = variant_loadout(data, data.variant, mode).unwrap_or_else(|| default_loadout(data, mode));
     (
         Name::new(format!("Player {id:x}")),
         PlayerId(id),
@@ -583,8 +584,19 @@ pub fn loadout_within(
     mode: MatchMode,
     budget: Option<u32>,
 ) -> Result<Loadout, LoadoutError> {
+    build_loadout(data, choice, mode, budget, false)
+}
+
+/// [`loadout_within`], for a variant's own loadout too (`hidden_ok`: a gun no loadout offers, the LAUNCHERS GL-6).
+fn build_loadout(
+    data: &GameData,
+    choice: &LoadoutChoice,
+    mode: MatchMode,
+    budget: Option<u32>,
+    hidden_ok: bool,
+) -> Result<Loadout, LoadoutError> {
     let spec = data.weapon(&choice.weapon).ok_or(LoadoutError::UnknownWeapon)?;
-    if spec.hidden {
+    if spec.hidden && !hidden_ok {
         return Err(LoadoutError::HiddenWeapon);
     }
     if choice.mags.is_empty() || choice.mags.len() > MAX_MAGS {
@@ -651,8 +663,9 @@ fn match_variant(matches: &Query<&MatchState>) -> Variant {
     matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant)
 }
 
-/// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope, standard ammo, no halo, no
-/// throwables), whatever they picked; `None`: the variant leaves the picks to the players.
+/// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope; LAUNCHERS: the GL-6, a gun no
+/// loadout offers; standard ammo, no halo, no throwables), whatever they picked; `None`: the variant leaves the picks
+/// to the players.
 pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Option<Loadout> {
     let rules = data.rules.variant(variant)?;
     let fixed = rules.fixed_loadout.as_ref()?;
@@ -663,7 +676,7 @@ pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Op
         halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
         agent: crate::config::DEFAULT_AGENT.into(),
     };
-    match loadout_within(data, &choice, mode, None) {
+    match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
         Err(e) => {
             warn!("the {} loadout does not fit {mode:?} ({e:?})", variant.label());
@@ -1278,14 +1291,22 @@ pub(crate) fn simulate_authoritative(
         }
 
         sp.history.push(tick, Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance }, keep);
-        // A grenade left the hand: the host flies it (`throwables::host_step`).
-        if let Some(mut launch) = ev.throw.launched {
+        // A grenade left the hand or a launcher: the host flies it (`throwables::host_step`).
+        for mut launch in [ev.throw.launched, ev.grenade.fired].into_iter().flatten() {
             launch.team = infos.get(entity).ok().and_then(|info| info.team);
             vitals.protected_s = 0.0;
             launches.write(crate::throwables::ThrowLaunched { owner: id.0, launch });
         }
 
-        if let Some(shot) = ev.weapon.shot {
+        // A launcher's shot is its grenade (above): no bullet, no claim, only our own recoil.
+        if let Some(shot) = ev.weapon.shot
+            && loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade
+        {
+            if local {
+                let origin = mv.0.eye_pos();
+                local_shots.write(LocalShot { shot, player: id.0, origin, yaw: frame.yaw, pitch: frame.pitch });
+            }
+        } else if let Some(shot) = ev.weapon.shot {
             debug!("{:x} fired shot {} at tick {tick}", id.0, shot.seq);
             vitals.protected_s = 0.0;
             let origin = mv.0.eye_pos();
@@ -1611,7 +1632,7 @@ fn handle_deaths(
     time: Res<Time>,
     mut died: MessageReader<PlayerDied>,
     mut players: Query<(&PlayerId, &PlayerInfo, &mut Vitals, &mut Score, &mut PlayerMove, &mut ServerPlayer)>,
-    mut weapons: Query<(&mut PlayerWeapon, &PlayerLoadout)>,
+    mut weapons: Query<(&mut PlayerWeapon, &PlayerLoadout, Option<&mut PlayerItems>)>,
     mut matches: Query<&mut MatchState>,
     mut feed: MessageWriter<FeedOut>,
     mut streaks: MessageWriter<StreakOut>,
@@ -1679,7 +1700,7 @@ fn handle_deaths(
                 && score_kill(&mut m, kinfo.team, victim_team)
             {
                 // Every kill tops up a magazine (user direction), so a good run keeps going.
-                if let Ok((mut w, l)) = weapons.get_mut(k) {
+                if let Ok((mut w, l, _)) = weapons.get_mut(k) {
                     w.0.refill_mags(m.settings.kill_refill_mags, l.0.weapon.mag_capacity);
                 }
                 // One more in a row, unless the killer is already dead (a trade: that life is over).
@@ -1688,14 +1709,21 @@ fn handle_deaths(
                     // The bounty (free-for-all): faster with every kill from its streak on, up to the cap.
                     kv.wounds.bounty_speed = data.rules.streaks.bounty_speed(m.mode, kscore.streak);
                     if let Some(tier) = data.rules.streaks.tier(kscore.streak) {
-                        if let Ok((mut w, l)) = weapons.get_mut(k) {
+                        if let Ok((mut w, l, mut items)) = weapons.get_mut(k) {
                             let Vitals { health, halo, wounds, .. } = &mut *kv;
+                            // A grenade reward goes to the hand (the HUD shows its line while there is one).
+                            let mut no_hand = vetf_sim::throwable::ThrowKit::default();
+                            let throws = match items.as_mut() {
+                                Some(it) => &mut it.0.throw.left,
+                                None => &mut no_hand,
+                            };
                             let target = streak::RewardTarget {
                                 health,
                                 halo,
                                 halo_spec: &l.0.halo,
                                 weapon: &mut w.0,
                                 mag_capacity: l.0.weapon.mag_capacity,
+                                throws,
                             };
                             streak::apply_rewards(&tier.rewards, target);
                             wounds.sync(health, &data.rules.rulesets.get(m.mode));
@@ -2553,6 +2581,8 @@ mod system_tests {
         let d = GameData::embedded();
         let mut app = world(MatchMode::Ffa, MatchPhase::Live);
         let a = player(&mut app, 1, None);
+        let kit = app.world().get::<PlayerLoadout>(a).unwrap().0.clone();
+        app.world_mut().entity_mut(a).insert(PlayerItems(ItemState::for_loadout(&kit)));
         let hurt_a = |app: &mut App| {
             let mut v = app.world_mut().get_mut::<Vitals>(a).unwrap();
             v.health.hp.torso = 9.0;
@@ -2578,9 +2608,13 @@ mod system_tests {
         let cap = l.weapon.mag_capacity;
         let w = &app.world().get::<PlayerWeapon>(a).unwrap().0;
         assert!(w.rounds.iter().all(|r| *r == cap), "every magazine refilled at 5: {:?}", w.rounds);
-        assert_eq!(d.rules.streaks.tier(5).unwrap().rewards, [vetf_sim::streak::StreakReward::RefillMags]);
+        use vetf_sim::streak::StreakReward;
+        assert_eq!(d.rules.streaks.tier(5).unwrap().rewards, [StreakReward::RefillMags, StreakReward::Grenade]);
         let v = app.world().get::<Vitals>(a).unwrap();
         assert_eq!(v.health.hp.torso, 9.0, "5 does not heal (only 3 does)");
+        // ... and a hand grenade (playtest round 4): one in the hand, on top of the life's own throwables.
+        let hand = app.world().get::<PlayerItems>(a).unwrap().0.throw.left;
+        assert_eq!(hand, vetf_sim::throwable::ThrowKit { grenade: 1, ..kit.throws }, "one grenade at 5");
     }
 
     /// The kill feed and banner news: a line at each tier, and "X ended Y's N STREAK" for 3 or more; nothing
@@ -3527,6 +3561,38 @@ mod tests {
             assert_eq!(hit(&d, zone), (true, true), "SKYSHOT {zone:?}");
         }
         assert_eq!(hit(&base, Zone::Arms), (false, false), "Standard: an arm hit at 400 m does not kill");
+    }
+
+    /// LAUNCHERS (playtest round 4): the host gives everyone the GL-6 (a gun no loadout offers, and the host still
+    /// refuses it as a pick), no halo, no throwables and no jetpack, in team deathmatch and free-for-all, a fresh
+    /// player (a bot added mid-match) too; hits are not one-shot kills.
+    #[test]
+    fn launchers_hand_out_the_launcher_and_nothing_else() {
+        let base = GameData::embedded();
+        let d = base.with_variant(Variant::Launchers);
+        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+            let l = variant_loadout(&d, Variant::Launchers, mode).expect("LAUNCHERS carries its own loadout");
+            let spec = l.weapon.spec(&d);
+            assert_eq!((spec.id.as_str(), spec.ballistics), ("gl6_bullfrog", vetf_sim::data::Ballistics::Grenade));
+            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
+            assert_eq!(l.weight, vetf_sim::data::WeightClass::None);
+            assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
+            assert_eq!(l.weapon.ugl_rounds, 0);
+            assert_eq!(loadout_fuel(&d, &l), 0.0, "no jetpack fuel");
+            assert_eq!(l.weapon.mags.len(), d.rules.deathmatch_loadout.mags as usize, "the deathmatch magazines");
+        }
+        let pick = LoadoutChoice { weapon: "gl6_bullfrog".into(), ..default_choice(&d) };
+        assert_eq!(super::loadout_from_choice(&d, &pick, MatchMode::Tdm).err(), Some(LoadoutError::HiddenWeapon));
+        assert!(!d.rules.variant(Variant::Launchers).unwrap().one_shot_kill);
+        // A fresh player in a LAUNCHERS match: the session's data carries the variant.
+        let mut world = World::new();
+        let sp = ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Entity(1));
+        let info = PlayerInfo { name: "BOT 1".into(), team: None, bot: true };
+        let spawn = SpawnPoint { pos: Vec3::ZERO, yaw: 0.0, team: None };
+        let e = world.spawn(new_player(&d, MatchMode::Ffa, 1, info, spawn, sp)).id();
+        let lo = world.get::<PlayerLoadout>(e).unwrap();
+        assert_eq!(lo.0.weapon.spec(&d).id, "gl6_bullfrog");
+        assert_eq!(world.get::<PlayerMove>(e).unwrap().0.fuel, 0.0);
     }
 
     #[test]

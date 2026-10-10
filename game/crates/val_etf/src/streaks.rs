@@ -72,15 +72,13 @@ pub fn banner(news: &StreakNews, rules: &StreakRules, me: Option<u64>, name: imp
     Some(Banner { caption: tier.title.clone(), headline, left_s: rules.banner_s })
 }
 
-/// The streaker's own toast for the rewards of the tier they reached (only rewards that exist: a grenade stub
-/// never shows).
+/// The streaker's own toast for the rewards of the tier they reached.
 pub fn toast(news: &StreakNews, rules: &StreakRules, me: Option<u64>) -> Option<Toast> {
     let StreakNews::Reached { player, kills } = *news else { return None };
     if me != Some(player) {
         return None;
     }
-    let given: Vec<&str> =
-        rules.tier(kills)?.rewards.iter().filter(|r| r.available()).map(|r| StreakReward::label(*r)).collect();
+    let given: Vec<&str> = rules.tier(kills)?.rewards.iter().map(|r| StreakReward::label(*r)).collect();
     if given.is_empty() {
         return None;
     }
@@ -191,11 +189,11 @@ mod tests {
         assert_eq!(toast(&three, &r, Some(1)).unwrap().left_s, r.toast_s);
         assert!(toast(&three, &r, Some(2)).is_none(), "not for anyone else");
         let five = StreakNews::Reached { player: 1, kills: 5 };
-        assert_eq!(toast(&five, &r, Some(1)).unwrap().text, "5 STREAK: MAGAZINES REFILLED");
+        assert_eq!(toast(&five, &r, Some(1)).unwrap().text, "5 STREAK: MAGAZINES REFILLED + GRENADE");
         assert!(toast(&StreakNews::Reached { player: 1, kills: 10 }, &r, Some(1)).is_none(), "10 gives nothing");
-        // A grenade (a stub) never shows.
+        // A grenade alone shows too (playtest round 4: it is in the game now).
         let mut g = r.clone();
         g.tiers[0].rewards = vec![StreakReward::Grenade];
-        assert!(toast(&three, &g, Some(1)).is_none());
+        assert_eq!(toast(&three, &g, Some(1)).unwrap().text, "3 STREAK: GRENADE");
     }
 }
