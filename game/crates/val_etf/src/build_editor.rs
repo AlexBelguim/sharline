@@ -1,5 +1,6 @@
 //! Solo in-game editor for the exported kit's editable layer.
 //! Fixed art and owned placements.ron remain untouched; explicit saves use placements.editor.ron.
+use crate::build_gizmo::{Drag, GizmoMode};
 use crate::build_hotbar::{Hotbar, Slot, new_item, slot_from_item};
 use crate::{
     AppState,
@@ -72,6 +73,23 @@ pub enum EditorAction {
     /// with PgUp / PgDn.
     ToggleFloat,
     FloatOffset(f64),
+    /// Handles (04_BUILDER_UX section 4): the handle mode, world or local axes, copy and paste, and a typed value.
+    Gizmo(GizmoMode),
+    ToggleLocal,
+    Copy,
+    Paste,
+    BeginType(Field),
+    SetValue(Field, f64),
+}
+
+/// A value the inspector lets you type: the position on each axis, the yaw, the scale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Field {
+    X,
+    Y,
+    Z,
+    Yaw,
+    Scale,
 }
 
 #[derive(serde::Deserialize)]
@@ -111,6 +129,18 @@ pub struct EditorState {
     pub float_offset_m: f64,
     /// Holding the left button drags a row: the last point placed in this drag.
     drag_last: Option<[f64; 3]>,
+    /// The handles: their mode, world or local axes, and the drag in progress (`build_gizmo`).
+    pub gizmo: GizmoMode,
+    pub gizmo_local: bool,
+    pub drag: Option<Drag>,
+    /// Items added to the selection with Ctrl+click (the primary is `selected`).
+    pub extra: Vec<String>,
+    /// Ctrl+C: the copied items; Ctrl+V puts them down at the cursor.
+    clipboard: Vec<EditableItem>,
+    /// The point under the cursor on the world (design metres), if any.
+    pub cursor_point: Option<[f64; 3]>,
+    /// A value being typed in the inspector, and the text so far.
+    pub typing: Option<(Field, String)>,
     session: Option<EditSession>,
     map: String,
     path: PathBuf,
@@ -150,6 +180,13 @@ impl Default for EditorState {
             float_mode: false,
             float_offset_m: 0.0,
             drag_last: None,
+            gizmo: GizmoMode::Move,
+            gizmo_local: false,
+            drag: None,
+            extra: Vec::new(),
+            clipboard: Vec::new(),
+            cursor_point: None,
+            typing: None,
             session: None,
             map: String::new(),
             path: PathBuf::new(),
@@ -204,6 +241,24 @@ impl EditorState {
         };
         Some((row, d, origin))
     }
+    /// One frame of a handle drag: take back this drag's last step and put `commands` in as one step, so the whole
+    /// drag undoes at once. The collision preview waits for the drag to end (`refresh_world`).
+    pub fn drag_step(&mut self, commands: Vec<EditCommand>) {
+        let (Some(session), Some(drag)) = (self.session.as_mut(), self.drag.as_mut()) else { return };
+        if drag.applied {
+            session.undo();
+            drag.applied = false;
+        }
+        if !commands.is_empty() {
+            match session.transaction(&commands) {
+                Ok(()) => drag.applied = true,
+                Err(e) => self.status = e.to_string(),
+            }
+        }
+        self.version += 1;
+        self.dirty = true;
+        self.ui_revision += 1;
+    }
     /// Place with the active hotbar slot (or select, when it is empty), and keep the bar saved.
     fn follow_slot(&mut self) {
         self.placement = self.hotbar.current().map(|s| s.tool.clone()).filter(|t| *t != PlaceTool::Select);
@@ -250,6 +305,7 @@ impl Plugin for BuildEditorPlugin {
                 fly_camera,
                 reconcile_props,
                 refresh_world,
+                crate::build_gizmo::gizmo_system,
                 draw_editor,
                 crate::build_hotbar::ghost_preview,
                 hide_game_ui,
@@ -373,6 +429,30 @@ fn editor_keys(
         typed.clear();
         return;
     }
+    if let Some((field, mut text)) = s.typing.clone() {
+        for e in typed.read() {
+            if e.state == bevy::input::ButtonState::Pressed
+                && let Some(t) = &e.text
+            {
+                text.extend(t.chars().filter(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | ',')));
+            }
+        }
+        if keys.just_pressed(KeyCode::Backspace) {
+            text.pop();
+        }
+        if keys.just_pressed(KeyCode::Enter) {
+            if let Ok(v) = text.replace(',', ".").parse::<f64>() {
+                out.write(EditorAction::SetValue(field, v));
+            }
+            s.typing = None;
+        } else if esc_pressed {
+            s.typing = None;
+        } else if s.typing.as_ref().map(|t| &t.1) != Some(&text) {
+            s.typing = Some((field, text));
+        }
+        s.ui_revision += 1;
+        return;
+    }
     if s.search_focus {
         for e in typed.read() {
             if e.state == bevy::input::ButtonState::Pressed
@@ -406,6 +486,8 @@ fn editor_keys(
             (KeyCode::KeyZ, EditorAction::Undo),
             (KeyCode::KeyY, EditorAction::Redo),
             (KeyCode::KeyD, EditorAction::Duplicate),
+            (KeyCode::KeyC, EditorAction::Copy),
+            (KeyCode::KeyV, EditorAction::Paste),
         ] {
             if keys.just_pressed(k) {
                 out.write(c);
@@ -422,6 +504,7 @@ fn editor_keys(
         } else {
             s.placement = None;
             s.selected = None;
+            s.extra.clear();
             s.ui_revision += 1
         }
     }
@@ -459,16 +542,31 @@ fn editor_keys(
         (KeyCode::PageUp, [0., 0., step]),
         (KeyCode::PageDown, [0., 0., -step]),
     ] {
-        if keys.just_pressed(k) {
+        let float_key = matches!(k, KeyCode::PageUp | KeyCode::PageDown) && s.placement.is_some();
+        if keys.just_pressed(k) && !float_key {
             out.write(EditorAction::Move(v));
         }
     }
+    // R turns the ghost while placing; otherwise it picks the ring, and once the ring is up it turns a step.
+    // G moves, T scales, L switches world / local axes.
     if keys.just_pressed(KeyCode::KeyR) {
-        out.write(EditorAction::Rotate(if keys.pressed(KeyCode::ShiftLeft) {
-            -s.options.yaw_snap_deg
+        if s.placement.is_none() && s.gizmo != GizmoMode::Rotate {
+            out.write(EditorAction::Gizmo(GizmoMode::Rotate));
         } else {
-            s.options.yaw_snap_deg
-        }));
+            out.write(EditorAction::Rotate(if keys.pressed(KeyCode::ShiftLeft) {
+                -s.options.yaw_snap_deg
+            } else {
+                s.options.yaw_snap_deg
+            }));
+        }
+    }
+    for (k, g) in [(KeyCode::KeyG, GizmoMode::Move), (KeyCode::KeyT, GizmoMode::Scale)] {
+        if keys.just_pressed(k) {
+            out.write(EditorAction::Gizmo(g));
+        }
+    }
+    if keys.just_pressed(KeyCode::KeyL) {
+        out.write(EditorAction::ToggleLocal);
     }
     let prop = s
         .selected
@@ -477,7 +575,7 @@ fn editor_keys(
         .is_some_and(|i| matches!(i, EditableItem::Prop(_)));
     for (k, c) in [
         (KeyCode::Delete, EditorAction::Delete),
-        (KeyCode::KeyG, EditorAction::Drop),
+        (KeyCode::End, EditorAction::Drop),
         (KeyCode::Equal, EditorAction::Scale(if prop { 0.05 } else { 1.05 })),
         (KeyCode::Minus, EditorAction::Scale(if prop { -0.05 } else { 0.95 })),
     ] {
@@ -560,6 +658,71 @@ fn apply_actions(
             EditorAction::BrowserTab(tab) => {
                 s.hotbar.tab = tab.clone();
                 s.page = 0;
+            }
+            EditorAction::Gizmo(g) => {
+                s.gizmo = *g;
+                s.status = format!("Handles: {}", g.label());
+            }
+            EditorAction::ToggleLocal => {
+                s.gizmo_local = !s.gizmo_local;
+                s.status = if s.gizmo_local { "Local axes" } else { "World axes" }.into();
+            }
+            EditorAction::Copy => {
+                let items = crate::build_gizmo::selection(&s);
+                s.status = format!("Copied {} item(s) · Ctrl+V puts them at the cursor", items.len());
+                s.clipboard = items;
+            }
+            EditorAction::Paste => {
+                let (Some(at), Some(pivot)) = (s.cursor_point, crate::build_gizmo::pivot(&s.clipboard)) else {
+                    s.status = "Point at the world to paste".into();
+                    continue;
+                };
+                let mut adds = Vec::new();
+                let mut ids = Vec::new();
+                for (n, item) in s.clipboard.clone().into_iter().enumerate() {
+                    let id = format!("{}_{n}", s.next_id("paste"));
+                    let p = item.position();
+                    let to = [at[0] + p[0] - pivot[0], at[1] + p[1] - pivot[1], at[2] + p[2] - pivot[2]];
+                    adds.push(EditCommand::Add(crate::build_gizmo::moved_copy(&item, &id, to)));
+                    ids.push(id);
+                }
+                let applied = s.session.as_mut().map(|session| session.transaction(&adds));
+                match applied {
+                    Some(Ok(())) => {
+                        s.changed();
+                        s.selected = ids.first().cloned();
+                        s.extra = ids.into_iter().skip(1).collect();
+                    }
+                    Some(Err(e)) => s.status = e.to_string(),
+                    None => {}
+                }
+            }
+            EditorAction::BeginType(field) => {
+                s.typing = Some((*field, String::new()));
+                s.status = "Type a value · Enter sets it · Esc cancels".into();
+            }
+            EditorAction::SetValue(field, v) => {
+                let Some(item) = s.selected.clone().and_then(|id| s.document().and_then(|d| d.item(&id))) else {
+                    continue;
+                };
+                let id = item.id().to_string();
+                let command = match field {
+                    Field::X | Field::Y | Field::Z => {
+                        let mut p = item.position();
+                        p[*field as usize] = *v;
+                        Some(EditCommand::Move { id, position: p })
+                    }
+                    Field::Yaw => crate::build_gizmo::yaw_of(&item).map(|_| EditCommand::Rotate {
+                        id,
+                        yaw_deg: v.rem_euclid(360.0),
+                        tilt_deg: if let EditableItem::Prop(p) = &item { p.tilt_deg } else { None },
+                    }),
+                    Field::Scale => matches!(item, EditableItem::Prop(_))
+                        .then(|| EditCommand::Scale { id, scale: v.clamp(s.options.min_scale, s.options.max_scale) }),
+                };
+                if let Some(c) = command {
+                    s.command(c);
+                }
             }
             EditorAction::ToggleFloat => {
                 s.float_mode = !s.float_mode;
@@ -883,7 +1046,8 @@ fn refresh_world(mut commands: Commands, mut s: ResMut<EditorState>, a: Res<Edit
             s.ui_revision += 1;
         }
     }
-    if s.pending.is_none() && s.version != s.physics_version && s.failed_version != Some(s.version) {
+    if s.pending.is_none() && s.drag.is_none() && s.version != s.physics_version && s.failed_version != Some(s.version)
+    {
         let Some(doc) = s.document().cloned() else { return };
         let map = s.map.clone();
         let root = crate::config::assets_root().to_path_buf();
@@ -1031,9 +1195,12 @@ fn draw_editor(
             )
         }
     }
-    // Cleared here; set again below while the cursor is on the world with a slot placing.
+    // Cleared here; set again below while the cursor is on the world (with a slot placing, for the ghost).
     if s.hover.is_some() {
         s.hover = None;
+    }
+    if s.cursor_point.is_some() {
+        s.cursor_point = None;
     }
     let (Ok(w), Some((cam, transform))) = (windows.single(), camera.iter().next()) else { return };
     let Some(pos) = w.cursor_position() else { return };
@@ -1056,6 +1223,7 @@ fn draw_editor(
             point = s.options.snap_position(point);
             point[2] = z;
         }
+        s.cursor_point = Some(point);
         if s.float_mode {
             point[2] += s.float_offset_m;
         }
@@ -1114,7 +1282,7 @@ fn draw_editor(
     }
     // Left click selects (with no slot placing); middle click copies the item into the active hotbar slot.
     let copy = mouse.just_pressed(MouseButton::Middle);
-    if (s.placement.is_none() && mouse.just_pressed(MouseButton::Left)) || copy {
+    if (s.placement.is_none() && mouse.just_pressed(MouseButton::Left) && s.drag.is_none()) || copy {
         let wall = world.world.raycast(ray.origin, dir, 500.).map_or(500., |(d, _)| d + 0.08);
         let mut nearest = None;
         for item in doc.items() {
@@ -1163,8 +1331,22 @@ fn draw_editor(
                 s.hotbar.assign(i, slot);
                 s.follow_slot();
             }
+        } else if keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]) {
+            // Ctrl+click adds to (or takes from) the selection.
+            if let Some((_, id)) = nearest {
+                if s.selected.as_deref() == Some(id.as_str()) {
+                    s.selected = (!s.extra.is_empty()).then(|| s.extra.remove(0));
+                } else if let Some(i) = s.extra.iter().position(|e| *e == id) {
+                    s.extra.remove(i);
+                } else if s.selected.is_none() {
+                    s.selected = Some(id);
+                } else {
+                    s.extra.push(id);
+                }
+            }
         } else {
             s.selected = nearest.map(|(_, id)| id);
+            s.extra.clear();
         }
         s.ui_revision += 1;
     }

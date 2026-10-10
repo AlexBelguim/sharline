@@ -1,5 +1,6 @@
 //! Builder chrome only. Buttons send EditorAction; the controller owns documents and world changes.
-use crate::build_editor::{DIGITS, EditorAction, EditorActive, EditorState, PlaceTool};
+use crate::build_editor::{DIGITS, EditorAction, EditorActive, EditorState, Field, PlaceTool};
+use crate::build_gizmo::GizmoMode;
 use crate::build_hotbar::{self as hotbar, SLOTS};
 use crate::ui_kit::{self as kit, BtnKind, BtnSize, Face, UiFonts};
 use bevy::prelude::*;
@@ -50,6 +51,12 @@ enum UiAction {
     Tile(PlaceTool),
     Tab(String),
     Browser,
+    /// Type a value for the selection (the inspector).
+    Type(Field),
+    Gizmo(GizmoMode),
+    Local,
+    Copy,
+    Paste,
 }
 
 pub fn plugin(app: &mut App) {
@@ -98,6 +105,19 @@ fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
         UiAction::Tile(t) => EditorAction::AssignSlot(state.map_or(0, |s| s.hotbar.active), t.clone()),
         UiAction::Tab(t) => EditorAction::BrowserTab(t.clone()),
         UiAction::Browser => EditorAction::ToggleBrowser,
+        UiAction::Type(f) => EditorAction::BeginType(*f),
+        UiAction::Gizmo(g) => EditorAction::Gizmo(*g),
+        UiAction::Local => EditorAction::ToggleLocal,
+        UiAction::Copy => EditorAction::Copy,
+        UiAction::Paste => EditorAction::Paste,
+    }
+}
+
+/// A value the inspector shows: click it to type a new one (the text so far while typing).
+fn value_label(state: &EditorState, field: Field, shown: String) -> String {
+    match &state.typing {
+        Some((f, text)) if *f == field => format!("{text}|"),
+        _ => shown,
     }
 }
 
@@ -367,6 +387,19 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
     let locked = item.locked();
     let pos = item.position();
     text(commands, fonts, parent, item.id(), 16., kit::TEXT_HI);
+    if !state.extra.is_empty() {
+        text(
+            commands,
+            fonts,
+            parent,
+            format!("+ {} more selected (Ctrl+click) · the handles move them all", state.extra.len()),
+            13.,
+            kit::TEAL,
+        );
+    }
+    let line = row(commands, parent);
+    button(commands, fonts, line, "COPY · CTRL+C", UiAction::Copy, BtnKind::Normal, true);
+    button(commands, fonts, line, "PASTE · CTRL+V", UiAction::Paste, BtnKind::Normal, true);
     let (details, yaw, scale, dimensions, can_scale, can_loot) = match &item {
         EditableItem::Prop(p) => (
             format!("PROP / {}\nMODE {}  /  LOOT {}", p.prop_id, p.mode, if p.lootable { "ON" } else { "OFF" }),
@@ -436,19 +469,28 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
     let step = state.options.position_snap_m;
     for axis in 0..3 {
         let line = row(commands, parent);
-        text(commands, fonts, line, format!("{}  {:9.2}", ["X", "Y", "Z"][axis], pos[axis]), 15., kit::TEXT);
+        let field = [Field::X, Field::Y, Field::Z][axis];
+        let label = value_label(state, field, format!("{}  {:.2}", ["X", "Y", "Z"][axis], pos[axis]));
+        button(commands, fonts, line, &label, UiAction::Type(field), BtnKind::Normal, !locked);
         button(commands, fonts, line, "−", UiAction::Move(axis, -step), BtnKind::Normal, !locked);
         button(commands, fonts, line, "+", UiAction::Move(axis, step), BtnKind::Normal, !locked);
     }
     if let Some(yaw) = yaw {
         let line = row(commands, parent);
-        text(commands, fonts, line, format!("YAW {:.1}°", yaw), 15., kit::TEXT);
+        let label = value_label(state, Field::Yaw, format!("YAW {:.1}°", yaw));
+        button(commands, fonts, line, &label, UiAction::Type(Field::Yaw), BtnKind::Normal, !locked);
         button(commands, fonts, line, "−", UiAction::Rotate(-state.options.yaw_snap_deg), BtnKind::Normal, !locked);
         button(commands, fonts, line, "+", UiAction::Rotate(state.options.yaw_snap_deg), BtnKind::Normal, !locked);
     }
     if can_scale {
         let line = row(commands, parent);
-        text(commands, fonts, line, scale.map_or("SCALE".into(), |s| format!("SCALE {s:.2}")), 15., kit::TEXT);
+        match scale {
+            Some(v) => {
+                let label = value_label(state, Field::Scale, format!("SCALE {v:.2}"));
+                button(commands, fonts, line, &label, UiAction::Type(Field::Scale), BtnKind::Normal, !locked);
+            }
+            None => text(commands, fonts, line, "SCALE", 15., kit::TEXT),
+        }
         button(commands, fonts, line, "−", UiAction::Scale(false), BtnKind::Normal, !locked);
         button(commands, fonts, line, "+", UiAction::Scale(true), BtnKind::Normal, !locked);
     }
@@ -462,7 +504,7 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
         }
     }
     let line = row(commands, parent);
-    button(commands, fonts, line, "DROP TO GROUND", UiAction::Drop, BtnKind::Normal, !locked);
+    button(commands, fonts, line, "DROP TO GROUND · END", UiAction::Drop, BtnKind::Normal, !locked);
     button(commands, fonts, line, if locked { "UNLOCK" } else { "LOCK" }, UiAction::Lock, BtnKind::Normal, true);
     let line = row(commands, parent);
     button(commands, fonts, line, "DUPLICATE", UiAction::Duplicate, BtnKind::Normal, !locked);
@@ -593,6 +635,22 @@ fn refresh(
         BtnKind::Normal,
         true,
     );
+    for g in [GizmoMode::Move, GizmoMode::Rotate, GizmoMode::Scale] {
+        let kind = if state.gizmo == g { BtnKind::Primary } else { BtnKind::Normal };
+        button(&mut commands, &fonts, footer, g.label(), UiAction::Gizmo(g), kind, true);
+    }
+    button(
+        &mut commands,
+        &fonts,
+        footer,
+        if state.gizmo_local { "LOCAL · L" } else { "WORLD · L" },
+        UiAction::Local,
+        BtnKind::Normal,
+        true,
+    );
+    if state.float_mode {
+        text(&mut commands, &fonts, footer, format!("FLOAT +{:.2} m · F", state.float_offset_m), 13., kit::TEAL);
+    }
     text(&mut commands, &fonts, footer, &state.status, 13., kit::TEXT_MID);
 }
 
