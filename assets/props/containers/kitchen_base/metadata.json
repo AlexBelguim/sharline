@@ -16,11 +16,11 @@
       "name": "OPEN_DOOR_0",
       "properties": {
         "axis": "Z",
-        "ajar": 12,
+        "ajar": -12,
         "pose": "ajar",
         "pose_unit": "degrees",
-        "min_deg": 0,
-        "max_deg": 100,
+        "min_deg": -100,
+        "max_deg": 0,
         "closed_rotation_deg": 0
       }
     },
@@ -38,11 +38,11 @@
     }
   ],
   "size_m": [
-    0.8999999761581421,
-    0.6282268762588501,
+    0.904395580291748,
+    0.7383172512054443,
     0.8999999761581421
   ],
-  "triangles": 836,
+  "triangles": 1012,
   "collision_volumes": 13,
   "loot_slots": [
     "LOOT_SLOT_0",

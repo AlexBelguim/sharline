@@ -8,15 +8,15 @@
   "glb": "props/vehicles/city_car/city_car.glb",
   "lod1": "props/vehicles/city_car/city_car_lod1.glb",
   "collision": "props/vehicles/city_car/collision.json",
-  "source": "original assets/maps/showhome procedural GarageCar",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    1.930999994277954,
-    4.4120001792907715,
-    1.5
+    1.9003558158874512,
+    3.1632652282714844,
+    1.5216319561004639
   ],
-  "triangles": 1028,
-  "collision_volumes": 67,
+  "triangles": 12000,
+  "collision_volumes": 2,
   "loot_slots": []
 }

@@ -16,21 +16,21 @@
       "properties": {
         "part": "plastic",
         "axis": "Z",
-        "ajar": 4,
+        "ajar": -4,
         "pose": "ajar",
         "pose_unit": "degrees",
-        "min_deg": 0,
-        "max_deg": 105,
+        "min_deg": -100,
+        "max_deg": 0,
         "closed_rotation_deg": 0
       }
     }
   ],
   "size_m": [
     1.2200000286102295,
-    1.2899999618530273,
+    1.397162675857544,
     2.359999895095825
   ],
-  "triangles": 660,
+  "triangles": 748,
   "collision_volumes": 10,
   "loot_slots": []
 }

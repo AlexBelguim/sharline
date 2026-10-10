@@ -15,7 +15,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-ROOT = Path(r"F:/git/val etf")
+ROOT = Path(__file__).resolve().parents[4]  # repo root, so the script works from any checkout or worktree
 SH = ROOT / "assets/maps/showhome"
 OUT = SH / "backdrop"
 V2 = SH / "textures/v2"

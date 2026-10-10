@@ -17,7 +17,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
 
-ROOT = r"F:/git/val etf/assets/maps/showhome"
+ROOT = os.path.dirname(os.path.abspath(__file__))  # works from any checkout or worktree
 TEX = os.path.join(ROOT, "textures")
 KIT = os.path.join(ROOT, "kit")
 KTEX = os.path.join(KIT, "tex")
@@ -360,7 +360,8 @@ class Prop:
         if abs(ax.dot(upv.normalized())) > 0.98:
             upv = Vector((1, 0, 0)) if abs(ax.x) < 0.9 else Vector((0, 1, 0))
         side = ax.cross(upv).normalized()
-        upv = side.cross(ax).normalized()
+        # (side, up, ax) must be right-handed: side x ax made a mirrored basis, so every bar came out inside out.
+        upv = ax.cross(side).normalized()
         t = bmesh.new()
         bmesh.ops.create_cube(t, size=1.0)
         for v in t.verts:

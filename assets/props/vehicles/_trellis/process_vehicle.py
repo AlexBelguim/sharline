@@ -1,0 +1,378 @@
+"""TRELLIS.2 vehicle -> game-budget catalog prop (Blender 5.2, headless).
+
+  blender -b --factory-startup -P process_vehicle.py -- <id> <full.glb> <yaw_deg> <fit> <target_tris> [--catalog]
+  fit: "y4.41" scales the length to 4.41 m (default axis y), "x2.5" the width, "z3.2" the height (uniform scale)
+
+Based on the TRELLIS.2 prop test pipeline (assets/props/_tests/trellis2/scripts/process_prop.py):
+1. import the full-quality TRELLIS GLB, weld, turn it by yaw so its long axis is Y, centre it on X/Y, stand it on Z=0
+   and scale it uniformly to the current catalog vehicle's length (so the footprint and the maps keep working);
+2. exterior cull: collapse to a 120k proxy, delete faces no outside ray can see (TRELLIS builds closed double
+   sheets, so more than half of its triangles are hidden), then collapse to the target triangle count;
+3. Smart UV (66 deg) and a rebake from the full mesh at 2048: base colour (through emission, so metallic does not
+   darken it) and a tangent-space normal map. Roughness / metallic are style-guide constants (TRELLIS's maps are
+   unreliable), so the painted look stays flat and matte;
+4. simple convex collision: one hull for the lower body and one per upper volume (cab / cabin / cargo box);
+5. with --catalog: export through the v3 library pipeline (build_library.save_prop) as props/vehicles/<id>/, the
+   same id, glb, lod1 and collision paths as the procedural vehicle it replaces (whose source stays in
+   assets/maps/showhome/build_props.py). Without it, only writes <work>/<id>_budget.glb for the comparison.
+Work files go to the scratch dir given by the VEH_WORK environment variable (default: next to this script, _work/).
+"""
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+PID, FULL, YAW, FIT, TARGET = argv[0], argv[1], float(argv[2]), argv[3], int(argv[4])
+# FIT: "4.41" or "y4.41" scales the length (Y) to 4.41 m; "x2.5" scales the width; "z3.2" the height.
+FIT_AXIS = "xyz".index(FIT[0]) if FIT[0] in "xyz" else 1
+FIT_M = float(FIT[1:] if FIT[0] in "xyz" else FIT)
+LENGTH = FIT_M  # replaced by the real length once the model is placed
+CATALOG = "--catalog" in argv
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+WORK = Path(os.environ.get("VEH_WORK", str(HERE / "_work")))
+WORK.mkdir(parents=True, exist_ok=True)
+BAKE = int(os.environ.get("BAKE_RES", "2048"))
+T0 = time.time()
+STATS = {"id": PID, "source": FULL, "yaw_deg": YAW, "fit": FIT, "target_tris": TARGET}
+
+
+def log(*a):
+    print(f"[{PID} {time.time() - T0:6.1f}s]", *a, flush=True)
+
+
+def select_only(*objs):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+
+
+def tris(ob):
+    ob.data.calc_loop_triangles()
+    return len(ob.data.loop_triangles)
+
+
+def import_full(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path, merge_vertices=True)
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH"]
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    for o in new:
+        if o.type != "MESH":
+            bpy.data.objects.remove(o, do_unlink=True)
+    select_only(*meshes)
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    ob.name = PID + "_full"
+    return ob
+
+
+def place(ob):
+    ob.rotation_euler = (0, 0, math.radians(YAW))
+    select_only(ob)
+    bpy.ops.object.transform_apply(rotation=True)
+    pts = [ob.matrix_world @ v.co for v in ob.data.vertices]
+    mn = Vector([min(p[k] for p in pts) for k in range(3)])
+    mx = Vector([max(p[k] for p in pts) for k in range(3)])
+    global LENGTH
+    s = FIT_M / (mx[FIT_AXIS] - mn[FIT_AXIS])
+    LENGTH = (mx.y - mn.y) * s
+    ob.data.transform(Matrix.Translation(Vector((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))))
+    ob.data.transform(Matrix.Scale(s, 4))
+    ob.data.update()
+    STATS["scale"] = s
+    pts = [v.co for v in ob.data.vertices]
+    STATS["size_m"] = [round(max(p[k] for p in pts) - min(p[k] for p in pts), 3) for k in range(3)]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    n0 = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6 * LENGTH)
+    STATS["welded"] = n0 - len(bm.verts)
+    bm.to_mesh(ob.data)
+    bm.free()
+    log("placed", STATS["size_m"], "scale", round(s, 3))
+
+
+def exterior(src, proxy=120000, ndirs=60):
+    ob = src.copy()
+    ob.data = src.data.copy()
+    ob.name = PID + "_budget"
+    bpy.context.scene.collection.objects.link(ob)
+    select_only(ob)
+    me = ob.data
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    try:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except Exception:
+        pass
+    mod = ob.modifiers.new("pre", "DECIMATE")
+    mod.ratio = min(1.0, proxy / tris(ob))
+    mod.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    bvh = BVHTree.FromBMesh(bm)
+    eps = 2e-4 * LENGTH
+    dirs = []
+    for i in range(ndirs * 2):
+        z = 1 - (i + 0.5) / ndirs
+        if z < -0.08:
+            continue
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.399963
+        dirs.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    hidden = []
+    for f in bm.faces:
+        n = f.normal
+        c = f.calc_center_median() + n * eps
+        cand = sorted((d for d in dirs if d.dot(n) > 0.05), key=lambda d: -d.dot(n))
+        if n.z > -0.08:
+            cand.insert(0, n.copy())
+        if not any(bvh.ray_cast(c, d)[0] is None for d in cand):
+            hidden.append(f)
+    STATS["hidden_of_proxy"] = [len(hidden), len(bm.faces)]
+    bmesh.ops.delete(bm, geom=hidden, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    for i in range(6):
+        got = tris(ob)
+        if got <= TARGET * 1.08:
+            break
+        mod = ob.modifiers.new(f"dec{i}", "DECIMATE")
+        mod.ratio = TARGET / got
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    STATS["budget_tris"] = tris(ob)
+    log("exterior cull removed", STATS["hidden_of_proxy"], "->", STATS["budget_tris"], "tris")
+    return ob
+
+
+def principled(m):
+    return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+
+def setup_gpu():
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for t in ("OPTIX", "CUDA"):
+            try:
+                prefs.compute_device_type = t
+                break
+            except TypeError:
+                continue
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = d.type != "CPU"
+        bpy.context.scene.cycles.device = "GPU"
+    except Exception as e:  # noqa
+        log("GPU setup failed, CPU bake", e)
+
+
+def bake(low, high):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    setup_gpu()
+    sc.cycles.samples = 4
+    sc.render.bake.use_selected_to_active = True
+    sc.render.bake.cage_extrusion = 0.012 * LENGTH
+    sc.render.bake.max_ray_distance = 0.03 * LENGTH
+    sc.render.bake.margin = 8
+    me = low.data
+    me.uv_layers.new(name="UVMap")
+    select_only(low)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, area_weight=0.0, correct_aspect=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    m = bpy.data.materials.new(f"M_VEH_{PID}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bs = principled(m)
+    low.data.materials.clear()
+    low.data.materials.append(m)
+    imgs = {}
+    for key, cs in (("basecolor", "sRGB"), ("normal", "Non-Color")):
+        res = BAKE if key == "basecolor" else min(BAKE, 2048)
+        img = bpy.data.images.new(f"{PID}_{key}", res, res, alpha=False)
+        img.colorspace_settings.name = cs
+        n = nt.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        imgs[key] = (img, n)
+
+    def run(key, btype, **kw):
+        for n in nt.nodes:
+            n.select = False
+        nt.nodes.active = imgs[key][1]
+        imgs[key][1].select = True
+        select_only(low)
+        high.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        t0 = time.time()
+        bpy.ops.object.bake(type=btype, **kw)
+        log("baked", key, f"{time.time() - t0:.1f}s")
+    hm = high.material_slots[0].material
+    hb = principled(hm)
+    hnt = hm.node_tree
+    ec, es = hb.inputs["Emission Color"], hb.inputs["Emission Strength"]
+    for lk in list(ec.links):
+        hnt.links.remove(lk)
+    src = hb.inputs["Base Color"].links
+    if src:
+        hnt.links.new(src[0].from_socket, ec)
+    else:
+        ec.default_value = tuple(hb.inputs["Base Color"].default_value)
+    es.default_value = 1.0
+    run("basecolor", "EMIT")
+    es.default_value = 0.0
+    run("normal", "NORMAL", normal_space="TANGENT")
+    L = nt.links
+    L.new(imgs["basecolor"][1].outputs["Color"], bs.inputs["Base Color"])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 0.8
+    L.new(imgs["normal"][1].outputs["Color"], nm.inputs["Color"])
+    L.new(nm.outputs["Normal"], bs.inputs["Normal"])
+    bs.inputs["Roughness"].default_value = 0.55
+    bs.inputs["Metallic"].default_value = 0.0
+    tex = WORK / "tex"
+    tex.mkdir(exist_ok=True)
+    # Normal map: lossless PNG. Base colour: JPEG (quality 90) so a 4096 atlas stays a few MB in the repo.
+    img, node = imgs["normal"]
+    img.filepath_raw = str(tex / f"{PID}_trellis_normal.png")
+    img.file_format = "PNG"
+    img.save()
+    img, node = imgs["basecolor"]
+    sc.view_settings.view_transform = "Standard"   # save_render applies the view transform: keep it neutral
+    sc.view_settings.look = "None"
+    settings = bpy.context.scene.render.image_settings
+    settings.file_format = "JPEG"
+    settings.quality = 90
+    jpg = tex / f"{PID}_trellis_basecolor.jpg"
+    img.save_render(str(jpg))
+    node.image = bpy.data.images.load(str(jpg))
+    node.image.colorspace_settings.name = "sRGB"
+    m["phys"] = "sheet_metal"
+    return m
+
+
+def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
+    """Convex hull of the support points along ndirs directions. Support points closer than `merge` are merged so
+    the hull has no sliver faces: its planes stay convex after the map moves it to world coordinates (f32)."""
+    P = np.array(pts)
+    dirs = []
+    for i in range(ndirs):
+        z = 1 - 2 * (i + 0.5) / ndirs
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.399963
+        dirs.append((r * math.cos(a), r * math.sin(a), z))
+    support = []
+    for i in sorted({int(np.argmax(P @ np.array(d))) for d in dirs}):
+        if all(np.linalg.norm(P[i] - P[j]) > merge for j in support):
+            support.append(i)
+    bm = bmesh.new()
+    for i in support:
+        bm.verts.new(tuple(P[i]))
+    res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
+    bmesh.ops.delete(bm, geom=list({g for g in res["geom_interior"] + res["geom_unused"]
+                                     if isinstance(g, bmesh.types.BMVert)}), context="VERTS")
+    bmesh.ops.triangulate(bm, faces=list(bm.faces))
+    bm.verts.index_update()
+    verts = [tuple(v.co) for v in bm.verts]
+    faces = [[v.index for v in f.verts] for f in bm.faces]
+    bm.free()
+    return C.col_mesh(name, verts, faces, phys, parent=parent)
+
+
+def collision(ob, root, C):
+    """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps."""
+    pts = np.array([tuple(v.co) for v in ob.data.vertices])
+    rng = np.random.default_rng(3)
+    if len(pts) > 6000:
+        pts = pts[rng.choice(len(pts), 6000, replace=False)]
+    h = pts[:, 2].max()
+    belt = 0.55 * h if PID != "moving_truck" else 0.33 * h
+    low = pts[pts[:, 2] <= belt + 0.02]
+    hull("Vehicle_Lower", [tuple(p) for p in low], "metal_heavy", root, C)
+    up = pts[pts[:, 2] >= belt - 0.02]
+    # Split the upper volume where the roof height steps (truck cab / cargo box); a car's cabin is one hull.
+    ys = np.linspace(up[:, 1].min(), up[:, 1].max(), 41)
+    tops = [up[(up[:, 1] >= a) & (up[:, 1] < b), 2].max() if np.any((up[:, 1] >= a) & (up[:, 1] < b)) else 0
+            for a, b in zip(ys, ys[1:])]
+    cuts = [ys[i + 1] for i in range(len(tops) - 1) if abs(tops[i + 1] - tops[i]) > 0.18 * h]
+    edges = [up[:, 1].min() - 1] + cuts + [up[:, 1].max() + 1]
+    for k, (a, b) in enumerate(zip(edges, edges[1:])):
+        part = up[(up[:, 1] >= a - 0.02) & (up[:, 1] <= b + 0.02)]
+        if len(part) >= 8:
+            hull("Vehicle_Upper_" + str(k), [tuple(p) for p in part], "sheet_metal", root, C)
+    STATS["collision_cuts_y"] = [round(float(c), 3) for c in cuts]
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    full = import_full(FULL)
+    place(full)
+    STATS["full_tris"] = tris(full)
+    budget = exterior(full)
+    select_only(budget)
+    bpy.ops.object.shade_smooth()
+    bake(budget, full)
+    if not CATALOG:
+        select_only(budget)
+        bpy.ops.export_scene.gltf(filepath=str(WORK / f"{PID}_budget.glb"), use_selection=True, export_format="GLB",
+                                  export_yup=True, export_apply=True)
+        bpy.ops.export_scene.gltf  # noqa
+        json.dump(STATS, open(WORK / f"{PID}_stats.json", "w"), indent=1)
+        log("wrote", WORK / f"{PID}_budget.glb")
+        return
+    sys.path.insert(0, str(ROOT / "assets/maps/showhome_v3"))
+    import common as C
+    import build_library as BL
+    bpy.data.objects.remove(full, do_unlink=True)
+    # build_library.begin() would reset the scene (and lose the bake), so set the root up the same way by hand.
+    BL.mats()
+    root = C.empty("PROP_" + PID)
+    root["id"] = PID
+    root["category"] = "vehicles"
+    root["front"] = "design -Y"
+    root["source"] = "TRELLIS.2 image-to-3D from an original Krea2 concept"
+    root["licence"] = "project original"
+    root["source_pipeline"] = "Krea2 concept -> TRELLIS.2 -> exterior cull -> collapse -> Smart UV -> rebake"
+    ob = budget
+    ob.name = "VEH_" + PID
+    C.parent_keep(ob, root)
+    collision(ob, root, C)
+    BL.save_prop(root, PID, "vehicles", "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; "
+                 "the procedural source stays in assets/maps/showhome/build_props.py")
+    entry = BL.CATALOG[-1]
+    cat_path = ROOT / "assets/props/catalog.json"
+    data = json.loads(cat_path.read_text())
+    old = next((r for r in data["props"] if r["id"] == PID), None)
+    if old:
+        entry["tags"] = old.get("tags", entry["tags"])
+    data["props"] = [r if r["id"] != PID else entry for r in data["props"]]
+    C.write(cat_path, data)
+    C.write(ROOT / "assets/props/vehicles" / PID / "metadata.json", entry)
+    STATS["catalog"] = entry
+    json.dump(STATS, open(WORK / f"{PID}_stats.json", "w"), indent=1)
+    log("catalog prop ready", entry["triangles"], "tris")
+
+
+main()

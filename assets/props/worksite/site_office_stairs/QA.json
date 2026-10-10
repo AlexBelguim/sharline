@@ -1235,8 +1235,8 @@
   "stairs_without_jetpack": true,
   "upper_office_reached": true,
   "office_door_hierarchy_preserved": true,
-  "lod0_triangles": 5592,
-  "lod0_bytes": 773456,
+  "lod0_triangles": 5460,
+  "lod0_bytes": 755460,
   "external_images": [
     "../../../maps/showhome_v3/textures/df551fcba2acfc9b861f8358.png",
     "../../../maps/showhome_v3/textures/5d83fc6acaf699ab2a39b8ca.png",
@@ -1251,13 +1251,13 @@
     "M_V3_OfficeStairSafetyRail": 0.001,
     "M_V3_OfficeStairNosingPaint": 0.001
   },
-  "lod1_triangles": 1656,
-  "lod1_bytes": 341428,
+  "lod1_triangles": 1620,
+  "lod1_bytes": 333796,
   "phys_ok": true,
   "uv_ok": true,
   "external_images_ok": true,
   "convex_collision_ok": true,
-  "collision_volumes": 78,
+  "collision_volumes": 75,
   "min_collision_thickness_m": 0.008,
   "no_new_texture_images": true,
   "render_device": "CPU"

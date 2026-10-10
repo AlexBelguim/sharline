@@ -98,16 +98,22 @@ def backdrop_part(root,name,callback,phys=None):
     for key in sorted({p[1] for p in acc.P}):
         one=B.Acc();one.P=[p for p in acc.P if p[1]==key]
         ob=B.make_object(name+'_'+key,one,mats,C.bc.collection('EXTENSION_PROPS'));C.parent_keep(ob,root);obs.append(ob)
+        # make_object writes every polygon with its own vertices; weld them so each box is one closed shell, then
+        # point every shell outward (the crane's beams were wound inside out) and shade flat.
+        bm=bmesh.new();bm.from_mesh(ob.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(ob.data);bm.free()
+        for poly in ob.data.polygons:poly.use_smooth=False
     return obs
 
 def pallet(root,blocks=False):
-    backdrop_part(root,'PrintedBlocksPallet' if blocks else 'TimberPallet',lambda a:B.pallet(a,0,0,blocks=blocks))
-    for y in (-.40,0,.40):C.col_box('Pallet_Stringer',(-.62,y-.055,.04),(.62,y+.055,.15),'wood_thick',parent=root)
-    C.col_box('Pallet_Deck',(-.62,-.48,.15),(.62,.48,.21),'wood_thin',parent=root)
+    dz=-.04
+    backdrop_part(root,'PrintedBlocksPallet' if blocks else 'TimberPallet',lambda a:B.pallet(a,0,0,z=dz,blocks=blocks))
+    for y in (-.40,0,.40):C.col_box('Pallet_Stringer',(-.62,y-.055,.04+dz),(.62,y+.055,.15+dz),'wood_thick',parent=root)
+    C.col_box('Pallet_Deck',(-.62,-.48,.15+dz),(.62,.48,.21+dz),'wood_thin',parent=root)
     if blocks:
         for layer in range(2):
             for x in (-.32,.32):
-                for y in (-.23,.23):C.col_box('Printed_Block',(x-.28,y-.18,.21+layer*.23),(x+.28,y+.18,.43+layer*.23),'concrete',parent=root)
+                for y in (-.23,.23):C.col_box('Printed_Block',(x-.28,y-.18,.21+layer*.23+dz),(x+.28,y+.18,.43+layer*.23+dz),'concrete',parent=root)
 
 def crane(root):
     def geometry(a):
@@ -137,7 +143,7 @@ def crane(root):
 def scaffold(root):
     for x in (-2,0,2):
         for y in (-.55,.55):
-            tube('ScaffoldUpright',(x,y,.08),(x,y,10.7),.055,'steel',root)
+            tube('ScaffoldUpright',(x,y,.054),(x,y,10.7),.055,'steel',root)
             add('ScaffoldFoot',(.20,.20,.055),(x,y,.0275),'steel',root)
     for z in (.12,3.2,6.4,9.6,10.6):
         for y in (-.55,.55):tube('ScaffoldRail',(-2,y,z),(2,y,z),.05,'steel',root)
@@ -151,8 +157,8 @@ def scaffold(root):
             tube('ScaffoldBrace',(x,-.56,z+.15),(x+2,-.56,z+3.1),.035,'steel',root,False)
             tube('ScaffoldBrace',(x+2,-.57,z+.15),(x,-.57,z+3.1),.035,'steel',root,False)
     # Visible ladder is supplemental; the apartment's real stair route is independent.
-    for x in (1.26,1.72):tube('ScaffoldLadder',(x,-.68,.12),(x,-.68,9.9),.03,'steel',root,False)
-    for k in range(33):tube('ScaffoldRung',(1.26,-.68,.18+k*.3),(1.72,-.68,.18+k*.3),.026,'steel',root,False)
+    for x in (1.26,1.72):tube('ScaffoldLadder',(x,-.589,0),(x,-.589,9.9),.03,'steel',root,False)
+    for k in range(33):tube('ScaffoldRung',(1.26,-.589,.18+k*.3),(1.72,-.589,.18+k*.3),.026,'steel',root,False)
 
 def office(root):
     w,d,h=6,2.8,2.8;t=.008
@@ -162,14 +168,16 @@ def office(root):
     for x in (-2.996,2.996):add('OfficeEnd',(t,d,h-.2),(x,0,1.4),'cream',root,.002)
     add('OfficeBack',(w,t,h-.2),(0,1.396,1.4),'cream',root,.002)
     # Front has a 1.1m door and a proper 1.6m window aperture.
-    for x0,x1,z0,z1 in ((-3,-.55,.10,2.70),(.55,1.05,.10,2.70),(2.65,3,.10,2.70),(.55,2.65,.10,.95),(1.05,2.65,2.1,2.7),(-.55,.55,2.24,2.7)):
+    for x0,x1,z0,z1 in ((-3,-.55,.10,2.70),(.55,1.05,.10,2.70),(2.65,3,.10,2.70),(1.05,2.65,.10,.95),(1.05,2.65,2.1,2.7),(-.55,.55,2.24,2.7)):
         box('OfficeFront',(x0,-1.40,z0),(x1,-1.392,z1),'cream',root,.002)
     add('OfficeWindow',(1.6,.010,1.15),(1.85,-1.405,1.525),'glass',root,.002)
     for x in (1.05,1.85,2.65):add('WindowMullion',(.035,.035,1.18),(x,-1.417,1.525),'steel',root,.003)
     for z in (.95,2.1):add('WindowFrame',(1.635,.035,.035),(1.85,-1.417,z),'steel',root,.003)
-    leaf=add('OfficeDoor',(1.08,.008,2.12),(0,-1.415,1.17),'orange',root,.002)
-    leaf=LIB.movable(leaf,'Office','OPEN_DOOR',(-.54,-1.415,.11),root,ajar=8,max_deg=110)
-    add('OfficeHandle',(.12,.025,.025),(.91,-.025,1.12),'steel',leaf,.004,False)
+    # The leaf hangs on the outside face of the front wall and swings outward about its back hinge edge.
+    leaf=add('OfficeDoor',(1.08,.008,2.12),(0,-1.405,1.17),'orange',root,.002)
+    leaf=LIB.movable(leaf,'Office','OPEN_DOOR',(-.54,-1.401,.11),root,ajar=-8,max_deg=0,min_deg=-110)
+    add('OfficeHandle',(.12,.025,.025),(.91,-.018,1.12),'steel',leaf,.004,False)
+    for z in (.25,1.85):add('OfficeHinge',(.03,.02,.07),(-.006,-.004,z),'steel',leaf,.003,False)
     for x in (-2.9,2.9):
         for y in (-1.3,1.3):add('OfficeCorner',(.08,.08,2.78),(x,y,1.39),'steel',root)
     for k in range(22):
@@ -183,19 +191,24 @@ def toilet(root):
     add('ToiletRoof',(1.22,1.29,.12),(0,0,2.30),'cream_plastic',root,.025)
     for x in (-.55,.55):add('ToiletDoorJamb',(.065,.065,2.12),(x,-.59,1.18),'plastic',root,.008)
     add('ToiletHeader',(1.12,.045,.12),(0,-.59,2.21),'plastic',root,.008)
-    leaf=add('ToiletDoor',(1.035,.025,2.06),(0,-.612,1.16),'plastic',root,.008)
-    leaf=LIB.movable(leaf,'Toilet','OPEN_DOOR',(-.5175,-.612,.13),root,ajar=4,max_deg=105)
-    add('ToiletLatch',(.07,.035,.09),(.92,-.018,1.03),'dark',leaf,.005,False)
-    add('ToiletTank',(.70,.42,.44),(0,.28,.36),'dark',root,.035)
-    add('ToiletSeat',(.48,.37,.055),(0,.21,.6075),'cream',root,.02,False)
+    leaf=add('ToiletDoor',(1.10,.025,2.06),(0,-.6365,1.16),'plastic',root,.008)
+    leaf=LIB.movable(leaf,'Toilet','OPEN_DOOR',(-.55,-.624,.13),root,ajar=-4,max_deg=0,min_deg=-100)
+    add('ToiletLatch',(.07,.035,.09),(.98,-.04,1.03),'dark',leaf,.005,False)
+    for z in (.30,1.80):add('ToiletHinge',(.02,.006,.07),(.012,-.027,z),'dark',leaf,.002,False)  # hinge plates on the leaf face
+    add('ToiletTank',(.70,.42,.44),(0,.28,.34),'dark',root,.035)
+    add('ToiletSeat',(.48,.37,.055),(0,.21,.5875),'cream',root,.02,False)
     for z in (1.96,2.03,2.10):add('ToiletVent',(.40,.012,.024),(0,.596,z),'dark',root,.003,False)
     root['door_clear_width_m']=1.035;root['original_geometry']=True
 
 def rebar(root):
-    for z in (.065,.105,.145):
-        for y in (-.18,-.09,0,.09,.18):tube('RebarRod',(-2,y,z),(2,y,z),.025,'steel',root,False)
-    for x in (-1.30,1.30):add('BundleTie',(.035,.45,.18),(x,0,.095),'steel',root,.004,False)
-    C.col_box('RebarBundle',(-2,-.2,.035),(2,.2,.16),'metal_heavy',parent=root)
+    # Rods lie in touching rows on the ground (they used to float 5 cm up), held by two ties.
+    for row,z in enumerate((.0125,.0365,.0605)):
+        n=6-row
+        for k in range(n):
+            y=(k-(n-1)/2)*.026
+            tube('RebarRod',(-2+row*.01*(k%2),y,z),(2-row*.01*((k+1)%2),y,z),.025,'steel',root,False)
+    for x in (-1.30,1.30):add('BundleTie',(.035,.18,.085),(x,0,.04),'steel',root,.004,False)
+    C.col_box('RebarBundle',(-2,-.09,0),(2,.09,.075),'metal_heavy',parent=root)
 
 def guardrail(root):
     for x in (-2.2,0,2.2):add('GuardrailPost',(.085,.085,1.1),(x,0,.55),'wood',root)

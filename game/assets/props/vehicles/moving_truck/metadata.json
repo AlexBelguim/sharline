@@ -8,15 +8,15 @@
   "glb": "props/vehicles/moving_truck/moving_truck.glb",
   "lod1": "props/vehicles/moving_truck/moving_truck_lod1.glb",
   "collision": "props/vehicles/moving_truck/collision.json",
-  "source": "original assets/maps/showhome procedural MoverTruck",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.5139999389648438,
-    10.52400016784668,
-    3.200000047683716
+    2.4953267574310303,
+    6.3885650634765625,
+    3.0085344314575195
   ],
-  "triangles": 11676,
-  "collision_volumes": 36,
+  "triangles": 14999,
+  "collision_volumes": 3,
   "loot_slots": []
 }

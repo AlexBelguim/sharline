@@ -8,16 +8,15 @@
   "glb": "props/vehicles/kerb_pod/kerb_pod.glb",
   "lod1": "props/vehicles/kerb_pod/kerb_pod_lod1.glb",
   "collision": "props/vehicles/kerb_pod/collision.json",
-  "source": "original assets/maps/showhome procedural KerbPod",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.0160000324249268,
-    3.611999988555908,
-    2.200000047683716
+    1.901242733001709,
+    3.181365489959717,
+    2.6515495777130127
   ],
-  "triangles": 6752,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_KerbPod"
+  "triangles": 8300,
+  "collision_volumes": 2,
+  "loot_slots": []
 }

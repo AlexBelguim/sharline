@@ -19,11 +19,11 @@
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": -12,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": 0,
-            "max_deg": 100,
+            "min_deg": -100,
+            "max_deg": 0,
             "closed_rotation_deg": 0
           }
         },
@@ -41,11 +41,11 @@
         }
       ],
       "size_m": [
-        0.8999999761581421,
-        0.6282268762588501,
+        0.904395580291748,
+        0.7383172512054443,
         0.8999999761581421
       ],
-      "triangles": 836,
+      "triangles": 1012,
       "collision_volumes": 13,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -70,11 +70,11 @@
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": -12,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": 0,
-            "max_deg": 100,
+            "min_deg": -100,
+            "max_deg": 0,
             "closed_rotation_deg": 0
           }
         },
@@ -92,12 +92,12 @@
         }
       ],
       "size_m": [
-        0.8999999761581421,
-        0.3682268559932709,
+        0.904395580291748,
+        0.4783172011375427,
         0.75
       ],
       "triangles": 836,
-      "collision_volumes": 13,
+      "collision_volumes": 9,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1"
@@ -124,7 +124,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.43599999999999994,
             "closed_location": [
               0.0,
               0.0,
@@ -139,7 +139,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.43599999999999994,
             "closed_location": [
               0.0,
               0.0,
@@ -154,7 +154,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.43599999999999994,
             "closed_location": [
               0.0,
               0.0,
@@ -165,10 +165,10 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.6890000104904175,
+        0.6990000009536743,
         0.8999999761581421
       ],
-      "triangles": 1188,
+      "triangles": 1452,
       "collision_volumes": 24,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -197,7 +197,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.34400000000000003,
+            "travel_m": 0.356,
             "closed_location": [
               0.0,
               0.0,
@@ -212,7 +212,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.34400000000000003,
+            "travel_m": 0.356,
             "closed_location": [
               0.0,
               0.0,
@@ -227,7 +227,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.34400000000000003,
+            "travel_m": 0.356,
             "closed_location": [
               0.0,
               0.0,
@@ -238,10 +238,10 @@
       ],
       "size_m": [
         1.25,
-        0.5889999866485596,
+        0.5989999771118164,
         1.0
       ],
-      "triangles": 1188,
+      "triangles": 1452,
       "collision_volumes": 24,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -270,7 +270,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.264,
+            "travel_m": 0.27599999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -285,7 +285,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.264,
+            "travel_m": 0.27599999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -300,7 +300,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.264,
+            "travel_m": 0.27599999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -311,10 +311,10 @@
       ],
       "size_m": [
         0.5,
-        0.48900002241134644,
+        0.49900001287460327,
         0.550000011920929
       ],
-      "triangles": 1188,
+      "triangles": 1452,
       "collision_volumes": 24,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -340,11 +340,11 @@
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": -12,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": 0,
-            "max_deg": 100,
+            "min_deg": -100,
+            "max_deg": 0,
             "closed_rotation_deg": 0
           }
         },
@@ -362,11 +362,11 @@
         }
       ],
       "size_m": [
-        1.399999976158142,
-        0.6282268762588501,
-        2.0500001907348633
+        1.404395580291748,
+        0.7902951240539551,
+        2.049999952316284
       ],
-      "triangles": 836,
+      "triangles": 1012,
       "collision_volumes": 13,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -394,7 +394,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.44639999999999996,
             "closed_location": [
               0.0,
               0.0,
@@ -409,7 +409,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.44639999999999996,
             "closed_location": [
               0.0,
               0.0,
@@ -424,7 +424,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.42400000000000004,
+            "travel_m": 0.44639999999999996,
             "closed_location": [
               0.0,
               0.0,
@@ -435,10 +435,10 @@
       ],
       "size_m": [
         1.399999976158142,
-        0.6890000104904175,
-        0.9200000166893005
+        0.6840000152587891,
+        0.9199999570846558
       ],
-      "triangles": 1188,
+      "triangles": 1452,
       "collision_volumes": 24,
       "loot_slots": [
         "LOOT_SLOT_0",
@@ -457,28 +457,28 @@
       "glb": "props/containers/ammo_box/ammo_box.glb",
       "lod1": "props/containers/ammo_box/ammo_box_lod1.glb",
       "collision": "props/containers/ammo_box/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural (approved ammo can, assets/props/ammocan), rebuilt as a lootable library prop 2026-10-10",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_LID_0",
           "properties": {
-            "axis": "X",
-            "ajar": -7,
+            "axis": "Y",
+            "ajar": -8.0,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": -105,
+            "min_deg": -110,
             "max_deg": 0,
             "closed_rotation_deg": 0
           }
         }
       ],
       "size_m": [
-        0.5400000214576721,
-        0.2880347967147827,
-        0.427645742893219
+        0.5730000138282776,
+        0.2549999952316284,
+        0.45357611775398254
       ],
-      "triangles": 572,
+      "triangles": 2256,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -513,10 +513,10 @@
       ],
       "size_m": [
         0.6700000166893005,
-        0.5,
-        0.43231064081192017
+        0.47999998927116394,
+        0.45572954416275024
       ],
-      "triangles": 748,
+      "triangles": 792,
       "collision_volumes": 10,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -551,10 +551,10 @@
       ],
       "size_m": [
         1.1399999856948853,
-        0.3780348300933838,
-        0.21258145570755005
+        0.36296242475509644,
+        0.2309516817331314
       ],
-      "triangles": 572,
+      "triangles": 616,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -589,10 +589,10 @@
       ],
       "size_m": [
         1.2699999809265137,
-        0.5199999809265137,
-        0.37474802136421204
+        0.5,
+        0.3969482481479645
       ],
-      "triangles": 748,
+      "triangles": 792,
       "collision_volumes": 10,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -627,10 +627,10 @@
       ],
       "size_m": [
         0.8700000047683716,
-        0.5880347490310669,
-        0.6182096004486084
+        0.5729624032974243,
+        0.633747935295105
       ],
-      "triangles": 572,
+      "triangles": 616,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -665,10 +665,10 @@
       ],
       "size_m": [
         0.5,
-        0.2780348062515259,
-        0.30709734559059143
+        0.2629624009132385,
+        0.3248582184314728
       ],
-      "triangles": 572,
+      "triangles": 616,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -703,10 +703,10 @@
       ],
       "size_m": [
         1.2200000286102295,
-        0.6880347728729248,
-        0.8003964424133301
+        0.6729624271392822,
+        0.8098414540290833
       ],
-      "triangles": 572,
+      "triangles": 616,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -741,10 +741,10 @@
       ],
       "size_m": [
         0.3400000035762787,
-        0.2199999988079071,
-        0.5520000457763672
+        0.2814745604991913,
+        0.5827629566192627
       ],
-      "triangles": 668,
+      "triangles": 1124,
       "collision_volumes": 5,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -778,11 +778,11 @@
         }
       ],
       "size_m": [
-        0.6600000262260437,
+        0.7860000133514404,
         0.3400000035762787,
-        0.39680156111717224
+        0.4583956003189087
       ],
-      "triangles": 668,
+      "triangles": 1080,
       "collision_volumes": 5,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -803,7 +803,7 @@
       "openable_parts": [],
       "size_m": [
         2.0899999141693115,
-        0.09950000047683716,
+        0.10000000149011612,
         2.200000047683716
       ],
       "triangles": 1056,
@@ -837,12 +837,12 @@
         }
       ],
       "size_m": [
-        2.273604154586792,
-        2.040004014968872,
+        2.13754940032959,
+        1.896730661392212,
         2.200000047683716
       ],
-      "triangles": 1100,
-      "collision_volumes": 24,
+      "triangles": 1232,
+      "collision_volumes": 23,
       "loot_slots": []
     },
     {
@@ -861,7 +861,7 @@
       "size_m": [
         4.739999771118164,
         5.739999771118164,
-        3.200000047683716
+        3.2230000495910645
       ],
       "triangles": 308,
       "collision_volumes": 7,
@@ -898,7 +898,7 @@
         5.670000076293945,
         2.8370983600616455
       ],
-      "triangles": 3972,
+      "triangles": 4148,
       "collision_volumes": 34,
       "loot_slots": []
     },
@@ -929,12 +929,12 @@
         }
       ],
       "size_m": [
-        3.01840877532959,
-        3.640000104904175,
-        2.702338933944702
+        3.0,
+        3.6600000858306885,
+        2.6530001163482666
       ],
-      "triangles": 948,
-      "collision_volumes": 10,
+      "triangles": 1096,
+      "collision_volumes": 13,
       "loot_slots": []
     },
     {
@@ -1030,11 +1030,11 @@
         }
       ],
       "size_m": [
-        2.2242543697357178,
-        2.0296554565429688,
+        2.1551032066345215,
+        1.9250550270080566,
         1.2000000476837158
       ],
-      "triangles": 836,
+      "triangles": 924,
       "collision_volumes": 19,
       "loot_slots": []
     },
@@ -1144,8 +1144,8 @@
         0.8999999761581421,
         0.7924999594688416
       ],
-      "triangles": 220,
-      "collision_volumes": 5,
+      "triangles": 396,
+      "collision_volumes": 9,
       "loot_slots": []
     },
     {
@@ -1162,12 +1162,12 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        1.7000000476837158,
-        2.0999999046325684,
-        0.800000011920929
+        1.7400000095367432,
+        2.1100001335144043,
+        0.9099999666213989
       ],
-      "triangles": 264,
-      "collision_volumes": 3,
+      "triangles": 440,
+      "collision_volumes": 7,
       "loot_slots": []
     },
     {
@@ -1202,16 +1202,16 @@
       "glb": "props/vehicles/moving_truck/moving_truck.glb",
       "lod1": "props/vehicles/moving_truck/moving_truck_lod1.glb",
       "collision": "props/vehicles/moving_truck/collision.json",
-      "source": "original assets/maps/showhome procedural MoverTruck",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.5139999389648438,
-        10.52400016784668,
-        3.200000047683716
+        2.4953267574310303,
+        6.3885650634765625,
+        3.0085344314575195
       ],
-      "triangles": 11676,
-      "collision_volumes": 36,
+      "triangles": 14999,
+      "collision_volumes": 3,
       "loot_slots": []
     },
     {
@@ -1224,16 +1224,16 @@
       "glb": "props/vehicles/city_car/city_car.glb",
       "lod1": "props/vehicles/city_car/city_car_lod1.glb",
       "collision": "props/vehicles/city_car/collision.json",
-      "source": "original assets/maps/showhome procedural GarageCar",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        1.930999994277954,
-        4.4120001792907715,
-        1.5
+        1.9003558158874512,
+        3.1632652282714844,
+        1.5216319561004639
       ],
-      "triangles": 1028,
-      "collision_volumes": 67,
+      "triangles": 12000,
+      "collision_volumes": 2,
       "loot_slots": []
     },
     {
@@ -1246,16 +1246,16 @@
       "glb": "props/garden/hot_tub/hot_tub.glb",
       "lod1": "props/garden/hot_tub/hot_tub_lod1.glb",
       "collision": "props/garden/hot_tub/collision.json",
-      "source": "original assets/maps/showhome procedural HotTub",
+      "source": "original procedural v3 (rebuilt 2026-10-10 prop audit)",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.5,
-        2.504000186920166,
-        1.003999948501587
+        2.4600000381469727,
+        2.4600000381469727,
+        1.0299999713897705
       ],
-      "triangles": 284,
-      "collision_volumes": 5,
+      "triangles": 1444,
+      "collision_volumes": 14,
       "loot_slots": []
     },
     {
@@ -1268,16 +1268,16 @@
       "glb": "props/furniture/sofa/sofa.glb",
       "lod1": "props/furniture/sofa/sofa_lod1.glb",
       "collision": "props/furniture/sofa/collision.json",
-      "source": "original assets/maps/showhome procedural Sofa",
+      "source": "original procedural v3 (rebuilt 2026-10-10 prop audit)",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.5,
+        2.509999990463257,
         0.8999999761581421,
-        0.8009999990463257
+        0.8672208786010742
       ],
-      "triangles": 1024,
-      "collision_volumes": 1,
+      "triangles": 1036,
+      "collision_volumes": 11,
       "loot_slots": []
     },
     {
@@ -1342,7 +1342,7 @@
         0.6499999761581421,
         1.0499999523162842
       ],
-      "triangles": 108,
+      "triangles": 120,
       "collision_volumes": 2,
       "loot_slots": []
     },
@@ -1364,7 +1364,7 @@
         4.800000190734863,
         35.09519958496094
       ],
-      "triangles": 3500,
+      "triangles": 3412,
       "collision_volumes": 22,
       "loot_slots": []
     },
@@ -1383,7 +1383,7 @@
       "openable_parts": [],
       "size_m": [
         4.199999809265137,
-        1.3450000286102295,
+        1.3000000715255737,
         10.699999809265137
       ],
       "triangles": 2004,
@@ -1408,21 +1408,21 @@
           "properties": {
             "part": "orange",
             "axis": "Z",
-            "ajar": 8,
+            "ajar": -8,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": 0,
-            "max_deg": 110,
+            "min_deg": -110,
+            "max_deg": 0,
             "closed_rotation_deg": 0
           }
         }
       ],
       "size_m": [
         6.0,
-        2.8425002098083496,
+        2.974201202392578,
         2.799999952316284
       ],
-      "triangles": 2068,
+      "triangles": 2156,
       "collision_volumes": 24,
       "loot_slots": []
     },
@@ -1444,21 +1444,21 @@
           "properties": {
             "part": "plastic",
             "axis": "Z",
-            "ajar": 4,
+            "ajar": -4,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": 0,
-            "max_deg": 105,
+            "min_deg": -100,
+            "max_deg": 0,
             "closed_rotation_deg": 0
           }
         }
       ],
       "size_m": [
         1.2200000286102295,
-        1.2899999618530273,
+        1.397162675857544,
         2.359999895095825
       ],
-      "triangles": 660,
+      "triangles": 748,
       "collision_volumes": 10,
       "loot_slots": []
     },
@@ -1500,7 +1500,7 @@
       "size_m": [
         1.25,
         0.9599999785423279,
-        0.16999998688697815
+        0.17000000178813934
       ],
       "triangles": 96,
       "collision_volumes": 4,
@@ -1521,8 +1521,8 @@
       "openable_parts": [],
       "size_m": [
         3.999999523162842,
-        0.44999998807907104,
-        0.18000000715255737
+        0.18000000715255737,
+        0.08499999344348907
       ],
       "triangles": 268,
       "collision_volumes": 1,
@@ -1568,8 +1568,8 @@
         6.150000095367432,
         3.903120756149292
       ],
-      "triangles": 5592,
-      "collision_volumes": 78,
+      "triangles": 5460,
+      "collision_volumes": 75,
       "loot_slots": [],
       "mount": "site_office",
       "pivot": "lower office ground-centre mounting datum",
@@ -2010,11 +2010,11 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.8399999737739563,
-        0.7400000095367432,
-        0.5699999928474426
+        0.8387327790260315,
+        0.7378780841827393,
+        0.5718439221382141
       ],
-      "triangles": 88,
+      "triangles": 120,
       "collision_volumes": 1,
       "loot_slots": [],
       "legacy_root": "PROP_Box_M_Open"
@@ -2286,9 +2286,9 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.30000001192092896,
-        0.14000000059604645,
-        1.2000000476837158
+        0.3100000023841858,
+        0.15000000596046448,
+        1.2050000429153442
       ],
       "triangles": 152,
       "collision_volumes": 1,
@@ -2355,8 +2355,8 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        5.711998462677002,
-        4.212000370025635,
+        5.717996597290039,
+        4.217998504638672,
         2.799999952316284
       ],
       "triangles": 1840,
@@ -2378,8 +2378,8 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        5.712000846862793,
-        4.212000370025635,
+        5.718000888824463,
+        4.217998504638672,
         2.799999952316284
       ],
       "triangles": 1840,
@@ -2489,18 +2489,17 @@
       "glb": "props/vehicles/kerb_pod/kerb_pod.glb",
       "lod1": "props/vehicles/kerb_pod/kerb_pod_lod1.glb",
       "collision": "props/vehicles/kerb_pod/collision.json",
-      "source": "original assets/maps/showhome procedural KerbPod",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.0160000324249268,
-        3.611999988555908,
-        2.200000047683716
+        1.901242733001709,
+        3.181365489959717,
+        2.6515495777130127
       ],
-      "triangles": 6752,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_KerbPod"
+      "triangles": 8300,
+      "collision_volumes": 2,
+      "loot_slots": []
     },
     {
       "id": "kitchen_island",
@@ -2631,8 +2630,8 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.0160000324249268,
-        8.0,
+        8.000000953674316,
+        2.0160012245178223,
         2.200000047683716
       ],
       "triangles": 3812,
@@ -2723,9 +2722,9 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.0,
-        2.0,
-        6.600000381469727
+        2.00600004196167,
+        2.00600004196167,
+        6.604000091552734
       ],
       "triangles": 2004,
       "collision_volumes": 2,

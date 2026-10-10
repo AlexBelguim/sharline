@@ -8,15 +8,15 @@
   "glb": "props/furniture/sofa/sofa.glb",
   "lod1": "props/furniture/sofa/sofa_lod1.glb",
   "collision": "props/furniture/sofa/collision.json",
-  "source": "original assets/maps/showhome procedural Sofa",
+  "source": "original procedural v3 (rebuilt 2026-10-10 prop audit)",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.5,
+    2.509999990463257,
     0.8999999761581421,
-    0.8009999990463257
+    0.8672208786010742
   ],
-  "triangles": 1024,
-  "collision_volumes": 1,
+  "triangles": 1036,
+  "collision_volumes": 11,
   "loot_slots": []
 }

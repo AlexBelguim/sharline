@@ -16,8 +16,8 @@
     6.150000095367432,
     3.903120756149292
   ],
-  "triangles": 5592,
-  "collision_volumes": 78,
+  "triangles": 5460,
+  "collision_volumes": 75,
   "loot_slots": [],
   "mount": "site_office",
   "pivot": "lower office ground-centre mounting datum",

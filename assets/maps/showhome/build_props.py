@@ -38,10 +38,10 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-HERE = r"F:/git/val etf/assets/maps/showhome"
+HERE = os.path.dirname(os.path.abspath(__file__))  # works from any checkout or worktree
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "layout"))
-sys.path.insert(0, r"F:/git/val etf/tools")
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools"))
 import layout_lib as LL  # noqa: E402
 import props_lib as PL  # noqa: E402
 from props_lib import Prop, lin, spec, catenary, rounded_rect  # noqa: E402
@@ -531,19 +531,19 @@ def box_l(P):
 def box_m_open(P):
     hx, hy, h = 0.30, 0.20, 0.42
     t = 0.006
-    for (a, b, c, d) in ((-hx, -hy, hx, -hy + t), (-hx, hy - t, hx, hy), (-hx, -hy, -hx + t, hy), (hx - t, -hy, hx, hy)):
+    # Side walls sit between the end walls and the floor sits inside them, so no outside faces overlap.
+    for (a, b, c, d) in ((-hx, -hy, hx, -hy + t), (-hx, hy - t, hx, hy), (-hx, -hy + t, -hx + t, hy - t),
+                         (hx - t, -hy + t, hx, hy - t)):
         P.box(a, b, 0, c, d, h, "M_Cardboard")
-    P.box(-hx, -hy, 0, hx, hy, 0.02, "M_Cardboard")
+    P.box(-hx + t, -hy + t, 0, hx - t, hy - t, 0.02, "M_Cardboard")
     P.box(-hx + t, -hy + t, 0.02, hx - t, hy - t, 0.30, "M_BoxDark")
     # flaps hinged outwards at the top edges
     for sy in (-1, 1):
-        y = sy * hy
-        P.quad([(-hx, y, h), (hx, y, h), (hx, y + sy * 0.17, h + 0.14), (-hx, y + sy * 0.17, h + 0.14)], "M_Cardboard")
-        P.quad([(hx, y, h), (-hx, y, h), (-hx, y + sy * 0.17, h + 0.14), (hx, y + sy * 0.17, h + 0.14)], "M_Cardboard")
+        y = sy * (hy - t / 2)
+        P.bar((0, y, h - 0.004), (0, y + sy * 0.17, h + 0.14), 2 * hx, t, "M_Cardboard", up=(1, 0, 0))
     for sx in (-1, 1):
-        x = sx * hx
-        P.quad([(x, -hy, h), (x, hy, h), (x + sx * 0.12, hy, h + 0.15), (x + sx * 0.12, -hy, h + 0.15)], "M_Cardboard")
-        P.quad([(x, hy, h), (x, -hy, h), (x + sx * 0.12, -hy, h + 0.15), (x + sx * 0.12, hy, h + 0.15)], "M_Cardboard")
+        x = sx * (hx - t / 2)
+        P.bar((x, 0, h - 0.004), (x + sx * 0.12, 0, h + 0.15), 2 * hy - 2 * t, t, "M_Cardboard", up=(0, 1, 0))
 
 
 @prop("BoxStack_1m", cat="matched", anchor="W_CRATE", view=(0.8, -1.0, 0.55),
@@ -551,7 +551,7 @@ def box_m_open(P):
       note="Moving boxes stacked into exactly the 1 m crate brush (faces within 1.5 cm).")
 def box_stack(P):
     # Opaque packing core behind the thin carton joints: the collision never has an air slit.
-    P.box(-0.494, -0.494, 0, 0.494, 0.494, 1.0, "M_Cardboard", bev=0.004, seg=1)
+    P.box(-0.47, -0.47, 0, 0.47, 0.47, 0.985, "M_Cardboard", bev=0.004, seg=1)
     cardboard_box(P, -0.5, -0.5, 0.0, 0.5, 0.5, 0.53)
     cardboard_box(P, -0.497, -0.495, 0.53, -0.004, 0.497, 1.0, rot=0.8)
     cardboard_box(P, 0.004, -0.49, 0.53, 0.497, 0.49, 1.0, rot=-0.6)
@@ -650,7 +650,7 @@ def fence_run(P, L, t=0.3, H=1.2, gate_ends=(), post_every=2.0):
     """Solid picket fence slab: x +-t/2, y 0..L (local), z 0..H. Core (shadowed white) + pickets on both faces +
     posts. gate_ends: subset of {'s', 'n'} that get a taller gate post look (still within H)."""
     hx = t / 2
-    P.box(-hx + 0.015, 0.0, 0.0, hx - 0.015, L, H - 0.012, "M_PicketBack", bev=0.008)
+    P.box(-hx + 0.015, 0.02, 0.0, hx - 0.015, L - 0.02, H - 0.012, "M_PicketBack", bev=0.008)
     nseg = max(1, math.ceil(L / post_every - 1e-6))
     pts = [L * i / nseg for i in range(nseg + 1)]
     pw = 0.10
@@ -729,7 +729,7 @@ def fence_gate(P):
 @prop("Fence_Post", cat="free", view=(1.0, -0.7, 0.4), note="Single picket fence post 0.3 x 0.14 x 1.2.")
 def fence_post(P):
     P.box(-0.15, -0.07, 0, 0.15, 0.07, 1.2, "M_Picket", bev=0.012)
-    P.box(-0.15, -0.07, 1.16, 0.15, 0.07, 1.2, "M_Picket", bev=0.018, seg=1)
+    P.box(-0.155, -0.075, 1.16, 0.155, 0.075, 1.205, "M_Picket", bev=0.018, seg=1)  # cap 5 mm proud (was coplanar)
 
 
 # =============================================================================================== props: hedges
@@ -843,17 +843,18 @@ def arbour(P):
 def pylon(P):
     h = 0.25
     P.box(-h, -h, 0, h, h, 6.6, "M_PoleConcrete", bev=0.035, seg=2)
-    P.box(-h, -h, 0, h, h, 0.35, "M_Concrete", bev=0.008)   # footing collar inside the mast collision
-    P.box(-h + 0.03, -h + 0.03, 6.58, h - 0.03, h - 0.03, 6.6, "M_SteelDark")
+    P.box(-h - 0.015, -h - 0.015, 0, h + 0.015, h + 0.015, 0.35, "M_Concrete", bev=0.008)   # footing collar, 15 mm proud
+    P.box(-h + 0.03, -h + 0.03, 6.58, h - 0.03, h - 0.03, 6.604, "M_SteelDark")
     # pad: steel deck 2 x 2 at 3.85..4.0, grating top, yellow toe edge
     P.box(-1.0, -1.0, 3.85, 1.0, 1.0, 3.93, "M_SteelGalv", bev=0.01)
     P.box(-0.985, -0.985, 3.93, 0.985, 0.985, 4.0, "M_Grating", bev=0.004)
     for k in range(9):
         u = -0.9 + k * 0.225
-        P.box(u - 0.012, -0.985, 3.995, u + 0.012, 0.985, 4.0, "M_SteelDark")
+        P.box(u - 0.012, -0.985, 3.995, u + 0.012, 0.985, 4.004, "M_SteelDark")
     for (a, b, c, d) in ((-1.0, -1.0, 1.0, -0.94), (-1.0, 0.94, 1.0, 1.0), (-1.0, -0.94, -0.94, 0.94),
                          (0.94, -0.94, 1.0, 0.94)):
-        P.box(a, b, 3.85, c, d, 4.0, "M_SafetyYellow", bev=0.006)
+        P.box(a - (0.003 if a <= -1.0 else 0), b - (0.003 if b <= -1.0 else 0), 3.847,
+              c + (0.003 if c >= 1.0 else 0), d + (0.003 if d >= 1.0 else 0), 4.003, "M_SafetyYellow", bev=0.006)
     # brackets under the pad (close to the mast)
     for ang in (0, 90, 180, 270):
         rot = Matrix.Rotation(math.radians(ang), 4, "Z")
@@ -1044,7 +1045,8 @@ def charger(P):
         xa, xb = sorted((side * 1.0, side * 1.012))
         for y in (-1.06, 1.06):
             P.box(xa, y - 0.32, 1.05, xb, y + 0.32, 1.75, "M_Anthracite", bev=0.005)
-            P.box(xa, y - 0.24, 1.22, xb, y + 0.24, 1.59, "M_GlassDark", bev=0.003)
+            ga, gb = sorted((side * 1.0, side * 1.015))
+            P.box(ga, y - 0.24, 1.22, gb, y + 0.24, 1.59, "M_GlassDark", bev=0.003)
             P.tube([(side * 1.009, y - 0.24, 1.05), (side * 1.010, y - 0.28, 0.43),
                     (side * 1.010, y + 0.22, 0.43), (side * 1.009, y + 0.24, 1.04)],
                    0.006, "M_Cable", n=6)
@@ -1223,6 +1225,12 @@ def flat_roof(P, mn, mx, glazed=False):
 def beaded_wall(P, mn, mx):
     x0, y0, z0 = mn
     x1, y1, z1 = mx
+    # Walls overlap at the corners; pulling each wall's ends in by 1 mm keeps its end faces off the other
+    # wall's outside face (they used to share that plane and z-fight).
+    if x1 - x0 >= y1 - y0:
+        x0, x1 = x0 + 0.001, x1 - 0.001
+    else:
+        y0, y1 = y0 + 0.001, y1 - 0.001
     # 4 cm printing courses retain the exact collision footprint. Rounded beads expose recessed joints.
     za = z0
     while za < z1 - 0.001:
@@ -1250,6 +1258,12 @@ def structure_model(P, sid, anchor):
         elif greenhouse:
             x0, y0, z0 = mn
             x1, y1, z1 = mx
+            # Pull the wall ends in by 1 mm (corner overlaps used to share outside planes and z-fight); the
+            # frame borders sit 1 mm further in than the panel ends.
+            if x1 - x0 >= y1 - y0:
+                x0, x1 = x0 + 0.001, x1 - 0.001
+            else:
+                y0, y1 = y0 + 0.001, y1 - 0.001
             if z0 < 0.35:
                 P.box(x0, y0, z0, x1, y1, min(0.35, z1), "M_KickClay" if sid.startswith("CLAY") else "M_KickSage",
                       bev=0.004, seg=1)
@@ -1257,11 +1271,11 @@ def structure_model(P, sid, anchor):
                 P.box(x0, y0, max(z0, 0.35), x1, y1, z1, "M_GH_Panel", bev=0.004, seg=1)
                 # Frame borders lie on the wall's opaque panel, never across an opening.
                 if x1 - x0 > y1 - y0:
-                    for x in (x0, x1 - 0.035):
-                        P.box(x, y0 - 0.006, max(z0, 0.35), x + 0.035, y1 + 0.006, z1, "M_GH_Frame")
+                    for x in (x0 + 0.001, x1 - 0.036):
+                        P.box(x, y0 - 0.009, max(z0, 0.35) - 0.004, x + 0.035, y1 + 0.009, z1 + 0.004, "M_GH_Frame")
                 else:
-                    for y in (y0, y1 - 0.035):
-                        P.box(x0 - 0.006, y, max(z0, 0.35), x1 + 0.006, y + 0.035, z1, "M_GH_Frame")
+                    for y in (y0 + 0.001, y1 - 0.036):
+                        P.box(x0 - 0.009, y, max(z0, 0.35) - 0.004, x1 + 0.009, y + 0.035, z1 + 0.004, "M_GH_Frame")
         elif shed:
             P.box(*mn, *mx, "M_ShedClay" if sid.startswith("CLAY") else "M_WoodStained", bev=0.008, seg=1)
         else:

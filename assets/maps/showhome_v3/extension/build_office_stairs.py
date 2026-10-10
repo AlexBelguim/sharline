@@ -125,10 +125,15 @@ def build():
     edges=[((-3.00,-2.725),(.625,-2.725)),((.625,-2.725),(.625,-1.225)),
            ((-4.425,-2.2),(-4.425,-.955)),((-4.425,-.955),(-3.025,-.955)),
            ((-3.025,-.955),(-3.025,-1.30))]
+    posts=set()
     for n,(a,b) in enumerate(edges):
         length=math.dist(a,b); count=max(1,math.ceil(length/1.2))
         for k in range(count+1):
             x=a[0]+(b[0]-a[0])*k/count; y=a[1]+(b[1]-a[1])*k/count
+            # Edges share their corner posts; one post per corner (two identical posts used to z-fight).
+            key=(round(x,3),round(y,3))
+            if key in posts:continue
+            posts.add(key)
             rail('Landing_RailPost_%d'%n,(x,y,2.76),(x,y,3.85),root,.05)
         for h in (.52,1.05):rail('Landing_Rail_%d'%n,(*a,2.8+h),(*b,2.8+h),root,.05)
         beam('Landing_ToeBoard_%d'%n,(*a,2.86),(*b,2.86),.008,.12,'skin',root)
