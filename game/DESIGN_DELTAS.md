@@ -1169,8 +1169,8 @@ all"), and the front shield "makes no sense".
 
   A full T3 Mako (T3 stock, grip and compensator) keeps 40 % of the climb and of the sweep (−60 %, inside the
   contract's −55 to −65 %), 23 % tighter on the move, for 17 % more aim time and 2.5 % less speed. Aimed, its whole
-  30-round climb is under 5° and its sideways wander stays within a body's width at 15 m: only the climb needs a
-  pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
+  30-round climb is under 5° and its sideways wander stays within a body's width (torso and arms) at 15 m: only
+  the climb needs a pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
   never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
 - **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
   the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 55 makes them real).

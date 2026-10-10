@@ -1539,7 +1539,7 @@ mod tests {
 
     /// Round 5: a full T3 Mako (T3 tube stock, T3 rail grip, T3 compensator) is near a laser at mid range. Aimed,
     /// its 30-round spray climbs and sweeps 35-45 % as far as the plain gun's; the sideways wander never leaves a
-    /// body's width (torso and arms, 0.35 m either side) at 15 m, so only the climb needs a pull, where the plain
+    /// body's width (torso and arms, about 0.31 m either side) at 15 m, so only the climb needs a pull, where the plain
     /// gun's sweep carries it off. Standing still it is the same every time (no randomness).
     #[test]
     fn a_full_t3_mako_is_near_a_laser_at_mid_range() {
@@ -1559,7 +1559,10 @@ mod tests {
         let ((p0, w0), (p3, w3)) = (walk(&plain), walk(&t3));
         assert!((0.35..=0.45).contains(&(p3 / p0)), "climb {p0} -> {p3}");
         assert!((0.35..=0.45).contains(&(w3 / w0)), "sweep {w0} -> {w3}");
-        let body = (0.35_f32 / 15.0).atan().to_degrees();
+        // A body's half-width: the torso and arm boxes' outer edge (hitboxes.ron).
+        let d = GameData::embedded();
+        let half = d.hitboxes.boxes.iter().filter(|b| b.zone != crate::Zone::Legs).map(|b| b.center.0.abs() + b.half.0);
+        let body = (half.fold(0.0_f32, f32::max) / 15.0).atan().to_degrees();
         assert!(w3 < body && w0 > body, "sideways at 15 m: plain {w0} deg, T3 {w3} deg, a body {body} deg");
         assert!(p3 < 5.0, "the whole climb of a 30-round magazine is under 5 deg: {p3}");
     }
