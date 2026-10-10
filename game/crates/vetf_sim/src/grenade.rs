@@ -310,7 +310,7 @@ pub fn launch(
 ) -> (Vec3, Vec3) {
     let (r, u, f) = spec.muzzle;
     let muzzle = eye + view_rotation(yaw, pitch) * Vec3::new(r, u, -f);
-    let origin = if world.trace_solid(eye, muzzle, Vec3::ZERO).hit() { eye } else { muzzle };
+    let origin = if world.trace_throwable(eye, muzzle, Vec3::ZERO).hit() { eye } else { muzzle };
     let aim = view_dir(yaw, (pitch + spec.lift_deg.to_radians()).clamp(-MAX_PITCH, MAX_PITCH));
     (origin, aim * spec.speed_mps + body_vel * spec.inherit)
 }

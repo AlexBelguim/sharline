@@ -1095,3 +1095,12 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   - The crosshair opens by the cone, as for every gun on the move.
   - A standing no-scope always hits a torso at 1 m, mostly at 3 m, and about half the time at 5 m (a test pins it).
 - **Other guns** keep `hip_still` 0, exact standing still (DIRECTION_LOG 17). The Warden is the user's exception.
+
+## 50. Throwables pass player clips; SKYSHOT jumps higher (2026-10-11)
+- **Player clips stop players only.** Grenades, smokes, molotovs and 40 mm rounds used the players' sweep, so they
+  bounced off invisible map bounds and ceilings. Now they use `trace_throwable`: walls, solid roofs and glass stop
+  them, player clips do not. Bullets already passed clips (`blocks_bullets`).
+- **SKYSHOT** (user: "the jumping is too low, do 5x, and the gravity is still too high"):
+  - gravity × 0.2, was 0.33;
+  - an 11 m jump, was 2.2: about 4.8 s in the air;
+  - air control × 2.0, was 1.5.

@@ -505,7 +505,7 @@ pub fn launch(
 ) -> (Vec3, Vec3) {
     let (r, u, f) = spec.hand;
     let hand = eye + view_rotation(yaw, pitch) * Vec3::new(r, u, -f);
-    let origin = if world.trace_solid(eye, hand, Vec3::ZERO).hit() { eye } else { hand };
+    let origin = if world.trace_throwable(eye, hand, Vec3::ZERO).hit() { eye } else { hand };
     let aim = view_dir(yaw, (pitch + spec.lift_deg.to_radians()).clamp(-MAX_PITCH, MAX_PITCH));
     (origin, aim * spec.speed_mps + body_vel * spec.inherit)
 }
@@ -626,7 +626,7 @@ impl Projectile {
             let mut left = 1.0f32;
             for _ in 0..4 {
                 let end = self.pos + self.vel * dt * left;
-                let tr = level.world.trace_solid(self.pos, end, half);
+                let tr = level.world.trace_throwable(self.pos, end, half);
                 if !tr.hit() {
                     self.pos = end;
                     break;
@@ -696,7 +696,7 @@ impl Projectile {
             let mut left = 1.0f32;
             for _ in 0..4 {
                 let end = self.pos + self.vel * dt * left;
-                let tr = level.world.trace_solid(self.pos, end, half);
+                let tr = level.world.trace_throwable(self.pos, end, half);
                 let reach = if tr.hit() { tr.end } else { end };
                 if !self.dud
                     && let Some((t, body)) = first_body(self.id.owner, self.pos, reach, g.radius_m, bodies)
@@ -770,7 +770,7 @@ impl Projectile {
             ThrowKind::Grenade => 0.0,
         };
         let start = self.pos + hit * 0.02;
-        let tr = level.world.trace_solid(start, start - Vec3::Y * drop, Vec3::splat(r));
+        let tr = level.world.trace_throwable(start, start - Vec3::Y * drop, Vec3::splat(r));
         if tr.hit() && tr.normal.y > 0.5 {
             tr.end - Vec3::Y * r
         } else if self.kind == ThrowKind::Smoke {
