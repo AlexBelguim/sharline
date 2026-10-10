@@ -1278,8 +1278,8 @@ pub(crate) fn simulate_authoritative(
         }
 
         sp.history.push(tick, Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance }, keep);
-        // A grenade left the hand: the host flies it (`throwables::host_step`).
-        if let Some(mut launch) = ev.throw.launched {
+        // A grenade left the hand or a launcher: the host flies it (`throwables::host_step`).
+        for mut launch in [ev.throw.launched, ev.grenade.fired].into_iter().flatten() {
             launch.team = infos.get(entity).ok().and_then(|info| info.team);
             vitals.protected_s = 0.0;
             launches.write(crate::throwables::ThrowLaunched { owner: id.0, launch });

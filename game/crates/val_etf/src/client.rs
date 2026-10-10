@@ -55,6 +55,7 @@ impl Plugin for ClientPlugin {
                     // The base under the screen stack: it only gets Esc while no screen is open.
                     esc_in_match.in_set(EscSystems::Base),
                     fire_claims,
+                    ugl_kick,
                     recoil_recovery,
                     receive_feedback,
                     crate::streaks::receive_streaks,
@@ -520,6 +521,8 @@ fn gather_input(
         (Buttons::INTERACT, held(Action::Interact)),
         (Buttons::THROW_SMOKE, !control.throw_block && held(Action::ThrowSmoke)),
         (Buttons::THROW_MOLOTOV, !control.throw_block && held(Action::ThrowMolotov)),
+        // The UGL (G): not while a ring menu has the keys.
+        (Buttons::UGL, !ring_open && held(Action::Underbarrel)),
         // Hiding mouse input for a ring must cancel a charge, not turn the hidden LMB into a release/throw.
         (Buttons::THROW_CANCEL, grenade_in_hand && (ring_open || ring_before || held(Action::Reload))),
     ] {
@@ -814,6 +817,22 @@ fn fire_claims(
             for mut sender in &mut senders {
                 sender.send::<ClaimChannel>(ShotClaim { seq: s.shot.seq, victim, hit });
             }
+        }
+    }
+}
+
+/// Our UGL's shot kicks the view up (`throwables.ron` `grenade.ugl.kick_deg`), as a gun's recoil does.
+fn ugl_kick(
+    mut events: MessageReader<crate::shared::LocalPlayerEvents>,
+    data: Res<Data>,
+    me: Query<&PlayerId, With<Controlled>>,
+    mut control: ResMut<LocalControl>,
+) {
+    let me = me.iter().next().map(|p| p.0);
+    for e in events.read() {
+        if e.events.grenade.ugl && Some(e.player) == me {
+            let kick = data.throwables.grenade.ugl.kick_deg.to_radians();
+            control.pitch = (control.pitch + kick).clamp(-MAX_PITCH, MAX_PITCH);
         }
     }
 }

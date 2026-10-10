@@ -20,7 +20,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 21;
+pub const PROTOCOL_VERSION: u64 = 22;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -401,6 +401,8 @@ pub enum DeathCause {
     OutOfBounds,
     /// Fire (molotovs, later): burning is a non-player source like the rest.
     Fire,
+    /// A 40 mm grenade's blast (the shooter keeps the kill of an enemy; their own or a teammate's is nobody's).
+    Blast,
 }
 
 impl DeathCause {
@@ -417,6 +419,7 @@ impl DeathCause {
             DeathCause::Bleed => "BLEED",
             DeathCause::OutOfBounds => "OUT OF BOUNDS",
             DeathCause::Fire => "FIRE",
+            DeathCause::Blast => "GRENADE",
         }
     }
 }
@@ -939,8 +942,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 21,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21"
+            PROTOCOL_VERSION, 22,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22"
         );
     }
 
@@ -989,7 +992,7 @@ mod tests {
     #[test]
     fn environmental_causes_have_a_feed_word() {
         assert!(!DeathCause::Shot.is_environmental() && DeathCause::Shot.label().is_empty());
-        for c in [DeathCause::Fall, DeathCause::Bleed, DeathCause::OutOfBounds, DeathCause::Fire] {
+        for c in [DeathCause::Fall, DeathCause::Bleed, DeathCause::OutOfBounds, DeathCause::Fire, DeathCause::Blast] {
             assert!(c.is_environmental() && !c.label().is_empty(), "{c:?}");
         }
     }
@@ -1046,6 +1049,57 @@ mod tests {
         let throw =
             InputFrame { buttons: Buttons(Buttons::THROW_SMOKE | Buttons::THROW_MOLOTOV), ..Default::default() };
         assert_eq!(PlayerInput::from_frame(&throw).frame(), throw, "the throw keys ride in the buttons");
+    }
+
+    /// 40 mm grenades on the wire: a Mako with the UGL (its rounds in the loadout), the launcher's state in the
+    /// predicted items (rounds, loading, a waiting press, the own blasts to come), a launched grenade's news, the
+    /// UGL key and a blast kill in the feed.
+    #[test]
+    fn grenades_roundtrip() {
+        use vetf_sim::grenade::{Launcher, PendingBlast};
+        use vetf_sim::weapon::WeaponLoadout;
+        let d = GameData::embedded();
+        let weapon = WeaponLoadout::resolve(
+            &d,
+            "ar7_mako",
+            &[vetf_sim::data::AmmoChoice::STANDARD],
+            &["ugl_launcher".to_string()],
+        )
+        .unwrap();
+        assert!(weapon.ugl_rounds > 0);
+        let loadout = Loadout { weapon, ..Loadout::default_for(&d, MatchMode::Tdm) };
+        roundtrip(&PlayerLoadout(loadout.clone()));
+        let mut items = ItemState::for_loadout(&loadout);
+        assert_eq!(items.gl.ugl, loadout.weapon.ugl_rounds);
+        items.gl = Launcher {
+            ugl: 1,
+            cooldown: 88,
+            key: true,
+            queued: true,
+            pending: vec![PendingBlast { seq: 4, ticks: 9, at: Vec3::new(2.0, 0.05, -30.0) }],
+        };
+        roundtrip(&PlayerItems(items));
+        let id = ThrowId { owner: 0x5eed_0002, seq: 4 };
+        let launch = Launch {
+            kind: ThrowKind::Grenade,
+            seq: 4,
+            origin: Vec3::new(1.0, 1.5, -2.0),
+            vel: Vec3::new(0.5, 2.0, -45.0),
+            style: vetf_sim::throwable::ThrowStyle::Launched,
+            charge: 0,
+            team: Some(Team::A),
+        };
+        roundtrip(&ThrowNews::Thrown { id, launch });
+        roundtrip(&ThrowNews::Burst { id, kind: ThrowKind::Grenade, at: Vec3::new(2.0, 0.05, -30.0), team: None });
+        roundtrip(&KillFeed {
+            killer: Some(1),
+            victim: 2,
+            zone: Some(Zone::Torso),
+            assists: vec![],
+            cause: DeathCause::Blast,
+        });
+        let ugl = InputFrame { buttons: Buttons(Buttons::UGL), ..Default::default() };
+        assert_eq!(PlayerInput::from_frame(&ugl).frame(), ugl, "the UGL key rides in the buttons");
     }
 
     /// A client's netcode id carries its tick rate, so the host knows it before seating them; the random part

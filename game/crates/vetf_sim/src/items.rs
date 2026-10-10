@@ -118,6 +118,9 @@ pub struct ItemState {
     /// Smoke grenades and molotovs left this life, and a throw in progress.
     #[serde(default)]
     pub throw: crate::throwable::ThrowHand,
+    /// The UGL's grenades and loading, and the player's own 40 mm blasts to come (their knock is predicted).
+    #[serde(default)]
+    pub gl: crate::grenade::Launcher,
 }
 
 /// What happened this tick.
@@ -148,12 +151,21 @@ pub fn encode_pick(slot: u8, zone: Option<Zone>) -> (u8, u8) {
 impl ItemState {
     /// A kit's items, and no throwables.
     pub fn new(kit: &[KitSlot]) -> Self {
-        Self { counts: kit.iter().map(|k| k.count).collect(), using: None, throw: Default::default() }
+        Self {
+            counts: kit.iter().map(|k| k.count).collect(),
+            using: None,
+            throw: Default::default(),
+            gl: Default::default(),
+        }
     }
 
-    /// A fresh life of `loadout`: its kit's items and its throwables.
+    /// A fresh life of `loadout`: its kit's items, its throwables and its UGL's grenades.
     pub fn for_loadout(loadout: &crate::player::Loadout) -> Self {
-        Self { throw: crate::throwable::ThrowHand::new(loadout.throws), ..Self::new(&loadout.kit) }
+        Self {
+            throw: crate::throwable::ThrowHand::new(loadout.throws),
+            gl: crate::grenade::Launcher::new(loadout.weapon.ugl_rounds),
+            ..Self::new(&loadout.kit)
+        }
     }
 
     pub fn count(&self, slot: u8) -> u8 {

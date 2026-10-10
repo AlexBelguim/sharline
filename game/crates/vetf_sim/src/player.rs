@@ -2,13 +2,15 @@
 
 use crate::combat::{Bleeding, HaloSpec, Health};
 use crate::data::{ArmorStats, GameData, Mode, Ruleset, WeightClass};
+use crate::grenade;
 use crate::input::InputFrame;
 use crate::items::{ItemEvents, ItemState, KitSlot};
 use crate::level::Level;
 use crate::movement::{self, MoveEvents, MoveMode, MoveModifiers, MoveState, Stance};
-use crate::throwable::{self, Launch, ThrowKind, ThrowKit};
+use crate::throwable::{self, Launch, ThrowKind, ThrowKit, ThrowStyle};
 use crate::weapon::{WeaponAction, WeaponEnv, WeaponEvents, WeaponLoadout, WeaponState};
 use crate::zone::ZoneSet;
+use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 /// Everything fixed for one life: gun, magazines, attachments, halo and the mode's healing kit.
@@ -81,6 +83,18 @@ pub struct PlayerEvents {
     pub weapon: WeaponEvents,
     pub items: ItemEvents,
     pub throw: ThrowEvents,
+    pub grenade: GrenadeEvents,
+}
+
+/// What the player's 40 mm grenades did this tick.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct GrenadeEvents {
+    /// A grenade left a launcher (the host flies it; the shooter's client flies its own at once).
+    pub fired: Option<Launch>,
+    /// It came from the UGL (its own sound and kick; a launcher gun's shot sounds and kicks as the gun's).
+    pub ugl: bool,
+    /// One of their own grenades went off near them: the knock they took (predicted, see [`crate::grenade`]).
+    pub self_knock: Option<Vec3>,
 }
 
 /// What the throwing hand did this tick.
@@ -130,6 +144,7 @@ pub fn weapon_env(data: &GameData, ms: &MoveState, wounds: &Wounds) -> WeaponEnv
         speed_frac: ms.horizontal_speed() / data.movement.speed.jog,
         broken_arms: wounds.broken.contains(crate::Zone::Arms),
         hands_busy: false,
+        raise: false,
     }
 }
 
@@ -188,10 +203,43 @@ pub fn step(
     if items.throw.busy() || items.throw.block_mouse || hand.released.is_some() {
         weapon_input.buttons.set(crate::input::Buttons::FIRE | crate::input::Buttons::ADS, false);
     }
+    // The UGL: a press waits for the gun to come up (it raises the gun from a sprint as a trigger pull does).
+    env.raise = items.gl.press(input.buttons);
     let weapon = ws.step(data, &loadout.weapon, &weapon_input, &env);
+    let mut grenade = GrenadeEvents::default();
+    // It fires with the gun up and idle and the hands free; a reload, a mantle or anything in hand drops the press.
+    let ugl_busy = env.hands_busy || matches!(ws.action, WeaponAction::Reloading { .. }) || ms.mode == MoveMode::Mantle;
+    let g = &data.throwables.grenade;
+    if items.gl.fire(&g.ugl, ws.is_ready() && !ws.lowered(), ugl_busy, data.net.tick_hz) {
+        grenade.ugl = true;
+        let (origin, vel) = grenade::launch(g, &level.world, ms.eye_pos(), ms.vel, input.yaw, input.pitch);
+        items.throw.seq = items.throw.seq.wrapping_add(1);
+        let seq = items.throw.seq;
+        grenade.fired = Some(Launch {
+            kind: ThrowKind::Grenade,
+            seq,
+            origin,
+            vel,
+            style: ThrowStyle::Launched,
+            ..Default::default()
+        });
+    }
+    // Our own grenades: where and when each goes off, flown now as the host will fly it; their knock comes on that
+    // tick, here and on the host alike.
+    for l in [launched, grenade.fired].into_iter().flatten().filter(|l| l.kind == ThrowKind::Grenade) {
+        if let Some((ticks, at)) = throwable::predict_blast(&data.throwables, level, &l, dt) {
+            items.gl.expect(l.seq, ticks, at);
+        }
+    }
+    for at in items.gl.due() {
+        if let Some(dv) = grenade::self_knock(data, level, ms, at) {
+            movement::knock(ms, dv);
+            grenade.self_knock = Some(dv);
+        }
+    }
     wounds.tag_slow_s = (wounds.tag_slow_s - dt).max(0.0);
     wounds.volt_slow_s = (wounds.volt_slow_s - dt).max(0.0);
-    PlayerEvents { movement, weapon, items: item_ev, throw: ThrowEvents { started: hand.started, launched } }
+    PlayerEvents { movement, weapon, items: item_ev, throw: ThrowEvents { started: hand.started, launched }, grenade }
 }
 
 #[cfg(test)]

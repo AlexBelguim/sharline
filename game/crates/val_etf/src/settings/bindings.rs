@@ -113,10 +113,7 @@ impl Action {
     /// Bindable, but the feature is not in the prototype yet (the row shows LATER).
     pub fn later(self) -> bool {
         use Action::*;
-        matches!(
-            self,
-            Underbarrel | Laser | Melee | HoldBreath | Ability1 | Signature | Ultimate | Ping | Chat | ChangeLoadout
-        )
+        matches!(self, Laser | Melee | HoldBreath | Ability1 | Signature | Ultimate | Ping | Chat | ChangeLoadout)
     }
 }
 

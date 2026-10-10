@@ -366,8 +366,11 @@ pub mod cue {
     pub const MOLOTOV_BURST: &str = "throw/molotov_burst";
     pub const FIRE_LOOP: &str = "throw/fire_loop";
     pub const DOUSE: &str = "throw/douse";
+    /// 40 mm grenades: the UGL's shot (a launcher gun's is its weapon row) and the blast.
+    pub const UGL_LAUNCH: &str = "weapons/ugl_launch";
+    pub const GRENADE_BLAST: &str = "throw/grenade_blast";
 
-    pub const ALL: [&str; 31] = [
+    pub const ALL: [&str; 33] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -399,6 +402,8 @@ pub mod cue {
         MOLOTOV_BURST,
         FIRE_LOOP,
         DOUSE,
+        UGL_LAUNCH,
+        GRENADE_BLAST,
     ];
 }
 
@@ -1170,6 +1175,8 @@ struct Heard {
     low_mag_start: Vec<Option<f32>>,
     using: bool,
     items_left: u32,
+    /// UGL grenades left (another player's shot is heard when it drops).
+    ugl_left: u8,
     jet: Option<Entity>,
     zip: Option<Entity>,
     slide: Option<Entity>,
@@ -1192,6 +1199,7 @@ impl Heard {
         self.low_mag_start = vec![None; w.0.rounds.len()];
         self.using = items.is_some_and(|i| i.0.using.is_some());
         self.items_left = items_left(items);
+        self.ugl_left = items.map_or(0, |i| i.0.gl.ugl);
     }
 
     fn loops(&mut self) -> [&mut Option<Entity>; 4] {
@@ -1331,6 +1339,12 @@ fn player_sounds(
             }
             h.using = using;
             h.items_left = left;
+            // Their UGL fired: a grenade fewer.
+            let ugl = items.map_or(0, |i| i.0.gl.ugl);
+            if ugl < h.ugl_left {
+                sfx.play(Play::new(cue::UGL_LAUNCH).at(eye));
+            }
+            h.ugl_left = ugl;
         }
         // The gun coming up (a fresh spawn), for everyone.
         let action = ActionKind::of(&w.0.action);
@@ -1417,6 +1431,7 @@ fn local_one_shots(
         (wev.mag_check_started, cue::MAG_CHECK),
         (ev.movement.jumped, cue::JUMP),
         (ev.movement.landed, cue::LAND),
+        (ev.grenade.ugl, cue::UGL_LAUNCH),
     ] {
         if on {
             sfx.play(Play::new(id));
@@ -1953,6 +1968,7 @@ mod tests {
             speed_frac: if sprinting { 1.5 } else { 0.0 },
             broken_arms: false,
             hands_busy: false,
+            raise: false,
         }
     }
 

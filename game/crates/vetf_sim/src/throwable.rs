@@ -1,4 +1,5 @@
-//! Throwables: smoke grenades and molotovs (item 10b), the base the underbarrel launcher's grenades will reuse.
+//! Throwables: smoke grenades and molotovs (item 10b), and the 40 mm grenades launchers fire (playtest round 4,
+//! item I; their blast and the launchers are [`crate::grenade`]).
 //!
 //! - **The hand** ([`ThrowHand`], in the predicted [`crate::items::ItemState`]): a number key equips a grenade;
 //!   LMB charges and its release starts an overhand wind-up, RMB throws softly at once. The gun stays down while
@@ -7,7 +8,9 @@
 //!   many each life carries is the loadout's [`ThrowKit`] (`rules.ron` `throwables`).
 //! - **The flight** ([`Projectile`]): a small ball under gravity that bounces off the level (data-driven
 //!   restitution and friction) and comes to rest on a floor. A smoke pops after its fuse or once it lies still; a
-//!   molotov bursts on its first impact (on a wall, the fire takes the ground below).
+//!   molotov bursts on its first impact (on a wall, the fire takes the ground below). A 40 mm grenade from a
+//!   launcher ([`ThrowStyle::Launched`]) flies a fast arc of its own and goes off on its first impact, a player's
+//!   body included ([`ThrowWorld::step_among`]), once armed; before that it is a dud that bounces off.
 //! - **The areas** ([`Smoke`], [`Fire`]): a smoke cloud grows, holds and thins out, and while dense it hides what is
 //!   behind it ([`ThrowWorld::sight_blocked`]: bots, markers). Fire spreads over the ground and burns anyone whose
 //!   feet are in it ([`burn`], through the halo and health rules). Smoke puts out fire ([`douses`]).
@@ -31,22 +34,26 @@ use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------------------------- kinds and kits
 
-/// What can be thrown.
+/// What can be thrown (or fired: a 40 mm grenade).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThrowKind {
     #[default]
     Smoke,
     Molotov,
+    /// A 40 mm grenade: it blasts ([`crate::grenade`]) and leaves no area behind.
+    Grenade,
 }
 
 impl ThrowKind {
+    /// The kinds the hand throws, each on its own key.
     pub const ALL: [ThrowKind; 2] = [ThrowKind::Smoke, ThrowKind::Molotov];
 
-    /// Its throw key's bit in [`Buttons`].
+    /// Its throw key's bit in [`Buttons`] (0: no key, only launchers fire it).
     pub fn button(self) -> u16 {
         match self {
             ThrowKind::Smoke => Buttons::THROW_SMOKE,
             ThrowKind::Molotov => Buttons::THROW_MOLOTOV,
+            ThrowKind::Grenade => 0,
         }
     }
 
@@ -55,6 +62,7 @@ impl ThrowKind {
         match self {
             ThrowKind::Smoke => "SMOKE",
             ThrowKind::Molotov => "MOLOTOV",
+            ThrowKind::Grenade => "GRENADE",
         }
     }
 }
@@ -71,19 +79,21 @@ impl ThrowKit {
         match kind {
             ThrowKind::Smoke => self.smoke,
             ThrowKind::Molotov => self.molotov,
+            ThrowKind::Grenade => 0,
         }
     }
 
-    fn slot(&mut self, kind: ThrowKind) -> &mut u8 {
+    fn slot(&mut self, kind: ThrowKind) -> Option<&mut u8> {
         match kind {
-            ThrowKind::Smoke => &mut self.smoke,
-            ThrowKind::Molotov => &mut self.molotov,
+            ThrowKind::Smoke => Some(&mut self.smoke),
+            ThrowKind::Molotov => Some(&mut self.molotov),
+            ThrowKind::Grenade => None,
         }
     }
 
     /// Take one, if any is left.
     pub fn take(&mut self, kind: ThrowKind) -> bool {
-        let n = self.slot(kind);
+        let Some(n) = self.slot(kind) else { return false };
         if *n == 0 {
             return false;
         }
@@ -105,6 +115,8 @@ pub struct ThrowablesFile {
     pub projectile: ProjectileSpec,
     pub smoke: SmokeSpec,
     pub molotov: MolotovSpec,
+    /// The 40 mm grenade, its blast and the UGL.
+    pub grenade: crate::grenade::GrenadeSpec,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -265,7 +277,7 @@ impl ThrowablesFile {
                 "throwables.ron: dps, ground_drop_m, douse_overlap_m and sight_chord_m must be 0 or more".into()
             );
         }
-        Ok(())
+        self.grenade.validate()
     }
 }
 
@@ -276,6 +288,8 @@ pub enum ThrowStyle {
     #[default]
     Overhand,
     Underhand,
+    /// Fired from a launcher (a 40 mm grenade): an impact fuse that arms in flight ([`crate::grenade`]).
+    Launched,
 }
 
 /// A throw winding up: what, and the ticks until it leaves the hand.
@@ -449,7 +463,7 @@ pub fn launch_charged(
         tuned.speed_mps *= 1.0 + (spec.charged_speed_mult - 1.0) * c;
         let lift = match kind {
             ThrowKind::Smoke => spec.charged_smoke_lift_deg,
-            ThrowKind::Molotov => spec.charged_molotov_lift_deg,
+            ThrowKind::Molotov | ThrowKind::Grenade => spec.charged_molotov_lift_deg,
         };
         tuned.lift_deg += (lift - spec.lift_deg) * c;
     }
@@ -493,6 +507,14 @@ pub struct Projectile {
     pub age: u32,
     pub resting: bool,
     pub charge: u16,
+    /// Fired from a launcher: a 40 mm round's flight and impact fuse (`grenade` in `throwables.ron`).
+    pub launched: bool,
+    /// How far it has flown (m): a launched grenade arms at `grenade.arm_m`.
+    pub travelled: f32,
+    /// A launched grenade that met something before it armed: it never goes off.
+    pub dud: bool,
+    /// The player whose body it met, if any.
+    pub struck: Option<u64>,
 }
 
 /// What a grenade did this tick.
@@ -515,17 +537,63 @@ pub enum Flight {
 /// A bounce this soft makes no sound.
 const QUIET_BOUNCE_MPS: f32 = 1.0;
 
+/// A 40 mm grenade goes off this far off the surface it hit (m), so its blast's sight lines start in the open.
+const BLAST_OFF_SURFACE_M: f32 = 0.05;
+
+/// The spacing of the points a launched grenade's move is tested against bodies at (m).
+const BODY_TEST_STEP_M: f32 = 0.1;
+
+/// The first body (not `owner`'s) a ball of radius `r` meets moving from `a` to `b`: the share of the move at the
+/// contact and the body's player.
+fn first_body(owner: u64, a: Vec3, b: Vec3, r: f32, bodies: &[crate::grenade::Body]) -> Option<(f32, u64)> {
+    if bodies.is_empty() {
+        return None;
+    }
+    let n = ((a.distance(b) / BODY_TEST_STEP_M).ceil() as usize).clamp(1, 256);
+    (0..=n).find_map(|i| {
+        let t = i as f32 / n as f32;
+        let p = a.lerp(b, t);
+        bodies.iter().find(|body| body.id != owner && body.distance(p) <= r).map(|body| (t, body.id))
+    })
+}
+
 impl Projectile {
     pub fn new(id: ThrowId, l: &Launch) -> Self {
-        Self { id, kind: l.kind, pos: l.origin, vel: l.vel, age: 0, resting: false, charge: l.charge }
+        Self {
+            id,
+            kind: l.kind,
+            pos: l.origin,
+            vel: l.vel,
+            age: 0,
+            resting: false,
+            charge: l.charge,
+            launched: l.style == ThrowStyle::Launched,
+            travelled: 0.0,
+            dud: false,
+            struck: None,
+        }
     }
 
-    /// Advance one tick of `dt` seconds.
+    /// Advance one tick of `dt` seconds through the level alone (no bodies).
     pub fn step(&mut self, data: &ThrowablesFile, level: &Level, dt: f32) -> Flight {
+        self.step_among(data, level, &[], dt)
+    }
+
+    /// Advance one tick of `dt` seconds; a launched grenade also meets the players' `bodies` (never its shooter's).
+    pub fn step_among(
+        &mut self,
+        data: &ThrowablesFile,
+        level: &Level,
+        bodies: &[crate::grenade::Body],
+        dt: f32,
+    ) -> Flight {
         let p = &data.projectile;
         self.age += 1;
         if self.pos.y < level.kill_y {
             return Flight::Lost;
+        }
+        if self.launched {
+            return self.step_launched(data, level, bodies, dt);
         }
         let flight_s = self.age as f32 * dt;
         let mut out = Flight::Flying;
@@ -574,6 +642,83 @@ impl Projectile {
         out
     }
 
+    /// A 40 mm grenade's tick: its own arc; the first impact (the level or a body) once it has flown `arm_m` sets it
+    /// off where it hit, an earlier one makes it a dud that bounces on (off a body it only drops) and never goes off.
+    /// Still flying after `max_flight_s`, it goes off in the air; a dud is gone then.
+    fn step_launched(
+        &mut self,
+        data: &ThrowablesFile,
+        level: &Level,
+        bodies: &[crate::grenade::Body],
+        dt: f32,
+    ) -> Flight {
+        let g = &data.grenade;
+        let mut out = Flight::Flying;
+        if !self.resting {
+            let half = Vec3::splat(g.radius_m);
+            self.vel.y -= g.gravity * dt;
+            let mut left = 1.0f32;
+            for _ in 0..4 {
+                let end = self.pos + self.vel * dt * left;
+                let tr = level.world.trace_solid(self.pos, end, half);
+                let reach = if tr.hit() { tr.end } else { end };
+                if !self.dud
+                    && let Some((t, body)) = first_body(self.id.owner, self.pos, reach, g.radius_m, bodies)
+                {
+                    let at = self.pos.lerp(reach, t);
+                    self.travelled += self.pos.distance(at);
+                    self.pos = at;
+                    self.struck = Some(body);
+                    if self.travelled >= g.arm_m {
+                        return Flight::Burst { at };
+                    }
+                    // A dud thuds off the body and drops.
+                    let speed = self.vel.length();
+                    self.dud = true;
+                    self.vel = -self.vel * g.dud_restitution * 0.25;
+                    return Flight::Bounced { at, speed };
+                }
+                self.travelled += self.pos.distance(reach);
+                self.pos = reach;
+                if !tr.hit() {
+                    break;
+                }
+                left *= 1.0 - tr.fraction;
+                let n = tr.normal;
+                if !self.dud && self.travelled >= g.arm_m {
+                    return Flight::Burst { at: self.pos + n * BLAST_OFF_SURFACE_M };
+                }
+                self.dud = true;
+                if n == Vec3::ZERO {
+                    // Stuck inside a wall: it stays there.
+                    self.vel = Vec3::ZERO;
+                    self.resting = true;
+                    break;
+                }
+                let into = self.vel.dot(n);
+                if into < 0.0 {
+                    let along = self.vel - n * into;
+                    self.vel = along * g.dud_friction - n * into * g.dud_restitution;
+                    if -into >= QUIET_BOUNCE_MPS {
+                        out = Flight::Bounced { at: self.pos, speed: -into };
+                    }
+                }
+                if n.y > 0.7 && self.vel.length() < data.projectile.rest_speed_mps {
+                    self.vel = Vec3::ZERO;
+                    self.resting = true;
+                    break;
+                }
+                if left <= 1e-4 {
+                    break;
+                }
+            }
+        }
+        if self.age as f32 * dt >= g.max_flight_s {
+            return if self.dud { Flight::Lost } else { Flight::Burst { at: self.pos } };
+        }
+        out
+    }
+
     /// The ground point an area grows from, where the grenade is now (`hit`: the normal it just met). On a floor:
     /// the floor under it. Else the ground below, up to the molotov's `ground_drop_m` (a smoke: its `lift_m`, so a
     /// smoke popping higher keeps its centre where it popped); with none there, the point itself.
@@ -586,6 +731,7 @@ impl Projectile {
         let drop = match self.kind {
             ThrowKind::Molotov => data.molotov.ground_drop_m,
             ThrowKind::Smoke => data.smoke.lift_m,
+            ThrowKind::Grenade => 0.0,
         };
         let start = self.pos + hit * 0.02;
         let tr = level.world.trace_solid(start, start - Vec3::Y * drop, Vec3::splat(r));
@@ -626,8 +772,13 @@ pub fn predict_path(
     dt: f32,
     max_ticks: u32,
 ) -> PredictedPath {
-    let launch = Launch { kind, origin, vel, charge, ..Default::default() };
-    let mut p = Projectile::new(ThrowId { owner: u64::MAX, seq: 0 }, &launch);
+    predict_launch(data, level, &Launch { kind, origin, vel, charge, ..Default::default() }, dt, max_ticks)
+}
+
+/// [`predict_path`] for a whole launch (its style too: a launcher's grenade flies its own arc).
+pub fn predict_launch(data: &ThrowablesFile, level: &Level, launch: &Launch, dt: f32, max_ticks: u32) -> PredictedPath {
+    let origin = launch.origin;
+    let mut p = Projectile::new(ThrowId { owner: u64::MAX, seq: 0 }, launch);
     let mut out = PredictedPath { points: vec![origin], ..Default::default() };
     for _ in 0..max_ticks {
         match p.step(data, level, dt) {
@@ -645,6 +796,24 @@ pub fn predict_path(
         }
     }
     out
+}
+
+/// When and where a grenade launched now goes off, flown through the level alone (as the host flies it, short of
+/// the bodies it cannot know of): the number of world steps until it does (counting the one on its launch tick) and
+/// the blast's centre. `None` if it never does (a dud, lost off the map).
+pub fn predict_blast(data: &ThrowablesFile, level: &Level, launch: &Launch, dt: f32) -> Option<(u16, Vec3)> {
+    let flight_s =
+        if launch.style == ThrowStyle::Launched { data.grenade.max_flight_s } else { data.projectile.max_flight_s };
+    let max = (flight_s / dt.max(1e-6)).ceil() as u32 + 2;
+    let mut p = Projectile::new(ThrowId { owner: u64::MAX, seq: launch.seq }, launch);
+    for k in 1..=max.min(u16::MAX as u32) {
+        match p.step(data, level, dt) {
+            Flight::Burst { at } => return Some((k as u16, at)),
+            Flight::Lost => return None,
+            Flight::Flying | Flight::Bounced { .. } => {}
+        }
+    }
+    None
 }
 
 // ---------------------------------------------------------------------------------------------- the areas
@@ -798,6 +967,17 @@ pub enum WorldEvent {
         kind: ThrowKind,
         at: Vec3,
     },
+    /// A 40 mm grenade went off at `at` (on the body of `struck`, if it met one): the host deals the blast.
+    Blast {
+        id: ThrowId,
+        at: Vec3,
+        struck: Option<u64>,
+    },
+    /// A 40 mm grenade met `body` before it armed: a dud from now on.
+    Struck {
+        id: ThrowId,
+        body: u64,
+    },
     /// Smoke put this fire out.
     Doused {
         id: ThrowId,
@@ -829,6 +1009,17 @@ impl ThrowWorld {
 
     /// Advance one tick: areas age (and end), grenades fly and go off, smoke puts out fire.
     pub fn step(&mut self, data: &ThrowablesFile, level: &Level, dt: f32) -> Vec<WorldEvent> {
+        self.step_among(data, level, dt, &[])
+    }
+
+    /// [`Self::step`] with the players' `bodies` for the 40 mm grenades to meet.
+    pub fn step_among(
+        &mut self,
+        data: &ThrowablesFile,
+        level: &Level,
+        dt: f32,
+        bodies: &[crate::grenade::Body],
+    ) -> Vec<WorldEvent> {
         let mut out = Vec::new();
         for s in &mut self.smokes {
             s.age += 1;
@@ -842,9 +1033,15 @@ impl ThrowWorld {
         while i < self.projectiles.len() {
             let p = &mut self.projectiles[i];
             let (id, kind) = (p.id, p.kind);
-            match p.step(data, level, dt) {
+            let struck_before = p.struck;
+            let flight = p.step_among(data, level, bodies, dt);
+            let struck = p.struck;
+            match flight {
                 Flight::Flying => i += 1,
                 Flight::Bounced { at, speed } => {
+                    if let (None, Some(body)) = (struck_before, struck) {
+                        out.push(WorldEvent::Struck { id, body });
+                    }
                     out.push(WorldEvent::Bounced { id, kind, at, speed });
                     i += 1;
                 }
@@ -853,9 +1050,14 @@ impl ThrowWorld {
                     match kind {
                         ThrowKind::Smoke => self.smokes.push(Smoke::new(id, at)),
                         ThrowKind::Molotov => self.fires.push(Fire::new(id, at)),
+                        ThrowKind::Grenade => {}
                     }
-                    out.push(WorldEvent::Burst { id, kind, at });
+                    out.push(match kind {
+                        ThrowKind::Grenade => WorldEvent::Blast { id, at, struck },
+                        _ => WorldEvent::Burst { id, kind, at },
+                    });
                 }
+
                 Flight::Lost => {
                     self.projectiles.remove(i);
                     out.push(WorldEvent::Lost { id });

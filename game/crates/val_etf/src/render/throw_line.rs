@@ -85,6 +85,7 @@ pub(crate) fn draw_throw_line(
         let radius = match kind {
             ThrowKind::Smoke => data.throwables.smoke.radius_m,
             ThrowKind::Molotov => data.throwables.molotov.radius_m,
+            ThrowKind::Grenade => data.throwables.grenade.blast.radius_m,
         };
         draw_path(&mut gizmos, &path, if i == 0 { OVERHAND } else { UNDERHAND }, radius, i == 0);
     }

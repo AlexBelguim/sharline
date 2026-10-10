@@ -183,6 +183,19 @@
             files: ["throw/douse.ogg"], category: Weapons, volume: 0.7, pitch_jitter: 0.05,
             spatial: true, ref_distance_m: 3.0, max_distance_m: 40.0,
         ),
+        // 40 mm grenades (playtest round 4, item I). Placeholders: copies of existing sounds (the Warden's shots, the
+        // molotov's burst) under their own names, so a real sound drops in, re-pitched here: the UGL's shot pitched
+        // down to a hollow thump, the blast to a heavy crump (far away, the distant gunshot).
+        "weapons/ugl_launch": (
+            files: ["weapons/ugl_launch_1.ogg", "weapons/ugl_launch_2.ogg", "weapons/ugl_launch_3.ogg"],
+            category: Weapons, volume: 0.6, pitch: 0.5, pitch_jitter: 0.04,
+            spatial: true, ref_distance_m: 4.0, max_distance_m: 120.0,
+        ),
+        "throw/grenade_blast": (
+            files: ["throw/grenade_blast.ogg"], category: Weapons, volume: 1.0, pitch: 0.55, pitch_jitter: 0.06,
+            spatial: true, ref_distance_m: 8.0, max_distance_m: 160.0,
+            far: Some((sound: "weapons/shot_distant", beyond_m: 70.0)),
+        ),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),

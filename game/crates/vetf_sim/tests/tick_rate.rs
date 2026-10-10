@@ -144,6 +144,7 @@ fn a_held_spray_fires_on_the_same_schedule_at_every_tick_rate() {
         speed_frac: 0.0,
         broken_arms: false,
         hands_busy: false,
+        raise: false,
     };
     for gun in ["ar7_mako", "vk50_warden", "sk9_skink"] {
         let times: Vec<Vec<f32>> = rates()

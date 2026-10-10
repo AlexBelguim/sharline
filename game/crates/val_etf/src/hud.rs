@@ -159,6 +159,10 @@ struct AmmoCounterMag;
 struct ThrowRoot;
 #[derive(Component)]
 struct ThrowSlot(ThrowKind);
+
+/// The UGL's line in the throwables panel.
+#[derive(Component)]
+struct UglSlot;
 #[derive(Component)]
 struct ActionRoot;
 #[derive(Component)]
@@ -481,7 +485,7 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
                 justify_content: JustifyContent::SpaceBetween,
                 padding: UiRect::axes(px(12), px(8)),
                 column_gap: px(14),
-                width: px(240),
+                min_width: px(240),
                 display: Display::None,
                 ..default()
             }),
@@ -491,6 +495,12 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
     for kind in ThrowKind::ALL {
         commands.spawn((ThrowSlot(kind), fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12), ChildOf(throws)));
     }
+    commands.spawn((
+        UglSlot,
+        fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12),
+        Node { display: Display::None, ..default() },
+        ChildOf(throws),
+    ));
 
     // --- action readout (under the crosshair): reload, item use, mag check, fire mode
     commands.spawn((
@@ -948,28 +958,63 @@ pub(crate) fn throw_text(kind: ThrowKind, key: Option<&str>, left: u8) -> String
     format!("{key}{} ×{left}", kind.label())
 }
 
+/// The UGL's line: its key and whether it can fire, never how many grenades are left (they are rounds: the
+/// no-counter rule), except with MAG CHECK on EXACT ("G  UGL READY ×2").
+pub(crate) fn ugl_text(key: Option<&str>, left: u8, loading: bool, exact: bool) -> String {
+    let key = key.map_or(String::new(), |k| format!("{k}  "));
+    let state = match (left, loading) {
+        (0, _) => "EMPTY",
+        (_, true) => "LOADING",
+        _ => "READY",
+    };
+    let count = if exact { format!(" ×{left}") } else { String::new() };
+    format!("{key}UGL {state}{count}")
+}
+
 /// The throwables carried, under the magazine cards: shown while alive with a life's share of them, each dimmed
-/// once none is left.
+/// once none is left; and the UGL's state with one on the gun.
 #[allow(clippy::type_complexity)]
 fn update_throwables(
     me: Query<(&PlayerItems, &PlayerLoadout, &Vitals), With<Controlled>>,
     settings: Res<Settings>,
+    matches: Query<&MatchState>,
     mut root: Query<&mut Node, With<ThrowRoot>>,
     mut slots: Query<(&ThrowSlot, &mut Text, &mut TextColor)>,
+    mut ugl: Query<(&mut Node, &mut Text, &mut TextColor), (With<UglSlot>, Without<ThrowRoot>, Without<ThrowSlot>)>,
 ) {
     use crate::settings::Action;
-    let shown = me.iter().next().filter(|(_, lo, v)| !v.health.dead && lo.0.throws.total() > 0);
+    let shown =
+        me.iter().next().filter(|(_, lo, v)| !v.health.dead && (lo.0.throws.total() > 0 || lo.0.weapon.ugl_rounds > 0));
     let display = if shown.is_some() { Display::Flex } else { Display::None };
     for mut n in &mut root {
         if n.display != display {
             n.display = display;
         }
     }
-    let Some((items, ..)) = shown else { return };
+    let Some((items, lo, _)) = shown else { return };
+    let has_ugl = lo.0.weapon.ugl_rounds > 0;
+    for (mut node, mut text, mut color) in &mut ugl {
+        let display = if has_ugl { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
+        let g = &items.0.gl;
+        let exact = current_mag_check(&matches, &settings).is_exact();
+        let key = settings.keybinds.slot(Action::Underbarrel, 0).map(|b| b.label());
+        let want = ugl_text(key.as_deref(), g.ugl, g.cooldown > 0, exact);
+        if text.0 != want {
+            text.0 = want;
+        }
+        let c = if g.ugl > 0 && g.cooldown == 0 { kit::TEXT } else { kit::TEXT_LOW };
+        if color.0 != c {
+            color.0 = c;
+        }
+    }
     for (slot, mut text, mut color) in &mut slots {
         let action = match slot.0 {
             ThrowKind::Smoke => Action::ThrowSmoke,
             ThrowKind::Molotov => Action::ThrowMolotov,
+            ThrowKind::Grenade => continue,
         };
         let key = settings.keybinds.slot(action, 0).map(|b| b.label());
         let left = items.0.throw.left.get(slot.0);
@@ -1704,6 +1749,16 @@ mod tests {
     fn throwables_read_key_name_and_count() {
         assert_eq!(throw_text(ThrowKind::Smoke, Some("4"), 1), "4  SMOKE ×1");
         assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
+    }
+
+    /// The UGL's line says whether it can fire, never how many grenades are left, unless MAG CHECK is EXACT.
+    #[test]
+    fn the_ugl_line_reads_a_state_not_a_count() {
+        assert_eq!(ugl_text(Some("G"), 3, false, false), "G  UGL READY");
+        assert_eq!(ugl_text(Some("G"), 2, true, false), "G  UGL LOADING");
+        assert_eq!(ugl_text(None, 0, false, false), "UGL EMPTY");
+        assert!(!ugl_text(Some("G"), 2, false, false).chars().any(|c| c.is_ascii_digit()), "no count");
+        assert_eq!(ugl_text(Some("G"), 2, false, true), "G  UGL READY ×2", "MAG CHECK: EXACT");
     }
 
     fn entry(killer: Option<&str>, helpers: &[&str], cause: DeathCause) -> FeedEntry {

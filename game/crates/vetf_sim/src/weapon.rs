@@ -62,6 +62,10 @@ pub struct WeaponLoadout {
     pub laser: bool,
     /// `mods.hip_spread` with the laser off: the laser's own `hip_spread` counts only while it is on (D2).
     pub hip_spread_laser_off: f32,
+    /// 40 mm grenades the gun's underbarrel launcher (attachments.ron `launcher: true`) carries each life, from
+    /// `throwables.ron` `grenade.ugl.rounds`; 0 without one.
+    #[serde(default)]
+    pub ugl_rounds: u8,
 }
 
 /// Serializable copy of [`ModifierTotals`].
@@ -127,6 +131,7 @@ impl WeaponLoadout {
             .or_else(|| data.attachment(&spec.mag_default).and_then(|a| a.capacity))?;
         let zoom = chosen.iter().find(|a| a.cat == AttachmentCategory::Optic).map_or(1.0, |a| a.start_zoom());
         let laser = chosen.iter().any(|a| a.laser);
+        let ugl_rounds = if chosen.iter().any(|a| a.launcher) { data.throwables.grenade.ugl.rounds } else { 0 };
         let hip_spread_laser_off = ModifierTotals::combine(chosen.iter().copied().filter(|a| !a.laser)).hip_spread;
         Some(Self {
             weapon: weapon as u8,
@@ -137,6 +142,7 @@ impl WeaponLoadout {
             mods: ModifierTotals::combine(chosen.iter().copied()).into(),
             laser,
             hip_spread_laser_off,
+            ugl_rounds,
         })
     }
 
@@ -335,6 +341,8 @@ pub struct WeaponEnv {
     /// An item is in hand (or was put away this tick, unless a reload put it away): the gun is down like
     /// when sprinting, and no reload.
     pub hands_busy: bool,
+    /// A shot of the underbarrel launcher is waiting: the gun comes up for it as for a trigger pull.
+    pub raise: bool,
 }
 
 /// A shot fired this tick.
@@ -480,6 +488,7 @@ impl WeaponState {
         // eye, or fired a moment ago; a mantle or an item in hand always does. It takes `sprint_to_fire_s` to bring
         // it back up, and the sprint goes on meanwhile.
         let up = gun_in_use(b, self.action)
+            || env.raise
             || self.fire_queued
             || self.ads > 0.0
             || (self.since_shot as f32 * dt) < data.movement.speed.sprint_gun_hold_s;
@@ -847,6 +856,7 @@ mod tests {
             speed_frac: 0.0,
             broken_arms: false,
             hands_busy: false,
+            raise: false,
         }
     }
 

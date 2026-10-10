@@ -1,12 +1,15 @@
-//! Smoke grenades and molotovs in a match (item 10b; the rules are `vetf_sim::throwable`, the look
-//! `render::throw_fx`).
+//! Smoke grenades, molotovs and 40 mm grenades in a match (item 10b, playtest round 4 item I; the rules are
+//! `vetf_sim::throwable` and `vetf_sim::grenade`, the look `render::throw_fx`).
 //!
 //! - **The host** ([`host_step`], in the host's resolve chain): flies every grenade the players throw (each
 //!   [`ThrowLaunched`] from the authoritative simulation), pops the smokes, lights the fires, lets smoke put them
 //!   out, and burns whoever stands in a fire: a pulse every `pulse_s` through the halo and health rules (the
 //!   thrower and teammates too), with the usual damage indicator; a burn kill is the thrower's kill when the
 //!   victim is their enemy (cause FIRE), else nobody's. It tells every client what happens ([`ThrowNews`]). Its
-//!   [`HostThrows`] is what the test bots see smoke with.
+//!   [`HostThrows`] is what the test bots see smoke with. 40 mm grenades meet the players' bodies too, and their
+//!   blast ([`blast_players`]) hurts whoever it sees (the shooter a share, teammates their share), with a hit marker
+//!   for the shooter and the damage indicator for the hurt, and knocks them back. The shooter's own knock comes
+//!   from their own step (predicted, `vetf_sim::grenade`), unless the grenade met a body: then the host knocks them.
 //! - **Every client** (the host's own too): [`ThrowView`], the grenades in flight (the local player's own from the
 //!   moment it leaves the hand, predicted along the same deterministic arc, then confirmed by the host), the smoke
 //!   clouds and fires on their own clocks, and the bullet tunnels cut through the clouds by every shot this
@@ -22,7 +25,8 @@ use bevy::prelude::*;
 use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
-use vetf_sim::data::Ruleset;
+use vetf_sim::data::{Core, Ruleset};
+use vetf_sim::grenade::{Body, blast_hit, reach};
 use vetf_sim::level::{Level, Team};
 use vetf_sim::throwable::{
     Fire, Flight, Launch, Projectile, Smoke, ThrowId, ThrowKind, ThrowWorld, ThrowablesFile, Tunnels, WorldEvent, burn,
@@ -52,6 +56,8 @@ pub struct ThrowViewSystems;
 
 /// The recap's word for burn damage (no gun: the death screen prints it as it is).
 pub const MOLOTOV: &str = "molotov";
+/// The recap's word for a 40 mm grenade's blast.
+pub const GRENADE: &str = "grenade";
 
 // ---------------------------------------------------------------------------------------------- the host
 
@@ -81,8 +87,20 @@ impl HostThrows {
     }
 }
 
+/// A player as the host's throwables see them.
+type ThrowTarget<'a> = (
+    Entity,
+    &'a PlayerId,
+    &'a PlayerInfo,
+    &'a PlayerLoadout,
+    &'a mut Vitals,
+    &'a mut PlayerMove,
+    &'a mut PlayerItems,
+    &'a mut ServerPlayer,
+);
+
 /// One host tick of throwables, after the shot claims and before the deaths are handled.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn host_step(
     editor: Option<Res<crate::build_editor::EditorActive>>,
     data: Res<Data>,
@@ -90,10 +108,11 @@ pub(crate) fn host_step(
     time: Res<Time>,
     mut host: ResMut<HostThrows>,
     mut launched: MessageReader<ThrowLaunched>,
-    mut players: Query<(Entity, &PlayerId, &PlayerInfo, &PlayerLoadout, &mut Vitals, &PlayerMove, &mut ServerPlayer)>,
+    mut players: Query<ThrowTarget>,
     matches: Query<&MatchState>,
     mut news: ClientLinks<ThrowNews>,
     mut damage: Query<&mut MessageSender<DamageTaken>>,
+    mut confirms: Query<&mut MessageSender<HitConfirm>>,
     mut deaths: MessageWriter<PlayerDied>,
 ) {
     if editor.is_some_and(|e| e.0) {
@@ -124,12 +143,30 @@ pub(crate) fn host_step(
         host.teams.insert(id, launch.team);
         send_to_every_client(&mut news, ThrowNews::Thrown { id, launch });
     }
-    for e in host.world.step(t, &level, dt) {
+    // 40 mm grenades meet the living players' bodies.
+    let bodies: Vec<Body> = players
+        .iter()
+        .filter(|(.., v, _, _, _)| !v.health.dead)
+        .map(|(_, id, _, _, _, mv, ..)| Body::of(&data, id.0, &mv.0))
+        .collect();
+    let mut blasts = Vec::new();
+    let mut settled = Vec::new();
+    for e in host.world.step_among(t, &level, dt, &bodies) {
         match e {
             WorldEvent::Burst { id, kind, at } => {
                 let team = host.teams.remove(&id).flatten();
                 send_to_every_client(&mut news, ThrowNews::Burst { id, kind, at, team });
             }
+            WorldEvent::Blast { id, at, struck } => {
+                let team = host.teams.remove(&id).flatten();
+                send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Grenade, at, team });
+                blasts.push(Blast { id, at, team, on_body: struck.is_some() });
+                if struck.is_some() {
+                    settled.push(id);
+                }
+            }
+            // A dud off a body: its shooter's predicted blast never comes.
+            WorldEvent::Struck { id, .. } => settled.push(id),
             WorldEvent::Doused { id, .. } => send_to_every_client(&mut news, ThrowNews::Doused { id }),
             WorldEvent::Lost { id } => {
                 host.teams.remove(&id);
@@ -137,17 +174,29 @@ pub(crate) fn host_step(
             WorldEvent::Bounced { .. } => {}
         }
     }
+    // A grenade that met a body went off (or became a dud) before its shooter's own step expected it: that blast is
+    // forgotten (the shooter's prediction is corrected), and the host knocks them itself below.
+    for id in settled {
+        if let Some((.., mut items, _)) = players.iter_mut().find(|(_, pid, ..)| pid.0 == id.owner) {
+            items.0.gl.forget(id.seq);
+        }
+    }
 
-    // Burning: only while shots hurt (not in the lobby, nor once the match is over).
+    // Damage: only while shots hurt (not in the lobby, nor once the match is over).
     let hurts = m.is_none_or(|m| takes_damage(m.phase));
     let rules = m.map_or(Ruleset::FULL, |m| m.rules);
+    let now = time.elapsed_secs_f64();
     let owners: HashMap<u64, (Entity, Option<Team>)> =
         players.iter().map(|(e, id, info, ..)| (id.0, (e, info.team))).collect();
+    let links: HashMap<Entity, Entity> = players.iter().map(|(e, .., sp)| (e, sp.link)).collect();
+    let ctx = BlastCtx { data: &data, level: &level, rules, hurts, now, owners: &owners };
+    for b in &blasts {
+        blast_players(&ctx, b, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
+    }
     let fd = t.molotov.damage;
-    let now = time.elapsed_secs_f64();
     let HostThrows { world, burn: clocks, .. } = &mut *host;
     let mut dealt = Vec::new();
-    for (e, id, info, lo, mut v, mv, mut sp) in &mut players {
+    for (e, id, info, lo, mut v, mv, _, mut sp) in &mut players {
         let fire = (hurts && !v.health.dead && v.protected_s <= 0.0)
             .then(|| world.fire_under(t, dt, mv.0.pos).copied())
             .flatten();
@@ -192,12 +241,148 @@ pub(crate) fn host_step(
         }
     }
     for (te, hit) in dealt {
-        if let Ok((.., v, _, mut tsp)) = players.get_mut(te) {
+        if let Ok((.., v, _, _, mut tsp)) = players.get_mut(te) {
             tsp.life.dealt(&hit);
             tsp.recap_due |= v.health.dead;
         }
     }
     clocks.retain(|e, _| players.contains(*e));
+}
+
+/// A 40 mm grenade that went off this tick.
+#[derive(Debug, Clone, Copy)]
+struct Blast {
+    id: ThrowId,
+    at: Vec3,
+    /// The shooter's team when they fired it.
+    team: Option<Team>,
+    /// It went off on a player's body (the shooter's own step did not expect it then).
+    on_body: bool,
+}
+
+/// What every blast this tick shares.
+struct BlastCtx<'a> {
+    data: &'a vetf_sim::GameData,
+    level: &'a Level,
+    rules: Ruleset,
+    /// Damage counts (a live match); the knock always does.
+    hurts: bool,
+    now: f64,
+    /// Every player's entity and team, by id.
+    owners: &'a HashMap<u64, (Entity, Option<Team>)>,
+}
+
+/// How much of a blast's damage a player takes: the shooter `self_mult`, an enemy all of it, anyone else (a
+/// teammate) `team_mult`.
+pub fn blast_share(b: &vetf_sim::grenade::BlastSpec, own: bool, enemy: bool) -> f32 {
+    if own {
+        b.self_mult
+    } else if enemy {
+        1.0
+    } else {
+        b.team_mult
+    }
+}
+
+/// One grenade's blast: everyone it sees within its radius is knocked back and, while shots hurt, takes its damage
+/// (their share of it) through the halo. The shooter's own knock is their own step's, unless it went off on a body.
+/// The shooter gets a hit marker for each enemy hurt and the kill of an enemy it kills (cause GRENADE); the hurt get
+/// the damage indicator from the blast.
+#[allow(clippy::too_many_arguments)]
+fn blast_players(
+    c: &BlastCtx,
+    blast: &Blast,
+    players: &mut Query<ThrowTarget>,
+    damage: &mut Query<&mut MessageSender<DamageTaken>>,
+    confirms: &mut Query<&mut MessageSender<HitConfirm>>,
+    links: &HashMap<Entity, Entity>,
+    deaths: &mut MessageWriter<PlayerDied>,
+) {
+    let b = &c.data.throwables.grenade.blast;
+    let shooter = c.owners.get(&blast.id.owner).map(|o| o.0);
+    let mut dealt = Vec::new();
+    for (e, id, info, lo, mut v, mut mv, _, mut sp) in players.iter_mut() {
+        if v.health.dead {
+            continue;
+        }
+        let own = id.0 == blast.id.owner;
+        let Some(r) = reach(b, &c.level.world, blast.at, &Body::of(c.data, id.0, &mv.0)) else { continue };
+        let protected = v.protected_s > 0.0;
+        if own {
+            if blast.on_body {
+                vetf_sim::movement::knock(&mut mv.0, r.knock * b.self_knock_mult);
+            }
+        } else if !protected {
+            vetf_sim::movement::knock(&mut mv.0, r.knock);
+        }
+        if !c.hurts || protected {
+            continue;
+        }
+        let enemy = !own && hostile(blast.team, info.team);
+        let dmg = r.damage * blast_share(b, own, enemy);
+        if dmg <= 0.0 {
+            continue;
+        }
+        let spec = lo.0.halo;
+        let Vitals { health, halo, wounds, .. } = &mut *v;
+        let out = blast_hit(b.zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
+        wounds.sync(health, &c.rules);
+        if out.to_hp > 0.0 && !own && spec.core != Some(Core::Phase) {
+            wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
+        }
+        let killer = shooter.filter(|_| enemy);
+        if killer.is_some() {
+            sp.last_attacker = killer;
+        }
+        let hit = Hit {
+            shooter: blast.id.owner,
+            victim: id.0,
+            victim_life: sp.life.number,
+            weapon: GRENADE,
+            zone: b.zone,
+            shield: out.absorbed,
+            health: out.to_hp,
+            range_m: r.dist_m,
+            from: blast.at,
+            at_s: c.now,
+        };
+        if shooter.is_some() {
+            sp.life.took(&hit);
+        }
+        if let Ok(mut s) = damage.get_mut(sp.link) {
+            s.send::<ReliableChannel>(DamageTaken { from: blast.at, zone: b.zone, shield: out.absorbed > 0.0 });
+        }
+        if out.died {
+            deaths.write(PlayerDied { victim: e, killer, zone: Some(b.zone), cause: DeathCause::Blast });
+        }
+        if let Some(k) = killer {
+            let kind = if out.died {
+                HitKind::Kill
+            } else if out.absorbed > 0.0 && out.to_hp <= 0.0 {
+                HitKind::Shield
+            } else {
+                HitKind::Health
+            };
+            let confirm = HitConfirm {
+                victim: id.0,
+                zone: b.zone,
+                kind,
+                shield_broke: out.shield_broke,
+                seq: u32::MAX,
+                point: Body::of(c.data, id.0, &mv.0).centre(),
+            };
+            dealt.push((k, hit, confirm));
+        }
+    }
+    for (k, hit, confirm) in dealt {
+        if let Some(mut s) = links.get(&k).and_then(|l| confirms.get_mut(*l).ok()) {
+            s.send::<ReliableChannel>(confirm);
+        }
+        if let Ok((.., v, _, _, mut ksp)) = players.get_mut(k) {
+            ksp.life.dealt(&hit);
+            ksp.recap_due |= v.health.dead;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------- the view
@@ -237,6 +422,18 @@ pub struct FireView {
     pub voice: Option<Entity>,
 }
 
+/// A 40 mm grenade's blast as this client sees it: where, and how long ago (s; its fire, smoke and flash in
+/// `render::throw_fx` play out over this).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BlastView {
+    pub id: ThrowId,
+    pub at: Vec3,
+    pub age_s: f32,
+}
+
+/// A blast's look is over by then (s): it is forgotten.
+pub const BLAST_KEEP_S: f32 = 4.0;
+
 /// Something to hear.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ThrowSound {
@@ -256,6 +453,7 @@ pub struct ThrowView {
     pub flying: Vec<Flying>,
     pub smokes: Vec<SmokeView>,
     pub fires: Vec<FireView>,
+    pub blasts: Vec<BlastView>,
     /// The view's clock (s): bullet tunnels age on it.
     pub now_s: f32,
     /// Frame time not yet stepped.
@@ -350,6 +548,11 @@ impl ThrowView {
                             self.fires.push(FireView { fire: Fire::new(id, at), doused_s: None, voice: None });
                         }
                     }
+                    ThrowKind::Grenade => {
+                        if !self.blasts.iter().any(|b| b.id == id) {
+                            self.blasts.push(BlastView { id, at, age_s: 0.0 });
+                        }
+                    }
                 }
                 self.sounds.push(ThrowSound::Burst(id, kind, at));
             }
@@ -370,12 +573,17 @@ impl ThrowView {
         self.flying.clear();
         self.smokes.clear();
         self.fires.clear();
+        self.blasts.clear();
         self.sounds.clear();
     }
 
     /// Step the grenades and age the areas by `elapsed_s` of frame time, in whole ticks of `dt`.
     pub fn advance(&mut self, data: &ThrowablesFile, level: &Level, dt: f32, fade_s: f32, elapsed_s: f32) {
         self.now_s += elapsed_s;
+        for b in &mut self.blasts {
+            b.age_s += elapsed_s;
+        }
+        self.blasts.retain(|b| b.age_s < BLAST_KEEP_S);
         self.acc = (self.acc + elapsed_s).min(dt * 8.0);
         while self.acc >= dt {
             self.acc -= dt;
@@ -452,7 +660,8 @@ fn reset_view(mut view: ResMut<ThrowView>, mut sfx: Sfx) {
     *view = ThrowView::default();
 }
 
-/// Our own grenades fly the moment they leave the hand (the simulation's tick events, outside rollback).
+/// Our own grenades fly the moment they leave the hand or the launcher (the simulation's tick events, outside
+/// rollback). A launcher's sound is the gun's (`sound.rs`).
 fn own_throws(
     mut events: MessageReader<LocalPlayerEvents>,
     mut view: ResMut<ThrowView>,
@@ -460,10 +669,15 @@ fn own_throws(
     me: Query<(&PlayerId, &PlayerInfo), With<Controlled>>,
 ) {
     for e in events.read() {
+        let team = me.iter().find(|(id, _)| id.0 == e.player).and_then(|(_, info)| info.team);
         if let Some(mut l) = e.events.throw.launched {
-            l.team = me.iter().find(|(id, _)| id.0 == e.player).and_then(|(_, info)| info.team);
+            l.team = team;
             view.own_launch(e.player, &l);
             sfx.play(Play::new(cue::THROW));
+        }
+        if let Some(mut l) = e.events.grenade.fired {
+            l.team = team;
+            view.own_launch(e.player, &l);
         }
     }
 }
@@ -522,6 +736,9 @@ fn play_sounds(mut view: ResMut<ThrowView>, mut sfx: Sfx) {
             }
             ThrowSound::Burst(_, ThrowKind::Smoke, at) => {
                 sfx.play(Play::new(cue::SMOKE_POP).at(Some(at)));
+            }
+            ThrowSound::Burst(_, ThrowKind::Grenade, at) => {
+                sfx.play(Play::new(cue::GRENADE_BLAST).at(Some(at)));
             }
             ThrowSound::Burst(id, ThrowKind::Molotov, at) => {
                 sfx.play(Play::new(cue::MOLOTOV_BURST).at(Some(at)));
@@ -664,6 +881,53 @@ mod tests {
         v.apply(ThrowNews::Burst { id, kind: ThrowKind::Smoke, at: Vec3::ZERO, team: None }, t, &level, DT);
         v.apply(ThrowNews::Clear, t, &level, DT);
         assert!(v.smokes.is_empty() && v.flying.is_empty());
+    }
+
+    /// A 40 mm grenade's news: our own launch flies at once on its own arc and waits where it hit for the host's
+    /// blast; the blast leaves no cloud or fire, only the blast's look (and its sound), which the view forgets after a
+    /// while.
+    #[test]
+    fn a_grenade_blast_is_seen_heard_and_forgotten() {
+        let d = GameData::embedded();
+        let t = &d.throwables;
+        let level = yard();
+        let mut v = ThrowView::default();
+        let id = ThrowId { owner: 9, seq: 1 };
+        let round = Launch {
+            kind: ThrowKind::Grenade,
+            seq: 1,
+            origin: Vec3::new(0.0, 1.5, 0.0),
+            vel: Vec3::new(0.0, -10.0, -40.0),
+            style: vetf_sim::throwable::ThrowStyle::Launched,
+            ..Default::default()
+        };
+        v.own_launch(9, &round);
+        for _ in 0..5 {
+            v.advance(t, &level, DT, 0.5, 0.1);
+        }
+        assert!(v.flying[0].landed, "it hit the floor and waits for the host");
+        assert!(v.flying[0].p.pos.z < -3.0, "flown fast: {}", v.flying[0].p.pos);
+        v.apply(ThrowNews::Burst { id, kind: ThrowKind::Grenade, at: Vec3::ZERO, team: None }, t, &level, DT);
+        assert!(v.flying.is_empty() && v.smokes.is_empty() && v.fires.is_empty());
+        assert_eq!(v.blasts.len(), 1);
+        assert!(matches!(v.sounds.last(), Some(ThrowSound::Burst(_, ThrowKind::Grenade, _))));
+        v.apply(ThrowNews::Burst { id, kind: ThrowKind::Grenade, at: Vec3::ZERO, team: None }, t, &level, DT);
+        assert_eq!(v.blasts.len(), 1, "once");
+        for _ in 0..((BLAST_KEEP_S + 0.2) / 0.1) as u32 {
+            v.advance(t, &level, DT, 0.5, 0.1);
+        }
+        assert!(v.blasts.is_empty(), "forgotten");
+    }
+
+    /// A blast's damage share: all of it for an enemy, `self_mult` for the shooter, `team_mult` for a teammate.
+    #[test]
+    fn the_shooter_and_teammates_take_their_share_of_a_blast() {
+        let b = GameData::embedded().throwables.grenade.blast;
+        assert_eq!(blast_share(&b, false, true), 1.0);
+        assert_eq!(blast_share(&b, true, false), b.self_mult);
+        assert_eq!(blast_share(&b, true, true), b.self_mult, "your own grenade is never an enemy's");
+        assert_eq!(blast_share(&b, false, false), b.team_mult);
+        assert!(b.self_mult > 0.0 && b.self_mult < 0.5 && b.team_mult == 0.0);
     }
 
     /// Markers see smoke as the bots do; a shot through a cloud cuts a tunnel (only through the clouds it

@@ -82,5 +82,48 @@
         held_tilt_deg: 20.0,
         rag_glow: 6.0,
         tumble_rps: 1.6,
+        // A 40 mm round in flight: dark olive, its base glowing a faint amber (emissive times round_glow) so the
+        // arc can be followed.
+        round_color: (0.18, 0.2, 0.12),
+        round_glow: 2.5,
+    ),
+    // A 40 mm grenade's blast (playtest round 4, item I): the same painted cards as the fire and the smoke, short
+    // lived. Sizes are metres, times seconds from the blast.
+    blast: (
+        // The fireball: flame tongues whose feet fill a ball of fire_radius_m (flattened below, so it hugs what it
+        // hit) and sparks, per VIDEO preset. It flashes out to full size in grow_s and burns away by burn_s.
+        flames: (14, 18, 24, 30),
+        embers: (8, 12, 16, 22),
+        fire_radius_m: 0.9,
+        flame_size: (0.55, 1.0),
+        flame_aspect: 1.5,
+        flicker: 0.3,
+        flicker_hz: (6.0, 12.0),
+        grow_s: 0.08,
+        burn_s: 0.5,
+        // Unlit and additive, hotter than the molotov's flames.
+        tint: (1.0, 0.6, 0.22),
+        glow: 4.5,
+        ember_tint: (1.0, 0.7, 0.3),
+        ember_glow: 7.0,
+        ember_size: 0.06,
+        ember_rise_m: 1.6,
+        ember_rise_s: 0.6,
+        // The smoke: a small, dark cloud of puffs (the smoke grenade's look and light, darker), sitting on what the
+        // blast hit. It billows out over smoke_grow_s, holds smoke_hold_s and thins away over smoke_fade_s. Visual
+        // only: it hides nothing.
+        smoke_cards: (10, 14, 18, 22),
+        smoke_card_size: (1.0, 1.7),
+        smoke_radius_m: 1.5,
+        smoke_tint: (0.24, 0.22, 0.2),
+        smoke_opacity: 0.85,
+        smoke_grow_s: 0.45,
+        smoke_hold_s: 0.4,
+        smoke_fade_s: 1.6,
+        // The flash: a point light without shadows, dying with the fireball.
+        light_color: (1.0, 0.6, 0.3),
+        light_lumens: 250000.0,
+        light_range_m: 14.0,
+        light_s: 0.3,
     ),
 )

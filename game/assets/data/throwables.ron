@@ -83,4 +83,54 @@
             shield_soak: 0.5,
         ),
     ),
+    // The 40 mm grenade (playtest round 4, item I; vetf_sim/src/grenade.rs): the UGL-40 under the Mako fires it
+    // (the Underbarrel key, G), and so does the LAUNCHERS variant's launcher. Host-authoritative and deterministic
+    // like the rest: the host flies it, the shooter's client at once along the same arc.
+    grenade: (
+        // Launch: from the muzzle (view space from the eye: right, up, forward; from the eye when the muzzle is in a
+        // wall), along the aim lifted lift_deg, at speed_mps, plus inherit of the shooter's own velocity. With its
+        // own gravity this is a fast, flat arc: on the crosshair out to about 20 m, a metre low at 30 m, so a long
+        // shot is aimed a little high.
+        muzzle: (0.12, -0.14, 0.5),
+        speed_mps: 45.0,
+        lift_deg: 2.5,
+        inherit: 0.5,
+        radius_m: 0.04,
+        gravity: 10.0,
+        // Still flying after this long, it goes off in the air (a dud is gone).
+        max_flight_s: 4.0,
+        // It arms after flying arm_m: from then on its first impact (a wall, the floor, a player) sets it off. An
+        // impact before that makes it a dud: it bounces off (dud_restitution and dud_friction, like a thrown
+        // grenade's), off a body it only drops, and it never goes off. Short on purpose: fired straight down at your
+        // own feet while standing it is a dud (about 1 m of flight), but from a jump it arms, so jump, look down and
+        // fire is a grenade jump.
+        arm_m: 1.5,
+        dud_restitution: 0.3,
+        dud_friction: 0.5,
+        // The blast: damage on `zone` through the halo as a bullet's would (its arc first), full within full_m of the
+        // centre and falling linearly to edge_damage at radius_m (measured to the nearest point of the body), none
+        // past it. A wall between the blast and the body (its nearest point, chest and head all hidden) blocks it.
+        // A direct hit kills a bare torso (120 HP); through a T2 halo it takes about two.
+        // The shooter takes self_mult of it (a grenade jump costs about 26 HP), teammates team_mult (no friendly
+        // fire). Everyone it reaches is knocked away from the centre and a little up (knock_up): knock_mps at the
+        // centre down to knock_edge_mps at the edge. The shooter gets self_knock_mult of theirs: a grenade at your
+        // feet lifts you about 2 m, more on top of a jump (grenade jumps).
+        blast: (
+            radius_m: 4.5,
+            full_m: 0.9,
+            damage: 130.0,
+            edge_damage: 15.0,
+            zone: torso,
+            self_mult: 0.2,
+            team_mult: 0.0,
+            knock_mps: 9.0,
+            knock_edge_mps: 1.5,
+            knock_up: 0.35,
+            self_knock_mult: 1.0,
+        ),
+        // The UGL-40 (attachments.ron `launcher: true`): this many grenades per life, a press of its key fires one
+        // with the gun up and idle (a press while the gun comes up from a sprint waits for it), then it takes
+        // cycle_s to load the next. kick_deg: the view's kick per shot.
+        ugl: (rounds: 3, cycle_s: 1.5, kick_deg: 3.0),
+    ),
 )

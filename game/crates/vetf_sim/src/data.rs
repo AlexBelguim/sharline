@@ -778,6 +778,10 @@ pub struct AttachmentSpec {
     /// other stats are the part's weight and always count.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub laser: bool,
+    /// An underbarrel grenade launcher (the UGL-40): the Underbarrel key fires 40 mm grenades, `throwables.ron`
+    /// `grenade.ugl` of them per life. Its stats are the part's weight.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub launcher: bool,
     // Not `#[serde(flatten)]`: RON cannot deserialise flattened structs reliably.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ads_time: Option<f32>,

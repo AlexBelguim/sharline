@@ -135,6 +135,7 @@ folder).
 | B | Heal ring: click an item; a region item opens a second ring to pick the region. Right click steps back |
 | T | Mag check. Gives an estimate only; there is no ammo counter anywhere (genre rule) |
 | 4 / 5 | Throw a smoke grenade / a molotov (each life carries some, shown bottom right). Smoke hides what is behind it and puts out fire; a shot through it leaves a short see-through tunnel |
+| G | With the UGL-40 under the Mako: fire a 40 mm grenade (three a life, a moment to load each; shown bottom right as READY / LOADING / EMPTY). It arms after 1.5 m and goes off on impact; its blast knocks everyone back, you too: jump, look down and fire for a grenade jump |
 | Tab (hold) | Scoreboard: kills, deaths and ping per player |
 | F6 | Copy the host's invite to the system clipboard |
 | Esc | Match menu: resume, loadout, settings, key reference, leave (or stop hosting) |
@@ -250,6 +251,8 @@ rate reconnects at the host's). Every duration in `assets/data` is in seconds, s
 - Healing items with a heal ring: whole-body items (the only kind in team deathmatch) and region items.
 - Smoke grenades and molotovs (DESIGN_DELTAS 32): a deterministic, host-run throw with bounces; smoke clouds
   that hide players from bots and markers and put out fire; burning areas that hurt through halo and health.
+- 40 mm grenades from the UGL-40 (DESIGN_DELTAS 44): an arming distance, impact detonation, splash with falloff
+  that walls block, self-damage and knockback (grenade jumps, predicted for the shooter).
 - The full movement set: sprint, slide, jump, jetpack with design max-rise values, mantle, zipline, step-up and
   ramps.
 - Recoil pattern and recovery; ADS behaviour.

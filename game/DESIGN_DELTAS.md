@@ -948,3 +948,39 @@ User: "currently stocks and grips have too little impact on the spray".
   like the host.
 - **Shown:** the lobby (VARIANT toggle and row, the title), the HUD subline ("SKYSHOT / TDM / FIRST TO 50") and the
   scoreboard header.
+
+## 44. 40 mm grenades and a working UGL-40 (2026-10-10)
+- **New (playtest round 4, item I, the base of LAUNCHERS):** the UGL-40 under the Mako is real. Its key
+  (Underbarrel, G) fires a 40 mm grenade with the gun up and idle; a press on the run waits for the gun to come up
+  from the sprint. Three a life (`throwables.ron` `grenade.ugl.rounds`), 1.5 s to load the next (`cycle_s`), a small
+  view kick. Kill refills and streak refills do not reload it. The design's "UGL table" never existed, so every
+  number here is new (`throwables.ron` `grenade`, placeholders until playtests tune them).
+- **The flight:** a fast, flat arc (45 m/s, its own gravity of 10 m/s², 2.5° of lift: on the crosshair to about 20 m,
+  a metre low at 30 m), flown in the throwables' world like smokes and molotovs (`ThrowKind::Grenade`,
+  `ThrowStyle::Launched`), host-authoritative, the shooter's client flying its own at once.
+- **Arming:** it goes off on its first impact once it has flown `arm_m` (1.5 m): a wall, the floor or a player's
+  body (never the shooter's own). An impact before that makes it a dud: it bounces off (off a body it only drops)
+  and never goes off. Short on purpose: a shot at your own feet while standing is a dud, but from a jump it arms.
+- **The blast:** 130 damage within 0.9 m, falling linearly to 15 at 4.5 m (to the nearest point of the body), on the
+  torso through the halo as a bullet's would (its arc first). A direct hit kills a bare torso; a T2 halo takes two.
+  A wall between the blast and the body blocks it (the nearest point, the chest and the head all hidden). The
+  shooter takes 20 % of it, teammates none (`self_mult`, `team_mult`). Hits show the shooter's hit marker and the
+  victim's damage indicator; a kill is the shooter's with cause GRENADE in the feed (`DeathCause::Blast`).
+- **Knockback:** everyone the blast reaches is pushed away from its centre and a little up (9 m/s at the centre down
+  to 1.5 m/s at the edge), the shooter too: jump, look down and fire is a grenade jump (about 2 m more). A push up
+  lifts a player off the ground; a mantle or a zipline ride is not pushed.
+- **Prediction:** the shooter's own knock is predicted. When a grenade leaves a launcher, the shooter's step flies it
+  against the level (exactly as the host will) and keeps where and after how many ticks it goes off
+  (`ItemState::gl`, `grenade::Launcher::pending`); on that tick the step knocks them, on the host and in their own
+  prediction alike, so a grenade jump needs no correction. A grenade that meets a body (which the level-only flight
+  cannot know) is settled by the host: it forgets that predicted blast and knocks the shooter itself (a correction
+  for a joined player). Everyone else's knock comes from the host (a correction for joined players).
+- **Look and sound:** the round flies nose first with a faint amber base; the blast is the throwables' painted cards:
+  a fireball of flame tongues that flashes out and burns off in half a second with sparks, a small dark cloud that
+  billows out and thins away, and a flash of light (`throwable_fx.ron` `blast`). Placeholder sounds: the Warden's
+  shot pitched down for the UGL, the molotov's burst pitched down for the blast (copies under their own names in
+  `assets/audio`, `sounds.ron`).
+- **HUD:** the throwables panel shows "G  UGL READY / LOADING / EMPTY". Never a count (they are rounds), except with
+  MAG CHECK on EXACT ("×2").
+- **Wire:** protocol 22 (`ItemState::gl`, `WeaponLoadout::ugl_rounds`, `ThrowKind::Grenade`, `ThrowStyle::Launched`,
+  `Buttons::UGL`, `DeathCause::Blast`).
