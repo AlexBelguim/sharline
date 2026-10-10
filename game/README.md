@@ -212,6 +212,7 @@ val_etf --join 127.0.0.1:47820 --name JOINER --bot --yaw 90
 | `crates/val_etf` | The game binary: menu, hosting and joining, the host authority (`server.rs`), the local player (`client.rs`), the shared predicted simulation (`shared.rs`), blockout rendering and the HUD. |
 | `assets/fonts` | Barlow and Barlow Condensed (SIL OFL, see `OFL.txt`), the mockups' fonts, compiled into the binary. |
 | `assets/models/weapons` | The Mako and Warden, their stocks and magazines, and the optics and tactical attachments: copies of the Blender exports in the repository's `assets/weapons/` (Git LFS). `assets/data/weapon_models.ron` maps each gun and attachment id to its file and socket, and holds the first-person hip poses (`weapon_models.rs`). The Skink (hidden for now) has no model yet and keeps placeholder boxes. |
+| `assets/characters/rain` | The player model everyone else sees: Blender Studio's Rain (CC BY 4.0, `CREDITS.txt`) with Quaternius's Universal Animation Library clips (CC0) retargeted onto her, one GLB with two LODs and 16 clips (Git LFS), built by the repository's `assets/characters/rain/` scripts. `assets/data/player_anim.ron` holds how she moves (`render/rain.rs`); without the file players are capsules. |
 | `assets/data/*.ron` | **Every gameplay number.** They are loaded at start-up, so you can tune without rebuilding; the build also has a copy compiled in. `cargo test` fails if they drift from `design/systems/data/*.json`, except for the deliberate changes in [DESIGN_DELTAS.md](DESIGN_DELTAS.md). |
 
 ### Netcode model
