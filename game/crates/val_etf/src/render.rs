@@ -5,7 +5,7 @@
 //! sway ([`camera_fx`]), tracers ([`tracer_fx`]), and hit markers and halo cracks on the player hit ([`hit_fx`]).
 //! Teammates' glow and name markers, and everyone else's plain look, are [`friend_foe`]'s; a free-for-all
 //! bounty seen through walls is [`bounty_reveal`]'s. The empty gun's twitch
-//! and frustrated shake are [`dry_fire`]'s.
+//! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s.
 
 mod bounty_reveal;
 mod camera_fx;
@@ -16,6 +16,7 @@ pub mod friend_foe;
 pub mod hit_fx;
 pub mod holster;
 pub mod inspect;
+pub mod interior;
 mod laser_fx;
 mod streak_aura;
 pub mod throw_fx;
@@ -64,6 +65,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(bounty_reveal::BountyRevealPlugin)
             .add_plugins(laser_fx::LaserPlugin)
             .add_plugins(throw_fx::ThrowFxPlugin)
+            .add_plugins(interior::InteriorPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))
             .add_systems(

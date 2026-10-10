@@ -250,6 +250,13 @@ pub struct GroundRelief {
 pub struct SurfaceDepthData {
     pub quality: DepthQualities,
     pub ground: GroundRelief,
+    /// The art kit's materials with less relief than this (millimetres, as the parallax shows it) take no parallax.
+    #[serde(default = "default_kit_min_relief_mm")]
+    pub kit_min_relief_mm: f32,
+}
+
+fn default_kit_min_relief_mm() -> f32 {
+    1.0
 }
 
 const DEPTH_RON: &str = include_str!("../../../assets/data/surface_depth.ron");

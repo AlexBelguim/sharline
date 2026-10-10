@@ -10,16 +10,17 @@
 //! 1920x1080 windowed for screenshots, whatever the saved settings say; they also hide the overlay (except
 //! `--demo-ui overlay`), so screenshots compare cleanly with the mockups.
 
-use crate::config::Cli;
+use crate::config::{Cli, CurrentLevel};
 use crate::map_materials::SurfaceDepthLevel;
 use crate::render::ViewCamera;
+use crate::render::interior::{InteriorData, SunShadows};
 use crate::settings::{Aa, Bloom as BloomLevel, Overlay, Preset, Resolution, Settings, SettingsData, VideoSettings};
 use crate::settings::{Shadows, WindowModeChoice};
 use crate::ui_kit::{self as kit, Face, UiFonts, abs};
 use bevy::anti_alias::{fxaa::Fxaa, smaa::Smaa, taa::TemporalAntiAliasing};
 use bevy::core_pipeline::prepass::{DepthPrepass, MotionVectorPrepass};
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
-use bevy::light::{CascadeShadowConfigBuilder, DirectionalLightShadowMap};
+use bevy::light::{CascadeShadowConfig, CascadeShadowConfigBuilder, DirectionalLightShadowMap};
 use bevy::pbr::ContactShadows;
 use bevy::post_process::bloom::Bloom;
 use bevy::post_process::effect_stack::Vignette;
@@ -314,22 +315,49 @@ pub fn shadow_setup(level: Shadows, data: &SettingsData) -> (usize, usize) {
     (size, cascades)
 }
 
-/// SHADOWS and the light half of CONTACT SHADOWS, on every directional light (the level's sun).
+/// The sun's shadow cascades for a SHADOWS level on a map. The cascade count comes from settings.ron. The reach and
+/// the first cascade's far bound come from the map's `interiors.ron` entry: a map with a basement or long sight
+/// lines needs more than Bevy's 150 m, or what lies past it is lit in full sun. Odd values are clamped so Bevy's
+/// builder never panics: the reach to 10-2000 m, the first bound between 0.5 m and half the reach.
+pub fn sun_cascades(level: Shadows, data: &SettingsData, range: &SunShadows) -> CascadeShadowConfig {
+    let (_, cascades) = shadow_setup(level, data);
+    let i = level.index();
+    let reach = range.max_distance_m.get(i).copied().filter(|d| d.is_finite()).unwrap_or(150.0).clamp(10.0, 2000.0);
+    let first = range.first_cascade_far_m.get(i).copied().filter(|d| d.is_finite()).unwrap_or(10.0);
+    CascadeShadowConfigBuilder {
+        num_cascades: cascades,
+        maximum_distance: reach,
+        first_cascade_far_bound: first.clamp(0.5, reach * 0.5),
+        ..default()
+    }
+    .build()
+}
+
+/// SHADOWS and the light half of CONTACT SHADOWS, on every directional light (the level's sun), with the map's
+/// shadow reach ([`sun_cascades`]).
+#[allow(clippy::too_many_arguments)]
 fn apply_shadows(
     settings: Res<Settings>,
     data: Res<SettingsData>,
+    interiors: Option<Res<InteriorData>>,
+    level: Option<Res<CurrentLevel>>,
     map: Option<Res<DirectionalLightShadowMap>>,
     mut lights: Query<(Entity, &mut DirectionalLight), Without<crate::loadout::StudioLight>>,
-    mut applied: Local<Option<(Shadows, bool)>>,
+    mut applied: Local<Option<(Shadows, bool, String)>>,
     mut commands: Commands,
 ) {
-    let want = (settings.video.shadows, settings.video.contact_shadows);
+    let level_name = level.map_or_else(String::new, |l| l.name.clone());
+    let want = (settings.video.shadows, settings.video.contact_shadows, level_name);
     let new_light = lights.iter_mut().any(|(_, l)| l.is_added());
-    if *applied == Some(want) && !new_light {
+    if applied.as_ref() == Some(&want) && !new_light {
         return;
     }
-    *applied = Some(want);
-    let (size, cascades) = shadow_setup(want.0, &data);
+    let range = match &interiors {
+        Some(d) => d.sun_shadows(&want.2),
+        None => InteriorData::embedded().sun_shadows(&want.2),
+    };
+    let (size, _) = shadow_setup(want.0, &data);
+    let cascades = sun_cascades(want.0, &data, &range);
     if map.is_none_or(|m| m.size != size) {
         commands.insert_resource(DirectionalLightShadowMap { size });
     }
@@ -337,8 +365,9 @@ fn apply_shadows(
         if light.contact_shadows_enabled != want.1 {
             light.contact_shadows_enabled = want.1;
         }
-        commands.entity(e).insert(CascadeShadowConfigBuilder { num_cascades: cascades, ..default() }.build());
+        commands.entity(e).insert(cascades.clone());
     }
+    *applied = Some(want);
 }
 
 // ---------------------------------------------------------------------------------------------- surface depth
@@ -523,6 +552,32 @@ mod tests {
         assert_eq!(shadow_setup(Shadows::Low, d), (1024, 1));
         assert_eq!(shadow_setup(Shadows::Medium, d), (2048, 2));
         assert_eq!(shadow_setup(Shadows::High, d), (4096, 4));
+    }
+
+    /// The sun's shadow reach is per map and per SHADOWS level (interiors.ron): ShowhomeFull's covers its 152 m
+    /// garage, LOW a little less for its single cascade, and other maps keep Bevy's 150 m.
+    #[test]
+    fn sun_shadow_cascades_come_from_the_map_data() {
+        let (d, maps) = (embedded(), InteriorData::embedded());
+        // The last bound is the reach (the exponential spacing rounds it a little).
+        let reach = |level, map: &str| *sun_cascades(level, d, &maps.sun_shadows(map)).bounds.last().unwrap();
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        assert!(near(reach(Shadows::High, "showhome_full"), 240.0));
+        assert!(near(reach(Shadows::Medium, "ShowhomeFull"), 240.0));
+        assert!(near(reach(Shadows::Low, "showhome_full"), 200.0));
+        assert!(reach(Shadows::Low, "showhome_full") > 189.0, "LOW still covers the garage's diagonal");
+        assert!(near(reach(Shadows::Low, "showhome_v3"), 150.0), "LOW keeps its cost on the TDM core");
+        assert!(near(reach(Shadows::High, "range"), 150.0), "an unlisted map: Bevy's default");
+        // The cascade counts stay settings.ron's, and the first cascade's far bound is the data's.
+        let high = sun_cascades(Shadows::High, d, &maps.sun_shadows("showhome_full"));
+        assert_eq!(high.bounds.len(), 4);
+        assert_eq!(high.bounds[0], 10.0);
+        assert_eq!(sun_cascades(Shadows::Low, d, &maps.sun_shadows("showhome_full")).bounds, vec![200.0]);
+        // Odd data is clamped instead of panicking in Bevy's builder.
+        let odd = SunShadows { max_distance_m: [f32::NAN, 1.0, 300.0], first_cascade_far_m: [0.0, 50.0, 400.0] };
+        assert_eq!(*sun_cascades(Shadows::Low, d, &odd).bounds.last().unwrap(), 150.0);
+        assert_eq!(sun_cascades(Shadows::Medium, d, &odd).bounds, vec![5.0, 10.0]);
+        assert_eq!(sun_cascades(Shadows::High, d, &odd).bounds[0], 150.0);
     }
 
     #[test]

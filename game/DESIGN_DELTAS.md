@@ -948,3 +948,27 @@ User: "currently stocks and grips have too little impact on the spray".
   like the host.
 - **Shown:** the lobby (VARIANT toggle and row, the title), the HUD subline ("SKYSHOT / TDM / FIRST TO 50") and the
   scoreboard header.
+
+## 48. The ShowhomeFull basement gets interior light; the sun's shadows reach its far end (2026-10-10)
+User: the basement parking "looks bad". The read-only diagnosis found it flat, bright and hazy: the outdoor ambient
+(900) and the outdoor fog everywhere, and the far end in full sun past the shadow cascades. The code fixes are below.
+The asset fixes (concrete materials, more and moved lamps, line paint) go to the map's next rebuild.
+- **Interior volumes** (`assets/data/interiors.ron`, `render/interior.rs`): per map, boxes in the design frame with
+  openings carved out. While the view camera is inside one, it gets its own `AmbientLight` at 0.15 of the outdoor one,
+  tinted neutral-warm. Its linear fog starts at 220 m (the garage is 152 m long) and is 0.4 as bright. Toward an
+  opening (the open foundation, the vehicle ramp) it blends back to the outdoor light over 2.5 m, and every change
+  eases in with a 0.35 s time constant. It runs in `PostUpdate`. It reads the global ambient every frame and never
+  writes it, and it takes the camera's fog, as other systems last wrote it, as the outdoor fog.
+- **The sun's shadow reach is per map and per SHADOWS level** (`interiors.ron` `sun_shadows`, `video.rs`
+  `sun_cascades`). Bevy's default ends the cascades at 150 m, and everything past that is sunlit. ShowhomeFull now
+  uses 200 m on LOW (its single 1024 px cascade) and 240 m on MEDIUM and HIGH. The TDM core and the original Showhome
+  use 220 m on MEDIUM and HIGH, and keep 150 m on LOW. Other maps keep Bevy's 150 m. The first cascade still ends at
+  10 m.
+- **Kit parallax skips sub-millimetre relief** (`surface_depth.ron` `kit_min_relief_mm`: 1.0). This covers the
+  basement's 0.35 mm floor paint, the cladding faces and the truck paint. The basement's 3 mm concrete keeps its
+  parallax.
+- **The extension is its own kit part** (`ShowhomeKitPart::Extension`). Its flat meshes (3 cm or less) stop casting
+  shadows only at ground level (top at y 0.1 m or lower): the far field, the yard surfaces, the floor paint. A thin
+  raised roof sheet or canopy keeps its shadow. Before, every flat extension mesh was treated as ground.
+- Pinned by `render/interior.rs` (`interior_*`), `video.rs` (`sun_shadow_cascades_come_from_the_map_data`) and
+  `showhome_kit.rs` (`thin_relief_skips_kit_parallax`, `extension_is_its_own_part_and_keeps_raised_thin_casters`).

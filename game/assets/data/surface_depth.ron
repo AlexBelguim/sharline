@@ -18,4 +18,9 @@
     // preset's full count, farther out (and seen from above) only what can still move a pixel. So a step never
     // moves the picture by more than a pixel (with 1 per pixel), wherever the full count would have.
     ground: (steps_per_px: 3.0, min_px: 0.5),
+    // The art kit takes no parallax on a material with less relief than this, in millimetres, after its geometry
+    // scale (src/showhome_kit.rs). Under a millimetre never shows, but relief mapping still costs every pixel of it:
+    // the cladding faces and the basement's floor paint (0.35 mm), the truck paint (0.5 mm). The basement's
+    // concrete has 3 mm and keeps its parallax; at 3.2 it would lose it, as would the kit's other 3 mm surfaces.
+    kit_min_relief_mm: 1.0,
 )
