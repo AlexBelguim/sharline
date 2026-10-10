@@ -1,0 +1,70 @@
+// Interior light and the sun's shadow reach, per map (src/render/interior.rs, src/video.rs; DESIGN_DELTAS 42).
+//
+// The outdoor sky light (`GlobalAmbientLight`, 900 cd/m²) lights every surface alike, covered or not: nothing in the
+// renderer occludes it yet (no baked AO, lightmaps or probes). A covered space looked as bright and flat as the lawn,
+// with the outdoor haze in it. While the view camera is inside an interior volume, it gets its own ambient light, a
+// fraction of the outdoor one, and its fog moves out and darkens. Near an opening it blends back to the outdoor light.
+// Every change eases in over `fade_s`.
+//
+// Volumes and openings are boxes in the map's design frame: x east, y north, z up, in metres, as the map's
+// reports give them. Bevy = (x, z, -y) about the map's design origin; a map without one uses (0, 0, 0).
+(
+    // The time constant of the ease, in seconds. A change is 63 % done after one, 95 % after three.
+    fade_s: 0.35,
+    // The sun's shadow cascades for a map that `maps` does not list (Bevy's defaults), per SHADOWS level
+    // (LOW, MEDIUM, HIGH; settings.ron gives each level's cascade count).
+    // - `max_distance_m`: where the cascades end. Past it, everything is sunlit.
+    // - `first_cascade_far_m`: where the first cascade ends. LOW has only one cascade, so LOW ignores it.
+    // A longer reach draws more of the map into the shadow maps and spreads their texels thinner.
+    sun_shadows: (max_distance_m: (150.0, 150.0, 150.0), first_cascade_far_m: (10.0, 10.0, 10.0)),
+    maps: {
+        // ShowhomeFull: the basement parking under the extension (extension/parking_report.json).
+        "showhome_full": (
+            // Each SHADOWS level has to cover the whole 152 m garage, so its far end does not light up in full sun
+            // (it did at 150 m). LOW stops at 200 m, which still covers the garage's 189 m diagonal: LOW has one
+            // 1024 px cascade, so every extra metre costs its sharpness and shadow-pass time the most.
+            sun_shadows: Some((max_distance_m: (200.0, 240.0, 240.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+            volumes: [
+                (
+                    name: "basement parking",
+                    // From the floor slab's underside (the floor top is -3.20) to the deck top. The deck underside
+                    // is at -0.25, and the ground-floor slab underside at -0.22. A standing eye at the stair
+                    // landing (feet -1.60) is at the top face. Walls bound every other face, so the faces do not blend.
+                    min: (339.0, 744.0, -3.48),
+                    max: (451.0, 896.0, 0.0),
+                    // Toward an opening the outdoor light comes back over this distance. It is all outdoor light
+                    // at the opening's edge, and all interior light this far in.
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    // Where the deck is open to the sky (the parking report's roof rectangles leave these out).
+                    // The stair and lift cores are not openings: they lead into the houses, and climbing the stairs
+                    // crosses the top face at the landing, so the change eases in over `fade_s`.
+                    openings: [
+                        (name: "open foundation (building 3)", min: (397.0, 838.0, -4.0), max: (423.0, 892.0, 2.0)),
+                        (name: "vehicle ramp", min: (443.85, 847.0, -4.0), max: (450.15, 873.0, 2.0)),
+                    ],
+                    // Inside, this fraction of the outdoor ambient: 0.15 x 900 = 135 cd/m². The work lamps are
+                    // still few and weak (the lamp pass is pending on the asset side); once they are brighter,
+                    // about 0.12 is the target (the look-dev proposal used 110 cd/m²).
+                    ambient: 0.15,
+                    // The ambient light's colour inside (sRGB): a neutral, slightly warm bounce off concrete under
+                    // warm work lamps, instead of the outdoor sky-blue.
+                    ambient_srgb: Some((0.96, 0.94, 0.90)),
+                    // The fog starts beyond the garage's far wall, so it is no longer hazy blue indoors. Whatever
+                    // fog is left is darker. The interior never brings the fog closer than outdoors.
+                    fog_start_m: 220.0,
+                    fog_end_m: 700.0,
+                    fog_brightness: 0.4,
+                ),
+            ],
+        ),
+        // The TDM core and the original Showhome have no interiors. Their far houses no longer lose their shadows
+        // at 150 m on MEDIUM and HIGH. LOW keeps Bevy's 150 m and its cost.
+        "showhome_v3": (
+            sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+        ),
+        "showhome": (
+            sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+        ),
+    },
+)
