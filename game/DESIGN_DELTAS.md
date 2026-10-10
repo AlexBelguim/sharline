@@ -1083,3 +1083,37 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   raised roof sheet or canopy keeps its shadow. Before, every flat extension mesh was treated as ground.
 - Pinned by `render/interior.rs` (`interior_*`), `video.rs` (`sun_shadow_cascades_come_from_the_map_data`) and
   `showhome_kit.rs` (`thin_relief_skips_kit_parallax`, `extension_is_its_own_part_and_keeps_raised_thin_casters`).
+
+## 49. Every player is Rain, animated; the hitboxes follow her (2026-10-11)
+User: "Rain, unedited, with the Quaternius animations mapped onto her." Other players and bots were a capsule and a
+head. They are now Blender Studio's Rain (CC BY 4.0, `assets/characters/rain/NOTES.md`) moved by Quaternius's
+Universal Animation Library clips (CC0) retargeted onto her (`render/rain.rs`, numbers in `player_anim.ron`). This
+supersedes DIRECTION_LOG's "one player model for now: Solace" for the third-person body; first person keeps its
+viewmodel. The capsule stays as the stand-in when `characters/rain/rain.glb` is missing (an unfetched LFS pointer).
+- **Nothing new on the wire** (protocol stays 24): the clip comes from the replicated movement, look, vitals and
+  weapon. Walk, jog and sprint blend by speed on one shared cycle that advances at run speed over the loops' own
+  speeds (no foot sliding at any loadout's speed). Backing up plays the cycles backwards. Strafing turns the hips to
+  the move direction with the upper body turned back to the aim (the free pack has no strafe clips). Standing still,
+  the feet stay planted while the look turns, and past 70° of twist they step around. Crouch, slide, the jump's
+  take-off, the fall (also the jetpack and zipline), the landing, death, a reload and a hit flinch each have a clip;
+  the reload and the flinch are upper-body layers over whatever the legs do.
+- **Aim:** the look's pitch bends her spine, neck and head, and her upper body is then turned (90 % of the way) so the
+  gun in her hands points where she looks. The held gun sits in her right-hand socket, pointing along the look, or
+  along her hand while it is lowered (sprint, reload). The halo follows her halo socket (0.22 m over her scalp) and
+  stays level.
+- **Death:** the body plays the death clip and lies `corpse_s` (3.5 s), without its gun or halo; it used to vanish at
+  once. Hits, kills and respawns are unchanged.
+- **Friend or foe:** her material is each player's own body material (the ally rim works on her as on the capsule).
+  Everyone looks the same, as before (no team colour on bodies).
+- **LOD:** past 18 m she draws her 17k-triangle mesh (61k close up). One material and one skinned mesh per LOD.
+- **Hitboxes (`hitboxes.ron`):** checked against her. Her head in her idle stance spans about 1.39-1.67 m, so the head
+  box moves down 6.5 cm (centre 1.60 -> 1.535 m, same size) and the torso's top comes down with it (1.47 -> 1.405 m);
+  the arm boxes move in to hug her shoulders (x 0.29 -> 0.25). Legs unchanged. Her crouch clips are raised (blended
+  20 % toward standing) so her crouched head (about 0.93-1.21 m) is where the crouched head box (0.98-1.16 m) and
+  the crouched camera are: the pack's deep squat put her head 0.75 m up, under the box, while her camera saw from
+  1.1 m. Balance tests pass unchanged; `hitbox.rs` `rotated_boxes` pins the new arm offset.
+- **Credits:** `assets/CREDITS.md`, `game/assets/characters/rain/CREDITS.txt` (shipped with the assets) and the
+  `dist\README.txt` that `make_dist.cmd` writes. The game has no credits screen yet.
+- Pinned by `render/rain.rs` tests: the clip from the move state, the cycle keeping pace with the run, strafing and
+  turning in place, the aim offset and gun lock maths, the gun and halo on her sockets after the animation, the mask
+  group's node paths, and the GLB's clips, UE5 bones and sockets.

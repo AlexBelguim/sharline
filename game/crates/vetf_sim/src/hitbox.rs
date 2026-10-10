@@ -311,8 +311,8 @@ mod tests {
         let mut p = stand(Vec3::ZERO);
         p.yaw = std::f32::consts::FRAC_PI_2;
         let arm = zone_boxes(&d, &p).find(|b| b.zone == Zone::Arms).unwrap();
-        // the arm offset (x = +/-0.29) is now along z
-        assert!(arm.center.x.abs() < 1e-4 && (arm.center.z.abs() - 0.29).abs() < 1e-4);
+        // the arm offset (x = +/-0.25, hugging Rain's shoulders: DESIGN_DELTAS 49) is now along z
+        assert!(arm.center.x.abs() < 1e-4 && (arm.center.z.abs() - 0.25).abs() < 1e-4);
     }
 
     #[test]
