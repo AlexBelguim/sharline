@@ -80,6 +80,7 @@ pub fn note_json(
                 vetf_sim::build_mode::EditableItem::Spawn(_) => ("spawn", None),
                 vetf_sim::build_mode::EditableItem::Extract(_) => ("extract", None),
                 vetf_sim::build_mode::EditableItem::Loot(_) => ("loot", None),
+                vetf_sim::build_mode::EditableItem::Decal(d) => ("decal", Some(d.decal_id.clone())),
             };
             serde_json::json!({
                 "id": i.id(),

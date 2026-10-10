@@ -41,3 +41,4 @@ game/assets/maps/showhome/test_props.ron
 # Builder: prop thumbnails are a local cache (tools/render_prop_thumbs.py); notes to Claude are local
 game/assets/props/_thumbs/
 game/builder_inbox/
+game/assets/decals/_raw/

@@ -566,3 +566,42 @@ fn build_mode_foliage_proposals_participate_in_stable_id_accept_reject_undo() {
     session.redo();
     assert_eq!(session.document().foliage_volumes[0].dimensions_m, [20., 1.2, 3.5]);
 }
+
+/// The builder's decals and ground paint (04_BUILDER_UX section 5): an editable item like the rest, saved with the
+/// layer, turned, resized and scaled, and checked.
+#[test]
+fn decals_are_editable_items_that_round_trip() {
+    let decal = DecalInstance {
+        id: "user_item_1".into(),
+        decal_id: "g_mud".into(),
+        position: [5., 6., 0.],
+        yaw_deg: 10.,
+        size_m: [3., 3.],
+        opacity: 0.8,
+        normal: [0., 0., 1.],
+        mode: "all".into(),
+        locked: false,
+    };
+    let mut s = EditSession::new(Placements::empty("t")).unwrap();
+    s.apply(EditCommand::Add(EditableItem::Decal(decal.clone()))).unwrap();
+    s.apply(EditCommand::Move { id: decal.id.clone(), position: [7., 6., 0.] }).unwrap();
+    s.apply(EditCommand::Rotate { id: decal.id.clone(), yaw_deg: 45., tilt_deg: None }).unwrap();
+    s.apply(EditCommand::Resize { id: decal.id.clone(), dimensions_m: [2., 4., 0.] }).unwrap();
+    s.apply(EditCommand::Scale { id: decal.id.clone(), scale: 0.5 }).unwrap();
+    let Some(EditableItem::Decal(d)) = s.document().item(&decal.id) else { panic!("a decal") };
+    assert_eq!((d.position, d.yaw_deg, d.size_m), ([7., 6., 0.], 45., [1., 2.]));
+    let text = s.document().to_ron().unwrap();
+    assert_eq!(Placements::from_ron(&text).unwrap().decals, s.document().decals);
+    // A layer without decals saves without the list (older files stay the same).
+    assert!(!Placements::empty("t").to_ron().unwrap().contains("decals"));
+    // Checks: a size, an opacity 0..1 and a normal.
+    for bad in [
+        DecalInstance { size_m: [0., 1.], ..decal.clone() },
+        DecalInstance { opacity: 1.5, ..decal.clone() },
+        DecalInstance { normal: [0., 0., 0.], ..decal.clone() },
+    ] {
+        assert!(bad.validate().is_err(), "{bad:?}");
+    }
+    assert!(s.undo());
+    assert!(s.document().item(&decal.id).is_some_and(|i| matches!(i, EditableItem::Decal(d) if d.size_m == [2., 4.])));
+}

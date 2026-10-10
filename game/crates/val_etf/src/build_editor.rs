@@ -39,6 +39,8 @@ pub enum PlaceTool {
     Clip,
     Extract,
     Loot,
+    /// A decal or a ground-paint brush (`decals/decals.ron`).
+    Decal(String),
 }
 #[derive(Message, Clone, Debug)]
 pub enum EditorAction {
@@ -112,6 +114,10 @@ impl Default for ViewOptions {
 #[derive(Resource)]
 pub struct EditorState {
     pub catalog: Option<PropCatalog>,
+    /// The decals and ground brushes (`build_decals`).
+    pub decals: crate::build_decals::DecalCatalog,
+    /// The surface normal under the cursor (design metres), for decals.
+    pub cursor_normal: [f64; 3],
     pub selected: Option<String>,
     pub placement: Option<PlaceTool>,
     pub search: String,
@@ -173,6 +179,8 @@ impl Default for EditorState {
     fn default() -> Self {
         Self {
             catalog: None,
+            decals: crate::build_decals::DecalCatalog::default(),
+            cursor_normal: [0.0, 0.0, 1.0],
             selected: None,
             placement: None,
             search: String::new(),
@@ -311,6 +319,7 @@ impl Plugin for BuildEditorPlugin {
             .init_resource::<crate::build_notes::NoteCapture>()
             .add_message::<EditorAction>();
         crate::build_editor_ui::plugin(app);
+        app.add_systems(Update, crate::build_decals::render_decals.run_if(in_state(AppState::InGame)));
         app.add_systems(OnEnter(AppState::InGame), |cli: Res<Cli>, mut s: ResMut<EditorState>| {
             s.auto = cli.build.is_some()
         });
@@ -393,6 +402,7 @@ fn toggle_editor(
         }
         s.saved_hash = hash;
         s.catalog = Some(p.0.catalog.clone());
+        s.decals = crate::build_decals::DecalCatalog::load();
         s.options = EditorOptions::load(&crate::config::assets_root().join("data/build_mode.ron")).unwrap_or_default();
         s.view = std::fs::read_to_string(crate::config::assets_root().join("data/build_mode.ron"))
             .ok()
@@ -704,7 +714,12 @@ fn apply_actions(
             EditorAction::AssignSlot(i, t) => {
                 // The slot keeps its settings when the same tool goes back in.
                 let keep = s.hotbar.slots.get(*i).cloned().flatten().filter(|old| old.tool == *t);
-                s.hotbar.assign(*i, keep.unwrap_or_else(|| Slot::of(t.clone())));
+                let mut fresh = Slot::of(t.clone());
+                if let PlaceTool::Decal(id) = t {
+                    let w = s.decals.get(id).map_or(1.5, |d| d.size_m);
+                    fresh.dims = Some([w, w, 1.0]);
+                }
+                s.hotbar.assign(*i, keep.unwrap_or(fresh));
                 s.follow_slot();
                 s.status = format!("Slot {} · {}", i + 1, crate::build_hotbar::tool_label(t));
             }
@@ -1164,6 +1179,7 @@ fn mode(item: &EditableItem) -> &str {
         EditableItem::Spawn(p) => &p.mode,
         EditableItem::Extract(p) => &p.mode,
         EditableItem::Loot(p) => &p.mode,
+        EditableItem::Decal(p) => &p.mode,
     }
 }
 fn bounds(item: &EditableItem, origin: [f64; 3], cat: &PropCatalog) -> (Vec3, Vec3, Transform) {
@@ -1189,6 +1205,10 @@ fn bounds(item: &EditableItem, origin: [f64; 3], cat: &PropCatalog) -> (Vec3, Ve
         EditableItem::Clip(c) => {
             let d = Vec3::new((c.max[0] - c.min[0]) as f32, (c.max[2] - c.min[2]) as f32, (c.max[1] - c.min[1]) as f32);
             (-d / 2., d / 2., Transform::from_translation(p))
+        }
+        EditableItem::Decal(d) => {
+            let t = crate::build_decals::decal_transform(d, origin);
+            (Vec3::new(-0.5, -0.05, -0.5), Vec3::new(0.5, 0.05, 0.5), t)
         }
         _ => (Vec3::splat(-0.35), Vec3::splat(0.35), Transform::from_translation(p)),
     }
@@ -1286,8 +1306,9 @@ fn draw_editor(
     }
     let Ok(ray) = cam.viewport_to_world(transform, pos) else { return };
     let dir = *ray.direction;
-    if let Some((d, _)) = world.world.raycast(ray.origin, dir, 500.) {
+    if let Some((d, normal)) = world.world.raycast(ray.origin, dir, 500.) {
         let hit = ray.origin + dir * d;
+        s.cursor_normal = [normal.x as f64, -normal.z as f64, normal.y as f64];
         let mut point = [hit.x as f64 + doc.origin[0], -hit.z as f64 + doc.origin[1], hit.y as f64 + doc.origin[2]];
         // Snap to the grid (Shift: free for a moment), then stand on the surface or float above it.
         let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
@@ -1322,7 +1343,7 @@ fn draw_editor(
             .and_then(|slot| new_item(slot, "__ghost".into(), point, s.options.min_scale, s.options.max_scale))
             .map(|item| {
                 let (lo, hi, t) = bounds(&item, doc.origin, &cat);
-                let ok = box_fits(&world.world, lo, hi, t);
+                let ok = matches!(item, EditableItem::Decal(_)) || box_fits(&world.world, lo, hi, t);
                 box_lines(&mut gizmos, lo, hi, t, if ok { teal } else { Color::srgb(1.0, 0.45, 0.4) });
                 ok
             });
@@ -1334,16 +1355,30 @@ fn draw_editor(
         if !mouse.pressed(MouseButton::Left) {
             s.drag_last = None;
         }
-        let drag_step = s.options.position_snap_m.max(0.25);
-        let row_on =
-            slot.as_ref().is_some_and(|sl| matches!(sl.tool, PlaceTool::Prop(_) | PlaceTool::Hedge | PlaceTool::Bush));
+        // A ground brush paints: stamps every ~40 % of its width while the button is held.
+        let brush = slot.as_ref().and_then(|sl| match &sl.tool {
+            PlaceTool::Decal(id) if s.decals.is_ground(id) => Some(sl.dims.map_or(3.0, |d| d[0]) * 0.4),
+            _ => None,
+        });
+        let drag_step = brush.unwrap_or(s.options.position_snap_m.max(0.25));
+        let row_on = brush.is_some()
+            || slot
+                .as_ref()
+                .is_some_and(|sl| matches!(sl.tool, PlaceTool::Prop(_) | PlaceTool::Hedge | PlaceTool::Bush));
         let place = mouse.just_pressed(MouseButton::Left)
             || (row_on
                 && mouse.pressed(MouseButton::Left)
                 && s.drag_last.is_some_and(|last| crate::build_hotbar::row_step_due(last, point, drag_step)));
         if place && let Some(slot) = slot {
             let id = s.next_id("item");
-            if let Some(item) = new_item(&slot, id.clone(), point, s.options.min_scale, s.options.max_scale) {
+            if let Some(mut item) = new_item(&slot, id.clone(), point, s.options.min_scale, s.options.max_scale) {
+                if let EditableItem::Decal(d) = &mut item {
+                    d.normal = s.cursor_normal;
+                    if brush.is_some() {
+                        // Each stamp of a stroke turns a little, so the paint does not repeat.
+                        d.yaw_deg = (d.yaw_deg + (s.version % 12) as f64 * 31.0).rem_euclid(360.0);
+                    }
+                }
                 s.command(EditCommand::Add(item));
                 s.selected = Some(id);
                 s.drag_last = Some(point);

@@ -23,3 +23,23 @@ Current TDM preview checks: `cargo check -p val_etf --offline` and `cargo build 
 The inspection example runs without Bevy or a window. It checks authoring data; the separate game preview launch above is playable, while the interactive editor remains unimplemented.
 
 Editable foliage volumes now support hedge placement, independent width/depth/height, move/yaw, duplication, locks and undo/redo. Their collider and renderer-volume exports stay aligned. Fixed kit foliage is imported only through an explicit API call. Prop uniform scale remains 0.8-1.25; hedge dimensions can be resized independently. This data foundation is tested, while the in-game editor UI still needs implementation.
+
+## Builder controls (creative-style builder, 2026-10-10)
+
+F8 enters and leaves the builder in a solo Showhome v3 session. RMB + WASD flies (Space / C up and down, Shift
+faster).
+- **Hotbar:** 1-9 or the wheel pick a slot; a slot keeps its yaw, scale, lootable and size. TAB opens the browser
+  (category tabs, DECALS and GROUND, search, thumbnails): click a tile to put it in the active slot, or hover and
+  press 1-9. Middle-click a placed item to copy it into the active slot. Esc returns to selecting.
+- **Placing:** a ghost shows where it goes (coral: inside something solid). Left click places, and held it drags a
+  row (ground brushes paint a stroke). R turns the ghost, Shift places off the grid, F floats it (PgUp / PgDn set
+  the height).
+- **Editing:** click selects, and Ctrl+click adds to the selection. G move / R rotate / T scale handles, L world or
+  local axes, all snapping unless Shift is held; a drag undoes in one step. Arrows and PgUp / PgDn nudge, End drops
+  to the ground, Delete removes, Ctrl+C / Ctrl+V copy to the cursor, Ctrl+D duplicates, Ctrl+Z / Ctrl+Y undo and
+  redo, Ctrl+S saves. The inspector's position, yaw and scale can be clicked and typed.
+- **Note to Claude:** F9 opens a text box. Enter writes `game/builder_inbox/<map>_<time>/` with `note.json` and
+  two screenshots; Claude's `reply.json` shows in the notes list, and clicking a note flies back to it.
+- **Decals and ground paint:** `game/assets/decals/` (made by `tools/make_decals.py`, local Krea2), drawn with
+  forward decals. Not done yet: the ground's phys material under a painted brush does not change footsteps or
+  bullet impacts.

@@ -259,6 +259,10 @@ pub struct Placements {
     pub loot_spots: Vec<LootSpot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub foliage_volumes: Vec<FoliageVolume>,
+    /// Decals and ground paint (the builder's DECALS and GROUND tabs): textures projected onto the surface they
+    /// lie on (`game/assets/decals/decals.ron`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decals: Vec<DecalInstance>,
     /// Explicit editor migration: this foliage layer replaces authored fixed
     /// foliage collision/preview volumes, while preserving all other kit data.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -283,6 +287,7 @@ impl Placements {
             extracts: vec![],
             loot_spots: vec![],
             foliage_volumes: vec![],
+            decals: vec![],
             replaced_fixed_foliage: false,
             suggested_spawn_regions: vec![],
             proposal_resolutions: BTreeMap::new(),
@@ -359,6 +364,7 @@ impl Placements {
                     }
                 }
                 EditableItem::Foliage(p) => p.validate()?,
+                EditableItem::Decal(p) => p.validate()?,
             }
         }
         Ok(())
@@ -373,6 +379,7 @@ impl Placements {
             .chain(self.extracts.iter().cloned().map(EditableItem::Extract))
             .chain(self.loot_spots.iter().cloned().map(EditableItem::Loot))
             .chain(self.foliage_volumes.iter().cloned().map(EditableItem::Foliage))
+            .chain(self.decals.iter().cloned().map(EditableItem::Decal))
             .collect()
     }
     pub fn item(&self, id: &str) -> Option<EditableItem> {
@@ -385,6 +392,7 @@ impl Placements {
         self.extracts.retain(|p| p.id != id);
         self.loot_spots.retain(|p| p.id != id);
         self.foliage_volumes.retain(|p| p.id != id);
+        self.decals.retain(|p| p.id != id);
     }
     fn insert(&mut self, item: EditableItem) {
         match item {
@@ -394,6 +402,7 @@ impl Placements {
             EditableItem::Extract(p) => self.extracts.push(p),
             EditableItem::Loot(p) => self.loot_spots.push(p),
             EditableItem::Foliage(p) => self.foliage_volumes.push(p),
+            EditableItem::Decal(p) => self.decals.push(p),
         }
     }
     fn replace(&mut self, item: EditableItem) {
@@ -406,6 +415,7 @@ impl Placements {
             EditableItem::Extract(p) => replace_record(&mut self.extracts, &id, p, |p| &p.id),
             EditableItem::Loot(p) => replace_record(&mut self.loot_spots, &id, p, |p| &p.id),
             EditableItem::Foliage(p) => replace_record(&mut self.foliage_volumes, &id, p, |p| &p.id),
+            EditableItem::Decal(p) => replace_record(&mut self.decals, &id, p, |p| &p.id),
         }
     }
 }
@@ -439,6 +449,7 @@ pub enum EditableItem {
     Extract(ExtractMarker),
     Loot(LootSpot),
     Foliage(FoliageVolume),
+    Decal(DecalInstance),
 }
 impl EditableItem {
     pub fn id(&self) -> &str {
@@ -449,6 +460,7 @@ impl EditableItem {
             Self::Extract(p) => &p.id,
             Self::Loot(p) => &p.id,
             Self::Foliage(p) => &p.id,
+            Self::Decal(p) => &p.id,
         }
     }
     pub fn locked(&self) -> bool {
@@ -459,6 +471,7 @@ impl EditableItem {
             Self::Extract(p) => p.locked,
             Self::Loot(p) => p.locked,
             Self::Foliage(p) => p.locked,
+            Self::Decal(p) => p.locked,
         }
     }
     pub fn position(&self) -> [f64; 3] {
@@ -469,6 +482,7 @@ impl EditableItem {
             Self::Extract(p) => p.position,
             Self::Loot(p) => p.position,
             Self::Foliage(p) => p.position,
+            Self::Decal(p) => p.position,
         }
     }
     fn set_id(&mut self, id: String) {
@@ -479,6 +493,7 @@ impl EditableItem {
             Self::Extract(p) => p.id = id,
             Self::Loot(p) => p.id = id,
             Self::Foliage(p) => p.id = id,
+            Self::Decal(p) => p.id = id,
         }
     }
     fn set_locked(&mut self, locked: bool) {
@@ -489,6 +504,7 @@ impl EditableItem {
             Self::Extract(p) => p.locked = locked,
             Self::Loot(p) => p.locked = locked,
             Self::Foliage(p) => p.locked = locked,
+            Self::Decal(p) => p.locked = locked,
         }
     }
     fn move_to(&mut self, position: [f64; 3]) {
@@ -505,7 +521,52 @@ impl EditableItem {
             Self::Extract(p) => p.position = position,
             Self::Loot(p) => p.position = position,
             Self::Foliage(p) => p.position = position,
+            Self::Decal(p) => p.position = position,
         }
+    }
+}
+
+/// One decal or stamp of ground paint: a texture (`decal_id` in `game/assets/decals/decals.ron`) projected onto
+/// the surface at `position`, `size_m` wide and long (design metres), turned `yaw_deg` about the surface normal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DecalInstance {
+    pub id: String,
+    pub decal_id: String,
+    pub position: [f64; 3],
+    #[serde(default)]
+    pub yaw_deg: f64,
+    pub size_m: [f64; 2],
+    #[serde(default = "full_opacity")]
+    pub opacity: f64,
+    /// The surface it lies on: a unit normal in design metres (up for the ground).
+    #[serde(default = "up_normal")]
+    pub normal: [f64; 3],
+    #[serde(default = "all_modes")]
+    pub mode: String,
+    #[serde(default)]
+    pub locked: bool,
+}
+fn full_opacity() -> f64 {
+    1.0
+}
+fn up_normal() -> [f64; 3] {
+    [0.0, 0.0, 1.0]
+}
+fn all_modes() -> String {
+    "all".into()
+}
+impl DecalInstance {
+    pub fn validate(&self) -> Result<(), BuildError> {
+        finite(&self.position)?;
+        finite(&[self.yaw_deg, self.opacity, self.size_m[0], self.size_m[1]])?;
+        finite(&self.normal)?;
+        if self.size_m.iter().any(|v| *v <= 0.0) || !(0.0..=1.0).contains(&self.opacity) {
+            return Err(BuildError::Invalid(format!("Decal {} needs a positive size and an opacity 0..1", self.id)));
+        }
+        if self.normal.iter().map(|v| v * v).sum::<f64>() < 0.25 {
+            return Err(BuildError::Invalid(format!("Decal {} needs a surface normal", self.id)));
+        }
+        Ok(())
     }
 }
 
@@ -714,6 +775,7 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
             }
             EditableItem::Spawn(p) => p.yaw_deg = *yaw_deg,
             EditableItem::Extract(p) => p.yaw_deg = *yaw_deg,
+            EditableItem::Decal(p) => p.yaw_deg = *yaw_deg,
             EditableItem::Foliage(p) => {
                 if tilt_deg.is_some() {
                     return Err(BuildError::Invalid("Foliage volumes stay upright; rotate yaw only".into()));
@@ -723,7 +785,7 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
             _ => return Err(BuildError::Invalid("This marker has no rotation".into())),
         },
         EditCommand::Scale { scale, .. } => {
-            if matches!(&item, EditableItem::Foliage(_)) {
+            if matches!(&item, EditableItem::Foliage(_) | EditableItem::Decal(_)) {
                 if !scale.is_finite() || *scale <= 0.0 {
                     return Err(BuildError::Invalid("Foliage scale factor must be positive and finite".into()));
                 }
@@ -749,12 +811,16 @@ fn apply_command(doc: &mut Placements, command: &EditCommand) -> Result<(), Buil
                     }
                 }
                 EditableItem::Foliage(p) => p.dimensions_m = p.dimensions_m.map(|v| v * scale),
+                EditableItem::Decal(p) => p.size_m = p.size_m.map(|v| v * scale),
                 _ => return Err(BuildError::Invalid("This marker has no scale".into())),
             }
         }
         EditCommand::Resize { dimensions_m, .. } => {
             if let EditableItem::Foliage(p) = &mut item {
                 p.dimensions_m = *dimensions_m;
+            } else if let EditableItem::Decal(p) = &mut item {
+                // A decal's width and length (the third value is unused).
+                p.size_m = [dimensions_m[0].max(0.05), dimensions_m[1].max(0.05)];
             } else {
                 return Err(BuildError::Invalid("Independent resize applies to foliage volumes".into()));
             }

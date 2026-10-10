@@ -7,6 +7,7 @@
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
 mod bots;
+mod build_decals;
 mod build_editor;
 mod build_editor_ui;
 mod build_gizmo;

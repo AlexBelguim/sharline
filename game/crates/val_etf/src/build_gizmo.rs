@@ -98,6 +98,7 @@ pub fn yaw_of(item: &EditableItem) -> Option<f64> {
         EditableItem::Foliage(p) => Some(p.yaw_deg),
         EditableItem::Spawn(p) => Some(p.yaw_deg),
         EditableItem::Extract(p) => Some(p.yaw_deg),
+        EditableItem::Decal(p) => Some(p.yaw_deg),
         _ => None,
     }
 }
@@ -185,6 +186,7 @@ pub fn moved_copy(item: &EditableItem, id: &str, to: [f64; 3]) -> EditableItem {
         EditableItem::Spawn(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Extract(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Loot(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
+        EditableItem::Decal(p) => (p.id, p.position, p.locked) = (id.into(), to, false),
         EditableItem::Clip(p) => {
             (p.id, p.locked) = (id.into(), false);
             for (k, dk) in d.iter().enumerate() {

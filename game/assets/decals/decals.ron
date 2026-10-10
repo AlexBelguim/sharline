@@ -1,0 +1,28 @@
+// The builder's decals and ground-paint brushes (tools/make_decals.py). kind: decal or ground; phys:
+// the ground material a brush stands for (map_materials); size_m: the default width.
+(
+    decals: [
+        (id: "oil_stain", name: "OIL STAIN", kind: "decal", phys: None, size_m: 1.6),
+        (id: "crack", name: "CRACKS", kind: "decal", phys: None, size_m: 1.8),
+        (id: "tyre_marks", name: "TYRE MARKS", kind: "decal", phys: None, size_m: 3.0),
+        (id: "mud_splash", name: "MUD SPLASH", kind: "decal", phys: None, size_m: 1.4),
+        (id: "paint_drips", name: "PAINT DRIPS", kind: "decal", phys: None, size_m: 1.0),
+        (id: "puddle", name: "PUDDLE", kind: "decal", phys: None, size_m: 2.0),
+        (id: "leaves", name: "FALLEN LEAVES", kind: "decal", phys: None, size_m: 1.6),
+        (id: "road_line", name: "ROAD LINE", kind: "decal", phys: None, size_m: 3.0),
+        (id: "road_arrow", name: "ROAD ARROW", kind: "decal", phys: None, size_m: 3.0),
+        (id: "rust_streak", name: "RUST STREAK", kind: "decal", phys: None, size_m: 1.2),
+        (id: "soot", name: "SOOT", kind: "decal", phys: None, size_m: 1.6),
+        (id: "moss", name: "MOSS PATCH", kind: "decal", phys: None, size_m: 1.2),
+        (id: "g_gravel", name: "GRAVEL", kind: "ground", phys: Some("gravel"), size_m: 3.0),
+        (id: "g_mud", name: "MUD", kind: "ground", phys: Some("dirt"), size_m: 3.0),
+        (id: "g_sand", name: "SAND", kind: "ground", phys: Some("dirt"), size_m: 3.0),
+        (id: "g_soil", name: "GARDEN SOIL", kind: "ground", phys: Some("dirt"), size_m: 3.0),
+        (id: "g_dirt", name: "PACKED DIRT", kind: "ground", phys: Some("dirt"), size_m: 3.0),
+        (id: "g_asphalt", name: "ASPHALT PATCH", kind: "ground", phys: Some("asphalt"), size_m: 3.0),
+        (id: "g_paving", name: "PAVING", kind: "ground", phys: Some("concrete"), size_m: 3.0),
+        (id: "g_lawn", name: "LAWN", kind: "ground", phys: Some("grass"), size_m: 3.0),
+        (id: "g_weeds", name: "VERGE WEEDS", kind: "ground", phys: Some("grass"), size_m: 3.0),
+        (id: "g_leaves", name: "LEAF LITTER", kind: "ground", phys: Some("grass"), size_m: 3.0),
+    ],
+)

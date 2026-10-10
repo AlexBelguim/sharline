@@ -6,8 +6,8 @@
 use crate::build_editor::PlaceTool;
 use serde::{Deserialize, Serialize};
 use vetf_sim::build_mode::{
-    EditableItem, ExtractMarker, ExtractParameters, FoliageKind, FoliageVolume, LootSpot, PlayerClip, PropCatalog,
-    PropInstance, SpawnMarker,
+    DecalInstance, EditableItem, ExtractMarker, ExtractParameters, FoliageKind, FoliageVolume, LootSpot, PlayerClip,
+    PropCatalog, PropInstance, SpawnMarker,
 };
 
 pub const SLOTS: usize = 9;
@@ -56,6 +56,7 @@ pub fn tool_label(t: &PlaceTool) -> String {
         PlaceTool::Clip => "PLAYER CLIP".into(),
         PlaceTool::Extract => "EXTRACT".into(),
         PlaceTool::Loot => "LOOT SPOT".into(),
+        PlaceTool::Decal(id) => id.trim_start_matches("g_").replace('_', " "),
     }
 }
 
@@ -152,6 +153,13 @@ pub fn slot_from_item(item: &EditableItem) -> Slot {
         EditableItem::Clip(_) => Slot::of(PlaceTool::Clip),
         EditableItem::Extract(e) => Slot { yaw_deg: e.yaw_deg, ..Slot::of(PlaceTool::Extract) },
         EditableItem::Loot(_) => Slot::of(PlaceTool::Loot),
+        EditableItem::Decal(d) => Slot {
+            tool: PlaceTool::Decal(d.decal_id.clone()),
+            yaw_deg: d.yaw_deg,
+            scale: 1.0,
+            lootable: false,
+            dims: Some([d.size_m[0], d.size_m[1], d.opacity]),
+        },
     }
 }
 
@@ -219,6 +227,20 @@ pub fn new_item(slot: &Slot, id: String, point: [f64; 3], min_scale: f64, max_sc
             mode: "extraction".into(),
             locked: false,
         }),
+        PlaceTool::Decal(decal_id) => {
+            let [w, l, opacity] = slot.dims.unwrap_or([1.5, 1.5, 1.0]);
+            EditableItem::Decal(DecalInstance {
+                id,
+                decal_id: decal_id.clone(),
+                position: point,
+                yaw_deg: slot.yaw_deg,
+                size_m: [w.max(0.05), l.max(0.05)],
+                opacity: opacity.clamp(0.05, 1.0),
+                normal: [0.0, 0.0, 1.0],
+                mode: "all".into(),
+                locked: false,
+            })
+        }
         PlaceTool::Loot => EditableItem::Loot(LootSpot {
             id,
             position: point,
@@ -235,6 +257,12 @@ pub fn new_item(slot: &Slot, id: String, point: [f64; 3], min_scale: f64, max_sc
 
 /// The browser's tabs: ALL, then the catalog's categories in order, then FOLIAGE and MARKERS.
 pub fn tabs(cat: Option<&PropCatalog>) -> Vec<String> {
+    let mut t = prop_tabs(cat);
+    t.extend(["decals".to_string(), "ground".to_string()]);
+    t
+}
+
+fn prop_tabs(cat: Option<&PropCatalog>) -> Vec<String> {
     let mut cats: Vec<String> = cat.map(|c| c.props.iter().map(|p| p.category.clone()).collect()).unwrap_or_default();
     cats.sort();
     cats.dedup();
@@ -255,10 +283,26 @@ pub struct Tile {
 }
 
 /// The tiles of a tab, filtered by the search words (id, category and tags), sorted by name.
-pub fn tiles(cat: Option<&PropCatalog>, tab: &str, search: &str) -> Vec<Tile> {
+pub fn tiles(
+    cat: Option<&PropCatalog>,
+    decals: &crate::build_decals::DecalCatalog,
+    tab: &str,
+    search: &str,
+) -> Vec<Tile> {
     let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
     let matches = |hay: &str| words.iter().all(|w| hay.to_lowercase().contains(w));
     let mut out = Vec::new();
+    if tab == "decals" || tab == "ground" {
+        let kind = if tab == "ground" { "ground" } else { "decal" };
+        for d in decals.decals.iter().filter(|d| d.kind == kind && matches(&format!("{} {}", d.id, d.name))) {
+            out.push(Tile {
+                tool: PlaceTool::Decal(d.id.clone()),
+                label: d.name.to_lowercase(),
+                thumb: Some(crate::build_decals::texture_path(&d.id)),
+            });
+        }
+        return out;
+    }
     if tab != "foliage" && tab != "markers" {
         for p in cat.map(|c| c.props.as_slice()).unwrap_or_default() {
             if (tab == "all" || p.category == tab) && matches(&format!("{} {} {}", p.id, p.category, p.tags.join(" ")))
@@ -413,19 +457,27 @@ mod tests {
             vetf_sim::build_mode::PropCatalog::load(&crate::config::assets_root().join("props/catalog.json")).ok();
         let tabs = tabs(cat.as_ref());
         assert_eq!(tabs.first().map(String::as_str), Some("all"));
-        assert_eq!(&tabs[tabs.len() - 2..], ["foliage", "markers"]);
+        assert_eq!(&tabs[tabs.len() - 4..], ["foliage", "markers", "decals", "ground"]);
         let Some(cat) = cat else { return };
-        let all = tiles(Some(&cat), "all", "");
+        let none = crate::build_decals::DecalCatalog::default();
+        let all = tiles(Some(&cat), &none, "all", "");
         assert_eq!(all.len(), cat.props.len(), "ALL holds every prop");
-        let fences = tiles(Some(&cat), "fences", "");
+        let fences = tiles(Some(&cat), &none, "fences", "");
         assert!(
             !fences.is_empty()
                 && fences.iter().all(
                     |t| matches!(&t.tool, PlaceTool::Prop(id) if cat.get(id).is_ok_and(|p| p.category == "fences"))
                 )
         );
-        assert!(tiles(Some(&cat), "fences", "gate").iter().all(|t| t.label.contains("gate")));
-        assert_eq!(tiles(Some(&cat), "markers", "").len(), 6);
-        assert_eq!(tiles(Some(&cat), "foliage", "bush").len(), 1);
+        assert!(tiles(Some(&cat), &none, "fences", "gate").iter().all(|t| t.label.contains("gate")));
+        assert_eq!(tiles(Some(&cat), &none, "markers", "").len(), 6);
+        assert_eq!(tiles(Some(&cat), &none, "foliage", "bush").len(), 1);
+        let decals: crate::build_decals::DecalCatalog = ron::from_str(
+            r#"(decals: [(id: "oil_stain", name: "OIL STAIN", kind: "decal", size_m: 1.6), (id: "g_mud", name: "MUD", kind: "ground", phys: Some("dirt"), size_m: 3.0)])"#,
+        )
+        .unwrap();
+        let g = tiles(None, &decals, "ground", "");
+        assert_eq!((g.len(), g[0].tool.clone()), (1, PlaceTool::Decal("g_mud".into())));
+        assert_eq!(tiles(None, &decals, "decals", "").len(), 1);
     }
 }

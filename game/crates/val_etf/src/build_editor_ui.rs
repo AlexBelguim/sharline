@@ -308,7 +308,7 @@ fn browser(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root:
         let kind = if t == state.hotbar.tab { BtnKind::Primary } else { BtnKind::Normal };
         button(commands, fonts, tabs, &t.to_uppercase(), UiAction::Tab(t.clone()), kind, true);
     }
-    let all = hotbar::tiles(state.catalog.as_ref(), &state.hotbar.tab, &state.search);
+    let all = hotbar::tiles(state.catalog.as_ref(), &state.decals, &state.hotbar.tab, &state.search);
     let pages = all.len().div_ceil(PAGE_SIZE).max(1);
     let page = state.page.min(pages - 1);
     let paging = row(commands, b);
@@ -496,6 +496,21 @@ fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &E
             Some(p.yaw_deg),
             None,
             p.size_m,
+            true,
+            false,
+        ),
+        EditableItem::Decal(p) => (
+            format!(
+                "DECAL / {}\nSIZE {:.2} x {:.2} m / OPACITY {:.0}%\nMODE {}",
+                p.decal_id,
+                p.size_m[0],
+                p.size_m[1],
+                p.opacity * 100.,
+                p.mode
+            ),
+            Some(p.yaw_deg),
+            None,
+            Some([p.size_m[0], p.size_m[1], p.opacity]),
             true,
             false,
         ),
