@@ -1,0 +1,179 @@
+# Prop library audit (2026-10-10)
+
+The art lead checked every prop in the catalog (`game/assets/props/catalog.json`) for build errors, function and
+style. The yardstick was the ammo can the user approved (`assets/props/ammocan`). Problems were then fixed in the
+builder scripts. The user's complaints set the priorities:
+- "a lot of the current props have gaps";
+- "the cars and semi look bad";
+- "some are just too low quality, like the hot tub".
+
+**Scope.** The catalog holds 106 props, and all of them are procedural. The TRELLIS armchair and duffel tests and the
+ammo can reference are not in the catalog. There is no semi in the catalog: the long `moving_truck` box truck is the
+big truck the maps use, so it was treated as the semi.
+
+## Summary
+
+| verdict (before) | props | changed in this pass | still open |
+|---|---|---|---|
+| OK | 36 | 0 | 0 |
+| FIX | 47 | 47: all fixed (the kerb pod by replacement) | small notes only |
+| REBUILD | 23 | 11: hot_tub, sofa and ammo_box rebuilt, city_car and moving_truck replaced, bags and fence z-fight fixed | 12, listed below with plans |
+
+- **Automatic flags** (`tools/prop_audit.py`): 192 before, 101 after. Props with no flag at all went from 29 to 46.
+  Most of the flags that remain are by design (see "Reading the flags").
+- **Map data still validates.** `cargo run -p vetf_sim --example build_mode_check -- showhome_v3` reports
+  `"valid": true`: 106 catalog props, 371 instances and 3,315 prop collision volumes. All 254 `vetf_sim` tests pass.
+  `collision_assembled_qa.json` was regenerated for the new prop collision (`refresh_assembled_collision.py`).
+- **Per prop:** verdict, problems, changes and what is open are in [`PROPS_TABLE.md`](PROPS_TABLE.md), generated from
+  `verdicts.json`.
+- **Sheets:**
+  - [`OVERVIEW.jpg`](OVERVIEW.jpg): before, with a verdict colour bar on each prop (green OK, orange FIX, red REBUILD);
+  - [`OVERVIEW_after.jpg`](OVERVIEW_after.jpg): after;
+  - `sheets/<category>/<id>.jpg`: 4 angles, a close-up of the worst joint and the automatic flags;
+  - `before_after/<id>.jpg`: each of the 59 changed props.
+
+## Worst offenders, worst first
+
+1. **city_car.** A 1,028-triangle box with a glass band that reads as a bus. It is placed 4 times. Now replaced by a
+   TRELLIS car.
+2. **hot_tub.** A closed cover slab with no depth. It is placed 3 times. Now rebuilt.
+3. **Doors that swing into the cabinet.** The kitchen base, kitchen wall and wardrobe doors swung into the carcass
+   when ajar, and both doors were hinged on the left. These are lootables placed 18 times. Every door now overlays the
+   front and opens outward.
+4. **Seven chests and cases with hovering lids.** The ammo box, gang box, metal crate, toolbox and weapon case lids
+   sat 42 mm above the walls; the ammo crate and weapon crate lids 16 mm. That left a slit all round, and the lid and
+   handle touched nothing.
+5. **tower_crane.** The whole lattice was inside out: 77 % of outside views saw back faces.
+6. **sofa.** A box with three moving cartons on its seat. It is placed 7 times. Now rebuilt.
+7. **moving_truck.** 30 % of its visible surface z-fought, and its thin-plate collision missed 27 % of the art. Now
+   replaced by a TRELLIS truck.
+8. **box_stack and box_medium_open.** 29 % z-fighting, and see-through flaps (21 % back faces).
+9. **Floating drawer boxes.** In the dresser, nightstand, kitchen drawer unit and garage cabinet, the drawer boxes
+   floated 4 cm behind their fronts.
+10. **Floating props.**
+    - The bed frame floated 9 cm with no legs.
+    - Every bookcase book hovered 9 mm above its shelf.
+    - The dining-table legs stopped 17 mm short of the top.
+    - The scaffold uprights hovered over their base plates, and the ladder floated.
+    - The pallets floated 4 cm, the rebar 5 cm, and the privacy boards hung 1 cm off their rails.
+11. **Shed, gates and doors.** The shed's open gables were see-through and one roof slab floated 5 cm. Gates, the
+    greenhouse door and the site-office and toilet doors pivoted inside their frames.
+
+## Rebuilds done
+
+- **hot_tub.** An open acrylic spa:
+  - a recessed basin with an inner wall, a seat ledge on all four sides and a footwell;
+  - a translucent water surface 12 cm under a thick cream rim;
+  - a stained-wood skirt on a dark plinth, head pillows and jets;
+  - the same 2.5 m footprint, 0.98 m tall;
+  - collision: rim walls with rounded corners, seats and floor, plus a bullet-only water volume.
+- **sofa.** Rolled arms, a back frame, three seat and three back cushions, legs and a clay accent pillow. Same
+  2.5 x 0.9 m footprint.
+- **ammo_box.** The approved ammo can, made lootable:
+  - its geometry and textures, with OPEN_LID_0 on the end hinge, cracked 8°;
+  - LOOT_SLOT_0 inside and sheet-metal collision;
+  - built by `assets/props/containers/ammo_box/build_ammo_box.py`.
+
+## Vehicles: the TRELLIS-first route
+
+**Pipeline.**
+- **Input images:** Krea2 Turbo with no LoRA, 1024², using the trellis2 test's style suffix and a front three-quarter
+  view. Two seeds per vehicle; the picks are in `assets/props/vehicles/_trellis/inputs`.
+- **TRELLIS.2:** 700k faces, a 2048 texture atlas, seed 42, and **upsample 1024 instead of 1536**. ComfyUI crashed out
+  of VRAM at 1536 while the game and a second TRELLIS user shared the GPU. Times: car 353 s, truck 103 s, pod 845 s.
+- **Game budget** (`process_vehicle.py`):
+  - an exterior cull, then a collapse to 12k / 15k / 8.3k triangles;
+  - Smart UV, then a rebake of the base colour (the truck at 4096, as JPEG) and a tangent normal map;
+  - style-guide roughness 0.55 and metal 0;
+  - 2–3 convex hulls each.
+- `run_all.sh` lists every step.
+
+| | procedural (before) | TRELLIS (now in the catalog) |
+|---|---|---|
+| city_car | 1,028 tris, a box with a glass band, reads as a bus, 67 thin-plate volumes | 12k tris, a chunky 1.9 x 3.16 x 1.52 m city microcar, 2 hulls. Clearly better |
+| moving_truck | 11.7k tris, a clean but blocky cab-over mover, 30 % z-fight, 10.5 m | 15k tris, a cab-over box truck with four axles, 2.5 x 6.4 x 3.0 m, 3 hulls. Reads much better as a truck |
+| kerb_pod | 6.8k tris, a rounded box | 8.3k tris, a delivery pod with a locker grid and roof sensor, 1.9 x 3.2 x 2.65 m |
+
+**Honest verdict.**
+- TRELLIS beats all three procedural vehicles at playing distance, so they are now in the catalog under the same ids.
+  The procedural sources stay in `assets/maps/showhome/build_props.py`.
+- The known weaknesses are real:
+  - edges are softened;
+  - the truck's box rear carries painted grime and rust, against "no photoreal grime";
+  - the pod has a few jagged bake edges at the windscreen;
+  - decimation leaves small trim islands, which the contact check reports as "floating".
+- Per DIRECTION_LOG 11, these are placeholder-grade. A flat-albedo Krea2 input or a paint-over would raise them.
+
+**Side effects.**
+- **New facing.** The vehicles now face −Y (the style guide). The old ones faced +Y, so the 4 placed cars and 3 placed
+  trucks now face the other way, on the same footprint centre. Turn them in the builder if the old facing mattered.
+- **Shorter truck.** The truck is 4.1 m shorter than the old mover, so there is less cover where it stands.
+- **Blue car variant.** `showhome_kit.rs` paints the blue city-car variant by recolouring `M_CarSilver`, which the new
+  car does not have. No placement uses the blue variant today; it needs a game-side mask if it comes back.
+
+## REBUILD list still open (unplaced legacy props unless noted)
+
+| prop | missing | plan |
+|---|---|---|
+| parcel_hub | reads as a printed crate; no door, window or counter from the front or back | door and hatch on −Y, a locker wall, a canopy |
+| shed_clay, shed_sage | 500-triangle dark boxes, no door or gable | retire for `shed`, or rebuild on its design in clay |
+| kitchen_island | a white block, inset doors only on ±X | rebuild with the `cabinet()` builder: drawers and doors on both sides, plinth, worktop |
+| workbench | a 4 m block, no legs or tools | bench frame, shelf, vice, pegboard |
+| chest_of_drawers | a solid block, faces +X, nothing opens | replace with the lootable `dresser`, or rebuild with `cabinet()` |
+| garage_shelving | cartons as flat panels | real shelves with depth and boxed stock |
+| model_table | a solid plinth with a flat lid | legs or a skirt, and a raised site model |
+| armchair_boxed | a block with a carton in its seat | replace with `armchair` or a moving-day sofa variant |
+| bin_store | a dark box | slatted enclosure, hinged lids, bins inside |
+| rain_tank | a 3.2 m cube | rounded tank with ribs, lid, outlet and gauge |
+| shuttle_stop | a closed box | open shelter: posts, roof, glass sides, bench, a blank timetable frame |
+| backpack, duffel_bag (both placeable lootables) | still read as tubs; the function is fixed | soft bags from a TRELLIS base or `assets/props/duffel_procedural`, keeping OPEN_LID / LOOT_SLOT / COL_ |
+| picket_fence_1m, picket_fence_2m, picket_run_5m, picket_run_10m | 0.3 m solid slabs, against "fences are open and thin"; the z-fight is fixed | replace with `picket_panel` |
+
+**Other open notes:**
+- The old buildings face +Y or ±X and pivot on a wall, not on the base centre.
+- `sales_office` has 33k triangles against a 30k target.
+
+## Reading the flags
+
+The tool runs as follows:
+
+    blender -b --factory-startup -P tools/prop_audit.py -- --catalog game/assets/props/catalog.json --root game/assets --out <dir> [--only ..] [--skip-render] [--tag ..] [--data-tag ..]
+    python tools/prop_audit.py sheets|table|compare --out <dir> --verdicts art/props_audit/verdicts.json --dest art/props_audit
+
+**Checks:**
+- **Holes, open shells, flipped normals:** about 45k rays from 37 outside directions; the ground hides what is below
+  Z = 0. A back-face hit means you can see through the surface.
+- **Z-fighting:** a visible point lies inside another same-facing triangle within 0.5 mm.
+- **Floating parts and seams:** a contact graph of loose parts. Parts touch when they intersect or come within 5 mm.
+  A seam is a gap of 5–25 mm, facing across, that you can see from outside.
+- **Interpenetration:** buried parts, and parts that pass right through another. The "pierce" check is informational;
+  it also catches normal joinery.
+- **Normals:** closed parts with negative volume.
+- **UVs and textures:** missing UVs or images, degenerate UVs, stretch over 3:1. Texel density is flagged below
+  100 px/m or above 4,096 px/m; the library measured 167–3,240 px/m, so there are no flags.
+- **Triangle budget:** per category. Containers follow 03_LOOT_CONTAINERS (small 1.5k, large 5k); vehicles 6–15k.
+- **Collision:** volumes present, size against the art, visible surface more than 5 cm from collision, volume corners
+  more than 15 cm from the art.
+- **Openables:**
+  - the pivot sits on the hinge edge;
+  - the closed pose is flush;
+  - nothing passes through the body in the ajar or open pose;
+  - lootables open outward and are exported inside the loot rule (doors 10–15°, lids 5–10°, drawers 3–5 cm, bag flaps
+    15–45°).
+- **Loot slots:** inside the container, enclosed on most sides, with a floor below.
+- **Scale and front:** the lowest point on Z = 0, a real-world size table, the front at −Y.
+
+**Remaining flags that are by design:**
+- the 1 cm door reveals, the clearance behind bar pulls, and the gaps between books and shelves;
+- joinery caught by "pierce";
+- the mesh-fence wires, which have no collision so bullets pass through;
+- the ammo can's gasket, which nests 8 mm into the can's mouth;
+- the trim islands on the TRELLIS vehicles.
+
+## Style judgement
+
+- **v3 kit** (`build_library.py` and the extension kit). It is on-style: bevelled boxes, painted v2 textures and the
+  sage, clay and cream palette. Its faults were functional. Next steps would be worktops and plinths for the kitchen
+  units, and new bags.
+- **Legacy kit** (`assets/maps/showhome/build_props.py`). It was built to fill the old map's collision boxes, so many
+  props are solid painted blocks; the REBUILD list above names them. None are placed in the current maps.
