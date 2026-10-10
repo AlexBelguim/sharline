@@ -3,21 +3,20 @@
   "category": "utilities",
   "tags": [
     "utilities",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/utilities/rain_tank/rain_tank.glb",
   "lod1": "props/utilities/rain_tank/rain_tank_lod1.glb",
   "collision": "props/utilities/rain_tank/collision.json",
-  "source": "original assets/maps/showhome procedural RainTank",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural RainTank block",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    3.2139999866485596,
-    3.2209999561309814,
-    2.808000087738037
+    2.9000000953674316,
+    3.001072883605957,
+    2.7750000953674316
   ],
-  "triangles": 808,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_RainTank"
+  "triangles": 3308,
+  "collision_volumes": 6,
+  "loot_slots": []
 }

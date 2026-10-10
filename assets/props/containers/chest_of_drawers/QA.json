@@ -2,7 +2,7 @@
   "phys_ok": true,
   "uv_ok": true,
   "convex_collision_ok": true,
-  "min_thickness_m": 0.6,
-  "lod0_triangles": 652,
-  "openables": 0
+  "min_thickness_m": 0.012,
+  "lod0_triangles": 2248,
+  "openables": 4
 }

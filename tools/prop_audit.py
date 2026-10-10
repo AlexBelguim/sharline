@@ -97,7 +97,7 @@ REAL_SIZES = {
     "chest_of_drawers": {"z": (0.75, 1.3)},
     "nightstand": {"z": (0.45, 0.7)},
     "bookcase": {"z": (1.5, 2.2)},
-    "workbench": {"z": (0.8, 1.05)},
+    "workbench": {"z": (0.8, 2.1)},          # a pegboard back stands up to ~2 m (2026-10-11 rebuild)
     "garden_bench": {"z": (0.7, 1.0)},
     "traffic_cone": {"z": (0.45, 0.8)},
     "concrete_barrier": {"z": (0.8, 1.1)},

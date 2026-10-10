@@ -1,0 +1,89 @@
+{
+  "id": "chest_of_drawers",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "dresser"
+  ],
+  "glb": "props/containers/chest_of_drawers/chest_of_drawers.glb",
+  "lod1": "props/containers/chest_of_drawers/chest_of_drawers_lod1.glb",
+  "collision": "props/containers/chest_of_drawers/collision.json",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Dresser block",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.035,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33999999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_1",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.045,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33999999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_2",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.03,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33999999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_3",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.04,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33999999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    0.9300000071525574,
+    0.5860000252723694,
+    1.1600000858306885
+  ],
+  "triangles": 2248,
+  "collision_volumes": 25,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1",
+    "LOOT_SLOT_2",
+    "LOOT_SLOT_3"
+  ]
+}
