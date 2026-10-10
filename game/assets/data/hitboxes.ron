@@ -1,7 +1,7 @@
 // Per-zone hitboxes in player-local space (Bevy axes: +Y up, -Z = the way the player faces, feet at the origin).
 // The boxes are mirror-symmetric, so handedness does not matter here.
 // Front-view sizes come from the range training dummy (design/maps/range/diagrams/layout_data.py, DUMMY_ZONES);
-// depths are placeholders. Checked against Rain, the player model (assets/characters/rain/, DESIGN_DELTAS 49): her
+// depths are placeholders. Checked against Rain, the player model (assets/characters/rain/, DESIGN_DELTAS 51): her
 // head in her idle stance spans about 1.39-1.67 m (chin to scalp), so the head box sits 6.5 cm lower than the
 // dummy's (same size), the torso's top comes down with it, and the arm boxes hug her shoulders (x 0.25, was 0.29).
 // Boxes are given standing; crouch and slide scale every y by the stance height ratio (capsule heights). Her crouch
