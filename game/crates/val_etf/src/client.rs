@@ -266,7 +266,9 @@ fn esc_in_match(
     me: Query<&PlayerItems, With<Controlled>>,
     editor: Option<Res<crate::build_editor::EditorActive>>,
 ) {
-    if editor.is_some_and(|e|e.0) { return; }
+    if editor.is_some_and(|e| e.0) {
+        return;
+    }
     if esc.take() {
         // Esc closes an open ring menu first (and forgets a reload hold, so it does not reopen).
         let heal = control.heal.take().is_some();
@@ -772,7 +774,8 @@ fn fire_claims(
         // The punch is a vertical kick: a stock calms it like the climb (attachments.ron `recoil_v`).
         control.punch = vetf_sim::recoil::view_punch(spec) * loadout.0.weapon.mods.recoil_v;
 
-        let dir = shot_direction(s.yaw, s.pitch, s.shot.spread_deg, shot_seed(s.player, s.shot.seq));
+        let (aim_yaw, aim_pitch) = s.shot.aim(s.yaw, s.pitch);
+        let dir = shot_direction(aim_yaw, aim_pitch, s.shot.spread_deg, shot_seed(s.player, s.shot.seq));
         let range = spec.max_range_m;
         let world_hit = level.world.raycast(s.origin, dir, range);
         let world_t = world_hit.map_or(range, |(d, _)| d);

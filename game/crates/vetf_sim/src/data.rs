@@ -103,6 +103,10 @@ pub struct WeaponSpec {
     pub spread_deg: SpreadSpec,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sway: Option<SwaySpec>,
+    /// A fixed, non-random hip-fire sway (playtest round 4: "warden can have penalty"). None: hip fire goes exactly
+    /// where the crosshair is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hip_sway: Option<HipSwaySpec>,
     pub recoil: RecoilSpec,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ScopeSpec>,
@@ -338,6 +342,16 @@ pub struct SpreadSpec {
     pub bloom_decay_delay_s: f32,
     #[serde(default)]
     pub bloom_decay_deg_per_s: f32,
+}
+
+/// From the hip the barrel drifts on a slow figure-eight that the sim clock drives (no randomness): the shot goes
+/// `amp_yaw_deg * sin(wt)` right and `amp_pitch_deg * sin(2wt)` up of the view, `w = 2 pi / period_s`. Aiming
+/// takes it away; the crosshair shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct HipSwaySpec {
+    pub amp_yaw_deg: f32,
+    pub amp_pitch_deg: f32,
+    pub period_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

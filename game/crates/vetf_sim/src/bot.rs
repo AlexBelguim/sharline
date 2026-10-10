@@ -431,7 +431,7 @@ mod tests {
         let mut brain = BotBrain::new(0.0, 0.0, 1);
         brain.target = Some(7);
         brain.seen_s = t.reaction_s;
-        let shot = Shot { seq: 1, ammo_slot: 0, spread_deg: 0.0, kick_pitch: 1.0, kick_yaw: 0.0 };
+        let shot = Shot { seq: 1, kick_pitch: 1.0, ..Shot::default() };
         for _ in 0..t.burst_shots {
             brain.on_shot(&t, &shot);
         }
@@ -482,7 +482,7 @@ mod tests {
     fn the_aim_error_is_small_and_rolled_per_burst() {
         let t = BotTuning::embedded();
         let mut brain = BotBrain::new(0.0, 0.0, 3);
-        let shot = Shot { seq: 1, ammo_slot: 0, spread_deg: 0.0, kick_pitch: 0.0, kick_yaw: 0.0 };
+        let shot = Shot { seq: 1, ..Shot::default() };
         let mut errors = Vec::new();
         for _ in 0..20 {
             for _ in 0..t.burst_shots.max(1) {

@@ -1165,6 +1165,13 @@ fn spread_px(spread_deg: f32, vfov: f32) -> f32 {
     spread_deg.max(0.0).to_radians().tan() * focal
 }
 
+/// Where the crosshair sits off the screen centre (px at 1080p, x right, y down) for a hip sway of `yaw_deg`
+/// right and `pitch_deg` up: it is drawn where the shot will leave.
+fn sway_px(yaw_deg: f32, pitch_deg: f32, vfov: f32) -> (f32, f32) {
+    let focal = kit::REF_HEIGHT * 0.5 / (vfov * 0.5).tan();
+    (yaw_deg.to_radians().tan() * focal, -pitch_deg.to_radians().tan() * focal)
+}
+
 /// The crosshair from MOUSE & AIM (colour, outline, lines, dot), opened by the gun's live random spread (standing
 /// still there is none, so every gun at rest shows the plain small cross, and it opens by the real cone on the
 /// move). Hit markers are not drawn on it: they show on the player hit (`render::hit_fx`, which follows HIT MARKERS).
@@ -1185,7 +1192,11 @@ fn update_crosshair(
         _ => FALLBACK_VFOV_DEG.to_radians(),
     };
     let c = &settings.crosshair;
-    let rects = crosshair_rects(c, spread_px(spread, vfov));
+    // The Warden's hip sway moves the whole crosshair with the barrel (fixed, never random).
+    let (sway_yaw, sway_pitch) = w.0.hip_sway_deg(spec, data.net.tick_hz);
+    let (dx, dy) = sway_px(sway_yaw, sway_pitch, vfov);
+    let rects: Vec<_> =
+        crosshair_rects(c, spread_px(spread, vfov)).into_iter().map(|(x, y, w, h)| (x + dx, y + dy, w, h)).collect();
     let color = rgb_color(settings.crosshair_rgb());
     let outline = if c.outline { CROSSHAIR_OUTLINE } else { Color::NONE };
     let hide = w.0.ads > 0.7 || v.health.dead;
@@ -1805,6 +1816,26 @@ mod tests {
         assert!((spread_px(39.0, vfov) - 540.0).abs() < 0.01);
         assert!(spread_px(1.0, vfov) > spread_px(0.5, vfov));
         assert!(spread_px(1.0, 60f32.to_radians()) > spread_px(1.0, vfov), "a narrower view opens it more");
+    }
+
+    #[test]
+    fn the_crosshair_follows_the_hip_sway() {
+        let vfov = 78f32.to_radians();
+        assert_eq!(sway_px(0.0, 0.0, vfov), (0.0, -0.0));
+        let (x, y) = sway_px(2.0, 1.0, vfov);
+        assert!(x > 0.0 && y < 0.0, "right and up: ({x}, {y})");
+        assert!((x - spread_px(2.0, vfov)).abs() < 1e-3 && (-y - spread_px(1.0, vfov)).abs() < 1e-3);
+        // The live Warden crosshair sits where its hip shot leaves.
+        let d = vetf_sim::GameData::embedded();
+        let lo = vetf_sim::weapon::WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
+        let mut w = vetf_sim::weapon::WeaponState::new(&d, &lo);
+        w.sway_tick = 30;
+        let (yaw, pitch) = w.hip_sway_deg(lo.spec(&d), d.net.tick_hz);
+        assert!(yaw.abs() > 0.1, "{yaw}");
+        assert_eq!(
+            sway_px(yaw, pitch, vfov),
+            (spread_px(yaw, vfov).copysign(yaw), -pitch.to_radians().tan() * 540.0 / (vfov * 0.5).tan())
+        );
     }
 
     #[test]

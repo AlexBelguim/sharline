@@ -317,6 +317,10 @@ pub struct WeaponState {
     /// is on, and the laser's `hip_spread` counts only then ([`WeaponLoadout::hip_spread`]). Meaningless on a gun
     /// without a laser.
     pub laser_on: bool,
+    /// Ticks this gun state has run: the clock of the hip sway ([`Self::hip_sway_deg`]). Replicated, so the host
+    /// and the shooter's prediction put a hip shot in the same place.
+    #[serde(default)]
+    pub sway_tick: u32,
 }
 
 /// Movement facts the weapon needs this tick.
@@ -334,7 +338,7 @@ pub struct WeaponEnv {
 }
 
 /// A shot fired this tick.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Shot {
     pub seq: u32,
     /// The magazine slot it came from: its ammo decides the damage.
@@ -344,6 +348,16 @@ pub struct Shot {
     /// Recoil kick to apply to the view after this shot (degrees, pitch up +, yaw right +).
     pub kick_pitch: f32,
     pub kick_yaw: f32,
+    /// The hip sway at the shot (degrees, yaw right +, pitch up +): the shot leaves this far off the view.
+    pub sway_yaw_deg: f32,
+    pub sway_pitch_deg: f32,
+}
+
+impl Shot {
+    /// The view angles (radians) the shot actually leaves along: the view plus the hip sway.
+    pub fn aim(&self, yaw: f32, pitch: f32) -> (f32, f32) {
+        (yaw - self.sway_yaw_deg.to_radians(), pitch + self.sway_pitch_deg.to_radians())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -394,6 +408,7 @@ impl WeaponState {
             ads: 0.0,
             card: None,
             laser_on: true,
+            sway_tick: 0,
         }
     }
 
@@ -453,6 +468,7 @@ impl WeaponState {
 
         self.cooldown = self.cooldown.saturating_sub(1);
         self.since_shot = self.since_shot.saturating_add(1);
+        self.sway_tick = self.sway_tick.wrapping_add(1);
         if let Some(card) = &mut self.card {
             card.left = card.left.saturating_sub(1);
             if card.left == 0 && !b.held(Buttons::MAG_CHECK) {
@@ -614,7 +630,16 @@ impl WeaponState {
         let bloom_add = sp.bloom_per_shot_hip * move_level(spec, env);
         self.bloom_deg = (self.bloom_deg + bloom_add).min(sp.bloom_max_hip.max(self.bloom_deg));
         let (kick_pitch, kick_yaw) = self.recoil_kick(data, spec, loadout, env);
-        ev.shot = Some(Shot { seq: self.shot_seq, ammo_slot: self.loaded, spread_deg, kick_pitch, kick_yaw });
+        let (sway_yaw_deg, sway_pitch_deg) = self.hip_sway_deg(spec, hz);
+        ev.shot = Some(Shot {
+            seq: self.shot_seq,
+            ammo_slot: self.loaded,
+            spread_deg,
+            kick_pitch,
+            kick_yaw,
+            sway_yaw_deg,
+            sway_pitch_deg,
+        });
         ev
     }
 
@@ -671,6 +696,21 @@ impl WeaponState {
         let ads = cone * sp.ads_move_mult + self.bloom_deg * aimed_bloom_frac(spec);
         let aimed = (self.ads / ADS_AIMED).clamp(0.0, 1.0);
         lerp(hip, ads, aimed).max(0.0) * crouch
+    }
+
+    /// Where a hip shot leaves relative to the view (degrees, yaw right +, pitch up +): the gun's fixed figure-eight
+    /// sway (`weapons.ron` `hip_sway`, only the Warden has one), driven by [`Self::sway_tick`], so it is the same on
+    /// the host and in prediction and never random. Aiming takes it away (none from [`ADS_AIMED`] on). The
+    /// crosshair is drawn here, so the player can read it and time the shot.
+    pub fn hip_sway_deg(&self, spec: &WeaponSpec, tick_hz: u32) -> (f32, f32) {
+        let Some(sw) = spec.hip_sway else { return (0.0, 0.0) };
+        let hip = 1.0 - (self.ads / ADS_AIMED).clamp(0.0, 1.0);
+        if hip <= 0.0 || sw.period_s <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let period_ticks = (sw.period_s * tick_hz as f32).round().max(1.0) as u32;
+        let wt = (self.sway_tick % period_ticks) as f32 / period_ticks as f32 * std::f32::consts::TAU;
+        (sw.amp_yaw_deg * wt.sin() * hip, sw.amp_pitch_deg * (2.0 * wt).sin() * hip)
     }
 
     /// The view kick of the shot just fired (degrees, pitch up +, yaw right +). Fixed, with no randomness: pattern
@@ -2049,6 +2089,73 @@ mod tests {
         let gaps: Vec<_> = at.windows(2).map(|w| w[1] - w[0]).collect();
         // 612 RPM aimed rounds to 0.1 s: 6 ticks at 60 Hz, 12 at 120 (720 RPM hip: 5 and 10)
         assert!(gaps.iter().skip(3).all(|g| *g == ticks(&d, 0.1)), "{gaps:?}");
+    }
+
+    /// Playtest round 4: the Warden's hip fire drifts on a fixed figure-eight (no dice roll), every other gun and
+    /// aimed fire go exactly where the view points.
+    #[test]
+    fn the_warden_hip_sway_is_fixed_bounded_and_only_from_the_hip() {
+        let d = GameData::embedded();
+        let hz = d.net.tick_hz;
+        let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
+        let spec = warden.spec(&d);
+        let sw = spec.hip_sway.expect("the Warden has a hip sway");
+        let mut s = WeaponState::new(&d, &warden);
+        let mut seen = (0f32, 0f32);
+        for t in 0..(sw.period_s * hz as f32) as u32 * 2 {
+            s.sway_tick = t;
+            let (y, p) = s.hip_sway_deg(spec, hz);
+            assert!(y.abs() <= sw.amp_yaw_deg + 1e-4 && p.abs() <= sw.amp_pitch_deg + 1e-4, "tick {t}: ({y}, {p})");
+            let again = s.clone().hip_sway_deg(spec, hz);
+            assert_eq!((y, p), again, "same tick, same offset");
+            seen = (seen.0.max(y.abs()), seen.1.max(p.abs()));
+        }
+        assert!(seen.0 > sw.amp_yaw_deg * 0.95 && seen.1 > sw.amp_pitch_deg * 0.95, "it sweeps its range: {seen:?}");
+        // It repeats every period.
+        s.sway_tick = 17;
+        let a = s.hip_sway_deg(spec, hz);
+        s.sway_tick = 17 + (sw.period_s * hz as f32).round() as u32;
+        assert_eq!(a, s.hip_sway_deg(spec, hz));
+        // Aimed: none; half way up: half.
+        s.ads = ADS_AIMED;
+        assert_eq!(s.hip_sway_deg(spec, hz), (0.0, 0.0));
+        s.ads = ADS_AIMED * 0.5;
+        let half = s.hip_sway_deg(spec, hz);
+        assert!((half.0 - a.0 * 0.5).abs() < 1e-4 && (half.1 - a.1 * 0.5).abs() < 1e-4);
+        // Every other gun: none.
+        for gun in &d.weapons.weapons {
+            if gun.id != "vk50_warden" {
+                assert!(gun.hip_sway.is_none(), "{}", gun.id);
+            }
+        }
+    }
+
+    /// A hip shot from the Warden leaves along the swayed aim, at the place the crosshair shows.
+    #[test]
+    fn a_warden_hip_shot_leaves_where_the_sway_points() {
+        let d = GameData::embedded();
+        let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
+        let mut s = WeaponState::new(&d, &warden);
+        let env = still();
+        s.sway_tick = 40;
+        let fire = InputFrame { buttons: Buttons(Buttons::FIRE), ..Default::default() };
+        let mut shot = None;
+        for _ in 0..240 {
+            let ev = s.step(&d, &warden, &fire, &env);
+            if ev.shot.is_some() {
+                shot = ev.shot;
+                break;
+            }
+            s.step(&d, &warden, &InputFrame::default(), &env);
+        }
+        let shot = shot.expect("the Warden fired");
+        let want = s.hip_sway_deg(warden.spec(&d), d.net.tick_hz);
+        assert_eq!((shot.sway_yaw_deg, shot.sway_pitch_deg), want);
+        assert!(shot.sway_yaw_deg.abs() > 0.0 || shot.sway_pitch_deg.abs() > 0.0);
+        assert_eq!(shot.spread_deg, 0.0, "standing still there is still no random spread");
+        let (yaw, pitch) = shot.aim(0.0, 0.0);
+        assert!((yaw + shot.sway_yaw_deg.to_radians()).abs() < 1e-6, "right is a smaller yaw");
+        assert!((pitch - shot.sway_pitch_deg.to_radians()).abs() < 1e-6);
     }
 
     #[test]

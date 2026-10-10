@@ -1144,7 +1144,9 @@ pub(crate) fn simulate_authoritative(
     infos: Query<&PlayerInfo>,
     mut launches: MessageWriter<crate::throwables::ThrowLaunched>,
 ) {
-    if editor.is_some_and(|e|e.0) {return;}
+    if editor.is_some_and(|e| e.0) {
+        return;
+    }
     let Some(level) = level else { return };
     let rules = match_rules(&matches);
     let tick = timeline.tick().0;
@@ -1231,18 +1233,20 @@ pub(crate) fn simulate_authoritative(
             debug!("{:x} fired shot {} at tick {tick}", id.0, shot.seq);
             vitals.protected_s = 0.0;
             let origin = mv.0.eye_pos();
+            // The hip sway (the Warden's) moves where the shot leaves; the claim check uses the same aim.
+            let (aim_yaw, aim_pitch) = shot.aim(frame.yaw, frame.pitch);
             sp.shots.push_back(FiredShot {
                 seq: shot.seq,
                 tick,
                 origin,
-                aim: view_dir(frame.yaw, frame.pitch),
+                aim: view_dir(aim_yaw, aim_pitch),
                 spread_deg: shot.spread_deg,
                 ammo_slot: shot.ammo_slot,
             });
             while sp.shots.len() > 64 {
                 sp.shots.pop_front();
             }
-            let dir = shot_direction(frame.yaw, frame.pitch, shot.spread_deg, shot_seed(id.0, shot.seq));
+            let dir = shot_direction(aim_yaw, aim_pitch, shot.spread_deg, shot_seed(id.0, shot.seq));
             let range = loadout.0.weapon.spec(&data).max_range_m;
             fired.push(HostShot {
                 shooter: entity,
@@ -2851,7 +2855,9 @@ fn run_match(
     mut players: Query<(&PlayerId, &mut PlayerNet, &mut Vitals, &mut Score, &ServerPlayer)>,
     mut intermission: Local<f32>,
 ) {
-    if editor.is_some_and(|e|e.0) {return;}
+    if editor.is_some_and(|e| e.0) {
+        return;
+    }
     let Some(mut m) = matches.iter_mut().next() else { return };
     if !m.mode.is_deathmatch() {
         return;

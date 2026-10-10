@@ -922,3 +922,13 @@ User: "currently stocks and grips have too little impact on the spray".
   unchanged: from a sprint a 10 m/s peak, then 1.7 s and about 11.6 m on flat ground; downhill still goes further.
   The boost cooldown, the low-gap stance and the strafe-jump cap are unchanged. `movement.ron` `slide.boost` now
   mirrors the no-halo value.
+
+## 42. The Warden's hip fire sways on a fixed figure-eight (2026-10-10)
+- **Before:** standing still every gun is exact, hip fire included, so a standing Warden no-scope was perfectly
+  accurate (user: "warden can have penalty").
+- **Now:** from the hip the Warden's shot leaves along a slow figure-eight off the view: 2 deg across and 1 deg up
+  and down, once every 2.4 s (`weapons.ron` `hip_sway`; only the Warden has one). It is never random: the sim clock
+  (`WeaponState::sway_tick`, replicated, protocol 20) drives it, so the host and the shooter's prediction agree. The
+  crosshair is drawn where the shot will leave, so the player can read it and time the shot. Aiming takes it away
+  (none from fully aimed). Moving adds the random bloom on top, so moving is still never better than standing. The
+  host's hit-claim check uses the same swayed aim.

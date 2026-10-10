@@ -130,6 +130,10 @@
                 exhausted_mult: 2.0,
                 exhausted_s: 2.0,
             )),
+            // Hip fire (playtest round 4: "warden can have penalty"): the barrel drifts on a slow figure-eight, 2 deg
+            // across and 1 deg up and down, once every 2.4 s. Fixed, never random, and the crosshair follows it: a
+            // no-scope works up close (17 cm off at 5 m at worst) and needs timing at range. Aimed it is gone.
+            hip_sway: Some((amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4)),
             // One big kick per shot, the same every time: 3.5 deg up and 0.2 deg right.
             recoil: (
                 kick_pitch_deg: 3.5,

@@ -2111,7 +2111,7 @@ mod tests {
         let mut dry = DryFire::default();
         assert!(dry.local(&WeaponEvents::default(), auto));
         assert!(!(0..30).any(|_| dry.local(&WeaponEvents::default(), auto)));
-        let fired = vetf_sim::weapon::Shot { seq: 1, ammo_slot: 0, spread_deg: 0.0, kick_pitch: 0.0, kick_yaw: 0.0 };
+        let fired = vetf_sim::weapon::Shot { seq: 1, ..Default::default() };
         let shot = WeaponEvents { shot: Some(fired), ..Default::default() };
         assert!(!dry.local(&shot, TriggerTick { empty_ready: false, ..auto }));
         assert!(dry.local(&WeaponEvents::default(), auto), "the second dry-out of the same pull");
