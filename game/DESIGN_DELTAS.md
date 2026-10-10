@@ -984,3 +984,32 @@ User: "currently stocks and grips have too little impact on the spray".
   MAG CHECK on EXACT ("×2").
 - **Wire:** protocol 22 (`ItemState::gl`, `WeaponLoadout::ugl_rounds`, `ThrowKind::Grenade`, `ThrowStyle::Launched`,
   `Buttons::UGL`, `DeathCause::Blast`).
+
+## 45. LAUNCHERS: grenade launchers only, no jetpack, faster (2026-10-10)
+- **New (user: "lets add a grenade launcher only mode, no jetpack, you move faster"):** a third VARIANT next to
+  Standard and SKYSHOT, for team deathmatch and free-for-all (`Variant::Launchers`, protocol 23). Switching to it
+  respawns everyone, like SKYSHOT.
+- **LAUNCHERS** (`rules.ron` `variants`):
+  - everyone carries the **GL-6 Bullfrog**, whatever they picked (bots included, a bot added mid-match too): a short
+    six-round revolver grenade launcher, a shot every 0.55 s, a long reload (3.4 s, 4 s from empty), six cylinders
+    (the deathmatch magazine count; a kill refills one as usual). Every shot is a 40 mm grenade (section 44), along
+    the aim. It is a new gun in `weapons.ron` (`cls: launcher`, `ballistics: grenade`, its cylinder `gl6_cylinder` in
+    `attachments.ron`), `hidden`, so no loadout offers it and the host refuses it as a pick; only the variant hands it
+    out. No halo, no throwables, no LOADOUT button;
+  - no jetpack (no fuel at all);
+  - **18 % faster** on foot: walking, jogging, sprinting and crouching (`move_speed_mult` 1.18, a new variant rule);
+    the slide and the air follow from the faster run. Jumps, gravity and fall damage stay as loaded;
+  - hits are not one-shot kills; the blast's numbers are the 40 mm grenade's.
+- **Variant rules are now all optional** (`VariantRules`): a field left out changes nothing (gravity, air control and
+  move speed 1.0, the loaded jump height, jetpack and fall damage on, no fixed loadout, no one-shot kills, no
+  throwables). SKYSHOT's jump height is now written `Some(2.2)`.
+- **How the speed follows:** like SKYSHOT's gravity, through the match's copy of the data (`GameData::with_variant`
+  scales `movement.speed`), kept on the match's variant on the host and every client, so prediction runs as fast as
+  the host.
+- **Bots lob:** with a launcher a bot aims at the target's feet (a miss still blasts them) and lifts its view to the
+  launch angle of the grenade's low arc for that distance and height (`bot::Lob`); it holds fire on a target closer
+  than the grenade arms.
+- **Shown:** the lobby (VARIANT toggle and row "LAUNCHERS · GRENADE LAUNCHERS ONLY · NO JETPACK · RUN +18 %", the
+  LOADOUT row "THE VARIANT'S OWN: GL-6 BULLFROG · NO HALO · NO THROWABLES"), the HUD subline and the scoreboard
+  header ("LAUNCHERS"). The GL-6 has no model yet: placeholder boxes in first person (a fat barrel over a cylinder),
+  a box in third person; the UGL's thump is its shot sound.

@@ -1,7 +1,7 @@
 //! One player's full fixed-tick step (movement + weapon), shared by the host and predicting clients.
 
 use crate::combat::{Bleeding, HaloSpec, Health};
-use crate::data::{ArmorStats, GameData, Mode, Ruleset, WeightClass};
+use crate::data::{ArmorStats, Ballistics, GameData, Mode, Ruleset, WeightClass};
 use crate::grenade;
 use crate::input::InputFrame;
 use crate::items::{ItemEvents, ItemState, KitSlot};
@@ -210,7 +210,25 @@ pub fn step(
     // It fires with the gun up and idle and the hands free; a reload, a mantle or anything in hand drops the press.
     let ugl_busy = env.hands_busy || matches!(ws.action, WeaponAction::Reloading { .. }) || ms.mode == MoveMode::Mantle;
     let g = &data.throwables.grenade;
-    if items.gl.fire(&g.ugl, ws.is_ready() && !ws.lowered(), ugl_busy, data.net.tick_hz) {
+    // A launcher gun's shot is a 40 mm grenade, along the shot's aim.
+    if loadout.weapon.spec(data).ballistics == Ballistics::Grenade
+        && let Some(shot) = weapon.shot
+    {
+        let (yaw, pitch) = shot.aim(input.yaw, input.pitch);
+        let (origin, vel) = grenade::launch(g, &level.world, ms.eye_pos(), ms.vel, yaw, pitch);
+        items.throw.seq = items.throw.seq.wrapping_add(1);
+        let seq = items.throw.seq;
+        grenade.fired = Some(Launch {
+            kind: ThrowKind::Grenade,
+            seq,
+            origin,
+            vel,
+            style: ThrowStyle::Launched,
+            ..Default::default()
+        });
+    }
+    let ugl_ready = ws.is_ready() && !ws.lowered() && grenade.fired.is_none();
+    if items.gl.fire(&g.ugl, ugl_ready, ugl_busy, data.net.tick_hz) {
         grenade.ugl = true;
         let (origin, vel) = grenade::launch(g, &level.world, ms.eye_pos(), ms.vel, input.yaw, input.pitch);
         items.throw.seq = items.throw.seq.wrapping_add(1);

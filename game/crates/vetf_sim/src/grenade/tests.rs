@@ -473,3 +473,51 @@ fn the_launcher_counts_rounds_and_waits_for_its_blasts() {
     assert_eq!(g.pending.len(), MAX_PENDING);
     assert_eq!(g.pending[0].seq, 3, "the oldest go first");
 }
+
+/// The LAUNCHERS gun: every shot is a 40 mm grenade along the aim (the gun's shot still counts its cylinder, so a
+/// mag check and the reload work as for any gun), six to a cylinder, then a long reload; each its own number.
+#[test]
+fn the_launcher_gun_fires_grenades_from_its_cylinder() {
+    let d = data();
+    let level = yard();
+    let weapon = WeaponLoadout::resolve(&d, "gl6_bullfrog", &[AmmoChoice::STANDARD; 6], &[]).expect("the GL-6");
+    let spec = weapon.spec(&d);
+    assert_eq!(spec.ballistics, crate::data::Ballistics::Grenade);
+    assert!(spec.hidden, "no loadout offers it");
+    assert!((4..=6).contains(&weapon.mag_capacity), "a short cylinder: {}", weapon.mag_capacity);
+    assert!(spec.reload_empty_s >= 3.0, "a long reload");
+    assert_eq!(weapon.ugl_rounds, 0);
+    let l = Loadout { weapon, ..Loadout::default_for(&d, Mode::Tdm) };
+    let mut ws = WeaponState::new(&d, &l.weapon);
+    ws.action = WeaponAction::Ready;
+    let mut items = ItemState::for_loadout(&l);
+    let mut ms = MoveState::spawn(Vec3::ZERO, 0.0);
+    let mut wounds = Wounds::default();
+    let mut fired = Vec::new();
+    let hz = d.net.tick_hz;
+    // Pull the trigger every 5 ticks for 4 s: the cylinder empties, then it only clicks.
+    for t in 0..4 * hz {
+        let bits = if t % 5 == 0 { Buttons::FIRE } else { 0 };
+        let ev = player::step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &frame(bits, 0.1));
+        if let Some(launch) = ev.grenade.fired {
+            let shot = ev.weapon.shot.expect("the gun's own shot");
+            assert!(!ev.grenade.ugl, "the gun's, not a UGL's");
+            assert_eq!((launch.kind, launch.style), (ThrowKind::Grenade, ThrowStyle::Launched));
+            let (yaw, pitch) = shot.aim(-std::f32::consts::FRAC_PI_2, 0.1);
+            let (origin, vel) = launch_of(&d, &ms, yaw, pitch);
+            let off = launch.origin.distance(origin) + launch.vel.distance(vel);
+            assert!(off < 1e-4, "along the aim, from the muzzle: {launch:?} vs {origin} {vel}");
+            fired.push(launch.seq);
+        } else {
+            assert!(ev.weapon.shot.is_none(), "every shot is a grenade");
+        }
+    }
+    assert_eq!(fired.len(), l.weapon.mag_capacity as usize);
+    fired.dedup();
+    assert_eq!(fired.len(), l.weapon.mag_capacity as usize, "each its own number");
+    assert_eq!(ws.mag(), 0);
+}
+
+fn launch_of(d: &GameData, ms: &MoveState, yaw: f32, pitch: f32) -> (Vec3, Vec3) {
+    launch(&d.throwables.grenade, &yard().world, ms.eye_pos(), ms.vel, yaw, pitch)
+}

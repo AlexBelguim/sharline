@@ -436,7 +436,8 @@ pub(crate) fn new_player(
     spawn: SpawnPoint,
     sp: ServerPlayer,
 ) -> impl Bundle {
-    let loadout = default_loadout(data, mode);
+    // The match's variant may hand out its own (the session's data carries the match's variant).
+    let loadout = variant_loadout(data, data.variant, mode).unwrap_or_else(|| default_loadout(data, mode));
     (
         Name::new(format!("Player {id:x}")),
         PlayerId(id),
@@ -583,8 +584,19 @@ pub fn loadout_within(
     mode: MatchMode,
     budget: Option<u32>,
 ) -> Result<Loadout, LoadoutError> {
+    build_loadout(data, choice, mode, budget, false)
+}
+
+/// [`loadout_within`], for a variant's own loadout too (`hidden_ok`: a gun no loadout offers, the LAUNCHERS GL-6).
+fn build_loadout(
+    data: &GameData,
+    choice: &LoadoutChoice,
+    mode: MatchMode,
+    budget: Option<u32>,
+    hidden_ok: bool,
+) -> Result<Loadout, LoadoutError> {
     let spec = data.weapon(&choice.weapon).ok_or(LoadoutError::UnknownWeapon)?;
-    if spec.hidden {
+    if spec.hidden && !hidden_ok {
         return Err(LoadoutError::HiddenWeapon);
     }
     if choice.mags.is_empty() || choice.mags.len() > MAX_MAGS {
@@ -651,8 +663,9 @@ fn match_variant(matches: &Query<&MatchState>) -> Variant {
     matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant)
 }
 
-/// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope, standard ammo, no halo, no
-/// throwables), whatever they picked; `None`: the variant leaves the picks to the players.
+/// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope; LAUNCHERS: the GL-6, a gun no
+/// loadout offers; standard ammo, no halo, no throwables), whatever they picked; `None`: the variant leaves the picks
+/// to the players.
 pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Option<Loadout> {
     let rules = data.rules.variant(variant)?;
     let fixed = rules.fixed_loadout.as_ref()?;
@@ -663,7 +676,7 @@ pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Op
         halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
         agent: crate::config::DEFAULT_AGENT.into(),
     };
-    match loadout_within(data, &choice, mode, None) {
+    match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
         Err(e) => {
             warn!("the {} loadout does not fit {mode:?} ({e:?})", variant.label());
@@ -1285,7 +1298,15 @@ pub(crate) fn simulate_authoritative(
             launches.write(crate::throwables::ThrowLaunched { owner: id.0, launch });
         }
 
-        if let Some(shot) = ev.weapon.shot {
+        // A launcher's shot is its grenade (above): no bullet, no claim, only our own recoil.
+        if let Some(shot) = ev.weapon.shot
+            && loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade
+        {
+            if local {
+                let origin = mv.0.eye_pos();
+                local_shots.write(LocalShot { shot, player: id.0, origin, yaw: frame.yaw, pitch: frame.pitch });
+            }
+        } else if let Some(shot) = ev.weapon.shot {
             debug!("{:x} fired shot {} at tick {tick}", id.0, shot.seq);
             vitals.protected_s = 0.0;
             let origin = mv.0.eye_pos();
@@ -3527,6 +3548,38 @@ mod tests {
             assert_eq!(hit(&d, zone), (true, true), "SKYSHOT {zone:?}");
         }
         assert_eq!(hit(&base, Zone::Arms), (false, false), "Standard: an arm hit at 400 m does not kill");
+    }
+
+    /// LAUNCHERS (playtest round 4): the host gives everyone the GL-6 (a gun no loadout offers, and the host still
+    /// refuses it as a pick), no halo, no throwables and no jetpack, in team deathmatch and free-for-all, a fresh
+    /// player (a bot added mid-match) too; hits are not one-shot kills.
+    #[test]
+    fn launchers_hand_out_the_launcher_and_nothing_else() {
+        let base = GameData::embedded();
+        let d = base.with_variant(Variant::Launchers);
+        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+            let l = variant_loadout(&d, Variant::Launchers, mode).expect("LAUNCHERS carries its own loadout");
+            let spec = l.weapon.spec(&d);
+            assert_eq!((spec.id.as_str(), spec.ballistics), ("gl6_bullfrog", vetf_sim::data::Ballistics::Grenade));
+            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
+            assert_eq!(l.weight, vetf_sim::data::WeightClass::None);
+            assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
+            assert_eq!(l.weapon.ugl_rounds, 0);
+            assert_eq!(loadout_fuel(&d, &l), 0.0, "no jetpack fuel");
+            assert_eq!(l.weapon.mags.len(), d.rules.deathmatch_loadout.mags as usize, "the deathmatch magazines");
+        }
+        let pick = LoadoutChoice { weapon: "gl6_bullfrog".into(), ..default_choice(&d) };
+        assert_eq!(super::loadout_from_choice(&d, &pick, MatchMode::Tdm).err(), Some(LoadoutError::HiddenWeapon));
+        assert!(!d.rules.variant(Variant::Launchers).unwrap().one_shot_kill);
+        // A fresh player in a LAUNCHERS match: the session's data carries the variant.
+        let mut world = World::new();
+        let sp = ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Entity(1));
+        let info = PlayerInfo { name: "BOT 1".into(), team: None, bot: true };
+        let spawn = SpawnPoint { pos: Vec3::ZERO, yaw: 0.0, team: None };
+        let e = world.spawn(new_player(&d, MatchMode::Ffa, 1, info, spawn, sp)).id();
+        let lo = world.get::<PlayerLoadout>(e).unwrap();
+        assert_eq!(lo.0.weapon.spec(&d).id, "gl6_bullfrog");
+        assert_eq!(world.get::<PlayerMove>(e).unwrap().0.fuel, 0.0);
     }
 
     #[test]

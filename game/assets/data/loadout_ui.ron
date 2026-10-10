@@ -10,6 +10,7 @@
         heavy_assault: "HEAVY ASSAULT",
         shotgun: "SHOTGUN",
         bolt_sniper: "HEAVY BOLT-ACTION",
+        launcher: "GRENADE LAUNCHER",
     },
     fire_mode_labels: { auto: "AUTO", semi: "SEMI", bolt: "BOLT" },
     // Stat bars: the value at an empty bar and at a full one (worst, best).
@@ -68,6 +69,11 @@
                 (slot: mag, x: 372.0, y: 250.0, side: right),
                 (slot: side, x: 560.0, y: 194.0, side: right),
             ],
+        ),
+        // The LAUNCHERS GL-6 (no loadout offers it; no render or silhouette yet): the Mako silhouette, smaller.
+        "gl6_bullfrog": (
+            image: "", icon: "mako", alpha: 0.35, rect: (215.0, 150.0, 440.0, 128.0),
+            hotspots: [(slot: mag, x: 400.0, y: 240.0, side: right)],
         ),
     },
     // The 3D gun preview (src/loadout/gun_preview.rs): the gun of the draft with its parts (or the part a hovered

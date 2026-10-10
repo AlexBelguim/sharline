@@ -253,6 +253,8 @@ rate reconnects at the host's). Every duration in `assets/data` is in seconds, s
   that hide players from bots and markers and put out fire; burning areas that hurt through halo and health.
 - 40 mm grenades from the UGL-40 (DESIGN_DELTAS 44): an arming distance, impact detonation, splash with falloff
   that walls block, self-damage and knockback (grenade jumps, predicted for the shooter).
+- Deathmatch variants the host picks in the lobby: SKYSHOT (DESIGN_DELTAS 43) and LAUNCHERS (DESIGN_DELTAS 45:
+  everyone with the GL-6 grenade launcher, no jetpack, 18 % faster; bots lob at you).
 - The full movement set: sprint, slide, jump, jetpack with design max-rise values, mantle, zipline, step-up and
   ramps.
 - Recoil pattern and recovery; ADS behaviour.

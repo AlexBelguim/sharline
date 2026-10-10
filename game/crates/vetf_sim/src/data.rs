@@ -54,12 +54,16 @@ pub enum WeaponClass {
     HeavyAssault,
     Shotgun,
     BoltSniper,
+    /// A grenade launcher (the LAUNCHERS variant's GL-6).
+    Launcher,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ballistics {
     Hitscan,
+    /// Each shot is a 40 mm grenade (`throwables.ron` `grenade`) flown by the host, not a hitscan bullet.
+    Grenade,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -1382,44 +1386,61 @@ impl TdmRules {
     }
 }
 
-/// A deathmatch variant the host picks in the lobby next to the mode (TDM or FFA): Standard, or SKYSHOT (low
-/// gravity, Warden only, one shot kills; playtest round 4). Its rules are `rules.ron` `variants`.
+/// A deathmatch variant the host picks in the lobby next to the mode (TDM or FFA): Standard, SKYSHOT (low gravity,
+/// Warden only, one shot kills) or LAUNCHERS (grenade launchers only, no jetpack, faster; playtest round 4). Its
+/// rules are `rules.ron` `variants`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize)]
 pub enum Variant {
     #[default]
     Standard,
     Skyshot,
+    Launchers,
 }
 
 impl Variant {
-    pub const ALL: [Variant; 2] = [Variant::Standard, Variant::Skyshot];
+    pub const ALL: [Variant; 3] = [Variant::Standard, Variant::Skyshot, Variant::Launchers];
 
     pub fn label(self) -> &'static str {
         match self {
             Variant::Standard => "STANDARD",
             Variant::Skyshot => "SKYSHOT",
+            Variant::Launchers => "LAUNCHERS",
         }
     }
 }
 
+fn yes_rule() -> bool {
+    true
+}
+
 /// What a variant changes. Movement changes go into the match's copy of the data ([`GameData::with_variant`]),
-/// so the host and every client's prediction move the same way.
+/// so the host and every client's prediction move the same way. Every field left out changes nothing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VariantRules {
     /// Gravity times this (air, jumps, falls and slides downhill).
+    #[serde(default = "one")]
     pub gravity_mult: f32,
-    /// A standing jump reaches this high under the variant's gravity.
-    pub jump_height_m: f32,
+    /// A standing jump reaches this high under the variant's gravity (`None`: the loaded jump height).
+    #[serde(default)]
+    pub jump_height_m: Option<f32>,
     /// Air control (`air_accel`) times this.
+    #[serde(default = "one")]
     pub air_accel_mult: f32,
+    /// Walking, jogging, sprinting and crouching speeds times this.
+    #[serde(default = "one")]
+    pub move_speed_mult: f32,
     /// The jetpack works (off: no fuel at all).
+    #[serde(default = "yes_rule")]
     pub jetpack: bool,
     /// Long falls hurt the legs (off: no fall damage).
+    #[serde(default = "yes_rule")]
     pub fall_damage: bool,
-    /// Everyone carries this loadout and there is no Loadout screen (`None`: the mode's own picks).
+    /// Everyone carries this loadout and there is no Loadout screen (`None`: the mode's own picks). It may be a
+    /// gun players cannot pick (`hidden`, like the LAUNCHERS GL-6).
     #[serde(default)]
     pub fixed_loadout: Option<VariantLoadout>,
     /// Any hit kills, on every zone.
+    #[serde(default)]
     pub one_shot_kill: bool,
     /// Throwables every life starts with.
     #[serde(default)]
@@ -1947,8 +1968,9 @@ impl GameData {
             return bad(p);
         }
         for (v, r) in &self.rules.variants {
-            if r.gravity_mult <= 0.0 || r.jump_height_m <= 0.0 || r.air_accel_mult <= 0.0 {
-                return bad(format!("variant {v:?}: gravity, jump height and air control must be above 0"));
+            let jump_ok = r.jump_height_m.is_none_or(|h| h > 0.0);
+            if r.gravity_mult <= 0.0 || !jump_ok || r.air_accel_mult <= 0.0 || r.move_speed_mult <= 0.0 {
+                return bad(format!("variant {v:?}: gravity, jump height, air control and move speed must be above 0"));
             }
             if let Some(l) = &r.fixed_loadout {
                 let Some(gun) = self.weapon(&l.weapon) else {
@@ -2069,10 +2091,16 @@ impl GameData {
         d.variant = v;
         if let Some(r) = self.rules.variant(v) {
             let air = &mut d.movement.air;
-            air.gravity *= r.gravity_mult;
-            air.jump_height = r.jump_height_m;
-            air.jump_v0 = (2.0 * air.gravity * r.jump_height_m).sqrt();
+            if r.gravity_mult != 1.0 || r.jump_height_m.is_some() {
+                air.gravity *= r.gravity_mult;
+                air.jump_height = r.jump_height_m.unwrap_or(air.jump_height);
+                air.jump_v0 = (2.0 * air.gravity * air.jump_height).sqrt();
+            }
             air.air_accel *= r.air_accel_mult;
+            let speed = &mut d.movement.speed;
+            for s in [&mut speed.walk, &mut speed.jog, &mut speed.sprint, &mut speed.crouch] {
+                *s *= r.move_speed_mult;
+            }
             if !r.jetpack {
                 d.movement.jetpack.fuel_s = 0.0;
             }
@@ -2135,9 +2163,12 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 3);
+        assert_eq!(d.weapons.weapons.len(), 4);
         assert!(d.weapon("ar7_mako").is_some());
         assert_eq!(d.weapon("sk9_skink").map(|w| w.cls), Some(WeaponClass::Smg));
+        // The LAUNCHERS gun: a grenade launcher no loadout offers.
+        let gl = d.weapon("gl6_bullfrog").expect("the GL-6");
+        assert_eq!((gl.cls, gl.ballistics, gl.hidden), (WeaponClass::Launcher, Ballistics::Grenade, true));
         assert_ne!(d.fingerprint, 0);
     }
 

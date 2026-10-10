@@ -777,6 +777,10 @@ fn fire_claims(
         // The punch is a vertical kick: a stock calms it like the climb (attachments.ron `recoil_v`).
         control.punch = vetf_sim::recoil::view_punch(spec) * loadout.0.weapon.mods.recoil_v;
 
+        // A launcher's shot is a grenade (`throwables.rs` flies it): the recoil only.
+        if spec.ballistics == vetf_sim::data::Ballistics::Grenade {
+            continue;
+        }
         let (aim_yaw, aim_pitch) = s.shot.aim(s.yaw, s.pitch);
         let dir = shot_direction(aim_yaw, aim_pitch, s.shot.spread_deg, shot_seed(s.player, s.shot.seq));
         let range = spec.max_range_m;

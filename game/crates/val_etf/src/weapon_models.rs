@@ -1358,8 +1358,9 @@ mod tests {
             let magnified = a.zoom.is_some_and(|z| z.range().1 > 2.0);
             assert_eq!(p.scope.is_some(), magnified, "{}: scope", p.id);
         }
-        // Every registered part with a model of a modelled gun has a row.
-        for a in d.attachments.attachments.iter().filter(|a| a.fits.iter().any(|w| w != "sk9_skink")) {
+        // Every registered part of a modelled gun has a row (the Skink and the LAUNCHERS GL-6 have no model).
+        let modelled = |w: &String| m.guns.iter().any(|g| &g.weapon == w);
+        for a in d.attachments.attachments.iter().filter(|a| a.fits.iter().any(modelled)) {
             assert!(m.part(&a.id).is_some(), "{} has no model row", a.id);
         }
     }

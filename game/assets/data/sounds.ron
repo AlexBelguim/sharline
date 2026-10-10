@@ -190,6 +190,7 @@
             files: ["weapons/ugl_launch_1.ogg", "weapons/ugl_launch_2.ogg", "weapons/ugl_launch_3.ogg"],
             category: Weapons, volume: 0.6, pitch: 0.5, pitch_jitter: 0.04,
             spatial: true, ref_distance_m: 4.0, max_distance_m: 120.0,
+            far: Some((sound: "weapons/shot_distant", beyond_m: 60.0)),
         ),
         "throw/grenade_blast": (
             files: ["throw/grenade_blast.ogg"], category: Weapons, volume: 1.0, pitch: 0.55, pitch_jitter: 0.06,
@@ -217,6 +218,8 @@
             bolt_after_empty_reload: true,
         ),
         "sk9_skink": (shot: "weapons/skink_shot"),
+        // The LAUNCHERS GL-6: the UGL's thump.
+        "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },
     default_weapon: (shot: "weapons/mako_shot"),
     // Another player's shots that arrive in one frame (a long frame, a late update) play at most this many

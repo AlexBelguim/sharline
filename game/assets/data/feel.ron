@@ -54,6 +54,11 @@
             pitch_deg: 1.20, yaw_deg: 0.30, roll_deg: 0.80, back_m: 0.015, settle_hz: 4.5,
             gun_back_m: 0.050, gun_pitch_deg: 5.0, gun_settle_hz: 4.0,
         ),
+        // The LAUNCHERS GL-6: a heavy, slow thump.
+        "gl6_bullfrog": (
+            pitch_deg: 0.90, yaw_deg: 0.15, roll_deg: 0.50, back_m: 0.020, settle_hz: 5.0,
+            gun_back_m: 0.060, gun_pitch_deg: 6.0, gun_settle_hz: 4.5,
+        ),
     },
     default_shot: (
         pitch_deg: 0.22, yaw_deg: 0.10, roll_deg: 0.22, back_m: 0.004, settle_hz: 9.0,

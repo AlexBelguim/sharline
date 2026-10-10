@@ -23,7 +23,7 @@ use bevy::prelude::*;
 use lightyear::prelude::*;
 use vetf_net::*;
 use vetf_sim::Zone;
-use vetf_sim::bot::{BotBrain, BotTuning, pick_target};
+use vetf_sim::bot::{BotBrain, BotTuning, Lob, pick_target};
 use vetf_sim::hitbox::{Pose, zone_center};
 use vetf_sim::input::InputFrame;
 use vetf_sim::level::Team;
@@ -298,6 +298,7 @@ pub(crate) fn drive_bots(
         &PlayerMove,
         &PlayerLook,
         &PlayerWeapon,
+        &PlayerLoadout,
         &Vitals,
         &mut Bot,
         &mut BotControl,
@@ -319,7 +320,7 @@ pub(crate) fn drive_bots(
         })
         .collect();
     let dt = data.tick_dt();
-    for (id, info, mv, look, weapon, v, mut bot, mut ctl, mut sp, mut net) in &mut bots {
+    for (id, info, mv, look, weapon, loadout, v, mut bot, mut ctl, mut sp, mut net) in &mut bots {
         if !net.ready {
             net.ready = true;
         }
@@ -343,7 +344,10 @@ pub(crate) fn drive_bots(
         // Smoke hides heads from bots as walls do.
         let veiled = |a, b| throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b));
         let seen = if armed { pick_target(t, &level.world, veiled, eye, enemies, bot.brain.target) } else { None };
-        ctl.frame = bot.brain.think(t, eye, seen, &weapon.0, dt);
+        // With a grenade launcher (LAUNCHERS) it lobs: the arc onto the target's feet.
+        let lob = (loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
+            .then(|| Lob::of(&data.throwables.grenade));
+        ctl.frame = bot.brain.think_with(t, eye, seen, &weapon.0, lob, dt);
     }
 }
 

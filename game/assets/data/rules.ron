@@ -176,6 +176,8 @@
         gear_budget: (min: 2, max: 20, step: 1),
     ),
     // Deathmatch variants: the host picks one in the lobby next to the mode (TDM or FFA); Standard changes nothing.
+    // Each field left out changes nothing either: gravity_mult, air_accel_mult and move_speed_mult 1.0, the loaded
+    // jump height, jetpack and fall damage on, no fixed loadout, no one-shot kills, no throwables.
     variants: {
         // SKYSHOT (playtest round 4: "low gravity, no armor, only sniper, no loadout settings, one shot one kill").
         // A third of the gravity, so a jump floats; a 2.2 m jump (a full one would be 3 m at this gravity), more
@@ -183,12 +185,22 @@
         // carries the Warden with its 6-12x scope and standard parts, no halo, no throwables.
         Skyshot: (
             gravity_mult: 0.33,
-            jump_height_m: 2.2,
+            jump_height_m: Some(2.2),
             air_accel_mult: 1.5,
             jetpack: false,
             fall_damage: false,
             fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false)),
             one_shot_kill: true,
+            throwables: (smoke: 0, molotov: 0),
+        ),
+        // LAUNCHERS (playtest round 4: "a grenade launcher only mode, no jetpack, you move faster"). Everyone carries
+        // the GL-6 Bullfrog (weapons.ron: six 40 mm grenades a cylinder, a long reload), no halo, no throwables, no
+        // jetpack, and runs 18 % faster (walk, jog, sprint and crouch; the slide and the air follow from the run).
+        // The grenades' blast knocks you around: jump, look down and fire for a grenade jump.
+        Launchers: (
+            move_speed_mult: 1.18,
+            jetpack: false,
+            fixed_loadout: Some((weapon: "gl6_bullfrog", attachments: [], halo: false)),
             throwables: (smoke: 0, molotov: 0),
         ),
     },

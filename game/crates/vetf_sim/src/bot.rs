@@ -5,15 +5,19 @@
 //! [`WeaponState`] stepped by [`crate::player::step`], so fire rate, recoil, magazines and reloads are the normal
 //! rules; it reloads when the magazine in the gun is empty. The host drives one brain per bot
 //! (`val_etf/src/bots.rs`) and turns its inputs into shots like anyone's. Numbers: `game/assets/data/bots.ron`.
+//!
+//! With a grenade launcher (the LAUNCHERS variant) it lobs instead ([`Lob`]): it aims at the target's feet, so a
+//! miss still blasts them, and lifts its view to the launch angle that drops the grenade's arc there. It never fires
+//! at a target closer than the grenade's arming distance (it would be a dud).
 
 use crate::data::FireMode;
 use crate::input::{Buttons, InputFrame, MAX_PITCH, view_dir};
 use crate::movement::collision::CollisionWorld;
 use crate::rng::SplitMix;
 use crate::weapon::{Shot, WeaponState};
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use serde::Deserialize;
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::{FRAC_PI_4, PI, TAU};
 
 /// `bots.ron`: everything a bot does, in numbers.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -123,6 +127,46 @@ pub fn aim_angles(eye: Vec3, at: Vec3) -> (f32, f32) {
     (yaw, pitch)
 }
 
+/// How a bot aims a grenade launcher: its grenade's launch speed, gravity and lift above the view, and the nearest
+/// target it fires at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lob {
+    pub speed_mps: f32,
+    pub gravity: f32,
+    pub lift_rad: f32,
+    pub min_range_m: f32,
+}
+
+/// How far under the head a lobbing bot aims (m): about the feet, so a miss still blasts them.
+pub const LOB_BELOW_HEAD_M: f32 = 1.45;
+
+impl Lob {
+    /// For `throwables.ron`'s 40 mm grenade: nothing nearer than a metre past its arming distance.
+    pub fn of(g: &crate::grenade::GrenadeSpec) -> Self {
+        Self {
+            speed_mps: g.speed_mps,
+            gravity: g.gravity,
+            lift_rad: g.lift_deg.to_radians(),
+            min_range_m: g.arm_m + 1.0,
+        }
+    }
+
+    /// The view pitch (radians) that lands the grenade's arc from `eye` on `at`: the low arc's launch angle for its
+    /// speed and gravity, less the launcher's lift. Out of reach, its farthest throw (45 degrees).
+    pub fn pitch(&self, eye: Vec3, at: Vec3) -> f32 {
+        let d = at - eye;
+        let x = Vec2::new(d.x, d.z).length();
+        let (v2, g) = (self.speed_mps * self.speed_mps, self.gravity.max(1e-3));
+        let launch = if x < 1e-3 {
+            if d.y >= 0.0 { MAX_PITCH } else { -MAX_PITCH }
+        } else {
+            let disc = v2 * v2 - g * (g * x * x + 2.0 * d.y * v2);
+            if disc < 0.0 { FRAC_PI_4 } else { ((v2 - disc.sqrt()) / (g * x)).atan() }
+        };
+        (launch - self.lift_rad).clamp(-MAX_PITCH, MAX_PITCH)
+    }
+}
+
 /// The angle (radians) between two views.
 pub fn view_gap(a: (f32, f32), b: (f32, f32)) -> f32 {
     view_dir(a.0, a.1).angle_between(view_dir(b.0, b.1))
@@ -205,6 +249,20 @@ impl BotBrain {
     /// This tick's input: standing still, its view, and the trigger, aim and reload buttons. `seen` is the head
     /// it can see now ([`pick_target`]), `weapon` its gun, `dt` the tick.
     pub fn think(&mut self, t: &BotTuning, eye: Vec3, seen: Option<Seen>, weapon: &WeaponState, dt: f32) -> InputFrame {
+        self.think_with(t, eye, seen, weapon, None, dt)
+    }
+
+    /// [`Self::think`] with a grenade launcher (`lob`): it aims the arc at the target's feet, and holds fire on a
+    /// target nearer than the grenade arms.
+    pub fn think_with(
+        &mut self,
+        t: &BotTuning,
+        eye: Vec3,
+        seen: Option<Seen>,
+        weapon: &WeaponState,
+        lob: Option<Lob>,
+        dt: f32,
+    ) -> InputFrame {
         self.pause_s = (self.pause_s - dt).max(0.0);
         match seen {
             Some(s) => {
@@ -228,12 +286,19 @@ impl BotBrain {
         }
         let mut b = Buttons::default();
         if let Some(s) = seen.filter(|_| self.seen_s >= t.reaction_s) {
-            let (yaw, pitch) = aim_angles(eye, s.head);
+            let (yaw, pitch) = match lob {
+                Some(l) => {
+                    let feet = s.head - Vec3::Y * LOB_BELOW_HEAD_M;
+                    (aim_angles(eye, feet).0, l.pitch(eye, feet))
+                }
+                None => aim_angles(eye, s.head),
+            };
+            let in_range = lob.is_none_or(|l| s.head.distance(eye) >= l.min_range_m);
             let aim = ((yaw + self.error.0).rem_euclid(TAU), (pitch + self.error.1).clamp(-MAX_PITCH, MAX_PITCH));
             self.turn_toward(aim.0, aim.1, t.turn_deg_per_s.to_radians() * dt);
             b.set(Buttons::ADS, t.ads);
             let on_target = view_gap((self.yaw, self.pitch), aim) <= t.fire_cone_deg.to_radians();
-            if on_target && self.pause_s <= 0.0 && weapon.is_ready() && weapon.mag() > 0 {
+            if on_target && in_range && self.pause_s <= 0.0 && weapon.is_ready() && weapon.mag() > 0 {
                 let pull = match weapon.fire_mode {
                     FireMode::Auto => true,
                     // A fresh pull every other tick.
@@ -494,5 +559,59 @@ mod tests {
         }
         errors.dedup();
         assert!(errors.len() > 10, "a new offset per burst");
+    }
+
+    /// With a launcher a bot lobs: once on target its view is lifted to the arc that drops its grenade at the
+    /// target's feet (the host's own flight of that very launch goes off within a metre of them), near and far, up and
+    /// down a step; and it never fires at a target too close for the grenade to arm.
+    #[test]
+    fn a_launcher_bot_lobs_its_grenades_onto_your_feet() {
+        use crate::level::Level;
+        use crate::throwable::{Launch, ThrowKind, ThrowStyle, predict_launch};
+        let d = GameData::embedded();
+        let g = &d.throwables.grenade;
+        let t = tuning();
+        let lob = Lob::of(g);
+        let mut level = Level { kill_y: -50.0, ..Default::default() };
+        level.world.push(Brush::cuboid(
+            Vec3::new(-200.0, -1.0, -200.0),
+            Vec3::new(200.0, 0.0, 200.0),
+            BrushKind::Solid,
+        ));
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        for (feet, label) in [
+            (Vec3::new(0.0, 0.0, -15.0), "15 m"),
+            (Vec3::new(-25.0, 0.0, -25.0), "35 m"),
+            (Vec3::new(40.0, 0.0, 30.0), "50 m"),
+        ] {
+            let head = feet + Vec3::Y * (LOB_BELOW_HEAD_M + 0.2);
+            let seen = Some(Seen { id: 7, head });
+            let mut brain = BotBrain::new(0.0, 0.0, 1);
+            let w = gun(&d);
+            let mut fired = None;
+            for _ in 0..600 {
+                let f = brain.think_with(&t, eye, seen, &w, Some(lob), DT);
+                if f.buttons.held(Buttons::FIRE) {
+                    fired = Some((f.yaw, f.pitch));
+                    break;
+                }
+            }
+            let (yaw, pitch) = fired.unwrap_or_else(|| panic!("{label}: it fires"));
+            assert!(pitch > aim_angles(eye, feet).1, "{label}: lifted above the line to the feet");
+            let (origin, vel) = crate::grenade::launch(g, &CollisionWorld::default(), eye, Vec3::ZERO, yaw, pitch);
+            let l = Launch { kind: ThrowKind::Grenade, origin, vel, style: ThrowStyle::Launched, ..Default::default() };
+            let path = predict_launch(&d.throwables, &level, &l, DT, 2000);
+            let at = path.burst.unwrap_or_else(|| panic!("{label}: it goes off"));
+            let miss = Vec2::new(at.x - feet.x, at.z - feet.z).length();
+            assert!(miss < 1.0, "{label}: {miss} m from the feet");
+        }
+        // Too close to arm: it aims but holds fire.
+        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -(g.arm_m * 0.5)) });
+        let mut brain = BotBrain::new(0.0, 0.0, 1);
+        let w = gun(&d);
+        assert!((0..300).all(|_| !brain.think_with(&t, eye, seen, &w, Some(lob), DT).buttons.held(Buttons::FIRE)));
+        // Out of reach it throws as far as it can: 45 degrees less the lift.
+        let far = lob.pitch(eye, Vec3::new(0.0, 0.0, -10_000.0));
+        assert!((far - (FRAC_PI_4 - lob.lift_rad)).abs() < 1e-5);
     }
 }

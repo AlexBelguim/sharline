@@ -55,6 +55,8 @@
         (id: "mag_5", cat: mag, fits: ["vk50_warden"], name: "5-RND", blurb: "Standard capacity.", capacity: Some(5), default_for: ["vk50_warden"]),
         (id: "mag_8", cat: mag, fits: ["vk50_warden"], name: "8-RND", blurb: "Three more rounds, slower reload.", capacity: Some(8), reload: Some(1.15), ads_time: Some(1.06)),
         (id: "skink_mag_40", cat: mag, fits: ["sk9_skink"], name: "40-RND", blurb: "Standard capacity.", capacity: Some(40), default_for: ["sk9_skink"]),
+        // The GL-6 Bullfrog's cylinder (the LAUNCHERS variant's gun; no loadout offers it).
+        (id: "gl6_cylinder", cat: mag, fits: ["gl6_bullfrog"], name: "6-RND CYLINDER", short: "CYLINDER", blurb: "Six 40 mm grenades.", capacity: Some(6), default_for: ["gl6_bullfrog"]),
         (id: "skink_mag_60", cat: mag, fits: ["sk9_skink"], name: "60-RND", blurb: "More rounds, slower reload.", capacity: Some(60), reload: Some(1.12), ads_time: Some(1.05), move: Some(0.99)),
         // under-rail
         // front grips (under-rail): sideways recoil only. `grip_vertical` keeps its id (the model, saved loadouts).

@@ -193,7 +193,7 @@ fn skyshot_floats_with_no_jetpack_and_standard_comes_back() {
         air_ticks += 1;
         i += 1;
     }
-    assert!((peak - r.jump_height_m).abs() < 0.08, "apex {peak}");
+    assert!((peak - r.jump_height_m.unwrap()).abs() < 0.08, "apex {peak}");
     assert!(air_ticks as f32 * DT > 1.5, "a long float: {} s", air_ticks as f32 * DT);
     // A long fall does not hurt.
     let mut st = MoveState::spawn(Vec3::new(0.0, 20.0, 0.0), 0.0);
@@ -204,6 +204,47 @@ fn skyshot_floats_with_no_jetpack_and_standard_comes_back() {
     let back = d.with_variant(Variant::Standard);
     assert_eq!(back.movement, base.movement);
     assert_eq!(back.with_variant(Variant::Skyshot).movement, d.movement, "switching twice is the same");
+}
+
+/// LAUNCHERS (playtest round 4: "no jetpack, you move faster"): every gait 15-20 % faster through the match's data
+/// (so prediction runs as fast as the host), the jump, gravity and fall damage as loaded, and no jetpack; Standard
+/// gives the loaded movement back.
+#[test]
+fn launchers_run_faster_with_no_jetpack_and_standard_comes_back() {
+    use crate::data::Variant;
+    let base = GameData::embedded();
+    let d = base.with_variant(Variant::Launchers);
+    let r = base.rules.variant(Variant::Launchers).expect("LAUNCHERS rules");
+    assert!((1.15..=1.2).contains(&r.move_speed_mult), "{}", r.move_speed_mult);
+    assert!(!r.jetpack && !r.one_shot_kill && r.fixed_loadout.is_some());
+    assert_eq!(d.movement.air, base.movement.air, "jumps and gravity as loaded");
+    assert_eq!(d.movement.fall_damage, base.movement.fall_damage);
+    assert_eq!(d.movement.jetpack.fuel_s, 0.0, "no jetpack fuel");
+    let level = flat_level();
+    let m = mods(&d, WeightClass::None);
+    let speed = |data: &GameData, bits: u16| {
+        let mut st = spawn(data, Vec3::ZERO);
+        run(data, &level, &mut st, input(Vec2::Y, bits), &m, 60);
+        st.horizontal_speed()
+    };
+    for bits in [0, Buttons::SPRINT, Buttons::WALK, Buttons::CROUCH] {
+        let (plain, fast) = (speed(&base, bits), speed(&d, bits));
+        assert!((fast / plain - r.move_speed_mult).abs() < 0.01, "{bits:#x}: {plain} -> {fast}");
+    }
+    // A jump, then a fresh press in the air: no jetpack.
+    let mut st = MoveState::spawn(Vec3::ZERO, m.max_fuel(&d.movement));
+    step(&d, &level, &mut st, &input(Vec2::ZERO, Buttons::JUMP), &m, DT);
+    for i in 0..60 {
+        let bits = if i == 10 { Buttons::JUMP } else { 0 };
+        step(&d, &level, &mut st, &input(Vec2::ZERO, bits), &m, DT);
+        assert_ne!(st.mode, MoveMode::Jetpack, "no jetpack in LAUNCHERS");
+    }
+    assert_eq!(d.with_variant(Variant::Standard).movement, base.movement);
+    assert_eq!(
+        d.with_variant(Variant::Skyshot).movement,
+        base.with_variant(Variant::Skyshot).movement,
+        "from one variant to another"
+    );
 }
 
 /// The design's check values: highest feet rise from a standing start with jump + full jetpack.
