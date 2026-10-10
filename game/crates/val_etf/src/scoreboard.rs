@@ -200,6 +200,9 @@ fn head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState>, m
         _ => ("GUN RANGE", TEXT_HI),
     };
     let mut parts = vec![map];
+    if let Some(v) = m.map(|m| m.settings.variant).filter(|v| *v != vetf_sim::data::Variant::Standard && tdm) {
+        parts.push(v.label().to_string());
+    }
     if let Some(m) = m.filter(|_| tdm) {
         parts.push(format!("FIRST TO {}", m.score_limit));
         let s = m.time_left_s.max(0.0).ceil() as u32;
@@ -263,6 +266,9 @@ fn ffa_head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState
     let name_of = |id: u64| rows.iter().find(|r| r.id == id).map(|r| r.name.clone());
     let (title, title_color) = ffa_title(m.map(|m| m.phase), me, name_of);
     let mut parts = vec![m.map_or(String::new(), |m| m.map.to_uppercase())];
+    if let Some(v) = m.map(|m| m.settings.variant).filter(|v| *v != vetf_sim::data::Variant::Standard) {
+        parts.push(v.label().to_string());
+    }
     if let Some(m) = m {
         parts.push(format!("FIRST TO {} KILLS", m.score_limit));
         let s = m.time_left_s.max(0.0).ceil() as u32;

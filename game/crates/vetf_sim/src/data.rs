@@ -1141,6 +1141,9 @@ pub struct RulesFile {
     pub range_throwables: crate::throwable::ThrowKit,
     /// The ranges of the match settings the host edits in a deathmatch lobby (item C, see [`MatchSettings`]).
     pub lobby_settings: LobbySettingRanges,
+    /// What each deathmatch variant changes (the host's VARIANT in the lobby; Standard changes nothing).
+    #[serde(default)]
+    pub variants: BTreeMap<Variant, VariantRules>,
 }
 
 /// What a mode switches on. Team deathmatch is the gunplay and netcode test bed: per-region shields and
@@ -1215,6 +1218,11 @@ impl RulesFile {
     }
 
     /// The throwables each life starts with in `mode` (team deathmatch and free-for-all: their `throwables`).
+    /// A variant's rules (`None`: Standard, or a variant `rules.ron` leaves out).
+    pub fn variant(&self, v: Variant) -> Option<&VariantRules> {
+        self.variants.get(&v)
+    }
+
     pub fn throw_kit(&self, mode: Mode) -> crate::throwable::ThrowKit {
         match mode {
             Mode::Tdm => self.tdm.throwables,
@@ -1365,8 +1373,64 @@ impl TdmRules {
             respawn_s: self.respawn_s,
             kill_refill_mags: self.kill_refill_mags,
             gear_budget: self.gear_budget,
+            variant: Variant::Standard,
         }
     }
+}
+
+/// A deathmatch variant the host picks in the lobby next to the mode (TDM or FFA): Standard, or SKYSHOT (low
+/// gravity, Warden only, one shot kills; playtest round 4). Its rules are `rules.ron` `variants`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize)]
+pub enum Variant {
+    #[default]
+    Standard,
+    Skyshot,
+}
+
+impl Variant {
+    pub const ALL: [Variant; 2] = [Variant::Standard, Variant::Skyshot];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Variant::Standard => "STANDARD",
+            Variant::Skyshot => "SKYSHOT",
+        }
+    }
+}
+
+/// What a variant changes. Movement changes go into the match's copy of the data ([`GameData::with_variant`]),
+/// so the host and every client's prediction move the same way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VariantRules {
+    /// Gravity times this (air, jumps, falls and slides downhill).
+    pub gravity_mult: f32,
+    /// A standing jump reaches this high under the variant's gravity.
+    pub jump_height_m: f32,
+    /// Air control (`air_accel`) times this.
+    pub air_accel_mult: f32,
+    /// The jetpack works (off: no fuel at all).
+    pub jetpack: bool,
+    /// Long falls hurt the legs (off: no fall damage).
+    pub fall_damage: bool,
+    /// Everyone carries this loadout and there is no Loadout screen (`None`: the mode's own picks).
+    #[serde(default)]
+    pub fixed_loadout: Option<VariantLoadout>,
+    /// Any hit kills, on every zone.
+    pub one_shot_kill: bool,
+    /// Throwables every life starts with.
+    #[serde(default)]
+    pub throwables: crate::throwable::ThrowKit,
+}
+
+/// A variant's fixed loadout: the gun with its default parts plus these, standard ammo in the deathmatch
+/// magazine count, and a halo or none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VariantLoadout {
+    pub weapon: String,
+    #[serde(default)]
+    pub attachments: Vec<String>,
+    /// false: NO HALO (no armor).
+    pub halo: bool,
 }
 
 /// The match settings the host edits in a deathmatch lobby, beside the score limit and MAX PLAYERS (which the
@@ -1382,6 +1446,9 @@ pub struct MatchSettings {
     pub kill_refill_mags: u8,
     /// The loadout's points must fit this (the Loadout screen and the host's check).
     pub gear_budget: u32,
+    /// The host's VARIANT (Standard or SKYSHOT): it stays across a mode switch.
+    #[serde(default)]
+    pub variant: Variant,
 }
 
 /// One lobby setting the host steps (`LobbyAction::SetSetting`). Values are in the stepper's units: points,
@@ -1600,6 +1667,10 @@ pub struct GameData {
     pub throwables: crate::throwable::ThrowablesFile,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
     pub fingerprint: u64,
+    /// The match's variant whose movement this copy carries ([`GameData::with_variant`]); Standard as loaded.
+    pub variant: Variant,
+    /// The movement as loaded, kept while a variant changes `movement`, so the next switch starts from it.
+    pub standard_movement: Option<Box<MovementSpec>>,
 }
 
 const FILES: [&str; 12] = [
@@ -1685,6 +1756,8 @@ impl GameData {
             items: parse(FILES[10], &texts[10])?,
             throwables: parse(FILES[11], &texts[11])?,
             fingerprint,
+            variant: Variant::Standard,
+            standard_movement: None,
         };
         data.validate()?;
         Ok(data)
@@ -1869,6 +1942,21 @@ impl GameData {
         if let Some(p) = self.rules.lobby_settings.problem(&[("tdm", &self.rules.tdm), ("ffa", &self.rules.ffa)]) {
             return bad(p);
         }
+        for (v, r) in &self.rules.variants {
+            if r.gravity_mult <= 0.0 || r.jump_height_m <= 0.0 || r.air_accel_mult <= 0.0 {
+                return bad(format!("variant {v:?}: gravity, jump height and air control must be above 0"));
+            }
+            if let Some(l) = &r.fixed_loadout {
+                let Some(gun) = self.weapon(&l.weapon) else {
+                    return bad(format!("variant {v:?}: unknown weapon {}", l.weapon));
+                };
+                if let Some(a) =
+                    l.attachments.iter().find(|a| !self.attachment(a).is_some_and(|a| a.fits.contains(&gun.id)))
+                {
+                    return bad(format!("variant {v:?}: {a} does not fit {}", gun.id));
+                }
+            }
+        }
         let kit = &self.rules.deathmatch_loadout;
         if !(1..=crate::weapon::MAX_MAGS).contains(&(kit.mags as usize)) {
             return bad(format!("deathmatch loadout: 1..={} magazines", crate::weapon::MAX_MAGS));
@@ -1964,6 +2052,31 @@ impl GameData {
     pub fn with_tick_hz(&self, tick_hz: u32) -> GameData {
         let mut d = self.clone();
         d.net.tick_hz = tick_hz.max(1);
+        d
+    }
+
+    /// This data for a match of variant `v`: its gravity, jump, air control, jetpack and fall damage
+    /// (`rules.ron` `variants`), always from the movement as loaded. Standard gives the loaded movement back.
+    pub fn with_variant(&self, v: Variant) -> GameData {
+        let mut d = self.clone();
+        let standard = self.standard_movement.as_deref().cloned().unwrap_or_else(|| self.movement.clone());
+        d.movement = standard.clone();
+        d.standard_movement = None;
+        d.variant = v;
+        if let Some(r) = self.rules.variant(v) {
+            let air = &mut d.movement.air;
+            air.gravity *= r.gravity_mult;
+            air.jump_height = r.jump_height_m;
+            air.jump_v0 = (2.0 * air.gravity * r.jump_height_m).sqrt();
+            air.air_accel *= r.air_accel_mult;
+            if !r.jetpack {
+                d.movement.jetpack.fuel_s = 0.0;
+            }
+            if !r.fall_damage {
+                d.movement.fall_damage.free_drop_m = f32::INFINITY;
+            }
+            d.standard_movement = Some(Box::new(standard));
+        }
         d
     }
 

@@ -15,6 +15,7 @@ impl Plugin for SharedPlugin {
         app.add_message::<LocalShot>()
             .add_message::<LocalPlayerEvents>()
             .add_observer(mark_controlled)
+            .add_systems(Update, sync_variant_data)
             .add_systems(FixedUpdate, simulate_predicted.in_set(SimSystems::Simulate))
             .configure_sets(FixedUpdate, (SimSystems::Simulate, SimSystems::Resolve).chain());
     }
@@ -45,6 +46,21 @@ pub struct LocalPlayerEvents {
     pub player: u64,
     pub events: PlayerEvents,
     pub trigger: crate::sound::TriggerTick,
+}
+
+/// The match's VARIANT (SKYSHOT: low gravity, no jetpack, no fall damage) changes how everyone moves: keep this
+/// session's copy of the data on it, on the host and on every client alike, so prediction moves like the host.
+/// Outside a deathmatch (and with no match) it is Standard.
+pub fn sync_variant_data(matches: Query<&vetf_net::MatchState>, mut data: ResMut<Data>) {
+    let want = matches
+        .iter()
+        .next()
+        .filter(|m| m.mode.is_deathmatch())
+        .map_or(vetf_sim::data::Variant::Standard, |m| m.settings.variant);
+    if data.0.variant != want {
+        info!("variant {}: movement data follows", want.label());
+        data.0 = std::sync::Arc::new(data.0.with_variant(want));
+    }
 }
 
 /// The local player's entity gets the input marker, so lightyear sends its inputs.

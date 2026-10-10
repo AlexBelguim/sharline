@@ -167,6 +167,45 @@ fn jump_apex_is_one_metre() {
     assert_eq!(st.mode, MoveMode::Ground, "landed");
 }
 
+/// SKYSHOT (playtest round 4): a third of the gravity and a 2.2 m jump, no jetpack, no fall damage; Standard
+/// gives the loaded movement back.
+#[test]
+fn skyshot_floats_with_no_jetpack_and_standard_comes_back() {
+    use crate::data::Variant;
+    let base = GameData::embedded();
+    let d = base.with_variant(Variant::Skyshot);
+    let r = base.rules.variant(Variant::Skyshot).expect("SKYSHOT rules");
+    assert!((d.movement.air.gravity - base.movement.air.gravity * r.gravity_mult).abs() < 1e-4);
+    assert_eq!(d.variant, Variant::Skyshot);
+    let level = flat_level();
+    let m = mods(&d, WeightClass::None);
+    let mut st = MoveState::spawn(Vec3::ZERO, m.max_fuel(&d.movement));
+    step(&d, &level, &mut st, &input(Vec2::ZERO, Buttons::JUMP), &m, DT);
+    let mut peak: f32 = 0.0;
+    let mut air_ticks = 0;
+    let mut i = 0;
+    while st.mode != MoveMode::Ground && i < 600 {
+        // Let go of jump at once, then press it again in the air: the jetpack must not light.
+        let bits = if i == 30 { Buttons::JUMP } else { 0 };
+        step(&d, &level, &mut st, &input(Vec2::ZERO, bits), &m, DT);
+        assert_ne!(st.mode, MoveMode::Jetpack, "no jetpack in SKYSHOT");
+        peak = peak.max(st.pos.y);
+        air_ticks += 1;
+        i += 1;
+    }
+    assert!((peak - r.jump_height_m).abs() < 0.08, "apex {peak}");
+    assert!(air_ticks as f32 * DT > 1.5, "a long float: {} s", air_ticks as f32 * DT);
+    // A long fall does not hurt.
+    let mut st = MoveState::spawn(Vec3::new(0.0, 20.0, 0.0), 0.0);
+    let ev = run(&d, &level, &mut st, input(Vec2::ZERO, 0), &m, 900);
+    assert_eq!(st.mode, MoveMode::Ground);
+    assert_eq!(ev.fall_damage, 0.0);
+    // Back to Standard: the movement as loaded, whichever variant came before.
+    let back = d.with_variant(Variant::Standard);
+    assert_eq!(back.movement, base.movement);
+    assert_eq!(back.with_variant(Variant::Skyshot).movement, d.movement, "switching twice is the same");
+}
+
 /// The design's check values: highest feet rise from a standing start with jump + full jetpack.
 #[test]
 fn jetpack_max_rise_matches_design() {

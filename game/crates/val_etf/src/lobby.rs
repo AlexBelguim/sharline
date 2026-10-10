@@ -19,6 +19,7 @@ use bevy::prelude::*;
 use lightyear::prelude::client::Client;
 use lightyear::prelude::{Controlled, MessageSender};
 use vetf_net::*;
+use vetf_sim::data::Variant;
 use vetf_sim::level::Team;
 
 pub struct LobbyPlugin;
@@ -35,6 +36,8 @@ impl Plugin for LobbyPlugin {
                 buttons,
                 mode_toggle,
                 mag_check_toggle,
+                variant_toggle,
+                loadout_button_follows_variant,
                 snapshot_toggle,
                 setting_steppers.after(kit_controls),
                 demo,
@@ -87,6 +90,10 @@ struct ModeToggle;
 #[derive(Component)]
 struct MagCheckToggle;
 
+/// The host's VARIANT control in the match settings (Standard or SKYSHOT).
+#[derive(Component)]
+struct VariantToggle;
+
 /// The host's SNAPSHOTS control in the match settings (`net.ron`'s `snapshot_rates`, those above the match's
 /// tick rate disabled).
 #[derive(Component)]
@@ -120,6 +127,17 @@ fn stepper_for(data: &vetf_sim::GameData, m: &MatchState, setting: MatchSetting,
             max: crate::server::mode_max_players(data, m.mode, slots) as i32,
             step: if m.has_teams() { 2 } else { 1 },
         },
+    }
+}
+
+/// VARIANT's options, in the toggle's order.
+const VARIANTS: [(Variant, &str); 2] = [(Variant::Standard, "Standard"), (Variant::Skyshot, "Skyshot")];
+
+/// The VARIANT row in the match settings, as everyone reads it.
+fn variant_row(v: Variant) -> String {
+    match v {
+        Variant::Standard => "STANDARD".into(),
+        Variant::Skyshot => "SKYSHOT · LOW GRAVITY · WARDEN ONLY · ONE SHOT KILLS".into(),
     }
 }
 
@@ -241,6 +259,23 @@ fn spawn_root(
                             ))
                             .with_children(|t| {
                                 for (i, (_, label)) in MAG_CHECKS.iter().enumerate() {
+                                    t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
+                                }
+                            });
+                        },
+                    );
+                    // VARIANT: Standard, or SKYSHOT (low gravity, Warden only, one shot kills). Works in both modes.
+                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
+                        |row| {
+                            row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
+                            row.spawn((
+                                VariantToggle,
+                                SegValue(0),
+                                Node { height: px(36), border: UiRect::all(px(1)), ..default() },
+                                BorderColor::all(STROKE_HI),
+                            ))
+                            .with_children(|t| {
+                                for (i, (_, label)) in VARIANTS.iter().enumerate() {
                                     t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
                                 }
                             });
@@ -491,6 +526,62 @@ fn mag_check_toggle(
     }
 }
 
+/// The host's VARIANT toggle: a click asks the host to change it; the toggle then follows the match (like MAG
+/// CHECK).
+#[allow(clippy::type_complexity)]
+fn variant_toggle(
+    presses: Query<(&Interaction, &SegOption, &ChildOf), Changed<Interaction>>,
+    toggles: Query<(), With<VariantToggle>>,
+    screens: Res<Screens>,
+    time: Res<Time>,
+    mut asked: Local<f32>,
+    mut groups: Query<&mut SegValue, With<VariantToggle>>,
+    matches: Query<&MatchState>,
+    mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
+) {
+    if screens.top() == Some(Screen::Lobby) {
+        for (i, opt, parent) in &presses {
+            if *i != Interaction::Pressed || !toggles.contains(parent.parent()) {
+                continue;
+            }
+            let Some((variant, _)) = VARIANTS.get(opt.0) else { continue };
+            *asked = time.elapsed_secs();
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(LobbyAction::SetVariant(*variant));
+            }
+        }
+    }
+    let Some(m) = matches.iter().next() else { return };
+    if time.elapsed_secs() - *asked < 1.0 {
+        return;
+    }
+    let want = VARIANTS.iter().position(|(v, _)| *v == m.settings.variant).unwrap_or(0);
+    for mut v in &mut groups {
+        if v.0 != want {
+            v.0 = want;
+        }
+    }
+}
+
+/// A variant with its own loadout (SKYSHOT) has no Loadout screen: the LOADOUT button goes away.
+fn loadout_button_follows_variant(
+    matches: Query<&MatchState>,
+    data: Res<Data>,
+    mut buttons: Query<(&LobbyBtn, &mut Node)>,
+) {
+    let fixed = matches
+        .iter()
+        .next()
+        .and_then(|m| data.rules.variant(m.settings.variant))
+        .is_some_and(|r| r.fixed_loadout.is_some());
+    let want = if fixed { Display::None } else { Display::Flex };
+    for (b, mut node) in &mut buttons {
+        if matches!(b, LobbyBtn::Loadout) && node.display != want {
+            node.display = want;
+        }
+    }
+}
+
 /// The host's SNAPSHOTS toggle: a click asks the host to change the match setting; the toggle then follows the
 /// match (like MODE), with the rates above the match's tick rate disabled.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
@@ -719,7 +810,10 @@ fn refresh(
         t.0 = m.lobby_name.to_uppercase();
     }
     for mut t in &mut texts.p1() {
-        let mode = mode_title(m.mode);
+        let mode = match m.settings.variant {
+            Variant::Standard => mode_title(m.mode).to_string(),
+            v => format!("{} · {}", mode_title(m.mode), v.label()),
+        };
         t.0 = format!(
             "{mode} · {} · {}/{} PLAYERS",
             crate::showhome_v3::map_title(&m.map).to_uppercase(),
@@ -813,7 +907,9 @@ fn refresh(
     let (upload_mbit, upload_high) = lobby_upload(&data, m.snapshot_hz as u32, &seats);
     // What everyone picks in this mode: one armor tier and one ammo type for six magazines, within the points
     // (the host's setting). Agents are dealt at random when the match starts (these modes have no abilities).
+    let fixed = data.rules.variant(m.settings.variant).and_then(|r| r.fixed_loadout.as_ref());
     let loadout = match (data.rules.fixed_loadout(m.mode), m.gear_budget()) {
+        _ if fixed.is_some() => "THE VARIANT'S OWN: WARDEN 6–12× · NO HALO · NO THROWABLES".to_string(),
         (Some(k), Some(pts)) => {
             format!("NO HALO OR ARMOR T1–T{} · ONE AMMO TYPE · {} MAGS · {pts} PTS", k.armor.len(), k.mags)
         }
@@ -842,6 +938,7 @@ fn refresh(
         ("Kill refill", refill_row(m.settings.kill_refill_mags)),
         ("Loadout", loadout),
         ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
+        ("Variant", variant_row(m.settings.variant)),
         ("Mag check", mag_check_row(m.mag_check)),
         ("Tick rate", format!("{} HZ", m.tick_hz)),
         ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),

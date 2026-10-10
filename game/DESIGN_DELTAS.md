@@ -932,3 +932,19 @@ User: "currently stocks and grips have too little impact on the spray".
   crosshair is drawn where the shot will leave, so the player can read it and time the shot. Aiming takes it away
   (none from fully aimed). Moving adds the random bloom on top, so moving is still never better than standing. The
   host's hit-claim check uses the same swayed aim.
+
+## 43. SKYSHOT: a low-gravity, Warden-only, one-shot variant (2026-10-10)
+- **New (user: "low gravity, no armor, only sniper, no loadout settings and one shot one kill"):** the host picks a
+  VARIANT in the lobby next to the mode, Standard or SKYSHOT, and it works in team deathmatch and free-for-all
+  (`MatchSettings::variant`, `LobbyAction::SetVariant`, protocol 21). Switching it respawns everyone.
+- **SKYSHOT** (`rules.ron` `variants`):
+  - a third of the gravity (`gravity_mult` 0.33) with a 2.2 m jump and 1.5x air control;
+  - no jetpack (no fuel at all) and no fall damage;
+  - everyone carries the Warden with its 6-12x scope and standard ammo, no halo and no throwables, whatever
+    they picked (the host gives it at every spawn, bots included); there is no LOADOUT button;
+  - any hit kills, on every zone and at any range.
+- **How the movement follows:** the match's copy of the data carries the variant (`GameData::with_variant`), and
+  `shared::sync_variant_data` keeps it on the match's variant on the host and on every client, so prediction moves
+  like the host.
+- **Shown:** the lobby (VARIANT toggle and row, the title), the HUD subline ("SKYSHOT / TDM / FIRST TO 50") and the
+  scoreboard header.

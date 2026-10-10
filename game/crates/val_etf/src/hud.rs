@@ -1138,6 +1138,12 @@ fn update_score(
         t.0 = b.to_string();
     }
     let (teams, title, subline) = score_header(m.mode, m.time_left_s, m.score_limit);
+    // A variant (SKYSHOT) leads the subline: "SKYSHOT  /  TDM  /  FIRST TO 50".
+    let subline = match m.settings.variant {
+        vetf_sim::data::Variant::Standard => subline,
+        v if m.mode.is_deathmatch() => format!("{}  /  {subline}", v.label()),
+        _ => subline,
+    };
     let show = |on: bool| if on { Display::Flex } else { Display::None };
     for mut node in &mut root {
         node.display = Display::Flex;

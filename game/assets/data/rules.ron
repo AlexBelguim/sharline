@@ -175,4 +175,21 @@
         // Loadout points. Never under 2: the default loadout (T2 halo, standard ammo and magazine) must fit.
         gear_budget: (min: 2, max: 20, step: 1),
     ),
+    // Deathmatch variants: the host picks one in the lobby next to the mode (TDM or FFA); Standard changes nothing.
+    variants: {
+        // SKYSHOT (playtest round 4: "low gravity, no armor, only sniper, no loadout settings, one shot one kill").
+        // A third of the gravity, so a jump floats; a 2.2 m jump (a full one would be 3 m at this gravity), more
+        // air control to steer the long hang time, no jetpack, and no fall damage (falls are slow). Everyone
+        // carries the Warden with its 6-12x scope and standard parts, no halo, no throwables.
+        Skyshot: (
+            gravity_mult: 0.33,
+            jump_height_m: 2.2,
+            air_accel_mult: 1.5,
+            jetpack: false,
+            fall_damage: false,
+            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false)),
+            one_shot_kill: true,
+            throwables: (smoke: 0, molotov: 0),
+        ),
+    },
 )

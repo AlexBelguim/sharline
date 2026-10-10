@@ -731,6 +731,7 @@ fn step_air(
         && st.jump_released_in_air
         && !ev.jumped
         && st.fuel >= min_fuel
+        && mods.max_fuel(m) > 0.0
         && !mods.legs_broken
     {
         st.mode = MoveMode::Jetpack;

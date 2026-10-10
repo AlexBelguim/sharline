@@ -15,7 +15,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::combat::{HaloState, Health, resolve_hit};
-use vetf_sim::data::{Core, Ruleset};
+use vetf_sim::data::{Core, Ruleset, Variant};
 use vetf_sim::gear::{gear_budget, loadout_cost};
 use vetf_sim::hitbox::{FiredShot, Pose, PoseHistory, Verdict, validate_claim};
 use vetf_sim::input::view_dir;
@@ -631,9 +631,45 @@ fn match_budget(data: &GameData, matches: &Query<&MatchState>) -> Option<u32> {
     }
 }
 
+/// A variant where any hit kills (SKYSHOT, `rules.ron` `one_shot_kill`): a hit that did not kill, on any zone,
+/// kills. The match's data copy carries its variant ([`GameData::with_variant`]).
+fn one_shot_kill(data: &GameData, report: &mut vetf_sim::combat::HitReport, health: &mut Health) {
+    if data.rules.variant(data.variant).is_some_and(|r| r.one_shot_kill) && !report.killed && !health.dead {
+        health.hp.torso = 0.0;
+        health.dead = true;
+        report.killed = true;
+    }
+}
+
 /// The running match's mode.
 fn match_mode(matches: &Query<&MatchState>) -> MatchMode {
     matches.iter().next().map_or(MatchMode::Tdm, |m| m.mode)
+}
+
+/// The running match's VARIANT (Standard outside a deathmatch).
+fn match_variant(matches: &Query<&MatchState>) -> Variant {
+    matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant)
+}
+
+/// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope, standard ammo, no halo, no
+/// throwables), whatever they picked; `None`: the variant leaves the picks to the players.
+pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Option<Loadout> {
+    let rules = data.rules.variant(variant)?;
+    let fixed = rules.fixed_loadout.as_ref()?;
+    let choice = LoadoutChoice {
+        weapon: fixed.weapon.clone(),
+        mags: vec![vetf_sim::data::AmmoChoice::STANDARD; (data.rules.deathmatch_loadout.mags as usize).max(1)],
+        attachments: fixed.attachments.clone(),
+        halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
+        agent: crate::config::DEFAULT_AGENT.into(),
+    };
+    match loadout_within(data, &choice, mode, None) {
+        Ok(l) => Some(l.with_throws(rules.throwables)),
+        Err(e) => {
+            warn!("the {} loadout does not fit {mode:?} ({e:?})", variant.label());
+            None
+        }
+    }
 }
 
 /// Deterministic shield-bypass roll for one hit (shooter, shot number, victim).
@@ -693,6 +729,7 @@ fn receive_hellos(
 ) {
     let mode = match_mode(&matches);
     let budget = match_budget(&data, &matches);
+    let variant = match_variant(&matches);
     for (link, mut rx) in &mut links {
         for hello in rx.receive() {
             if hello.data_fingerprint != data.fingerprint {
@@ -705,6 +742,8 @@ fn receive_hellos(
                 info.name = hello.name.chars().filter(|c| !c.is_control()).take(16).collect();
                 match loadout_within(&data, &hello.loadout, mode, budget) {
                     Ok(l) => {
+                        // A variant with its own loadout (SKYSHOT) overrides the pick; the pick is kept for later.
+                        let l = variant_loadout(&data, variant, mode).unwrap_or(l);
                         info!("{}: loadout {}", info.name, loadout_words(&data, &l));
                         equip(&data, l, mode, (lo, w, it, v, mv));
                         // Kept for every respawn (a LoadoutUpdate replaces it).
@@ -740,6 +779,7 @@ fn receive_loadout_updates(
     let mode = match_mode(&matches);
     let budget = match_budget(&data, &matches);
     let lobby = matches.iter().next().is_some_and(|m| m.phase == MatchPhase::Lobby);
+    let fixed = variant_loadout(&data, match_variant(&matches), mode);
     for (link, mut rx) in &mut links {
         for update in rx.receive() {
             for (info, mut sp, lo, w, it, v, mv) in &mut players {
@@ -747,6 +787,11 @@ fn receive_loadout_updates(
                     continue;
                 }
                 match loadout_within(&data, &update.loadout, mode, budget) {
+                    Ok(_) if fixed.is_some() => {
+                        // Kept for when the host goes back to Standard; this variant carries its own loadout.
+                        sp.choice = Some(update.loadout.clone());
+                        info!("{}: loadout kept for later (the variant has a fixed one)", info.name);
+                    }
                     Ok(l) => {
                         sp.choice = Some(update.loadout.clone());
                         if lobby && !v.health.dead {
@@ -857,6 +902,14 @@ fn receive_lobby_actions(
                         }
                     }
                 }
+                LobbyAction::SetVariant(variant) => {
+                    if from_host && m.mode.is_deathmatch() && m.settings.variant != variant {
+                        info!("the host sets the variant to {}", variant.label());
+                        m.settings.variant = variant;
+                        // Everyone respawns with the variant's loadout and movement.
+                        reset_match(&mut m, None, players.iter_mut().map(|(_, n, v, s, ..)| (n, v, s)));
+                    }
+                }
                 LobbyAction::SetMagCheck(mag_check) => {
                     if lobby_mag_check_change(&m, mag_check, from_host) {
                         info!("the host sets MAG CHECK to {}", mag_check.label());
@@ -930,7 +983,10 @@ fn switch_mode(data: &GameData, m: &mut MatchState, mode: MatchMode, max: u32) {
     m.mode = mode;
     m.max_players = max;
     m.score_limit = rules.score_limit;
+    // The VARIANT stays: SKYSHOT works in both modes.
+    let variant = m.settings.variant;
     m.settings = rules.settings();
+    m.settings.variant = variant;
     m.time_left_s = rules.time_limit_s;
     m.rules = data.rules.rulesets.get(mode);
 }
@@ -1447,7 +1503,7 @@ fn resolve_claims(
         info!("hit: {:x} -> {:x} {zone:?} at {range:.1} m", shooter.id, p.claim.victim);
         let halo_spec = vloadout.0.halo;
         let (mut halo, mut health) = (vitals.halo, vitals.health);
-        let report = resolve_hit(
+        let mut report = resolve_hit(
             weapon,
             shooter.loadout.weapon.ammo(shooter.shot.ammo_slot),
             range,
@@ -1458,6 +1514,7 @@ fn resolve_claims(
             &mut health,
             bypass_roll(shooter.id, p.claim.seq, p.claim.victim),
         );
+        one_shot_kill(&data, &mut report, &mut health);
         vsp.last_attacker = Some(shooter.entity);
         // The death screen's recap: what this life took, and (below) what the shooter's life dealt to this
         // life of the victim's.
@@ -2759,6 +2816,7 @@ fn respawn_players(
     let mode = match_mode(&matches);
     let auto_s = data.rules.deathmatch(mode).auto_respawn_s;
     let budget = match_budget(&data, &matches);
+    let variant = match_variant(&matches);
     // Once the match is over (the end board) nobody waits for RESPAWN any more.
     let live = matches.iter().next().is_none_or(|m| m.phase == MatchPhase::Live);
     let dt = data.tick_dt();
@@ -2774,11 +2832,16 @@ fn respawn_players(
         if !respawn_due(v.respawn_s, v.awaiting_respawn && live, sp.respawn_asked, auto_s) {
             continue;
         }
-        // The player's choice as this mode takes it (a lobby mode change reshapes it), else the default.
-        match sp.choice.as_ref().map(|c| loadout_within(&data, c, mode, budget)) {
-            Some(Ok(l)) => lo.0 = l,
-            Some(Err(_)) => {}
-            None => lo.0 = default_loadout(&data, mode),
+        // The variant's own loadout (SKYSHOT), else the player's choice as this mode takes it (a lobby mode change
+        // reshapes it), else the default.
+        if let Some(l) = variant_loadout(&data, variant, mode) {
+            lo.0 = l;
+        } else {
+            match sp.choice.as_ref().map(|c| loadout_within(&data, c, mode, budget)) {
+                Some(Ok(l)) => lo.0 = l,
+                Some(Err(_)) => {}
+                None => lo.0 = default_loadout(&data, mode),
+            }
         }
         let enemies: Vec<Vec3> = living.iter().filter(|(t, _)| hostile(info.team, *t)).map(|(_, p)| *p).collect();
         let spawn = spawn_for(&data, &level, mode, info.team, &enemies, spawn_roll(id.0, score.deaths as u64, tick));
@@ -3423,6 +3486,47 @@ mod tests {
                 "{mode:?}: back in"
             );
         }
+    }
+
+    /// SKYSHOT (playtest round 4): the host gives everyone the Warden with its 6-12x scope, no halo and no
+    /// throwables, whatever they picked, and any hit kills, on every zone and at any range. Standard does neither.
+    #[test]
+    fn skyshot_fixes_the_loadout_and_one_shot_kills() {
+        let base = GameData::embedded();
+        let d = base.with_variant(Variant::Skyshot);
+        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+            let l = variant_loadout(&d, Variant::Skyshot, mode).expect("SKYSHOT carries its own loadout");
+            assert_eq!(l.weapon.spec(&d).id, "vk50_warden", "{mode:?}");
+            assert!(l.weapon.attachments.iter().any(|a| a == "optic_sniper"), "{:?}", l.weapon.attachments);
+            assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
+            assert_eq!(l.weight, vetf_sim::data::WeightClass::None);
+            assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
+            assert_eq!(loadout_fuel(&d, &l), 0.0, "no jetpack fuel");
+        }
+        assert!(variant_loadout(&d, Variant::Standard, MatchMode::Tdm).is_none());
+        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm).unwrap();
+        let hit = |data: &GameData, zone: Zone| {
+            let warden = l.weapon.spec(data);
+            let mut health = Health::new(data.armor.zone_hp);
+            let mut halo = HaloState::full(&l.halo);
+            let mut report = resolve_hit(
+                warden,
+                l.weapon.ammo(0),
+                400.0,
+                zone,
+                &data.weapons.spill_to_torso,
+                &l.halo,
+                &mut halo,
+                &mut health,
+                1.0,
+            );
+            one_shot_kill(data, &mut report, &mut health);
+            (report.killed, health.dead)
+        };
+        for zone in Zone::ALL {
+            assert_eq!(hit(&d, zone), (true, true), "SKYSHOT {zone:?}");
+        }
+        assert_eq!(hit(&base, Zone::Arms), (false, false), "Standard: an arm hit at 400 m does not kill");
     }
 
     #[test]
