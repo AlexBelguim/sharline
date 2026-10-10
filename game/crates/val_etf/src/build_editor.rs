@@ -1,5 +1,6 @@
 //! Solo in-game editor for the exported kit's editable layer.
 //! Fixed art and owned placements.ron remain untouched; explicit saves use placements.editor.ron.
+use crate::build_hotbar::{Hotbar, Slot, new_item, slot_from_item};
 use crate::{
     AppState,
     config::{Cli, CurrentLevel},
@@ -7,15 +8,17 @@ use crate::{
     render::{ViewCamera, Viewmodel},
     showhome_v3::CurrentV3Preview,
 };
-use bevy::input::{keyboard::KeyboardInput, mouse::AccumulatedMouseMotion};
+use bevy::input::{
+    keyboard::KeyboardInput,
+    mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll},
+};
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 use vetf_net::{PlayerId, PlayerInfo, PlayerItems, PlayerLook, PlayerMove};
 use vetf_sim::build_mode::collision::{ConvexVolume, instantiate_props};
 use vetf_sim::build_mode::{
-    self as bm, EditCommand, EditSession, EditableItem, EditorOptions, ExtractMarker, ExtractParameters, FoliageKind,
-    FoliageVolume, LootSpot, Placements, PlayerClip, PropCatalog, PropInstance, SpawnMarker,
+    self as bm, EditCommand, EditSession, EditableItem, EditorOptions, Placements, PropCatalog, PropInstance,
 };
 use vetf_sim::maps::showhome_v3::{CorePreview, editor_path, load_with_placements, promote_fixed_foliage};
 
@@ -23,7 +26,7 @@ use vetf_sim::maps::showhome_v3::{CorePreview, editor_path, load_with_placements
 pub struct EditorActive(pub bool);
 #[derive(Resource, Default)]
 pub struct EditorLook(pub bool);
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlaceTool {
     Select,
     Prop(String),
@@ -38,7 +41,6 @@ pub enum PlaceTool {
 }
 #[derive(Message, Clone, Debug)]
 pub enum EditorAction {
-    Tool(PlaceTool),
     Save,
     Reload,
     Undo,
@@ -59,6 +61,17 @@ pub enum EditorAction {
     SearchFocus(bool),
     Page(i32),
     Play,
+    /// Hotbar (04_BUILDER_UX section 2): pick slot `n` (0-based), step through the slots (the wheel), put a tool in
+    /// a slot, open or close the browser, pick a browser tab.
+    SelectSlot(usize),
+    StepSlot(i32),
+    AssignSlot(usize, PlaceTool),
+    ToggleBrowser,
+    BrowserTab(String),
+    /// Placing (04_BUILDER_UX section 3): stand on the surface, or keep a height and float (F), raised or lowered
+    /// with PgUp / PgDn.
+    ToggleFloat,
+    FloatOffset(f64),
 }
 
 #[derive(serde::Deserialize)]
@@ -87,6 +100,17 @@ pub struct EditorState {
     pub snap: bool,
     pub dirty: bool,
     pub ui_revision: u64,
+    /// The hotbar and the browser (`build_hotbar`), loaded from the player's settings on the first entry.
+    pub hotbar: Hotbar,
+    hotbar_loaded: bool,
+    /// Where the active slot would place now (design metres) and whether it fits there (nothing solid in its
+    /// box). `None`: not placing, or the cursor is off the world.
+    pub hover: Option<([f64; 3], bool)>,
+    /// Free standing: placed items float `float_offset_m` above the surface under the cursor.
+    pub float_mode: bool,
+    pub float_offset_m: f64,
+    /// Holding the left button drags a row: the last point placed in this drag.
+    drag_last: Option<[f64; 3]>,
     session: Option<EditSession>,
     map: String,
     path: PathBuf,
@@ -120,6 +144,12 @@ impl Default for EditorState {
             snap: true,
             dirty: false,
             ui_revision: 0,
+            hotbar: Hotbar::default(),
+            hotbar_loaded: false,
+            hover: None,
+            float_mode: false,
+            float_offset_m: 0.0,
+            drag_last: None,
             session: None,
             map: String::new(),
             path: PathBuf::new(),
@@ -158,6 +188,27 @@ impl EditorState {
         self.ui_revision += 1;
         self.dirty = true;
         self.status = "Edited · collision preview updating".into()
+    }
+    /// The prop the active slot would place under the cursor (the ghost `build_hotbar` draws): its row, its
+    /// catalog entry and the map origin.
+    pub fn ghost(&self) -> Option<(PropInstance, vetf_sim::build_mode::PropDescriptor, [f64; 3])> {
+        let (point, _) = self.hover?;
+        let slot = self.hotbar.current()?;
+        let PlaceTool::Prop(id) = &slot.tool else { return None };
+        let d = self.catalog.as_ref()?.get(id).ok()?.clone();
+        let origin = self.document()?.origin;
+        let Some(EditableItem::Prop(row)) =
+            new_item(slot, "__ghost".into(), point, self.options.min_scale, self.options.max_scale)
+        else {
+            return None;
+        };
+        Some((row, d, origin))
+    }
+    /// Place with the active hotbar slot (or select, when it is empty), and keep the bar saved.
+    fn follow_slot(&mut self) {
+        self.placement = self.hotbar.current().map(|s| s.tool.clone()).filter(|t| *t != PlaceTool::Select);
+        self.hotbar.save();
+        self.ui_revision += 1;
     }
     fn next_id(&self, prefix: &str) -> String {
         let mut n = 1;
@@ -200,6 +251,7 @@ impl Plugin for BuildEditorPlugin {
                 reconcile_props,
                 refresh_world,
                 draw_editor,
+                crate::build_hotbar::ghost_preview,
                 hide_game_ui,
             )
                 .chain()
@@ -273,6 +325,10 @@ fn toggle_editor(
         s.version += 1;
         s.physics_version = 0;
     }
+    if !s.hotbar_loaded {
+        s.hotbar = Hotbar::load();
+        s.hotbar_loaded = true;
+    }
     s.fly = *cam;
     let (yaw, pitch, _) = cam.rotation.to_euler(EulerRot::YXZ);
     s.yaw = yaw;
@@ -280,7 +336,7 @@ fn toggle_editor(
     s.auto = false;
     s.last_save = time.elapsed_secs();
     s.ui_revision += 1;
-    s.status = "RMB + WASD to fly · click to select · F8 to play".into();
+    s.status = "RMB + WASD fly · 1-9 / wheel hotbar · TAB browse · MMB copy · F8 play".into();
     s.just_entered = true;
     a.0 = true;
     control.mouse_block = true;
@@ -296,10 +352,12 @@ fn load_editor_document(path: &std::path::Path, fallback: &Placements) -> Result
     Ok((doc, Some(bm::sha256(&bytes))))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn editor_keys(
     a: Res<EditorActive>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
+    scroll: Res<AccumulatedMouseScroll>,
     mut typed: MessageReader<KeyboardInput>,
     mut s: ResMut<EditorState>,
     mut out: MessageWriter<EditorAction>,
@@ -355,15 +413,44 @@ fn editor_keys(
         }
         return;
     }
+    if keys.just_pressed(KeyCode::Tab) {
+        out.write(EditorAction::ToggleBrowser);
+    }
     if esc_pressed {
-        s.placement = None;
-        s.selected = None;
-        s.ui_revision += 1
+        if s.hotbar.browser_open {
+            out.write(EditorAction::ToggleBrowser);
+        } else {
+            s.placement = None;
+            s.selected = None;
+            s.ui_revision += 1
+        }
     }
     if mouse.pressed(MouseButton::Right) {
         return;
     }
+    // The hotbar: 1-9 pick a slot (over a browser tile they put that tile in the slot: `build_editor_ui`), the
+    // wheel steps through them.
+    if !s.hotbar.browser_open {
+        for (i, k) in DIGITS.iter().enumerate() {
+            if keys.just_pressed(*k) {
+                out.write(EditorAction::SelectSlot(i));
+            }
+        }
+        if scroll.delta.y.abs() > 0.0 {
+            out.write(EditorAction::StepSlot(if scroll.delta.y > 0.0 { -1 } else { 1 }));
+        }
+    }
+    if keys.just_pressed(KeyCode::KeyF) {
+        out.write(EditorAction::ToggleFloat);
+    }
     let step = s.options.position_snap_m;
+    if s.placement.is_some() {
+        for (k, d) in [(KeyCode::PageUp, step), (KeyCode::PageDown, -step)] {
+            if keys.just_pressed(k) {
+                out.write(EditorAction::FloatOffset(d));
+            }
+        }
+    }
     for (k, v) in [
         (KeyCode::ArrowLeft, [-step, 0., 0.]),
         (KeyCode::ArrowRight, [step, 0., 0.]),
@@ -399,6 +486,18 @@ fn editor_keys(
         }
     }
 }
+
+pub(crate) const DIGITS: [KeyCode; 9] = [
+    KeyCode::Digit1,
+    KeyCode::Digit2,
+    KeyCode::Digit3,
+    KeyCode::Digit4,
+    KeyCode::Digit5,
+    KeyCode::Digit6,
+    KeyCode::Digit7,
+    KeyCode::Digit8,
+    KeyCode::Digit9,
+];
 
 fn save(s: &mut EditorState) {
     let Some(doc) = s.document() else { return };
@@ -438,10 +537,42 @@ fn apply_actions(
     }
     for action in actions.read() {
         match action {
-            EditorAction::Tool(t) => {
-                s.placement = if *t == PlaceTool::Select { None } else { Some(t.clone()) };
+            EditorAction::SelectSlot(i) => {
+                s.hotbar.active = (*i).min(crate::build_hotbar::SLOTS - 1);
+                s.follow_slot();
+            }
+            EditorAction::StepSlot(d) => {
+                s.hotbar.step(*d);
+                s.follow_slot();
+            }
+            EditorAction::AssignSlot(i, t) => {
+                // The slot keeps its settings when the same tool goes back in.
+                let keep = s.hotbar.slots.get(*i).cloned().flatten().filter(|old| old.tool == *t);
+                s.hotbar.assign(*i, keep.unwrap_or_else(|| Slot::of(t.clone())));
+                s.follow_slot();
+                s.status = format!("Slot {} · {}", i + 1, crate::build_hotbar::tool_label(t));
+            }
+            EditorAction::ToggleBrowser => {
+                s.hotbar.browser_open = !s.hotbar.browser_open;
                 s.search_focus = false;
-                s.status = "Click a surface to place · Esc returns to selection".into();
+                s.page = 0;
+            }
+            EditorAction::BrowserTab(tab) => {
+                s.hotbar.tab = tab.clone();
+                s.page = 0;
+            }
+            EditorAction::ToggleFloat => {
+                s.float_mode = !s.float_mode;
+                s.status = if s.float_mode {
+                    format!("Free standing: {:.2} m above the surface · PgUp / PgDn", s.float_offset_m)
+                } else {
+                    "Standing on the surface".into()
+                };
+            }
+            EditorAction::FloatOffset(d) => {
+                s.float_mode = true;
+                s.float_offset_m = (s.float_offset_m + d).max(0.0);
+                s.status = format!("Free standing: {:.2} m above the surface · PgUp / PgDn", s.float_offset_m);
             }
             EditorAction::Save => {
                 save(&mut s);
@@ -535,6 +666,13 @@ fn apply_actions(
                 control.held = 0;
                 control.latched = vetf_sim::input::Buttons::THROW_CANCEL;
                 active.0 = false;
+            }
+            // R while placing turns the ghost (the active slot keeps it).
+            EditorAction::Rotate(delta) if s.placement.is_some() => {
+                if let Some(slot) = s.hotbar.current_mut() {
+                    slot.yaw_deg = (slot.yaw_deg + delta).rem_euclid(360.0);
+                }
+                s.hotbar.save();
             }
             _ => {
                 let Some(id) = s.selected.clone() else { continue };
@@ -694,6 +832,9 @@ fn reconcile_props(
         .collect();
     let mut found = std::collections::HashSet::new();
     for (e, id, mut t) in &mut roots {
+        if id.0.starts_with("__ghost") {
+            continue;
+        }
         if let Some(row) = rows.get(&id.0) {
             let respawn = s.rendered.get(&id.0).is_some_and(|old| {
                 old.prop_id != row.prop_id || old.lootable != row.lootable || old.color_variant != row.color_variant
@@ -756,7 +897,7 @@ fn refresh_world(mut commands: Commands, mut s: ResMut<EditorState>, a: Res<Edit
 }
 
 fn in_ui(w: &Window, pos: Vec2) -> bool {
-    pos.x < 310. || pos.x > w.width() - 340. || pos.y < 52. || pos.y > w.height() - 90.
+    pos.x > w.width() - 380. || pos.y < 80. || pos.y > w.height() - 150.
 }
 fn ray_box(origin: Vec3, dir: Vec3, min: Vec3, max: Vec3) -> Option<f32> {
     let mut near = 0f32;
@@ -832,10 +973,34 @@ fn box_lines(g: &mut Gizmos, min: Vec3, max: Vec3, t: Transform, color: Color) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+/// Nothing solid inside a placed item's box (its corners' world bounds, a few centimetres smaller, lifted off the
+/// surface it stands on).
+fn box_fits(world: &vetf_sim::movement::collision::CollisionWorld, lo: Vec3, hi: Vec3, t: Transform) -> bool {
+    let corners = [
+        Vec3::new(lo.x, lo.y, lo.z),
+        Vec3::new(hi.x, lo.y, lo.z),
+        Vec3::new(lo.x, hi.y, lo.z),
+        Vec3::new(hi.x, hi.y, lo.z),
+        Vec3::new(lo.x, lo.y, hi.z),
+        Vec3::new(hi.x, lo.y, hi.z),
+        Vec3::new(lo.x, hi.y, hi.z),
+        Vec3::new(hi.x, hi.y, hi.z),
+    ]
+    .map(|p| t.transform_point(p));
+    let min = corners.iter().fold(Vec3::splat(f32::MAX), |a, b| a.min(*b));
+    let max = corners.iter().fold(Vec3::splat(f32::MIN), |a, b| a.max(*b));
+    let half = ((max - min) * 0.5 - Vec3::splat(0.04)).max(Vec3::splat(0.01));
+    let centre = (min + max) * 0.5 + Vec3::Y * 0.03;
+    !world.trace_solid(centre, centre, half).start_solid
+}
+
+#[allow(clippy::too_many_arguments)]
 fn draw_editor(
     mut s: ResMut<EditorState>,
     a: Res<EditorActive>,
     mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     camera: Query<(&Camera, &GlobalTransform), With<ViewCamera>>,
     level: Option<Res<CurrentLevel>>,
@@ -866,9 +1031,17 @@ fn draw_editor(
             )
         }
     }
+    // Cleared here; set again below while the cursor is on the world with a slot placing.
+    if s.hover.is_some() {
+        s.hover = None;
+    }
     let (Ok(w), Some((cam, transform))) = (windows.single(), camera.iter().next()) else { return };
     let Some(pos) = w.cursor_position() else { return };
-    if in_ui(w, pos) || panels.iter().any(|i| *i != Interaction::None) || mouse.pressed(MouseButton::Right) {
+    if s.hotbar.browser_open
+        || in_ui(w, pos)
+        || panels.iter().any(|i| *i != Interaction::None)
+        || mouse.pressed(MouseButton::Right)
+    {
         return;
     }
     let Ok(ray) = cam.viewport_to_world(transform, pos) else { return };
@@ -876,8 +1049,15 @@ fn draw_editor(
     if let Some((d, _)) = world.world.raycast(ray.origin, dir, 500.) {
         let hit = ray.origin + dir * d;
         let mut point = [hit.x as f64 + doc.origin[0], -hit.z as f64 + doc.origin[1], hit.y as f64 + doc.origin[2]];
-        if s.snap {
-            point = s.options.snap_position(point)
+        // Snap to the grid (Shift: free for a moment), then stand on the surface or float above it.
+        let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+        if s.snap && !shift {
+            let z = point[2];
+            point = s.options.snap_position(point);
+            point[2] = z;
+        }
+        if s.float_mode {
+            point[2] += s.float_offset_m;
         }
         let centre = Vec3::from_array(bm::collision::design_to_bevy(point, doc.origin).map(|v| v as f32));
         for k in -8..=8 {
@@ -893,87 +1073,48 @@ fn draw_editor(
                 Color::srgba(0.1, 0.8, 0.65, 0.25),
             );
         }
-        if let Some(tool) = s.placement.clone()
-            && mouse.just_pressed(MouseButton::Left)
-        {
+        // The ghost: the slot's box where it would go, teal where it fits, coral where it would sit in something
+        // solid (`build_hotbar::ghost_preview` draws the model itself).
+        let slot = s.hotbar.current().cloned().filter(|_| s.placement.is_some());
+        let fits = slot
+            .as_ref()
+            .and_then(|slot| new_item(slot, "__ghost".into(), point, s.options.min_scale, s.options.max_scale))
+            .map(|item| {
+                let (lo, hi, t) = bounds(&item, doc.origin, &cat);
+                let ok = box_fits(&world.world, lo, hi, t);
+                box_lines(&mut gizmos, lo, hi, t, if ok { teal } else { Color::srgb(1.0, 0.45, 0.4) });
+                ok
+            });
+        let hover = fits.map(|ok| (point, ok));
+        if s.hover != hover {
+            s.hover = hover;
+        }
+        // Left click places; held, it drags a row at the grid step (props and foliage).
+        if !mouse.pressed(MouseButton::Left) {
+            s.drag_last = None;
+        }
+        let drag_step = s.options.position_snap_m.max(0.25);
+        let row_on =
+            slot.as_ref().is_some_and(|sl| matches!(sl.tool, PlaceTool::Prop(_) | PlaceTool::Hedge | PlaceTool::Bush));
+        let place = mouse.just_pressed(MouseButton::Left)
+            || (row_on
+                && mouse.pressed(MouseButton::Left)
+                && s.drag_last.is_some_and(|last| crate::build_hotbar::row_step_due(last, point, drag_step)));
+        if place && let Some(slot) = slot {
             let id = s.next_id("item");
-            let item = match tool {
-                PlaceTool::Prop(prop_id) => EditableItem::Prop(PropInstance {
-                    id: id.clone(),
-                    prop_id,
-                    position: point,
-                    yaw_deg: 0.,
-                    tilt_deg: None,
-                    scale: 1.,
-                    color_variant: None,
-                    lootable: false,
-                    locked: false,
-                    mode: "all".into(),
-                }),
-                PlaceTool::Hedge | PlaceTool::Bush => EditableItem::Foliage(FoliageVolume {
-                    id: id.clone(),
-                    kind: if tool == PlaceTool::Bush { FoliageKind::Bush } else { FoliageKind::Hedge },
-                    position: point,
-                    yaw_deg: 0.,
-                    dimensions_m: if tool == PlaceTool::Bush { [1.2, 1.2, 0.8] } else { [6., 1.2, 3.] },
-                    density: 1.,
-                    tint: "sage_hedge".into(),
-                    mode: "all".into(),
-                    locked: false,
-                }),
-                PlaceTool::SpawnA | PlaceTool::SpawnB | PlaceTool::SpawnFfa => EditableItem::Spawn(SpawnMarker {
-                    id: id.clone(),
-                    position: point,
-                    yaw_deg: 0.,
-                    mode: if tool == PlaceTool::SpawnFfa { "ffa".into() } else { "tdm".into() },
-                    team: if tool == PlaceTool::SpawnFfa {
-                        None
-                    } else {
-                        Some(if tool == PlaceTool::SpawnB { "B" } else { "A" }.into())
-                    },
-                    group: None,
-                    locked: false,
-                }),
-                PlaceTool::Clip => EditableItem::Clip(PlayerClip {
-                    id: id.clone(),
-                    kind: "player_clip".into(),
-                    phys: "concrete".into(),
-                    min: [point[0] - 2., point[1] - 0.15, point[2]],
-                    max: [point[0] + 2., point[1] + 0.15, point[2] + 3.],
-                    mode: "all".into(),
-                    locked: false,
-                }),
-                PlaceTool::Extract => EditableItem::Extract(ExtractMarker {
-                    id: id.clone(),
-                    name: "New extract".into(),
-                    position: point,
-                    yaw_deg: 0.,
-                    shape: "sphere".into(),
-                    radius_m: 2.,
-                    size_m: None,
-                    kind: "always".into(),
-                    parameters: ExtractParameters::default(),
-                    mode: "extraction".into(),
-                    locked: false,
-                }),
-                PlaceTool::Loot => EditableItem::Loot(LootSpot {
-                    id: id.clone(),
-                    position: point,
-                    loot_table: "residential_common".into(),
-                    tier: None,
-                    spawn_chance: 1.,
-                    max_count: 1,
-                    container_id: None,
-                    mode: "all".into(),
-                    locked: false,
-                }),
-                PlaceTool::Select => return,
-            };
-            s.command(EditCommand::Add(item));
-            s.selected = Some(id);
+            if let Some(item) = new_item(&slot, id.clone(), point, s.options.min_scale, s.options.max_scale) {
+                s.command(EditCommand::Add(item));
+                s.selected = Some(id);
+                s.drag_last = Some(point);
+                if fits == Some(false) {
+                    s.status = "Placed into something solid · Ctrl+Z to undo".into();
+                }
+            }
         }
     }
-    if s.placement.is_none() && mouse.just_pressed(MouseButton::Left) {
+    // Left click selects (with no slot placing); middle click copies the item into the active hotbar slot.
+    let copy = mouse.just_pressed(MouseButton::Middle);
+    if (s.placement.is_none() && mouse.just_pressed(MouseButton::Left)) || copy {
         let wall = world.world.raycast(ray.origin, dir, 500.).map_or(500., |(d, _)| d + 0.08);
         let mut nearest = None;
         for item in doc.items() {
@@ -1014,7 +1155,17 @@ fn draw_editor(
                 nearest = Some((d, item.id().to_string()))
             }
         }
-        s.selected = nearest.map(|(_, id)| id);
+        if copy {
+            if let Some(item) = nearest.and_then(|(_, id)| doc.item(&id)) {
+                let slot = slot_from_item(&item);
+                let i = s.hotbar.active;
+                s.status = format!("Copied {} into slot {}", slot.label(), i + 1);
+                s.hotbar.assign(i, slot);
+                s.follow_slot();
+            }
+        } else {
+            s.selected = nearest.map(|(_, id)| id);
+        }
         s.ui_revision += 1;
     }
 }

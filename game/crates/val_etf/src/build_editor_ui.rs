@@ -1,10 +1,13 @@
 //! Builder chrome only. Buttons send EditorAction; the controller owns documents and world changes.
-use crate::build_editor::{EditorAction, EditorActive, EditorState, PlaceTool};
+use crate::build_editor::{DIGITS, EditorAction, EditorActive, EditorState, PlaceTool};
+use crate::build_hotbar::{self as hotbar, SLOTS};
 use crate::ui_kit::{self as kit, BtnKind, BtnSize, Face, UiFonts};
 use bevy::prelude::*;
-use vetf_sim::build_mode::{EditableItem, PropDescriptor};
+use vetf_sim::build_mode::EditableItem;
 
-pub(crate) const PAGE_SIZE: usize = 8;
+/// Browser tiles per page (6 columns x 4 rows).
+pub(crate) const PAGE_SIZE: usize = 24;
+const TILE_COLUMNS: usize = 6;
 
 /// Controller ray-picks should ignore the pointer while any of these panels is hovered/pressed.
 #[derive(Component)]
@@ -18,24 +21,9 @@ pub(crate) enum EditorUiSystems {
     Refresh,
 }
 
-#[derive(Clone, Copy)]
-enum PaletteTool {
-    Select,
-    Hedge,
-    Bush,
-    SpawnA,
-    SpawnB,
-    SpawnFfa,
-    Clip,
-    Extract,
-    Loot,
-}
-
 #[derive(Component)]
 struct EditorButton(UiAction);
 enum UiAction {
-    Prop(String),
-    Tool(PaletteTool),
     Save,
     Reload,
     Undo,
@@ -56,31 +44,21 @@ enum UiAction {
     SearchFocus(bool),
     ClearSearch,
     Page(i32),
+    /// The hotbar's slot `n` (0-based).
+    Slot(usize),
+    /// A browser tile: into the active slot (a click), or into slot n (1-9 while hovering it).
+    Tile(PlaceTool),
+    Tab(String),
+    Browser,
 }
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Update, dispatch.in_set(EditorUiSystems::Input))
+    app.add_systems(Update, (dispatch, tile_digits).in_set(EditorUiSystems::Input))
         .add_systems(Update, refresh.in_set(EditorUiSystems::Refresh).after(EditorUiSystems::Input));
-}
-
-fn tool(choice: PaletteTool) -> PlaceTool {
-    match choice {
-        PaletteTool::Select => PlaceTool::Select,
-        PaletteTool::Hedge => PlaceTool::Hedge,
-        PaletteTool::Bush => PlaceTool::Bush,
-        PaletteTool::SpawnA => PlaceTool::SpawnA,
-        PaletteTool::SpawnB => PlaceTool::SpawnB,
-        PaletteTool::SpawnFfa => PlaceTool::SpawnFfa,
-        PaletteTool::Clip => PlaceTool::Clip,
-        PaletteTool::Extract => PlaceTool::Extract,
-        PaletteTool::Loot => PlaceTool::Loot,
-    }
 }
 
 fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
     match choice {
-        UiAction::Prop(id) => EditorAction::Tool(PlaceTool::Prop(id.clone())),
-        UiAction::Tool(t) => EditorAction::Tool(tool(*t)),
         UiAction::Save => EditorAction::Save,
         UiAction::Reload => EditorAction::Reload,
         UiAction::Undo => EditorAction::Undo,
@@ -116,6 +94,10 @@ fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
         UiAction::SearchFocus(on) => EditorAction::SearchFocus(*on),
         UiAction::ClearSearch => EditorAction::Search(String::new()),
         UiAction::Page(delta) => EditorAction::Page(*delta),
+        UiAction::Slot(i) => EditorAction::SelectSlot(*i),
+        UiAction::Tile(t) => EditorAction::AssignSlot(state.map_or(0, |s| s.hotbar.active), t.clone()),
+        UiAction::Tab(t) => EditorAction::BrowserTab(t.clone()),
+        UiAction::Browser => EditorAction::ToggleBrowser,
     }
 }
 
@@ -133,6 +115,28 @@ fn dispatch(
     for (interaction, button) in &buttons {
         if *interaction == Interaction::Pressed {
             messages.write(action(&button.0, state.as_deref()));
+            // A clicked tile goes into the active slot and the browser closes, ready to place.
+            if matches!(button.0, UiAction::Tile(_)) {
+                messages.write(EditorAction::ToggleBrowser);
+            }
+        }
+    }
+}
+
+/// With the browser open, 1-9 put the hovered tile into that slot (the browser stays open).
+fn tile_digits(
+    active: Option<Res<EditorActive>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    tiles: Query<(&Interaction, &EditorButton)>,
+    mut messages: MessageWriter<EditorAction>,
+) {
+    if !active.is_some_and(|a| a.0) {
+        return;
+    }
+    let Some(slot) = DIGITS.iter().position(|k| keys.just_pressed(*k)) else { return };
+    for (i, b) in &tiles {
+        if let (Interaction::Hovered | Interaction::Pressed, UiAction::Tile(t)) = (i, &b.0) {
+            messages.write(EditorAction::AssignSlot(slot, t.clone()));
         }
     }
 }
@@ -179,114 +183,178 @@ fn panel(commands: &mut Commands, parent: Entity, mut node: Node) -> Entity {
     commands.spawn((kit::panel_bg(node, kit::PANEL_SOLID), EditorPanel, Interaction::None, ChildOf(parent))).id()
 }
 
-fn filtered<'a>(props: &'a [PropDescriptor], search: &str) -> Vec<&'a PropDescriptor> {
-    let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
-    let mut rows: Vec<_> = props
-        .iter()
-        .filter(|p| {
-            let hay = format!("{} {} {}", p.id, p.category, p.tags.join(" ")).to_lowercase();
-            words.iter().all(|word| hay.contains(word))
-        })
-        .collect();
-    rows.sort_by(|a, b| a.id.cmp(&b.id));
-    rows
-}
-
-fn selected_tool(state: &EditorState, wanted: PaletteTool) -> bool {
-    match state.placement.as_ref() {
-        None => matches!(wanted, PaletteTool::Select),
-        Some(current) => std::mem::discriminant(current) == std::mem::discriminant(&tool(wanted)),
+/// A picture tile (thumbnail or name) that sends `choice`.
+fn tile(
+    commands: &mut Commands,
+    fonts: &UiFonts,
+    server: &AssetServer,
+    parent: Entity,
+    label: &str,
+    thumb: Option<&str>,
+    choice: UiAction,
+    on: bool,
+    size: f32,
+    number: Option<usize>,
+) {
+    let e = commands
+        .spawn((
+            Button,
+            Interaction::None,
+            EditorButton(choice),
+            EditorPanel,
+            Node {
+                width: px(size),
+                height: px(size),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::End,
+                border: UiRect::all(px(if on { 2 } else { 1 })),
+                padding: UiRect::all(px(3)),
+                ..default()
+            },
+            BackgroundColor(if on { Color::srgba(0.0, 0.85, 0.8, 0.18) } else { Color::srgba(1.0, 1.0, 1.0, 0.04) }),
+            BorderColor::all(if on { kit::TEAL } else { kit::STROKE_HI }),
+            ChildOf(parent),
+        ))
+        .id();
+    if let Some(path) = thumb.filter(|p| crate::config::assets_root().join(p).exists()) {
+        commands.spawn((
+            ImageNode::new(server.load(path.to_string())),
+            Node { width: px(size - 14.), height: px(size - 30.), ..default() },
+            ChildOf(e),
+        ));
+    }
+    let short: String = label.chars().take(if size > 90. { 18 } else { 10 }).collect();
+    commands.spawn((
+        fonts.text(short.to_uppercase(), Face::Body, 600, if size > 90. { 12. } else { 11. }, kit::TEXT_HI, 0.0),
+        Pickable::IGNORE,
+        ChildOf(e),
+    ));
+    if let Some(n) = number {
+        commands.spawn((
+            fonts.text(n.to_string(), Face::Body, 700, 12., kit::TEXT_MID, 0.0),
+            Node { position_type: PositionType::Absolute, left: px(4), top: px(2), ..default() },
+            ChildOf(e),
+        ));
     }
 }
 
-fn catalog(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &EditorState) {
-    text(commands, fonts, parent, "CATALOG", 21., kit::TEAL);
-    let search = row(commands, parent);
+/// The prop browser over the paused view (TAB): category tabs, search, a page of tiles.
+fn browser(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root: Entity, state: &EditorState) {
+    let b = panel(
+        commands,
+        root,
+        Node {
+            position_type: PositionType::Absolute,
+            width: px(900),
+            left: percent(50),
+            margin: UiRect::left(px(-450)),
+            top: px(86),
+            bottom: px(150),
+            flex_direction: FlexDirection::Column,
+            ..default()
+        },
+    );
+    let head = row(commands, b);
+    text(commands, fonts, head, "BROWSE", 21., kit::TEAL);
     let short_search: String = state.search.chars().take(24).collect();
     let label = if state.search.is_empty() {
-        "Search props…".to_owned()
+        "Search…".to_owned()
     } else {
         format!("{}{}", short_search, if state.search_focus { " |" } else { "" })
     };
     button(
         commands,
         fonts,
-        search,
+        head,
         &label,
         UiAction::SearchFocus(true),
         if state.search_focus { BtnKind::Primary } else { BtnKind::Normal },
         true,
     );
-    button(commands, fonts, search, "CLEAR", UiAction::ClearSearch, BtnKind::Normal, !state.search.is_empty());
-    if state.search_focus {
-        button(commands, fonts, parent, "DONE TYPING", UiAction::SearchFocus(false), BtnKind::Normal, true);
+    button(commands, fonts, head, "CLEAR", UiAction::ClearSearch, BtnKind::Normal, !state.search.is_empty());
+    button(commands, fonts, head, "CLOSE · TAB", UiAction::Browser, BtnKind::Normal, true);
+    let tabs = commands
+        .spawn((
+            Node { width: percent(100), flex_wrap: FlexWrap::Wrap, column_gap: px(4), row_gap: px(4), ..default() },
+            ChildOf(b),
+        ))
+        .id();
+    for t in hotbar::tabs(state.catalog.as_ref()) {
+        let kind = if t == state.hotbar.tab { BtnKind::Primary } else { BtnKind::Normal };
+        button(commands, fonts, tabs, &t.to_uppercase(), UiAction::Tab(t.clone()), kind, true);
     }
-    let choices = [
-        (PaletteTool::Select, "SELECT"),
-        (PaletteTool::Hedge, "HEDGE"),
-        (PaletteTool::Bush, "BUSH"),
-        (PaletteTool::SpawnA, "SPAWN A"),
-        (PaletteTool::SpawnB, "SPAWN B"),
-        (PaletteTool::SpawnFfa, "SPAWN FFA"),
-        (PaletteTool::Clip, "PLAYER CLIP"),
-        (PaletteTool::Extract, "EXTRACT"),
-        (PaletteTool::Loot, "LOOT SPOT"),
-    ];
-    for pair in choices.chunks(2) {
-        let line = row(commands, parent);
-        for (choice, label) in pair {
-            button(
-                commands,
-                fonts,
-                line,
-                label,
-                UiAction::Tool(*choice),
-                if selected_tool(state, *choice) { BtnKind::Primary } else { BtnKind::Normal },
-                true,
-            );
-        }
-    }
-    let Some(cat) = state.catalog.as_ref() else {
-        text(commands, fonts, parent, "Loading reusable props…", 14., kit::TEXT_MID);
-        return;
-    };
-    let matches = filtered(&cat.props, &state.search);
-    let pages = matches.len().div_ceil(PAGE_SIZE).max(1);
+    let all = hotbar::tiles(state.catalog.as_ref(), &state.hotbar.tab, &state.search);
+    let pages = all.len().div_ceil(PAGE_SIZE).max(1);
     let page = state.page.min(pages - 1);
-    text(
-        commands,
-        fonts,
-        parent,
-        format!("{} props  /  PAGE {} OF {}", matches.len(), page + 1, pages),
-        13.,
-        kit::TEXT_MID,
-    );
-    let paging = row(commands, parent);
+    let paging = row(commands, b);
+    text(commands, fonts, paging, format!("{} ITEMS · PAGE {} OF {}", all.len(), page + 1, pages), 13., kit::TEXT_MID);
     button(commands, fonts, paging, "PREV", UiAction::Page(-1), BtnKind::Normal, page > 0);
     button(commands, fonts, paging, "NEXT", UiAction::Page(1), BtnKind::Normal, page + 1 < pages);
-    for prop in matches.into_iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
-        let active = matches!(&state.placement,Some(PlaceTool::Prop(id)) if id==&prop.id);
-        button(
+    let grid = commands
+        .spawn((
+            Node {
+                display: Display::Grid,
+                grid_template_columns: vec![GridTrack::px(140.); TILE_COLUMNS],
+                column_gap: px(6),
+                row_gap: px(6),
+                ..default()
+            },
+            ChildOf(b),
+        ))
+        .id();
+    let placing = state.hotbar.current().map(|s| &s.tool);
+    for t in all.iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
+        let on = placing == Some(&t.tool);
+        tile(
             commands,
             fonts,
-            parent,
-            &prop.id.replace('_', " "),
-            UiAction::Prop(prop.id.clone()),
-            if active { BtnKind::Primary } else { BtnKind::Normal },
-            true,
+            server,
+            grid,
+            &t.label,
+            t.thumb.as_deref(),
+            UiAction::Tile(t.tool.clone()),
+            on,
+            140.,
+            None,
         );
-    }
-    if cat.props.is_empty() {
-        text(commands, fonts, parent, "The catalog is empty.", 14., kit::TEXT_MID);
     }
     text(
         commands,
         fonts,
-        parent,
-        "Select a tool, then click the world to place.\nRMB + WASD flies the camera.",
+        b,
+        "Click: into the active slot and place · hover + 1-9: into that slot · TAB / Esc closes",
         13.,
         kit::TEXT_LOW,
     );
+}
+
+/// The hotbar: nine slots along the bottom; the active one is lit.
+fn hotbar_bar(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root: Entity, state: &EditorState) {
+    let bar = commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                bottom: px(60),
+                justify_content: JustifyContent::Center,
+                column_gap: px(6),
+                ..default()
+            },
+            ChildOf(root),
+        ))
+        .id();
+    for i in 0..SLOTS {
+        let slot = state.hotbar.slots.get(i).and_then(Option::as_ref);
+        let label = slot.map_or(String::new(), |s| s.label());
+        let thumb = slot.and_then(|s| match &s.tool {
+            PlaceTool::Prop(id) => Some(format!("props/_thumbs/{id}.png")),
+            _ => None,
+        });
+        let on = i == state.hotbar.active && state.placement.is_some();
+        tile(commands, fonts, server, bar, &label, thumb.as_deref(), UiAction::Slot(i), on, 72., Some(i + 1));
+    }
 }
 
 fn inspector(commands: &mut Commands, fonts: &UiFonts, parent: Entity, state: &EditorState) {
@@ -409,6 +477,7 @@ fn refresh(
     active: Option<Res<EditorActive>>,
     state: Option<Res<EditorState>>,
     fonts: Option<Res<UiFonts>>,
+    server: Res<AssetServer>,
     mut roots: Query<(Entity, &mut Node), With<EditorUiRoot>>,
     mut revision: Local<Option<u64>>,
 ) {
@@ -466,20 +535,15 @@ fn refresh(
         ("UNDO", UiAction::Undo, BtnKind::Normal),
         ("REDO", UiAction::Redo, BtnKind::Normal),
         ("PLAY / F8", UiAction::Play, BtnKind::Normal),
+        ("BROWSE / TAB", UiAction::Browser, BtnKind::Normal),
     ] {
         let enabled = have || matches!(choice, UiAction::Play);
         button(&mut commands, &fonts, toolbar, label, choice, kind, enabled);
     }
-    let left = panel(
-        &mut commands,
-        root,
-        Node {
-            width: px(320),
-            flex_direction: FlexDirection::Column,
-            ..kit::abs(Some(12.), None, Some(86.), Some(64.))
-        },
-    );
-    catalog(&mut commands, &fonts, left, &state);
+    hotbar_bar(&mut commands, &fonts, &server, root, &state);
+    if state.hotbar.browser_open {
+        browser(&mut commands, &fonts, &server, root, &state);
+    }
     let right = panel(
         &mut commands,
         root,
