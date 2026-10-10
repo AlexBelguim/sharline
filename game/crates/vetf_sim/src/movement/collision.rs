@@ -133,6 +133,12 @@ impl Brush {
     pub fn blocks_bullets(&self) -> bool {
         matches!(self.kind, BrushKind::Solid | BrushKind::SolidNonWalkable | BrushKind::BulletOnly)
     }
+
+    /// Grenades, smokes and molotovs: everything solid and the glass, but never a player clip (invisible map bounds
+    /// and ceilings stop players only).
+    pub fn blocks_throwables(&self) -> bool {
+        self.blocks_bullets()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -179,6 +185,11 @@ impl CollisionWorld {
     /// glass and the map's invisible bounds alike).
     pub fn trace_solid(&self, start: Vec3, end: Vec3, half: Vec3) -> Trace {
         self.trace_filtered(start, end, half, |b| b.blocks_players() || b.blocks_bullets())
+    }
+
+    /// A thrown or launched object's sweep: player clips do not stop it ([`Brush::blocks_throwables`]).
+    pub fn trace_throwable(&self, start: Vec3, end: Vec3, half: Vec3) -> Trace {
+        self.trace_filtered(start, end, half, Brush::blocks_throwables)
     }
 
     /// True when nothing that stops bullets lies between `a` and `b`.
@@ -324,6 +335,23 @@ fn clip_to_brush(b: &Brush, start: Vec3, end: Vec3, half: Vec3, best: &mut Trace
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Invisible map bounds stop players only: grenades, smokes and molotovs pass them (playtest round 4: "they
+    /// should only work on the players, not the nades or bullets"), while walls and glass still stop them.
+    #[test]
+    fn throwables_pass_player_clips_but_not_walls_or_glass() {
+        let mut w = CollisionWorld::default();
+        w.push(Brush::cuboid(Vec3::new(2.0, -5.0, -5.0), Vec3::new(2.5, 5.0, 5.0), BrushKind::PlayerClip));
+        let (from, to) = (Vec3::ZERO, Vec3::new(4.0, 0.0, 0.0));
+        assert!(!w.trace_throwable(from, to, Vec3::splat(0.05)).hit(), "a clip lets a grenade through");
+        assert!(w.trace_solid(from, to, Vec3::splat(0.05)).hit(), "a player still stops at it");
+        assert!(w.raycast(from, Vec3::X, 4.0).is_none(), "and a bullet passes it");
+        for kind in [BrushKind::Solid, BrushKind::SolidNonWalkable, BrushKind::BulletOnly] {
+            let mut w = CollisionWorld::default();
+            w.push(Brush::cuboid(Vec3::new(2.0, -5.0, -5.0), Vec3::new(2.5, 5.0, 5.0), kind));
+            assert!(w.trace_throwable(from, to, Vec3::splat(0.05)).hit(), "{kind:?} stops a grenade");
+        }
+    }
 
     fn floor_world() -> CollisionWorld {
         let mut w = CollisionWorld::default();

@@ -1096,7 +1096,50 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   - A standing no-scope always hits a torso at 1 m, mostly at 3 m, and about half the time at 5 m (a test pins it).
 - **Other guns** keep `hip_still` 0, exact standing still (DIRECTION_LOG 17). The Warden is the user's exception.
 
-## 51. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
+## 50. Throwables pass player clips; SKYSHOT jumps higher (2026-10-11)
+- **Player clips stop players only.** Grenades, smokes, molotovs and 40 mm rounds used the players' sweep, so they
+  bounced off invisible map bounds and ceilings. Now they use `trace_throwable`: walls, solid roofs and glass stop
+  them, player clips do not. Bullets already passed clips (`blocks_bullets`).
+- **SKYSHOT** (user: "the jumping is too low, do 5x, and the gravity is still too high"):
+  - gravity × 0.2, was 0.33;
+  - an 11 m jump, was 2.2: about 4.8 s in the air;
+  - air control × 2.0, was 1.5.
+
+## 51. Every player is Rain, animated; the hitboxes follow her (2026-10-11)
+User: "Rain, unedited, with the Quaternius animations mapped onto her." Other players and bots were a capsule and a
+head. They are now Blender Studio's Rain (CC BY 4.0, `assets/characters/rain/NOTES.md`) moved by Quaternius's
+Universal Animation Library clips (CC0) retargeted onto her (`render/rain.rs`, numbers in `player_anim.ron`). This
+supersedes DIRECTION_LOG's "one player model for now: Solace" for the third-person body; first person keeps its
+viewmodel. The capsule stays as the stand-in when `characters/rain/rain.glb` is missing (an unfetched LFS pointer).
+- **Nothing new on the wire** (protocol stays 24): the clip comes from the replicated movement, look, vitals and
+  weapon. Walk, jog and sprint blend by speed on one shared cycle that advances at run speed over the loops' own
+  speeds (no foot sliding at any loadout's speed). Backing up plays the cycles backwards. Strafing turns the hips to
+  the move direction with the upper body turned back to the aim (the free pack has no strafe clips). Standing still,
+  the feet stay planted while the look turns, and past 70° of twist they step around. Crouch, slide, the jump's
+  take-off, the fall (also the jetpack and zipline), the landing, death, a reload and a hit flinch each have a clip;
+  the reload and the flinch are upper-body layers over whatever the legs do.
+- **Aim:** the look's pitch bends her spine, neck and head, and her upper body is then turned (90 % of the way) so the
+  gun in her hands points where she looks. The held gun sits in her right-hand socket, pointing along the look, or
+  along her hand while it is lowered (sprint, reload). The halo follows her halo socket (0.22 m over her scalp) and
+  stays level.
+- **Death:** the body plays the death clip and lies `corpse_s` (3.5 s), without its gun or halo; it used to vanish at
+  once. Hits, kills and respawns are unchanged.
+- **Friend or foe:** her material is each player's own body material (the ally rim works on her as on the capsule).
+  Everyone looks the same, as before (no team colour on bodies).
+- **LOD:** past 18 m she draws her 17k-triangle mesh (61k close up). One material and one skinned mesh per LOD.
+- **Hitboxes (`hitboxes.ron`):** checked against her. Her head in her idle stance spans about 1.39-1.67 m, so the head
+  box moves down 6.5 cm (centre 1.60 -> 1.535 m, same size) and the torso's top comes down with it (1.47 -> 1.405 m);
+  the arm boxes move in to hug her shoulders (x 0.29 -> 0.25). Legs unchanged. Her crouch clips are raised (blended
+  20 % toward standing) so her crouched head (about 0.93-1.21 m) is where the crouched head box (0.98-1.16 m) and
+  the crouched camera are: the pack's deep squat put her head 0.75 m up, under the box, while her camera saw from
+  1.1 m. Balance tests pass unchanged; `hitbox.rs` `rotated_boxes` pins the new arm offset.
+- **Credits:** `assets/CREDITS.md`, `game/assets/characters/rain/CREDITS.txt` (shipped with the assets) and the
+  `dist\README.txt` that `make_dist.cmd` writes. The game has no credits screen yet.
+- Pinned by `render/rain.rs` tests: the clip from the move state, the cycle keeping pace with the run, strafing and
+  turning in place, the aim offset and gun lock maths, the gun and halo on her sockets after the animation, the mask
+  group's node paths, and the GLB's clips, UE5 bones and sockets.
+
+## 52. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
 The contract is `design/systems/ROUND5_GUNS.md`. The user: "the current stats on the gun parts feel like low-end
 gear; top gear should make the AR practically a laser", more parts per gun type ("some fit several guns but not
 all"), and the front shield "makes no sense".
@@ -1130,11 +1173,11 @@ all"), and the front shield "makes no sense".
   pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
   never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
 - **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
-  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 54 makes them real).
+  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 55 makes them real).
 - **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
 - **Models:** `weapon_models.ron` `no_model` lists the parts that wait on the art side (tube stocks, suppressors,
   compensators); the gun shows without them, and the muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
-- Wire: `ModTotals::cone` (protocol 25, with sections 52-54).
+- Wire: `ModTotals::cone` (protocol 25, with sections 53-55).
 - Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
   `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
   `stocks_lower_the_climb_and_grips_the_sweep`), `weapon` (`a_full_t3_mako_is_near_a_laser_at_mid_range`), the

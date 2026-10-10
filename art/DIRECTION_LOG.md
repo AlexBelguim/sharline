@@ -240,3 +240,6 @@
       - Blue tarp screening on parts of it.
       - Concrete and dirt with variety.
     - **Props:** a TRELLIS placeholder is fine when a prop is needed fast (not for architecture).
+20. **Player model: Rain (2026-10-11).** Player-model modelling is skipped for now. Every player and bot is Blender Studio's
+    Rain, unedited in looks (CC BY 4.0, credited), animated with Quaternius's Universal Animation Library (CC0). This
+    replaces the "one player model: Solace" decision in item 18; Solace and Kestrel stay parked.

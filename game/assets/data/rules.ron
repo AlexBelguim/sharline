@@ -189,10 +189,13 @@
         // A third of the gravity, so a jump floats; a 2.2 m jump (a full one would be 3 m at this gravity), more
         // air control to steer the long hang time, no jetpack, and no fall damage (falls are slow). Everyone
         // carries the Warden with its 6-12x scope and standard parts, no halo, no throwables.
+        // Playtest round 4, second take ("the jumping is too low, do 5x, and the gravity is still too high"): a fifth
+        // of the gravity and an 11 m jump (5x the first 2.2 m): about 2.4 s up and 4.8 s in the air, with more air
+        // control to steer it.
         Skyshot: (
-            gravity_mult: 0.33,
-            jump_height_m: Some(2.2),
-            air_accel_mult: 1.5,
+            gravity_mult: 0.2,
+            jump_height_m: Some(11.0),
+            air_accel_mult: 2.0,
             jetpack: false,
             fall_damage: false,
             fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false)),
