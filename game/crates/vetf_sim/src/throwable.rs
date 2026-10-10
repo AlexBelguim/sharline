@@ -40,20 +40,21 @@ pub enum ThrowKind {
     #[default]
     Smoke,
     Molotov,
-    /// A 40 mm grenade: it blasts ([`crate::grenade`]) and leaves no area behind.
+    /// A grenade that blasts ([`crate::grenade`]) and leaves no area behind: a 40 mm round from a launcher, or the
+    /// kill streak's hand grenade (the same blast, on a fuse).
     Grenade,
 }
 
 impl ThrowKind {
     /// The kinds the hand throws, each on its own key.
-    pub const ALL: [ThrowKind; 2] = [ThrowKind::Smoke, ThrowKind::Molotov];
+    pub const ALL: [ThrowKind; 3] = [ThrowKind::Smoke, ThrowKind::Molotov, ThrowKind::Grenade];
 
-    /// Its throw key's bit in [`Buttons`] (0: no key, only launchers fire it).
+    /// Its throw key's bit in [`Buttons`].
     pub fn button(self) -> u16 {
         match self {
             ThrowKind::Smoke => Buttons::THROW_SMOKE,
             ThrowKind::Molotov => Buttons::THROW_MOLOTOV,
-            ThrowKind::Grenade => 0,
+            ThrowKind::Grenade => Buttons::THROW_GRENADE,
         }
     }
 
@@ -67,11 +68,14 @@ impl ThrowKind {
     }
 }
 
-/// Throwables carried: how many of each (a life's share, `rules.ron` `throwables`).
+/// Throwables carried: how many of each (a life's share, `rules.ron` `throwables`; hand grenades come from kill
+/// streaks).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub struct ThrowKit {
     pub smoke: u8,
     pub molotov: u8,
+    #[serde(default)]
+    pub grenade: u8,
 }
 
 impl ThrowKit {
@@ -79,21 +83,21 @@ impl ThrowKit {
         match kind {
             ThrowKind::Smoke => self.smoke,
             ThrowKind::Molotov => self.molotov,
-            ThrowKind::Grenade => 0,
+            ThrowKind::Grenade => self.grenade,
         }
     }
 
-    fn slot(&mut self, kind: ThrowKind) -> Option<&mut u8> {
+    fn slot(&mut self, kind: ThrowKind) -> &mut u8 {
         match kind {
-            ThrowKind::Smoke => Some(&mut self.smoke),
-            ThrowKind::Molotov => Some(&mut self.molotov),
-            ThrowKind::Grenade => None,
+            ThrowKind::Smoke => &mut self.smoke,
+            ThrowKind::Molotov => &mut self.molotov,
+            ThrowKind::Grenade => &mut self.grenade,
         }
     }
 
     /// Take one, if any is left.
     pub fn take(&mut self, kind: ThrowKind) -> bool {
-        let Some(n) = self.slot(kind) else { return false };
+        let n = self.slot(kind);
         if *n == 0 {
             return false;
         }
@@ -101,8 +105,14 @@ impl ThrowKit {
         true
     }
 
+    /// One more (a kill streak's grenade).
+    pub fn add(&mut self, kind: ThrowKind) {
+        let n = self.slot(kind);
+        *n = n.saturating_add(1);
+    }
+
     pub fn total(&self) -> u32 {
-        self.smoke as u32 + self.molotov as u32
+        self.smoke as u32 + self.molotov as u32 + self.grenade as u32
     }
 }
 
@@ -268,6 +278,9 @@ impl ThrowablesFile {
             return Err(
                 "throwables.ron: charged speed >=1, underhand speed <=1, charged fuse within base..max flight".into()
             );
+        }
+        if !(self.grenade.fuse_s > 0.0 && self.grenade.fuse_s <= p.max_flight_s) {
+            return Err("throwables.ron: the hand grenade's fuse_s within (0, projectile max_flight_s]".into());
         }
         if t.windup_s < 0.0 || t.recover_s < 0.0 || s.hold_s < 0.0 || s.fade_s < 0.0 || m.spread_s < 0.0 {
             return Err("throwables.ron: times must not be negative".into());
@@ -613,7 +626,7 @@ impl Projectile {
                 let n = tr.normal;
                 if self.kind == ThrowKind::Molotov || n == Vec3::ZERO {
                     // A molotov bursts on its first impact; a grenade stuck inside a wall goes off there.
-                    return Flight::Burst { at: self.ground_point(data, level, n) };
+                    return Flight::Burst { at: self.burst_point(data, level, n) };
                 }
                 let into = self.vel.dot(n);
                 if into < 0.0 {
@@ -635,11 +648,24 @@ impl Projectile {
         }
         let fuse = data.smoke.fuse_s
             + (data.smoke.charged_fuse_s - data.smoke.fuse_s) * (self.charge as f32 / u16::MAX as f32);
-        let fused = self.kind == ThrowKind::Smoke && (self.resting || flight_s >= fuse);
+        let fused = match self.kind {
+            ThrowKind::Smoke => self.resting || flight_s >= fuse,
+            // A hand grenade bounces and rolls and goes off on its fuse, wherever it is.
+            ThrowKind::Grenade => flight_s >= data.grenade.fuse_s,
+            ThrowKind::Molotov => false,
+        };
         if fused || flight_s >= p.max_flight_s {
-            return Flight::Burst { at: self.ground_point(data, level, Vec3::ZERO) };
+            return Flight::Burst { at: self.burst_point(data, level, Vec3::ZERO) };
         }
         out
+    }
+
+    /// Where it goes off: a grenade's blast where it is, a smoke's or molotov's area on the ground under it.
+    fn burst_point(&self, data: &ThrowablesFile, level: &Level, hit: Vec3) -> Vec3 {
+        match self.kind {
+            ThrowKind::Grenade => self.pos,
+            ThrowKind::Smoke | ThrowKind::Molotov => self.ground_point(data, level, hit),
+        }
     }
 
     /// A 40 mm grenade's tick: its own arc; the first impact (the level or a body) once it has flown `arm_m` sets it
@@ -1664,7 +1690,7 @@ mod tests {
     fn the_hand_equips_charges_releases_and_counts() {
         let d = data();
         let t = &d.throw;
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2, grenade: 0 });
         let none = Buttons(0);
         let select = Buttons(Buttons::THROW_SMOKE);
         let fire = Buttons(Buttons::FIRE);
@@ -1706,7 +1732,7 @@ mod tests {
     #[test]
     fn cancel_or_switch_keeps_inventory_and_blocks_the_used_click() {
         let d = data();
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
         h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, 60);
         h.step(&d.throw, Buttons(Buttons::FIRE), true, 60);
         h.step(&d.throw, Buttons(Buttons::THROW_CANCEL | Buttons::FIRE), true, 60);
@@ -1731,14 +1757,14 @@ mod tests {
     fn taps_keep_baseline_and_full_charge_is_capped_at_both_tick_rates() {
         let d = data();
         for hz in [60, 120] {
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_tap_s, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);
             }
             h.step(&d.throw, Buttons(0), true, hz);
             assert_eq!(h.windup.unwrap().charge, 0, "tap at {hz} Hz");
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_s + 1.0, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);
@@ -1764,7 +1790,8 @@ mod tests {
             }
             panic!("no burst");
         };
-        for kind in ThrowKind::ALL {
+        // Smoke and molotov (the design's charge numbers); the streak's hand grenade goes off on its own fuse.
+        for kind in [ThrowKind::Smoke, ThrowKind::Molotov] {
             let tap = range(kind, ThrowStyle::Overhand, 0);
             let full = range(kind, ThrowStyle::Overhand, u16::MAX);
             let middle = range(kind, ThrowStyle::Overhand, u16::MAX / 2);

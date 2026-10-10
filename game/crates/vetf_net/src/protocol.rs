@@ -20,7 +20,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 23;
+pub const PROTOCOL_VERSION: u64 = 24;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -944,8 +944,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 23,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23"
+            PROTOCOL_VERSION, 24,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24"
         );
     }
 
@@ -1015,14 +1015,14 @@ mod tests {
         use vetf_sim::throwable::{ThrowHand, ThrowKit, Windup};
         let d = GameData::embedded();
         let loadout = Loadout::default_for(&d, MatchMode::Tdm);
-        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10 });
+        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0 });
         roundtrip(&PlayerLoadout(loadout.clone()));
         let mut items = ItemState::for_loadout(&loadout);
         items.throw.selected = Some(ThrowKind::Smoke);
         items.throw.charge_ticks = 30;
         roundtrip(&PlayerItems(items.clone()));
         items.throw = ThrowHand {
-            left: ThrowKit { smoke: 0, molotov: 1 },
+            left: ThrowKit { smoke: 0, molotov: 1, grenade: 0 },
             windup: Some(Windup { kind: ThrowKind::Smoke, left: 7, style: Default::default(), charge: 12345 }),
             recover: 3,
             seq: 65535,
@@ -1102,6 +1102,13 @@ mod tests {
         });
         let ugl = InputFrame { buttons: Buttons(Buttons::UGL), ..Default::default() };
         assert_eq!(PlayerInput::from_frame(&ugl).frame(), ugl, "the UGL key rides in the buttons");
+        // The streak's hand grenade: in the hand's kit, and its key.
+        let mut items = ItemState::for_loadout(&loadout);
+        items.throw.left = vetf_sim::throwable::ThrowKit { smoke: 1, molotov: 0, grenade: 2 };
+        roundtrip(&PlayerItems(items));
+        let all = Buttons::UGL | Buttons::THROW_GRENADE | Buttons::THROW_SMOKE;
+        let keys = InputFrame { buttons: Buttons(all), ..Default::default() };
+        assert_eq!(PlayerInput::from_frame(&keys).frame(), keys, "every bit of the buttons rides");
     }
 
     /// A client's netcode id carries its tick rate, so the host knows it before seating them; the random part

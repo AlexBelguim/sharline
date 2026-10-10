@@ -1632,7 +1632,7 @@ fn handle_deaths(
     time: Res<Time>,
     mut died: MessageReader<PlayerDied>,
     mut players: Query<(&PlayerId, &PlayerInfo, &mut Vitals, &mut Score, &mut PlayerMove, &mut ServerPlayer)>,
-    mut weapons: Query<(&mut PlayerWeapon, &PlayerLoadout)>,
+    mut weapons: Query<(&mut PlayerWeapon, &PlayerLoadout, Option<&mut PlayerItems>)>,
     mut matches: Query<&mut MatchState>,
     mut feed: MessageWriter<FeedOut>,
     mut streaks: MessageWriter<StreakOut>,
@@ -1700,7 +1700,7 @@ fn handle_deaths(
                 && score_kill(&mut m, kinfo.team, victim_team)
             {
                 // Every kill tops up a magazine (user direction), so a good run keeps going.
-                if let Ok((mut w, l)) = weapons.get_mut(k) {
+                if let Ok((mut w, l, _)) = weapons.get_mut(k) {
                     w.0.refill_mags(m.settings.kill_refill_mags, l.0.weapon.mag_capacity);
                 }
                 // One more in a row, unless the killer is already dead (a trade: that life is over).
@@ -1709,14 +1709,21 @@ fn handle_deaths(
                     // The bounty (free-for-all): faster with every kill from its streak on, up to the cap.
                     kv.wounds.bounty_speed = data.rules.streaks.bounty_speed(m.mode, kscore.streak);
                     if let Some(tier) = data.rules.streaks.tier(kscore.streak) {
-                        if let Ok((mut w, l)) = weapons.get_mut(k) {
+                        if let Ok((mut w, l, mut items)) = weapons.get_mut(k) {
                             let Vitals { health, halo, wounds, .. } = &mut *kv;
+                            // A grenade reward goes to the hand (the HUD shows its line while there is one).
+                            let mut no_hand = vetf_sim::throwable::ThrowKit::default();
+                            let throws = match items.as_mut() {
+                                Some(it) => &mut it.0.throw.left,
+                                None => &mut no_hand,
+                            };
                             let target = streak::RewardTarget {
                                 health,
                                 halo,
                                 halo_spec: &l.0.halo,
                                 weapon: &mut w.0,
                                 mag_capacity: l.0.weapon.mag_capacity,
+                                throws,
                             };
                             streak::apply_rewards(&tier.rewards, target);
                             wounds.sync(health, &data.rules.rulesets.get(m.mode));
@@ -2574,6 +2581,8 @@ mod system_tests {
         let d = GameData::embedded();
         let mut app = world(MatchMode::Ffa, MatchPhase::Live);
         let a = player(&mut app, 1, None);
+        let kit = app.world().get::<PlayerLoadout>(a).unwrap().0.clone();
+        app.world_mut().entity_mut(a).insert(PlayerItems(ItemState::for_loadout(&kit)));
         let hurt_a = |app: &mut App| {
             let mut v = app.world_mut().get_mut::<Vitals>(a).unwrap();
             v.health.hp.torso = 9.0;
@@ -2599,9 +2608,13 @@ mod system_tests {
         let cap = l.weapon.mag_capacity;
         let w = &app.world().get::<PlayerWeapon>(a).unwrap().0;
         assert!(w.rounds.iter().all(|r| *r == cap), "every magazine refilled at 5: {:?}", w.rounds);
-        assert_eq!(d.rules.streaks.tier(5).unwrap().rewards, [vetf_sim::streak::StreakReward::RefillMags]);
+        use vetf_sim::streak::StreakReward;
+        assert_eq!(d.rules.streaks.tier(5).unwrap().rewards, [StreakReward::RefillMags, StreakReward::Grenade]);
         let v = app.world().get::<Vitals>(a).unwrap();
         assert_eq!(v.health.hp.torso, 9.0, "5 does not heal (only 3 does)");
+        // ... and a hand grenade (playtest round 4): one in the hand, on top of the life's own throwables.
+        let hand = app.world().get::<PlayerItems>(a).unwrap().0.throw.left;
+        assert_eq!(hand, vetf_sim::throwable::ThrowKit { grenade: 1, ..kit.throws }, "one grenade at 5");
     }
 
     /// The kill feed and banner news: a line at each tier, and "X ended Y's N STREAK" for 3 or more; nothing

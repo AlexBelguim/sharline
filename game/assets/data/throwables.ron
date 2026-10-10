@@ -107,6 +107,10 @@
         arm_m: 1.5,
         dud_restitution: 0.3,
         dud_friction: 0.5,
+        // The kill streak's hand grenade (rules.ron `streaks`, key 6): the same grenade thrown by hand like a smoke
+        // (the `throw` and `projectile` numbers above), bouncing and rolling; it goes off fuse_s after the throw,
+        // wherever it is, with the same blast.
+        fuse_s: 2.2,
         // The blast: damage on `zone` through the halo as a bullet's would (its arc first), full within full_m of the
         // centre and falling linearly to edge_damage at radius_m (measured to the nearest point of the body), none
         // past it. A wall between the blast and the body (its nearest point, chest and head all hidden) blocks it.

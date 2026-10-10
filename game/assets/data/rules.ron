@@ -55,11 +55,11 @@
         // caption) and the `stinger` sound; otherwise a kill feed line only. `voice`: the announcer's voice line
         // (a sounds.ron id), played after the stinger: the hook for a recorded line, none yet (no voice model).
         // Rewards, given by the host: FullHealth (every region), FullShield (every arc), RefillMags (every
-        // magazine, the one in the gun too: the "mag reset"). Grenade exists as a stub for when throwables
-        // (smoke, molotov) come; the data check rejects it until then.
+        // magazine, the one in the gun too: the "mag reset"), Grenade (one hand grenade, thrown with key 6: the
+        // 40 mm grenade's blast on a fuse, throwables.ron `grenade`; it works with every gun and every variant).
         tiers: [
             (kills: 3, rewards: [FullHealth, FullShield]),
-            (kills: 5, announce: true, title: "BOUNTY", stinger: Some("announcer/streak_5"), rewards: [RefillMags]),
+            (kills: 5, announce: true, title: "BOUNTY", stinger: Some("announcer/streak_5"), rewards: [RefillMags, Grenade]),
             (kills: 10, announce: true, title: "MOST WANTED", stinger: Some("announcer/streak_10")),
         ],
         // After the last tier (it must be announced), announce it again every this many kills more: 15, 20, 25 ...

@@ -1013,3 +1013,19 @@ User: "currently stocks and grips have too little impact on the spray".
   LOADOUT row "THE VARIANT'S OWN: GL-6 BULLFROG · NO HALO · NO THROWABLES"), the HUD subline and the scoreboard
   header ("LAUNCHERS"). The GL-6 has no model yet: placeholder boxes in first person (a fat barrel over a cylinder),
   a box in third person; the UGL's thump is its shot sound.
+
+## 46. The kill streak's grenade reward: a hand grenade (2026-10-10)
+- **New (the stub in `rules.ron` `streaks` now works):** the 5 tier (BOUNTY) gives a hand grenade on top of the
+  magazine refill: "5 STREAK: MAGAZINES REFILLED + GRENADE". It goes to the hand (`ItemState::throw.left.grenade`,
+  `ThrowKit::grenade`) and lasts the life; several add up.
+- **A hand grenade, not a UGL round:** a UGL round would only help a Mako that carries the UGL; a hand grenade works
+  with every gun and in every variant (LAUNCHERS and SKYSHOT included), and needs no new rules: it is the 40 mm
+  grenade (section 44) thrown by hand like a smoke (`ThrowKind::Grenade` without `ThrowStyle::Launched`): overhand
+  with a charge or a soft underhand toss, it bounces and rolls (through bodies) and goes off `fuse_s` (2.2 s) after
+  the throw wherever it is, with the same blast, falloff, self-damage and knockback. Its thrower's own knock is
+  predicted like a launcher's.
+- **Key 6** (`ThrowGrenade`, Settings > Keybinds "Grenade (throw; a kill streak reward)"), next to 4 smoke and 5
+  molotov. The throwables panel shows "6  GRENADE ×1" only while there is one (grenades are counted: the no-counter
+  rule is about rounds); a variant with no smokes or molotovs (LAUNCHERS) hides those lines. The THROW LINE draws its
+  arc and the blast's reach.
+- **Wire:** protocol 24 (`ThrowKit::grenade`, `Buttons::THROW_GRENADE`).

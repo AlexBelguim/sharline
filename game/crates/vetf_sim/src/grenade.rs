@@ -15,6 +15,9 @@
 //!   is settled by the host, which then knocks the shooter itself (a correction).
 //! - **The UGL** ([`Launcher`]): `ugl.rounds` grenades per life; its key (Underbarrel) fires one with the gun up and
 //!   idle, then it takes `cycle_s` to load the next. A press while the gun comes up from a sprint waits for it.
+//! - **The hand grenade** (the kill streak's reward): the same grenade thrown by hand like a smoke (its own key,
+//!   [`crate::throwable::ThrowHand`]); it bounces and goes off `fuse_s` after the throw with the same blast. Its own
+//!   knock is predicted the same way.
 //!
 //! Everything is deterministic and host-authoritative; the numbers are `throwables.ron` `grenade`.
 
@@ -51,6 +54,9 @@ pub struct GrenadeSpec {
     /// A dud bounces like a thrown grenade with these (speed kept into / along the surface).
     pub dud_restitution: f32,
     pub dud_friction: f32,
+    /// Thrown by hand (the kill streak's grenade), it flies as a thrown grenade does and goes off this long after
+    /// the throw.
+    pub fuse_s: f32,
     pub blast: BlastSpec,
     pub ugl: UglSpec,
 }
@@ -106,6 +112,7 @@ impl GrenadeSpec {
             self.arm_m,
             self.dud_restitution,
             self.dud_friction,
+            self.fuse_s,
             b.radius_m,
             b.full_m,
             b.damage,

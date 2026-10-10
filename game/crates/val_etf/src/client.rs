@@ -471,7 +471,10 @@ fn gather_input(
     }
     if ring_open || ring_before {
         control.throw_block = true;
-    } else if !kb.pressed(Action::ThrowSmoke, &input) && !kb.pressed(Action::ThrowMolotov, &input) {
+    } else if !kb.pressed(Action::ThrowSmoke, &input)
+        && !kb.pressed(Action::ThrowMolotov, &input)
+        && !kb.pressed(Action::ThrowGrenade, &input)
+    {
         control.throw_block = false;
     }
     if !ring_open {
@@ -521,6 +524,7 @@ fn gather_input(
         (Buttons::INTERACT, held(Action::Interact)),
         (Buttons::THROW_SMOKE, !control.throw_block && held(Action::ThrowSmoke)),
         (Buttons::THROW_MOLOTOV, !control.throw_block && held(Action::ThrowMolotov)),
+        (Buttons::THROW_GRENADE, !control.throw_block && held(Action::ThrowGrenade)),
         // The UGL (G): not while a ring menu has the keys.
         (Buttons::UGL, !ring_open && held(Action::Underbarrel)),
         // Hiding mouse input for a ring must cancel a charge, not turn the hidden LMB into a release/throw.

@@ -36,7 +36,7 @@ use vetf_net::*;
 use vetf_sim::Zone;
 use vetf_sim::data::FireMode;
 use vetf_sim::level::Team;
-use vetf_sim::throwable::ThrowKind;
+use vetf_sim::throwable::{ThrowKind, ThrowKit};
 use vetf_sim::weapon::{MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
 pub struct HudPlugin;
@@ -493,7 +493,12 @@ fn spawn_hud(mut commands: Commands, data: Res<Data>, fonts: Res<UiFonts>) {
         ))
         .id();
     for kind in ThrowKind::ALL {
-        commands.spawn((ThrowSlot(kind), fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12), ChildOf(throws)));
+        commands.spawn((
+            ThrowSlot(kind),
+            fonts.text("", Face::Display, 700, 13.0, kit::TEXT, 0.12),
+            Node::default(),
+            ChildOf(throws),
+        ));
     }
     commands.spawn((
         UglSlot,
@@ -971,20 +976,27 @@ pub(crate) fn ugl_text(key: Option<&str>, left: u8, loading: bool, exact: bool) 
     format!("{key}UGL {state}{count}")
 }
 
-/// The throwables carried, under the magazine cards: shown while alive with a life's share of them, each dimmed
-/// once none is left; and the UGL's state with one on the gun.
+/// Whether a throwable's line shows: the life started with some (dimmed once none is left), or some are in hand
+/// now (a kill streak's grenade).
+pub(crate) fn throw_slot_shown(kind: ThrowKind, kit: &ThrowKit, left: &ThrowKit) -> bool {
+    kit.get(kind) > 0 || left.get(kind) > 0
+}
+
+/// The throwables carried, under the magazine cards: shown while alive with a life's share of them (or a streak's
+/// grenade), each dimmed once none is left; and the UGL's state with one on the gun.
 #[allow(clippy::type_complexity)]
 fn update_throwables(
     me: Query<(&PlayerItems, &PlayerLoadout, &Vitals), With<Controlled>>,
     settings: Res<Settings>,
     matches: Query<&MatchState>,
     mut root: Query<&mut Node, With<ThrowRoot>>,
-    mut slots: Query<(&ThrowSlot, &mut Text, &mut TextColor)>,
+    mut slots: Query<(&ThrowSlot, &mut Node, &mut Text, &mut TextColor), (Without<ThrowRoot>, Without<UglSlot>)>,
     mut ugl: Query<(&mut Node, &mut Text, &mut TextColor), (With<UglSlot>, Without<ThrowRoot>, Without<ThrowSlot>)>,
 ) {
     use crate::settings::Action;
-    let shown =
-        me.iter().next().filter(|(_, lo, v)| !v.health.dead && (lo.0.throws.total() > 0 || lo.0.weapon.ugl_rounds > 0));
+    let shown = me.iter().next().filter(|(it, lo, v)| {
+        !v.health.dead && (lo.0.throws.total() > 0 || it.0.throw.left.total() > 0 || lo.0.weapon.ugl_rounds > 0)
+    });
     let display = if shown.is_some() { Display::Flex } else { Display::None };
     for mut n in &mut root {
         if n.display != display {
@@ -1010,11 +1022,16 @@ fn update_throwables(
             color.0 = c;
         }
     }
-    for (slot, mut text, mut color) in &mut slots {
+    for (slot, mut node, mut text, mut color) in &mut slots {
+        let display =
+            if throw_slot_shown(slot.0, &lo.0.throws, &items.0.throw.left) { Display::Flex } else { Display::None };
+        if node.display != display {
+            node.display = display;
+        }
         let action = match slot.0 {
             ThrowKind::Smoke => Action::ThrowSmoke,
             ThrowKind::Molotov => Action::ThrowMolotov,
-            ThrowKind::Grenade => continue,
+            ThrowKind::Grenade => Action::ThrowGrenade,
         };
         let key = settings.keybinds.slot(action, 0).map(|b| b.label());
         let left = items.0.throw.left.get(slot.0);
@@ -1749,6 +1766,13 @@ mod tests {
     fn throwables_read_key_name_and_count() {
         assert_eq!(throw_text(ThrowKind::Smoke, Some("4"), 1), "4  SMOKE ×1");
         assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
+        assert_eq!(throw_text(ThrowKind::Grenade, Some("6"), 1), "6  GRENADE ×1");
+        // A streak's grenade shows only while there is one; the life's own kinds always (dimmed when spent).
+        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0 };
+        assert!(!throw_slot_shown(ThrowKind::Grenade, &kit, &kit));
+        assert!(throw_slot_shown(ThrowKind::Grenade, &kit, &ThrowKit { grenade: 1, ..kit }));
+        assert!(throw_slot_shown(ThrowKind::Smoke, &kit, &ThrowKit::default()));
+        assert!(!throw_slot_shown(ThrowKind::Smoke, &ThrowKit::default(), &ThrowKit::default()), "LAUNCHERS");
     }
 
     /// The UGL's line says whether it can fire, never how many grenades are left, unless MAG CHECK is EXACT.

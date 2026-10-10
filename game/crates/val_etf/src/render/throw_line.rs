@@ -98,7 +98,7 @@ mod tests {
 
     #[test]
     fn the_line_shows_only_with_a_grenade_in_hand() {
-        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1 });
+        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1, grenade: 0 });
         assert!(throws_to_draw(&hand, 0.0).is_empty(), "nothing in hand: no line");
         hand.selected = Some(ThrowKind::Molotov);
         let both = throws_to_draw(&hand, 0.5);

@@ -683,6 +683,7 @@ struct FxAssets {
     bottle: Handle<Mesh>,
     rag: Handle<Mesh>,
     round: Handle<Mesh>,
+    frag: Handle<Mesh>,
     can_material: Handle<StandardMaterial>,
     bottle_material: Handle<StandardMaterial>,
     rag_material: Handle<StandardMaterial>,
@@ -723,6 +724,7 @@ fn setup_assets(
         rag: meshes.add(Sphere::new(0.03).mesh().ico(1).expect("a small ico sphere")),
         // A 40 mm round: a short capsule along its flight (drawn a little big, so it reads at speed).
         round: meshes.add(Capsule3d::new(0.03, 0.08)),
+        frag: meshes.add(Sphere::new(0.04).mesh().ico(2).expect("a small ico sphere")),
         round_material: materials.add(StandardMaterial {
             base_color: Color::linear_rgb(rc.0, rc.1, rc.2),
             emissive: amber.to_linear() * g.round_glow,
@@ -1007,7 +1009,7 @@ fn sync_held_grenade(
         *transform = pose;
         return;
     }
-    let (mesh, material) = grenade_mesh(&assets, kind);
+    let (mesh, material) = grenade_mesh(&assets, kind, false);
     let mut entity = commands.spawn((
         Name::new("Grenade in hand"),
         HeldGrenade(kind),
@@ -1029,11 +1031,13 @@ fn sync_held_grenade(
 }
 
 /// What a grenade of `kind` is drawn with.
-fn grenade_mesh(assets: &FxAssets, kind: ThrowKind) -> (Handle<Mesh>, Handle<StandardMaterial>) {
+fn grenade_mesh(assets: &FxAssets, kind: ThrowKind, launched: bool) -> (Handle<Mesh>, Handle<StandardMaterial>) {
     match kind {
         ThrowKind::Smoke => (assets.can.clone(), assets.can_material.clone()),
         ThrowKind::Molotov => (assets.bottle.clone(), assets.bottle_material.clone()),
-        ThrowKind::Grenade => (assets.round.clone(), assets.round_material.clone()),
+        ThrowKind::Grenade if launched => (assets.round.clone(), assets.round_material.clone()),
+        // The streak's hand grenade: a small round body.
+        ThrowKind::Grenade => (assets.frag.clone(), assets.round_material.clone()),
     }
 }
 
@@ -1078,7 +1082,7 @@ fn sync_grenades(
                 t.rotation = rot;
             }
             None => {
-                let (mesh, material) = grenade_mesh(&assets, f.p.kind);
+                let (mesh, material) = grenade_mesh(&assets, f.p.kind, f.p.launched);
                 let mut entity = commands.spawn((
                     Name::new("Grenade"),
                     GrenadeFx(f.p.id),

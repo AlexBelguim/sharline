@@ -521,3 +521,58 @@ fn the_launcher_gun_fires_grenades_from_its_cylinder() {
 fn launch_of(d: &GameData, ms: &MoveState, yaw: f32, pitch: f32) -> (Vec3, Vec3) {
     launch(&d.throwables.grenade, &yard().world, ms.eye_pos(), ms.vel, yaw, pitch)
 }
+
+/// The kill streak's hand grenade: on its own key (6), thrown like a smoke (here the soft underhand toss at your
+/// feet). It bounces and rolls through bodies, and goes off `fuse_s` after the throw where it lies, with the
+/// launchers' blast; its thrower's own knock comes on the host's blast tick (predicted), the same every time.
+#[test]
+fn the_hand_grenade_goes_off_on_its_fuse() {
+    let d = data();
+    let level = yard();
+    let toss = || {
+        let mut l = Loadout::default_for(&d, Mode::Tdm);
+        l.throws = crate::throwable::ThrowKit::default();
+        let mut ws = WeaponState::new(&d, &l.weapon);
+        ws.action = WeaponAction::Ready;
+        let mut items = ItemState::for_loadout(&l);
+        items.throw.left.grenade = 1;
+        let mut ms = MoveState::spawn(Vec3::ZERO, 0.0);
+        let mut wounds = Wounds::default();
+        let mut world = ThrowWorld::default();
+        let (mut thrown, mut knocked, mut blast) = (None, None, None);
+        for t in 0..4 * d.net.tick_hz {
+            let bits = match t {
+                0 => Buttons::THROW_GRENADE,
+                2 => Buttons::ADS,
+                _ => 0,
+            };
+            let ev = player::step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &frame(bits, -0.3));
+            if let Some(launch) = ev.throw.launched {
+                assert_eq!((launch.kind, launch.style), (ThrowKind::Grenade, ThrowStyle::Underhand));
+                world.throw(7, &launch);
+                thrown = Some(t);
+            }
+            if ev.grenade.self_knock.is_some() {
+                knocked = Some(t);
+            }
+            // Its thrower's own body never stops it, nor anyone's.
+            let bodies = [Body::of(&d, 7, &ms), body(9, Vec3::new(1.0, 0.0, 0.0))];
+            for e in world.step_among(&d.throwables, &level, d.tick_dt(), &bodies) {
+                if let WorldEvent::Blast { at, struck, .. } = e {
+                    assert_eq!(struck, None, "it went off on its fuse");
+                    blast = Some((t, at));
+                }
+            }
+        }
+        assert_eq!(items.throw.left.grenade, 0, "thrown");
+        (thrown, knocked, blast, ms.pos)
+    };
+    let (thrown, knocked, blast, end) = toss();
+    let thrown = thrown.expect("thrown");
+    let (t, at) = blast.expect("it went off");
+    let fuse = crate::weapon::secs_to_ticks(d.throwables.grenade.fuse_s, d.net.tick_hz) as u32;
+    assert!((t - thrown).abs_diff(fuse) <= 1, "on its fuse: {} ticks", t - thrown);
+    assert!(at.y < 0.2 && glam::Vec2::new(at.x, at.z).length() < 4.0, "at the thrower's feet: {at}");
+    assert_eq!(knocked, Some(t), "the thrower's own knock on the blast tick");
+    assert_eq!(toss(), (Some(thrown), knocked, blast, end), "deterministic");
+}

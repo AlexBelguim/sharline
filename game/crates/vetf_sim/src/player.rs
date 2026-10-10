@@ -500,7 +500,7 @@ mod tests {
         let d = GameData::embedded();
         for mode in [Mode::Tdm, Mode::Ffa] {
             let l = Loadout::default_for(&d, mode);
-            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10 }, "{mode:?}");
+            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0 }, "{mode:?}");
             assert_eq!(l.throws, d.rules.throw_kit(mode));
             let items = ItemState::for_loadout(&l);
             assert_eq!(items.throw.left, l.throws);
@@ -521,7 +521,8 @@ mod tests {
         let d = GameData::embedded();
         let level = flat();
         // One of each, whatever the mode carries (10 and 10 while testing).
-        let l = Loadout { throws: ThrowKit { smoke: 1, molotov: 1 }, ..Loadout::default_for(&d, Mode::Tdm) };
+        let l =
+            Loadout { throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0 }, ..Loadout::default_for(&d, Mode::Tdm) };
         let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);
         let mut ws = WeaponState::new(&d, &l.weapon);
         let mut items = ItemState::for_loadout(&l);

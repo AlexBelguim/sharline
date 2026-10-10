@@ -135,8 +135,7 @@ pub enum StreakReward {
     FullShield,
     /// Every magazine full again, the one in the gun too (the user's "mag reset").
     RefillMags,
-    /// A throwable. A stub until throwables (smoke, molotov) exist: it gives nothing, and the data check
-    /// rejects it in a tier.
+    /// One hand grenade (the 40 mm grenade's blast on a fuse, thrown from its own key; playtest round 4).
     Grenade,
 }
 
@@ -149,11 +148,6 @@ impl StreakReward {
             StreakReward::RefillMags => "MAGAZINES REFILLED",
             StreakReward::Grenade => "GRENADE",
         }
-    }
-
-    /// Can it be given yet? (Not a grenade: there are no throwables.)
-    pub fn available(self) -> bool {
-        self != StreakReward::Grenade
     }
 }
 
@@ -231,9 +225,6 @@ impl StreakRules {
         if self.tiers.iter().any(|t| t.kills < 2) {
             return Some("streaks: a tier needs at least 2 kills (one kill is no streak)".into());
         }
-        if let Some(t) = self.tiers.iter().find(|t| t.rewards.iter().any(|r| !r.available())) {
-            return Some(format!("streaks: the {}-kill tier gives a reward that does not exist yet", t.kills));
-        }
         if let Some(t) = self.tiers.iter().find(|t| t.announce && t.title.is_empty()) {
             return Some(format!("streaks: the announced {}-kill tier needs a banner title", t.kills));
         }
@@ -288,9 +279,11 @@ pub struct RewardTarget<'a> {
     pub weapon: &'a mut WeaponState,
     /// The magazine capacity of the gun they carry.
     pub mag_capacity: u16,
+    /// The throwables in their hand (a grenade reward goes here).
+    pub throws: &'a mut crate::throwable::ThrowKit,
 }
 
-/// Give `rewards` to a living player. Returns the ones given (a grenade, a stub, never is).
+/// Give `rewards` to a living player. Returns the ones given.
 pub fn apply_rewards(rewards: &[StreakReward], t: RewardTarget) -> Vec<StreakReward> {
     let mut given = Vec::new();
     if t.health.dead {
@@ -303,7 +296,7 @@ pub fn apply_rewards(rewards: &[StreakReward], t: RewardTarget) -> Vec<StreakRew
             StreakReward::RefillMags => {
                 t.weapon.refill_mags(u8::MAX, t.mag_capacity);
             }
-            StreakReward::Grenade => continue,
+            StreakReward::Grenade => t.throws.add(crate::throwable::ThrowKind::Grenade),
         }
         given.push(r);
     }
@@ -316,6 +309,7 @@ mod tests {
     use crate::GameData;
     use crate::Zone;
     use crate::player::Loadout;
+    use crate::throwable::ThrowKit;
 
     fn rules() -> StreakRules {
         GameData::embedded().rules.streaks
@@ -345,7 +339,7 @@ mod tests {
         assert_eq!(three.rewards, [StreakReward::FullHealth, StreakReward::FullShield]);
         let five = r.tier(5).expect("a 5 tier");
         assert!(five.announce && five.stinger.is_some() && !five.title.is_empty());
-        assert_eq!(five.rewards, [StreakReward::RefillMags]);
+        assert_eq!(five.rewards, [StreakReward::RefillMags, StreakReward::Grenade]);
         assert!(r.tier(10).is_some_and(|t| t.announce));
         assert!(r.tier(1).is_none() && r.tier(2).is_none() && r.tier(4).is_none());
         assert!(!r.shows_counter(0) && !r.shows_counter(1) && r.shows_counter(2));
@@ -465,12 +459,14 @@ mod tests {
         let before = w.rounds.clone();
         let r = rules();
         let rewards = &r.tier(3).unwrap().rewards;
+        let mut throws = ThrowKit::default();
         let target = RewardTarget {
             health: &mut h,
             halo: &mut halo,
             halo_spec: &l.halo,
             weapon: &mut w,
             mag_capacity: l.weapon.mag_capacity,
+            throws: &mut throws,
         };
         assert_eq!(apply_rewards(rewards, target), *rewards);
         assert_eq!(h.hp, h.max);
@@ -488,29 +484,54 @@ mod tests {
         let (l, mut h, mut halo, mut w) = hurt_player(&d);
         let (hp, shield) = (h.hp, halo.shield);
         let cap = l.weapon.mag_capacity;
-        let target =
-            RewardTarget { health: &mut h, halo: &mut halo, halo_spec: &l.halo, weapon: &mut w, mag_capacity: cap };
+        let target = RewardTarget {
+            health: &mut h,
+            halo: &mut halo,
+            halo_spec: &l.halo,
+            weapon: &mut w,
+            mag_capacity: cap,
+            throws: &mut ThrowKit::default(),
+        };
         assert_eq!(apply_rewards(&[StreakReward::RefillMags], target), [StreakReward::RefillMags]);
         assert!(w.rounds.len() > 1);
         assert!(w.rounds.iter().all(|r| *r == cap), "{:?}", w.rounds);
         assert_eq!((h.hp, halo.shield), (hp, shield));
     }
 
-    /// A grenade is a stub (no throwables yet): it gives nothing, and a tier that lists it is rejected.
+    /// The grenade reward (playtest round 4): one hand grenade more in the hand (on top of any it holds), nothing
+    /// else touched; any tier may give it.
     #[test]
-    fn the_grenade_reward_is_a_stub() {
+    fn the_grenade_reward_gives_one_hand_grenade() {
         let d = GameData::embedded();
         let (l, mut h, mut halo, mut w) = hurt_player(&d);
         let (hp, rounds) = (h.hp, w.rounds.clone());
         let cap = l.weapon.mag_capacity;
-        let target =
-            RewardTarget { health: &mut h, halo: &mut halo, halo_spec: &l.halo, weapon: &mut w, mag_capacity: cap };
-        assert!(apply_rewards(&[StreakReward::Grenade], target).is_empty());
-        assert_eq!((h.hp, w.rounds), (hp, rounds));
-        assert!(!StreakReward::Grenade.available());
+        let mut throws = ThrowKit { smoke: 2, molotov: 1, grenade: 0 };
+        let target = RewardTarget {
+            health: &mut h,
+            halo: &mut halo,
+            halo_spec: &l.halo,
+            weapon: &mut w,
+            mag_capacity: cap,
+            throws: &mut throws,
+        };
+        assert_eq!(apply_rewards(&[StreakReward::Grenade], target), [StreakReward::Grenade]);
+        assert_eq!(throws, ThrowKit { smoke: 2, molotov: 1, grenade: 1 });
+        assert_eq!((h.hp, w.rounds.clone()), (hp, rounds));
+        let target = RewardTarget {
+            health: &mut h,
+            halo: &mut halo,
+            halo_spec: &l.halo,
+            weapon: &mut w,
+            mag_capacity: cap,
+            throws: &mut throws,
+        };
+        apply_rewards(&[StreakReward::Grenade], target);
+        assert_eq!(throws.grenade, 2, "they add up");
         let mut r = rules();
         r.tiers[0].rewards.push(StreakReward::Grenade);
-        assert!(r.problem().is_some());
+        assert_eq!(r.problem(), None);
+        assert_eq!(StreakReward::Grenade.label(), "GRENADE");
     }
 
     /// The dead get nothing (a trade: the killer died on the same tick).
@@ -520,8 +541,14 @@ mod tests {
         let (l, mut h, mut halo, mut w) = hurt_player(&d);
         h.dead = true;
         let cap = l.weapon.mag_capacity;
-        let target =
-            RewardTarget { health: &mut h, halo: &mut halo, halo_spec: &l.halo, weapon: &mut w, mag_capacity: cap };
+        let target = RewardTarget {
+            health: &mut h,
+            halo: &mut halo,
+            halo_spec: &l.halo,
+            weapon: &mut w,
+            mag_capacity: cap,
+            throws: &mut ThrowKit::default(),
+        };
         assert!(apply_rewards(&[StreakReward::FullHealth, StreakReward::RefillMags], target).is_empty());
         assert_eq!(h.hp.torso, 12.0);
     }

@@ -34,6 +34,7 @@ pub enum Action {
     Heal,
     ThrowSmoke,
     ThrowMolotov,
+    ThrowGrenade,
     Scoreboard,
     Ping,
     Chat,
@@ -41,7 +42,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 30] = [
+    pub const ALL: [Action; 31] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -68,6 +69,7 @@ impl Action {
         Action::Heal,
         Action::ThrowSmoke,
         Action::ThrowMolotov,
+        Action::ThrowGrenade,
         Action::Scoreboard,
         Action::Ping,
         Action::Chat,
@@ -103,6 +105,7 @@ impl Action {
             Heal => "Heal",
             ThrowSmoke => "Smoke grenade",
             ThrowMolotov => "Molotov",
+            ThrowGrenade => "Grenade",
             Scoreboard => "Scoreboard",
             Ping => "Ping",
             Chat => "Chat",

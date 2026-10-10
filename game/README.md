@@ -135,6 +135,7 @@ folder).
 | B | Heal ring: click an item; a region item opens a second ring to pick the region. Right click steps back |
 | T | Mag check. Gives an estimate only; there is no ammo counter anywhere (genre rule) |
 | 4 / 5 | Throw a smoke grenade / a molotov (each life carries some, shown bottom right). Smoke hides what is behind it and puts out fire; a shot through it leaves a short see-through tunnel |
+| 6 | Throw a hand grenade, when you have one: a 5-kill streak gives one. It goes off 2.2 s after the throw with a 40 mm grenade's blast |
 | G | With the UGL-40 under the Mako: fire a 40 mm grenade (three a life, a moment to load each; shown bottom right as READY / LOADING / EMPTY). It arms after 1.5 m and goes off on impact; its blast knocks everyone back, you too: jump, look down and fire for a grenade jump |
 | Tab (hold) | Scoreboard: kills, deaths and ping per player |
 | F6 | Copy the host's invite to the system clipboard |
