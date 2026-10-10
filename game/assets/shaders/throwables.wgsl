@@ -8,12 +8,13 @@
 // the bullet tunnels and softens where a puff meets the level. Puffs right at the camera vanish (no card in the
 // face; GPU work bounded).
 //
-// Fire: flame cards stand up from the burning ground and turn to the camera, flickering; small ember sparks rise
-// and fade. Unlit and additive, like the streak aura's embers.
+// Fire: a patch of burning ground (flat glowing blobs lying on it, covering the whole burning disc), flame cards
+// standing up from it and turning to the camera, flickering, and small ember sparks rising and fading. Unlit and
+// additive, like the streak aura's embers.
 //
 // Vertex data: POSITION the card's centre (mesh space, the full-size cloud or fire), NORMAL its outward normal,
 // UV_0 the atlas, UV_1 the corner's offset from the centre in metres (flames: from the foot), COLOR r = sun
-// visibility (smoke) or heat (fire), g = shade, b = 0 puff / flame, 1 ember, a = a random phase.
+// visibility (smoke) or heat (fire), g = shade, b = 0 puff / flame, 1 ember, 2 burning ground, a = a random phase.
 
 #import bevy_pbr::{
     mesh_functions,
@@ -50,7 +51,7 @@ struct ThrowFx {
     sun_dir: vec4<f32>,
     // rgb: the sun's diffuse light (exposed, over PI)
     sun: vec4<f32>,
-    // rgb: the ambient light (exposed)
+    // smoke: rgb the ambient light (exposed); fire: rgb the burning ground's colour, w its glow
     ambient: vec4<f32>,
     // x, y: puffs fade out from y to x metres from the camera (and vanish closer); z: soft depth (m);
     // w: live bullet tunnels
@@ -142,7 +143,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
             world = foot + right * (corner.x * mix(0.6, 1.0, alpha) + sway) + vec3<f32>(0.0, rise, 0.0);
             let heat = data.r;
             color = vec4<f32>(fx.tint.rgb * fx.shape.z * (0.65 + 0.35 * heat), alpha);
-        } else {
+        } else if data.b < 1.5 {
             // An ember: rises from the flames and burns out.
             let up = fract(t / max(fx.shape.y, 0.05) + phase);
             local += vec3<f32>(sin(up * 5.0 + phase * 9.0) * 0.15, up * fx.shape.x, cos(up * 4.0 + phase * 7.0) * 0.15);
@@ -150,6 +151,17 @@ fn vertex(vertex: Vertex) -> VertexOutput {
             let size = fx.motion.w * (1.0 - up) * alpha;
             world = centre + (cam_right * corner.x + cam_up * corner.y) * size;
             color = vec4<f32>(fx.tint2.rgb * fx.shape.w, alpha * (1.0 - up));
+        } else {
+            // Burning ground: a glowing blob lying flat on the ground (a little above it), turning slowly, growing
+            // with the spread and pulsing gently; it covers the whole burning disc.
+            let foot = (world_from_local * vec4<f32>(local, 1.0)).xyz;
+            let a = phase * TAU + t * 0.15;
+            let s = sin(a);
+            let c = cos(a);
+            let o = vec2<f32>(corner.x * c - corner.y * s, corner.x * s + corner.y * c) * mix(0.4, 1.0, growth);
+            world = foot + vec3<f32>(o.x, 0.04, o.y);
+            let pulse = 0.85 + 0.15 * sin(t * 2.7 + phase * 11.0);
+            color = vec4<f32>(fx.ambient.rgb * fx.ambient.w * (0.6 + 0.4 * data.r) * pulse, alpha);
         }
     }
 

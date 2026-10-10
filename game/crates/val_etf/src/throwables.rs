@@ -232,6 +232,26 @@ pub(crate) fn host_step(
         }
         if let Some(te) = enemy_thrower {
             dealt.push((te, hit));
+            // The thrower sees their fire hurt an enemy: a hit marker for every pulse, on the burning feet.
+            if let Some(mut s) = links.get(&te).and_then(|l| confirms.get_mut(*l).ok()) {
+                let kind = if b.died {
+                    HitKind::Kill
+                } else if b.absorbed > 0.0 && b.to_hp <= 0.0 {
+                    HitKind::Shield
+                } else {
+                    HitKind::Health
+                };
+                let point = mv.0.pos + Vec3::Y * 0.3;
+                let zone = fd.zone;
+                s.send::<ReliableChannel>(HitConfirm {
+                    victim: id.0,
+                    zone,
+                    kind,
+                    shield_broke: b.shield_broke,
+                    seq: u32::MAX,
+                    point,
+                });
+            }
         }
         if let Ok(mut s) = damage.get_mut(sp.link) {
             s.send::<ReliableChannel>(DamageTaken { from: fire.at, zone: fd.zone, shield: b.absorbed > 0.0 });
@@ -928,6 +948,83 @@ mod tests {
         assert_eq!(blast_share(&b, true, true), b.self_mult, "your own grenade is never an enemy's");
         assert_eq!(blast_share(&b, false, false), b.team_mult);
         assert!(b.self_mult > 0.0 && b.self_mult < 0.5 && b.team_mult == 0.0);
+    }
+
+    /// Playtest round 4 ("it only breaks shield, it doesn't do damage"): the host's own tick burns whoever stands in
+    /// a fire. With no halo, health falls from the first pulse; with a deathmatch halo (an arc on the legs), the arc
+    /// goes first and then health falls too, both within the fire's burn.
+    #[test]
+    fn the_host_burns_health_in_a_fire() {
+        use bevy::ecs::system::RunSystemOnce;
+        let d = GameData::embedded();
+        let mut app = App::new();
+        app.add_message::<ThrowLaunched>().add_message::<PlayerDied>();
+        app.insert_resource(Data(std::sync::Arc::new(d.clone())));
+        let level = yard();
+        app.insert_resource(CurrentLevel(std::sync::Arc::new(level.clone())));
+        app.init_resource::<Time>();
+        let rules = d.rules.deathmatch(MatchMode::Tdm);
+        app.world_mut().spawn(MatchState {
+            mode: MatchMode::Tdm,
+            map: "showhome".into(),
+            score_a: 0,
+            score_b: 0,
+            score_limit: rules.score_limit,
+            time_left_s: rules.time_limit_s,
+            phase: MatchPhase::Live,
+            lobby_name: String::new(),
+            max_players: rules.max_players,
+            rules: d.rules.rulesets.get(MatchMode::Tdm),
+            mag_check: Default::default(),
+            tick_hz: 120,
+            snapshot_hz: 60,
+            settings: rules.settings(),
+        });
+        let mut host = HostThrows { key: Some((level.name.clone(), Some(MatchPhase::Live))), ..Default::default() };
+        host.world.fires.push(Fire { id: ThrowId { owner: 99, seq: 1 }, at: Vec3::ZERO, age: 200 });
+        app.insert_resource(host);
+        let base = vetf_sim::player::Loadout::default_for(&d, MatchMode::Tdm);
+        let t2 = d.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
+        let armor =
+            d.armor.resolve_halo(&vetf_sim::gear::HaloChoice { core: d.rules.deathmatch_loadout.halo_core, tiers: t2 });
+        let haloed = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::from_armor(&armor), ..base.clone() };
+        let bare = vetf_sim::player::Loadout { halo: vetf_sim::combat::HaloSpec::NONE, ..base };
+        let mut spawn = |id: u64, l: vetf_sim::player::Loadout, x: f32| {
+            let vitals = Vitals {
+                health: vetf_sim::combat::Health::new(d.armor.zone_hp),
+                halo: vetf_sim::combat::HaloState::full(&l.halo),
+                wounds: Default::default(),
+                respawn_s: 0.0,
+                protected_s: 0.0,
+                awaiting_respawn: false,
+            };
+            app.world_mut()
+                .spawn((
+                    PlayerId(id),
+                    PlayerInfo { name: format!("P{id}"), team: Some(Team::A), bot: false },
+                    PlayerItems(vetf_sim::items::ItemState::for_loadout(&l)),
+                    PlayerLoadout(l),
+                    vitals,
+                    PlayerMove(vetf_sim::movement::MoveState::spawn(Vec3::new(x, 0.0, 0.0), 0.0)),
+                    ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Netcode(id)),
+                ))
+                .id()
+        };
+        let (a, b) = (spawn(1, bare, 0.5), spawn(2, haloed, -0.5));
+        let zone = d.throwables.molotov.damage.zone;
+        let hp = |app: &App, e| app.world().get::<Vitals>(e).unwrap().health.hp[zone];
+        let arc = |app: &App, e| app.world().get::<Vitals>(e).unwrap().halo.shield[zone];
+        let full = d.armor.zone_hp[zone];
+        app.world_mut().run_system_once(host_step).unwrap();
+        assert!(hp(&app, a) < full, "no halo: health at once");
+        assert!(arc(&app, b) < app.world().get::<PlayerLoadout>(b).unwrap().0.halo.capacity[zone], "the arc first");
+        assert_eq!(hp(&app, b), full, "health untouched while the arc holds");
+        for _ in 0..(2.0 * 120.0) as u32 {
+            app.world_mut().run_system_once(host_step).unwrap();
+        }
+        assert_eq!(arc(&app, b), 0.0, "the arc is gone");
+        assert!(hp(&app, b) < full, "and health burns after it: {}", hp(&app, b));
+        assert!(hp(&app, a) < hp(&app, b), "the bare one burned longer");
     }
 
     /// Markers see smoke as the bots do; a shot through a cloud cuts a tunnel (only through the clouds it

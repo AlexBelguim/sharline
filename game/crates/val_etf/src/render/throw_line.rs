@@ -80,7 +80,7 @@ pub(crate) fn draw_throw_line(
     let max_ticks = (data.throwables.projectile.max_flight_s / dt).ceil() as u32 + 2;
     for (i, (kind, style, charge)) in throws.into_iter().enumerate() {
         let (origin, vel) =
-            launch_charged(spec, &level.world, eye, mv.0.vel, control.yaw, control.pitch, kind, style, charge);
+            launch_charged(spec, &level.world, eye, mv.0.vel, control.yaw, control.pitch, style, charge);
         let path = predict_path(&data.throwables, &level, kind, origin, vel, charge, dt, max_ticks);
         let radius = match kind {
             ThrowKind::Smoke => data.throwables.smoke.radius_m,

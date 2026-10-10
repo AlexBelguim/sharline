@@ -189,7 +189,6 @@ pub fn step(
             ms.vel,
             input.yaw,
             input.pitch,
-            kind,
             style,
             charge,
         );

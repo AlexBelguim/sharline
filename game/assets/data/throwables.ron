@@ -6,23 +6,25 @@
 // Placeholders until playtests tune them.
 (
     throw: (
-        // 4/5 equip; LMB holds charge and releases into the overhand wind-up. RMB throws softly immediately.
+        // 4/5/6 equip; LMB holds charge and releases into the overhand wind-up. RMB throws softly immediately.
         // The same equip key or Esc cancels without consuming. The gun comes back after recovery.
         windup_s: 0.30,
         recover_s: 0.35,
-        // Launch: speed along the aim, tilted lift_deg above it (a lob, so a level throw carries), plus a share
-        // of the thrower's own velocity (a running throw goes further).
-        speed_mps: 16.0,
-        lift_deg: 8.0,
+        // The view aims the throw (playtest round 4: "the trajectory should change at what angle you look; the
+        // holding is just for how hard, and short should be a lob"): it leaves along the view tilted lift_deg above
+        // it, the same at any charge, so looking up throws high and looking down throws low; plus a share of the
+        // thrower's own velocity (a running throw goes further).
+        lift_deg: 10.0,
         inherit: 0.6,
+        // The hold sets only how hard: a tap (up to charge_tap_s) is a soft lob at speed_mps (about 5 m on a level
+        // look), a full charge_s hold charged_speed_mult times as fast (about 30 m level, 50 m looking well up),
+        // in between in proportion.
+        speed_mps: 9.0,
         charge_s: 1.2,
-        // A short tap keeps the original arc exactly. Full charge uses calibrated speed, tuned lift and
-        // a long enough smoke fuse; flat-ground measured burst range is about 6x the original.
         charge_tap_s: 0.1,
-        charged_speed_mult: 2.395,
-        charged_smoke_lift_deg: 18.0,
-        charged_molotov_lift_deg: 16.0,
-        underhand_speed_mult: 0.4,
+        charged_speed_mult: 3.0,
+        // RMB: a soft, flat underhand toss.
+        underhand_speed_mult: 0.7,
         underhand_lift_deg: -10.0,
         // Where it leaves from, in view space from the eye: right, up, forward (the right hand, just ahead).
         // Out of a wall's way: a hand inside a wall throws from the eye instead.
@@ -45,11 +47,13 @@
         // Tap fuse. Charged throws interpolate to charged_fuse_s so the longer arc can land first.
         fuse_s: 2.0,
         charged_fuse_s: 3.5,
-        // The cloud: grows to radius_m (across) and height_m (half its height, its centre lift_m over where it
-        // popped) over grow_s, holds for hold_s, then thins out over fade_s.
+        // The cloud sits on the ground where the smoke popped and grows up and out from it to radius_m across and
+        // twice height_m tall (its centre height_m up) over grow_s, holds for hold_s, then thins out over fade_s.
+        // A smoke popping in the air settles onto ground within lift_m below it; with none, the cloud's base is
+        // lift_m below where it popped.
         radius_m: 4.5,
-        height_m: 2.6,
-        lift_m: 1.6,
+        height_m: 2.2,
+        lift_m: 2.5,
         grow_s: 1.5,
         hold_s: 15.0,
         fade_s: 3.0,
@@ -72,15 +76,17 @@
         // Anyone whose feet are in it (the thrower and teammates too) burns, from feet height up to height_m
         // above the flames' ground.
         height_m: 1.2,
-        // Burn damage: dps in pulses every pulse_s on `zone`, through the usual rules (an arc down or a broken
-        // limb spills into the torso). The zone's halo arc soaks shield_soak of each pulse while it holds; the
-        // rest burns through to health. At 40 dps a fresh player who stands in it for the whole burn just dies
-        // (legs 85 HP, then the torso's 120 through the 0.7 spill); stepping out in time leaves broken legs.
+        // Burn damage: dps in pulses every pulse_s on `zone`, through the usual rules (a broken limb spills into
+        // the torso). Like a bullet, the zone's halo arc takes each pulse while it holds (shield_soak 1: all of it;
+        // the pulse that empties it carries the rest on), then health takes every pulse (playtest round 4: "it only
+        // breaks shield, it doesn't do damage"). At 40 dps a fresh player with no halo who stands in it for the
+        // whole burn just dies (legs 85 HP, then the torso's 120 through the 0.7 spill); stepping out in time
+        // leaves broken legs. The thrower sees a hit marker for every pulse that hurts an enemy.
         damage: (
             dps: 40.0,
             pulse_s: 0.25,
             zone: legs,
-            shield_soak: 0.5,
+            shield_soak: 1.0,
         ),
     ),
     // The 40 mm grenade (playtest round 4, item I; vetf_sim/src/grenade.rs): the UGL-40 under the Mako fires it

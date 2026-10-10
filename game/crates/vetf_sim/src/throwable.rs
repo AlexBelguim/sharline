@@ -3,17 +3,20 @@
 //!
 //! - **The hand** ([`ThrowHand`], in the predicted [`crate::items::ItemState`]): a number key equips a grenade;
 //!   LMB charges and its release starts an overhand wind-up, RMB throws softly at once. The gun stays down while
-//!   selected, and the grenade leaves the right hand along the aim
-//!   lifted a little, plus some of the thrower's own velocity), and the gun comes back up after a recovery. How
-//!   many each life carries is the loadout's [`ThrowKit`] (`rules.ron` `throwables`).
+//!   selected. The view aims the throw: the grenade leaves the right hand along the view (lifted a little, the same
+//!   whatever the charge), so looking up throws high and looking down throws low; the charge sets only how hard
+//!   ([`launch_charged`]: a tap is a soft, short lob, a full hold the hardest throw), plus some of the thrower's own
+//!   velocity, and the gun comes back up after a recovery. How many each life carries is the loadout's
+//!   [`ThrowKit`] (`rules.ron` `throwables`).
 //! - **The flight** ([`Projectile`]): a small ball under gravity that bounces off the level (data-driven
 //!   restitution and friction) and comes to rest on a floor. A smoke pops after its fuse or once it lies still; a
 //!   molotov bursts on its first impact (on a wall, the fire takes the ground below). A 40 mm grenade from a
 //!   launcher ([`ThrowStyle::Launched`]) flies a fast arc of its own and goes off on its first impact, a player's
 //!   body included ([`ThrowWorld::step_among`]), once armed; before that it is a dud that bounces off.
-//! - **The areas** ([`Smoke`], [`Fire`]): a smoke cloud grows, holds and thins out, and while dense it hides what is
-//!   behind it ([`ThrowWorld::sight_blocked`]: bots, markers). Fire spreads over the ground and burns anyone whose
-//!   feet are in it ([`burn`], through the halo and health rules). Smoke puts out fire ([`douses`]).
+//! - **The areas** ([`Smoke`], [`Fire`]): a smoke cloud sits on the ground where it popped and grows up and out
+//!   from it, holds and thins out, and while dense it hides what is behind it ([`ThrowWorld::sight_blocked`]: bots,
+//!   markers), the same ellipsoid its puffs fill on screen. Fire spreads over the ground and burns anyone whose feet
+//!   are in it ([`burn`]: the zone's halo arc first, then health). Smoke puts out fire ([`douses`]).
 //! - **Bullet tunnels** ([`Tunnels`]): a bullet through smoke clears a see-through path for a moment, which then
 //!   refills. Visual and local to each client (the host's sight test ignores them); the ring of recent segments
 //!   lives here so its ageing is tested with the rest.
@@ -138,9 +141,8 @@ pub struct ThrowSpec {
     pub inherit: f32,
     pub charge_s: f32,
     pub charge_tap_s: f32,
+    /// A full charge throws this many times as fast as a tap (`speed_mps`); the direction stays the view's.
     pub charged_speed_mult: f32,
-    pub charged_smoke_lift_deg: f32,
-    pub charged_molotov_lift_deg: f32,
     pub underhand_speed_mult: f32,
     pub underhand_lift_deg: f32,
     /// From the eye in view space: right, up, forward (m).
@@ -163,7 +165,10 @@ pub struct SmokeSpec {
     /// Full-charge fuse; interpolation prevents a longer throw popping prematurely in flight.
     pub charged_fuse_s: f32,
     pub radius_m: f32,
+    /// Half the cloud's height: it sits on the ground it popped on, its centre this high (at full size).
     pub height_m: f32,
+    /// A smoke popping in the air settles onto ground up to this far below it; with none, the cloud's base is
+    /// this far below where it popped.
     pub lift_m: f32,
     pub grow_s: f32,
     pub hold_s: f32,
@@ -189,7 +194,8 @@ pub struct FireDamage {
     pub dps: f32,
     pub pulse_s: f32,
     pub zone: Zone,
-    /// The share of each pulse the zone's halo arc soaks while it holds (0..1).
+    /// The share of each pulse the zone's halo arc takes while it holds (0..1; 1: all of it, as a bullet's, so the
+    /// arc goes first and health after). The rest of a pulse, and every pulse once the arc is empty, burns health.
     pub shield_soak: f32,
 }
 
@@ -206,8 +212,6 @@ impl ThrowablesFile {
             t.charge_s,
             t.charge_tap_s,
             t.charged_speed_mult,
-            t.charged_smoke_lift_deg,
-            t.charged_molotov_lift_deg,
             t.underhand_speed_mult,
             t.underhand_lift_deg,
             t.hand.0,
@@ -454,7 +458,12 @@ pub struct Launch {
     pub team: Option<crate::level::Team>,
 }
 
-/// The host and prediction derive the same velocity from held ticks, not client-supplied strength.
+/// A throw from the hand. The view aims it: it leaves along the view lifted by `lift_deg`, whatever the charge, so
+/// looking up throws high and looking down throws low. The charge (normalised, from the ticks LMB was held) sets
+/// only how hard: a tap is the soft, short lob at `speed_mps`, a full charge `charged_speed_mult` times as fast, in
+/// between in proportion. The underhand toss (RMB) is softer still and flatter. The host and the thrower's
+/// prediction derive the same velocity from the same held ticks, never from a client-supplied strength. (A
+/// launcher's 40 mm grenade has its own fixed muzzle speed: [`crate::grenade::launch`].)
 #[allow(clippy::too_many_arguments)]
 pub fn launch_charged(
     spec: &ThrowSpec,
@@ -463,24 +472,25 @@ pub fn launch_charged(
     body_vel: Vec3,
     yaw: f32,
     pitch: f32,
-    kind: ThrowKind,
     style: ThrowStyle,
     charge: u16,
 ) -> (Vec3, Vec3) {
     let mut tuned = *spec;
-    let c = charge as f32 / u16::MAX as f32;
+    tuned.speed_mps = throw_speed(spec, style, charge);
     if style == ThrowStyle::Underhand {
-        tuned.speed_mps *= spec.underhand_speed_mult;
         tuned.lift_deg = spec.underhand_lift_deg;
-    } else {
-        tuned.speed_mps *= 1.0 + (spec.charged_speed_mult - 1.0) * c;
-        let lift = match kind {
-            ThrowKind::Smoke => spec.charged_smoke_lift_deg,
-            ThrowKind::Molotov | ThrowKind::Grenade => spec.charged_molotov_lift_deg,
-        };
-        tuned.lift_deg += (lift - spec.lift_deg) * c;
     }
     launch(&tuned, world, eye, body_vel, yaw, pitch)
+}
+
+/// How fast a throw leaves the hand: a tap's `speed_mps` up to a full charge's `charged_speed_mult` times it; an
+/// underhand toss `underhand_speed_mult` of a tap.
+pub fn throw_speed(spec: &ThrowSpec, style: ThrowStyle, charge: u16) -> f32 {
+    let c = charge as f32 / u16::MAX as f32;
+    match style {
+        ThrowStyle::Underhand => spec.speed_mps * spec.underhand_speed_mult,
+        ThrowStyle::Overhand | ThrowStyle::Launched => spec.speed_mps * (1.0 + (spec.charged_speed_mult - 1.0) * c),
+    }
 }
 
 /// Where a throw leaves from and how fast: from the hand (in view space from the `eye`; from the eye itself when
@@ -864,8 +874,10 @@ impl Smoke {
         Self { id, at, age: 0 }
     }
 
-    pub fn centre(&self, s: &SmokeSpec) -> Vec3 {
-        self.at + Vec3::Y * s.lift_m
+    /// The middle of the cloud now: it sits on its ground point (`at`) and grows up and out from it, so its centre
+    /// rises with it to `height_m` at full size.
+    pub fn centre(&self, s: &SmokeSpec, dt: f32) -> Vec3 {
+        self.at + Vec3::Y * s.height_m * self.growth(s, dt)
     }
 
     /// Its size now (0..1 of `radius_m` and `height_m`): it grows, easing out, over `grow_s`.
@@ -896,7 +908,7 @@ impl Smoke {
         if radii.min_element() <= 1e-4 {
             return None;
         }
-        segment_in_ellipsoid(a, b, self.centre(s), radii)
+        segment_in_ellipsoid(a, b, self.centre(s, dt), radii)
     }
 
     /// Whether it hides `b` from `a`: dense enough, with the line running at least `sight_chord_m` through it.
@@ -967,7 +979,7 @@ pub fn douses(data: &ThrowablesFile, dt: f32, smoke: &Smoke, fire: &Fire) -> boo
     if smoke.density(s, dt) <= 0.0 {
         return false;
     }
-    let c = smoke.centre(s);
+    let c = smoke.centre(s, dt);
     let height = s.height_m * smoke.growth(s, dt);
     if fire.at.y < c.y - height - 0.5 || fire.at.y > c.y + height {
         return false;
@@ -1286,8 +1298,7 @@ mod tests {
                 (ThrowStyle::Underhand, 0, -0.2),
             ] {
                 let spec = &d.throwables.throw;
-                let (origin, vel) =
-                    launch_charged(spec, &level.world, eye, Vec3::ZERO, yaw, pitch, kind, style, charge);
+                let (origin, vel) = launch_charged(spec, &level.world, eye, Vec3::ZERO, yaw, pitch, style, charge);
                 let line = predict_path(&d.throwables, &level, kind, origin, vel, charge, DT, 2000);
                 assert_eq!(line.points[0], origin);
                 let low = line.points.iter().map(|p| p.y).fold(f32::MAX, f32::min);
@@ -1315,8 +1326,7 @@ mod tests {
         }
         // A smoke bounces before it pops; a molotov never does.
         let spec = &d.throwables.throw;
-        let (o, v) =
-            launch_charged(spec, &level.world, eye, Vec3::ZERO, yaw, -0.3, ThrowKind::Smoke, ThrowStyle::Overhand, 0);
+        let (o, v) = launch_charged(spec, &level.world, eye, Vec3::ZERO, yaw, -0.3, ThrowStyle::Overhand, 0);
         assert!(!predict_path(&d.throwables, &level, ThrowKind::Smoke, o, v, 0, DT, 2000).bounces.is_empty());
         let molotov = predict_path(&d.throwables, &level, ThrowKind::Molotov, o, v, 0, DT, 2000);
         assert!(molotov.bounces.is_empty() && molotov.burst.is_some());
@@ -1516,7 +1526,7 @@ mod tests {
         assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -3.0)), "short of it");
         // The rim: a line clipping the edge for less than sight_chord_m.
         let r = s.radius_m;
-        let rim = Vec3::new(r - 0.02, s.lift_m, -10.0);
+        let rim = Vec3::new(r - 0.02, s.height_m, -10.0);
         assert!(!w.sight_blocked(&d, DT, rim + Vec3::Z * 10.0, rim - Vec3::Z * 10.0), "the rim is not enough");
         // Just popped: too small to hide anything yet.
         w.smokes[0].age = 1;
@@ -1605,6 +1615,57 @@ mod tests {
         assert!(died_at > 2.0, "not at once: {died_at} s");
         assert!(pulses as f32 * fd.pulse_s >= died_at - fd.pulse_s, "a pulse every {} s", fd.pulse_s);
         assert!(halo.shield[fd.zone] == 0.0, "the arc went first");
+    }
+
+    /// Playtest round 4 ("it only breaks shield, it doesn't do damage"): standing in the fire with no halo, health
+    /// falls with every pulse from the first; with a halo arc on the burning zone, the arc goes first (health
+    /// untouched while it holds), the pulse that empties it carries the rest on, and from then on health falls by a
+    /// whole pulse each time, until the burn kills.
+    #[test]
+    fn fire_burns_the_arc_first_then_health() {
+        let g = GameData::embedded();
+        let fd = g.throwables.molotov.damage;
+        let spill = &g.weapons.spill_to_torso;
+        let pulse = fd.dps * fd.pulse_s;
+        let z = fd.zone;
+        // No halo: health from the first pulse.
+        let (mut halo, mut health) = (HaloState::full(&HaloSpec::NONE), Health::new(g.armor.zone_hp));
+        for k in 1..=4 {
+            let b = burn(&fd, spill, &HaloSpec::NONE, &mut halo, &mut health);
+            assert_eq!((b.absorbed, b.to_hp), (0.0, pulse));
+            assert!((health.hp[z] - (health.max[z] - pulse * k as f32)).abs() < 1e-3, "pulse {k}: {:?}", health.hp);
+        }
+        // A deathmatch halo (T2: every arc tier 2, the legs too).
+        let tiers = g.rules.deathmatch_loadout.armor_tier(2).unwrap().tiers;
+        let spec = HaloSpec::from_armor(
+            &g.armor.resolve_halo(&crate::gear::HaloChoice { core: g.rules.deathmatch_loadout.halo_core, tiers }),
+        );
+        let arc = spec.capacity[z];
+        assert!(arc > pulse, "the legs arc holds more than a pulse: {arc}");
+        let (mut halo, mut health) = (HaloState::full(&spec), Health::new(g.armor.zone_hp));
+        let mut pulses = 0;
+        while halo.shield[z] > 0.0 {
+            let before = health.hp[z];
+            let b = burn(&fd, spill, &spec, &mut halo, &mut health);
+            pulses += 1;
+            if halo.shield[z] > 0.0 {
+                assert_eq!((b.absorbed, health.hp[z]), (pulse, before), "the arc takes it all while it holds");
+            } else {
+                assert!(b.shield_broke && (b.absorbed + b.to_hp - pulse).abs() < 1e-3, "the rest carries on");
+            }
+        }
+        assert_eq!(pulses, (arc / pulse).ceil() as u32);
+        for _ in 0..3 {
+            let before = health.hp[z];
+            let b = burn(&fd, spill, &spec, &mut halo, &mut health);
+            assert_eq!((b.absorbed, b.to_hp), (0.0, pulse), "the arc is empty");
+            assert!((before - health.hp[z] - pulse).abs() < 1e-3, "health takes the whole pulse");
+        }
+        let mut died = false;
+        for _ in 0..200 {
+            died |= burn(&fd, spill, &spec, &mut halo, &mut health).died;
+        }
+        assert!(died && health.dead, "and it kills");
     }
 
     /// The burn clock: the first pulse on stepping in, then one every pulse_s; stepping out resets it.
@@ -1774,38 +1835,67 @@ mod tests {
         }
     }
 
+    /// Playtest round 4 ("the trajectory should change at what angle you look; the holding is just for how hard,
+    /// and short should be a lob"): the throw leaves along the view (lifted the same little bit at any charge), so
+    /// at any charge a higher look lands farther (up to a high lob) and a lower one nearer; the charge changes only
+    /// the speed, from the tap's soft lob to the full hold's hardest throw, in proportion.
     #[test]
-    fn full_charge_measures_six_times_tap_range_including_fuse_and_bounces() {
+    fn the_view_aims_the_throw_and_the_hold_sets_its_strength() {
         let d = data();
+        let t = &d.throw;
         let mut level = Level { kill_y: -100.0, ..Default::default() };
         level.world.push(Brush::cuboid(Vec3::new(-1000., -1., -1000.), Vec3::new(1000., 0., 1000.), BrushKind::Solid));
-        let range = |kind, style, charge| {
-            let (origin, vel) =
-                launch_charged(&d.throw, &level.world, Vec3::new(0., 1.6, 0.), Vec3::ZERO, 0., 0., kind, style, charge);
-            let mut p = Projectile::new(id(1), &Launch { kind, origin, vel, style, charge, ..Default::default() });
-            for _ in 0..600 {
-                if let Flight::Burst { at } = p.step(&d, &level, DT) {
-                    return ((at - origin).with_y(0.0).length(), p.age as f32 * DT);
-                }
-            }
-            panic!("no burst");
+        let eye = Vec3::new(0., 1.6, 0.);
+        // Where a molotov thrown so lands (its first impact), and how far from the thrower.
+        let land = |pitch: f32, style, charge| {
+            let (origin, vel) = launch_charged(t, &level.world, eye, Vec3::ZERO, 0., pitch, style, charge);
+            let l = Launch { kind: ThrowKind::Molotov, origin, vel, style, charge, ..Default::default() };
+            let path = predict_launch(&d, &level, &l, DT, 2000);
+            path.burst.expect("it lands").with_y(0.0).length()
         };
-        // Smoke and molotov (the design's charge numbers); the streak's hand grenade goes off on its own fuse.
-        for kind in [ThrowKind::Smoke, ThrowKind::Molotov] {
-            let tap = range(kind, ThrowStyle::Overhand, 0);
-            let full = range(kind, ThrowStyle::Overhand, u16::MAX);
-            let middle = range(kind, ThrowStyle::Overhand, u16::MAX / 2);
-            let soft = range(kind, ThrowStyle::Underhand, 0);
-            let ratio = full.0 / tap.0;
-            println!("{kind:?}: tap={tap:?}, full={full:?}, ratio={ratio:.3}, soft={soft:?}");
-            assert!((5.82..=6.18).contains(&ratio), "{kind:?} full/tap range {ratio}");
-            assert!(middle.0 > tap.0 && middle.0 < full.0);
-            assert!(soft.0 < tap.0);
-            if kind == ThrowKind::Smoke {
-                assert!(full.1 > d.smoke.fuse_s, "full throw needs longer fuse than tap");
-                assert!(full.1 <= d.smoke.charged_fuse_s + DT);
+        for charge in [0, u16::MAX / 2, u16::MAX] {
+            // The aim decides where it goes: from looking at the floor nearby up to a high lob.
+            let pitches = [-0.5, -0.2, 0.0, 0.2, 0.45];
+            let ranges: Vec<f32> = pitches.iter().map(|p| land(*p, ThrowStyle::Overhand, charge)).collect();
+            assert!(
+                ranges.windows(2).all(|w| w[1] > w[0] + 0.2),
+                "charge {charge}: farther as you look up: {ranges:?}"
+            );
+            // ... and the direction it leaves in is the view's at any charge.
+            for pitch in pitches {
+                let (_, vel) =
+                    launch_charged(t, &level.world, eye, Vec3::ZERO, 0.4, pitch, ThrowStyle::Overhand, charge);
+                let want = view_dir(0.4, pitch + t.lift_deg.to_radians());
+                assert!((vel.normalize() - want).length() < 1e-5, "charge {charge}, pitch {pitch}");
             }
         }
+        // The hold sets only the speed: a tap is the soft lob, a full hold the hardest throw, in proportion.
+        let speed =
+            |charge| launch_charged(t, &level.world, eye, Vec3::ZERO, 0., 0.1, ThrowStyle::Overhand, charge).1.length();
+        assert!((speed(0) - t.speed_mps).abs() < 1e-3);
+        assert!((speed(u16::MAX) - t.speed_mps * t.charged_speed_mult).abs() < 1e-3);
+        let half = speed(u16::MAX / 2);
+        assert!((half - (speed(0) + speed(u16::MAX)) * 0.5).abs() < 0.01, "in proportion: {half}");
+        assert!(t.speed_mps <= 11.0 && t.charged_speed_mult >= 2.5, "a soft tap, a hard full throw");
+        // A tap at a level look is a short lob; a full one goes several times as far; the RMB toss is softest.
+        let (tap, full) = (land(0.0, ThrowStyle::Overhand, 0), land(0.0, ThrowStyle::Overhand, u16::MAX));
+        assert!(tap < 8.0 && full > tap * 3.0, "tap {tap} m, full {full} m");
+        assert!(land(0.0, ThrowStyle::Underhand, 0) < tap);
+        // A launcher's 40 mm grenade keeps its own muzzle speed (no charge).
+        let (_, round) = crate::grenade::launch(&d.grenade, &level.world, eye, Vec3::ZERO, 0.0, 0.3);
+        assert!((round.length() - d.grenade.speed_mps).abs() < 1e-3);
+        // A full smoke throw still lands before its fuse, as high as it is aimed.
+        let (origin, vel) = launch_charged(t, &level.world, eye, Vec3::ZERO, 0., 0.6, ThrowStyle::Overhand, u16::MAX);
+        let l = Launch { kind: ThrowKind::Smoke, origin, vel, charge: u16::MAX, ..Default::default() };
+        let mut p = Projectile::new(id(1), &l);
+        let mut landed_s = None;
+        for _ in 0..2000 {
+            if let Flight::Bounced { .. } = p.step(&d, &level, DT) {
+                landed_s = Some(p.age as f32 * DT);
+                break;
+            }
+        }
+        assert!(landed_s.expect("it lands") < d.smoke.charged_fuse_s, "{landed_s:?}");
     }
 
     /// A throw leaves from the right hand ahead of the eye, along the aim lifted a little, faster when running

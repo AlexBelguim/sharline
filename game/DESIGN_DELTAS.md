@@ -1029,3 +1029,33 @@ User: "currently stocks and grips have too little impact on the spray".
   rule is about rounds); a variant with no smokes or molotovs (LAUNCHERS) hides those lines. The THROW LINE draws its
   arc and the blast's reach.
 - **Wire:** protocol 24 (`ThrowKit::grenade`, `Buttons::THROW_GRENADE`).
+
+## 47. Throwables after playtest round 4: the view aims, smoke on the ground, molotov fire (2026-10-10)
+- **The user:** "the nades feel off, like the trajectory should change at what angle you look; the holding is just
+  for how hard, and short should be a lob. Also the smoke doesn't seem to be on the ground and should have smaller
+  orbs, and maybe darker at the edge of the particles. Also the molotov looks bad and doesn't cover the full area
+  visually that it damages, and it only breaks shield, it doesn't do damage."
+- **The throw (supersedes section 32's charge model and `throwables.slice.json`'s charged lifts):** a throw leaves
+  along the view tilted `lift_deg` (10°) above it, the same at any charge, so looking up throws high and looking
+  down throws low. Holding LMB sets only the strength: a tap is a soft lob at `speed_mps` (9 m/s, about 5 m on a
+  level look), a full 1.2 s hold `charged_speed_mult` (3x) as fast (about 30 m level, 50 m looking well up), in
+  between in proportion. The per-kind charged lifts are gone; the RMB underhand toss is 0.7 of a tap (it was 0.4 of
+  a faster tap, about as fast as before). A launcher's 40 mm grenade keeps its own fixed muzzle speed.
+- **Smoke on the ground:** a cloud sits on the ground where the smoke popped and grows up and out from it (it used to
+  grow around a centre 1.6 m up, so a young cloud floated); its centre rises to `height_m` (now 2.2 m: the cloud is
+  4.4 m tall, about the old visible part). The simulation's sight-blocking ellipsoid is the very one the puffs fill
+  (`Smoke::centre` grows with it), so what hides you is what you see. A smoke popping in the air settles onto
+  ground within `lift_m` (now 2.5 m) below it.
+- **Smaller puffs, darker rims:** 130 to 190 puffs of 1.2 to 2 m (were 56 to 104 of 2.2 to 3.6 m), covering less
+  screen in all (bounded GPU work), each painted darker toward its rim (`rim_dark` 0.62 of its middle's value: a
+  soft painted edge, not a flat disc).
+- **Molotov look:** a glowing burning-ground patch (flat painted blobs, a ring of them just inside the edge and the
+  rest spread evenly) now covers the whole damage radius to its edge, with more, smaller flame tongues spread evenly
+  over it (a sunflower spiral, so the edge has as many as the middle; edge flames 75 % of the middle's height) and
+  more embers. New look numbers in `throwable_fx.ron` `fire` (`edge_height`, `ground_*`).
+- **Molotov damage:** the burn code did reach health (half of each pulse while the legs arc held), but the arc took
+  the first half, nothing marked the hits and a halo'd player barely felt it. Now the zone's arc takes each pulse
+  while it holds, exactly like a bullet (`shield_soak` 1.0), the pulse that empties it carries the rest on, and from
+  then on every pulse burns health (10 HP a quarter second). Chosen over "fire ignores the halo" so halos keep
+  their meaning against every damage source. The thrower now gets a hit marker for each pulse that hurts an enemy
+  (shield, health or kill), as for a shot.
