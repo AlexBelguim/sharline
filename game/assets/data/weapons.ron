@@ -109,9 +109,12 @@
             ads_s: 0.22,
             sprint_to_fire_s: 0.2,
             move_mult_held: 0.93,
-            // Moving hip fire with a sniper is a gamble (4 deg walking, 8 jogging, 9 faster, 10 on the jetpack);
-            // aimed it is x0.01, at most 0.1 deg (8.7 cm at 50 m: inside a head). One shot per bolt: no bloom.
+            // Hip fire is never exact (playtest round 4): a random 4.5 deg cone standing still, so a no-scope always
+            // lands at 1 m (8 cm off at most), mostly at 3 m and is a coin flip at 5 m on a torso. Moving adds the
+            // movement cone on top (8.5 deg walking, 12.5 jogging, 13.5 faster or in the air). Aimed it is x0.01, at
+            // most 0.1 deg (8.7 cm at 50 m: inside a head). One shot per bolt: no bloom.
             spread_deg: (
+                hip_still: 4.5,
                 move_threshold_frac: 0.1,
                 crouch_mult: 0.85,
                 walk_hip: 4.0,
@@ -130,10 +133,9 @@
                 exhausted_mult: 2.0,
                 exhausted_s: 2.0,
             )),
-            // Hip fire (playtest round 4: "warden can have penalty"): the barrel drifts on a slow figure-eight, 2 deg
-            // across and 1 deg up and down, once every 2.4 s. Fixed, never random, and the crosshair follows it: a
-            // no-scope works up close (17 cm off at 5 m at worst) and needs timing at range. Aimed it is gone.
-            hip_sway: Some((amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4)),
+            // No moving hip sway any more (playtest round 4, second take: the crosshair must not move). The hip
+            // penalty is the random cone `spread_deg.hip_still` instead.
+            hip_sway: None,
             // One big kick per shot, the same every time: 3.5 deg up and 0.2 deg right.
             recoil: (
                 kick_pitch_deg: 3.5,

@@ -1910,8 +1910,10 @@ mod tests {
         let (x, y) = sway_px(2.0, 1.0, vfov);
         assert!(x > 0.0 && y < 0.0, "right and up: ({x}, {y})");
         assert!((x - spread_px(2.0, vfov)).abs() < 1e-3 && (-y - spread_px(1.0, vfov)).abs() < 1e-3);
-        // The live Warden crosshair sits where its hip shot leaves.
-        let d = vetf_sim::GameData::embedded();
+        // A gun with a hip sway in its data (none ships one now): the crosshair sits where its hip shot leaves.
+        let mut d = vetf_sim::GameData::embedded();
+        let w = d.weapons.weapons.iter_mut().find(|w| w.id == "vk50_warden").unwrap();
+        w.hip_sway = Some(vetf_sim::data::HipSwaySpec { amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4 });
         let lo = vetf_sim::weapon::WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let mut w = vetf_sim::weapon::WeaponState::new(&d, &lo);
         w.sway_tick = 30;

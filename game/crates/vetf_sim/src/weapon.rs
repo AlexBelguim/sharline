@@ -695,15 +695,17 @@ impl WeaponState {
     /// lighter on the move ([`Self::recoil_kick`]). This is also what the crosshair opens by, so it shows the plain
     /// cross for every gun at rest and opens by the real cone on the move.
     pub fn spread_deg(&self, data: &GameData, spec: &WeaponSpec, loadout: &WeaponLoadout, env: &WeaponEnv) -> f32 {
-        if is_still(spec, env) {
-            return 0.0;
-        }
         let sp = &spec.spread_deg;
         let crouch = if env.crouched { sp.crouch_mult } else { 1.0 };
-        let cone = move_cone_deg(data, spec, env);
-        let hip = cone * loadout.hip_spread(self.laser_on) + self.bloom_deg;
-        let ads = cone * sp.ads_move_mult + self.bloom_deg * aimed_bloom_frac(spec);
         let aimed = (self.ads / ADS_AIMED).clamp(0.0, 1.0);
+        // A gun with a standing hip cone (`hip_still`, the Warden) is never exact from the hip.
+        let still_hip = sp.hip_still.max(0.0);
+        if is_still(spec, env) {
+            return lerp(still_hip, 0.0, aimed) * crouch;
+        }
+        let cone = move_cone_deg(data, spec, env);
+        let hip = still_hip + cone * loadout.hip_spread(self.laser_on) + self.bloom_deg;
+        let ads = cone * sp.ads_move_mult + self.bloom_deg * aimed_bloom_frac(spec);
         lerp(hip, ads, aimed).max(0.0) * crouch
     }
 
@@ -1651,7 +1653,11 @@ mod tests {
             let walk = at(&s, ground(speed.walk / speed.jog));
             let jog = at(&s, ground(1.0));
             let sprint = at(&s, WeaponEnv { sprinting: true, ..ground(speed.sprint / speed.jog) });
-            assert!((walk - sp.walk_hip * k).abs() < 1e-5 && (jog - sp.move_full_hip * k).abs() < 1e-5, "{gun}");
+            let h = sp.hip_still;
+            assert!(
+                (walk - h - sp.walk_hip * k).abs() < 1e-5 && (jog - h - sp.move_full_hip * k).abs() < 1e-5,
+                "{gun}"
+            );
             assert!(0.0 < walk && walk < jog && jog < sprint, "{gun}: walk {walk}, jog {jog}, sprint {sprint}");
             let crouch_walk = at(&s, WeaponEnv { crouched: true, ..ground(speed.crouch / speed.jog) });
             assert!(crouch_walk > 0.0 && crouch_walk < walk, "{gun}: a crouch walk is moving, a bit tighter");
@@ -1665,7 +1671,7 @@ mod tests {
             s.ads = ADS_AIMED / 2.0;
             let air = WeaponEnv { mode: MoveMode::Air, ..still() };
             let half = at(&s, air);
-            let (hip, aimed) = (sp.air * k, sp.air * sp.ads_move_mult);
+            let (hip, aimed) = (sp.hip_still + sp.air * k, sp.air * sp.ads_move_mult);
             assert!((half - (hip + aimed) / 2.0).abs() < 1e-5, "{gun}: {half}");
         }
     }
@@ -1683,10 +1689,12 @@ mod tests {
             let lit = WeaponLoadout::resolve(&d, gun, &[AmmoChoice::STANDARD; 4], &["laser".into()]).unwrap();
             let (spec, mut s) = (plain.spec(&d), WeaponState::new(&d, &plain));
             let at = |l: &WeaponLoadout, s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, l, &env);
-            assert_eq!((at(&plain, &s, still()), at(&lit, &s, still())), (0.0, 0.0), "{gun}: still is exact");
+            // Standing still: the gun's own standing cone (0 for all but the Warden); the laser does not change it.
+            let h = spec.spread_deg.hip_still;
+            assert_eq!((at(&plain, &s, still()), at(&lit, &s, still())), (h, h), "{gun}: still is the standing cone");
             let jog = WeaponEnv { speed_frac: 1.0, ..still() };
             let (a, b) = (at(&plain, &s, jog), at(&lit, &s, jog));
-            assert!(b > 0.0 && (b - a * laser).abs() < 1e-5, "{gun}: jogging hip {a} -> {b} with the laser");
+            assert!(b > 0.0 && (b - h - (a - h) * laser).abs() < 1e-5, "{gun}: jogging hip {a} -> {b} with the laser");
             s.bloom_deg = 0.5;
             assert!((at(&lit, &s, jog) - (b + 0.5)).abs() < 1e-5, "{gun}: the bloom is not scaled");
             s.ads = 1.0;
@@ -1739,7 +1747,8 @@ mod tests {
             s.laser_on = false;
             let off = s.spread_deg(&d, spec, &lit, &jog);
             let bare = s.spread_deg(&d, spec, &plain, &jog);
-            assert!((off - bare).abs() < 1e-6 && (on - off * k).abs() < 1e-5, "{gun}: on {on}, off {off}");
+            let h = spec.spread_deg.hip_still;
+            assert!((off - bare).abs() < 1e-6 && (on - h - (off - h) * k).abs() < 1e-5, "{gun}: on {on}, off {off}");
             let a = d.attachment("laser").unwrap();
             let (t, h) = (a.ads_time.unwrap_or(1.0), a.recoil_h.unwrap_or(1.0));
             assert!((lit.mods.ads_time - plain.mods.ads_time * t).abs() < 1e-6, "{gun}: its weight always counts");
@@ -1758,12 +1767,14 @@ mod tests {
             let spec = l.spec(&d);
             let at = |s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, &l, &env);
             s.bloom_deg = 1.0;
-            assert_eq!(at(&s, still()), 0.0, "{gun}: at rest, the plain cross");
-            assert_eq!(at(&s, WeaponEnv { crouched: true, ..still() }), 0.0, "{gun}");
+            // At rest: the plain cross, or the gun's standing cone (the Warden's, tighter crouched).
+            let h = spec.spread_deg.hip_still;
+            assert_eq!(at(&s, still()), h, "{gun}: at rest");
+            assert_eq!(at(&s, WeaponEnv { crouched: true, ..still() }), h * spec.spread_deg.crouch_mult, "{gun}");
             let run = WeaponEnv { speed_frac: 1.0, ..still() };
             s.bloom_deg = 0.0;
             let open = at(&s, run);
-            assert!((open - move_cone_deg(&d, spec, &run) * l.mods.hip_spread).abs() < 1e-5, "{gun}");
+            assert!((open - h - move_cone_deg(&d, spec, &run) * l.mods.hip_spread).abs() < 1e-5, "{gun}");
             s.bloom_deg = 0.5;
             assert!((at(&s, run) - (open + 0.5)).abs() < 1e-5, "{gun}: bloom opens it more");
             s.ads = 1.0;
@@ -1850,6 +1861,9 @@ mod tests {
                 for crouched in [false, true] {
                     let env = WeaponEnv { crouched, ..still() };
                     let (d, l, mut s) = setup(gun);
+                    if !aimed && l.spec(&d).spread_deg.hip_still > 0.0 {
+                        continue; // the Warden's hip fire is a random cone on purpose (its own test below)
+                    }
                     let n = l.mag_capacity as usize;
                     let first = spray(&d, &l, &mut s, &env, aimed, n);
                     assert!(first.iter().all(|s| s.spread_deg == 0.0), "{gun}: no random cone standing still");
@@ -2105,7 +2119,7 @@ mod tests {
     /// aimed fire go exactly where the view points.
     #[test]
     fn the_warden_hip_sway_is_fixed_bounded_and_only_from_the_hip() {
-        let d = GameData::embedded();
+        let d = with_test_sway();
         let hz = d.net.tick_hz;
         let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let spec = warden.spec(&d);
@@ -2132,18 +2146,56 @@ mod tests {
         s.ads = ADS_AIMED * 0.5;
         let half = s.hip_sway_deg(spec, hz);
         assert!((half.0 - a.0 * 0.5).abs() < 1e-4 && (half.1 - a.1 * 0.5).abs() < 1e-4);
-        // Every other gun: none.
-        for gun in &d.weapons.weapons {
-            if gun.id != "vk50_warden" {
-                assert!(gun.hip_sway.is_none(), "{}", gun.id);
-            }
-        }
+        // The shipped data gives no gun a sway (playtest round 4: the crosshair must not move).
+        assert!(GameData::embedded().weapons.weapons.iter().all(|g| g.hip_sway.is_none()));
+    }
+
+    /// The Warden with the old hip sway and no standing cone, to test the sway mechanism on its own.
+    fn with_test_sway() -> GameData {
+        let mut d = GameData::embedded();
+        let w = d.weapons.weapons.iter_mut().find(|w| w.id == "vk50_warden").unwrap();
+        w.hip_sway = Some(crate::data::HipSwaySpec { amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4 });
+        w.spread_deg.hip_still = 0.0;
+        d
+    }
+
+    /// Playtest round 4, second take: the Warden's hip fire is a random cone, a little standing still and a lot on
+    /// the move, never better moving; aimed it is gone. A no-scope always hits a torso at 1 m and is a coin flip at
+    /// 5 m.
+    #[test]
+    fn the_warden_hip_fire_is_a_random_cone_easy_at_1_m_unreliable_at_5_m() {
+        let d = GameData::embedded();
+        let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
+        let spec = warden.spec(&d);
+        let mut s = WeaponState::new(&d, &warden);
+        let h = spec.spread_deg.hip_still;
+        assert!(h > 0.0, "the Warden has a standing hip cone");
+        let at = |s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, &warden, &env);
+        assert_eq!(at(&s, still()), h);
+        let walk = at(&s, WeaponEnv { speed_frac: d.movement.speed.walk / d.movement.speed.jog, ..still() });
+        assert!(walk > h * 1.5, "a lot more on the move: {walk}");
+        s.ads = ADS_AIMED;
+        assert_eq!(at(&s, still()), 0.0, "aimed it is exact");
+        // How often a standing no-scope lands on a torso (0.44 m wide, 0.6 m tall) at 1 m and at 5 m.
+        let hits = |range: f32| {
+            (0..2000u32)
+                .filter(|i| {
+                    let dir = shot_direction(0.0, 0.0, h, shot_seed(11, *i));
+                    let t = range / -dir.z;
+                    (dir.x * t).abs() < 0.22 && (dir.y * t).abs() < 0.30
+                })
+                .count() as f32
+                / 2000.0
+        };
+        let (near, far) = (hits(1.0), hits(5.0));
+        assert!(near > 0.99, "1 m: {near}");
+        assert!((0.3..0.7).contains(&far), "5 m: {far}");
     }
 
     /// A hip shot from the Warden leaves along the swayed aim, at the place the crosshair shows.
     #[test]
     fn a_warden_hip_shot_leaves_where_the_sway_points() {
-        let d = GameData::embedded();
+        let d = with_test_sway();
         let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let mut s = WeaponState::new(&d, &warden);
         let env = still();

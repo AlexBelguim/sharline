@@ -333,6 +333,11 @@ pub struct SpreadSpec {
     /// Aimed (from [`crate::weapon::ADS_AIMED`]), the movement cone is the hip cone (before hip attachments) times
     /// this.
     pub ads_move_mult: f32,
+    /// A random hip-fire cone even standing still (degrees; 0 for most guns, so they are exact standing still).
+    /// Moving adds the movement cone on top, so moving is never better. Aimed it is gone. Playtest round 4: the
+    /// Warden's no-scope is easy at 1 m and unreliable from about 5 m.
+    #[serde(default)]
+    pub hip_still: f32,
     /// Sustained fire while moving: each shot adds `bloom_per_shot_hip` (times how much the player moves) up to
     /// `bloom_max_hip`. Aimed, the same bloom counts at `bloom_max_ads / bloom_max_hip`.
     #[serde(default)]

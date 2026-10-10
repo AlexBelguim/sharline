@@ -1083,3 +1083,15 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   raised roof sheet or canopy keeps its shadow. Before, every flat extension mesh was treated as ground.
 - Pinned by `render/interior.rs` (`interior_*`), `video.rs` (`sun_shadow_cascades_come_from_the_map_data`) and
   `showhome_kit.rs` (`thin_relief_skips_kit_parallax`, `extension_is_its_own_part_and_keeps_raised_thin_casters`).
+
+## 49. The Warden's hip fire is a random cone again, not a moving crosshair (2026-10-11)
+- **Before (section 42):** the hip shot followed a fixed figure-eight sway, and the crosshair moved with it.
+- **Now (user: "the crosshair should not move, just a bloom when shot, a little standing still and a lot when
+  moving; 1 m pretty easy, 5 m not reliable"):**
+  - `weapons.ron` `hip_sway` is off. The mechanism stays, in case data wants it.
+  - The Warden gets `spread_deg.hip_still: 4.5`: a random 4.5° cone from the hip standing still (0.85× crouched).
+  - Moving adds the movement cone on top: 8.5° walking, 12.5° jogging, 13.5° faster or in the air.
+  - Aimed it is gone.
+  - The crosshair opens by the cone, as for every gun on the move.
+  - A standing no-scope always hits a torso at 1 m, mostly at 3 m, and about half the time at 5 m (a test pins it).
+- **Other guns** keep `hip_still` 0, exact standing still (DIRECTION_LOG 17). The Warden is the user's exception.
