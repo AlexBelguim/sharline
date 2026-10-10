@@ -80,6 +80,10 @@ pub enum EditorAction {
     Paste,
     BeginType(Field),
     SetValue(Field, f64),
+    /// Note to Claude (04_BUILDER_UX section 6): open the box (F9), send the text, fly back to a sent note.
+    OpenNote,
+    SendNote(String),
+    GotoNote(usize),
 }
 
 /// A value the inspector lets you type: the position on each axis, the yaw, the scale.
@@ -141,6 +145,11 @@ pub struct EditorState {
     pub cursor_point: Option<[f64; 3]>,
     /// A value being typed in the inspector, and the text so far.
     pub typing: Option<(Field, String)>,
+    /// The note to Claude being typed (F9), the notes sent from this map with their replies, and the UI hidden
+    /// for a note's clean screenshot (`build_notes`).
+    pub note: Option<String>,
+    pub notes: Vec<crate::build_notes::NoteEntry>,
+    pub hide_ui: bool,
     session: Option<EditSession>,
     map: String,
     path: PathBuf,
@@ -187,6 +196,9 @@ impl Default for EditorState {
             clipboard: Vec::new(),
             cursor_point: None,
             typing: None,
+            note: None,
+            notes: Vec::new(),
+            hide_ui: false,
             session: None,
             map: String::new(),
             path: PathBuf::new(),
@@ -241,6 +253,19 @@ impl EditorState {
         };
         Some((row, d, origin))
     }
+    /// The map being edited.
+    pub fn map_name(&self) -> &str {
+        &self.map
+    }
+    /// The editor's working file, relative to the game folder (never an absolute path).
+    pub fn relative_path(&self) -> String {
+        let game = crate::config::assets_root().parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        self.path.strip_prefix(&game).unwrap_or(&self.path).to_string_lossy().replace('\\', "/")
+    }
+    /// The saved working file's hash, if it has been saved or loaded.
+    pub fn saved_hash_str(&self) -> Option<&str> {
+        self.saved_hash.as_deref()
+    }
     /// One frame of a handle drag: take back this drag's last step and put `commands` in as one step, so the whole
     /// drag undoes at once. The collision preview waits for the drag to end (`refresh_world`).
     pub fn drag_step(&mut self, commands: Vec<EditCommand>) {
@@ -283,6 +308,7 @@ impl Plugin for BuildEditorPlugin {
         app.init_resource::<EditorActive>()
             .init_resource::<EditorLook>()
             .init_resource::<EditorState>()
+            .init_resource::<crate::build_notes::NoteCapture>()
             .add_message::<EditorAction>();
         crate::build_editor_ui::plugin(app);
         app.add_systems(OnEnter(AppState::InGame), |cli: Res<Cli>, mut s: ResMut<EditorState>| {
@@ -308,6 +334,8 @@ impl Plugin for BuildEditorPlugin {
                 crate::build_gizmo::gizmo_system,
                 draw_editor,
                 crate::build_hotbar::ghost_preview,
+                crate::build_notes::send_notes,
+                crate::build_notes::poll_notes,
                 hide_game_ui,
             )
                 .chain()
@@ -426,6 +454,36 @@ fn editor_keys(
     let esc_pressed = esc.take();
     if s.just_entered {
         s.just_entered = false;
+        typed.clear();
+        return;
+    }
+    if let Some(mut text) = s.note.clone() {
+        for e in typed.read() {
+            if e.state == bevy::input::ButtonState::Pressed
+                && let Some(t) = &e.text
+            {
+                text.extend(t.chars().filter(|c| !c.is_control()));
+            }
+        }
+        if keys.just_pressed(KeyCode::Backspace) {
+            text.pop();
+        }
+        if keys.just_pressed(KeyCode::Enter) {
+            if !text.trim().is_empty() {
+                out.write(EditorAction::SendNote(text.trim().to_string()));
+            }
+            s.note = None;
+        } else if esc_pressed {
+            s.note = None;
+            s.status = "Note cancelled".into();
+        } else if s.note.as_ref() != Some(&text) {
+            s.note = Some(text);
+        }
+        s.ui_revision += 1;
+        return;
+    }
+    if keys.just_pressed(KeyCode::F9) {
+        out.write(EditorAction::OpenNote);
         typed.clear();
         return;
     }
@@ -697,6 +755,21 @@ fn apply_actions(
                     None => {}
                 }
             }
+            EditorAction::OpenNote => {
+                s.note = Some(String::new());
+                s.status =
+                    "Note to Claude: type, Enter sends (with a screenshot and where you are), Esc cancels".into();
+            }
+            EditorAction::GotoNote(i) => {
+                if let Some(n) = s.notes.get(*i).cloned() {
+                    s.fly.translation = Vec3::from_array(n.camera);
+                    s.yaw = n.yaw;
+                    s.pitch = n.pitch;
+                    s.fly.rotation = Quat::from_euler(EulerRot::YXZ, n.yaw, n.pitch, 0.);
+                    s.status = format!("Back where you wrote: {}", n.text.chars().take(60).collect::<String>());
+                }
+            }
+            EditorAction::SendNote(_) => {}
             EditorAction::BeginType(field) => {
                 s.typing = Some((*field, String::new()));
                 s.status = "Type a value · Enter sets it · Esc cancels".into();

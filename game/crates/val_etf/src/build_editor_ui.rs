@@ -57,6 +57,8 @@ enum UiAction {
     Local,
     Copy,
     Paste,
+    Note,
+    GotoNote(usize),
 }
 
 pub fn plugin(app: &mut App) {
@@ -110,6 +112,8 @@ fn action(choice: &UiAction, state: Option<&EditorState>) -> EditorAction {
         UiAction::Local => EditorAction::ToggleLocal,
         UiAction::Copy => EditorAction::Copy,
         UiAction::Paste => EditorAction::Paste,
+        UiAction::Note => EditorAction::OpenNote,
+        UiAction::GotoNote(i) => EditorAction::GotoNote(*i),
     }
 }
 
@@ -349,6 +353,60 @@ fn browser(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root:
     );
 }
 
+/// The note being typed (F9), in the middle of the screen.
+fn note_box(commands: &mut Commands, fonts: &UiFonts, root: Entity, text_so_far: &str) {
+    let b = panel(
+        commands,
+        root,
+        Node {
+            position_type: PositionType::Absolute,
+            width: px(640),
+            left: percent(50),
+            margin: UiRect::left(px(-320)),
+            top: percent(38),
+            flex_direction: FlexDirection::Column,
+            ..default()
+        },
+    );
+    text(commands, fonts, b, "NOTE TO CLAUDE", 21., kit::TEAL);
+    text(commands, fonts, b, format!("{text_so_far}|"), 17., kit::TEXT_HI);
+    text(
+        commands,
+        fonts,
+        b,
+        "Enter sends it with two screenshots, where you are and what you point at · Esc cancels",
+        13.,
+        kit::TEXT_LOW,
+    );
+}
+
+/// The notes sent from this map, newest first, with Claude's replies; click one to fly back to it.
+fn notes_panel(commands: &mut Commands, fonts: &UiFonts, root: Entity, state: &EditorState) {
+    if state.notes.is_empty() {
+        return;
+    }
+    let p = panel(
+        commands,
+        root,
+        Node { width: px(330), flex_direction: FlexDirection::Column, ..kit::abs(Some(12.), None, Some(86.), None) },
+    );
+    text(commands, fonts, p, "NOTES TO CLAUDE", 17., kit::TEAL);
+    for (i, n) in state.notes.iter().enumerate() {
+        let state_label = match n.state.as_str() {
+            "done" => "DONE",
+            "question" => "QUESTION",
+            "working" => "WORKING",
+            _ => "SENT",
+        };
+        let short: String = n.text.chars().take(34).collect();
+        button(commands, fonts, p, &format!("{state_label} · {short}"), UiAction::GotoNote(i), BtnKind::Normal, true);
+        if !n.reply.is_empty() {
+            let reply: String = n.reply.chars().take(180).collect();
+            text(commands, fonts, p, reply, 12., if n.state == "question" { kit::CORAL } else { kit::TEXT_MID });
+        }
+    }
+}
+
 /// The hotbar: nine slots along the bottom; the active one is lit.
 fn hotbar_bar(commands: &mut Commands, fonts: &UiFonts, server: &AssetServer, root: Entity, state: &EditorState) {
     let bar = commands
@@ -523,7 +581,8 @@ fn refresh(
     mut roots: Query<(Entity, &mut Node), With<EditorUiRoot>>,
     mut revision: Local<Option<u64>>,
 ) {
-    let enabled = active.is_some_and(|a| a.0);
+    let hidden = state.as_ref().is_some_and(|s| s.hide_ui);
+    let enabled = active.is_some_and(|a| a.0) && !hidden;
     if !enabled {
         for (_, mut node) in &mut roots {
             node.display = Display::None;
@@ -578,11 +637,16 @@ fn refresh(
         ("REDO", UiAction::Redo, BtnKind::Normal),
         ("PLAY / F8", UiAction::Play, BtnKind::Normal),
         ("BROWSE / TAB", UiAction::Browser, BtnKind::Normal),
+        ("NOTE TO CLAUDE / F9", UiAction::Note, BtnKind::Normal),
     ] {
         let enabled = have || matches!(choice, UiAction::Play);
         button(&mut commands, &fonts, toolbar, label, choice, kind, enabled);
     }
     hotbar_bar(&mut commands, &fonts, &server, root, &state);
+    notes_panel(&mut commands, &fonts, root, &state);
+    if let Some(text) = &state.note {
+        note_box(&mut commands, &fonts, root, text);
+    }
     if state.hotbar.browser_open {
         browser(&mut commands, &fonts, &server, root, &state);
     }

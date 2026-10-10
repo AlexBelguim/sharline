@@ -11,6 +11,7 @@ mod build_editor;
 mod build_editor_ui;
 mod build_gizmo;
 mod build_hotbar;
+mod build_notes;
 mod client;
 mod config;
 mod death;
