@@ -93,17 +93,25 @@
         (id: "mag_drum60", file: "models/weapons/mako/MAKO_mag_drum60.glb", socket: "Mag"),
         (id: "mag_5", file: "models/weapons/warden/warden_mag_5.glb", socket: "Mag"),
         (id: "mag_8", file: "models/weapons/warden/warden_mag_8.glb", socket: "Mag"),
-        // under-rail
-        (id: "grip_vertical", file: "models/weapons/tactical/ATT_grip_vertical.glb", socket: "Under"),
-        (id: "grip_angled", file: "models/weapons/tactical/ATT_grip_angled.glb", socket: "Under"),
-        (id: "grip_stub", file: "models/weapons/tactical/ATT_grip_stub.glb", socket: "Under"),
+        // under-rail. The shared rail grips T1-T3 (round 5) wear the old stub, angled and brace grips' models until
+        // the art side delivers ATT_grip_t1/t2/t3 (T3 chunkier and more machined).
+        (id: "grip_t1", file: "models/weapons/tactical/ATT_grip_stub.glb", socket: "Under"),
+        (id: "grip_t2", file: "models/weapons/tactical/ATT_grip_angled.glb", socket: "Under"),
+        (id: "grip_t3", file: "models/weapons/tactical/ATT_grip_vertical.glb", socket: "Under"),
         (id: "ugl_launcher", file: "models/weapons/tactical/ATT_ugl_launcher.glb", socket: "Under"),
         // The bipod is exported deployed; nothing deploys it in play yet, so it rides folded under the handguard.
         (id: "bipod", file: "models/weapons/tactical/ATT_bipod.glb", socket: "Under", pose: Some("folded")),
         // side rail: the shooter's right (the _R export; ATT_*_L would go on Side_L)
         (id: "laser", file: "models/weapons/tactical/ATT_laser_R.glb", socket: "Side_R"),
         (id: "flashlight", file: "models/weapons/tactical/ATT_flashlight_R.glb", socket: "Side_R"),
-        // gun shield (the Mako's Shield socket)
-        (id: "shield_front", file: "models/weapons/tactical/ATT_shield_front.glb", socket: "Shield"),
+        // The front shield is gone (round 5). The muzzle parts (suppressors, compensators, chokes) go on the gun's
+        // `<PREFIX>_SOCKET_Muzzle` once the art side exports them.
+    ],
+    // Parts of modelled guns with no model yet (art to do, design/systems/ROUND5_GUNS.md): the gun shows without
+    // them. A row above takes a part off this list (a test holds that every part is in exactly one place).
+    no_model: [
+        "stock_tube_t1", "stock_tube_t2", "stock_tube_t3",
+        "supp_556", "supp_338",
+        "comp_556_t1", "comp_556_t2", "comp_556_t3",
     ],
 )

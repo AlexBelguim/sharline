@@ -1685,6 +1685,10 @@ impl View<'_> {
                 if gear.optic > 0 {
                     v.push(("OPTIC", gear.optic, 0.75));
                 }
+                // Tiered parts and suppressors (round 5), when any has a price.
+                if gear.parts > 0 {
+                    v.push(("PARTS", gear.parts, 0.85));
+                }
                 v
             } else {
                 vec![("HALO", gear.halo, 1.0), ("AMMO", gear.ammo, 0.55)]

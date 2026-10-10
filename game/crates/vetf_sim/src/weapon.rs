@@ -6,7 +6,8 @@
 //! picks in the lobby (team deathmatch, free-for-all) or a personal one in the gun range. Off by default.
 
 use crate::data::{
-    AmmoChoice, AmmoSpec, AttachmentCategory, FireMode, GameData, ModifierTotals, RecoilSpec, WeaponClass, WeaponSpec,
+    AmmoChoice, AmmoSpec, AttachmentCategory, FireMode, GameData, ModifierTotals, RecoilSpec, ShotSignature,
+    WeaponClass, WeaponSpec,
 };
 use crate::input::{Buttons, InputFrame, view_dir};
 use crate::movement::MoveMode;
@@ -79,6 +80,8 @@ pub struct ModTotals {
     pub hip_spread: f32,
     pub reload: f32,
     pub sprint_to_fire: f32,
+    /// A shotgun's pellet cone (the chokes).
+    pub cone: f32,
 }
 
 impl From<ModifierTotals> for ModTotals {
@@ -92,6 +95,7 @@ impl From<ModifierTotals> for ModTotals {
             hip_spread: m.hip_spread,
             reload: m.reload,
             sprint_to_fire: m.sprint_to_fire,
+            cone: m.cone,
         }
     }
 }
@@ -153,6 +157,11 @@ impl WeaponLoadout {
 
     pub fn spec<'a>(&self, data: &'a GameData) -> &'a WeaponSpec {
         &data.weapons.weapons[self.weapon as usize]
+    }
+
+    /// How this gun's shots show and sound to everyone, from its parts (a suppressor, a heavy compensator).
+    pub fn signature(&self, data: &GameData) -> ShotSignature {
+        ShotSignature::of(self.attachments.iter().filter_map(|id| data.attachment(id)))
     }
 
     /// Resolve the default loadout from rules.ron.
@@ -1501,10 +1510,13 @@ mod tests {
                 for parts in [
                     &["mako_stock_precision"][..],
                     &["mako_stock_light"],
-                    &["grip_vertical"],
-                    &["grip_angled"],
-                    &["grip_stub"],
-                    &["mako_stock_precision", "grip_vertical"],
+                    &["stock_tube_t3"],
+                    &["grip_t3"],
+                    &["grip_t2"],
+                    &["grip_t1"],
+                    &["comp_556_t3"],
+                    &["mako_stock_precision", "grip_t3"],
+                    &["stock_tube_t3", "grip_t3", "comp_556_t3"],
                 ] {
                     let (v, h) = parts
                         .iter()
@@ -1525,6 +1537,33 @@ mod tests {
         }
     }
 
+    /// Round 5: a full T3 Mako (T3 tube stock, T3 rail grip, T3 compensator) is near a laser at mid range. Aimed,
+    /// its 30-round spray climbs and sweeps 35-45 % as far as the plain gun's; the sideways wander never leaves a
+    /// body's width (torso and arms, 0.35 m either side) at 15 m, so only the climb needs a pull, where the plain
+    /// gun's sweep carries it off. Standing still it is the same every time (no randomness).
+    #[test]
+    fn a_full_t3_mako_is_near_a_laser_at_mid_range() {
+        let walk = |kicks: &[(f32, f32)]| {
+            let (mut pitch, mut yaw, mut wander) = (0.0_f32, 0.0_f32, 0.0_f32);
+            for (p, y) in kicks.iter().take(29) {
+                pitch += p;
+                yaw += y;
+                wander = wander.max(yaw.abs());
+            }
+            (pitch, wander)
+        };
+        let plain = mako_spray(&["mag_30"], true);
+        let full = ["mag_30", "stock_tube_t3", "grip_t3", "comp_556_t3"];
+        let t3 = mako_spray(&full, true);
+        assert_eq!(t3, mako_spray(&full, true), "the same spray every time");
+        let ((p0, w0), (p3, w3)) = (walk(&plain), walk(&t3));
+        assert!((0.35..=0.45).contains(&(p3 / p0)), "climb {p0} -> {p3}");
+        assert!((0.35..=0.45).contains(&(w3 / w0)), "sweep {w0} -> {w3}");
+        let body = (0.35_f32 / 15.0).atan().to_degrees();
+        assert!(w3 < body && w0 > body, "sideways at 15 m: plain {w0} deg, T3 {w3} deg, a body {body} deg");
+        assert!(p3 < 5.0, "the whole climb of a 30-round magazine is under 5 deg: {p3}");
+    }
+
     /// Item B, recoil penalties: the laser widens every round of the Mako's sweep by its `recoil_h` and leaves the
     /// climb alone; on top of a grip the two multiply. The thermal optic raises the Warden's kick by its `recoil_v`.
     #[test]
@@ -1540,8 +1579,8 @@ mod tests {
             for (n, (k, b)) in lit.iter().zip(&plain).enumerate() {
                 assert!(near(k.0, b.0) && near(k.1, b.1 * h), "round {}: {k:?} vs {b:?}", n + 1);
             }
-            let grip = d.attachment("grip_angled").and_then(|a| a.recoil_h).unwrap();
-            let both = mako_spray(&["mag_30", "laser", "grip_angled"], aimed);
+            let grip = d.attachment("grip_t2").and_then(|a| a.recoil_h).unwrap();
+            let both = mako_spray(&["mag_30", "laser", "grip_t2"], aimed);
             assert!(both.iter().zip(&plain).all(|(k, b)| near(k.1, b.1 * h * grip)), "they stack");
         }
         let first_kick = |parts: &[&str]| {
@@ -2006,7 +2045,7 @@ mod tests {
     fn from_a_sprint_an_aimed_shot_never_waits_on_the_raise() {
         let d = GameData::embedded();
         let fastest: [(&str, &[&str]); 3] = [
-            ("ar7_mako", &["optic_reddot", "grip_angled", "mako_stock_light"]),
+            ("ar7_mako", &["optic_reddot", "grip_t1", "mako_stock_light"]),
             ("sk9_skink", &["optic_reddot"]),
             ("vk50_warden", &["optic_reddot", "warden_stock_folding"]),
         ];

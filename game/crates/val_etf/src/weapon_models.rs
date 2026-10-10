@@ -3,7 +3,7 @@
 //!
 //! `game/assets/data/weapon_models.ron` maps each gun and each gameplay attachment id to its GLB and socket.
 //! Every file is loaded once at start-up. A gun is its base scene; once that is in the world, each chosen part
-//! (optic, stock, mag, under, side, shield) is spawned as a child of its socket node, found by name; the gun
+//! (optic, stock, mag, under, side, muzzle) is spawned as a child of its socket node, found by name; the gun
 //! stays hidden until the last of them is in. The nodes' places, read from the loaded files, also give the
 //! first-person poses ([`ViewmodelRig`]): the hip pose from the data, the aimed pose that puts the optic's eye
 //! point on the camera, and the muzzle.
@@ -62,6 +62,9 @@ pub struct ModelData {
     pub mag_window: WindowFill,
     pub guns: Vec<GunRow>,
     pub parts: Vec<PartRow>,
+    /// Parts of modelled guns that have no model yet (waiting on the art side): the gun shows without them.
+    #[serde(default)]
+    pub no_model: Vec<String>,
 }
 
 /// What a magazine window shows for each mag check estimate: a share of a full magazine (see [`window_rounds`]).
@@ -328,8 +331,12 @@ impl ModelData {
 
     /// The gun socket an attachment slot's parts snap onto (`Side_R` for the side rail).
     pub fn slot_socket(&self, data: &GameData, cat: AttachmentCategory) -> Option<&str> {
-        let row = self.parts.iter().find(|p| data.attachment(&p.id).is_some_and(|a| a.cat == cat))?;
-        Some(&row.socket)
+        match self.parts.iter().find(|p| data.attachment(&p.id).is_some_and(|a| a.cat == cat)) {
+            Some(row) => Some(&row.socket),
+            // A slot none of whose parts has a model yet (the muzzle, round 5) still has its socket on the gun
+            // (art/WEAPON_MODULAR_SPEC.md: `<PREFIX>_SOCKET_Muzzle`).
+            None => (cat == AttachmentCategory::Muzzle).then_some("Muzzle"),
+        }
     }
 
     fn part(&self, id: &str) -> Option<usize> {
@@ -1361,7 +1368,11 @@ mod tests {
         // Every registered part of a modelled gun has a row (the Skink and the LAUNCHERS GL-6 have no model).
         let modelled = |w: &String| m.guns.iter().any(|g| &g.weapon == w);
         for a in d.attachments.attachments.iter().filter(|a| a.fits.iter().any(modelled)) {
-            assert!(m.part(&a.id).is_some(), "{} has no model row", a.id);
+            let waiting = m.no_model.contains(&a.id);
+            assert!(m.part(&a.id).is_some() != waiting, "{}: a model row, or listed in no_model (not both)", a.id);
+        }
+        for id in &m.no_model {
+            assert!(d.attachment(id).is_some_and(|a| &a.id == id), "no_model: {id} is no part");
         }
     }
 
@@ -1371,12 +1382,12 @@ mod tests {
         let m = ModelData::embedded();
         let d = GameData::embedded();
         let ids = |key: &GunKey| key.parts.iter().map(|&i| m.parts[i].id.as_str()).collect::<Vec<_>>();
-        let attach = ["grip_vertical", "laser", "mag_drum60", "mako_stock_light"].map(String::from);
+        let attach = ["grip_t3", "laser", "mag_drum60", "mako_stock_light"].map(String::from);
         let mako = WeaponLoadout::resolve(&d, "ar7_mako", &[], &attach).unwrap();
         let key = m.key(&d, &mako).unwrap();
         assert_eq!(m.guns[key.gun].weapon, "ar7_mako");
         let parts = ids(&key);
-        for want in ["grip_vertical", "laser", "mag_drum60", "mako_stock_light", "optic_holo"] {
+        for want in ["grip_t3", "laser", "mag_drum60", "mako_stock_light", "optic_holo"] {
             assert!(parts.contains(&want), "{want} in {parts:?}");
         }
         assert!(!parts.contains(&"mag_30") && !parts.contains(&"mako_stock_standard"), "{parts:?}");
@@ -1711,7 +1722,7 @@ mod tests {
             .init_resource::<Tinted>();
         let data = ModelData::embedded().clone();
         let gun = data.guns.iter().position(|g| g.weapon == "ar7_mako").unwrap();
-        let parts = ["mag_30", "mako_stock_standard", "grip_vertical"].map(|id| data.part(id).unwrap());
+        let parts = ["mag_30", "mako_stock_standard", "grip_t3"].map(|id| data.part(id).unwrap());
         // The base has the magazine's and stock's sockets, not the grip's.
         let mut files = HashMap::new();
         let base = named_scene(&mut app, &["mako", "MAKO_SOCKET_Mag", "MAKO_SOCKET_Stock"]);

@@ -5,8 +5,8 @@
 //! the gun range shows the arc tiers and every magazine's ammo ([`gear_cost`]) with no limit.
 
 use crate::data::{
-    AmmoChoice, ArmorFile, ArmorPreset, ArmorStats, AttachmentCategory, Core, DeathmatchLoadout, GameData, Mode,
-    WeaponSpec,
+    AmmoChoice, ArmorFile, ArmorPreset, ArmorStats, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout,
+    GameData, Mode, WeaponSpec,
 };
 use crate::zone::{Zone, ZoneTable};
 use serde::{Deserialize, Serialize};
@@ -98,11 +98,14 @@ pub struct GearCost {
     pub mags: u32,
     /// The optic (team deathmatch, free-for-all: the variable 1-3x has a price; nothing in the gun range).
     pub optic: u32,
+    /// The other parts (team deathmatch, free-for-all: tiered stocks, grips and compensators, suppressors; nothing
+    /// in the gun range).
+    pub parts: u32,
 }
 
 impl GearCost {
     pub fn total(&self) -> u32 {
-        self.halo + self.ammo + self.mags + self.optic
+        self.halo + self.ammo + self.mags + self.optic + self.parts
     }
 }
 
@@ -112,8 +115,7 @@ pub fn gear_cost(data: &GameData, weapon: &WeaponSpec, halo: &HaloChoice, mags: 
     GearCost {
         halo: halo.score(),
         ammo: mags.iter().filter_map(|m| data.ammo_for(weapon, *m)).map(|a| a.gear_cost).sum(),
-        mags: 0,
-        optic: 0,
+        ..GearCost::default()
     }
 }
 
@@ -139,24 +141,50 @@ pub fn optic_type<'a>(data: &'a GameData, weapon: &WeaponSpec, attachments: &'a 
     })
 }
 
+/// The parts of a gun with these attachments, one per category: the first of each that fits it (what
+/// `WeaponLoadout::resolve` fits), then its defaults for the categories left out.
+pub fn fitted_parts<'a>(data: &'a GameData, weapon: &WeaponSpec, attachments: &[String]) -> Vec<&'a AttachmentSpec> {
+    let mut out: Vec<&AttachmentSpec> = Vec::new();
+    let fits = |a: &&AttachmentSpec| a.fits.contains(&weapon.id);
+    for a in attachments.iter().filter_map(|id| data.attachment(id)).filter(fits) {
+        if !out.iter().any(|o| o.cat == a.cat) {
+            out.push(a);
+        }
+    }
+    for a in data.attachments.attachments.iter().filter(fits) {
+        if a.default_for.contains(&weapon.id) && !out.iter().any(|o| o.cat == a.cat) {
+            out.push(a);
+        }
+    }
+    out
+}
+
 /// The points of a deathmatch loadout's picks: armor tier `armor` (1-based, 0 NO HALO; out of range: none), the one
 /// ammo type (paid once: every magazine carries it; ammo the gun cannot load costs nothing here, the host
-/// refuses it separately), the magazine type and the optic.
+/// refuses it separately), and the gun's parts: the magazine type, the optic and the rest (tiered parts and
+/// suppressors, `DeathmatchLoadout::part_points`).
 pub fn kit_cost(
     data: &GameData,
     kit: &DeathmatchLoadout,
     weapon: &WeaponSpec,
     armor: u8,
     ammo: AmmoChoice,
-    mag: &str,
-    optic: Option<&str>,
+    attachments: &[String],
 ) -> GearCost {
-    GearCost {
+    let mut cost = GearCost {
         halo: kit.armor_tier(armor).map_or(0, |a| a.points),
         ammo: data.ammo_for(weapon, ammo).map_or(0, |a| a.gear_cost),
-        mags: kit.mag_points(mag),
-        optic: optic.map_or(0, |o| kit.optic_points(o)),
+        ..GearCost::default()
+    };
+    for part in fitted_parts(data, weapon, attachments) {
+        let points = kit.part_points(part);
+        match part.cat {
+            AttachmentCategory::Mag => cost.mags += points,
+            AttachmentCategory::Optic => cost.optic += points,
+            _ => cost.parts += points,
+        }
     }
+    cost
 }
 
 /// The points of a loadout in `mode`. Team deathmatch and free-for-all: [`kit_cost`] of the armor tier the
@@ -173,8 +201,7 @@ pub fn loadout_cost(
     match data.rules.fixed_loadout(mode) {
         Some(kit) => {
             let ammo = mags.first().copied().unwrap_or(AmmoChoice::STANDARD);
-            let (mag, optic) = (mag_type(data, weapon, attachments), optic_type(data, weapon, attachments));
-            kit_cost(data, kit, weapon, kit.tier_for(halo.tiers), ammo, mag, optic)
+            kit_cost(data, kit, weapon, kit.tier_for(halo.tiers), ammo, attachments)
         }
         None => gear_cost(data, weapon, halo, mags),
     }
@@ -245,7 +272,7 @@ mod tests {
         let ap2 = d.ammo.resolve(WeaponClass::AssaultRifle, ap(2)).unwrap().gear_cost;
         let h = halo(Core::Mender, 2, 2, 0, 0);
         let c = gear_cost(&d, mako, &h, &[AmmoChoice::STANDARD, ap(2), ap(2)]);
-        assert_eq!(c, GearCost { halo: 4, ammo: 2 * ap2, mags: 0, optic: 0 });
+        assert_eq!(c, GearCost { halo: 4, ammo: 2 * ap2, ..GearCost::default() });
         assert_eq!(c.total(), 4 + 2 * ap2);
         // RIP does not fit a rifle: it is not priced (the host refuses the loadout instead)
         let rip = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
@@ -282,15 +309,15 @@ mod tests {
             let six = vec![ap(2); kit.mags as usize];
             assert_eq!(
                 loadout_cost(&d, mode, mako, &t3, &six, &drum),
-                GearCost { halo: 3, ammo: 2, mags: 2, optic: 0 }
+                GearCost { halo: 3, ammo: 2, mags: 2, ..GearCost::default() }
             );
             assert_eq!(
                 loadout_cost(&d, mode, mako, &t3, &[ap(2)], &[]),
-                GearCost { halo: 3, ammo: 2, mags: 0, optic: 0 }
+                GearCost { halo: 3, ammo: 2, ..GearCost::default() }
             );
         }
-        assert_eq!(kit_cost(&d, kit, mako, 4, AmmoChoice::STANDARD, "mag_30", None).total(), 5);
-        assert_eq!(kit_cost(&d, kit, mako, 9, AmmoChoice::STANDARD, "mag_30", None).halo, 0, "no such tier");
+        assert_eq!(kit_cost(&d, kit, mako, 4, AmmoChoice::STANDARD, &[]).total(), 5);
+        assert_eq!(kit_cost(&d, kit, mako, 9, AmmoChoice::STANDARD, &[]).halo, 0, "no such tier");
         assert_eq!(HaloChoice::of_tier(kit, 4), HaloChoice { core: Core::Mender, tiers: d.armor.loadout_tier_caps });
         assert!(!HaloChoice::of_tier(kit, 0).is_lit());
     }
@@ -347,7 +374,7 @@ mod tests {
                     .flat_map(|(k, t)| (1..=t.tiers.len() as u8).map(|tier| AmmoChoice { kind: *k, tier }))
                     .filter(|c| d.ammo_for(w, *c).is_some_and(|a| a.player_loadout))
                     .collect();
-                let cost = |armor, ammo, mag| kit_cost(&d, kit, w, armor, ammo, mag, None).total();
+                let cost = |armor, ammo, mag: &str| kit_cost(&d, kit, w, armor, ammo, &[mag.to_string()]).total();
                 let best = rounds.iter().map(|c| d.ammo_for(w, *c).unwrap().gear_cost).max().unwrap();
                 assert_eq!(best, 4, "{}: tier III is the best round", w.id);
                 for mag in &mags {
@@ -368,7 +395,8 @@ mod tests {
             let mako = d.weapon("ar7_mako").unwrap();
             let skink = d.weapon("sk9_skink").unwrap();
             let warden = d.weapon("vk50_warden").unwrap();
-            let fits = |w, armor, ammo, mag| kit_cost(&d, kit, w, armor, ammo, mag, None).total() <= budget;
+            let fits =
+                |w, armor, ammo, mag: &str| kit_cost(&d, kit, w, armor, ammo, &[mag.to_string()]).total() <= budget;
             // the middles
             assert!(fits(mako, 3, ap(3), "mag_45"), "T3 + AP III + extended");
             assert!(fits(warden, 3, ap(3), "mag_8"));
@@ -381,5 +409,97 @@ mod tests {
             assert!(!fits(mako, 4, ap(2), "mag_drum60"), "T4 + AP II + the drum");
             assert!(!fits(skink, 4, rip(3), "skink_mag_40"), "T4 + RIP III");
         }
+    }
+
+    fn ids(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Round 5: tiered parts cost their tier's points (T1 free, T2 1, T3 2), a suppressor its own price, every
+    /// gun's default part nothing; a full T3 Mako (stock, grip, compensator) is 6 points, so with it T4 armour and
+    /// the best ammo never fit, and only the cheapest armour and ammo do.
+    #[test]
+    fn tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off() {
+        let d = GameData::embedded();
+        let kit = &d.rules.deathmatch_loadout;
+        let mako = d.weapon("ar7_mako").unwrap();
+        let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
+        assert_eq!(kit.tier_points, [0, 1, 2], "T1 free, T2 1, T3 2");
+        for (id, tier, points) in [
+            ("stock_tube_t1", 1, 0),
+            ("stock_tube_t2", 2, 1),
+            ("stock_tube_t3", 3, 2),
+            ("grip_t1", 1, 0),
+            ("grip_t2", 2, 1),
+            ("grip_t3", 3, 2),
+            ("comp_556_t1", 1, 0),
+            ("comp_556_t2", 2, 1),
+            ("comp_556_t3", 3, 2),
+            ("mako_stock_light", 2, 1),
+            ("mako_stock_precision", 3, 2),
+        ] {
+            let a = d.attachment(id).unwrap();
+            assert_eq!((a.tier, kit.part_points(a)), (Some(tier), points), "{id}");
+        }
+        assert_eq!(kit.part_points(d.attachment("supp_556").unwrap()), 1, "a suppressor has its own price");
+        assert_eq!(kit.part_points(d.attachment("mako_stock_standard").unwrap()), 0);
+        let t3 = ids(&["stock_tube_t3", "grip_t3", "comp_556_t3"]);
+        let c = kit_cost(&d, kit, mako, 0, AmmoChoice::STANDARD, &t3);
+        assert_eq!((c.parts, c.total()), (6, 6));
+        let budget = d.rules.tdm.gear_budget;
+        let fits = |armor, ammo| kit_cost(&d, kit, mako, armor, ammo, &t3).total() <= budget;
+        assert!(!fits(4, AmmoChoice::STANDARD), "T4 never sits with a full T3 Mako");
+        assert!(!fits(4, ap(3)) && !fits(3, ap(1)), "nor T3 armour with any AP");
+        assert!(fits(2, AmmoChoice::STANDARD) && fits(0, ap(2)) && fits(1, ap(1)), "the cheap halves do");
+        // the gun range prices no parts
+        let h = HaloChoice::of_tier(kit, 2);
+        assert_eq!(loadout_cost(&d, Mode::Range, mako, &h, &[AmmoChoice::STANDARD], &t3).parts, 0);
+        // each category is counted once, first part that fits first (the host refuses doubles separately)
+        let doubled = ids(&["grip_t3", "grip_t2", "comp_556_t3"]);
+        assert_eq!(kit_cost(&d, kit, mako, 0, AmmoChoice::STANDARD, &doubled).parts, 4);
+        // an old id opens as its new part, and is priced as one
+        assert_eq!(kit_cost(&d, kit, mako, 0, AmmoChoice::STANDARD, &ids(&["grip_vertical"])).parts, 2);
+    }
+
+    /// Round 5: the families fit some guns, not all; the front shield is gone, its slot is the muzzle; the old
+    /// grips are the shared rail grips.
+    #[test]
+    fn families_fit_some_guns_and_the_shield_is_gone() {
+        let d = GameData::embedded();
+        assert!(d.attachment("shield_front").is_none(), "the front shield is gone");
+        assert!(AttachmentCategory::ALL.contains(&AttachmentCategory::Muzzle));
+        assert!(d.attachments.is_optional(AttachmentCategory::Muzzle), "a bare muzzle is a pick");
+        for (old, new) in [("grip_stub", "grip_t1"), ("grip_angled", "grip_t2"), ("grip_vertical", "grip_t3")] {
+            assert_eq!(d.attachment(old).map(|a| a.id.as_str()), Some(new), "{old}");
+        }
+        let fits = |id: &str, gun: &str| d.attachment(id).is_some_and(|a| a.fits.iter().any(|f| f == gun));
+        assert!(fits("supp_556", "ar7_mako") && !fits("supp_556", "vk50_warden"), "a suppressor per caliber");
+        assert!(fits("supp_338", "vk50_warden") && !fits("supp_338", "ar7_mako"));
+        assert!(
+            fits("comp_556_t3", "ar7_mako") && !fits("comp_556_t3", "vk50_warden"),
+            "no compensator on the bolt gun"
+        );
+        assert!(fits("grip_t2", "ar7_mako") && !fits("grip_t2", "vk50_warden"), "the Warden takes a bipod, not a grip");
+        for a in &d.attachments.attachments {
+            if a.cat == AttachmentCategory::Muzzle {
+                assert!(a.default_for.is_empty(), "{}: a bare muzzle is every gun's default", a.id);
+            }
+        }
+        // the data check holds the families
+        let mut bad = d.clone();
+        bad.attachments.attachments.iter_mut().find(|a| a.id == "grip_t1").unwrap().fits.push("nope".into());
+        assert!(bad.validate().is_err(), "a part that fits an unknown gun");
+        let mut bad = d.clone();
+        bad.attachments.attachments.iter_mut().find(|a| a.id == "supp_556").unwrap().cat = AttachmentCategory::Side;
+        assert!(bad.validate().is_err(), "a suppressor off the muzzle");
+        let mut bad = d.clone();
+        bad.attachments.attachments.iter_mut().find(|a| a.id == "grip_t1").unwrap().tier = Some(4);
+        assert!(bad.validate().is_err(), "a fourth tier");
+        let mut bad = d.clone();
+        bad.rules.deathmatch_loadout.tier_points = vec![1, 0, 2];
+        assert!(bad.validate().is_err(), "a cheaper higher tier");
+        let mut bad = d.clone();
+        bad.attachments.renamed.insert("grip_t1".into(), "grip_t2".into());
+        assert!(bad.validate().is_err(), "a live id renamed away");
     }
 }

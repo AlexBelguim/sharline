@@ -3482,10 +3482,20 @@ mod tests {
     fn attachments_must_fit_the_gun_once_per_category() {
         let d = GameData::embedded();
         let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
-        c.attachments = vec!["optic_reddot".into(), "grip_angled".into(), "laser".into()];
+        c.attachments = vec!["optic_reddot".into(), "grip_t2".into(), "laser".into()];
         let l = loadout_from_choice(&d, &c).unwrap();
-        assert!(l.weapon.attachments.contains(&"grip_angled".to_string()));
+        assert!(l.weapon.attachments.contains(&"grip_t2".to_string()));
         assert!(l.weapon.attachments.contains(&"mako_stock_standard".to_string()), "defaults fill the rest");
+        // An old grip id (round 5: the brace grip is the T3 rail grip) is taken as its new part.
+        c.attachments = vec!["grip_vertical".into()];
+        assert!(loadout_from_choice(&d, &c).unwrap().weapon.attachments.contains(&"grip_t3".to_string()));
+        c.attachments = vec!["shield_front".into()];
+        assert_eq!(loadout_from_choice(&d, &c).err(), Some(LoadoutError::Attachment), "the front shield is gone");
+        // Tiered parts pay their points: a full T3 Mako with T4 armour is over the total.
+        c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
+        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4);
+        let tdm = super::loadout_from_choice(&d, &c, MatchMode::Tdm);
+        assert_eq!(tdm.err(), Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
         c.attachments = vec!["bipod".into()];
         assert_eq!(loadout_from_choice(&d, &c).err(), Some(LoadoutError::Attachment), "a Warden part");
         c.attachments = vec!["optic_reddot".into(), "optic_holo".into()];

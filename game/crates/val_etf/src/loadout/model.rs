@@ -280,6 +280,7 @@ impl Draft {
     }
 
     /// The magazine type: the gun's part in its magazine slot.
+    #[cfg(test)]
     pub fn mag_type<'a>(&self, data: &'a GameData) -> Option<&'a AttachmentSpec> {
         self.equipped(AttachmentCategory::Mag, data)
     }
@@ -290,30 +291,31 @@ impl Draft {
         parts_for(data, &self.weapon, AttachmentCategory::Mag)
     }
 
-    /// Team deathmatch and free-for-all: the points of part `id` (None: an empty slot) in slot `cat`. A
-    /// magazine type (`mag_points`) and an optic (`optic_points`: the variable 1-3x) may have a price; every
-    /// other part, and an empty slot, is free. None in the gun range (parts are not priced there).
-    pub fn part_points(&self, cat: AttachmentCategory, id: Option<&str>) -> Option<u32> {
+    /// Team deathmatch and free-for-all: the points of part `id` (None: an empty slot). A magazine type
+    /// (`mag_points`), an optic (`optic_points`: the variable 1-3x), a tiered part (`tier_points`: T2 and T3 stocks,
+    /// grips and compensators) and a suppressor (`part_points`) may have a price; every other part, and an empty
+    /// slot, is free. None in the gun range (parts are not priced there).
+    pub fn part_points(&self, data: &GameData, id: Option<&str>) -> Option<u32> {
         let kit = self.fixed.as_ref()?;
-        Some(id.map_or(0, |id| kit.part_points(cat, id)))
+        Some(id.and_then(|id| data.attachment(id)).map_or(0, |a| kit.part_points(a)))
     }
 
     /// The points of what slot `cat` holds now (what its card shows; None in the gun range).
     pub fn slot_points(&self, cat: AttachmentCategory, data: &GameData) -> Option<u32> {
-        self.part_points(cat, self.equipped(cat, data).map(|a| a.id.as_str()))
+        self.part_points(data, self.equipped(cat, data).map(|a| a.id.as_str()))
     }
 
     // ------------------------------------------------------------------------------------------ budget
 
-    /// The points. Team deathmatch and free-for-all: the armor tier, the one ammo type once, the magazine type
-    /// and the optic; the gun range: the arc tiers and every magazine's ammo.
+    /// The points. Team deathmatch and free-for-all: the armor tier, the one ammo type once and the gun's parts
+    /// (the magazine type, the optic, tiered parts and suppressors); the gun range: the arc tiers and every
+    /// magazine's ammo.
     pub fn gear(&self, data: &GameData) -> GearCost {
         let spec = self.spec(data);
         match (&self.fixed, self.armor_tier()) {
             (Some(kit), Some(tier)) => {
-                let mag = self.mag_type(data).map_or(spec.mag_default.as_str(), |m| m.id.as_str());
-                let optic = self.equipped(AttachmentCategory::Optic, data).map(|o| o.id.as_str());
-                kit_cost(data, kit, spec, tier, self.ammo(), mag, optic)
+                let parts = self.parts.get(&self.weapon).cloned().unwrap_or_default();
+                kit_cost(data, kit, spec, tier, self.ammo(), &parts)
             }
             _ => gear_cost(data, spec, &self.halo, &self.mags),
         }
@@ -438,6 +440,8 @@ pub struct WeaponStats {
     pub sway: f32,
     pub hip_spread: f32,
     pub sprint_to_fire_s: f32,
+    /// A shotgun's pellet cone multiplier (the chokes).
+    pub cone: f32,
     pub zoom: Option<Zoom>,
 }
 
@@ -468,6 +472,7 @@ pub fn weapon_stats(data: &GameData, spec: &WeaponSpec, parts: &[&AttachmentSpec
         sway: m.sway,
         hip_spread: m.hip_spread,
         sprint_to_fire_s: spec.sprint_to_fire_s * m.sprint_to_fire,
+        cone: m.cone,
         zoom: parts.iter().find(|a| a.cat == AttachmentCategory::Optic).and_then(|a| a.zoom),
     }
 }
@@ -559,7 +564,7 @@ mod tests {
     fn switching_guns_keeps_parts_per_gun_and_falls_back_on_ammo() {
         let (_, mut dr) = draft();
         let d = crate::loadout::tests::data_with_skink();
-        dr.set_part(AttachmentCategory::Under, Some("grip_angled"), &d);
+        dr.set_part(AttachmentCategory::Under, Some("grip_t2"), &d);
         // The picker only offers what the gun loads; a stale RIP mag from an SMG preset is cleaned on open.
         dr.mags[1] = RIP1;
         assert_eq!(dr.problems(&d, None), vec![Problem::Ammo]);
@@ -569,11 +574,45 @@ mod tests {
         let changed = dr.switch_weapon("ar7_mako", &d);
         assert_eq!(changed, vec![1, 2], "a rifle cannot load RIP");
         assert_eq!(dr.mags[1], AmmoChoice::STANDARD);
-        assert_eq!(dr.equipped(AttachmentCategory::Under, &d).map(|a| a.id.as_str()), Some("grip_angled"));
+        assert_eq!(dr.equipped(AttachmentCategory::Under, &d).map(|a| a.id.as_str()), Some("grip_t2"));
         dr.switch_weapon("vk50_warden", &d);
         assert_eq!(dr.equipped(AttachmentCategory::Optic, &d).map(|a| a.id.as_str()), Some("optic_sniper"));
-        assert!(dr.equipped(AttachmentCategory::Shield, &d).is_none());
-        assert!(parts_for(&d, "vk50_warden", AttachmentCategory::Shield).is_empty(), "the slot is disabled");
+        assert!(dr.equipped(AttachmentCategory::Muzzle, &d).is_none(), "a bare muzzle by default");
+        let muzzles: Vec<&str> =
+            parts_for(&d, "vk50_warden", AttachmentCategory::Muzzle).iter().map(|a| a.id.as_str()).collect();
+        assert_eq!(muzzles, ["supp_338"], "the bolt gun takes its suppressor, no compensator");
+    }
+
+    /// Round 5: a saved loadout with an old grip id opens with its rail grip, the shield's slot is the muzzle, and
+    /// a tiered part's points show on its card and in the total.
+    #[test]
+    fn old_grips_open_as_rail_grips_and_tiered_parts_show_their_points() {
+        let d = GameData::embedded();
+        let kit = d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned().unwrap();
+        let old = LoadoutChoice {
+            weapon: "ar7_mako".into(),
+            mags: vec![AmmoChoice::STANDARD],
+            attachments: vec!["grip_vertical".into(), "shield_front".into()],
+            halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
+            agent: "kestrel".into(),
+        };
+        let mut dr = Draft::from_choice(&old, &BTreeMap::new(), &d, Some(kit));
+        assert_eq!(dr.equipped(AttachmentCategory::Under, &d).map(|a| a.id.as_str()), Some("grip_t3"));
+        assert!(dr.equipped(AttachmentCategory::Muzzle, &d).is_none(), "the shield is gone");
+        assert_eq!(dr.slot_points(AttachmentCategory::Under, &d), Some(2), "a T3 grip");
+        assert_eq!(dr.gear(&d).parts, 2);
+        dr.set_part(AttachmentCategory::Muzzle, Some("comp_556_t2"), &d);
+        dr.set_part(AttachmentCategory::Stock, Some("stock_tube_t1"), &d);
+        assert_eq!(
+            (dr.slot_points(AttachmentCategory::Muzzle, &d), dr.slot_points(AttachmentCategory::Stock, &d)),
+            (Some(1), Some(0))
+        );
+        assert_eq!(dr.gear(&d).parts, 3);
+        assert_eq!(dr.gear(&d).total(), 1 + 3, "T1 armour and the parts");
+        dr.set_part(AttachmentCategory::Muzzle, Some("supp_556"), &d);
+        assert_eq!(dr.slot_points(AttachmentCategory::Muzzle, &d), Some(1), "a suppressor");
+        dr.set_part(AttachmentCategory::Muzzle, None, &d);
+        assert_eq!(dr.slot_points(AttachmentCategory::Muzzle, &d), Some(0), "a bare muzzle is free");
     }
 
     #[test]
@@ -666,7 +705,7 @@ mod tests {
             assert_eq!(dr.armor_tier(), Some(3), "torso 3 makes T3");
             assert_eq!(dr.halo, HaloChoice::of_tier(&kit, 3), "on the one halo core");
             assert_eq!(dr.mag_type(&d).map(|m| m.id.as_str()), Some("mag_45"));
-            assert_eq!(dr.gear(&d), GearCost { halo: 3, ammo: 0, mags: 1, optic: 0 });
+            assert_eq!(dr.gear(&d), GearCost { halo: 3, ammo: 0, mags: 1, ..GearCost::default() });
             // the picks
             assert!(dr.set_armor_tier(4));
             assert_eq!(dr.halo.tiers, d.armor.loadout_tier_caps);
@@ -685,7 +724,7 @@ mod tests {
             dr.set_part(AttachmentCategory::Mag, Some("mag_drum60"), &d);
             let opts: Vec<&str> = dr.mag_options(&d).iter().map(|m| m.id.as_str()).collect();
             assert_eq!(opts, ["mag_30", "mag_45", "mag_drum60"]);
-            assert_eq!(dr.gear(&d), GearCost { halo: 5, ammo: 2, mags: 2, optic: 0 }, "AP II paid once");
+            assert_eq!(dr.gear(&d), GearCost { halo: 5, ammo: 2, mags: 2, ..GearCost::default() }, "AP II paid once");
             assert!(matches!(dr.problems(&d, budget).as_slice(), [Problem::OverBudget { used: 9, budget: 8 }]));
             let with_ext = dr.gear_with(&d, |x| x.set_part(AttachmentCategory::Mag, Some("mag_45"), &d));
             assert_eq!(with_ext.total(), 8, "an extended magazine instead fits");
@@ -732,17 +771,16 @@ mod tests {
         assert_eq!(dr.slot_points(AttachmentCategory::Optic, &d), Some(0), "an optic is free");
         assert_eq!(dr.slot_points(AttachmentCategory::Side, &d), Some(0), "an empty slot is free");
         // the popover's options: each magazine type at its own price
-        let prices: Vec<u32> =
-            dr.mag_options(&d).iter().map(|m| dr.part_points(AttachmentCategory::Mag, Some(&m.id)).unwrap()).collect();
+        let prices: Vec<u32> = dr.mag_options(&d).iter().map(|m| dr.part_points(&d, Some(&m.id)).unwrap()).collect();
         assert_eq!(prices, [0, 1, 2], "standard, extended, drum");
-        assert_eq!(dr.part_points(AttachmentCategory::Optic, Some("optic_holo")), Some(0));
-        assert_eq!(dr.part_points(AttachmentCategory::Under, None), Some(0));
+        assert_eq!(dr.part_points(&d, Some("optic_holo")), Some(0));
+        assert_eq!(dr.part_points(&d, None), Some(0));
         dr.set_part(AttachmentCategory::Mag, Some("mag_45"), &d);
         assert_eq!(dr.slot_points(AttachmentCategory::Mag, &d), Some(1), "follows the pick");
         // the gun range: no prices on parts
         let range = Draft::from_choice(&c, &BTreeMap::new(), &d, None);
         assert_eq!(range.slot_points(AttachmentCategory::Mag, &d), None);
-        assert_eq!(range.part_points(AttachmentCategory::Mag, Some("mag_drum60")), None);
+        assert_eq!(range.part_points(&d, Some("mag_drum60")), None);
     }
 
     /// Item 8d: the variable 1-3x is offered in the optic slot of both guns the 3x fits, at a point where the 3x is
@@ -763,8 +801,8 @@ mod tests {
             let optics: Vec<&str> =
                 parts_for(&d, gun, AttachmentCategory::Optic).iter().map(|a| a.id.as_str()).collect();
             assert!(optics.contains(&"optic_1_3x") && optics.contains(&"optic_3x"), "{gun}: {optics:?}");
-            assert_eq!(dr.part_points(AttachmentCategory::Optic, Some("optic_1_3x")), Some(1));
-            assert_eq!(dr.part_points(AttachmentCategory::Optic, Some("optic_3x")), Some(0));
+            assert_eq!(dr.part_points(&d, Some("optic_1_3x")), Some(1));
+            assert_eq!(dr.part_points(&d, Some("optic_3x")), Some(0));
             let before = dr.gear(&d).total();
             let with = dr.gear_with(&d, |x| x.set_part(AttachmentCategory::Optic, Some("optic_1_3x"), &d));
             assert_eq!((with.total(), with.optic), (before + 1, 1), "{gun}: what picking it would cost");
@@ -808,9 +846,9 @@ mod tests {
         assert_eq!((s.rpm, s.range_m, s.mag), (720.0, 35.0, 30));
         assert!((s.recoil_v - 100.0).abs() < 1e-4 && (s.mobility - 100.0).abs() < 1e-4);
         assert!((s.reload_s - 2.1).abs() < 1e-5);
-        let grip = parts_with(&def, AttachmentCategory::Under, d.attachment("grip_angled"));
+        let grip = parts_with(&def, AttachmentCategory::Under, d.attachment("grip_t2"));
         let g = weapon_stats(&d, mako, &grip);
-        assert!((g.ads_s - 0.13 * 0.92).abs() < 1e-5);
+        assert!((g.ads_s - 0.13 * 1.03).abs() < 1e-5);
         let drum = parts_with(&def, AttachmentCategory::Mag, d.attachment("mag_drum60"));
         assert_eq!(weapon_stats(&d, mako, &drum).mag, 60);
         assert_eq!(weapon_stats(&d, d.weapon("vk50_warden").unwrap(), &[]).range_m, 60.0);

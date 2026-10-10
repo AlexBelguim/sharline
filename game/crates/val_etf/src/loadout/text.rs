@@ -92,10 +92,12 @@ pub enum StatLine {
     /// not touched), so it reads MOVING SPREAD.
     MovingSpread,
     Reload,
+    /// `cone`: a shotgun's pellet cone (the chokes).
+    PelletSpread,
 }
 
 impl StatLine {
-    pub const ALL: [StatLine; 8] = [
+    pub const ALL: [StatLine; 9] = [
         StatLine::RecoilV,
         StatLine::RecoilH,
         StatLine::AdsTime,
@@ -104,6 +106,7 @@ impl StatLine {
         StatLine::SprintToFire,
         StatLine::MovingSpread,
         StatLine::Reload,
+        StatLine::PelletSpread,
     ];
 
     pub fn label(self) -> &'static str {
@@ -116,6 +119,7 @@ impl StatLine {
             StatLine::SprintToFire => "SPRINT-TO-FIRE",
             StatLine::MovingSpread => "MOVING SPREAD",
             StatLine::Reload => "RELOAD",
+            StatLine::PelletSpread => "PELLET SPREAD",
         }
     }
 
@@ -131,6 +135,7 @@ impl StatLine {
             StatLine::SprintToFire => "sprint_to_fire",
             StatLine::MovingSpread => "hip_spread",
             StatLine::Reload => "reload",
+            StatLine::PelletSpread => "cone",
         }
     }
 
@@ -144,6 +149,7 @@ impl StatLine {
             StatLine::SprintToFire => s.sprint_to_fire_s,
             StatLine::MovingSpread => s.hip_spread,
             StatLine::Reload => s.reload_s,
+            StatLine::PelletSpread => s.cone,
         }
     }
 
@@ -586,41 +592,39 @@ mod tests {
     fn a_part_shows_its_own_effect_and_vs_equipped() {
         let d = GameData::embedded();
         let under = AttachmentCategory::Under;
-        let angled = own(&d, "ar7_mako", "grip_angled");
-        assert_eq!(texts(&angled), ["RECOIL H −30 %", "ADS TIME −8 %"]);
-        assert!(angled.iter().all(|x| x.tone == Tone::Good));
-        assert_eq!(
-            texts(&own(&d, "ar7_mako", "grip_stub")),
-            ["RECOIL H −18 %", "MOVING SPREAD −12 %", "SPRINT-TO-FIRE −10 %"]
-        );
-        let brace = own(&d, "ar7_mako", "grip_vertical");
-        assert_eq!(texts(&brace), ["RECOIL H −45 %", "SWAY −5 %", "ADS TIME +3 %"], "good first, then bad");
-        assert_eq!(brace[2].tone, Tone::Bad);
+        let t2 = own(&d, "ar7_mako", "grip_t2");
+        assert_eq!(texts(&t2), ["RECOIL H −24 %", "SWAY −3 %", "ADS TIME +3 %"], "good first, then bad");
+        assert_eq!(t2[2].tone, Tone::Bad);
+        assert_eq!(texts(&own(&d, "ar7_mako", "grip_t1")), ["RECOIL H −10 %", "SPRINT-TO-FIRE −8 %", "SWAY +3 %"]);
+        let t3 = own(&d, "ar7_mako", "grip_t3");
+        assert_eq!(texts(&t3), ["RECOIL H −50 %", "MOVING SPREAD −15 %", "ADS TIME +6 %", "MOBILITY −1 %"]);
         let (empty, none) = stats_pair(&d, "ar7_mako", under, None);
         assert_eq!(texts(&own_lines(&empty, &none, None)), ["BASELINE"], "NONE does nothing");
-        // The user's screenshot: the stub grip equipped. NONE's own line is BASELINE now; what it changes against
-        // the stub grip is the quiet vs-equipped line.
-        let (_, stub) = stats_pair(&d, "ar7_mako", under, Some("grip_stub"));
-        let vs_none = stat_lines(&stub, &none);
-        assert_eq!(texts(&vs_none), ["RECOIL H +22 %", "MOVING SPREAD +14 %", "SPRINT-TO-FIRE +11 %"]);
-        assert!(vs_none.iter().all(|x| x.tone == Tone::Bad));
-        let (_, ang) = stats_pair(&d, "ar7_mako", under, Some("grip_angled"));
+        // With the T1 grip equipped, NONE's own line is BASELINE; what it changes against the T1 grip is the quiet
+        // vs-equipped line.
+        let (_, t1) = stats_pair(&d, "ar7_mako", under, Some("grip_t1"));
+        let vs_none = stat_lines(&t1, &none);
+        assert_eq!(texts(&vs_none), ["SWAY −3 %", "RECOIL H +11 %", "SPRINT-TO-FIRE +9 %"]);
+        let (_, t2s) = stats_pair(&d, "ar7_mako", under, Some("grip_t2"));
         assert_eq!(
-            texts(&stat_lines(&stub, &ang)),
-            ["RECOIL H −15 %", "ADS TIME −8 %", "MOVING SPREAD +14 %", "SPRINT-TO-FIRE +11 %"]
+            texts(&stat_lines(&t1, &t2s)),
+            ["RECOIL H −16 %", "SWAY −6 %", "SPRINT-TO-FIRE +9 %", "ADS TIME +3 %"]
         );
-        assert!(stat_lines(&stub, &stub).is_empty(), "nothing changes against itself");
+        assert!(stat_lines(&t1, &t1).is_empty(), "nothing changes against itself");
         // The own effect does not depend on what else is fitted (a different stock, say).
         let spec = d.weapon("ar7_mako").unwrap();
         let def: Vec<&AttachmentSpec> =
             AttachmentCategory::ALL.iter().filter_map(|c| default_part(&d, "ar7_mako", *c)).collect();
         let other = parts_with(&def, AttachmentCategory::Stock, d.attachment("mako_stock_precision"));
         let e2 = weapon_stats(&d, spec, &parts_with(&other, under, None));
-        let w2 = weapon_stats(&d, spec, &parts_with(&other, under, d.attachment("grip_angled")));
-        assert_eq!(texts(&own_lines(&e2, &w2, d.attachment("grip_angled"))), texts(&angled));
+        let w2 = weapon_stats(&d, spec, &parts_with(&other, under, d.attachment("grip_t2")));
+        assert_eq!(texts(&own_lines(&e2, &w2, d.attachment("grip_t2"))), texts(&t2));
         // Required slots: against the slot empty. A default stock is the plain gun; a magazine has its capacity.
         assert_eq!(texts(&own(&d, "ar7_mako", "mako_stock_standard")), ["BASELINE"]);
-        assert_eq!(texts(&own(&d, "ar7_mako", "mako_stock_precision"))[0], "RECOIL V −40 %");
+        assert_eq!(texts(&own(&d, "ar7_mako", "mako_stock_precision"))[0], "RECOIL V −45 %");
+        // A compensator lowers both axes; the T3 also says it is loud.
+        let comp = own(&d, "ar7_mako", "comp_556_t3");
+        assert_eq!(texts(&comp), ["RECOIL V −20 %", "RECOIL H −20 %", "ADS TIME +4 %"]);
         assert_eq!(texts(&own(&d, "ar7_mako", "mag_30")), ["CAPACITY 30"]);
         let m45 = own(&d, "ar7_mako", "mag_45");
         assert_eq!(texts(&m45), ["CAPACITY 45", "RELOAD +12 %", "ADS TIME +5 %", "MOBILITY −1 %"]);
@@ -660,6 +664,7 @@ mod tests {
             hip_spread: Some(2.0),
             reload: Some(2.0),
             sprint_to_fire: Some(2.0),
+            cone: Some(2.0),
         };
         let serde_json::Value::Object(keys) = serde_json::to_value(&all).unwrap() else { unreachable!() };
         assert_eq!(keys.len(), StatLine::ALL.len());
@@ -710,7 +715,7 @@ mod tests {
         assert!(tags("optic_thermal").iter().any(|t| t.text.starts_with("HEAT VIEW") && t.not_yet));
         let laser = tags("laser");
         assert!(laser.iter().any(|t| t.text == "EVERYONE SEES ITS BEAM WITHIN 25 M" && !t.not_yet), "{laser:?}");
-        for id in ["bipod", "flashlight", "shield_front"] {
+        for id in ["bipod", "flashlight"] {
             let a = d.attachment(id).unwrap();
             assert!(tags(id).iter().any(|t| t.not_yet), "{id}: says what is not in yet");
             assert!(a.blurb.contains("not in yet"), "{id}: the blurb promises nothing: {:?}", a.blurb);

@@ -273,7 +273,8 @@ fn gear_line(s: &LoadoutSummary) -> String {
 fn gear_split(s: &LoadoutSummary) -> String {
     if s.one_halo {
         let optic = if s.optic_cost > 0 { format!(" + OPTIC {}", s.optic_cost) } else { String::new() };
-        format!("ARMOR {} + AMMO {} + MAG {}{optic}", s.halo_cost(), s.ammo_cost, s.mag_cost)
+        let parts = if s.parts_cost > 0 { format!(" + PARTS {}", s.parts_cost) } else { String::new() };
+        format!("ARMOR {} + AMMO {} + MAG {}{optic}{parts}", s.halo_cost(), s.ammo_cost, s.mag_cost)
     } else {
         format!("HALO {} + MAGS {}", s.halo_cost(), s.ammo_cost)
     }
@@ -1172,6 +1173,7 @@ mod tests {
             ammo_cost: 1,
             mag_cost: 0,
             optic_cost: 0,
+            parts_cost: 0,
             gear_budget: None,
             agent_name: "KESTREL".into(),
         }

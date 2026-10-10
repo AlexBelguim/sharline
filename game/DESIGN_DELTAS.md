@@ -1095,3 +1095,49 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   - The crosshair opens by the cone, as for every gun on the move.
   - A standing no-scope always hits a torso at 1 m, mostly at 3 m, and about half the time at 5 m (a test pins it).
 - **Other guns** keep `hip_still` 0, exact standing still (DIRECTION_LOG 17). The Warden is the user's exception.
+
+## 51. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md`. The user: "the current stats on the gun parts feel like low-end
+gear; top gear should make the AR practically a laser", more parts per gun type ("some fit several guns but not
+all"), and the front shield "makes no sense".
+- **The front shield is gone:** `shield_front`, its category, its model row and its Loadout slot. Its slot is the
+  new **MUZZLE** (optional; NONE is a bare muzzle). A saved loadout that still names the shield drops it.
+- **Families** (`attachments.ron` `fits`): shared parts fit several guns, not all.
+  - **Tube stocks** `stock_tube_t1/t2/t3` (shared by the guns with a tube receiver; today the Mako).
+  - **Rail grips** `grip_t1/t2/t3` (shared). They replace the stub, angled and brace grips: `attachments.ron`
+    `renamed` maps the old ids, so a saved loadout or preset opens with grip T1 / T2 / T3 (`GameData::attachment`
+    follows it). They wear the old grips' models until the art side exports their own.
+  - **Muzzle:** a suppressor per caliber (`supp_556` Mako, `supp_338` Warden) and compensators per caliber
+    (`comp_556_t1/t2/t3`, Mako). The Warden takes no compensator.
+  - Gun-specific parts stay and are re-tiered: the Mako's LIGHT stock T2, PRECISION T3; the Warden's FOLDING T1.
+  - The data check: every `fits` names a gun, a default fits its gun, tiers are 1-3, suppressors and chokes are
+    muzzle parts, signature multipliers are sane, `renamed` leads from a retired id to a live part.
+- **Tiers and points** (`rules.ron` `deathmatch_loadout`): `tier_points: [0, 1, 2]` (T1 free, T2 one, T3 two);
+  `part_points` prices untiered parts (a suppressor: 1); every gun's default part stays free (checked). The points
+  are a fifth part of the total, PARTS (`GearCost::parts`), next to armor, ammo, magazine and optic; every card and
+  popover row shows them as before, the RESULT bar and the ESC menu split them out. The gun range prices no parts.
+- **T3 is dramatic** (playtest-free numbers; tuned by the tests):
+
+  | part | T1 | T2 | T3 |
+  | --- | --- | --- | --- |
+  | tube stock (climb) | −10 %, sway +4 % | −24 %, aim +3 %, move −1 % | −50 %, moving spread −10 %, aim +6 %, move −1.5 % |
+  | rail grip (sweep) | −10 %, sprint-to-fire −8 %, sway +3 % | −24 %, sway −3 %, aim +3 % | −50 %, moving spread −15 %, aim +6 %, move −1 % |
+  | compensator (both) | −5 % | −10 % / −12 %, aim +2 % | −20 %, aim +4 %, louder, a bigger flash |
+
+  A full T3 Mako (T3 stock, grip and compensator) keeps 40 % of the climb and of the sweep (−60 %, inside the
+  contract's −55 to −65 %), 23 % tighter on the move, for 17 % more aim time and 2.5 % less speed. Aimed, its whole
+  30-round climb is under 5° and its sideways wander stays within a body's width at 15 m: only the climb needs a
+  pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
+  never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
+- **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
+  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 54 makes them real).
+- **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
+- **Models:** `weapon_models.ron` `no_model` lists the parts that wait on the art side (tube stocks, suppressors,
+  compensators); the gun shows without them, and the muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
+- Wire: `ModTotals::cone` (protocol 25, with sections 52-54).
+- Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
+  `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
+  `stocks_lower_the_climb_and_grips_the_sweep`), `weapon` (`a_full_t3_mako_is_near_a_laser_at_mid_range`), the
+  Loadout model, popover and text tests, and `design_sync` (the shield and the three grips are retired there).
+- **Design follow-up (local session):** in `attachments_stats.slice.json` drop `shield_front` and the three grips,
+  add the round 5 families; then delete `retired_round_5()` in `design_sync.rs`.
