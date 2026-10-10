@@ -1,0 +1,45 @@
+{
+ "id": "moving_truck",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/moving_truck_full.glb",
+ "yaw_deg": 180.0,
+ "fit": "x2.5",
+ "target_tris": 15000,
+ "scale": 6.386708325979913,
+ "size_m": [
+  2.5,
+  6.391,
+  3.009
+ ],
+ "welded": 0,
+ "full_tris": 698693,
+ "hidden_of_proxy": [
+  85791,
+  119999
+ ],
+ "budget_tris": 14999,
+ "collision_cuts_y": [
+  -3.018
+ ],
+ "catalog": {
+  "id": "moving_truck",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3"
+  ],
+  "glb": "props/vehicles/moving_truck/moving_truck.glb",
+  "lod1": "props/vehicles/moving_truck/moving_truck_lod1.glb",
+  "collision": "props/vehicles/moving_truck/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   2.4953267574310303,
+   6.3885650634765625,
+   3.0085344314575195
+  ],
+  "triangles": 14999,
+  "collision_volumes": 3,
+  "loot_slots": []
+ }
+}

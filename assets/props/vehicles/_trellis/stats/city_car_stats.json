@@ -1,0 +1,43 @@
+{
+ "id": "city_car",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/city_car_full.glb",
+ "yaw_deg": 180.0,
+ "fit": "x1.9",
+ "target_tris": 12000,
+ "scale": 3.1567839608526316,
+ "size_m": [
+  1.9,
+  3.164,
+  1.522
+ ],
+ "welded": 0,
+ "full_tris": 698545,
+ "hidden_of_proxy": [
+  98851,
+  120000
+ ],
+ "budget_tris": 12000,
+ "collision_cuts_y": [],
+ "catalog": {
+  "id": "city_car",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3"
+  ],
+  "glb": "props/vehicles/city_car/city_car.glb",
+  "lod1": "props/vehicles/city_car/city_car_lod1.glb",
+  "collision": "props/vehicles/city_car/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   1.9003558158874512,
+   3.1632652282714844,
+   1.5216319561004639
+  ],
+  "triangles": 12000,
+  "collision_volumes": 2,
+  "loot_slots": []
+ }
+}

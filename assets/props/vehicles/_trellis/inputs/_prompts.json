@@ -1,0 +1,38 @@
+{
+ "city_car_s11": {
+  "prompt": "a compact near-future electric city hatchback car seen from the front three-quarter view, muted sage green body paint, dark tinted wrap-around windows, short sloped bonnet, rounded boxy cabin, matte graphite bumpers and wheel-arch trims, slim pale headlight strip, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 30.2,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "city_car_s23": {
+  "prompt": "a compact near-future electric city hatchback car seen from the front three-quarter view, muted sage green body paint, dark tinted wrap-around windows, short sloped bonnet, rounded boxy cabin, matte graphite bumpers and wheel-arch trims, slim pale headlight strip, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 22.9,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "moving_truck_s11": {
+  "prompt": "a near-future electric cab-over box truck seen from the front three-quarter view, flat-fronted cream cab with a wide dark windscreen, a long tall cream cargo box behind the cab with one broad muted clay-orange stripe along its side, graphite chassis, bumper and side skirts, three axles with chunky dark tyres and grey hubs, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 1.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "moving_truck_s23": {
+  "prompt": "a near-future electric cab-over box truck seen from the front three-quarter view, flat-fronted cream cab with a wide dark windscreen, a long tall cream cargo box behind the cab with one broad muted clay-orange stripe along its side, graphite chassis, bumper and side skirts, three axles with chunky dark tyres and grey hubs, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 24.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "kerb_pod_s11": {
+  "prompt": "a small driverless parcel delivery pod vehicle seen from the front three-quarter view, rounded boxy cream body on four small wheels, a wrap-around dark glass band at the front, a side panel of small light grey locker doors in a neat grid, a graphite lower skirt, one thin teal light strip, no logos, no text. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 61.8,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "kerb_pod_s23": {
+  "prompt": "a small driverless parcel delivery pod vehicle seen from the front three-quarter view, rounded boxy cream body on four small wheels, a wrap-around dark glass band at the front, a side panel of small light grey locker doors in a neat grid, a graphite lower skirt, one thin teal light strip, no logos, no text. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 22.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "id": "kerb_pod",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/kerb_pod_full.glb",
+ "yaw_deg": 180.0,
+ "fit": "x1.9",
+ "target_tris": 12000,
+ "scale": 3.1743343914876037,
+ "size_m": [
+  1.9,
+  3.181,
+  2.651
+ ],
+ "welded": 0,
+ "full_tris": 697432,
+ "hidden_of_proxy": [
+  111700,
+  120000
+ ],
+ "budget_tris": 8300,
+ "collision_cuts_y": [],
+ "catalog": {
+  "id": "kerb_pod",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_legacy"
+  ],
+  "glb": "props/vehicles/kerb_pod/kerb_pod.glb",
+  "lod1": "props/vehicles/kerb_pod/kerb_pod_lod1.glb",
+  "collision": "props/vehicles/kerb_pod/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   1.901242733001709,
+   3.181365489959717,
+   2.6515495777130127
+  ],
+  "triangles": 8300,
+  "collision_volumes": 2,
+  "loot_slots": []
+ }
+}

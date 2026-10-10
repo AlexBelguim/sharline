@@ -8,15 +8,15 @@
   "glb": "props/garden/hot_tub/hot_tub.glb",
   "lod1": "props/garden/hot_tub/hot_tub_lod1.glb",
   "collision": "props/garden/hot_tub/collision.json",
-  "source": "original assets/maps/showhome procedural HotTub",
+  "source": "original procedural v3 (rebuilt 2026-10-10 prop audit)",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.5,
-    2.504000186920166,
-    1.003999948501587
+    2.4600000381469727,
+    2.4600000381469727,
+    1.0299999713897705
   ],
-  "triangles": 284,
-  "collision_volumes": 5,
+  "triangles": 1444,
+  "collision_volumes": 14,
   "loot_slots": []
 }

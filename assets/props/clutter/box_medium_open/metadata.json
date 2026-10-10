@@ -12,11 +12,11 @@
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    0.8399999737739563,
-    0.7400000095367432,
-    0.5699999928474426
+    0.8387327790260315,
+    0.7378780841827393,
+    0.5718439221382141
   ],
-  "triangles": 88,
+  "triangles": 120,
   "collision_volumes": 1,
   "loot_slots": [],
   "legacy_root": "PROP_Box_M_Open"

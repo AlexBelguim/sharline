@@ -1,7 +1,7 @@
 """Every prop the original Showhome uses, as reusable catalog props for the builder (user, 2026-10-10: "find all
 props we use in any map so far and place them in a lib for the builder").
 
-Blender -b --factory-startup -P import_legacy_props.py [-- --only PROP_Arbour,... ]
+Blender -b --factory-startup -P import_legacy_props.py [-- --only PROP_Arbour,... ] [--source kit/props_partial.glb]
 
 Source: assets/maps/showhome/kit/props.glb (the old map's local-origin prop library, 58 roots). Five of them were
 converted earlier by build_library.py (moving_truck, city_car, hot_tub, sofa, heat_pump) and are skipped here.
@@ -19,7 +19,7 @@ with the tags [category, 'showhome_legacy']. deploy_legacy_props.py stages them 
 import sys, json, math
 from pathlib import Path
 import bpy, bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 import build_library as BL
@@ -88,6 +88,8 @@ LEGACY = {
 LOOK_PHYS = {'Metal': 'metal_heavy', 'Vehicle': 'sheet_metal', 'Hedge': 'foliage_dense', 'Fence': 'wood_thin',
              'Floor': 'concrete', 'Roof': None, 'Wall': None, 'Prop': None}
 MAX_HULL_PLANES = 96
+# Props whose working face pointed along X in the old map; the library contract is front = -Y.
+FRONT_YAW = {'ParcelLockers': -90}
 
 
 def matched_brushes(old):
@@ -183,6 +185,13 @@ def build(old, pid, category, phys):
         else:
             kind = hull_or_box(root, pid, phys)
     print('LEGACY_COLLISION', pid, kind, flush=True)
+    if old in FRONT_YAW:
+        # The old map faced this prop along X; turn art and collision together so its front faces -Y.
+        turn = Matrix.Rotation(math.radians(FRONT_YAW[old]), 4, 'Z')
+        for ob in [o for o in bpy.context.scene.objects if o.parent == root]:
+            ob.matrix_world = turn @ ob.matrix_world
+        bpy.context.view_layer.update()
+        root['front'] = 'design -Y (turned %+d deg from the old map, 2026-10-10 prop audit)' % FRONT_YAW[old]
     BL.save_prop(root, pid, category, 'original assets/maps/showhome procedural ' + old)
     entry = BL.CATALOG[-1]
     entry['tags'] = [category, 'showhome_legacy']
@@ -191,9 +200,13 @@ def build(old, pid, category, phys):
 
 
 def main():
+    global PROPS_GLB
     only = None
     if '--only' in sys.argv:
         only = set(sys.argv[sys.argv.index('--only') + 1].split(','))
+    if '--source' in sys.argv:
+        # e.g. kit/props_partial.glb from `build_props.py --only ...` (2026-10-10 prop audit fixes)
+        PROPS_GLB = Path(sys.argv[sys.argv.index('--source') + 1]).resolve()
     for old, (pid, category, phys) in LEGACY.items():
         if only and old not in only and pid not in only:
             continue

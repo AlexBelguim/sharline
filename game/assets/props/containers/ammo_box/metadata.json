@@ -9,28 +9,28 @@
   "glb": "props/containers/ammo_box/ammo_box.glb",
   "lod1": "props/containers/ammo_box/ammo_box_lod1.glb",
   "collision": "props/containers/ammo_box/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural (approved ammo can, assets/props/ammocan), rebuilt as a lootable library prop 2026-10-10",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_LID_0",
       "properties": {
-        "axis": "X",
-        "ajar": -7,
+        "axis": "Y",
+        "ajar": -8.0,
         "pose": "ajar",
         "pose_unit": "degrees",
-        "min_deg": -105,
+        "min_deg": -110,
         "max_deg": 0,
         "closed_rotation_deg": 0
       }
     }
   ],
   "size_m": [
-    0.5400000214576721,
-    0.2880347967147827,
-    0.427645742893219
+    0.5730000138282776,
+    0.2549999952316284,
+    0.45357611775398254
   ],
-  "triangles": 572,
+  "triangles": 2256,
   "collision_volumes": 6,
   "loot_slots": [
     "LOOT_SLOT_0"

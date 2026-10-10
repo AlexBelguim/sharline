@@ -19,7 +19,7 @@
         "ajar": 0.04,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.34400000000000003,
+        "travel_m": 0.356,
         "closed_location": [
           0.0,
           0.0,
@@ -34,7 +34,7 @@
         "ajar": 0.04,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.34400000000000003,
+        "travel_m": 0.356,
         "closed_location": [
           0.0,
           0.0,
@@ -49,7 +49,7 @@
         "ajar": 0.04,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.34400000000000003,
+        "travel_m": 0.356,
         "closed_location": [
           0.0,
           0.0,
@@ -60,10 +60,10 @@
   ],
   "size_m": [
     1.25,
-    0.5889999866485596,
+    0.5989999771118164,
     1.0
   ],
-  "triangles": 1188,
+  "triangles": 1452,
   "collision_volumes": 24,
   "loot_slots": [
     "LOOT_SLOT_0",
