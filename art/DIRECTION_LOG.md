@@ -211,3 +211,32 @@
     - **Planned modes:**
       - Low-gravity snipers: Warden only, no armor, no loadout, one shot kills.
       - Grenade launcher only: no jetpack, faster movement.
+19. **Map polish, Showhome v3 (2026-10-11).**
+    - **The world is abandoned.** Everything in the game is abandoned: dressing, props and textures should say so.
+      Examples: cars left with open boots and doors, scattered belongings, overgrown edges, dust and stains. Keep it
+      stylized, not photoreal grime.
+    - **Showhome v3 must feel like a finished, heavily contested extraction POI.** It must tie together as one place.
+      The order of work:
+      1. The showroom core: the four homes and their gardens.
+      2. The three houses on the other side.
+      3. Then the worksite, including the basement parking (the worst offender).
+    - **Houses:**
+      - Clean seams where the attached houses meet.
+      - Real interiors: a living room and a kitchen, with walls placed so the stairs make sense.
+      - Exteriors fully finished: right window sizes and placement, right door placement, upper-floor panels lined
+        up.
+      - The opposite pair gets a different front: for example, a wood element.
+    - **Grounds:**
+      - Kerbs and ground transitions like the original Showhome.
+      - Hedges with no gaps.
+      - Wood with variety and real depth.
+      - A proper shed and greenhouse. Greenhouses must not be walk-through.
+      - Gardens that differ from each other (a BBQ and other garden life).
+      - Road markings; textures with character.
+      - No bookcases in front of windows.
+      - No path cutting between each garden.
+    - **Worksite fencing:**
+      - Mesh fence panels standing in concrete blocks, linked panel by panel, not one continuous fence.
+      - Blue tarp screening on parts of it.
+      - Concrete and dirt with variety.
+    - **Props:** a TRELLIS placeholder is fine when a prop is needed fast (not for architecture).
