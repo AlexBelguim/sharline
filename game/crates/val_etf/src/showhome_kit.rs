@@ -59,6 +59,22 @@ pub enum ShowhomeKitPart {
     Ground,
     Props,
     Backdrop,
+    /// ShowhomeFull's extension (`extension/extension.glb`): the basement parking, its deck and the far field.
+    /// Unlike the ground, it has thin raised surfaces (roof sheets, canopies), so only its flat surfaces at ground
+    /// level stop casting shadows ([`stops_casting`]).
+    Extension,
+}
+
+/// The part a Showhome v3 kit scene is: the houses, the extension, or the ground.
+pub fn kit_scene_part(path: &str) -> ShowhomeKitPart {
+    let path = path.to_ascii_lowercase();
+    if path.ends_with("houses.glb") {
+        ShowhomeKitPart::Houses
+    } else if path.ends_with("extension.glb") {
+        ShowhomeKitPart::Extension
+    } else {
+        ShowhomeKitPart::Ground
+    }
 }
 
 /// Present on each actual mesh after its scene has spawned. The imported material extras stay on it.
@@ -205,13 +221,7 @@ fn spawn_kit(
     if let Some(preview) = preview {
         let data = &preview.0;
         // Refresh paths from this session's snapshot, while retaining GPU handles between matches.
-        let mut paths = data
-            .kit_scenes
-            .iter()
-            .map(|p| {
-                (p.clone(), if p.ends_with("houses.glb") { ShowhomeKitPart::Houses } else { ShowhomeKitPart::Ground })
-            })
-            .collect::<Vec<_>>();
+        let mut paths = data.kit_scenes.iter().map(|p| (p.clone(), kit_scene_part(p))).collect::<Vec<_>>();
         for row in &data.placements.instances {
             if row.mode != "all" && row.mode != data.asset_mode {
                 continue;
@@ -495,11 +505,32 @@ fn apply_preview_prop_pose(
 /// walls, sand heaps and everything else on the ground still cast.
 pub const FLAT_GROUND_M: f32 = 0.03;
 
+/// An extension mesh that is flat (at most [`FLAT_GROUND_M`] tall) stops casting only when its top is at most this
+/// high in the world (Bevy y; ShowhomeFull's ground datum is y = 0). Those are its far field, its yard surfaces,
+/// and the basement's floor paint and lamp housings under the deck. A thin raised surface (a roof sheet, a canopy,
+/// an awning) keeps its shadow.
+pub const EXTENSION_GROUND_TOP_M: f32 = 0.1;
+
 /// A mesh's height in the world: its bounds' vertical extent through its transform.
 pub fn world_height(aabb: &Aabb, transform: &GlobalTransform) -> f32 {
     let m = transform.affine().matrix3;
     let up = Vec3A::new(m.x_axis.y, m.y_axis.y, m.z_axis.y);
     2.0 * up.abs().dot(aabb.half_extents)
+}
+
+/// A mesh's top in the world (Bevy y): its bounds' highest point through its transform.
+pub fn world_top(aabb: &Aabb, transform: &GlobalTransform) -> f32 {
+    transform.transform_point(Vec3::from(aabb.center)).y + 0.5 * world_height(aabb, transform)
+}
+
+/// Whether a kit mesh stops casting shadows: the ground's flat surfaces, and the extension's flat surfaces at
+/// ground level. Everything else casts.
+pub fn stops_casting(part: ShowhomeKitPart, height: f32, top: f32) -> bool {
+    match part {
+        ShowhomeKitPart::Ground => height <= FLAT_GROUND_M,
+        ShowhomeKitPart::Extension => height <= FLAT_GROUND_M && top <= EXTENSION_GROUND_TOP_M,
+        _ => false,
+    }
 }
 
 fn stop_flat_ground_casters(
@@ -510,7 +541,7 @@ fn stop_flat_ground_casters(
     >,
 ) {
     for (entity, part, aabb, transform) in &meshes {
-        if part.0 == ShowhomeKitPart::Ground && world_height(aabb, transform) <= FLAT_GROUND_M {
+        if stops_casting(part.0, world_height(aabb, transform), world_top(aabb, transform)) {
             commands.entity(entity).insert(NotShadowCaster);
         }
     }
@@ -770,7 +801,7 @@ fn finish_kit_mips(
         let priority = match part.0 {
             ShowhomeKitPart::Houses => 1,
             ShowhomeKitPart::Props => 2,
-            ShowhomeKitPart::Ground => 3,
+            ShowhomeKitPart::Ground | ShowhomeKitPart::Extension => 3,
             ShowhomeKitPart::Backdrop => 4,
         };
         let Some(material) = materials.get(&handle.0) else { continue };
@@ -903,6 +934,11 @@ impl KitHeight {
     fn uv_depth(&self) -> f32 {
         parallax_scale(self.metrics.height_range_m * 100.0, self.metrics.repeat_m) * self.geometry_scale
     }
+
+    /// The relief the parallax shows, in millimetres: the height range, scaled down where real geometry has it.
+    fn relief_mm(&self) -> f32 {
+        self.metrics.height_range_m * self.geometry_scale * 1000.0
+    }
 }
 
 /// A kit height map: its PNG16 (kept in the main world only, read once on the CPU and dropped) until it has
@@ -986,19 +1022,22 @@ fn height_to_depth_f16(bytes: &[u8]) -> Vec<u8> {
     r16_to_f16(&inverted)
 }
 
-/// The depth map a kit material takes, `None` for one that never takes any.
+/// The depth map a kit material takes, `None` for one that never takes any. A material with less relief than
+/// `min_relief_mm` (`surface_depth.ron` `kit_min_relief_mm`) takes none either: the parallax would not show, but
+/// relief mapping would still cost every pixel of it.
 fn kit_depth_target(
     name: &str,
     extras: &str,
     material: &StandardMaterial,
     families: &HashMap<String, HeightMetrics>,
+    min_relief_mm: f32,
 ) -> Option<KitHeight> {
     // A textured glTF ORM uses metallicFactor=1 even on a matte surface: its blue texels are zero.
     // Use the manifest's physical metalness in that case, and scalar metalness for untextured PBR.
     if !material_depth_allowed(name, material) {
         return None;
     }
-    kit_height_spec(name, extras, families)
+    kit_height_spec(name, extras, families).filter(|spec| spec.relief_mm() >= min_relief_mm)
 }
 
 /// The PNG16 becomes a depth image: inverted, R16Float (filterable), repeating, and only in the render world.
@@ -1035,7 +1074,7 @@ fn apply_kit_depth(
             continue;
         }
         let Some(material) = materials.get(&handle.0) else { continue };
-        match kit_depth_target(&name.0, &extras.value, material, &state.families) {
+        match kit_depth_target(&name.0, &extras.value, material, &state.families, data.kit_min_relief_mm) {
             Some(spec) => {
                 state.targets.insert(id, KitDepthTarget { material: handle.0.clone(), spec, shown: None });
             }
@@ -1291,10 +1330,74 @@ mod tests {
             .insert("concrete_smooth".into(), HeightMetrics { repeat_m: 2.0, height_range_m: 0.004, metalness: 0.0 });
         let textured = StandardMaterial { base_color_texture: Some(Handle::default()), ..default() };
         let extras = r#"{"height_map":"assets/maps/showhome/textures/v2/concrete_smooth_height.png"}"#;
-        assert!(kit_depth_target("M_SH_Concrete", extras, &textured, &families).is_some());
-        assert!(kit_depth_target("M_SH_GlassFrost", extras, &textured, &families).is_none());
-        assert!(kit_depth_target("M_SH_Concrete", "{}", &textured, &families).is_none(), "no height map");
-        assert!(kit_depth_target("M_SH_Concrete", extras, &StandardMaterial::default(), &families).is_none());
+        assert!(kit_depth_target("M_SH_Concrete", extras, &textured, &families, 1.0).is_some());
+        assert!(kit_depth_target("M_SH_GlassFrost", extras, &textured, &families, 1.0).is_none());
+        assert!(kit_depth_target("M_SH_Concrete", "{}", &textured, &families, 1.0).is_none(), "no height map");
+        assert!(kit_depth_target("M_SH_Concrete", extras, &StandardMaterial::default(), &families, 1.0).is_none());
+    }
+
+    /// Parallax is skipped under `surface_depth.ron` `kit_min_relief_mm` of relief (as the parallax shows it,
+    /// after the geometry scale): the basement's 0.35 mm floor paint takes none, its 3 mm concrete keeps it.
+    #[test]
+    fn thin_relief_skips_kit_parallax() {
+        let min = SurfaceDepthData::embedded().kit_min_relief_mm;
+        assert_eq!(min, 1.0);
+        // The deployed manifest's families, as the ShowhomeFull extension's materials use them.
+        let families = KitDepthState::default().families;
+        let textured = StandardMaterial { base_color_texture: Some(Handle::default()), ..default() };
+        let target = |name: &str, family: &str, min: f32| {
+            let extras = format!(r#"{{"height_source":"maps/showhome_v3/height/{family}_height.png"}}"#);
+            kit_depth_target(name, &extras, &textured, &families, min)
+        };
+        let paint = target("M_V3_BasementParkingPaint", "fibercement_panel", min);
+        assert!(paint.is_none(), "0.35 mm of paint relief");
+        let concrete = target("M_V3_ExtensionConcrete", "concrete_smooth", min).expect("3 mm of concrete relief");
+        assert!((concrete.relief_mm() - 3.0).abs() < 1e-4);
+        // Real geometry scales the relief down first: a 10 mm shingle shows 3.5 mm.
+        let roof = target("M_SH_RoofShingle", "roof_shingle_dark", min).unwrap();
+        assert!((roof.relief_mm() - 3.5).abs() < 1e-4);
+        // The threshold is data: raised past 3 mm, the concrete goes too.
+        assert!(target("M_V3_ExtensionConcrete", "concrete_smooth", 3.2).is_none());
+        assert!(target("M_V3_BasementParkingPaint", "fibercement_panel", 0.0).is_some(), "0 skips nothing");
+    }
+
+    /// ShowhomeFull's extension is its own part: its flat surfaces at ground level stop casting like the ground's,
+    /// but a thin raised roof or canopy keeps its shadow.
+    #[test]
+    fn extension_is_its_own_part_and_keeps_raised_thin_casters() {
+        assert_eq!(kit_scene_part("maps/showhome_v3/houses.glb"), ShowhomeKitPart::Houses);
+        assert_eq!(kit_scene_part("maps/showhome_v3/ground.glb"), ShowhomeKitPart::Ground);
+        assert_eq!(kit_scene_part("maps/showhome_v3/extension/extension.glb"), ShowhomeKitPart::Extension);
+        assert_eq!(kit_scene_part("maps\\showhome_v3\\extension\\Extension.glb"), ShowhomeKitPart::Extension);
+        // The deployed manifest's scenes (ShowhomeFull loads the core's and the extension's): one of each part.
+        let manifest: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(crate::config::assets_root().join("maps/showhome_v3/map_manifest.json")).unwrap(),
+        )
+        .unwrap();
+        let scenes: Vec<&str> = [&manifest["kit_scenes"], &manifest["extension"]["kit_scenes"]]
+            .into_iter()
+            .flat_map(|list| list.as_array().unwrap().iter().map(|p| p.as_str().unwrap()))
+            .collect();
+        let parts: Vec<_> = scenes.iter().map(|p| kit_scene_part(p)).collect();
+        assert_eq!(parts, [ShowhomeKitPart::Houses, ShowhomeKitPart::Ground, ShowhomeKitPart::Extension], "{scenes:?}");
+
+        // Through the extension's root transform (design origin (330, 620, 0): Bevy (-330, 0, 620)).
+        let root = GlobalTransform::from(Transform::from_xyz(-330.0, 0.0, 620.0));
+        let flat = |y: f32| Aabb::from_min_max(Vec3::new(400.0, y, -800.0), Vec3::new(410.0, y + 0.02, -790.0));
+        let casts = |part, aabb: Aabb| !stops_casting(part, world_height(&aabb, &root), world_top(&aabb, &root));
+        // A far-field lawn tile at ground level, the basement's floor paint, a lamp housing under the deck.
+        assert!(!casts(ShowhomeKitPart::Extension, flat(0.01)));
+        assert!(!casts(ShowhomeKitPart::Extension, flat(-3.19)));
+        assert!(!casts(ShowhomeKitPart::Extension, flat(-0.36)));
+        // A 2 cm canopy sheet 2.6 m up, and a thin roof on a house: they keep their shadows.
+        assert!(casts(ShowhomeKitPart::Extension, flat(2.6)));
+        assert!(casts(ShowhomeKitPart::Extension, flat(6.0)));
+        // The ground keeps its rule: anything flat stops, at any height. Taller meshes always cast.
+        assert!(!casts(ShowhomeKitPart::Ground, flat(2.6)));
+        let wall = Aabb::from_min_max(Vec3::new(400.0, 0.0, -800.0), Vec3::new(400.3, 3.0, -790.0));
+        assert!(casts(ShowhomeKitPart::Extension, wall) && casts(ShowhomeKitPart::Ground, wall));
+        assert!(casts(ShowhomeKitPart::Houses, flat(0.0)));
+        assert!((world_top(&flat(2.6), &root) - 2.62).abs() < 1e-4);
     }
 
     #[test]
