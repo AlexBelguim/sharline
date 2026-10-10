@@ -205,6 +205,8 @@ impl Plugin for BuildEditorPlugin {
                 .chain()
                 .after(crate::build_editor_ui::EditorUiSystems::Input)
                 .before(crate::build_editor_ui::EditorUiSystems::Refresh)
+                .after(crate::screens::EscSystems::Read)
+                .before(crate::screens::EscSystems::Back)
                 .run_if(in_state(AppState::InGame)),
         );
     }
@@ -301,10 +303,13 @@ fn editor_keys(
     mut typed: MessageReader<KeyboardInput>,
     mut s: ResMut<EditorState>,
     mut out: MessageWriter<EditorAction>,
+    mut esc: ResMut<crate::screens::EscPress>,
 ) {
     if !a.0 {
         return;
     }
+    // Esc comes through the screens' routing (screens::EscPress): the editor takes it while active.
+    let esc_pressed = esc.take();
     if s.just_entered {
         s.just_entered = false;
         typed.clear();
@@ -312,12 +317,12 @@ fn editor_keys(
     }
     if s.search_focus {
         for e in typed.read() {
-            if e.state == bevy::input::ButtonState::Pressed {
-                if let Some(t) = &e.text {
-                    s.search.extend(t.chars().filter(|c| !c.is_control()));
-                    s.page = 0;
-                    s.ui_revision += 1;
-                }
+            if e.state == bevy::input::ButtonState::Pressed
+                && let Some(t) = &e.text
+            {
+                s.search.extend(t.chars().filter(|c| !c.is_control()));
+                s.page = 0;
+                s.ui_revision += 1;
             }
         }
         if keys.just_pressed(KeyCode::Backspace) {
@@ -325,7 +330,7 @@ fn editor_keys(
             s.page = 0;
             s.ui_revision += 1
         }
-        if keys.any_just_pressed([KeyCode::Enter, KeyCode::Escape]) {
+        if keys.just_pressed(KeyCode::Enter) || esc_pressed {
             s.search_focus = false;
             s.ui_revision += 1
         }
@@ -350,7 +355,7 @@ fn editor_keys(
         }
         return;
     }
-    if keys.just_pressed(KeyCode::Escape) {
+    if esc_pressed {
         s.placement = None;
         s.selected = None;
         s.ui_revision += 1
@@ -704,10 +709,10 @@ fn reconcile_props(
         }
     }
     for row in rows.values() {
-        if !found.contains(&row.id) {
-            if let Ok(d) = cat.get(&row.prop_id) {
-                crate::showhome_kit::spawn_preview_prop(&mut commands, &server, row, d, doc.origin);
-            }
+        if !found.contains(&row.id)
+            && let Ok(d) = cat.get(&row.prop_id)
+        {
+            crate::showhome_kit::spawn_preview_prop(&mut commands, &server, row, d, doc.origin);
         }
     }
     s.rendered = rows;
@@ -888,84 +893,84 @@ fn draw_editor(
                 Color::srgba(0.1, 0.8, 0.65, 0.25),
             );
         }
-        if let Some(tool) = s.placement.clone() {
-            if mouse.just_pressed(MouseButton::Left) {
-                let id = s.next_id("item");
-                let item = match tool {
-                    PlaceTool::Prop(prop_id) => EditableItem::Prop(PropInstance {
-                        id: id.clone(),
-                        prop_id,
-                        position: point,
-                        yaw_deg: 0.,
-                        tilt_deg: None,
-                        scale: 1.,
-                        color_variant: None,
-                        lootable: false,
-                        locked: false,
-                        mode: "all".into(),
-                    }),
-                    PlaceTool::Hedge | PlaceTool::Bush => EditableItem::Foliage(FoliageVolume {
-                        id: id.clone(),
-                        kind: if tool == PlaceTool::Bush { FoliageKind::Bush } else { FoliageKind::Hedge },
-                        position: point,
-                        yaw_deg: 0.,
-                        dimensions_m: if tool == PlaceTool::Bush { [1.2, 1.2, 0.8] } else { [6., 1.2, 3.] },
-                        density: 1.,
-                        tint: "sage_hedge".into(),
-                        mode: "all".into(),
-                        locked: false,
-                    }),
-                    PlaceTool::SpawnA | PlaceTool::SpawnB | PlaceTool::SpawnFfa => EditableItem::Spawn(SpawnMarker {
-                        id: id.clone(),
-                        position: point,
-                        yaw_deg: 0.,
-                        mode: if tool == PlaceTool::SpawnFfa { "ffa".into() } else { "tdm".into() },
-                        team: if tool == PlaceTool::SpawnFfa {
-                            None
-                        } else {
-                            Some(if tool == PlaceTool::SpawnB { "B" } else { "A" }.into())
-                        },
-                        group: None,
-                        locked: false,
-                    }),
-                    PlaceTool::Clip => EditableItem::Clip(PlayerClip {
-                        id: id.clone(),
-                        kind: "player_clip".into(),
-                        phys: "concrete".into(),
-                        min: [point[0] - 2., point[1] - 0.15, point[2]],
-                        max: [point[0] + 2., point[1] + 0.15, point[2] + 3.],
-                        mode: "all".into(),
-                        locked: false,
-                    }),
-                    PlaceTool::Extract => EditableItem::Extract(ExtractMarker {
-                        id: id.clone(),
-                        name: "New extract".into(),
-                        position: point,
-                        yaw_deg: 0.,
-                        shape: "sphere".into(),
-                        radius_m: 2.,
-                        size_m: None,
-                        kind: "always".into(),
-                        parameters: ExtractParameters::default(),
-                        mode: "extraction".into(),
-                        locked: false,
-                    }),
-                    PlaceTool::Loot => EditableItem::Loot(LootSpot {
-                        id: id.clone(),
-                        position: point,
-                        loot_table: "residential_common".into(),
-                        tier: None,
-                        spawn_chance: 1.,
-                        max_count: 1,
-                        container_id: None,
-                        mode: "all".into(),
-                        locked: false,
-                    }),
-                    PlaceTool::Select => return,
-                };
-                s.command(EditCommand::Add(item));
-                s.selected = Some(id);
-            }
+        if let Some(tool) = s.placement.clone()
+            && mouse.just_pressed(MouseButton::Left)
+        {
+            let id = s.next_id("item");
+            let item = match tool {
+                PlaceTool::Prop(prop_id) => EditableItem::Prop(PropInstance {
+                    id: id.clone(),
+                    prop_id,
+                    position: point,
+                    yaw_deg: 0.,
+                    tilt_deg: None,
+                    scale: 1.,
+                    color_variant: None,
+                    lootable: false,
+                    locked: false,
+                    mode: "all".into(),
+                }),
+                PlaceTool::Hedge | PlaceTool::Bush => EditableItem::Foliage(FoliageVolume {
+                    id: id.clone(),
+                    kind: if tool == PlaceTool::Bush { FoliageKind::Bush } else { FoliageKind::Hedge },
+                    position: point,
+                    yaw_deg: 0.,
+                    dimensions_m: if tool == PlaceTool::Bush { [1.2, 1.2, 0.8] } else { [6., 1.2, 3.] },
+                    density: 1.,
+                    tint: "sage_hedge".into(),
+                    mode: "all".into(),
+                    locked: false,
+                }),
+                PlaceTool::SpawnA | PlaceTool::SpawnB | PlaceTool::SpawnFfa => EditableItem::Spawn(SpawnMarker {
+                    id: id.clone(),
+                    position: point,
+                    yaw_deg: 0.,
+                    mode: if tool == PlaceTool::SpawnFfa { "ffa".into() } else { "tdm".into() },
+                    team: if tool == PlaceTool::SpawnFfa {
+                        None
+                    } else {
+                        Some(if tool == PlaceTool::SpawnB { "B" } else { "A" }.into())
+                    },
+                    group: None,
+                    locked: false,
+                }),
+                PlaceTool::Clip => EditableItem::Clip(PlayerClip {
+                    id: id.clone(),
+                    kind: "player_clip".into(),
+                    phys: "concrete".into(),
+                    min: [point[0] - 2., point[1] - 0.15, point[2]],
+                    max: [point[0] + 2., point[1] + 0.15, point[2] + 3.],
+                    mode: "all".into(),
+                    locked: false,
+                }),
+                PlaceTool::Extract => EditableItem::Extract(ExtractMarker {
+                    id: id.clone(),
+                    name: "New extract".into(),
+                    position: point,
+                    yaw_deg: 0.,
+                    shape: "sphere".into(),
+                    radius_m: 2.,
+                    size_m: None,
+                    kind: "always".into(),
+                    parameters: ExtractParameters::default(),
+                    mode: "extraction".into(),
+                    locked: false,
+                }),
+                PlaceTool::Loot => EditableItem::Loot(LootSpot {
+                    id: id.clone(),
+                    position: point,
+                    loot_table: "residential_common".into(),
+                    tier: None,
+                    spawn_chance: 1.,
+                    max_count: 1,
+                    container_id: None,
+                    mode: "all".into(),
+                    locked: false,
+                }),
+                PlaceTool::Select => return,
+            };
+            s.command(EditCommand::Add(item));
+            s.selected = Some(id);
         }
     }
     if s.placement.is_none() && mouse.just_pressed(MouseButton::Left) {
@@ -1002,10 +1007,11 @@ fn draw_editor(
             } else {
                 ray_box(from, direction, lo, hi)
             };
-            if let Some(d) = distance {
-                if d <= wall && nearest.as_ref().is_none_or(|(old, _): &(f32, String)| d < *old) {
-                    nearest = Some((d, item.id().to_string()))
-                }
+            if let Some(d) = distance
+                && d <= wall
+                && nearest.as_ref().is_none_or(|(old, _): &(f32, String)| d < *old)
+            {
+                nearest = Some((d, item.id().to_string()))
             }
         }
         s.selected = nearest.map(|(_, id)| id);
@@ -1046,9 +1052,7 @@ fn hide_game_ui(
 ) {
     for (e, mut n) in &mut nodes {
         if a.0 {
-            if !s.hidden_ui.contains_key(&e) {
-                s.hidden_ui.insert(e, n.display);
-            }
+            s.hidden_ui.entry(e).or_insert(n.display);
             n.display = Display::None;
         } else if let Some(display) = s.hidden_ui.remove(&e) {
             n.display = display;

@@ -428,6 +428,7 @@ pub struct Launch {
 }
 
 /// The host and prediction derive the same velocity from held ticks, not client-supplied strength.
+#[allow(clippy::too_many_arguments)]
 pub fn launch_charged(
     spec: &ThrowSpec,
     world: &CollisionWorld,
@@ -614,6 +615,7 @@ pub struct PredictedPath {
 
 /// Flies a would-be throw (`kind` from `origin` at `vel`, with its normalised `charge`) for at most `max_ticks`
 /// ticks of `dt`, without touching any world state.
+#[allow(clippy::too_many_arguments)]
 pub fn predict_path(
     data: &ThrowablesFile,
     level: &Level,
