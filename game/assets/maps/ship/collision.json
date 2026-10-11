@@ -15054,40 +15054,40 @@
    "room": "galley"
   },
   {
-   "name": "COL_galley_kitchen_tall_oak_9",
+   "name": "COL_galley_pantry",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
    "planes": [
     [
+     1.0,
+     0.0,
+     0.0,
+     -3.15
+    ],
+    [
      -1.0,
-     1e-07,
-     0.0,
-     3.8500005
-    ],
-    [
-     1.0,
-     -1e-07,
      -0.0,
-     -3.2500005
+     -0.0,
+     3.95
     ],
     [
-     -1e-07,
+     0.0,
+     1.0,
+     0.0,
+     6.4
+    ],
+    [
+     -0.0,
      -1.0,
-     0.0,
-     -6.0599998
-    ],
-    [
-     1e-07,
-     1.0,
      -0.0,
-     6.7069998
+     -6.06
     ],
     [
      0.0,
      0.0,
      1.0,
-     2.1700001
+     1.75
     ],
     [
      -0.0,
@@ -15098,57 +15098,57 @@
    ],
    "aabb": {
     "min": [
-     -3.85,
+     -3.95,
      6.06,
      0.0
     ],
     "max": [
-     -3.25,
-     6.707,
-     2.17
+     -3.15,
+     6.4,
+     1.75
     ]
    },
-   "thickness_m": 0.6,
+   "thickness_m": 0.34,
    "vertices": [
     [
-     -3.25,
-     6.7070003,
-     0.0
-    ],
-    [
-     -3.25,
-     6.7070003,
-     2.1700001
-    ],
-    [
-     -3.25,
+     -3.95,
      6.0599999,
      0.0
     ],
     [
-     -3.25,
+     -3.95,
      6.0599999,
-     2.1700001
+     1.75
     ],
     [
-     -3.8499999,
-     6.7070003,
+     -3.95,
+     6.4000001,
      0.0
     ],
     [
-     -3.8499999,
-     6.7070003,
-     2.1700001
+     -3.95,
+     6.4000001,
+     1.75
     ],
     [
-     -3.8499999,
+     -3.1499999,
      6.0599999,
      0.0
     ],
     [
-     -3.8499999,
+     -3.1499999,
      6.0599999,
-     2.1700001
+     1.75
+    ],
+    [
+     -3.1499999,
+     6.4000001,
+     0.0
+    ],
+    [
+     -3.1499999,
+     6.4000001,
+     1.75
     ]
    ],
    "parent": "SHIP_Interior",
@@ -16266,7 +16266,7 @@
    "room": "bunk"
   },
   {
-   "name": "COL_bunk_dresser_oak_10",
+   "name": "COL_bunk_dresser_oak_9",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -16367,7 +16367,7 @@
    "room": "bunk"
   },
   {
-   "name": "COL_head_toilet_11",
+   "name": "COL_head_toilet_10",
    "phys": "wood_thick",
    "kind": "solid",
    "walkable": false,
@@ -16468,7 +16468,7 @@
    "room": "head"
   },
   {
-   "name": "COL_head_vanity_basin_12",
+   "name": "COL_head_vanity_basin_11",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -19801,7 +19801,7 @@
    "room": "hold"
   },
   {
-   "name": "COL_hold_metal_crate_14",
+   "name": "COL_hold_metal_crate_13",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -19902,7 +19902,7 @@
    "room": "hold"
   },
   {
-   "name": "COL_hold_cool_box_15",
+   "name": "COL_hold_cool_box_14",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -20003,7 +20003,7 @@
    "room": "hold"
   },
   {
-   "name": "COL_hold_jerry_cans_16",
+   "name": "COL_hold_jerry_cans_15",
    "phys": "plastic",
    "kind": "solid",
    "walkable": false,
@@ -20104,7 +20104,7 @@
    "room": "hold"
   },
   {
-   "name": "COL_hold_duffel_bag_17",
+   "name": "COL_hold_duffel_bag_16",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -20205,7 +20205,7 @@
    "room": "hold"
   },
   {
-   "name": "COL_hold_toolbox_18",
+   "name": "COL_hold_toolbox_17",
    "phys": "wood_thin",
    "kind": "solid",
    "walkable": false,
@@ -20327,13 +20327,13 @@
      0.0,
      1.0,
      0.0,
-     24.0000008
+     24.0999992
     ],
     [
      -0.0,
      -1.0,
      -0.0,
-     -23.4000008
+     -23.4999992
     ],
     [
      0.0,
@@ -20351,12 +20351,12 @@
    "aabb": {
     "min": [
      -0.7,
-     23.400002,
+     23.5,
      0.0
     ],
     "max": [
      0.7,
-     24.0,
+     24.099998,
      0.78
     ]
    },
@@ -20364,42 +20364,42 @@
    "vertices": [
     [
      -0.7,
-     23.4000015,
+     23.5,
      0.0
     ],
     [
      -0.7,
-     23.4000015,
+     23.5,
      0.78
     ],
     [
      -0.7,
-     24.0,
+     24.0999985,
      0.0
     ],
     [
      -0.7,
-     24.0,
+     24.0999985,
      0.78
     ],
     [
      0.7,
-     23.4000015,
+     23.5,
      0.0
     ],
     [
      0.7,
-     23.4000015,
+     23.5,
      0.78
     ],
     [
      0.7,
-     24.0,
+     24.0999985,
      0.0
     ],
     [
      0.7,
-     24.0,
+     24.0999985,
      0.78
     ]
    ],

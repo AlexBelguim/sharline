@@ -1065,7 +1065,7 @@
    "room": "hold",
    "position_design": [
     0,
-    23.7,
+    23.8,
     0.79
    ],
    "forward_design": [
@@ -1076,7 +1076,7 @@
    "position_bevy": [
     0,
     0.79,
-    -23.7
+    -23.8
    ],
    "forward_bevy": [
     0.0,

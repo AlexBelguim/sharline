@@ -8,8 +8,6 @@ no light sources (their ceiling panels are emissive only).
 """
 import math
 
-from mathutils import Vector
-
 import ship_dressing as D
 from ship_lib import (box, col_box, cylinder, frame, lathe, ring, room, rrect, slab, tube, wall_frame)
 from ship_shell import H

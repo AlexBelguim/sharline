@@ -9,8 +9,8 @@ import math
 from mathutils import Matrix, Vector
 
 import ship_dressing as D
-from ship_lib import (T, box, col_box, col_obox, cylinder, frame, light, look_at, node_extras, prop, ring, room, rr_ring,
-                      rrect, slab, socket, tube, wall_frame)
+from ship_lib import (T, box, col_box, cylinder, frame, lathe, light, look_at, prop, ring, room, rr_ring, rrect, slab,
+                      socket, tube, wall_frame)
 from ship_shell import H, wall
 from ship_cockpit import screen_extras
 
@@ -162,8 +162,8 @@ def galley():
     D.towel((wx + .7, 7.95, .9), .26, .34, "fab_sage", "fab_clay", yaw=90)
     D.potted_plant((wx + .38, 6.43, 1.86), "galley_fridge_plant", size=.7)
     D.rug_rect(-4.3, -3.72, 6.3, 8.15, "rug_runner")
-    # the larder unit on the front wall
-    prop("kitchen_tall_oak", (-3.55, 6.06, 0), yaw=180, back=0.0)
+    # an open pantry shelf on the front wall: jars, crocks, plates and a basket
+    pantry(-3.95, -3.15, 6.06)
     # fold-down table under the porthole, two stools
     ty0, ty1 = 8.82, 9.78
     tz = .74
@@ -191,6 +191,31 @@ def galley():
     wall_clock((-1.06, 9.35, 1.85))
     light("LIGHT_galley_main", (-2.9, 8.0, 2.62), 35, 6.0)
     light("LIGHT_galley_counter", (-4.62, 7.2, 1.36), 10, 2.5)
+
+
+def pantry(x0, x1, yw, depth=.34, h=1.75):
+    """Open wood shelves against a wall at y = yw (facing +Y), stocked like a well-used ship galley."""
+    y1 = yw + depth
+    for x in (x0, x1 - .03):
+        box("wood_dark", (x, yw, 0), (x + .03, y1, h), bevel=.006, grain=2)
+    box("wood", (x0, yw, 0), (x1, yw + .015, h), grain=2)                      # back board
+    shelves = (.08, .5, .9, 1.3, h - .03)
+    for z in shelves:
+        box("wood", (x0 + .03, yw + .015, z), (x1 - .03, y1, z + .03), bevel=.005, grain=0)
+    col_box("galley_pantry", (x0, yw, 0), (x1, y1, h), "wood_thin")
+    w = x1 - x0
+    # a basket on the floor shelf, crocks and jars above, plates and mugs on top
+    box("canvas", (x0 + .08, yw + .05, .11), (x0 + .4, y1 - .03, .32), bevel=.03, segs=2)
+    for k, key in enumerate(("terracotta", "pot_cream", "terracotta")):
+        lathe(key, [(0, 0), (.06, 0), (.075, .12), (.05, .18), (.055, .2), (0, .2)], (x0 + .14 + k * .2, yw + .18, .53), seg=12)
+    for k, fill in enumerate(("paint_clay", "wood", "paint_sage", "paint_cream_l")):
+        D.jar((x0 + .12 + k * .17, yw + .17, .93), h=.14 - .02 * (k % 2), fill=fill)
+    for k in range(5):
+        cylinder("ceramic", (x0 + .2, yw + .17, 1.33 + k * .018), .1, .014, seg=16)
+    D.mug((x0 + .48, yw + .17, 1.33), "paint_sage")
+    D.mug((x0 + .62, yw + .17, 1.33), "paint_clay")
+    D.potted_plant((x0 + w / 2, yw + .17, h), "galley_pantry_plant", size=.7)
+    D.wall_vine(Vector((x0 + w / 2 + .1, yw + .2, h + .03)), "galley_pantry_vine", .35, .55)
 
 
 def stool(x, y, key):

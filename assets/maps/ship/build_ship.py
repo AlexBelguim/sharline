@@ -11,7 +11,6 @@ Writes:
   game/assets/maps/ship/sockets.json        every socket with design and Bevy positions and forward vectors
   assets/maps/ship/ship_interior.blend, assets/maps/ship/build_report.json
 """
-import json
 import sys
 import time
 from pathlib import Path

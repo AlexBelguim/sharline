@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 import ship_dressing as D
 from ship_lib import (T, box, col_box, col_obox, col_prism, cylinder, emit, frame, in_room, light, loft, loft_bm,
                       look_at, node_extras, ring, room, rr_ring, rrect, slab, socket, sweep, tube, ellipsoid, wall_frame)
-from ship_shell import H, aisle_profile, ceiling_panel
+from ship_shell import ceiling_panel
 
 A, DEP, CY, ZS, B, NEXP = 3.6, 3.3, 3.3, 0.72, 2.4, 2.6
 REAR = 5.94
@@ -110,7 +110,6 @@ def canopy_rib(path, w=.11, d_in=.075, d_out=.03):
 
 def sill(path):
     path = [Vector(p) for p in path]
-    ups = [(0, 0, 1)] * len(path)
     # ledge profile: x = side (outward is +x for a CCW path seen from above... use explicit inward offsets instead)
     loops_slate, loops_wood = [], []
     for i, p in enumerate(path):
@@ -175,8 +174,23 @@ def cab_dressing():
             u0, u1 = (y0, y1) if side < 0 else (-y1, -y0)
             slab("wood", rrect(u0, u1, .16, ZS - .14, .05, 3), 0, .022, M, bevel=.008, grain=2)
             box("slate", (u0 - .02, 0, 0), (u1 + .02, .03, .12), M, bevel=.006)
-    # the cab's rear wall round the aisle portal: wainscot and two inset panels inside the cab profile
-    M = wall_frame((0, REAR, 0), (0, -1, 0))                # u = +X
+    # the cab's rear wall: a cream skin following the cab profile (left, right, and over the portal), then wainscot
+    # and two inset panels
+    M = wall_frame((0, REAR, 0), (0, -1, 0))                # u = +X, v = +Z: polygon points are (x, z)
+    xc = 1.04                                                # the aisle portal's frame edge
+    arc = [cab(1, (math.pi / 2) * k / 32, .004) for k in range(33)]      # port half, x from A down to 0
+    arc = [(p.x, p.z) for p in arc]
+    i = next(k for k, (x, z) in enumerate(arc) if x < xc)
+    (x0, z0), (x1, z1) = arc[i - 1], arc[i]
+    zx = z0 + (z1 - z0) * (x0 - xc) / (x0 - x1)              # the profile's height at x = xc
+    outer = arc[:i]                                          # x >= xc
+    inner = arc[i:]                                          # x < xc, up to the crown
+    port = [(xc, 0.0), (A - .004, 0.0)] + outer + [(xc, zx)]
+    slab("paint_cream", port, 0, .008, M)
+    slab("paint_cream", [(-x, z) for x, z in reversed(port)], 0, .008, M)
+    over = [(-xc, 2.82), (xc, 2.82), (xc, zx)] + inner[:-1] + [(0.0, inner[-1][1])] + \
+           [(-x, z) for x, z in reversed(inner[:-1])] + [(-xc, zx)]
+    slab("paint_cream", over, 0, .008, M)
     for s in (-1, 1):
         a, b = sorted((s * 1.12, s * 3.3))
         slab("wood", rrect(a, b, .16, .76, .05, 3), 0, .022, M, bevel=.008, grain=2)
@@ -374,7 +388,6 @@ def side_console(x, y0, y1, side):
 def wall_console(side, y, screen_key, node, name):
     """A standing console against the cab side wall: cabinet with a wood top, the screen above in a wood bezel."""
     xw = side * A
-    xin = side * (A - .48)
     sgn = -side           # the console faces inboard
     M = wall_frame((xw, 0, 0), (sgn, 0, 0))
     u = (lambda yy: yy if sgn > 0 else -yy)

@@ -2,6 +2,186 @@
  "schema": 1,
  "volumes": [
   {
+   "name": "FOL_aisle_planter_stbd_93",
+   "foliage": "bush",
+   "density": 1.2,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     9.0,
+     1.6
+    ],
+    "max": [
+     -0.655,
+     9.6,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_vine_stbd_93",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     9.1,
+     0.92
+    ],
+    "max": [
+     -0.655,
+     9.5,
+     1.67
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_planter_port_110",
+   "foliage": "bush",
+   "density": 1.2,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     0.655,
+     10.7,
+     1.6
+    ],
+    "max": [
+     1.055,
+     11.3,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_vine_port_110",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     0.655,
+     10.8,
+     0.92
+    ],
+    "max": [
+     1.055,
+     11.2,
+     1.67
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_planter_stbd_130",
+   "foliage": "bush",
+   "density": 1.2,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     12.7,
+     1.6
+    ],
+    "max": [
+     -0.655,
+     13.3,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_vine_stbd_130",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     12.8,
+     0.92
+    ],
+    "max": [
+     -0.655,
+     13.2,
+     1.67
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_planter_port_150",
+   "foliage": "bush",
+   "density": 1.2,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     0.655,
+     14.7,
+     1.6
+    ],
+    "max": [
+     1.055,
+     15.3,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_vine_port_150",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     0.655,
+     14.8,
+     0.92
+    ],
+    "max": [
+     1.055,
+     15.2,
+     1.67
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_planter_stbd_170",
+   "foliage": "bush",
+   "density": 1.2,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     16.7,
+     1.6
+    ],
+    "max": [
+     -0.655,
+     17.3,
+     1.95
+    ]
+   }
+  },
+  {
+   "name": "FOL_aisle_vine_stbd_170",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.055,
+     16.8,
+     0.92
+    ],
+    "max": [
+     -0.655,
+     17.2,
+     1.67
+    ]
+   }
+  },
+  {
    "name": "FOL_kc_shelf_plant",
    "foliage": "bush",
    "density": 1.3,
@@ -286,6 +466,42 @@
      -4.466,
      6.584,
      2.168
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_pantry_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -3.704,
+     6.076,
+     1.8284
+    ],
+    "max": [
+     -3.396,
+     6.384,
+     2.058
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_pantry_vine",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -3.625,
+     6.085,
+     1.23
+    ],
+    "max": [
+     -3.275,
+     6.435,
+     1.83
     ]
    }
   },
