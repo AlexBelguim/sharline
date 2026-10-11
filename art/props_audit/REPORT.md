@@ -412,6 +412,13 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     a 4k rebake), and is 2.53 x 4.05 x 2.85 m. Its collision is three hulls from `_trellis/hulls/tractor.json`:
     the front wheels and bonnet, the rear wheels and body, and the cab. The audit flags tiny TRELLIS fragments
     (FLOATING) and a stray point 2 cm below the ground (PIVOT); the tyres themselves sit on Z = 0.
+  - `caravan` (`vehicles`, tags `camp` and `extraction`): a touring caravan in the camper van's style (cream
+    over sage with the clay-orange stripe), a TRELLIS.2 placeholder; the pick is s37 in
+    `vehicles/caravan_refs.jpg`. Its axles sit in the middle and its jockey wheel at the drawbar, so the vehicle
+    script's four-corner tyre check would have sunk it 19 cm into the ground. `_trellis/ground_fix.py` levels
+    the underside on the main wheels first, and `_trellis/run_vehicle.py` runs `process_vehicle.py` unchanged
+    but without that shift. It is 2.38 x 5.28 x 2.60 m. Its collision is six hulls: the body in four, so the
+    rounded box is not shaved, plus the running gear and the drawbar.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

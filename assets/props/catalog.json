@@ -14105,6 +14105,30 @@
       "triangles": 13998,
       "collision_volumes": 3,
       "loot_slots": []
+    },
+    {
+      "id": "caravan",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "camp",
+        "extraction"
+      ],
+      "glb": "props/vehicles/caravan/caravan.glb",
+      "lod1": "props/vehicles/caravan/caravan_lod1.glb",
+      "collision": "props/vehicles/caravan/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_caravan_s37.png), 2026-10-11 extraction fill (batch 17), a placeholder like the vehicle set; underside levelled on the main wheels (ground_fix.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3752593994140625,
+        5.277401924133301,
+        2.599931001663208
+      ],
+      "triangles": 13000,
+      "collision_volumes": 6,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

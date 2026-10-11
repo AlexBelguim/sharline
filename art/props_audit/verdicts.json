@@ -1601,5 +1601,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a 2060s electric farm tractor, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (sage green body, cream roof and hubs, graphite chassis, a battery bonnet with a light bar, no exhaust, no brand; pick s11 of four, refs in vehicles/tractor_refs.jpg), TRELLIS.2 at 1536 upsample, 14k tris with a 4k rebake, fitted 2.85 m high (2.53 x 4.05 m), front -Y; three convex hulls from hulls/tractor.json (front wheels and bonnet, rear wheels and body, cab)",
   "left": ""
+ },
+ "caravan": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a touring caravan in the camper van's style, a TRELLIS.2 placeholder: an original Krea2 reference (cream over sage two-tone with a clay-orange stripe, a wide dark front window, a side door, a roof vent, a tandem axle, an A-frame drawbar with a jockey wheel and a gas box; pick s37 of four, refs in vehicles/caravan_refs.jpg), TRELLIS.2 at 1536 upsample; the underside levelled on the main wheels (ground_fix.py: the jockey wheel sat 7 cm lower and the four-corner tyre check would have sunk the model 19 cm), 13k tris with a 4k rebake, fitted 2.6 m high (2.38 x 5.28 m), front (drawbar) -Y; six convex hulls from hulls/caravan.json (the body in four, the running gear, the drawbar)",
+  "left": ""
  }
 }
