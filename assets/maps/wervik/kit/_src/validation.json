@@ -1,0 +1,857 @@
+{
+  "wv_asphalt_worn": {
+    "mean_linear": [
+      0.1385,
+      0.1275,
+      0.1435
+    ],
+    "albedo_seam_ratio": [
+      1.082,
+      1.048
+    ],
+    "height_seam_ratio": [
+      1.253,
+      1.204
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0046
+  },
+  "wv_asphalt_patched": {
+    "mean_linear": [
+      0.1267,
+      0.1172,
+      0.1325
+    ],
+    "albedo_seam_ratio": [
+      1.434,
+      1.444
+    ],
+    "height_seam_ratio": [
+      1.78,
+      1.697
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0047
+  },
+  "wv_asphalt_repaired": {
+    "mean_linear": [
+      0.1328,
+      0.1222,
+      0.1377
+    ],
+    "albedo_seam_ratio": [
+      1.024,
+      1.184
+    ],
+    "height_seam_ratio": [
+      1.138,
+      1.261
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0051
+  },
+  "wv_concrete_tiles": {
+    "mean_linear": [
+      0.3546,
+      0.3413,
+      0.3067
+    ],
+    "albedo_seam_ratio": [
+      1.64,
+      1.473
+    ],
+    "height_seam_ratio": [
+      0.875,
+      0.153
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_kerb_granite": {
+    "mean_linear": [
+      0.3062,
+      0.2957,
+      0.2901
+    ],
+    "albedo_seam_ratio": [
+      1.286,
+      5.955
+    ],
+    "height_seam_ratio": [
+      1.014,
+      1.1
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0054
+  },
+  "wv_gutter_channel": {
+    "mean_linear": [
+      0.3312,
+      0.3056,
+      0.2592
+    ],
+    "albedo_seam_ratio": [
+      0.182,
+      22.125
+    ],
+    "height_seam_ratio": [
+      0.634,
+      2.708
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0056
+  },
+  "wv_road_markings": {
+    "mean_linear": [
+      0.7726,
+      0.7379,
+      0.6477
+    ],
+    "albedo_seam_ratio": [
+      4.429,
+      0.671
+    ],
+    "height_seam_ratio": [
+      1.734,
+      0.0
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0055
+  },
+  "wv_bluestone": {
+    "mean_linear": [
+      0.1031,
+      0.1176,
+      0.1434
+    ],
+    "albedo_seam_ratio": [
+      0.898,
+      1.572
+    ],
+    "height_seam_ratio": [
+      1.083,
+      0.979
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0055
+  },
+  "wv_wood_paint_green": {
+    "mean_linear": [
+      0.0362,
+      0.0761,
+      0.0463
+    ],
+    "albedo_seam_ratio": [
+      0.2,
+      0.487
+    ],
+    "height_seam_ratio": [
+      0.801,
+      0.664
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_wood_paint_oxblood": {
+    "mean_linear": [
+      0.1516,
+      0.0307,
+      0.0241
+    ],
+    "albedo_seam_ratio": [
+      0.513,
+      0.387
+    ],
+    "height_seam_ratio": [
+      0.479,
+      0.561
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0066
+  },
+  "wv_wood_paint_cream": {
+    "mean_linear": [
+      0.6712,
+      0.6073,
+      0.4517
+    ],
+    "albedo_seam_ratio": [
+      0.275,
+      1.632
+    ],
+    "height_seam_ratio": [
+      1.169,
+      1.519
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_wood_paint_green_faded": {
+    "mean_linear": [
+      0.1004,
+      0.1693,
+      0.1139
+    ],
+    "albedo_seam_ratio": [
+      1.324,
+      1.997
+    ],
+    "height_seam_ratio": [
+      0.99,
+      1.751
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0065
+  },
+  "wv_wood_paint_oxblood_faded": {
+    "mean_linear": [
+      0.2823,
+      0.0786,
+      0.0649
+    ],
+    "albedo_seam_ratio": [
+      0.737,
+      1.017
+    ],
+    "height_seam_ratio": [
+      0.77,
+      0.949
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0063
+  },
+  "wv_wood_boarding": {
+    "mean_linear": [
+      0.2113,
+      0.1757,
+      0.1328
+    ],
+    "albedo_seam_ratio": [
+      0.492,
+      1.274
+    ],
+    "height_seam_ratio": [
+      0.493,
+      0.0
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0058
+  },
+  "wv_render_smooth": {
+    "mean_linear": [
+      0.6701,
+      0.6053,
+      0.4851
+    ],
+    "albedo_seam_ratio": [
+      0.441,
+      0.701
+    ],
+    "height_seam_ratio": [
+      1.025,
+      0.963
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0047
+  },
+  "wv_setts_rows": {
+    "mean_linear": [
+      0.1542,
+      0.1391,
+      0.1378
+    ],
+    "albedo_seam_ratio": [
+      0.786,
+      0.801
+    ],
+    "height_seam_ratio": [
+      1.051,
+      0.656
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0062
+  },
+  "wv_setts_rows_weedy": {
+    "mean_linear": [
+      0.1455,
+      0.1378,
+      0.1241
+    ],
+    "albedo_seam_ratio": [
+      1.219,
+      1.715
+    ],
+    "height_seam_ratio": [
+      1.328,
+      0.68
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0061
+  },
+  "wv_setts_fan": {
+    "mean_linear": [
+      0.1582,
+      0.1448,
+      0.1445
+    ],
+    "albedo_seam_ratio": [
+      0.676,
+      1.351
+    ],
+    "height_seam_ratio": [
+      0.555,
+      1.627
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0065
+  },
+  "wv_pavers_herringbone": {
+    "mean_linear": [
+      0.2557,
+      0.0802,
+      0.0461
+    ],
+    "albedo_seam_ratio": [
+      1.255,
+      1.433
+    ],
+    "height_seam_ratio": [
+      0.132,
+      0.039
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0062
+  },
+  "wv_pavers_stretcher": {
+    "mean_linear": [
+      0.2666,
+      0.0837,
+      0.0489
+    ],
+    "albedo_seam_ratio": [
+      1.527,
+      1.46
+    ],
+    "height_seam_ratio": [
+      0.126,
+      0.021
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_market_slabs": {
+    "mean_linear": [
+      0.3128,
+      0.2781,
+      0.221
+    ],
+    "albedo_seam_ratio": [
+      1.383,
+      1.63
+    ],
+    "height_seam_ratio": [
+      0.303,
+      0.509
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0062
+  },
+  "wv_market_slabs_plain": {
+    "mean_linear": [
+      0.3322,
+      0.297,
+      0.238
+    ],
+    "albedo_seam_ratio": [
+      7.738,
+      1.566
+    ],
+    "height_seam_ratio": [
+      12.382,
+      0.226
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0058
+  },
+  "wv_brick_red_flemish": {
+    "mean_linear": [
+      0.2029,
+      0.1001,
+      0.0734
+    ],
+    "albedo_seam_ratio": [
+      0.533,
+      0.417
+    ],
+    "height_seam_ratio": [
+      0.712,
+      0.555
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0065
+  },
+  "wv_brick_red_stretcher": {
+    "mean_linear": [
+      0.2182,
+      0.0963,
+      0.0665
+    ],
+    "albedo_seam_ratio": [
+      0.734,
+      0.423
+    ],
+    "height_seam_ratio": [
+      0.904,
+      0.573
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0061
+  },
+  "wv_brick_yellow_flemish": {
+    "mean_linear": [
+      0.4961,
+      0.3562,
+      0.2055
+    ],
+    "albedo_seam_ratio": [
+      1.148,
+      1.035
+    ],
+    "height_seam_ratio": [
+      0.68,
+      0.576
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0061
+  },
+  "wv_brick_yellow_stretcher": {
+    "mean_linear": [
+      0.4999,
+      0.3562,
+      0.1953
+    ],
+    "albedo_seam_ratio": [
+      1.344,
+      1.112
+    ],
+    "height_seam_ratio": [
+      0.839,
+      0.587
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_brick_red_soot": {
+    "mean_linear": [
+      0.122,
+      0.0558,
+      0.0402
+    ],
+    "albedo_seam_ratio": [
+      0.383,
+      0.419
+    ],
+    "height_seam_ratio": [
+      0.765,
+      0.595
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_brick_yellow_stained": {
+    "mean_linear": [
+      0.3991,
+      0.2893,
+      0.1651
+    ],
+    "albedo_seam_ratio": [
+      0.89,
+      0.912
+    ],
+    "height_seam_ratio": [
+      0.721,
+      0.563
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_brick_red_damp": {
+    "mean_linear": [
+      0.1658,
+      0.0841,
+      0.0613
+    ],
+    "albedo_seam_ratio": [
+      0.571,
+      15.897
+    ],
+    "height_seam_ratio": [
+      0.707,
+      4.115
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "u_only",
+    "normal_length_max_error": 0.0062
+  },
+  "wv_brick_yellow_damp": {
+    "mean_linear": [
+      0.4005,
+      0.2896,
+      0.1627
+    ],
+    "albedo_seam_ratio": [
+      1.356,
+      44.638
+    ],
+    "height_seam_ratio": [
+      0.649,
+      4.073
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "u_only",
+    "normal_length_max_error": 0.0062
+  },
+  "wv_brick_painted_white": {
+    "mean_linear": [
+      0.745,
+      0.6987,
+      0.6146
+    ],
+    "albedo_seam_ratio": [
+      0.242,
+      0.764
+    ],
+    "height_seam_ratio": [
+      0.891,
+      1.27
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_brick_painted_bone": {
+    "mean_linear": [
+      0.5257,
+      0.475,
+      0.39
+    ],
+    "albedo_seam_ratio": [
+      0.189,
+      0.089
+    ],
+    "height_seam_ratio": [
+      0.94,
+      0.984
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_brick_painted_sage": {
+    "mean_linear": [
+      0.3486,
+      0.3658,
+      0.2221
+    ],
+    "albedo_seam_ratio": [
+      0.502,
+      0.421
+    ],
+    "height_seam_ratio": [
+      1.167,
+      1.182
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_brick_painted_bone_peeling": {
+    "mean_linear": [
+      0.394,
+      0.3409,
+      0.2724
+    ],
+    "albedo_seam_ratio": [
+      1.364,
+      0.155
+    ],
+    "height_seam_ratio": [
+      1.371,
+      0.877
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0064
+  },
+  "wv_render_spalled": {
+    "mean_linear": [
+      0.4377,
+      0.3684,
+      0.2726
+    ],
+    "albedo_seam_ratio": [
+      0.784,
+      0.377
+    ],
+    "height_seam_ratio": [
+      1.024,
+      0.677
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0065
+  },
+  "wv_stone_plinth": {
+    "mean_linear": [
+      0.2865,
+      0.2617,
+      0.2072
+    ],
+    "albedo_seam_ratio": [
+      0.868,
+      0.0
+    ],
+    "height_seam_ratio": [
+      0.881,
+      0.0
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0061
+  },
+  "wv_shutter_rusted": {
+    "mean_linear": [
+      0.1571,
+      0.1746,
+      0.1376
+    ],
+    "albedo_seam_ratio": [
+      0.985,
+      2.789
+    ],
+    "height_seam_ratio": [
+      1.433,
+      1.287
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0057
+  },
+  "wv_awning_canvas": {
+    "mean_linear": [
+      0.322,
+      0.3177,
+      0.2365
+    ],
+    "albedo_seam_ratio": [
+      41.824,
+      0.174
+    ],
+    "height_seam_ratio": [
+      0.157,
+      0.154
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0035
+  },
+  "wv_roof_pantile": {
+    "mean_linear": [
+      0.3554,
+      0.0918,
+      0.0471
+    ],
+    "albedo_seam_ratio": [
+      35.401,
+      50.351
+    ],
+    "height_seam_ratio": [
+      8.057,
+      13.71
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_roof_pantile_moss": {
+    "mean_linear": [
+      0.2875,
+      0.096,
+      0.0441
+    ],
+    "albedo_seam_ratio": [
+      5.255,
+      17.041
+    ],
+    "height_seam_ratio": [
+      7.638,
+      13.171
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_roof_slate": {
+    "mean_linear": [
+      0.0475,
+      0.0515,
+      0.0681
+    ],
+    "albedo_seam_ratio": [
+      3.4,
+      29.467
+    ],
+    "height_seam_ratio": [
+      1.11,
+      12.25
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0057
+  },
+  "wv_roof_slate_moss": {
+    "mean_linear": [
+      0.0549,
+      0.0607,
+      0.0657
+    ],
+    "albedo_seam_ratio": [
+      3.739,
+      18.48
+    ],
+    "height_seam_ratio": [
+      2.17,
+      11.536
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_zinc_seam": {
+    "mean_linear": [
+      0.2166,
+      0.2472,
+      0.2704
+    ],
+    "albedo_seam_ratio": [
+      6.999,
+      1.241
+    ],
+    "height_seam_ratio": [
+      0.136,
+      1.153
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0049
+  },
+  "wv_iron_painted": {
+    "mean_linear": [
+      0.0237,
+      0.0315,
+      0.0241
+    ],
+    "albedo_seam_ratio": [
+      0.517,
+      0.214
+    ],
+    "height_seam_ratio": [
+      0.955,
+      0.965
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0058
+  },
+  "wv_concrete_cast": {
+    "mean_linear": [
+      0.3493,
+      0.3413,
+      0.314
+    ],
+    "albedo_seam_ratio": [
+      0.592,
+      23.28
+    ],
+    "height_seam_ratio": [
+      1.093,
+      3.107
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0055
+  }
+}

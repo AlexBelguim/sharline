@@ -1,0 +1,25 @@
+{
+  "id": "power_transformer",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "substation",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/industrial/power_transformer/power_transformer.glb",
+  "lod1": "props/industrial/power_transformer/power_transformer_lod1.glb",
+  "collision": "props/industrial/power_transformer/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): yard power transformer",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.0,
+    3.200000047683716,
+    4.090000152587891
+  ],
+  "triangles": 6464,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

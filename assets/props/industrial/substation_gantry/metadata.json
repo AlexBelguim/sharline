@@ -1,0 +1,24 @@
+{
+  "id": "substation_gantry",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "substation",
+    "extraction"
+  ],
+  "glb": "props/industrial/substation_gantry/substation_gantry.glb",
+  "lod1": "props/industrial/substation_gantry/substation_gantry_lod1.glb",
+  "collision": "props/industrial/substation_gantry/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 12 m lattice gantry",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    13.0,
+    1.005030632019043,
+    9.625
+  ],
+  "triangles": 4726,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

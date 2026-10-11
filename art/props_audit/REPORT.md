@@ -318,6 +318,20 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `industrial`: pipe_run_6m, pipe_elbow and pipe_valve, all at a 0.8 m centre height, so they join flange to flange.
   - Lootable: control_cabinet (`electrical_box`, its door ajar on breakers).
 
+- **Batch 10, container park (11 props, tag `container_park`):**
+  - `junk`: the 6 m roll-off skip, empty (rolloff_skip) and filled by type: rolloff_skip_rubble, _wood, _green and
+    _metal. The rim is at 2.4 m, so a skip set against the 2.5 m deck sits just under its edge.
+  - `utilities`: bottle_bank, textile_bank, boom_barrier.
+  - `industrial`: hazmat_cage.
+  - `buildings`: guard_hut (enterable).
+  - Lootable: ewaste_cage (`pc_case`, the e-waste shed's L3 pocket). crt_tv is dropped because the core agent's
+    `tv_old` exists.
+
+- **Batch 11, substation (5 props, tag `substation`):**
+  - `industrial`: power_transformer (`metal_heavy` cover), substation_gantry (12 m lattice) and isolator_switch.
+  - `fences`: substation_fence_panel (chain link with barbed wire, tiles every 3 m).
+  - `buildings`: control_kiosk (enterable). The X4 breaker stays a map object.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

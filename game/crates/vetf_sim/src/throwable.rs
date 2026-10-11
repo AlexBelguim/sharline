@@ -277,7 +277,15 @@ pub struct MolotovSpec {
     pub spread_s: f32,
     pub burn_s: f32,
     pub height_m: f32,
+    /// The fire follows the ground down to this far below its burst point (a slope, a step down): flames show and
+    /// feet burn there; lower ground (a drop) neither. Upward it reaches `height_m` (a ledge, a crate top).
+    #[serde(default = "default_follow_m")]
+    pub follow_m: f32,
     pub damage: FireDamage,
+}
+
+fn default_follow_m() -> f32 {
+    0.5
 }
 
 /// Burn damage, through the usual halo and health rules.
@@ -333,6 +341,7 @@ impl ThrowablesFile {
             m.spread_s,
             m.burn_s,
             m.height_m,
+            m.follow_m,
             m.damage.dps,
             m.damage.pulse_s,
             m.damage.shield_soak,
@@ -430,12 +439,14 @@ impl ThrowablesFile {
         }
         if m.damage.dps < 0.0
             || m.ground_drop_m < 0.0
+            || m.follow_m < 0.0
             || s.douse_overlap_m < 0.0
             || s.sight_chord_m < 0.0
             || s.skirt_m < 0.0
         {
             return Err(
-                "throwables.ron: dps, ground_drop_m, douse_overlap_m, sight_chord_m and skirt_m must be 0 or more"
+                "throwables.ron: dps, ground_drop_m, follow_m, douse_overlap_m, sight_chord_m and skirt_m must be 0 or \
+                 more"
                     .into(),
             );
         }
@@ -1339,10 +1350,12 @@ impl Fire {
         self.age as f32 * dt >= m.burn_s
     }
 
-    /// Whether feet at `feet` stand in it.
+    /// Whether feet at `feet` stand in it: within its radius now, and from `follow_m` below its burst point (the
+    /// ground it follows down) to `height_m` above it. The flames on screen cover the same ground (val_etf
+    /// `render::throw_fx::fire_ground`).
     pub fn burns(&self, m: &MolotovSpec, dt: f32, feet: Vec3) -> bool {
         let d = Vec3::new(feet.x - self.at.x, 0.0, feet.z - self.at.z).length();
-        d <= self.radius(m, dt) && feet.y >= self.at.y - 0.5 && feet.y <= self.at.y + m.height_m
+        d <= self.radius(m, dt) && feet.y >= self.at.y - m.follow_m && feet.y <= self.at.y + m.height_m
     }
 }
 
@@ -2021,6 +2034,10 @@ mod tests {
         assert!(f.burns(m, DT, Vec3::new(5.0 + m.radius_m - 0.1, 0.0, 5.0)));
         assert!(!f.burns(m, DT, Vec3::new(5.0 + m.radius_m + 0.1, 0.0, 5.0)), "beside it");
         assert!(!f.burns(m, DT, Vec3::new(5.0, 3.0, 5.0)), "on a roof above it");
+        // Down a slope or a step as far as the flames follow the ground, not off a drop.
+        assert!(f.burns(m, DT, Vec3::new(6.0, -m.follow_m + 0.02, 5.0)), "down the slope it follows");
+        assert!(!f.burns(m, DT, Vec3::new(6.0, -m.follow_m - 0.3, 5.0)), "off a drop");
+        assert!(f.burns(m, DT, Vec3::new(6.0, m.height_m - 0.1, 5.0)), "on a low ledge in it");
         f.age = 1;
         assert!(!f.burns(m, DT, Vec3::new(5.0 + m.radius_m - 0.1, 0.0, 5.0)), "not spread that far yet");
         let mut w = ThrowWorld { fires: vec![Fire::new(id(2), Vec3::ZERO)], ..Default::default() };

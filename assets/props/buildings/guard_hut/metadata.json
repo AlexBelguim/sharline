@@ -1,0 +1,24 @@
+{
+  "id": "guard_hut",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "container_park",
+    "extraction"
+  ],
+  "glb": "props/buildings/guard_hut/guard_hut.glb",
+  "lod1": "props/buildings/guard_hut/guard_hut_lod1.glb",
+  "collision": "props/buildings/guard_hut/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): gate guard hut, enterable",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.4362807273864746,
+    2.4100000858306885,
+    2.7899999618530273
+  ],
+  "triangles": 1432,
+  "collision_volumes": 18,
+  "loot_slots": []
+}

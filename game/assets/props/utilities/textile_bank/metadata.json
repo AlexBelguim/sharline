@@ -1,0 +1,25 @@
+{
+  "id": "textile_bank",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "container_park",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/textile_bank/textile_bank.glb",
+  "lod1": "props/utilities/textile_bank/textile_bank_lod1.glb",
+  "collision": "props/utilities/textile_bank/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): clothes bank",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.3581905364990234,
+    2.02150559425354,
+    2.0
+  ],
+  "triangles": 980,
+  "collision_volumes": 1,
+  "loot_slots": []
+}
