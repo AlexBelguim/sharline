@@ -475,7 +475,8 @@ fn place_tags(
     }
 }
 
-/// The match's own UI hidden while the lobby is in the ship (put back as it was when the ship goes).
+/// The match's own UI hidden while the ship is on screen in a match (its lobby, or the hatch climb before the launch),
+/// put back as it was when the ship goes.
 #[derive(Component)]
 struct HiddenForShip(Visibility);
 
@@ -492,7 +493,7 @@ fn hide_match_ui(
         if scope.0 != AppState::InGame {
             continue;
         }
-        match (view.lobby, hidden) {
+        match (view.shown, hidden) {
             (true, None) => {
                 commands.entity(e).insert(HiddenForShip(*vis));
                 *vis = Visibility::Hidden;
