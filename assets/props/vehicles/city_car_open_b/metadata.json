@@ -1,0 +1,23 @@
+{
+  "id": "city_car_open_b",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "abandoned"
+  ],
+  "glb": "props/vehicles/city_car_open_b/city_car_open_b.glb",
+  "lod1": "props/vehicles/city_car_open_b/city_car_open_b_lod1.glb",
+  "collision": "props/vehicles/city_car_open_b/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.7994630336761475,
+    2.9983067512512207,
+    1.8281874656677246
+  ],
+  "triangles": 11999,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

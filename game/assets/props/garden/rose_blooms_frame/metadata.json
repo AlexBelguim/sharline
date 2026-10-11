@@ -1,0 +1,22 @@
+{
+  "id": "rose_blooms_frame",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/rose_blooms_frame/rose_blooms_frame.glb",
+  "lod1": "props/garden/rose_blooms_frame/rose_blooms_frame_lod1.glb",
+  "collision": "props/garden/rose_blooms_frame/collision.json",
+  "source": "original procedural v3",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.7878713607788086,
+    1.4732797145843506,
+    2.7646262645721436
+  ],
+  "triangles": 1404,
+  "collision_volumes": 0,
+  "loot_slots": []
+}

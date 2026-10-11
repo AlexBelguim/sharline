@@ -1,0 +1,22 @@
+{
+  "id": "rose_blooms_low",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/rose_blooms_low/rose_blooms_low.glb",
+  "lod1": "props/garden/rose_blooms_low/rose_blooms_low_lod1.glb",
+  "collision": "props/garden/rose_blooms_low/collision.json",
+  "source": "original procedural v3",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.012258529663086,
+    1.1335316896438599,
+    0.6496275067329407
+  ],
+  "triangles": 576,
+  "collision_volumes": 0,
+  "loot_slots": []
+}

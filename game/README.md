@@ -46,7 +46,8 @@ After mockups 04 / 04b (`design/ui/mockups`). The left nav has **PLAY** (with **
   Tab / Shift+Tab or ↑↓ inside a flyout, ←→ on a toggle, stepper or the tabs, Esc back to the nav.
 - **Saved per user** (in `~/.config/shardline`, `%APPDATA%\shardline` or `~/Library/Application Support/shardline`;
   `VETF_CONFIG_DIR` overrides): the name (`profile.ron`), the recent games (`recent.ron`, with the mode each was
-  joined in) and the loadout presets (`loadouts.ron`).
+  joined in), the loadout presets (`loadouts.ron`), the player ID (`identity.ron`), friends (`friends.ron`) and
+  match history (`history.ron`).
 
 ### Loadout
 Opens from the lobby's **LOADOUT** and the ESC menu's **LOADOUT**; presets **A / B / C**, **+ SAVE AS**, **CONFIRM**.
@@ -86,6 +87,21 @@ necessary. Nobody needs Tailscale, a Steam account, or manual port forwarding.
 System clipboard support is enabled, including Ctrl+V and the PASTE button.
 The public Iroh discovery and relay services need internet access and are rate-limited, with no uptime
 guarantee. A relayed connection can have higher latency. If the host leaves, the match ends.
+
+**Friends (no invite links):** **F7** (or FRIENDS on the main menu, in the lobby and in the ESC menu) opens COMMS:
+- **PROFILE:** your callsign and your **friend code** (`SLF-…`, the same every launch: the game makes a player ID
+  once and keeps it in `identity.ron`). COPY it and send it to a friend once. **ONLINE** off stops the friends
+  network entirely.
+- **FRIENDS:** paste a friend's code in ADD FRIEND; they get a pop-up to ACCEPT or DECLINE (it waits in their
+  FRIENDS if they were offline). Friends show online, in the menu, in a lobby (mode, map, players) or in a match.
+  **JOIN** gets you into a friend's game; **INVITE** (from your game) pops up on theirs, and their JOIN brings them
+  in. Players of this match (or the last one) can be added with ADD FRIEND; REMOVE and BLOCK are per friend.
+- **HISTORY:** your last 200 finished matches (`history.ron`), with everyone you played with and ADD FRIEND.
+- **WHO CAN JOIN = Friends only:** an internet game only your friends get into (from FRIENDS); there is no invite
+  to share. Join code, LAN only and Direct IP work as before (and are the fallback).
+- Only friends see what you are doing; your name and ID go only to players you add or play with. Two game
+  instances on one machine share one player ID unless one is started with its own `VETF_CONFIG_DIR`.
+  `VETF_FRIENDS=0` (and scripted runs) keep the friends network off.
 
 **Direct IP / LAN:** select Direct IP or LAN only when hosting to avoid starting Iroh.
 Friends can still enter `ip:port` or the old short address code. The default is UDP 47820.
@@ -139,6 +155,7 @@ folder).
 | G | With the UGL-40 under the Mako: fire a 40 mm grenade (three a life, a moment to load each; shown bottom right as READY / LOADING / EMPTY). It arms after 1.5 m and goes off on impact; its blast knocks everyone back, you too: jump, look down and fire for a grenade jump |
 | Tab (hold) | Scoreboard: kills, deaths and ping per player |
 | F6 | Copy the host's invite to the system clipboard |
+| F7 | COMMS: friends, match history and your profile (anywhere; F7 or Esc closes it) |
 | Esc | Match menu: resume, loadout, settings, key reference, leave (or stop hosting) |
 | Space / Enter (dead) | Death screen: RESPAWN once the timer is out. L opens LOADOUT; Esc the match menu |
 

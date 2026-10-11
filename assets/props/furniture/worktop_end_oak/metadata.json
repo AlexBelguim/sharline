@@ -1,0 +1,24 @@
+{
+  "id": "worktop_end_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/worktop_end_oak/worktop_end_oak.glb",
+  "lod1": "props/furniture/worktop_end_oak/worktop_end_oak_lod1.glb",
+  "collision": "props/furniture/worktop_end_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.017999999225139618,
+    0.6499999761581421,
+    0.9099999666213989
+  ],
+  "triangles": 88,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "run end: 18 mm end panel under a worktop return"
+}

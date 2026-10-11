@@ -1,0 +1,22 @@
+{
+  "id": "bbq_brick",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/bbq_brick/bbq_brick.glb",
+  "lod1": "props/garden/bbq_brick/bbq_brick_lod1.glb",
+  "collision": "props/garden/bbq_brick/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.069999933242798,
+    0.7200000286102295,
+    1.5
+  ],
+  "triangles": 1644,
+  "collision_volumes": 10,
+  "loot_slots": []
+}

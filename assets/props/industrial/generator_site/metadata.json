@@ -1,0 +1,25 @@
+{
+  "id": "generator_site",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "power",
+    "worksite",
+    "extraction"
+  ],
+  "glb": "props/industrial/generator_site/generator_site.glb",
+  "lod1": "props/industrial/generator_site/generator_site_lod1.glb",
+  "collision": "props/industrial/generator_site/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): towable site generator on a trailer",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.2960000038146973,
+    2.1774449348449707,
+    1.817699670791626
+  ],
+  "triangles": 3960,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

@@ -1,0 +1,43 @@
+{
+  "id": "nightstand_slate",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "dresser"
+  ],
+  "glb": "props/containers/nightstand_slate/nightstand_slate.glb",
+  "lod1": "props/containers/nightstand_slate/nightstand_slate_lod1.glb",
+  "collision": "props/containers/nightstand_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.039,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.272,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    0.47999998927116394,
+    0.4739999771118164,
+    0.6299999952316284
+  ],
+  "triangles": 1128,
+  "collision_volumes": 11,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ],
+  "furniture_set": "slate",
+  "design": "walnut drawer on a black steel frame with a low shelf"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "wheelbarrow",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/wheelbarrow/wheelbarrow.glb",
+  "lod1": "props/garden/wheelbarrow/wheelbarrow_lod1.glb",
+  "collision": "props/garden/wheelbarrow/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.633708655834198,
+    1.7977995872497559,
+    0.7394647002220154
+  ],
+  "triangles": 1276,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

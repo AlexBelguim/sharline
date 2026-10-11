@@ -1,927 +1,4131 @@
 {
   "houses": {
+    "design": "2026-10-11 rebuild: one home design on a 1.2 m facade module, party wall halves per home, real GF living room + kitchen-diner, hall stair to a gallery landing",
     "triangles": {
-      "sage_south": 52897,
-      "sage_north": 64097,
-      "clay_south": 52897,
-      "clay_north": 64097
+      "sage_south": 42092,
+      "sage_north": 42682,
+      "clay_south": 42330,
+      "clay_north": 42822
     },
-    "total_triangles": 233988,
-    "collision_volumes": 336,
+    "total_triangles": 169926,
+    "collision_volumes": 508,
     "openings": [
       {
         "home": "sage_south",
-        "id": "W_GF_FRONT",
-        "kind": "door2",
+        "role": "garden_door",
+        "kind": "patio",
         "floor": "GF",
-        "wall": "W_GF_E",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
+        "facade": "garden",
+        "state": "open",
+        "width_m": 1.15,
+        "height_m": 2.37,
+        "sill_m": 0.03,
         "head_m": 2.4,
-        "slide_only": false,
-        "role": "opening"
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
       },
       {
         "home": "sage_south",
-        "id": "W_GF_LIVWIN",
+        "role": "kitchen_window",
         "kind": "window",
         "floor": "GF",
-        "wall": "W_GF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_GF_PATIO",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
+        "facade": "garden",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.26,
+        "sill_m": 1.05,
         "head_m": 2.4,
-        "slide_only": false,
-        "role": "driveway_entrance"
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
       },
       {
         "home": "sage_south",
-        "id": "W_GF_KITWIN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_GF_GARDOOR",
-        "kind": "door",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 0,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "garden_door"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_WIN_S",
+        "role": "garden_window",
         "kind": "window",
         "floor": "UF",
-        "wall": "W_UF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 4.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_WIN_N",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 4.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_WIN_NF",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_WIN_T",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_S",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_CLR_N",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_PD1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_UF_PD2",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_south",
-        "id": "W_GF_WIN_GARDEN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 0.75,
-        "head_m": 2.6,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_GF_PATIO",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "driveway_entrance"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_GF_KITWIN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_GF_BACK",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_W",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "garage_connection"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_GF_GARDOOR",
-        "kind": "door",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 0,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "garden_door"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_WIN_NF",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_WIN_T",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_S",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_CLR_W1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_W",
-        "width_m": 1.564,
-        "height_m": 2.182,
-        "sill_m": 3.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "garage_deck_door"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_CLR_W2",
-        "kind": "clerestory",
-        "floor": "UF",
-        "wall": "W_UF_W",
-        "width_m": 1.564,
-        "height_m": 0.582,
-        "sill_m": 5.0,
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
         "head_m": 5.6,
-        "slide_only": false,
-        "role": "opening"
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
       },
       {
-        "home": "sage_north",
-        "id": "W_UF_CLR_N",
+        "home": "sage_south",
+        "role": "garden_window",
         "kind": "window",
         "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_PD1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_UF_PD2",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "sage_north",
-        "id": "W_GF_WIN_GARDEN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 0.75,
-        "head_m": 2.6,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "sage_north",
-        "id": "ATTACHED_GARAGE_SHUTTER",
-        "kind": "roller",
-        "width_m": 3.95,
-        "height_m": 1.1,
-        "sill_m": 0,
-        "slide_only": true,
-        "role": "driveway_garage"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_FRONT",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_E",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_LIVWIN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_PATIO",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "driveway_entrance"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_KITWIN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_GARDOOR",
-        "kind": "door",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 0,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "garden_door"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_WIN_S",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 4.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_WIN_N",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_E",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 4.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_WIN_NF",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_WIN_T",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_S",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_CLR_N",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_PD1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_UF_PD2",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_south",
-        "id": "W_GF_WIN_GARDEN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 0.75,
-        "head_m": 2.6,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_GF_PATIO",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "driveway_entrance"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_GF_KITWIN",
-        "kind": "window",
-        "floor": "GF",
-        "wall": "W_GF_N",
-        "width_m": 1.564,
-        "height_m": 1.182,
-        "sill_m": 0.9,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_GF_BACK",
-        "kind": "door2",
-        "floor": "GF",
-        "wall": "W_GF_W",
-        "width_m": 1.964,
-        "height_m": 2.382,
-        "sill_m": 0,
-        "head_m": 2.4,
-        "slide_only": false,
-        "role": "garage_connection"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_GF_GARDOOR",
-        "kind": "door",
-        "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 0,
-        "head_m": 2.1,
-        "slide_only": false,
-        "role": "garden_door"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_WIN_NF",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_WIN_T",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_S",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "garden_window"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_CLR_W1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_W",
-        "width_m": 1.564,
-        "height_m": 2.182,
-        "sill_m": 3.2,
-        "head_m": 5.4,
-        "slide_only": false,
-        "role": "garage_deck_door"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_CLR_W2",
-        "kind": "clerestory",
-        "floor": "UF",
-        "wall": "W_UF_W",
-        "width_m": 1.564,
-        "height_m": 0.582,
-        "sill_m": 5.0,
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
         "head_m": 5.6,
-        "slide_only": false,
-        "role": "opening"
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
       },
       {
-        "home": "clay_north",
-        "id": "W_UF_CLR_N",
-        "kind": "window",
-        "floor": "UF",
-        "wall": "W_UF_N",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 3.85,
-        "head_m": 5.7,
-        "slide_only": false,
-        "role": "street_upper_window"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_PD1",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_UF_PD2",
-        "kind": "door",
-        "floor": "UF",
-        "wall": "W_UF_P",
-        "width_m": 1.064,
-        "height_m": 2.082,
-        "sill_m": 3.2,
-        "head_m": 5.300000000000001,
-        "slide_only": false,
-        "role": "opening"
-      },
-      {
-        "home": "clay_north",
-        "id": "W_GF_WIN_GARDEN",
+        "home": "sage_south",
+        "role": "street_window",
         "kind": "window",
         "floor": "GF",
-        "wall": "W_GF_P",
-        "width_m": 2.364,
-        "height_m": 1.832,
-        "sill_m": 0.75,
-        "head_m": 2.6,
-        "slide_only": false,
-        "role": "garden_window"
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "front_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "bathroom_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "frosted",
+        "width_m": 1.11,
+        "height_m": 1.11,
+        "sill_m": 4.4,
+        "head_m": 5.6,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.15,
+          3.35
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          0.95,
+          2.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "garden_door",
+        "kind": "patio",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "open",
+        "width_m": 1.15,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "kitchen_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.26,
+        "sill_m": 1.05,
+        "head_m": 2.4,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "front_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "bathroom_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "frosted",
+        "width_m": 1.11,
+        "height_m": 1.11,
+        "sill_m": 4.4,
+        "head_m": 5.6,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "garage_connection",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          5.75,
+          6.95
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "garage_deck_door",
+        "kind": "door",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.4,
+        "sill_m": 3.2,
+        "head_m": 5.6,
+        "span_home": [
+          3.35,
+          4.55
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "broken",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          0.95,
+          2.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "sage_north",
+        "role": "driveway_garage",
+        "kind": "roller",
+        "floor": "GF",
+        "facade": "garage",
+        "state": "open",
+        "width_m": 3.98,
+        "height_m": 1.1,
+        "sill_m": 0.0,
+        "head_m": 1.1,
+        "span_home": [
+          -5.15,
+          -1.15
+        ],
+        "leaf": null,
+        "slide_only": true
+      },
+      {
+        "home": "sage_north",
+        "role": "garage_side_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "garage",
+        "state": "open",
+        "width_m": 1.08,
+        "height_m": 2.2,
+        "sill_m": 0.03,
+        "head_m": 2.23,
+        "span_home": [
+          -4.3,
+          -3.2
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "garden_door",
+        "kind": "patio",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "open",
+        "width_m": 1.15,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "kitchen_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.26,
+        "sill_m": 1.05,
+        "head_m": 2.4,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "front_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "bathroom_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "frosted",
+        "width_m": 1.11,
+        "height_m": 1.11,
+        "sill_m": 4.4,
+        "head_m": 5.6,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "broken",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.15,
+          3.35
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "broken",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          0.95,
+          2.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_south",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
       },
       {
         "home": "clay_north",
-        "id": "ATTACHED_GARAGE_SHUTTER",
+        "role": "garden_door",
+        "kind": "patio",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "open",
+        "width_m": 1.15,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "kitchen_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "garden",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.26,
+        "sill_m": 1.05,
+        "head_m": 2.4,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          3.5,
+          5.9
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "garden_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "garden",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          8.3,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "street_window",
+        "kind": "window",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "broken",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 0.8,
+        "head_m": 2.4,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "front_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "drive",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          2.3,
+          4.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "street_upper_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.9,
+          8.3
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "bathroom_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "drive",
+        "state": "frosted",
+        "width_m": 1.11,
+        "height_m": 1.11,
+        "sill_m": 4.4,
+        "head_m": 5.6,
+        "span_home": [
+          9.5,
+          10.7
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "garage_connection",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "gable",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.37,
+        "sill_m": 0.03,
+        "head_m": 2.4,
+        "span_home": [
+          5.75,
+          6.95
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "garage_deck_door",
+        "kind": "door",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "open",
+        "width_m": 1.18,
+        "height_m": 2.4,
+        "sill_m": 3.2,
+        "head_m": 5.6,
+        "span_home": [
+          3.35,
+          4.55
+        ],
+        "leaf": "open_against_wall",
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 1.11,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          0.95,
+          2.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "gable_window",
+        "kind": "window",
+        "floor": "UF",
+        "facade": "gable",
+        "state": "glass",
+        "width_m": 2.31,
+        "height_m": 1.51,
+        "sill_m": 4.0,
+        "head_m": 5.6,
+        "span_home": [
+          5.75,
+          8.15
+        ],
+        "leaf": null,
+        "slide_only": false
+      },
+      {
+        "home": "clay_north",
+        "role": "driveway_garage",
         "kind": "roller",
-        "width_m": 3.95,
+        "floor": "GF",
+        "facade": "garage",
+        "state": "open",
+        "width_m": 3.98,
         "height_m": 1.1,
-        "sill_m": 0,
-        "slide_only": true,
-        "role": "driveway_garage"
+        "sill_m": 0.0,
+        "head_m": 1.1,
+        "span_home": [
+          -5.15,
+          -1.15
+        ],
+        "leaf": null,
+        "slide_only": true
+      },
+      {
+        "home": "clay_north",
+        "role": "garage_side_door",
+        "kind": "door",
+        "floor": "GF",
+        "facade": "garage",
+        "state": "open",
+        "width_m": 1.08,
+        "height_m": 2.2,
+        "sill_m": 0.03,
+        "head_m": 2.23,
+        "span_home": [
+          -4.3,
+          -3.2
+        ],
+        "leaf": null,
+        "slide_only": false
       }
     ],
-    "main_footprints": [
+    "furniture": [
       {
         "home": "sage_south",
-        "colour": "sage",
-        "geometry_side": "west",
-        "main": [
-          350.35,
-          632.85,
-          360.65,
-          645.15
+        "prop_id": "kitchen_drawer",
+        "position": [
+          352.47,
+          644.55,
+          0.03
         ],
-        "driveway_entrance_face": "+X"
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "sofa",
+        "position": [
+          358.9,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "tv_unit",
+        "position": [
+          355.6,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "coffee_table",
+        "position": [
+          357.25,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "bookcase",
+        "position": [
+          356.75,
+          641.4,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "armchair",
+        "position": [
+          358.95,
+          634.25,
+          0.03
+        ],
+        "yaw_deg": -135.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "armchair",
+        "position": [
+          358.25,
+          640.5,
+          0.03
+        ],
+        "yaw_deg": -45.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "chest_of_drawers",
+        "position": [
+          359.8,
+          633.47,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dining_table",
+        "position": [
+          352.95,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dining_chair",
+        "position": [
+          352.2,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dining_chair",
+        "position": [
+          353.7,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dining_chair",
+        "position": [
+          352.95,
+          637.0,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dining_chair",
+        "position": [
+          352.95,
+          639.3,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_island",
+        "position": [
+          352.7,
+          642.05,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "bed",
+        "position": [
+          357.35,
+          640.5,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "nightstand",
+        "position": [
+          356.2,
+          641.35,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "nightstand",
+        "position": [
+          358.5,
+          641.35,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "wardrobe",
+        "position": [
+          355.33,
+          637.45,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dresser",
+        "position": [
+          359.95,
+          634.0,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "bed",
+        "position": [
+          352.5,
+          634.45,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "wardrobe",
+        "position": [
+          351.95,
+          638.6,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "bed",
+        "position": [
+          351.95,
+          643.75,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dresser",
+        "position": [
+          351.95,
+          639.35,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "box_medium_open",
+        "position": [
+          360.0296,
+          639.9528,
+          0.03
+        ],
+        "yaw_deg": -77.594,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "box_large",
+        "position": [
+          355.8911,
+          633.9429,
+          0.03
+        ],
+        "yaw_deg": 104.417,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "box_small",
+        "position": [
+          351.5039,
+          634.763,
+          0.03
+        ],
+        "yaw_deg": 100.755,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "holdall",
+        "position": [
+          356.7563,
+          641.9531,
+          0.03
+        ],
+        "yaw_deg": 83.237,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "suitcase_open",
+        "position": [
+          356.3805,
+          634.9052,
+          3.2
+        ],
+        "yaw_deg": -157.919,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "laundry_basket",
+        "position": [
+          359.9534,
+          637.3163,
+          3.2
+        ],
+        "yaw_deg": -99.813,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "mattress",
+        "position": [
+          357.6787,
+          637.5203,
+          3.2
+        ],
+        "yaw_deg": 71.08,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "box_small",
+        "position": [
+          353.8409,
+          641.9025,
+          3.2
+        ],
+        "yaw_deg": 95.971,
+        "lootable": false
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "backpack",
+        "position": [
+          353.0134,
+          641.0636,
+          3.2
+        ],
+        "yaw_deg": 126.317,
+        "lootable": true
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "box_large",
+        "position": [
+          353.0538,
+          639.9761,
+          3.2
+        ],
+        "yaw_deg": -15.092,
+        "lootable": false
       },
       {
         "home": "sage_north",
-        "colour": "clay",
-        "geometry_side": "west",
-        "main": [
-          350.35,
-          644.85,
-          360.65,
-          657.15
+        "prop_id": "kitchen_drawer",
+        "position": [
+          352.47,
+          645.45,
+          0.03
         ],
-        "driveway_entrance_face": "+X"
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "sofa",
+        "position": [
+          358.9,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "tv_unit",
+        "position": [
+          355.6,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "coffee_table",
+        "position": [
+          357.25,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "bookcase",
+        "position": [
+          356.75,
+          648.6,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "armchair",
+        "position": [
+          358.95,
+          655.7499,
+          0.03
+        ],
+        "yaw_deg": -45.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "armchair",
+        "position": [
+          358.25,
+          649.4999,
+          0.03
+        ],
+        "yaw_deg": -135.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "chest_of_drawers",
+        "position": [
+          359.8,
+          656.53,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dining_table",
+        "position": [
+          352.95,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dining_chair",
+        "position": [
+          352.2,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dining_chair",
+        "position": [
+          353.7,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dining_chair",
+        "position": [
+          352.95,
+          652.9999,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dining_chair",
+        "position": [
+          352.95,
+          650.7,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_island",
+        "position": [
+          352.7,
+          647.95,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "bed",
+        "position": [
+          357.35,
+          649.4999,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "nightstand",
+        "position": [
+          356.2,
+          648.65,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "nightstand",
+        "position": [
+          358.5,
+          648.65,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "wardrobe",
+        "position": [
+          355.33,
+          652.55,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dresser",
+        "position": [
+          359.95,
+          655.9999,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "bed",
+        "position": [
+          352.5,
+          655.55,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "wardrobe",
+        "position": [
+          351.95,
+          651.4,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "bed",
+        "position": [
+          351.95,
+          646.2499,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dresser",
+        "position": [
+          351.95,
+          650.65,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_medium_open",
+        "position": [
+          359.8185,
+          650.0006,
+          0.03
+        ],
+        "yaw_deg": -81.536,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_small",
+        "position": [
+          359.9381,
+          650.7382,
+          0.03
+        ],
+        "yaw_deg": -29.631,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_large",
+        "position": [
+          355.9406,
+          656.0598,
+          0.03
+        ],
+        "yaw_deg": 82.502,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_small",
+        "position": [
+          351.6395,
+          655.3103,
+          0.03
+        ],
+        "yaw_deg": 99.417,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "holdall",
+        "position": [
+          356.7674,
+          648.0793,
+          0.03
+        ],
+        "yaw_deg": 80.314,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "laundry_basket",
+        "position": [
+          359.7854,
+          652.6092,
+          3.2
+        ],
+        "yaw_deg": -86.881,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_medium",
+        "position": [
+          351.2522,
+          652.6414,
+          3.2
+        ],
+        "yaw_deg": 97.48,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "tv_old",
+        "position": [
+          353.0267,
+          651.8011,
+          3.2
+        ],
+        "yaw_deg": -107.68,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "mattress",
+        "position": [
+          357.6492,
+          652.5071,
+          3.2
+        ],
+        "yaw_deg": 74.254,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_small",
+        "position": [
+          353.8806,
+          647.8147,
+          3.2
+        ],
+        "yaw_deg": 102.896,
+        "lootable": false
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "box_large",
+        "position": [
+          353.1746,
+          650.293,
+          3.2
+        ],
+        "yaw_deg": -175.832,
+        "lootable": false
       },
       {
         "home": "clay_south",
-        "colour": "clay",
-        "geometry_side": "east",
-        "main": [
-          379.35,
-          632.85,
-          389.65,
-          645.15
+        "prop_id": "kitchen_drawer",
+        "position": [
+          387.53,
+          644.55,
+          0.03
         ],
-        "driveway_entrance_face": "-X"
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "sofa",
+        "position": [
+          381.1,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "tv_unit",
+        "position": [
+          384.4,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "coffee_table",
+        "position": [
+          382.75,
+          637.45,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "bookcase",
+        "position": [
+          383.25,
+          641.4,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "armchair",
+        "position": [
+          381.05,
+          634.25,
+          0.03
+        ],
+        "yaw_deg": 135.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "armchair",
+        "position": [
+          381.75,
+          640.5,
+          0.03
+        ],
+        "yaw_deg": 45.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "chest_of_drawers",
+        "position": [
+          380.2,
+          633.47,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dining_table",
+        "position": [
+          387.05,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dining_chair",
+        "position": [
+          387.8,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dining_chair",
+        "position": [
+          386.3,
+          638.15,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dining_chair",
+        "position": [
+          387.05,
+          637.0,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dining_chair",
+        "position": [
+          387.05,
+          639.3,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_island",
+        "position": [
+          387.3,
+          642.05,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "bed",
+        "position": [
+          382.65,
+          640.5,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "nightstand",
+        "position": [
+          383.8,
+          641.35,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "nightstand",
+        "position": [
+          381.5,
+          641.35,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "wardrobe",
+        "position": [
+          384.67,
+          637.45,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dresser",
+        "position": [
+          380.05,
+          634.0,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "bed",
+        "position": [
+          387.5,
+          634.45,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "wardrobe",
+        "position": [
+          388.05,
+          638.6,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "bed",
+        "position": [
+          388.05,
+          643.75,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dresser",
+        "position": [
+          388.05,
+          639.35,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "box_medium_open",
+        "position": [
+          380.0515,
+          640.0825,
+          0.03
+        ],
+        "yaw_deg": 81.959,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "box_small",
+        "position": [
+          380.1928,
+          639.4126,
+          0.03
+        ],
+        "yaw_deg": 140.407,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "box_large",
+        "position": [
+          384.0405,
+          634.0493,
+          0.03
+        ],
+        "yaw_deg": -88.834,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "holdall",
+        "position": [
+          383.4362,
+          642.1136,
+          0.03
+        ],
+        "yaw_deg": -81.344,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "suitcase_open",
+        "position": [
+          383.5552,
+          635.0756,
+          3.2
+        ],
+        "yaw_deg": -161.531,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "laundry_basket",
+        "position": [
+          380.2362,
+          637.2737,
+          3.2
+        ],
+        "yaw_deg": 83.715,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "tv_old",
+        "position": [
+          386.8599,
+          638.327,
+          3.2
+        ],
+        "yaw_deg": 76.233,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "box_small",
+        "position": [
+          386.0265,
+          642.0628,
+          3.2
+        ],
+        "yaw_deg": -80.814,
+        "lootable": false
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "backpack",
+        "position": [
+          387.1606,
+          640.9032,
+          3.2
+        ],
+        "yaw_deg": -136.029,
+        "lootable": true
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "duffel_bag",
+        "position": [
+          381.0317,
+          633.9861,
+          3.2
+        ],
+        "yaw_deg": 81.659,
+        "lootable": true
       },
       {
         "home": "clay_north",
-        "colour": "sage",
-        "geometry_side": "east",
-        "main": [
-          379.35,
-          644.85,
-          389.65,
-          657.15
+        "prop_id": "kitchen_drawer",
+        "position": [
+          387.53,
+          645.45,
+          0.03
         ],
-        "driveway_entrance_face": "-X"
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "sofa",
+        "position": [
+          381.1,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "tv_unit",
+        "position": [
+          384.4,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "coffee_table",
+        "position": [
+          382.75,
+          652.55,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "bookcase",
+        "position": [
+          383.25,
+          648.6,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "armchair",
+        "position": [
+          381.05,
+          655.7499,
+          0.03
+        ],
+        "yaw_deg": 45.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "armchair",
+        "position": [
+          381.75,
+          649.4999,
+          0.03
+        ],
+        "yaw_deg": 135.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "chest_of_drawers",
+        "position": [
+          380.2,
+          656.53,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dining_table",
+        "position": [
+          387.05,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dining_chair",
+        "position": [
+          387.8,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dining_chair",
+        "position": [
+          386.3,
+          651.85,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dining_chair",
+        "position": [
+          387.05,
+          652.9999,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dining_chair",
+        "position": [
+          387.05,
+          650.7,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_island",
+        "position": [
+          387.3,
+          647.95,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "bed",
+        "position": [
+          382.65,
+          649.4999,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "nightstand",
+        "position": [
+          383.8,
+          648.65,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "nightstand",
+        "position": [
+          381.5,
+          648.65,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "wardrobe",
+        "position": [
+          384.67,
+          652.55,
+          3.2
+        ],
+        "yaw_deg": -90.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dresser",
+        "position": [
+          380.05,
+          655.9999,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "bed",
+        "position": [
+          387.5,
+          655.55,
+          3.2
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "wardrobe",
+        "position": [
+          388.05,
+          651.4,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "bed",
+        "position": [
+          388.05,
+          646.2499,
+          3.2
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dresser",
+        "position": [
+          388.05,
+          650.65,
+          3.2
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "box_medium_open",
+        "position": [
+          380.1978,
+          649.8855,
+          0.03
+        ],
+        "yaw_deg": 92.736,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "box_small",
+        "position": [
+          380.1945,
+          650.7579,
+          0.03
+        ],
+        "yaw_deg": 47.314,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "box_large",
+        "position": [
+          384.1844,
+          655.8411,
+          0.03
+        ],
+        "yaw_deg": -92.796,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "box_small",
+        "position": [
+          388.2668,
+          655.1094,
+          0.03
+        ],
+        "yaw_deg": -88.599,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "holdall",
+        "position": [
+          383.4886,
+          647.8895,
+          0.03
+        ],
+        "yaw_deg": -90.408,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "suitcase_open",
+        "position": [
+          383.4376,
+          655.1214,
+          3.2
+        ],
+        "yaw_deg": 11.786,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "box_medium",
+        "position": [
+          388.7664,
+          652.6451,
+          3.2
+        ],
+        "yaw_deg": -76.106,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "tv_old",
+        "position": [
+          387.0065,
+          651.8252,
+          3.2
+        ],
+        "yaw_deg": 76.846,
+        "lootable": false
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "backpack",
+        "position": [
+          387.1427,
+          648.9233,
+          3.2
+        ],
+        "yaw_deg": -41.928,
+        "lootable": true
       }
     ],
     "attached_garages": [
       {
         "home": "sage_north",
-        "colour": "clay",
-        "geometry_side": "west",
-        "attached_end": "north",
-        "centre_offset_m": [
-          -1.5,
-          15.0,
-          0.0
-        ],
         "footprint": [
           350.5,
-          656.849976,
-          360.649994,
-          663.0
+          657.1499633789062,
+          360.6499938964844,
+          662.9999389648438
         ],
-        "shutter_face": "+X",
-        "shutter_plane_x": 360.649994,
-        "shutter_clear_width_m": 3.95,
         "shutter_clear_height_m": 1.1,
-        "shutter_thickness_m": 0.01,
-        "slide_only": true,
-        "garage_house_connection_width_m": 1.964,
-        "garage_house_connection_height_m": 2.382,
-        "deck_height_m": 3.2,
-        "deck_door_clear_width_m": 1.564,
-        "deck_door_clear_height_m": 2.182,
-        "terrace_glass_thickness_m": 0.015,
-        "terrace_glass_alpha": 0.18,
-        "privacy_screen": {
-          "exception": "privacy_screen",
-          "thickness_m": 0.02,
-          "height_m": 2.2,
-          "phys": "wood_thin",
-          "edge": "west"
-        },
-        "triangles": 11476,
-        "collision_volumes": 68
+        "slide_only": true
       },
       {
         "home": "clay_north",
-        "colour": "sage",
-        "geometry_side": "east",
-        "attached_end": "north",
-        "centre_offset_m": [
-          1.5,
-          15.0,
-          0.0
-        ],
         "footprint": [
-          379.350006,
-          656.849976,
+          379.3500061035156,
+          657.1499633789062,
           389.5,
-          663.0
+          662.9999389648438
         ],
-        "shutter_face": "-X",
-        "shutter_plane_x": 379.350006,
-        "shutter_clear_width_m": 3.95,
         "shutter_clear_height_m": 1.1,
-        "shutter_thickness_m": 0.01,
-        "slide_only": true,
-        "garage_house_connection_width_m": 1.964,
-        "garage_house_connection_height_m": 2.382,
-        "deck_height_m": 3.2,
-        "deck_door_clear_width_m": 1.564,
-        "deck_door_clear_height_m": 2.182,
-        "terrace_glass_thickness_m": 0.015,
-        "terrace_glass_alpha": 0.18,
-        "privacy_screen": {
-          "exception": "privacy_screen",
-          "thickness_m": 0.02,
-          "height_m": 2.2,
-          "phys": "wood_thin",
-          "edge": "east"
+        "slide_only": true
+      }
+    ],
+    "qa": {
+      "samples": 499,
+      "failures": []
+    },
+    "kitchens": {
+      "layout": "kitchens.json",
+      "grid_m": 0.6,
+      "base": {
+        "depth_m": 0.6,
+        "front_m": 0.027,
+        "front_bottom_m": 0.1,
+        "front_top_m": 0.868,
+        "plinth_m": 0.08,
+        "plinth_recess_m": 0.05,
+        "worktop_top_m": 0.91,
+        "worktop_thick_m": 0.04,
+        "worktop_depth_m": 0.65,
+        "drawer_bands_m": [
+          [
+            0.1,
+            0.348
+          ],
+          [
+            0.36,
+            0.608
+          ],
+          [
+            0.62,
+            0.868
+          ]
+        ]
+      },
+      "wall": {
+        "depth_m": 0.34,
+        "front_m": 0.02,
+        "gap_above_worktop_m": 0.54,
+        "height_m": 0.72
+      },
+      "tall": {
+        "height_m": 2.17
+      },
+      "props": {
+        "drawers_loot": {
+          "prop_id": "kitchen_drawer",
+          "lootable": true,
+          "keeps_worktop": true,
+          "note": "the loot unit: 0.60 x 0.60 x 0.90 three-drawer base, drawers ajar 4 cm when lootable; its top hides under the baked worktop"
+        }
+      },
+      "slots_note": "position = bottom centre of the module at half its depth from the wall; yaw = its front direction (front = -Y at yaw 0)",
+      "slots": [
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 0,
+          "type": "corner_blind",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
         },
-        "triangles": 11476,
-        "collision_volumes": 68
-      }
-    ],
-    "exposed_gables": [
-      {
-        "home": "sage_south",
-        "name": "COL_sage_south_ExposedGable",
-        "thickness_m": 0.3,
-        "phys": "cladding",
-        "end": "south",
-        "aabb": {
-          "min": [
-            350.5,
-            633.0,
-            6.199999809265137
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.26,
+            644.55,
+            0.03
           ],
-          "max": [
-            360.5,
-            633.2999877929688,
-            11.199999809265137
-          ]
-        }
-      },
-      {
-        "home": "sage_north",
-        "name": "COL_sage_north_ExposedGable",
-        "thickness_m": 0.3,
-        "phys": "cladding",
-        "end": "north",
-        "aabb": {
-          "min": [
-            350.5,
-            656.7000122070312,
-            6.199999809265137
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 2,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.42,
+            644.55,
+            0.03
           ],
-          "max": [
-            360.5,
-            657.0,
-            11.199999809265137
-          ]
-        }
-      },
-      {
-        "home": "clay_south",
-        "name": "COL_clay_south_ExposedGable",
-        "thickness_m": 0.3,
-        "phys": "cladding",
-        "end": "south",
-        "aabb": {
-          "min": [
-            379.5,
-            633.0,
-            6.199999809265137
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 3,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.87,
+            644.55,
+            0.03
           ],
-          "max": [
-            389.5,
-            633.2999877929688,
-            11.199999809265137
-          ]
-        }
-      },
-      {
-        "home": "clay_north",
-        "name": "COL_clay_north_ExposedGable",
-        "thickness_m": 0.3,
-        "phys": "cladding",
-        "end": "north",
-        "aabb": {
-          "min": [
-            379.5,
-            656.7000122070312,
-            6.199999809265137
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 4,
+          "type": "drawers_loot",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
+          "position": [
+            352.47,
+            644.55,
+            0.03
           ],
-          "max": [
-            389.5,
-            657.0,
-            11.199999809265137
-          ]
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 5,
+          "type": "hob",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.07,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 6,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.67,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 7,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.27,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party",
+          "index": 8,
+          "type": "tall_fridge",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.87,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 0,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.26,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 2,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.42,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 3,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.87,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 4,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            352.47,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 5,
+          "type": "hood",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.07,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 6,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.67,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "party_wall",
+          "index": 7,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.27,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 0,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            643.95,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 1,
+          "type": "dishwasher",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            643.35,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 2,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            642.75,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 3,
+          "type": "sink",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            642.15,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 4,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            641.55,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 5,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            640.95,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_south",
+          "run": "garden",
+          "index": 6,
+          "type": "end_panel",
+          "width_m": 0.018,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            640.641,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 0,
+          "type": "corner_blind",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.26,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 2,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.42,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 3,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.87,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 4,
+          "type": "drawers_loot",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
+          "position": [
+            352.47,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 5,
+          "type": "hob",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.07,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 6,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.67,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 7,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.27,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party",
+          "index": 8,
+          "type": "tall_fridge",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.87,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 0,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.26,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 2,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.42,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 3,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            351.87,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 4,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            352.47,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 5,
+          "type": "hood",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.07,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 6,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            353.67,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "party_wall",
+          "index": 7,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            354.27,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 0,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            646.05,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 1,
+          "type": "dishwasher",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            646.65,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 2,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            647.2499,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 3,
+          "type": "sink",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            647.85,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 4,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            648.45,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 5,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            649.05,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "sage_north",
+          "run": "garden",
+          "index": 6,
+          "type": "end_panel",
+          "width_m": 0.018,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            350.95,
+            649.3589,
+            0.03
+          ],
+          "yaw_deg": 90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 0,
+          "type": "corner_blind",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.74,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 2,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.58,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 3,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.13,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 4,
+          "type": "drawers_loot",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
+          "position": [
+            387.53,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 5,
+          "type": "hob",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.93,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 6,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.33,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 7,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.73,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party",
+          "index": 8,
+          "type": "tall_fridge",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.13,
+            644.55,
+            0.03
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 0,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.74,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 2,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.58,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 3,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.13,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 4,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            387.53,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 5,
+          "type": "hood",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.93,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 6,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.33,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "party_wall",
+          "index": 7,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.73,
+            644.68,
+            1.48
+          ],
+          "yaw_deg": 0.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 0,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            643.95,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 1,
+          "type": "dishwasher",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            643.35,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 2,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            642.75,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 3,
+          "type": "sink",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            642.15,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 4,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            641.55,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 5,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            640.95,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_south",
+          "run": "garden",
+          "index": 6,
+          "type": "end_panel",
+          "width_m": 0.018,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            640.641,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 0,
+          "type": "corner_blind",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.74,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 2,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.58,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 3,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.13,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 4,
+          "type": "drawers_loot",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
+          "position": [
+            387.53,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 5,
+          "type": "hob",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.93,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 6,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.33,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 7,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.73,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party",
+          "index": 8,
+          "type": "tall_fridge",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.13,
+            645.45,
+            0.03
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 0,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 1,
+          "type": "filler",
+          "width_m": 0.02,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.74,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 2,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.58,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 3,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            388.13,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 4,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            387.53,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 5,
+          "type": "hood",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.93,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 6,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            386.33,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "party_wall",
+          "index": 7,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            385.73,
+            645.3199,
+            1.48
+          ],
+          "yaw_deg": 180.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 0,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            646.05,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 1,
+          "type": "dishwasher",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            646.65,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 2,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            647.2499,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 3,
+          "type": "sink",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            647.85,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 4,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            648.45,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 5,
+          "type": "base_drawers",
+          "width_m": 0.6,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            649.05,
+            0.03
+          ],
+          "yaw_deg": -90.0
+        },
+        {
+          "home": "clay_north",
+          "run": "garden",
+          "index": 6,
+          "type": "end_panel",
+          "width_m": 0.018,
+          "baked": true,
+          "prop_id": null,
+          "position": [
+            389.05,
+            649.3589,
+            0.03
+          ],
+          "yaw_deg": -90.0
         }
-      }
-    ],
-    "street_upper_window": {
-      "raw_width_m": 2.4,
-      "clear_width_m": 2.364,
-      "clear_height_m": 1.832,
-      "sill_m": 3.85,
-      "head_m": 5.7,
-      "count": 8,
-      "equality_verified": true
+      ]
     },
-    "garden_windows": {
-      "raw_width_m": 2.4,
-      "clear_width_m": 2.364,
-      "clear_height_m": 1.832,
-      "count": 8,
-      "per_home_per_floor": 1,
-      "GF": {
-        "sill_m": 0.75,
-        "head_m": 2.6
+    "module": {
+      "panel_m": 1.2,
+      "long_facade_joints_home_v": [
+        1.1,
+        2.3,
+        3.5,
+        4.7,
+        5.9,
+        7.1,
+        8.3,
+        9.5,
+        10.7,
+        11.9
+      ],
+      "gable_joints_home_u": [
+        0.95,
+        2.15,
+        3.35,
+        4.55,
+        5.75,
+        6.95,
+        8.15,
+        9.35
+      ],
+      "gf": {
+        "sill_m": 0.8,
+        "head_m": 2.4
       },
-      "UF": {
-        "sill_m": 3.85,
-        "head_m": 5.7
+      "uf": {
+        "sill_m": 4.0,
+        "head_m": 5.6
       },
-      "garden_door_retained": true,
-      "equality_verified": true
+      "door_head_m": 2.4
     },
-    "positive_negative_collision_samples": 150,
-    "upper_garages": "separate movable structures placed by build_core",
-    "source_clip_y": 21.85,
+    "heights": {
+      "gf_floor": 0.03,
+      "uf_slab_bottom": 2.95,
+      "uf_floor": 3.2,
+      "uf_ceiling": 6.0,
+      "eaves": 6.2,
+      "ridge": 11.605,
+      "hard_ceiling": 10.0
+    },
     "party_wall_m": 0.3,
-    "interior_partition_m": 0.2,
+    "interior_partition_m": 0.12,
     "outer_wall_m": 0.3,
-    "garden_GF_wall_m": 0.2,
-    "roof_skin_m": 0.12,
+    "stair": {
+      "home_u": [
+        4.94,
+        9.44
+      ],
+      "home_v": [
+        10.85,
+        12.0
+      ],
+      "width_m": 1.1500000000000004,
+      "rise_m": 3.2,
+      "run_m": 4.499999999999999,
+      "slope_deg": 35.42
+    },
+    "timber_front": [
+      "clay_south",
+      "clay_north"
+    ],
     "origin": [
       330,
       620,
@@ -929,73 +4133,98 @@
     ],
     "closed_party_wall_y": 645,
     "collision_by_material": {
-      "cladding": 14,
-      "concrete": 182,
-      "drywall": 20,
-      "glass": 4,
-      "metal_heavy": 26,
-      "sheet_metal": 2,
-      "wood_thick": 4,
-      "wood_thin": 84
+      "cladding": 12,
+      "concrete": 186,
+      "drywall": 80,
+      "glass": 122,
+      "metal_heavy": 4,
+      "plastic": 8,
+      "sheet_metal": 50,
+      "wood_thick": 10,
+      "wood_thin": 36
     },
     "thinnest_volumes": [
       {
-        "name": "COL_sage_north_GARAGE_Membrane",
-        "phys": "cladding",
-        "thickness_m": 0.01
-      },
-      {
-        "name": "COL_clay_north_GARAGE_Membrane",
-        "phys": "cladding",
-        "thickness_m": 0.01
-      },
-      {
-        "name": "COL_sage_north_GARAGE_HalfOpenShutter",
-        "phys": "sheet_metal",
-        "thickness_m": 0.01001
-      },
-      {
-        "name": "COL_clay_north_GARAGE_HalfOpenShutter",
-        "phys": "sheet_metal",
-        "thickness_m": 0.01001
-      },
-      {
-        "name": "COL_sage_north_GARAGE_DrivewayGlass",
+        "name": "COL_sage_south_Glass_gable_GF_2.19",
         "phys": "glass",
-        "thickness_m": 0.014984
+        "thickness_m": 0.014954
       },
       {
-        "name": "COL_clay_north_GARAGE_DrivewayGlass",
+        "name": "COL_sage_south_GlassClip_gable_GF_2.19",
         "phys": "glass",
-        "thickness_m": 0.014984
+        "thickness_m": 0.014954
       },
       {
-        "name": "COL_sage_north_GARAGE_SouthGlass",
+        "name": "COL_sage_south_Glass_gable_GF_5.79",
         "phys": "glass",
-        "thickness_m": 0.015015
+        "thickness_m": 0.014954
       },
       {
-        "name": "COL_clay_north_GARAGE_SouthGlass",
+        "name": "COL_sage_south_GlassClip_gable_GF_5.79",
         "phys": "glass",
-        "thickness_m": 0.015015
+        "thickness_m": 0.014954
       },
       {
-        "name": "COL_sage_north_GARAGE_PrivacyBoard_0",
-        "phys": "wood_thin",
-        "thickness_m": 0.019989
+        "name": "COL_sage_south_Glass_gable_GF_6.98",
+        "phys": "glass",
+        "thickness_m": 0.014954
       },
       {
-        "name": "COL_sage_north_GARAGE_PrivacyBoard_1",
-        "phys": "wood_thin",
-        "thickness_m": 0.019989
+        "name": "COL_sage_south_GlassClip_gable_GF_6.98",
+        "phys": "glass",
+        "thickness_m": 0.014954
+      },
+      {
+        "name": "COL_sage_south_Glass_gable_UF_0.99",
+        "phys": "glass",
+        "thickness_m": 0.014954
+      },
+      {
+        "name": "COL_sage_south_GlassClip_gable_UF_0.99",
+        "phys": "glass",
+        "thickness_m": 0.014954
+      },
+      {
+        "name": "COL_sage_south_Glass_gable_UF_6.98",
+        "phys": "glass",
+        "thickness_m": 0.014954
+      },
+      {
+        "name": "COL_sage_south_GlassClip_gable_UF_6.98",
+        "phys": "glass",
+        "thickness_m": 0.014954
       }
     ]
   },
-  "fixed_collision_volumes": 982,
-  "assembled_collision_volumes": 3244,
-  "prop_instances": 147,
-  "ground_triangles": 135500,
-  "foliage_volumes": 24,
-  "kerb_steps": 396,
-  "runtime_integration": "build mode and loader follow; assets ready, not currently selectable as a game map"
+  "fixed_collision_volumes": 1071,
+  "assembled_collision_volumes": 3454,
+  "prop_instances": 308,
+  "decals": 169,
+  "missing_props": [],
+  "ground_triangles": 189828,
+  "foliage_volumes": 32,
+  "kerb_steps": 407,
+  "edge_rules": {
+    "road-pavement": "chamfered kerb only",
+    "road-garage apron": "dropped kerb only",
+    "pavement-lawn": "flush edging strip only",
+    "lawn-house": "gravel drip strip with steel edging only",
+    "patio-lawn": "flush edging strip only",
+    "bed-lawn": "steel edging only",
+    "pad-lawn": "gravel spill in the blend masks only",
+    "hedge-lawn": "none (game tufts)"
+  },
+  "tdm_boundary": {
+    "kind": "player_clip",
+    "height_m": 60.0,
+    "inner_rect": [
+      331.84999999999997,
+      622.0500000000001,
+      408.15000000000003,
+      669.5
+    ],
+    "ceiling": null,
+    "street_closure": "same clip; painted line, tape posts and cones mark it"
+  },
+  "runtime_integration": "game loads placements.reference.json (this generated set) unless a placements.editor.ron exists"
 }

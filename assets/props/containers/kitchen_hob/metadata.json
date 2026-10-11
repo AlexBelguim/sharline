@@ -1,0 +1,57 @@
+{
+  "id": "kitchen_hob",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "kitchen_cabinet"
+  ],
+  "glb": "props/containers/kitchen_hob/kitchen_hob.glb",
+  "lod1": "props/containers/kitchen_hob/kitchen_hob_lod1.glb",
+  "collision": "props/containers/kitchen_hob/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "X",
+        "ajar": 12,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": 0,
+        "max_deg": 90,
+        "closed_rotation_deg": 0,
+        "style": "glass"
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.035,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.4648,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    0.6000000238418579,
+    0.779708981513977,
+    1.1978615522384644
+  ],
+  "triangles": 3424,
+  "collision_volumes": 11,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1"
+  ],
+  "furniture_set": "sage",
+  "design": "hob and oven unit, 0.6 m: ceramic cooktop, drop-down oven door, storage drawer"
+}

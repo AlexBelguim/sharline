@@ -1,0 +1,22 @@
+{
+  "id": "bbq_kettle",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/bbq_kettle/bbq_kettle.glb",
+  "lod1": "props/garden/bbq_kettle/bbq_kettle_lod1.glb",
+  "collision": "props/garden/bbq_kettle/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.9793824553489685,
+    0.6770000457763672,
+    0.8310160040855408
+  ],
+  "triangles": 1520,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

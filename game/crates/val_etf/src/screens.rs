@@ -37,6 +37,15 @@ pub enum SettingsTab {
     Hud,
 }
 
+/// COMMS tabs (`social::ui`): friends, match history, the player's profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum CommsTab {
+    #[default]
+    Friends,
+    History,
+    Profile,
+}
+
 /// What a confirm modal asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ConfirmKind {
@@ -59,6 +68,8 @@ pub enum Screen {
     /// The death screen (`death.rs`): the death cam, the damage recap, LOADOUT and RESPAWN. It sits at the
     /// bottom of the stack while the local player waits to respawn, under whatever else is open.
     Death,
+    /// COMMS: friends, match history and the profile (`social::ui`), over the menu, the lobby or the match (F7).
+    Comms(CommsTab),
 }
 
 impl Screen {

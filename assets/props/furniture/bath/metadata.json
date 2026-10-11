@@ -1,0 +1,24 @@
+{
+  "id": "bath",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bath/bath.glb",
+  "lod1": "props/furniture/bath/bath_lod1.glb",
+  "collision": "props/furniture/bath/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.75600004196167,
+    0.8489854335784912,
+    1.9500000476837158
+  ],
+  "triangles": 1756,
+  "collision_volumes": 10,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "design": "built-in bath in a tiled alcove, glass screen, riser shower"
+}

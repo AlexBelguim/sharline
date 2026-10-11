@@ -7,7 +7,8 @@
 //!   material) is spawned as one scene;
 //! - the trees and shrubs ([`trees`]) are spawned from the tree kit as shared meshes (Bevy batches identical meshes
 //!   and materials into instanced draws), each with LOD0, LOD1 and an impostor on visibility ranges;
-//! - the view camera's far plane and fog open up to the map's size, and the sun follows the map's manifest.
+//! - the view camera's far plane opens up to the map's size, the fog comes from `view_distance.ron`, and the sun
+//!   follows the map's manifest.
 //!
 //! Every texture this map uses gets a mip chain (alpha-coverage preserving for the leaf cards and impostors) on a
 //! background task, so distant ground and foliage do not shimmer.
@@ -19,7 +20,6 @@ use crate::AppState;
 use crate::config::CurrentLevel;
 use crate::render::ViewCamera;
 use bevy::asset::{AssetId, RenderAssetUsages};
-use bevy::camera::visibility::VisibilityRange;
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 use bevy::light::{NotShadowCaster, Skybox};
 use bevy::prelude::*;
@@ -99,6 +99,7 @@ fn spawn_world(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut mips: ResMut<MipJobs>,
     mut kit: ResMut<trees::TreeKit>,
+    view: Res<crate::view_distance::ViewDistanceData>,
 ) {
     let Some(map) = map.filter(|_| is_extraction(&level.name)) else { return };
     let map = map.0.clone();
@@ -179,16 +180,7 @@ fn spawn_world(
     let (mut entities, mut tris) = (0usize, [0usize; 4]);
     for c in built {
         let start = if c.lod == 0 { 0.0 } else { terrain::LOD_END[c.lod - 1] };
-        let end = terrain::LOD_END[c.lod];
-        let range = VisibilityRange {
-            start_margin: if c.lod == 0 { 0.0..0.0 } else { (start - terrain::LOD_FADE)..(start + terrain::LOD_FADE) },
-            end_margin: if end.is_finite() {
-                (end - terrain::LOD_FADE)..(end + terrain::LOD_FADE)
-            } else {
-                1.0e7..1.0e7
-            },
-            use_aabb: false,
-        };
+        let range = view.fade.range(start, terrain::LOD_END[c.lod]);
         for (slot, part) in c.parts {
             tris[c.lod] += part.triangles();
             let mut e = commands.spawn((
@@ -253,6 +245,7 @@ fn collect_kit_textures(
 /// the interior light reads.
 fn view_settings(
     map: Res<CurrentExtraction>,
+    view: Res<crate::view_distance::ViewDistanceData>,
     mut cameras: Query<(Entity, &mut Projection, Option<&mut DistanceFog>, Has<Skybox>), With<ViewCamera>>,
     mut done: Local<Option<Entity>>,
     mut waited: Local<u32>,
@@ -269,9 +262,10 @@ fn view_settings(
         if let Projection::Perspective(p) = &mut *projection {
             p.far = m.camera_far_m;
         }
-        if let Some(mut fog) = fog {
-            fog.color = Color::srgb(m.fog.srgb[0], m.fog.srgb[1], m.fog.srgb[2]);
-            fog.falloff = FogFalloff::Linear { start: m.fog.start_m, end: m.fog.end_m };
+        // the map's fog (view_distance.ron): by distance, so the same through a scope
+        if let (Some(mut fog), Some(f)) = (fog, view.maps.get(&m.map_id).and_then(|v| v.fog)) {
+            fog.color = Color::srgb(f.srgb.0, f.srgb.1, f.srgb.2);
+            fog.falloff = FogFalloff::Linear { start: f.start_m, end: f.end_m };
         }
         *done = Some(entity);
     }
@@ -286,6 +280,8 @@ pub(crate) struct MipJobs {
     running: Vec<(Handle<Image>, Task<Option<(Vec<u8>, u32)>>)>,
     done: HashSet<AssetId<Image>>,
     pub(crate) materials: Vec<Handle<StandardMaterial>>,
+    /// Foliage materials (the tree leaves) to refresh when a chain lands.
+    pub(crate) foliage: Vec<Handle<crate::foliage::FoliageMaterial>>,
 }
 
 impl MipJobs {
@@ -303,8 +299,9 @@ fn finish_mips(
     mut jobs: ResMut<MipJobs>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut foliage: ResMut<Assets<crate::foliage::FoliageMaterial>>,
 ) {
-    let MipJobs { wanted, running, done, materials: users } = &mut *jobs;
+    let MipJobs { wanted, running, done, materials: users, foliage: leaf_users } = &mut *jobs;
     let mut landed = false;
     running.retain_mut(|(handle, task)| {
         let Some(out) = check_ready(task) else { return true };
@@ -330,6 +327,9 @@ fn finish_mips(
         // bind groups made with the single-level view are rebuilt
         for m in users.iter() {
             let _ = materials.get_mut(m);
+        }
+        for m in leaf_users.iter() {
+            let _ = foliage.get_mut(m);
         }
     }
     let mut k = 0;

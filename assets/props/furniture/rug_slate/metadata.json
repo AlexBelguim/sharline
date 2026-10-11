@@ -1,0 +1,24 @@
+{
+  "id": "rug_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/rug_slate/rug_slate.glb",
+  "lod1": "props/furniture/rug_slate/rug_slate_lod1.glb",
+  "collision": "props/furniture/rug_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.9693000316619873,
+    1.6000351905822754,
+    0.018600070849061012
+  ],
+  "triangles": 2828,
+  "collision_volumes": 0,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "2.2 x 1.6 m striped rug"
+}

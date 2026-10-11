@@ -1,0 +1,22 @@
+{
+  "id": "rose_arbour",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/rose_arbour/rose_arbour.glb",
+  "lod1": "props/garden/rose_arbour/rose_arbour_lod1.glb",
+  "collision": "props/garden/rose_arbour/collision.json",
+  "source": "original procedural v3",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.752176284790039,
+    1.5200001001358032,
+    2.7077903747558594
+  ],
+  "triangles": 3692,
+  "collision_volumes": 15,
+  "loot_slots": []
+}

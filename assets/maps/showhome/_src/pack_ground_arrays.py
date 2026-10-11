@@ -16,6 +16,8 @@ HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[3]
 SOURCE=HERE.parent/'textures/v2'
 OUT=ROOT/'game/assets/maps/showhome/ground_arrays'
+# Showhome v3 ground surfaces (2026-10-11 materials pass), appended after the original 39 layers.
+GROUND_EXTRA=('asphalt_aged','paving_slabs_weedy')
 
 def validate_shader():
     """Validate the real WGSL body with cached Naga, independently of Cargo's lock.
@@ -80,7 +82,12 @@ naga::valid::Validator::new(naga::valid::ValidationFlags::all(),naga::valid::Cap
 
 def main():
     manifest=json.loads((SOURCE/'manifest.json').read_text(encoding='utf-8'))
-    names=list(manifest['materials']);size=1024
+    # Layers already packed keep their index (both Showhome maps rely on them). Of the families added to the v2
+    # library later (wall, wood and interior sheets for kit materials), only the ground surfaces in GROUND_EXTRA
+    # join the arrays, so the packed strips do not grow with layers the ground shader never samples.
+    previous=OUT/'arrays.json'
+    names=list(json.loads(previous.read_text(encoding='utf-8'))['materials']) if previous.exists() else list(manifest['materials'])
+    names+=[n for n in GROUND_EXTRA if n in manifest['materials'] and n not in names];size=1024
     OUT.mkdir(parents=True,exist_ok=True)
     for kind in ['albedo','normal','orm']:
         out=Image.new('RGBA',(size,size*len(names)))

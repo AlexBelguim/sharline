@@ -9,17 +9,17 @@
   "glb": "props/containers/kitchen_drawer/kitchen_drawer.glb",
   "lod1": "props/containers/kitchen_drawer/kitchen_drawer_lod1.glb",
   "collision": "props/containers/kitchen_drawer/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_DRAWER_0",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.05,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.43599999999999994,
+        "travel_m": 0.4648,
         "closed_location": [
           0.0,
           0.0,
@@ -31,10 +31,10 @@
       "name": "OPEN_DRAWER_1",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.035,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.43599999999999994,
+        "travel_m": 0.4648,
         "closed_location": [
           0.0,
           0.0,
@@ -46,10 +46,10 @@
       "name": "OPEN_DRAWER_2",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.042,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.43599999999999994,
+        "travel_m": 0.4648,
         "closed_location": [
           0.0,
           0.0,
@@ -60,14 +60,16 @@
   ],
   "size_m": [
     0.6000000238418579,
-    0.6990000009536743,
-    0.8999999761581421
+    0.7020000219345093,
+    0.9114999771118164
   ],
-  "triangles": 1452,
-  "collision_volumes": 24,
+  "triangles": 1192,
+  "collision_volumes": 10,
   "loot_slots": [
     "LOOT_SLOT_0",
     "LOOT_SLOT_1",
     "LOOT_SLOT_2"
-  ]
+  ],
+  "furniture_set": "sage",
+  "design": "3-drawer floor unit, 0.6 m, a towel over the open top drawer"
 }

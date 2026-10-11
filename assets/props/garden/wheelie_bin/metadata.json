@@ -1,0 +1,22 @@
+{
+  "id": "wheelie_bin",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/wheelie_bin/wheelie_bin.glb",
+  "lod1": "props/garden/wheelie_bin/wheelie_bin_lod1.glb",
+  "collision": "props/garden/wheelie_bin/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6140000224113464,
+    0.8420000076293945,
+    1.5139528512954712
+  ],
+  "triangles": 924,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

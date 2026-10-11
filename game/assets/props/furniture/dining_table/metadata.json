@@ -8,15 +8,17 @@
   "glb": "props/furniture/dining_table/dining_table.glb",
   "lod1": "props/furniture/dining_table/dining_table_lod1.glb",
   "collision": "props/furniture/dining_table/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
     1.7999999523162842,
     0.8999999761581421,
-    0.7924999594688416
+    1.0975422859191895
   ],
-  "triangles": 396,
-  "collision_volumes": 9,
-  "loot_slots": []
+  "triangles": 1112,
+  "collision_volumes": 6,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "pale ash table on splayed legs, 1.8 x 0.9 m"
 }

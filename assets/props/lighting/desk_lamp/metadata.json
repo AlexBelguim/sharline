@@ -1,0 +1,44 @@
+{
+  "id": "desk_lamp",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/desk_lamp/desk_lamp.glb",
+  "lod1": "props/lighting/desk_lamp/desk_lamp_lod1.glb",
+  "collision": "props/lighting/desk_lamp/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.17000000178813934,
+    0.5736121535301208,
+    0.4350000023841858
+  ],
+  "triangles": 688,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "design": "articulated desk lamp, clay",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        -0.4,
+        0.3334
+      ],
+      "source_watts": 15.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 3.5,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "burnt_car",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "abandoned"
+  ],
+  "glb": "props/vehicles/burnt_car/burnt_car.glb",
+  "lod1": "props/vehicles/burnt_car/burnt_car_lod1.glb",
+  "collision": "props/vehicles/burnt_car/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.7997362613677979,
+    4.004599094390869,
+    1.4404834508895874
+  ],
+  "triangles": 11999,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

@@ -1,0 +1,24 @@
+{
+  "id": "bike_rack",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/bike_rack/bike_rack.glb",
+  "lod1": "props/utilities/bike_rack/bike_rack_lod1.glb",
+  "collision": "props/utilities/bike_rack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): five-stand bike rack",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.3399996757507324,
+    0.8399999737739563,
+    0.8799999952316284
+  ],
+  "triangles": 2028,
+  "collision_volumes": 15,
+  "loot_slots": []
+}

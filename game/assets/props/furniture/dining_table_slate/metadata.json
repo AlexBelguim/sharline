@@ -1,0 +1,24 @@
+{
+  "id": "dining_table_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/dining_table_slate/dining_table_slate.glb",
+  "lod1": "props/furniture/dining_table_slate/dining_table_slate_lod1.glb",
+  "collision": "props/furniture/dining_table_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0,
+    0.8999999761581421,
+    1.059999942779541
+  ],
+  "triangles": 1164,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "walnut top on black steel U-frames, 2.0 x 0.9 m"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "swing_set",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/swing_set/swing_set.glb",
+  "lod1": "props/garden/swing_set/swing_set_lod1.glb",
+  "collision": "props/garden/swing_set/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.7200000286102295,
+    1.6800000667572021,
+    2.0850000381469727
+  ],
+  "triangles": 936,
+  "collision_volumes": 5,
+  "loot_slots": []
+}
