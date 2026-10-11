@@ -17,6 +17,7 @@ use bevy::math::Affine3A;
 use bevy::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::f32::consts::PI;
 
 /// Where a gun wants hands, in its own frame (its root node, glTF weapon axes: the grip at the origin, the muzzle
 /// along +Z, up +Y, the gun's left +X), and how each hand holds it.
@@ -47,6 +48,8 @@ pub struct HandsData {
     pub grips: BTreeMap<String, GripData>,
     pub poses: BTreeMap<String, FingerPose>,
     pub reload_pose: String,
+    /// The share of the wrist's twist the forearm's twist bone takes ([`ArmRoll`]).
+    pub forearm_twist: f32,
 }
 
 /// A grip kind for names that contain `text`.
@@ -406,13 +409,87 @@ impl Limb {
     }
 }
 
-/// One arm's nodes: the upper arm, forearm and hand, and the hand's socket (a child of the hand).
+/// One arm's nodes: the upper arm, forearm and hand, and the hand's socket (a child of the hand), and how the arm
+/// rolls (None: the bones turn by the shortest arcs from where they are).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ArmChain {
     pub upper: Entity,
     pub lower: Entity,
     pub hand: Entity,
     pub socket: Entity,
+    pub roll: Option<ArmRoll>,
+}
+
+/// How an arm's bones roll about their length. The elbow bends as a hinge (across the arm's bend, as at rest where
+/// it bends toward the body's front), and the hand's turn about the forearm (the wrist's twist) is shared with the
+/// forearm's twist bone: a wrist that took all of it would wring thin. From the rest pose: each bone's direction
+/// and the hinge in its own frame, the hand's rest turn in the forearm, the twist bone with its rest turn, and its
+/// share of the twist.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ArmRoll {
+    along_u: Vec3,
+    hinge_u: Vec3,
+    along_l: Vec3,
+    hinge_l: Vec3,
+    hand_rest: Quat,
+    twist: Option<(Entity, Quat)>,
+    share: f32,
+}
+
+impl ArmRoll {
+    /// `frame` gives a node's rest frame in one frame where the body faces `forward`, `local` its rest local turn.
+    pub fn new(
+        arm: &ArmChain,
+        twist: Option<Entity>,
+        forward: Vec3,
+        share: f32,
+        frame: impl Fn(Entity) -> Option<Affine3A>,
+        local: impl Fn(Entity) -> Option<Quat>,
+    ) -> Option<ArmRoll> {
+        let (u, l, h) = (frame(arm.upper)?, frame(arm.lower)?, frame(arm.hand)?);
+        let du = Vec3::from(l.translation - u.translation).try_normalize()?;
+        let dl = Vec3::from(h.translation - l.translation).try_normalize()?;
+        let hinge = du.cross(forward).try_normalize()?;
+        let (ru, rl) = (rot(&u).inverse(), rot(&l).inverse());
+        Some(ArmRoll {
+            along_u: ru * du,
+            hinge_u: ru * hinge,
+            along_l: rl * dl,
+            hinge_l: rl * (hinge - dl * hinge.dot(dl)).try_normalize()?,
+            hand_rest: local(arm.hand)?,
+            twist: twist.and_then(|t| Some((t, local(t)?))),
+            share: share.clamp(0.0, 1.0),
+        })
+    }
+
+    /// The upper arm's and the forearm's turns (in `reach`'s frame) for the solved joints, the elbow a hinge across
+    /// the bend; `arc_u` is the upper arm's turn by the shortest arc, whose hinge holds while the arm is nearly
+    /// straight (its bend has no direction).
+    fn turns(&self, shoulder: Vec3, elbow: Vec3, wrist: Vec3, arc_u: Quat) -> (Quat, Quat) {
+        let (du, dl) = ((elbow - shoulder).normalize_or_zero(), (wrist - elbow).normalize_or_zero());
+        let arc = arc_u * self.hinge_u;
+        let bend = du.cross(dl);
+        let t = ((bend.length() - 0.02) / 0.1).clamp(0.0, 1.0);
+        let hinge = arc.lerp(bend.normalize_or(arc), t);
+        (frame_turn(self.along_u, self.hinge_u, du, hinge), frame_turn(self.along_l, self.hinge_l, dl, hinge))
+    }
+
+    /// The wrist's twist (radians, -pi..pi): the hand's turn `hand` (in the forearm) about the forearm, from its rest.
+    pub fn wrist_twist(&self, hand: Quat) -> f32 {
+        let d = hand * self.hand_rest.inverse();
+        let a = 2.0 * d.xyz().dot(self.along_l).atan2(d.w);
+        (a + PI).rem_euclid(2.0 * PI) - PI
+    }
+}
+
+/// The turn that takes the frame (`along`, `hinge`) to (`to_along`, `to_hinge`) (each hinge squared to its along).
+fn frame_turn(along: Vec3, hinge: Vec3, to_along: Vec3, to_hinge: Vec3) -> Quat {
+    let basis = |a: Vec3, h: Vec3| {
+        let a = a.normalize_or(Vec3::Y);
+        let h = (h - a * h.dot(a)).normalize_or(a.any_orthonormal_vector());
+        Mat3::from_cols(a, h, a.cross(h))
+    };
+    Quat::from_mat3(&(basis(to_along, to_hinge) * basis(along, hinge).transpose())).normalize()
 }
 
 fn rot(a: &Affine3A) -> Quat {
@@ -475,10 +552,13 @@ pub fn reach<F: QueryFilter>(
         (limb.elbow - limb.shoulder).normalize_or_zero(),
         (elbow - limb.shoulder).normalize_or_zero(),
     );
-    let new_u = turn_u * rot(&mu);
+    let mut new_u = turn_u * rot(&mu);
     let lower_now = (turn_u * (limb.wrist - limb.elbow)).normalize_or_zero();
     let turn_l = Quat::from_rotation_arc(lower_now, (wrist - elbow).normalize_or_zero());
-    let new_l = turn_l * turn_u * rot(&ml);
+    let mut new_l = turn_l * turn_u * rot(&ml);
+    if let Some(roll) = &arm.roll {
+        (new_u, new_l) = roll.turns(limb.shoulder, elbow, wrist, new_u);
+    }
     let lu = (rot(&parent).inverse() * new_u).normalize();
     let ll = (new_u.inverse() * new_l).normalize();
     let lh = (new_l.inverse() * rot(&want_hand)).normalize();
@@ -486,6 +566,14 @@ pub fn reach<F: QueryFilter>(
         if let Ok(mut t) = transforms.get_mut(e) {
             t.rotation = from.slerp(to, w);
         }
+    }
+    // The forearm's twist bone takes its share of the wrist's twist (the hand keeps its turn).
+    if let Some(roll) = &arm.roll
+        && let Some((bone, rest)) = roll.twist
+        && let Ok(mut t) = transforms.get_mut(bone)
+    {
+        let to = Quat::from_axis_angle(roll.along_l, roll.wrist_twist(lh) * roll.share) * rest;
+        t.rotation = t.rotation.slerp(to.normalize(), w);
     }
     Some((want_hand.translation - Vec3A::from(wrist)).length() * w)
 }
@@ -529,7 +617,7 @@ mod tests {
         let socket = world
             .spawn((Transform::from_xyz(0.01, 0.05, 0.02).with_rotation(Quat::from_rotation_z(0.4)), ChildOf(hand)))
             .id();
-        let arm = ArmChain { upper, lower, hand, socket };
+        let arm = ArmChain { upper, lower, hand, socket, roll: None };
         let parent = Affine3A::from_rotation_translation(Quat::from_euler(EulerRot::YXZ, 0.6, -0.2, 0.1), Vec3::Y);
         let target = Affine3A::from_rotation_translation(Quat::from_rotation_y(2.0), Vec3::new(0.15, 1.1, -0.3));
         let missed = world
@@ -557,6 +645,54 @@ mod tests {
             .unwrap();
         let after: Vec<Transform> = [upper, lower, hand].iter().map(|e| *world.get::<Transform>(*e).unwrap()).collect();
         assert_eq!(before, after);
+    }
+
+    /// With a roll, the socket still lands on its target, the elbow bends as a hinge (the rest hinge stays across
+    /// the bend in both bones), and the forearm's twist bone takes its share of the hand's turn about the forearm.
+    #[test]
+    fn a_rolled_arm_hinges_its_elbow_and_shares_the_twist() {
+        let mut world = World::new();
+        // A right arm straight out along -X at rest, the body facing +Z: every rest turn is the identity.
+        let upper = world.spawn(Transform::from_xyz(-0.1, 0.0, 0.0)).id();
+        let lower = world.spawn((Transform::from_xyz(-0.26, 0.0, 0.0), ChildOf(upper))).id();
+        let twist = world.spawn((Transform::from_xyz(-0.12, 0.0, 0.0), ChildOf(lower))).id();
+        let hand = world.spawn((Transform::from_xyz(-0.24, 0.0, 0.0), ChildOf(lower))).id();
+        let socket = world.spawn((Transform::from_xyz(-0.05, 0.0, 0.0), ChildOf(hand))).id();
+        let rest: std::collections::HashMap<Entity, Affine3A> = [(upper, -0.1), (lower, -0.36), (hand, -0.6)]
+            .into_iter()
+            .map(|(e, x)| (e, Affine3A::from_translation(Vec3::new(x, 0.0, 0.0))))
+            .collect();
+        let mut arm = ArmChain { upper, lower, hand, socket, roll: None };
+        arm.roll = ArmRoll::new(&arm, Some(twist), Vec3::Z, 0.8, |e| rest.get(&e).copied(), |_| Some(Quat::IDENTITY));
+        let roll = arm.roll.expect("a roll from the rest pose");
+        let target = Affine3A::from_rotation_translation(
+            Quat::from_rotation_y(-1.3) * Quat::from_rotation_x(1.1),
+            Vec3::new(-0.25, -0.12, 0.3),
+        );
+        let missed = world
+            .run_system_once(move |mut q: Query<&mut Transform>| {
+                reach(&mut q, Affine3A::IDENTITY, &arm, target, Vec3::new(-0.4, -0.5, 0.0), 1.0, None).unwrap()
+            })
+            .unwrap();
+        assert!(missed < 1e-4, "{missed}");
+        let t = |e: Entity| world.get::<Transform>(e).unwrap().compute_affine();
+        let (mu, ml) = (t(upper), t(upper) * t(lower));
+        let at = ml * t(hand) * t(socket);
+        assert!(at.translation.abs_diff_eq(target.translation, 1e-4), "{}", at.translation);
+        let (du, dl) = (
+            Vec3::from(ml.translation - mu.translation).normalize(),
+            Vec3::from((ml * t(hand)).translation - ml.translation).normalize(),
+        );
+        let bend = du.cross(dl).normalize();
+        for (name, r) in [("upper", rot(&mu)), ("forearm", rot(&ml))] {
+            assert!((r * Vec3::Y).dot(bend) > 0.999, "{name}: its hinge across the bend");
+        }
+        let lh = world.get::<Transform>(hand).unwrap().rotation;
+        let turned = roll.wrist_twist(lh);
+        assert!(turned.abs() > 0.3, "the target twists the wrist: {turned}");
+        let want = Quat::from_axis_angle(Vec3::NEG_X, turned * 0.8);
+        let got = world.get::<Transform>(twist).unwrap().rotation;
+        assert!(got.abs_diff_eq(want, 1e-4) || got.abs_diff_eq(-want, 1e-4), "{got} vs {want}");
     }
 
     /// The butt is the rear face's middle of the stock's boxes.

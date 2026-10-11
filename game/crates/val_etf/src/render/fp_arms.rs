@@ -12,7 +12,7 @@
 //! magnified optic, with the gun holstered away, dead or in the editor, they hide with it.
 
 use super::rain::{PlayerAnimData, model_file};
-use super::rain_ik::{ArmChain, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
+use super::rain_ik::{ArmChain, ArmRoll, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -175,6 +175,7 @@ fn fp_arms_ready(
     parents: Query<&ChildOf>,
     transforms: Query<&Transform>,
     meshes: Query<(), With<MeshMaterial3d<StandardMaterial>>>,
+    data: Res<PlayerAnimData>,
 ) {
     let root = ready.entity;
     let mut found: HashMap<&str, Entity> = HashMap::new();
@@ -191,12 +192,24 @@ fn fp_arms_ready(
         }
     }
     let chain = |s: &str| -> Option<ArmChain> {
-        Some(ArmChain {
+        let mut arm = ArmChain {
             upper: *found.get(format!("upperarm_{s}").as_str())?,
             lower: *found.get(format!("lowerarm_{s}").as_str())?,
             hand: *found.get(format!("hand_{s}").as_str())?,
             socket: *found.get(if s == "r" { "RAIN_SOCKET_HandR" } else { "RAIN_SOCKET_HandL" })?,
-        })
+            roll: None,
+        };
+        // She faces +Z in her rig's frame.
+        let twist = found.get(format!("lowerarm_twist_01_{s}").as_str()).copied();
+        arm.roll = ArmRoll::new(
+            &arm,
+            twist,
+            Vec3::Z,
+            data.hands.forearm_twist,
+            |e| Some(local_to(e, root, &parents, &transforms)),
+            |e| transforms.get(e).ok().map(|t| t.rotation),
+        );
+        Some(arm)
     };
     let above = |arm: &ArmChain| -> Vec<Entity> {
         let mut v: Vec<Entity> = parents.iter_ancestors(arm.upper).take_while(|a| *a != root).collect();

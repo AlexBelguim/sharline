@@ -119,7 +119,7 @@
         // The hand sockets: the right one in the web of the hand (pistol-grip angle), the left one on the palm
         // (palm up, fingers across to the right): an offset of 0 puts the palm on the socket.
         grips: {
-            "rifle": (pose: "rifle_grip", offset: (0.0, 0.0, 0.0), turn: (0.0, 0.0, 0.0)),
+            "rifle": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.026), turn: (-28.0, 0.0, 0.0)),
             "pistol": (pose: "rifle_grip", offset: (0.0, 0.0, 0.0), turn: (0.0, 0.0, 0.0)),
             "handguard": (pose: "under_wrap", offset: (0.0, -0.004, 0.0), turn: (0.0, 0.0, 0.0)),
             "vertical": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
@@ -132,8 +132,8 @@
         // toward the palm, then its three joints), in degrees of curl toward the palm; `cup` curls the palm's outer
         // edge, `together` closes the fingers' spread (0 open as she stands, 1 side by side).
         poses: {
-            "rifle_grip": (index: (12.0, 18.0, 8.0), middle: (75.0, 95.0, 50.0), ring: (80.0, 95.0, 50.0),
-                pinky: (85.0, 95.0, 45.0), thumb: (55.0, 15.0, 30.0, 20.0), cup: 10.0, together: 0.8),
+            "rifle_grip": (index: (20.0, 40.0, 20.0), middle: (40.0, 85.0, 50.0), ring: (45.0, 85.0, 50.0),
+                pinky: (50.0, 80.0, 45.0), thumb: (15.0, 35.0, 10.0, 5.0), cup: 10.0, together: 0.8),
             "under_wrap": (index: (40.0, 50.0, 30.0), middle: (45.0, 55.0, 30.0), ring: (50.0, 60.0, 30.0),
                 pinky: (55.0, 60.0, 30.0), thumb: (20.0, 10.0, 15.0, 10.0), cup: 5.0, together: 0.6),
             "vertical_wrap": (index: (70.0, 90.0, 45.0), middle: (75.0, 95.0, 50.0), ring: (80.0, 95.0, 45.0),
@@ -147,5 +147,9 @@
         },
         // The support hand's pose while a reload takes it off the gun.
         reload_pose: "reload_grab",
+        // The arms roll so the elbow bends as a hinge, and a hand turned about its forearm shares the twist with the
+        // forearm's twist bone, which takes this share (the rest twists at the wrist). A wrist that took all of it
+        // would wring thin.
+        forearm_twist: 0.8,
     ),
 )

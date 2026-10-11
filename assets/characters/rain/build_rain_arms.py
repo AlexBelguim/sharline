@@ -63,3 +63,9 @@ want = dict(
 )
 bpy.ops.export_scene.gltf(**{k: v for k, v in want.items() if k in props})
 print(f"[arms] exported {out} {out.stat().st_size / 1e6:.2f} MB", flush=True)
+# The review renders (render_fp_hands.py) pose this copy.
+for o in [o for o in bpy.data.objects if o not in export]:
+    bpy.data.objects.remove(o, do_unlink=True)
+rc.WORK.mkdir(parents=True, exist_ok=True)
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(rc.WORK / "rain_arms.blend"), compress=True)

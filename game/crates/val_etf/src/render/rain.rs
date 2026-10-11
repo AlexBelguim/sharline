@@ -23,7 +23,9 @@
 //! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
 use super::friend_foe::{BodyLook, BodyMaterial};
-use super::rain_ik::{ArmChain, GunGrips, HandRig, HandsData, arm_limb, grip_place, local_to, reach, support_frame};
+use super::rain_ik::{
+    ArmChain, ArmRoll, GunGrips, HandRig, HandsData, arm_limb, grip_place, local_to, reach, support_frame,
+};
 use super::rain_springs::{SpringData, Springs, swing_rain};
 use super::{Body, HALO_Y, HeldGun, PlayerVisual, ViewCamera};
 use crate::AppState;
@@ -740,6 +742,8 @@ pub struct RainRig {
     hand_l: [Entity; 5],
     /// Her fingers (right, left), posed round what each hand holds.
     fingers: Option<[HandRig; 2]>,
+    /// How her arms roll (right, left).
+    rolls: [Option<ArmRoll>; 2],
     halo: Entity,
     lods: [Entity; 2],
     far: bool,
@@ -810,12 +814,25 @@ fn rain_ready(
         far: false,
         graph: false,
         fingers: None,
+        rolls: [None, None],
     };
     let hand = |side: &str, socket: Entity| {
         HandRig::new(side, socket, get, |e| Some(local_to(e, body, &parents, &transforms)))
             .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
     };
     rig.fingers = hand("r", socket).zip(hand("l", socket_l)).map(|(r, l)| [r, l]);
+    // Her arms' roll, from the rest pose (she faces +Z below her scene root).
+    for (k, (side, arm, sock)) in [("r", &rig.hand, socket), ("l", &rig.hand_l, socket_l)].into_iter().enumerate() {
+        let chain = ArmChain { upper: arm[1], lower: arm[2], hand: arm[3], socket: sock, roll: None };
+        rig.rolls[k] = ArmRoll::new(
+            &chain,
+            get(&format!("lowerarm_twist_01_{side}")),
+            Vec3::Z,
+            data.hands.forearm_twist,
+            |e| Some(local_to(e, body, &parents, &transforms)),
+            |e| transforms.get(e).ok().map(|t| t.rotation),
+        );
+    }
     commands.entity(lods[1]).insert(Visibility::Hidden);
     if let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) {
         commands.entity(player).insert(AnimationGraphHandle(graph.handle.clone()));
@@ -1016,8 +1033,20 @@ fn pose_rain(
         // The upper arms' parents (the clavicles) in her frame.
         let base_r = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand[..1]));
         let base_l = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l[..1]));
-        let right = ArmChain { upper: rig.hand[1], lower: rig.hand[2], hand: rig.hand[3], socket: rig.hand[4] };
-        let left = ArmChain { upper: rig.hand_l[1], lower: rig.hand_l[2], hand: rig.hand_l[3], socket: rig.hand_l[4] };
+        let right = ArmChain {
+            upper: rig.hand[1],
+            lower: rig.hand[2],
+            hand: rig.hand[3],
+            socket: rig.hand[4],
+            roll: rig.rolls[0],
+        };
+        let left = ArmChain {
+            upper: rig.hand_l[1],
+            lower: rig.hand_l[2],
+            hand: rig.hand_l[3],
+            socket: rig.hand_l[4],
+            roll: rig.rolls[1],
+        };
         let (limb_r, limb_l) =
             (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
         let mut pos = hand_pos;
@@ -1402,6 +1431,7 @@ mod tests {
             far: false,
             graph: true,
             fingers: None,
+            rolls: [None, None],
         };
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
@@ -1479,10 +1509,8 @@ mod tests {
             assert!((back - rot * Vec3::Z * slide).length() < 1e-4, "{support}: the butt on the bore line: {back}");
             assert!((-1e-4..=data().hold.max_slide_m + 1e-4).contains(&slide), "{support}: slid {slide}");
             let hand_r = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat());
-            assert!(
-                Vec3::from(hand_r.translation).distance(held.translation.into()) < 2e-3,
-                "{support}: right on the grip"
-            );
+            let grip_r = (held * grip_place(data().hands.grip("rifle", true))).translation;
+            assert!(Vec3::from(hand_r.translation).distance(grip_r.into()) < 2e-3, "{support}: right on the grip");
             let hand_l = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand_l[..]].concat());
             let place = grip_place(data().hands.grip("handguard", false));
             let want =
