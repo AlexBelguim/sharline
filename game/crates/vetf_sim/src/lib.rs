@@ -17,6 +17,7 @@ pub mod input;
 pub mod interact;
 pub mod items;
 pub mod level;
+pub mod loot;
 pub mod maps;
 pub mod minimap;
 pub mod movement;

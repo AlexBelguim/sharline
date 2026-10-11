@@ -2268,6 +2268,69 @@ Follows 73. Code: `src/hub/` (`screens.rs`, `launch.rs`, `visitors.rs`), `src/me
   keys ease, the pod's axes), `hub::pod` (outside then inside; when the launch plays), `hub` (when the ship shows),
   `hub::visitors` (pads in waves, our pose, bodies follow), `vetf_net` (ship poses round-trip; protocol 31).
 
+## 76. Loot tables, keys and the locked storage units' roll-up doors; the storage block's and office's interior light (2026-10-11)
+Follows the self-storage site (`assets/maps/extraction/sites/self_storage/PLAN.md`, phase B) and 66 (F to interact).
+Code: `vetf_sim` `loot.rs`, `interact.rs`, `items.rs`, `maps/extraction.rs`; `val_etf` `interact.rs`; numbers in
+`data/loot.ron`, `data/interact.ron` (`doors.lift_s`) and `data/interiors.ron`.
+- **Loot tables** (`loot.ron`). Every table a map's loot spots name now exists. That covers the water treatment
+  plant (`plant_*`), the container park (`cp_common`, `cp_tools`, `cp_electronics`) and the self-storage site
+  (`storage_*`).
+  - A table is a list of weighted entries. Each entry is an item from the game's own lists: a healing item, a gun
+    (never a hidden one), a halo with a core, a part, rounds (`Ammo(class, type, tier)`, a type a loadout can load),
+    a throwable or a key. It also has the lowest tier it turns up at and a count range.
+  - A spot rolls the entries at its own tier or lower, so one table can serve an L2 spot and an L3 spot. How many
+    picks a container makes comes from `rolls`, by tier (L1 1-2 up to L4 2-4).
+  - `always` is what a container holds every raid.
+  - A roll depends only on the raid's seed and the spot's id, so every machine gets the same result.
+  - The data check refuses an item the game does not have.
+  - Nothing carries looted guns, halos or rounds yet, because there is no inventory. The tables are rolled in tests;
+    in the game, only the keys spawn.
+- **Keys.** `loot.ron` `keys` holds four keys, one per locked storage unit: R1-E10, R3-E05, R4-W18 and the block's
+  upstairs unit 2-14. Each key names the door it opens.
+  - The storage office's key cabinet holds the first three every raid (`storage_keys` `always`). The floor safe holds
+    the fourth (`storage_safe`).
+  - On the extraction map the host lays them on their containers as pick-ups (`LootFile::rest_point`), and they
+    never age out. F takes one, or walking over it does.
+  - A player holds a key as a bit of `ItemState::keys`. When they die, it drops where they fell.
+  - In the world a key is drawn as a small orange fob, with no model yet.
+- **Roll-up doors.** A door now moves by a swing or a lift (`DoorMotion`).
+  - A roll-up door's state is the percent raised. Its collision shrinks up into the drum and never goes below the
+    8 cm coil.
+  - Shut, it stops players and bullets. Half up, a crouching player gets under it. Fully up, players walk in and
+    shots pass. Lowering stops above anyone standing under it.
+  - It takes `doors.lift_s` (2 s) to go all the way.
+  - The four locked units' doors are kit nodes of their own (`DOOR-<unit>_+00_+00_<material>` in `kit/static.glb`).
+    Their collision volumes sit under those nodes and carry the motion, the door key and the lock's key. The map
+    loads them as level doors. Every client scales the drawn curtain toward the drum by the same fraction as its
+    collision.
+- **Locks.** A door whose `lock` names a key moves, up or down, only for a player holding that key
+  (`may_operate`).
+  - The prompt says what F does: "Raise door" or "Lower door" for the key's holder, "Locked: UNIT R1-E10 KEY" for
+    anyone else, "Pick up UNIT R1-E10 KEY" over a key.
+  - Protocol 32: `PickupKind::Key` and `ItemState::keys` go over the wire.
+- **Interior light** (`interiors.ron`, the extraction map's first volumes).
+  - The storage block's ground floor and upper floor (0.16 of the outdoor ambient, cool tube light): the doors, the
+    half-open unit onto the walkway and the roof stair are their openings.
+  - The goods-in hall (0.3): the open dock door is its opening.
+  - The office (0.4): its front door, shop window and back door are its openings.
+  - The rows' units keep the outdoor light.
+- **Not yet:**
+  - an inventory, so looted guns, halos and rounds can be carried;
+  - a crowbar or breaching tool for locked doors;
+  - keys in other containers (rolled rather than `always`);
+  - a key model;
+  - a sound for a door that is locked or rising.
+- Pinned by:
+  - `loot` tests: every table a placement names exists and rolls only real items at its tier; rolls are
+    deterministic; bad items are refused; the office holds the four keys;
+  - `interact` tests: a roll-up door lifts into its drum and waits for a player under it; a locked door needs its
+    key; keys are taken once and never age out;
+  - `maps::extraction::storage_tests::storage_locked_units_open_with_their_keys`: shut, the doors stop a player and
+    a shot; raised, the player walks in; the keys lie within F's reach;
+  - `val_etf` `interact` (the game lays the four keys in the manager's office) and `render::interior` (the block and
+    the office are interiors, the walkway and the yard are not);
+  - `vetf_net` (a key pick-up, held keys and a half-raised door round-trip; protocol 32).
+
 ## 77. The ship hub, round 3: guests drawn seated and tagged, bots on the pads, the practice lane, the hatch climb (2026-10-11)
 Follows 75. Code: `src/hub/` (`visitors.rs`, `practice.rs`, `hatch.rs`, `player.rs`, `mod.rs`); numbers in `data/hub.ron`
 (`visitors`, `practice`, `hatch`). Protocol 33 (32 is the loot round's keys and doors).

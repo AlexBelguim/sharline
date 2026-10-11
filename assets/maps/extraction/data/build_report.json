@@ -8,10 +8,16 @@
  "storage_gate_z": 3.976,
  "storage": {
   "yard_z": 3.498,
-  "props": 450,
+  "props": 457,
   "spots": 31,
   "kit_triangles": 161196,
-  "collision_volumes": 1068
+  "collision_volumes": 1076,
+  "locked_doors": {
+   "H1_lock": "DOOR-H1-lock",
+   "R1E10": "DOOR-R1E10",
+   "R3E05": "DOOR-R3E05",
+   "R4W18": "DOOR-R4W18"
+  }
  },
  "hay_stacks": 62,
  "pylons": 8,
@@ -53,16 +59,16 @@
  "storage_loot": {
   "spots": 31,
   "containers": 31,
-  "dressing": 419
+  "dressing": 426
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 4966,
+ "collision_volumes": 4974,
  "by_kind": {
-  "solid": 3520,
+  "solid": 3528,
   "player_clip": 1445,
   "bullet_only": 1
  },
- "static_meshes": 640,
+ "static_meshes": 656,
  "static_triangles": 467728
 }
