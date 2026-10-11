@@ -1198,3 +1198,33 @@ User (playtest): "The directional sound is still pretty bad, and I think you hea
   `the_voice_renders_level_time_and_filter`, `the_distance_curves_per_class`, `occlusion_on_and_off`) and `sound`
   (`remote_shots_play_a_spatial_gunshot_at_the_shooter`, `the_near_miss_crack_plays_only_within_its_radius`,
   `far_shots_fade_into_their_tail`, `the_listener_follows_the_view_camera`).
+
+## 53. Rain's hands fit every gun; her hair and scarf swing; our own hands in first person (2026-10-11)
+User, after section 51: "Can we make her ponytail and scarf swing?", "Can we place it on the right place for every
+gun and stock?", "Also show hands in first person, please." Visual only; nothing new on the wire.
+- **Hands on every gun** (`render/rain_ik.rs`): each assembled gun (held by another player or in our viewmodel) is
+  measured once from its own nodes by the socket convention (art/WEAPON_MODULAR_SPEC.md): the grip is its origin,
+  the support hand goes on `*_SOCKET_LeftHand` (an attached foregrip's or launcher's before the gun's own), the
+  reload's hand on `*_SOCKET_Mag`, and the butt is the rear face of what hangs on `*_SOCKET_Stock` (its `*ButtPad`
+  mesh when it has one). The coming Hornet, Bison, Heron and pistols need no code if they keep the names; a gun with
+  no stock is held in the hand, the left hand cupping the right where it has no support socket.
+- **Third person:** the gun points along the look with its butt against her right shoulder (`hold.pocket`), per stock
+  length and tier. Her arms are short, so when her left hand cannot reach the support grip the gun slides back
+  along its bore (at most `hold.max_slide_m`, 0.2 m). Two-bone IK then puts her right hand on the grip and her left
+  hand on the support socket. Sprinting and reloading, the gun follows her animated hand as before; during a reload
+  her left hand plays the reload instead of holding on.
+- **Swing** (`render/rain_springs.rs`): her ponytail, the strand of hair by her face and her scarf's tail are damped
+  springs (each bone's tip a point mass pulled to where the animation puts it, so it lags when her root accelerates
+  or turns), kept within a cone of the animated direction and above her feet. Stepped at 120 Hz, so it behaves the
+  same at any frame rate; a respawn restarts it at rest. A dead body's ponytail lies on the floor, not in it.
+- **First-person arms** (`render/fp_arms.rs`, `characters/rain/rain_arms.glb`: her arms only, 9.6k triangles, wearing
+  `rain.glb`'s material): they hang from two points below the view inside the viewmodel's lens squeeze (so they
+  match the gun at any viewmodel FOV) and reach the viewmodel gun with the same IK, so they follow its hip and ADS
+  poses, sway, kick, sprint pose, mag check, dry pulls and holster. The reload takes the left hand to the magazine,
+  down out of view and back. They show only when the gun does: hidden through magnified optics (the scope view),
+  with the gun holstered away, dead and in the editor. No body or legs. A shoulder too far for its hand moves toward
+  it below the view instead of the arm stretching.
+- Numbers: `player_anim.ron` `hold`, `springs`, `first_person`. Pinned by `render/rain_ik.rs` (two-bone IK, an arm
+  of nodes reaching a frame, the butt, guns measured by their sockets), `render/rain.rs`
+  (`her_hands_hold_a_measured_gun`, `the_seat_puts_the_butt_at_the_pocket`), `render/rain_springs.rs` (tips settle,
+  stay in their cone and above the floor) and `render/fp_arms.rs` (the reload's hand path, shoulders reaching).

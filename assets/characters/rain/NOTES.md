@@ -21,9 +21,13 @@ animations mapped onto her." Our own first-person view keeps its viewmodel.
 ```
 blender -b --factory-startup -P assets/characters/rain/build_rain.py         # ~1 min, CPU bake
 blender -b --factory-startup -P assets/characters/rain/build_rain_anims.py   # ~1 min with the renders
+blender -b --factory-startup -P assets/characters/rain/build_rain_arms.py    # seconds
 ```
 Stage 1 writes `_work/rain_base.blend` (gitignored) and the baked maps; stage 2 writes `rain.blend`,
-`game/assets/characters/rain/rain.glb` and `renders/`. Shared names, the bone map and paths: `rain_common.py`.
+`game/assets/characters/rain/rain.glb` and `renders/`; stage 3 writes the first-person arms,
+`game/assets/characters/rain/rain_arms.glb` (the faces her arm bones move, 9,620 triangles, on the same skeleton with
+the hand sockets, no clips and no textures: the game gives them `rain.glb`'s material). Shared names, the bone map
+and paths: `rain_common.py`.
 The sources are looked up in this checkout's `_source` folder first, then in the main checkout's.
 
 ## What changed for the game, and what did not
@@ -55,8 +59,17 @@ four influences per vertex, normalised. Vertices her armature never moved (carri
   and only follows its position.
 - `RAIN_SOCKET_HandR` on `hand_r`: the web of the right hand on a pistol grip, in weapon axes (muzzle -Y, up +Z, the
   gun's left +X; the hand angled 40° down the grip, palm to the gun's left). A gun's origin (its grip) goes here.
-- `RAIN_SOCKET_HandL` on `hand_l`: the support palm under a handguard (palm up, fingers 50° across). Not used by the
-  game yet.
+- `RAIN_SOCKET_HandL` on `hand_l`: the support palm under a handguard (palm up, fingers 50° across). The game's IK
+  puts it on each gun's `*_SOCKET_LeftHand`.
+
+## In the game (`game/crates/val_etf/src/render/`)
+- `rain.rs` drives the clips; the gun points along the look with its stock's butt at her right shoulder, and two-bone
+  IK (`rain_ik.rs`) puts her right hand's socket on the gun's grip and her left hand's on its `*_SOCKET_LeftHand`. The
+  grip, support socket, magazine socket and butt are measured from each gun's own nodes, so every gun, stock and
+  foregrip fits, and new guns with the same socket names too.
+- `rain_springs.rs`: her ponytail, hair strand and scarf tail swing on damped springs, bounded to a cone around the
+  animated direction and kept above her feet (a dead body's ponytail lies on the floor).
+- `fp_arms.rs`: our own first-person hands, `rain_arms.glb` on the viewmodel gun with the same IK.
 
 ## Animations (in `rain.glb`, 30 fps, one skeleton)
 | Clip | From UAL Standard | Notes |
@@ -101,8 +114,10 @@ and crouch's forward lean of the arms. Turnaround: `renders/rain_turnaround.jpg`
 
 ## Known limitations
 - Hair sheen: see above. Facial expressions, eye and jaw motion are gone (all on `head`).
-- The scarf tail, hair strand and ponytail are stiff (no spring), so they do not swing; the ponytail can dip into the
-  floor in the death pose.
+- The springs know her feet but not her body: a strong swing can brush the scarf tail into her chest or the
+  ponytail past her neck (each is held within a cone of its animated direction).
+- The left hand's grip pose is one palm-up support grip for every handguard and foregrip (its place follows the gun,
+  its shape does not); there is no forearm twist share, so a strongly turned wrist can pinch.
 - The slide is a leaned crouch pose, not a true slide; there are no mantle, zipline or jetpack clips (the take-off
   and fall poses stand in).
 - Strafes are hip-turned forward and backward cycles: the free pack has no strafe clips (its paid tiers were not
