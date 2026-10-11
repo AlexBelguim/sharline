@@ -12452,6 +12452,30 @@
       "triangles": 682,
       "collision_volumes": 1,
       "loot_slots": []
+    },
+    {
+      "id": "suv_car_open",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "abandoned"
+      ],
+      "glb": "props/vehicles/suv_car_open/suv_car_open.glb",
+      "lod1": "props/vehicles/suv_car_open/suv_car_open_lod1.glb",
+      "collision": "props/vehicles/suv_car_open/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; the abandoned suv_car with its tailgate up, body repainted to suv_car's sage (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1722960472106934,
+        4.399487495422363,
+        2.2062618732452393
+      ],
+      "triangles": 11999,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "suv_car"
     }
   ]
 }

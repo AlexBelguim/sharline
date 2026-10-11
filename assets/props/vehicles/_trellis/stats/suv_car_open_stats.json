@@ -1,0 +1,110 @@
+{
+ "id": "suv_car_open",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/suvopen23_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y4.4",
+ "target_tris": 12000,
+ "yaw_applied_deg": 0.0,
+ "scale": 4.394519821184944,
+ "size_m": [
+  2.171,
+  4.4,
+  2.205
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0024,
+  0.0016,
+  0.0031,
+  0.0013
+ ],
+ "tyre_contact_z_m": 0.002,
+ "full_tris": 696459,
+ "hidden_of_proxy": [
+  95882,
+  120000
+ ],
+ "budget_tris": 11999,
+ "collision_mode": "car_door",
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-a0730933199a50fc8/assets/props/vehicles/_trellis/hulls/suv_car_open.json",
+ "hulls": [
+  {
+   "name": "Vehicle_Lower",
+   "points": 3747,
+   "bounds": [
+    [
+     -0.965,
+     -2.201,
+     0.0
+    ],
+    [
+     0.995,
+     1.219,
+     1.219
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Cabin",
+   "points": 1585,
+   "bounds": [
+    [
+     -0.978,
+     -1.231,
+     1.18
+    ],
+    [
+     0.995,
+     1.32,
+     1.749
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootFloor",
+   "points": 762,
+   "bounds": [
+    [
+     -0.958,
+     1.18,
+     0.003
+    ],
+    [
+     0.96,
+     1.964,
+     0.74
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Tailgate",
+   "points": 760,
+   "bounds": [
+    [
+     -0.779,
+     1.3,
+     1.621
+    ],
+    [
+     0.782,
+     2.198,
+     2.206
+    ]
+   ]
+  }
+ ],
+ "hull_dropped_vertices": {
+  "Vehicle_Lower": 0,
+  "Vehicle_Cabin": 1,
+  "Vehicle_BootFloor": 1,
+  "Vehicle_Tailgate": 1
+ },
+ "hull_aabb_shrink_m": {
+  "Vehicle_Lower": 0.043,
+  "Vehicle_Cabin": 0.05,
+  "Vehicle_BootFloor": 0.005,
+  "Vehicle_Tailgate": 0.051
+ },
+ "reference": "inputs/PICK_suv_car_open_s23.png",
+ "trellis": "TRELLIS.2 seed 42, upsample 1536, 4096 atlas; VEH_HULLS=hulls/suv_car_open.json; body repainted to suv_car's sage (variants/suv_car_open.json)"
+}
