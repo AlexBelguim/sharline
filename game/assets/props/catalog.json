@@ -13839,6 +13839,54 @@
       "triangles": 4590,
       "collision_volumes": 1,
       "loot_slots": []
+    },
+    {
+      "id": "roller_door_orange",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_orange/roller_door_orange.glb",
+      "lod1": "props/buildings/roller_door_orange/roller_door_orange_lod1.glb",
+      "collision": "props/buildings/roller_door_orange/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door, faded orange",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        0.4000000059604645,
+        2.9000000953674316
+      ],
+      "triangles": 1564,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "roller_door_blue",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_blue/roller_door_blue.glb",
+      "lod1": "props/buildings/roller_door_blue/roller_door_blue_lod1.glb",
+      "collision": "props/buildings/roller_door_blue/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door, faded blue",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        0.25999999046325684,
+        2.9000000953674316
+      ],
+      "triangles": 1520,
+      "collision_volumes": 4,
+      "loot_slots": []
     }
   ]
 }

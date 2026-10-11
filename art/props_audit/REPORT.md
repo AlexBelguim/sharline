@@ -362,6 +362,14 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   (block stacks at 0.4 m for a wheel-less car, plus a jack). They are kit-bash pieces for the TRELLIS cars; the burnt
   car is the core agent's `burnt_car`.
 
+- **Batch 16, self-storage follow-ups (from the playtest):**
+  - Roll-up doors: `roller_door`, `roller_door_ajar` and `roller_door_strip` rendered off-white, because their tint
+    (linear 0.22, 0.40, 0.38 over a white paint texture) was too pale. The slats and the strip's fascia now use the
+    self-storage kit's own paint texture, `storage_teal_metal.png` with its normal map, at factor 1, so they match
+    the kit doors. Two colour variants are the same texture recoloured, with the chips and rust kept
+    (`assets/props/rebuilds/textures/roller_paint_*.png`): `roller_door_orange` (its padlock cut and dropped) and
+    `roller_door_blue`.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

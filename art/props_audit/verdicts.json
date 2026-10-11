@@ -1305,19 +1305,19 @@
  "roller_door": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m teal roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall. Batch 16: the slats use the self-storage kit's own teal paint texture (storage_teal_metal, factor 1, with its normal map), as the old tint rendered off-white",
   "left": ""
  },
  "roller_door_ajar": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground. Batch 16: kit teal paint, as roller_door",
   "left": ""
  },
  "roller_door_strip": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs. Batch 16: doors and fascia in the kit teal paint, as roller_door",
   "left": ""
  },
  "wall_ladder": {
@@ -1534,6 +1534,18 @@
   "verdict": "NEW",
   "problems": "-",
   "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: four two-high cinder block stacks at a car's jacking points (2.6 m wheelbase, 1.5 m track, tops at 0.4 m), a trolley jack under one side, a wheel brace and lug nuts; place a car on top",
+  "left": ""
+ },
+ "roller_door_orange": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded orange (the kit teal paint texture recoloured; chips and rust kept); its padlock was cut and lies at the foot, the hasp hangs empty",
+  "left": ""
+ },
+ "roller_door_blue": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded blue (the kit teal paint texture recoloured), padlocked",
   "left": ""
  }
 }

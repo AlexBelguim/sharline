@@ -3960,9 +3960,35 @@ def build_control_kiosk():
 
 
 # ============================================================================================== batch 12: self-storage
-def storage_mats():
+KIT_TEX = ROOT / "game/assets/maps/extraction/textures"
+PAINTS = {
+    # 2026-10-11 (user: the roll-up doors rendered off-white): the self-storage kit's own teal paint texture at factor 1,
+    # so the doors match the kit doors; the variants are that texture recoloured (chips and rust kept).
+    "teal": ("RollerTeal", KIT_TEX / "storage_teal_metal.png"),
+    "orange": ("RollerOrange", HERE / "textures/roller_paint_orange.png"),
+    "blue": ("RollerBlue", HERE / "textures/roller_paint_blue.png"),
+}
+
+
+def paint_mat(key, paint, rough=.55):
+    """A painted sheet-metal material from a full-colour paint texture (1 m repeat) with the kit's paint normal map."""
+    name, image = PAINTS[paint]
+    m = texmat(key, name, "sheet_metal", str(image), (1, 1, 1), rough, 1.0)
+    nt = m.node_tree
+    p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = bpy.data.images.load(str(KIT_TEX / "storage_teal_metal_normal.png"), check_existing=True)
+    ti.image.colorspace_settings.name = "Non-Color"
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = .65
+    nt.links.new(ti.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def storage_mats(paint="teal"):
     sub_mats()
-    addmat("door_teal", "RollerTeal", "sheet_metal", "truck_paint_white", (.22, .40, .38), rough=.5)
+    paint_mat("door_teal", paint)
     addmat("store_grey", "StorageConcrete", "concrete", "concrete_smooth", (.78, .77, .74), rough=.9)
     addmat("void", "UnitDark", "concrete", None, (.03, .03, .035), rough=.95)
 
@@ -4023,6 +4049,22 @@ def build_roller_door_ajar():
     the ground, and a dark unit volume with cartons sits behind the door."""
     storage_mats()
     roller_door_unit(0, raised=.5, seed=121)
+
+
+def build_roller_door_orange():
+    """Colour variant of the unit door (new, 2026-10-11): the same 2.6 m roll-up door in faded orange paint (the kit's
+    teal paint texture recoloured, chips and rust kept); its padlock is missing and the hasp hangs empty."""
+    storage_mats("orange")
+    roller_door_unit(0, padlock=False)
+    # the cut padlock dropped at the foot: body and a snapped shackle
+    box("Padlock_Cut", (.32, -.2, 0), (.37, -.175, .055), "steel", .004)
+    sweep("Shackle_Cut", [(.335, -.188, .055), (.335, -.188, .075), (.345, -.188, .085), (.36, -.188, .08)], .005, "steel", 6)
+
+
+def build_roller_door_blue():
+    """Colour variant of the unit door (new, 2026-10-11): the 2.6 m roll-up door in faded blue paint, padlocked."""
+    storage_mats("blue")
+    roller_door_unit(0)
 
 
 def build_roller_door_strip():
@@ -5231,6 +5273,8 @@ SPECS = {
     "roller_door": ("buildings", build_roller_door, None, None, ("self_storage",), "storage unit roll-up door"),
     "roller_door_ajar": ("buildings", build_roller_door_ajar, None, None, ("self_storage",), "unit door raised 0.5 m"),
     "roller_door_strip": ("buildings", build_roller_door_strip, None, None, ("self_storage",), "five-unit facade strip"),
+    "roller_door_orange": ("buildings", build_roller_door_orange, None, None, ("self_storage",), "unit door, faded orange"),
+    "roller_door_blue": ("buildings", build_roller_door_blue, None, None, ("self_storage",), "unit door, faded blue"),
     "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
     "median_barrier": ("utilities", build_median_barrier, None, None, ("highway", "cover"), "4 m concrete median barrier"),
     "guardrail": ("utilities", build_guardrail, None, None, ("highway",), "4 m W-beam guardrail"),
