@@ -84,15 +84,11 @@ const RIGHT: &[Row] = &[
     ),
     Row::Act("Next · previous weapon", &[Action::WeaponNext, Action::WeaponPrev], "—"),
     Row::Act("Weapon wheel · tap: last · hold: pick", &[Action::WeaponWheel], "Y / △ hold"),
-    Row::Group("ABILITIES"),
-    // The ultimate is the frame's (frames.ron; a frame without one ignores the key). One row with the abilities, so
-    // the card still fits with the full-map row.
-    Row::Act(
-        "Ability 1 · Signature · Ultimate",
-        &[Action::Ability1, Action::Signature, Action::Ultimate],
-        "LB · RB · LB + RB",
-    ),
-    Row::Group("ITEMS & HEALTH"),
+    // One group for abilities and items, so the table keeps its card's height with the ultimate's own row.
+    Row::Group("ABILITIES · ITEMS & HEALTH"),
+    Row::Act("Ability 1 · Signature", &[Action::Ability1, Action::Signature], "LB · RB"),
+    // The frame's ultimate (frames.ron; a frame without one ignores the key).
+    Row::Act("Ultimate (your frame's)", &[Action::Ultimate], "LB + RB"),
     Row::Act("Heal · item radial (toggle)", &[Action::Heal], "D-pad ← hold"),
     Row::Act("Throwable wheel · tap: throw the last · hold: pick", &[Action::ThrowWheel], "RB hold"),
     Row::Act("Smoke grenade (take in hand)", &[Action::ThrowSmoke], "—"),

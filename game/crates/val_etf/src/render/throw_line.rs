@@ -73,7 +73,7 @@ mod tests {
     /// the charge held so far; winding up, the committed far throw; the soft underhand lob never gets one.
     #[test]
     fn the_line_shows_only_for_the_far_throw() {
-        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0 });
+        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0, ..Default::default() });
         assert_eq!(throw_to_draw(&hand, 0.0), None, "nothing in hand: no line");
         hand.selected = Some(ThrowKind::Molotov);
         let (kind, charge) = throw_to_draw(&hand, 0.5).unwrap();

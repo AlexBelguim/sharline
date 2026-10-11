@@ -925,7 +925,7 @@ mod tests {
         assert_eq!(weapon_tap(&lo, &ws), Some(WeaponSlot::Primary2), "mid-swap it counts from where it is going");
         let one = vetf_sim::player::Loadout { primary2: None, sidearm: None, ..lo.clone() };
         assert_eq!(weapon_tap(&one, &WeaponState::new(&d, &one.weapon)), None, "one gun: nothing");
-        let kit = ThrowKit { smoke: 1, molotov: 2, grenade: 0, knife: 1 };
+        let kit = ThrowKit { smoke: 1, molotov: 2, grenade: 0, knife: 1, ..Default::default() };
         assert_eq!(throw_tap(None, &kit), Some(ThrowKind::Smoke));
         assert_eq!(throw_tap(Some(ThrowKind::Knife), &kit), Some(ThrowKind::Knife));
         assert_eq!(throw_tap(Some(ThrowKind::Grenade), &kit), Some(ThrowKind::Smoke), "none of the last left");

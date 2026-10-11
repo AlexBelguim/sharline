@@ -54,6 +54,7 @@ use lightyear::prelude::Controlled;
 use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use vetf_net::PlayerId;
+use vetf_sim::gas::{Cell as GasCell, cell_centre};
 use vetf_sim::level::Team;
 use vetf_sim::movement::collision::{Brush, CollisionWorld};
 use vetf_sim::rng::SplitMix;
@@ -68,7 +69,7 @@ impl Plugin for ThrowFxPlugin {
             .add_systems(Startup, setup_assets)
             .add_systems(
                 Update,
-                (sync_clouds, sync_fires, sync_grenades, sync_held_grenade, sync_blasts)
+                (sync_clouds, sync_fires, sync_grenades, sync_held_grenade, sync_blasts, sync_emps, sync_gases)
                     .after(crate::throwables::ThrowViewSystems)
                     .run_if(in_state(AppState::InGame)),
             );
@@ -89,6 +90,86 @@ pub struct ThrowFxData {
     pub grenade: GrenadeLook,
     pub blast: BlastLook,
     pub knife: KnifeLook,
+    /// What the EMP and the gas do to our own view (`status_fx`).
+    pub status: super::status_fx::StatusLook,
+    /// The EMP's pulse in the world.
+    pub emp: EmpLook,
+    /// The corrosive gas in the world.
+    pub gas: GasLook,
+}
+
+/// The EMP's pulse (`throwable_fx.ron` `emp`): a shell expanding to the stun's reach (`throwables.ron` `emp.radius_m`)
+/// over `expand_s` and fading out by `life_s`; lightning arcs flickering out from the blast; sparks thrown outward.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct EmpLook {
+    pub expand_s: f32,
+    pub life_s: f32,
+    /// The shell's colour and glow; the arcs' (hotter) colour and glow.
+    pub shell_tint: (f32, f32, f32),
+    pub shell_glow: f32,
+    pub arc_tint: (f32, f32, f32),
+    pub arc_glow: f32,
+    /// Arcs per VIDEO preset and their width (m); sparks per preset, their speed (m/s), size (m), gravity, life (s)
+    /// and glow.
+    pub arcs: [usize; 4],
+    pub arc_width_m: f32,
+    pub sparks: [usize; 4],
+    pub spark_speed: f32,
+    pub spark_size: f32,
+    pub spark_gravity: f32,
+    pub spark_life_s: f32,
+    pub spark_glow: f32,
+    /// The flash: a point light (no shadows) of this colour and lumens, over this range, gone after `light_s`.
+    pub light_color: (f32, f32, f32),
+    pub light_lumens: f32,
+    pub light_range_m: f32,
+    pub light_s: f32,
+}
+
+impl EmpLook {
+    /// The shell's size (0..1 of the reach) `age_s` after the blast.
+    pub fn growth(&self, age_s: f32) -> f32 {
+        ease_out(age_s / self.expand_s.max(1e-3))
+    }
+
+    /// Its fade (1 bright .. 0 gone).
+    pub fn alpha(&self, age_s: f32) -> f32 {
+        (1.0 - age_s / self.life_s.max(1e-3)).clamp(0.0, 1.0).powf(1.5)
+    }
+
+    /// The flash's lumens.
+    pub fn light(&self, age_s: f32) -> f32 {
+        let k = (1.0 - age_s / self.light_s.max(1e-3)).clamp(0.0, 1.0);
+        self.light_lumens * k * k
+    }
+}
+
+/// The gas (`throwable_fx.ron` `gas`): toxic puffs over its cells (the smoke's puff in its own colour), and motes.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GasLook {
+    /// Puff cards per VIDEO preset at most; their size (smallest, largest): a puff is as big as its cell's room
+    /// allows (twice its distance to the gas's edge, so it stays clear of the walls), within these.
+    pub cards: [usize; 4],
+    pub card_size: (f32, f32),
+    /// Two puffs are at least this share of their sizes apart.
+    pub spacing: f32,
+    /// The puffs' colour, opacity, shade jitter; the motes' colour and opacity, and how many per preset.
+    pub tint: (f32, f32, f32),
+    pub opacity: f32,
+    pub value_jitter: f32,
+    pub mote_tint: (f32, f32, f32),
+    pub mote_alpha: f32,
+    pub motes: [usize; 4],
+    /// A puff fades in over this much of the spread (m), wanders `drift_m` about its place at `swirl` rad/s, and its
+    /// fluff turns at `spin`; noise and edge as the smoke's.
+    pub fade_in_m: f32,
+    pub drift_m: f32,
+    pub swirl: f32,
+    pub spin: f32,
+    pub noise_scale: f32,
+    pub edge_noise: f32,
+    /// Puffs this close to the camera fade out (from near_fade.1 to near_fade.0 m) and vanish.
+    pub near_fade: (f32, f32),
 }
 
 /// A pose of the knife in first person (`assets/weapons/knife_throw/poses.json`): its grip at `pos` in view space
@@ -298,6 +379,11 @@ pub struct GrenadeLook {
     /// A 40 mm round: its colour, and its base's glow (emissive times this, amber).
     pub round_color: (f32, f32, f32),
     pub round_glow: f32,
+    /// The EMP canister's colour and its electric-blue glow; the gas canister's colour and its toxic-green glow.
+    pub emp_color: (f32, f32, f32),
+    pub emp_glow: f32,
+    pub gas_color: (f32, f32, f32),
+    pub gas_glow: f32,
 }
 
 /// A 40 mm grenade's blast (see the module docs).
@@ -916,6 +1002,8 @@ struct FxAssets {
     bottle_material: Handle<StandardMaterial>,
     rag_material: Handle<StandardMaterial>,
     round_material: Handle<StandardMaterial>,
+    emp_material: Handle<StandardMaterial>,
+    gas_material: Handle<StandardMaterial>,
 }
 
 fn setup_assets(
@@ -946,6 +1034,15 @@ fn setup_assets(
             ..default()
         }),
         can_material: materials.add(solid(g.smoke_color, 0.6)),
+        emp_material: materials.add(StandardMaterial {
+            emissive: LinearRgba::rgb(0.25, 0.6, 1.0) * g.emp_glow,
+            metallic: 0.6,
+            ..solid(g.emp_color, 0.35)
+        }),
+        gas_material: materials.add(StandardMaterial {
+            emissive: LinearRgba::rgb(0.35, 1.0, 0.15) * g.gas_glow * 0.25,
+            ..solid(g.gas_color, 0.5)
+        }),
         bottle_material: materials.add(solid(g.molotov_color, 0.15)),
         rag_material: materials.add(StandardMaterial {
             base_color: glow,
@@ -1387,6 +1484,9 @@ fn grenade_mesh(assets: &FxAssets, kind: ThrowKind, launched: bool) -> (Handle<M
         ThrowKind::Grenade => (assets.frag.clone(), assets.round_material.clone()),
         // A knife is its model (`sync_grenades`); this is never drawn.
         ThrowKind::Knife => (assets.frag.clone(), assets.round_material.clone()),
+        // The EMP and the gas: canisters like the smoke's, in their own colours.
+        ThrowKind::Emp => (assets.can.clone(), assets.emp_material.clone()),
+        ThrowKind::Gas => (assets.can.clone(), assets.gas_material.clone()),
     }
 }
 
@@ -1590,6 +1690,354 @@ fn sync_blasts(
                     smoke: smoke_material,
                     light: flash,
                 });
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the EMP and the gas
+
+/// An EMP pulse's uniform `age_s` after the blast: its shell grows to `radius_m` (the stun's reach) and fades.
+pub fn emp_uniform(look: &EmpLook, radius_m: f32, age_s: f32) -> FxUniform {
+    FxUniform {
+        state: Vec4::new(2.0, look.growth(age_s), look.alpha(age_s), age_s),
+        motion: Vec4::new(radius_m, look.arc_width_m, look.spark_speed, look.spark_size),
+        shape: Vec4::new(look.spark_gravity, look.spark_life_s, look.spark_glow, 0.0),
+        tint: rgb(look.shell_tint).extend(look.shell_glow),
+        tint2: rgb(look.arc_tint).extend(look.arc_glow),
+        ..default()
+    }
+}
+
+/// An EMP pulse's arcs and sparks (mesh space: the blast at the origin): each arc a ribbon out along a direction (more
+/// of them upward and across than down), a share of the reach long; each spark a direction it is thrown along.
+pub fn emp_cards(look: &EmpLook, q: usize, seed: u64) -> Cards {
+    let q = q.min(3);
+    let mut rng = SplitMix::from_parts(&[seed, 0x0045_4d50]);
+    let mut out = Cards::default();
+    let dir = |rng: &mut SplitMix, low: f32| {
+        let y = low + (1.0 - low) * rng.next_f32();
+        let a = rng.next_f32() * TAU;
+        let s = (1.0 - y * y).max(0.0).sqrt();
+        Vec3::new(s * a.cos(), y, s * a.sin())
+    };
+    for _ in 0..look.arcs[q] {
+        let d = dir(&mut rng, -0.25) * (0.5 + 0.5 * rng.next_f32());
+        let corners = [Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(1.0, 1.0), Vec2::new(-1.0, 1.0)];
+        out.push(d, Vec3::Y, corners, [0.0, 0.0, 1.0, rng.next_f32()]);
+    }
+    for _ in 0..look.sparks[q] {
+        let d = dir(&mut rng, -0.1);
+        out.push(d, Vec3::Y, square(0.5), [0.0, 0.0, 0.0, rng.next_f32()]);
+    }
+    out
+}
+
+/// The EMP's shell: a unit sphere the shader scales to the pulse's reach (COLOR b 4: the shell).
+pub fn emp_shell_mesh() -> Mesh {
+    let mut m = Sphere::new(1.0).mesh().uv(32, 16);
+    let n = m.count_vertices();
+    m.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.0f32, 0.0, 4.0, 0.0]; n]);
+    m.insert_attribute(Mesh::ATTRIBUTE_UV_1, vec![[0.0f32, 0.0]; n]);
+    m
+}
+
+/// A gas cloud's uniform: how far it has spread (m of squashed distance), how thick it is, its age, and the light.
+pub fn gas_uniform(look: &GasLook, spread_m: f32, density: f32, age_s: f32, light: &SceneLight) -> FxUniform {
+    FxUniform {
+        state: Vec4::new(3.0, spread_m, density, age_s),
+        motion: Vec4::new(look.fade_in_m, look.drift_m, look.swirl, look.spin),
+        tint: rgb(look.tint).extend(look.opacity),
+        tint2: rgb(look.mote_tint).extend(look.mote_alpha),
+        sun_dir: light.to_sun.map_or(Vec4::new(0.0, 1.0, 0.0, 0.0), |d| d.extend(1.0)),
+        sun: light.sun.extend(0.0),
+        ambient: light.ambient.extend(0.0),
+        fade: Vec4::new(look.near_fade.0, look.near_fade.1, 0.3, 0.0),
+        smoke: Vec4::new(0.0, 0.0, look.noise_scale, look.spin),
+        smoke2: Vec4::new(0.0, 0.0, 0.0, look.edge_noise),
+        ..default()
+    }
+}
+
+/// The six neighbours of a gas cell.
+fn gas_neighbours(c: GasCell) -> impl Iterator<Item = GasCell> {
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+        .into_iter()
+        .map(move |d: [i8; 3]| [c[0].saturating_add(d[0]), c[1].saturating_add(d[1]), c[2].saturating_add(d[2])])
+}
+
+/// How much room each cell of the gas has, in cells: (to the nearest wall, to the gas's edge). A wall is a neighbour
+/// outside the gas that `walled(cell, neighbour)` says is behind something solid (a wall, a shut door, the ground);
+/// the edge is any neighbour outside the gas (the open air past the cloud too). 1 next to it; a cell no wall bounds
+/// has a wall room past any cloud's size.
+pub fn gas_room(
+    cells: &[GasCell],
+    walled: impl Fn(GasCell, GasCell) -> bool,
+) -> std::collections::HashMap<GasCell, (u32, u32)> {
+    use std::collections::{HashMap, HashSet, VecDeque};
+    let set: HashSet<GasCell> = cells.iter().copied().collect();
+    let spread = |seeds: Vec<GasCell>| {
+        let mut room: HashMap<GasCell, u32> = seeds.iter().map(|c| (*c, 1)).collect();
+        let mut queue: VecDeque<GasCell> = seeds.into();
+        while let Some(c) = queue.pop_front() {
+            let d = room[&c];
+            for n in gas_neighbours(c) {
+                if set.contains(&n) && !room.contains_key(&n) {
+                    room.insert(n, d + 1);
+                    queue.push_back(n);
+                }
+            }
+        }
+        room
+    };
+    let outside = |c: &GasCell| gas_neighbours(*c).filter(|n| !set.contains(n)).collect::<Vec<_>>();
+    let edge = spread(cells.iter().copied().filter(|c| !outside(c).is_empty()).collect());
+    let wall = spread(cells.iter().copied().filter(|c| outside(c).iter().any(|n| walled(*c, *n))).collect());
+    cells
+        .iter()
+        .map(|c| (*c, (wall.get(c).copied().unwrap_or(u32::MAX / 4), edge.get(c).copied().unwrap_or(1))))
+        .collect()
+}
+
+/// The puffs and motes of a gas cloud (mesh space: its pop point at the origin), over the cells it fills. A puff is as
+/// big as its cell's room allows ([`gas_room`]: `2 x room - 1` cells across to the nearest wall, so it stays clear of
+/// walls and shut doors, and at most `2 x room + 1` to the open edge, so it ends softly there), within `card_size`;
+/// the biggest go first (the middle), then smaller ones fill in toward the walls, each at least `spacing` of their
+/// sizes from the rest, up to `cards[q]`. Per puff: COLOR g a shade (jittered), b its cell's distance from the pop (the
+/// spread reveals it), a a phase; a mote has r 1. Deterministic.
+pub fn gas_cards(
+    look: &GasLook,
+    spec: &vetf_sim::gas::GasSpec,
+    cells: &[GasCell],
+    q: usize,
+    seed: u64,
+    walled: impl Fn(GasCell, GasCell) -> bool,
+) -> Cards {
+    use std::collections::HashMap;
+    let q = q.min(3);
+    let c = spec.cell_m;
+    let rooms = gas_room(cells, walled);
+    let room: HashMap<GasCell, u32> =
+        rooms.iter().map(|(k, (wall, edge))| (*k, (2 * wall - 1).min(2 * edge + 1))).collect();
+    let size_of = |cell: &GasCell| (room[cell] as f32 * c).clamp(look.card_size.0, look.card_size.1);
+    let key = |cell: &GasCell| SplitMix::from_parts(&[seed, cell[0] as u64, cell[1] as u64, cell[2] as u64]).next_f32();
+    let mut order: Vec<GasCell> = cells.to_vec();
+    order.sort_by(|a, b| room[b].cmp(&room[a]).then(key(a).total_cmp(&key(b))));
+    let bucket = look.card_size.1.max(0.1) * 2.0;
+    let mut grid: HashMap<(i32, i32, i32), Vec<(Vec3, f32)>> = HashMap::new();
+    let cell_of =
+        |p: Vec3| ((p.x / bucket).floor() as i32, (p.y / bucket).floor() as i32, (p.z / bucket).floor() as i32);
+    let mut out = Cards::default();
+    let mut rng = SplitMix::from_parts(&[seed, 0x0047_4153]);
+    for cell in &order {
+        if out.count() >= look.cards[q] {
+            break;
+        }
+        let size = size_of(cell);
+        let jitter = Vec3::new(rng.next_f32() - 0.5, rng.next_f32() - 0.5, rng.next_f32() - 0.5) * c * 0.3;
+        let p = vetf_sim::gas::cell_centre(Vec3::ZERO, c, *cell) + jitter;
+        let (gx, gy, gz) = cell_of(p);
+        let crowded = (-1..=1).any(|dx| {
+            (-1..=1).any(|dy| {
+                (-1..=1).any(|dz| {
+                    grid.get(&(gx + dx, gy + dy, gz + dz))
+                        .is_some_and(|v| v.iter().any(|(o, s)| o.distance(p) < look.spacing * (s + size) * 0.5))
+                })
+            })
+        });
+        if crowded {
+            continue;
+        }
+        grid.entry((gx, gy, gz)).or_default().push((p, size));
+        let shade = 1.0 + (rng.next_f32() * 2.0 - 1.0) * look.value_jitter;
+        let dist = vetf_sim::gas::cell_distance(spec, *cell);
+        out.push(p, Vec3::Y, square(size * 0.5), [0.0, shade, dist, rng.next_f32()]);
+    }
+    for _ in 0..look.motes[q] {
+        let Some(cell) = cells.get((rng.next_f32() * cells.len() as f32) as usize % cells.len().max(1)) else { break };
+        let p = vetf_sim::gas::cell_centre(Vec3::ZERO, c, *cell);
+        let dist = vetf_sim::gas::cell_distance(spec, *cell);
+        out.push(p, Vec3::Y, square(0.03), [1.0, 1.0, dist, rng.next_f32()]);
+    }
+    out
+}
+
+/// An EMP pulse on screen: its shell and arcs, and its flash.
+#[derive(Component)]
+struct EmpFx {
+    id: ThrowId,
+    materials: [Handle<ThrowFxMaterial>; 2],
+    light: Entity,
+}
+
+/// A gas cloud on screen.
+#[derive(Component)]
+struct GasFx {
+    id: ThrowId,
+    centres: Vec<Vec3>,
+    mesh: Handle<Mesh>,
+    material: Handle<ThrowFxMaterial>,
+    sorted_for: Vec3,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sync_emps(
+    mut commands: Commands,
+    data: Res<Data>,
+    fx: Res<ThrowFxData>,
+    view: Res<ThrowView>,
+    settings: Option<Res<Settings>>,
+    emps: Query<(Entity, &EmpFx)>,
+    mut lights: Query<&mut PointLight>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ThrowFxMaterial>>,
+) {
+    let look = &fx.emp;
+    let reach = data.throwables.emp.radius_m;
+    for (e, f) in &emps {
+        if !view.emps.iter().any(|v| v.id == f.id && v.age_s < look.life_s) {
+            commands.entity(e).despawn();
+        }
+    }
+    for v in view.emps.iter().filter(|v| v.age_s < look.life_s) {
+        let params = emp_uniform(look, reach, v.age_s);
+        match emps.iter().find(|(_, f)| f.id == v.id) {
+            Some((_, f)) => {
+                for m in &f.materials {
+                    if let Some(mut m) = materials.get_mut(m) {
+                        m.extension.params = params;
+                    }
+                }
+                if let Ok(mut l) = lights.get_mut(f.light) {
+                    l.intensity = look.light(v.age_s);
+                }
+            }
+            None => {
+                let seed = v.id.owner ^ ((v.id.seq as u64) << 48) ^ 0x0e3b;
+                let cards = emp_cards(look, preset_index(settings.as_deref()), seed);
+                let n = cards.count();
+                let card_mesh = meshes.add(cards.into_mesh(card_indices(0..n)));
+                let shell_mesh = meshes.add(emp_shell_mesh());
+                let material = || ThrowFxMaterial {
+                    base: base_material(AlphaMode::Premultiplied),
+                    extension: ThrowFxExt { params },
+                };
+                let (shell_mat, card_mat) = (materials.add(material()), materials.add(material()));
+                let root = commands
+                    .spawn((
+                        Name::new("EMP pulse"),
+                        Transform::from_translation(v.at),
+                        Visibility::default(),
+                        DespawnOnExit(AppState::InGame),
+                    ))
+                    .id();
+                for (mesh, mat) in [(shell_mesh, shell_mat.clone()), (card_mesh, card_mat.clone())] {
+                    commands.spawn((
+                        Mesh3d(mesh),
+                        MeshMaterial3d(mat),
+                        Transform::default(),
+                        NotShadowCaster,
+                        NotShadowReceiver,
+                        NoFrustumCulling,
+                        ChildOf(root),
+                    ));
+                }
+                let c = look.light_color;
+                let light = commands
+                    .spawn((
+                        PointLight {
+                            color: Color::linear_rgb(c.0, c.1, c.2),
+                            intensity: look.light(v.age_s),
+                            range: look.light_range_m,
+                            radius: 0.3,
+                            shadow_maps_enabled: false,
+                            ..default()
+                        },
+                        Transform::from_translation(Vec3::Y * 0.5),
+                        ChildOf(root),
+                    ))
+                    .id();
+                commands.entity(root).insert(EmpFx { id: v.id, materials: [shell_mat, card_mat], light });
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sync_gases(
+    mut commands: Commands,
+    data: Res<Data>,
+    fx: Res<ThrowFxData>,
+    view: Res<ThrowView>,
+    level: Option<Res<CurrentLevel>>,
+    settings: Option<Res<Settings>>,
+    suns: Query<(&DirectionalLight, &GlobalTransform)>,
+    ambient: Option<Res<GlobalAmbientLight>>,
+    camera: Query<(&GlobalTransform, Option<&Exposure>), With<ViewCamera>>,
+    mut gases: Query<(Entity, &mut GasFx)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ThrowFxMaterial>>,
+) {
+    let look = &fx.gas;
+    let spec = &data.throwables.gas;
+    let dt = data.tick_dt();
+    let (eye, exposure) = camera.iter().next().map_or((Vec3::ZERO, Exposure::default().exposure()), |(t, e)| {
+        (t.translation(), e.copied().unwrap_or_default().exposure())
+    });
+    let light = scene_light(&suns, ambient.as_deref(), exposure);
+    for (e, g) in &gases {
+        if !view.gases.iter().any(|v| v.cloud.id == g.id) {
+            commands.entity(e).despawn();
+        }
+    }
+    let blend = view.blend(dt);
+    for v in &view.gases {
+        let cloud = &v.cloud;
+        let age_s = (cloud.age as f32 + blend) * dt;
+        let params = gas_uniform(look, cloud.spread_m(spec, dt), cloud.density(spec, dt), age_s, &light);
+        match gases.iter_mut().find(|(_, g)| g.id == cloud.id) {
+            Some((_, mut g)) => {
+                if let Some(mut m) = materials.get_mut(&g.material) {
+                    m.extension.params = params;
+                }
+                let dir = (eye - cloud.at).normalize_or_zero();
+                if dir.angle_between(g.sorted_for) > fx.smoke.resort_deg.to_radians()
+                    && let Some(mut mesh) = meshes.get_mut(&g.mesh)
+                {
+                    mesh.insert_indices(Indices::U32(card_indices(back_to_front(&g.centres, eye - cloud.at))));
+                    g.sorted_for = dir;
+                }
+            }
+            None => {
+                let seed = cloud.id.owner ^ ((cloud.id.seq as u64) << 48) ^ 0x6a5;
+                // A wall between a cell and a neighbour outside the gas: something solid there, or in the way.
+                let walled = |a: GasCell, b: GasCell| {
+                    let (pa, pb) = (cell_centre(cloud.at, spec.cell_m, a), cell_centre(cloud.at, spec.cell_m, b));
+                    level.as_ref().is_none_or(|l| l.world.solid_at(pb) || !l.world.line_of_sight(pa, pb))
+                };
+                let q = preset_index(settings.as_deref());
+                let cards = gas_cards(look, spec, &cloud.cells, q, seed, walled);
+                let centres = cards.centres.clone();
+                let mesh = meshes.add(cards.into_mesh(card_indices(back_to_front(&centres, eye - cloud.at))));
+                let material = materials
+                    .add(ThrowFxMaterial { base: base_material(AlphaMode::Blend), extension: ThrowFxExt { params } });
+                commands.spawn((
+                    Name::new("Gas cloud"),
+                    GasFx {
+                        id: cloud.id,
+                        centres,
+                        mesh: mesh.clone(),
+                        material: material.clone(),
+                        sorted_for: (eye - cloud.at).normalize_or_zero(),
+                    },
+                    Mesh3d(mesh),
+                    MeshMaterial3d(material),
+                    Transform::from_translation(cloud.at),
+                    NotShadowCaster,
+                    NotShadowReceiver,
+                    NoFrustumCulling,
+                    DespawnOnExit(AppState::InGame),
+                ));
             }
         }
     }
@@ -2014,6 +2462,98 @@ mod tests {
         let s = &fx.smoke;
         assert_eq!(u.smoke, Vec4::new(0.5, s.ground_fade_m, s.noise_scale, s.spin));
         assert_eq!(u.smoke2, Vec4::new(s.rim_dark, s.self_shadow, s.under_shade, s.edge_noise));
+    }
+
+    /// The EMP's pulse (throwables round): its shell grows to the stun's reach (so the look shows how far it got) and
+    /// fades out within the time the view keeps a pulse; its flash dies; the arcs reach out from the blast within the
+    /// reach, the sparks are thrown every way; as many as the preset asks for; the shell mesh carries the shader's
+    /// attributes.
+    #[test]
+    fn the_emp_pulse_grows_to_its_reach_and_fades() {
+        let (fx, g) = data();
+        let e = &fx.emp;
+        assert!(e.life_s < crate::throwables::EMP_KEEP_S, "the view keeps a pulse long enough");
+        assert_eq!(e.growth(0.0), 0.0);
+        assert_eq!(e.growth(e.expand_s), 1.0);
+        assert_eq!(e.alpha(0.0), 1.0);
+        assert_eq!(e.alpha(e.life_s), 0.0);
+        assert_eq!(e.light(e.light_s), 0.0);
+        let u = emp_uniform(e, g.throwables.emp.radius_m, 0.1);
+        assert_eq!((u.state.x, u.motion.x), (2.0, g.throwables.emp.radius_m), "the EMP lanes, the stun's reach");
+        for q in 0..4 {
+            let c = emp_cards(e, q, 9);
+            assert_eq!(c.count(), e.arcs[q] + e.sparks[q]);
+            for (i, p) in c.centres.iter().enumerate() {
+                assert!(p.length() <= 1.0 + 1e-4, "{p}");
+                if c.colors[i * 4][2] == 1.0 {
+                    assert!(p.length() >= 0.5 - 1e-4, "an arc reaches out: {p}");
+                    assert_eq!((c.uv0[i * 4][1], c.uv0[i * 4 + 2][1]), (0.0, 1.0), "from the blast out");
+                }
+            }
+        }
+        let shell = emp_shell_mesh();
+        assert!(shell.attribute(Mesh::ATTRIBUTE_COLOR).is_some() && shell.attribute(Mesh::ATTRIBUTE_UV_1).is_some());
+    }
+
+    /// The gas's puffs (throwables round): in a room they fill the cloud with no big gaps, each small enough to stay
+    /// clear of the walls (a puff near a wall is small, one in the middle big), within the preset's budget; the motes
+    /// are in the gas; each puff carries its cell's distance so the spread reveals it; deterministic.
+    #[test]
+    fn the_gas_puffs_fill_the_cloud_and_stay_clear_of_the_walls() {
+        use vetf_sim::gas::{cell_centre, flood_fill};
+        use vetf_sim::movement::collision::BrushKind;
+        let (fx, g) = data();
+        let (look, spec) = (&fx.gas, &g.throwables.gas);
+        // A 6 x 5 x 2.5 m room, its door shut.
+        let mut w = CollisionWorld::default();
+        let mut solid = |min: Vec3, max: Vec3| w.push(Brush::cuboid(min, max, BrushKind::Solid));
+        solid(Vec3::new(-30.0, -1.0, -30.0), Vec3::new(30.0, 0.0, 30.0));
+        solid(Vec3::new(-3.2, 0.0, -2.7), Vec3::new(-3.0, 2.5, 2.7));
+        solid(Vec3::new(3.0, 0.0, -2.7), Vec3::new(3.2, 2.5, 2.7));
+        solid(Vec3::new(-3.2, 0.0, -2.7), Vec3::new(3.2, 2.5, -2.5));
+        solid(Vec3::new(-3.2, 0.0, 2.5), Vec3::new(3.2, 2.5, 2.7));
+        solid(Vec3::new(-3.2, 2.5, -2.7), Vec3::new(3.2, 2.7, 2.7));
+        let at = Vec3::new(-1.0, 0.0, 0.3);
+        let cells = flood_fill(spec, &w, at);
+        assert!(cells.len() > 100);
+        let walled = |a: GasCell, b: GasCell| {
+            let (pa, pb) = (cell_centre(at, spec.cell_m, a), cell_centre(at, spec.cell_m, b));
+            w.solid_at(pb) || !w.line_of_sight(pa, pb)
+        };
+        let room: std::collections::HashMap<GasCell, u32> =
+            gas_room(&cells, walled).into_iter().map(|(k, (wall, _))| (k, wall)).collect();
+        let cards = gas_cards(look, spec, &cells, 2, 4, walled);
+        assert_eq!(gas_cards(look, spec, &cells, 2, 4, walled).positions, cards.positions, "deterministic");
+        let puffs: Vec<usize> = (0..cards.count()).filter(|i| cards.colors[i * 4][0] < 0.5).collect();
+        assert!(!puffs.is_empty() && puffs.len() <= look.cards[2]);
+        let c = spec.cell_m;
+        for &i in &puffs {
+            let p = at + cards.centres[i];
+            let half = cards.uv1[i * 4 + 2][0];
+            // Its cell, its room: the card reaches no further than the room it has (a little jitter allowed).
+            let cell = vetf_sim::gas::cell_of(at, c, p).unwrap();
+            let r = room.get(&cell).copied().unwrap_or(1) as f32;
+            assert!(half <= ((r - 0.5) * c).max(look.card_size.0 * 0.5) + c * 0.2, "{p}: {half} m in a room of {r}");
+            // Inside the room.
+            assert!(p.x > -3.0 && p.x < 3.0 && p.z > -2.5 && p.z < 2.5 && p.y < 2.5, "{p}");
+            assert!((cards.colors[i * 4][2] - vetf_sim::gas::cell_distance(spec, cell)).abs() < 1e-4);
+        }
+        // No big gaps: every cell is near a puff (within its size).
+        for cell in &cells {
+            let q = cell_centre(at, c, *cell);
+            let near = puffs.iter().any(|&i| (at + cards.centres[i]).distance(q) <= cards.uv1[i * 4 + 2][0] * 2.0 + c);
+            assert!(near, "a gap at {q}");
+        }
+        // Big in the middle, small at the walls.
+        let biggest = puffs.iter().map(|&i| cards.uv1[i * 4 + 2][0]).fold(0.0, f32::max);
+        let smallest = puffs.iter().map(|&i| cards.uv1[i * 4 + 2][0]).fold(f32::MAX, f32::min);
+        assert!(biggest > smallest * 1.5, "{smallest} .. {biggest}");
+        for i in (0..cards.count()).filter(|i| cards.colors[i * 4][0] > 0.5) {
+            let p = at + cards.centres[i];
+            assert!(cells.contains(&vetf_sim::gas::cell_of(at, c, p).unwrap()), "a mote in the gas: {p}");
+        }
+        let u = gas_uniform(look, 2.0, 0.5, 1.0, &SceneLight::default());
+        assert_eq!((u.state.x, u.state.y, u.state.z), (3.0, 2.0, 0.5), "the gas lanes");
     }
 
     /// The shader compiles and validates (naga, as Bevy builds it), its vertex and fragment entry points both,

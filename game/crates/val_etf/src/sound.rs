@@ -476,8 +476,13 @@ pub mod cue {
     /// The throwing knife (weapon slots round): the throw (and, quieter, the slash) and a hit on a player.
     pub const KNIFE_THROW: &str = "weapons/knife_throw";
     pub const KNIFE_HIT: &str = "weapons/knife_hit";
+    /// The EMP grenade (throwables round): its pulse, heard where it goes off, and the sting a stunned robot hears.
+    pub const EMP_BURST: &str = "throw/emp_burst";
+    pub const EMP_JAMMED: &str = "combat/emp_jammed";
+    /// The corrosive gas canister's release.
+    pub const GAS_RELEASE: &str = "throw/gas_release";
 
-    pub const ALL: [&str; 35] = [
+    pub const ALL: [&str; 38] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -513,6 +518,9 @@ pub mod cue {
         GRENADE_BLAST,
         KNIFE_THROW,
         KNIFE_HIT,
+        EMP_BURST,
+        EMP_JAMMED,
+        GAS_RELEASE,
     ];
 }
 
