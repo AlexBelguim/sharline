@@ -4,6 +4,7 @@ Rooms (design frame, see ship_lib): every partition is 0.12 m thick, centred on 
 """
 from mathutils import Vector
 
+import ship_dressing as D
 from ship_lib import (T, box, circle2, col_box, col_obox, cylinder, door_frame, frame, in_room, light, loft, node_extras,
                       node_pivot, ring, room, rr_ring, rrect, slab, socket, wall_frame)
 
@@ -264,7 +265,6 @@ def aisle_rib(y, depth=.16, key="slate"):
 
 def build_aisle():
     room("aisle")
-    y0, y1 = 6.06, 21.94
     # floors: planks with a woven runner up to the bays, deck plates in the boarding area by the hatch
     floor("aisle_floor", -1.06, 1.06, 5.94, 16.0, "floor_wood")      # runs under the aisle walls: no slot at doorways
     floor("aisle_floor_boarding", -1.06, 1.06, 16.0, 22.06, "deck", holes=[HATCH_HOLE])
@@ -295,10 +295,36 @@ def build_aisle():
             spawn_pad(x, y)
             socket("SPAWN_PAD_%d" % k, (x, y, 0.0), (0, -1, 0), kind="spawn_pad", index=k, wave="first; a second wave reuses the pads 1 s later")
             k += 1
+    # wall planters between the doorways, and low vent grilles
+    for side, y in ((-1, 9.3), (1, 11.0), (-1, 13.0), (1, 15.0), (-1, 17.0)):
+        aisle_planter(side, y)
+    for side, y in ((-1, 16.9), (1, 16.9), (-1, 20.9), (1, 20.9), (1, 9.4)):
+        M, f = xwall_frame(side * AISLE_X, -side)
+        u = f(y)
+        box("slate", (u - .25, 0, .16), (u + .25, .02, .36), M, bevel=.006)
+        for k in range(4):
+            box("slate_d", (u - .21, .02, .19 + k * .042), (u + .21, .026, .21 + k * .042), M)
     # aisle lights: three warm points (unshadowed)
     light("LIGHT_aisle_0", (0, 8.0, 2.55), 30, 6.0)
     light("LIGHT_aisle_1", (0, 13.0, 2.55), 30, 6.0)
     light("LIGHT_aisle_2", (0, 19.0, 2.55), 30, 6.0)
+
+
+def aisle_planter(side, y):
+    """A wood planter box on slate brackets on an aisle wall, with a leafy plant and a trailing vine (FOL_)."""
+    x = side * AISLE_X
+    M, f = xwall_frame(x, -side)
+    u = f(y)
+    box("wood", (u - .28, 0, 1.42), (u + .28, .17, 1.6), M, bevel=.012, grain=None)
+    box("wood_dark", (u - .3, 0, 1.6), (u + .3, .19, 1.625), M, bevel=.006)
+    for du in (-.2, .2):
+        box("slate", (u + du - .015, 0, 1.3), (u + du + .015, .15, 1.42), M, bevel=.004)
+    c = M @ Vector((u, .085, 1.6))
+    box("soil", (c.x - .07, c.y - .26, 1.59), (c.x + .07, c.y + .26, 1.605))
+    D.leaves_bush(D.fol_volume("aisle_planter_%s_%d" % ("port" if side > 0 else "stbd", int(y * 10)), "bush",
+                               (c.x - .2, c.y - .3, 1.6), (c.x + .2, c.y + .3, 1.95), density=1.2),
+                  c, .25, .2, n=20, seed=int(y * 10), key="leaf", leaf_len=.15, leaf_w=.075)
+    D.wall_vine(c + Vector((0, 0, .02)), "aisle_vine_%s_%d" % ("port" if side > 0 else "stbd", int(y * 10)), .4, .7)
 
 
 def spawn_pad(x, y):

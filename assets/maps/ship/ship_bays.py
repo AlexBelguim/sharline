@@ -1,5 +1,5 @@
 """The two bays reserved for the hideout (rooms 7 and 8, LAYOUT.md section 2): built and lightly dressed, doors shut,
-no light sources (their ceiling panels are emissive only).
+each lit by two unshadowed lights (the hub may switch them off while a bay's door is shut).
 
 - Workbench bay (port): a workbench along the hull, an empty pegboard and shelves, a crane rail with a hook,
   painted floor stripes.
@@ -8,10 +8,8 @@ no light sources (their ceiling panels are emissive only).
 """
 import math
 
-from mathutils import Vector
-
 import ship_dressing as D
-from ship_lib import (box, col_box, cylinder, frame, lathe, ring, room, rrect, slab, tube, wall_frame)
+from ship_lib import (box, col_box, cylinder, frame, lathe, light, ring, room, rrect, slab, tube, wall_frame)
 from ship_shell import H
 
 
@@ -105,7 +103,7 @@ def grow_rack(x0, x1, y0, y1, k):
         box("pot_sage", (x0 + .04, y0 + .05, z), (x1 - .04, y1 - .05, z + .12), bevel=.012)
         box("paint_cream_l", (x0 + .07, y0 + .08, z + .1), (x1 - .07, y1 - .08, z + .11))
         box("slate", ((x0 + x1) / 2 - .04, y0 + .1, z + .4), ((x0 + x1) / 2 + .04, y1 - .1, z + .43), bevel=.006)
-        box("grow_off", ((x0 + x1) / 2 - .03, y0 + .15, z + .39), ((x0 + x1) / 2 + .03, y1 - .15, z + .4))
+        box("light_strip", ((x0 + x1) / 2 - .03, y0 + .15, z + .39), ((x0 + x1) / 2 + .03, y1 - .15, z + .4))   # grow light
         # lightly dressed: seedlings in a few trays (the hideout fills the racks later)
         for j in range(4):
             if (k, t, j) not in ((0, 0, 0), (0, 0, 1), (0, 0, 2), (0, 1, 1), (1, 0, 2), (1, 0, 3)):
@@ -116,6 +114,22 @@ def grow_rack(x0, x1, y0, y1, k):
     col_box("hydro_rack_%d" % k, (x0, y0, 0), (x1, y1, 2.0), "metal_heavy")
 
 
+def bay_lights():
+    """Two unshadowed lights per bay (the ship's total stays at 24). The hub may switch a bay's lights off while its
+    door is shut (node extra `bay`)."""
+    room("workbench")
+    for nm, pos, w, rng in (("LIGHT_workbench_main", (3.0, 19.0, 2.62), 35, 6.5),
+                            ("LIGHT_workbench_bench", (4.5, 18.6, 2.0), 12, 3.0)):
+        ob = light(nm, pos, w, rng)
+        ob["bay"] = "workbench"
+    room("hydroponics")
+    for nm, pos, w, rng, col in (("LIGHT_hydroponics_main", (-3.2, 19.0, 2.62), 30, 6.5, None),
+                                 ("LIGHT_hydroponics_grow", (-3.7, 19.0, 1.35), 20, 4.0, (1.0, .94, .84))):
+        ob = light(nm, pos, w, rng, color=col) if col else light(nm, pos, w, rng)
+        ob["bay"] = "hydroponics"
+
+
 def build():
     workbench_bay()
     hydro_bay()
+    bay_lights()

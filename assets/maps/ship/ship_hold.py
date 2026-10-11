@@ -69,7 +69,6 @@ def rear_wall_and_ramp():
         box("slate_d", (ramp[0] + .25, -.12, v), (ramp[1] - .25, -.07, v + .07), M, bevel=.01)
     for s in (-1, 1):
         a = M @ Vector((s * 2.35, -.1, .3))
-        b2 = M @ Vector((s * 2.35, -.1, 2.4))
         cylinder("slate", tuple(a), .07, 1.2, seg=12)
         cylinder("steel", tuple(a + Vector((0, 0, 1.2))), .04, 1.0, seg=10)
         box("slate", (s * 2.35 - .1, Y1 - .2, 2.25), (s * 2.35 + .1, Y1 - .05, 2.45), bevel=.02)
@@ -223,7 +222,7 @@ def cargo():
 
 
 # ============================================================================================== the lane
-TABLE_Y = (23.4, 24.0)        # the folding table (the shooter stands just before it, clear of the hatch ring)
+TABLE_Y = (23.5, 24.1)        # the folding table (the shooter stands just before it, clear of the hatch ring)
 SHOOTER_Y = 23.15
 STOOL = (-1.15, 23.65)
 TARGET_Y = 31.0
@@ -325,7 +324,6 @@ def hatch():
     for z in (-.3, -.55, -.8):
         tube("steel", [(hx - .2, hy + .74, z), (hx - .2, hy + .7, z), (hx + .2, hy + .7, z), (hx + .2, hy + .74, z)], .015, 6)
     # the docked drop pod's top (cream with clay bands, its own hatch and a sage glow ring)
-    pc = Vector((hx, hy, -1.9))
     cylinder("paint_cream", (hx, hy - 1.5, -1.9), .85, 3.0, seg=32, axis="Y")
     for yy in (hy - .95, hy + .7):
         cylinder("paint_clay", (hx, yy, -1.9), .86, .18, seg=32, axis="Y")

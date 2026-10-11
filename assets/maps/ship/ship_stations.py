@@ -2,7 +2,7 @@
 mirror pad for the third-person loadout camera, a halo stand, a bench and coat hooks (LAYOUT.md section 3)."""
 import math
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import ship_dressing as D
 from ship_lib import (box, col_box, cylinder, ellipsoid, frame, light, look_at, node_extras, node_parent, node_pivot,
@@ -110,12 +110,14 @@ def mirror_pad(x, y):
 def halo_stand(x, y):
     """A stand holding a spare halo ring (decor: the halo is equipment any agent can wear)."""
     cylinder("slate", (x, y, 0), .2, .03, seg=18, bevel=.008)
-    cylinder("slate", (x, y, .03), .025, 1.55, seg=10)
-    cylinder("wood", (x, y, 1.0), .035, .3, seg=10)
-    tube("slate", [(x - .18, y, 1.62), (x, y, 1.56), (x + .18, y, 1.62)], .012, 6)
+    cylinder("slate", (x, y, .03), .025, 1.3, seg=10)
+    cylinder("wood", (x, y, .9), .035, .3, seg=10)
+    # a soft display head under the halo, so it reads as worn equipment
+    ellipsoid("fab_cream", (x, y, 1.48), (.1, .115, .14), seg=16, rings=10)
+    cylinder("fab_cream", (x, y, 1.3), .05, .1, seg=12)
     loop_o = [(math.cos(a) * .2, math.sin(a) * .2) for a in [2 * math.pi * k / 32 for k in range(32)]]
     loop_i = [(math.cos(a) * .165, math.sin(a) * .165) for a in [2 * math.pi * k / 32 for k in range(32)]]
-    M = frame((x, y, 1.64), (1, 0, 0), (0, 0, 1))
+    M = frame((x, y, 1.74), (1, 0, 0), (0, 0, 1)) @ Matrix.Rotation(math.radians(-14), 4, "X")
     ring("paint_cream_l", loop_o, loop_i, 0, .035, M)
     ring("led_sage", [(math.cos(a) * .19, math.sin(a) * .19) for a in [2 * math.pi * k / 32 for k in range(32)]],
          [(math.cos(a) * .175, math.sin(a) * .175) for a in [2 * math.pi * k / 32 for k in range(32)]], .035, .04, M)

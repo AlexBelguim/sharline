@@ -93,6 +93,37 @@ def main():
             if not all(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] <= p[3] + .002 for p in v["planes"]):
                 problems.append("vertex outside planes in " + v["name"])
                 break
+    # walk routes: a standing capsule (radius 0.28, 0.15 .. 1.75 m) must fit at every route point, and a floor
+    # volume must be under it
+    route = {
+        "cockpit_behind_seats": (-.9, 3.9), "cockpit_to_comms": (-2.6, 4.4), "cockpit_to_log": (2.6, 4.4),
+        "cockpit_portal": (0, 5.95), "aisle_fore": (0, 7.7), "aisle_mid": (0, 12.0), "aisle_pads": (0, 18.0),
+        "hold_portal": (0, 22.0), "galley_door": (-1.0, 7.7), "galley": (-2.6, 8.0), "bunk_door": (-1.0, 11.2),
+        "bunk": (-2.4, 12.4), "lounge_door": (1.0, 7.7), "lounge": (2.4, 8.2), "locker_door": (1.0, 13.2),
+        "locker": (2.55, 13.4), "mirror_pad": (2.4, 15.0), "hold_lane_near": (0, 23.15), "hold_lane_far": (0, 30.0),
+        "hold_stbd": (-1.9, 27.0), "hold_port": (1.9, 27.0), "copilot_seat_front": (-1.85, 2.2),
+    }
+    solids = [v for v in col["volumes"] if v.get("kind", "solid") in ("solid", "player_clip") and not v["name"].startswith("COL_door_")]
+
+    def inside(v, p, eps=0.0):
+        return all(q[0] * p[0] + q[1] * p[1] + q[2] * p[2] <= q[3] + eps for q in v["planes"])
+    blocked = {}
+    for name, (x, y) in route.items():
+        hits = set()
+        for dx, dy in ((0, 0), (.28, 0), (-.28, 0), (0, .28), (0, -.28)):
+            for z in (.15, .6, 1.1, 1.75):
+                p = (x + dx, y + dy, z)
+                for v in solids:
+                    if v["aabb"]["min"][2] < .1 and v.get("walkable") and v["aabb"]["max"][2] <= .08:
+                        continue                         # floors, pads and hatch grates
+                    if inside(v, p):
+                        hits.add(v["name"])
+        floor_ok = any(inside(v, (x, y, -.02), .001) for v in col["volumes"] if v.get("walkable"))
+        if hits or not floor_ok:
+            blocked[name] = sorted(hits) + ([] if floor_ok else ["NO FLOOR"])
+    for k, v in blocked.items():
+        problems.append("route %s blocked by %s" % (k, v))
+    rep["route_points_checked"] = len(route)
     rep["collision_volumes"] = len(col["volumes"])
     rep["walkable_volumes"] = sum(1 for v in col["volumes"] if v.get("walkable"))
     rep["player_clips"] = sum(1 for v in col["volumes"] if v.get("kind") == "player_clip")
@@ -143,6 +174,10 @@ def main():
                materials_without_phys=mats_no_phys, glb_mb=round((GAME / "ship_interior.glb").stat().st_size / 1e6, 2),
                sockets=len(sockets["sockets"]),
                shadowed_lights=[n.get("name") for n in nodes if n.get("extras", {}).get("shadows")])
+    if len(lights) > 24:
+        problems.append("light budget: %d lights (LAYOUT: about 24)" % len(lights))
+    if len(rep["shadowed_lights"]) > 2:
+        problems.append("shadow budget: %d shadowed lights (brief: one or two)" % len(rep["shadowed_lights"]))
     rep["problems"] = problems
     (HERE / "verify_report.json").write_text(json.dumps(rep, indent=1) + "\n", encoding="utf8", newline="\n")
     print(json.dumps({k: v for k, v in rep.items() if k != "problems"}, indent=1))

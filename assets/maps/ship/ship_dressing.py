@@ -5,7 +5,7 @@ import random
 
 from mathutils import Matrix, Vector
 
-from ship_lib import (T, box, circle2, cylinder, ellipsoid, emit, fol_volume, frame, lathe, loft, ring, rrect, slab, tube)
+from ship_lib import (T, box, cylinder, ellipsoid, emit, fol_volume, frame, lathe, ring, rrect, slab, tube)
 import bmesh
 
 # ============================================================================================== plants
