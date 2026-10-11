@@ -511,7 +511,8 @@ def starter():
     place('backpack',(371.9,641.5,0),130,lootable=True)
     # abandoned cars: an estate with its tailgate up and luggage behind, the marked blue car, two on the street
     place('estate_car_open',(368.6,633.5,0),6);place('suitcase',(368.9,636.5,0),80);place('duffel_bag',(367.9,636.9,0),20,lootable=True)
-    car=L['marked_blue_car'];place('city_car',car['position'],car['yaw_deg'],color_variant=car['color_variant'])
+    # the user-marked car spot (layout marked_blue_car) keeps its car: the slate SUV, the closest of the SUV colours
+    car=L['marked_blue_car'];place('suv_car_slate',car['position'],car['yaw_deg'])
     place('burnt_car',(351.5,677.6,0),97);place('city_car_open_b',(418.5,676.6,0),-95);place('city_car_open',(387.6,676.4,0),-84);place('suitcase_open',(384.9,675.2,0),30);place('box_medium',(386.0,674.3,0),12)
     # household barricades: partial cover on the drive's west lane, a planked side door, a furniture pile on the street
     place('barricade_furniture',(367.9,657.6,0),4);place('barricade_planks',(389.6,660.9,0),90);place('barricade_furniture',(398.0,676.8,0),-8)
@@ -539,9 +540,11 @@ def starter():
     # lock-up garages backed onto the south boundary (backs at y 622.12, just inside the clip): one closed, one open
     # with a car parked nose-in, one half-open with boxes inside (user playtest note 2026-10-11)
     for x,pid in LOCKUPS:place(pid,(x,LOCKUP_Y,0),180)
-    place('city_car',(370.0,LOCKUP_Y+.2,.05),0)
+    # the SUV (2.31 m over the mirrors, 4.40 m long, tyre contact at z 0) fits the 2.9 m lock-up and its 2.5 m door;
+    # parked nose-in clear of the back shelving, standing on the 0.05 m floor slab, under the lifted door (2.05 m)
+    place('suv_car_cream',(370.0,LOCKUP_Y+.48,.05),0)
     for pid,x,y,yaw in (('box_large',373.9,623.6,8),('box_medium',372.7,623.9,-15),('box_small',373.6,624.5,40)):place(pid,(x,y,.05),yaw)
-    for x,yaw in ((355.5,-90),(384.5,90)):place('city_car',(x,659.9,ZF_HOUSE),yaw)
+    for pid,x,yaw in (('suv_car',355.5,-90),('suv_car_clay',384.5,90)):place(pid,(x,659.9,ZF_HOUSE),yaw)
     side_closures()
     front_garden_fences()
     for x in (365.25,374.75):

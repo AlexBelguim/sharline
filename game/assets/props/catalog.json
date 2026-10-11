@@ -11241,54 +11241,6 @@
       "loot_slots": []
     },
     {
-      "id": "canopy_bay_edge",
-      "category": "utilities",
-      "tags": [
-        "utilities",
-        "showhome_v3",
-        "gas_station",
-        "extraction"
-      ],
-      "glb": "props/utilities/canopy_bay_edge/canopy_bay_edge.glb",
-      "lod1": "props/utilities/canopy_bay_edge/canopy_bay_edge_lod1.glb",
-      "collision": "props/utilities/canopy_bay_edge/collision.json",
-      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy module with fascia",
-      "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        8.06635856628418,
-        10.180000305175781,
-        1.7694909572601318
-      ],
-      "triangles": 1514,
-      "collision_volumes": 2,
-      "loot_slots": []
-    },
-    {
-      "id": "canopy_bay_corner",
-      "category": "utilities",
-      "tags": [
-        "utilities",
-        "showhome_v3",
-        "gas_station",
-        "extraction"
-      ],
-      "glb": "props/utilities/canopy_bay_corner/canopy_bay_corner.glb",
-      "lod1": "props/utilities/canopy_bay_corner/canopy_bay_corner_lod1.glb",
-      "collision": "props/utilities/canopy_bay_corner/collision.json",
-      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy corner module with fascia",
-      "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        8.246358871459961,
-        10.180000305175781,
-        1.7694909572601318
-      ],
-      "triangles": 1742,
-      "collision_volumes": 3,
-      "loot_slots": []
-    },
-    {
       "id": "canopy_column",
       "category": "utilities",
       "tags": [
@@ -11472,6 +11424,54 @@
         "LOOT_SLOT_1",
         "LOOT_SLOT_2"
       ]
+    },
+    {
+      "id": "canopy_bay_edge",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "gas_station",
+        "extraction"
+      ],
+      "glb": "props/utilities/canopy_bay_edge/canopy_bay_edge.glb",
+      "lod1": "props/utilities/canopy_bay_edge/canopy_bay_edge_lod1.glb",
+      "collision": "props/utilities/canopy_bay_edge/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy module with fascia",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        8.06635856628418,
+        10.180000305175781,
+        1.7694909572601318
+      ],
+      "triangles": 1514,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "canopy_bay_corner",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "gas_station",
+        "extraction"
+      ],
+      "glb": "props/utilities/canopy_bay_corner/canopy_bay_corner.glb",
+      "lod1": "props/utilities/canopy_bay_corner/canopy_bay_corner_lod1.glb",
+      "collision": "props/utilities/canopy_bay_corner/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy corner module with fascia",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        8.246358871459961,
+        10.180000305175781,
+        1.7694909572601318
+      ],
+      "triangles": 1742,
+      "collision_volumes": 3,
+      "loot_slots": []
     },
     {
       "id": "railing_2m",
@@ -11683,16 +11683,16 @@
       "loot_slots": []
     },
     {
-      "id": "suv_car_clay",
+      "id": "suv_car_slate",
       "category": "vehicles",
       "tags": [
         "vehicles",
         "showhome_v3",
         "colour_variant"
       ],
-      "glb": "props/vehicles/suv_car_clay/suv_car_clay.glb",
-      "lod1": "props/vehicles/suv_car_clay/suv_car_clay_lod1.glb",
-      "collision": "props/vehicles/suv_car_clay/collision.json",
+      "glb": "props/vehicles/suv_car_slate/suv_car_slate.glb",
+      "lod1": "props/vehicles/suv_car_slate/suv_car_slate_lod1.glb",
+      "collision": "props/vehicles/suv_car_slate/collision.json",
       "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of suv_car (recolour.py)",
       "licence": "project original",
       "openable_parts": [],
@@ -11707,16 +11707,16 @@
       "variant_of": "suv_car"
     },
     {
-      "id": "suv_car_slate",
+      "id": "suv_car_red",
       "category": "vehicles",
       "tags": [
         "vehicles",
         "showhome_v3",
         "colour_variant"
       ],
-      "glb": "props/vehicles/suv_car_slate/suv_car_slate.glb",
-      "lod1": "props/vehicles/suv_car_slate/suv_car_slate_lod1.glb",
-      "collision": "props/vehicles/suv_car_slate/collision.json",
+      "glb": "props/vehicles/suv_car_red/suv_car_red.glb",
+      "lod1": "props/vehicles/suv_car_red/suv_car_red_lod1.glb",
+      "collision": "props/vehicles/suv_car_red/collision.json",
       "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of suv_car (recolour.py)",
       "licence": "project original",
       "openable_parts": [],
@@ -11755,16 +11755,16 @@
       "variant_of": "suv_car"
     },
     {
-      "id": "suv_car_red",
+      "id": "suv_car_clay",
       "category": "vehicles",
       "tags": [
         "vehicles",
         "showhome_v3",
         "colour_variant"
       ],
-      "glb": "props/vehicles/suv_car_red/suv_car_red.glb",
-      "lod1": "props/vehicles/suv_car_red/suv_car_red_lod1.glb",
-      "collision": "props/vehicles/suv_car_red/collision.json",
+      "glb": "props/vehicles/suv_car_clay/suv_car_clay.glb",
+      "lod1": "props/vehicles/suv_car_clay/suv_car_clay_lod1.glb",
+      "collision": "props/vehicles/suv_car_clay/collision.json",
       "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of suv_car (recolour.py)",
       "licence": "project original",
       "openable_parts": [],
