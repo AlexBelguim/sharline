@@ -1,0 +1,213 @@
+{
+ "study_area_km2": 1.834,
+ "play_area_km2": 1.368,
+ "length_real_m": 2390,
+ "length_game_m": 1950,
+ "play_bbox": [
+  -1352,
+  -807,
+  470,
+  490
+ ],
+ "buildings_in_study_real": 3249,
+ "buildings_main_in_study_real": 2197,
+ "buildings_dropped": 662,
+ "buildings_in_play": 2587,
+ "buildings_main_in_play": 1745,
+ "landmarks_game": {
+  "town_hall": [
+   5.0,
+   4.0
+  ],
+  "town_hall_facade_mid": [
+   21.0,
+   8.0
+  ],
+  "sint_maartensplein": [
+   35.0,
+   42.0
+  ],
+  "church": [
+   -141.0,
+   -89.0
+  ],
+  "church_tower": [
+   -176.0,
+   -98.0
+  ],
+  "bridge_north": [
+   -5.0,
+   -132.0
+  ],
+  "bridge_south": [
+   -30.0,
+   -178.0
+  ],
+  "bridge_mid": [
+   -17.0,
+   -154.0
+  ],
+  "station": [
+   207.0,
+   415.0
+  ],
+  "platforms": [
+   247.0,
+   437.0
+  ],
+  "steenakker": [
+   26.0,
+   224.0
+  ],
+  "tobacco_museum": [
+   -561.7,
+   -219.2
+  ],
+  "windmill": [
+   -582.7,
+   -235.2
+  ],
+  "museum_footbridge": [
+   -548.7,
+   -355.2
+  ],
+  "balokkenbrug": [
+   -970.7,
+   -270.8
+  ],
+  "old_arm_footbridge": [
+   -350.2,
+   -538.0
+  ],
+  "marina": [
+   -370.0,
+   -420.0
+  ],
+  "bird_hide": [
+   -845.7,
+   -470.8
+  ],
+  "park_cemetery": [
+   -1085.7,
+   -81.8
+  ],
+  "old_cemetery": [
+   -767.7,
+   264.8
+  ],
+  "lege_kruise": [
+   -370.0,
+   340.0
+  ],
+  "building_site_field": [
+   -870.2,
+   -214.8
+  ],
+  "vrijdagmarkt": [
+   -95.0,
+   -95.0
+  ],
+  "wervicq_sud_church": [
+   -6.0,
+   -582.0
+  ],
+  "wervicq_chimney": [
+   -512.4,
+   -882.9
+  ]
+ },
+ "bands": [
+  {
+   "u1": -590.0,
+   "u2": -380.0,
+   "width": 210.0,
+   "what": "A: Hansbekestraat estates, the building-site field, west Balokken woods",
+   "west_edge_line": [
+    [
+     -894.0,
+     -1148.0
+    ],
+    [
+     -1522.0,
+     103.0
+    ]
+   ],
+   "east_edge_line": [
+    [
+     -707.0,
+     -1054.0
+    ],
+    [
+     -1334.0,
+     198.0
+    ]
+   ]
+  },
+  {
+   "u1": -260.0,
+   "u2": -150.0,
+   "width": 110.0,
+   "what": "B: Westmolenstraat / Wallestraat blocks, central Balokken meadow",
+   "west_edge_line": [
+    [
+     -600.0,
+     -1000.0
+    ],
+    [
+     -1227.0,
+     251.0
+    ]
+   ],
+   "east_edge_line": [
+    [
+     -501.0,
+     -951.0
+    ],
+    [
+     -1129.0,
+     301.0
+    ]
+   ]
+  },
+  {
+   "u1": 50.0,
+   "u2": 170.0,
+   "width": 120.0,
+   "what": "C: Klapperstraat / Briekhoekstraat blocks, Balokken meadow between the museum footbridge and the marina",
+   "west_edge_line": [
+    [
+     -322.0,
+     -861.0
+    ],
+    [
+     -950.0,
+     390.0
+    ]
+   ],
+   "east_edge_line": [
+    [
+     -215.0,
+     -807.0
+    ],
+    [
+     -843.0,
+     444.0
+    ]
+   ]
+  }
+ ],
+ "axis": {
+  "c": [
+   -680.87,
+   -257.77
+  ],
+  "a": [
+   0.8939,
+   0.44826
+  ],
+  "n": [
+   -0.44826,
+   0.8939
+  ]
+ }
+}

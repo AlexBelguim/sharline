@@ -1,0 +1,432 @@
+{
+ "pois": {
+  "Town Hall": {
+   "Church": [
+    31,
+    ""
+   ],
+   "Steenakker": [
+    39,
+    ""
+   ],
+   "Station": [
+    82,
+    ""
+   ],
+   "Museum": [
+    107,
+    ""
+   ],
+   "Marina": [
+    96,
+    "C4"
+   ],
+   "Balokken park": [
+    164,
+    "C1"
+   ],
+   "Park cemetery": [
+    194,
+    ""
+   ]
+  },
+  "Church": {
+   "Town Hall": [
+    31,
+    ""
+   ],
+   "Steenakker": [
+    63,
+    ""
+   ],
+   "Station": [
+    109,
+    ""
+   ],
+   "Museum": [
+    77,
+    ""
+   ],
+   "Marina": [
+    67,
+    "C4"
+   ],
+   "Balokken park": [
+    133,
+    "C1"
+   ],
+   "Park cemetery": [
+    167,
+    ""
+   ]
+  },
+  "Steenakker": {
+   "Town Hall": [
+    39,
+    ""
+   ],
+   "Church": [
+    63,
+    ""
+   ],
+   "Station": [
+    47,
+    ""
+   ],
+   "Museum": [
+    130,
+    ""
+   ],
+   "Marina": [
+    130,
+    "C4"
+   ],
+   "Balokken park": [
+    191,
+    "C1"
+   ],
+   "Park cemetery": [
+    204,
+    ""
+   ]
+  },
+  "Station": {
+   "Town Hall": [
+    82,
+    ""
+   ],
+   "Church": [
+    109,
+    ""
+   ],
+   "Steenakker": [
+    47,
+    ""
+   ],
+   "Museum": [
+    176,
+    ""
+   ],
+   "Marina": [
+    176,
+    "C4"
+   ],
+   "Balokken park": [
+    238,
+    "C1"
+   ],
+   "Park cemetery": [
+    246,
+    ""
+   ]
+  },
+  "Museum": {
+   "Town Hall": [
+    107,
+    ""
+   ],
+   "Church": [
+    77,
+    ""
+   ],
+   "Steenakker": [
+    130,
+    ""
+   ],
+   "Station": [
+    176,
+    ""
+   ],
+   "Marina": [
+    64,
+    "C1"
+   ],
+   "Balokken park": [
+    71,
+    "C1"
+   ],
+   "Park cemetery": [
+    97,
+    ""
+   ]
+  },
+  "Marina": {
+   "Town Hall": [
+    96,
+    "C4"
+   ],
+   "Church": [
+    67,
+    "C4"
+   ],
+   "Steenakker": [
+    130,
+    "C4"
+   ],
+   "Station": [
+    176,
+    "C4"
+   ],
+   "Museum": [
+    64,
+    "C1"
+   ],
+   "Balokken park": [
+    77,
+    ""
+   ],
+   "Park cemetery": [
+    145,
+    "C1"
+   ]
+  },
+  "Balokken park": {
+   "Town Hall": [
+    164,
+    "C1"
+   ],
+   "Church": [
+    133,
+    "C1"
+   ],
+   "Steenakker": [
+    191,
+    "C1"
+   ],
+   "Station": [
+    238,
+    "C1"
+   ],
+   "Museum": [
+    71,
+    "C1"
+   ],
+   "Marina": [
+    77,
+    ""
+   ],
+   "Park cemetery": [
+    95,
+    "C2"
+   ]
+  },
+  "Park cemetery": {
+   "Town Hall": [
+    194,
+    ""
+   ],
+   "Church": [
+    167,
+    ""
+   ],
+   "Steenakker": [
+    204,
+    ""
+   ],
+   "Station": [
+    246,
+    ""
+   ],
+   "Museum": [
+    97,
+    ""
+   ],
+   "Marina": [
+    145,
+    "C1"
+   ],
+   "Balokken park": [
+    95,
+    "C2"
+   ]
+  }
+ },
+ "spawns": {
+  "S1": {
+   "name": "West Gate",
+   "side": "W",
+   "to_town_hall": 240,
+   "extracts": {
+    "X2": [
+     335,
+     ""
+    ],
+    "X3": [
+     233,
+     ""
+    ],
+    "X4": [
+     184,
+     "C1"
+    ],
+    "X6": [
+     196,
+     "C2"
+    ]
+   }
+  },
+  "S2": {
+   "name": "Komen Road",
+   "side": "W",
+   "to_town_hall": 216,
+   "extracts": {
+    "X2": [
+     300,
+     ""
+    ],
+    "X3": [
+     217,
+     ""
+    ],
+    "X4": [
+     183,
+     "C1"
+    ],
+    "X6": [
+     197,
+     "C1"
+    ]
+   }
+  },
+  "S3": {
+   "name": "Old Cemetery",
+   "side": "W",
+   "to_town_hall": 147,
+   "extracts": {
+    "X2": [
+     214,
+     ""
+    ],
+    "X3": [
+     161,
+     ""
+    ],
+    "X4": [
+     168,
+     "C1"
+    ],
+    "X6": [
+     182,
+     "C1"
+    ]
+   }
+  },
+  "S4": {
+   "name": "Speldenstraat",
+   "side": "E",
+   "to_town_hall": 94,
+   "extracts": {
+    "X1": [
+     196,
+     ""
+    ],
+    "X3": [
+     124,
+     ""
+    ],
+    "X4": [
+     160,
+     "C4"
+    ],
+    "X5": [
+     96,
+     ""
+    ]
+   }
+  },
+  "S5": {
+   "name": "Rail Yard",
+   "side": "E",
+   "to_town_hall": 114,
+   "extracts": {
+    "X1": [
+     322,
+     ""
+    ],
+    "X3": [
+     148,
+     ""
+    ],
+    "X4": [
+     216,
+     "C4"
+    ],
+    "X5": [
+     33,
+     ""
+    ]
+   }
+  },
+  "S6": {
+   "name": "Leiekaai",
+   "side": "E",
+   "to_town_hall": 82,
+   "extracts": {
+    "X1": [
+     318,
+     ""
+    ],
+    "X3": [
+     105,
+     ""
+    ],
+    "X4": [
+     180,
+     "C4"
+    ],
+    "X5": [
+     67,
+     ""
+    ]
+   }
+  },
+  "S7": {
+   "name": "Bird Hide (16 players)",
+   "side": "W",
+   "to_town_hall": 213,
+   "extracts": {
+    "X2": [
+     330,
+     "C1"
+    ],
+    "X3": [
+     189,
+     "C4"
+    ],
+    "X4": [
+     119,
+     ""
+    ],
+    "X6": [
+     117,
+     ""
+    ]
+   }
+  },
+  "S8": {
+   "name": "Old Arm South (16 players)",
+   "side": "E",
+   "to_town_hall": 172,
+   "extracts": {
+    "X1": [
+     208,
+     "C2"
+    ],
+    "X3": [
+     146,
+     "C4"
+    ],
+    "X4": [
+     70,
+     ""
+    ],
+    "X5": [
+     260,
+     "C4"
+    ]
+   }
+  }
+ },
+ "sprint": 7.0,
+ "detour": 1.25
+}
