@@ -259,6 +259,22 @@ pub struct PodSpec {
     pub progress_after_s: f32,
     /// The view cuts to the match with a fade this long.
     pub fade_out_s: f32,
+    /// With the art: the shot opens outside for this long, playing the art's cameras and pod path up to
+    /// `exterior_art_end_s` of their own time, then cuts inside the pod.
+    pub exterior_s: f32,
+    pub exterior_art_end_s: f32,
+    /// Cameras farther than this from the ship see its LOD1.
+    pub lod1_beyond_m: f32,
+    /// The retro-thrusters fire from this time of the art's shot (`POD_DROP_1`).
+    pub thrusters_from_s: f32,
+    /// The engines' and thrusters' glow: colours, emissive strength, sizes (m).
+    pub engine_color: u32,
+    pub thruster_color: u32,
+    pub glow_nits: f32,
+    pub engine_glow_m: f32,
+    pub thruster_plume_m: f32,
+    /// The pod camera's ambient light.
+    pub ambient: f32,
     /// Past this the shot stops waiting (the match shows however far it got).
     pub give_up_s: f32,
 }

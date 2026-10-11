@@ -15,6 +15,7 @@
 pub mod art;
 pub mod data;
 pub mod greybox;
+pub mod launch;
 pub mod maps;
 pub mod player;
 pub mod pod;
@@ -74,6 +75,7 @@ impl Plugin for HubPlugin {
         ship::plugin(app);
         player::plugin(app);
         pod::plugin(app);
+        launch::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());
     }
 }
