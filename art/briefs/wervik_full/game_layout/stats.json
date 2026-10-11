@@ -1,0 +1,134 @@
+{
+ "study_area_km2": 1.834,
+ "play_area_km2": 1.547,
+ "length_real_m": 2390,
+ "length_game_m": 2390,
+ "play_bbox": [
+  -1745,
+  -910,
+  470,
+  490
+ ],
+ "buildings_in_study_real": 3249,
+ "buildings_main_in_study_real": 2197,
+ "buildings_dropped": 0,
+ "buildings_in_play": 2528,
+ "buildings_main_in_play": 1651,
+ "landmarks_game": {
+  "town_hall": [
+   5.0,
+   4.0
+  ],
+  "town_hall_facade_mid": [
+   21.0,
+   8.0
+  ],
+  "sint_maartensplein": [
+   35.0,
+   42.0
+  ],
+  "church": [
+   -141.0,
+   -89.0
+  ],
+  "church_tower": [
+   -176.0,
+   -98.0
+  ],
+  "bridge_north": [
+   -5.0,
+   -132.0
+  ],
+  "bridge_south": [
+   -30.0,
+   -178.0
+  ],
+  "bridge_mid": [
+   -17.0,
+   -154.0
+  ],
+  "station": [
+   207.0,
+   415.0
+  ],
+  "platforms": [
+   247.0,
+   437.0
+  ],
+  "steenakker": [
+   26.0,
+   224.0
+  ],
+  "tobacco_museum": [
+   -669.0,
+   -273.0
+  ],
+  "windmill": [
+   -690.0,
+   -289.0
+  ],
+  "museum_footbridge": [
+   -656.0,
+   -409.0
+  ],
+  "balokkenbrug": [
+   -1364.0,
+   -468.0
+  ],
+  "old_arm_footbridge": [
+   -400.0,
+   -563.0
+  ],
+  "marina": [
+   -370.0,
+   -420.0
+  ],
+  "bird_hide": [
+   -1239.0,
+   -668.0
+  ],
+  "park_cemetery": [
+   -1479.0,
+   -279.0
+  ],
+  "old_cemetery": [
+   -875.0,
+   211.0
+  ],
+  "lege_kruise": [
+   -370.0,
+   340.0
+  ],
+  "building_site_field": [
+   -1080.0,
+   -320.0
+  ],
+  "vrijdagmarkt": [
+   -95.0,
+   -95.0
+  ],
+  "wervicq_sud_church": [
+   -6.0,
+   -582.0
+  ],
+  "wervicq_chimney": [
+   -718.0,
+   -986.0
+  ]
+ },
+ "bands": [],
+ "axis": {
+  "c": [
+   -680.87,
+   -257.77
+  ],
+  "a": [
+   0.8939,
+   0.44826
+  ],
+  "n": [
+   -0.44826,
+   0.8939
+  ]
+ }
+}

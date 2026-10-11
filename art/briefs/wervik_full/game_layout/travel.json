@@ -1,0 +1,432 @@
+{
+ "pois": {
+  "Town Hall Square": {
+   "Church Square": [
+    39,
+    ""
+   ],
+   "Market Square": [
+    33,
+    ""
+   ],
+   "Station": [
+    73,
+    ""
+   ],
+   "Tobacco Museum": [
+    138,
+    ""
+   ],
+   "Marina": [
+    198,
+    "C1"
+   ],
+   "Nature Park": [
+    219,
+    "C1"
+   ],
+   "West Cemetery": [
+    276,
+    ""
+   ]
+  },
+  "Church Square": {
+   "Town Hall Square": [
+    39,
+    ""
+   ],
+   "Market Square": [
+    63,
+    ""
+   ],
+   "Station": [
+    109,
+    ""
+   ],
+   "Tobacco Museum": [
+    100,
+    ""
+   ],
+   "Marina": [
+    159,
+    "C1"
+   ],
+   "Nature Park": [
+    180,
+    "C1"
+   ],
+   "West Cemetery": [
+    241,
+    ""
+   ]
+  },
+  "Market Square": {
+   "Town Hall Square": [
+    33,
+    ""
+   ],
+   "Church Square": [
+    63,
+    ""
+   ],
+   "Station": [
+    47,
+    ""
+   ],
+   "Tobacco Museum": [
+    153,
+    ""
+   ],
+   "Marina": [
+    217,
+    "C1"
+   ],
+   "Nature Park": [
+    238,
+    "C1"
+   ],
+   "West Cemetery": [
+    283,
+    ""
+   ]
+  },
+  "Station": {
+   "Town Hall Square": [
+    73,
+    ""
+   ],
+   "Church Square": [
+    109,
+    ""
+   ],
+   "Market Square": [
+    47,
+    ""
+   ],
+   "Tobacco Museum": [
+    199,
+    ""
+   ],
+   "Marina": [
+    264,
+    "C1"
+   ],
+   "Nature Park": [
+    285,
+    "C1"
+   ],
+   "West Cemetery": [
+    326,
+    ""
+   ]
+  },
+  "Tobacco Museum": {
+   "Town Hall Square": [
+    138,
+    ""
+   ],
+   "Church Square": [
+    100,
+    ""
+   ],
+   "Market Square": [
+    153,
+    ""
+   ],
+   "Station": [
+    199,
+    ""
+   ],
+   "Marina": [
+    76,
+    "C1"
+   ],
+   "Nature Park": [
+    96,
+    "C1"
+   ],
+   "West Cemetery": [
+    145,
+    ""
+   ]
+  },
+  "Marina": {
+   "Town Hall Square": [
+    198,
+    "C1"
+   ],
+   "Church Square": [
+    159,
+    "C1"
+   ],
+   "Market Square": [
+    217,
+    "C1"
+   ],
+   "Station": [
+    264,
+    "C1"
+   ],
+   "Tobacco Museum": [
+    76,
+    "C1"
+   ],
+   "Nature Park": [
+    118,
+    ""
+   ],
+   "West Cemetery": [
+    200,
+    "C1"
+   ]
+  },
+  "Nature Park": {
+   "Town Hall Square": [
+    219,
+    "C1"
+   ],
+   "Church Square": [
+    180,
+    "C1"
+   ],
+   "Market Square": [
+    238,
+    "C1"
+   ],
+   "Station": [
+    285,
+    "C1"
+   ],
+   "Tobacco Museum": [
+    96,
+    "C1"
+   ],
+   "Marina": [
+    118,
+    ""
+   ],
+   "West Cemetery": [
+    110,
+    "C2"
+   ]
+  },
+  "West Cemetery": {
+   "Town Hall Square": [
+    276,
+    ""
+   ],
+   "Church Square": [
+    241,
+    ""
+   ],
+   "Market Square": [
+    283,
+    ""
+   ],
+   "Station": [
+    326,
+    ""
+   ],
+   "Tobacco Museum": [
+    145,
+    ""
+   ],
+   "Marina": [
+    200,
+    "C1"
+   ],
+   "Nature Park": [
+    110,
+    "C2"
+   ]
+  }
+ },
+ "spawns": {
+  "S1": {
+   "name": "Cemetery Gate",
+   "side": "W",
+   "to_town_hall": 316,
+   "extracts": {
+    "X2": [
+     418,
+     ""
+    ],
+    "X3": [
+     321,
+     "C3"
+    ],
+    "X4": [
+     245,
+     "C1"
+    ],
+    "X6": [
+     245,
+     "C2"
+    ]
+   }
+  },
+  "S2": {
+   "name": "West Estate",
+   "side": "W",
+   "to_town_hall": 212,
+   "extracts": {
+    "X2": [
+     309,
+     ""
+    ],
+    "X3": [
+     221,
+     "C3"
+    ],
+    "X4": [
+     164,
+     "C1"
+    ],
+    "X6": [
+     166,
+     "C1"
+    ]
+   }
+  },
+  "S3": {
+   "name": "Main Road West",
+   "side": "W",
+   "to_town_hall": 161,
+   "extracts": {
+    "X2": [
+     246,
+     ""
+    ],
+    "X3": [
+     177,
+     "C3"
+    ],
+    "X4": [
+     163,
+     "C1"
+    ],
+    "X6": [
+     166,
+     "C1"
+    ]
+   }
+  },
+  "S4": {
+   "name": "Roundabout",
+   "side": "E",
+   "to_town_hall": 91,
+   "extracts": {
+    "X1": [
+     266,
+     ""
+    ],
+    "X3": [
+     123,
+     "C3"
+    ],
+    "X4": [
+     196,
+     "C1"
+    ],
+    "X5": [
+     112,
+     ""
+    ]
+   }
+  },
+  "S5": {
+   "name": "Rail Yard",
+   "side": "E",
+   "to_town_hall": 114,
+   "extracts": {
+    "X1": [
+     408,
+     ""
+    ],
+    "X3": [
+     151,
+     "C3"
+    ],
+    "X4": [
+     302,
+     "C1"
+    ],
+    "X5": [
+     33,
+     ""
+    ]
+   }
+  },
+  "S6": {
+   "name": "East Quay",
+   "side": "E",
+   "to_town_hall": 82,
+   "extracts": {
+    "X1": [
+     397,
+     ""
+    ],
+    "X3": [
+     109,
+     "C3"
+    ],
+    "X4": [
+     270,
+     "C1"
+    ],
+    "X5": [
+     67,
+     ""
+    ]
+   }
+  },
+  "S7": {
+   "name": "Bird Hide (16 players)",
+   "side": "W",
+   "to_town_hall": 256,
+   "extracts": {
+    "X2": [
+     372,
+     "C1"
+    ],
+    "X3": [
+     252,
+     "C1+C3"
+    ],
+    "X4": [
+     163,
+     ""
+    ],
+    "X6": [
+     152,
+     ""
+    ]
+   }
+  },
+  "S8": {
+   "name": "Old River Bend (16 players)",
+   "side": "E",
+   "to_town_hall": 228,
+   "extracts": {
+    "X1": [
+     218,
+     "C2"
+    ],
+    "X3": [
+     224,
+     "C1+C3"
+    ],
+    "X4": [
+     105,
+     ""
+    ],
+    "X5": [
+     310,
+     "C1"
+    ]
+   }
+  }
+ },
+ "sprint": 7.0,
+ "detour": 1.25
+}

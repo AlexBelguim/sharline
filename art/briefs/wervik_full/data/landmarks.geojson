@@ -1,0 +1,511 @@
+{
+ "type": "FeatureCollection",
+ "name": "landmarks",
+ "frame": {
+  "desc": "local metres: x east, y north, origin = Wervik town hall centroid",
+  "origin_lat": 50.77797,
+  "origin_lon": 3.04354
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     5,
+     4
+    ]
+   },
+   "properties": {
+    "id": "town_hall",
+    "name": "Stadhuis (town hall), Sint-Maartensplein 16",
+    "lat": 50.778006,
+    "lon": 3.043611,
+    "game_xy": [
+     5.0,
+     4.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21,
+     8
+    ]
+   },
+   "properties": {
+    "id": "town_hall_facade_mid",
+    "name": "Town hall front on the square (middle)",
+    "lat": 50.778042,
+    "lon": 3.043838,
+    "game_xy": [
+     21.0,
+     8.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     35,
+     42
+    ]
+   },
+   "properties": {
+    "id": "sint_maartensplein",
+    "name": "Sint-Maartensplein (the town-hall square)",
+    "lat": 50.778348,
+    "lon": 3.044036,
+    "game_xy": [
+     35.0,
+     42.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -141,
+     -89
+    ]
+   },
+   "properties": {
+    "id": "church",
+    "name": "Sint-Medarduskerk (nave centroid)",
+    "lat": 50.77717,
+    "lon": 3.041541,
+    "game_xy": [
+     -141.0,
+     -89.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -176,
+     -98
+    ]
+   },
+   "properties": {
+    "id": "church_tower",
+    "name": "Sint-Medarduskerk west tower",
+    "lat": 50.777089,
+    "lon": 3.041045,
+    "game_xy": [
+     -176.0,
+     -98.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -5,
+     -132
+    ]
+   },
+   "properties": {
+    "id": "bridge_north",
+    "name": "Road bridge, north end",
+    "lat": 50.776783,
+    "lon": 3.043469,
+    "game_xy": [
+     -5.0,
+     -132.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -30,
+     -178
+    ]
+   },
+   "properties": {
+    "id": "bridge_south",
+    "name": "Road bridge, south end (France)",
+    "lat": 50.77637,
+    "lon": 3.043115,
+    "game_xy": [
+     -30.0,
+     -178.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17,
+     -154
+    ]
+   },
+   "properties": {
+    "id": "bridge_mid",
+    "name": "Road bridge (Brug van Wervik), mid-span",
+    "lat": 50.776586,
+    "lon": 3.043299,
+    "game_xy": [
+     -17.0,
+     -154.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     207,
+     415
+    ]
+   },
+   "properties": {
+    "id": "station",
+    "name": "Wervik station building",
+    "lat": 50.781701,
+    "lon": 3.046475,
+    "game_xy": [
+     207.0,
+     415.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     247,
+     437
+    ]
+   },
+   "properties": {
+    "id": "platforms",
+    "name": "Station platforms",
+    "lat": 50.781898,
+    "lon": 3.047042,
+    "game_xy": [
+     247.0,
+     437.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     26,
+     224
+    ]
+   },
+   "properties": {
+    "id": "steenakker",
+    "name": "Steenakker (the big square)",
+    "lat": 50.779984,
+    "lon": 3.043909,
+    "game_xy": [
+     26.0,
+     224.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -669,
+     -273
+    ]
+   },
+   "properties": {
+    "id": "tobacco_museum",
+    "name": "Nationaal Tabaksmuseum",
+    "lat": 50.775516,
+    "lon": 3.034055,
+    "game_xy": [
+     -669.0,
+     -273.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -690,
+     -289
+    ]
+   },
+   "properties": {
+    "id": "windmill",
+    "name": "Briekenmolen (tower mill)",
+    "lat": 50.775372,
+    "lon": 3.033757,
+    "game_xy": [
+     -690.0,
+     -289.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -656,
+     -409
+    ]
+   },
+   "properties": {
+    "id": "museum_footbridge",
+    "name": "Footbridge from the museum quay to De Balokken",
+    "lat": 50.774293,
+    "lon": 3.034239,
+    "game_xy": [
+     -656.0,
+     -409.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1364,
+     -468
+    ]
+   },
+   "properties": {
+    "id": "balokkenbrug",
+    "name": "Balokkenbrug (high footbridge, west)",
+    "lat": 50.773763,
+    "lon": 3.024201,
+    "game_xy": [
+     -1364.0,
+     -468.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -400,
+     -563
+    ]
+   },
+   "properties": {
+    "id": "old_arm_footbridge",
+    "name": "Footbridge over the old Leie arm",
+    "lat": 50.772909,
+    "lon": 3.037869,
+    "game_xy": [
+     -400.0,
+     -563.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -370,
+     -420
+    ]
+   },
+   "properties": {
+    "id": "marina",
+    "name": "Passantenhaven De Balokken (marina, old-arm mouth)",
+    "lat": 50.774195,
+    "lon": 3.038294,
+    "game_xy": [
+     -370.0,
+     -420.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1239,
+     -668
+    ]
+   },
+   "properties": {
+    "id": "bird_hide",
+    "name": "Bird hide (Kijkhut)",
+    "lat": 50.771965,
+    "lon": 3.025974,
+    "game_xy": [
+     -1239.0,
+     -668.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1479,
+     -279
+    ]
+   },
+   "properties": {
+    "id": "park_cemetery",
+    "name": "Parkbegraafplaats (the NEW cemetery; its top is the play edge)",
+    "lat": 50.775462,
+    "lon": 3.022571,
+    "game_xy": [
+     -1479.0,
+     -279.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -875,
+     211
+    ]
+   },
+   "properties": {
+    "id": "old_cemetery",
+    "name": "Oude Stedelijke Begraafplaats (the OLD cemetery; outside the play area)",
+    "lat": 50.779867,
+    "lon": 3.031134,
+    "game_xy": [
+     -875.0,
+     211.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -370,
+     340
+    ]
+   },
+   "properties": {
+    "id": "lege_kruise",
+    "name": "Lege Kruise roundabout",
+    "lat": 50.781026,
+    "lon": 3.038294,
+    "game_xy": [
+     -370.0,
+     340.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -1080,
+     -320
+    ]
+   },
+   "properties": {
+    "id": "building_site_field",
+    "name": "Bare building plot by the river (2025)",
+    "lat": 50.775093,
+    "lon": 3.028228,
+    "game_xy": [
+     -1080.0,
+     -320.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -95,
+     -95
+    ]
+   },
+   "properties": {
+    "id": "vrijdagmarkt",
+    "name": "Vrijdagmarkt (church bridgehead)",
+    "lat": 50.777116,
+    "lon": 3.042193,
+    "game_xy": [
+     -95.0,
+     -95.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -6,
+     -582
+    ]
+   },
+   "properties": {
+    "id": "wervicq_sud_church",
+    "name": "Wervicq-Sud church tower (France)",
+    "lat": 50.772738,
+    "lon": 3.043455,
+    "game_xy": [
+     -6.0,
+     -582.0
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -718,
+     -986
+    ]
+   },
+   "properties": {
+    "id": "wervicq_chimney",
+    "name": "Tall chimney in Wervicq-Sud (France), 86 m in the DSM",
+    "lat": 50.769107,
+    "lon": 3.03336,
+    "game_xy": [
+     -718.0,
+     -986.0
+    ]
+   }
+  }
+ ]
+}
