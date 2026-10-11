@@ -16,8 +16,9 @@
 //!
 //! The level is played with the FFA (or TDM) rules like any other map; the map has no rules of its own yet.
 
-use crate::build_mode::collision::{CollisionDocument, design_to_bevy};
+use crate::build_mode::collision::{CollisionDocument, ConvexVolume, design_to_bevy};
 use crate::build_mode::{BuildError, Placements};
+use crate::interact::{DoorMotion, DoorPiece, DoorSpec};
 use crate::level::{Level, SpawnPoint};
 use crate::maps::showhome_v3::{self, CorePreview, brush};
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Heightfield, Look, Phys, Plane, SKIN, TerrainRef};
@@ -283,6 +284,7 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
     world.terrain = Some(TerrainRef(terrain.clone()));
 
     let volumes = CollisionDocument::load(&folder.join(&manifest.collision))?.in_bevy([0.0; 3])?;
+    let (volumes, kit_doors) = kit_doors(volumes);
     for v in &volumes {
         world.push(brush(v));
     }
@@ -338,8 +340,15 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
         world.push(Brush::cuboid(a.min(b), a.max(b), BrushKind::PlayerClip));
     }
     world.build_index();
-    let mut level =
-        Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z, doors: vec![] };
+    let mut level = Level {
+        name: MAP_ID.into(),
+        world,
+        ziplines: vec![],
+        spawns: vec![],
+        kill_y: manifest.kill_z,
+        doors: kit_doors,
+    };
+    level.pose_doors(&[]);
     level.spawns = spawns(&level.world, &placements);
     if level.spawns.is_empty() {
         return Err(BuildError::Invalid("the extraction map has no spawn on the ground".into()));
@@ -468,3 +477,68 @@ fn spawns(world: &CollisionWorld, p: &Placements) -> Vec<SpawnPoint> {
 
 #[cfg(test)]
 mod tests;
+
+// --- storage (self-storage, phase B) ---
+#[cfg(test)]
+mod storage_tests;
+
+/// The kit's moving doors (DESIGN_DELTAS 76): the `collision.json` volumes under a `DOOR-*` node that name a `door`
+/// motion of `lift` (a locked storage unit's roll-up curtain), one [`DoorSpec`] per node with the door key and the
+/// lock they name. They leave the static brushes: the level poses them ([`Level::pose_doors`]). Everything else is
+/// returned as it came.
+fn kit_doors(volumes: Vec<ConvexVolume>) -> (Vec<ConvexVolume>, Vec<DoorSpec>) {
+    use std::collections::BTreeMap;
+    let lifts = |v: &ConvexVolume| {
+        v.parent.as_deref().is_some_and(|p| p.starts_with("DOOR-"))
+            && v.extras.get("door").and_then(|d| d.as_str()) == Some("lift")
+    };
+    let (moving, fixed): (Vec<_>, Vec<_>) = volumes.into_iter().partition(|v| lifts(v));
+    let mut groups: BTreeMap<String, Vec<ConvexVolume>> = BTreeMap::new();
+    for v in moving {
+        groups.entry(v.parent.clone().unwrap_or_default()).or_default().push(v);
+    }
+    let doors = groups
+        .into_iter()
+        .map(|(node, vols)| {
+            let text = |k: &str| vols.iter().find_map(|v| v.extras.get(k).and_then(|x| x.as_str()).map(str::to_string));
+            let pieces: Vec<DoorPiece> = vols
+                .iter()
+                .map(|v| {
+                    let b = brush(v);
+                    DoorPiece {
+                        planes: v
+                            .planes
+                            .iter()
+                            .map(|q| Plane {
+                                normal: Vec3::new(q[0] as f32, q[1] as f32, q[2] as f32),
+                                dist: q[3] as f32,
+                            })
+                            .collect(),
+                        vertices: v.vertices.iter().map(|x| Vec3::new(x[0] as f32, x[1] as f32, x[2] as f32)).collect(),
+                        kind: b.kind,
+                        look: b.look,
+                        phys: b.phys,
+                    }
+                })
+                .collect();
+            let all = pieces.iter().flat_map(|p| p.vertices.iter().copied());
+            let (lo, hi) = all
+                .fold((Vec3::splat(f32::INFINITY), Vec3::splat(f32::NEG_INFINITY)), |(a, b), v| (a.min(v), b.max(v)));
+            DoorSpec {
+                key: text("door_key").unwrap_or_else(|| node.clone()),
+                instance: String::new(),
+                node,
+                // the drum: the top of the opening, in the middle
+                pivot: Vec3::new((lo.x + hi.x) * 0.5, hi.y, (lo.z + hi.z) * 0.5),
+                ajar_deg: 0.0,
+                min_deg: 0.0,
+                max_deg: 100.0,
+                pieces,
+                motion: DoorMotion::Lift,
+                lock: text("lock"),
+            }
+        })
+        .collect();
+    (fixed, doors)
+}
+// --- end storage ---

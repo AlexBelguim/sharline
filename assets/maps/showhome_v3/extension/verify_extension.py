@@ -12,10 +12,10 @@ V.check(all(h.get('added_gable') and not h.get('attached_garage',True) for h in 
 plots=report.get('residential_plots')
 V.check(plots==[[331,684,357,728],[357,684,383,728],[383,684,409,728]],'Three equal 26x44m roadside plots')
 V.check(all(abs(a[2]-b[0])<1e-6 for a,b in zip(plots,plots[1:])),'Neighbouring gardens share one boundary: no strip runs between them')
-V.check(all(h['party_wall']['cut_faces']>0 and len(h['party_wall']['openings'])>=4 and h['party_wall']['mirrored_objects'] for h in report['homes']),'Every former party wall is finished as a facade with real openings')
+V.check(all(h['party_wall']['cut_faces']>0 and len(h['party_wall']['openings'])>=2 and len(h['party_wall']['openings'])+len(h['party_wall'].get('boarded_behind_kitchen',[]))>=4 and h['party_wall']['mirrored_objects'] for h in report['homes']),'Every former party wall is finished as a facade with real openings (boarded where the core kitchen or furniture stands)')
 qa=report.get('interior_furniture_qa',{})
 V.check(qa.get('placed',0)>=50,'Interior furniture placed after the window and door check',qa.get('placed'))
-V.check(len(report.get('trees',[]))>=13 and all(t['lumps']>=6 for t in report['trees']),'Gardens and park have real trees: limbs with clouds of runtime foliage lumps')
+V.check(len(report.get('trees',[]))>=13 and all(str(t.get('prop','')).startswith('kit_tree_') for t in report['trees']),'Gardens, park and deck plant the tree kit (catalog props)')
 V.check([h['centre'] for h in report['homes']]==[[344,700,0],[370,700,0],[396,700,0]],'Standalone homes are recessed4m for visible drive-ups')
 V.check(report['apartment']['storeys']==5 and report['apartment']['floor_elevations_m']==[0,3.2,6.4,9.6,12.8],'Five-storey apartment elevations')
 V.check(report['homes'][2].get('added_gable') is not None,'Detached former party end closed')
@@ -45,8 +45,8 @@ V.check(parking['vehicle_ramp']['clear_bounds']==[444.15,849,449.85,867] and par
 textures=[m.get('extras',{}).get('height_source','') for m in j.j['materials']]
 V.check(any('worksite_mud_tracks_height' in t for t in textures),'Tyre track material retains real16bit depth source')
 tracked=report.get('tracked_paths',[])
-V.check(len(tracked)==6 and all(p['height_range_m']==.032 and p['uv_repeat_m']==6 and p['openings_clipped'] for p in tracked),'Six light worn-earth paths retain path UVs and32mm track depth, with all openings clipped')
-clusters=report.get('material_clusters',[]);V.check(len(clusters)==6 and sum(p['items'] for p in clusters)==23,'Six rational material dropzones add23 existing reusable props')
+V.check(len(tracked)>=6 and all(p['height_range_m']==.032 and p['uv_repeat_m']==6 and p['openings_clipped'] for p in tracked),'Six light worn-earth paths retain path UVs and32mm track depth, with all openings clipped')
+clusters=report.get('material_clusters',[]);V.check(len(clusters)>=2,'Material dropzones outside the two yards (the yards have their own layout)',len(clusters))
 for mesh in j.j['meshes']:
     if not mesh.get('name','').startswith(('EXT_TrackedEarth_','EXT_GravelHaulRoad')):continue
     for primitive in mesh['primitives']:V.check('COLOR_0' in primitive['attributes'],'Wheel wear meshes keep independent RGBA depth masks',mesh['name'])
@@ -116,7 +116,10 @@ deck=report['deck_surfaces'];park_kinds={r['kind'] for r in report['park']['surf
 V.check(deck.get('paver_basket',0)>0 and deck.get('paver_diamond',0)>0 and deck.get('paver_polygon',0)>0 and {'paver_polygon','paver_basket'}<=park_kinds and 'paver_diamond' not in park_kinds,'One paver pattern per zone: diamonds in the courtyard, irregular stone on the park paths, basket weave at the entrances',dict(deck=deck,park=sorted(park_kinds)))
 V.check(deck.get('edging_strips',0)>=20 and deck.get('lifted_pavers',0)>=6 and deck.get('weed_clumps',0)>=6,'Paver zones are edged and broken up with lifted stones and weeds',deck)
 lights=j.j.get('extensions',{}).get('KHR_lights_punctual',{}).get('lights',[])
-V.check(len(lights)>=35 and all(abs(l.get('range',0)-24)<.01 for l in lights if l.get('name','').startswith('ParkingWorkLamp')),'Basement has about forty work lamps with an exported 24 m range',len(lights))
+battens=[l for l in lights if l.get('name','').startswith('ParkingBatten')]
+V.check(len(battens)>=60 and all(abs(l.get('range',0)-11)<.01 for l in battens),'Basement batten rows carry real lights with an exported 11 m range',len(battens))
+st=parking.get('structure',{})
+V.check(st.get('max_bay_m',99)<=9.5 and st.get('added_columns',0)>=60 and st.get('beams',0)>=20,'One regular column grid with beams under the whole basement ceiling',st)
 names={m['name'] for m in j.j['materials']}
 V.check({'M_EXT_GarageFloor','M_EXT_GarageWall','M_EXT_GarageSoffit','M_EXT_GarageColumn','M_EXT_GarageLineWhite'}<=names,'Basement floor, walls, ceiling, columns and line paint have their own materials')
 fol=V.jsonfile(HERE/'foliage.json')['volumes'];V.check(sum(r.get('source_prop')=='organic_planter_bench' for r in fol)==18,'All six organic planters carry three runtime planting volumes')

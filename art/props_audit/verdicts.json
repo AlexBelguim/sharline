@@ -1305,25 +1305,25 @@
  "roller_door": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m teal roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall. Batch 16: the slats use the self-storage kit's own teal paint texture (storage_teal_metal, factor 1, with its normal map), as the old tint rendered off-white",
   "left": ""
  },
  "roller_door_ajar": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground. Batch 16: kit teal paint, as roller_door",
   "left": ""
  },
  "roller_door_strip": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs. Batch 16: doors and fascia in the kit teal paint, as roller_door",
   "left": ""
  },
  "wall_ladder": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, grab hoops over the roof edge, a cage from 2.2 m, the anti-climb shutter hanging open",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, a cage from 2 m, the anti-climb shutter hanging open. Batch 16 (playtest: the stiles rose 1.1 m above the roof edge into grab hoops and blocked the mantle): the stile tops now bend back into the wall on bolted brackets just under the roof edge; mesh and collision end at Z = 3.0, level with the roof; the walkable ladder collision stays as before",
   "left": ""
  },
  "median_barrier": {
@@ -1366,6 +1366,204 @@
   "verdict": "NEW",
   "problems": "-",
   "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a 4 m motorway mesh fence bay, 2 m high: a post on a footing, a top rail, chain link and a bottom wire, the mesh torn open at one corner; tiles every 4 m",
+  "left": ""
+ },
+ "tent_dome": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a pitched dome tent: faded green flysheet over two crossing poles, a zipped door with its flap rolled up, a groundsheet, guy ropes to pegs",
+  "left": ""
+ },
+ "tent_dome_collapsed": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a collapsed orange dome tent slumped over its contents, a snapped pole through the fabric, slack ropes, a sleeping bag pulled half out",
+  "left": ""
+ },
+ "tarp_lean_to": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a blue tarp tied high to a wall (back edge on Y = 0) and sloping onto two poles, guyed and sagging, a pallet floor, a crate and a sleeping bag under it",
+  "left": ""
+ },
+ "cardboard_shelter": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: flattened boxes leaning into an A-frame over a cardboard floor, taped seams, a grey plastic sheet weighed down with bricks, a mat and a bag inside",
+  "left": ""
+ },
+ "sleeping_bag_pile": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: red and olive sleeping bags dumped crumpled, a navy one rolled in its straps, a pillow",
+  "left": ""
+ },
+ "mattress_dirty": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a stained floor mattress on flattened cardboard with a crumpled blanket and pillow, a candle stub and a bottle",
+  "left": ""
+ },
+ "fire_barrel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: an open drum on cinder blocks with punched draught holes, a grate on top, emissive embers and charred wood inside, soot; LIGHT_Fire marker for a warm flickering light later",
+  "left": ""
+ },
+ "camp_stove": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a two-burner stove on a box with grates, a gas canister on its hose, a kettle and a mug",
+  "left": ""
+ },
+ "cooking_pot_rack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a ring of stones round ash, charred logs and a few emissive embers, a lashed tripod with a chain and a blackened pot; LIGHT_Fire marker",
+  "left": ""
+ },
+ "shopping_trolley": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a wire shopping trolley with a red grip, a seat flap, a basket floor, castors and a bag left in it",
+  "left": ""
+ },
+ "shopping_trolley_tipped": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: the trolley tipped on its side, cans and a bag spilled out",
+  "left": ""
+ },
+ "crate_table": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: crates under an old door with bottles, a candle and playing cards, bucket and crate stools",
+  "left": ""
+ },
+ "camp_sofa_wrecked": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a sofa on pallets with sagging torn cushions, springs showing, a broken arm and a blanket over the back",
+  "left": ""
+ },
+ "laundry_line_camp": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a sagging rope between poles in stone feet, rags, a shirt and a towel pegged on it, one fallen",
+  "left": ""
+ },
+ "generator_camp": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a small red portable generator in a tube frame on a skid, pull cord, sooty exhaust, an extension cable to a multi-plug, a jerry can, an oil stain",
+  "left": ""
+ },
+ "string_lights": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new: a 6 m cable slung between poles with warm emissive bulbs every 0.5 m (two dead, one hanging loose), LIGHT_ markers along it",
+  "left": ""
+ },
+ "barricade_car_doors": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (full cover): a 4 m wall of car doors in three colours between I-section posts, two rows, infill strips and riveted patches, a corrugated top strip, a firing slot, rust runs",
+  "left": ""
+ },
+ "barricade_sheet_metal": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (full cover): corrugated sheets of mixed heights on timber posts and rails, braced behind, a peep hole with a sliding cover",
+  "left": ""
+ },
+ "barricade_pallet_wall": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (full cover): two tiers of pallets stood on edge between posts, an old door plugging one bay, sandbags along the foot",
+  "left": ""
+ },
+ "watchtower_scrap": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (climbable): a 2 x 2 m scaffold lookout, a plank deck at 3.5 m with sheet-metal sides, a ladder up through the back, a tarp roof, sandbags",
+  "left": ""
+ },
+ "loot_stash_tarped": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (hidden_stash, lootable): crates and a metal case under a roped green tarp, its front flap turned up (OPEN_LID_0), tyres on the hem, LOOT_SLOT_0-2",
+  "left": ""
+ },
+ "spikes_tyre_wall": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (full cover): a staggered 3.9 m wall of earth-packed tyres three high with rebar spikes jutting out, weeds",
+  "left": ""
+ },
+ "car_door_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a teal car door torn off and lying outer skin up, a crease, the window frame with the glass broken out (one shard left), handle, mirror stub, a bent hinge tab",
+  "left": ""
+ },
+ "car_bonnet_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a curved teal bonnet with a dent, lying on its front corners and propped on a brick at the back, hinge arms sticking up",
+  "left": ""
+ },
+ "car_wheel_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: two wheels taken off: one lying flat, one standing beside it; tyres on five-spoke alloys with lug nuts and hub caps",
+  "left": ""
+ },
+ "car_seat_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a dark bucket seat pulled out on its runner rails, bolsters, a reclined back and headrest, the cushion slit open on yellow foam",
+  "left": ""
+ },
+ "broken_glass_scatter": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new (decal-like): toughened-glass chips and a few larger shards spread over 1.4 x 1 m, with a thin walkable collision",
+  "left": ""
+ },
+ "car_on_blocks_kit": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: four two-high cinder block stacks at a car's jacking points (2.6 m wheelbase, 1.5 m track, tops at 0.4 m), a trolley jack under one side, a wheel brace and lug nuts; place a car on top",
+  "left": ""
+ },
+ "roller_door_orange": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded orange (the kit teal paint texture recoloured; chips and rust kept); its padlock was cut and lies at the foot, the hasp hangs empty",
+  "left": ""
+ },
+ "roller_door_blue": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded blue (the kit teal paint texture recoloured), padlocked",
+  "left": ""
+ },
+ "cage_trolley": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a roll cage trolley left in a storage corridor: a galvanised base frame with a slatted deck on four castors (fixed at the back, swivel at the front, one turned across), mesh sides and back between square posts, the middle shelf folded up against the back, five cartons on the deck (the top one open), an orange load strap hanging loose from the front post, a torn scrap of stretch wrap on the side rail, rust runs on the base; open front at -Y",
+  "left": ""
+ },
+ "pallet_truck": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a hand pallet truck left in the yard: pressed channel forks (lowered) with tip and entry rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop grip and a release lever dropped back 25 deg; worn yellow paint scraped to bare metal on the fork tops, stretch wrap caught on a fork, an oil stain under the pump; forks to -Y",
+  "left": ""
+ },
+ "camper_van": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a stored camper van for the self-storage yard, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (cream over sage two-tone, a high living body with small windows, a roof rack with a rolled awning, a rear ladder; pick s23 of four, refs in vehicles/camper_van_refs.jpg), TRELLIS.2 at 1536 upsample, cut to 13k tris with a 4k rebake, fitted to 3.1 m high (2.34 x 4.58 m), front -Y, two convex hulls split at the 1.25 m bonnet line (car mode)",
   "left": ""
  }
 }

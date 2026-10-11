@@ -178,6 +178,23 @@ fn spawn_screen(
     cmds.write(SocialCmd::PanelOpened);
 }
 
+/// A COMMS panel in another frame (the ship console's FRIENDS and HISTORY tabs): the panels keep themselves current
+/// wherever they are.
+pub(crate) fn spawn_panel(
+    p: &mut ChildSpawnerCommands,
+    tab: CommsTab,
+    fonts: &UiFonts,
+    identity: &super::identity::Identity,
+    profile: &crate::user_config::PlayerProfile,
+    book: &super::book::FriendsBook,
+) {
+    match tab {
+        CommsTab::Friends => friends::spawn(p, fonts, identity),
+        CommsTab::History => history::spawn(p),
+        CommsTab::Profile => profile::spawn(p, fonts, identity, profile, book),
+    }
+}
+
 /// The lobby and the ESC menu get a FRIENDS button (added to their roots as they open, so those screens need not
 /// know about friends).
 fn inject_buttons(roots: Query<(Entity, &ScreenRoot), Added<ScreenRoot>>, fonts: Res<UiFonts>, mut commands: Commands) {

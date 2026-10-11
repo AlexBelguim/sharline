@@ -14,6 +14,10 @@
 //! - **Pick-ups** ([`GroundItem`], [`take_pickups`]): walking over one (`pickup.walk_radius_m`) or pressing F on it
 //!   takes it if the player has room for it; first come, first served (the host takes the seekers in order, so of two
 //!   on the same tick the first gets it and the second finds it gone).
+//! - **Roll-up doors and keys** (DESIGN_DELTAS.md section 76): a door's [`DoorMotion`] is a swing about its hinge or a
+//!   lift (a roll-up curtain: its state is the percent raised, its collision shrinks up into the drum). A door with a
+//!   [`DoorSpec::lock`] moves only for a player holding that key ([`may_operate`]); a key is a pick-up
+//!   ([`PickupKind::Key`]) that never ages out, held as a bit of [`crate::items::ItemState::keys`].
 //!
 //! Numbers: `game/assets/data/interact.ron`.
 
@@ -50,6 +54,8 @@ pub struct PickupSpec {
 pub struct DoorRules {
     /// How fast a door swings (degrees a second).
     pub speed_deg_s: f32,
+    /// How long a roll-up door takes from shut to fully raised (s).
+    pub lift_s: f32,
 }
 
 impl InteractFile {
@@ -61,12 +67,17 @@ impl InteractFile {
             self.pickup.walk_height_m,
             self.pickup.life_s,
             self.doors.speed_deg_s,
+            self.doors.lift_s,
         ];
         if n.iter().any(|x| !x.is_finite() || *x < 0.0) {
             return Err("interact.ron: every number finite and 0 or more".into());
         }
-        if self.reach_m <= 0.0 || self.doors.speed_deg_s <= 0.0 || !(0.0..90.0).contains(&self.aim_cone_deg) {
-            return Err("interact.ron: reach and door speed above 0, the aim cone under 90 degrees".into());
+        if self.reach_m <= 0.0
+            || self.doors.speed_deg_s <= 0.0
+            || self.doors.lift_s <= 0.0
+            || !(0.0..90.0).contains(&self.aim_cone_deg)
+        {
+            return Err("interact.ron: reach, door speed and lift time above 0, the aim cone under 90 degrees".into());
         }
         if self.pickup.max_items == 0 {
             return Err("interact.ron: pickup.max_items at least 1".into());
@@ -89,9 +100,24 @@ pub struct DoorPiece {
     pub phys: Option<crate::penetration::Phys>,
 }
 
+/// How a door moves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum DoorMotion {
+    /// About the vertical axis through its pivot (degrees, 0 shut).
+    #[default]
+    Swing,
+    /// A roll-up curtain: its pose is the percent raised (0 shut, 100 up), its pieces shrinking up toward their tops
+    /// (the drum) and never below [`COIL_M`].
+    Lift,
+}
+
+/// A raised roll-up curtain's rolled-up height (m): its pieces keep at least this much under the drum.
+pub const COIL_M: f32 = 0.08;
+
 /// A door of the level: its pieces, the vertical hinge through `pivot`, and its swing (degrees about +Y, the prop's
-/// authored `min_deg..max_deg`; 0 is shut). The pieces are given in the authored pose, `ajar_deg`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// authored `min_deg..max_deg`; 0 is shut). The pieces are given in the authored pose, `ajar_deg`. A roll-up door
+/// ([`DoorMotion::Lift`]) uses the same numbers as the percent raised (`min_deg` 0, `max_deg` 100).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct DoorSpec {
     /// `<instance id>/<OPEN_DOOR_* node>`: names it to the drawn prop (its node turns with it).
     pub key: String,
@@ -103,6 +129,12 @@ pub struct DoorSpec {
     pub min_deg: f32,
     pub max_deg: f32,
     pub pieces: Vec<DoorPiece>,
+    /// Swing (props' doors) or lift (a roll-up door).
+    #[serde(default)]
+    pub motion: DoorMotion,
+    /// The key (a `loot.ron` key id) a player must hold to move it; `None`: anyone.
+    #[serde(default)]
+    pub lock: Option<String>,
 }
 
 /// Turn `p` about the vertical axis through `pivot` by `q`.
@@ -121,9 +153,31 @@ impl DoorSpec {
         deg.clamp(self.min_deg.min(self.max_deg).min(0.0), self.min_deg.max(self.max_deg).max(0.0))
     }
 
+    /// How fast it moves toward its target (degrees, or percent for a roll-up door, a second).
+    pub fn speed(&self, rules: &DoorRules) -> f32 {
+        match self.motion {
+            DoorMotion::Swing => rules.speed_deg_s,
+            DoorMotion::Lift => (self.max_deg - self.min_deg).abs() / rules.lift_s.max(1e-3),
+        }
+    }
+
+    /// A roll-up door's drum (the pieces' top) and the fraction of each piece's height left at `pct` raised (from 1
+    /// shut down to the coil): the drawn curtain scales the same way about the same top.
+    pub fn lift_scale(&self, pct: f32) -> (f32, f32) {
+        let ys = self.pieces.iter().flat_map(|p| p.vertices.iter().map(|v| v.y));
+        let (lo, hi) = ys.fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), y| (a.min(y), b.max(y)));
+        let h = (hi - lo).max(COIL_M);
+        let open = ((pct - self.min_deg) / (self.max_deg - self.min_deg).abs().max(1e-3)).clamp(0.0, 1.0);
+        (hi, (1.0 - open).max(COIL_M / h))
+    }
+
     /// The door's collision at `angle_deg`: each piece turned about the hinge from its authored pose, with its
-    /// bounds and (for a turned piece) axial bevel planes from its turned corners, as the level's brushes have.
+    /// bounds and (for a turned piece) axial bevel planes from its turned corners, as the level's brushes have. A
+    /// roll-up door's pieces shrink up toward the drum instead ([`Self::lift_scale`]).
     pub fn posed(&self, angle_deg: f32) -> Vec<Brush> {
+        if self.motion == DoorMotion::Lift {
+            return self.lifted(angle_deg);
+        }
         let q = Quat::from_rotation_y((angle_deg - self.ajar_deg).to_radians());
         self.pieces
             .iter()
@@ -154,6 +208,30 @@ impl DoorSpec {
                         }
                     }
                 }
+                Brush { planes, min, max, kind: piece.kind, look: piece.look, ramp: None, phys: piece.phys }
+            })
+            .collect()
+    }
+
+    /// A roll-up door's pieces at `pct` raised: y -> top - (top - y) * s about the drum (planes by the
+    /// inverse-transpose of that scale).
+    fn lifted(&self, pct: f32) -> Vec<Brush> {
+        let (top, s) = self.lift_scale(pct);
+        let map = |p: Vec3| Vec3::new(p.x, top - (top - p.y) * s, p.z);
+        self.pieces
+            .iter()
+            .map(|piece| {
+                let vertices: Vec<Vec3> = piece.vertices.iter().map(|v| map(*v)).collect();
+                let min = vertices.iter().copied().fold(Vec3::splat(f32::INFINITY), Vec3::min);
+                let max = vertices.iter().copied().fold(Vec3::splat(f32::NEG_INFINITY), Vec3::max);
+                let planes = piece
+                    .planes
+                    .iter()
+                    .map(|p| {
+                        let normal = Vec3::new(p.normal.x, p.normal.y / s, p.normal.z).normalize_or_zero();
+                        Plane { normal, dist: normal.dot(map(p.normal * p.dist)) }
+                    })
+                    .collect();
                 Brush { planes, min, max, kind: piece.kind, look: piece.look, ramp: None, phys: piece.phys }
             })
             .collect()
@@ -232,7 +310,7 @@ impl DoorState {
         if gap == 0.0 {
             return false;
         }
-        let step = rules.speed_deg_s * dt;
+        let step = spec.speed(rules) * dt;
         let next = if gap.abs() <= step { self.target_deg } else { self.angle_deg + step * gap.signum() };
         if blocked(&spec.posed(next)) {
             return false;
@@ -250,14 +328,38 @@ pub enum PickupKind {
     /// A thrown knife (it goes back into its finder's throwables, up to `knife.carry_max`).
     #[default]
     Knife,
+    /// A key (`loot.ron` keys, by index): its finder holds it until they die. It never ages out.
+    Key(u8),
 }
 
 impl PickupKind {
-    /// The prompt's words ("F: Pick up knife").
+    /// The prompt's words ("F: Pick up knife"); a key's name comes from `loot.ron` ([`prompt`]).
     pub fn label(self) -> &'static str {
         match self {
             PickupKind::Knife => "knife",
+            PickupKind::Key(_) => "key",
         }
+    }
+
+    /// Whether it ages out (`pickup.life_s`, `max_items`): a knife does, a key stays for the raid.
+    pub fn ages(self) -> bool {
+        matches!(self, PickupKind::Knife)
+    }
+}
+
+/// Whether a player with `knife_room` and holding `keys` (a bit per key) has room for one more `kind`.
+pub fn room_for(kind: PickupKind, knife_room: bool, keys: u64) -> bool {
+    match kind {
+        PickupKind::Knife => knife_room,
+        PickupKind::Key(i) => (i as usize) < crate::loot::MAX_KEYS && keys & (1u64 << i) == 0,
+    }
+}
+
+/// Whether a player holding `keys` (a bit per `loot.ron` key) may move `door`: it has no lock, or they hold its key.
+pub fn may_operate(door: &DoorSpec, keys: u64, names: &[crate::loot::KeySpec]) -> bool {
+    match &door.lock {
+        None => true,
+        Some(id) => names.iter().position(|k| &k.id == id).is_some_and(|i| i < 64 && keys & (1u64 << i) != 0),
     }
 }
 
@@ -287,14 +389,14 @@ pub struct Seeker {
     pub pressed: bool,
     /// Room for one more knife (fewer than `knife.carry_max`).
     pub knife_room: bool,
+    /// The keys they hold (a bit per `loot.ron` key): no room for a second of one.
+    pub keys: u64,
 }
 
 impl Seeker {
     /// Room for one more of `kind`.
     pub fn has_room(&self, kind: PickupKind) -> bool {
-        match kind {
-            PickupKind::Knife => self.knife_room,
-        }
+        room_for(kind, self.knife_room, self.keys)
     }
 }
 
@@ -350,7 +452,7 @@ pub fn take_pickups(spec: &InteractFile, items: &mut Vec<GroundItem>, seekers: &
     out
 }
 
-/// Age the pick-ups by `dt` and drop the ones past `life_s` (and the oldest past `max_items`).
+/// Age the pick-ups by `dt` and drop the ones past `life_s` (and the oldest past `max_items`). Keys never go.
 pub fn age_pickups(spec: &InteractFile, items: &mut Vec<GroundItem>, dt: f32) -> Vec<GroundItem> {
     let mut gone = Vec::new();
     for it in items.iter_mut() {
@@ -358,15 +460,16 @@ pub fn age_pickups(spec: &InteractFile, items: &mut Vec<GroundItem>, dt: f32) ->
     }
     if spec.pickup.life_s > 0.0 {
         items.retain(|it| {
-            let keep = it.age_s < spec.pickup.life_s;
+            let keep = !it.kind.ages() || it.age_s < spec.pickup.life_s;
             if !keep {
                 gone.push(*it);
             }
             keep
         });
     }
-    while items.len() > spec.pickup.max_items as usize {
-        gone.push(items.remove(0));
+    while items.iter().filter(|it| it.kind.ages()).count() > spec.pickup.max_items as usize {
+        let Some(oldest) = items.iter().position(|it| it.kind.ages()) else { break };
+        gone.push(items.remove(oldest));
     }
     gone
 }
@@ -412,12 +515,27 @@ pub fn target(
     }
 }
 
-/// The HUD's prompt for a target ("Open door", "Close door", "Pick up knife"), without the key.
-pub fn prompt(t: Target, doors: &[(&DoorSpec, DoorState)]) -> String {
+/// The HUD's prompt for a target ("Open door", "Close door", "Raise door", "Pick up knife", "Pick up UNIT R1-E10 KEY",
+/// "Locked: UNIT R1-E10 KEY"), without the key it is bound to. `keys` (a bit per `loot.ron` key) are the player's;
+/// `names` the keys `loot.ron` defines.
+pub fn prompt(t: Target, doors: &[(&DoorSpec, DoorState)], keys: u64, names: &[crate::loot::KeySpec]) -> String {
+    let key_name = |id: &str| names.iter().find(|k| k.id == id).map_or_else(|| id.to_string(), |k| k.label.clone());
     match t {
         Target::Door(i) => match doors.get(i) {
-            Some((d, s)) if s.is_open(d) => "Close door".into(),
-            _ => "Open door".into(),
+            Some((d, _)) if !may_operate(d, keys, names) => {
+                format!("Locked: {}", key_name(d.lock.as_deref().unwrap_or_default()))
+            }
+            Some((d, s)) => match (d.motion, s.is_open(d)) {
+                (DoorMotion::Swing, true) => "Close door".into(),
+                (DoorMotion::Swing, false) => "Open door".into(),
+                (DoorMotion::Lift, true) => "Lower door".into(),
+                (DoorMotion::Lift, false) => "Raise door".into(),
+            },
+            None => "Open door".into(),
+        },
+        Target::Pickup(_, PickupKind::Key(k)) => match names.get(k as usize) {
+            Some(n) => format!("Pick up {}", n.label),
+            None => "Pick up key".into(),
         },
         Target::Pickup(_, kind) => format!("Pick up {}", kind.label()),
     }

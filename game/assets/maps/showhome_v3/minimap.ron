@@ -1,0 +1,14 @@
+// The minimap image next to this file and where it sits in the world (vetf_sim::minimap::MinimapBounds).
+// GENERATED from the map's collision and layout data: do not edit; run the generator instead:
+//   cd game && cargo run -p vetf_sim --example make_minimaps --release
+(
+    schema: 1,
+    map_id: "showhome_v3",
+    image: "minimap.png",
+    size: (746, 573),
+    min: (-22.15, -73.5),
+    max: (102.183334, 22.0),
+    playable: (1.85, -49.5, 78.15, -2.05),
+    pois: [],
+    generator: "cd game && cargo run -p vetf_sim --example make_minimaps --release",
+)

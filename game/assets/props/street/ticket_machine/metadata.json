@@ -1,0 +1,22 @@
+{
+  "id": "ticket_machine",
+  "category": "street",
+  "tags": [
+    "street",
+    "showhome_v3"
+  ],
+  "glb": "props/street/ticket_machine/ticket_machine.glb",
+  "lod1": "props/street/ticket_machine/ticket_machine_lod1.glb",
+  "collision": "props/street/ticket_machine/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7200000286102295,
+    0.6000000238418579,
+    1.5299999713897705
+  ],
+  "triangles": 716,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

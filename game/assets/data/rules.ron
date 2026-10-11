@@ -22,8 +22,9 @@
         assist_window_s: 10.0,
         // Every life starts with this many throwables (item 10b; throwables.ron has how they work). Keys: 4 smoke,
         // 5 molotov (Settings > Keybinds). 10 of each for testing (user, 2026-10-10: "give in tdm and free for all
-        // multiple nades like 10x each"); was 1 and 1.
-        throwables: (smoke: 10, molotov: 10, knife: 2),
+        // multiple nades like 10x each"); was 1 and 1. The EMP and the corrosive gas (throwables round, 5 each) are
+        // picked on the grenade wheel (hold 4).
+        throwables: (smoke: 10, molotov: 10, knife: 2, emp: 5, gas: 5),
     ),
     // Free-for-all deathmatch on Showhome (user direction 2026-10-08: "i want a free for all deathmatch").
     // Everyone against everyone: no teams, the player with the most kills wins (tie: fewer deaths, then the
@@ -40,7 +41,7 @@
         spawn_slack_m: 6.0,       // spawn at random among the points within 6 m of the farthest from enemies
         assist_min_damage: 40.0,  // like team deathmatch; anyone but the killer and the victim can assist
         assist_window_s: 10.0,
-        throwables: (smoke: 10, molotov: 10, knife: 2),  // like team deathmatch (10 each for testing; 2 knives)
+        throwables: (smoke: 10, molotov: 10, knife: 2, emp: 5, gas: 5),  // like team deathmatch (10 each for testing; 2 knives)
     ),
     // Kill streaks in team deathmatch and free-for-all (user direction, item 9c2). A streak is a player's kills
     // in a row within one life: every kill that scores (an enemy, in a live match) adds one, dying resets it,
@@ -174,7 +175,7 @@
         armor: "arm_mender_scout",
     ),
     // The gun range: throwables to practise with, every life (and two throwing knives).
-    range_throwables: (smoke: 3, molotov: 3, knife: 2),
+    range_throwables: (smoke: 3, molotov: 3, knife: 2, emp: 3, gas: 3),
     // Weapon slots (user: "in the extraction shooter you can have 2 main weapons"; DESIGN_DELTAS.md section 63): the
     // slots a loadout fills besides the PRIMARY, per mode. Team deathmatch and free-for-all: one main gun and a
     // sidearm; the gun range and the extraction mode: two main guns and a sidearm. The sidearm carries sidearm_mags
@@ -188,6 +189,26 @@
         extraction: (primary2: true, sidearm: true),
         sidearm_mags: 3,
         primary2_mags: 4,
+    ),
+    // The minimap (user: "would like a minimap in the HUD, can be stylized"; DESIGN_DELTAS.md, the minimap section):
+    // what it may show per mode. The extraction map always plays by `extraction` (whatever mode it is hosted in).
+    // - minimap: the HUD minimap and the full map on M. host_setting: the host may switch it off for the match (a
+    //   lobby row, on by default; the extraction mode's lobby does not exist yet).
+    // - Enemies never show, except as a short red ping when one fires an unsuppressed gun within ping_radius_m of
+    //   you (for ping_s seconds; a suppressor hides it). Off in the range (no enemies) and in extraction (sound is
+    //   the information there).
+    // - teammates: arrows in the ally colour. extracts: the map's extracts. spawn_zones: team deathmatch's spawn
+    //   areas, yours and theirs. bounty: a free-for-all streaker's bounty (already shown through walls).
+    // Looks, zoom and sizes are in minimap.ron.
+    minimap: (
+        tdm: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 50, ping_s: 2.0,
+              teammates: true, extracts: false, spawn_zones: true, bounty: true),
+        ffa: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 50, ping_s: 2.0,
+              teammates: true, extracts: false, spawn_zones: false, bounty: true),
+        range: (minimap: true, host_setting: false, gunfire_pings: false, ping_radius_m: 50, ping_s: 2.0,
+                teammates: true, extracts: false, spawn_zones: false, bounty: false),
+        extraction: (minimap: true, host_setting: true, gunfire_pings: false, ping_radius_m: 50, ping_s: 2.0,
+                     teammates: true, extracts: true, spawn_zones: false, bounty: false),
     ),
     // The match settings the host edits in a team deathmatch or free-for-all lobby (item C): each stepper's
     // range and step, in the stepper's units. A lobby opens with its mode's values above (tdm / ffa), and a mode

@@ -188,7 +188,7 @@ Used in:
 | `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | done |
 | `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | done |
 | `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | done |
-| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | done |
+| `wall_ladder` | 3 m caged wall ladder, its top level with the roof edge (batch 16: no grab hoops above it) | row ends (roof access) | P1 | no | done |
 
 ## Batch 13: highway (`utilities`)
 
@@ -199,6 +199,63 @@ Used in:
 | `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | done |
 | `road_sign_round`, `road_sign_triangle`, `road_sign_direction` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | done |
 | `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | done |
+
+## Batch 14: camps and squatters (`camp`, added 2026-10-11)
+
+The user wants the basement parking lived in and looted, plus a big raider camp. Barricades are full cover, and their
+collision matches what you see.
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `tent_dome` | pitched dome tent, poles, guy ropes | camps, the woods | P1 | no | done |
+| `tent_dome_collapsed` | collapsed dome tent, a snapped pole | camps | P2 | no | done |
+| `tarp_lean_to` | tarp tied to a wall over two poles, pallet floor | basement parking, camps | P1 | no | done |
+| `cardboard_shelter` | cardboard A-frame shelter with a plastic sheet | basement parking, underpass | P1 | no | done |
+| `sleeping_bag_pile` | sleeping bags, one rolled | camps | P2 | no | done |
+| `mattress_dirty` | stained floor mattress with bedding (the core's `mattress` is the clean one) | squats | P2 | no | done |
+| `fire_barrel` | fire barrel with emissive embers, LIGHT_Fire marker | camps | P1 | no | done |
+| `camp_stove` | two-burner stove on a crate, kettle | camps | P2 | no | done |
+| `cooking_pot_rack` | fire pit with a tripod and a hanging pot, LIGHT_Fire | camps | P2 | no | done |
+| `shopping_trolley` | shopping trolley | camps, streets | P2 | no | done |
+| `shopping_trolley_tipped` | tipped trolley, cans spilled | camps, streets | P2 | no | done |
+| `crate_table` | crates under an old door, three stools | camps | P2 | no | done |
+| `camp_sofa_wrecked` | wrecked sofa on pallets | camps | P2 | no | done |
+| `laundry_line_camp` | rope between poles with rags | camps | P3 | no | done |
+| `generator_camp` | small portable generator, extension cable | camps | P2 | no | done |
+| `string_lights` | emissive bulbs on a cable between poles, LIGHT_ markers | camps | P2 | no | done |
+| `barricade_car_doors` | wall of welded car doors (full cover) | raider camp | P1 | no | done |
+| `barricade_sheet_metal` | corrugated sheet barricade (full cover) | raider camp | P1 | no | done |
+| `barricade_pallet_wall` | pallet wall with sandbags (full cover) | raider camp | P1 | no | done |
+| `watchtower_scrap` | climbable scaffold lookout with sheet sides | raider camp | P1 | no | done |
+| `loot_stash_tarped` | crates under a tarp, front flap turned up (`hidden_stash`) | raider camp | P1 | yes (L2-L3), flap | done |
+| `spikes_tyre_wall` | tyre wall with rebar spikes (full cover) | raider camp | P1 | no | done |
+
+## Batch 15: looted car dressing (`junk`, added 2026-10-11)
+
+Kit-bash pieces for the TRELLIS cars. The burnt car is the core agent's `burnt_car`.
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `car_door_loose` | a torn-off car door lying on the ground | by cars | P1 | no | done |
+| `car_bonnet_loose` | a loose bonnet propped on a brick | by cars | P1 | no | done |
+| `car_wheel_loose` | two loose wheels | by cars | P1 | no | done |
+| `car_seat_loose` | a pulled-out car seat | by cars, camps | P2 | no | done |
+| `broken_glass_scatter` | a flat scatter of car glass (decal-like, no collision) | by cars | P1 | no | done |
+| `car_on_blocks_kit` | cinder block stacks and a jack to set a wheel-less car on | parking, streets | P1 | no | done |
+
+## Batch 16: self-storage follow-ups (`buildings`, `industrial`, `vehicles`, added 2026-10-11)
+
+From the playtest: the roll-up doors rendered off-white, and the wall ladder blocked the mantle onto the roof. The
+doors now use the self-storage kit's own teal paint texture (batch 12 rows rebuilt), with two colour variants. The
+ladder ends level with the roof edge. Three new stand-ins dress the storage yard.
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `roller_door_orange` | the unit door in faded orange, its padlock cut and dropped | storage rows | P2 | no | done |
+| `roller_door_blue` | the unit door in faded blue, padlocked | storage rows | P2 | no | done |
+| `cage_trolley` | a roll cage trolley on castors with mesh sides and some cartons | storage corridors, loading bay | P1 | no | done |
+| `pallet_truck` | a hand pallet truck, parked with its forks lowered and its tiller dropped back | loading bay, storage yard | P1 | no | done |
+| `camper_van` | a stored camper van (TRELLIS placeholder from a Krea2 reference) | storage yard | P1 | no | done |
 
 ## Notes from the concept art
 

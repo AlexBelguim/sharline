@@ -478,6 +478,8 @@ pub enum Act {
     Armor(u8),
     /// The deathmatch layout: the one ammo type.
     Ammo(AmmoChoice),
+    /// A frame (its index in `frames.ron`; the FRAME row, `frames::picker`).
+    Frame(usize),
 }
 
 /// The popover panel (clicks inside it never close it).
@@ -623,10 +625,13 @@ fn open_screen(
             // The host switched the variant while the screen was open (SKYSHOT and back): its own picks, or the
             // player's loadout again.
             let parts = edit.draft.parts.clone();
+            // The frame picked so far stays: a variant fixes the guns, not the body.
+            let frame = edit.draft.frame.clone();
             edit.draft = match variant {
                 Some(v) => Draft::for_variant(v, &parts, &data, &active.0.agent),
                 None => Draft::from_choice(&active.0, &parts, &data, kit.clone()).for_mode(&data, ctx.mode),
-            };
+            }
+            .with_frame(&frame, &data);
             edit.base = edit.draft.choice();
         } else if edit.draft.fixed.is_some() && kit.is_some() && edit.draft.fixed != kit {
             // The host switched the lobby between the deathmatch modes: same layout, the new mode's picks (today
@@ -649,7 +654,7 @@ fn open_screen(
     let mut file = LoadoutsFile::load(&data, crate::config::DEFAULT_AGENT);
     let draft = match variant {
         // SKYSHOT: the variant's Warden, the player picks its optic.
-        Some(v) => Draft::for_variant(v, &file.attachments, &data, &active.0.agent),
+        Some(v) => Draft::for_variant(v, &file.attachments, &data, &active.0.agent).with_frame(&active.0.frame, &data),
         None => Draft::from_choice(&active.0, &file.attachments, &data, kit.clone()).for_mode(&data, ctx.mode),
     };
     // The edit starts from what the player spawns with; it belongs to the preset it equals as this mode
@@ -855,6 +860,11 @@ fn presses(
         Act::Agent(i) => {
             if let Some(a) = ui_data.agents.get(i) {
                 edit.draft.agent = a.id.clone();
+            }
+        }
+        Act::Frame(i) => {
+            if let Some(f) = data.frames.frames.get(i) {
+                edit.draft.set_frame(&f.id, &data);
             }
         }
         Act::Weapon(i) => {

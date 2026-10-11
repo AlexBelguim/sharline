@@ -1,0 +1,40 @@
+{
+ "route_points_checked": 22,
+ "collision_volumes": 207,
+ "walkable_volumes": 18,
+ "player_clips": 15,
+ "foliage_volumes": 49,
+ "textures_mb": 9.29,
+ "nodes": 349,
+ "meshes": 270,
+ "primitives": 348,
+ "triangles": 208470,
+ "lights": 24,
+ "materials": 115,
+ "images": 48,
+ "materials_without_phys": [],
+ "glb_mb": 15.18,
+ "sockets": 41,
+ "shadowed_lights": [
+  "LIGHT_locker_key",
+  "LIGHT_lounge_main"
+ ],
+ "models": {
+  "ship_exterior.glb": {
+   "triangles": 22480,
+   "primitives": 27,
+   "mb": 1.39
+  },
+  "ship_exterior_lod1.glb": {
+   "triangles": 4668,
+   "primitives": 20,
+   "mb": 0.3
+  },
+  "drop_pod.glb": {
+   "triangles": 7780,
+   "primitives": 23,
+   "mb": 0.44
+  }
+ },
+ "problems": []
+}

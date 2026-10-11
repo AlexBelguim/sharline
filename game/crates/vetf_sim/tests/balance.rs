@@ -465,7 +465,7 @@ fn a_learned_pull_keeps_an_aimed_mako_spray_on_a_torso_at_15_m() {
         (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
     };
     let eye = Vec3::Y * d.movement.eye_height.stand;
-    let target = Pose { pos: Vec3::new(0.0, 0.0, -15.0), yaw: 0.0, stance: Stance::Stand };
+    let target = Pose::new(Vec3::new(0.0, 0.0, -15.0), 0.0, Stance::Stand);
     let torso = d.hitboxes.boxes.iter().find(|b| b.zone == Zone::Torso).unwrap();
     let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
     let (yaw0, pitch0) = ((-aim.x).atan2(-aim.z), aim.y.asin());
@@ -542,7 +542,7 @@ fn aimed_shots_on_the_move_hit_a_head() {
     let head = d.hitboxes.boxes.iter().find(|b| b.zone == Zone::Head).unwrap();
     let eye = Vec3::Y * d.movement.eye_height.stand;
     for (weapon, range) in [(MAKO, 25.0), (SKINK, 25.0), (WARDEN, 50.0)] {
-        let target = Pose { pos: Vec3::new(0.0, 0.0, -range), yaw: 0.0, stance: Stance::Stand };
+        let target = Pose::new(Vec3::new(0.0, 0.0, -range), 0.0, Stance::Stand);
         let aim = (target.pos + Vec3::new(head.center.0, head.center.1, head.center.2) - eye).normalize();
         let (yaw, pitch) = ((-aim.x).atan2(-aim.z), aim.y.asin());
         let heads = |spread: f32| {
@@ -639,7 +639,7 @@ fn bison_shot(d: &GameData, ammo: &AmmoSpec, cone_mult: f32, range: f32) -> (f32
     let count = ammo.pellets.unwrap_or(p.count);
     let torso = d.hitboxes.boxes.iter().find(|b| b.zone == Zone::Torso).unwrap();
     let eye = Vec3::Y * d.movement.eye_height.stand;
-    let target = Pose { pos: Vec3::new(0.0, 0.0, -range), yaw: 0.0, stance: Stance::Stand };
+    let target = Pose::new(Vec3::new(0.0, 0.0, -range), 0.0, Stance::Stand);
     let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
     let bare = HaloSpec::from_armor(&capped(d, "arm_none"));
     let (mut kills, mut dealt) = (0, 0.0);

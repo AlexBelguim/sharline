@@ -36,7 +36,7 @@ use vetf_net::*;
 use vetf_sim::Zone;
 use vetf_sim::data::FireMode;
 use vetf_sim::level::Team;
-use vetf_sim::throwable::{ThrowKind, ThrowKit};
+use vetf_sim::throwable::{ThrowHand, ThrowKind, ThrowKit, ThrowSpec, ThrowStyle};
 use vetf_sim::weapon::{MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
 pub struct HudPlugin;
@@ -75,12 +75,15 @@ impl Plugin for HudPlugin {
 #[derive(Component)]
 struct HudCenter;
 
-/// The HUD hides while a hub screen is open over the match (the ESC menu, Settings, the lobby).
+/// The HUD hides while a hub screen is open over the match (the ESC menu, Settings, the lobby), and while the ship is
+/// on screen instead of the match (its lobby, the hatch climb before the launch).
 fn hide_under_screens(
     screens: Res<crate::screens::Screens>,
+    ship: Option<Res<crate::hub::ShipView>>,
     mut root: Query<&mut Visibility, Or<(With<HudRoot>, With<HudCenter>)>>,
 ) {
-    let want = if screens.is_empty() { Visibility::Inherited } else { Visibility::Hidden };
+    let shown = screens.is_empty() && !ship.is_some_and(|s| s.shown);
+    let want = if shown { Visibility::Inherited } else { Visibility::Hidden };
     for mut v in &mut root {
         v.set_if_neq(want);
     }
@@ -190,8 +193,9 @@ struct MatchSub;
 #[derive(Component)]
 struct HudRoot;
 /// The corner and edge groups' frame: the canvas less the safe-area margin.
+/// The HUD canvas inside the safe-area margin: the corner groups (and the minimap, `minimap.rs`) sit in it.
 #[derive(Component)]
-struct HudSafeArea;
+pub(crate) struct HudSafeArea;
 /// One rectangle of the crosshair (`settings::crosshair_rects`: four lines, then the dot).
 #[derive(Component)]
 struct CrosshairPart(usize);
@@ -1029,13 +1033,15 @@ fn update_throwables(
         if node.display != display {
             node.display = display;
         }
+        // The EMP and the gas have no key of their own: the grenade wheel (hold 4) picks them.
         let action = match slot.0 {
-            ThrowKind::Smoke => Action::ThrowSmoke,
-            ThrowKind::Molotov => Action::ThrowMolotov,
-            ThrowKind::Grenade => Action::ThrowGrenade,
-            ThrowKind::Knife => Action::ThrowKnife,
+            ThrowKind::Smoke => Some(Action::ThrowSmoke),
+            ThrowKind::Molotov => Some(Action::ThrowMolotov),
+            ThrowKind::Grenade => Some(Action::ThrowGrenade),
+            ThrowKind::Knife => Some(Action::ThrowKnife),
+            ThrowKind::Emp | ThrowKind::Gas => None,
         };
-        let key = settings.keybinds.slot(action, 0).map(|b| b.label());
+        let key = action.and_then(|a| settings.keybinds.slot(a, 0)).map(|b| b.label());
         let left = items.0.throw.left.get(slot.0);
         let want = throw_text(slot.0, key.as_deref(), left);
         if text.0 != want {
@@ -1057,6 +1063,17 @@ fn update_throwables(
 /// What is happening to the gun or in your hands, under the crosshair: reloading (which magazine), using an
 /// item, checking the mag, or a fire-mode change.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+/// The action bar's strength for a throwable in hand (user, throwables round: "only strength and the line, for the
+/// far throw only, not for the lob throw"): the far throw's charge, held so far or committed; none for the soft
+/// underhand lob or a knife, neither of which is charged.
+pub(crate) fn throw_strength(hand: &ThrowHand, spec: &ThrowSpec, tick_hz: u32) -> Option<f32> {
+    let kind = hand.selected.or(hand.windup.map(|w| w.kind))?;
+    if kind == ThrowKind::Knife || hand.windup.is_some_and(|w| w.style != ThrowStyle::Overhand) {
+        return None;
+    }
+    Some(hand.charge_fraction(spec, tick_hz))
+}
+
 fn update_action(
     me: Query<(&PlayerWeapon, &PlayerLoadout, Option<&PlayerItems>, &Vitals), With<Controlled>>,
     data: Res<Data>,
@@ -1094,7 +1111,7 @@ fn update_action(
         } else {
             format!("{}  /  HOLD LMB · RMB SOFT · ESC CANCEL", kind.label())
         };
-        Some((label, Some(hand.charge_fraction(&data.throwables.throw, hz)), kit::TEXT_HI))
+        Some((label, throw_strength(hand, &data.throwables.throw, hz), kit::TEXT_HI))
     } else {
         match w.0.action {
             // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
@@ -1793,11 +1810,33 @@ mod tests {
         assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
         assert_eq!(throw_text(ThrowKind::Grenade, Some("6"), 1), "6  GRENADE ×1");
         // A streak's grenade shows only while there is one; the life's own kinds always (dimmed when spent).
-        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0 };
+        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0, ..Default::default() };
         assert!(!throw_slot_shown(ThrowKind::Grenade, &kit, &kit));
         assert!(throw_slot_shown(ThrowKind::Grenade, &kit, &ThrowKit { grenade: 1, ..kit }));
         assert!(throw_slot_shown(ThrowKind::Smoke, &kit, &ThrowKit::default()));
         assert!(!throw_slot_shown(ThrowKind::Smoke, &ThrowKit::default(), &ThrowKit::default()), "LAUNCHERS");
+    }
+
+    /// The strength bar is the far throw's charge; the lob and the knife show none.
+    #[test]
+    fn only_the_far_throw_shows_a_strength() {
+        let g = vetf_sim::GameData::embedded();
+        let (spec, hz) = (&g.throwables.throw, g.net.tick_hz);
+        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, ..Default::default() });
+        assert_eq!(throw_strength(&hand, spec, hz), None, "nothing in hand");
+        hand.selected = Some(ThrowKind::Smoke);
+        assert_eq!(throw_strength(&hand, spec, hz), Some(0.0), "in hand, not charging yet");
+        hand.charge_ticks = secs_to_ticks(spec.charge_s, hz) + 5;
+        assert_eq!(throw_strength(&hand, spec, hz), Some(1.0), "a full hold");
+        hand.selected = None;
+        let w = vetf_sim::throwable::Windup { kind: ThrowKind::Smoke, left: 3, style: ThrowStyle::Overhand, charge: 0 };
+        hand.windup = Some(w);
+        assert_eq!(throw_strength(&hand, spec, hz), Some(0.0), "a committed far throw");
+        hand.windup = Some(vetf_sim::throwable::Windup { style: ThrowStyle::Underhand, ..w });
+        assert_eq!(throw_strength(&hand, spec, hz), None, "the lob");
+        hand.windup = None;
+        hand.selected = Some(ThrowKind::Knife);
+        assert_eq!(throw_strength(&hand, spec, hz), None, "a knife");
     }
 
     /// The UGL's line says whether it can fire, never how many grenades are left, unless MAG CHECK is EXACT.

@@ -1,0 +1,22 @@
+{
+  "id": "rock_cluster",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/rock_cluster/rock_cluster.glb",
+  "lod1": "props/worksite/rock_cluster/rock_cluster_lod1.glb",
+  "collision": "props/worksite/rock_cluster/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0,
+    1.5969748497009277,
+    0.6114041209220886
+  ],
+  "triangles": 146,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

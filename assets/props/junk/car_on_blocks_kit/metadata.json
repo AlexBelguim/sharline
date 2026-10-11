@@ -1,0 +1,24 @@
+{
+  "id": "car_on_blocks_kit",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "car_parts",
+    "extraction"
+  ],
+  "glb": "props/junk/car_on_blocks_kit/car_on_blocks_kit.glb",
+  "lod1": "props/junk/car_on_blocks_kit/car_on_blocks_kit_lod1.glb",
+  "collision": "props/junk/car_on_blocks_kit/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): cinder blocks and a jack for a car",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0334010124206543,
+    3.0399999618530273,
+    0.612964391708374
+  ],
+  "triangles": 916,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

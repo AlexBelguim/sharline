@@ -1,0 +1,22 @@
+{
+  "id": "kit_tree_apple",
+  "category": "trees",
+  "tags": [
+    "trees",
+    "showhome_v3"
+  ],
+  "glb": "props/trees/kit_tree_apple/kit_tree_apple.glb",
+  "lod1": "props/trees/kit_tree_apple/kit_tree_apple_lod1.glb",
+  "collision": "props/trees/kit_tree_apple/collision.json",
+  "source": "terrain agent tree kit variant apple (extraction/trees/tree_kit.glb)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.080598831176758,
+    6.521503448486328,
+    6.991737365722656
+  ],
+  "triangles": 5311,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

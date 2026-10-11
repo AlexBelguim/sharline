@@ -301,7 +301,14 @@ impl Placements {
         doc.validate()?;
         Ok(doc)
     }
+    /// A placements file: RON, or JSON when it ends in `.json` (a map staged by a script, e.g. WERVIK (TEST)'s
+    /// `placements.json`). Either is validated. The build mode always saves RON.
     pub fn load(path: &Path) -> Result<Self, BuildError> {
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+            let doc: Self = serde_json::from_slice(&fs::read(path)?)?;
+            doc.validate()?;
+            return Ok(doc);
+        }
         Self::from_ron(&fs::read_to_string(path)?)
     }
     pub fn to_ron(&self) -> Result<String, BuildError> {

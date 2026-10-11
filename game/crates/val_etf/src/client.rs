@@ -181,6 +181,9 @@ pub struct Feedback {
     pub bullet_paths: Vec<(Vec3, Vec3)>,
     /// Other players' new bullets; `sound` cracks the ones passing your head and plays their impacts near you.
     pub heard_bullets: Vec<crate::sound::HeardBullet>,
+    /// Other players' new shots (who, from where, suppressed or not); `minimap` pings an enemy's unsuppressed
+    /// shot close by.
+    pub gunfire: Vec<vetf_sim::minimap::Gunshot>,
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -302,8 +305,16 @@ fn esc_in_match(
     mut screens: ResMut<Screens>,
     me: Query<&PlayerItems, With<Controlled>>,
     editor: Option<Res<crate::build_editor::EditorActive>>,
+    ship: Option<Res<crate::hub::ShipView>>,
 ) {
     if editor.is_some_and(|e| e.0) {
+        return;
+    }
+    // In the lobby's ship Esc opens the lobby (the host's console), not the match's ESC menu.
+    if ship.is_some_and(|s| s.lobby) {
+        if esc.take() {
+            screens.push(crate::screens::Screen::Lobby);
+        }
         return;
     }
     if esc.take() {
@@ -444,6 +455,7 @@ fn gather_input(
     editor: Option<Res<crate::build_editor::EditorActive>>,
     me: Query<(&PlayerLoadout, &PlayerItems, Option<&Vitals>, Option<&PlayerWeapon>), With<Controlled>>,
     mut control: ResMut<LocalControl>,
+    ship: Option<Res<crate::hub::ShipView>>,
     mut logged: Local<Option<(f32, u32)>>,
     mut grenade_demo_entered: Local<Option<f32>>,
 ) {
@@ -462,7 +474,9 @@ fn gather_input(
         let deg = rad_per_count(m.cm_per_360, m.dpi).to_degrees();
         info!("look: {} cm/360 at {} DPI = {deg:.4} deg per count", m.cm_per_360, m.dpi);
     }
-    if control.paused || !screens.is_empty() || editing {
+    // The ship on screen (the lobby in the host's ship, or the hatch climb before a launch): the hub has the input.
+    let in_ship = ship.is_some_and(|s| s.shown);
+    if control.paused || !screens.is_empty() || editing || in_ship {
         control.movement = Vec2::ZERO;
         control.held = 0;
         control.latched = Buttons::THROW_CANCEL;
@@ -920,7 +934,10 @@ fn fire_claims(
     timeline: Res<LocalTimeline>,
     interp: Option<Res<InterpolationTimeline>>,
     me: Query<(&PlayerLoadout, &PlayerInfo, Option<&PlayerWeapon>), With<Controlled>>,
-    others: Query<(&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals), Without<Controlled>>,
+    others: Query<
+        (&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>),
+        Without<Controlled>,
+    >,
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
@@ -975,11 +992,13 @@ fn fire_claims(
             let flight = data.penetration.trace(&level.world, s.origin, dir, range, round);
             let world_t = flight.end;
             let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
-            for (id, info, mv, look, vitals) in &others {
+            for (id, info, mv, look, vitals, lo) in &others {
                 if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
                     continue;
                 }
-                let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+                // Their frame's body (a smaller frame has smaller hitboxes), as the host checks it.
+                let body = lo.map_or(0, |l| l.0.body(&data));
+                let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
                 if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
                     && best.is_none_or(|b| t < b.2)
                 {
@@ -1150,6 +1169,11 @@ fn receive_feedback(
                     w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
                 });
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
+            feedback.gunfire.push(vetf_sim::minimap::Gunshot {
+                shooter: s.shooter,
+                at: s.origin,
+                suppressed: sig.suppressed,
+            });
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
                 feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
@@ -1846,7 +1870,7 @@ mod tests {
     #[test]
     fn a_shotguns_pellets_make_one_claim_per_player() {
         use vetf_sim::Zone;
-        let pose = Pose { pos: Vec3::ZERO, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let pose = Pose::new(Vec3::ZERO, 0.0, vetf_sim::movement::Stance::Stand);
         let ray = (Vec3::Y, Vec3::NEG_Z, 40.5);
         let at = |x: f32| Vec3::new(x, 1.0, -5.0);
         let bullet = shot_claims(3, ray, false, &[(0, 7, Zone::Head, at(0.0), pose)]);

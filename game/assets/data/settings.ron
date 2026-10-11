@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 2,
+        version: 3,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -164,6 +164,8 @@
             Ping: (Some("MouseMiddle"), Some("KeyZ")),
             Chat: (Some("Enter"), Some("KeyY")),
             ChangeLoadout: (Some("KeyL"), None),
+            // The full map (a toggle): the minimap's map, larger, with the extracts' details.
+            Map: (Some("KeyM"), None),
         },
         video: (
             window_mode: Borderless,
@@ -206,7 +208,9 @@
             safe_area: 32,
             ultrawide: Centre,
             health_numbers: Show,
-            minimap: NorthUp,
+            // The minimap (top left; the full map is on the Map key): shown, player-centred and turning with the view.
+            show_minimap: true,
+            minimap: Rotate,
             damage_numbers: false,
             kill_feed: Five,
             enemy_names: OnScanAim,
@@ -217,6 +221,8 @@
             reduce_flashing: false,
             text_size: M,
             hold_toggle: Hold,
+            // REARVIEW's rear-view mirror at the top centre (frames.ron); off hides it and stops its camera.
+            rear_view: true,
         ),
         // Each variable scope's last zoom (optic id: zoom), saved as the player scrolls and restored when they aim
         // with it again. None yet: a scope starts at its attachments.ron zoom_default.

@@ -47,10 +47,12 @@ pub enum Action {
     Ping,
     Chat,
     ChangeLoadout,
+    /// The full map (a toggle).
+    Map,
 }
 
 impl Action {
-    pub const ALL: [Action; 39] = [
+    pub const ALL: [Action; 40] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -90,6 +92,7 @@ impl Action {
         Action::Ping,
         Action::Chat,
         Action::ChangeLoadout,
+        Action::Map,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -134,13 +137,15 @@ impl Action {
             Ping => "Ping",
             Chat => "Chat",
             ChangeLoadout => "Change loadout",
+            Map => "Map",
         }
     }
 
-    /// Bindable, but the feature is not in the prototype yet (the row shows LATER).
+    /// Bindable, but the feature is not in the prototype yet (the row shows LATER). The Ultimate fires the frame's
+    /// (frames, `frames.ron`).
     pub fn later(self) -> bool {
         use Action::*;
-        matches!(self, Laser | Melee | HoldBreath | Ability1 | Signature | Ultimate | Ping | Chat | ChangeLoadout)
+        matches!(self, Laser | Melee | HoldBreath | Ability1 | Signature | Ping | Chat | ChangeLoadout)
     }
 }
 

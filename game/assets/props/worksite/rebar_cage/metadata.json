@@ -1,0 +1,22 @@
+{
+  "id": "rebar_cage",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/rebar_cage/rebar_cage.glb",
+  "lod1": "props/worksite/rebar_cage/rebar_cage_lod1.glb",
+  "collision": "props/worksite/rebar_cage/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.009899616241455,
+    0.8999999761581421,
+    0.8339999914169312
+  ],
+  "triangles": 1256,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

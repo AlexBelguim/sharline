@@ -301,6 +301,21 @@
             files: ["weapons/knife_hit_1.ogg", "weapons/knife_hit_2.ogg"], category: Weapons, volume: 0.8,
             pitch_jitter: 0.06, class: "impact",
         ),
+        // The EMP and the corrosive gas (throwables round; synthesized placeholders, scratchpad sfx_gen.py): the
+        // pulse (a crack, crackling arcs, a power-down whine over a thump) heard where it goes off; the sting a
+        // stunned robot hears (a digital glitch, not spatial); the gas canister venting (a pop, then a hiss easing
+        // off over the spread).
+        "throw/emp_burst": (
+            files: ["throw/emp_burst.ogg"], category: Weapons, volume: 0.9, pitch_jitter: 0.04, class: "burst",
+        ),
+        "combat/emp_jammed": (files: ["combat/emp_jammed.ogg"], category: Hits, volume: 0.6, pitch_jitter: 0.03),
+        "throw/gas_release": (
+            files: ["throw/gas_release.ogg"], category: Weapons, volume: 0.7, pitch_jitter: 0.05, class: "throwable",
+        ),
+        // ------------------------------------------------------------------ the ship hub
+        // The belly hatch opening as Rain climbs down into her pod (hub.ron `hatch`). A placeholder: a copy of the gas
+        // canister's pop and hiss (throw/gas_release.ogg), played a little lower.
+        "hub/hatch_hiss": (files: ["hub/hatch_hiss.ogg"], category: Movement, volume: 0.6, pitch: 0.85),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),

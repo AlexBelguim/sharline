@@ -346,6 +346,47 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `fences`: highway_fence (tiles every 4 m).
   - The stalled cars and the lorry stay with the vehicle agent.
 
+- **Batch 14, camps and squatters (22 props, new category `camp`):**
+  - Camp life: tents (pitched and collapsed), tarp_lean_to, cardboard_shelter, sleeping_bag_pile, mattress_dirty,
+    fire_barrel, camp_stove, cooking_pot_rack, crate_table, camp_sofa_wrecked, laundry_line_camp, generator_camp,
+    string_lights. The trolleys (standing and tipped) are in `junk`.
+  - Raider camp: barricade_car_doors, barricade_sheet_metal, barricade_pallet_wall and spikes_tyre_wall are full
+    cover, with one solid volume matching each wall (`metal_heavy`, `wood_thick` or `soil`). watchtower_scrap is
+    climbable. loot_stash_tarped is lootable (`hidden_stash`).
+  - Lights: fire_barrel, cooking_pot_rack and string_lights glow (emissive materials). They also carry `LIGHT_*`
+    empties with `light_color`, `light_intensity`, `light_radius` and `light_flicker`, so the game can add warm
+    flickering point lights later. No glTF light is exported now, to keep props cheap.
+
+- **Batch 15, looted car dressing (6 props, `junk`, tag `car_parts`):** car_door_loose, car_bonnet_loose,
+  car_wheel_loose, car_seat_loose, broken_glass_scatter (flat, with a thin walkable collision) and car_on_blocks_kit
+  (block stacks at 0.4 m for a wheel-less car, plus a jack). They are kit-bash pieces for the TRELLIS cars; the burnt
+  car is the core agent's `burnt_car`.
+
+- **Batch 16, self-storage follow-ups (from the playtest):**
+  - Roll-up doors: `roller_door`, `roller_door_ajar` and `roller_door_strip` rendered off-white, because their tint
+    (linear 0.22, 0.40, 0.38 over a white paint texture) was too pale. The slats and the strip's fascia now use the
+    self-storage kit's own paint texture, `storage_teal_metal.png` with its normal map, at factor 1, so they match
+    the kit doors. Two colour variants are the same texture recoloured, with the chips and rust kept
+    (`assets/props/rebuilds/textures/roller_paint_*.png`): `roller_door_orange` (its padlock cut and dropped) and
+    `roller_door_blue`.
+  - Wall ladder: `wall_ladder` carried its stiles 1.1 m above the roof edge into grab hoops, which blocked the
+    mantle onto the roof. The stile tops now bend back into the wall on bolted brackets just under the roof edge,
+    the cage runs from 2.0 to 2.9 m, and the mesh and its walkable ladder collision both end at Z = 3.0, level with
+    the roof. The self-storage site builds its own ladder (`assets/maps/extraction/src/storage.py`), so its
+    placements are not affected.
+  - Storage yard stand-ins (`industrial`, tags `self_storage` and `warehouse`, decor): `cage_trolley` is a roll
+    cage on castors with mesh sides and back, its shelf folded up, cartons on the deck, a loose load strap and torn
+    stretch wrap. It is separate from the lootable `ewaste_cage`. `pallet_truck` is a hand pallet truck with channel
+    forks, rollers, a pump on a steering turntable and a loop-grip tiller dropped back, with paint scraped off the
+    fork tops. Both are convex boxes for collision; the cartons carry their own.
+  - `camper_van` (`vehicles`, tags `self_storage` and `extraction`): a TRELLIS.2 placeholder like the vehicle set,
+    for the RV bays where a box truck stands in now. The Krea2 reference uses the vehicle set's EV/TOY/DARK wording
+    (`assets/props/rebuilds/_trellis/gen_camper.py`, which also lists the exact steps). The pick is s23, because s11
+    and s51 had an emblem on the nose (`vehicles/camper_van_refs.jpg`). The model went through TRELLIS.2 at upsample
+    1536, then `process_vehicle.py` (13k triangles, a 4k CPU rebake, car-mode collision with two hulls). It is
+    fitted to 3.1 m high, 2.34 x 4.58 m, because fitting it to a 5.4 m length made it 3.66 m tall. The audit flags
+    13 tiny loose TRELLIS fragments (FLOATING), like the other TRELLIS vehicles.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

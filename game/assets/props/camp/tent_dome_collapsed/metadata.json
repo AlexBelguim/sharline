@@ -1,0 +1,23 @@
+{
+  "id": "tent_dome_collapsed",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/tent_dome_collapsed/tent_dome_collapsed.glb",
+  "lod1": "props/camp/tent_dome_collapsed/tent_dome_collapsed_lod1.glb",
+  "collision": "props/camp/tent_dome_collapsed/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): collapsed dome tent",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.0199999809265137,
+    2.4215991497039795,
+    0.9039777517318726
+  ],
+  "triangles": 526,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

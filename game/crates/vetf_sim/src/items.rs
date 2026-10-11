@@ -121,6 +121,10 @@ pub struct ItemState {
     /// The UGL's grenades and loading, and the player's own 40 mm blasts to come (their knock is predicted).
     #[serde(default)]
     pub gl: crate::grenade::Launcher,
+    /// The keys held (a bit per `loot.ron` key, DESIGN_DELTAS 76): picked up in the world, dropped where the holder
+    /// dies. Only the host changes them.
+    #[serde(default)]
+    pub keys: u64,
 }
 
 /// What happened this tick.
@@ -156,6 +160,7 @@ impl ItemState {
             using: None,
             throw: Default::default(),
             gl: Default::default(),
+            keys: 0,
         }
     }
 
@@ -166,6 +171,25 @@ impl ItemState {
             gl: crate::grenade::Launcher::new(loadout.weapon.ugl_rounds),
             ..Self::new(&loadout.kit)
         }
+    }
+
+    /// Whether key `index` (`loot.ron` keys) is held.
+    pub fn holds_key(&self, index: u8) -> bool {
+        (index as usize) < crate::loot::MAX_KEYS && self.keys & (1u64 << index) != 0
+    }
+
+    /// Hold key `index` (one of each: a second is no gain).
+    pub fn give_key(&mut self, index: u8) {
+        if (index as usize) < crate::loot::MAX_KEYS {
+            self.keys |= 1u64 << index;
+        }
+    }
+
+    /// Let go of every key held (the holder died): their indices, lowest first.
+    pub fn take_keys(&mut self) -> Vec<u8> {
+        let out = (0..crate::loot::MAX_KEYS as u8).filter(|i| self.holds_key(*i)).collect();
+        self.keys = 0;
+        out
     }
 
     pub fn count(&self, slot: u8) -> u8 {

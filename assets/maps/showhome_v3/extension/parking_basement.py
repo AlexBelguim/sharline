@@ -27,10 +27,10 @@ BM = {}
 def basement_materials():
     BM.clear()
     BM.update(
-        floor=[E.tm('GarageFloor', 'concrete', 'ext_epoxy_floor'),
-               E.tm('GarageFloorWorn', 'concrete', 'ext_epoxy_floor', (1.12, 1.06, 1.0)),
-               E.tm('GarageFloorDark', 'concrete', 'ext_epoxy_floor', (.82, .86, .84))],
-        lane=E.tm('GarageLane', 'concrete', 'ext_concrete_stained', (.78, .78, .8)),
+        floor=[E.tm('GarageFloor', 'concrete', 'ext_sealed_concrete'),
+               E.tm('GarageFloorWorn', 'concrete', 'ext_sealed_concrete', (1.07, 1.04, 1.0)),
+               E.tm('GarageFloorDark', 'concrete', 'ext_sealed_concrete', (.86, .88, .88))],
+        lane=E.tm('GarageLane', 'concrete', 'ext_sealed_lane'),
         wall=E.tm('GarageWall', 'concrete', 'ext_board_formed'),
         soffit=E.tm('GarageSoffit', 'concrete', 'ext_concrete_soffit'),
         column=E.tm('GarageColumn', 'concrete', 'ext_concrete_formwork'),
@@ -260,28 +260,34 @@ def band(root, x, y):
 
 
 def floor_surfaces(root, bounds, lanes):
-    """Epoxy floor in 12 m fields (three worn shades, each with its own UV offset and turn, so no 6 m repeat lines
-    up) and darker tyre-polished concrete in the driving lanes."""
+    """Sealed concrete in 12 m fields (three shades, each with its own UV offset and turn, so no 8 m repeat lines
+    up) and the lane family in the driving lanes, its wheel paths running along each lane (lanes: (rect, axis))."""
     import random
     rng = random.Random(31)
     x0, y0, x1, y1 = bounds
-    xs = sorted({x0, x1} | {v for r in lanes for v in (r[0], r[2])} | set(range(int(x0 // 12 * 12 + 12), int(x1), 12)))
-    ys = sorted({y0, y1} | {v for r in lanes for v in (r[1], r[3])} | set(range(int(y0 // 12 * 12 + 12), int(y1), 12)))
+    xs = sorted({x0, x1} | {v for r, _ in lanes for v in (r[0], r[2])} | set(range(int(x0 // 12 * 12 + 12), int(x1), 12)))
+    ys = sorted({y0, y1} | {v for r, _ in lanes for v in (r[1], r[3])} | set(range(int(y0 // 12 * 12 + 12), int(y1), 12)))
     groups = {}
     for a, c in zip(xs, xs[1:]):
         for b, d in zip(ys, ys[1:]):
             cx, cy = (a + c) / 2, (b + d) / 2
-            lane = any(r[0] <= cx <= r[2] and r[1] <= cy <= r[3] for r in lanes)
-            key = 'lane' if lane else rng.randrange(3)
-            groups.setdefault(key, []).append((a, b, c, d))
+            lane = next((k for k, (r, _) in enumerate(lanes) if r[0] <= cx <= r[2] and r[1] <= cy <= r[3]), None)
+            key = 'lane' if lane is not None else rng.randrange(3)
+            groups.setdefault(key, []).append((a, b, c, d, lane))
     for key, quads in groups.items():
         mat = BM['lane'] if key == 'lane' else BM['floor'][key]
         rep = mat.get('repeat_m', 6)
         verts, faces, uvs = [], [], []
-        for a, b, c, d in quads:
+        for a, b, c, d, lane in quads:
             n = len(verts)
             ou, ov, turn = rng.random(), rng.random(), rng.randrange(4)
             for x, y in ((a, b), (c, b), (c, d), (a, d)):
+                if lane is not None:
+                    (lx0, ly0, lx1, ly1), axis = lanes[lane]
+                    u, v = ((x - lx0) / rep, y / rep) if axis == 'y' else ((y - ly0) / rep, x / rep)
+                    uvs.append((u, v))
+                    verts.append((x, y, FLOOR_Z))
+                    continue
                 u, v = x / rep, y / rep
                 for _ in range(turn):
                     u, v = -v, u
@@ -336,8 +342,9 @@ def build_basement(root, materials, building_bounds):
     assert bounds[0] < RAMP_EXCAVATION[0] < RAMP_EXCAVATION[2] < bounds[2] and bounds[1] < RAMP_EXCAVATION[1] < RAMP_EXCAVATION[3] < bounds[3], "Direct ramp must lie inside the east basement wing"
     x0, y0, x1, y1 = bounds
     lane_x = (building_bounds[0][2] + building_bounds[1][0]) / 2
-    lanes = [[lane_x - 3.5, y0 + .3, lane_x + 3.5, y1 - .3], [x0 + .3, building_bounds[0][3], x1 - .3, building_bounds[2][1]],
-             [building_bounds[1][2], y0 + .3, x1 - .3, y1 - .3]]
+    lanes = [([lane_x - 3.5, y0 + .3, lane_x + 3.5, y1 - .3], 'y'), ([x0 + .3, 778.5, x1 - .3, 783.5], 'x'),
+             ([x0 + .3, 817.5, x1 - .3, 824.5], 'x'), ([x0 + .3, 867.0, x1 - .3, 873.0], 'x'),
+             ([430.8, y0 + .3, 437.7, y1 - .3], 'y')]
     floor_surfaces(root, bounds, lanes)
     C.col_box("EXT_ParkingSharedFloor", (x0, y0, FLOOR_Z - .28), (x1, y1, FLOOR_Z), "concrete", parent=root)
     # Wall tops stop 2 mm under the deck top, so the paved deck surface never shares their plane.
@@ -366,12 +373,7 @@ def build_basement(root, materials, building_bounds):
                     _box(root, "EXT_FoundationStarter", (x - .225, y - .225, 0), (x + .225, y + .225, .48), concrete, part="parking_basement/foundation")
                     for dx in (-.10, .10):
                         _bar(root, "EXT_FoundationStarterRebar", (x + dx, y, .48), (x + dx, y, 1.05), .025, materials["steel"], collision=False, part="parking_basement/foundation")
-    # A separate column row supports the new east parking wing while leaving
-    # the direct x447 road/ramp axis open above and below the deck.
-    for y in (756,774,792,810,828,846,864,882):
-        _box(root,"EXT_ParkingEastWingColumn",(437.775,y-.225,FLOOR_Z),(438.225,y+.225,-DECK_THICKNESS),concrete)
-        band(root, 438, y)
-        columns.append([438,y])
+    # The rest of the column grid (central gap, cross zone, east wing) and the beams: basement_structure.py.
     cores = [_access_core(root, dict(materials, concrete=BM['core']), i, r, i == 3) for i, r in enumerate(building_bounds)]
     ramp = _vehicle_ramp(root, dict(materials, concrete=BM['ramp']), bounds)
     bays = _parking_markings(root, materials, building_bounds, bounds, lane_x)

@@ -11,9 +11,11 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
 1. `python export_layout.py`: the design layout (+ its derived geometry) into `data/layout_build.json`.
 2. `python terrain.py`: the height field and land cover (`game/assets/maps/extraction/terrain/`).
 3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid;
-   `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...).
+   `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...);
+   `python paint_storage.py`: the storage site's (blockwork, roll-up curtains, teal metal, weld mesh).
 4. `blender -b --factory-startup -P build_tree_kit.py`: the tree kit (`trees/tree_kit.glb`, `trees/species.json`,
-   the impostor atlas, `renders/tree_kit_lineup.jpg`).
+   the impostor atlases, `renders/tree_kit_lineup.jpg`). `tree_lod_strip.py` renders the LOD switches of an older kit
+   next to the current one (`renders/tree_lod_strip.jpg`; usage in its docstring).
 5. `python build_map_data.py`: static meshes, `collision.json`, `vegetation.json`, `placements.ron`, the manifest.
 6. `blender -b --factory-startup -P blender_build.py -- --export` (kit GLB), `-- --render all` (review renders;
    `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster).
@@ -57,8 +59,23 @@ step 5 rewrites it, so copy edits back first.
   PLAN.md "Art pass") gave it facades, a gable-roofed pump house with its crane and pumps, a lit and furnished
   control building, real weir cover pieces, scraper bridges and a collapsed basin catwalk, painted-stainless eggs,
   asphalt, yards, gravel, weeds and puddles, and 269 catalog props (dressing and every loot container).
-- **POI greyboxes:** farm, Forester's Hut, container park, substation, self-storage (with stair ramps to the roofs),
-  gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 63 hay
+- **The container park** (`src/container_park.py`, phase B of `sites/container_park/PLAN.md`): the one-way
+  drive-through ring deck at +2.5 over covered bays and an underpass, 16 hollow roll-off skips at its edge, the
+  e-waste shed (L3) in the courtyard, the compactor, the gate with its guard hut, barrier and hazmat cage, the
+  banks, the site office, a 2.0 m weld-mesh fence a mantle clears; 17 loot spots. A sim test walks it.
+- **The self-storage site** (`src/storage.py` with `storage_mats.py` and `paint_storage.py`, phase B of
+  `sites/self_storage/PLAN.md`): five rows of 226 roll-up units built in the kit (each door at its plan state:
+  closed, locked L4, ajar 0.5 m, half up 1.35 m to crouch under, up, looted), breezeways through R2 and R4, walkable
+  roofs a jump and a mantle reach (caged ladders mark the way up); the two-storey block (drive-up units, corridors of
+  indoor units under weld mesh, the raised goods-in hall, three stairs, the walkway, a parapeted roof); the covered
+  loading bay with its dock and truck; the office and reception (the key cabinet); the vehicle canopy; the gate with
+  its island and kiosk; the palisade with a rear gate and three breaches; cover stations in every aisle (standing
+  lines at most 61 m); 31 loot spots with their catalog containers (tables in `game/assets/data/loot.ron`); the four
+  locked units' roll-up doors are `DOOR-<unit>` kit nodes with their own collision, which the game raises for the
+  holder of the unit's key (the keys lie in the office, DESIGN_DELTAS 76). Seven sim tests walk, mantle, crouch,
+  sight it and open the locked units.
+- **POI greyboxes:** farm, Forester's Hut, substation,
+  gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
 - **Showhome v3** (the real kit, not a greybox): `showhome_full` loaded by its own loader in the world frame (kit
   scenes, props, foliage, collision), drawn by the existing kit, foliage and grass systems.
@@ -72,14 +89,15 @@ step 5 rewrites it, so copy edits back first.
 Thirteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
 poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn, hazel, and
 two **cover trees**: a veteran oak and a beech. LOD0 is bark plus leaf cards (3.6-23.7k triangles; the cover trees
-38-43k, but there are only 149 of them), LOD1 0.3-6k, the impostor 12.
+38-43k, but there are only 149 of them), LOD1 0.5-9k, the impostor 12.
 
 **Leaves per species** (`src/paint_leaves.py` paints `tree_leaves.png`, 4 x 4 cells, with its normal map): lobed
 dark oak leaves, small yellow-green triangular birch leaves on hanging twigs, rounded poplar leaves with silvery
 undersides, pine needle tufts, apple leaves (one cell with apples and late blossom), small lobed hawthorn leaves
 with haws, round toothed hazel leaves; the beech borrows the apple's ovate leaves, darker. Same painted style as
 the hedge cards (a dark inner mass, lighter leaves on top, lit from the top left). Each variant picks its `cells`.
-The hedge sheet stays for hedges and bushes. The tree atlas's leaf quadrant (LOD1) is a copy of this sheet.
+The hedge sheet stays for hedges and bushes. LOD1 uses the same sheet (the tree atlas's leaf quadrant, a copy of
+it, is no longer used).
 
 **Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with a short
 root flare that sinks into the ground (no surface roots) and a low first fork. Every trunk starts 0.6 m below the
@@ -104,18 +122,38 @@ framed up the surface with a random roll and tilt (a sixth tilted much more), po
 buried inside a neighbouring puff are dropped, so only the canopy's outer surface carries them, plus few deep
 inside the crown. Corner normals are bent out of the mass (crown and puff) with a little of the card and a small
 sphere; AO is a gradient by depth into the puff union and into the crown (never black), darker undersides, value
-and hue jitter; vertex alpha is the sway weight. No clump cores near (they read as dark balls from below); LOD1
-has small leaf-coloured cores under its bigger, fewer cards. The near leaves are drawn with the foliage system's
-hedge `FoliageMaterial` (its sheet, light wrap, translucency and wind), so trees, shrubs and hedges share one leaf
-look. `renders/tree_kit_hedge_compare.jpg` puts them next to a hedge built by a Python port of the game's hedge
-builder.
+and hue jitter; vertex alpha is the sway weight. No clump cores (they read as dark balls). The leaves of LOD0 and
+LOD1 are drawn with the foliage system's hedge `FoliageMaterial` (its sheet, light wrap, translucency and wind), so
+trees, shrubs and hedges share one leaf look. `renders/tree_kit_hedge_compare.jpg` puts them next to a hedge built
+by a Python port of the game's hedge builder.
 
-**Impostors**: three crossed double-faced quads; the game culls the back face (`Mask(0.5)`, back-face culling, no
-specular). Each quad shows its own view of LOD0 (three captures per variant in an 8 x 8 atlas of 256 px cells,
-`tree_impostors.png`). The capture is unlit (albedo x the cards' AO x the crown's own occlusion), so the game
-lights the far trees as it lights the near ones; pinholes in the alpha are closed and every transparent pixel's
-colour is filled (push-pull), because the game's mip chain averages colour without weighting by alpha. Face
-normals are mostly up, so the three planes light alike.
+**LOD1 matches LOD0** (the user saw "a weird animation between the quality types": the old LOD1 was another,
+darker tree with dark cores, a copy of the sheet, a plain material and no wind, inside a wide dithered band): the
+same crown and puffs, bark down to 5 cm radius (LOD0 2 cm), and 2.2x bigger cards, 1 / 2.2^2 as many (the same leaf
+cover), sunk a little so the crown keeps its size, on the same sheet and material. Each LOD1 card corner takes the
+colour (AO, value), bent normal and sway weight of the LOD0 corners around it (Gaussian-weighted, a card's
+half-size), times the card's own jitter, so LOD1 is lit and moves as LOD0 does. The builder prints how close LOD1
+comes from the impostor's view (`MATCH`): mean colour within 1-2 %, leaf cover 1.00-1.03, height and width within
+3 %, silhouette overlap 0.75-0.96 at 1/8 size (birch and apple, with their small loose puffs, lowest).
+
+**Impostors**: three crossed double-faced quads; the game culls the back face. Each quad shows its own view of
+LOD0 (three captures per variant in an 8 x 8 atlas of 256 px cells): its albedo (texture x vertex colour, so the
+cards' own AO and nothing more; `tree_impostors.png`) and its bent normals in the quad's tangent space
+(`tree_impostors_normal.png`; the quads' normals face the way they face). The game draws them with the leaves'
+own foliage material on those two textures, so a far crown is lit, wrapped and back-lit as its LOD0 is, with its
+sunny side bright and its far side dark on all three planes alike. Every transparent pixel's colour is filled
+(push-pull), as the game's mip chain averages colour without weighting by alpha. The alpha is remapped so that the
+game's cut at 0.5 keeps LOD0's leaf cover, single pinholes filled; and as the three planes seen together fill each
+other's gaps (about 20 % more cover than the tree), each plane keeps only 0.7-0.97 of its view's cover (found by
+bisection on the planes' own masks), so the impostor covers what LOD0 does (+0-9 % measured from six yaws).
+(The old impostors had an extra lit term and Cycles AO in the capture, flat mostly-up normals, a closed alpha 5-27 %
+denser than LOD0 and the planes' overlap on top: far crowns came out denser and, against the sun, half as bright
+again as LOD1.)
+
+`renders/tree_lod_strip.jpg`: oak (sun behind / against the sun), birch, pine and hawthorn at each switch distance,
+the old kit against this one, in shading that follows the game's (foliage wrap and translucency, no shadows), with
+the value and cover of each LOD against the one it replaces. Before: LOD1 0.64-0.86 of LOD0's value, the impostor
+up to 1.49 of LOD1's and 1.32 its cover. Now: 0.98-1.04 and 0.99-1.10.
 
 Collision per tree (made by the simulation from `trees/species.json`): the trunk where its bark is, as octagonal
 pieces up the bole to the first big fork (`collision.trunk`: each as wide as the bark in it and centred on it, so a
@@ -138,31 +176,40 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 ## View distance: LOD fades, scopes and fog (`game/assets/data/view_distance.ron`)
 
-- Every LOD switch (trees, shrubs and terrain chunks) is a dithered crossfade over a band of max(4 m, 7 % of the
-  switch distance) either side; the foliage shader now dithers too, so leaves fade into LOD1 instead of popping.
+- Every LOD switch (trees, shrubs and terrain chunks) is a dithered crossfade over a band of max(2 m, 3 % of the
+  switch distance) either side (it was max(4 m, 7 %): with LODs that did not match, both showed at once, dithered,
+  over a wide band). Trees switch at 45 m and 150 m, shrubs at 34 m and 100 m (were 40/140 and 30/90), times the
+  plant's scale (0.7-1.4).
 - LOD follows screen size: aimed through an optic every `VisibilityRange` is scaled by the zoom
   (`view_distance.rs`), so a tree 400 m away through a 12x scope uses the LOD it has at 33 m. The ranges are
-  rewritten once the zoom settles past a 1.2x step, not every frame. Backdrop plants that skip their near LODs
-  show their first LOD from 0 m, so a scope never finds a gap. Players and loot have no ranges.
+  rewritten when the zoom has moved past a 1.2x step, not every frame: while the lens is on its way to a known zoom
+  (the ADS blend toward the optic in hand, a variable scope easing to its scrolled zoom) once it is half-way there
+  in log zoom, so the LODs change inside the zoom-in or zoom-out and never on the settled scope image; else once
+  the zoom has settled. Backdrop plants that skip their near LODs show their first LOD from 0 m, so a scope never
+  finds a gap. Players and loot have no ranges.
 - Fog: linear from 200 m (clear fight ranges) to 1,400 m in the sky's colour, the same through a scope.
 
 ## Performance (expected; measure with `VETF_PERF=1`)
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 517 meshes merged per 128 m chunk and material, 282.2k triangles (the treatment plant and the weir
-  deck about 210k of them). The plant's 269 catalog props add about 355k triangles at LOD0 if all were in view.
-- Trees: 11,165 plants (149 of them cover trees) as about 38,900 entities (bark, leaves, LOD1, impostor) but 52
-  (mesh, material) pairs, so Bevy draws them as about 52 instanced batches (plus shadows). Tree triangles drawn:
-  about 0.42M from the map centre, about 1.35M in the North Woods (all directions; LOD0 to 40 m, LOD1 to 140 m, a
-  third of it in view).
-- Collision: the height field (1.97M samples, 3.9 MB), 3,684 kit volumes, the Showhome v3 volumes, a trunk and a
-  canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
+- Static kit: 656 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
+  467.7k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the container
+  park 27k). The plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k
+  triangles at LOD0 if all were in view (the storage site's 23 vehicles are 291k of that, and most of its dressing
+  stands inside units).
+- Trees: 11,189 plants (149 of them cover trees) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
+  impostor) but 64 (mesh, material) pairs, so Bevy draws them as about 64 instanced batches (plus shadows). Tree
+  triangles drawn: about 0.65M from the map centre, about 1.96M in the North Woods (all directions; LOD0 to 45 m,
+  LOD1 to 150 m, a third of it in view; it was 0.44M and 1.32M with the old LOD1 and 40/140 m).
+- Collision: the height field (1.97M samples, 3.9 MB), 4,974 kit volumes (4 of them the locked storage doors, which
+  move), the Showhome v3 volumes, a trunk and a canopy for 5,240 plants (about 16k brushes) behind the grid broad
+  phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
   background tasks.
 
 ## Known limits
 
 - POIs are greyboxes; footstep and bullet-mark lookups do not know the terrain yet (default sounds, no decals on
-  the ground); no wind on LOD1 and impostors; no crop rows yet; the basement interior light of Showhome v3 is keyed
+  the ground); no wind on the impostors (LOD1 sways as LOD0 does); no crop rows yet; the basement interior light of Showhome v3 is keyed
   to `showhome_full` in `interiors.ron` only.
