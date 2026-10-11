@@ -24,6 +24,13 @@ STYLE = ("stylized 3D game prop render, single isolated object centered, three-q
          "whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even "
          "diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled "
          "edges, clean color blocks, Valorant and Fortnite prop style, clean game asset")
+# The 2060s electric-vehicle recipe (art/STYLE_GUIDE.md 1-4 and the user's lore notes, 2026-10-11).
+EV = ("a grounded near-future 2060s electric vehicle of original design, a smooth monolithic body with generous "
+      "chamfers, big simple forms and a few crisp panel lines, a closed front with no grille and one slim light bar, "
+      "flush door handles, large glass areas, a small charge-port flap on the front wing, chunky wheels with simple "
+      "flat aero covers, slightly exaggerated chunky proportions with a readable silhouette, painted slightly flat "
+      "matte colours, one accent colour over a neutral base, clean paint, no reflections, no grime, no rust, no "
+      "logos, no text, blank number plates, not a present-day production car, not neon cyberpunk, not photoreal")
 SUBJECTS = {
     "city_car": "a compact near-future electric city hatchback car seen from the front three-quarter view, muted sage "
                 "green body paint, dark tinted wrap-around windows, short sloped bonnet, rounded boxy cabin, matte "
@@ -82,6 +89,28 @@ SUBJECTS = {
                     "clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle "
                     "with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no "
                     "text, no number plate.",
+    # 2026-10-11, the vehicle set. Round 1 asked for present-day cars (sedan, pickup, van, semi tractor and trailer):
+    # TRELLIS made them well, but the user rejected the look: "the car is really bad and also doesn't fit the style,
+    # theme and lore". Round 2 follows the lore (art/STYLE_GUIDE.md 1-4): grounded 2060s electric vehicles of an
+    # abandoned estate, clean and stylized like the long truck's reference. EV is the shared recipe; each subject
+    # adds the archetype, the colours (one accent over a neutral base) and the view.
+    "suv_car_a": "a compact family crossover SUV, " + EV + ", a cream body with a sage green roof and sage lower "
+                 "cladding, seen from a high front three-quarter angle above so the roof and the whole length are "
+                 "visible.",
+    "suv_car_b": "a tall boxy utility crossover SUV with a near-vertical tailgate and a long flat roof, " + EV + ", a "
+                 "warm grey body with clay-orange lower cladding and wheel arches, seen from a high front "
+                 "three-quarter angle above so the roof and the whole length are visible.",
+    "suv_car_c": "a rounded wedge-shaped crossover SUV with a sloping roofline and a wraparound glass canopy, " + EV
+                 + ", a slate blue body with a cream roof, seen from a high front three-quarter angle above so the "
+                 "roof and the whole length are visible.",
+    "sedan_car_ev": "a low four-door saloon car, " + EV + ", a cream body with a slate blue roof and lower sills, seen "
+                    "from a high front three-quarter angle above so the roof and the whole length are visible.",
+    "pickup_truck_ev": "a double-cab pickup truck with four doors and an open cargo bed with a closed tailgate, " + EV
+                       + ", a sage green body with graphite lower cladding and bed rails, seen from a high front "
+                       "three-quarter angle above so the empty bed, the roof and the whole length are visible.",
+    "panel_van_ev": "a high-roof delivery panel van, " + EV + ", a cream body with one broad clay-orange stripe, its "
+                    "two rear doors swung open showing parcels stacked inside, seen from a high rear three-quarter "
+                    "angle above so the open doors and the whole length are visible.",
 }
 
 

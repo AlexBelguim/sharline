@@ -84,6 +84,14 @@ REAL_SIZES = {
     # the mover must stay ~10.5 m long for cover (user, 2026-10-11); x includes the wing mirrors
     "moving_truck": {"y": (9.5, 10.6), "x": (2.2, 3.2), "z": (2.8, 3.8)},
     "kerb_pod": {"z": (1.6, 2.8)},
+    # the 2026-10-11 TRELLIS vehicle set; x includes wing mirrors (and an open door for the *_open variants)
+    "suv_car": {"y": (4.3, 4.9), "x": (1.8, 2.4), "z": (1.55, 1.9)},
+    "sedan_car": {"y": (4.3, 4.9), "x": (1.7, 2.2), "z": (1.35, 1.6)},
+    "sedan_car_open": {"y": (4.3, 4.9), "z": (1.35, 1.6)},
+    "pickup_truck": {"y": (4.9, 5.6), "x": (1.85, 2.4), "z": (1.75, 2.1)},
+    "panel_van": {"y": (5.0, 5.8), "x": (1.9, 2.5), "z": (2.3, 2.7)},
+    "semi_tractor": {"y": (6.0, 7.2), "x": (2.4, 3.2), "z": (3.4, 4.0)},
+    "semi_trailer": {"y": (12.5, 13.8), "x": (2.4, 2.8), "z": (3.8, 4.2)},
     "hot_tub": {"z": (0.85, 1.05), "x": (1.9, 2.6), "y": (1.9, 2.6)},
     "sofa": {"z": (0.75, 0.95), "x": (1.6, 2.6)},
     "armchair": {"z": (0.75, 1.05)},
