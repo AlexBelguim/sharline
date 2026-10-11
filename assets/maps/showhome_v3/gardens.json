@@ -1,35 +1,32 @@
 {
-  "notes": "2026-10-11 rebuild (DIRECTION_LOG 19): four gardens that each tell a different story; no path cuts through from garden to garden. Design world metres. Patios are paving, decks are raised timber kit, pads are gravel, beds are bark mulch. face = the direction the prop's front looks [dx, dy]; yaw = explicit degrees instead. z only for props standing on a deck.",
+  "notes": "2026-10-11 rebuild (DIRECTION_LOG 19 + user feedback): four gardens, one story each, nothing repeated in the same spot: SW the play garden (trampoline), SE the BBQ and patio garden, NW the vegetable garden (greenhouse, raised beds), NE the overgrown garden (paddling pool, kids' toys). Rose bushes and framed rose hedges (the user's favourites from the original Showhome) in every garden. No path cuts from garden to garden. Design world metres. Patios are paving, decks raised timber kit, pads gravel, beds bark mulch. face = the direction the prop's front looks [dx, dy]; yaw = explicit degrees instead; z only for props standing on a deck. rose_bushes = [x, y] centres of 1.2 m FOL rose bushes (the game grows the leaves, rose_blooms_bush adds the flowers); rose_frames = [x, y, yaw] of rose_blooms_frame sets on framed hedges.",
   "gardens": {
-    "sw_family": {
+    "sw_play": {
       "home": "sage_south",
-      "story": "young family: trampoline, slide, paddling pool, washing line, kettle BBQ and a patio set left mid-meal",
+      "story": "the play garden: trampoline, swing set, slide and a washing line, a bike dropped by the shed, a bench on a plain patio",
       "patios": [[345.6, 634.6, 350.35, 640.6]],
       "pads": [[332.9, 639.3, 336.3, 642.7]],
       "beds": [[331.65, 621.85, 338.5, 623.4]],
       "props": [
         {"id": "shed", "position": [334.6, 641.0, 0], "face": [1, 0]},
         {"id": "trampoline", "position": [339.2, 628.6, 0], "yaw": 0},
-        {"id": "rotary_washing_line", "position": [343.9, 625.8, 0], "yaw": 20},
+        {"id": "swing_set", "position": [344.8, 629.4, 0], "yaw": 0},
         {"id": "kids_slide", "position": [341.7, 634.6, 0], "yaw": 35},
-        {"id": "toy_set", "position": [340.2, 637.0, 0], "yaw": 0},
-        {"id": "paddling_pool", "position": [344.6, 631.2, 0], "yaw": 0},
-        {"id": "compost_bin", "position": [333.4, 625.2, 0], "face": [1, 0]},
+        {"id": "rotary_washing_line", "position": [344.6, 625.0, 0], "yaw": 20},
+        {"id": "compost_bin", "position": [333.4, 625.6, 0], "face": [1, 0]},
         {"id": "bicycle", "position": [337.2, 643.6, 0], "yaw": 78},
-        {"id": "patio_table", "position": [347.9, 638.6, 0], "yaw": 0},
-        {"id": "patio_chair", "position": [346.8, 638.6, 0], "face": [1, 0]},
-        {"id": "patio_chair", "position": [347.9, 639.7, 0], "face": [0, -1]},
-        {"id": "patio_chair", "position": [348.4, 637.0, 0], "yaw": 147},
-        {"id": "parasol", "position": [346.2, 635.4, 0], "yaw": 15},
-        {"id": "bbq_kettle", "position": [349.3, 635.3, 0], "yaw": 200},
+        {"id": "garden_bench", "position": [346.4, 637.6, 0], "face": [-1, 0]},
+        {"id": "plant_pots", "position": [349.4, 634.9, 0], "yaw": 0},
         {"id": "wheelie_bin", "position": [358.4, 631.8, 0], "face": [0, -1]},
         {"id": "wheelie_bin", "position": [359.4, 631.8, 0], "face": [0, -1]},
         {"id": "plant_pots", "position": [352.4, 631.6, 0], "yaw": 0}
-      ]
+      ],
+      "rose_bushes": [[345.4, 641.8], [347.8, 641.8], [333.0, 631.0], [333.0, 634.4]],
+      "rose_frames": [[348.35, 632.85, 0]]
     },
-    "nw_gardener": {
+    "nw_vegetable": {
       "home": "sage_north",
-      "story": "keen gardener: greenhouse, vegetable beds, wheelbarrow and tools, a built-in brick BBQ and sun loungers",
+      "story": "the vegetable garden: greenhouse, raised beds, compost, wheelbarrow and tools, pots on the patio",
       "patios": [[345.6, 649.4, 350.35, 655.4]],
       "pads": [[333.3, 648.5, 339.0, 654.5]],
       "beds": [[331.65, 656.0, 333.2, 669.7]],
@@ -38,20 +35,22 @@
         {"id": "raised_planter", "position": [337.4, 658.2, 0], "yaw": 0},
         {"id": "raised_planter", "position": [337.4, 661.0, 0], "yaw": 0},
         {"id": "raised_planter", "position": [337.4, 663.8, 0], "yaw": 0},
+        {"id": "raised_green_bed", "position": [344.6, 661.6, 0], "yaw": 0},
+        {"id": "compost_bin", "position": [333.4, 646.7, 0], "face": [1, 0]},
         {"id": "compost_bin_plastic", "position": [333.2, 667.4, 0], "yaw": 0},
         {"id": "wheelbarrow", "position": [340.4, 657.4, 0], "yaw": 120},
         {"id": "garden_tools", "position": [339.6, 649.2, 0], "yaw": 0},
-        {"id": "bbq_brick", "position": [347.6, 655.0, 0], "face": [0, -1]},
-        {"id": "sun_lounger", "position": [343.4, 649.6, 0], "face": [1, 0]},
-        {"id": "sun_lounger", "position": [343.4, 652.0, 0], "face": [1, 0]},
+        {"id": "garden_bench", "position": [347.6, 654.8, 0], "face": [0, -1]},
         {"id": "plant_pots", "position": [349.5, 649.9, 0], "yaw": 40},
-        {"id": "gas_bottle", "position": [348.9, 655.1, 0], "yaw": 0}
+        {"id": "plant_pots", "position": [345.9, 650.2, 0], "yaw": 210}
       ],
-      "framed_hedge_x": 341.4
+      "framed_hedge_x": 341.4,
+      "rose_bushes": [[345.0, 666.6], [347.6, 666.6]],
+      "rose_frames": [[341.4, 648.9, 90], [341.4, 653.1, 90]]
     },
-    "se_party": {
+    "se_bbq": {
       "home": "clay_south",
-      "story": "party garden: hot tub on a raised timber deck under a pergola, swing set, kettle BBQ and a gas bottle",
+      "story": "the BBQ garden: hot tub on a raised deck under a pergola, patio set, brick and kettle BBQs, loungers, a rose-covered arbour",
       "decks": [[389.65, 633.4, 395.6, 642.2, 0.15]],
       "pads": [[403.7, 639.3, 407.1, 642.7]],
       "beds": [[401.5, 621.85, 408.35, 623.4]],
@@ -62,39 +61,42 @@
         {"id": "patio_chair", "position": [392.2, 640.4, 0.15], "face": [1, 0]},
         {"id": "patio_chair", "position": [394.4, 640.4, 0.15], "face": [-1, 0]},
         {"id": "patio_chair", "position": [393.3, 641.5, 0.15], "yaw": 160},
-        {"id": "swing_set", "position": [401.6, 627.8, 0], "yaw": 0},
-        {"id": "shed", "position": [405.4, 641.0, 0], "face": [-1, 0]},
-        {"id": "rotary_washing_line", "position": [398.4, 626.2, 0], "yaw": 0},
-        {"id": "bbq_kettle", "position": [396.6, 641.4, 0], "yaw": 160},
-        {"id": "gas_bottle", "position": [397.1, 642.1, 0], "yaw": 0},
+        {"id": "bbq_brick", "position": [397.6, 643.6, 0], "face": [0, -1]},
+        {"id": "bbq_kettle", "position": [396.6, 641.2, 0], "yaw": 160},
+        {"id": "gas_bottle", "position": [396.0, 642.6, 0], "yaw": 0},
         {"id": "parasol", "position": [396.8, 635.4, 0], "yaw": -20},
-        {"id": "compost_bin", "position": [406.6, 625.2, 0], "face": [-1, 0]},
+        {"id": "sun_lounger", "position": [399.8, 636.6, 0], "face": [-1, 0]},
+        {"id": "sun_lounger", "position": [399.8, 638.9, 0], "face": [-1, 0]},
+        {"id": "shed", "position": [405.4, 641.0, 0], "face": [-1, 0]},
+        {"id": "arbour", "position": [402.6, 627.6, 0], "yaw": 90},
+        {"id": "compost_bin", "position": [406.6, 625.6, 0], "face": [-1, 0]},
         {"id": "wheelie_bin", "position": [381.6, 631.8, 0], "face": [0, -1]},
         {"id": "wheelie_bin", "position": [380.6, 631.8, 0], "face": [0, -1]}
-      ]
+      ],
+      "rose_bushes": [[403.2, 622.6], [405.8, 622.6], [397.2, 632.0]],
+      "rose_frames": []
     },
-    "ne_neglected": {
+    "ne_overgrown": {
       "home": "clay_north",
-      "story": "neglected: long dry lawn, weedy patio, a torn trampoline, kids' bike and toys left out, sheets still on the line",
+      "story": "the overgrown garden: long dry lawn, a weedy patio with one chair left, paddling pool, toys and a kid's bike, sheets on the line, a rose-smothered arbour",
       "lawn": "dry",
       "patios": [[389.65, 649.4, 394.4, 655.4]],
-      "pads": [[400.8, 648.2, 406.4, 653.8]],
+      "pads": [],
       "beds": [],
       "props": [
-        {"id": "patio_table", "position": [391.9, 652.4, 0], "yaw": 23},
-        {"id": "patio_chair", "position": [393.2, 651.3, 0], "yaw": 200},
-        {"id": "patio_chair", "position": [390.9, 654.4, 0], "yaw": 75},
-        {"id": "trampoline", "position": [401.4, 662.4, 0], "yaw": 0},
-        {"id": "greenhouse", "position": [403.6, 651.0, 0], "yaw": -90},
+        {"id": "patio_chair", "position": [392.9, 651.6, 0], "yaw": 200},
+        {"id": "plant_pots", "position": [393.9, 649.9, 0], "yaw": 0},
+        {"id": "paddling_pool", "position": [401.6, 662.2, 0], "yaw": 0},
+        {"id": "toy_set", "position": [399.4, 664.4, 0], "yaw": 70},
         {"id": "kids_bike", "position": [397.3, 657.6, 0], "yaw": 40},
-        {"id": "toy_set", "position": [398.8, 660.4, 0], "yaw": 70},
         {"id": "rotary_washing_line", "position": [395.4, 659.2, 0], "yaw": 10},
         {"id": "garden_tools", "position": [395.2, 648.6, 0], "yaw": 180},
-        {"id": "plant_pots", "position": [393.9, 649.9, 0], "yaw": 0},
-        {"id": "compost_bin_plastic", "position": [406.8, 667.4, 0], "yaw": 0},
-        {"id": "paddling_pool", "position": [404.6, 657.6, 0], "yaw": 0}
+        {"id": "arbour", "position": [404.2, 652.2, 0], "yaw": 0},
+        {"id": "compost_bin_plastic", "position": [406.8, 667.4, 0], "yaw": 0}
       ],
-      "framed_hedge_x": 398.6
+      "framed_hedge_x": 398.6,
+      "rose_bushes": [[396.6, 646.6], [401.0, 667.2], [404.6, 664.6], [406.8, 658.0], [391.4, 657.6]],
+      "rose_frames": [[398.6, 648.9, 90], [398.6, 653.1, 90]]
     }
   }
 }

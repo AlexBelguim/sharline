@@ -1041,6 +1041,48 @@ def reused_collision(root,pid):
                     if n.length<.005 or n.length/longest<.006:continue
                     n.normalize();v=[tuple(p-n*.0075) for p in pts]+[tuple(p+n*.0075) for p in pts]
                     C.col_mesh('Vehicle_Glass_'+str(number),v,[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)],'glass',parent=root);number+=1
+def rose_blooms(root,w,d,h,n,seed,faces=('+x','-x','+y','-y','+z')):
+    """Rose blooms for a FOL hedge volume of w x d x h (centred on X/Y, base on Z 0). The game grows the leaves
+    (DIRECTION_LOG 18 / brief: never model leaves); these are only the flowers the user liked on the original
+    Showhome's framed hedges, in clusters of 2-4, set 3-8 cm proud of the volume so they sit in the leaf cards.
+    Each bush has a main colour, an accent and a little white. Visual only: no collision, bullets and players pass."""
+    rng=random.Random(seed)
+    cols={'pink':(.80,.30,.40),'red':(.50,.045,.07),'white':(.86,.82,.74),'apricot':(.90,.52,.30)}
+    keys=list(cols);main_c=keys[seed%3];accent=keys[(seed+1)%3]
+    mats={}
+    for k,c in cols.items():
+        m=C.material('Rose_'+k.title(),'foliage_thin',None,c,rough=.72);m.use_backface_culling=False;mats[k]=m
+    buckets={k:([],[]) for k in cols}
+    face_dirs={'+x':(Vector((1,0,0)),w/2,(1,2),(d,h)),'-x':(Vector((-1,0,0)),w/2,(1,2),(d,h)),'+y':(Vector((0,1,0)),d/2,(0,2),(w,h)),
+               '-y':(Vector((0,-1,0)),d/2,(0,2),(w,h)),'+z':(Vector((0,0,1)),h,(0,1),(w,d))}
+    areas=[(f,face_dirs[f][3][0]*face_dirs[f][3][1]) for f in faces]
+    def bloom(p,nrm,r,key):
+        vs,fs=buckets[key];base=len(vs);t=nrm.orthogonal().normalized();b=nrm.cross(t)
+        vs.append(tuple(p+nrm*(r*.30)))
+        for ring,(rr,lift) in enumerate(((r,0.0),(r*.55,r*.42))):
+            for k in range(6):
+                a=math.radians(k*60+ring*30+rng.uniform(-10,10))
+                q=p+(t*math.cos(a)+b*math.sin(a))*rr*rng.uniform(.85,1.12)+nrm*(lift+(r*.22 if k%2 else 0.0))
+                vs.append(tuple(q))
+        for k in range(6):
+            o0,o1=base+1+k,base+1+(k+1)%6;i0,i1=base+7+k,base+7+(k+1)%6
+            fs.append((o0,o1,i1,i0));fs.append((i0,i1,base))
+    clusters=max(1,n//3)
+    for _ in range(clusters):
+        f=rng.choices([a for a,_ in areas],weights=[w_ for _,w_ in areas])[0]
+        nrm,off,(ia,ib),(sa,sb)=face_dirs[f]
+        u=rng.uniform(-sa/2+.12,sa/2-.12) if ia!=2 else rng.uniform(.15,sa-.12)
+        v=rng.uniform(-sb/2+.12,sb/2-.12) if ib!=2 else rng.uniform(.25,sb-.08)
+        for _k in range(rng.randint(2,4)):
+            p=Vector((0.0,0.0,0.0));p[ia]=u+rng.uniform(-.14,.14);p[ib]=v+rng.uniform(-.14,.14)
+            axis=next(i for i in range(3) if i not in (ia,ib));p[axis]=off*(1 if nrm[axis]>0 else -1) if axis!=2 else off
+            p+=nrm*rng.uniform(.03,.08)
+            tilt=Vector((rng.uniform(-.35,.35),rng.uniform(-.35,.35),rng.uniform(-.35,.35)));tilt[axis]=0
+            key=rng.choices([main_c,accent,'white'],weights=[.62,.26,.12])[0]
+            bloom(p,(nrm+tilt).normalized(),rng.uniform(.045,.08),key)
+    for k,(vs,fs) in buckets.items():
+        if fs:ob=C.mesh('Rose_Blooms_'+k,vs,fs,mats[k],root);C.bc.shade_smooth(ob,60)
+    root['foliage_partner']='FOL hedge volume %.2f x %.2f x %.2f m centred on the prop origin'%(w,d,h)
 def save_prop(root,pid,category,source='original procedural v3',container=None):
     dest=PROPS/category/pid;dest.mkdir(parents=True,exist_ok=True);bpy.context.view_layer.update()
     obs=C.visuals();C.audit_visuals(obs);C.bc.uv_all(obs)
@@ -1110,7 +1152,10 @@ def main():
         root=begin(pid,'containers',cnt,'small' if w<.6 else 'large');chest(root,w,d,h,mat,wood=wood);save_prop(root,pid,'containers',container=cnt)
     # backpack and duffel_bag are soft TRELLIS bags built by assets/props/containers/{backpack,duffel_bag}/build_*.py
     # (2026-10-11); the old open_bag() tubs are never rebuilt here.
-    models={'privacy_panel':('fences',privacy),'privacy_gate':('fences',lambda r:privacy(r,True)),'rear_garage':('garden',rear_garage),'greenhouse':('garden',greenhouse),'shed':('garden',shed),'carport':('garden',carport),'pergola':('garden',lambda r:carport(r,True)),'picket_panel':('fences',fence),'picket_panel_short':('fences',lambda r:fence(r,width_override=1.75)),'garden_gate':('fences',lambda r:fence(r,gate=True)),'site_mesh_panel':('fences',lambda r:fence(r,mesh_site=True)),'concrete_barrier':('worksite',concrete_barrier),'hedge_frame':('garden',hedge_frame),'raised_planter':('garden',planter),'bookcase':('furniture',bookcase),'dining_table':('furniture',lambda r:furniture(r,'dining_table')),'bed':('furniture',lambda r:furniture(r,'bed')),'utility_pole':('utilities',pole)}
+    models={'privacy_panel':('fences',privacy),'privacy_gate':('fences',lambda r:privacy(r,True)),'rear_garage':('garden',rear_garage),'greenhouse':('garden',greenhouse),'shed':('garden',shed),'carport':('garden',carport),'pergola':('garden',lambda r:carport(r,True)),'picket_panel':('fences',fence),'picket_panel_short':('fences',lambda r:fence(r,width_override=1.75)),'garden_gate':('fences',lambda r:fence(r,gate=True)),'site_mesh_panel':('fences',lambda r:fence(r,mesh_site=True)),'concrete_barrier':('worksite',concrete_barrier),'hedge_frame':('garden',hedge_frame),'raised_planter':('garden',planter),'bookcase':('furniture',bookcase),'dining_table':('furniture',lambda r:furniture(r,'dining_table')),'bed':('furniture',lambda r:furniture(r,'bed')),'utility_pole':('utilities',pole),
+            'rose_blooms_frame':('garden',lambda r:rose_blooms(r,4.0,1.2,2.75,72,3,('+y','-y','+z'))),
+            'rose_blooms_low':('garden',lambda r:rose_blooms(r,2.0,.9,.85,30,5,('+y','-y','+z'))),
+            'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7))}
     for pid,(cat,fn) in models.items():
         if only and pid not in only:continue
         root=begin(pid,cat);fn(root);save_prop(root,pid,cat)

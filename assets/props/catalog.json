@@ -3788,6 +3788,118 @@
       "triangles": 7092,
       "collision_volumes": 50,
       "loot_slots": []
+    },
+    {
+      "id": "estate_car_open",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "abandoned"
+      ],
+      "glb": "props/vehicles/estate_car_open/estate_car_open.glb",
+      "lod1": "props/vehicles/estate_car_open/estate_car_open_lod1.glb",
+      "collision": "props/vehicles/estate_car_open/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.671164035797119,
+        4.501955986022949,
+        2.0532758235931396
+      ],
+      "triangles": 12000,
+      "collision_volumes": 9,
+      "loot_slots": []
+    },
+    {
+      "id": "city_car_open",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "abandoned"
+      ],
+      "glb": "props/vehicles/city_car_open/city_car_open.glb",
+      "lod1": "props/vehicles/city_car_open/city_car_open_lod1.glb",
+      "collision": "props/vehicles/city_car_open/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.7367312908172607,
+        3.9020986557006836,
+        2.194387674331665
+      ],
+      "triangles": 12000,
+      "collision_volumes": 8,
+      "loot_slots": []
+    },
+    {
+      "id": "rose_blooms_frame",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/rose_blooms_frame/rose_blooms_frame.glb",
+      "lod1": "props/garden/rose_blooms_frame/rose_blooms_frame_lod1.glb",
+      "collision": "props/garden/rose_blooms_frame/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.7878713607788086,
+        1.4732797145843506,
+        2.7646262645721436
+      ],
+      "triangles": 1404,
+      "collision_volumes": 0,
+      "loot_slots": []
+    },
+    {
+      "id": "rose_blooms_low",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/rose_blooms_low/rose_blooms_low.glb",
+      "lod1": "props/garden/rose_blooms_low/rose_blooms_low_lod1.glb",
+      "collision": "props/garden/rose_blooms_low/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.012258529663086,
+        1.1335316896438599,
+        0.6496275067329407
+      ],
+      "triangles": 576,
+      "collision_volumes": 0,
+      "loot_slots": []
+    },
+    {
+      "id": "rose_blooms_bush",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/rose_blooms_bush/rose_blooms_bush.glb",
+      "lod1": "props/garden/rose_blooms_bush/rose_blooms_bush_lod1.glb",
+      "collision": "props/garden/rose_blooms_bush/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.4287986755371094,
+        1.1693763732910156,
+        1.041036605834961
+      ],
+      "triangles": 540,
+      "collision_volumes": 0,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

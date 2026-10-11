@@ -1,0 +1,190 @@
+{
+ "id": "estate_car_open",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/envcore/veh/estate_car_open_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y4.5",
+ "target_tris": 12000,
+ "scale": 4.490254691016121,
+ "size_m": [
+  3.675,
+  4.5,
+  2.049
+ ],
+ "welded": 0,
+ "full_tris": 696511,
+ "hidden_of_proxy": [
+  83019,
+  120000
+ ],
+ "budget_tris": 12000,
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-a9edf02d22d309ac5/assets/props/vehicles/_trellis/hulls/estate_car_open.json",
+ "hulls": [
+  {
+   "name": "Vehicle_Lower",
+   "points": 4242,
+   "bounds": [
+    [
+     -0.99,
+     -2.252,
+     0.0
+    ],
+    [
+     0.989,
+     0.95,
+     0.99
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootFloor",
+   "points": 634,
+   "bounds": [
+    [
+     -0.962,
+     0.902,
+     0.001
+    ],
+    [
+     0.962,
+     2.088,
+     0.719
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Cabin",
+   "points": 1631,
+   "bounds": [
+    [
+     -0.949,
+     -1.296,
+     0.951
+    ],
+    [
+     0.95,
+     0.947,
+     1.599
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootRoof",
+   "points": 403,
+   "bounds": [
+    [
+     -0.719,
+     0.978,
+     1.4
+    ],
+    [
+     0.722,
+     1.787,
+     1.65
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootWall_L",
+   "points": 13,
+   "bounds": [
+    [
+     0.804,
+     0.949,
+     0.692
+    ],
+    [
+     0.962,
+     1.831,
+     1.068
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootWall_R",
+   "points": 16,
+   "bounds": [
+    [
+     -0.962,
+     0.9,
+     0.682
+    ],
+    [
+     -0.807,
+     1.835,
+     1.069
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Tailgate",
+   "points": 424,
+   "bounds": [
+    [
+     -0.781,
+     1.821,
+     1.667
+    ],
+    [
+     0.782,
+     2.25,
+     2.049
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_L",
+   "points": 468,
+   "bounds": [
+    [
+     0.99,
+     -0.773,
+     0.267
+    ],
+    [
+     1.836,
+     0.623,
+     1.469
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_R",
+   "points": 424,
+   "bounds": [
+    [
+     -1.835,
+     -0.803,
+     0.27
+    ],
+    [
+     -0.991,
+     0.627,
+     1.467
+    ]
+   ]
+  }
+ ],
+ "catalog": {
+  "id": "estate_car_open",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3",
+   "abandoned"
+  ],
+  "glb": "props/vehicles/estate_car_open/estate_car_open.glb",
+  "lod1": "props/vehicles/estate_car_open/estate_car_open_lod1.glb",
+  "collision": "props/vehicles/estate_car_open/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   3.671164035797119,
+   4.501955986022949,
+   2.0532758235931396
+  ],
+  "triangles": 12000,
+  "collision_volumes": 9,
+  "loot_slots": []
+ }
+}

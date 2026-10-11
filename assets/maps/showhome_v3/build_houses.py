@@ -114,6 +114,8 @@ def uf_rooms(north):
     if north:r['corridor']=(3.35,.30,4.55,8.90)
     else:r['corridor']=(3.35,4.60,4.55,8.90);r['ensuite']=(3.35,.30,4.55,4.48)
     return r
+PENDANTS={'living':[(7.2,4.6)],'kitchen':[(2.6,4.75),(2.6,5.85),(2.4,10.2)],'hall':[(8.6,9.9)],'landing':[(4.2,9.7)],
+          'master':[(7.3,4.4)],'bed2':[(1.8,3.2)],'bed3':[(1.8,9.0)]}
 def inside(r,u,v,e=1e-6):return r[0]-e<=u<=r[2]+e and r[1]-e<=v<=r[3]+e
 # ------------------------------------------------------------------------------------------------ geometry helpers
 def ppt(axis,c,a,z):
@@ -153,6 +155,7 @@ class Home:
         s.team=S.TEAMS['E' if s.colour=='clay' else 'W'];s.paint=ROOM_PAINT[s.colour]
         s.helper=S.House(s.team);s.acc=s.helper.acc            # reuse the v2 corner/band/panel emitters
         for k in ('glass','kitchen','bath','stair'):s.acc.setdefault(k,S.Acc())
+        s.lights=[]
         s.M=M;s.cols=[];s.ops=[];s.furniture=[];s.rng=random.Random({'sage_south':11,'sage_north':23,'clay_south':37,'clay_north':41}[s.id])
         s.rooms_uf=uf_rooms(s.north)
         s.missing_panel={'sage_south':('gable',3,1),'sage_north':('garden',5,1),'clay_south':('garden',4,1),'clay_north':('gable',6,1)}[s.id]
@@ -544,17 +547,56 @@ class Home:
                 ceil=[(STAIR_U0,STAIR_V0,VOID_U1,PC-.15)] if floor=='GF' else []
                 for (u0,v0,u1,v1) in rects_minus(r,ceil):
                     hquad(s.acc['interior'],u0,v0,u1,v1,zc,'wall',uvw(2.0,s.blk),mul(s.paint['hall'],1.1),up=False)
-                # ceiling light (some shattered: a dark socket only)
+                # lighting: pendant fixtures (with a real light) in the lived rooms, flush discs in the rest
                 cu,cv=(r[0]+r[2])/2,(r[1]+r[3])/2
-                if name in ('landing',) :cu,cv=3.9,9.6
+                if name=='landing':cu,cv=4.2,9.7
+                if name in PENDANTS:
+                    for pu,pv in PENDANTS[name]:s.pendant(pu,pv,zc,name)
+                    continue
                 lit=s.rng.random()<.6
                 pts=[V((cu+.2*math.cos(math.radians(a)),cv+.2*math.sin(math.radians(a)),zc-.012)) for a in range(0,360,30)]
                 s.acc['interior'].poly(pts,'lamp' if lit else 'paint',S.uv_box(1.0),WHITE if lit else S.C_DARK,want=(0,0,-1))
+        # rugs (worn, flush on the floor) and a floor lamp in the living room
+        for (u0,v0,u1,v1,z,room) in ((6.0,3.2,8.15,6.0,ZF,'living'),(5.5,5.6,8.9,8.4,ZU,'master'),(.7,1.0,2.9,3.6,ZU,'bed2')):
+            S.box(s.acc['interior'],(u0,v0,z),(u1,v1,z+.012),'fabric',mul(s.team['rug'],.9),S.uv_box(1.0),skip=((2,-1),))
+            S.box(s.acc['interior'],(u0+.12,v0+.12,z+.012),(u1-.12,v1-.12,z+.0135),'fabric',mul(s.team['rug'],.7),S.uv_box(1.0),skip=((2,-1),))
+        s.floor_lamp(9.62,8.38,ZF)
         # stair-well edge faces
         # slab edges round the stair well, facing into the well
         quad(s.acc['interior'],1,1,STAIR_V0,STAIR_U0,VOID_U1,ZS,ZU,'trim',S.uv_trim('sill_cream',0,2,ZS,ZU-ZS))
         quad(s.acc['interior'],0,-1,VOID_U1,STAIR_V0,PC-.15,ZS,ZU,'trim',S.uv_trim('sill_cream',1,2,ZS,ZU-ZS))
         s.radiators()
+    def light(s,u,v,z,watts,room):
+        """A real point light (exported as KHR_lights_punctual, RAW units: W -> cd). Warm, short range, no shadows
+        in the game; it makes the rooms read lived-in from outside and in the review renders."""
+        s.lights.append(dict(u=u,v=v,z=z,watts=watts,room=room))
+    def pendant(s,u,v,zc,room):
+        acc=s.acc['interior'];shade=mul(s.team['cushion'],1.0) if room in ('living','master') else srgb(224,220,206)
+        drop=.62 if zc>ZU else .70;zt=zc-drop;zb=zt-.26;n=12;r0,r1=.07,.21
+        S.box(acc,(u-.006,v-.006,zt),(u+.006,v+.006,zc),'metal',S.C_DARK,S.uv_box(1.0))
+        S.box(acc,(u-.05,v-.05,zc-.02),(u+.05,v+.05,zc),'paint',S.C_INT_WHITE,S.uv_box(1.0))
+        ring=lambda r,z:[V((u+r*math.cos(2*math.pi*k/n),v+r*math.sin(2*math.pi*k/n),z)) for k in range(n)]
+        top,bot=ring(r0,zt),ring(r1,zb)
+        for k in range(n):
+            a,b=k,(k+1)%n;q=[bot[a],bot[b],top[b],top[a]];mid=(bot[a]+bot[b])/2-V((u,v,(zt+zb)/2))
+            acc.poly(q,'paint',S.uv_box(1.0),shade,want=mid)
+            acc.poly(list(reversed(q)),'lamp',S.uv_box(1.0),WHITE)
+        acc.poly(list(reversed(top)),'paint',S.uv_box(1.0),shade,want=(0,0,1))
+        S.box(acc,(u-.035,v-.035,zb+.04),(u+.035,v+.035,zt-.02),'lamp',WHITE,S.uv_box(1.0))
+        # one real light per lived room (the second dining pendant and the bedrooms are fixtures only): 24 in all
+        if room in ('living','hall','landing','master') or (room=='kitchen' and not any(l['room']=='kitchen' for l in s.lights)):
+            s.light(u,v,zb+.06,60 if room in ('living','kitchen','landing') else 40,room)
+    def floor_lamp(s,u,v,z):
+        acc=s.acc['interior']
+        S.box(acc,(u-.16,v-.16,z),(u+.16,v+.16,z+.03),'metal',S.C_DARK,S.uv_box(1.0))
+        S.box(acc,(u-.012,v-.012,z+.03),(u+.012,v+.012,z+1.42),'metal',S.C_STEEL,S.uv_box(1.0))
+        n=12;ring=lambda r,zz:[V((u+r*math.cos(2*math.pi*k/n),v+r*math.sin(2*math.pi*k/n),zz)) for k in range(n)]
+        lo,hi=ring(.23,z+1.30),ring(.17,z+1.62)
+        for k in range(n):
+            a,b=k,(k+1)%n;q=[lo[a],lo[b],hi[b],hi[a]];mid=(lo[a]+lo[b])/2-V((u,v,z+1.46))
+            acc.poly(q,'fabric',S.uv_box(1.0),srgb(230,210,172),want=mid);acc.poly(list(reversed(q)),'lamp',S.uv_box(1.0),WHITE)
+        s.solid('FloorLamp',(u-.16,v-.16,z),(u+.16,v+.16,z+1.62),'sheet_metal',kind='player_clip')
+        s.light(u,v,z+1.45,35,'living')
     def radiators(s):
         """Panel radiators under the windows, on the room side of the wall."""
         for o in s.ops:
@@ -882,7 +924,8 @@ class Home:
         Z=ZU
         # living room: sofa facing a TV wall (the kitchen partition), bookcase on the solid hall wall
         put('sofa',8.55,4.6,(-1,0));put('tv_unit',5.25,4.6,(1,0));put('coffee_table',6.9,4.6,(-1,0))
-        put('bookcase',6.4,8.55,(0,-1));put('armchair',8.6,1.4,(-1,1))
+        put('bookcase',6.4,8.55,(0,-1));put('armchair',8.6,1.4,(-1,1));put('armchair',7.9,7.65,(-1,-1))
+        put('chest_of_drawers',9.45,.62,(0,1),lootable=True)
         # kitchen-diner: table with chairs, a lootable drawer unit as an island end
         put('dining_table',2.6,5.3,(1,0),rotate=90);
         for du,dv,face in ((-.75,0,(1,0)),(.75,0,(-1,0)),(0,-1.15,(0,1)),(0,1.15,(0,-1))):put('dining_chair',2.6+du,5.3+dv,face)
@@ -897,7 +940,7 @@ class Home:
         clutter=[('box_medium_open',9.55,7.2,(-1,0),0.0,False),('box_small',9.6,6.5,(-1,1),0.0,False),('box_large',5.6,1.2,(1,0),0.0,False),
                  ('box_small',1.3,1.9,(1,0),0.0,False),('holdall',6.3,9.15,(1,0),0.0,False),('suitcase_open',6.1,2.1,(0,1),Z,False),
                  ('laundry_basket',9.5,4.4,(-1,0),Z,False),('box_medium',1.0,4.4,(1,0),Z,False),('tv_old',2.75,5.45,(-1,0),Z,False),
-                 ('mattress',6.6,6.9,(1,0),0.0,False),('box_small',3.6,9.2,(1,0),Z,False),('backpack',2.6,8.1,(1,1),Z,True),
+                 ('mattress',7.2,4.6,(1,0),Z,False),('box_small',3.6,9.2,(1,0),Z,False),('backpack',2.6,8.1,(1,1),Z,True),
                  ('duffel_bag',8.7,1.0,(-1,0),Z,True),('box_large',2.85,7.0,(0,-1),Z,False)]
         R=random.Random(s.id+'_clutter')
         for pid,u,v,face,z,loot in clutter:
@@ -944,6 +987,11 @@ def main():
                 if mk=='privacy':ob['exception']='privacy_screen'
                 C.parent_keep(ob,root);objs.append(ob);part.append(ob)
         counts[h.id]=C.triangles(part)
+        for k,L_ in enumerate(h.lights):
+            data=bpy.data.lights.new('SH3_'+h.id+'_Light_'+L_['room']+'_'+str(k),'POINT');data.energy=L_['watts'];data.color=(1.0,.80,.58)
+            data.shadow_soft_size=.08;data.use_custom_distance=True;data.cutoff_distance=7.0
+            lo=bpy.data.objects.new(data.name,data);coll.objects.link(lo);lo.location=M@V((L_['u'],L_['v'],L_['z']))
+            lo['home']=h.id;lo['room']=L_['room'];C.parent_keep(lo,root);objs.append(lo)
         for c in h.cols:
             vs=[tuple(M@V(p)) for p in c['verts']];co=C.col_mesh(c['name'],vs,c['faces'],c['phys'],c['kind'],c['walkable']);C.parent_keep(co,root)
             for k,v in c['extra'].items():co[k]=v
@@ -962,7 +1010,7 @@ def main():
         if 'Privacy' in row['name']:row['exception']='privacy_screen'
     payload=json.loads((OUT/'collision_houses.json').read_text());payload['volumes']=rows;C.write(OUT/'collision_houses.json',payload)
     checks=qa(rows,homes)
-    C.export_glb(OUT/'houses.glb',[root]+objs);externalize(OUT/'houses.glb',C.HERE/'textures')
+    C.export_glb(OUT/'houses.glb',[root]+objs,lighting='RAW');externalize(OUT/'houses.glb',C.HERE/'textures')
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'houses.blend'))
     C.write(OUT/'houses_report.json',dict(design='2026-10-11 rebuild: one home design on a 1.2 m facade module, party wall halves per home, real GF living room + kitchen-diner, hall stair to a gallery landing',triangles=counts,total_triangles=sum(counts.values()),collision_volumes=len(rows),openings=openings,furniture=furniture,attached_garages=garages,qa=checks,
         module=dict(panel_m=MOD,long_facade_joints_home_v=GRID_L,gable_joints_home_u=GRID_G,gf=dict(sill_m=GF_SILL,head_m=GF_HEAD),uf=dict(sill_m=UF_SILL,head_m=UF_HEAD),door_head_m=DOOR_HEAD),

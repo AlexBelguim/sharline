@@ -156,11 +156,11 @@ def audit_visuals(obs):
     for ob in obs:
         assert len(ob.data.uv_layers),(ob.name,'no UV')
         for mat in ob.data.materials:assert mat and mat.get('phys') in PHYS,(ob.name,mat.name if mat else None,'no phys')
-def export_glb(path,obs):
+def export_glb(path,obs,lighting='SPEC'):
     audit_visuals([o for o in obs if o.type=='MESH' and not o.name.startswith('COL_')]);bpy.ops.object.select_all(action='DESELECT')
     for ob in obs:ob.select_set(True)
     bpy.context.view_layer.objects.active=obs[0]
-    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_normals=True,export_tangents=True,export_extras=True,export_lights=True,export_image_format='AUTO',export_vertex_color='NAME',export_vertex_color_name='Col',export_all_vertex_colors=False)
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_normals=True,export_tangents=True,export_extras=True,export_lights=True,export_image_format='AUTO',export_vertex_color='NAME',export_vertex_color_name='Col',export_all_vertex_colors=False,export_import_convert_lighting_mode=lighting)
 def triangles(obs):
     n=0
     for o in obs:

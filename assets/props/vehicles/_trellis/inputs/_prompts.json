@@ -34,5 +34,23 @@
   "seed": 23,
   "secs": 22.6,
   "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "city_car_open_s11": {
+  "prompt": "a small near-future European-style hatchback city car seen from the rear three-quarter view, showing its back and its left side, the rear hatch tailgate raised wide open upward revealing the boot with a packed suitcase and a soft duffel bag inside, the left front driver door swung wide open showing the seat inside, muted terracotta clay-red body paint, dark tinted windows, matte graphite bumpers and wheel-arch trims, slim pale tail-light strips, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 48.2,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "estate_car_open_s11": {
+  "prompt": "a near-future estate station wagon car seen from the rear three-quarter view, showing its back and its left side, a long flat roof with slim roof rails, the large rear tailgate raised wide open upward revealing a deep boot with stacked cardboard boxes and a bag inside, the left rear passenger door swung wide open, muted slate blue body paint, dark tinted windows, matte graphite bumpers and wheel-arch trims, slim pale tail-light strip, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 39.5,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "city_car_open_b_s11": {
+  "prompt": "a compact near-future electric city microcar seen from the rear three-quarter view, showing its back and its left side, a short tall rounded boxy body, the left door swung wide open showing the seat inside, muted cream body paint, dark tinted wrap-around windows, matte graphite bumpers and wheel-arch trims, slim pale tail-light strip, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 61.8,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
  }
 }

@@ -1,0 +1,174 @@
+{
+ "id": "city_car_open",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/envcore/veh/city_car_open_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y3.9",
+ "target_tris": 12000,
+ "scale": 3.907545399339778,
+ "size_m": [
+  3.731,
+  3.9,
+  2.193
+ ],
+ "welded": 0,
+ "full_tris": 694945,
+ "hidden_of_proxy": [
+  88742,
+  120000
+ ],
+ "budget_tris": 12000,
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-a9edf02d22d309ac5/assets/props/vehicles/_trellis/hulls/city_car_open.json",
+ "hulls": [
+  {
+   "name": "Vehicle_Lower",
+   "points": 3289,
+   "bounds": [
+    [
+     -0.916,
+     -1.953,
+     0.0
+    ],
+    [
+     0.919,
+     0.92,
+     0.95
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootFloor",
+   "points": 662,
+   "bounds": [
+    [
+     -0.88,
+     0.881,
+     0.01
+    ],
+    [
+     0.877,
+     1.842,
+     0.619
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Cabin",
+   "points": 1911,
+   "bounds": [
+    [
+     -0.877,
+     -1.049,
+     0.921
+    ],
+    [
+     0.874,
+     0.919,
+     1.658
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootWall_L",
+   "points": 65,
+   "bounds": [
+    [
+     0.7,
+     0.885,
+     0.605
+    ],
+    [
+     0.892,
+     1.696,
+     1.249
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_BootWall_R",
+   "points": 65,
+   "bounds": [
+    [
+     -0.889,
+     0.886,
+     0.61
+    ],
+    [
+     -0.7,
+     1.745,
+     1.248
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Hatch",
+   "points": 333,
+   "bounds": [
+    [
+     -0.729,
+     1.159,
+     1.623
+    ],
+    [
+     0.733,
+     1.95,
+     2.193
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_L",
+   "points": 473,
+   "bounds": [
+    [
+     0.932,
+     -0.876,
+     0.361
+    ],
+    [
+     1.87,
+     -0.11,
+     1.607
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_R",
+   "points": 430,
+   "bounds": [
+    [
+     -1.866,
+     -0.869,
+     0.365
+    ],
+    [
+     -0.93,
+     -0.107,
+     1.606
+    ]
+   ]
+  }
+ ],
+ "catalog": {
+  "id": "city_car_open",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3",
+   "abandoned"
+  ],
+  "glb": "props/vehicles/city_car_open/city_car_open.glb",
+  "lod1": "props/vehicles/city_car_open/city_car_open_lod1.glb",
+  "collision": "props/vehicles/city_car_open/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   3.7367312908172607,
+   3.9020986557006836,
+   2.194387674331665
+  ],
+  "triangles": 12000,
+  "collision_volumes": 8,
+  "loot_slots": []
+ }
+}

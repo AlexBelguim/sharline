@@ -7,7 +7,8 @@ WORK=${WORK:-/tmp/veh}
 BLENDER="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 mkdir -p "$WORK/inputs"
 # 1. Krea2 Turbo, no LoRA, 1024x1024, the trellis2 test's style suffix, front three-quarter view (two seeds each).
-python assets/props/vehicles/_trellis/gen_inputs.py --seeds 11,23 --out-dir "$WORK/inputs"
+python assets/props/vehicles/_trellis/gen_inputs.py --only city_car,moving_truck,kerb_pod --seeds 11,23 \
+  --out-dir "$WORK/inputs"
 # 2. TRELLIS.2 full template quality except the upsample stage: 1024 instead of 1536 (1536 ran ComfyUI out of
 #    VRAM while the game and another TRELLIS user shared the GPU), 2048 texture atlas, 700k faces, seed 42.
 for pick in city_car_s11:city_car moving_truck_s11:moving_truck kerb_pod_s23:kerb_pod; do

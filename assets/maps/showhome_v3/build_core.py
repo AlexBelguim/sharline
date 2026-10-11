@@ -292,6 +292,11 @@ def boundaries(root):
     for gname,g in GARDENS.items():
         if 'framed_hedge_x' in g:
             x=g['framed_hedge_x'];foliage(root,'framed_'+gname,(x-.6,646.8,0),(x+.6,655.2,2.75))
+    # rose bushes (the user's favourites from the original Showhome): small box hedges the game dresses with its
+    # leaf-and-rose cards; starter() adds the rose_blooms_bush flowers on each
+    for gname,g in GARDENS.items():
+        for k,(x,y) in enumerate(g.get('rose_bushes',[])):
+            foliage(root,'rose_%s_%d'%(gname,k),(x-.6,y-.6,0),(x+.6,y+.6,1.1),'hedge',density=1.2)
     # low hedges behind the pickets, broken only where the front paths come through
     for fx in (363.4,376.6):
         for y0,y1 in ((633.0,DOOR_Y[0]-1.25),(DOOR_Y[0]+1.25,DOOR_Y[1]-1.25),(DOOR_Y[1]+1.25,657.0)):
@@ -481,6 +486,13 @@ def starter():
     for g in GARDENS.values():
         for p in g['props']:place(p['id'],p['position'],p.get('yaw',0),face=p.get('face'))
     place('wheelie_bin',(391.1,664.3,0),face=(1,0));place('wheelie_bin',(391.1,665.3,0),face=(1,0))
+    # roses: blooms on every rose bush, on the framed rose hedges, and along the front low hedges near the doors
+    R=random.Random(23)
+    for g in GARDENS.values():
+        for x,y in g.get('rose_bushes',[]):place('rose_blooms_bush',(x,y,0),R.uniform(0,360))
+        for x,y,yaw in g.get('rose_frames',[]):place('rose_blooms_frame',(x,y,0),yaw)
+    for fx,ys in ((363.4,(636.0,651.8)),(376.6,(638.6,653.6))):
+        for y in ys:place('rose_blooms_low',(fx,y,0),90)
     # front gardens: pots by the doors, a kid's bike dropped on the lawn, a bag left on a path
     place('plant_pots',(361.4,DOOR_Y[0]-1.3,0),20);place('plant_pots',(378.3,DOOR_Y[1]+2.6,0),200)
     place('kids_bike',(362.3,638.4,0),35);place('holdall',(362.9,DOOR_Y[1]+.25,0),70)
