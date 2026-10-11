@@ -286,6 +286,8 @@ fn doors_of(
                 min_deg: num("min_deg").unwrap_or(0.0),
                 max_deg: num("max_deg").unwrap_or(100.0),
                 pieces: pieces_out,
+                motion: crate::interact::DoorMotion::Swing,
+                lock: None,
             },
         ));
     }

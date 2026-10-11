@@ -20,6 +20,8 @@ fn leaf(ajar: f32) -> DoorSpec {
         min_deg: -100.0,
         max_deg: 0.0,
         pieces: vec![DoorPiece { planes: b.planes, vertices, kind: BrushKind::Solid, look: Look::Prop, phys: None }],
+        motion: DoorMotion::Swing,
+        lock: None,
     };
     // The same leaf authored at `ajar`: its pieces turned there.
     let posed = spec.posed(ajar);
@@ -153,12 +155,12 @@ fn f_reaches_the_nearer_of_a_door_and_a_pickup() {
     let knife = GroundItem { id: 7, kind: PickupKind::Knife, pos: Vec3::new(0.5, 0.0, -1.6), ..Default::default() };
     let at_door = Vec3::Z;
     assert_eq!(target(&spec, &doors, &[], eye, at_door, |_| true), Some(Target::Door(0)));
-    assert_eq!(prompt(Target::Door(0), &doors), "Open door");
+    assert_eq!(prompt(Target::Door(0), &doors, 0, &[]), "Open door");
     let open = [(&d, DoorState { angle_deg: -100.0, target_deg: -100.0 })];
-    assert_eq!(prompt(Target::Door(0), &open), "Close door");
+    assert_eq!(prompt(Target::Door(0), &open, 0, &[]), "Close door");
     let down = (knife.pos - eye).normalize();
     assert_eq!(target(&spec, &doors, &[knife], eye, down, |_| true), Some(Target::Pickup(7, PickupKind::Knife)));
-    assert_eq!(prompt(Target::Pickup(7, PickupKind::Knife), &doors), "Pick up knife");
+    assert_eq!(prompt(Target::Pickup(7, PickupKind::Knife), &doors, 0, &[]), "Pick up knife");
     assert_eq!(target(&spec, &doors, &[knife], eye, down, |_| false), None, "no room");
     assert_eq!(target(&spec, &doors, &[knife], eye, -down, |_| true), None, "behind");
     let far = GroundItem { pos: eye + Vec3::new(0.0, -1.6, -3.0), ..knife };
@@ -182,6 +184,7 @@ fn pickups_are_first_come_first_served() {
         dir: (knife.pos - (feet + Vec3::Y * 1.6)).normalize_or(Vec3::NEG_Z),
         pressed,
         knife_room,
+        keys: 0,
     };
     // Walking over it.
     let mut items = vec![knife];
@@ -225,4 +228,136 @@ fn pickups_age_out() {
     let gone = age_pickups(&spec, &mut items, 1.0);
     assert_eq!(gone.len(), 2);
     assert!(items.is_empty());
+}
+
+/// A roll-up curtain 2.6 m wide (along x), 2.5 m tall, 5 cm thick in z, lifting into its drum at the top, locked with
+/// the second key of `names()`.
+fn curtain() -> DoorSpec {
+    let (min, max) = (Vec3::new(0.0, 0.0, -0.025), Vec3::new(2.6, 2.5, 0.025));
+    let b = Brush::cuboid(min, max, BrushKind::Solid);
+    let vertices = (0..8)
+        .map(|i| Vec3::new([min.x, max.x][i & 1], [min.y, max.y][(i >> 1) & 1], [min.z, max.z][i >> 2]))
+        .collect();
+    DoorSpec {
+        key: "storage_T1".into(),
+        node: "DOOR-T1".into(),
+        pivot: Vec3::new(1.3, 2.5, 0.0),
+        min_deg: 0.0,
+        max_deg: 100.0,
+        pieces: vec![DoorPiece { planes: b.planes, vertices, kind: BrushKind::Solid, look: Look::Metal, phys: None }],
+        motion: DoorMotion::Lift,
+        lock: Some("key_t1".into()),
+        ..Default::default()
+    }
+}
+
+fn names() -> Vec<crate::loot::KeySpec> {
+    ["key_t0", "key_t1"]
+        .iter()
+        .map(|id| crate::loot::KeySpec { id: (*id).into(), label: id.to_uppercase(), door: format!("door_{id}") })
+        .collect()
+}
+
+/// A roll-up door: shut, its collision is the authored curtain; raised, it shrinks up into the drum (never below the
+/// coil), so a player walks under it and a bullet passes; half up, a crouching player gets under it and a standing one
+/// does not. It takes `lift_s` to go all the way.
+#[test]
+fn a_roll_up_door_lifts_into_its_drum() {
+    let d = curtain();
+    let rules = data().doors;
+    let shut = &d.posed(0.0)[0];
+    assert!((shut.min - Vec3::new(0.0, 0.0, -0.025)).length() < 1e-4 && (shut.max.y - 2.5).abs() < 1e-4);
+    let up = &d.posed(100.0)[0];
+    assert!((up.max.y - 2.5).abs() < 1e-4, "the top stays at the drum: {:?}", up.max);
+    assert!((up.min.y - (2.5 - COIL_M)).abs() < 1e-3, "rolled up to the coil: {:?}", up.min);
+    let half = &d.posed(50.0)[0];
+    assert!((half.min.y - 1.25).abs() < 1e-3, "{:?}", half.min);
+    // The planes moved with it: a point under the raised curtain is outside it, one in the coil inside.
+    let inside = |b: &Brush, p: Vec3| b.planes.iter().all(|q| p.dot(q.normal) <= q.dist + 1e-4);
+    assert!(!inside(up, Vec3::new(1.3, 1.0, 0.0)) && inside(up, Vec3::new(1.3, 2.47, 0.0)));
+    assert!(inside(shut, Vec3::new(1.3, 1.0, 0.0)));
+    let level = Level { name: "unit".into(), doors: vec![d.clone()], ..Default::default() };
+    let (from, to) = (Vec3::new(1.3, 0.95, -1.0), Vec3::new(1.3, 0.95, 1.0));
+    let stand = Vec3::new(0.3, 0.9, 0.3);
+    let crouch = Vec3::new(0.3, 0.6, 0.3);
+    level.pose_doors(&[]);
+    assert!(level.world.trace_box(from, to, stand).hit(), "shut: blocked");
+    assert!(level.world.raycast(Vec3::new(1.3, 1.5, -1.0), Vec3::Z, 3.0).is_some(), "shut: a bullet stops");
+    level.pose_doors(&[DoorState { angle_deg: 50.0, target_deg: 50.0 }]);
+    assert!(level.world.trace_box(from, to, stand).hit(), "half up: a standing player bumps the curtain");
+    let (cf, ct) = (Vec3::new(1.3, 0.62, -1.0), Vec3::new(1.3, 0.62, 1.0));
+    assert!(!level.world.trace_box(cf, ct, crouch).hit(), "half up: a crouching player gets under");
+    level.pose_doors(&[DoorState { angle_deg: 100.0, target_deg: 100.0 }]);
+    assert!(!level.world.trace_box(from, to, stand).hit(), "up: through");
+    assert!(level.world.raycast(Vec3::new(1.3, 1.5, -1.0), Vec3::Z, 3.0).is_none(), "up: a bullet passes");
+    // From shut to up in lift_s, a tick at a time; F again lowers it; a player under it stops it above them.
+    let mut s = DoorState::authored(&d);
+    assert_eq!(s.angle_deg, 0.0);
+    s.toggle(&d);
+    assert_eq!(s.target_deg, 100.0);
+    let dt = 1.0 / 60.0;
+    let mut ticks = 0;
+    while s.step(&d, &rules, dt, |_| false) {
+        ticks += 1;
+        assert!(ticks < 1000);
+    }
+    assert_eq!(ticks, (rules.lift_s / dt - 1e-3).ceil() as i32, "it takes lift_s ({} s)", rules.lift_s);
+    s.toggle(&d);
+    let body = Vec3::new(1.3, 0.9, 0.0);
+    for _ in 0..600 {
+        s.step(&d, &rules, dt, |b| box_cuts(b, body, stand));
+    }
+    assert!(s.angle_deg > 20.0, "it stopped above the player: {}", s.angle_deg);
+    assert!(!box_cuts(&d.posed(s.angle_deg), body, stand));
+    assert_eq!(d.speed(&rules), 100.0 / rules.lift_s);
+}
+
+/// A locked door moves only for a player holding its key; the prompt says which key it needs, and what F does for one
+/// who holds it.
+#[test]
+fn a_locked_door_needs_its_key() {
+    let d = curtain();
+    let names = names();
+    assert!(!may_operate(&d, 0, &names));
+    assert!(!may_operate(&d, 0b01, &names), "the wrong key");
+    assert!(may_operate(&d, 0b10, &names));
+    assert!(may_operate(&leaf(0.0), 0, &names), "no lock: anyone");
+    let shut = [(&d, DoorState::default())];
+    assert_eq!(prompt(Target::Door(0), &shut, 0, &names), "Locked: KEY_T1");
+    assert_eq!(prompt(Target::Door(0), &shut, 0b10, &names), "Raise door");
+    let up = [(&d, DoorState { angle_deg: 100.0, target_deg: 100.0 })];
+    assert_eq!(prompt(Target::Door(0), &up, 0b10, &names), "Lower door");
+    assert_eq!(prompt(Target::Door(0), &up, 0, &names), "Locked: KEY_T1", "lowering needs the key too");
+    assert_eq!(prompt(Target::Pickup(3, PickupKind::Key(1)), &up, 0, &names), "Pick up KEY_T1");
+}
+
+/// Keys: a player takes one only if they do not hold it yet, and a key lying in the world never ages out or makes room
+/// for knives past `max_items`.
+#[test]
+fn keys_are_picked_up_once_and_never_age_out() {
+    let mut spec = data();
+    let key = GroundItem { id: 9, kind: PickupKind::Key(1), pos: Vec3::new(2.0, 0.0, 0.0), ..Default::default() };
+    let seeker = |keys| Seeker {
+        player: 5,
+        feet: key.pos,
+        eye: key.pos + Vec3::Y * 1.6,
+        dir: Vec3::NEG_Y,
+        pressed: false,
+        knife_room: false,
+        keys,
+    };
+    let mut items = vec![key];
+    assert!(take_pickups(&spec, &mut items, &[seeker(0b10)]).is_empty(), "already held");
+    assert_eq!(take_pickups(&spec, &mut items, &[seeker(0b01)]).len(), 1, "another key: room for it");
+    assert!(room_for(PickupKind::Key(0), false, 0b10) && !room_for(PickupKind::Key(1), true, 0b10));
+    spec.pickup.life_s = 1.0;
+    spec.pickup.max_items = 1;
+    let knife = |id| GroundItem { id, ..Default::default() };
+    let mut items = vec![key, knife(1), knife(2)];
+    let gone = age_pickups(&spec, &mut items, 0.1);
+    assert_eq!(gone.iter().map(|g| g.id).collect::<Vec<_>>(), vec![1], "the oldest knife past the cap, not the key");
+    let gone = age_pickups(&spec, &mut items, 5.0);
+    assert_eq!(gone.len(), 1);
+    assert_eq!(items.len(), 1, "the key stays");
+    assert_eq!(items[0].id, 9);
 }

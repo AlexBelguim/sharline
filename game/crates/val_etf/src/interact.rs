@@ -8,6 +8,11 @@
 //! - **Every client** (the host's own too): the doors' collision posed from the replicated states (so prediction moves
 //!   against the doors where the host has them), the doors' drawn leaves turned with them, the knives lying around
 //!   drawn, and the HUD's prompt ([`InteractPrompt`]: "F  Open door", "F  Pick up knife").
+//! - **Locked roll-up doors and keys** (DESIGN_DELTAS.md section 76): on the extraction map the host lays the raid's
+//!   keys on their containers (`loot.ron`: the storage office's key cabinet and floor safe) as pick-ups that never age
+//!   out; a player who takes one holds it ([`vetf_sim::items::ItemState::keys`]) until they die, then it drops where
+//!   they fell. F on a locked door moves it only for its key's holder. A roll-up door's drawn curtain (its
+//!   `DOOR-<unit>_*` kit nodes) rolls up into its drum with the door's state, as its collision does.
 
 use crate::AppState;
 use crate::config::{CurrentLevel, Data};
@@ -18,8 +23,10 @@ use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::interact::{
-    DoorState, GroundItem, PickupKind, Seeker, Target, age_pickups, box_cuts, prompt, take_pickups, target,
+    DoorMotion, DoorState, GroundItem, PickupKind, Seeker, Target, age_pickups, box_cuts, may_operate, prompt,
+    room_for, take_pickups, target,
 };
+use vetf_sim::loot::LootFile;
 
 pub struct InteractPlugin;
 
@@ -34,7 +41,15 @@ impl Plugin for InteractPlugin {
             )
             .add_systems(
                 Update,
-                (pose_doors, turn_door_leaves, tag_door_leaves, draw_pickups, find_prompt)
+                (
+                    pose_doors,
+                    turn_door_leaves,
+                    tag_door_leaves,
+                    tag_rollup_leaves,
+                    raise_rollup_leaves,
+                    draw_pickups,
+                    find_prompt,
+                )
                     .run_if(in_state(AppState::InGame)),
             )
             .add_systems(OnExit(AppState::InGame), forget_host_pickups);
@@ -57,6 +72,47 @@ pub struct HostPickups {
     entities: HashMap<u32, Entity>,
     /// The level and match phase they belong to: a new map or phase clears them (and puts the doors back).
     key: Option<(String, Option<MatchPhase>)>,
+    /// How many times the level's loot was laid out (the seed of its rolls).
+    raids: u64,
+}
+
+impl HostPickups {
+    /// Lay a pick-up in the world: the host's list and a replicated entity.
+    fn lay(&mut self, commands: &mut Commands, kind: PickupKind, pos: Vec3, yaw: f32) {
+        self.next = self.next.wrapping_add(1);
+        let item = GroundItem { id: self.next, kind, pos, yaw, age_s: 0.0 };
+        self.items.push(item);
+        let e = commands
+            .spawn((
+                Name::new(format!("Pick-up {}", item.id)),
+                WorldPickup(item),
+                Replicate::to_clients(NetworkTarget::All),
+                DespawnOnExit(AppState::InGame),
+            ))
+            .id();
+        self.entities.insert(item.id, e);
+    }
+}
+
+/// The raid's keys on the extraction map: where the level's loot spots' containers hold one (`loot.ron`), each laid
+/// on its container ([`LootFile::rest_point`]).
+fn level_keys(
+    data: &vetf_sim::GameData,
+    level: &vetf_sim::level::Level,
+    map: &vetf_sim::maps::extraction::ExtractionMap,
+    seed: u64,
+) -> Vec<(u8, Vec3)> {
+    let p = &map.placements;
+    let spots: Vec<vetf_sim::build_mode::LootSpot> =
+        p.loot_spots.iter().filter(|s| s.mode == "all" || s.mode == "extraction").cloned().collect();
+    data.loot
+        .keys_in(&spots, seed)
+        .into_iter()
+        .map(|(k, i)| {
+            let at = vetf_sim::build_mode::collision::design_to_bevy(spots[i].position, p.origin);
+            (k, LootFile::rest_point(&level.world, Vec3::new(at[0] as f32, at[1] as f32, at[2] as f32)))
+        })
+        .collect()
 }
 
 fn forget_host_pickups(mut pickups: ResMut<HostPickups>) {
@@ -92,6 +148,7 @@ pub(crate) fn host_interact(
     mut presses: MessageReader<InteractPressed>,
     mut players: Query<(Entity, &PlayerId, &PlayerMove, &PlayerLook, &Vitals, &mut PlayerItems)>,
     mut doors: Query<(Entity, &mut LevelDoor)>,
+    extraction: Option<Res<crate::extraction::CurrentExtraction>>,
     mut commands: Commands,
 ) {
     let Some(level) = level else {
@@ -107,12 +164,22 @@ pub(crate) fn host_interact(
             commands.entity(*e).try_despawn();
         }
         let keep_landed = std::mem::take(&mut pickups.landed);
-        *pickups = HostPickups { key: Some(key), ..default() };
+        let raids = pickups.raids.wrapping_add(1);
+        *pickups = HostPickups { key: Some(key), raids, ..default() };
         pickups.landed = keep_landed;
         for (_, mut d) in &mut doors {
             if let Some(spec) = level.doors.get(d.index as usize) {
                 d.state = DoorState::authored(spec);
             }
+        }
+        // The raid's keys, on their containers.
+        if let Some(map) = extraction.as_ref().filter(|_| crate::extraction::is_extraction(&level.name)) {
+            for (k, pos) in level_keys(&data, &level, &map.0, raids) {
+                pickups.lay(&mut commands, PickupKind::Key(k), pos, k as f32 * 1.7);
+            }
+        }
+        for (_, _, _, _, _, mut items) in &mut players {
+            items.0.keys = 0;
         }
     }
     // One replicated entity per door of the level.
@@ -145,17 +212,33 @@ pub(crate) fn host_interact(
         let (eye, dir) = (mv.0.eye_pos(), vetf_sim::input::view_dir(look.yaw, look.pitch));
         let pairs: Vec<(&vetf_sim::interact::DoorSpec, DoorState)> =
             states.iter().filter_map(|(_, d)| Some((level.doors.get(d.index as usize)?, d.state))).collect();
-        let room = knife_room(&data, items);
-        match target(spec, &pairs, &pickups.items, eye, dir, |_| room) {
+        let (room, keys) = (knife_room(&data, items), items.0.keys);
+        match target(spec, &pairs, &pickups.items, eye, dir, |k| room_for(k, room, keys)) {
             Some(Target::Door(i)) => {
                 let index = states[i].1.index as usize;
-                states[i].1.state.toggle(&level.doors[index]);
+                // A locked door moves only for the holder of its key.
+                if may_operate(&level.doors[index], keys, &data.loot.keys) {
+                    states[i].1.state.toggle(&level.doors[index]);
+                }
             }
             Some(Target::Pickup(..)) => {
-                seekers.push(Seeker { player: id.0, feet: mv.0.pos, eye, dir, pressed: true, knife_room: room })
+                seekers.push(Seeker { player: id.0, feet: mv.0.pos, eye, dir, pressed: true, knife_room: room, keys })
             }
             None => {}
         }
+    }
+    // The dead let go of their keys: they drop where they fell.
+    let mut dropped: Vec<(PickupKind, Vec3, f32)> = Vec::new();
+    for (_, _, mv, look, v, mut items) in &mut players {
+        if v.health.dead && items.0.keys != 0 {
+            for (n, k) in items.0.take_keys().into_iter().enumerate() {
+                let at = mv.0.pos + Quat::from_rotation_y(look.yaw + n as f32 * 1.3) * Vec3::new(0.0, 0.0, -0.35);
+                dropped.push((PickupKind::Key(k), at, look.yaw + n as f32));
+            }
+        }
+    }
+    for (kind, pos, yaw) in dropped {
+        pickups.lay(&mut commands, kind, LootFile::rest_point(&level.world, pos + Vec3::Y * 0.3), yaw);
     }
     // Then everyone (alive) walking over something.
     for (e, id, mv, look, v, items) in &players {
@@ -172,6 +255,7 @@ pub(crate) fn host_interact(
             dir,
             pressed: false,
             knife_room: room,
+            keys: items.0.keys,
         });
     }
     let HostPickups { items, entities, .. } = &mut *pickups;
@@ -184,23 +268,13 @@ pub(crate) fn host_interact(
                 PickupKind::Knife => {
                     it.0.throw.left.pick_up_knife(data.throwables.knife.carry_max);
                 }
+                PickupKind::Key(k) => it.0.give_key(k),
             }
         }
     }
     // The knives that came to rest this tick lie there now.
     for (kind, pos, yaw) in std::mem::take(&mut pickups.landed) {
-        pickups.next = pickups.next.wrapping_add(1);
-        let item = GroundItem { id: pickups.next, kind, pos, yaw, age_s: 0.0 };
-        pickups.items.push(item);
-        let e = commands
-            .spawn((
-                Name::new(format!("Pick-up {}", item.id)),
-                WorldPickup(item),
-                Replicate::to_clients(NetworkTarget::All),
-                DespawnOnExit(AppState::InGame),
-            ))
-            .id();
-        pickups.entities.insert(item.id, e);
+        pickups.lay(&mut commands, kind, pos, yaw);
     }
     let HostPickups { items, entities, .. } = &mut *pickups;
     for gone in age_pickups(spec, items, dt) {
@@ -292,29 +366,137 @@ fn turn_door_leaves(doors: Query<&LevelDoor>, mut leaves: Query<(&DoorLeaf, &mut
     }
 }
 
+/// A roll-up door's drawn curtain: one `DOOR-<unit>_+00_+00_<material>` node of the extraction kit (curtain, rail,
+/// handle, lock), its exported place, the door it belongs to.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct RollupLeaf {
+    pub index: usize,
+    pub rest: Transform,
+}
+
+/// Find each roll-up door's nodes in the drawn kit once its scene is in: a node named `<door node>_...` whose parent
+/// is not one (the mesh primitives under it carry the same name).
+fn tag_rollup_leaves(
+    level: Option<Res<CurrentLevel>>,
+    nodes: Query<(Entity, &Name, &Transform, Option<&ChildOf>), (Added<Name>, Without<RollupLeaf>)>,
+    names: Query<&Name>,
+    mut commands: Commands,
+) {
+    let Some(level) = level else { return };
+    if !level.doors.iter().any(|d| d.motion == DoorMotion::Lift) {
+        return;
+    }
+    let door_of = |name: &str| {
+        level.doors.iter().position(|d| {
+            d.motion == DoorMotion::Lift && name.strip_prefix(d.node.as_str()).is_some_and(|rest| rest.starts_with('_'))
+        })
+    };
+    for (e, name, t, parent) in &nodes {
+        if !name.as_str().starts_with("DOOR-") {
+            continue;
+        }
+        let Some(index) = door_of(name.as_str()) else { continue };
+        let parent_is_part =
+            parent.and_then(|p| names.get(p.parent()).ok()).is_some_and(|n| door_of(n.as_str()).is_some());
+        if !parent_is_part {
+            commands.entity(e).insert(RollupLeaf { index, rest: *t });
+        }
+    }
+}
+
+/// Roll each drawn curtain up into its drum with its door: scaled toward the drum by the same fraction its collision
+/// keeps ([`vetf_sim::interact::DoorSpec::lift_scale`]).
+fn raise_rollup_leaves(
+    level: Option<Res<CurrentLevel>>,
+    doors: Query<&LevelDoor>,
+    mut leaves: Query<(&RollupLeaf, &mut Transform)>,
+) {
+    let Some(level) = level else { return };
+    for (leaf, mut t) in &mut leaves {
+        let Some(spec) = level.doors.get(leaf.index) else { continue };
+        let at = doors.iter().find(|d| d.index as usize == leaf.index).map_or(spec.ajar_deg, |d| d.state.angle_deg);
+        let (top, s) = spec.lift_scale(at);
+        let m = Mat4::from_translation(Vec3::Y * top * (1.0 - s))
+            * Mat4::from_scale(Vec3::new(1.0, s, 1.0))
+            * leaf.rest.to_matrix();
+        let want = Transform::from_matrix(m);
+        if !t.translation.abs_diff_eq(want.translation, 1e-4) || !t.scale.abs_diff_eq(want.scale, 1e-5) {
+            *t = want;
+        }
+    }
+}
+
 /// The knife models lying in the world: one drawn per pick-up, gone with it.
 #[derive(Component)]
 struct PickupLook(Entity);
 
+/// A key lying in the world: a bright fob on a ring with the key, made here (no model yet).
+#[derive(Default)]
+struct KeyLook {
+    parts: Vec<(Handle<Mesh>, Handle<StandardMaterial>, Transform)>,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn draw_pickups(
     mut commands: Commands,
     server: Res<AssetServer>,
     added: Query<(Entity, &WorldPickup), Added<WorldPickup>>,
     live: Query<(), With<WorldPickup>>,
     looks: Query<(Entity, &PickupLook)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut key_look: Local<KeyLook>,
 ) {
     for (e, p) in &added {
-        let path = match p.0.kind {
-            PickupKind::Knife => "models/weapons/knife/knife_throw_ground.glb",
-        };
-        commands.spawn((
-            Name::new("Knife on the ground"),
-            PickupLook(e),
-            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
-            Transform::from_translation(p.0.pos).with_rotation(Quat::from_rotation_y(p.0.yaw)),
-            Visibility::Inherited,
-            DespawnOnExit(AppState::InGame),
-        ));
+        let place = Transform::from_translation(p.0.pos).with_rotation(Quat::from_rotation_y(p.0.yaw));
+        match p.0.kind {
+            PickupKind::Knife => {
+                commands.spawn((
+                    Name::new("Knife on the ground"),
+                    PickupLook(e),
+                    WorldAssetRoot(
+                        server.load(GltfAssetLabel::Scene(0).from_asset("models/weapons/knife/knife_throw_ground.glb")),
+                    ),
+                    place,
+                    Visibility::Inherited,
+                    DespawnOnExit(AppState::InGame),
+                ));
+            }
+            PickupKind::Key(_) => {
+                if key_look.parts.is_empty() {
+                    let fob = materials.add(StandardMaterial {
+                        base_color: Color::srgb(0.95, 0.42, 0.08),
+                        emissive: LinearRgba::rgb(0.9, 0.3, 0.04) * 1.5,
+                        perceptual_roughness: 0.6,
+                        ..default()
+                    });
+                    let steel = materials.add(StandardMaterial {
+                        base_color: Color::srgb(0.78, 0.76, 0.7),
+                        metallic: 0.9,
+                        perceptual_roughness: 0.35,
+                        ..default()
+                    });
+                    key_look.parts = vec![
+                        (meshes.add(Cuboid::new(0.08, 0.014, 0.045)), fob, Transform::from_xyz(0.0, 0.007, 0.0)),
+                        (meshes.add(Torus::new(0.012, 0.018)), steel.clone(), Transform::from_xyz(0.055, 0.004, 0.0)),
+                        (meshes.add(Cuboid::new(0.06, 0.004, 0.015)), steel, Transform::from_xyz(0.1, 0.002, 0.01)),
+                    ];
+                }
+                commands
+                    .spawn((
+                        Name::new("Key on the ground"),
+                        PickupLook(e),
+                        place,
+                        Visibility::Inherited,
+                        DespawnOnExit(AppState::InGame),
+                    ))
+                    .with_children(|c| {
+                        for (mesh, material, t) in &key_look.parts {
+                            c.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(material.clone()), *t));
+                        }
+                    });
+            }
+        }
     }
     for (look, of) in &looks {
         if !live.contains(of.0) {
@@ -344,13 +526,37 @@ fn find_prompt(
         let states = door_states(level, &all);
         let pairs: Vec<(&vetf_sim::interact::DoorSpec, DoorState)> = level.doors.iter().zip(states).collect();
         let items_on_ground: Vec<GroundItem> = pickups.iter().map(|p| p.0).collect();
-        let room = knife_room(&data, items);
+        let (room, keys) = (knife_room(&data, items), items.0.keys);
         let eye = mv.0.eye_pos();
         let dir = vetf_sim::input::view_dir(control.yaw, control.pitch);
-        let t = target(&data.interact, &pairs, &items_on_ground, eye, dir, |_| room)?;
-        Some(prompt(t, &pairs))
+        let t = target(&data.interact, &pairs, &items_on_ground, eye, dir, |k| room_for(k, room, keys))?;
+        Some(prompt(t, &pairs, keys, &data.loot.keys))
     })();
     if out.0 != want {
         out.0 = want;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The extraction map's raid keys (DESIGN_DELTAS 76): the four locked storage units' keys, laid on the office's key
+    /// cabinet and floor safe in the manager's office, whatever the raid's seed.
+    #[test]
+    fn the_extraction_map_lays_the_four_unit_keys_on_their_containers() {
+        let data = vetf_sim::GameData::embedded();
+        let map = vetf_sim::maps::extraction::load(crate::config::assets_root()).expect("the extraction map loads");
+        for seed in [1, 2, 77] {
+            let keys = level_keys(&data, &map.level, &map, seed);
+            let mut ids: Vec<u8> = keys.iter().map(|(k, _)| *k).collect();
+            ids.sort();
+            assert_eq!(ids, vec![0, 1, 2, 3]);
+            for (_, p) in keys {
+                // the manager's office: design x 1119..1125, y 768.6..774 (Bevy z = -y), above its floor (+3.65)
+                assert!((1119.0..1125.5).contains(&p.x) && (-774.0..-768.0).contains(&p.z), "{p}");
+                assert!(p.y > 4.0, "on its container: {p}");
+            }
+        }
     }
 }

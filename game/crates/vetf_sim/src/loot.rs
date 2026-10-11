@@ -222,6 +222,16 @@ impl LootFile {
         out
     }
 
+    /// Where a thing from a container at `at` (the loot spot, in the level's frame) lies: on top of whatever is
+    /// under the point a metre above it (the container's lid or shelf, the floor), so it shows and F reaches it.
+    pub fn rest_point(world: &crate::movement::collision::CollisionWorld, at: glam::Vec3) -> glam::Vec3 {
+        let from = at + glam::Vec3::Y;
+        match world.raycast(from, glam::Vec3::NEG_Y, 2.0) {
+            Some((t, _)) => from - glam::Vec3::Y * (t - 0.01),
+            None => at,
+        }
+    }
+
     /// Whether `item` is a real item of the game: the id exists in its list (a gun in the game, a halo with a core,
     /// rounds a loadout can load).
     pub fn problem_with(&self, item: &LootItem, data: &crate::GameData) -> Option<String> {

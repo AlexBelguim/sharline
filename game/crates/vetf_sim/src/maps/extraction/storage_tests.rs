@@ -2,7 +2,8 @@
 //! jetpack hops but nobody walks through, its gates and breaches open; the row roofs a jump and a mantle reach; the
 //! half-raised doors a crouching player passes and a standing one does not; closed curtains that stop players and
 //! catch bullets; the block's three stairs, its walkway and the loading-bay canopy a player walks and mantles onto;
-//! nothing walkable high enough to be a nest; the loot.
+//! nothing walkable high enough to be a nest; the loot; the four locked units' roll-up doors, which rise for the holder
+//! of their key (DESIGN_DELTAS 76).
 use super::*;
 use crate::data::{GameData, WeightClass};
 use crate::input::{Buttons, InputFrame};
@@ -87,7 +88,9 @@ fn storage_fence_gates_and_breaches() {
     let y0 = yard();
     assert!((y0 - 3.5).abs() < 0.05, "the storage pad is at 3.5: {y0}");
     // the palisade stops a walking player, a jetpacker clears it (no ceiling over it)
-    for (a, c) in [((1160.0, 757.0), (1160.0, 767.0)), ((1072.0, 850.0), (1082.0, 850.0)), ((1222.0, 820.0), (1212.0, 820.0))] {
+    for (a, c) in
+        [((1160.0, 757.0), (1160.0, 767.0)), ((1072.0, 850.0), (1082.0, 850.0)), ((1222.0, 820.0), (1212.0, 820.0))]
+    {
         let ground = map().terrain.height_at(b(a.0, a.1, 0.0)).unwrap().max(y0) - y0;
         assert!(blocked(a, c, ground + 0.4, STAND), "the fence stops a player at {a:?}");
         assert!(!blocked(a, c, ground + 3.0, STAND), "a jetpacker hops the fence at {a:?}");
@@ -154,7 +157,7 @@ fn storage_block_stairs_walkway_and_canopy() {
         ("vehicle canopy", 1098.0, 768.0, 4.2),
         ("dock", 1198.0, 804.0, 1.2),
     ] {
-        let from = if h < 3.0 { 3.0 } else { 12.0 };            // under the canopy for the dock
+        let from = if h < 3.0 { 3.0 } else { 12.0 }; // under the canopy for the dock
         let z = top(x, y, from).unwrap_or(-9.0);
         assert!((z - h).abs() < 0.12, "{what} at +{h}: {z}");
     }
@@ -239,7 +242,8 @@ fn storage_aisles_have_lanes_and_broken_lines() {
             .collect();
         // breadth first from the south row to the north row (8-connected)
         let mut seen = vec![vec![false; nx]; ny];
-        let mut queue: std::collections::VecDeque<(usize, usize)> = (0..nx).filter(|&i| free[0][i]).map(|i| (0, i)).collect();
+        let mut queue: std::collections::VecDeque<(usize, usize)> =
+            (0..nx).filter(|&i| free[0][i]).map(|i| (0, i)).collect();
         for &(j, i) in &queue {
             seen[j][i] = true;
         }
@@ -313,4 +317,107 @@ fn storage_has_no_nest() {
     let d = GameData::embedded();
     let reach = d.movement.jetpack.max_rise_m[&WeightClass::Light] + d.movement.mantle.max_ledge;
     assert!(reach < 8.2, "a jet and a mantle from the yard reach {reach}, the parapet is at +8.2");
+}
+
+/// The four locked units (DESIGN_DELTAS 76): each roll-up door is a level door that lifts, its lock names a key that
+/// `loot.ron` defines for that door; shut it stops a player and a shot, raised (its key's holder pressed F) the player
+/// walks in. The keys lie in the office where a player standing there reaches them with F.
+#[test]
+fn storage_locked_units_open_with_their_keys() {
+    let d = GameData::embedded();
+    // A copy of its own: its doors move here only (the shared map's doors stay shut for the other tests).
+    let m = load(&assets()).expect("the extraction map loads");
+    let level = &m.level;
+    assert_eq!(
+        level.doors.len(),
+        4,
+        "the four locked units' doors: {:?}",
+        level.doors.iter().map(|x| &x.key).collect::<Vec<_>>()
+    );
+    for unit in ["R1E10", "R3E05", "R4W18", "H1_lock"] {
+        let door = level.doors.iter().find(|x| x.key == format!("storage_{unit}")).unwrap_or_else(|| panic!("{unit}"));
+        assert_eq!(door.motion, crate::interact::DoorMotion::Lift);
+        assert_eq!(door.node, format!("DOOR-{}", unit.replace('_', "-")), "the kit node the game raises");
+        let lock = door.lock.as_deref().expect("locked");
+        let key = d.loot.keys.iter().find(|k| k.id == lock).unwrap_or_else(|| panic!("{lock} is a loot.ron key"));
+        assert_eq!(key.door, door.key);
+        assert!(!crate::interact::may_operate(door, 0, &d.loot.keys));
+        let held = 1u64 << d.loot.key_index(lock).unwrap();
+        assert!(crate::interact::may_operate(door, held, &d.loot.keys));
+    }
+    let yard_y = m.terrain.height_at(b(1145.0, 826.0, 0.0)).unwrap();
+    let walk_in = |x: f32, y: f32, feet: f32, yaw: f32| {
+        let mods = MoveModifiers::unarmored(&d);
+        let mut st = MoveState::spawn(b(x, y, yard_y + feet + 0.02), d.movement.jetpack.fuel_s);
+        let input = InputFrame { movement: Vec2::Y, yaw, ..Default::default() };
+        for _ in 0..(2.0 / DT) as usize {
+            movement::step(&d, level, &mut st, &input, &mods, DT);
+        }
+        st
+    };
+    let pose = |open: &str| {
+        let states: Vec<crate::interact::DoorState> = level
+            .doors
+            .iter()
+            .map(|x| {
+                let a = if x.key == open { 100.0 } else { 0.0 };
+                crate::interact::DoorState { angle_deg: a, target_deg: a }
+            })
+            .collect();
+        level.pose_doors(&states);
+    };
+    const WEST: f32 = FRAC_PI_2;
+    // R3E05: west into the unit (its curtain at x 1136.92..1136.97, y 819.0..821.6) from the 1.3 m gap between the
+    // door and the sedan parked along A3's west side in front of it
+    pose("");
+    let st = walk_in(1137.65, 820.3, 0.0, WEST);
+    assert!(st.pos.x > 1137.0, "the shut door stops a player: {}", st.pos);
+    let shot = level.world.raycast(b(1137.65, 820.3, yard_y + 1.3), Vec3::NEG_X, 10.0).map(|h| h.0);
+    assert!(shot.is_some_and(|t| (t - 0.68).abs() < 0.1), "the shut curtain catches a shot at its face: {shot:?}");
+    pose("storage_R3E05");
+    let st = walk_in(1137.65, 820.3, 0.0, WEST);
+    assert!(st.pos.x < 1135.8, "raised: in the unit: {}", st.pos);
+    let shot = level.world.raycast(b(1137.65, 820.3, yard_y + 1.3), Vec3::NEG_X, 10.0).map(|h| h.0);
+    assert!(shot.is_none_or(|t| t > 1.2), "raised: a shot goes in: {shot:?}");
+    // H1_lock: the block's upper corridor (+3.6), east into the deep unit (its curtain at x 1199.23..1199.28)
+    pose("");
+    let st = walk_in(1197.9, 849.55, 3.6, EAST);
+    assert!(st.pos.x < 1199.2, "the shut door stops a player: {}", st.pos);
+    pose("storage_H1_lock");
+    let st = walk_in(1197.9, 849.55, 3.6, EAST);
+    assert!(st.pos.x > 1200.5 && (st.pos.y - yard_y - 3.6).abs() < 0.1, "raised: in the unit: {}", st.pos);
+    pose("");
+    // The keys: they lie on the office's key cabinet and floor safe (`LootFile::rest_point`), within F's reach of the
+    // eye of a player standing on the office floor nearby, with nothing in between.
+    let sh = m.showhome.as_ref().unwrap();
+    for id in ["storage_loot_office_keys", "storage_loot_office_safe"] {
+        let s = sh.placements.loot_spots.iter().find(|l| l.id == id).unwrap();
+        let at = crate::loot::LootFile::rest_point(
+            &level.world,
+            b(s.position[0] as f32, s.position[1] as f32, s.position[2] as f32),
+        );
+        assert!(at.y > s.position[2] as f32 + 0.2, "{id}: the key lies on its container: {at}");
+        let eye_h = d.movement.eye_height.stand;
+        let reachable = (0..16).any(|k| {
+            let a = k as f32 * std::f32::consts::TAU / 16.0;
+            (0..3).any(|r| {
+                let r = 0.6 + 0.25 * r as f32;
+                let foot = b(s.position[0] as f32 + r * a.cos(), s.position[1] as f32 + r * a.sin(), yard_y + 1.0);
+                let down = level.world.trace_box(foot, foot - Vec3::Y * 2.0, STAND * Vec3::new(1.0, 0.0, 1.0));
+                if !down.hit() || down.start_solid || !down.walkable || (down.end.y - yard_y - 0.15).abs() > 0.1 {
+                    return false;
+                }
+                let feet = down.end + Vec3::Y * 0.02;
+                let centre = feet + Vec3::Y * (STAND.y + 0.02);
+                if level.world.trace_solid(centre, centre, STAND).start_solid {
+                    return false;
+                }
+                let eye = feet + Vec3::Y * eye_h;
+                let to = at - eye;
+                let seen = level.world.raycast(eye, to.normalize(), to.length() - 0.05).is_none();
+                to.length() <= d.interact.reach_m && seen
+            })
+        });
+        assert!(reachable, "{id}: a player on the office floor reaches it with F");
+    }
 }

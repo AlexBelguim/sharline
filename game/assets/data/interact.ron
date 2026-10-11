@@ -21,5 +21,8 @@
         // gates) swings this fast. It starts as the map was authored (often ajar); F opens it to its far limit, or
         // shuts it when it is more than half open. It stops where it would cut into a player.
         speed_deg_s: 260.0,
+        // A roll-up door (a locked storage unit's, DESIGN_DELTAS 76) takes this long from shut to fully raised, or back
+        // down. It moves only for a player holding its key; lowering stops above anyone standing under it.
+        lift_s: 2.0,
     ),
 )
