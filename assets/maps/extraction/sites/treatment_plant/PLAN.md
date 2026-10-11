@@ -240,8 +240,7 @@ architecture), in the Showhome v3 material families.
 
 ## Concept art
 
-The extra concept art (the control room, a clarifier walkway at eye level, the pump-house hall, the digester area,
-the abandoned basin and the weir crossing with its cover) is set up but not generated yet: ComfyUI on
-127.0.0.1:8188 stopped answering during this session (every request timed out), and it must not be restarted by an
-agent. Prompts: `art/briefs/extraction_sites/treatment_plant/_prompts.json`; generator: `gen_concepts.py` here
-(claims the GPU flag per subject, two seeds each).
+`art/briefs/extraction_sites/treatment_plant/` (README and `_sheet.jpg`): the weir crossing with its cover pieces,
+the control room, a clarifier bridge at eye level, the pump-house hall, the digester eggs and the abandoned basin
+with its collapsed gantry. Krea2 Turbo, two seeds each, the better one kept; `gen_concepts.py` regenerates them
+(it claims the GPU flag per subject).
