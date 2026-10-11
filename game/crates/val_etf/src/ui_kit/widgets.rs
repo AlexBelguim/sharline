@@ -139,6 +139,47 @@ pub fn panel_bg(node: Node, bg: Color) -> impl Bundle {
 
 // ---------------------------------------------------------------------------------------------- chrome
 
+/// A 16:9 picture filling its parent like CSS `cover` at any aspect ratio (the menu's backdrops).
+pub fn art_cover(images: &UiImages, art: Art) -> impl Bundle {
+    (
+        ImageNode::new(images.art(art)),
+        Node {
+            position_type: PositionType::Absolute,
+            left: percent(50),
+            top: percent(50),
+            width: Val::Vw(100.0),
+            min_width: Val::Vh(100.0 * 16.0 / 9.0),
+            min_height: Val::Vh(100.0),
+            aspect_ratio: Some(16.0 / 9.0),
+            ..default()
+        },
+        UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
+        Pickable::IGNORE,
+    )
+}
+
+/// A card with cut corners (Night hangar: map, mode and frame cards): slate glass, a teal border when picked
+/// ([`CARD`]). Give it [`Active`] to pick it.
+pub fn card_node(node: Node) -> impl Bundle {
+    (
+        Button,
+        Node { flex_direction: FlexDirection::Column, overflow: Overflow::clip(), ..node },
+        CARD,
+        Active(false),
+        Cut::looks(CutSize::M),
+    )
+}
+
+/// A small stencil index ("01") over a card's picture (the map cards' keyboard order).
+pub fn stencil(fonts: &UiFonts, n: usize) -> impl Bundle {
+    (
+        fonts.text(format!("{n:02}"), Face::Display, 700, 30.0, TEXT_HI, 0.02),
+        TextShadow { offset: Vec2::new(2.0, 2.0), color: black(0.85) },
+        Node { position_type: PositionType::Absolute, left: px(10), top: px(4), ..default() },
+        Pickable::IGNORE,
+    )
+}
+
 /// Screen top bar (Loadout / Settings 84 tall, Lobby 96): full width, 1 px bottom rule, padding 0 48.
 pub fn top_bar(height: f32, gap: f32) -> impl Bundle {
     (

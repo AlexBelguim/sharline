@@ -122,6 +122,8 @@ pub(crate) enum NavItem {
     Host,
     Join,
     GunRange,
+    /// The Loadout screen (DIRECTION_LOG 29: on the main nav again).
+    Loadout,
     /// COMMS on FRIENDS (`social`).
     Friends,
     /// COMMS on HISTORY.
@@ -131,11 +133,12 @@ pub(crate) enum NavItem {
 }
 
 impl NavItem {
-    pub const ORDER: [NavItem; 8] = [
+    pub const ORDER: [NavItem; 9] = [
         NavItem::Play,
         NavItem::Host,
         NavItem::Join,
         NavItem::GunRange,
+        NavItem::Loadout,
         NavItem::Friends,
         NavItem::History,
         NavItem::Settings,
@@ -341,7 +344,6 @@ struct LoadoutBound(Option<(LoadoutChoice, vetf_net::MatchMode)>, Bound);
 enum Bound {
     Gear,
     Lines,
-    Halo,
 }
 
 /// ESC CLOSE in the modal's top-right corner (clickable, like the backdrop).
@@ -408,7 +410,6 @@ fn spawn_menu(
             logo(r, &fonts);
             nav(r, &fonts);
             player_card(r, &ctx, &session);
-            agent_tag(r, &ctx);
             version(r, &fonts);
             // JOIN GAME: a modal over the dimmed menu; a click on the backdrop closes it.
             r.spawn((
@@ -470,22 +471,9 @@ pub(crate) struct Ctx<'a> {
     pub mode: &'a host::HostMode,
 }
 
-/// The agent art, full-bleed and centred like CSS `cover` at any aspect ratio.
+/// The Night hangar backdrop (DIRECTION_LOG 29), full-bleed: just the menu over it, no robot and no frame plate.
 fn backdrop(r: &mut ChildSpawnerCommands, images: &UiImages) {
-    r.spawn((
-        ImageNode::new(images.art(Art::MenuKestrel)),
-        Node {
-            position_type: PositionType::Absolute,
-            left: percent(50),
-            top: percent(50),
-            width: Val::Vw(100.0),
-            min_width: Val::Vh(100.0 * 16.0 / 9.0),
-            min_height: Val::Vh(100.0),
-            aspect_ratio: Some(16.0 / 9.0),
-            ..default()
-        },
-        UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
-    ));
+    r.spawn(art_cover(images, Art::MenuHangar));
 }
 
 /// The shade stops of the mockup's CSS (position %, alpha of rgb(5,7,10)): left to right, bottom to top.
@@ -538,10 +526,53 @@ fn logo(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
     );
 }
 
+/// A main-nav row: its stencil number (QUIT has none), the label, the micro label right, the teal bar while on.
+fn nav_item(fonts: &UiFonts, n: Option<usize>, label: &str, right: &str, item: NavItem) -> impl Bundle {
+    let (h, role, looks) =
+        if item == NavItem::Quit { (52.0, TextRole::NavQuit, NAV_QUIT) } else { (60.0, TextRole::NavXl, NAV) };
+    let number = n.map_or_else(String::new, |n| format!("{n:02}"));
+    (
+        Button,
+        Node {
+            height: px(h),
+            padding: UiRect::left(px(22)),
+            column_gap: px(16),
+            align_items: AlignItems::Center,
+            ..default()
+        },
+        looks,
+        Active(false),
+        NavRow(item),
+        Click(MenuAction::Nav(item)),
+        children![
+            (
+                OnBar,
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: px(0),
+                    top: px(12),
+                    bottom: px(12),
+                    width: px(4),
+                    ..default()
+                },
+                BackgroundColor(TEAL),
+                Visibility::Hidden,
+            ),
+            (fonts.text(number, Face::Display, 700, 20.0, TEAL, 0.04), Node { width: px(26), ..default() }),
+            (fonts.role_color(role, label, looks.idle.ink), Ink),
+            spacer(),
+            (
+                fonts.role_color(TextRole::NavSmall, right, TEXT_LOW),
+                Node { margin: UiRect::right(px(20)), ..default() }
+            ),
+        ],
+    )
+}
+
 fn nav(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
     let top = |label: &'static str, right: &'static str, item: NavItem| {
-        let (size, looks) = if item == NavItem::Quit { (NavSize::Quit, NAV_QUIT) } else { (NavSize::Xl, NAV) };
-        (nav_row(fonts, label, right, size, looks, TEAL), NavRow(item), Click(MenuAction::Nav(item)))
+        let n = NavItem::ORDER.iter().filter(|i| !matches!(i, NavItem::Host | NavItem::Join)).position(|i| *i == item);
+        nav_item(fonts, n.filter(|_| item != NavItem::Quit).map(|n| n + 1), label, right, item)
     };
     let sub = |label: &'static str, which: Sub| {
         let item = NavItem::sub(which);
@@ -564,28 +595,38 @@ fn nav(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
             ],
         )
     };
-    r.spawn(Node { width: px(400), flex_direction: FlexDirection::Column, ..abs(Some(96.0), None, Some(300.0), None) })
-        .with_children(|n| {
-            n.spawn(top("Play", "Host · Join", NavItem::Play));
-            n.spawn(Node {
-                flex_direction: FlexDirection::Column,
-                padding: UiRect { left: px(44), top: px(2), bottom: px(12), right: px(0) },
-                ..default()
-            })
-            .with_children(|s| {
-                s.spawn(sub("Host game", Sub::Host));
-                s.spawn(sub("Join game", Sub::Join));
-            });
-            // The range is a listen server too: friends can join it (the mockup's OFFLINE is wrong here).
-            n.spawn(top("Gun range", "Friends can join", NavItem::GunRange));
-            // COMMS: friends (who is online, requests: `social` keeps the label) and match history.
-            n.spawn((top("Friends", "F7", NavItem::Friends), crate::social::FriendsNavRow));
-            n.spawn(top("History", "Your matches", NavItem::History));
-            // No LOADOUT for now (DIRECTION_LOG 17): the lobby's LOADOUT and the ESC menu open it.
-            n.spawn(top("Settings", "", NavItem::Settings));
-            n.spawn(Node { height: px(18), ..default() });
-            n.spawn(top("Quit", "", NavItem::Quit));
+    // The nav in a cut glass panel, the PLAY flyout's teal top.
+    r.spawn(panel_of(
+        PanelKind::Flyout,
+        Node {
+            width: px(520),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect { left: px(18), right: px(10), top: px(20), bottom: px(18) },
+            ..abs(Some(72.0), None, Some(250.0), None)
+        },
+    ))
+    .with_children(|n| {
+        n.spawn(top("Play", "Host · Join", NavItem::Play));
+        n.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            padding: UiRect { left: px(44), top: px(2), bottom: px(12), right: px(0) },
+            ..default()
+        })
+        .with_children(|s| {
+            s.spawn(sub("Host game", Sub::Host));
+            s.spawn(sub("Join game", Sub::Join));
         });
+        // The range is a listen server too: friends can join it (the mockup's OFFLINE is wrong here).
+        n.spawn(top("Gun range", "Friends can join", NavItem::GunRange));
+        // LOADOUT is on the main nav again (DIRECTION_LOG 29).
+        n.spawn(top("Loadout", "Frame · guns · halo", NavItem::Loadout));
+        // COMMS: friends (who is online, requests: `social` keeps the label) and match history.
+        n.spawn((top("Friends", "F7", NavItem::Friends), crate::social::FriendsNavRow));
+        n.spawn(top("History", "Your matches", NavItem::History));
+        n.spawn(top("Settings", "", NavItem::Settings));
+        n.spawn(Node { height: px(10), ..default() });
+        n.spawn(top("Quit", "", NavItem::Quit));
+    });
 }
 
 fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
@@ -598,9 +639,19 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
         ..abs(Some(96.0), None, None, Some(60.0))
     }))
     .with_children(|c| {
+        // The callsign's initial on a teal glass badge (the agent portrait is gone with the agents).
+        let initial = session.local_name.chars().next().unwrap_or('?').to_uppercase().to_string();
         c.spawn((
-            ImageNode::new(ctx.images.shape(Shape::KestrelHex)),
-            Node { width: px(64), height: px(64), flex_shrink: 0.0, ..default() },
+            Node {
+                width: px(64),
+                height: px(64),
+                flex_shrink: 0.0,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            Cut::colors(CutSize::M, TEAL_GLASS, TEAL),
+            children![fonts.text(initial, Face::Display, 700, 36.0, TEAL_INK, 0.0)],
         ));
         c.spawn(Node {
             flex_direction: FlexDirection::Column,
@@ -666,30 +717,6 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
             });
             col.spawn((LoadoutBound(None, Bound::Lines), Node { flex_direction: FlexDirection::Column, ..default() }));
         });
-    });
-}
-
-fn agent_tag(r: &mut ChildSpawnerCommands, ctx: &Ctx) {
-    let fonts = ctx.fonts;
-    r.spawn(Node {
-        flex_direction: FlexDirection::Column,
-        align_items: AlignItems::FlexEnd,
-        ..abs(None, Some(120.0), None, Some(120.0))
-    })
-    .with_children(|a| {
-        // Static until agents exist: the backdrop shows Kestrel.
-        a.spawn(fonts.role(TextRole::RoleLine, "Recon · Mobility"));
-        a.spawn(fonts.role(TextRole::AgentXl, "Kestrel"));
-        a.spawn((
-            LoadoutBound(None, Bound::Halo),
-            Node {
-                margin: UiRect::top(px(10)),
-                column_gap: px(10),
-                align_items: AlignItems::Center,
-                justify_content: JustifyContent::FlexEnd,
-                ..default()
-            },
-        ));
     });
 }
 
@@ -971,6 +998,10 @@ fn nav_actions(
                 state.focus = Focus::Nav(NavItem::GunRange);
                 requests.write(NetRequest::Host { map: "range".into(), lobby: false });
             }
+            MenuAction::Nav(NavItem::Loadout) => {
+                state.focus = Focus::Nav(NavItem::Loadout);
+                screens.push(Screen::Loadout);
+            }
             MenuAction::Nav(NavItem::Friends) => {
                 state.focus = Focus::Nav(NavItem::Friends);
                 screens.push(Screen::Comms(CommsTab::Friends));
@@ -1135,7 +1166,6 @@ fn refresh_bound(
     host: Res<HostSettings>,
     mut bound: Query<(Entity, &mut LoadoutBound)>,
     fonts: Res<UiFonts>,
-    images: Res<UiImages>,
     data: Res<Data>,
     mut commands: Commands,
 ) {
@@ -1228,20 +1258,6 @@ fn refresh_bound(
                     });
                 });
             }
-            Bound::Halo => {
-                let micro = copy::agent_micro(&s);
-                ec.with_children(|h| {
-                    if let Some((label, tier)) = copy::agent_halo(&s) {
-                        h.spawn(Node { column_gap: px(4), align_items: AlignItems::Center, ..default() })
-                            .with_children(|c| {
-                                // Every arc in its own tier colour (the unified halo summary), not the mockup's N pips.
-                                c.spawn(arc_chip(&images, s.tiers));
-                                c.spawn(fonts.role_color(TextRole::TierText, label, tier_color(tier)));
-                            });
-                    }
-                    h.spawn(fonts.role_color(TextRole::Micro, micro, TEXT_MID));
-                });
-            }
         }
     }
 }
@@ -1326,8 +1342,8 @@ mod tests {
     }
 
     /// The 2D menu's flows with the hub off: HOST GAME and JOIN GAME open their pages, GUN RANGE hosts the range
-    /// straight in, FRIENDS and HISTORY open COMMS, SETTINGS opens Settings, QUIT quits. (LOADOUT is the lobby's and
-    /// the ESC menu's, DIRECTION_LOG 17.)
+    /// straight in, LOADOUT opens the Loadout, FRIENDS and HISTORY open COMMS, SETTINGS opens Settings, QUIT quits.
+    /// (DIRECTION_LOG 29: LOADOUT is on the main nav again.)
     #[test]
     fn the_menus_flows() {
         let mut app = App::new();
@@ -1353,6 +1369,8 @@ mod tests {
         act(&mut app, MenuAction::Nav(NavItem::GunRange));
         let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
         assert!(sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: false } if map == "range")), "{sent:?}");
+        act(&mut app, MenuAction::Nav(NavItem::Loadout));
+        assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Loadout), "LOADOUT is on the main nav");
         act(&mut app, MenuAction::Nav(NavItem::Friends));
         assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Comms(CommsTab::Friends)));
         act(&mut app, MenuAction::Nav(NavItem::History));
