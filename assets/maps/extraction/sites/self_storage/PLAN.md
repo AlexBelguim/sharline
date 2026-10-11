@@ -347,3 +347,13 @@ As the plant did:
 open unit seen from inside under a half-raised door, the reception, the two-storey block with its walkway and
 the loading bay, the rooftops, and the block's indoor corridor. Krea2 Turbo with no LoRA, two seeds each, and the
 better one kept. `gen_concepts.py` regenerates them (it claims the GPU flag per subject).
+
+What they settle for phase B:
+- unit side walls and the block's partitions are corrugated steel, with steel mesh from the partitions up to the
+  ceiling in the block (bullets and sight pass the mesh, players do not);
+- the half-up curtain reads well at about 1.35 m;
+- the rows' roofs have box vents and flush rooflights, and the ladders end in two grab hoops over the fascia;
+- the block has a teal-green lower band, the dock has a leveller and bumpers, and the bays have yellow lines.
+
+They are mood only. The concept places the block's stair half-way along the walkway; the plan keeps it at the
+north end, where it leaves A5 clear.
