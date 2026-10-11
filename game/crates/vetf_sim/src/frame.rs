@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------------------------- data
 
+/// The baseline frame's id: no passive, no ultimate. Test bots wear it.
+pub const STANDARD: &str = "standard";
+
 /// `frames.ron`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FramesFile {

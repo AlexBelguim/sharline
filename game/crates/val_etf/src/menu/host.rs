@@ -746,6 +746,27 @@ mod tests {
         assert_eq!(app.world().resource::<HostSettings>().max_players, 10, "only shown clamped");
     }
 
+    /// WERVIK (TEST) is in the map registry (`data/maps_wervik.ron` fills `maps.ron`'s `wervik` slot): TDM and FFA,
+    /// 10 players, its card on disk, hostable once staged; PLAY offers it under the same id, and every name of it
+    /// loads the map.
+    #[test]
+    fn host_game_offers_wervik_as_the_registry_lists_it() {
+        let registry = crate::hub::maps::MapRegistry::load();
+        assert!(registry.problems().is_empty(), "{:?}", registry.problems());
+        let m = registry.map("wervik").expect("wervik is registered");
+        assert_eq!((m.name.as_str(), m.body.as_str(), m.max_players), ("WERVIK (TEST)", "planet", 10));
+        assert_eq!(m.modes, ["tdm", "ffa"]);
+        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
+        assert!(registry.available("wervik"), "the staged map is there");
+        assert!(vetf_sim::maps::wervik::is_wervik(&m.id));
+        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik")).count(), 1, "one card");
+        assert_eq!(crate::server::mode_for_map("wervik", MatchMode::Ffa), MatchMode::Ffa);
+        for name in ["wervik", "WERVIK_TEST"] {
+            assert_eq!(crate::showhome_v3::map_title(name), "WERVIK (TEST)");
+        }
+        assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
+    }
+
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as
     /// 60 (no more snapshots than ticks) but stays wanted for a switch back; a rate stepped to sticks. The help
     /// warns past `net.ron`'s upload line.
