@@ -1,0 +1,24 @@
+{
+  "id": "car_door_loose",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "car_parts",
+    "extraction"
+  ],
+  "glb": "props/junk/car_door_loose/car_door_loose.glb",
+  "lod1": "props/junk/car_door_loose/car_door_loose_lod1.glb",
+  "collision": "props/junk/car_door_loose/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car door",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.2206571102142334,
+    1.202236294746399,
+    0.1763012558221817
+  ],
+  "triangles": 404,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

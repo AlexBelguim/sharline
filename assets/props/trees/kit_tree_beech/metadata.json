@@ -1,0 +1,22 @@
+{
+  "id": "kit_tree_beech",
+  "category": "trees",
+  "tags": [
+    "trees",
+    "showhome_v3"
+  ],
+  "glb": "props/trees/kit_tree_beech/kit_tree_beech.glb",
+  "lod1": "props/trees/kit_tree_beech/kit_tree_beech_lod1.glb",
+  "collision": "props/trees/kit_tree_beech/collision.json",
+  "source": "terrain agent tree kit variant beech (extraction/trees/tree_kit.glb)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    15.705047607421875,
+    16.073699951171875,
+    22.46183204650879
+  ],
+  "triangles": 43026,
+  "collision_volumes": 9,
+  "loot_slots": []
+}

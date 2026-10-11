@@ -51,6 +51,30 @@ family('ext_dirt_dry', 'dirt_dry', 3.0, .006, .95, (.43, .34, .23), 'Dry sun-cra
 family('ext_bark', 'bark', 1.0, .012, .9, (.11, .09, .072), 'Stylized tree bark, vertical furrows (V up)')
 family('ext_line_paint', 'paint_worn', 2.0, .001, .7, (.72, .71, .67), 'Worn white line paint; tint for yellow')
 family('ext_rubber', 'rubber_black', 1.0, .001, .9, (.028, .028, .03), 'Black recycled rubber')
+family('ext_sealed_concrete', 'concrete_fresh', 8.0, .0015, .42, (.30, .30, .29),
+       'Smooth sealed garage concrete: broad trowel tone, fine aggregate, sheen variation, oil drips and scuffs',
+       size=2048)
+family('ext_sealed_lane', 'concrete_fresh', 8.0, .002, .5, (.24, .24, .235),
+       'Garage driving lane (U across 8 m from the lane edge, V along it): four polished dark wheel paths, tread '
+       'scuffs, an oil drip line between them', size=2048)
+family('ext_ramp_ribbed', 'concrete_stained', 1.2, .012, .86, (.26, .255, .245),
+       'Vehicle ramp concrete: transverse grooves every 120 mm (along U; V runs up the slope), dirt packed in the '
+       'grooves, two smoother wheel paths')
+family('ext_corrugated', None, 1.2, .03, .55, (.25, .25, .24),
+       'Corrugated container steel, ribs every 0.3 m along U (V up), worn paint with rust bleeding from the rib '
+       'edges and scrapes; tint per container colour')
+family('ext_clay_wet', 'mud_wet', 3.0, .02, .5, (.2, .12, .07),
+       'Wet excavated clay: smooth orange-brown faces cut by the bucket teeth (parallel scrapes), shrinkage cracks '
+       'where it dried, darker wet seams')
+family('ext_rubble', None, 1.1, .06, .9, (.22, .2, .18),
+       'Spoil rubble: broken concrete and brick lumps of every size packed in dirt, each lump its own height and tilt')
+family('ext_wall_streaks', None, 2.0, .002, .7, (.1, .09, .08),
+       'Alpha-masked water streaks and efflorescence running down from a ceiling joint (V up, top = ceiling)',
+       alpha=True)
+family('ext_digits', None, 1.0, .001, .7, (.75, .74, .7),
+       'Alpha-masked stencil-painted digits 0-9 (4 x 4 atlas, row-major from the top-left), arrow in cell 10',
+       alpha=True)
+family('ext_grate', None, .6, .02, .55, (.05, .05, .052), 'Cast steel drain grate, 30 mm pitch, deep dark slots')
 family('ext_debris_net', None, 1.0, .004, .9, (.03, .075, .06),
        'Green knitted scaffold debris netting: diamond knit, the shadowed building showing through the holes, '
        'faded and dirty in patches, a tie line every 0.5 m (U across, V up)')
@@ -204,6 +228,186 @@ def build(name, e, raw_dir):
         rough_mod = .25 * wear
     elif name == 'ext_ground_decals':
         lin, h, alpha, rough_mod = decal_atlas(n, raw_dir, seed)
+    elif name == 'ext_sealed_concrete':
+        src = raw(e['raw'], raw_dir, n)
+        rng = np.random.default_rng(seed)
+        base = T.to_lin(broad(src, n, 50, seed))
+        base = base * .45 + base.reshape(-1, 3).mean(0) * .55      # sealed: the pour's clouds only faintly
+        grit = noise(n, .5, seed + 1)
+        speck = np.clip(np.abs(grit) - 1.6, 0, 1) * np.sign(grit)
+        arcs = strokes(n, seed + 2, 40, .05, .2, .003)
+        scuff = strokes(n, seed + 3, 30, .03, .25, .002, arc=.12)
+        oil = np.zeros((n, n), np.float32)
+        for k in range(7):
+            oil = np.maximum(oil, blob(n, rng.random(), rng.random(), rng.uniform(.012, .04), seed + 10 + k, 7))
+        oil = T.fft_blur(oil, 1.5 * n / S)
+        sheen = noise(n, 70, seed + 4)
+        lin = base * (1 + .05 * speck + .02 * arcs - .25 * scuff - .45 * oil)[..., None]
+        lin = lin * (1 + .04 * noise(n, 25, seed + 5))[..., None]
+        h = .55 + .02 * speck + .02 * arcs - .05 * oil
+        rough_mod = .1 * sheen - .2 * oil - .08 * scuff
+        cavity = .2 * np.clip(-speck, 0, 1)
+        lin = character(T.to_srgb(np.clip(lin, 0, 1)), e['target_linear'], None)
+    elif name == 'ext_sealed_lane':
+        src = raw(e['raw'], raw_dir, n)
+        u, v = X / n, Y / n
+        base = T.to_lin(broad(src, n, 40, seed))
+        base = base * .5 + base.reshape(-1, 3).mean(0) * .5
+        wander = .006 * np.sin(2 * np.pi * v * 2 + 1.3) + .003 * np.sin(2 * np.pi * v * 5)
+        paths = np.zeros((n, n), np.float32)
+        for c in (.11, .33, .55, .77):
+            paths = np.maximum(paths, np.exp(-((u - c - wander) / .05) ** 2) * .45)
+        tread = (np.sin(2 * np.pi * v * 160) * .5 + .5) * paths * np.clip(noise(n, 6, seed + 1) + .3, 0, 1)
+        drip = np.zeros((n, n), np.float32)
+        rng = np.random.default_rng(seed)
+        for c in (.22, .66):
+            for k in range(14):
+                drip = np.maximum(drip, blob(n, c + rng.normal(0, .01), rng.random(), rng.uniform(.006, .016), seed + 20 + k, 6))
+        drip = T.fft_blur(drip, 1.2 * n / S)
+        lin = base * (1 - .3 * paths - .08 * tread - .5 * drip)[..., None] * (1 + .04 * noise(n, 20, seed + 2))[..., None]
+        h = .55 - .03 * paths + .01 * tread - .03 * drip
+        rough_mod = -.22 * paths - .25 * drip + .06 * noise(n, 40, seed + 3)
+        lin = character(T.to_srgb(np.clip(lin, 0, 1)), e['target_linear'], None)
+    elif name == 'ext_ramp_ribbed':
+        src = raw(e['raw'], raw_dir, n)
+        u, v = X / n, Y / n
+        base = T.to_lin(broad(src, n, 12, seed))
+        base = base * .6 + base.reshape(-1, 3).mean(0) * .4
+        g = (v * 10) % 1
+        groove = np.clip(1 - np.abs(g - .5) / .09, 0, 1) ** .7
+        lip = np.exp(-((g - .41) / .03) ** 2) + np.exp(-((g - .59) / .03) ** 2)
+        wheel = np.exp(-((u - .27) / .08) ** 2) + np.exp(-((u - .73) / .08) ** 2)
+        grit = noise(n, 1.0, seed + 1)
+        lin = base * (1 - .55 * groove + .06 * lip - .08 * wheel + .04 * grit)[..., None]
+        lin = lin * (1 - .25 * groove[..., None]) + np.array([.05, .04, .03], np.float32) * .25 * groove[..., None]
+        h = .75 - .65 * groove + .03 * grit * (1 - groove) - .04 * wheel
+        cavity = .7 * groove
+        rough_mod = -.12 * wheel + .05 * groove
+        lin = character(T.to_srgb(np.clip(lin, 0, 1)), e['target_linear'], None)
+    elif name == 'ext_corrugated':
+        u, v = X / n, Y / n
+        w = (u * 4) % 1
+        rib = np.clip(np.minimum(np.abs(w - .25), np.abs(w - .75)) * -8 + 1.4, 0, 1)
+        ramp_ = np.clip(1 - np.abs(w - .5) * 4, 0, 1)
+        edge = np.clip(1 - np.abs(np.abs(w - .5) - .25) * 30, 0, 1)
+        rust = np.clip(noise(n, 30, seed) * .6 + noise(n, 4, seed + 1) * .4 - .55, 0, 1)
+        streak = np.clip(noise(n, 1, seed + 2, aniso=(60, 1.5)) - .8, 0, 1) * (1 - v) ** .5
+        scrape = strokes(n, seed + 3, 18, .05, .3, .002, arc=.1)
+        paint = np.ones((n, n, 3), np.float32) * .55 * (1 + .06 * noise(n, 40, seed + 4))[..., None]
+        rustc = np.array([.16, .07, .03], np.float32)
+        r = np.clip(rust + .7 * streak * edge + .4 * edge * rust, 0, 1)
+        lin = paint * (1 - r[..., None]) + rustc * r[..., None]
+        lin = lin * (1 - .12 * ramp_[..., None]) * (1 + .3 * scrape[..., None])
+        h = .5 + .45 * (np.clip(np.abs(w - .5) * 4 - .5, 0, 1) * 2 - 1) * .5 - .05 * rust
+        rough_mod = .3 * r - .1 * scrape
+        cavity = .3 * r
+        lin = np.clip(lin, 0, 1)
+    elif name == 'ext_clay_wet':
+        src = raw(e['raw'], raw_dir, n)
+        u, v = X / n, Y / n
+        base = T.to_lin(broad(src, n, 20, seed))
+        clay = np.array([.32, .16, .07], np.float32) * (1 + .12 * noise(n, 25, seed))[..., None]
+        lin = clay * .7 + base * .3
+        teeth = np.clip(np.sin(2 * np.pi * (u * 9 + .15 * noise(n, 30, seed + 1))) * 1.5 - .6, 0, 1) * \
+            np.clip(noise(n, 40, seed + 2) + .5, 0, 1)
+        cr = cracks(n, seed + 3, 9, 1.0 * n / S) * np.clip(noise(n, 50, seed + 4) - .2, 0, 1)
+        wet = np.clip(noise(n, 35, seed + 5) - .3, 0, 1)
+        lin = lin * (1 - .2 * teeth - .5 * cr)[..., None] * (1 - .3 * wet)[..., None]
+        h = .55 - .25 * teeth - .5 * cr + .05 * noise(n, 3, seed + 6)
+        rough_mod = -.3 * wet + .1 * cr
+        cavity = .8 * cr
+        lin = np.clip(lin, 0, 1)
+    elif name == 'ext_rubble':
+        rng = np.random.default_rng(seed)
+        u, v = X / n, Y / n
+        pts = rng.random((70, 2))
+        d1 = np.full((n, n), 9.0, np.float32)
+        d2 = np.full((n, n), 9.0, np.float32)
+        ids = np.zeros((n, n), np.int32)
+        for i, (qx, qy) in enumerate(pts):
+            for ox in (-1, 0, 1):
+                for oy in (-1, 0, 1):
+                    dd = np.sqrt((u - qx - ox) ** 2 + (v - qy - oy) ** 2)
+                    closer = dd < d1
+                    d2 = np.where(closer, d1, np.minimum(d2, dd))
+                    ids = np.where(closer, i, ids)
+                    d1 = np.where(closer, dd, d1)
+        edge = (d2 - d1)
+        lump = np.clip(edge / .02, 0, 1)
+        kind = rng.random(70)[ids]
+        tone = rng.normal(0, .12, 70).astype(np.float32)[ids]
+        concrete = np.array([.34, .33, .31], np.float32)
+        brick = np.array([.3, .11, .06], np.float32)
+        dirt = np.array([.12, .085, .055], np.float32)
+        col = np.where((kind < .3)[..., None], brick, concrete) * (1 + tone)[..., None]
+        col = col * (1 + .15 * noise(n, 2, seed + 1))[..., None]
+        lin = col * lump[..., None] + dirt * (1 - lump[..., None])
+        tilt = rng.normal(0, .25, (70, 2)).astype(np.float32)
+        hgt = rng.uniform(.4, 1.0, 70).astype(np.float32)[ids]
+        slope = (tilt[ids, 0] * (u - pts[ids, 0]) + tilt[ids, 1] * (v - pts[ids, 1])) * 3
+        h = np.clip(lump ** .5 * (hgt + slope) * .8, 0, 1) + .05 * noise(n, 1.5, seed + 2)
+        cavity = .7 * (1 - lump)
+        rough_mod = .05 * (1 - lump)
+    elif name == 'ext_wall_streaks':
+        rng = np.random.default_rng(seed)
+        u, v = X / n, Y / n          # image rows: v = 0 at the top (the ceiling joint)
+        a = np.zeros((n, n), np.float32)
+        white = np.zeros((n, n), np.float32)
+        for k in range(26):
+            c, w = rng.random(), rng.uniform(.004, .03)
+            length = rng.uniform(.2, .95)
+            du = np.abs(((u - c - .01 * np.sin(v * 9 + k)) + .5) % 1 - .5)
+            core = np.exp(-(du / w) ** 2)
+            fade = np.clip(1 - v / length, 0, 1) ** .7
+            a = np.maximum(a, core * fade * rng.uniform(.5, 1))
+            white = np.maximum(white, np.exp(-((du - w * 1.3) / (w * .4)) ** 2) * fade * (k % 3 == 0))
+        a = np.maximum(a, np.clip(1 - v / .06, 0, 1) * .8)     # the wet band along the joint itself
+        a = a * np.clip(noise(n, 4, seed + 1) * .3 + .9, 0, 1)
+        dark = np.array([.035, .033, .03], np.float32)
+        lin = dark * np.ones((n, n, 3), np.float32)
+        lin = lin * (1 - white[..., None]) + np.array([.42, .42, .4], np.float32) * white[..., None]
+        alpha = (np.maximum(a, white * .8) > .35).astype(np.float32)
+        h = .5 + .02 * white
+        rough_mod = -.3 * a
+    elif name == 'ext_digits':
+        from PIL import ImageDraw
+        img = Image.new('L', (n, n), 0)
+        d = ImageDraw.Draw(img)
+        cell = n // 4
+        segs = {'a': (.22, .12, .78, .2), 'b': (.7, .14, .8, .48), 'c': (.7, .52, .8, .86), 'd': (.22, .8, .78, .88),
+                'e': (.2, .52, .3, .86), 'f': (.2, .14, .3, .48), 'g': (.22, .46, .78, .54)}
+        digits = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg']
+        for i, on in enumerate(digits):
+            ox, oy = (i % 4) * cell, (i // 4) * cell
+            for sname in on:
+                x0, y0, x1, y1 = segs[sname]
+                # Stencil bridges: each bar is broken at its middle like a cut stencil.
+                if x1 - x0 > y1 - y0:
+                    mid = (x0 + x1) / 2
+                    for a0, a1 in ((x0, mid - .025), (mid + .025, x1)):
+                        d.rectangle([ox + a0 * cell, oy + y0 * cell, ox + a1 * cell, oy + y1 * cell], fill=255)
+                else:
+                    d.rectangle([ox + x0 * cell, oy + y0 * cell, ox + x1 * cell, oy + y1 * cell], fill=255)
+        ox, oy = (10 % 4) * cell, (10 // 4) * cell
+        d.polygon([(ox + .5 * cell, oy + .12 * cell), (ox + .85 * cell, oy + .5 * cell), (ox + .62 * cell, oy + .5 * cell),
+                   (ox + .62 * cell, oy + .88 * cell), (ox + .38 * cell, oy + .88 * cell), (ox + .38 * cell, oy + .5 * cell),
+                   (ox + .15 * cell, oy + .5 * cell)], fill=255)
+        m = np.asarray(img, np.float32) / 255
+        wear = np.clip(noise(n, 3, seed) * .5 + noise(n, 1, seed + 1) * .3 + .75, 0, 1)
+        alpha = ((m * wear) > .5).astype(np.float32)
+        lin = np.ones((n, n, 3), np.float32) * np.array([.75, .74, .7], np.float32)
+        h = .5 + .1 * alpha
+        rough_mod = np.zeros((n, n), np.float32)
+    elif name == 'ext_grate':
+        u, v = X / n * 20, Y / n * 2
+        slot = (np.abs((u % 1) - .5) < .2) & (np.abs((v % 1) - .5) < .46)
+        rust = np.clip(noise(n, 20, seed) * .5 + .3, 0, 1)
+        steel = np.array([.06, .06, .062], np.float32) * (1 + .3 * noise(n, 2, seed + 1))[..., None]
+        steel = steel * (1 - rust[..., None]) + np.array([.09, .045, .025], np.float32) * rust[..., None]
+        lin = np.where(slot[..., None], np.array([.004, .004, .004], np.float32), steel)
+        h = np.where(slot, .0, .8 + .05 * noise(n, 2, seed + 2))
+        cavity = slot.astype(np.float32) * .9
+        rough_mod = .2 * rust
     elif name == 'ext_debris_net':
         # Diamond knit at 25 mm pitch: strands lift and catch light, holes show the dark scaffold behind.
         u, v = X / n * 40, Y / n * 40
@@ -416,7 +620,8 @@ def build(name, e, raw_dir):
         lin = character(src, e['target_linear'], contrast)
     h = np.clip(h, 0, 1)
     lin = lin * (1 - .35 * cavity[..., None])
-    if name not in ('ext_ground_decals', 'ext_hazard_band'):
+    if name not in ('ext_ground_decals', 'ext_hazard_band', 'ext_wall_streaks', 'ext_digits', 'ext_sealed_concrete',
+                    'ext_sealed_lane', 'ext_ramp_ribbed', 'ext_corrugated', 'ext_clay_wet'):
         lin *= np.asarray(e['target_linear'], np.float32)[None, None, :] / np.maximum(lin.reshape(-1, 3).mean(0), 1e-5)
     alb = T.to_srgb(np.clip(lin, 0, 1))
     if alpha is not None:

@@ -100,12 +100,21 @@ MATS = {
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
     "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
+    # the container park (container_park.py)
+    "PMesh": ((1.0, 1.0, 1.0), "weld_mesh", 1.0, 0.5, 0.5, "metal_heavy"),
+    "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
+    "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
 # Alpha and emission (glTF: the texture's alpha straight into Alpha exports BLEND, through Math Round MASK).
 # Weed cards are single-sided, emitted in both windings with up normals: a double-sided material would flip the
 # normals of the back faces in the game and shade half the cards from below.
-FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True),
+FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True), PMesh=dict(alpha="mask", cull=True),
              PScreen=dict(emit=((0.35, 0.95, 0.75), 1.6)))
+# --- storage (self-storage, phase B) ---
+import storage_mats  # noqa: E402  (pure data: the site's materials, flags and review views)
+MATS.update(storage_mats.MATS)
+FLAGS.update(storage_mats.FLAGS)
+# --- end storage ---
 
 
 def image(name):
@@ -402,27 +411,38 @@ def terrain_material(f, row):
 
 
 # ------------------------------------------------------------------ trees and Showhome v3 (renders)
+# the tree kit's mesh name suffixes: (suffix, LOD collection, material), longest match first
+TREE_PARTS = (("_LOD1_LEAVES", "_LOD1", "leaves"), ("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"),
+              ("_LOD1", "_LOD1", "bark"), ("_IMP", "_IMP", "imp"))
+
+
+def tree_part(name):
+    """(variant id, LOD collection key, material) of a tree kit mesh, or None."""
+    for suffix, key, mat in TREE_PARTS:
+        if name.endswith(suffix):
+            return name[: -len(suffix)], key, mat
+    return None
+
+
 def tree_collections():
-    """One collection per variant and LOD: LOD0 = bark + the foliage-system leaf cards, LOD1, IMP."""
-    from build_tree_kit import ATLAS, HEDGE_CARDS, HEDGE_TINT, IMP_ATLAS, textured_material
+    """One collection per variant and LOD: LOD0 = bark + leaf cards, LOD1 = bark + its own leaf cards, IMP. The leaves
+    use the game's tree leaf sheet. (`_LOD1_LEAVES` is matched before `_LEAVES`: when the kit split LOD1's leaves off,
+    they landed in a stray collection and every LOD1 tree in the renders stood bare.)"""
+    from build_tree_kit import ATLAS, IMP_ATLAS, IMP_NORMALS, TREE_LEAVES, normal_mapped, textured_material
     bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, "trees", "tree_kit.glb"))
     mats = dict(bark=textured_material("M_TREE_AtlasR", ATLAS),
-                leaves=textured_material("M_TREE_LeavesR", HEDGE_CARDS, HEDGE_TINT),
-                imp=textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True))
+                leaves=textured_material("M_TREE_LeavesR", TREE_LEAVES),
+                imp=normal_mapped(textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True), IMP_NORMALS))
     colls = {}
     root = bpy.data.collections.new("TREE_KIT")
     bpy.context.scene.collection.children.link(root)
     for ob in list(bpy.context.scene.objects):
         if ob.type != "MESH":
             continue
-        name = ob.name
-        for suffix, key, mat in (("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"), ("_LOD1", "_LOD1", "bark"),
-                                 ("_IMP", "_IMP", "imp")):
-            if name.endswith(suffix):
-                vid = name[: -len(suffix)]
-                break
-        else:
+        part = tree_part(ob.name)
+        if part is None:
             continue
+        vid, key, mat = part
         ob.data.materials.clear()
         ob.data.materials.append(mats[mat])
         ca = ob.data.color_attributes
@@ -586,9 +606,19 @@ VIEWS = {
     "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=0.0)),
     "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=0.0)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
+    # the container park (container_park.py): its pad is at +1.2, the deck at +3.7
+    "cp_air": ((757.0, 540.0, 72.0, "abs"), (860.0, 636.0, 0.0), 28),
+    "cp_gate": ((857.0, 571.0, 1.7), (857.0, 630.0, 3.0), 26),
+    "cp_deck": ((817.0, 659.5, 5.3, "abs"), (872.0, 660.0, 4.4, "abs"), 22),
+    "cp_courtyard": ((832.5, 624.0, 2.85, "abs"), (864.0, 637.0, 2.6, "abs"), 19),
+    "cp_bays": ((830.5, 650.4, 2.75, "abs"), (876.0, 649.2, 2.3, "abs"), 18, dict(exposure=0.6)),
+    "cp_lane": ((897.0, 672.5, 2.9, "abs"), (830.0, 666.0, 2.4, "abs"), 22),
     "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
     "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }
+# --- storage (self-storage, phase B) ---
+VIEWS.update(storage_mats.VIEWS)
+# --- end storage ---
 
 
 def ground_z(x, y):

@@ -496,6 +496,7 @@ fn handle_requests(
     replicated: Query<Entity, Or<(With<Replicate>, With<lightyear::prelude::client::Remote>)>>,
     mut closing: ResMut<Closing>,
     gate: Option<Res<crate::social::FriendsGate>>,
+    maps: Option<Res<crate::hub::maps::MapRegistry>>,
 ) {
     for req in requests.read() {
         match req {
@@ -519,7 +520,9 @@ fn handle_requests(
                     continue;
                 }
                 let mode = crate::server::mode_for_map(map, host.mode);
-                let max_players = hosted_players(&data, mode, host.max_players);
+                // MAX PLAYERS within the mode's cap and the map's own (`maps.ron`).
+                let map_cap = maps.as_ref().and_then(|r| r.map(map)).map_or(u32::MAX, |m| m.max_players.max(2));
+                let max_players = hosted_players(&data, mode, host.max_players.min(map_cap));
                 session.internet_error = None;
                 if host.access.internet() {
                     // Friends only: a fresh, empty gate; the presence endpoint adds each friend who asks to join.

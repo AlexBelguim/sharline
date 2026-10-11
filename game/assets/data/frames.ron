@@ -1,0 +1,87 @@
+// Frames (DIRECTION_LOG 24, game/DESIGN_DELTAS.md "Frames"): the robot body a player picks in the loadout. Each frame
+// carries its own passive and ultimate and a few stat modifiers. Frames are NOT role classes: a new one is added
+// whenever there is a good idea for a gimmick. Adding a frame is an entry here, plus at most one small ability module
+// when its passive or ultimate is new (vetf_sim src/frame.rs says where each kind of gimmick lives).
+//
+// Fields of a frame:
+// - id: the stable key a loadout saves and the host checks; name: what the loadout shows.
+// - model: the body it wears. Every frame is Rain (`rain`) until the robot models exist.
+// - hp_mult: every zone's max HP times this (armor.ron zone_hp). move_speed_mult: walk, jog, sprint and crouch speed
+//   times this.
+// - hitbox: the hitbox profile (hitboxes.ron: `standard`, or one of its `profiles`).
+// - passive: None, or the passive and its numbers. ultimate: None, or (kind, charge).
+// - charge (an ultimate's): `full` points fill it; it gains per_s points a second alive, per_damage points per point
+//   of damage dealt to enemies (halo and health) and per_kill points per kill. It only charges in a live match (the
+//   range is always live) and not while the ultimate runs (duration_s; 0: instant). keep_on_death: whether the
+//   charge survives a death (it always starts over when the frame changes).
+// - hidden: kept out of the loadout (and refused by the host) until the frame's art exists.
+// - description: one line for the loadout.
+(
+    // A loadout that names no frame (saved before frames) or one this build does not know wears this one.
+    default: "standard",
+    frames: [
+        (
+            id: "standard",
+            name: "STANDARD",
+            model: "rain",
+            hp_mult: 1.0,
+            move_speed_mult: 1.0,
+            hitbox: "standard",
+            passive: None,
+            ultimate: None,
+            description: "The baseline frame. No passive, no ultimate.",
+        ),
+        (
+            id: "rearview",
+            name: "REARVIEW",
+            model: "rain",
+            hp_mult: 1.0,
+            move_speed_mult: 1.0,
+            hitbox: "standard",
+            // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
+            // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
+            // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
+            // REAR-VIEW MIRROR off).
+            passive: Some(RearView((
+                // The camera's picture (px) and how often it is redrawn (a second).
+                width_px: 384,
+                height_px: 128,
+                hz: 20.0,
+                // Horizontal field of view (deg); the vertical follows the picture's aspect.
+                hfov_deg: 80.0,
+                // Nothing past this distance is drawn in the mirror (m): cheaper, and never an advantage.
+                far_m: 60.0,
+                // The inset on the HUD (px at 1080p, before HUD SCALE): its size and its top below the screen's top
+                // edge (under the score and clock).
+                inset_w: 300.0,
+                inset_h: 100.0,
+                top_px: 112.0,
+                // Hidden once the aim-down-sights blend passes this (0 hip .. 1 fully aimed).
+                hide_ads: 0.15,
+                // Flipped left to right like a car's mirror: what is behind you on your left shows on the left.
+                mirror: true,
+            ))),
+            // No ultimate yet: a placeholder that charges and fires, and does nothing, so the charge can be tried.
+            // Replace `Placeholder` with the real ultimate's kind when it exists.
+            ultimate: Some((
+                kind: Placeholder,
+                charge: (full: 100.0, per_s: 0.5, per_damage: 0.2, per_kill: 15.0, duration_s: 0.0, keep_on_death: true),
+            )),
+            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming).",
+        ),
+        (
+            id: "hover",
+            name: "HOVER",
+            model: "rain",
+            // Smaller than the others (a compact hitbox), balanced with less HP. It moves like everyone else.
+            hp_mult: 0.8,
+            move_speed_mult: 1.0,
+            hitbox: "compact",
+            passive: None,
+            ultimate: None,
+            description: "Built to hover: a smaller body with less HP. No passive or ultimate yet.",
+            // Out of the loadout until the hover robot is modelled (it would wear Rain with a smaller hitbox).
+            hidden: true,
+        ),
+    ],
+)

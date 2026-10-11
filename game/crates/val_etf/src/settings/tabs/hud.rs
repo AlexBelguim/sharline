@@ -1,7 +1,7 @@
 //! Settings ▸ HUD & ACCESSIBILITY (mockup 08e): HUD scale and placement, the HUD element options, colour-blind
-//! team colours and comfort. Rows for HUD features the prototype lacks (health numbers in the new HUD, the
-//! minimap, damage numbers, enemy names, enemy outlines, the damage flash) show dimmed at their values until
-//! the redesigned HUD has them.
+//! team colours and comfort. Rows for HUD features the prototype lacks (health numbers in the new HUD, damage
+//! numbers, enemy names, enemy outlines, the damage flash) show dimmed at their values until the redesigned HUD
+//! has them. The minimap has SHOW MINIMAP and ROTATE / NORTH UP (`minimap.rs`).
 
 use super::super::controls::{
     Ch, FieldKind, Kit, Live, Num, Tg, card, field, h2, num_text, range, row, seg, slider, switch,
@@ -25,10 +25,16 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
             slider_row(c, k, "SAFE AREA MARGIN", Some("Pushes HUD in from the screen edge"), Num::SafeArea, &[]);
             seg_row(c, k, "ULTRAWIDE HUD WIDTH", None, Ch::Ultrawide, false, true);
             seg_row(c, k, "HEALTH NUMBERS", None, Ch::HealthNumbers, LATER, true);
-            seg_row(c, k, "MINIMAP", None, Ch::Minimap, LATER, true);
+            row(c, k, "SHOW MINIMAP", Some("Full map on the Map key either way"), false, true, 50.0, |r| {
+                switch(r, k, Tg::ShowMinimap, false)
+            });
+            seg_row(c, k, "MINIMAP", Some("Turn with the view, or keep north up"), Ch::Minimap, false, true);
             seg_row(c, k, "DAMAGE NUMBERS", None, Ch::DamageNumbers, LATER, true);
             seg_row(c, k, "KILL FEED LINES", None, Ch::KillFeed, false, true);
-            seg_row(c, k, "SHOW ENEMY NAMES", None, Ch::EnemyNames, LATER, false);
+            seg_row(c, k, "SHOW ENEMY NAMES", None, Ch::EnemyNames, LATER, true);
+            // A frame's passive (REARVIEW, frames.ron): the mirror at the top centre; off stops its camera too.
+            let sub = "REARVIEW frame: the mirror at the top (hidden while aiming)";
+            row(c, k, "REAR-VIEW MIRROR", Some(sub), false, false, 50.0, |r| switch(r, k, Tg::RearView, false));
         });
     });
     super::col(p, |c| {
@@ -203,10 +209,12 @@ mod tests {
                 field(Num::SafeArea),
                 Seg(Ch::Ultrawide, false),
                 Seg(Ch::HealthNumbers, LATER),
-                Seg(Ch::Minimap, LATER),
+                Switch(Tg::ShowMinimap),
+                Seg(Ch::Minimap, false),
                 Seg(Ch::DamageNumbers, LATER),
                 Seg(Ch::KillFeed, false),
                 Seg(Ch::EnemyNames, LATER),
+                Switch(Tg::RearView),
                 Seg(Ch::TeamColours, false),
                 Seg(Ch::EnemyOutline, LATER),
                 Slider(Num::ScreenShake),

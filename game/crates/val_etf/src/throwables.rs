@@ -15,6 +15,12 @@
 //!   clouds and fires on their own clocks, and the bullet tunnels cut through the clouds by every shot this
 //!   client sees. [`ThrowView::veiled`] is the smoke sight test for markers. Sounds: the throw, bounces, the pop,
 //!   the burst, the fire's loop and the hiss of a fire put out.
+//! - **The EMP and the corrosive gas** (throwables round, `vetf_sim::emp`, `vetf_sim::gas`): an EMP canister's pulse
+//!   stuns whoever it reaches on the host ([`emp_stun`]: the stun on their wounds, the halo's regen held; no damage),
+//!   and every client sees the pulse ([`EmpView`]). A gas canister's gas is filled on the host and sent cells and all
+//!   ([`ThrowNews::Gas`]); the host corrodes whoever stands in it like fire (straight to health, cause GAS), every
+//!   client keeps the cloud ([`GasView`]) and [`ThrowView::in_gas`] tells the view when it is inside. Bots walk out
+//!   of it (`bots.rs`).
 
 use crate::AppState;
 use crate::config::{CurrentLevel, Data};
@@ -26,11 +32,12 @@ use lightyear::prelude::*;
 use std::collections::HashMap;
 use vetf_net::*;
 use vetf_sim::data::{Core, Ruleset};
+use vetf_sim::gas::{GasCells, GasCloud, corrode};
 use vetf_sim::grenade::{Body, blast_hit, reach};
 use vetf_sim::level::{Level, Team};
 use vetf_sim::throwable::{
-    Fire, Flight, Launch, Projectile, Smoke, ThrowId, ThrowKind, ThrowWorld, ThrowablesFile, Tunnels, WorldEvent, burn,
-    pulse_due, sight_blocked,
+    Burn, Fire, Flight, Launch, Projectile, Smoke, ThrowId, ThrowKind, ThrowWorld, ThrowablesFile, Tunnels, WorldEvent,
+    burn, pulse_due, sight_blocked,
 };
 
 pub struct ThrowablesPlugin;
@@ -60,6 +67,11 @@ pub const MOLOTOV: &str = "molotov";
 pub const GRENADE: &str = "grenade";
 /// The recap's word for a thrown knife or a slash.
 pub const KNIFE: &str = "knife";
+/// The recap's word for corrosive gas.
+pub const GAS: &str = "gas";
+
+/// A body is in gas when its middle is: this high over its feet (m).
+pub const GAS_BODY_Y_M: f32 = 0.9;
 
 // ---------------------------------------------------------------------------------------------- the host
 
@@ -87,6 +99,8 @@ pub struct HostThrows {
     /// Team captured by the host at launch, retained even if the thrower disconnects.
     teams: HashMap<ThrowId, Option<Team>>,
     burn: HashMap<Entity, f32>,
+    /// Each player's corrosion clock (as `burn`'s, for gas).
+    gas: HashMap<Entity, f32>,
     /// The level and match phase the world belongs to: a new map or phase (the lobby, a match starting or
     /// ending) clears it.
     key: Option<(String, Option<MatchPhase>)>,
@@ -149,6 +163,7 @@ pub(crate) fn host_step(
         host.world.clear();
         host.teams.clear();
         host.burn.clear();
+        host.gas.clear();
         host.key = Some(key);
     }
     let t = &data.throwables;
@@ -169,8 +184,26 @@ pub(crate) fn host_step(
     let mut blasts = Vec::new();
     let mut settled = Vec::new();
     let mut knives = Vec::new();
+    let mut pulses = Vec::new();
     for e in host.world.step_among(t, &level, dt, &bodies) {
         match e {
+            WorldEvent::Burst { id, kind: ThrowKind::Emp, at } => {
+                let team = host.teams.remove(&id).flatten();
+                send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Emp, at, team });
+                pulses.push((id, at, team));
+            }
+            WorldEvent::Burst { id, kind: ThrowKind::Gas, at } => {
+                // Every client gets the cells as filled here, with the level and its doors as they are now.
+                let team = host.teams.remove(&id).flatten();
+                let cells = host
+                    .world
+                    .gases
+                    .iter()
+                    .find(|g| g.id == id)
+                    .map(|g| GasCells::encode(&g.cells))
+                    .unwrap_or_default();
+                send_to_every_client(&mut news, ThrowNews::Gas { id, at, team, cells });
+            }
             WorldEvent::Burst { id, kind: ThrowKind::Knife, at } => {
                 // A knife came to rest: it lies there to be picked up (`interact.rs`), turned the way it flew.
                 host.teams.remove(&id);
@@ -223,14 +256,26 @@ pub(crate) fn host_step(
     for b in &blasts {
         blast_players(&ctx, b, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
     }
+    // EMP pulses stun whoever they reach (no damage, so in the lobby too; not under spawn protection).
+    for (id, at, team) in pulses {
+        let friendly = |p: u64| p == id.owner || owners.get(&p).is_some_and(|(_, their)| !hostile(team, *their));
+        for h in vetf_sim::emp::emp_hits(&t.emp, &level.world, at, &bodies, friendly) {
+            if let Some((.., mut v, _, _, _, _)) = players.iter_mut().find(|p| p.1.0 == h.id)
+                && !v.health.dead
+                && v.protected_s <= 0.0
+            {
+                emp_stun(&mut v, h.power, h.stun_s);
+            }
+        }
+    }
     // Knife slashes: the first enemy hitbox in reach of each (the host sees everyone where they are now).
     for s in slashes.read() {
         let targets: Vec<(u64, vetf_sim::hitbox::Pose)> = players
             .iter()
             .filter(|(_, id, info, _, v, ..)| id.0 != s.attacker && !v.health.dead && hostile(s.team, info.team))
-            .map(|(_, id, _, _, _, mv, _, _, look)| {
+            .map(|(_, id, _, lo, _, mv, _, _, look)| {
                 let yaw = look.map_or(0.0, |l| l.yaw);
-                (id.0, vetf_sim::hitbox::Pose { pos: mv.0.pos, yaw, stance: mv.0.stance })
+                (id.0, vetf_sim::hitbox::Pose::new(mv.0.pos, yaw, mv.0.stance).with_body(lo.0.body(&data)))
             })
             .collect();
         if let Some((victim, zone, _)) =
@@ -243,72 +288,85 @@ pub(crate) fn host_step(
     for k in &knives {
         stab_player(&ctx, k, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
     }
-    let fd = t.molotov.damage;
-    let HostThrows { world, burn: clocks, .. } = &mut *host;
+    let (fd, gd) = (t.molotov.damage, t.gas.damage);
+    let HostThrows { world, burn: clocks, gas: gas_clocks, .. } = &mut *host;
     let mut dealt = Vec::new();
     for (e, id, info, lo, mut v, mv, _, mut sp, _) in &mut players {
-        let fire = (hurts && !v.health.dead && v.protected_s <= 0.0)
-            .then(|| world.fire_under(t, dt, mv.0.pos).copied())
-            .flatten();
-        // Out of the fire the clock resets, so stepping back in burns at once.
-        let due = pulse_due(clocks.entry(e).or_insert(0.0), fire.is_some(), fd.pulse_s, dt);
-        let Some(fire) = fire.filter(|_| due) else { continue };
-        let spec = lo.0.halo;
-        let Vitals { health, halo, wounds, .. } = &mut *v;
-        let b = burn(&fd, &data.weapons.spill_to_torso, &spec, halo, health);
-        wounds.sync(health, &rules);
-        // The thrower's enemies burn on the thrower's account (the kill, an assist); their own side and
-        // themselves on nobody's.
-        let thrower = owners.get(&fire.id.owner).map(|o| o.0);
-        let enemy_thrower =
-            owners.get(&fire.id.owner).filter(|(te, team)| *te != e && hostile(*team, info.team)).map(|o| o.0);
-        if let Some(te) = enemy_thrower {
-            sp.last_attacker = Some(te);
+        let open = hurts && !v.health.dead && v.protected_s <= 0.0;
+        let fire = open.then(|| world.fire_under(t, dt, mv.0.pos).copied()).flatten();
+        // Out of the fire (the gas) the clock resets, so stepping back in burns (corrodes) at once.
+        let burn_due = pulse_due(clocks.entry(e).or_insert(0.0), fire.is_some(), fd.pulse_s, dt);
+        let gas = open.then(|| world.gas_at(t, dt, mv.0.pos + Vec3::Y * GAS_BODY_Y_M).map(|g| (g.id, g.at))).flatten();
+        let gas_due = pulse_due(gas_clocks.entry(e).or_insert(0.0), gas.is_some(), gd.pulse_s, dt);
+        // What hurt them this tick: the source, where from, the zone, what it did, the recap's word and the cause.
+        let mut hurt: Vec<(ThrowId, Vec3, vetf_sim::Zone, Burn, &'static str, DeathCause)> = Vec::new();
+        if let Some(fire) = fire.filter(|_| burn_due) {
+            let spec = lo.0.halo;
+            let Vitals { health, halo, wounds, .. } = &mut *v;
+            let b = burn(&fd, &data.weapons.spill_to_torso, &spec, halo, health);
+            wounds.sync(health, &rules);
+            hurt.push((fire.id, fire.at, fd.zone, b, MOLOTOV, DeathCause::Fire));
         }
-        let hit = Hit {
-            shooter: fire.id.owner,
-            victim: id.0,
-            victim_life: sp.life.number,
-            weapon: MOLOTOV,
-            zone: fd.zone,
-            shield: b.absorbed,
-            health: b.to_hp,
-            range_m: 0.0,
-            from: fire.at,
-            at_s: now,
-        };
-        if thrower.is_some() {
-            sp.life.took(&hit);
+        if let Some((gid, gat)) = gas.filter(|_| gas_due && !v.health.dead) {
+            // Straight to health: the halo neither soaks it nor waits to regen for it.
+            let Vitals { health, wounds, .. } = &mut *v;
+            let b = corrode(&gd, &data.weapons.spill_to_torso, health);
+            wounds.sync(health, &rules);
+            hurt.push((gid, gat, gd.zone, b, GAS, DeathCause::Gas));
         }
-        if let Some(te) = enemy_thrower {
-            dealt.push((te, hit));
-            // The thrower sees their fire hurt an enemy: a hit marker for every pulse, on the burning feet.
-            if let Some(mut s) = links.get(&te).and_then(|l| confirms.get_mut(*l).ok()) {
-                let kind = if b.died {
-                    HitKind::Kill
-                } else if b.absorbed > 0.0 && b.to_hp <= 0.0 {
-                    HitKind::Shield
-                } else {
-                    HitKind::Health
-                };
-                let point = mv.0.pos + Vec3::Y * 0.3;
-                let zone = fd.zone;
-                s.send::<ReliableChannel>(HitConfirm {
-                    victim: id.0,
-                    zone,
-                    kind,
-                    shield_broke: b.shield_broke,
-                    seq: u32::MAX,
-                    point,
-                    pellets: 1,
-                });
+        for (src, from, zone, b, weapon, cause) in hurt {
+            // The thrower's enemies are hurt on the thrower's account (the kill, an assist); their own side and
+            // themselves on nobody's.
+            let thrower = owners.get(&src.owner).map(|o| o.0);
+            let enemy_thrower =
+                owners.get(&src.owner).filter(|(te, team)| *te != e && hostile(*team, info.team)).map(|o| o.0);
+            if let Some(te) = enemy_thrower {
+                sp.last_attacker = Some(te);
             }
-        }
-        if let Ok(mut s) = damage.get_mut(sp.link) {
-            s.send::<ReliableChannel>(DamageTaken { from: fire.at, zone: fd.zone, shield: b.absorbed > 0.0 });
-        }
-        if b.died {
-            deaths.write(PlayerDied { victim: e, killer: enemy_thrower, zone: Some(fd.zone), cause: DeathCause::Fire });
+            let hit = Hit {
+                shooter: src.owner,
+                victim: id.0,
+                victim_life: sp.life.number,
+                weapon,
+                zone,
+                shield: b.absorbed,
+                health: b.to_hp,
+                range_m: 0.0,
+                from,
+                at_s: now,
+            };
+            if thrower.is_some() {
+                sp.life.took(&hit);
+            }
+            if let Some(te) = enemy_thrower {
+                dealt.push((te, hit));
+                // The thrower sees their fire (gas) hurt an enemy: a hit marker for every pulse, on the body.
+                if let Some(mut s) = links.get(&te).and_then(|l| confirms.get_mut(*l).ok()) {
+                    let kind = if b.died {
+                        HitKind::Kill
+                    } else if b.absorbed > 0.0 && b.to_hp <= 0.0 {
+                        HitKind::Shield
+                    } else {
+                        HitKind::Health
+                    };
+                    let point = mv.0.pos + Vec3::Y * if cause == DeathCause::Gas { GAS_BODY_Y_M } else { 0.3 };
+                    s.send::<ReliableChannel>(HitConfirm {
+                        victim: id.0,
+                        zone,
+                        kind,
+                        shield_broke: b.shield_broke,
+                        seq: u32::MAX,
+                        point,
+                        pellets: 1,
+                    });
+                }
+            }
+            if let Ok(mut s) = damage.get_mut(sp.link) {
+                s.send::<ReliableChannel>(DamageTaken { from, zone, shield: b.absorbed > 0.0 });
+            }
+            if b.died {
+                deaths.write(PlayerDied { victim: e, killer: enemy_thrower, zone: Some(zone), cause });
+            }
         }
     }
     for (te, hit) in dealt {
@@ -318,6 +376,14 @@ pub(crate) fn host_step(
         }
     }
     clocks.retain(|e, _| players.contains(*e));
+    gas_clocks.retain(|e, _| players.contains(*e));
+}
+
+/// An EMP pulse of `power` that stuns for `stun_s` on a robot (the host's): the stun on its wounds (the movement and
+/// the client's look follow from it), and its halo's regen held until the stun is over; the shield it has stays.
+pub fn emp_stun(v: &mut Vitals, power: f32, stun_s: f32) {
+    v.wounds.jam(power, stun_s);
+    v.halo.regen_wait_s = v.halo.regen_wait_s.max(stun_s);
 }
 
 /// A knife that met a player this tick: thrown, or a slash.
@@ -359,7 +425,7 @@ fn stab_player(
     let (zone, dmg) = match k.slash {
         Some(zone) => (zone, knife.slash.damage[zone]),
         None => {
-            let zone = vetf_sim::hitbox::zone_at_height(c.data, mv.0.stance, k.at.y - mv.0.pos.y);
+            let zone = vetf_sim::hitbox::zone_at_height_on(c.data, lo.0.body(c.data), mv.0.stance, k.at.y - mv.0.pos.y);
             (zone, knife.damage[zone])
         }
     };
@@ -596,6 +662,24 @@ pub struct BlastView {
 /// A blast's look is over by then (s): it is forgotten.
 pub const BLAST_KEEP_S: f32 = 4.0;
 
+/// An EMP pulse as this client sees it: where, and how long ago (s; `render::throw_fx` plays its look over this).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EmpView {
+    pub id: ThrowId,
+    pub at: Vec3,
+    pub age_s: f32,
+}
+
+/// An EMP pulse's look is over by then (s).
+pub const EMP_KEEP_S: f32 = 1.5;
+
+/// A gas cloud (its cells as the host filled them) and the thrower's team.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GasView {
+    pub cloud: GasCloud,
+    pub team: Option<Team>,
+}
+
 /// Something to hear.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ThrowSound {
@@ -618,6 +702,8 @@ pub struct ThrowView {
     pub smokes: Vec<SmokeView>,
     pub fires: Vec<FireView>,
     pub blasts: Vec<BlastView>,
+    pub emps: Vec<EmpView>,
+    pub gases: Vec<GasView>,
     /// The view's clock (s): bullet tunnels age on it.
     pub now_s: f32,
     /// Frame time not yet stepped.
@@ -636,6 +722,11 @@ impl ThrowView {
     /// Whether smoke hides `b` from `a` (markers). Bullet tunnels do not count.
     pub fn veiled(&self, data: &ThrowablesFile, dt: f32, a: Vec3, b: Vec3) -> bool {
         self.smokes.iter().any(|s| sight_blocked(std::slice::from_ref(&s.smoke), data, dt, a, b))
+    }
+
+    /// Whether `p` (a view's eye) is in gas thick enough to impair it.
+    pub fn in_gas(&self, data: &ThrowablesFile, dt: f32, p: Vec3) -> bool {
+        self.gases.iter().any(|g| g.cloud.contains(&data.gas, dt, p))
     }
 
     /// Our own throw left the hand: it flies at once (`owner`: our player id).
@@ -727,10 +818,22 @@ impl ThrowView {
                             self.blasts.push(BlastView { id, at, age_s: 0.0 });
                         }
                     }
-                    // A knife lies there now: its pick-up (`interact.rs`) draws it.
-                    ThrowKind::Knife => {}
+                    ThrowKind::Emp => {
+                        if !self.emps.iter().any(|e| e.id == id) {
+                            self.emps.push(EmpView { id, at, age_s: 0.0 });
+                        }
+                    }
+                    // A knife lies there now: its pick-up (`interact.rs`) draws it. Gas comes as `Gas`, cells and all.
+                    ThrowKind::Knife | ThrowKind::Gas => {}
                 }
                 self.sounds.push(ThrowSound::Burst(id, kind, at));
+            }
+            ThrowNews::Gas { id, at, team, cells } => {
+                self.flying.retain(|f| f.p.id != id);
+                if !self.gases.iter().any(|g| g.cloud.id == id) {
+                    self.gases.push(GasView { cloud: GasCloud::new(&data.gas, id, at, cells.decode()), team });
+                }
+                self.sounds.push(ThrowSound::Burst(id, ThrowKind::Gas, at));
             }
             ThrowNews::Doused { id } => {
                 if let Some(f) = self.fires.iter_mut().find(|f| f.fire.id == id && f.doused_s.is_none()) {
@@ -750,6 +853,8 @@ impl ThrowView {
         self.smokes.clear();
         self.fires.clear();
         self.blasts.clear();
+        self.emps.clear();
+        self.gases.clear();
         self.sounds.clear();
     }
 
@@ -760,6 +865,10 @@ impl ThrowView {
             b.age_s += elapsed_s;
         }
         self.blasts.retain(|b| b.age_s < BLAST_KEEP_S);
+        for e in &mut self.emps {
+            e.age_s += elapsed_s;
+        }
+        self.emps.retain(|e| e.age_s < EMP_KEEP_S);
         self.acc = (self.acc + elapsed_s).min(dt * 8.0);
         while self.acc >= dt {
             self.acc -= dt;
@@ -801,6 +910,10 @@ impl ThrowView {
             s.smoke.age += 1;
         }
         self.smokes.retain(|s| !s.smoke.done(&data.smoke, dt));
+        for g in &mut self.gases {
+            g.cloud.age += 1;
+        }
+        self.gases.retain(|g| !g.cloud.done(&data.gas, dt));
         let mut stop = Vec::new();
         self.fires.retain_mut(|f| {
             f.fire.age += 1;
@@ -934,6 +1047,12 @@ fn play_sounds(mut view: ResMut<ThrowView>, mut sfx: Sfx) {
             ThrowSound::Burst(_, ThrowKind::Knife, at) => {
                 sfx.play(Play::new(cue::THROW_BOUNCE).at(Some(at)));
             }
+            ThrowSound::Burst(_, ThrowKind::Emp, at) => {
+                sfx.play(Play::new(cue::EMP_BURST).at(Some(at)));
+            }
+            ThrowSound::Burst(_, ThrowKind::Gas, at) => {
+                sfx.play(Play::new(cue::GAS_RELEASE).at(Some(at)));
+            }
             ThrowSound::KnifeHit(at) => {
                 sfx.play(Play::new(cue::KNIFE_HIT).at(Some(at)));
             }
@@ -967,6 +1086,49 @@ mod tests {
             vel: Vec3::new(0.0, 4.0, -8.0),
             ..Default::default()
         }
+    }
+
+    /// The EMP and the gas as a client sees them (throwables round): a pulse plays out and is forgotten; the gas comes
+    /// with its cells, spreads from the pop, impairs a view inside it (`in_gas`, what the vision effect follows: on in
+    /// it, off out of it and once it has thinned out) and ends on its own clock; a new match clears both.
+    #[test]
+    fn the_view_keeps_emp_pulses_and_gas_and_the_gas_impairs_a_view_inside_it() {
+        use vetf_sim::gas::{GasCells, flood_fill};
+        let d = GameData::embedded();
+        let level = yard();
+        let mut view = ThrowView::default();
+        // Frame time in small steps (the view steps at most 8 ticks a frame).
+        let run = |view: &mut ThrowView, secs: f32| {
+            let mut t = 0.0;
+            while t < secs {
+                view.advance(&d.throwables, &level, DT, 0.5, DT * 4.0);
+                t += DT * 4.0;
+            }
+        };
+        let at = Vec3::new(2.0, 0.0, -6.0);
+        let emp = ThrowId { owner: 3, seq: 1 };
+        view.apply(ThrowNews::Burst { id: emp, kind: ThrowKind::Emp, at, team: None }, &d.throwables, &level, DT);
+        assert_eq!(view.emps.len(), 1);
+        assert!(view.sounds.contains(&ThrowSound::Burst(emp, ThrowKind::Emp, at)));
+        view.advance(&d.throwables, &level, DT, 0.5, EMP_KEEP_S + 0.1);
+        view.sounds.clear();
+        assert!(view.emps.is_empty(), "the pulse's look is over");
+        let gas = ThrowId { owner: 4, seq: 2 };
+        let cells = GasCells::encode(&flood_fill(&d.throwables.gas, &level.world, at));
+        view.apply(ThrowNews::Gas { id: gas, at, team: Some(Team::A), cells }, &d.throwables, &level, DT);
+        assert_eq!(view.gases.len(), 1);
+        let eye = at + Vec3::new(0.3, 1.2, 0.2);
+        let g = &d.throwables.gas;
+        run(&mut view, g.spread_s * 0.5);
+        assert!(view.in_gas(&d.throwables, DT, eye), "a view in it is impaired");
+        assert!(!view.in_gas(&d.throwables, DT, at + Vec3::new(25.0, 1.6, 0.0)), "outside it is not");
+        run(&mut view, g.life_s() - g.fade_s * 0.1 - g.spread_s * 0.5);
+        assert!(!view.in_gas(&d.throwables, DT, eye), "thinned out: clear again");
+        run(&mut view, g.fade_s);
+        assert!(view.gases.is_empty(), "gone on its own clock");
+        view.apply(ThrowNews::Burst { id: emp, kind: ThrowKind::Emp, at, team: None }, &d.throwables, &level, DT);
+        view.apply(ThrowNews::Clear, &d.throwables, &level, DT);
+        assert!(view.emps.is_empty() && view.gases.is_empty());
     }
 
     #[test]

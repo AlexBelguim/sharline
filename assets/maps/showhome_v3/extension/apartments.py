@@ -199,8 +199,9 @@ def parapet(root, b, M):
               M['coping'], root)['part'] = 'apartment_facade'
 
 
-def interior(root, b, M, rng):
-    """Corridor, apartments, party and room walls (drywall, door gaps) and floor finishes on every storey."""
+def interior(root, b, M, rng, enterable=None):
+    """Corridor, apartments, party and room walls (drywall, door gaps) and floor finishes on every storey.
+    enterable(level) -> flat ids that get their room walls and floors (apartment_interiors.py); shut flats get none."""
     dx, dy = SHIFTS[b]
     rooms = []
     for level in range(5):
@@ -224,12 +225,17 @@ def interior(root, b, M, rng):
             wall(root, tag + '_PartyE_%d' % int(y), 'y', y - t / 2 + dy, y + t / 2 + dy, 359.4 + t / 2 + dx, X1 - .25 + dx, z0, z1,
                  [], M['partition'], 'drywall')
         # Room walls inside each apartment, with a door.
-        for ya, yb in ((750.3, 759.0), (759.0, 768.0), (768.0, 777.0), (777.0, 786.0), (786.0, 795.0), (795.0, 803.7)):
+        open_ids = enterable(level) if enterable else None
+        for i, (ya, yb) in enumerate(((750.3, 759.0), (759.0, 768.0), (768.0, 777.0), (777.0, 786.0), (786.0, 795.0), (795.0, 803.7))):
+            if open_ids is not None and 'W%d' % i not in open_ids:
+                continue
             c = (ya + yb) / 2
             wall(root, tag + '_RoomW_%d' % int(ya), 'x', 351.2 - t / 2 + dx, 351.2 + t / 2 + dx, ya + t / 2 + dy, yb - t / 2 + dy,
                  z0, z1, [(c - .45 + dy, z0, c + .45 + dy, z0 + 2.1)], M['partition'], 'drywall')
             rooms.append(dict(level=level, side='W', rect=[X0 + .3 + dx, ya + dy, 356.94 + dx, yb + dy]))
-        for ya, yb in ((763.0, 777.0), (777.0, 790.0), (790.0, 803.7)):
+        for i, (ya, yb) in enumerate(((763.0, 777.0), (777.0, 790.0), (790.0, 803.7))):
+            if open_ids is not None and 'E%d' % i not in open_ids:
+                continue
             c = (ya + yb) / 2
             wall(root, tag + '_RoomE_%d' % int(ya), 'x', 365.4 - t / 2 + dx, 365.4 + t / 2 + dx, ya + t / 2 + dy, yb - t / 2 + dy,
                  z0, z1, [(c - .45 + dy, z0, c + .45 + dy, z0 + 2.1)], M['partition'], 'drywall')
@@ -288,7 +294,8 @@ def build(root):
                 facade_level(root, b, level, 'EWSN', M, lambda l: 'brick' if l == 0 else 'render', True, rng)
             parapet(root, b, M)
             row['balconies'] = balconies(root, b, M, rng)
-            row['rooms'] = interior(root, b, M, rng)
+            import apartment_interiors as AI
+            row['rooms'] = interior(root, b, M, rng, AI.enterable_ids)
             row['facade'] = 'exposed brick ground floor, rendered upper floors, glazed windows (some broken), parapet'
         elif stage == 'partial':
             facade_level(root, b, 1, 'EWSN', M, lambda l: 'render', True, rng)
@@ -340,7 +347,11 @@ def guardrail_rows():
 
 
 def furniture_rows():
-    """Furniture and abandoned clutter in some flats of the finished building (against party walls only)."""
+    """Superseded by apartment_interiors.py (enterable flats only); kept empty for callers."""
+    return []
+
+
+def _old_furniture_rows():
     rows = []
     rng = random.Random(23)
     for level in (0, 1, 2):

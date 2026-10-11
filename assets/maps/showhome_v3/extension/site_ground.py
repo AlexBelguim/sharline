@@ -63,7 +63,7 @@ PARK_SURFACES = [
     ('parkgrass', PARK),
 ]
 # Worksite zones outside the deck, read by masks and by zone kinds.
-SITE_GRAVEL_PADS = [[439, 860, 466, 893], [310, 746, 335, 784], [446, 735, 480, 746], [310, 735, 331, 746]]
+SITE_GRAVEL_PADS = [[439, 860, 466, 893], [446, 735, 480, 746], [310, 735, 331, 746]]   # the west yard is packed dirt
 SITE_SAND = [[312, 803, 334, 830], [326, 847, 340, 878], [466, 838, 480, 852], [462, 890, 480, 905]]
 SITE_DRY = [[310, 884, 339, 905], [451, 760, 462, 840], [310, 685, 331, 735], [450, 685, 483, 735]]
 
@@ -398,6 +398,25 @@ def park_placements():
 PARK_TREES = [('park_lime_w', 412.6, 704.2, 'broad', 11, .95), ('park_lime_e', 439.6, 713.6, 'broad', 12, 1.0),
               ('park_birch_a', 438.6, 690.4, 'columnar', 13, 1.0), ('park_birch_b', 411.6, 690.2, 'columnar', 14, .92),
               ('park_apple', 428.6, 690.8, 'fruit', 15, 1.0), ('park_birch_c', 439.8, 727.0, 'columnar', 16, .85)]
+
+
+# Understorey shrubs (runtime leaf volumes) in the park, on the deck's lawn islands and along the garden borders.
+SHRUBS = [(411.4, 700.6), (411.6, 712.0), (412.2, 720.4), (439.4, 701.0), (441.6, 718.4), (439.8, 729.6), (422.0, 719.2),
+          (427.0, 719.2), (412.4, 691.0), (424.0, 691.0), (430.6, 690.4), (426.0, 693.6), (434.2, 692.8),
+          (351.4, 814.0), (359.6, 828.0), (352.0, 827.6), (407.4, 814.4), (415.6, 827.6), (415.2, 814.2), (378.8, 826.4),
+          (389.6, 815.4), (389.4, 762.0), (391.4, 786.0), (389.0, 792.6), (377.0, 850.0), (378.6, 878.0), (376.6, 872.0),
+          (377.6, 762.6), (376.8, 773.8), (332.6, 716.0), (348.6, 726.4), (355.6, 714.0), (358.6, 718.0), (381.4, 722.0),
+          (370.0, 726.6), (384.6, 712.0), (407.4, 725.8), (398.0, 726.6)]
+
+
+def shrubs(root, FOL, seed=5):
+    rng = random.Random(seed)
+    for i, (x, y) in enumerate(SHRUBS):
+        w, d, h = rng.uniform(1.1, 1.8), rng.uniform(.9, 1.4), rng.uniform(.75, 1.3)
+        lo, hi = (x - w / 2, y - d / 2, 0.0), (x + w / 2, y + d / 2, h)
+        ob = E.box('FOL_bush_EXT_shrub_%02d' % i, lo, hi, _proxy(), root, bevel=min(.25, h * .3))
+        _fol(ob, 'bush', lo, hi, FOL, tint='sage_hedge' if i % 3 else 'sage_tree')
+    return len(SHRUBS)
 
 
 def _proxy(kind='bush'):

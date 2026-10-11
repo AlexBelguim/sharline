@@ -1,0 +1,22 @@
+{
+  "id": "rebar_rack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/rebar_rack/rebar_rack.glb",
+  "lod1": "props/worksite/rebar_rack/rebar_rack_lod1.glb",
+  "collision": "props/worksite/rebar_rack/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.194136142730713,
+    1.559178352355957,
+    1.8950761556625366
+  ],
+  "triangles": 1456,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

@@ -312,6 +312,13 @@ impl CollisionWorld {
         !t.hit() || t.fraction >= 0.999
     }
 
+    /// Whether `p` is inside anything that stops bullets: a wall, a door in its current pose, or under the terrain's
+    /// surface (on a face counts as inside).
+    pub fn solid_at(&self, p: Vec3) -> bool {
+        self.trace_filtered(p, p, Vec3::ZERO, Brush::blocks_bullets).start_solid
+            || self.terrain.as_ref().and_then(|t| t.0.height_at(p)).is_some_and(|h| p.y < h)
+    }
+
     /// Every bullet-blocking volume a ray from `origin` along `dir` (unit) passes through within `max`, sorted by
     /// where it enters (bullet penetration, [`crate::penetration`]), and where the ray meets the terrain if it does
     /// within `max` (the spans end there). A volume the ray starts inside is skipped, as [`Self::raycast`] skips it.

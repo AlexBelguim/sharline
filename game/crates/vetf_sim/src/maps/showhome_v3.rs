@@ -286,6 +286,8 @@ fn doors_of(
                 min_deg: num("min_deg").unwrap_or(0.0),
                 max_deg: num("max_deg").unwrap_or(100.0),
                 pieces: pieces_out,
+                motion: crate::interact::DoorMotion::Swing,
+                lock: None,
             },
         ));
     }
@@ -378,7 +380,14 @@ pub fn brush(volume: &ConvexVolume) -> Brush {
     result
 }
 
-fn safe_spawn(world: &CollisionWorld, origin: [f64; 3], position: [f64; 3], team: Team) -> Option<SpawnPoint> {
+/// A spawn at a design-frame marker: on walkable, near-flat ground within 0.3 m above or 0.6 m below it, with room
+/// for a standing player; `None` otherwise. Its yaw faces the far side (A east, B west) until the caller sets one.
+pub(crate) fn safe_spawn(
+    world: &CollisionWorld,
+    origin: [f64; 3],
+    position: [f64; 3],
+    team: Team,
+) -> Option<SpawnPoint> {
     let base = Vec3::from_array(design_to_bevy(position, origin).map(|v| v as f32));
     let ground = world.trace_box(base + Vec3::Y * 0.3, base - Vec3::Y * 0.6, Vec3::ZERO);
     if !ground.hit() || ground.start_solid || !ground.walkable || ground.normal.y < 0.97 {

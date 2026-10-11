@@ -18,9 +18,95 @@
     // A longer reach draws more of the map into the shadow maps and spreads their texels thinner.
     sun_shadows: (max_distance_m: (150.0, 150.0, 150.0), first_cascade_far_m: (10.0, 10.0, 10.0)),
     maps: {
-        // The extraction map (1.3 x 1.1 km): long outdoor sight lines, no interiors yet.
+        // The extraction map (1.3 x 1.1 km): long outdoor sight lines.
         "extraction": (
             sun_shadows: Some((max_distance_m: (200.0, 260.0, 320.0), first_cascade_far_m: (12.0, 14.0, 16.0))),
+            // --- storage (self-storage, phase B: DESIGN_DELTAS 76) ---
+            // The self-storage site's covered spaces (assets/maps/extraction/src/storage.py; the yard is at +3.5): the
+            // two-storey block's ground floor, goods-in hall and upper floor, and the office. Each box runs from its
+            // floor to its ceiling slab inside the outer walls; its doors and the dock door are its openings. The
+            // rows' units stay outdoor light: they are 4 m deep behind a door that is up or half up.
+            volumes: [
+                (
+                    name: "self-storage block, ground floor",
+                    // the corridors and indoor units, the drive-up units behind their (shut) doors
+                    min: (1189.3, 816.3, 3.6),
+                    max: (1206.7, 861.7, 6.8),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "west door", min: (1188.5, 838.2, 3.6), max: (1189.6, 839.2, 5.7)),
+                        (name: "east door", min: (1206.4, 838.2, 3.6), max: (1207.5, 839.2, 5.7)),
+                        (name: "north door", min: (1197.4, 861.4, 3.6), max: (1198.6, 862.5, 5.8)),
+                    ],
+                    // Dim: tube lights along the corridors, a third of them dead, no windows. Tune first if the
+                    // corridors read too dark in play.
+                    ambient: 0.16,
+                    ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    fog_start_m: 120.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "self-storage block, goods-in hall",
+                    // the raised hall, two storeys high to the roof slab, with the gallery landing
+                    min: (1189.3, 806.3, 4.7),
+                    max: (1206.7, 816.0, 10.4),
+                    blend_m: 3.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        // the dock door stuck 2.4 m up: the way in from the loading bay
+                        (name: "dock door", min: (1191.5, 805.5, 4.7), max: (1194.5, 806.6, 7.7)),
+                    ],
+                    // Brighter: the open dock door and the high windows.
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.95, 0.94, 0.9)),
+                    fog_start_m: 150.0,
+                    fog_end_m: 700.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    name: "self-storage block, upper floor",
+                    // the upper corridors and units, the lobby off the hall's gallery
+                    min: (1189.3, 816.3, 7.1),
+                    max: (1206.7, 861.7, 10.4),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "walkway door, middle", min: (1188.5, 838.2, 7.1), max: (1189.6, 839.2, 9.2)),
+                        (name: "walkway door, north", min: (1188.5, 860.3, 7.1), max: (1189.6, 861.3, 9.2)),
+                        // the gun collector's unit, its door half up onto the walkway
+                        (name: "half-open unit onto the walkway", min: (1188.5, 826.2, 7.1), max: (1189.6, 828.9, 8.5)),
+                        // the stair up through the roof hatch
+                        (name: "roof stair", min: (1196.8, 851.0, 10.0), max: (1198.2, 856.8, 11.0), blend_m: Some(2.0)),
+                    ],
+                    ambient: 0.16,
+                    ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    fog_start_m: 120.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "self-storage office",
+                    // reception and shop, the manager's office (the key cabinet and floor safe), the staff rooms
+                    min: (1119.25, 762.25, 3.65),
+                    max: (1136.75, 773.75, 6.5),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "glass front door", min: (1136.5, 767.0, 3.65), max: (1137.6, 768.4, 5.85)),
+                        (name: "shop window", min: (1136.5, 769.2, 4.45), max: (1137.6, 773.0, 6.05), blend_m: Some(1.5)),
+                        (name: "back door", min: (1125.8, 773.5, 3.65), max: (1126.9, 774.6, 5.75)),
+                    ],
+                    // Windows on every side: a little under half the outdoor ambient.
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+            ],
+            // --- end storage ---
         ),
         // ShowhomeFull: the basement parking under the extension (extension/parking_report.json).
         "showhome_full": (
@@ -47,11 +133,13 @@
                         (name: "open foundation (building 3)", min: (397.0, 838.0, -4.0), max: (423.0, 892.0, 2.0)),
                         (name: "vehicle ramp", min: (443.85, 847.0, -4.0), max: (450.15, 873.0, 2.0)),
                     ],
-                    // Inside, this fraction of the outdoor ambient: 0.12 x 900 = 108 cd/m² (the look-dev proposal
-                    // used 110). The lamp pass is in: 44 work lamps on the column grid along the lanes, 300 W each
-                    // with an exported 24 m range (extension/parking_report.json `temporary_work_lights`). No AO is
-                    // baked into the extension yet, so this is the only darkening of the covered space.
-                    ambient: 0.12,
+                    // Inside, this fraction of the outdoor ambient: 0.10 x 900 = 90 cd/m², the low end of the range
+                    // the interior test allows, so the lit aisles stand out from dim bays and dark corners (user
+                    // feedback 2026-10-11). The light comes from batten rows between the beams: about 120 real
+                    // lights, 11 m range, dense along the aisles, sparse and partly dead in the bays
+                    // (extension/report.json `parking_basement.battens`). Tune this number first if the bays read too
+                    // dark in play. No AO is baked into the extension yet.
+                    ambient: 0.10,
                     // The ambient light's colour inside (sRGB): a neutral, slightly warm bounce off concrete under
                     // warm work lamps, instead of the outdoor sky-blue.
                     ambient_srgb: Some((0.96, 0.94, 0.90)),
@@ -70,6 +158,46 @@
         ),
         "showhome": (
             sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+        ),
+        // WERVIK (TEST): the two open corner shops' ground floors (assets/maps/wervik/test_map/out/layout.json
+        // `shops`, origin 0). Each opens on the main street and on its side (the side street or the square) through
+        // a shop front; the display windows and the door lobbies are its openings, the rest is brick and the ceiling.
+        "wervik": (
+            volumes: [
+                (
+                    name: "corner shop on the side street",
+                    min: (38.6, 46.25, 0.0),
+                    max: (42.8, 54.8, 3.15),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "main-street shop front", min: (38.3, 45.6, -0.5), max: (42.4, 47.1, 2.8)),
+                        (name: "side-street shop front", min: (41.9, 46.6, -0.5), max: (43.4, 52.8, 2.8)),
+                    ],
+                    // A small shop behind big windows: not a basement, so a little under half the outdoor ambient.
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "corner shop on the square",
+                    min: (74.1, 46.25, 0.0),
+                    max: (80.3, 54.8, 3.15),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "main-street shop front", min: (73.8, 45.6, -0.5), max: (79.9, 47.1, 2.8)),
+                        (name: "square shop front", min: (79.4, 46.6, -0.5), max: (80.9, 50.8, 2.8)),
+                    ],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+            ],
         ),
     },
 )

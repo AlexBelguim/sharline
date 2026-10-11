@@ -1,0 +1,75 @@
+// The minimap image next to this file and where it sits in the world (vetf_sim::minimap::MinimapBounds).
+// GENERATED from the map's collision and layout data: do not edit; run the generator instead:
+//   cd game && cargo run -p vetf_sim --example make_minimaps --release
+(
+    schema: 1,
+    map_id: "extraction",
+    image: "minimap.png",
+    size: (2070, 1770),
+    min: (-40.0, -1140.0),
+    max: (1340.0, 40.0),
+    playable: (0.0, -1100.0, 1300.0, -0.0),
+    pois: [
+        (
+            id: "SHOWHOME",
+            name: "SHOWHOME",
+            kind: Hot,
+            at: (370.0, -648.0),
+        ),
+        (
+            id: "WORKSITE",
+            name: "WORKSITE",
+            kind: Hot,
+            at: (380.0, -720.0),
+        ),
+        (
+            id: "FARM",
+            name: "FARM",
+            kind: Place,
+            at: (230.0, -355.0),
+        ),
+        (
+            id: "HUT",
+            name: "FORESTER\'S HUT",
+            kind: Minor,
+            at: (260.0, -975.0),
+        ),
+        (
+            id: "CONTAINER",
+            name: "CONTAINER PARK",
+            kind: Place,
+            at: (857.0, -632.0),
+        ),
+        (
+            id: "PLANT",
+            name: "WATER TREATMENT PLANT",
+            kind: Place,
+            at: (847.0, -373.0),
+        ),
+        (
+            id: "SUBSTATION",
+            name: "SUBSTATION",
+            kind: Place,
+            at: (1157.0, -193.0),
+        ),
+        (
+            id: "STORAGE",
+            name: "SELF-STORAGE",
+            kind: Place,
+            at: (1145.0, -826.0),
+        ),
+        (
+            id: "GAS",
+            name: "GAS STATION",
+            kind: Place,
+            at: (1235.0, -611.0),
+        ),
+        (
+            id: "SLUICE",
+            name: "SLUICE HOUSE",
+            kind: Minor,
+            at: (756.0, -32.0),
+        ),
+    ],
+    generator: "cd game && cargo run -p vetf_sim --example make_minimaps --release",
+)

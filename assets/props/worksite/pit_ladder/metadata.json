@@ -1,0 +1,22 @@
+{
+  "id": "pit_ladder",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/pit_ladder/pit_ladder.glb",
+  "lod1": "props/worksite/pit_ladder/pit_ladder_lod1.glb",
+  "collision": "props/worksite/pit_ladder/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.5199999809265137,
+    1.0741970539093018,
+    3.862569808959961
+  ],
+  "triangles": 324,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

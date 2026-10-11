@@ -561,7 +561,233 @@ def block_offcuts(root):
     C.col_box('Offcuts', (lo[0], lo[1], 0), (hi[0], hi[1], .45), 'concrete', parent=root)
 
 
+def ticket_machine(root):
+    """Car park pay station on a kerb plinth: steel body, sloped hood, dark screen, slot, keypad, card reader; no
+    text or logos."""
+    add('Ticket_Plinth', (-.36, -.3, 0), (.36, .3, .14), 'concrete', root, bevel=.015)
+    add('Ticket_Body', (-.27, -.19, .14), (.27, .2, 1.46), 'steel', root, bevel=.02)
+    add('Ticket_Hood', (-.31, -.27, 1.46), (.31, .24, 1.53), 'dark', root, col=False, bevel=.01)
+    add('Ticket_Screen', (-.17, -.205, 1.08), (.17, -.19, 1.32), 'glass_dark', root, col=False, bevel=.004)
+    add('Ticket_Slot', (-.09, -.21, .93), (.09, -.19, .96), 'black_plastic', root, col=False, bevel=0)
+    add('Ticket_Reader', (.11, -.215, .72), (.21, -.19, .86), 'yellow', root, col=False, bevel=.006)
+    for i in range(3):
+        for j in range(3):
+            x, z = -.2 + i * .055, .74 + j * .045
+            add('Ticket_Key', (x, -.205, z), (x + .04, -.19, z + .032), 'black_plastic', root, col=False, bevel=.003)
+    add('Ticket_Tray', (-.12, -.24, .3), (.12, -.19, .42), 'dark', root, col=False, bevel=.006)
+    add('Ticket_Door', (-.25, -.2, .2), (.25, -.19, .6), 'steel', root, col=False, bevel=.006)
+
+
+def extinguisher_cabinet(root):
+    """Wall or column mounted extinguisher cabinet (back at y 0, front -Y): red box, glazed door, extinguisher."""
+    red = E.plain('ExtinguisherRed', 'sheet_metal', (.42, .03, .025), .45)
+    glass = E.plain('CabinetGlass', 'glass', (.25, .3, .3), .08)
+    E.box('Ext_CabinetBack', (-.2, -.02, .9), (.2, 0, 1.65), red, root)
+    for x in (-.2, .18):
+        E.box('Ext_CabinetSide', (x, -.24, .9), (x + .02, 0, 1.65), red, root)
+    for z in (.9, 1.63):
+        E.box('Ext_CabinetEnd', (-.2, -.24, z), (.2, 0, z + .02), red, root)
+    for lo, hi in (((-.2, -.25, .9), (-.17, -.235, 1.65)), ((.17, -.25, .9), (.2, -.235, 1.65)),
+                   ((-.2, -.25, .9), (.2, -.235, .95)), ((-.2, -.25, 1.6), (.2, -.235, 1.65))):
+        E.box('Ext_CabinetFrame', lo, hi, red, root)
+    E.box('Ext_CabinetGlass', (-.17, -.248, .95), (.17, -.24, 1.6), glass, root)
+    can = C.bc.lathe('Ext_Extinguisher', [(0, 0), (.075, 0), (.08, .02), (.08, .5), (.05, .56), (.02, .6), (0, .6)],
+                     loc=(0, -.12, .95), steps=16, mat=red)
+    C.apply(can)
+    can.parent = root
+    E.box('Ext_ExtinguisherValve', (-.02, -.14, 1.55), (.06, -.1, 1.6), P['dark'], root)
+    C.col_box('Ext_Cabinet', (-.2, -.25, .9), (.2, 0, 1.65), 'sheet_metal', parent=root, walkable=False)
+
+
+def site_container(root, tint=(.32, .62, .4)):
+    """20 ft store container (6.06 x 2.44 x 2.59 m, length along X), corrugated walls, door end at +X with locking
+    bars, corner castings. One solid collision; the roof is walkable (a raised spot)."""
+    L, W, H = 6.06, 2.44, 2.59
+    wall = E.tm('ContainerSteel%02d' % int(tint[1] * 100), 'sheet_metal', 'ext_corrugated', tint)
+    frame = E.plain('ContainerFrame', 'metal_heavy', (tint[0] * .35, tint[1] * .35, tint[2] * .35), .55, .3)
+    for y0, y1 in ((-W / 2, -W / 2 + .03), (W / 2 - .03, W / 2)):
+        ob = E.box('Container_Side', (-L / 2 + .08, y0, .12), (L / 2 - .08, y1, H - .1), wall, root)
+        ob['part'] = 'container'
+    E.box('Container_End', (-L / 2, -W / 2 + .08, .12), (-L / 2 + .03, W / 2 - .08, H - .1), wall, root)
+    E.box('Container_Roof', (-L / 2 + .05, -W / 2 + .05, H - .1), (L / 2 - .05, W / 2 - .05, H - .06), frame, root)
+    E.box('Container_Floor', (-L / 2, -W / 2, 0), (L / 2, W / 2, .12), frame, root)
+    for x in (-L / 2, L / 2 - .16):
+        for y in (-W / 2, W / 2 - .16):
+            E.box('Container_Post', (x, y, 0), (x + .16, y + .16, H), frame, root)
+            for z in (0, H - .12):
+                E.box('Container_Casting', (x - .01, y - .01, z), (x + .17, y + .17, z + .12), P['dark'], root)
+    for y in (-W / 2, W / 2 - .12):
+        E.box('Container_TopRail', (-L / 2, y, H - .12), (L / 2, y + .12, H), frame, root)
+        E.box('Container_BottomRail', (-L / 2, y, .0), (L / 2, y + .12, .16), frame, root)
+    for k, (y0, y1) in enumerate(((-W / 2 + .1, -.01), (.01, W / 2 - .1))):
+        E.box('Container_Door', (L / 2 - .04, y0, .16), (L / 2, y1, H - .14), wall, root)
+        for yy in (y0 + .25, y1 - .25):
+            E.tube('Container_LockBar', (L / 2 + .03, yy, .25), (L / 2 + .03, yy, H - .22), .018, P['galv'], root, sides=6)
+            E.box('Container_LockHandle', (L / 2 + .02, yy - .02, 1.1), (L / 2 + .06, yy + .2, 1.16), P['galv'], root)
+    C.col_box('Container', (-L / 2, -W / 2, 0), (L / 2, W / 2, H), 'metal_heavy', parent=root)
+
+
+def rebar_rack(root):
+    """Steel A-frame stock rack, 3 m long, three arm levels each holding a bundle of rust-dark bars."""
+    rust = E.plain('RebarRust', 'metal_heavy', (.11, .055, .03), .7, .3)
+    for x in (-1.3, 0, 1.3):
+        for s_ in (-1, 1):
+            tube('Rack_Leg', (x, s_ * .6, 0), (x, s_ * .12, 1.85), .035, 'steel', root)
+        tube('Rack_Foot', (x, -.65, .04), (x, .65, .04), .04, 'steel', root)
+        for z in (.55, 1.05, 1.55):
+            f = (z / 1.85)
+            yo = .6 - (.6 - .12) * f
+            for s_ in (-1, 1):
+                tube('Rack_Arm', (x, s_ * yo, z), (x, s_ * (yo + .32), z + .04), .02, 'steel', root)
+    tube('Rack_Spine', (-1.4, 0, 1.85), (1.4, 0, 1.85), .04, 'steel', root)
+    rng = random.Random(3)
+    for z in (.55, 1.05, 1.55):
+        f = z / 1.85
+        yo = .6 - (.6 - .12) * f
+        for s_ in (-1, 1):
+            for k in range(7):
+                yy = s_ * (yo + .06 + (k % 4) * .055)
+                zz = z + .06 + (k // 4) * .045
+                E.tube('Rack_Bar', (-1.9 + rng.uniform(-.2, .2), yy, zz), (1.9 + rng.uniform(-.2, .2), yy, zz), .011, rust, root, sides=5)
+    C.col_box('Rack_Frame', (-1.45, -.7, 0), (1.45, .7, .5), 'metal_heavy', parent=root, walkable=False)
+    C.col_box('Rack_Bars', (-1.95, -.65, .5), (1.95, .65, 1.75), 'metal_heavy', parent=root, walkable=False)
+
+
+def rebar_cage(root):
+    """A column cage, 4 m long, lying on two timber trestles: eight long bars and stirrups every 0.2 m."""
+    rust = E.plain('RebarRust', 'metal_heavy', (.11, .055, .03), .7, .3)
+    for x in (-1.4, 1.4):
+        add('Cage_Trestle', (x - .12, -.45, 0), (x + .12, .45, .4), 'wood', root, col=False, bevel=.01)
+    zc, half = .62, .2
+    corners = [(-half, -half), (half, -half), (half, half), (-half, half)]
+    for y, z in corners + [(0, -half), (0, half), (-half, 0), (half, 0)]:
+        E.tube('Cage_Bar', (-2.0, y, zc + z), (2.0, y, zc + z), .014, rust, root, sides=6)
+    for k in range(21):
+        x = -2.0 + k * .2
+        for i in range(4):
+            a, b = corners[i], corners[(i + 1) % 4]
+            E.tube('Cage_Stirrup', (x, a[0], zc + a[1]), (x, b[0], zc + b[1]), .007, rust, root, sides=4)
+    C.col_box('Cage', (-2.05, -.48, 0), (2.05, .48, .86), 'metal_heavy', parent=root, walkable=False)
+
+
+def scaffold_bundle(root):
+    """Scaffold tubes stacked four layers deep on two bearers, strapped: 3 m x 1.0 m x 0.62 m."""
+    for x in (-1.0, 1.0):
+        add('Bundle_Bearer', (x - .08, -.55, 0), (x + .08, .55, .1), 'wood', root, col=False, bevel=.008)
+    for layer in range(4):
+        for k in range(10 - (layer % 2)):
+            y = -.45 + k * .1 + (.05 if layer % 2 else 0)
+            z = .13 + layer * .12
+            tube('Bundle_Tube', (-1.5, y, z), (1.5, y, z), .024, 'galv', root, sides=7)
+    for x in (-.6, .6):
+        add('Bundle_Strap', (x - .02, -.52, .1), (x + .02, .52, .62), 'black_plastic', root, col=False, bevel=0)
+    C.col_box('Bundle', (-1.5, -.55, 0), (1.5, .55, .62), 'metal_heavy', parent=root, walkable=False)
+
+
+def _rock(name, centre, size, rng, mat, root):
+    """One low-poly rock: a convex hull of jittered points on an ellipsoid."""
+    import bmesh
+    pts = []
+    for k in range(14):
+        t = rng.uniform(0, 2 * math.pi)
+        ph = math.acos(rng.uniform(-.2, 1))
+        r = rng.uniform(.75, 1.0)
+        pts.append((centre[0] + size[0] * r * math.sin(ph) * math.cos(t), centre[1] + size[1] * r * math.sin(ph) * math.sin(t),
+                    centre[2] + size[2] * r * math.cos(ph)))
+    pts += [(centre[0] + size[0] * math.cos(a), centre[1] + size[1] * math.sin(a), centre[2] - size[2] * .2)
+            for a in [2 * math.pi * k / 6 for k in range(6)]]
+    bm = bmesh.new()
+    for q in pts:
+        bm.verts.new(q)
+    bmesh.ops.convex_hull(bm, input=list(bm.verts))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    verts = [tuple(v.co) for v in bm.verts]
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    C.bc.assign(ob, mat)
+    me.uv_layers.new(name='UVMap')
+    E._uv_box(ob, mat.get('repeat_m', 1))
+    ob.parent = root
+    E.hull_collision(name, verts, mat['phys'], root, walkable=True)
+    return ob
+
+
+def rock_cluster(root):
+    """Three to five weathered rocks dug out of the ground, the largest about 1 m."""
+    stone = E.tm('RockStone', 'concrete', 'ext_concrete_stained', (1.0, .95, .86))
+    rng = random.Random(11)
+    for k, (x, y, sx, sy, sz) in enumerate(((0, 0, .55, .45, .42), (.8, .3, .32, .28, .24), (-.6, .45, .28, .3, .2),
+                                            (.2, -.7, .22, .2, .16), (-.4, -.5, .16, .14, .12))):
+        _rock('Rock_%d' % k, (x, y, sz * .6), (sx, sy, sz), rng, stone, root)
+
+
+def rubble_cluster(root):
+    """Broken slab lumps with bent rebar stubs, brick halves and a block, around a low dirt pile."""
+    conc = E.tm('RubbleConcrete', 'concrete', 'ext_concrete_cracked')
+    brick = E.tm('RubbleBrick', 'brick', 'ext_brick')
+    rust = E.plain('RebarRust', 'metal_heavy', (.11, .055, .03), .7, .3)
+    rng = random.Random(13)
+    for k, (x, y, sx, sy, sz) in enumerate(((0, 0, .7, .5, .22), (.9, .4, .45, .35, .18), (-.7, .5, .4, .5, .2), (.3, -.6, .35, .3, .16))):
+        ob = _rock('Rubble_%d' % k, (x, y, sz * .5), (sx, sy, sz), rng, conc, root)
+        for j in range(2):
+            a = rng.uniform(0, 2 * math.pi)
+            E.tube('Rubble_Rebar', (x + math.cos(a) * sx * .6, y + math.sin(a) * sy * .6, sz * .6),
+                   (x + math.cos(a) * sx * 1.3, y + math.sin(a) * sy * 1.3, sz * .6 + rng.uniform(.1, .35)), .008, rust, root, sides=5)
+    for k in range(6):
+        x, y = rng.uniform(-1.1, 1.1), rng.uniform(-.9, .9)
+        E.oriented_box('Rubble_Brick', (x, y, .05), (.21, .1, .065), rng.uniform(0, 180), brick, root,
+                       pitch_deg=rng.uniform(-20, 20), roll_deg=rng.uniform(-20, 20))
+
+
+def pit_ladder(root):
+    """Aluminium extension ladder, 4.0 m, leaning 1.0 m toward its front (-Y) from its feet at the origin."""
+    alu = C.material('LadderAlu', 'sheet_metal', None, (.62, .63, .64), rough=.35, metal=.85)
+    top = (0, -1.0, 3.85)
+    for x in (-.22, .22):
+        E.tube('Ladder_Rail', (x, 0, 0), (x, top[1], top[2]), .025, alu, root, sides=6)
+        E.box('Ladder_Foot', (x - .04, -.05, 0), (x + .04, .05, .04), P['black_plastic'], root)
+    for k in range(13):
+        t = (k + .5) / 13
+        E.tube('Ladder_Rung', (-.22, top[1] * t, top[2] * t), (.22, top[1] * t, top[2] * t), .015, alu, root, sides=6)
+    E.hull_collision('Ladder', [(x, y + dy, z) for x in (-.25, .25) for (y, z) in ((0, 0), top[1:]) for dy in (-.04, .04)],
+                     'sheet_metal', root, walkable=False)
+
+
+def dewatering_pump(root):
+    """Skid-mounted diesel dewatering pump with a coiled suction hose and a lay-flat discharge hose."""
+    green = E.plain('PumpGreen', 'sheet_metal', (.06, .2, .1), .5, .3)
+    hose = E.plain('PumpHose', 'plastic', (.04, .04, .045), .7)
+    flat = E.plain('LayFlatHose', 'fabric', (.35, .22, .05), .8)
+    add('Pump_Skid', (-.7, -.45, 0), (.7, .45, .12), 'steel', root, col=False, bevel=.01)
+    E.box('Pump_Engine', (-.6, -.35, .12), (.15, .35, .75), green, root, bevel=.03)
+    E.box('Pump_Body', (.15, -.25, .12), (.65, .25, .55), P['dark'], root)
+    lathe('Pump_Volute', [(0, 0), (.2, 0), (.22, .05), (.22, .2), (.2, .25), (0, .25)], 'dark', root, loc=(.55, 0, .4), rot=(0, math.pi / 2, 0))
+    for k in range(3):
+        r = .35 + k * .04
+        for j in range(16):
+            a0, a1 = 2 * math.pi * j / 16, 2 * math.pi * (j + 1) / 16
+            E.tube('Pump_SuctionCoil', (1.3 + r * math.cos(a0), r * math.sin(a0), .05 + k * .07),
+                   (1.3 + r * math.cos(a1), r * math.sin(a1), .05 + k * .07), .045, hose, root, sides=6)
+    E.box('Pump_LayFlat', (-2.6, -.08, 0), (-.7, .08, .015), flat, root)
+    C.col_box('Pump', (-.7, -.45, 0), (.7, .45, .8), 'metal_heavy', parent=root, walkable=False)
+
+
 PROPS = {
+    'rock_cluster': ('worksite', rock_cluster),
+    'rubble_cluster': ('worksite', rubble_cluster),
+    'pit_ladder': ('worksite', pit_ladder),
+    'dewatering_pump': ('worksite', dewatering_pump),
+    'site_container': ('worksite', lambda r: site_container(r, (.32, .62, .4))),
+    'site_container_rust': ('worksite', lambda r: site_container(r, (.75, .32, .2))),
+    'rebar_rack': ('worksite', rebar_rack),
+    'rebar_cage': ('worksite', rebar_cage),
+    'scaffold_bundle': ('worksite', scaffold_bundle),
+    'ticket_machine': ('street', ticket_machine),
+    'extinguisher_cabinet': ('utilities', extinguisher_cabinet),
     'loose_construction_pipes': ('worksite', loose_pipes),
     'loose_timber_boards': ('worksite', loose_boards),
     'printed_block_offcuts': ('worksite', block_offcuts),

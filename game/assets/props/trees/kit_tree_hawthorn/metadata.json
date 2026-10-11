@@ -1,0 +1,22 @@
+{
+  "id": "kit_tree_hawthorn",
+  "category": "trees",
+  "tags": [
+    "trees",
+    "showhome_v3"
+  ],
+  "glb": "props/trees/kit_tree_hawthorn/kit_tree_hawthorn.glb",
+  "lod1": "props/trees/kit_tree_hawthorn/kit_tree_hawthorn_lod1.glb",
+  "collision": "props/trees/kit_tree_hawthorn/collision.json",
+  "source": "terrain agent tree kit variant hawthorn (extraction/trees/tree_kit.glb)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.599396228790283,
+    4.737409591674805,
+    4.145942211151123
+  ],
+  "triangles": 3686,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

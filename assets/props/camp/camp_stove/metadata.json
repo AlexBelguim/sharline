@@ -1,0 +1,23 @@
+{
+  "id": "camp_stove",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/camp_stove/camp_stove.glb",
+  "lod1": "props/camp/camp_stove/camp_stove_lod1.glb",
+  "collision": "props/camp/camp_stove/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): camping stove on a crate",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.8100000023841858,
+    0.4399999976158142,
+    0.7576084733009338
+  ],
+  "triangles": 632,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

@@ -2060,12 +2060,11 @@ def build_scrap_heap():
     RB.frustum_col("Heap", 0, 0, 1.15, 0, .45, Hm, "metal_heavy", 10)
 
 
-def tyre(name, m, r_out=.32, r_in=.19, w=.2):
+def tyre(name, m, r_out=.32, r_in=.19, w=.2, n=20):
     """A car tyre at m (axis Z through the origin, lying flat), tread lugs on the crown."""
     prof = [(r_in + .02, -w / 2 + .01), (r_in + .05, -w / 2), (r_out - .03, -w / 2 + .005), (r_out, -w / 2 + .04),
             (r_out, w / 2 - .04), (r_out - .03, w / 2 - .005), (r_in + .05, w / 2), (r_in + .02, w / 2 - .01), (r_in, 0)]
     verts, faces = [], []
-    n = 20
     for k in range(n):
         a = 2 * math.pi * k / n
         for rr, z in prof:
@@ -3961,9 +3960,35 @@ def build_control_kiosk():
 
 
 # ============================================================================================== batch 12: self-storage
-def storage_mats():
+KIT_TEX = ROOT / "game/assets/maps/extraction/textures"
+PAINTS = {
+    # 2026-10-11 (user: the roll-up doors rendered off-white): the self-storage kit's own teal paint texture at factor 1,
+    # so the doors match the kit doors; the variants are that texture recoloured (chips and rust kept).
+    "teal": ("RollerTeal", KIT_TEX / "storage_teal_metal.png"),
+    "orange": ("RollerOrange", HERE / "textures/roller_paint_orange.png"),
+    "blue": ("RollerBlue", HERE / "textures/roller_paint_blue.png"),
+}
+
+
+def paint_mat(key, paint, rough=.55):
+    """A painted sheet-metal material from a full-colour paint texture (1 m repeat) with the kit's paint normal map."""
+    name, image = PAINTS[paint]
+    m = texmat(key, name, "sheet_metal", str(image), (1, 1, 1), rough, 1.0)
+    nt = m.node_tree
+    p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    ti = nt.nodes.new("ShaderNodeTexImage")
+    ti.image = bpy.data.images.load(str(KIT_TEX / "storage_teal_metal_normal.png"), check_existing=True)
+    ti.image.colorspace_settings.name = "Non-Color"
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = .65
+    nt.links.new(ti.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def storage_mats(paint="teal"):
     sub_mats()
-    addmat("door_teal", "RollerTeal", "sheet_metal", "truck_paint_white", (.22, .40, .38), rough=.5)
+    paint_mat("door_teal", paint)
     addmat("store_grey", "StorageConcrete", "concrete", "concrete_smooth", (.78, .77, .74), rough=.9)
     addmat("void", "UnitDark", "concrete", None, (.03, .03, .035), rough=.95)
 
@@ -4026,6 +4051,22 @@ def build_roller_door_ajar():
     roller_door_unit(0, raised=.5, seed=121)
 
 
+def build_roller_door_orange():
+    """Colour variant of the unit door (new, 2026-10-11): the same 2.6 m roll-up door in faded orange paint (the kit's
+    teal paint texture recoloured, chips and rust kept); its padlock is missing and the hasp hangs empty."""
+    storage_mats("orange")
+    roller_door_unit(0, padlock=False)
+    # the cut padlock dropped at the foot: body and a snapped shackle
+    box("Padlock_Cut", (.32, -.2, 0), (.37, -.175, .055), "steel", .004)
+    sweep("Shackle_Cut", [(.335, -.188, .055), (.335, -.188, .075), (.345, -.188, .085), (.36, -.188, .08)], .005, "steel", 6)
+
+
+def build_roller_door_blue():
+    """Colour variant of the unit door (new, 2026-10-11): the 2.6 m roll-up door in faded blue paint, padlocked."""
+    storage_mats("blue")
+    roller_door_unit(0)
+
+
 def build_roller_door_strip():
     """A five-unit facade strip for the storage rows (new): five roll-up doors between concrete pilasters under a
     fascia and gutter with downpipes, the fourth door raised half a metre on a dark unit with cartons; rust runs
@@ -4053,30 +4094,36 @@ def build_roller_door_strip():
 
 def build_wall_ladder():
     """A caged wall ladder for the storage rows' roofs (new): galvanised stiles from the ground to a 3 m roof with
-    rungs, wall brackets, stiles carried 1.1 m above the roof edge and bent over into grab hoops, a cage from 2 m
-    up. Its back (the wall) is at Y = 0, the ladder in front."""
+    rungs, wall brackets, the stile tops bent back into the wall just under the roof edge, a cage from 2 m up. Its
+    back (the wall) is at Y = 0, the ladder in front.
+    2026-10-11 (playtest: the stiles and grab hoops rose 1.1 m above the roof edge and blocked the mantle over it):
+    nothing rises above the roof edge now. The mesh and the collision end at Z = 3.0, level with the roof."""
     storage_mats()
-    H, top = 3.0, 4.1
+    H = 3.0
     y = -.2
     for x in (-.22, .22):
-        tube("Stile", (x, y, 0), (x, y, top - .3), .025, "galv", 8)
-        sweep("Grab_Hoop", [(x, y, top - .3), (x, y + .02, top - .1), (x, .05, top), (x, .25, top - .1), (x, .35, H + .02)], .025, "galv",
-              8)
-        for z in (.4, 1.6, 2.8):
+        tube("Stile", (x, y, 0), (x, y, H - .2), .025, "galv", 8)
+        # the top return: the stile bends back and is bolted into the wall under the roof edge
+        sweep("Stile_Return", [(x, y, H - .2), (x, y, H - .07), (x, y + .04, H - .03), (x, -.04, H - .03), (x, .0, H - .03)], .025,
+              "galv", 8)
+        box("Top_Bracket", (x - .04, -.012, H - .1), (x + .04, .0, H - .005), "galv", .003)
+        for bx in (x - .026, x + .026):
+            cyl("Bracket_Bolt", .007, .012, (bx, -.016, H - .075), "steel", "Y", 8)
+        for z in (.4, 1.6):
             box("Wall_Bracket", (x - .03, y, z), (x + .03, 0, z + .05), "galv", .004)
         box("Foot_Plate", (x - .06, y - .06, 0), (x + .06, y + .06, .015), "galv", .003)
-    for k in range(int((top - .6) / .28)):
+    for k in range(int((H - .1) / .28)):
         z = .28 + k * .28
         tube("Rung", (-.22, y, z), (.22, y, z), .016, "galv", 6)
-    for k in range(5):
-        z = 2.2 + k * .45
+    for k in range(3):
+        z = 2.0 + k * .44
         pts = [(.22, y, z)] + [(.36 * math.cos(math.pi * j / 10), y - .1 - .36 * math.sin(math.pi * j / 10), z) for j in range(11)] + \
               [(-.22, y, z)]
         sweep("Cage_Hoop", pts, .014, "galv", 5)
     for a in (20, 90, 160):
         x, yy = .36 * math.cos(math.radians(a)), y - .1 - .36 * math.sin(math.radians(a))
-        tube("Cage_Bar", (x, yy, 2.2), (x, yy, top - .3), .012, "galv", 5)
-    colbox("Ladder", (-.3, y - .05, 0), (.3, y + .05, top), "metal_heavy")
+        tube("Cage_Bar", (x, yy, 2.0), (x, yy, 2.88), .012, "galv", 5)
+    colbox("Ladder", (-.3, y - .05, 0), (.3, y + .05, H), "metal_heavy")
     # the anti-climb shutter at the foot, hanging open on its hinge, its padlock gone
     hm = Matrix.Translation((-.22, y - .03, 0)) @ Matrix.Rotation(math.radians(-80), 4, "Z")
     obox("Shutter", (.5, .012, 1.7), hm @ Matrix.Translation((.25, -.006, 1.2)), "galv", .004)
@@ -4085,6 +4132,190 @@ def build_wall_ladder():
     obox("Shutter_Hasp", (.04, .03, .1), hm @ Matrix.Translation((.47, -.025, 1.2)), "steel", .002)
     for z in (.5, 1.9):
         cyl("Shutter_Hinge", .015, .08, (-.22, y - .03, z), "steel", "Z", 8)
+
+
+# ================================================================================ batch 16: storage yard stand-ins
+def yard_mats():
+    storage_mats()
+    addmat("strap_orange", "StrapOrange", "fabric", None, (.62, .20, .04), rough=.8)
+    addmat("castor_grey", "CastorGrey", "plastic", None, (.30, .31, .32), rough=.6)
+    addmat("truck_yellow", "PalletTruckYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.55)
+    addmat("wrap", "StretchWrap", "plastic", None, (.80, .84, .86), rough=.25, alpha=.45)
+
+
+def castor(m, r=.06, w=.032, swivel=True):
+    """A trolley castor placed by the 4x4 m: a top plate at local z 2r + .03, a swivel bearing (swivel castors
+    trail their wheel by 3 cm), a pressed fork, the wheel (axis X, rolling along Y) on its axle bolt, Z = 0 the floor."""
+    top = 2 * r + .03
+    obox("Castor_Plate", (.08, .08, .008), m @ Matrix.Translation((0, 0, top - .004)), "steel", .002)
+    kz = top - .008
+    trail = .03 if swivel else 0.0
+    if swivel:
+        cyl("Castor_Swivel", .02, .012, (0, 0, kz - .006), "steel", "Z", 10, mtx=m)
+        kz -= .012
+    obox("Castor_Bridge", (w + .022, trail + .05, .008), m @ Matrix.Translation((0, -trail / 2, kz - .004)), "steel", .002)
+    for sx in (-1, 1):
+        obox("Castor_Fork", (.006, .05, kz - r), m @ Matrix.Translation((sx * (w / 2 + .006), -trail, (kz + r) / 2)), "steel", .001)
+    cyl("Castor_Wheel", r, w, (0, -trail, r), "tyre", "X", 14, .004, mtx=m)
+    cyl("Castor_Hub", r * .55, w + .006, (0, -trail, r), "castor_grey", "X", 10, mtx=m)
+    cyl("Castor_Axle", .008, w + .026, (0, -trail, r), "steel", "X", 6, mtx=m)
+
+
+def build_cage_trolley():
+    """A roll cage trolley left in a storage corridor (new): a galvanised base frame with a slatted deck on four
+    castors (fixed at the back, swivel at the front, one turned across), mesh sides and back between square posts, the
+    middle shelf folded up against the back, cartons stacked on the deck (the top one open), an orange load strap
+    hanging loose from the front post, a torn scrap of stretch wrap on the right side rail, rust on the base. Open
+    front at -Y."""
+    yard_mats()
+    W, D, H = .8, .7, 1.8
+    hw, hd = W / 2, D / 2
+    r = .06
+    zt = 2 * r + .03            # castor plate top = base frame bottom
+    zb = zt + .05               # deck top
+    for sx in (-1, 1):
+        castor(at((sx * (hw - .07), hd - .08, 0)), r, swivel=False)
+    castor(at((-(hw - .07), -(hd - .08), 0), 180), r)
+    castor(at((hw - .07, -(hd - .08), 0), 95), r)
+    # base frame and deck
+    for sy in (-1, 1):
+        box("Base_Rail", (-hw, sy * hd - (.04 if sy > 0 else 0), zt), (hw, sy * hd + (0 if sy > 0 else .04), zb - .005), "galv", .003)
+    for sx in (-1, 1):
+        box("Base_Rail", (sx * hw - (.04 if sx > 0 else 0), -hd + .04, zt), (sx * hw + (0 if sx > 0 else .04), hd - .04, zb - .005), "galv",
+            .003)
+    box("Base_Cross", (-hw + .04, -.02, zt), (hw - .04, .02, zb - .005), "galv", .003)
+    n = 5
+    pitch = (D - .02) / n
+    for k in range(n):
+        y0 = -hd + .01 + k * pitch
+        box("Deck_Slat", (-hw + .01, y0 + .006, zb - .005), (hw - .01, y0 + pitch - .006, zb), "galv", .002)
+    for x in (-.25, .12, .31):
+        streak(x, zb - .006, zt + .008, .025, -hd, "rust")
+    # posts, rails and mesh (sides and back)
+    p = .03
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - (p if sx > 0 else 0), sy * hd - (p if sy > 0 else 0), zb),
+                (sx * hw + (0 if sx > 0 else p), sy * hd + (0 if sy > 0 else p), H), "galv", .004)
+    for sx in (-1, 1):
+        for z0 in (zb, H - .03):
+            box("Side_Rail", (sx * hw - (p if sx > 0 else 0), -hd + p, z0), (sx * hw + (0 if sx > 0 else p), hd - p, z0 + .03), "galv", .003)
+        mesh_panel(-hd + p, hd - p, zb + .03, H - .03, sx * (hw - p / 2), pitch=.12, r=.005, axis="Y")
+    for z0 in (zb, H - .03):
+        box("Back_Rail", (-hw + p, hd - p, z0), (hw - p, hd, z0 + .03), "galv", .003)
+    mesh_panel(-hw + p, hw - p, zb + .03, H - .03, hd - p / 2, pitch=.12, r=.005)
+    # the middle shelf, folded up against the back on its two hinge brackets
+    ys0, ys1 = hd - .056, hd - .036
+    z0, z1 = zb + .75, zb + 1.33
+    for sx in (-1, 1):
+        box("Shelf_Frame", (sx * (hw - p) - (.02 if sx > 0 else 0), ys0, z0), (sx * (hw - p) + (0 if sx > 0 else .02), ys1, z1), "galv", .003)
+        box("Shelf_Hinge", (sx * (hw - p) - (.03 if sx > 0 else 0), ys0 - .01, z0 - .01), (sx * (hw - p) + (0 if sx > 0 else .03), hd - p, z0 + .05),
+            "steel", .002)
+    for zz in (z0, z1 - .02):
+        box("Shelf_Frame", (-hw + p + .02, ys0, zz), (hw - p - .02, ys1, zz + .02), "galv", .003)
+    mesh_panel(-hw + p + .02, hw - p - .02, z0 + .02, z1 - .02, (ys0 + ys1) / 2, pitch=.12, r=.004)
+    # cartons on the deck
+    RB.carton("Carton", (-.35, -.3, zb), (-.02, .26, zb + .42), 2)
+    RB.carton("Carton", (.01, -.31, zb), (.35, .05, zb + .34), -3)
+    RB.carton("Carton", (.04, .08, zb), (.34, .27, zb + .3), 0)
+    RB.carton("Carton", (-.32, -.24, zb + .42), (-.05, .18, zb + .72), 7, open_flaps=True)
+    RB.carton("Carton", (.05, -.27, zb + .34), (.3, .0, zb + .56), 12)
+    # the load strap, unhooked, hanging from the left front post, its buckle swinging low
+    x0 = -hw + p / 2
+    sweep("Load_Strap", [(x0, -hd - .008, 1.25), (x0 + .05, -hd - .03, 1.02), (x0 + .11, -hd - .05, .7), (x0 + .14, -hd - .06, .4),
+                         (x0 + .14, -hd - .06, .36)], .008, "strap_orange", 4)
+    obox("Strap_Buckle", (.04, .014, .05), at((x0 + .14, -hd - .06, .34)), "steel", .003)
+    obox("Strap_Hook", (.03, .02, .04), at((x0, -hd - .012, 1.27)), "steel", .003)
+
+    # a torn scrap of stretch wrap hanging off the right side's top rail
+    def wrap(u, v):
+        return (hw + .004 + .02 * v * math.sin(7 * u), -.2 + .36 * u, H - .012 - v * (.28 + .14 * math.sin(9 * u + 1)))
+    sheet_mesh("Wrap_Scrap", .36, .4, wrap, "wrap", 10, 6, .003)
+    # collision: the castors and base, the deck, the sides and the back (the cartons carry their own)
+    colbox("Base", (-hw, -hd, 0), (hw, hd, zb), "metal_heavy")
+    for sx in (-1, 1):
+        colbox("Cage_Side", (sx * hw - (p if sx > 0 else 0), -hd, zb), (sx * hw + (0 if sx > 0 else p), hd, H), "sheet_metal")
+    colbox("Cage_Back", (-hw + p, hd - p - .03, zb), (hw - p, hd, H), "sheet_metal")
+
+
+def build_pallet_truck():
+    """A hand pallet truck left in the yard (new): two pressed channel forks lowered, with tip rollers and entry
+    rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop
+    grip and a release lever, dropped back 25 deg; worn yellow paint scraped off the fork tops, a torn scrap of
+    stretch wrap caught on the left fork, an oil stain under the pump. Forks to -Y."""
+    yard_mats()
+    FW, t, fh = .16, .005, .085
+    fx = .19                      # fork centres: outer width .54
+    y_tip, y_heel = -.82, .30
+    for sx in (-1, 1):
+        cx = sx * fx
+        prof = [(-FW / 2, .02), (FW / 2, .02), (FW / 2, fh), (-FW / 2, fh)]
+        inner = [(-FW / 2 + t, .02), (-FW / 2 + t, fh - t), (FW / 2 - t, fh - t), (FW / 2 - t, .02)]
+        pts = [prof[3], prof[0], inner[0], inner[1], inner[2], inner[3], prof[1], prof[2]]
+        prism("Fork", [(cx + u, z) for u, z in pts], "Y", y_tip + .1, y_heel, "truck_yellow", .002)
+        prism("Fork_Nose", [(y_tip, .02), (y_tip + .1, .02), (y_tip + .1, fh), (y_tip + .03, .05)], "X", cx - FW / 2, cx + FW / 2,
+              "truck_yellow", .002)
+        # tip rollers in the channel and the entry roller under the nose
+        for dx in (-.035, .035):
+            cyl("Load_Roller", .035, .05, (cx + dx, y_tip + .19, .035), "castor_grey", "X", 12, .003)
+        cyl("Roller_Axle", .008, FW, (cx, y_tip + .19, .035), "steel", "X", 6)
+        cyl("Entry_Roller", .015, FW - .04, (cx, y_tip + .05, .02), "castor_grey", "X", 8)
+        # paint scraped off the fork top where pallets slide
+        rng = random.Random(160 + sx)
+        for a, b in ((y_tip + .14, y_tip + .42), (y_tip + .5, y_tip + .62)):
+            n = 7
+            pts = [(cx + rng.uniform(-.055, -.03), a + (b - a) * k / (n - 1)) for k in range(n)]
+            pts += [(cx + rng.uniform(.025, .055), b - (b - a) * k / (n - 1)) for k in range(n)]
+            prism("Paint_Scrape", pts, "Z", fh + .0003, fh + .0009, "galv")
+        colbox("Fork", (cx - FW / 2, y_tip, 0), (cx + FW / 2, y_heel, fh), "metal_heavy")
+    # heel frame, turntable, steering wheels and the pump
+    box("Fork_Frame", (-fx - FW / 2, y_heel, .02), (fx + FW / 2, y_heel + .05, .23), "truck_yellow", .006)
+    box("Frame_Top", (-.15, y_heel + .05, .21), (.15, y_heel + .30, .23), "truck_yellow", .004)
+    py = y_heel + .17
+    cyl("Turntable", .12, .02, (0, py, .2), "graphite", "Z", 16, .002)
+    for sx in (-1, 1):
+        box("Wheel_Yoke", (sx * .095 - .006, py - .05, .07), (sx * .095 + .006, py + .05, .19), "graphite", .002)
+        cyl("Steer_Wheel", .09, .05, (sx * .055, py, .09), "castor_grey", "X", 18, .006)
+        cyl("Steer_Hub", .04, .056, (sx * .055, py, .09), "steel", "X", 10)
+    cyl("Steer_Axle", .012, .2, (0, py, .09), "steel", "X", 8)
+    cyl("Pump_Body", .055, .15, (0, py, .305), "truck_yellow", "Z", 16, .004)
+    cyl("Pump_Collar", .062, .025, (0, py, .24), "graphite", "Z", 16, .002)
+    box("Tiller_Pivot", (-.06, py - .04, .38), (.06, py + .04, .44), "truck_yellow", .004)
+    cyl("Pivot_Pin", .014, .16, (0, py, .42), "steel", "X", 8)
+    colbox("Heel", (-fx - FW / 2, y_heel, 0), (fx + FW / 2, y_heel + .05, .23), "metal_heavy")
+    colbox("Steer", (-.15, y_heel + .05, 0), (.15, y_heel + .30, .23), "metal_heavy")
+    colbox("Pump", (-.07, py - .065, .23), (.07, py + .065, .44), "metal_heavy")
+    # the tiller, dropped back toward +Y
+    L = 1.12
+    Mt = Matrix.Translation((0, py, .42)) @ Matrix.Rotation(math.radians(-25), 4, "X")
+    for sx in (-1, 1):
+        obox("Tiller_Yoke", (.012, .06, .14), Mt @ Matrix.Translation((sx * .07, 0, .03)), "truck_yellow", .003)
+    obox("Tiller_Bridge", (.152, .05, .02), Mt @ Matrix.Translation((0, 0, .09)), "truck_yellow", .003)
+    tube("Tiller_Tube", tuple(Mt @ Vector((0, 0, .08))), tuple(Mt @ Vector((0, 0, L - .21))), .02, "truck_yellow", 10)
+    loop = [(0, L - .22), (-.12, L - .17), (-.15, L - .09), (-.11, L - .01), (0, L), (.11, L - .01), (.15, L - .09), (.12, L - .17)]
+    sweep("Tiller_Loop", [tuple(Mt @ Vector((u, 0, s))) for u, s in loop], .016, "truck_yellow", 8, closed=True, caps=False)
+    # the grip rubber, its right end split and pushed back
+    cyl("Grip_Rubber", .022, .13, (-.025, 0, L - .005), "rubber", "X", 10, .003, mtx=Mt)
+    obox("Lever_Pivot", (.03, .03, .022), Mt @ Matrix.Translation((0, 0, L - .026)), "steel", .002)
+    obox("Release_Lever", (.075, .012, .012), Mt @ Matrix.Translation((.045, 0, L - .032)) @ Matrix.Rotation(math.radians(-12), 4, "Y"),
+         "graphite", .002)
+    C.col_mesh("Tiller", RB.box_corners((.33, .06, L - .05), Mt @ Matrix.Translation((0, 0, L / 2 + .03))), BOX_FACES, "metal_heavy",
+               walkable=False).parent = RB.R
+
+    # a torn scrap of stretch wrap caught over the left fork
+    def wrap(u, v):
+        x = -fx + FW / 2 + .005 - u * (FW + .03)
+        z = fh + .008 + .004 * math.sin(11 * u + 3 * v)
+        if u > .8:
+            z -= (u - .8) / .2 * (fh - .02)
+            x = -fx - FW / 2 - .01 - .01 * math.sin(5 * v)
+        return (x, -.1 + .26 * v + .02 * math.sin(6 * u), z)
+    sheet_mesh("Wrap_Scrap", FW, .26, wrap, "wrap", 10, 6, .003)
+    # the oil stain under the pump
+    rng = random.Random(161)
+    stain = [((.16 + rng.uniform(-.03, .03)) * math.cos(2 * math.pi * k / 12) + .03,
+              py + .02 + (.12 + rng.uniform(-.03, .03)) * math.sin(2 * math.pi * k / 12)) for k in range(12)]
+    prism("Oil_Stain", stain, "Z", .0003, .0009, "oil_stain")
 
 
 # ============================================================================================== batch 13: highway
@@ -4286,6 +4517,834 @@ def build_highway_fence():
     colbox("Fence", (x0 - .04, -.04, 0), (-x0, .04, H), "sheet_metal")
 
 
+# ============================================================================================== batch 14: camps and squatters
+def emissive(key, name, color, strength, phys="plastic"):
+    """A glowing material (exports as glTF emissive)."""
+    m = addmat(key, name, phys, None, color, rough=.6)
+    p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    for nm in ("Emission Color", "Emission"):
+        if nm in p.inputs:
+            p.inputs[nm].default_value = (*color, 1)
+            break
+    p.inputs["Emission Strength"].default_value = strength
+    return m
+
+
+def light_marker(name, pos, color, intensity, radius, flicker=0.0):
+    """An empty the game can turn into a point light later (no light is exported now): LIGHT_<name> with colour,
+    intensity (lumen-ish), radius (m) and flicker (0-1)."""
+    e = C.empty("LIGHT_" + name, pos, RB.R)
+    e["light_color"] = list(color)
+    e["light_intensity"] = intensity
+    e["light_radius"] = radius
+    e["light_flicker"] = flicker
+    return e
+
+
+def camp_mats():
+    highway_mats()
+    texmat("tent_green", "TentGreen", "fabric", "fabric_ripstop.png", (.26, .34, .22), .7, .5)
+    texmat("tent_orange", "TentOrange", "fabric", "fabric_ripstop.png", (.62, .32, .14), .7, .5)
+    texmat("tarp_grey", "TarpGrey", "fabric", "fabric_ripstop.png", (.40, .42, .40), .7, .5)
+    texmat("bag_olive", "SleepingBagOlive", "fabric", "fabric_soft.png", (.28, .30, .18), .9, .3)
+    texmat("bag_red", "SleepingBagRed", "fabric", "fabric_soft.png", (.48, .14, .10), .9, .3)
+    texmat("bag_navy", "SleepingBagNavy", "fabric", "fabric_soft.png", (.10, .14, .26), .9, .3)
+    texmat("blanket", "BlanketBrown", "fabric", "fabric_soft.png", (.36, .26, .18), .9, .3)
+    texmat("sofa_cloth", "SofaCloth", "fabric", "fabric_soft.png", (.30, .28, .22), .9, .3)
+    emissive("ember", "Embers", (1.0, .35, .06), 8.0, "metal_heavy")
+    emissive("bulb_warm", "BulbWarm", (1.0, .72, .38), 6.0)
+    addmat("bulb_dead", "BulbDead", "glass", None, (.25, .24, .22), rough=.3)
+    addmat("char", "Char", "wood_thick", None, (.05, .045, .04), rough=.95)
+    addmat("ash", "Ash", "soil", None, (.42, .40, .38), rough=.95)
+    addmat("gen_red", "GeneratorRed", "sheet_metal", "truck_paint_white", (.55, .14, .08), rough=.5)
+    addmat("rag_cream", "RagCream", "fabric", None, (.62, .58, .48), rough=.9)
+    addmat("cinder", "CinderBlock", "concrete", "concrete_smooth", (.62, .62, .60), rough=.95)
+    addmat("car_silver", "CarSilver", "sheet_metal", "truck_paint_white", (.55, .56, .56), rough=.35)
+    addmat("car_teal", "CarTeal", "sheet_metal", "truck_paint_white", (.20, .38, .40), rough=.35)
+    addmat("car_clay", "CarClay", "sheet_metal", "truck_paint_white", (.50, .24, .16), rough=.35)
+    addmat("car_glass", "CarGlass", "glass", None, (.20, .24, .25), rough=.1, alpha=.5)
+    addmat("trim_black", "TrimBlack", "plastic", None, (.04, .04, .045), rough=.5)
+
+
+def peg_rope(a, b):
+    sweep("Guy_Rope", [a, b], .004, "rope", 4)
+    box("Peg", (b[0] - .01, b[1] - .01, 0), (b[0] + .01, b[1] + .01, .06), "steel", .0)
+
+
+def tent_shell(L, W, H, mat, seed, squash=1.0, rough=.02):
+    ob = blob("Tent", (0, 0, 0), (L, W, 2 * H * squash), mat, seed, floor=0.0, rough=rough, sub=3)
+    return ob
+
+
+def build_tent_dome():
+    """A pitched dome tent (new): a faded green flysheet over two crossing poles, a zipped door on the front with its
+    flap rolled up, a vestibule peg-out, guy ropes to pegs, a muddy groundsheet edge, leaves on the roof."""
+    camp_mats()
+    L, W, H = 2.1, 1.5, 1.1
+    tent_shell(L, W, H, "tent_green", 141)
+    for sgn in (1, -1):
+        pts = []
+        for k in range(13):
+            t = -1 + 2 * k / 12
+            x, y = t * L / 2 * .98 * .7071 * 1.41, sgn * t * W / 2 * .98
+            q = 1 - (x / (L / 2)) ** 2 - (y / (W / 2)) ** 2
+            pts.append((x * .98, y * .98, H * math.sqrt(max(q, 0)) + .02))
+        sweep("Pole", pts, .009, "graphite", 5)
+    # door: a zip arc and the rolled flap on the -Y side
+    door = []
+    for k in range(9):
+        a = math.pi * k / 8
+        x, z = .45 * math.cos(a), .1 + .75 * math.sin(a)
+        q = 1 - (x / (L / 2)) ** 2 - (z / H) ** 2
+        y = -W / 2 * math.sqrt(max(q, 0)) - .006
+        door.append((x, y, z))
+    sweep("Door_Zip", door, .008, "trim_black", 4)
+    q = 1 - (.85 / H) ** 2
+    cyl("Door_Roll", .045, .7, (0, -W / 2 * math.sqrt(max(q, 0)) - .03, .85), "tent_green", "X", 10)
+    box("Groundsheet", (-L / 2 - .05, -W / 2 - .05, 0), (L / 2 + .05, W / 2 + .05, .004), "trim_black", .0)
+    for (x, y), (px, py) in (((-L / 2 * .7, -W / 2 * .7), (-1.5, -1.1)), ((L / 2 * .7, -W / 2 * .7), (1.5, -1.1)),
+                             ((L / 2 * .7, W / 2 * .7), (1.5, 1.1)), ((-L / 2 * .7, W / 2 * .7), (-1.5, 1.1))):
+        z = H * math.sqrt(max(1 - .49 - .49, 0)) + .02
+        peg_rope((x, y, z), (px, py, .02))
+    RB.frustum_col("Tent", 0, 0, .95, 0, .35, H, "fabric", 8)
+
+
+def build_tent_dome_collapsed():
+    """A collapsed dome tent (new): the flysheet slumped and creased over its contents, one pole snapped and sticking
+    up through the fabric, guy ropes slack, a sleeping bag pulled half out of the door."""
+    camp_mats()
+    L, W, H = 2.2, 1.6, .5
+    tent_shell(L, W, H, "tent_orange", 142, rough=.09)
+    sweep("Pole_Snapped", [(-.9, -.5, .05), (-.4, -.2, .4), (.1, .05, .55), (.3, .1, .9)], .009, "graphite", 5)
+    sweep("Pole", [(-.9, .6, .05), (0, .1, .48), (.9, -.6, .05)], .009, "graphite", 5)
+    blob("Bag_Out", (.1, -.95, .06), (.8, .55, .14), "bag_red", 143, rough=.08)
+    for (px, py) in ((-1.5, -1.2), (1.5, 1.2)):
+        sweep("Slack_Rope", [(px * .55, py * .5, .12), (px * .8, py * .9, .02), (px, py, .02)], .004, "rope", 4)
+        box("Peg", (px - .01, py - .01, 0), (px + .01, py + .01, .06), "steel", .0)
+    RB.frustum_col("Tent", 0, 0, 1.0, 0, .5, H, "fabric", 8)
+
+
+def sheet_mesh(name, w, d, f, mat, nx=10, ny=8, thick=.006):
+    """A cloth sheet from a w x d grid with each vertex placed by f(u, v) -> (x, y, z) (u, v in 0..1), solidified."""
+    import bmesh
+    bm = bmesh.new()
+    verts = [[bm.verts.new(f(i / nx, j / ny)) for j in range(ny + 1)] for i in range(nx + 1)]
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((verts[i][j], verts[i + 1][j], verts[i + 1][j + 1], verts[i][j + 1]))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BL.M[mat])
+    ob.parent = RB.R
+    C.uv(ob, .5)
+    sol = ob.modifiers.new("Thickness", "SOLIDIFY")
+    sol.thickness = thick
+    C.apply(ob)
+    C.bc.shade_smooth(ob, 40)
+    return ob
+
+
+def build_tarp_lean_to():
+    """A tarp lean-to (new): a blue tarp tied high to a wall behind (its back edge on Y = 0 at 1.8 m), sloping
+    forward onto two poles at 1.2 m and guyed to pegs, sagging between its ties; under it a pallet floor, a crate
+    and a sleeping bag. Set its back against a wall."""
+    camp_mats()
+    W, D = 3.0, 2.0
+
+    def f(u, v):
+        x = -W / 2 + u * W
+        y = -v * D
+        z = 1.8 - .6 * v - .12 * math.sin(math.pi * u) * math.sin(math.pi * v) + .03 * math.sin(7 * u)
+        return (x, y, z)
+    sheet_mesh("Tarp", W, D, f, "tarp", 12, 8)
+    for x in (-W / 2 + .1, W / 2 - .1):
+        tube("Pole", (x, -D + .05, 0), (x, -D + .05, 1.22), .022, "rawwood", 6)
+        peg_rope((x, -D + .05, 1.2), (x * 1.15, -D - .8, .02))
+        colbox("Pole", (x - .03, -D + .02, 0), (x + .03, -D + .08, 1.2), "wood_thin")
+    for x in (-1.2, 0, 1.2):
+        box("Wall_Tie", (x - .03, -.02, 1.76), (x + .03, .0, 1.84), "steel", .0)
+    euro_pallet(-.6, -.8, 90)
+    RB.carton("Crate", (.4, -.6, 0), (.9, -.2, .4), 8)
+    blob("Sleeping_Bag", (-.6, -.85, .19), (1.8, .7, .12), "bag_olive", 144, rough=.06)
+    C.col_mesh("Tarp", [(-W / 2, 0, 1.8), (W / 2, 0, 1.8), (W / 2, -D, 1.2), (-W / 2, -D, 1.2),
+                        (-W / 2, 0, 1.85), (W / 2, 0, 1.85), (W / 2, -D, 1.25), (-W / 2, -D, 1.25)], BOX_FACES, "fabric").parent = RB.R
+
+
+def build_cardboard_shelter():
+    """A cardboard shelter (new): flattened boxes leaning into an A-frame over a cardboard floor, taped seams, a grey
+    plastic sheet weighed down over the top with bricks, a sleeping mat and a bag inside, one end closed."""
+    camp_mats()
+    L, H, half = 2.0, .85, .55
+    for sy in (-1, 1):
+        for k in range(3):
+            x = -L / 2 + .35 + k * .65
+            m = Matrix.Translation((x, sy * half / 2, H / 2)) @ Matrix.Rotation(math.radians(sy * 33), 4, "X")
+            obox("Board", (.68, .01, math.hypot(half / 2 * 2, H) * .98), m, "cardboard", .002)
+            obox("Tape", (.06, .012, math.hypot(half, H) * .9), m @ Matrix.Translation((.33, sy * .002, 0)), "tape", .0)
+    box("Floor_Board", (-L / 2, -half - .05, 0), (L / 2, half + .05, .01), "cardboard", .002)
+    prism("End_Board", [(-half, 0), (half, 0), (0, H)], "X", L / 2 - .01, L / 2, "cardboard")
+
+    def f(u, v):
+        x = -L / 2 - .1 + u * (L + .2)
+        y = -half - .2 + v * (2 * half + .4)
+        z = H + .04 - abs(y) * (H / half) * .95 + .02 * math.sin(9 * u)
+        return (x, y, max(z, .02))
+    sheet_mesh("Plastic_Sheet", L, 2 * half, f, "tarp_grey", 10, 8, .004)
+    for x, y in ((-.8, -.62), (.6, -.65), (.1, .63)):
+        box("Brick", (x - .11, y - .05, .0), (x + .11, y + .05, .065), "cinder", .006)
+    blob("Mat", (-.1, 0, .03), (1.7, .55, .04), "bag_navy", 145, rough=.03)
+    blob("Bag", (.2, .05, .08), (.9, .45, .1), "bag_olive", 146, rough=.06)
+    C.col_mesh("Shelter", [(-L / 2, -half, 0), (L / 2, -half, 0), (L / 2, half, 0), (-L / 2, half, 0),
+                           (-L / 2, -.05, H), (L / 2, -.05, H), (L / 2, .05, H), (-L / 2, .05, H)], BOX_FACES, "wood_thin").parent = RB.R
+
+
+def build_sleeping_bag_pile():
+    """Sleeping bags dumped in a corner (new): a red bag spread crumpled, an olive one half on top, a navy one still
+    rolled in its straps, a pillow."""
+    camp_mats()
+    blob("Bag_Flat", (0, 0, .07), (2.0, .85, .14), "bag_red", 147, rough=.07)
+    blob("Bag_Half", (.3, .25, .17), (1.6, .75, .14), "bag_olive", 148, rough=.08)
+    cyl("Bag_Rolled", .2, .55, (-.6, .75, .2), "bag_navy", "X", 14, .05)
+    for x in (-.75, -.45):
+        cyl("Strap", .205, .03, (x, .75, .2), "trim_black", "X", 14)
+    blob("Pillow", (.8, -.1, .2), (.5, .35, .14), "rag_cream", 149, rough=.05)
+    colbox("Bags", (-1.0, -.45, 0), (1.0, .95, .3), "fabric")
+
+
+def build_mattress_dirty():
+    """A dirty floor mattress (new; the core's `mattress` is the clean bed one): a thin stained mattress on flattened
+    cardboard, a crumpled blanket and a grey pillow, a candle stub and a bottle beside it."""
+    camp_mats()
+    box("Cardboard", (-1.05, -.55, 0), (1.05, .55, .008), "cardboard", .002)
+    box("Mattress", (-.95, -.45, .008), (.95, .45, .18), "mattress", .05, col="fabric")
+    rng = random.Random(150)
+    for k in range(4):
+        x, y = rng.uniform(-.6, .6), rng.uniform(-.25, .25)
+        prism("Stain", [(x + .2 * math.cos(a) * rng.uniform(.6, 1.2), y + .15 * math.sin(a) * rng.uniform(.6, 1.2))
+                        for a in [2 * math.pi * j / 7 for j in range(7)]], "Z", .18 + k * .0009, .1815 + k * .0009, "mattress_stain")
+    blob("Blanket", (.25, .05, .24), (1.2, .85, .14), "blanket", 151, rough=.09)
+    blob("Pillow", (-.7, 0, .23), (.45, .32, .12), "tarp_grey", 152, rough=.05)
+    lathe("Candle", [(0, 0), (.02, 0), (.02, .06), (0, .065)], "rag_cream", 8, centre=(-1.0, .5)).data.transform(Matrix.Translation((0, 0, .008)))
+    lathe("Bottle", [(0, 0), (.035, 0), (.035, .2), (.012, .26), (.012, .3), (0, .3)], "shard_green", 10, centre=(1.15, .4))
+
+
+def build_fire_barrel():
+    """A fire barrel (new): an open drum on two cinder blocks, rows of punched draught holes, a grate across the top,
+    glowing embers and charred wood inside (emissive), soot up the side; LIGHT_Fire marks where a warm flickering light
+    can go in game."""
+    camp_mats()
+    for x in (-.15, .15):
+        box("Block", (x - .1, -.2, 0), (x + .1, .2, .2), "cinder", .006, col="concrete")
+    r, H, z0 = .29, .86, .2
+    prof = [(0, z0), (r, z0), (r + .012, z0 + .012), (r, z0 + .03), (r, z0 + .3), (r + .012, z0 + .32), (r, z0 + .34), (r, z0 + .58),
+            (r + .012, z0 + .6), (r, z0 + .62), (r, z0 + H - .02), (r + .01, z0 + H), (r - .014, z0 + H), (r - .014, z0 + .03), (0, z0 + .03)]
+    lathe("Barrel", prof, "drum_rust", 24)
+    for row, z in enumerate((z0 + .12, z0 + .75)):
+        for k in range(10):
+            a = 2 * math.pi * (k + .5 * row) / 10
+            c = cyl("Draught_Hole", .03, .01, (0, 0, 0), "char", "X", 8)
+            c.data.transform(Matrix.Translation(((r + .002) * math.cos(a), (r + .002) * math.sin(a), z)) @ Matrix.Rotation(a, 4, "Z"))
+    cyl("Embers", r - .02, .02, (0, 0, z0 + H - .2), "ember", "Z", 20)
+    rng = random.Random(153)
+    for k in range(5):
+        obox("Char_Log", (.4, .07, .07), at((rng.uniform(-.08, .08), rng.uniform(-.08, .08), z0 + H - .16), rng.uniform(0, 180), 0,
+                                             rng.uniform(-15, 15)), "char", .02)
+    for k in range(5):
+        x = -.24 + k * .12
+        tube("Grate_Bar", (x, -math.sqrt(r * r - x * x), z0 + H + .01), (x, math.sqrt(r * r - x * x), z0 + H + .01), .008, "graphite", 5)
+    streak(.0, z0 + H, z0 + .45, .035, -r + .002, "char")
+    light_marker("Fire", (0, 0, z0 + H + .25), (1.0, .55, .25), 800, 6, .6)
+    RB.ngon_prism_col("Barrel", 0, 0, r + .01, z0, z0 + H, "sheet_metal", 10)
+
+
+def build_camp_stove():
+    """A two-burner camping stove on an upturned crate (new): grates over the burners, a gas canister on its hose, a
+    dented kettle on one burner, a tin mug."""
+    camp_mats()
+    RB.carton("Crate", (-.3, -.22, 0), (.3, .22, .42), 0, tape=False)
+    z = .42
+    box("Stove", (-.28, -.16, z), (.28, .16, z + .08), "graphite", .01)
+    box("Windshield", (-.28, .14, z + .08), (.28, .16, z + .18), "graphite", .004)
+    for x in (-.13, .13):
+        cyl("Burner", .05, .01, (x, -.02, z + .085), "steel", "Z", 12)
+        for a in (0, 60, 120):
+            obox("Grate", (.16, .01, .01), at((x, -.02, z + .1), a), "steel", .0)
+    lathe("Canister", [(0, 0), (.06, 0), (.06, .18), (.03, .22), (.015, .24), (0, .24)], "jerry_red", 12, centre=(.45, .05))
+    sweep("Hose", [(.28, 0, z + .03), (.38, .05, .3), (.43, .05, .24)], .008, "trim_black", 5)
+    lathe("Kettle", [(0, 0), (.09, 0), (.1, .05), (.08, .14), (.03, .16), (0, .165)], "steel", 14, centre=(.13, -.02)).data.transform(
+        Matrix.Translation((0, 0, z + .11)))
+    sweep("Kettle_Handle", [(.07, -.02, z + .27), (.13, -.02, z + .33), (.19, -.02, z + .27)], .008, "steel", 5)
+    lathe("Mug", [(0, 0), (.04, 0), (.04, .09), (.035, .09), (.035, .005), (0, .005)], "bone", 10, centre=(-.13, -.02)).data.transform(
+        Matrix.Translation((0, 0, z + .1)))
+
+
+def build_cooking_pot_rack():
+    """A fire pit with a cooking tripod (new): a ring of stones round ash and charred logs with a few glowing embers,
+    three poles lashed at the top, a chain and a blackened pot hanging over the fire; LIGHT_Fire for a low warm light."""
+    camp_mats()
+    rng = random.Random(154)
+    for k in range(11):
+        a = 2 * math.pi * k / 11
+        blob("Stone", (.5 * math.cos(a), .5 * math.sin(a), .07), (rng.uniform(.18, .26), rng.uniform(.15, .22), .16), "cinder", 160 + k,
+             floor=0.0, rough=.15, sub=1)
+    lathe("Ash", [(0, 0), (.42, 0), (.3, .03), (0, .04)], "ash", 14)
+    for k in range(4):
+        obox("Char_Log", (.5, .07, .07), at((rng.uniform(-.1, .1), rng.uniform(-.1, .1), .06), rng.uniform(0, 180), 0, rng.uniform(-10, 10)),
+             "char", .02)
+    for k in range(3):
+        obox("Ember", (.06, .05, .02), at((rng.uniform(-.15, .15), rng.uniform(-.15, .15), .045), rng.uniform(0, 180)), "ember", .005)
+    top = Vector((0, 0, 1.45))
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + .3
+        tube("Tripod_Pole", (.75 * math.cos(a), .75 * math.sin(a), 0), tuple(top + Vector((.08 * math.cos(a), .08 * math.sin(a), .12))), .025,
+             "rawwood", 6)
+    lathe("Lashing", [(0, 1.4), (.11, 1.42), (.11, 1.52), (0, 1.54)], "rope", 10)
+    sweep("Chain", [(0, 0, 1.42), (0, 0, .75)], .007, "steel", 4)
+    lathe("Pot", [(0, 0), (.13, 0), (.15, .04), (.15, .18), (.16, .2), (.14, .2), (.14, .02), (0, .02)], "char", 14).data.transform(
+        Matrix.Translation((0, 0, .52)))
+    sweep("Pot_Bail", [(-.15, 0, .7), (0, 0, .76), (.15, 0, .7)], .006, "steel", 4)
+    light_marker("Fire", (0, 0, .3), (1.0, .5, .2), 300, 4, .7)
+    RB.ngon_prism_col("Pit", 0, 0, .62, 0, .18, "concrete", 10)
+
+
+def trolley(m):
+    """A shopping trolley at m: a wire basket (struts), a folding child-seat flap, the handle, a base frame with a
+    lower tray and four castors."""
+    def P(x, y, z):
+        return tuple(m @ Vector((x, y, z)))
+    edges = []
+    # basket: tapered from the back (y .4) to the front (y -.45)
+    zb, zt = .45, .95
+    for k in range(9):
+        y = -.45 + k * .1
+        f = (y + .45) / .85
+        hw = .22 + .06 * f
+        edges += [(P(-hw, y, zb), P(-hw, y, zt)), (P(hw, y, zb), P(hw, y, zt)), (P(-hw, y, zb), P(hw, y, zb))]
+    for z in (zb, .7, zt):
+        edges += [(P(-.22, -.45, z), P(-.28, .4, z)), (P(.22, -.45, z), P(.28, .4, z))]
+    for k in range(1, 6):
+        x = -.22 + k * .44 / 6
+        edges.append((P(x, -.45, zb), P(x, -.45, zt)))
+    edges += [(P(-.22, -.45, zt), P(.22, -.45, zt)), (P(-.28, .4, zt), P(.28, .4, zt))]
+    R2.struts("Basket", edges, .005, "galv", 3)
+    edges = []
+    for x in (-.25, .25):
+        edges += [(P(x, -.55, .12), P(x * 1.12, .4, .12)), (P(x * 1.12, .4, .12), P(x * 1.12, .46, 1.0)), (P(x * .88, -.45, .12), P(x * .88, -.45, zb))]
+    edges += [(P(-.28, .46, 1.0), P(.28, .46, 1.0)), (P(-.22, -.45, .2), P(.22, -.45, .2)), (P(-.28, .405, .2), P(.28, .405, .2))]
+    for k in range(5):
+        x = -.2 + k * .1
+        edges.append((P(x, -.45, .2), P(x, .405, .2)))
+    R2.struts("Frame", edges, .011, "galv", 5)
+    obox("Handle_Grip", (.6, .045, .045), m @ Matrix.Translation((0, .46, 1.0)), "jerry_red", .01)
+    obox("Seat_Flap", (.5, .02, .28), m @ Matrix.Translation((0, .39, .81)), "galv", .004)
+    obox("Basket_Floor", (.5, .86, .008), m @ Matrix.Translation((0, -.03, zb)), "galv", .0)
+    for x, y in ((-.24, -.5), (.24, -.5), (-.28, .4), (.28, .4)):
+        c = cyl("Castor", .055, .03, (0, 0, 0), "tyre", "X", 10)
+        c.data.transform(m @ Matrix.Translation((x, y, .055)))
+        obox("Castor_Fork", (.04, .04, .07), m @ Matrix.Translation((x, y, .09)), "galv", .003)
+
+
+def build_shopping_trolley():
+    """A shopping trolley left standing (new): wire basket, red handle grip, child-seat flap, castors, a bag and a
+    bottle left in it."""
+    camp_mats()
+    trolley(Matrix.Identity(4))
+    bin_bag((0, -.05, .6), (.36, .3, .3), "bag_black", 155)
+    C.col_mesh("Trolley", RB.box_corners((.6, 1.05, 1.0), Matrix.Translation((0, -.04, .5))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_shopping_trolley_tipped():
+    """A shopping trolley tipped on its side (new), its load of cans and a bag spilled out across the ground."""
+    camp_mats()
+    m = Matrix.Translation((0, 0, .3)) @ Matrix.Rotation(math.radians(90), 4, "Y")
+    trolley(m)
+    rng = random.Random(156)
+    for k in range(6):
+        cyl("Can", .033, .12, (0, 0, 0), rng.choice(("st_clay", "led_teal", "bone")), "X", 8).data.transform(
+            at((rng.uniform(.3, 1.1), rng.uniform(-.5, .5), .033), rng.uniform(0, 180)))
+    bin_bag((.85, .3, .14), (.42, .36, .26), "bag_grey", 157)
+    C.col_mesh("Trolley", RB.box_corners((.6, 1.05, 1.0), m @ Matrix.Translation((0, -.04, .5))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_crate_table():
+    """A table of crates (new): two crates under an old door for a top, bottles, cans, a candle stub and playing cards
+    on it, three stools of upturned buckets and a small crate round it."""
+    camp_mats()
+    for x in (-.55, .55):
+        RB.carton("Crate", (x - .25, -.3, 0), (x + .25, .3, .66), 4 * x, tape=False)
+    box("Door_Top", (-1.0, -.42, .66), (1.0, .42, .7), "darkwood", .006, col="wood_thick")
+    box("Door_Panel_Line", (-.95, -.002 - .3, .7), (.95, .3, .702), "wood", .0)
+    rng = random.Random(158)
+    for k in range(4):
+        x, y = rng.uniform(-.8, .8), rng.uniform(-.3, .3)
+        lathe("Bottle", [(0, 0), (.035, 0), (.035, .2), (.012, .26), (.012, .3), (0, .3)], rng.choice(("shard_green", "st_clay", "bone")), 10,
+              centre=(x, y)).data.transform(Matrix.Translation((0, 0, .702)))
+    lathe("Candle", [(0, 0), (.02, 0), (.02, .05), (0, .055)], "rag_cream", 8, centre=(.1, .05)).data.transform(Matrix.Translation((0, 0, .702)))
+    for k in range(6):
+        obox("Card", (.06, .09, .002), at((-.3 + rng.uniform(-.15, .15), rng.uniform(-.15, .15), .7015 + k * .0004), rng.uniform(0, 180)), "bone", .0)
+    for x, y, kind in ((-.6, -.85, "bucket"), (.7, -.8, "bucket"), (0, .9, "crate")):
+        if kind == "bucket":
+            lathe("Bucket_Stool", [(0, .4), (.15, .4), (.13, 0), (.12, 0), (.14, .38), (0, .38)], "st_slate", 14, centre=(x, y))
+            RB.ngon_prism_col("Stool", x, y, .15, 0, .4, "plastic", 8)
+        else:
+            RB.carton("Stool_Crate", (x - .2, y - .15, 0), (x + .2, y + .15, .35), 10, tape=False)
+
+
+def build_camp_sofa_wrecked():
+    """A wrecked sofa dragged into a camp (new): sagging torn cushions with springs showing, a broken arm, a blanket
+    thrown over the back, set on pallets to keep it off the wet."""
+    camp_mats()
+    euro_pallet(-.6, 0, 90, 1.2, .8)
+    euro_pallet(.6, 0, 90, 1.2, .8)
+    z = .144
+    box("Sofa_Base", (-1.0, -.4, z), (1.0, .4, z + .3), "sofa_cloth", .04, col="fabric")
+    box("Sofa_Back", (-1.0, .2, z + .3), (1.0, .45, z + .85), "sofa_cloth", .05, col="fabric")
+    box("Arm", (-1.1, -.4, z), (-.9, .4, z + .6), "sofa_cloth", .05, col="fabric")
+    obox("Arm_Broken", (.2, .8, .4), at((1.0, 0, z + .25), 0, 0, -18), "sofa_cloth", .05)
+    blob("Cushion", (-.5, -.08, z + .36), (.95, .62, .16), "sofa_cloth", 159, rough=.06)
+    blob("Cushion_Torn", (.45, -.08, z + .33), (.9, .6, .12), "sofa_cloth", 160, rough=.1)
+    for k in range(4):
+        x = .25 + k * .12
+        sweep("Spring", [(x + .03 * math.cos(2 * math.pi * j / 6), -.1 + .03 * math.sin(2 * math.pi * j / 6), z + .33 + j * .015)
+                         for j in range(10)], .004, "steel", 3)
+    blob("Blanket", (-.2, .32, z + .78), (1.6, .45, .2), "blanket", 161, rough=.08)
+
+
+def build_laundry_line_camp():
+    """A camp washing line (new): a sagging rope between two poles in stone-heaped feet, rags, a shirt and a towel
+    pegged on it, one item fallen in the dirt."""
+    camp_mats()
+    L, H = 4.0, 1.8
+    for sx in (-1, 1):
+        tube("Pole", (sx * L / 2, 0, 0), (sx * L / 2, 0, H + .1), .03, "rawwood", 6)
+        for k in range(4):
+            a = 2 * math.pi * k / 4
+            blob("Foot_Stone", (sx * L / 2 + .14 * math.cos(a), .14 * math.sin(a), .06), (.16, .14, .14), "cinder", 170 + k + int(sx * 10), floor=0, rough=.15, sub=1)
+        colbox("Pole", (sx * L / 2 - .04, -.04, 0), (sx * L / 2 + .04, .04, H + .1), "wood_thin")
+    pts = [(-L / 2 + k * L / 12, 0, H - .25 * math.sin(math.pi * k / 12)) for k in range(13)]
+    sweep("Line", pts, .006, "rope", 4)
+
+    def sag(x):
+        return H - .25 * math.sin(math.pi * (x + L / 2) / L)
+    items = ((-1.3, .5, .55, "rag_cream"), (-.5, .6, .7, "bag_navy"), (.4, .4, .45, "cloth_red"), (1.2, .8, .5, "tarp_grey"))
+    for x, w, h, mat in items:
+        z = sag(x)
+        obox("Hanging", (w, .015, h), at((x, 0, z - h / 2 + .01), 0, 0, (x * 2) % 5 - 2.5), mat, .004)
+        for dx in (-w / 2 + .05, w / 2 - .05):
+            obox("Peg", (.015, .025, .06), at((x + dx, 0, sag(x + dx) - .01)), "rawwood", .0)
+    blob("Fallen_Rag", (.9, -.5, .02), (.5, .4, .05), "rag_cream", 175, rough=.12)
+
+
+def build_generator_camp():
+    """A small portable generator (new): a red tank on a black engine in a tube frame, a pull cord, a soot-black
+    exhaust, an extension cable snaking off to a multi-plug, a jerry can beside it, an oil stain."""
+    camp_mats()
+    edges = []
+    for x in (-.3, .3):
+        edges += [((x, -.22, 0), (x, .22, 0)), ((x, -.22, 0), (x, -.22, .48)), ((x, .22, 0), (x, .22, .48)), ((x, -.22, .48), (x, .22, .48))]
+    edges += [((-.3, -.22, .48), (.3, -.22, .48)), ((-.3, .22, .48), (.3, .22, .48))]
+    R2.struts("Frame", edges, .016, "graphite", 6)
+    box("Skid_Plate", (-.3, -.2, 0), (.3, .2, .03), "graphite", .004)
+    box("Engine", (-.18, -.15, .03), (.12, .15, .3), "trim_black", .02)
+    cyl("Engine_Cover", .12, .08, (-.05, 0, .3), "graphite", "X", 12)
+    box("Tank", (-.22, -.18, .32), (.22, .18, .46), "gen_red", .04)
+    cyl("Tank_Cap", .035, .03, (.1, 0, .475), "trim_black", "Z", 10)
+    box("Panel", (.1, -.16, .03), (.28, .16, .28), "gen_red", .01)
+    for z in (.12, .2):
+        cyl("Socket", .025, .01, (.285, -.06, z), "trim_black", "X", 8)
+    cyl("Muffler", .05, .2, (-.22, .1, .2), "char", "X", 10)
+    sweep("Pull_Cord", [(-.16, -.13, .22), (-.24, -.2, .25)], .005, "trim_black", 3)
+    sweep("Extension", [(.29, -.06, .12), (.5, -.2, .02), (1.0, -.4, .02), (1.5, -.2, .02)], .01, "st_ochre", 5)
+    box("Multi_Plug", (1.5, -.25, 0), (1.75, -.15, .05), "bone", .01)
+    jerry_can(at((-.6, .2, 0), 70), "jerry_red")
+    prism("Oil_Stain", [(-.3, -.35), (.2, -.4), (.4, -.25), (0, -.2)], "Z", 0, .0015, "oil_stain")
+    streak(-.2, .46, .22, .04, -.181, "char")
+    colbox("Generator", (-.32, -.24, 0), (.3, .24, .5), "sheet_metal")
+
+
+def build_string_lights():
+    """String lights (new): a black cable slung 6 m between two poles with a sag, warm bulbs every half metre
+    (emissive, two dead, one hanging loose), LIGHT_ markers along it for soft lights later."""
+    camp_mats()
+    L, H = 6.0, 2.6
+    for sx in (-1, 1):
+        tube("Pole", (sx * L / 2, 0, 0), (sx * L / 2, 0, H + .1), .035, "rawwood", 6)
+        box("Pole_Foot", (sx * L / 2 - .15, -.15, 0), (sx * L / 2 + .15, .15, .2), "cinder", .006)
+        colbox("Pole", (sx * L / 2 - .05, -.05, 0), (sx * L / 2 + .05, .05, H + .1), "wood_thin")
+
+    def sag(x):
+        return H - .45 * math.sin(math.pi * (x + L / 2) / L)
+    sweep("Cable", [(-L / 2 + k * L / 24, 0, sag(-L / 2 + k * L / 24)) for k in range(25)], .006, "trim_black", 4)
+    for k in range(11):
+        x = -L / 2 + .5 + k * .5
+        z = sag(x)
+        dead = k in (3, 8)
+        loose = k == 6
+        drop = .3 if loose else .06
+        sweep("Lead", [(x, 0, z), (x, 0, z - drop)], .003, "trim_black", 3)
+        lathe("Bulb", [(0, -.07), (.02, -.065), (.03, -.04), (.02, -.01), (.012, 0), (0, 0)], "bulb_dead" if dead else "bulb_warm", 8,
+              centre=(x, 0)).data.transform(Matrix.Translation((0, 0, z - drop)))
+        if not dead and k % 3 == 1:
+            light_marker("String_%d" % k, (x, 0, z - drop - .05), (1.0, .7, .4), 60, 3, .1)
+
+
+# ---------------------------------------------------------------------------------------------- barricades
+def car_door(m, mat="car_silver", glass=True, broken=False):
+    """A car door at m (hinge edge at local x 0, door extends +X, outer skin facing -Y, sill at z 0): a pressed panel
+    with a crease, a window frame with its glass (or broken out), a handle, a mirror stub."""
+    def O(name, size, loc, mt, bevel=.01, rot=None):
+        mm = m @ Matrix.Translation(loc)
+        if rot:
+            mm = mm @ rot
+        return obox(name, size, mm, mt, bevel)
+    O("Door_Skin", (1.0, .07, .55), (.5, 0, .28), mat, .03)
+    O("Door_Crease", (.92, .012, .025), (.5, -.04, .4), mat, .006)
+    O("Door_Inner", (.96, .03, .5), (.5, .045, .28), "trim_black", .01)
+    for x0, x1 in ((.02, .06), (.86, .9)):
+        O("Window_Post", (x1 - x0, .05, .42), ((x0 + x1) / 2, 0, .76), mat, .01)
+    O("Window_Top", (.86, .05, .04), (.46, 0, .97), mat, .01)
+    if glass and not broken:
+        O("Window_Glass", (.8, .006, .38), (.46, -.005, .76), "car_glass", .0)
+    elif broken:
+        prism("Glass_Shard", [(.08, .57), (.4, .57), (.2, .75)], "Y", -.008, -.002, "car_glass", mtx=m)
+    O("Handle", (.14, .025, .03), (.8, -.045, .45), "trim_black", .006)
+    O("Mirror_Stub", (.08, .1, .08), (.06, -.05, .6), "trim_black", .01)
+
+
+def build_barricade_car_doors():
+    """A raider wall of car doors (new, full cover): about 4 m of doors in three colours welded between I-section
+    posts on footing plates, two rows high, sheet-metal patches over the gaps and a corrugated strip along the top,
+    a firing slot; rust runs and spray splashes."""
+    camp_mats()
+    L, H = 4.0, 2.2
+    for x in (-L / 2, -L / 6, L / 6, L / 2):
+        box("Post_Web", (x - .015, -.05, 0), (x + .015, .05, H + .1), "graphite", .002)
+        for y in (-.05, .05):
+            box("Post_Flange", (x - .06, y - .006, 0), (x + .06, y + .006, H + .1), "graphite", .002)
+        box("Foot_Plate", (x - .15, -.15, 0), (x + .15, .15, .02), "steel", .002)
+    cols = ("car_silver", "car_teal", "car_clay", "car_teal", "car_silver", "car_clay")
+    k = 0
+    for row in range(2):
+        for j in range(3):
+            x0 = -L / 2 + .06 + j * (L / 3)
+            m = Matrix.Translation((x0, -.09, .05 + row * 1.0))
+            car_door(m, cols[k], glass=row == 0, broken=(row, j) == (1, 2))
+            k += 1
+    for j in range(3):
+        xa = -L / 2 + .06 + j * (L / 3) + 1.0
+        xb = -L / 2 + (j + 1) * (L / 3) - .06
+        box("Infill_Strip", (xa - .01, -.11, .02), (xb + .01, -.07, H), "drum_rust" if j % 2 else "galv", .004)
+    for x0, z0, w, h in ((-.7, .55, .5, .4), (.9, 1.1, .4, .45), (-1.8, 1.15, .35, .4)):
+        box("Patch", (x0, -.145, z0), (x0 + w, -.124, z0 + h), "drum_rust", .004)
+        for dx, dz in ((.03, .03), (w - .03, .03), (.03, h - .03), (w - .03, h - .03)):
+            cyl("Rivet", .012, .01, (x0 + dx, -.15, z0 + dz), "steel", "Y", 6)
+    corrugated("Top_Strip", -L / 2, L / 2, -.058, H - .1, H + .25, .025, .1, "galv", -1, .002)
+    box("Slot_Frame", (-.35, -.15, 1.3), (.35, -.12, 1.42), "graphite", .004)
+    for x, low in ((-1.2, .9), (.4, 1.2), (1.6, .6)):
+        streak(x, H - .12, low, .04, -.125, "rust")
+    colbox("Wall", (-L / 2 - .06, -.2, 0), (L / 2 + .06, .1, H + .25), "metal_heavy")
+
+
+def build_barricade_sheet_metal():
+    """A sheet-metal barricade (new, full cover): corrugated sheets of mixed heights screwed to timber posts and rails,
+    braced at the back, a cut peep hole with a sliding cover, ragged tops, rust."""
+    camp_mats()
+    L = 3.2
+    for x in (-L / 2, 0, L / 2):
+        box("Post", (x - .05, 0, 0), (x + .05, .1, 2.4), "rawwood", .006)
+        box("Brace", (x - .03, .1, 0), (x + .03, .9, .08), "rawwood", .004)
+        bar("Brace", (x, .1, 1.6), (x, .9, .05), .06, "rawwood")
+    for z in (.4, 1.8):
+        box("Rail", (-L / 2, -.02, z - .05), (L / 2, 0, z + .05), "rawwood", .004)
+    rng = random.Random(162)
+    x = -L / 2
+    k = 0
+    while x < L / 2 - .1 and k < 8:
+        w = min(rng.uniform(.75, 1.05), L / 2 - x)
+        if w < .25:
+            w = L / 2 - x
+        top = rng.uniform(2.05, 2.45)
+        corrugated("Sheet", x, x + w, -.02 - .001 * k, .02, top, .025, .08, rng.choice(("galv", "rust", "drum_rust", "galv")), -1, .002)
+        x += max(w - .06, .2)
+        k += 1
+    box("Peep_Hole", (-.15, -.05, 1.45), (.15, -.04, 1.55), "void", .0)
+    box("Peep_Cover", (.1, -.07, 1.42), (.4, -.055, 1.58), "steel", .004)
+    colbox("Wall", (-L / 2 - .05, -.06, 0), (L / 2 + .05, .1, 2.45), "metal_heavy")
+
+
+def build_barricade_pallet_wall():
+    """A pallet wall (new, full cover): two tiers of pallets stood on edge between driven posts, wired together,
+    sandbags along the foot, a gap plugged with a door."""
+    camp_mats()
+    L = 3.6
+    for x in (-L / 2, -L / 6, L / 6, L / 2):
+        box("Post", (x - .05, -.05, 0), (x + .05, .05, 2.5), "rawwood", .006)
+    for row in range(2):
+        for j in range(3):
+            x = -L / 2 + .6 + j * 1.2
+            if (row, j) == (1, 2):
+                obox("Old_Door", (1.16, .04, 1.2), at((x, -.07, 1.2 + .62)), "darkwood", .006)
+                continue
+            # a pallet stood on edge: its top boards run along X, its blocks stand vertical behind them
+            for k in range(5):
+                zz = .05 + k * .275
+                obox("Pallet_Board", (1.2, .022, .1), Matrix.Translation((x, -.06 if row else .06, row * 1.22 + zz)), "wood", .003)
+            for xx in (-.55, 0, .55):
+                obox("Pallet_Block", (.1, .078, 1.18), Matrix.Translation((x + xx, (-.02 if row else .1), row * 1.22 + .6)), "wood", .004)
+    for k in range(6):
+        blob("Sandbag", (-L / 2 + .35 + k * .6, -.35, .1), (.58, .35, .2), "cloth_sand", 163 + k, floor=0, rough=.05, sub=2)
+    colbox("Wall", (-L / 2 - .05, -.1, 0), (L / 2 + .05, .2, 2.44), "wood_thick")
+    colbox("Sandbags", (-L / 2 + .05, -.53, 0), (L / 2 - .05, -.17, .2), "soil")
+
+
+def build_watchtower_scrap():
+    """A scrap lookout (new, climbable): a 2 x 2 m scaffold tower of tube and clamps, a plank platform at 3.5 m with
+    sheet-metal sides 1.1 m high and a gap to see through, a ladder up the inside of the back, a sagging tarp roof
+    on poles, sandbags on the deck."""
+    camp_mats()
+    S, zf = 1.0, 3.5
+    edges = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            edges.append(((sx * S, sy * S, 0), (sx * S, sy * S, zf + 2.1)))
+    for z in (.15, 1.2, 2.3, zf - .05):
+        for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            edges.append(((ax * S, ay * S, z), (bx * S, by * S, z)))
+    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, 1), (-1, 1)), ((1, -1), (1, 1)), ((-1, 1), (-1, -1))):
+        edges.append(((ax * S, ay * S, .15), (bx * S, by * S, 2.3)))
+    R2.struts("Scaffold", edges, .024, "galv", 6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Base_Plate", (sx * S - .08, sy * S - .08, 0), (sx * S + .08, sy * S + .08, .015), "steel", .002)
+            colbox("Leg", (sx * S - .04, sy * S - .04, 0), (sx * S + .04, sy * S + .04, zf + 2.1), "metal_heavy")
+    for k in range(9):
+        y = -S + .02 + k * .222
+        box("Deck_Plank", (-S, y, zf - .03), (S, y + .21, zf + .02), "rawwood", .004)
+    colbox("Deck", (-S, -S, zf - .03), (S, S, zf + .02), "wood_thick")
+    zs = zf + .02
+    for (ya, yb), (xa, xb), name in (((-S - .03, -S - .01), (-S, S), "front"), ((S + .01, S + .03), (-S, -.2), "back"),
+                                     ((-S, S), (-S - .03, -S - .01), "left"), ((-S, S), (S + .01, S + .03), "right")):
+        if name in ("left", "right"):
+            ob = corrugated("Side", -S, S, 0, zs, zs + 1.1, .02, .09, "drum_rust" if name == "left" else "galv", 1, .002)
+            ob.data.transform(Matrix.Translation(((xa + xb) / 2, 0, 0)) @ Matrix.Rotation(math.radians(90), 4, "Z"))
+        else:
+            corrugated("Side", xa, xb, (ya + yb) / 2, zs, zs + 1.1 if name == "back" else zs + .95, .02, .09, "galv", 1 if name == "back" else -1, .002)
+        if name == "front":
+            colbox("Side", (-S, ya - .02, zs), (S, yb, zs + .95), "metal_heavy")
+        elif name == "back":
+            colbox("Side", (-S, ya, zs), (-.2, yb + .02, zs + 1.1), "metal_heavy")
+        else:
+            colbox("Side", (min(xa, xb) - .02, -S, zs), (max(xa, xb) + .02, S, zs + 1.1), "metal_heavy")
+    # ladder inside the back (through the gap in the back sheet)
+    for x in (.25, .65):
+        tube("Ladder_Stile", (x, S - .1, 0), (x, S - .1, zf + 1.0), .022, "galv", 6)
+    for k in range(int((zf + .9) / .3)):
+        tube("Ladder_Rung", (.25, S - .1, .3 + k * .3), (.65, S - .1, .3 + k * .3), .014, "galv", 5)
+    colbox("Ladder", (.2, S - .15, 0), (.7, S - .05, zf + 1.0), "metal_heavy")
+
+    def f(u, v):
+        return (-S - .2 + u * (2 * S + .4), -S - .2 + v * (2 * S + .4), zf + 2.1 - .15 * math.sin(math.pi * u) * math.sin(math.pi * v) - .1 * v)
+    sheet_mesh("Roof_Tarp", 2 * S, 2 * S, f, "tarp", 8, 8)
+    for k in range(3):
+        blob("Sandbag", (-.5 + k * .5, -S + .25, zs + .085), (.5, .3, .18), "cloth_sand", 170 + k, floor=zs, rough=.05, sub=2)
+
+
+def build_loot_stash_tarped():
+    """A raider stash under a tarp (hidden_stash, lootable): crates and a metal case under a roped olive tarp whose front
+    flap is turned up (OPEN_LID_0, hinged along the top), LOOT_SLOT_0-2 on the crates; tyres weigh the hem."""
+    camp_mats()
+    RB.carton("Crate", (-.75, -.18, 0), (-.15, .38, .5), 0, tape=False)
+    RB.carton("Crate", (.0, -.18, 0), (.7, .38, .45), 3, tape=False)
+    box("Metal_Case", (-.6, -.12, .5), (.1, .3, .7), "olivepaint", .02)
+    W, D, H = 1.8, 1.0, .9
+
+    def back(u, v):
+        x = -W / 2 + u * W
+        if v < .7:
+            y = -D / 2 + .25 + v / .7 * (D - .25)
+            z = H - .08 * v - .05 * math.sin(math.pi * u)
+        else:
+            y = D / 2 + (v - .7) * .1
+            z = H - .08 * .7 - (v - .7) / .3 * (H - .1)
+        return (x, y, max(z, .02))
+    sheet_mesh("Tarp", W, D, back, "tent_green", 10, 6)
+    for sx in (-1, 1):
+        def side(u, v, sx=sx):
+            return (sx * W / 2, -D / 2 + .25 + u * (D - .25), .02 + v * (H - .1))
+        sheet_mesh("Tarp_Side", D, H, side, "tent_green", 5, 4)
+    # the front flap, hinged along y = -D/2 + .25 at the top, turned up
+    hinge = Vector((0, -D / 2 + .25, H))
+
+    def flap(u, v):
+        return (-W / 2 + u * W, -D / 2 + .25 - v * .02, H - v * (H - .03) + .02 * math.sin(math.pi * u))
+    fl = sheet_mesh("Flap", W, H, flap, "tent_green", 8, 5)
+    fcol = colbox("Flap", (-W / 2, -D / 2 + .2, .03), (W / 2, -D / 2 + .25, H), "fabric")
+    R2.lid([fl], hinge, [fcol], ajar=-10)
+    for sx in (-1, 1):
+        sweep("Rope", [(sx * .5, -D / 2 + .25, H + .01), (sx * .5, D / 2 - .1, H - .1), (sx * .5, D / 2 + .3, .03)], .007, "rope", 4)
+    for x in (-.7, .7):
+        tyre("Hem_Tyre", at((x, D / 2 + .1, 0)), .3, .18, .18)
+    colbox("Stash", (-W / 2, -D / 2 + .25, 0), (W / 2, D / 2, H), "fabric")
+    slot((-.45, .0, .5), 0)
+    slot((.35, .0, .45), 1)
+    slot((-.25, -.0, .7), 2)
+
+
+def build_spikes_tyre_wall():
+    """A tyre wall (new, full cover): tyres stacked three high in a staggered 3.5 m wall, packed with earth, rebar
+    spikes jutting from the top and the front; weeds."""
+    camp_mats()
+    r = .32
+    for row in range(3):
+        n = 6 if row % 2 == 0 else 5
+        for k in range(n):
+            x = -1.6 + k * .64 + (.32 if row % 2 else 0)
+            for y in (-.2, .2):
+                tyre("Tyre", at((x, y, row * .2)), r, .19, .2, 12)
+        box("Earth", (-1.6 - .25 + (.32 if row % 2 else 0), -.38, row * .2 + .03), (-1.6 + (n - 1) * .64 + .25 + (.32 if row % 2 else 0), .38, row * .2 + .19),
+            "soil", .0)
+    rng = random.Random(164)
+    for k in range(9):
+        x = -1.5 + k * .38
+        tube("Spike", (x, rng.uniform(-.2, .2), .5), (x + rng.uniform(-.1, .1), rng.uniform(-.5, -.2), .5 + rng.uniform(.3, .6)), .01, "rust", 4)
+    for k in range(6):
+        x = rng.uniform(-1.5, 1.5)
+        prism("Weed", [(-.06, 0), (.06, 0), (.02, .16), (0, .26), (-.03, .14)], "X", -.004, .004, "grass_tuft").data.transform(
+            Matrix.Translation((x, -.52, 0)))
+    colbox("Wall", (-1.95, -.52, 0), (1.95, .52, .6), "soil")
+
+
+# ============================================================================================== batch 15: looted car dressing
+def build_car_door_loose():
+    """A car door torn off and dropped (new): lying on its inner side with the outer skin up, a crease, the window
+    frame with its glass broken out (a shard left in the corner), the handle and a mirror stub, a bent hinge tab."""
+    camp_mats()
+    m = Matrix.Translation((-.5, -.45, .076)) @ Matrix.Rotation(math.radians(-90), 4, "X")
+    m = at((0, 0, 0), 18) @ m
+    car_door(m, "car_teal", glass=False, broken=True)
+    obox("Hinge_Tab", (.06, .1, .03), m @ Matrix.Translation((-.03, .02, .3)) @ Matrix.Rotation(math.radians(30), 4, "Z"), "steel", .004)
+    C.col_mesh("Door", RB.box_corners((1.0, .1, 1.0), m @ Matrix.Translation((.5, .0, .5))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_car_bonnet_loose():
+    """A car bonnet off its hinges (new): a curved pressed panel with a lip, dented, rust breaking through the paint at
+    one corner, propped on a brick at one edge."""
+    camp_mats()
+    W, D = 1.45, 1.15
+
+    def f(u, v):
+        x = -W / 2 + u * W
+        y = -D / 2 + v * D
+        z = .01 + .08 * math.sin(math.pi * u) * (1 - .4 * v) + .32 * v
+        d = max(0.0, 1 - math.hypot(x - .3, y + .1) / .35)
+        return (x, y, z - .05 * d * d)
+    sheet_mesh("Bonnet", W, D, f, "car_teal", 12, 10, .012)
+    box("Brick", (-.15, .35, 0), (.15, .5, .33), "cinder", .006)
+    for x in (-.5, .5):
+        obox("Hinge_Arm", (.03, .25, .02), at((x, D / 2 - .05, .37), 0, 25), "steel", .004)
+    C.col_mesh("Bonnet", [(-W / 2, -D / 2, 0), (W / 2, -D / 2, 0), (W / 2, D / 2, 0), (-W / 2, D / 2, 0),
+                          (-W / 2, -D / 2, .15), (W / 2, -D / 2, .15), (W / 2, D / 2, .4), (-W / 2, D / 2, .4)], BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def alloy_wheel(m, r=.33, w=.22):
+    """A car wheel at m (axis along local Z, centred): a tyre and a five-spoke alloy with lug nuts."""
+    tyre("Tyre", m @ Matrix.Translation((0, 0, -w / 2)), r, r * .62, w)
+    lathe("Rim", [(0, -w / 2 + .03), (r * .62, -w / 2 + .03), (r * .62, w / 2 - .03), (r * .5, w / 2 - .02), (.05, w / 2 - .04), (0, w / 2 - .04)],
+          "steel", 20).data.transform(m)
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        obox("Spoke", (r * .5, .045, .03), m @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((r * .3, 0, w / 2 - .03)), "car_silver", .006)
+        c = cyl("Lug_Nut", .012, .02, (0, 0, 0), "graphite", "Z", 6)
+        c.data.transform(m @ Matrix.Translation((.06 * math.cos(a + .6), .06 * math.sin(a + .6), w / 2 - .025)))
+    cyl("Hub_Cap", .04, .015, (0, 0, 0), "trim_black", "Z", 12).data.transform(m @ Matrix.Translation((0, 0, w / 2 - .03)))
+
+
+def build_car_wheel_loose():
+    """A car wheel taken off (new): lying flat, a five-spoke alloy with its lug nuts in a tyre gone flat on one side;
+    a second wheel leaning against it."""
+    camp_mats()
+    alloy_wheel(Matrix.Translation((0, 0, .11)))
+    m2 = Matrix.Translation((.58, .15, .33)) @ Matrix.Rotation(math.radians(70), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
+    alloy_wheel(m2)
+    RB.ngon_prism_col("Wheel", 0, 0, .33, 0, .22, "plastic", 10)
+    C.col_mesh("Wheel_Leaning", RB.box_corners((.66, .66, .22), m2), BOX_FACES, "plastic").parent = RB.R
+
+
+def build_car_seat_loose():
+    """A car seat pulled out (new): a dark bucket seat on its runner rails, side bolsters, a reclined back with a
+    headrest on two posts, the cushion slit open with yellow foam showing; tipped back on the ground."""
+    camp_mats()
+    addmat("foam_yellow", "SeatFoam", "fabric", None, (.78, .66, .32), rough=.95)
+    m = at((0, 0, .05), 15, -8)
+    box("Rail", (-.22, -.28, 0), (-.18, .28, .04), "steel", .004)
+    box("Rail", (.18, -.28, 0), (.22, .28, .04), "steel", .004)
+    obox("Seat_Base", (.5, .52, .12), m @ Matrix.Translation((0, 0, .06)), "chair_fabric", .04)
+    for sx in (-1, 1):
+        obox("Bolster", (.08, .5, .1), m @ Matrix.Translation((sx * .23, 0, .13)), "chair_fabric", .03)
+    back = m @ Matrix.Translation((0, .25, .1)) @ Matrix.Rotation(math.radians(-25), 4, "X")
+    obox("Back", (.5, .12, .65), back @ Matrix.Translation((0, .03, .33)), "chair_fabric", .05)
+    for sx in (-1, 1):
+        obox("Back_Bolster", (.08, .14, .55), back @ Matrix.Translation((sx * .23, .0, .3)), "chair_fabric", .03)
+        obox("Headrest_Post", (.015, .015, .12), back @ Matrix.Translation((sx * .08, .03, .7)), "steel", .0)
+    obox("Headrest", (.28, .1, .18), back @ Matrix.Translation((0, .03, .82)), "chair_fabric", .04)
+    obox("Slit_Foam", (.2, .02, .012), m @ Matrix.Translation((.05, -.05, .121)), "foam_yellow", .004)
+    C.col_mesh("Seat", RB.box_corners((.56, .56, .2), m @ Matrix.Translation((0, 0, .1))), BOX_FACES, "fabric").parent = RB.R
+    C.col_mesh("Back", RB.box_corners((.56, .16, .9), back @ Matrix.Translation((0, .03, .45))), BOX_FACES, "fabric").parent = RB.R
+
+
+def build_broken_glass_scatter():
+    """A scatter of broken car glass (new, a flat decal-like prop): toughened-glass cubes and a few larger shards
+    spread over about 1.4 x 1 m, thicker under where the window broke; no collision."""
+    camp_mats()
+    addmat("glass_chip", "GlassChip", "glass", None, (.62, .70, .70), rough=.15, alpha=.7)
+    rng = random.Random(171)
+    for k in range(70):
+        x, y = rng.gauss(0, .35), rng.gauss(0, .25)
+        if abs(x) > .7 or abs(y) > .5:
+            continue
+        s = rng.uniform(.012, .025)
+        obox("Chip", (s, s, .006), at((x, y, .003 + (k % 5) * .0004), rng.uniform(0, 90)), "glass_chip", .0)
+    for k in range(6):
+        x, y = rng.uniform(-.5, .5), rng.uniform(-.35, .35)
+        w = rng.uniform(.06, .14)
+        prism("Shard", [(x, y), (x + w, y + rng.uniform(-.02, .03)), (x + rng.uniform(0, w), y + w * .8)], "Z", .001 + k * .0005, .004 + k * .0005,
+              "car_glass")
+    colbox("Glass", (-.6, -.45, 0), (.6, .45, .006), "glass")
+
+
+def cinder_stack(x, y, n=2, rz=0.0):
+    for k in range(n):
+        obox("Cinder_Block", (.44, .215, .2), at((x, y, .1 + k * .2), rz + (90 if k % 2 else 0)), "cinder", .006)
+        for dx in (-.1, .1):
+            obox("Core", (.12, .1, .003), at((x, y, .2 + k * .2), rz + (90 if k % 2 else 0)) @ Matrix.Translation((dx, 0, .0005)), "void", .0)
+    colbox("Stack", (x - .23, y - .23, 0), (x + .23, y + .23, .2 * n), "concrete")
+
+
+def build_car_on_blocks_kit():
+    """Blocks for a car with its wheels gone (new): four stacks of cinder blocks set at a car's jacking points
+    (wheelbase 2.6 m, track 1.5 m, tops at 0.4 m), a trolley jack still under one side, a wheel brace and lug nuts
+    in the dirt. Place a car on top of it."""
+    camp_mats()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cinder_stack(sx * .75, sy * 1.3, 2, rz=90)
+    # trolley jack
+    box("Jack_Body", (.75 + .1, -.25, .03), (.75 + .25, .45, .14), "jerry_red", .01)
+    for y in (-.2, .4):
+        cyl("Jack_Wheel", .03, .03, (.75 + .175, y, .03), "graphite", "X", 8)
+    obox("Jack_Arm", (.06, .4, .04), at((.75 + .175, -.35, .25), 0, -35), "jerry_red", .006)
+    cyl("Jack_Saddle", .05, .03, (.75 + .175, -.51, .38), "graphite", "Z", 10)
+    tube("Jack_Handle", (.75 + .175, .45, .1), (.75 + .3, 1.3, .6), .015, "steel", 6)
+    # wheel brace and lug nuts
+    sweep("Wheel_Brace", [(-.3, -.5, .012), (.1, -.5, .012), (.1, -.35, .012)], .012, "steel", 6)
+    rng = random.Random(172)
+    for k in range(7):
+        cyl("Lug_Nut", .012, .02, (rng.uniform(-.5, .2), rng.uniform(-.8, -.3), .01), "graphite", "Z", 6)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -4404,6 +5463,10 @@ SPECS = {
     "roller_door": ("buildings", build_roller_door, None, None, ("self_storage",), "storage unit roll-up door"),
     "roller_door_ajar": ("buildings", build_roller_door_ajar, None, None, ("self_storage",), "unit door raised 0.5 m"),
     "roller_door_strip": ("buildings", build_roller_door_strip, None, None, ("self_storage",), "five-unit facade strip"),
+    "roller_door_orange": ("buildings", build_roller_door_orange, None, None, ("self_storage",), "unit door, faded orange"),
+    "roller_door_blue": ("buildings", build_roller_door_blue, None, None, ("self_storage",), "unit door, faded blue"),
+    "cage_trolley": ("industrial", build_cage_trolley, None, None, ("self_storage", "warehouse"), "roll cage trolley with cartons"),
+    "pallet_truck": ("industrial", build_pallet_truck, None, None, ("self_storage", "warehouse"), "hand pallet truck"),
     "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
     "median_barrier": ("utilities", build_median_barrier, None, None, ("highway", "cover"), "4 m concrete median barrier"),
     "guardrail": ("utilities", build_guardrail, None, None, ("highway",), "4 m W-beam guardrail"),
@@ -4412,6 +5475,34 @@ SPECS = {
     "road_sign_triangle": ("utilities", build_road_sign_triangle, None, None, ("highway", "street"), "blank warning sign"),
     "road_sign_direction": ("utilities", build_road_sign_direction, None, None, ("highway", "street"), "blank direction sign"),
     "highway_fence": ("fences", build_highway_fence, None, None, ("highway",), "4 m motorway mesh fence bay"),
+    "tent_dome": ("camp", build_tent_dome, None, None, (), "pitched dome tent"),
+    "tent_dome_collapsed": ("camp", build_tent_dome_collapsed, None, None, (), "collapsed dome tent"),
+    "tarp_lean_to": ("camp", build_tarp_lean_to, None, None, (), "tarp lean-to against a wall"),
+    "cardboard_shelter": ("camp", build_cardboard_shelter, None, None, (), "cardboard A-frame shelter"),
+    "sleeping_bag_pile": ("camp", build_sleeping_bag_pile, None, None, (), "pile of sleeping bags"),
+    "mattress_dirty": ("camp", build_mattress_dirty, None, None, (), "dirty floor mattress with bedding"),
+    "fire_barrel": ("camp", build_fire_barrel, None, None, ("light",), "fire barrel with embers"),
+    "camp_stove": ("camp", build_camp_stove, None, None, (), "camping stove on a crate"),
+    "cooking_pot_rack": ("camp", build_cooking_pot_rack, None, None, ("light",), "fire pit with a cooking tripod"),
+    "shopping_trolley": ("junk", build_shopping_trolley, None, None, ("camp",), "shopping trolley"),
+    "shopping_trolley_tipped": ("junk", build_shopping_trolley_tipped, None, None, ("camp",), "tipped shopping trolley"),
+    "crate_table": ("camp", build_crate_table, None, None, (), "crate table with stools"),
+    "camp_sofa_wrecked": ("camp", build_camp_sofa_wrecked, None, None, (), "wrecked sofa on pallets"),
+    "laundry_line_camp": ("camp", build_laundry_line_camp, None, None, (), "camp washing line"),
+    "generator_camp": ("camp", build_generator_camp, None, None, ("power",), "small portable generator"),
+    "string_lights": ("camp", build_string_lights, None, None, ("light",), "string lights between poles"),
+    "barricade_car_doors": ("camp", build_barricade_car_doors, None, None, ("barricade", "cover"), "wall of car doors"),
+    "barricade_sheet_metal": ("camp", build_barricade_sheet_metal, None, None, ("barricade", "cover"), "corrugated barricade"),
+    "barricade_pallet_wall": ("camp", build_barricade_pallet_wall, None, None, ("barricade", "cover"), "pallet wall"),
+    "watchtower_scrap": ("camp", build_watchtower_scrap, None, None, ("barricade",), "scrap lookout tower"),
+    "loot_stash_tarped": ("containers", build_loot_stash_tarped, "hidden_stash", "medium", ("camp",), "stash under a tarp"),
+    "spikes_tyre_wall": ("camp", build_spikes_tyre_wall, None, None, ("barricade", "cover"), "tyre wall with spikes"),
+    "car_door_loose": ("junk", build_car_door_loose, None, None, ("car_parts",), "loose car door"),
+    "car_bonnet_loose": ("junk", build_car_bonnet_loose, None, None, ("car_parts",), "loose car bonnet"),
+    "car_wheel_loose": ("junk", build_car_wheel_loose, None, None, ("car_parts",), "two loose car wheels"),
+    "car_seat_loose": ("junk", build_car_seat_loose, None, None, ("car_parts",), "loose car seat"),
+    "broken_glass_scatter": ("junk", build_broken_glass_scatter, None, None, ("car_parts", "decal"), "broken glass scatter"),
+    "car_on_blocks_kit": ("junk", build_car_on_blocks_kit, None, None, ("car_parts",), "cinder blocks and a jack for a car"),
 }
 
 

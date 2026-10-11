@@ -48,6 +48,15 @@ impl ScopeZoom {
         }
     }
 
+    /// The zoom a weapon's view is heading for: the scrolled zoom of the variable optic in hand (the live one
+    /// eases toward it), else the loadout's.
+    pub fn heading_of(&self, weapon: &WeaponLoadout) -> f32 {
+        match &self.optic {
+            Some(o) if weapon.attachments.iter().any(|a| a == o) => self.target,
+            _ => weapon.zoom,
+        }
+    }
+
     /// Follow the optic in hand. A variable optic newly in hand starts at the player's remembered zoom for it
     /// (`memory`, the settings' `optic_zoom`), else at its data default; the same one keeps its zoom.
     pub fn follow(&mut self, spec: Option<&AttachmentSpec>, memory: &BTreeMap<String, f32>) {

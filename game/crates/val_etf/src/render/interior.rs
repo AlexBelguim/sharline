@@ -566,4 +566,64 @@ mod tests {
         app.update();
         assert_eq!(app.world().get::<AmbientLight>(cam).map(|l| l.brightness), Some(5.0));
     }
+
+    /// WERVIK (TEST)'s two open shops are interiors: each shop's ground floor (the map's layout report) is inside its
+    /// volume, its back half is all interior light, and the street in front of it is outdoors.
+    #[test]
+    fn the_wervik_shops_are_interiors() {
+        let data = InteriorData::embedded();
+        let volumes = &data.map("WERVIK").expect("wervik is listed").volumes;
+        let path = crate::config::assets_root().join("maps/wervik/layout.json");
+        let layout: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let shops = layout["shops"].as_array().unwrap();
+        assert_eq!(volumes.len(), shops.len());
+        for (v, shop) in volumes.iter().zip(shops) {
+            let r: Vec<f32> = shop["interior"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect();
+            for k in 0..3 {
+                assert!(v.min[k] <= r[k] + 0.06 && v.max[k] >= r[k + 3] - 0.06, "{}: axis {k}", v.name);
+            }
+            let back = Vec3::new(r[0] + 1.0, r[4] - 1.0, 1.7);
+            assert_eq!(v.weight_at(back), 1.0, "{}: the back of the shop", v.name);
+            assert_eq!(v.weight_at(Vec3::new(back.x, r[1] - 1.5, 1.7)), 0.0, "{}: the street", v.name);
+        }
+    }
+
+    // --- storage (self-storage, phase B: DESIGN_DELTAS 76) ---
+    /// The self-storage block's two floors and goods-in hall and the office are interiors: each box's floor is the
+    /// floor the map has there, a standing eye in its middle is all interior light, and the walkway, the loading bay,
+    /// an aisle and the yard outside are outdoors.
+    #[test]
+    fn the_storage_block_and_office_are_interiors() {
+        let data = InteriorData::embedded();
+        let volumes = &data.map("extraction").expect("extraction is listed").volumes;
+        let map = vetf_sim::maps::extraction::load(crate::config::assets_root()).expect("the extraction map loads");
+        let floor = |x: f32, y: f32, from: f32| {
+            let half = Vec3::new(0.1, 0.0, 0.1);
+            let t = map.level.world.trace_box(Vec3::new(x, from, -y), Vec3::new(x, from - 4.0, -y), half);
+            assert!(t.hit() && t.walkable, "a floor under ({x}, {y})");
+            t.end.y
+        };
+        let eye = 1.6;
+        for (name, x, y, from) in [
+            ("ground floor", 1198.0, 830.0, 6.0),
+            ("goods-in hall", 1198.0, 811.0, 6.5),
+            ("upper floor", 1198.0, 830.0, 9.5),
+            ("office", 1130.0, 770.0, 5.5),
+        ] {
+            let v = volumes.iter().find(|v| v.name.ends_with(name)).unwrap_or_else(|| panic!("{name} is listed"));
+            let z = floor(x, y, from);
+            assert!((v.min[2] - z).abs() < 0.1, "{}: its floor at {} is the map's {z}", v.name, v.min[2]);
+            assert!(v.max[2] > z + eye + 0.5, "{}: a standing eye is inside", v.name);
+            assert_eq!(v.weight_at(Vec3::new(x, y, z + eye)), 1.0, "{}: its middle", v.name);
+        }
+        for (what, p) in [
+            ("the walkway", Vec3::new(1188.1, 830.0, 7.1 + eye)),
+            ("the loading bay", Vec3::new(1197.0, 800.0, 4.7 + eye)),
+            ("an aisle", Vec3::new(1143.0, 830.0, 3.5 + eye)),
+            ("the yard by the office", Vec3::new(1140.0, 768.0, 3.5 + eye)),
+        ] {
+            assert!(volumes.iter().all(|v| v.weight_at(p) == 0.0), "{what} is outdoors");
+        }
+    }
+    // --- end storage ---
 }

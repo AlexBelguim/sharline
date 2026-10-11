@@ -32,6 +32,9 @@ pub struct Loadout {
     /// Throwables each life starts with (the mode's, `rules.ron` `throwables`).
     #[serde(default)]
     pub throws: ThrowKit,
+    /// The frame (the body: `frames.ron`, see [`crate::frame`]) the host checked; empty: the default frame.
+    #[serde(default)]
+    pub frame: String,
 }
 
 impl Loadout {
@@ -45,12 +48,28 @@ impl Loadout {
             weight: armor.weight_class,
             kit,
             throws: ThrowKit::default(),
+            frame: String::new(),
         }
     }
 
     /// The same loadout carrying `throws` each life.
     pub fn with_throws(self, throws: ThrowKit) -> Self {
         Self { throws, ..self }
+    }
+
+    /// The same loadout on frame `frame` (an id the host checked: [`crate::frame::check_pick`]).
+    pub fn with_frame(self, frame: impl Into<String>) -> Self {
+        Self { frame: frame.into(), ..self }
+    }
+
+    /// The frame this loadout's body is (the default for an empty or unknown id).
+    pub fn frame<'a>(&self, data: &'a GameData) -> &'a crate::frame::FrameSpec {
+        data.frame(&self.frame)
+    }
+
+    /// This loadout's hitbox profile ([`crate::hitbox::Pose::body`]).
+    pub fn body(&self, data: &GameData) -> u8 {
+        data.body_of(&self.frame)
     }
 
     /// The same loadout with these extra guns (PRIMARY 2 and the SIDEARM).
@@ -127,9 +146,30 @@ pub struct Wounds {
     /// Extra movement speed from a kill streak's bounty (0.05 = +5 %; `rules.ron` `streaks.bounty`, free-for-all
     /// only). The host sets it on each kill and clears it on death.
     pub bounty_speed: f32,
+    /// Seconds of EMP stun left ([`crate::emp`]): the jetpack jammed, slower, the view swaying, the HUD scrambled.
+    #[serde(default)]
+    pub emp_s: f32,
+    /// The stun's strength (0..1), while it lasts.
+    #[serde(default)]
+    pub emp_power: f32,
 }
 
 impl Wounds {
+    /// An EMP pulse of `power` that stuns for `stun_s`: a stronger pulse refreshes the stun, a weaker one never
+    /// shortens or weakens it.
+    pub fn jam(&mut self, power: f32, stun_s: f32) {
+        if power <= 0.0 || stun_s <= 0.0 {
+            return;
+        }
+        self.emp_s = self.emp_s.max(stun_s);
+        self.emp_power = self.emp_power.max(power.min(1.0));
+    }
+
+    /// Whether an EMP stun is on.
+    pub fn jammed(&self) -> bool {
+        self.emp_s > 0.0
+    }
+
     /// Bring wounds and bleeding in line with health and the mode's rules. The host calls this after
     /// anything changes health: without injuries no limb counts as broken (spill still applies), and
     /// without bleeding no bleed is kept.
@@ -178,8 +218,8 @@ pub struct ThrowEvents {
     pub slashed: bool,
 }
 
-/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty and the halo's
-/// weight. Aiming and firing never do (user direction 2026-10-08).
+/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty, the halo's
+/// weight and the frame (its `move_speed_mult`). Aiming and firing never do (user direction 2026-10-08).
 pub fn move_modifiers(
     data: &GameData,
     loadout: &Loadout,
@@ -190,7 +230,7 @@ pub fn move_modifiers(
     let held = loadout.held(ws);
     let spec = held.spec(data);
     let gear = spec.move_mult_held * held.mods.move_mult;
-    let mut speed = gear;
+    let mut speed = gear * loadout.frame(data).move_speed_mult;
     if items.using.is_some() {
         speed *= data.items.use_move_mult;
     }
@@ -205,6 +245,12 @@ pub fn move_modifiers(
     if wounds.volt_slow_s > 0.0 && !phase {
         speed *= 1.0 - data.combat.volt_pulse.slow_frac;
     }
+    // An EMP stun slows in proportion to its strength (a Phase core resists slows: it takes a share of it).
+    if wounds.jammed() {
+        let e = &data.throwables.emp;
+        let resist = if phase { e.phase_slow_mult } else { 1.0 };
+        speed *= 1.0 - e.slow * wounds.emp_power.clamp(0.0, 1.0) * resist;
+    }
     speed *= 1.0 + wounds.bounty_speed.max(0.0);
     MoveModifiers {
         weight: loadout.weight,
@@ -212,6 +258,7 @@ pub fn move_modifiers(
         speed_mult: speed,
         gear_mult: gear,
         legs_broken,
+        no_jetpack: wounds.jammed(),
     }
 }
 
@@ -361,6 +408,10 @@ pub fn step(
     }
     wounds.tag_slow_s = (wounds.tag_slow_s - dt).max(0.0);
     wounds.volt_slow_s = (wounds.volt_slow_s - dt).max(0.0);
+    wounds.emp_s = (wounds.emp_s - dt).max(0.0);
+    if wounds.emp_s <= 0.0 {
+        wounds.emp_power = 0.0;
+    }
     let throw =
         ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
     let interact = interact_press && !movement.zip_attached;
@@ -611,7 +662,7 @@ mod tests {
         let d = GameData::embedded();
         for mode in [Mode::Tdm, Mode::Ffa] {
             let l = Loadout::default_for(&d, mode);
-            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2 }, "{mode:?}");
+            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2, emp: 5, gas: 5 }, "{mode:?}");
             assert_eq!(l.throws, d.rules.throw_kit(mode));
             let items = ItemState::for_loadout(&l);
             assert_eq!(items.throw.left, l.throws);
@@ -633,7 +684,7 @@ mod tests {
         let level = flat();
         // One of each, whatever the mode carries (10 and 10 while testing).
         let l = Loadout {
-            throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 },
+            throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0, ..Default::default() },
             ..Loadout::default_for(&d, Mode::Tdm)
         };
         let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);

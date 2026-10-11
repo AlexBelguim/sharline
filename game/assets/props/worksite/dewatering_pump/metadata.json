@@ -1,0 +1,22 @@
+{
+  "id": "dewatering_pump",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/dewatering_pump/dewatering_pump.glb",
+  "lod1": "props/worksite/dewatering_pump/dewatering_pump_lod1.glb",
+  "collision": "props/worksite/dewatering_pump/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.368222236633301,
+    0.9364446401596069,
+    0.75
+  ],
+  "triangles": 1264,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

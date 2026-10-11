@@ -31,7 +31,7 @@ fn picks_roundtrip() {
         }
     }
     assert_eq!(decode_throw_pick(0), None);
-    assert_eq!(decode_throw_pick(5), None);
+    assert_eq!(decode_throw_pick(ThrowKind::ALL.len() as u8 + 1), None);
     assert_eq!(ThrowKind::Knife.button(), 0, "no key of its own: the wheels pick it");
     let mut kit = ThrowKit { knife: 1, ..Default::default() };
     assert!(kit.pick_up_knife(2) && !kit.pick_up_knife(2), "carry at most two");
@@ -233,7 +233,7 @@ fn a_slash_meets_what_is_in_reach() {
     let level = yard();
     let eye = Vec3::new(0.0, 1.55, 0.0);
     let east = -std::f32::consts::FRAC_PI_2;
-    let pose = |x: f32, z: f32| Pose { pos: Vec3::new(x, 0.0, z), yaw: 0.0, stance: Stance::Stand };
+    let pose = |x: f32, z: f32| Pose::new(Vec3::new(x, 0.0, z), 0.0, Stance::Stand);
     let reach = d.throwables.knife.slash.range_m;
     let near = [(5, pose(reach - 0.6, 0.0))];
     let hit = slash_target(&d, &level, eye, east, 0.0, &near).expect("in reach");

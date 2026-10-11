@@ -1,0 +1,22 @@
+{
+  "id": "kit_tree_oak_b",
+  "category": "trees",
+  "tags": [
+    "trees",
+    "showhome_v3"
+  ],
+  "glb": "props/trees/kit_tree_oak_b/kit_tree_oak_b.glb",
+  "lod1": "props/trees/kit_tree_oak_b/kit_tree_oak_b_lod1.glb",
+  "collision": "props/trees/kit_tree_oak_b/collision.json",
+  "source": "terrain agent tree kit variant oak_b (extraction/trees/tree_kit.glb)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    15.120573043823242,
+    12.809896469116211,
+    15.124797821044922
+  ],
+  "triangles": 23111,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

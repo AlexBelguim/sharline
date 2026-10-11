@@ -321,5 +321,38 @@
       - **Upgrades may add bulk** visually, but hitboxes stay the same per frame.
       - **Head props can be any height; the halo is raised per prop** so it sits above the hat.
       - The rigid robots are built on Rain's existing skeleton, starting with frame A (android) as the base.
+    - **Picks (user, evening):** **F2 = F2a (stocky)** and **R = R6 (V-frame)**. Modelling starts with **R6 and C3**
+      (user: "start with r6 and c3"), not A. R6 is the REARVIEW frame's body; C3 gets a WORKFRAME frame.
     - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
       from other games and films are mood only.
+
+25. **Ship exterior and cutscenes; the showhome surroundings (2026-10-11, evening).**
+    - **Ship exterior:** keep it as built. The user: "its fine we can use the concept art and h3 to make the needed
+      cutscenes right no need for the outside to match the inside". Outside shots of the ship can be made as video from the
+      concept art with the local MiniMax H3 model (turbo LoRAs only), and they don't have to match the walkable interior.
+    - **Cul-de-sac:** none of options A, B or C. The user: "noneof them make sense to me should be the same kinda estates
+      like we have already right? and do we need that much road going one?". The area around the showhome should continue
+      the same kind of estate that's already there, with much less road.
+    - **The new homes there are all closed for now** (facades only; interiors later).
+
+26. **Extraction map fill and the full Wervik map: the user's answers (2026-10-11, evening).**
+    - **Extraction fill** (`art/briefs/extraction_fill/PLAN.md`):
+      - build **all eight zones**: 1 bridge checkpoint, 2 Line Farm, 3 Dike Farm, 4 embankment camp, 5 market garden,
+        6 switching station, 7 logging camp, 8 bus stop lay-by;
+      - build the **whole field cover pass** (M1-M13);
+      - the defaults stand: L1-L2 loot at the new spots, keep the one long scoped lane (container deck to the road
+        bridge), order the new props (beehives, tractor with bale trailer, wrapped bales, caravan, pollard willow), and only
+        three new high spots;
+      - the showhome surroundings are being redesigned per item 25.
+    - **Full Wervik** (`art/briefs/wervik_full/PLAN.md`):
+      - **Scale:** none of the offered options. The user: "corp the top the old cemetary and so should not be in it,
+        liek the top of the new could be the edge from there a good road too the trainstation". Crop the top: the old
+        cemetery is out, the edge runs along the top of the new one, and from there along a good road to the station.
+      - **Hot zone:** the three squares together (Sint-Maartensplein, Steenakker, Vrijdagmarkt) are "the market".
+      - **Bridge:** a Border Post extract at the French end only, with no invented lock walkway.
+      - **Church:** one interior stair up to a belfry at about 30 m, the only high nest, with no loot there.
+      - **Extracts:** always-open ones at the far ends; tune after playtests.
+      - **River:** no swimming; quay ladders about every 120 m.
+      - **Names:** **English only**, like the extraction map.
+      - **Defaults:** real north; the French bank visible but out of bounds apart from the Border Post; a TDM/FFA arena
+        around the town hall and the Vrijdagmarkt later.

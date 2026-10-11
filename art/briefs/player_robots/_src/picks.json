@@ -1,0 +1,162 @@
+{
+  "sheets": [
+    {"out": "_P5_rearview", "folder": "painted", "width": 1800,
+     "title": "Round 5, R rear-view redesign: three body plans, olive drab + teal, the rear camera on the upper back",
+     "rows": [
+       [["clean/R6v2_turn_s11", "R6_vframe_turnaround_s11", "R6 V-frame s11 (recommended): huge shoulders, wasp waist, hammerhead sensor bar, twin rear lenses"],
+        ["clean/R6v2_turn_s12", "R6_vframe_turnaround_s12", "R6 s12"]],
+       [["clean/R5v2_turn_s11", "R5_periscope_turnaround_s11", "R5 periscope s11: lanky, tall box head with three optics (the hunch came out mild)"],
+        ["clean/R5v2_turn_s12", "R5_periscope_turnaround_s12", "R5 s12"]],
+       [["clean/R7v2_turn_s11", "R7_crouch_turnaround_s11", "R7 sprinter s11: crouched, bent-knee stance, wedge head; asked for reverse knees, got a crouch"],
+        ["clean/R7v2_turn_s12", "R7_crouch_turnaround_s12", "R7 s12"]],
+       [["clean/R6v2_hero_s11", "R6_vframe_hero_s11", "R6 hero s11"], ["clean/R6v2_hero_s12", "R6_vframe_hero_s12", "R6 s12"],
+        ["clean/R5v2_hero_s11", "R5_periscope_hero_s11", "R5 hero s11"], ["clean/R5v2_hero_s12", "R5_periscope_hero_s12", "R5 s12"],
+        ["clean/R7v2_hero_s11", "R7_crouch_hero_s11", "R7 hero s11"], ["clean/R7v2_hero_s12", "R7_crouch_hero_s12", "R7 s12"]]
+     ]},
+    {"out": "_P5_lantern", "folder": "painted", "width": 1800,
+     "title": "Round 5, F2 lantern redesign: three body plans, charcoal + pale ice blue, the eye-bar + mouth-bar face",
+     "rows": [
+       [["clean/F2av2_turn_s11", "F2a_stocky_turnaround_s11", "F2a stocky s11 (recommended): barrel chest, short legs, long arms, boxy head low on the shoulders"],
+        ["clean/F2av2_turn_s12", "F2a_stocky_turnaround_s12", "F2a s12"]],
+       [["clean/F2bv2_turn_s11", "F2b_slender_turnaround_s11", "F2b slender s11: tall, thin limbs, small head, swept fins (trimmed to the head top)"],
+        ["clean/F2bv2_turn_s12", "F2b_slender_turnaround_s12", "F2b s12"]],
+       [["clean/F2cv2_turn_s11", "F2c_heavyshoulder_turnaround_s11", "F2c s11: asked for a neckless dome, got heavy shoulders and a low head"],
+        ["clean/F2cv2_turn_s12", "F2c_heavyshoulder_turnaround_s12", "F2c s12"]],
+       [["raw/F2av2_hero_s11", "F2a_stocky_hero_s11", "F2a hero s11: bar eyes + mouth bar"], ["raw/F2av2_hero_s12", "F2a_stocky_hero_s12", "F2a s12"],
+        ["raw/F2bv2_hero_s11", "F2b_slender_hero_s11", "F2b hero s11"], ["raw/F2bv2_hero_s12", "F2b_slender_hero_s12", "F2b s12"],
+        ["raw/F2cv2_hero_s11", "F2c_heavyshoulder_hero_s11", "F2c hero s11"], ["raw/F2cv2_hero_s12", "F2c_heavyshoulder_hero_s12", "F2c s12"]]
+     ]},
+    {"out": "_P_frames", "width": 1800, "folder": "painted",
+     "title": "Round 4, the frames in the game's painted style: signature colourways (turnarounds: front 3/4, side, back)",
+     "rows": [
+       [["raw/PA_turn_s13", "A_android_turnaround_s13", "A android s13: bone + graphite + teal, visor-slit face"],
+        ["raw/PA_turn_s14", "A_android_turnaround_s14", "A s14 (s11/s12 drew digits on the plates: dropped)"]],
+       [["raw/PF1_turn_s11", "F1_screenface_turnaround_s11", "F1 screen face s11: sand + coral, full screen face"],
+        ["raw/PF1_turn_s12", "F1_screenface_turnaround_s12", "F1 s12"]],
+       [["raw/PR_turn_s11", "R_rearview_turnaround_s11", "R rear-view s11: gunmetal + bone + teal, three-optic face, rear camera on the back"],
+        ["raw/PR_turn_s12", "R_rearview_turnaround_s12", "R s12"]],
+       [["raw/PF2_turn_s13", "F2_lantern_turnaround_s13", "F2 lantern s13: charcoal + ivory + ice; drew eye lights, not the bar face"],
+        ["raw/PF2_turn_s14", "F2_lantern_turnaround_s14", "F2 s14 (the bar face reads on the head sheet)"]],
+       [["raw/PHs_turn_s11", "H2_hover_turnaround_s11", "H2 hover s11: the picked screen face, ivory + sand"],
+        ["raw/PHs_turn_s12", "H2_hover_turnaround_s12", "H2 s12"]],
+       [["raw/PH_turn_s11", "H2_hover_lens_turnaround_s11", "H2 hover with a single aperture-lens head instead, s11"],
+        ["raw/PH_turn_s12", "H2_hover_lens_turnaround_s12", "lens head s12"]],
+       [["raw/PC_turn_s11", "C3_workframe_turnaround_s11", "C3 work-frame s11: slate + safety yellow, caged twin lamps"],
+        ["clean/PC_turn_s12", "C3_workframe_turnaround_s12", "C3 s12 (its antenna painted out: the halo goes there)"]]
+     ]},
+    {"out": "_P_colourways", "width": 1800, "folder": "painted",
+     "title": "Round 4 colourways: signature first, then three alternates in the game palette",
+     "rows": [
+       [["raw/PA_col_s13", "A_colourways_s13", "A s13: bone/teal, graphite/coral, sand/olive/teal, charcoal/ice"],
+        ["raw/PA_col_s14", "A_colourways_s14", "A s14"]],
+       [["clean/PF1_col_s11", "F1_colourways_s11", "F1 s11: sand/coral, bone/teal, olive/coral, charcoal/ice"],
+        ["clean/PF1_col_s12", "F1_colourways_s12", "F1 s12"]],
+       [["clean/PF2_col_s13", "F2_colourways_s13", "F2 s13: charcoal/ice, bone/teal, coral/charcoal, sand/teal"],
+        ["clean/PF2_col_s12", "F2_colourways_s12", "F2 s12 (eye lights plus a small mouth light)"]],
+       [["clean/PR_col_s11", "R_colourways_s11", "R s11: gunmetal/teal, charcoal/coral, bone/teal, sand/coral"],
+        ["clean/PR_col_s12", "R_colourways_s12", "R s12"]],
+       [["raw/PH_col_s11", "H_colourways_s11", "H s11: ivory/coral, graphite/teal, sand/coral, charcoal/ice"],
+        ["clean/PH_col_s12", "H_colourways_s12", "H s12"]],
+       [["clean/PC_col_s11", "C3_colourways_s11", "C3 s11: slate/yellow, clay/graphite, bone/coral, charcoal/teal (antennas painted out)"],
+        ["clean/PC_col_s12", "C3_colourways_s12", "C3 s12"]]
+     ]},
+    {"out": "_P_skins", "width": 1800, "folder": "painted",
+     "title": "Skins on F1: socketed props (head top, face, neck, back) plus texture swaps",
+     "rows": [
+       [["raw/SK1_s11", "F1_skins_A_s11", "s11: outlaw (cowboy hat, bandana), punk (mohawk crest, graffiti), hot rod (flames), roadworks (cone hat, hazard tape)"]],
+       [["raw/SK2_s11", "F1_skins_B_s11", "s11: woodland (camo, scarf), racer (stripes), sticker bomb (stickers, antenna bobbles), trinkets (backpack)"]],
+       [["raw/SK1_s12", "F1_skins_A_s12", "SK1 s12"], ["raw/SK2_s12", "F1_skins_B_s12", "SK2 s12"]]
+     ]},
+    {"out": "_P_heads_upgrade", "folder": "painted",
+     "title": "Swappable heads (the six face types) and the upgrade levels on A (plain frame -> upgraded, same silhouette)",
+     "rows": [
+       [["raw/M2_heads_s11", "heads_face_types_s11", "s11: visor slit, screen, eye bar + mouth bar, three optics, aperture lens, caged lamps"],
+        ["raw/M2_heads_s12", "heads_face_types_s12", "s12 (the lantern's eye bar + mouth bar reads best here)"]],
+       [["raw/M2_upgrade_s11", "A_upgrade_levels_s11", "s11: level 1 grey primer, level 2 painted, level 3 trim + teal lights"],
+        ["raw/M2_upgrade_s12", "A_upgrade_levels_s12", "s12"]]
+     ]},
+    {"out": "_A_android", "folder": "A_android",
+     "title": "A, android: sleek ivory shell over graphite joints, teal accent (halo painted out; s11/s12 turnarounds, then front 3/4, side, back)",
+     "rows": [
+       [["nohalo/A_turn_s11", "turnaround_s11", "turnaround s11: front 3/4, side, back of one design"],
+        ["nohalo/A_turn_s12", "turnaround_s12", "turnaround s12"]],
+       [["nohalo/A_front34_s11", "front34_s11", "front 3/4 s11"], ["nohalo/A_front34_s12", "front34_s12", "front 3/4 s12"],
+        ["nohalo/A_side_s11", "side_s11", "side s11"], ["nohalo/A_side_s12", "side_s12", "side s12"],
+        ["nohalo/A_back_s11", "back_s11", "back s11"], ["nohalo/A_back_s12", "back_s12", "back s12"]]
+     ]},
+    {"out": "_C_workframe", "folder": "C_workframe",
+     "title": "C v1, work-frame (REJECTED: reads too close to a known hero-shooter robot; see _C2_workframe for the redesign)",
+     "rows": [
+       [["nohalo/C_turn_s11", "turnaround_s11", "turnaround s11: welder-shield head, amber lens"],
+        ["nohalo/C_turn_s12", "turnaround_s12", "turnaround s12: orange visor, side antenna"]],
+       [["nohalo/C_turn_s13", "turnaround_s13", "turnaround s13 (extra seed)"],
+        ["nohalo/C_front34_s11", "front34_s11", "front 3/4 s11"], ["nohalo/C_front34_s12", "front34_s12", "front 3/4 s12"]],
+       [["nohalo/C_side_s11", "side_s11", "side s11"], ["nohalo/C_side_s12", "side_s12", "side s12"],
+        ["nohalo/C_back_s11", "back_s11", "back s11"], ["nohalo/C_back_s12", "back_s12", "back s12"]]
+     ]},
+    {"out": "_F_screenface", "folder": "frames",
+     "title": "Friendly screen-face frames: F1 pebble head, F1b hooded (sand + coral), F2 lantern head with ear fins",
+     "rows": [
+       [["raw/F1_turn_s11", "F1_screenface_turnaround_s11", "F1 turnaround s11"],
+        ["raw/F1_turn_s12", "F1_screenface_turnaround_s12", "F1 turnaround s12"]],
+       [["raw/F1_hero_s11", "F1_screenface_hero_s11", "F1 hero s11: head tilt, wave, happy-arc eyes"],
+        ["raw/F1_hero_s12", "F1_screenface_hero_s12", "F1 hero s12"],
+        ["raw/F1b_hero_s11", "F1b_hooded_hero_s11", "F1b hero s11: sand + coral, hooded screen"],
+        ["raw/F1b_hero_s12", "F1b_hooded_hero_s12", "F1b hero s12"]],
+       [["raw/F1b_turn_s11", "F1b_hooded_turnaround_s11", "F1b turnaround s11"],
+        ["raw/F1b_turn_s12", "F1b_hooded_turnaround_s12", "F1b turnaround s12"]],
+       [["raw/F2_turn_s11", "F2_lantern_turnaround_s11", "F2 turnaround s11: lantern screen head, swept ear fin"],
+        ["raw/F2_turn_s12", "F2_lantern_turnaround_s12", "F2 turnaround s12"]],
+       [["raw/F2_hero_s11", "F2_lantern_hero_s11", "F2 hero s11"], ["raw/F2_hero_s12", "F2_lantern_hero_s12", "F2 hero s12"]]
+     ]},
+    {"out": "_C2_workframe", "folder": "C_workframe",
+     "title": "C redesign (round 3): new palettes, heads and shoulders, still salvaged and utilitarian",
+     "rows": [
+       [["raw/C3_turn_s11", "C3_slate_turnaround_s11", "C3 s11: slate + safety yellow, caged twin-lamp head"],
+        ["raw/C3_turn_s12", "C3_slate_turnaround_s12", "C3 s12 (small antenna: drop it, the halo goes there)"]],
+       [["raw/C4_turn_s11", "C4_clay_turnaround_s11", "C4 s11: clay + graphite, bucket head with three lights"],
+        ["raw/C4_turn_s12", "C4_clay_turnaround_s12", "C4 s12"]]
+     ]},
+    {"out": "_F1_expressions", "folder": "frames",
+     "title": "F1 screen-face expressions (glyph eyes only): happy, calm, surprised, determined, sleepy, dizzy",
+     "rows": [
+       [["raw/F_faces_s11", "F1_expressions_s11", "s11"], ["raw/F_faces_s12", "F1_expressions_s12", "s12"]]
+     ]},
+    {"out": "_H2_hover", "folder": "frames",
+     "title": "Hover frame round 3: built to hover (core body, tapered thruster), plus the ball-roller fallback",
+     "rows": [
+       [["raw/H2_turn_s11", "H2_hover_turnaround_s11", "H2 s11: egg core, nozzle and exhaust, compact"],
+        ["raw/H2_turn_s12", "H2_hover_turnaround_s12", "H2 s12"]],
+       [["raw/H2_hero_s11", "H2_hover_hero_s11", "H2 hero s11"], ["raw/H2_hero_s12", "H2_hover_hero_s12", "H2 hero s12 (gyro ring)"],
+        ["raw/H3_hero_s11", "H3_teardrop_hero_s11", "H3 teardrop + fins s11"], ["raw/H3_hero_s12", "H3_teardrop_hero_s12", "H3 hero s12"]],
+       [["raw/H4_turn_s11", "H4_roller_turnaround_s11", "H4 ball-roller fallback s11"],
+        ["raw/H4_turn_s12", "H4_roller_turnaround_s12", "H4 s12"]],
+       [["raw/H3_turn_s11", "H3_teardrop_turnaround_s11_rejected", "H3 turnaround s11, REJECTED: the generator gave it legs with jet boots"]]
+     ]},
+    {"out": "_R_rearview", "folder": "frames",
+     "title": "R, rear-view frame: a second camera that looks backwards (the player's rear-view mirror)",
+     "rows": [
+       [["raw/R3_turn_s11", "R3_rearview_turnaround_s11", "R3 s11: the rear camera moved to the upper back, ringed teal: reads from behind"],
+        ["raw/R3_turn_s12", "R3_rearview_turnaround_s12", "R3 s12: the same as a square screen with a lens ring"]],
+       [["raw/R_rear34_s11", "R_rearview_rear34_s11", "R back 3/4 s11: the rear lens reads"],
+        ["raw/R_rear34_s12", "R_rearview_rear34_s12", "R back 3/4 s12"]],
+       [["raw/R_turn_s11", "R_rearview_turnaround_s11", "R turnaround s11: no rear lens drawn from behind"],
+        ["raw/R2_turn_s11", "R2_rearview_turnaround_s11", "R2 turnaround s11 (bigger lens asked): still none"]]
+     ]},
+    {"out": "_H_hover", "folder": "frames",
+     "title": "H v1, hover frame (user: 'a normal one with its legs chopped off'; superseded by H2-H4)",
+     "rows": [
+       [["raw/H_turn_s11", "H_hover_v1_turnaround_s11", "H v1 turnaround s11"],
+        ["raw/H_turn_s12", "H_hover_v1_turnaround_s12", "H v1 turnaround s12"]],
+       [["raw/H_hero_s11", "H_hover_v1_hero_s11", "H v1 hero s11"], ["raw/H_hero_s12", "H_hover_v1_hero_s12", "H v1 hero s12"]]
+     ]},
+    {"out": "_lineup_generated", "folder": "frames",
+     "title": "Gimmick-frame lineups straight from the generator (mood only: big cartoon heads, fins over the head, rear camera missing)",
+     "rows": [
+       [["raw/L_front_s11", "lineup_front_s11", "front s11: rear-cam scout, hover, pebble screen, lantern screen"],
+        ["raw/L_front_s12", "lineup_front_s12", "front s12"]],
+       [["raw/L_back_s11", "lineup_back_s11", "'back' s11 (drawn from the front anyway)"],
+        ["raw/L_back_s12", "lineup_back_s12", "'back' s12"]]
+     ]}
+  ]
+}
