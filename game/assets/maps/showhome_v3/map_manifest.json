@@ -169,7 +169,10 @@
     "locker_bank",
     "key_cabinet",
     "first_aid_cabinet",
-    "floor_safe"
+    "floor_safe",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open"
   ],
   "sun": {
     "azimuth_deg": 188,

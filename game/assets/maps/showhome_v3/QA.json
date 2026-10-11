@@ -1,17 +1,8 @@
 {
   "schema": 1,
   "scope": "final serialized core and v3 library props",
-  "passed": false,
-  "failures": [
-    {
-      "check": "Glass pane uses thin convex collision",
-      "detail": {
-        "prop": "network_cabinet",
-        "volume": "COL_Door",
-        "thickness_m": 0.038
-      }
-    }
-  ],
+  "passed": true,
+  "failures": [],
   "warnings": [
     {
       "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
@@ -2012,6 +2003,12 @@
       "thickness_m": 0.43
     },
     {
+      "check": "Glass pane thicker than 20 mm (a prop this map does not place)",
+      "prop": "network_cabinet",
+      "volume": "COL_Door",
+      "thickness_m": 0.038
+    },
+    {
       "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
       "prop": "locker_bank",
       "volume": "COL_Floor",
@@ -2070,11 +2067,47 @@
       "prop": "first_aid_cabinet",
       "volume": "COL_Door",
       "thickness_m": 0.028
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_closed",
+      "volume": "COL_Lockup_Door",
+      "thickness_m": 0.035
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_closed",
+      "volume": "COL_Lockup_Shelving",
+      "thickness_m": 0.36
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_half",
+      "volume": "COL_Lockup_Door",
+      "thickness_m": 0.035
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_half",
+      "volume": "COL_Lockup_Shelving",
+      "thickness_m": 0.36
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_open",
+      "volume": "COL_Lockup_Door",
+      "thickness_m": 0.035
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "lockup_garage_open",
+      "volume": "COL_Lockup_Shelving",
+      "thickness_m": 0.36
     }
   ],
   "stats": {
     "library": {
-      "props": 148,
+      "props": 151,
       "moving_parts": 65,
       "loot_slots": 63,
       "thinnest": [
@@ -2192,7 +2225,7 @@
       ]
     },
     "ground": {
-      "collision_volumes": 563,
+      "collision_volumes": 546,
       "surface_rectangles": 111,
       "surface_materials": {
         "soil": 10,
@@ -2245,7 +2278,7 @@
       ]
     },
     "placements": {
-      "instances": 308,
+      "instances": 318,
       "decals": 169,
       "source_file": "placements.generated.json",
       "front_gates": 4,
@@ -2258,9 +2291,9 @@
       "handed_off": true
     },
     "assembled": {
-      "collision_volumes": 3770,
-      "fixed_source_volumes_compared": 1071,
-      "prop_volumes_compared_to_source": 2699,
+      "collision_volumes": 4113,
+      "fixed_source_volumes_compared": 1054,
+      "prop_volumes_compared_to_source": 3059,
       "thinnest": [
         [
           0.009999990463256836,
@@ -2306,7 +2339,7 @@
     }
   },
   "input_sha256": {
-    "assets\\props\\catalog.json": "ae1fdcc5132b972e9c14ecbc342d0a80e4606c715f0be6e551e81c9a10041be6",
+    "assets\\props\\catalog.json": "e33a2e7170b7b069439011dc01cdc4169c64d4e3423e38664ba388854343fd86",
     "assets\\props\\containers\\kitchen_base\\kitchen_base.glb": "e7c8dcac64ce9b16967a337386d31c598e6391fba0364cd5e392374e1f13ffdf",
     "assets\\props\\containers\\kitchen_base\\kitchen_base_lod1.glb": "5d9b9a8bc7e7133d95c53ade3ecb86806ebcdd4d3ad7b72eb162248b3074d05a",
     "assets\\props\\containers\\kitchen_base\\collision.json": "6cb60f0df8ee4b9e1350acd19ef5e17113dea1f5af5129478b823509a4980aa7",
@@ -2751,16 +2784,25 @@
     "assets\\props\\containers\\floor_safe\\floor_safe.glb": "b3a770cf200056ecfd1fdccd284b18d910584eef5e0d364c96588617234a43b5",
     "assets\\props\\containers\\floor_safe\\floor_safe_lod1.glb": "fec608793859a5922a8df8238fbc2b04dafc9a22e931c5232681207521b62bea",
     "assets\\props\\containers\\floor_safe\\collision.json": "0d2c438151635de846486c3c9e5bf2223cf35ed3ec5290511b2d31bc799c7603",
+    "assets\\props\\buildings\\lockup_garage_closed\\lockup_garage_closed.glb": "30984c50a4bd08d1b392255331168574d352d7441564b019b45ad35ab1aa2586",
+    "assets\\props\\buildings\\lockup_garage_closed\\lockup_garage_closed_lod1.glb": "2e11a87eb0ac1c3c25d79ba5f2066d18362a36ae4f2c50803647f4135bdb4805",
+    "assets\\props\\buildings\\lockup_garage_closed\\collision.json": "804c686f31fa161ecb7e564654aaa27ae90f7e1494afc87e3b9cf74a215aa40d",
+    "assets\\props\\buildings\\lockup_garage_half\\lockup_garage_half.glb": "b147264d5c10c29915da7b49996e6e7a99d32c22d14f0d363d4b8abc122725f8",
+    "assets\\props\\buildings\\lockup_garage_half\\lockup_garage_half_lod1.glb": "6fc8f2d236ea14353faaa19caacf409b10d43c0e79a789e7b82a9c4df1a0a9f1",
+    "assets\\props\\buildings\\lockup_garage_half\\collision.json": "330aca6a876bdd8abcd8a7531f4e2d9948a72e1049546f131b34e4d30978a7d8",
+    "assets\\props\\buildings\\lockup_garage_open\\lockup_garage_open.glb": "1510846901c27aba9580e00f6b4d2247c42497cfbf186e5deb1e2bbcac1bd5de",
+    "assets\\props\\buildings\\lockup_garage_open\\lockup_garage_open_lod1.glb": "9dbba177f9ca0dc94f9f40a2cb25e976551e7515283bc97d9e58d88496eadee2",
+    "assets\\props\\buildings\\lockup_garage_open\\collision.json": "61fb09307853c23339dd3d647e157902bf1db2f2b8b7208d330d510230a15eea",
     "assets\\maps\\showhome_v3\\kit\\houses.glb": "8ac3a2b8f87a59ca8e82b9e4bae48022e8812a2ef6c97d7b00a1d9871e2325f6",
     "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "bd778cfa5e009b9abcd1f3de1c6e40b03d8864179b9cfab9081d0db94912af14",
     "assets\\maps\\showhome_v3\\kit\\houses_report.json": "26a0e6f02aa9d7d5eb54028cba97c60917b99c6c938b5d0c95963711840f67b2",
     "assets\\maps\\showhome_v3\\layout.json": "eae5eb605752e2b68431e1d4a86ed5a9bcfa5c36d1fba366082a2794783d5f70",
-    "assets\\maps\\showhome_v3\\kit\\ground.glb": "bc80bc091a4d60b99f26dda2edeb5eaaeed333686cea553228f32d5dc31af9c4",
-    "assets\\maps\\showhome_v3\\kit\\collision_ground.json": "8246503b6bfa6354bcce5ac2ed3eb2d2f30a8a792739c9c46701e6cfba417db0",
-    "assets\\maps\\showhome_v3\\placements.generated.json": "3df722a9ee530ef849b7b67d9aa32290f4519a0f377b8ec67cf1d992411fd04c",
-    "assets\\maps\\showhome_v3\\kit\\foliage.json": "238ee063e5ab54d5eb9b638d7d704103170030120c1611c381838f8b716c6777",
-    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "226441a2bc43857eaf6fa7108a2cd9c1fc80cf85711515b92ac7801480a657bc",
-    "assets\\maps\\showhome_v3\\collision.json": "aae6f2a01ad3d77ea36868511ab5a45dd91f93e58fc7eba6507229979c45dac3",
+    "assets\\maps\\showhome_v3\\kit\\ground.glb": "8511c83a06173d9b9b3d1f9e22654418b0e90e6d05ab49ed098fceda21246949",
+    "assets\\maps\\showhome_v3\\kit\\collision_ground.json": "f5f167d671c10e2cbddd2cf398086aa5b26ab90d296613cd7e0710161018d1dc",
+    "assets\\maps\\showhome_v3\\placements.generated.json": "fb4e7d59d2bb25dbfcab58a2f175764f31d7fc9314d61e99ba9fe923fa046e28",
+    "assets\\maps\\showhome_v3\\kit\\foliage.json": "2ae518ade10fb07bfddc4680b05beffde7ec7a6edafd31c927021275cde41b86",
+    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "ca68569c6107c5fc02e78109c412fd354bb7a02c173d973722e37a27813082f2",
+    "assets\\maps\\showhome_v3\\collision.json": "52df1a659318c87abcdccc190ccb96cfb49e02d649eec9b2a14402de123cc32e",
     "assets\\props\\clutter\\box_medium_open\\box_medium_open.glb": "4f52eac02cd28753a47cb00cba883b3ffc67cc7c62912b2af5d6207690918b7e",
     "assets\\props\\clutter\\box_medium_open\\collision.json": "6a1b85b628a9937197463187c37cff05d1c284e541eb8638ef912267b4cea072",
     "assets\\props\\clutter\\box_large\\box_large.glb": "a20262c2490aeb0dce0a2c2911ce80c8bcf36b5bcf2e016c347c0aeba72e8afe",

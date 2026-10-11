@@ -4196,13 +4196,13 @@
       }
     ]
   },
-  "fixed_collision_volumes": 1071,
-  "assembled_collision_volumes": 3770,
-  "prop_instances": 308,
+  "fixed_collision_volumes": 1054,
+  "assembled_collision_volumes": 4113,
+  "prop_instances": 318,
   "decals": 169,
   "missing_props": [],
-  "ground_triangles": 189828,
-  "foliage_volumes": 32,
+  "ground_triangles": 189080,
+  "foliage_volumes": 15,
   "kerb_steps": 407,
   "edge_rules": {
     "road-pavement": "chamfered kerb only",

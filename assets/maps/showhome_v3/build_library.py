@@ -696,6 +696,45 @@ def rear_garage(root):
     add('RearGarage_Coping',(w+.14,d+.14,.14),(0,0,h-.07),'concrete',root)
     add('RearGarage_Membrane',(w-.18,d-.18,.025),(0,0,h+.0105),'flat_roof',root,.004)
     add('RearGarage_Floor',(w-.2,d-.1,.05),(0,0,.025),'concrete',root)
+def lockup_garage(root,door='closed',tint=(.30,.38,.46)):
+    """Lock-up garage for the end of the drive (user playtest note 2026-10-11: garages against the boundary, with
+    doors, some closed, one half-open, one open). Printed-concrete walls and piers, a concrete lintel, a flat roof with
+    coping and membrane, a concrete floor slab, steel door tracks and an up-and-over steel door with vertical ribs:
+    closed in the opening, half-open (tilted out on its arms, 1.0 m clear under its lower edge: slide or crouch in) or
+    open (lifted flat under the roof, a third of it out as a canopy). Shelving with tins on the back wall.
+    3.3 x 5.6 m, door at -Y, ground centre origin; floor top 0.05 m."""
+    root['pivot']='ground centre';root['door_state']=door
+    M['door']=C.material('LockupDoor_'+door,'sheet_metal','truck_paint_white',tint,rough=.55)
+    M['rib']=C.material('LockupDoorRib_'+door,'sheet_metal','truck_paint_white',tuple(c*.82 for c in tint),rough=.6)
+    W,D,H=3.3,5.6,2.6;t=.2;yf=-D/2;ow=2.5;oh=2.15
+    for sx in (-1,1):
+        add('Lockup_Side',(t,D,H),(sx*(W/2-t/2),0,H/2),'printed',root)
+        add('Lockup_Pier',((W-2*t-ow)/2,t,oh),(sx*(ow/2+(W-2*t-ow)/4),yf+t/2,oh/2),'printed',root)
+    add('Lockup_Back',(W-2*t,t,H),(0,D/2-t/2,H/2),'printed',root)
+    add('Lockup_Lintel',(W-2*t,t,H-oh),(0,yf+t/2,oh+(H-oh)/2),'concrete',root)
+    add('Lockup_Roof',(W,D+.14,.12),(0,0,H+.06),'concrete',root)   # no side overhang: a row of lock-ups abuts cleanly
+    add('Lockup_Membrane',(W,D,.02),(0,0,H+.13),'flat_roof',root,.004,False)
+    add('Lockup_Floor',(W-2*t,D-t-.02,.05),(0,.01,.025),'concrete',root)
+    for sx in (-1,1):   # door tracks under the ceiling and the pivot arms' brackets
+        add('Lockup_Track',(.04,2.3,.05),(sx*(ow/2-.03),yf+t+1.15,oh-.04),'steel',root,.003,False)
+        add('Lockup_ArmBracket',(.05,.08,.30),(sx*(ow/2+.03),yf+t+.06,1.35),'steel',root,.003,False)
+    # the door: bottom edge B and top edge T in (y, z); outer face normal (-dz, dy) of the unit vector B->T
+    yd=yf+.12
+    B,T={'closed':((yd,.06),(yd,oh-.02)),'half':((yd-.95,1.05),(yd+.90,oh-.13)),'open':((yd-.70,oh-.05),(yd+1.38,oh-.05))}[door]
+    d=Vector((0,T[0]-B[0],T[1]-B[1])).normalized();n=Vector((0,-d.z,d.y))
+    w=ow-.04;a=Vector((0,B[0],B[1]));b=Vector((0,T[0],T[1]))
+    plank('Lockup_Door',a,b,w,.035,n,'door',root,col='sheet_metal',walkable=door=='open')
+    for k in range(15):   # pressed vertical ribs on the outer face
+        x=-w/2+.09+k*(w-.18)/14;o=n*(.0175+.006)+Vector((x,0,0))
+        plank('Lockup_DoorRib',a+o+d*.04,b+o-d*.04,.03,.012,n,'rib',root)
+    plank('Lockup_DoorHandle',a+n*.03+d*.25+Vector((-.12,0,0)),a+n*.03+d*.25+Vector((.12,0,0)),.025,.02,n,'steel',root)
+    # shelving with a few tins on the back wall
+    for z in (.45,1.05,1.65):
+        add('Lockup_Shelf',(1.8,.36,.025),(.3,D/2-t-.2,z),'steel',root,.003,False)
+        for k in range(3):
+            x=-.35+k*.32+.05*((k*7+int(z*10))%3);add('Lockup_Tin',(.16,.16,.20),(x,D/2-t-.22,z+.1125),'yellow' if k%2 else 'olive',root,.01,False)
+    for sx in (-.6,1.2):add('Lockup_ShelfPost',(.04,.04,1.85),(sx,D/2-t-.2,.925),'steel',root,.003,False)
+    C.col_box('Lockup_Shelving',(-.6,D/2-t-.38,0),(1.2,D/2-t-.02,1.85),'sheet_metal',parent=root)
 def prism_mesh(name,verts,mat,parent):
     # Closed six-sided slab from 8 corner points (top quad first), with outward normals.
     fs=[(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
@@ -1162,7 +1201,9 @@ def save_prop(root,pid,category,source='original procedural v3',container=None):
 # a full run, so a rebuild cannot overwrite the new versions. The soft TRELLIS bags are built in assets/props/containers.
 OWNED_ELSEWHERE={'heat_pump','pergola','hedge_frame','raised_planter','raised_green_bed','utility_pole','utility_pole_transformer',
                  'utility_pylon','arbour','garage_cabinet','ammo_crate','weapon_case','weapon_crate','metal_crate','toolbox',
-                 'backpack','duffel_bag','office_chair'}
+                 'backpack','duffel_bag','office_chair',
+                 # the furniture agent's set A won these at the 29ea64b merge
+                 'bed','bookcase','dining_table','dresser','nightstand','wardrobe'}
 def main():
     only=None
     if '--only' in sys.argv:only=set(sys.argv[sys.argv.index('--only')+1].split(','))
@@ -1191,7 +1232,10 @@ def main():
             'rose_blooms_frame':('garden',lambda r:rose_blooms(r,4.0,1.2,2.75,72,3,('+y','-y','+z'))),
             'rose_blooms_low':('garden',lambda r:rose_blooms(r,2.0,.9,.85,30,5,('+y','-y','+z'))),
             'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7)),
-            'rose_arbour':('garden',rose_arbour)}
+            'rose_arbour':('garden',rose_arbour),
+            'lockup_garage_closed':('buildings',lambda r:lockup_garage(r,'closed',(.30,.38,.46))),
+            'lockup_garage_half':('buildings',lambda r:lockup_garage(r,'half',(.66,.62,.52))),
+            'lockup_garage_open':('buildings',lambda r:lockup_garage(r,'open',(.46,.21,.13)))}
     for pid,(cat,fn) in models.items():
         if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,cat);fn(root);save_prop(root,pid,cat)
