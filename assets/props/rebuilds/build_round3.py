@@ -3674,6 +3674,292 @@ def build_boom_barrier():
     C.col_mesh("Arm", RB.box_corners((L + .2, .1, .12), m @ Matrix.Translation((.1 + L / 2, 0, 0))), BOX_FACES, "sheet_metal").parent = RB.R
 
 
+# ============================================================================================== batch 11: substation
+def sub_mats():
+    park_mats()
+    addmat("lattice", "LatticeSteel", "metal_heavy", "truck_paint_white", (.36, .38, .38), rough=.5)
+    addmat("kiosk_concrete", "KioskConcrete", "concrete", "concrete_smooth", (.82, .80, .76), rough=.9)
+
+
+def shed_insulator(name, x, y, z, h, r=.07, sheds=None, mat="insulator"):
+    """A porcelain post insulator standing at (x, y, z), h tall, with rain sheds."""
+    n = sheds or max(3, int(h / .09))
+    prof = [(0, 0), (r * .8, 0)]
+    for k in range(n):
+        z0 = .03 + k * (h - .08) / n
+        prof += [(r * .7, z0), (r * 1.6, z0 + .02), (r * 1.5, z0 + .035), (r * .7, z0 + .05)]
+    prof += [(r * .7, h - .03), (r * .9, h - .02), (r * .9, h), (0, h)]
+    return lathe(name, prof, mat, 10, centre=(x, y)).data.transform(Matrix.Translation((0, 0, z)))
+
+
+def build_power_transformer():
+    """A substation power transformer (new; metal_heavy cover in the yard grid): a grey tank on a skid and a concrete
+    plinth, two radiator banks of vertical fins with headers on each long side, three tall HV and three LV
+    bushings in brown porcelain, a conservator tank on brackets with its pipe, a marshalling box, a ladder to the
+    lid; rust runs, an oil stain."""
+    sub_mats()
+    L, W, H = 3.0, 1.8, 2.2
+    hl, hw = L / 2, W / 2
+    zp = .3
+    box("Plinth", (-2.0, -1.6, 0), (2.0, 1.6, zp), "concrete", .03, col="concrete")
+    for y in (-.6, .6):
+        box("Skid", (-hl - .1, y - .1, zp), (hl + .1, y + .1, zp + .18), "graphite", .006)
+    z0 = zp + .18
+    box("Tank", (-hl, -hw, z0), (hl, hw, z0 + H), "transformer", .03, col="metal_heavy")
+    box("Lid", (-hl - .04, -hw - .04, z0 + H), (hl + .04, hw + .04, z0 + H + .08), "transformer", .01)
+    for k in range(16):
+        x = -hl + .1 + k * (L - .2) / 15
+        box("Lid_Bolt_Row", (x - .015, -hw - .045, z0 + H + .02), (x + .015, -hw - .035, z0 + H + .06), "steel", .0)
+    for sy in (-1, 1):
+        for bx in (-.75, .75):
+            for k in range(10):
+                x = bx - .45 + k * .1
+                ya, yb2 = sorted((sy * hw, sy * (hw + .55)))
+                box("Radiator_Fin", (x - .01, ya, z0 + .25), (x + .01, yb2, z0 + 1.95), "transformer", .0)
+            for z in (z0 + .28, z0 + 1.92):
+                tube("Radiator_Header", (bx - .5, sy * (hw + .27), z), (bx + .5, sy * (hw + .27), z), .05, "transformer", 8)
+            ya, yb2 = sorted((sy * hw, sy * (hw + .55)))
+            colbox("Radiator", (bx - .5, ya, z0 + .2), (bx + .5, yb2, z0 + 2.0), "metal_heavy")
+    zt = z0 + H + .08
+    for k in range(3):
+        x = .3 + k * .45
+        cyl("Bushing_Turret", .12, .15, (x, 0, zt + .075), "transformer", "Z", 12)
+        shed_insulator("HV_Bushing", x, 0, zt + .15, 1.1, .08)
+        cyl("Bushing_Cap", .06, .08, (x, 0, zt + 1.29), "steel", "Z", 10)
+    for k in range(3):
+        x = -1.2 + k * .3
+        shed_insulator("LV_Bushing", x, -.2, zt, .5, .06)
+        cyl("Bushing_Cap", .045, .05, (x, -.2, zt + .525), "steel", "Z", 8)
+    for x in (-1.0, .9):
+        box("Conservator_Bracket", (x - .05, .45, zt), (x + .05, .55, zt + .7), "graphite", .004)
+    cyl("Conservator", .3, 2.0, (0, .5, zt + .95), "transformer", "X", 16, .03)
+    tube("Conservator_Pipe", (-.2, .5, zt + .65), (-.2, .3, zt), .04, "graphite", 8)
+    box("Marshalling_Box", (-.5, -hw - .3, z0 + .5), (.2, -hw, z0 + 1.4), "cabinet_grey", .01)
+    for z in range(6):
+        tube("Ladder_Rung", (hl + .05, -.25, z0 + .3 + z * .3), (hl + .05, .25, z0 + .3 + z * .3), .012, "steel", 5)
+    for y in (-.25, .25):
+        tube("Ladder_Stile", (hl + .05, y, z0 + .1), (hl + .05, y, zt + .3), .02, "steel", 6)
+    for x, low in ((-.9, z0 + 1.2), (1.1, z0 + 1.0)):
+        streak(x, z0 + H, low, .04, -hw - .002, "rust")
+    prism("Oil_Stain", [(-1.0, -1.5), (.4, -1.55), (.9, -1.3), (-.2, -1.1)], "Z", zp, zp + .002, "oil_stain")
+    colbox("Conservator", (-1.05, .2, zt), (1.05, .8, zt + 1.25), "metal_heavy")
+
+
+def lattice_column(x, y, H, w=.6):
+    """A square lattice column: four corner angles, horizontal ties and zig-zag bracing on every face."""
+    hw = w / 2
+    corners = [(x - hw, y - hw), (x + hw, y - hw), (x + hw, y + hw), (x - hw, y + hw)]
+    edges = []
+    for cx, cy in corners:
+        edges.append(((cx, cy, .3), (cx, cy, H)))
+    n = int((H - .3) / .6)
+    for k in range(n + 1):
+        z = .3 + k * (H - .3) / n
+        for i in range(4):
+            a, b = corners[i], corners[(i + 1) % 4]
+            edges.append(((a[0], a[1], z), (b[0], b[1], z)))
+            if k < n:
+                z1 = .3 + (k + 1) * (H - .3) / n
+                if k % 2 == 0:
+                    edges.append(((a[0], a[1], z), (b[0], b[1], z1)))
+                else:
+                    edges.append(((b[0], b[1], z), (a[0], a[1], z1)))
+    R2.struts("Lattice", edges, .025, "lattice", 4)
+    box("Column_Footing", (x - hw - .2, y - hw - .2, 0), (x + hw + .2, y + hw + .2, .3), "concrete", .02)
+    colbox("Column", (x - hw, y - hw, 0), (x + hw, y + hw, H), "metal_heavy")
+
+
+def insulator_string(x, y, ztop, n=6):
+    """A suspension string of cap-and-pin discs hanging from (x, y, ztop)."""
+    tube("String_Link", (x, y, ztop), (x, y, ztop - .1), .015, "steel", 6)
+    z = ztop - .1
+    for k in range(n):
+        lathe("Disc", [(0, 0), (.12, .02), (.13, .035), (.02, .06), (0, .07)], "insulator", 12, centre=(x, y)).data.transform(
+            Matrix.Translation((0, 0, z - .07)))
+        tube("Disc_Pin", (x, y, z - .07), (x, y, z - .135), .012, "steel", 6)
+        z -= .13
+    return z
+
+
+def build_substation_gantry():
+    """A substation gantry (new): two lattice columns on footings and a lattice beam 12 m across at 9 m, three
+    insulator strings hanging from the beam with their droppers, one string broken and dangling."""
+    sub_mats()
+    span, H = 12.0, 9.0
+    for x in (-span / 2, span / 2):
+        lattice_column(x, 0, H + .6)
+    # the beam: a rectangular truss along X
+    edges = []
+    for y in (-.3, .3):
+        for z in (H, H + .6):
+            edges.append(((-span / 2, y, z), (span / 2, y, z)))
+    n = 20
+    for k in range(n + 1):
+        x = -span / 2 + k * span / n
+        edges += [((x, -.3, H), (x, .3, H)), ((x, -.3, H + .6), (x, .3, H + .6)), ((x, -.3, H), (x, -.3, H + .6)),
+                  ((x, .3, H), (x, .3, H + .6))]
+        if k < n:
+            x1 = x + span / n
+            edges += [((x, -.3, H), (x1, -.3, H + .6)), ((x, .3, H + .6), (x1, .3, H))]
+    R2.struts("Beam_Lattice", edges, .022, "lattice", 4)
+    colbox("Beam", (-span / 2, -.3, H), (span / 2, .3, H + .6), "metal_heavy")
+    for k, x in enumerate((-3.0, 0.0, 3.0)):
+        if k == 2:
+            zb = insulator_string(x, 0, H, 3)
+            sweep("Dangling_Lead", [(x, 0, zb), (x + .3, .1, zb - 1.5), (x + .6, .2, zb - 3.0)], .015, "cable", 5)
+            continue
+        zb = insulator_string(x, 0, H, 6)
+        sweep("Dropper", [(x, 0, zb), (x + .05, 0, zb - .6), (x + .1, 0, zb - 2.2)], .015, "cable", 5)
+    for k in range(4):
+        leaves(1, (-span / 2 - .5, -.8, -span / 2 + .5, .8), 940 + k, .3 + k * .0003)
+
+
+def build_isolator_switch():
+    """A three-phase disconnector on its steel stand (new): two posts and a beam at 2.5 m, two post insulators and a
+    blade per phase, the middle blade standing open; the operating rod down to a padlocked handle box."""
+    sub_mats()
+    for x in (-1.3, 1.3):
+        box("Stand_Post", (x - .1, -.1, 0), (x + .1, .1, 2.5), "galv", .006, col="metal_heavy")
+        box("Stand_Footing", (x - .3, -.3, 0), (x + .3, .3, .2), "concrete", .02)
+    box("Stand_Beam", (-1.5, -.6, 2.5), (1.5, .6, 2.6), "galv", .006, col="metal_heavy")
+    for k, y in enumerate((-.4, 0, .4)):
+        for x in (-.6, .6):
+            box("Insulator_Base", (x - .08, y - .08, 2.6), (x + .08, y + .08, 2.66), "steel", .004)
+            shed_insulator("Post_Insulator", x, y, 2.66, .9, .07)
+            box("Contact", (x - .08, y - .05, 3.56), (x + .08, y + .05, 3.64), "steel", .006)
+        if k == 1:
+            m = Matrix.Translation((-.6, y, 3.62)) @ Matrix.Rotation(math.radians(-60), 4, "Y") @ Matrix.Translation((.6, 0, 0))
+            obox("Blade", (1.2, .04, .06), m, "steel", .006)
+        else:
+            box("Blade", (-.6, y - .02, 3.59), (.6, y + .02, 3.65), "steel", .006)
+    tube("Operating_Rod", (1.3, -.25, 2.5), (1.3, -.25, .9), .03, "steel", 8)
+    box("Handle_Box", (1.18, -.4, .6), (1.42, -.18, 1.0), "cabinet_grey", .01)
+    box("Handle", (1.25, -.46, .85), (1.35, -.4, .9), "jerry_red", .004)
+    box("Padlock", (1.28, -.43, .7), (1.32, -.4, .76), "steel", .002)
+    colbox("Insulators", (-.7, -.5, 2.6), (.7, .5, 3.65), "plastic")
+
+
+def build_substation_fence_panel():
+    """A 3 m chain-link bay for the substation yard (new): a galvanised post at its -X end with an outward-cranked arm
+    carrying three strands of barbed wire, a top rail, diamond mesh, a bottom tension wire; the mesh bellied in one
+    corner. Tiles along X every 3 m."""
+    sub_mats()
+    L, H = 3.0, 2.4
+    x0 = -L / 2
+    cyl("Post", .04, H + .02, (x0, 0, (H + .02) / 2), "galv", "Z", 10)
+    lathe("Post_Footing", [(0, 0), (.15, 0), (.13, .08), (0, .08)], "concrete", 10, centre=(x0, 0))
+    tube("Crank_Arm", (x0, 0, H - .05), (x0, -.35, H + .3), .025, "galv", 6)
+    for k in range(3):
+        f = (k + 1) / 3
+        yb, zb = -.35 * f, H - .05 + .35 * f
+        pts = [(x0 + (L * j / 12), yb, zb - .02 * math.sin(math.pi * j / 12)) for j in range(13)]
+        sweep("Barbed_Wire", pts, .004, "steel", 4)
+        for j in range(12):
+            xx = x0 + .12 + j * .24
+            obox("Barb", (.03, .004, .004), at((xx, yb, zb - .02 * math.sin(math.pi * (xx - x0) / L)), 45), "steel", .0)
+    tube("Top_Rail", (x0, 0, H - .05), (-x0, 0, H - .05), .022, "galv", 8)
+    tube("Tension_Wire", (x0, 0, .08), (-x0, 0, .08), .006, "galv", 4)
+    # diamond mesh: two families of diagonals between the rail and the tension wire, bellied out near +X
+    edges = []
+    step = .12
+    zb, zt = .08, H - .05
+    nh = int((zt - zb) / step) + 1
+    for k in range(-nh, int(L / step) + nh + 1):
+        for sgn in (1, -1):
+            xa = x0 + k * step
+            # line x = xa + sgn*(z - zb), clipped to the bay
+            za, zb2 = zb, zt
+            xa0, xb0 = xa, xa + sgn * (zt - zb)
+            if sgn > 0:
+                if xb0 > -x0:
+                    zb2 = zb + (-x0 - xa)
+                    xb0 = -x0
+                if xa0 < x0:
+                    za = zb + (x0 - xa)
+                    xa0 = x0
+            else:
+                if xb0 < x0:
+                    zb2 = zb + (xa - x0)
+                    xb0 = x0
+                if xa0 > -x0:
+                    za = zb + (xa - (-x0))
+                    xa0 = -x0
+            inside = all(x0 - 1e-6 <= v <= -x0 + 1e-6 for v in (xa0, xb0))
+            if inside and zb2 - za > .05:
+                edges.append(((xa0, 0, za), (xb0, 0, zb2)))
+    def belly(p):
+        x, y, z = p
+        d = max(0.0, 1 - math.hypot(x - .9, z - .7) / .9)
+        return (x, y - .12 * d * d, z)
+    edges = [(belly(a), belly(b)) for a, b in edges]
+    R2.struts("Chain_Link", edges, .003, "galv", 3)
+    colbox("Fence", (x0 - .04, -.05, 0), (-x0, .05, H + .02), "sheet_metal")
+
+
+def build_control_kiosk():
+    """The substation's control kiosk (new, a small building, enterable): a 3 x 2.5 m concrete block kiosk with a
+    flat roof slab, a steel door standing open, a barred high window, louvred vents, an air-conditioning unit on its
+    side wall; inside a breaker panel with a big lever (the X4 breaker itself is a map object), a desk shelf."""
+    sub_mats()
+    W, D, H = 3.0, 2.5, 2.6
+    hw, hd = W / 2, D / 2
+    t = .2
+    box("Floor", (-hw, -hd, 0), (hw, hd, .1), "kiosk_concrete", .01, col="concrete")
+    dx0, dx1 = -.9, 0.0
+    walls = [((-hw, -hd, .1), (dx0, -hd + t, H)), ((dx1, -hd, .1), (hw, -hd + t, H)), ((dx0, -hd, 2.15), (dx1, -hd + t, H)),
+             ((-hw, hd - t, .1), (hw, hd, H)), ((-hw, -hd + t, .1), (-hw + t, hd - t, H)), ((hw - t, -hd + t, .1), (hw, hd - t, 1.8)),
+             ((hw - t, -hd + t, 1.8), (hw, -.4, H)), ((hw - t, .4, 1.8), (hw, hd - t, H)), ((hw - t, -.4, 2.3), (hw, .4, H))]
+    for lo, hi in walls:
+        box("Wall", lo, hi, "kiosk_concrete", .006, col="concrete")
+    for x in (-.35, -.25, -.15, -.05, .05, .15, .25, .35):
+        tube("Window_Bar", (hw - .1, x, 1.8), (hw - .1, x, 2.3), .012, "steel", 5)
+    box("Roof", (-hw - .15, -hd - .15, H), (hw + .15, hd + .15, H + .18), "kiosk_concrete", .01, col="concrete")
+    # block joints on the outer faces (not across the door or window), a gutter, a downpipe, a step
+    for k in range(10):
+        z = .35 + k * .23
+        for xa, xb in ((-hw, dx0), (dx1, hw)) if z < 2.15 else ((-hw, hw),):
+            box("Block_Joint", (xa, -hd - .004, z), (xb, -hd + .001, z + .008), "board_paper", .0)
+        box("Block_Joint", (-hw, hd - .001, z), (hw, hd + .004, z + .008), "board_paper", .0)
+        box("Block_Joint", (-hw - .004, -hd, z), (-hw + .001, hd, z + .008), "board_paper", .0)
+        if not 1.8 <= z <= 2.3:
+            box("Block_Joint", (hw - .001, -hd, z), (hw + .004, hd, z + .008), "board_paper", .0)
+    for k in range(6):
+        x = -hw + .25 + k * .5
+        if dx0 - .02 < x < dx1 + .02:
+            continue
+        box("Block_Perp", (x - .004, -hd - .004, .1), (x + .004, -hd + .001, H), "board_paper", .0)
+    tube("Gutter", (-hw - .15, hd + .2, H + .05), (hw + .15, hd + .2, H + .05), .06, "galv", 8)
+    tube("Downpipe", (hw + .05, hd + .2, H + .05), (hw + .05, hd + .2, .1), .045, "galv", 8)
+    for z in (.6, 1.6):
+        box("Pipe_Clip", (hw - .01, hd + .15, z), (hw + .1, hd + .25, z + .04), "galv", .0)
+    box("Door_Step", (dx0 - .1, -hd - .4, 0), (dx1 + .1, -hd, .1), "kiosk_concrete", .01, col="concrete")
+    box("Cable_Tray", (hw - .3, -hd - .08, .1), (hw - .15, -hd, 2.4), "galv", .004)
+    box("Vent", (1.0, -hd - .005, .3), (1.3, -hd + .01, .55), "graphite", .0)
+    box("Vent", (-1.3, hd - .01, 1.9), (-.9, hd + .005, 2.2), "graphite", .0)
+    # the door standing open outward
+    dm = Matrix.Translation((dx0, -hd, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z")
+    obox("Door", (dx1 - dx0 - .02, .05, 2.05), dm @ Matrix.Translation(((dx1 - dx0) / 2, -.025, 1.125)), "cabinet_grey", .006)
+    obox("Door_Handle", (.04, .04, .14), dm @ Matrix.Translation((dx1 - dx0 - .12, -.07, 1.1)), "steel", .004)
+    for z in (.5, 1.8):
+        cyl("Door_Hinge", .025, .12, (dx0, -hd, z), "steel", "Z", 8)
+    C.col_mesh("Door", RB.box_corners((dx1 - dx0, .06, 2.05), dm @ Matrix.Translation(((dx1 - dx0) / 2, -.03, 1.125))), BOX_FACES,
+               "sheet_metal").parent = RB.R
+    # the AC unit on the -X side wall
+    box("Ac_Unit", (-hw - .35, -.4, 1.2), (-hw, .4, 1.8), "cabinet_grey", .02)
+    cyl("Ac_Fan", .2, .02, (-hw - .355, 0, 1.5), "graphite", "X", 16)
+    for z in (1.15, 1.85):
+        box("Ac_Bracket", (-hw - .35, -.35, z - .02), (-hw, -.3, z + .02), "steel", .0)
+    tube("Ac_Pipe", (-hw - .1, .3, 1.2), (-hw - .1, .3, .9), .015, "foam_black" if "foam_black" in BL.M else "cable", 6)
+    # inside: the breaker panel and a shelf
+    box("Breaker_Panel", (-.8, hd - t - .25, .6), (.6, hd - t, 2.1), "cabinet_grey", .01)
+    box("Breaker_Lever_Base", (.1, hd - t - .3, 1.1), (.3, hd - t - .25, 1.4), "graphite", .004)
+    obox("Breaker_Lever", (.05, .05, .4), at((.2, hd - t - .35, 1.4), 0, -30), "jerry_red", .01)
+    for k in range(4):
+        box("Meter_Window", (-.7 + k * .3, hd - t - .255, 1.7), (-.5 + k * .3, hd - t - .25, 1.9), "screen", .0)
+    box("Shelf", (-hw + t, -.6, .9), (-hw + t + .45, .6, .93), "laminate", .004)
+    papers(2, (-hw + t + .05, -.4, -hw + t + .4, .4), .93, 110)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -3783,6 +4069,12 @@ SPECS = {
                     "roll cage of e-waste, gate ajar"),
     "guard_hut": ("buildings", build_guard_hut, None, None, ("container_park",), "gate guard hut, enterable"),
     "boom_barrier": ("utilities", build_boom_barrier, None, None, ("container_park", "street"), "raised gate barrier"),
+    "power_transformer": ("industrial", build_power_transformer, None, None, ("substation", "cover"), "yard power transformer"),
+    "substation_gantry": ("industrial", build_substation_gantry, None, None, ("substation",), "12 m lattice gantry"),
+    "isolator_switch": ("industrial", build_isolator_switch, None, None, ("substation",), "three-phase disconnector"),
+    "substation_fence_panel": ("fences", build_substation_fence_panel, None, None, ("substation",),
+                               "3 m chain-link bay with barbed wire"),
+    "control_kiosk": ("buildings", build_control_kiosk, None, None, ("substation",), "substation control kiosk, enterable"),
 }
 
 

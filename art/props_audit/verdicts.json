@@ -1271,5 +1271,35 @@
   "problems": "-",
   "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: a gate barrier housing on a plinth with its 5 m striped arm raised (a stripe missing), the counterweight, and the rest post at the far end",
   "left": ""
+ },
+ "power_transformer": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new (metal_heavy cover, the yard's 12-transformer grid): a grey tank on skids and a plinth, radiator banks of vertical fins with headers on both long sides, three HV and three LV brown porcelain bushings, a conservator tank on brackets, a marshalling box, a ladder; rust runs, an oil stain",
+  "left": ""
+ },
+ "substation_gantry": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a 12 m gantry: two lattice columns on footings and a lattice beam at 9 m, three insulator strings with droppers, one broken and dangling",
+  "left": ""
+ },
+ "isolator_switch": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a three-phase disconnector on a steel stand: post insulators and blades, the middle blade standing open, an operating rod to a padlocked handle box",
+  "left": ""
+ },
+ "substation_fence_panel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a 3 m chain-link bay, 2.4 m high, a post with an outward crank arm and three strands of barbed wire, a top rail and tension wire, the mesh bellied in one corner; tiles along X",
+  "left": ""
+ },
+ "control_kiosk": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new (small building, enterable): a 3 x 2.5 m concrete block kiosk with a roof slab, a steel door standing open, a barred high window, vents, an AC unit, a gutter and downpipe; inside a breaker panel with a big lever (the X4 breaker itself is a map object) and a shelf",
+  "left": ""
  }
 }
