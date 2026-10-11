@@ -116,7 +116,7 @@ def place(pid, loc, yaw=0.0, tilt=None, light_scale=1.0):
     for o in new:
         if o.type == "LIGHT":
             o.data.energy *= light_scale
-            o.data.use_shadow = True
+            o.data.use_shadow = False           # as in the game: the fixtures' lights cast no shadows
     return holder
 
 
@@ -166,7 +166,8 @@ def row(ids, y, x0=0.0, gap=.35, yaws=None, label_y=None, tilts=None, zs=None):
         w = size_of(pid)[0] if not yaws or yaws[k] in (0, 180) else size_of(pid)[1]
         cx = x + w / 2
         place(pid, (cx, y, zs[k] if zs else 0), yaws[k] if yaws else 0, tilts[k] if tilts else None, .25)
-        label(pid, (cx, (label_y if label_y is not None else y - .75), .002), .085)
+        ly = (label_y if label_y is not None else y - .75) - (.28 if k % 2 else 0)     # staggered, so narrow neighbours read
+        label(pid, (cx, ly, .002), .15)
         x += w + gap
     return x
 
@@ -176,15 +177,17 @@ def floor_mat():
 
 
 def lineup(s):
+    """Every piece of a set in four labelled rows: floor units, tall and wall units, dining and living, bedroom."""
     reset()
     global LABEL_MAT
-    LABEL_MAT = flat_mat("Label", (.9, .9, .88), .6)
-    plane("Floor", (60, 60), (0, 0, 0), mat=floor_mat())
+    LABEL_MAT = flat_mat("Label", (.02, .02, .02), .6)
+    plane("Floor", (80, 80), (0, 0, 0), mat=flat_mat("Floor", (.42, .41, .39), .9))
     suf = SUF[s]
-    kitchen = ["worktop_end", "kitchen_tall", "fridge_freezer", "kitchen_drawer", "kitchen_hob", "dishwasher", "kitchen_sink_single",
-               "kitchen_base", "kitchen_sink", "kitchen_base_narrow", "kitchen_base_1door", "kitchen_corner", "kitchen_wall_narrow",
-               "kitchen_wall_1door", "kitchen_wall", "extractor_hood"]
-    k_ids = [i + suf for i in kitchen]
+    k1 = [i + suf for i in ("kitchen_corner", "kitchen_sink", "kitchen_sink_single", "dishwasher", "kitchen_hob", "kitchen_drawer",
+                            "kitchen_base", "kitchen_base_1door", "kitchen_base_narrow", "worktop_end")]
+    k2 = [i + suf for i in ("kitchen_tall", "fridge_freezer", "kitchen_wall", "kitchen_wall_1door", "kitchen_wall_narrow",
+                            "extractor_hood")] + ["floor_lamp" + suf, "table_lamp" + suf]
+    tilts, zs = None, None
     if s == "A":
         living = ["dining_table", "dining_chair_sage", "dining_chair_sage", "rug", "sofa", "armchair", "media_unit"]
         tilts = [None, None, (-90, 0), None, None, None, None]
@@ -192,7 +195,6 @@ def lineup(s):
         bed = ["bed", "bed_single", "kids_bed", "wardrobe", "dresser", "nightstand", "bookcase"]
     elif s == "B":
         living = ["dining_table_oak", "rug_oak", "sofa_oak", "armchair_oak"]
-        tilts, zs = None, None
         bed = ["bed_oak", "bed_single_oak", "bunk_bed_oak", "wardrobe_oak", "dresser_oak", "nightstand_oak"]
     else:
         living = ["dining_table_slate", "dining_chair_slate", "dining_chair_slate", "rug_slate", "sofa_slate", "armchair_slate",
@@ -200,13 +202,15 @@ def lineup(s):
         tilts = [None, None, (-90, 0), None, None, None, None]
         zs = [0, 0, .24, 0, 0, 0, 0]
         bed = ["bed_slate", "bed_single_slate", "wardrobe_slate", "dresser_slate", "nightstand_slate"]
-    lamps = [i + suf for i in ("floor_lamp", "table_lamp")]
-    w1 = row(k_ids, 0, 0, .3)
-    w2 = row([i for i in living if i in CAT] + lamps, -2.6, 0, .45, tilts=(tilts + [None, None]) if tilts else None,
-             zs=(zs + [0, 0]) if zs else None)
-    w3 = row(bed, -5.6, 0, .45)
-    width = max(w1, w2, w3)
-    camera((width / 2, -15.5, 9.5), (width / 2, -2.7, .4), 32)
+    widths = []
+    # back to front, so the tall pieces hide nothing: tall and wall units, floor units, dining and living, bedroom
+    rows = [(k2, 3.4, None, None, .55), (k1, .9, None, None, .55), (living, -1.9, tilts, zs, .45), (bed, -5.2, None, None, .45)]
+    for ids, y, ti, z, gap in rows:
+        widths.append(sum(size_of(i)[0] for i in ids) + gap * (len(ids) - 1))
+    width = max(widths)
+    for (ids, y, ti, z, gap), w in zip(rows, widths):
+        row(ids, y, (width - w) / 2, gap, tilts=ti, zs=z, label_y=y - (1.35 if y < -4 else .8))
+    camera((width / 2, -14.5, 9.0), (width / 2, -.6, .3), 30)
     render("lineup_" + s, RES, int(RES * .62))
 
 
@@ -279,7 +283,7 @@ def bedroom(s):
         place(ns, (x, yb - .25, 0))
         place("table_lamp" + suf, (x + .05 * sx, yb - .17, CAT[ns]["size_m"][2] - (.1 if s == "A" else .07)), 0, None, 1.0)
     wd = {"A": "wardrobe", "B": "wardrobe_oak", "C": "wardrobe_slate"}[s]
-    place(wd, (-2.4 + .32, -1.0, 0), -90)
+    place(wd, (-2.4 + .32, -1.0, 0), 90)            # back on the left wall, front facing +X
     dr = {"A": "dresser", "B": "dresser_oak", "C": "dresser_slate"}[s]
     place(dr, (2.0, yb - .27, 0))
     place({"A": "rug", "B": "rug_oak", "C": "rug_slate"}[s], (0, -1.6, 0), 90)
@@ -310,9 +314,9 @@ def living(s):
     place(table, (2.4, -.2, 0), 90)
     chair = {"A": "dining_chair_sage", "B": None, "C": "dining_chair_slate"}[s]
     if chair:
-        for k, (dx, dy, yaw) in enumerate(((-.55, -.5, -90), (-.55, .35, -90), (.6, -.5, 90))):
+        for k, (dx, dy, yaw) in enumerate(((-.55, -.5, 90), (-.55, .35, 90), (.6, -.5, -90))):
             place(chair, (2.4 + dx, -.2 + dy, 0), yaw)
-        place(chair, (2.95, .45, .25), 90, (-90, 0))
+        place(chair, (2.95, .45, .25), -90, (-90, 0))      # one chair knocked over on its back
     place("pendant_dome" + suf if s != "C" else "pendant_cage", (2.4, -.2, 2.6), 0, None, 1.0)
     camera((.6, -6.0, 1.8), (.1, -.1, .7), 22)
     render("living_" + s)
@@ -333,40 +337,63 @@ def bathroom():
 
 
 def lights_lit():
-    """Every fixture in a dark room, lit only by itself."""
-    reset(world=(.02, .022, .03), strength=.6, sun=0)
+    """Every fixture in a dark room, lit only by itself (lights x2 for the print): ceiling fixtures under a ceiling at
+    2.6 m, wall fixtures on the back wall at their mount heights, lamps on the floor and on plinths in front."""
+    reset(world=(.02, .022, .03), strength=.5, sun=0)
     global LABEL_MAT
-    LABEL_MAT = flat_mat("Label", (.5, .5, .48), .6)
-    room((.6, None, None), size=(14, 6), wall_rgb=(.55, .53, .5), floor_rgb=(.3, .28, .26))
-    box("Ceiling", (-14, -6, 2.6), (14, .72, 2.72), flat_mat("Ceiling", (.6, .58, .55), .9))
-    ids = ["pendant_dome", "pendant_dome_oak", "pendant_dome_slate", "pendant_cage", "flush_light", "led_panel", "wall_sconce",
-           "wall_sconce_oak", "wall_sconce_slate", "wall_lantern", "floor_lamp", "floor_lamp_oak", "floor_lamp_slate",
-           "table_lamp", "table_lamp_oak", "table_lamp_slate", "desk_lamp"]
-    x = -10.4
+    LABEL_MAT = flat_mat("Label", (.02, .02, .02), .6)
+    room((.6, None, None), size=(14, 8), wall_rgb=(.55, .53, .5), floor_rgb=(.3, .28, .26))
+    box("Ceiling", (-14, -8, 2.6), (14, .72, 2.72), flat_mat("Ceiling", (.6, .58, .55), .9))
+    back = ["pendant_dome", "pendant_dome_oak", "pendant_dome_slate", "pendant_cage", "flush_light", "led_panel", "wall_sconce",
+            "wall_sconce_oak", "wall_sconce_slate", "wall_lantern"]
+    front = ["floor_lamp", "floor_lamp_oak", "floor_lamp_slate", "table_lamp", "table_lamp_oak", "table_lamp_slate", "desk_lamp"]
+    for ids, y, gap in ((back, -.3, 1.25), (front, -2.6, 1.6)):
+        ws = [max(.4, CAT[p]["size_m"][0]) for p in ids]
+        x = -(sum(ws) + gap * (len(ids) - 1)) / 2
+        for pid, w in zip(ids, ws):
+            r = CAT[pid]
+            cx = x + w / 2
+            if r.get("mount") == "ceiling":
+                place(pid, (cx, y, 2.6), 0, None, 2.0)
+            elif r.get("mount") == "wall":
+                place(pid, (cx, .6, r.get("mount_z_m", 1.6)), 0, None, 2.0)
+            elif pid.startswith(("table_lamp", "desk_lamp")):
+                box("Plinth_" + pid, (cx - .25, y - .25, 0), (cx + .25, y + .25, .7), flat_mat("Plinth", (.3, .26, .2), .7))
+                place(pid, (cx, y, .7), 0, None, 2.0)
+            else:
+                place(pid, (cx, y, 0), 0, None, 2.0)
+            label(pid, (cx, y - (.55 if y > -1 else .45), .002), .13)
+            x += w + gap
+    camera((0, -11.5, 2.3), (0, -.9, 1.15), 24)
+    render("lights_lit", RES, int(RES * .5))
+
+
+def thumbs():
+    """One front three-quarter thumbnail of every furniture-set prop (raw/thumbs/<id>.png), for the labelled sheets."""
+    ids = [r["id"] for r in CAT.values() if "furniture_sets" in r.get("source", "")]
     for pid in ids:
+        reset(sun=2.6)
+        plane("Floor", (40, 40), (0, 0, 0), mat=flat_mat("Floor", (.42, .41, .39), .9))
         r = CAT[pid]
-        w = max(.5, r["size_m"][0])
         mount = r.get("mount")
-        if mount == "ceiling":
-            place(pid, (x + w / 2, -.4, 2.6), 0, None, 1.0)
-        elif mount == "wall":
-            place(pid, (x + w / 2, .6, r.get("mount_z_m", 1.6)), 0, None, 1.0)
-        elif pid.startswith(("table_lamp", "desk_lamp")):
-            box("Plinth_" + pid, (x + w / 2 - .25, -.25, 0), (x + w / 2 + .25, .25, .7), flat_mat("Plinth", (.3, .26, .2), .7))
-            place(pid, (x + w / 2, 0, .7), 0, None, 1.0)
-        else:
-            place(pid, (x + w / 2, 0, 0), 0, None, 1.0)
-        label(pid, (x + w / 2, -1.1, .002), .07)
-        x += w + .75
-    camera((0, -12.5, 2.1), (0, 0, 1.25), 30)
-    render("lights_lit", RES, int(RES * .42))
+        z = 2.6 if mount == "ceiling" else (r.get("mount_z_m", 0) if mount == "wall" else 0)
+        if mount:
+            box("Wall", (-3, .0, 0), (3, .1, 2.6), flat_mat("Wall", (.62, .6, .55), .9)) if mount == "wall" else                 box("Ceiling", (-3, -3, 2.6), (3, 3, 2.7), flat_mat("Ceiling", (.62, .6, .55), .9))
+        place(pid, (0, 0, z), 0, None, .4)
+        sx, sy, sz = r["size_m"]
+        s_ = max(sx, sy, sz)
+        zc = (z - sz / 2) if mount == "ceiling" else z + sz / 2
+        c = Vector((0, -sy * .1, zc))
+        d = Vector((-1.0, -1.6, .85)).normalized()
+        camera(tuple(c + d * s_ * 2.3), tuple(c), 40)
+        render("thumbs/" + pid, 560, 480)
 
 
 SHOTS = {"lineup_A": lambda: lineup("A"), "lineup_B": lambda: lineup("B"), "lineup_C": lambda: lineup("C"),
          "kitchen_A": lambda: kitchen("A"), "kitchen_B": lambda: kitchen("B"), "kitchen_C": lambda: kitchen("C"),
          "bedroom_A": lambda: bedroom("A"), "bedroom_B": lambda: bedroom("B"), "bedroom_C": lambda: bedroom("C"),
          "living_A": lambda: living("A"), "living_B": lambda: living("B"), "living_C": lambda: living("C"),
-         "bathroom": bathroom, "lights_lit": lights_lit}
+         "bathroom": bathroom, "lights_lit": lights_lit, "thumbs": thumbs}
 LABEL_MAT = None
 
 if __name__ == "__main__":

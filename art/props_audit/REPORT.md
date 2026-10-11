@@ -254,6 +254,28 @@ The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LI
   collide), and drawers are out 3-5 cm. Every openable has its `COL_`, and every `LOOT_SLOT_n` sits in a real
   cavity.
 
+## Furniture sets (2026-10-11)
+
+101 props from `assets/props/furniture_sets/` (one parametric builder, three styles), at the second-pass bar. Sheets are
+in [`sets/`](sets/): per set a lineup, an L kitchen run, a bedroom, living and dining, and every piece with its triangles
+and lootable parts; the shared bathroom; the light fixtures lit; the nine upgraded set-A ids before and after.
+
+- **Set A "sage modern"** (plain ids) brings `kitchen_base`, `kitchen_wall`, `kitchen_drawer`, `dining_table`, `bed`,
+  `bookcase`, `wardrobe`, `nightstand` and `dresser` up to the bar with the same ids, OPEN_* parts and loot slots. Set
+  B "warm oak" (`*_oak`) and set C "slate loft" (`*_slate`) complete the kitchens, dining, living and bedrooms. The
+  bathroom and the 17 light fixtures are shared (lamps have per-set colour variants).
+- **Kitchens** use the Showhome v3 fitted-kitchen grid (`kitchens.json` on the core map branch), so they swap into its
+  slots 1:1; `furniture_sets/kitchen_modules.json` maps each module type to the set ids.
+- **Lights:** each fixture carries a KHR_lights_punctual point light `LIGHT_0` (warm, ranged, no shadows) and an
+  emissive bulb, diffuser or shade.
+- **The audit** (`prop_audit.py` now knows ceiling mounts, rugs, the `lighting` category and checks fixtures for a light):
+  every real flag is fixed. What remains is by design: SEAMS on 84 props (the bar-pull clearance, the gaps of ajar doors
+  and drawers, shaker-frame reveals), PIERCE on 37 (joinery, cloth on cloth, plates in racks, hangers in garments),
+  HIDDEN on 8 (crockery and clothes inside closed units, hood undersides that only a camera below would see) and
+  UNDER-DETAILED on the three 18 mm worktop end panels.
+- **Map data.** `build_mode_check showhome_v3` is valid (198 catalog props), `collision_assembled_qa.json` is regenerated
+  for the placed set-A ids, and the `vetf_sim` maps (39) and build_mode (18) tests pass.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
