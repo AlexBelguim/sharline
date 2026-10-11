@@ -188,7 +188,7 @@ Used in:
 | `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | done |
 | `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | done |
 | `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | done |
-| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | done |
+| `wall_ladder` | 3 m caged wall ladder, its top level with the roof edge (batch 16: no grab hoops above it) | row ends (roof access) | P1 | no | done |
 
 ## Batch 13: highway (`utilities`)
 
@@ -242,6 +242,20 @@ Kit-bash pieces for the TRELLIS cars. The burnt car is the core agent's `burnt_c
 | `car_seat_loose` | a pulled-out car seat | by cars, camps | P2 | no | done |
 | `broken_glass_scatter` | a flat scatter of car glass (decal-like, no collision) | by cars | P1 | no | done |
 | `car_on_blocks_kit` | cinder block stacks and a jack to set a wheel-less car on | parking, streets | P1 | no | done |
+
+## Batch 16: self-storage follow-ups (`buildings`, `industrial`, `vehicles`, added 2026-10-11)
+
+From the playtest: the roll-up doors rendered off-white, and the wall ladder blocked the mantle onto the roof. The
+doors now use the self-storage kit's own teal paint texture (batch 12 rows rebuilt), with two colour variants. The
+ladder ends level with the roof edge. Three new stand-ins dress the storage yard.
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `roller_door_orange` | the unit door in faded orange, its padlock cut and dropped | storage rows | P2 | no | done |
+| `roller_door_blue` | the unit door in faded blue, padlocked | storage rows | P2 | no | done |
+| `cage_trolley` | a roll cage trolley on castors with mesh sides and some cartons | storage corridors, loading bay | P1 | no | done |
+| `pallet_truck` | a hand pallet truck, parked with its forks lowered and its tiller dropped back | loading bay, storage yard | P1 | no | done |
+| `camper_van` | a stored camper van (TRELLIS placeholder from a Krea2 reference) | storage yard | P1 | no | done |
 
 ## Notes from the concept art
 

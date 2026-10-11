@@ -12273,10 +12273,10 @@
       "openable_parts": [],
       "size_m": [
         0.7396008372306824,
-        1.0987334251403809,
-        4.125
+        0.7238625288009644,
+        2.995000123977661
       ],
-      "triangles": 1754,
+      "triangles": 1574,
       "collision_volumes": 1,
       "loot_slots": []
     },
@@ -13838,6 +13838,128 @@
       ],
       "triangles": 4590,
       "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "roller_door_orange",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_orange/roller_door_orange.glb",
+      "lod1": "props/buildings/roller_door_orange/roller_door_orange_lod1.glb",
+      "collision": "props/buildings/roller_door_orange/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door, faded orange",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        0.4000000059604645,
+        2.9000000953674316
+      ],
+      "triangles": 1564,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "roller_door_blue",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_blue/roller_door_blue.glb",
+      "lod1": "props/buildings/roller_door_blue/roller_door_blue_lod1.glb",
+      "collision": "props/buildings/roller_door_blue/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door, faded blue",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        0.25999999046325684,
+        2.9000000953674316
+      ],
+      "triangles": 1520,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "cage_trolley",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "self_storage",
+        "warehouse",
+        "extraction"
+      ],
+      "glb": "props/industrial/cage_trolley/cage_trolley.glb",
+      "lod1": "props/industrial/cage_trolley/cage_trolley_lod1.glb",
+      "collision": "props/industrial/cage_trolley/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll cage trolley with cartons",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.826610803604126,
+        0.7679996490478516,
+        1.7984956502914429
+      ],
+      "triangles": 3960,
+      "collision_volumes": 9,
+      "loot_slots": []
+    },
+    {
+      "id": "pallet_truck",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "self_storage",
+        "warehouse",
+        "extraction"
+      ],
+      "glb": "props/industrial/pallet_truck/pallet_truck.glb",
+      "lod1": "props/industrial/pallet_truck/pallet_truck_lod1.glb",
+      "collision": "props/industrial/pallet_truck/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hand pallet truck",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.5629526376724243,
+        1.7810351848602295,
+        1.4517967700958252
+      ],
+      "triangles": 2784,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "camper_van",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/vehicles/camper_van/camper_van.glb",
+      "lod1": "props/vehicles/camper_van/camper_van_lod1.glb",
+      "collision": "props/vehicles/camper_van/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_camper_van_s23.png), 2026-10-11 self-storage stand-in, a placeholder like the vehicle set",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.343616008758545,
+        4.580607891082764,
+        3.1005778312683105
+      ],
+      "triangles": 12999,
+      "collision_volumes": 2,
       "loot_slots": []
     }
   ]
