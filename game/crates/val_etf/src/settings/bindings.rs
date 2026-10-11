@@ -35,6 +35,14 @@ pub enum Action {
     ThrowSmoke,
     ThrowMolotov,
     ThrowGrenade,
+    ThrowKnife,
+    ThrowWheel,
+    WeaponPrimary,
+    WeaponPrimary2,
+    WeaponSidearm,
+    WeaponNext,
+    WeaponPrev,
+    WeaponWheel,
     Scoreboard,
     Ping,
     Chat,
@@ -42,7 +50,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 31] = [
+    pub const ALL: [Action; 39] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -70,6 +78,14 @@ impl Action {
         Action::ThrowSmoke,
         Action::ThrowMolotov,
         Action::ThrowGrenade,
+        Action::ThrowKnife,
+        Action::ThrowWheel,
+        Action::WeaponPrimary,
+        Action::WeaponPrimary2,
+        Action::WeaponSidearm,
+        Action::WeaponNext,
+        Action::WeaponPrev,
+        Action::WeaponWheel,
         Action::Scoreboard,
         Action::Ping,
         Action::Chat,
@@ -106,6 +122,14 @@ impl Action {
             ThrowSmoke => "Smoke grenade",
             ThrowMolotov => "Molotov",
             ThrowGrenade => "Grenade",
+            ThrowKnife => "Knife",
+            ThrowWheel => "Throwable wheel",
+            WeaponPrimary => "Primary",
+            WeaponPrimary2 => "Primary 2",
+            WeaponSidearm => "Sidearm",
+            WeaponNext => "Next weapon",
+            WeaponPrev => "Previous weapon",
+            WeaponWheel => "Weapon wheel",
             Scoreboard => "Scoreboard",
             Ping => "Ping",
             Chat => "Chat",
@@ -123,12 +147,16 @@ impl Action {
 /// Pairs that may share an input. Hold breath only works while scoped, where Shift doing both is what the player
 /// wants: by default Shift walks (auto-sprint is on) and steadies the scope at once; a player who sprints on
 /// Shift instead gets the same. Zoom in / out only work aimed with a variable scope, and then they take the input
-/// (`scope_zoom`): by default the wheel jumps (wheel down), and aimed through such a scope it zooms instead.
-pub const ALLOWED_SHARES: [(Action, Action); 4] = [
+/// (`scope_zoom`): by default the wheel jumps (wheel down) and cycles the weapons (wheel up), and aimed through such
+/// a scope it zooms instead.
+pub const ALLOWED_SHARES: [(Action, Action); 7] = [
     (Action::Walk, Action::HoldBreath),
     (Action::Sprint, Action::HoldBreath),
     (Action::Jump, Action::ZoomIn),
     (Action::Jump, Action::ZoomOut),
+    (Action::WeaponNext, Action::ZoomIn),
+    (Action::WeaponPrev, Action::ZoomOut),
+    (Action::WeaponPrev, Action::ZoomIn),
 ];
 
 /// The actions that only work aimed with a variable scope, and then take their inputs from every other action.

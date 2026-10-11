@@ -127,7 +127,7 @@ def main():
     # Drop-pod hatch at the front of the hold (belly pod).
     ax.add_patch(Circle((22.0, 0.0), 0.75, facecolor="white", edgecolor=C["violet"], lw=1.4, ls="--", zorder=7))
     ax.text(22.0, 0.0, "pod", fontsize=6.3, ha="center", va="center", color=C["violet"], zorder=8)
-    ax.text(22.0, -1.55, "drop-pod hatch\n(belly dock)", fontsize=6.0, ha="center", va="center", zorder=8)
+    ax.text(22.0, -1.55, "belly hatch: drop pod\n+ guests board here", fontsize=6.0, ha="center", va="center", zorder=8)
 
     # Seats.
     for x, y, t in SEATS:
@@ -169,8 +169,15 @@ def main():
 
     # Walking route from the pilot seat to the shooting counter.
     ax.plot([3.0, 6.0, 21.2], [0.0, 0.0, 0.0], color=C["route"], lw=1.2, ls="--", zorder=5, alpha=0.8)
-    ax.text(14.0, 0.35, "pilot seat to the hold's practice lane: about 21 m  =  3 s sprint, 8 s walk", fontsize=6.8,
+    ax.text(11.0, 0.35, "seat to practice lane: ~21 m = 3 s sprint, 8 s walk", fontsize=6.8,
             ha="center", color=C["route"], zorder=6)
+
+    # Guest spawn pads (friends in your lobby board through the belly hatch and appear here).
+    for gx in (17.0, 18.3, 19.6, 20.9):
+        for gy in (-0.5, 0.5):
+            ax.add_patch(Circle((gx, gy), 0.3, facecolor=C["sage"], edgecolor=C["ink"], lw=0.6, zorder=6))
+    ax.text(19.0, 1.35, "guest spawn pads (8)", fontsize=6.0, ha="center", va="center", color=C["ink"], zorder=8,
+            bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.85))
 
     # Side labels and scale.
     ax.text(16.0, 6.35, "STARBOARD (Rain's right facing the nose)", ha="center", fontsize=7.5, color=C["slate"])

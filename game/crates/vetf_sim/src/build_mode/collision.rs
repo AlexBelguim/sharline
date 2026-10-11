@@ -216,7 +216,31 @@ struct Nodes {
     nodes: Vec<Node>,
 }
 pub fn glb_node_world_matrices(bytes: &[u8]) -> Result<BTreeMap<String, DMat4>, BuildError> {
-    let graph: Nodes = serde_json::from_value(glb_json(bytes)?)?;
+    node_world_matrices(glb_json(bytes)?)
+}
+
+/// The JSON chunk of a GLB whose declared length need not match the file (some exported props' binary chunk is a few
+/// hundred bytes short; the render loader copes, and the node graph only needs the JSON chunk, which comes first).
+pub fn glb_json_lenient(bytes: &[u8]) -> Result<serde_json::Value, BuildError> {
+    let u32_at = |offset: usize| -> Result<u32, BuildError> {
+        let slice = bytes.get(offset..offset + 4).ok_or_else(|| BuildError::Invalid("Truncated GLB".into()))?;
+        Ok(u32::from_le_bytes(slice.try_into().unwrap()))
+    };
+    if u32_at(0)? != 0x46546c67 || u32_at(4)? != 2 || u32_at(16)? != 0x4e4f534a {
+        return Err(BuildError::Invalid("Invalid GLB header".into()));
+    }
+    let count = u32_at(12)? as usize;
+    let chunk = bytes.get(20..20 + count).ok_or_else(|| BuildError::Invalid("Truncated GLB JSON chunk".into()))?;
+    Ok(serde_json::from_slice(chunk)?)
+}
+
+/// [`glb_node_world_matrices`] reading the node graph with [`glb_json_lenient`] (the doors' pivots).
+pub fn glb_node_world_matrices_lenient(bytes: &[u8]) -> Result<BTreeMap<String, DMat4>, BuildError> {
+    node_world_matrices(glb_json_lenient(bytes)?)
+}
+
+fn node_world_matrices(json: serde_json::Value) -> Result<BTreeMap<String, DMat4>, BuildError> {
+    let graph: Nodes = serde_json::from_value(json)?;
     let mut parents = vec![None; graph.nodes.len()];
     for (parent, node) in graph.nodes.iter().enumerate() {
         for &child in &node.children {

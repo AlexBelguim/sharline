@@ -60,6 +60,26 @@ MATS = {
     "Lawn": ((0.80, 0.90, 0.62), "grass_lawn", 2.0, 0.92, 0.0, "grass"),
     "Hedge": ((0.16, 0.26, 0.12), None, 1.0, 0.9, 0.0, "foliage_dense"),
     "Clad": ((0.60, 0.62, 0.50), "greybox_grid", 4.0, 0.85, 0.0, "cladding"),
+    # the water treatment plant (plant.py): Showhome v2/v3 texture families, tinted
+    "PConcrete": ((1.25, 1.3, 1.34), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    "PConcreteDark": ((0.85, 0.88, 0.9), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    "PConcreteStain": ((1.08, 1.1, 1.06), "printed_concrete_weathered", 2.56, 0.85, 0.0, "concrete"),
+    "PSlab": ((1.0, 1.0, 1.0), "foundation_slab", 2.4, 0.85, 0.0, "concrete"),
+    "PBrick": ((1.0, 1.0, 1.0), "brick_red", 1.2, 0.85, 0.0, "brick"),
+    "PSteel": ((2.6, 2.6, 2.6), "metal_scaffold_tube", 1.0, 0.5, 0.6, "metal_heavy"),
+    "PYellow": ((1.0, 1.0, 1.0), "metal_painted_yellow", 2.0, 0.55, 0.0, "metal_heavy"),
+    "PPanel": ((1.02, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
+    "PPanelBlue": ((0.42, 0.55, 0.66), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
+    "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
+    "PSheet": ((0.95, 1.0, 1.05), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
+    "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
+    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PEgg": ((0.80, 0.82, 0.86), None, 1.0, 0.25, 0.9, "metal_heavy"),
+    "PAlgae": ((0.10, 0.17, 0.09), None, 1.0, 0.08, 0.0, "water"),
+    "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
+    "PWoodDesk": ((0.45, 0.33, 0.22), "greybox_grid", 4.0, 0.8, 0.0, "wood_thick"),
+    "PPlastic": ((0.86, 0.86, 0.84), None, 1.0, 0.6, 0.0, "plastic"),
+    "PSandbag": ((0.62, 0.55, 0.40), None, 1.0, 0.95, 0.0, "sand"),
 }
 
 
@@ -481,6 +501,13 @@ VIEWS = {
     "road": ((150.0, 494.5, 1.7), (420.0, 528.0, 2.0), 32),
     "showhome": ((258.0, 676.0, 1.7), (372.0, 664.0, 3.0), 26),
     "showhome_air": ((560.0, 470.0, 120.0, "abs"), (390.0, 720.0, 0.0), 30),
+    # the water treatment plant (plant.py); its yard is at -0.68
+    "plant_air": ((575.0, 150.0, 120.0, "abs"), (790.0, 300.0, 0.0), 28),
+    "plant_weir": ((586.05, 309.31, 1.35, "abs"), (647.4, 313.8, 0.6, "abs"), 24),
+    "plant_gate": ((857.0, 418.0, 1.7), (850.0, 366.0, 6.0), 26),
+    "plant_tanks": ((707.5, 293.0, 2.5, "abs"), (877.0, 311.0, 9.0), 24),
+    "plant_eggs": ((893.0, 262.0, 1.7), (877.0, 311.0, 10.0), 22),
+    "plant_control": ((850.0, 368.0, 8.15, "abs"), (829.0, 352.0, 7.6, "abs"), 18),
 }
 
 
@@ -552,7 +579,7 @@ def render(views, samples, res):
         ex, ey, ez = eye[:3]
         if len(eye) == 3:
             ez = ground_z(ex, ey) + ez
-        tz = ground_z(tgt[0], tgt[1]) + tgt[2]
+        tz = tgt[2] if len(tgt) > 3 else ground_z(tgt[0], tgt[1]) + tgt[2]
         cam.location = (ex, ey, ez)
         cam.rotation_euler = (Vector((tgt[0], tgt[1], tz)) - Vector((ex, ey, ez))).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens

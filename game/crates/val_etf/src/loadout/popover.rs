@@ -40,10 +40,10 @@ pub fn rows(draft: &Draft, pop: Pop, data: &GameData, _ui: &LoadoutUiData) -> Ve
         Pop::Slot(cat) => {
             let equipped = draft.equipped(cat, data).map(|a| a.id.clone());
             let mut v = Vec::new();
-            if data.attachments.is_optional(cat) {
+            if data.part_optional(draft.gun(), cat) {
                 v.push(Row { kind: RowKind::Part(None), equipped: equipped.is_none() });
             }
-            for a in parts_for(data, &draft.weapon, cat) {
+            for a in parts_for(data, draft.gun(), cat) {
                 v.push(Row { kind: RowKind::Part(Some(a.id.clone())), equipped: equipped.as_deref() == Some(&a.id) });
             }
             v
@@ -97,7 +97,7 @@ pub fn preview_part<'a>(
 fn stats_with(v: &View, cat: AttachmentCategory, part: Option<&AttachmentSpec>) -> WeaponStats {
     let draft = &v.edit.draft;
     let parts = parts_with(&draft.equipped_all(v.data), cat, part);
-    weapon_stats(v.data, draft.spec(v.data), &parts)
+    weapon_stats(v.data, draft.gun_spec(v.data).unwrap_or(draft.spec(v.data)), &parts)
 }
 
 /// Rows above six use compact padding (the SMG's ammo picker has eight).
@@ -506,6 +506,8 @@ mod tests {
             attachments: d.rules.default_loadout.attachments.clone(),
             halo: crate::config::halo_from_armor(&d.rules.default_loadout.armor, d),
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         // The gun range's draft: its magazines have their own ammo.
         Draft::from_choice(&c, &BTreeMap::new(), d, None)

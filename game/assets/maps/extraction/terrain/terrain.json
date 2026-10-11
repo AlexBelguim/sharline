@@ -17,7 +17,7 @@
   "offset_m": -32.0,
   "scale_m": 0.001,
   "hole": 65535,
-  "sha256": "ecead4fc08613c56aff702699bcf7f35da2a932bfca5c76819e7a3ed70cc3b38"
+  "sha256": "d9f06c8f5a8f5397decf39ddfb7d18645e38574c024074f595877daa6307ed3e"
  },
  "cover": {
   "file": "cover.bin",
@@ -360,6 +360,6 @@
  "stats": {
   "min_z": -5.3,
   "max_z": 12.265,
-  "holes": 18825
+  "holes": 18560
  }
 }

@@ -219,7 +219,7 @@ pub(crate) fn step_inspect(
     let input = InspectInput {
         dt: time.delta_secs(),
         started: checking && !view.checking,
-        check_s: loadout.0.weapon.spec(&data).mag_check_s,
+        check_s: loadout.0.held(w).spec(&data).mag_check_s,
         held: held.held(Buttons::MAG_CHECK),
         cancel: held.held(Buttons::FIRE)
             || held.held(Buttons::ADS)
