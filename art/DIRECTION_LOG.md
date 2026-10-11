@@ -400,3 +400,24 @@
       part, as frame parts).
     - **Scrap robots:** "design a few of these scrap robots, should like really rusty and maybe half broken mabye some
       lsot a leg or arm that have some gameplay gimick".
+
+30. **Inventory and scrap robots: the user's answers (2026-10-12).**
+    - **Inventory** (`design/systems/INVENTORY.md`, `art/briefs/inventory/`), all as recommended:
+      - **Layout:** INVENTORY replaces LOADOUT. The frame and its ports are on the left, each gun with EDIT and PRESET;
+        what you carry is in the middle; the stash, a container or the armory is on the right.
+      - **Quick use is the rig:** its pouches are the reload wheel, its MED ring the heal ring and its THROW ring the
+        throwable wheel. There are no number-key slots.
+      - **Rules:**
+        - magazines show only the estimate; loose rounds are exact in the stash and rough in a raid;
+        - the link pocket grows from 1x2 to 3x3 with extracts and holds no guns, halos, rigs or bags;
+        - the stash is 10x40, growing to 10x80, plus a starter stash;
+        - containers reveal their items with a short scan;
+        - parts fit in a raid by drag (1 s each); the full GUN EDIT screen is only outside a raid;
+        - there is no carry weight for now.
+      - **Free runs:** a random scrap kit. Extracting brings the loot plus 1-3 salvaged frame parts, and the scrap
+        robot's link pocket is one size bigger.
+    - **Scrap robots** (`art/briefs/player_robots/_S_scrap*.jpg`):
+      - **SC2 claw is built first.** Its crane-claw left arm gives a fast, long, heavy melee swipe and pries crates
+        faster; the cost is one-handed guns only.
+      - **The hitboxes match the shapes:** SC2's arm box grows to the claw, SC5's to its plate, and SC3 gets a squat
+        profile when they are built.
