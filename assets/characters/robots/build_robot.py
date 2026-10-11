@@ -4,7 +4,11 @@
     blender -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- c3
 
 Flags: --quick (no bake, flat zone colours, small renders, nothing exported), --no-render, --no-export,
---views front,side,back,three_quarter,hero,poses, --tex 2048, --samples 24.
+--views turnaround,hero,poses, --tex 2048, --samples 24.
+
+Renders: the concept sheets' three views (front three-quarter, side, back) side by side and stacked under the concept
+(`<id>_vs_concept.jpg`), a hero shot in Rain's jog, and a pose sheet (run, aim, crouch, reload from the front and
+from behind) to check that no gap opens between the rigid parts.
 
 Reads `assets/characters/rain/rain.blend` (her skeleton, clips and sockets; her meshes are dropped) and the frame's
 `frame_<id>.py`. Writes `game/assets/characters/<id>/<id>.glb` and `<id>_arms.glb`,
@@ -32,7 +36,9 @@ GAME_DIR = R.GAME_CHARS / FID
 STATS = {"frame": FID, "prefix": P}
 
 rig = R.open_rain(P)
+R.edit_skeleton(rig, getattr(mod, "SKELETON", None))
 kit = R.Kit(rig, P, mod.PALETTE)
+STATS["skeleton_edits"] = getattr(mod, "SKELETON", {})
 mod.build(kit)
 R.log("parts:", len(kit.parts))
 
@@ -45,6 +51,17 @@ for ob in (lod0, lod1):
     R.normals(ob)
     R.paint_attributes(ob, mod.PALETTE, kit.zones)
 STATS["lod0_tris"], STATS["lod1_tris"] = R.tris(lod0), R.tris(lod1)
+# Triangles per bone group (LOD0 is all triangles now), to see where the budget goes.
+_groups = {vg.index: vg.name for vg in lod0.vertex_groups}
+_per = {}
+for poly in lod0.data.polygons:
+    v = lod0.data.vertices[poly.vertices[0]]
+    name = _groups[v.groups[0].group] if v.groups else "?"
+    key = name.split("_")[0] if name.split("_")[0] in ("index", "middle", "ring", "pinky", "thumb") else name
+    key = "fingers" if key in ("index", "middle", "ring", "pinky", "thumb") else key.replace("_r", "_l")
+    _per[key] = _per.get(key, 0) + 1
+STATS["tris_by_bone"] = dict(sorted(_per.items(), key=lambda kv: -kv[1]))
+R.log("tris by bone:", STATS["tris_by_bone"])
 R.log("LOD0", STATS["lod0_tris"], "tris; LOD1", STATS["lod1_tris"])
 
 # The head's top (for the halo) and the body's bounds.
@@ -127,13 +144,10 @@ if not A.quick and not A.no_export:
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / f"{FID}.blend"), compress=True)
     R.log("saved", OUT_DIR / f"{FID}.blend")
 R.log("stats", STATS)
-if A.no_render:
-    sys.exit(0)
-
 # ------------------------------------------------------------------------------------------------ renders
 os.environ["VALETF_RENDER_CPU"] = "1"
 R.studio()
-views = A.views.split(",")
+views = [] if A.no_render else A.views.split(",")
 quick = A.quick
 out = R.RENDERS if not quick else WORK / "quick"
 out.mkdir(parents=True, exist_ok=True)
@@ -192,12 +206,12 @@ def hold_gun(show):
 done = []
 CENTER = Vector((0, 0, 0.88))
 turn = []
-for v, d in (("front", (0, -1, 0.06)), ("side", (1, 0, 0.04)), ("back", (0, 1, 0.06)),
-             ("three_quarter", (0.8, -1, 0.22))):
-    if v in views:
+# The concept turnarounds' three views: front three-quarter (from the robot's left), side (its left), back.
+for v, d in (("front34", (0.36, -1, 0.07)), ("side", (1, -0.06, 0.05)), ("back", (0, 1, 0.06))):
+    if "turnaround" in views:
         R.a_pose(rig)
         hold_gun(False)
-        turn.append(R.shoot(tmp / f"{FID}_{v}.png", d, CENTER, 1.86, res=res(800, 1100), samples=smp))
+        turn.append(R.shoot(tmp / f"{FID}_{v}.png", d, CENTER, 1.86, res=res(800, 1060), lens=85, samples=smp))
 if turn:
     sh = R.sheet(turn, out / f"{FID}_turnaround.jpg", cols=len(turn))
     done.append(sh)
@@ -212,15 +226,18 @@ if "hero" in views:
                         samples=smp))
     R.save_jpeg(R.load_pixels(done[-1]), out / f"{FID}_hero.jpg")
     done[-1] = out / f"{FID}_hero.jpg"
-if "poses" in views and not quick:
+if "poses" in views:
     shots = []
-    for clip, t in (("Idle", 0.0), ("Walk_F", 0.25), ("Sprint_F", 0.3), ("Crouch_F", 0.3), ("Reload", 0.45),
-                    ("Fall", 0.5), ("Slide", 0.0), ("Death", 1.0)):
-        R.pose_clip(rig, clip, t)
-        hold_gun(clip != "Death")
-        c = Vector((0, 0, 0.55 if clip in ("Slide", "Death", "Crouch_F") else 0.88))
-        shots.append(R.shoot(tmp / f"{FID}_pose_{clip}.png", (0.75, -1, 0.3), c, 1.95, res=(560, 640), lens=50,
-                             samples=32))
+    # Run, aim (the rifle-ready hold every clip lays over its arms), crouch and reload, from the front right (the
+    # gun's side) and from behind on the left.
+    for side, d in (("front", (-0.75, -1, 0.28)), ("back", (0.75, 1, 0.3))):
+        for clip, t, label in (("Jog_F", 0.3, "run"), ("Idle", 0.0, "aim"), ("Crouch_F", 0.3, "crouch"),
+                               ("Reload", 0.45, "reload")):
+            R.pose_clip(rig, clip, t)
+            hold_gun(True)
+            c = Vector((0, 0, 0.62 if clip == "Crouch_F" else 0.88))
+            shots.append(R.shoot(tmp / f"{FID}_pose_{label}_{side}.png", d, c, 1.9, res=res(600, 700), lens=50,
+                                 samples=max(16, smp // 2)))
     done.append(R.sheet(shots, out / f"{FID}_poses.jpg", cols=4))
 R.rest_pose(rig)
 R.log("renders:", [str(p) for p in done])

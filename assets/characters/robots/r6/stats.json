@@ -1,54 +1,77 @@
 {
  "frame": "r6",
  "prefix": "R6",
- "lod0_tris": 31300,
- "lod1_tris": 7998,
+ "skeleton_edits": {
+  "clavicle": 0.075,
+  "upperarm": 0.015,
+  "lowerarm": 0.02
+ },
+ "lod0_tris": 35704,
+ "lod1_tris": 8000,
+ "tris_by_bone": {
+  "spine_03": 6664,
+  "calf_l": 4920,
+  "thigh_l": 4720,
+  "fingers": 3248,
+  "clavicle_l": 2940,
+  "lowerarm_l": 2488,
+  "foot_l": 2128,
+  "head": 1996,
+  "upperarm_l": 1896,
+  "pelvis": 1436,
+  "hand_l": 960,
+  "spine_01": 604,
+  "spine_02": 532,
+  "ball_l": 488,
+  "lowerarm_twist_01_l": 440,
+  "neck_01": 244
+ },
  "head_top_m": 1.704,
  "bounds": [
   [
-   -0.733,
-   -0.212,
-   0.0
+   -0.84,
+   -0.217,
+   -0.0
   ],
   [
-   0.733,
-   0.195,
+   0.84,
+   0.205,
    1.704
   ]
  ],
  "sockets": {
   "R6_SOCKET_Back": [
-   -0.0,
-   0.135,
-   1.205
+   0.0,
+   0.128,
+   1.19
   ],
   "R6_SOCKET_Halo": [
    0.0,
-   0.0005,
+   -0.0045,
    1.924
   ],
   "R6_SOCKET_HandL": [
-   0.5971,
-   -0.0188,
-   1.2667
+   0.7036,
+   0.0015,
+   1.2668
   ],
   "R6_SOCKET_HandR": [
-   -0.6,
-   -0.0393,
+   -0.7065,
+   -0.0191,
    1.2765
   ],
   "R6_SOCKET_HeadTop": [
    0.0,
-   0.0005,
+   -0.0045,
    1.704
   ],
   "R6_SOCKET_RearCam": [
    0.0,
-   0.188,
+   0.19,
    1.335
   ]
  },
- "arms_tris": 12472,
- "glb_mb": 5.61,
- "arms_glb_mb": 2.61
+ "arms_tris": 9032,
+ "glb_mb": 6.6,
+ "arms_glb_mb": 2.38
 }

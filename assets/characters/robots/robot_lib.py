@@ -125,6 +125,8 @@ class Shape:
         """Bevels the sharp convex edges (`w` metres, `segs` segments). The bevels' crest vertices (those with only
         bevel faces round them) are flagged: the painted edge highlight is a soft line along them."""
         bm = self.bm
+        if w < 0.0035:
+            segs = 1  # a small bevel reads as well with one segment
         fl = bm.faces.layers.int.get("bev") or bm.faces.layers.int.new("bev")
         vl = bm.verts.layers.int.get("crest") or bm.verts.layers.int.new("crest")
         edges = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0.0) > math.radians(angle)
@@ -137,6 +139,24 @@ class Shape:
             for v in r["verts"]:
                 if v.link_faces and all(f[fl] for f in v.link_faces):
                     v[vl] = 1
+        return self
+
+    def panels(self, min_area=0.0016, w=0.006, d=0.0022, raised=False, normal=None, min_dot=0.6):
+        """Panel seams on the big faces (call before `bevel`): each face over `min_area` gets a V-groove `w` in from
+        its edges, or, `raised`, becomes a sub-panel standing `d` proud with a chamfered rim. `normal` limits it to
+        faces turned that way."""
+        bm = self.bm
+        nv = Vector(normal).normalized() if normal is not None else None
+        faces = [f for f in bm.faces if len(f.verts) >= 4 and f.calc_area() >= min_area
+                 and min(e.calc_length() for e in f.edges) > 4.5 * w
+                 and (nv is None or f.normal.dot(nv) >= min_dot)]
+        if not faces:
+            return self
+        if raised:
+            bmesh.ops.inset_individual(bm, faces=faces, thickness=w, depth=d, use_even_offset=True)
+        else:
+            bmesh.ops.inset_individual(bm, faces=faces, thickness=w, depth=-d, use_even_offset=True)
+            bmesh.ops.inset_individual(bm, faces=faces, thickness=w * 0.7, depth=d, use_even_offset=True)
         return self
 
     def mirrored(self):
@@ -175,8 +195,9 @@ def _closed(bm):
     return Shape(bm)
 
 
-def loft(F, secs, caps=(True, True), bevel=0.0, segs=2, angle=30.0):
-    """A shell through sections [(c0, [(c1, c2), ...]), ...] (same point count, drawn counter-clockwise)."""
+def loft(F, secs, caps=(True, True), bevel=0.0, segs=2, angle=30.0, panel=None):
+    """A shell through sections [(c0, [(c1, c2), ...]), ...] (same point count, drawn counter-clockwise).
+    `panel`: True or the arguments of `Shape.panels` (seams on the big faces, before the bevel)."""
     bm = bmesh.new()
     rings = [[bm.verts.new(F.p(c0, u, v)) for (u, v) in poly] for c0, poly in secs]
     n = len(rings[0])
@@ -191,18 +212,20 @@ def loft(F, secs, caps=(True, True), bevel=0.0, segs=2, angle=30.0):
         bm.faces.new(rings[-1])
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
     s = _closed(bm)
+    if panel:
+        s.panels(**(panel if isinstance(panel, dict) else {}))
     return s.bevel(bevel, segs, angle) if bevel > 0 else s
 
 
-def prism(F, poly, c0a, c0b, bevel=0.0, segs=2, angle=30.0):
+def prism(F, poly, c0a, c0b, bevel=0.0, segs=2, angle=30.0, panel=None):
     """`poly` (in axes 1, 2) extruded along axis 0 from c0a to c0b."""
-    return loft(F, [(c0a, poly), (c0b, poly)], bevel=bevel, segs=segs, angle=angle)
+    return loft(F, [(c0a, poly), (c0b, poly)], bevel=bevel, segs=segs, angle=angle, panel=panel)
 
 
-def box(F, c, h, ch=0.0, bevel=0.0, segs=2):
+def box(F, c, h, ch=0.0, bevel=0.0, segs=2, panel=None):
     """A box centred at `c` (frame coordinates) with half sizes `h`, its axis-0 edges cut by `ch`."""
     G = F.at(*c)
-    return prism(G, crect(h[1], h[2], ch), -h[0], h[0], bevel=bevel, segs=segs)
+    return prism(G, crect(h[1], h[2], ch), -h[0], h[0], bevel=bevel, segs=segs, panel=panel)
 
 
 def cyl(F, c0a, c0b, r, n=16, rb=None, o1=0.0, o2=0.0, bevel=0.0, segs=2):
@@ -235,6 +258,15 @@ def sphere(c, r, n=16, rings=10, scale=(1, 1, 1)):
     for v in bm.verts:
         v.co = Vector((v.co.x * scale[0], v.co.y * scale[1], v.co.z * scale[2])) + Vector(c)
     return _closed(bm)
+
+
+def bolt(c, normal, r=0.0075, h=0.006, n=6):
+    """A hex bolt head standing on a surface at `c`, facing `normal`."""
+    a = Vector(normal).normalized()
+    ref = Z if abs(a.dot(Z)) < 0.9 else X
+    b = (ref - a * ref.dot(a)).normalized()
+    F = Frame(Vector(c) - a * 0.002, a, b, a.cross(b))
+    return cyl(F, 0.0, h + 0.002, r, n, bevel=r * 0.25, segs=1)
 
 
 def rod(p0, p1, r, n=8, bevel=0.0):
@@ -279,6 +311,34 @@ def open_rain(prefix):
     return rig
 
 
+def edit_skeleton(rig, edits):
+    """Lengthens bones on both sides, e.g. {"clavicle": 0.075}: each named bone grows that many metres along itself
+    and everything below it moves with its tail (a twist bone half-way down it moves half as far at its head).
+    Rain's clips are rotations (and the pelvis's travel), so they play the same on the longer bones; the sockets on
+    the hands move with them."""
+    if not edits:
+        return
+    activate([rig])
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = rig.data.edit_bones
+    for b in eb:
+        b.use_connect = False
+    for s in ("l", "r"):
+        for name, ext in edits.items():
+            b = eb[f"{name}_{s}"]
+            d = (b.tail - b.head).normalized() * ext
+            for c in b.children_recursive:
+                if c.parent == b and "twist" in c.name:
+                    c.head += d * 0.5
+                    c.tail += d
+                else:
+                    c.head += d
+                    c.tail += d
+            b.tail += d
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+
+
 class Kit:
     """Collects a frame's shells per bone and builds the meshes."""
 
@@ -288,7 +348,8 @@ class Kit:
         self.pal = palette  # zone -> dict(color, rough, metal, wear, emit, strength, pattern)
         self.zones = list(palette)
         self.rest = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in rig.data.bones}
-        self.parts = []  # (verts, faces, crest flags per vertex, bone, zone, lod0_only)
+        self.parts = []  # (verts, faces, crest flags per vertex, bone, zone, lod0_only, tone)
+        self.rng = np.random.default_rng(7)
         self.head_top = None
 
     # -------------------------------------------------------------------------------------------- frames
@@ -316,9 +377,11 @@ class Kit:
         `mirror` is False. `lod1=False` drops it from the distant mesh."""
         assert zone in self.pal, zone
         assert bone in self.rest, bone
-        self.parts.append((*shape.data(), bone, zone, not lod1))
+        vary = self.pal[zone].get("vary", 0.07)
+        tone = 1.0 + float(self.rng.uniform(-vary, vary))
+        self.parts.append((*shape.data(), bone, zone, not lod1, tone))
         if mirror and bone.endswith("_l"):
-            self.parts.append((*shape.mirrored().data(), bone[:-2] + "_r", zone, not lod1))
+            self.parts.append((*shape.mirrored().data(), bone[:-2] + "_r", zone, not lod1, tone))
         return shape
 
     def add_sym(self, shape, bone, zone, lod1=True):
@@ -328,7 +391,7 @@ class Kit:
 
     def add_r(self, shape_left, bone_l, zone, lod1=True):
         """A right-side-only part drawn on the left side (mirrored onto the `_r` bone)."""
-        self.parts.append((*shape_left.mirrored().data(), bone_l[:-2] + "_r", zone, not lod1))
+        self.parts.append((*shape_left.mirrored().data(), bone_l[:-2] + "_r", zone, not lod1, 1.0))
 
     # -------------------------------------------------------------------------------------------- hands
     def hand(self, z_palm, z_back, z_finger, z_knuckle, width=1.0, back_plate=True):
@@ -337,24 +400,27 @@ class Kit:
         hb = "hand_l"
         F = self.bone_frame(hb, ref=FRONT)
         # The hand's frame: along the hand, front = the thumb side, up = the back of the hand (T-pose, palm down).
-        heel = loft(F, [(-0.012, crect(0.038 * width, 0.016, 0.008, 0.006, 0.0)),
-                        (0.030, crect(0.044 * width, 0.017, 0.009, 0.006, 0.0))], bevel=0.004, segs=2)
+        t = 0.5 + 0.5 * width  # thickness grows half as fast as the width
+        heel = loft(F, [(-0.012, crect(0.038 * width, 0.016 * t, 0.008, 0.006, 0.0)),
+                        (0.030, crect(0.044 * width, 0.017 * t, 0.009, 0.006, 0.0))], bevel=0.004, segs=2)
         self.add(heel, hb, z_palm)
         if back_plate:
-            plate = loft(F, [(-0.004, crect(0.034 * width, 0.004, 0.003, 0.006, 0.018)),
-                             (0.034, crect(0.040 * width, 0.004, 0.003, 0.006, 0.019))], bevel=0.0025, segs=2)
+            plate = loft(F, [(-0.004, crect(0.034 * width, 0.004, 0.003, 0.006, 0.018 * t)),
+                             (0.034, crect(0.040 * width, 0.004, 0.003, 0.006, 0.019 * t))], bevel=0.0025,
+                         segs=2)
             self.add(plate, hb, z_back)
         # The wrist joint.
-        self.add(sphere(self.head(hb), 0.024, 12, 8), hb, z_knuckle)
+        self.add(sphere(self.head(hb), 0.024 * t, 12, 8), hb, z_knuckle)
         for f, w in (("index", 0.0095), ("middle", 0.0100), ("ring", 0.0095), ("pinky", 0.0085)):
             mb = f"{f}_metacarpal_l"
             L = self.length(mb)
             G = self.bone_frame(mb, ref=FRONT)
-            slab = loft(G, [(L * 0.25, crect(w * width, 0.0145, 0.004, 0.0, 0.001)),
-                            (L * 1.0 - 0.002, crect(w * width, 0.0135, 0.004, 0.0, 0.002))], bevel=0.003, segs=2)
+            slab = loft(G, [(L * 0.25, crect(w * width, 0.0145 * t, 0.004, 0.0, 0.001)),
+                            (L * 1.0 - 0.002, crect(w * width, 0.0135 * t, 0.004, 0.0, 0.002))], bevel=0.003,
+                        segs=2)
             self.add(slab, mb, z_palm)
             if back_plate:
-                cap = box(G, (L * 0.86, 0.0, 0.0135), (L * 0.13, w * width * 0.9, 0.0035), bevel=0.002)
+                cap = box(G, (L * 0.86, 0.0, 0.0135 * t), (L * 0.13, w * width * 0.9, 0.0035), bevel=0.002)
                 self.add(cap, mb, z_back, lod1=False)
             self.phalanges(f, w * 0.92, z_finger, z_knuckle, width)
         # Thumb: thenar block on thumb_01, two segments.
@@ -373,7 +439,7 @@ class Kit:
             tip = 0.75 if k == 2 else 0.95
             seg = loft(G, [(a0, crect(hw, hh, 0.0, 0.0, 0.001)),
                            (a1, crect(hw * tip, hh * tip, 0.0, 0.0, 0.0015))],
-                       bevel=min(hw, hh) * 0.45, segs=2)
+                       bevel=min(hw, hh) * 0.4, segs=1)
             self.add(seg, b, z_finger)
             # The joint barrel at the segment's base (across the finger, along the hand's thumb axis).
             J = Frame(self.head(b), G.a[1], G.a[0], G.a[2])
@@ -383,9 +449,9 @@ class Kit:
     def build_mesh(self, name, keep=None):
         """One mesh from the collected parts (`keep(bone, lod0_only)` filters), with face attributes `zone` and
         `lod0_only`, the point attribute `crest`, one vertex group per bone (weight 1)."""
-        verts, faces, zone, crest, drop, vbone = [], [], [], [], [], []
+        verts, faces, zone, crest, drop, vbone, tones = [], [], [], [], [], [], []
         bones = [b.name for b in self.rig.data.bones]
-        for pv, pf, pe, bone, z, lod0_only in self.parts:
+        for pv, pf, pe, bone, z, lod0_only, tone in self.parts:
             if keep and not keep(bone, lod0_only):
                 continue
             off = len(verts)
@@ -394,6 +460,7 @@ class Kit:
             zone += [self.zones.index(z)] * len(pf)
             crest += pe
             drop += [int(lod0_only)] * len(pf)
+            tones += [tone] * len(pf)
             vbone += [bones.index(bone)] * len(pv)
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
@@ -403,6 +470,8 @@ class Kit:
             a.data.foreach_set("value", vals)
         a = me.attributes.new("crest", "FLOAT", "POINT")
         a.data.foreach_set("value", [float(c) for c in crest])
+        a = me.attributes.new("tone", "FLOAT", "FACE")
+        a.data.foreach_set("value", tones)
         ob = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(ob)
         vb = np.array(vbone)
@@ -535,6 +604,9 @@ def paint_attributes(ob, pal, zones):
     me.attributes["zone"].data.foreach_get("value", zone)
     crest = np.empty(len(me.vertices), dtype=np.float32)
     me.attributes["crest"].data.foreach_get("value", crest)
+    tone = np.ones(nf, dtype=np.float32)
+    if me.attributes.get("tone"):
+        me.attributes["tone"].data.foreach_get("value", tone)
     lv = np.empty(len(me.loops), dtype=np.int32)
     me.loops.foreach_get("vertex_index", lv)
     ls = np.empty(nf, dtype=np.int32)
@@ -554,6 +626,8 @@ def paint_attributes(ob, pal, zones):
         vals = t[zone[face_of_loop]]
         if nm == "props":
             vals[:, 3] = crest[lv]
+        if nm == "paint":
+            vals[:, :3] *= tone[face_of_loop][:, None]
         a = me.color_attributes.get(nm) or me.color_attributes.new(nm, "FLOAT_COLOR", "CORNER")
         a.data.foreach_set("color", vals.ravel())
 
@@ -670,6 +744,7 @@ def paint_nodes(mat, ao_img, look):
 
     chip_noise = noise(look.get("chip_scale", 38.0), 4.0, 0.65)
     blot = noise(4.0, 2.0, 0.5)
+    big = noise(1.6, 2.0, 0.5)
 
     base = paint
     # Hazard stripes on pattern zones: diagonal bands (mirrored across the body).
@@ -681,8 +756,9 @@ def paint_nodes(mat, ao_img, look):
     # Brush strokes: +-18 % around the texture's mid grey.
     bmul = N.math("ADD", 1.0, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), look.get("brush", 0.7)))
     base = N.mulc(base, bmul)
-    # Large soft blotches of tone.
-    base = N.mulc(base, N.math("ADD", 0.93, N.math("MULTIPLY", blot, 0.14)))
+    # Large soft blotches of tone (value variation over the plates).
+    tone_v = N.math("ADD", N.math("MULTIPLY", blot, look.get("blot", 0.16)), N.math("MULTIPLY", big, 0.1))
+    base = N.mulc(base, N.math("ADD", 0.92 - look.get("blot", 0.16) / 2, tone_v))
     # Top-lit: faces toward the sky a touch lighter, toward the floor darker (painted, not lit).
     lit = N.math("ADD", look.get("lit_base", 0.88), N.math("MULTIPLY", N.math("ADD", nrm.outputs[2], 1.0),
                                                            look.get("lit_gain", 0.08)))
@@ -698,10 +774,28 @@ def paint_nodes(mat, ao_img, look):
                   "ADD")
     base = N.mix(N.math("MINIMUM", e_gain, 1.0), base, light)
     # Chipped paint: on the edges, and a few on the faces; zones without wear keep clean.
+    # Chips show dark metal, with a lighter rim of worn paint round them.
     chip_e = N.math("MULTIPLY", edge, N.math("LESS_THAN", chip_noise, N.math("MULTIPLY", wear, 1.05)))
     chip_f = N.math("LESS_THAN", chip_noise, N.math("MULTIPLY", wear, 0.42))
     chip = N.math("MAXIMUM", chip_e, chip_f)
-    base = N.mix(N.math("MULTIPLY", chip, 0.85), base, look.get("chip_color", (0.30, 0.29, 0.27, 1.0)))
+    rim_e = N.math("MULTIPLY", N.math("MINIMUM", N.math("ADD", edge, 0.25), 1.0),
+                   N.math("LESS_THAN", chip_noise, N.math("ADD", N.math("MULTIPLY", wear, 1.05), 0.07)))
+    rim = N.math("MULTIPLY", N.math("SUBTRACT", rim_e, chip), look.get("chip_rim", 0.55))
+    base = N.mix(N.math("MAXIMUM", rim, 0.0), base, N.mulc(base, 1.7))
+    base = N.mix(N.math("MULTIPLY", chip, 0.9), base, look.get("chip_color", (0.05, 0.05, 0.05, 1.0)))
+    # Rust streaks: thin vertical runs (a noise stretched along Z), where the paint wears.
+    if look.get("rust", 0.0) > 0:
+        sm = N.node("ShaderNodeMapping")
+        N.link(tc, sm.inputs[0])
+        sm.inputs["Scale"].default_value = (70.0, 70.0, 6.0)
+        sn = N.node("ShaderNodeTexNoise")
+        N.link(sm.outputs[0], sn.inputs["Vector"])
+        sn.inputs["Scale"].default_value = 1.0
+        sn.inputs["Detail"].default_value = 2.0
+        streak = N.math("MULTIPLY", N.smooth(0.58, 0.74, sn.outputs["Fac"]), N.smooth(0.45, 0.7, blot))
+        streak = N.math("MULTIPLY", streak, N.math("MULTIPLY", wear, look.get("rust", 0.0) * 3.0))
+        base = N.mix(N.math("MINIMUM", streak, 0.6), base,
+                     N.mix(1.0, base, look.get("stain_color", (0.30, 0.17, 0.08, 1.0)), "MULTIPLY"))
     # Rust or dust: a warm stain near the chips and toward the feet.
     low = N.math("SUBTRACT", 1.0, N.smooth(0.02, look.get("dirt_height", 0.4), pz))
     stain = N.math("MULTIPLY", N.math("ADD", N.math("MULTIPLY", low, 0.6),
@@ -859,7 +953,7 @@ def strip_attributes(ob):
     me = ob.data
     for nm in [a.name for a in me.color_attributes]:
         me.color_attributes.remove(me.color_attributes[nm])
-    for nm in ("zone", "crest", "lod0_only"):
+    for nm in ("zone", "crest", "lod0_only", "tone"):
         a = me.attributes.get(nm)
         if a:
             me.attributes.remove(a)
@@ -927,11 +1021,12 @@ def rest_pose(rig):
     bpy.context.view_layer.update()
 
 
-def a_pose(rig, deg=55.0, elbow=12.0):
-    """Arms down like the concept sheets (the T-pose is only the rest pose)."""
+def a_pose(rig, deg=52.0, elbow=14.0, legs=3.5):
+    """Arms down and legs a little apart like the concept sheets (the T-pose is only the rest pose)."""
     rest_pose(rig)
     for s, sign in (("l", 1.0), ("r", -1.0)):
-        for b, ang, axis in ((f"upperarm_{s}", deg * sign, "Y"), (f"lowerarm_{s}", -elbow * sign, "Z")):
+        for b, ang, axis in ((f"upperarm_{s}", deg * sign, "Y"), (f"lowerarm_{s}", -elbow * sign, "Z"),
+                             (f"thigh_{s}", -legs * sign, "Y"), (f"foot_{s}", legs * sign, "Y")):
             pb = rig.pose.bones[b]
             head = pb.head.copy()
             r = Matrix.Translation(head) @ Matrix.Rotation(math.radians(ang), 4, axis) @ Matrix.Translation(-head)
@@ -1107,7 +1202,8 @@ def compare(top_path, bottom_path, out):
 
 def write_json(path, data):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text(json.dumps(data, indent=1))
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(data, indent=1) + "\n")
 
 
 def args():
@@ -1120,5 +1216,5 @@ def args():
     p.add_argument("--samples", type=int, default=24, help="bake samples")
     p.add_argument("--no-render", action="store_true")
     p.add_argument("--no-export", action="store_true")
-    p.add_argument("--views", default="front,side,back,three_quarter,hero,poses")
+    p.add_argument("--views", default="turnaround,hero,poses")
     return p.parse_args(argv)
