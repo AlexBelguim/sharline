@@ -586,6 +586,10 @@ VIEWS = {
     "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=0.0)),
     "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=0.0)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
+    # the container park (container_park.py): its pad is at +1.2, the deck at +3.7
+    "cp_air": ((757.0, 540.0, 72.0, "abs"), (860.0, 636.0, 0.0), 28),
+    "cp_gate": ((857.0, 571.0, 1.7), (857.0, 630.0, 3.0), 26),
+    "cp_deck": ((817.0, 659.5, 5.3, "abs"), (872.0, 660.0, 4.4, "abs"), 22),
     "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
     "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }
