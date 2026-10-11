@@ -64,6 +64,6 @@ def draw(ax, d, scale=1.0, bld_col='#a08d7c', road_col='#f7f4ee', alpha_bld=1.0,
         col = bld_col
         if roof_colours:
             col = tuple(np.clip(np.array(pr['roof_rgb']) / 255 * 0.85 + 0.1, 0, 1))
-        a = alpha_bld if (not highlight_study or pr.get('in_study')) else 0.45
+        a = alpha_bld if (not highlight_study or pr.get('in_play', pr.get('in_study'))) else 0.45
         ax.add_patch(Polygon(np.array(f['geometry']['coordinates'][0]), fc=col, ec='#6e6052', lw=0.15 * scale,
                              alpha=a, zorder=4))

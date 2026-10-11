@@ -1,7 +1,8 @@
-"""The two plan images: the labelled real area (ortho underlay) and the numbered zone plan (game layout).
+"""The two plan images: the labelled real area with the play boundary (ortho underlay) and the numbered zone plan.
 
 usage: python -I make_maps.py <work_dir> <data_dir> <game_dir> <out_dir>
 Writes out_dir/real_area_labelled.jpg, out_dir/zone_plan.png and work/travel.json.
+Since DIRECTION_LOG 26 the play boundary is layout_real.PLAY (the top cropped, 1:1, no cut bands).
 """
 import json
 import math
@@ -16,7 +17,8 @@ matplotlib.use('Agg')
 import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib.patches import FancyArrow, Polygon, Rectangle  # noqa: E402
+from matplotlib.patches import FancyArrow, PathPatch, Polygon, Rectangle  # noqa: E402
+from matplotlib.path import Path as MPath  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import layout_real as LR  # noqa: E402
@@ -28,21 +30,31 @@ work, data, game, out = sys.argv[1:5]
 os.makedirs(out, exist_ok=True)
 HALO = [pe.withStroke(linewidth=3, foreground='white')]
 HALO_D = [pe.withStroke(linewidth=3, foreground='black')]
+MEAS = json.load(open(os.path.join(work, 'crop_measure.json')))
 
 
 def scalebar(ax, x, y, L=500, label='500 m', color='black'):
-    ax.add_patch(Rectangle((x, y), L / 2, 8, fc=color, ec=color, zorder=20))
-    ax.add_patch(Rectangle((x + L / 2, y), L / 2, 8, fc='white', ec=color, zorder=20))
-    ax.text(x, y + 16, '0', fontsize=9, zorder=21, path_effects=HALO)
-    ax.text(x + L, y + 16, label, fontsize=9, ha='center', zorder=21, path_effects=HALO)
+    ax.add_patch(Rectangle((x, y), L / 2, 8, fc=color, ec=color, zorder=40))
+    ax.add_patch(Rectangle((x + L / 2, y), L / 2, 8, fc='white', ec=color, zorder=40))
+    ax.text(x, y + 16, '0', fontsize=9, zorder=41, path_effects=HALO)
+    ax.text(x + L, y + 16, label, fontsize=9, ha='center', zorder=41, path_effects=HALO)
 
 
 def north(ax, x, y):
-    ax.add_patch(FancyArrow(x, y, 0, 70, width=12, head_width=34, head_length=30, color='black', zorder=20))
-    ax.text(x, y + 112, 'N', ha='center', fontsize=13, weight='bold', zorder=21, path_effects=HALO)
+    ax.add_patch(FancyArrow(x, y, 0, 70, width=12, head_width=34, head_length=30, color='black', zorder=40))
+    ax.text(x, y + 112, 'N', ha='center', fontsize=13, weight='bold', zorder=41, path_effects=HALO)
 
 
-# =============================================================== 1. the real area, labelled
+def ring_path(outer, inner):
+    o = np.vstack([outer, outer[:1]])
+    i = np.vstack([inner, inner[:1]])
+    verts = np.vstack([o, i])
+    codes = ([MPath.MOVETO] + [MPath.LINETO] * (len(o) - 2) + [MPath.CLOSEPOLY]
+             + [MPath.MOVETO] + [MPath.LINETO] * (len(i) - 2) + [MPath.CLOSEPOLY])
+    return MPath(verts, codes)
+
+
+# =============================================================== 1. the real area with the play boundary
 G = json.load(open(os.path.join(work, 'grid.json')))
 x0, x1, y0, y1 = -1860.0, 570.0, -990.0, 570.0
 im = Image.open(os.path.join(work, 'local_ortho_0p5.jpg'))
@@ -56,81 +68,81 @@ grey = a.mean(-1, keepdims=True)
 a = np.clip((0.55 * a + 0.45 * grey) * 0.85 + 0.12, 0, 1)
 fig, ax = plt.subplots(figsize=(24, 24 * (y1 - y0) / (x1 - x0)), dpi=100)
 ax.imshow(a, extent=(x0, x1, y0, y1), zorder=0)
-st = json.load(open(os.path.join(game, 'stats.json')))
-C, A, N = (np.array(st['axis'][k]) for k in ('c', 'a', 'n'))
-for i, b in enumerate(st['bands']):
-    poly = [C + A * b['u1'] + N * -900, C + A * b['u2'] + N * -900, C + A * b['u2'] + N * 900, C + A * b['u1'] + N * 900]
-    # clip the band drawing to the study area by drawing it with the study outline as clip path
-    patch = Polygon(poly, fc=(0.85, 0.1, 0.1, 0.30), ec=(0.7, 0, 0, 0.9), lw=1.5, hatch='///', zorder=5)
-    ax.add_patch(patch)
-    clip = Polygon(LR.STUDY, transform=ax.transData)
-    patch.set_clip_path(clip)
-    m = C + A * (b['u1'] + b['u2']) / 2 + N * 330
-    ax.text(m[0], m[1], f"cut {b['what'][0]}\n{b['width']:.0f} m", color='white', fontsize=13, weight='bold',
-            ha='center', va='center', zorder=12, path_effects=HALO_D)
-ax.add_patch(Polygon(LR.STUDY, fill=False, ec='black', lw=5, zorder=8))
-ax.add_patch(Polygon(LR.STUDY, fill=False, ec='#ffd23f', lw=2.5, zorder=9))
-# rail, river labels
-mapdraw_rail = mapdraw.load(data, 'rail')
-for f in mapdraw_rail['features']:
+# the cropped strip (phase-A outline minus the play area), greyed and hatched
+crop_patch = PathPatch(ring_path(LR.STUDY, LR.PLAY[::-1]), fc=(0.15, 0.15, 0.15, 0.42), ec='none', hatch='\\\\',
+                       zorder=5)
+ax.add_patch(crop_patch)
+ax.add_patch(Polygon(LR.STUDY, fill=False, ec='#ffd23f', lw=1.6, ls=(0, (6, 4)), zorder=8))
+ax.add_patch(Polygon(LR.PLAY, fill=False, ec='black', lw=5.5, zorder=9))
+ax.add_patch(Polygon(LR.PLAY, fill=False, ec='#ff6d00', lw=2.8, zorder=10))
+for f in mapdraw.load(data, 'rail')['features']:
     if f['geometry']['type'] == 'LineString' and f['properties'].get('railway') == 'rail':
         p = np.array(f['geometry']['coordinates'])
         ax.plot(*p.T, color='black', lw=3.5, zorder=6)
         ax.plot(*p.T, color='white', lw=1.5, zorder=6.1, dashes=(5, 5))
-names = {}
-for f in mapdraw.load(data, 'streets')['features']:
-    p = f['properties']
-    if f['geometry']['type'] == 'LineString' and p.get('name'):
-        names.setdefault(p['name'], []).append(np.array(f['geometry']['coordinates']))
-STREET_LABELS = ['Leiestraat', 'Brugstraat', 'Kasteelstraat', 'Koestraat', 'Ten Brielenlaan', 'Duivenstraat',
-                 'Komenstraat', 'Magdalenastraat', 'Hansbekestraat', 'Speiestraat', 'Molenstraat', 'Stationsstraat',
-                 'Westmolenstraat', 'Nieuwstraat', 'Sint-Medardusstraat', 'Akademiestraat', 'Klapperstraat']
-for nm in STREET_LABELS:
-    if nm not in names:
+# the edge roads, highlighted
+for name, d, pts in LR.EDGE:
+    p = np.asarray(pts, float)
+    if 'cemetery' in name or 'chapel' in name:
         continue
-    segs = names[nm]
-    seg = max(segs, key=lambda s: np.hypot(*np.diff(s, axis=0).T).sum())
-    mid = seg[len(seg) // 2]
-    d = seg[min(len(seg) - 1, len(seg) // 2 + 1)] - seg[max(0, len(seg) // 2 - 1)]
-    ang = math.degrees(math.atan2(d[1], d[0]))
-    if ang > 90:
-        ang -= 180
-    if ang < -90:
-        ang += 180
-    ax.text(mid[0], mid[1], nm, fontsize=8.5, color='#1a1a1a', rotation=ang, ha='center', va='center', zorder=11,
-            rotation_mode='anchor', path_effects=HALO)
+    ax.plot(*p.T, color='#ffe082', lw=7, zorder=11, solid_capstyle='round', alpha=0.95)
+    ax.plot(*p.T, color='#e65100', lw=2.2, zorder=11.1, solid_capstyle='round')
+    mid = p[len(p) // 2]
+    dvec = p[min(len(p) - 1, len(p) // 2 + 1)] - p[max(0, len(p) // 2 - 1)]
+    ang = math.degrees(math.atan2(dvec[1], dvec[0]))
+    ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
+    ax.text(mid[0] - 6, mid[1] + 18, name, fontsize=11, weight='bold', color='#bf360c', rotation=ang, ha='center',
+            rotation_mode='anchor', zorder=12, path_effects=HALO)
+# the cemeteries
+NEW = np.array([(-1344, -229), (-1355, -261), (-1367, -321), (-1374, -383), (-1422, -383), (-1506, -397),
+                (-1592, -419), (-1670, -444), (-1690, -422), (-1562, -266), (-1537, -210), (-1500, -201), (-1483, -194),
+                (-1407, -208), (-1346, -226)])
+OLD = np.array([(-788, 209), (-820, 318), (-988, 246), (-971, 190), (-968, 144), (-790, 208)])
+ax.add_patch(Polygon(NEW, fc=(0.2, 0.75, 0.3, 0.25), ec='#1b5e20', lw=2.5, zorder=7))
+ax.add_patch(Polygon(OLD, fc=(0.85, 0.1, 0.1, 0.25), ec='#b71c1c', lw=2.5, zorder=7))
+oc = OLD.mean(0)
+ax.plot([OLD[:, 0].min() + 20, OLD[:, 0].max() - 20], [OLD[:, 1].min() + 20, OLD[:, 1].max() - 20], color='#b71c1c',
+        lw=3, zorder=7.5)
+ax.plot([OLD[:, 0].min() + 20, OLD[:, 0].max() - 20], [OLD[:, 1].max() - 20, OLD[:, 1].min() + 20], color='#b71c1c',
+        lw=3, zorder=7.5)
+ax.text(oc[0], oc[1] + 95, 'OLD cemetery\n(Oude Stedelijke Begraafplaats)\nout of the map', fontsize=11, weight='bold',
+        color='#b71c1c', ha='center', zorder=13, path_effects=HALO)
+ax.text(-1520, -330, 'NEW cemetery\n(Parkbegraafplaats)\nits top = the edge', fontsize=11, weight='bold',
+        color='#1b5e20', ha='center', zorder=13, path_effects=HALO)
 LAB = [
-    (1, 'town_hall', 'Town hall (Stadhuis)'), (2, 'sint_maartensplein', 'Sint-Maartensplein'),
+    (1, 'town_hall', 'Town hall'), (2, 'sint_maartensplein', 'Sint-Maartensplein'),
     (3, 'church_tower', 'Sint-Medarduskerk'), (4, 'steenakker', 'Steenakker'), (5, 'bridge_mid', 'Road bridge'),
-    (6, 'station', 'Station'), (7, 'tobacco_museum', 'Tobacco museum'), (8, 'windmill', 'Briekenmolen'),
+    (6, 'station', 'STATION'), (7, 'tobacco_museum', 'Tobacco museum'), (8, 'windmill', 'Briekenmolen'),
     (9, 'museum_footbridge', 'Footbridge (museum)'), (10, 'balokkenbrug', 'Balokkenbrug'),
-    (11, 'marina', 'Marina (old-arm mouth)'), (12, 'bird_hide', 'Bird hide'),
-    (13, 'park_cemetery', 'Parkbegraafplaats'), (14, 'old_cemetery', 'Old cemetery'),
-    (15, 'lege_kruise', 'Lege Kruise'), (16, 'vrijdagmarkt', 'Vrijdagmarkt'),
-    (17, 'old_arm_footbridge', 'Old-arm footbridge'), (18, 'building_site_field', 'Bare plot'),
+    (11, 'marina', 'Marina'), (12, 'bird_hide', 'Bird hide'), (15, 'lege_kruise', 'Lege Kruise'),
+    (16, 'vrijdagmarkt', 'Vrijdagmarkt'), (17, 'old_arm_footbridge', 'Old-arm footbridge'),
 ]
-OFF = {16: (14, 12), 3: (-14, -18, 'right'), 8: (-14, -14, 'right'), 2: (14, 8), 1: (14, -20)}
+OFF = {16: (14, 12), 3: (-14, -18, 'right'), 8: (-14, -14, 'right'), 2: (14, 8), 1: (14, -20), 6: (16, 10)}
 for n_, k, label in LAB:
     x, y = LR.LANDMARKS[k]
-    ax.plot(x, y, 'o', ms=17, mfc='#c62828', mec='white', mew=2, zorder=14)
+    big = k == 'station'
+    ax.plot(x, y, 'o', ms=24 if big else 17, mfc='#c62828', mec='white', mew=2, zorder=14)
     ax.text(x, y, str(n_), color='white', fontsize=8.5, weight='bold', ha='center', va='center', zorder=15)
     o = OFF.get(n_, (14, -16))
-    ax.text(x + o[0], y + o[1], label, fontsize=10, weight='bold', color='#111', zorder=15, path_effects=HALO,
-            ha=o[2] if len(o) > 2 else 'left')
-BIG = [((-260, -330), 'LEIE (canalised, 48-60 m wide)', -21), ((-1350, -460), 'LEIE', -2),
+    ax.text(x + o[0], y + o[1], label, fontsize=14 if big else 10, weight='bold', color='#111', zorder=15,
+            path_effects=HALO, ha=o[2] if len(o) > 2 else 'left')
+BIG = [((-260, -330), 'LEIE (canal, 48-60 m wide)', -21), ((-1350, -460), 'LEIE', -2),
        ((-760, -640), 'DE BALOKKEN', 0), ((-640, -880), 'old Leie arm = border', -22),
        ((200, -500), 'FRANCE\n(Wervicq-Sud)', 0), ((-1700, 300), 'WALLONIA\n(Comines-Warneton)', 0),
-       ((-1000, 420), 'railway (line 69)', 25), ((-700, 80), 'WERVIK', 0)]
+       ((-1000, 420), 'railway', 25), ((-430, 20), 'WERVIK', 0), ((-1180, 120), 'cropped', 25),
+       ((-120, 380), 'cropped', -15)]
 for (x, y), t, rot in BIG:
     ax.text(x, y, t, fontsize=15 if t.isupper() or '\n' in t else 12, color='#0d2b45', weight='bold', ha='center',
             rotation=rot, zorder=13, path_effects=HALO, alpha=0.9)
-ax.text(x0 + 30, y1 - 40, 'Wervik: the real area (as read from your outline) and the proposed cuts',
-        fontsize=20, weight='bold', zorder=22, path_effects=HALO)
-ax.text(x0 + 30, y1 - 90, f"Yellow outline: the area you described, {st['study_area_km2']:.2f} km², {st['length_real_m']} m "
-        f"along the river.  Red hatched: the three bands removed in the plan (total "
-        f"{sum(b['width'] for b in st['bands']):.0f} m); everything west of a band slides east.\n"
-        f"Result: {st['length_game_m']} m long, {st['play_area_km2']:.2f} km² of play space (the extraction map is 1.43 km²). "
-        f"Local frame: metres, origin = the town hall.", fontsize=11.5, zorder=22, path_effects=HALO, va='top')
+ax.text(x0 + 30, y1 - 40, 'Wervik: the play boundary after your answer (crop the top)', fontsize=20, weight='bold',
+        zorder=22, path_effects=HALO)
+ax.text(x0 + 30, y1 - 88,
+        f"Orange: the new play boundary, {MEAS['play_area_km2']:.2f} km², {MEAS['length_m']} m long x "
+        f"{MEAS['width_median_m']} m (median width; 420-1000 m), all at 1:1, no cuts.  Dashed yellow: the phase-A outline "
+        f"({MEAS['study_area_km2']:.2f} km²); hatched: the {MEAS['cropped_km2']:.2f} km² cropped.\n"
+        'The edge: the top of the new cemetery, then Hansbekestraat > Barrierestraat > Komenstraat > Lege Kruise > '
+        'Duivenstraat > Steenakker > Molenstraat to the station. The edge roads stay playable; the far facades are the wall.',
+        fontsize=11.5, zorder=22, path_effects=HALO, va='top')
 scalebar(ax, x0 + 60, y0 + 70)
 north(ax, x1 - 80, y0 + 60)
 ax.text(x1 - 10, y0 + 12, 'Orthophoto: Digitaal Vlaanderen (winter 2025, Modellicentie Gratis Hergebruik). '
@@ -145,28 +157,17 @@ fig.savefig(os.path.join(out, 'real_area_labelled.jpg'), dpi=100, pil_kwargs=dic
 plt.close(fig)
 print('real_area_labelled.jpg')
 
-# =============================================================== 2. the zone plan (game layout)
-pb = np.array(json.load(open(os.path.join(game, 'play_boundary.geojson')))['geometry']['coordinates'][0])
-gx0, gx1, gy0, gy1 = -1840.0, 600.0, -850.0, 560.0
-fig, ax = plt.subplots(figsize=(24, 24 * (gy1 - gy0) / (gx1 - gx0)), dpi=100)
+# =============================================================== 2. the zone plan
+pb = LR.PLAY
+gx0, gx1, gy0, gy1 = -1870.0, 570.0, -990.0, 570.0
+fig, ax = plt.subplots(figsize=(28, 28 * (gy1 - gy0) / (gx1 - gx0)), dpi=100)
 ax.set_facecolor('#e9e4da')
-mapdraw.draw(ax, game, scale=0.55, bld_col='#b9aa99', highlight_study=True)
-outside = Polygon([(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1)], fc=(1, 1, 1, 0.55), ec='none', zorder=6)
-ax.add_patch(outside)
-outside.set_clip_path(Polygon(pb, transform=ax.transData))  # placeholder, replaced below
-outside.remove()
-# grey out everything outside the play boundary with an even-odd compound path
-from matplotlib.path import Path as MPath  # noqa: E402
-
-outer = np.array([(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1), (gx0, gy0)])
-verts = np.vstack([outer, pb[::-1], pb[-1:]])
-codes = [MPath.MOVETO] + [MPath.LINETO] * 3 + [MPath.CLOSEPOLY] + [MPath.MOVETO] + [MPath.LINETO] * (len(pb) - 1) + [MPath.CLOSEPOLY]
-from matplotlib.patches import PathPatch  # noqa: E402
-
-ax.add_patch(PathPatch(MPath(verts, codes), fc=(0.96, 0.95, 0.93, 0.72), ec='none', zorder=6))
+mapdraw.draw(ax, game, scale=0.6, bld_col='#b9aa99', highlight_study=True)
+outer = np.array([(gx0, gy0), (gx1, gy0), (gx1, gy1), (gx0, gy1)])
+ax.add_patch(PathPatch(ring_path(outer, pb[::-1]), fc=(0.96, 0.95, 0.93, 0.72), ec='none', zorder=6))
 ax.add_patch(Polygon(pb, fill=False, ec='#b00020', lw=3, zorder=7))
 HEAT = {'hot': (0.86, 0.16, 0.12), 'warm': (0.95, 0.62, 0.10), 'quiet': (0.20, 0.55, 0.35)}
-ZOFF = {10: (25, 35), 2: (-40, 0), 5: (-60, -32), 11: (45, -70)}
+ZOFF = {2: (-40, 0), 5: (-60, -32), 11: (40, -60), 12: (-120, -40), 10: (0, 25)}
 for zid, name, loot, heat, poly in PD.ZONES:
     col = HEAT[heat]
     ax.add_patch(Polygon(poly, fc=(*col, 0.16), ec=(*col, 0.95), lw=2.2, zorder=8, ls='-' if heat == 'hot' else '--'))
@@ -175,15 +176,18 @@ for zid, name, loot, heat, poly in PD.ZONES:
     ax.text(*c, str(zid), color='white', fontsize=13, weight='bold', ha='center', va='center', zorder=16)
 for sid, name, side, (x, y) in PD.SPAWNS:
     ax.plot(x, y, marker='^', ms=22, mfc='#1565c0', mec='white', mew=2, zorder=17)
-    ax.text(x, y - 38, sid, color='#0d47a1', fontsize=12, weight='bold', ha='center', zorder=17, path_effects=HALO)
+    ax.text(x, y - 40, sid, color='#0d47a1', fontsize=12, weight='bold', ha='center', zorder=17, path_effects=HALO)
 KCOL = {'always': '#2e7d32', 'timed': '#6a1b9a', 'paid': '#ef6c00', 'conditional': '#00838f'}
+XOFF = {'X1': (18, 22), 'X6': (18, -30), 'X2': (-215, 22), 'X3': (18, -30)}
 for xid, name, kind, who, (x, y), cond in PD.EXTRACTS:
     ax.plot(x, y, marker='D', ms=19, mfc=KCOL[kind], mec='white', mew=2, zorder=17)
-    ax.text(x + 18, y + 14, f'{xid} {name}', color=KCOL[kind], fontsize=11.5, weight='bold', zorder=17,
+    o = XOFF.get(xid, (18, 14))
+    ax.text(x + o[0], y + o[1], f'{xid} {name}', color=KCOL[kind], fontsize=12, weight='bold', zorder=17,
             path_effects=HALO)
 for cid, name, (x, y), note in PD.CROSSINGS:
     ax.plot(x, y, marker='s', ms=17, mfc='#fdd835', mec='black', mew=1.5, zorder=16)
-    ax.text(x - 14, y - 30, cid, fontsize=11, weight='bold', ha='right', zorder=16, path_effects=HALO)
+    ax.text(x - 14, y + (14 if cid == 'C3' else -32), f'{cid} {name}', fontsize=11, weight='bold', ha='right', zorder=16,
+            path_effects=HALO)
 for pid, name, (x, y), h in PD.PERCHES:
     ax.plot(x, y, marker='*', ms=26, mfc='#212121', mec='white', mew=1.5, zorder=18)
 for lid, name, p, q in PD.SIGHTLINES:
@@ -191,37 +195,28 @@ for lid, name, p, q in PD.SIGHTLINES:
                 zorder=12)
     m = (np.array(p) + np.array(q)) / 2
     ax.text(*m, lid, color='#6a1b9a', fontsize=10, weight='bold', zorder=12, path_effects=HALO)
-# seams of the closed bands
-for b in st['bands']:
-    u = b['u1'] + b['width']                 # the east edge stays put
-    p0, p1 = C + A * u + N * -900, C + A * u + N * 900
-    ax.plot([p0[0], p1[0]], [p0[1], p1[1]], color='#b00020', lw=1.2, ls=':', zorder=9)
-    m = C + A * u + N * 420
-    ax.text(m[0], m[1], f"seam {b['what'][0]}", color='#b00020', fontsize=9, rotation=-26, zorder=9,
-            path_effects=HALO)
-# legend panel (west of the play area)
-lx, ly = gx0 + 20, gy1 - 25
-ax.add_patch(Rectangle((gx0, gy0), 470, gy1 - gy0, fc='white', ec='#999', lw=1, zorder=29))
-ax.text(lx, ly, 'Wervik: zone plan\n(phase A, game layout)', fontsize=18, weight='bold', zorder=30, va='top')
-ax.text(lx, ly - 75, f"{st['length_game_m']} m long, ~750 m wide, {st['play_area_km2']:.2f} km², 16 players.\n"
-        'The centre is 1:1. Three bands of 1960s-80s\nhousing and Balokken meadow are cut (red\n'
-        'dotted seams); everything west of a seam\nslid east by the band width.',
-        fontsize=10.5, zorder=30, va='top')
+# legend panel, top left (outside the play area)
+bx0, bx1, by1, by0 = gx0 + 10, -1360, gy1 - 10, -175
+ax.add_patch(Rectangle((bx0, by0), bx1 - bx0, by1 - by0, fc='white', ec='#999', lw=1, zorder=29))
+lx, ly = bx0 + 12, by1 - 12
+ax.text(lx, ly, 'Wervik: zone plan', fontsize=18, weight='bold', zorder=30, va='top')
+ax.text(lx, ly - 34, f"{MEAS['play_area_km2']:.2f} km², {MEAS['length_m']} m x ~{MEAS['width_median_m']} m, "
+        f"1:1, 16 players.\nThe top cropped (your answer); no cuts.", fontsize=10.5, zorder=30, va='top')
 rows = [f'{zid:>2} {name} [{loot}]' for zid, name, loot, heat, poly in PD.ZONES]
 for i, t in enumerate(rows):
     col = HEAT[PD.ZONES[i][3]]
-    ax.text(lx, ly - 230 - i * 22, t, fontsize=9.5, color=col, weight='bold', zorder=30, va='top', family='monospace')
-ky = ly - 230 - len(rows) * 22 - 14
-legend = [('^', '#1565c0', 'Spawn zone (S7, S8 open with 16 players)'), ('D', '#2e7d32', 'Extract: always'),
+    ax.text(lx, ly - 92 - i * 21, t, fontsize=9.5, color=col, weight='bold', zorder=30, va='top', family='monospace')
+ky = ly - 92 - len(rows) * 21 - 10
+legend = [('^', '#1565c0', 'Spawn zone (S7, S8: 16 players)'), ('D', '#2e7d32', 'Extract: always'),
           ('D', '#6a1b9a', 'Extract: timed'), ('D', '#ef6c00', 'Extract: paid'),
-          ('D', '#00838f', 'Extract: conditional'), ('s', '#fdd835', 'River crossing (chokepoint)'),
-          ('*', '#212121', 'Perch: belfry ~30 m, mill stage 3 m,\n    Balokken lookout 6 m')]
+          ('D', '#00838f', 'Extract: conditional'), ('s', '#fdd835', 'Crossing (chokepoint)'),
+          ('*', '#212121', 'Perch: belfry ~30 m, windmill ring 3 m,\n    lookout 6 m')]
 for i, (mk, col, t) in enumerate(legend):
-    ax.plot(lx + 12, ky - i * 26 - 8, marker=mk, ms=12, mfc=col, mec='black' if mk == 's' else 'white', zorder=31)
-    ax.text(lx + 34, ky - i * 26, t, fontsize=9.5, zorder=30, va='top')
-ax.text(lx, ky - len(legend) * 26 - 20, 'Purple arrows: key sight lines L1-L6.\nZones: red hot, orange warm, green quiet.',
+    ax.plot(lx + 12, ky - i * 24 - 8, marker=mk, ms=12, mfc=col, mec='black' if mk == 's' else 'white', zorder=31)
+    ax.text(lx + 34, ky - i * 24, t, fontsize=9.5, zorder=30, va='top')
+ax.text(lx, ky - len(legend) * 24 - 16, 'Purple: key sight lines L1-L6. Zones: red hot,\norange warm, green quiet.',
         fontsize=9.5, zorder=30, va='top')
-scalebar(ax, gx1 - 600, gy0 + 40)
+scalebar(ax, gx1 - 620, gy0 + 40)
 north(ax, gx1 - 50, gy0 + 40)
 ax.text(gx1 - 10, gy0 + 8, 'Base data © OpenStreetMap contributors (ODbL); GRB © Digitaal Vlaanderen.', fontsize=8,
         ha='right', zorder=30, path_effects=HALO)
@@ -234,44 +229,49 @@ fig.savefig(os.path.join(out, 'zone_plan.png'), dpi=100)
 plt.close(fig)
 print('zone_plan.png')
 
-# =============================================================== travel times (game layout)
+# =============================================================== travel times (1:1 layout)
 SPRINT = 7.0
 URBAN = 1.25      # street-grid detour factor
+CANAL = np.array(PD.CANAL, float)
+CROSS = {c[0]: np.array(c[2], float) for c in PD.CROSSINGS}
+
+
+def canal_y(x):
+    return float(np.interp(x, CANAL[:, 0], CANAL[:, 1]))
+
+
+def region(p):
+    x, y = p
+    if y >= canal_y(x):
+        return 'town'
+    return 'balokken' if x < -255 else 'border'
 
 
 def d(p, q):
-    return float(np.hypot(*(np.array(p) - np.array(q))))
-
-
-south = {'C1': PD.CROSSINGS[0][2], 'C2': PD.CROSSINGS[1][2], 'C4': PD.CROSSINGS[3][2]}
-
-
-def is_south(p):
-    # Balokken / the marina side: south of the river line through the crossings
-    x, y = p
-    return y < -300 - 0.0 * x and not (x > -100)
+    return float(np.hypot(*(np.asarray(p, float) - np.asarray(q, float))))
 
 
 def route(p, q):
-    if is_south(p) == is_south(q):
+    rp, rq = region(p), region(q)
+    if rp == rq:
         return d(p, q) * URBAN, ''
-    best = None
-    for cid, c in south.items():
-        t = (d(p, c) + d(c, q)) * URBAN
-        if best is None or t < best[0]:
-            best = (t, cid)
-    return best
+    if {rp, rq} == {'town', 'balokken'}:
+        return min(((d(p, CROSS[c]) + d(CROSS[c], q)) * URBAN, c) for c in ('C1', 'C2'))
+    if {rp, rq} == {'town', 'border'}:
+        return (d(p, CROSS['C3']) + d(CROSS['C3'], q)) * URBAN, 'C3'
+    # balokken <-> border: back over C1 or C2, through town, over C3
+    b = p if rp == 'balokken' else q
+    o = q if rp == 'balokken' else p
+    return min(((d(b, CROSS[c]) + d(CROSS[c], CROSS['C3']) + d(CROSS['C3'], o)) * URBAN, c + '+C3')
+               for c in ('C1', 'C2'))
 
 
-POIS = {'Town Hall': (5, 4), 'Church': (-141, -89), 'Steenakker': (26, 224), 'Station': (207, 415),
-        'Museum': (-553, -215), 'Marina': (-339, -404), 'Balokken park': (-760, -500), 'Park cemetery': (-1077, -77)}
+POIS = {'Town Hall Square': (35, 42), 'Church Square': (-141, -89), 'Market Square': (26, 224), 'Station': (207, 415),
+        'Tobacco Museum': (-669, -273), 'Marina': (-370, -420), 'Nature Park': (-1000, -620),
+        'West Cemetery': (-1479, -279)}
 tab = {}
 for a_, p in POIS.items():
-    tab[a_] = {}
-    for b_, q in POIS.items():
-        if a_ != b_:
-            t, via = route(p, q)
-            tab[a_][b_] = [round(t / SPRINT), via]
+    tab[a_] = {b_: [round(route(p, q)[0] / SPRINT), route(p, q)[1]] for b_, q in POIS.items() if a_ != b_}
 spx = {}
 for sid, name, side, p in PD.SPAWNS:
     ex = {}

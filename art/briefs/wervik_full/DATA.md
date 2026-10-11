@@ -54,7 +54,15 @@ Pipeline (all Python on the raw files runs with `-I`, scripts in `src/`, raw pat
 
 ## 3. The area
 
-The area you outlined, as I read it (yellow on the map above, `data/areas.geojson`):
+**Update (DIRECTION_LOG 26):** you cropped the top. The play boundary on the map above is the result:
+- **the edge:** the top of the new cemetery, then Hansbekestraat, Komenstraat, Duivenstraat and Molenstraat to the
+  station;
+- **the old cemetery:** out;
+- **size:** 1.55 km², 2.39 km × 0.66 km (median width).
+
+`PLAN.md`, section 1, has the details. The numbers below describe the phase-A outline.
+
+The area you outlined, as I read it in phase A (dashed yellow on the map above, `data/areas.geojson`):
 - **north:** the railway (line 69), from the Comines-Warneton border to just past the station;
 - **south:** the canalised Leie, then the old Leie arm, which is the border, round De Balokken;
 - **west:** the Parkbegraafplaats;
@@ -132,13 +140,15 @@ conversion. Coordinates are rounded to 0.1 m.
 | `landuse.geojson` | 191 landuse, leisure and natural polygons | `kind`, `name`, `area_m2` |
 | `bridges.geojson` | bridge outlines and bridge ways | `length_m`, `width_m`, `deck_dsm_p50_taw`, `deck_dsm_taw` |
 | `landmarks.geojson` | the 25 named points used in the plan | `name`, `lat`, `lon`, `game_xy` |
-| `areas.geojson` | the study-area outline and the three cut bands of the plan | `kind`, `u1`, `u2`, `width_m` |
+| `areas.geojson` | the phase-A study-area outline, the play boundary after the user's crop (DIRECTION_LOG 26), and the edge-road centrelines | `kind`, `name`, `boundary_offset_m` |
 | `dtm_4m.png` + `.json` | 16-bit terrain heights, 4 m grid, 603 × 385 px over x −1850..560, y −980..560 | decode in the JSON |
 | `measure.json` | the numbers quoted above | |
 
-`game_layout/` holds the proposed game layout:
-- `play_boundary.geojson`: the play polygon after the cuts;
-- `stats.json`: the bands, the axis, the counts and every landmark's game position;
+`game_layout/` holds the game layout. Since the user's answer it is the real town at 1:1, with the top cropped
+and no cut bands:
+- `play_boundary.geojson`: the play polygon;
+- `crop_measure.json`: its area, length, width and building counts;
+- `stats.json`: the axis, the counts and every landmark's position;
 - `travel.json`: sprint times between POIs and from spawns to extracts.
 
 ## 6. Caveats
@@ -174,5 +184,6 @@ python -I $SRC/bridges.py $R $W $W/data
 python -I $SRC/measure.py $W $W/data
 python -I $SRC/compress.py $W/data $W/game
 python -I $SRC/export_extra.py $W/data $W/game
+python -I $SRC/crop_measure.py $W/data $W/crop_measure.json
 python -I $SRC/make_maps.py $W $W/data $W/game $W/images
 ```

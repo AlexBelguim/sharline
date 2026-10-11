@@ -17,6 +17,66 @@ STUDY = np.array([
     (-1502, -666), (-1610, -582), (-1665, -535), (-1738, -478),     # the border along the old arm (Balokken)
 ], float)
 
+# ----------------------------------------------------------------------------------------------- the play boundary
+# The user's answer (DIRECTION_LOG 26): crop the top. The old cemetery (Oude Stedelijke Begraafplaats, on
+# Komenstraat by the rail) is out; the edge runs along the top of the new cemetery (the Parkbegraafplaats) and from
+# there along a good road to the station. The road chosen: Hansbekestraat (it starts at the cemetery's north-east
+# corner) -> Barrierestraat (one block) -> Komenstraat (the main road west) -> the Lege Kruise roundabout ->
+# Duivenstraat -> Steenakker (keeping the chapel block on the square's north side) -> Molenstraat -> the station.
+# Each edge road stays playable: the boundary runs `off` metres beyond its centreline (its far kerb / far facades,
+# which become the visible edge). Centrelines are the OSM ways, in order.
+EDGE = [
+    # (name, offset outward in m, centreline points)
+    ('Parkbegraafplaats (new cemetery), its top', 0.0,
+     [(-1745, -300), (-1740, -232), (-1700, -214), (-1600, -214), (-1537, -207), (-1483, -191), (-1407, -205),
+      (-1390, -219), (-1346, -223)]),
+    ('Hansbekestraat', 8.0,
+     [(-1335, -223), (-1307, -171), (-1290, -150), (-1267, -124), (-1220, -84), (-1194, -67), (-1112, -21),
+      (-1033, 18), (-1000, 36), (-973, 45), (-954, 49), (-924, 55), (-897, 54)]),
+    ('Barrierestraat', 7.0, [(-897, 54), (-893, 83), (-892, 108), (-892, 127), (-893, 143), (-900, 162)]),
+    ('Komenstraat', 9.0,
+     [(-900, 162), (-856, 178), (-839, 185), (-751, 217), (-655, 253), (-636, 260), (-627, 263), (-550, 292),
+      (-515, 305), (-505, 308), (-412, 340), (-398, 343), (-370, 348)]),
+    ('Duivenstraat', 5.0,
+     [(-370, 348), (-308, 352), (-299, 345), (-288, 337), (-280, 333), (-252, 318), (-237, 313), (-207, 304),
+      (-183, 297), (-145, 285), (-60, 258)]),
+    ('Steenakker, behind the chapel block', 0.0, [(-60, 258), (-40, 298), (40, 300), (118, 300)]),
+    ('Molenstraat', 7.0,
+     [(125, 301), (124, 329), (124, 351), (125, 388), (130, 408), (132, 415), (133, 421), (135, 425), (136, 430),
+      (138, 436), (147, 468)]),
+]
+
+
+def _offset_chain(pts, d):
+    """Offset a polyline by d to its left (outward, north-west of the play area for a west->east chain)."""
+    p = np.asarray(pts, float)
+    if d == 0:
+        return p
+    out = []
+    for i in range(len(p)):
+        a = p[max(i - 1, 0)]
+        b = p[min(i + 1, len(p) - 1)]
+        t = b - a
+        t /= max(np.hypot(*t), 1e-9)
+        out.append(p[i] + np.array([-t[1], t[0]]) * d)
+    return np.array(out)
+
+
+def _build_play():
+    north = np.vstack([_offset_chain(pts, d) for _, d, pts in EDGE])
+    rest = [(360, 468), (450, 490),                                  # the railway east of the station
+            (470, 300), (455, 120), (445, 20),                       # east: Speiestraat / Leiekaai end
+            (283, -70), (148, -125), (25, -178),
+            (25, -228), (-62, -244), (-78, -222),                    # the Border Post pocket at the bridge's south end
+            (-170, -255), (-276, -305),
+            (-385, -503), (-413, -634), (-459, -745), (-559, -854), (-701, -910), (-793, -907), (-1024, -812),
+            (-1136, -743), (-1218, -698), (-1234, -723), (-1222, -791), (-1254, -811), (-1330, -807),
+            (-1401, -766), (-1502, -666), (-1610, -582), (-1665, -535), (-1738, -478)]
+    return np.vstack([north, np.array(rest, float)])
+
+
+PLAY = _build_play()
+
 LANDMARKS = {
     'town_hall': (5, 4), 'town_hall_facade_mid': (21, 8), 'sint_maartensplein': (35, 42),
     'church': (-141, -89), 'church_tower': (-176, -98),

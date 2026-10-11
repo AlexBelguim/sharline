@@ -26,7 +26,8 @@ NAMES = {
     'museum_footbridge': 'Footbridge from the museum quay to De Balokken',
     'balokkenbrug': 'Balokkenbrug (high footbridge, west)', 'old_arm_footbridge': 'Footbridge over the old Leie arm',
     'marina': 'Passantenhaven De Balokken (marina, old-arm mouth)', 'bird_hide': 'Bird hide (Kijkhut)',
-    'park_cemetery': 'Parkbegraafplaats (west cemetery)', 'old_cemetery': 'Oude Stedelijke Begraafplaats',
+    'park_cemetery': 'Parkbegraafplaats (the NEW cemetery; its top is the play edge)',
+    'old_cemetery': 'Oude Stedelijke Begraafplaats (the OLD cemetery; outside the play area)',
     'lege_kruise': 'Lege Kruise roundabout', 'building_site_field': 'Bare building plot by the river (2025)',
     'vrijdagmarkt': 'Vrijdagmarkt (church bridgehead)', 'wervicq_sud_church': 'Wervicq-Sud church tower (France)',
     'wervicq_chimney': 'Tall chimney in Wervicq-Sud (France), 86 m in the DSM',
@@ -43,15 +44,14 @@ fr = dict(desc='local metres: x east, y north, origin = Wervik town hall centroi
 json.dump(dict(type='FeatureCollection', name='landmarks', frame=fr, features=feats),
           open(os.path.join(data, 'landmarks.geojson'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 study = LR.STUDY.tolist() + [LR.STUDY[0].tolist()]
-bands = []
-for b in st['bands']:
-    a, n, c = np.array(st['axis']['a']), np.array(st['axis']['n']), np.array(st['axis']['c'])
-    poly = [c + a * b['u1'] + n * -800, c + a * b['u2'] + n * -800, c + a * b['u2'] + n * 800, c + a * b['u1'] + n * 800]
-    poly = [list(np.round(p, 1)) for p in poly] + [list(np.round(poly[0], 1))]
-    bands.append(dict(type='Feature', geometry=dict(type='Polygon', coordinates=[poly]),
-                      properties=dict(kind='cut_band', u1=b['u1'], u2=b['u2'], width_m=b['width'], what=b['what'])))
+play = np.round(LR.PLAY, 1).tolist() + [np.round(LR.PLAY[0], 1).tolist()]
+edges = [dict(type='Feature', geometry=dict(type='LineString', coordinates=[list(map(float, p)) for p in pts]),
+              properties=dict(kind='edge_road_centreline', name=name, boundary_offset_m=d)) for name, d, pts in LR.EDGE]
 json.dump(dict(type='FeatureCollection', name='areas', frame=fr, axis=st['axis'], features=[
     dict(type='Feature', geometry=dict(type='Polygon', coordinates=[study]),
-         properties=dict(kind='study_area', note='the area outlined by the user, as read from the description'))] + bands),
-    open(os.path.join(data, 'areas.geojson'), 'w', encoding='utf-8'), indent=1)
-print('ok', len(feats), 'landmarks', len(bands), 'bands')
+         properties=dict(kind='study_area', note='phase A: the area outlined by the user, as read from the description')),
+    dict(type='Feature', geometry=dict(type='Polygon', coordinates=[play]),
+         properties=dict(kind='play_boundary', note='DIRECTION_LOG 26: the top cropped; the old cemetery out; the edge '
+                         'along the top of the new cemetery and the edge roads to the station; 1:1, no cut bands'))]
+    + edges), open(os.path.join(data, 'areas.geojson'), 'w', encoding='utf-8'), indent=1)
+print('ok', len(feats), 'landmarks', len(edges), 'edge roads')

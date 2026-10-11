@@ -1,41 +1,41 @@
 {
  "pois": {
-  "Town Hall": {
-   "Church": [
-    31,
-    ""
-   ],
-   "Steenakker": [
+  "Town Hall Square": {
+   "Church Square": [
     39,
     ""
    ],
-   "Station": [
-    82,
+   "Market Square": [
+    33,
     ""
    ],
-   "Museum": [
-    107,
+   "Station": [
+    73,
+    ""
+   ],
+   "Tobacco Museum": [
+    138,
     ""
    ],
    "Marina": [
-    96,
-    "C4"
-   ],
-   "Balokken park": [
-    164,
+    198,
     "C1"
    ],
-   "Park cemetery": [
-    194,
+   "Nature Park": [
+    219,
+    "C1"
+   ],
+   "West Cemetery": [
+    276,
     ""
    ]
   },
-  "Church": {
-   "Town Hall": [
-    31,
+  "Church Square": {
+   "Town Hall Square": [
+    39,
     ""
    ],
-   "Steenakker": [
+   "Market Square": [
     63,
     ""
    ],
@@ -43,29 +43,29 @@
     109,
     ""
    ],
-   "Museum": [
-    77,
+   "Tobacco Museum": [
+    100,
     ""
    ],
    "Marina": [
-    67,
-    "C4"
-   ],
-   "Balokken park": [
-    133,
+    159,
     "C1"
    ],
-   "Park cemetery": [
-    167,
+   "Nature Park": [
+    180,
+    "C1"
+   ],
+   "West Cemetery": [
+    241,
     ""
    ]
   },
-  "Steenakker": {
-   "Town Hall": [
-    39,
+  "Market Square": {
+   "Town Hall Square": [
+    33,
     ""
    ],
-   "Church": [
+   "Church Square": [
     63,
     ""
    ],
@@ -73,263 +73,263 @@
     47,
     ""
    ],
-   "Museum": [
-    130,
+   "Tobacco Museum": [
+    153,
     ""
    ],
    "Marina": [
-    130,
-    "C4"
-   ],
-   "Balokken park": [
-    191,
+    217,
     "C1"
    ],
-   "Park cemetery": [
-    204,
+   "Nature Park": [
+    238,
+    "C1"
+   ],
+   "West Cemetery": [
+    283,
     ""
    ]
   },
   "Station": {
-   "Town Hall": [
-    82,
+   "Town Hall Square": [
+    73,
     ""
    ],
-   "Church": [
+   "Church Square": [
     109,
     ""
    ],
-   "Steenakker": [
+   "Market Square": [
     47,
     ""
    ],
-   "Museum": [
-    176,
+   "Tobacco Museum": [
+    199,
     ""
    ],
    "Marina": [
-    176,
-    "C4"
-   ],
-   "Balokken park": [
-    238,
+    264,
     "C1"
    ],
-   "Park cemetery": [
-    246,
+   "Nature Park": [
+    285,
+    "C1"
+   ],
+   "West Cemetery": [
+    326,
     ""
    ]
   },
-  "Museum": {
-   "Town Hall": [
-    107,
+  "Tobacco Museum": {
+   "Town Hall Square": [
+    138,
     ""
    ],
-   "Church": [
-    77,
+   "Church Square": [
+    100,
     ""
    ],
-   "Steenakker": [
-    130,
+   "Market Square": [
+    153,
     ""
    ],
    "Station": [
-    176,
+    199,
     ""
    ],
    "Marina": [
-    64,
+    76,
     "C1"
    ],
-   "Balokken park": [
-    71,
+   "Nature Park": [
+    96,
     "C1"
    ],
-   "Park cemetery": [
-    97,
+   "West Cemetery": [
+    145,
     ""
    ]
   },
   "Marina": {
-   "Town Hall": [
-    96,
-    "C4"
-   ],
-   "Church": [
-    67,
-    "C4"
-   ],
-   "Steenakker": [
-    130,
-    "C4"
-   ],
-   "Station": [
-    176,
-    "C4"
-   ],
-   "Museum": [
-    64,
+   "Town Hall Square": [
+    198,
     "C1"
    ],
-   "Balokken park": [
-    77,
+   "Church Square": [
+    159,
+    "C1"
+   ],
+   "Market Square": [
+    217,
+    "C1"
+   ],
+   "Station": [
+    264,
+    "C1"
+   ],
+   "Tobacco Museum": [
+    76,
+    "C1"
+   ],
+   "Nature Park": [
+    118,
     ""
    ],
-   "Park cemetery": [
-    145,
+   "West Cemetery": [
+    200,
     "C1"
    ]
   },
-  "Balokken park": {
-   "Town Hall": [
-    164,
+  "Nature Park": {
+   "Town Hall Square": [
+    219,
     "C1"
    ],
-   "Church": [
-    133,
+   "Church Square": [
+    180,
     "C1"
    ],
-   "Steenakker": [
-    191,
-    "C1"
-   ],
-   "Station": [
+   "Market Square": [
     238,
     "C1"
    ],
-   "Museum": [
-    71,
+   "Station": [
+    285,
+    "C1"
+   ],
+   "Tobacco Museum": [
+    96,
     "C1"
    ],
    "Marina": [
-    77,
+    118,
     ""
    ],
-   "Park cemetery": [
-    95,
+   "West Cemetery": [
+    110,
     "C2"
    ]
   },
-  "Park cemetery": {
-   "Town Hall": [
-    194,
+  "West Cemetery": {
+   "Town Hall Square": [
+    276,
     ""
    ],
-   "Church": [
-    167,
+   "Church Square": [
+    241,
     ""
    ],
-   "Steenakker": [
-    204,
+   "Market Square": [
+    283,
     ""
    ],
    "Station": [
-    246,
+    326,
     ""
    ],
-   "Museum": [
-    97,
+   "Tobacco Museum": [
+    145,
     ""
    ],
    "Marina": [
-    145,
+    200,
     "C1"
    ],
-   "Balokken park": [
-    95,
+   "Nature Park": [
+    110,
     "C2"
    ]
   }
  },
  "spawns": {
   "S1": {
-   "name": "West Gate",
+   "name": "Cemetery Gate",
    "side": "W",
-   "to_town_hall": 240,
+   "to_town_hall": 316,
    "extracts": {
     "X2": [
-     335,
+     418,
      ""
     ],
     "X3": [
-     233,
-     ""
+     321,
+     "C3"
     ],
     "X4": [
-     184,
+     245,
      "C1"
     ],
     "X6": [
-     196,
+     245,
      "C2"
     ]
    }
   },
   "S2": {
-   "name": "Komen Road",
+   "name": "West Estate",
    "side": "W",
-   "to_town_hall": 216,
+   "to_town_hall": 212,
    "extracts": {
     "X2": [
-     300,
+     309,
      ""
     ],
     "X3": [
-     217,
-     ""
+     221,
+     "C3"
     ],
     "X4": [
-     183,
+     164,
      "C1"
     ],
     "X6": [
-     197,
+     166,
      "C1"
     ]
    }
   },
   "S3": {
-   "name": "Old Cemetery",
+   "name": "Main Road West",
    "side": "W",
-   "to_town_hall": 147,
+   "to_town_hall": 161,
    "extracts": {
     "X2": [
-     214,
+     246,
      ""
     ],
     "X3": [
-     161,
-     ""
+     177,
+     "C3"
     ],
     "X4": [
-     168,
+     163,
      "C1"
     ],
     "X6": [
-     182,
+     166,
      "C1"
     ]
    }
   },
   "S4": {
-   "name": "Speldenstraat",
+   "name": "Roundabout",
    "side": "E",
-   "to_town_hall": 94,
+   "to_town_hall": 91,
    "extracts": {
     "X1": [
-     196,
+     266,
      ""
     ],
     "X3": [
-     124,
-     ""
+     123,
+     "C3"
     ],
     "X4": [
-     160,
-     "C4"
+     196,
+     "C1"
     ],
     "X5": [
-     96,
+     112,
      ""
     ]
    }
@@ -340,16 +340,16 @@
    "to_town_hall": 114,
    "extracts": {
     "X1": [
-     322,
+     408,
      ""
     ],
     "X3": [
-     148,
-     ""
+     151,
+     "C3"
     ],
     "X4": [
-     216,
-     "C4"
+     302,
+     "C1"
     ],
     "X5": [
      33,
@@ -358,21 +358,21 @@
    }
   },
   "S6": {
-   "name": "Leiekaai",
+   "name": "East Quay",
    "side": "E",
    "to_town_hall": 82,
    "extracts": {
     "X1": [
-     318,
+     397,
      ""
     ],
     "X3": [
-     105,
-     ""
+     109,
+     "C3"
     ],
     "X4": [
-     180,
-     "C4"
+     270,
+     "C1"
     ],
     "X5": [
      67,
@@ -383,46 +383,46 @@
   "S7": {
    "name": "Bird Hide (16 players)",
    "side": "W",
-   "to_town_hall": 213,
+   "to_town_hall": 256,
    "extracts": {
     "X2": [
-     330,
+     372,
      "C1"
     ],
     "X3": [
-     189,
-     "C4"
+     252,
+     "C1+C3"
     ],
     "X4": [
-     119,
+     163,
      ""
     ],
     "X6": [
-     117,
+     152,
      ""
     ]
    }
   },
   "S8": {
-   "name": "Old Arm South (16 players)",
+   "name": "Old River Bend (16 players)",
    "side": "E",
-   "to_town_hall": 172,
+   "to_town_hall": 228,
    "extracts": {
     "X1": [
-     208,
+     218,
      "C2"
     ],
     "X3": [
-     146,
-     "C4"
+     224,
+     "C1+C3"
     ],
     "X4": [
-     70,
+     105,
      ""
     ],
     "X5": [
-     260,
-     "C4"
+     310,
+     "C1"
     ]
    }
   }

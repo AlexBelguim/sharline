@@ -1,6 +1,7 @@
-"""The proposed game layout: the real data with three cut bands removed along the strip axis ("accordion cuts").
+"""The game layout: the real data inside the play boundary (layout_real.PLAY), optionally with cut bands removed along
+the strip axis ("accordion cuts"). Since the user's crop (DIRECTION_LOG 26) BANDS is empty: the layout is 1:1.
 
-Everything east of a band stays where it is (the town hall stays at 0,0); everything west of a band moves east along
+With bands, everything east of a band stays where it is (the town hall stays at 0,0); everything west of a band moves east along
 the strip axis by the band's width. Buildings whose centroid falls in a band are dropped; lines and areas are mapped
 with a continuous piecewise-linear function (a band collapses to a seam), street segments wholly inside a band are
 dropped.
@@ -20,11 +21,15 @@ import layout_real as LR  # noqa: E402
 import osm_load  # noqa: E402
 
 C, A, N = LR.axis_of(LR.STUDY)
-# cut bands in u (metres along the strip axis from C); west -> east
-BANDS = [(-590.0, -380.0, 'A: Hansbekestraat estates, the building-site field, west Balokken woods'),
-         (-260.0, -150.0, 'B: Westmolenstraat / Wallestraat blocks, central Balokken meadow'),
-         (50.0, 170.0, 'C: Klapperstraat / Briekhoekstraat blocks, Balokken meadow between the museum footbridge and '
-                       'the marina')]
+# cut bands in u (metres along the strip axis from C); west -> east.
+# Phase A proposed three bands (PHASE_A_BANDS). The user chose a crop of the top instead (DIRECTION_LOG 26); with it
+# the area is 1.54 km^2 at 1:1, so no band is cut any more and the game layout is the real layout inside LR.PLAY.
+PHASE_A_BANDS = [(-590.0, -380.0, 'A: Hansbekestraat estates, the building-site field, west Balokken woods'),
+                 (-260.0, -150.0, 'B: Westmolenstraat / Wallestraat blocks, central Balokken meadow'),
+                 (50.0, 170.0, 'C: Klapperstraat / Briekhoekstraat blocks, Balokken meadow between the museum '
+                               'footbridge and the marina')]
+BANDS = []
+BOUNDARY = LR.PLAY
 
 
 def u_of(p):
@@ -58,41 +63,39 @@ def in_band(u):
 def run(data, out, plot=None):
     os.makedirs(out, exist_ok=True)
     stats = {}
-    study_c = map_pts(LR.STUDY)
-    # densify the study outline so the band seams are clean
-    s = np.vstack([LR.STUDY, LR.STUDY[:1]])
+    # densify the boundary so band seams (if any) are clean
+    s = np.vstack([BOUNDARY, BOUNDARY[:1]])
     dense = np.vstack([np.linspace(p, q, max(2, int(np.hypot(*(q - p)) / 5))) for p, q in zip(s[:-1], s[1:])])
     keep = ~in_band(u_of(dense))
     play = map_pts(dense[keep])
     stats['study_area_km2'] = round(osm_load.poly_area(LR.STUDY) / 1e6, 3)
     stats['play_area_km2'] = round(osm_load.poly_area(play) / 1e6, 3)
-    U = u_of(LR.STUDY)
+    U = u_of(BOUNDARY)
     stats['length_real_m'] = round(float(U.ptp()))
     stats['length_game_m'] = round(float(U.ptp() - sum(b[1] - b[0] for b in BANDS)))
     bb = play.min(0), play.max(0)
     stats['play_bbox'] = [round(float(v)) for v in (*bb[0], *bb[1])]
     json.dump(dict(type='Feature', geometry=dict(type='Polygon', coordinates=[play.round(1).tolist()]),
                    properties=dict(kind='play_boundary_game')), open(os.path.join(out, 'play_boundary.geojson'), 'w'))
-    path_real = Path(LR.STUDY)
+    path_play = Path(BOUNDARY)
     # buildings
     fc = json.load(open(os.path.join(data, 'buildings.geojson')))
     kept, dropped, kept_main, kept_all = [], 0, 0, 0
     for f in fc['features']:
         pr = f['properties']
-        if not path_real.contains_point(pr['centroid']):
-            # backdrop: keep only east of the first band's east edge or across the river (shifted like the rest)
-            pass
+        inside = bool(path_play.contains_point(pr['centroid']))
         uc = u_of(pr['centroid'])
         if in_band(uc):
-            if pr.get('in_study'):
+            if inside:
                 dropped += 1
             continue
         d = float(shift_u(uc) - uc)
         rings = [(np.array(r) + d * A).round(1).tolist() for r in f['geometry']['coordinates']]
         g = dict(f, geometry=dict(type='Polygon', coordinates=rings))
-        g['properties'] = dict(pr, centroid=(np.array(pr['centroid']) + d * A).round(1).tolist(), shift_m=round(d, 1))
+        g['properties'] = dict(pr, centroid=(np.array(pr['centroid']) + d * A).round(1).tolist(), shift_m=round(d, 1),
+                               in_play=inside)
         kept.append(g)
-        if pr.get('in_study'):
+        if inside:
             kept_all += 1
             if pr.get('grb_type') in ('hoofdgebouw', None):
                 kept_main += 1

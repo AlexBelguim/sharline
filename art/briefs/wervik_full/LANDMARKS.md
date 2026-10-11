@@ -19,6 +19,12 @@ All signage, shop names, coats of arms and flags are original or generic. No rea
 
 Local coordinates are metres from the town hall (x east, y north).
 
+**In-game callouts are English only** (DIRECTION_LOG 26):
+- the squares: Town Hall Square, Market Square, Church Square;
+- the rest: Border Bridge, Station, Tobacco Museum & Windmill, Marina, Nature Park, West Cemetery.
+
+The real names below are references only.
+
 ---
 
 ## 1. Town hall (Stadhuis) — Sint-Maartensplein 16
@@ -175,8 +181,9 @@ They are the river crossings into the quiet flank.
 ### Smaller crossings
 
 - **Old-arm footbridge:** 44 m, over the old Leie arm (the border) on the south-east of De Balokken. In the plan
-  it is the X6 extract.
-- **Lock walkway (proposed, `PLAN.md` C4):** a gate walkway over the old-arm mouth by the marina.
+  it is the X6 extract (callout "Old River Footbridge").
+- **No lock walkway:** the walkway over the old-arm mouth proposed in phase A was dropped (DIRECTION_LOG 26).
+  The road bridge leads only to the Border Post.
 
 ## 5. The station
 
