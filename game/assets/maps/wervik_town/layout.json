@@ -5271,9 +5271,9 @@
     {
       "id": "b7472545",
       "storeys": 5,
-      "wall_top": 15.3,
-      "eave_z": 13.6,
-      "ridge_z": 15.05,
+      "wall_top": 15.5,
+      "eave_z": 13.5,
+      "ridge_z": 17.5,
       "base": -2.0,
       "cell": [
         0,
@@ -5287,7 +5287,8 @@
       "inside": [
         24.7,
         -84.55
-      ]
+      ],
+      "landmark": "turret"
     },
     {
       "id": "b7472569",
@@ -5922,9 +5923,9 @@
     {
       "id": "b7650506",
       "storeys": 2,
-      "wall_top": 8.4,
-      "eave_z": 8.04,
-      "ridge_z": 11.24,
+      "wall_top": 8.600000000000001,
+      "eave_z": 8.59,
+      "ridge_z": 13.59,
       "base": -0.956,
       "cell": [
         0,
@@ -5938,7 +5939,8 @@
       "inside": [
         19.25,
         -0.55
-      ]
+      ],
+      "landmark": "town_hall"
     },
     {
       "id": "b5644152",
@@ -7448,9 +7450,9 @@
     {
       "id": "spawn_a_4",
       "position": [
-        42.17,
-        203.75,
-        0.5396
+        39.5,
+        204.13,
+        0.5531
       ],
       "yaw_deg": 200,
       "mode": "all",
@@ -7655,19 +7657,140 @@
       "locked": true
     }
   ],
-  "tower": {
-    "centre": [
-      -176.0,
-      -98.0
-    ],
-    "side": 9.5,
-    "shaft": 42.0,
-    "oct_h": 6.0,
-    "spire": 78.0,
-    "belfry": [
-      28.0,
-      34.0
-    ]
+  "landmarks": {
+    "town_hall": {
+      "front": [
+        [
+          30.15,
+          -0.85
+        ],
+        [
+          7.4,
+          22.8
+        ]
+      ],
+      "front_length": 32.82,
+      "main_bays": 9,
+      "corner_wing_storeys": 3,
+      "eaves": 8.59,
+      "corner_ridge": 13.59
+    },
+    "church": {
+      "frame": {
+        "origin": [
+          -176.0,
+          -98.0
+        ],
+        "u": [
+          0.9510565162951535,
+          0.30901699437494745
+        ],
+        "base": -1.325
+      },
+      "belfry_floor": 28.675,
+      "belfry_ceiling": 33.275,
+      "tower_half": 4.75,
+      "core_half": 1.6,
+      "shaft": 42.0,
+      "spire": 80.0,
+      "stair": {
+        "start": [
+          -177.572998046875,
+          -101.0871810913086
+        ],
+        "flights": [
+          {
+            "dir": [
+              1,
+              0
+            ],
+            "top": 3.0
+          },
+          {
+            "dir": [
+              0,
+              1
+            ],
+            "top": 6.0
+          },
+          {
+            "dir": [
+              -1,
+              0
+            ],
+            "top": 9.0
+          },
+          {
+            "dir": [
+              0,
+              -1
+            ],
+            "top": 12.0
+          },
+          {
+            "dir": [
+              1,
+              0
+            ],
+            "top": 15.0
+          },
+          {
+            "dir": [
+              0,
+              1
+            ],
+            "top": 18.0
+          },
+          {
+            "dir": [
+              -1,
+              0
+            ],
+            "top": 21.0
+          },
+          {
+            "dir": [
+              0,
+              -1
+            ],
+            "top": 24.0
+          },
+          {
+            "dir": [
+              1,
+              0
+            ],
+            "top": 27.0
+          },
+          {
+            "dir": [
+              0,
+              1
+            ],
+            "top": 30.0
+          }
+        ],
+        "inner": 3.35,
+        "frame": {
+          "origin": [
+            -176.0,
+            -98.0
+          ],
+          "u": [
+            0.9510565162951535,
+            0.30901699437494745
+          ]
+        }
+      },
+      "west_portal": [
+        -181.4685821533203,
+        -99.77684783935547
+      ],
+      "nave_point": [
+        -154.74411010742188,
+        -94.24793243408203
+      ]
+    }
   },
   "north_bank": [
     [
@@ -7747,60 +7870,78 @@
     "houses": 295,
     "backdrop": 295,
     "shops": 32,
-    "facades": 355,
-    "kit_instances": 24193,
-    "collision_volumes": 6387,
-    "clip_rects": 2447,
-    "props": 363,
+    "facades": 347,
+    "kit_instances": 23543,
+    "collision_volumes": 6377,
+    "clip_rects": 2314,
+    "props": 332,
     "garden_wall_runs": 218
   },
   "budget": {
     "spots": {
       "town_hall_square": {
-        "triangles": 298840,
-        "draws": 503
+        "triangles": 310345,
+        "draws": 514,
+        "prop_triangles": 562635,
+        "props": 217,
+        "prop_kinds": 30
       },
       "leiestraat": {
-        "triangles": 293833,
-        "draws": 506
+        "triangles": 303251,
+        "draws": 515,
+        "prop_triangles": 557826,
+        "props": 256,
+        "prop_kinds": 34
       },
       "church_square": {
-        "triangles": 218185,
-        "draws": 369
+        "triangles": 238040,
+        "draws": 379,
+        "prop_triangles": 523650,
+        "props": 242,
+        "prop_kinds": 34
       },
       "market_square": {
-        "triangles": 321138,
-        "draws": 494
+        "triangles": 341527,
+        "draws": 507,
+        "prop_triangles": 296419,
+        "props": 120,
+        "prop_kinds": 21
       },
       "bridge": {
-        "triangles": 182983,
-        "draws": 297
+        "triangles": 200648,
+        "draws": 306,
+        "prop_triangles": 524846,
+        "props": 243,
+        "prop_kinds": 34
       },
       "belfry": {
-        "triangles": 240952,
-        "draws": 407
+        "triangles": 260905,
+        "draws": 417,
+        "prop_triangles": 457063,
+        "props": 206,
+        "prop_kinds": 34
       }
     },
     "files": {
       "houses_lod1": {
         "objects": 165,
-        "triangles": 52311
+        "triangles": 52179
       },
       "houses_lod2": {
         "objects": 165,
-        "triangles": 22053
+        "triangles": 22031
       },
       "ground": {
-        "objects": 78,
-        "triangles": 118280
+        "objects": 77,
+        "triangles": 122368
       },
       "houses_lod0": {
-        "objects": 1363,
-        "triangles": 720010
+        "objects": 1376,
+        "triangles": 708988
       },
       "landmarks": {
-        "objects": 10,
-        "triangles": 1414
+        "objects": 20,
+        "triangles": 17557
       }
     }
   }

@@ -595,8 +595,8 @@ def main():
             k = 'street'
         return k, L, (nx, ny)
 
-    SKIN_W = [('red_flemish', 7), ('red_stretcher', 4), ('painted_white', 6), ('painted_bone', 4), ('yellow_flemish', 3),
-              ('red_soot', 3), ('render', 3), ('yellow_stained', 2), ('painted_bone_peeling', 2),
+    SKIN_W = [('red_flemish', 7), ('red_stretcher', 4), ('painted_white', 1), ('painted_bone', 4), ('yellow_flemish', 3),
+              ('red_soot', 3), ('render', 6), ('yellow_stained', 2), ('painted_bone_peeling', 2),
               ('render_spalled', 1), ('painted_sage', 1), ('yellow_stretcher', 2)]
     skins = [s for s, w in SKIN_W for _ in range(w)]
 
@@ -681,6 +681,10 @@ def main():
     for B in out_b:
         if 'shop' in B:
             raster_poly(B['shop']['room']['poly'], out=rooms)
+    # the church is walk-in (nave, tower stair, belfry): its own walls, ceilings and clips close it, not the plan's
+    for i, k in landmark_of.items():
+        if k == 'church':
+            rooms |= dilate(raster_poly(blds[i]['poly']), 4)
     # ---------------- garden walls (public | interior boundary where no building stands)
     walls = garden_walls(public, interior)
     # ---------------- player clips: everything in the slice that is neither public, water nor a shop room, a cell
@@ -1056,7 +1060,8 @@ def make_props(public, water, blds, streets, hoard):
         x, y = hit
         out.append(dict(prop=pid, id=f'{pid}_{k}', x=round(x, 3), y=round(y, 3), yaw=yaw,
                         z=round(float(land_z(x, y)), 3)))
-    # cars parked along the streets, on the right-hand side, where there is room for them
+    # cars parked along the streets, on the right-hand side, where there is room for them (a dozen: a car is 12k
+    # triangles and the kit maps draw props at full detail)
     cars = ['sedan_car', 'suv_car', 'city_car', 'sedan_car_sage', 'suv_car_red', 'sedan_car_graphite', 'suv_car_clay',
             'city_car_open', 'sedan_car_slate', 'suv_car_slate', 'pickup_truck_slate', 'panel_van_cream']
     parked = 0
@@ -1074,13 +1079,13 @@ def make_props(public, water, blds, streets, hoard):
             while t < L - 3:
                 side = st['width'] / 2 - 1.1
                 px, py = a[0] + ux * t + uy * side, a[1] + uy * t - ux * side
-                if at(clear[1.6], px, py) and not any(math.hypot(px - o['x'], py - o['y']) < 7 for o in out):
+                if parked < 14 and at(clear[1.6], px, py) and not any(math.hypot(px - o['x'], py - o['y']) < 7 for o in out):
                     pid = cars[h32('car', round(px), round(py)) % len(cars)]
                     yaw = (math.degrees(math.atan2(uy, ux)) + 90) % 360
                     out.append(dict(prop=pid, id=f'{pid}_p{parked}', x=round(px, 3), y=round(py, 3),
                                     yaw=round(yaw, 1), z=round(float(land_z(px, py)), 3)))
                     parked += 1
-                    t += 15.0 + h32('gap', parked) % 12
+                    t += 34.0 + h32('gap', parked) % 16
                 else:
                     t += 2.0
     # the temporary bounds wall: site fences (3.85 m bays) on every hoarding run

@@ -44,6 +44,7 @@ import kit_pieces as KP  # noqa: E402
 import assemble as A  # noqa: E402
 import build_test_map as TM  # noqa: E402  (stable hash, open shop fronts, compact JSON, GLB image externalising)
 import town_geom as TG  # noqa: E402
+import town_landmarks as LM  # noqa: E402
 
 C = K.C
 ROOT = K.ROOT
@@ -144,6 +145,17 @@ def ground_family_material(name, family, png_dir, phys):
 
 
 MATS = {}
+# the town's own material keys and their texture repeat (the kit's Piece geometry asks kit_common for it)
+CUSTOM_REPEAT = {'th_render': 2.0, 'church_stone': 1.8, 'banner': 1.0, 'win_dark': 1.0, 'water': 8.0,
+                 'white_steel': 1.0, 'lod': 1.0, 'grass_verge_weeds': 2.0, 'gravel': 2.0}
+_kit_repeat_of = K.repeat_of
+
+
+def _repeat_of(key):
+    return CUSTOM_REPEAT[key] if key in CUSTOM_REPEAT else _kit_repeat_of(key)
+
+
+K.repeat_of = _repeat_of
 
 
 def material(key):
@@ -157,6 +169,11 @@ def material(key):
         m = plain_material('M_WT_Water', (.035, .075, .08), .06, 'water')
     elif key == 'white_steel':
         m = plain_material('M_WT_WhiteSteel', (.78, .78, .76), .45, 'metal_heavy')
+    elif key == 'th_render':
+        m = K.family_material('M_WV_TownHallRender', 'wv_render_smooth', 'brick', (1.24, 1.27, 1.34), .88, 0,
+                              dict(world_uv=True))
+    elif key == 'banner':
+        m = plain_material('M_WT_Banner', (.10, .16, .32), .9, 'fabric')
     elif key == 'church_stone':
         m = K.family_material('M_WV_ChurchStone', 'wv_stone_plinth', 'concrete', (1.12, 1.1, 1.04), .84, 0,
                               dict(world_uv=True))
@@ -700,6 +717,7 @@ def shop_room(B, shop, spec, cell, tag, gf_h):
 
 
 SHOP_PROPS = []
+LANDMARK_FACTS = {}
 
 
 def build_backdrop(D):
@@ -827,6 +845,31 @@ def bridge():
                                                                                zip(ring, (z0, z1, z1, z0))]
             col_obj('Bridge_girder', v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3),
                                          (3, 7, 4, 0)], 'metal_heavy')
+    # road markings (the kit's decal atlas): a dashed centre line, edge lines; lamps on the footways
+    TM.KP_MARK.update(K.FAMILIES['wv_road_markings']['atlas_cells_m'])
+    P = K.Piece('bridge_markings', 'ground')
+    rot = math.degrees(math.atan2(BF['u'][1], BF['u'][0]))
+    s = 3.0
+    while s < L - 3.0:
+        x, y = br_pt(s + 1.5, 0)
+        TM.decal(P, 'centre_dash_3m', x, y, deck_z(s + 1.5) + .012, rot)
+        s += 9.0
+    for e in (-W / 2 + 3.4, W / 2 - 3.4):
+        s = 1.0
+        while s < L - 5.0:
+            x, y = br_pt(s + 2.0, e)
+            TM.decal(P, 'edge_line_4m_tiling', x, y, deck_z(s + 2.0) + .012, rot)
+            s += 4.0
+    for mk, polys in P.polys.items():
+        for pts, uv in polys:
+            bucket('LM', ('bridge',), mk).poly([tuple(p) for p in pts], uv)
+    for s_ in (12.0, 36.0, 60.0):
+        for e in (-W / 2 + 1.2, W / 2 - 1.2):
+            x, y = br_pt(s_, e)
+            Ml = frame_matrix((x, y), (BF['e'][0] * (1 if e < 0 else -1), BF['e'][1] * (1 if e < 0 else -1)),
+                              deck_z(s_) + .15)
+            el = put('lamp_post', Ml, None, 'LM', ('bridge',))
+            kit_collision(el, Ml, 'BridgeLamp')
     # abutments down to the water floor at both ends
     for s0, s1 in ((-6.0, 6.0), (L - 8.0, L + 4.0)):
         z = deck_z(min(max(s0, 0), L))
@@ -862,113 +905,6 @@ def tube(bk, p0, p1, r0, r1, seg):
     for k in range(seg):
         k1 = (k + 1) % seg
         bk.poly([tuple(ring0[k]), tuple(ring0[k1]), tuple(ring1[k1]), tuple(ring1[k])])
-
-
-def church_simple(entry):
-    """The church as massing (round 1, step 1): pale stone walls with tall pointed windows, steep slate roofs over
-    the real footprint, the west tower with its belfry openings, pinnacles, an octagonal stage and the spire."""
-    poly = [tuple(p) for p in entry['poly']]
-    if TG.area2(poly) < 0:
-        poly = poly[::-1]
-    base = entry['base']
-    ang = math.radians(72.0)          # the long axis, bearing 72 degrees (west tower -> east apse)
-    u = (math.sin(ang), math.cos(ang))
-    E = base + 14.0
-    roof = TG.Roof(poly, u, E, 11.0)
-    for a, b in zip(poly, poly[1:] + poly[:1]):
-        L, uu, inward, out = edge_frame(a, b)
-        if L < .05:
-            continue
-        prof = roof.edge_profile(a, b)
-        bucket('LM', ('church',), 'church_stone').poly(wall_poly(a, b, base - SKIRT, prof))
-        if L > 5:
-            n = int(L / 6.5)
-            for k in range(n):
-                c = (L / n) * (k + .5)
-                p0 = (a[0] + uu[0] * (c - 1.0) + out[0] * .03, a[1] + uu[1] * (c - 1.0) + out[1] * .03)
-                p1 = (a[0] + uu[0] * (c + 1.0) + out[0] * .03, a[1] + uu[1] * (c + 1.0) + out[1] * .03)
-                pm = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
-                z0, z1 = base + 3.0, base + 10.5
-                bucket('LM', ('church',), 'win_dark').poly([(*p0, z0), (*p1, z0), (*p1, z1), (*pm, z1 + 1.4), (*p0, z1)])
-        col_wall_profile('Church_w', a, b, inward, .6, base - SKIRT, prof, 'concrete')
-    by_plane = {}
-    for t in roof.triangles(poly):
-        if TG.area2(t) < 0:
-            t = (t[0], t[2], t[1])
-        pts = [(p[0], p[1], roof.z(p)) for p in t]
-        bucket('LM', ('church',), 'roof_slate' if roof.plane_of(t) != 1 else 'zinc').poly(
-            pts, [(p[0] / 2, p[1] / 2) for p in pts] if roof.plane_of(t) == 1 else None)
-        by_plane.setdefault(roof.plane_of(t), []).append(t)
-    for pl, ts in by_plane.items():
-        for k, cp in enumerate(p for p in TG.merge_convex(ts) if solid_enough(p)):
-            top = [(p[0], p[1], roof.z(p)) for p in cp]
-            n = len(top)
-            v = top + [(x, y, z - .4) for x, y, z in top]
-            f = [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [(j, (j + 1) % n, n + (j + 1) % n, n + j)
-                                                                    for j in range(n)]
-            col_obj(f'Church_roof{pl}_{k}', v, f, 'cladding', walkable=False)
-    tower(base)
-
-
-TOWER = dict(centre=(-176.0, -98.0), side=9.5, shaft=42.0, oct_h=6.0, spire=78.0, belfry=(28.0, 34.0))
-
-
-def tower(base):
-    """The west tower: a square shaft with stepped buttresses to 42 m, louvred belfry openings, four corner
-    pinnacles, an octagonal stage and a slim stone spire (LANDMARKS.md 2)."""
-    cx, cy = TOWER['centre']
-    s = TOWER['side'] / 2
-    ang = math.radians(72.0)
-    u = (math.sin(ang), math.cos(ang))
-    v = (-u[1], u[0])
-    M = Matrix(((u[0], v[0], 0, cx), (u[1], v[1], 0, cy), (0, 0, 1, base), (0, 0, 0, 1)))
-    bk = bucket('LM', ('church',), 'church_stone')
-    H = TOWER['shaft']
-    box_world(bk, M, (-s, -s, -SKIRT), (s, s, H), faces=('+x', '-x', '+y', '-y', '+z'))
-    # stepped buttresses on the corners
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            for k, (h, d) in enumerate(((14.0, 1.2), (26.0, .8), (36.0, .5))):
-                x0, x1 = sorted((sx * (s - .2), sx * (s + d)))
-                y0, y1 = sorted((sy * (s - 1.6), sy * (s - .2)))
-                box_world(bk, M, (x0, y0, 0), (x1, y1, h))
-                x0, x1 = sorted((sx * (s - 1.6), sx * (s - .2)))
-                y0, y1 = sorted((sy * (s - .2), sy * (s + d)))
-                box_world(bk, M, (x0, y0, 0), (x1, y1, h))
-    # belfry openings (two tall louvred lights per side) and the clock-level lancets
-    b0, b1 = TOWER['belfry']
-    wd = bucket('LM', ('church',), 'win_dark')
-    for face in range(4):
-        R = Matrix.Rotation(face * math.pi / 2, 4, 'Z')
-        for x in (-2.0, 2.0):
-            q = [(x - .9, -s - .03, b0), (x + .9, -s - .03, b0), (x + .9, -s - .03, b1), (x, -s - .03, b1 + 1.2),
-                 (x - .9, -s - .03, b1)]
-            wd.poly([tuple(M @ R @ Vector(p)) for p in q])
-        q = [(-.8, -s - .03, 16.0), (.8, -s - .03, 16.0), (.8, -s - .03, 21.0), (0, -s - .03, 22.0), (-.8, -s - .03, 21.0)]
-        wd.poly([tuple(M @ R @ Vector(p)) for p in q])
-    # pinnacles
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            c = M @ Vector((sx * (s - .6), sy * (s - .6), H))
-            box_world(bk, Matrix.Translation(c), (-.5, -.5, 0), (.5, .5, 2.5))
-            tube(bk, c + Vector((0, 0, 2.5)), c + Vector((0, 0, 7.5)), .45, .02, 8)
-    # octagonal stage and spire
-    r = s * .82
-    ring = [M @ Vector((r * math.cos(math.pi / 8 + k * math.pi / 4), r * math.sin(math.pi / 8 + k * math.pi / 4), 0))
-            for k in range(8)]
-    z0, z1 = base + H, base + H + TOWER['oct_h']
-    for k in range(8):
-        a, b = ring[k], ring[(k + 1) % 8]
-        bk.poly([(a.x, a.y, z0), (b.x, b.y, z0), (b.x, b.y, z1), (a.x, a.y, z1)])
-    apex = Vector((cx, cy, base + TOWER['spire']))
-    for k in range(8):
-        a, b = ring[k], ring[(k + 1) % 8]
-        bk.poly([(a.x, a.y, z1), (b.x, b.y, z1), tuple(apex)])
-    tube(bucket('LM', ('church',), 'iron'), apex, apex + Vector((0, 0, 3.0)), .08, .03, 6)
-    # collision: the shaft (the belfry stair and floor come with the walk-in church)
-    col_obj('Tower', [tuple(M @ Vector(p)) for p in ((-s, -s, -1), (s, -s, -1), (s, s, -1), (-s, s, -1),
-                                                      (-s, -s, H), (s, -s, H), (s, s, H), (-s, s, H))],
-            [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'concrete')
 
 
 # ------------------------------------------------------------------------------------------------ ground
@@ -1114,7 +1050,7 @@ def ground_detail():
             strip(bucket('GND', cell, 'wv_kerb_granite'), a, b, 1.5, 1.68, 1, .03, rep('wv_kerb_granite'))
     # the squares
     sq = PLAN['squares']
-    for poly, mat, dz in ((sq['town_hall_square'], 'wv_market_slabs', .012), (sq['market_square'], 'wv_market_slabs', .012),
+    for poly, mat, dz in ((sq['town_hall_square'], 'wv_setts_fan', .012), (sq['market_square'], 'wv_setts_rows', .012),
                           (sq['church_square'], 'wv_setts_fan', .012)):
         drape(bucket('GND', cell_of(*poly[0]), mat), poly, dz, rep(mat))
     for poly in PLAN['lawns']:
@@ -1151,6 +1087,23 @@ def fountain():
                                                                       (i1[0] / 2, i1[1] / 2)])
         mid = ((o0[0] + o1[0] + i0[0] + i1[0]) / 4, (o0[1] + o1[1] + i0[1] + i1[1]) / 4)
         col_box(f'Fountain_{k}', (mid[0] - .2, mid[1] - .2, z - .2), (mid[0] + .2, mid[1] + .2, z + .45), 'concrete')
+    # iron bollards round the basin, hung with chains (LANDMARKS.md 1)
+    nb = 10
+    rb = r + 1.1
+    tops = []
+    for k in range(nb):
+        a = 2 * math.pi * (k + .5) / nb
+        p = (cx + rb * math.cos(a), cy + rb * math.sin(a))
+        M = frame_matrix(p, (math.cos(a), math.sin(a)), tz(*p))
+        e = put('bollard_iron', M, None, 'GND', cell_of(cx, cy))
+        kit_collision(e, M, 'FountainBollard')
+        tops.append(Vector((p[0], p[1], tz(*p) + .78)))
+    ch = bucket('GND', cell_of(cx, cy), 'iron')
+    for k in range(nb):
+        p0, p1 = tops[k], tops[(k + 1) % nb]
+        pts = [p0.lerp(p1, t) - Vector((0, 0, .22 * math.sin(math.pi * t))) for t in (0, .25, .5, .75, 1)]
+        for q0, q1 in zip(pts, pts[1:]):
+            tube(ch, q0, q1, .018, .018, 4)
 
 
 def water():
@@ -1295,12 +1248,12 @@ def far_ground():
     for r in range(FAR['ny'] - 1):
         for k in range(FAR['nx'] - 1):
             x, y = ox + (k + .5) * c, oy + (r + .5) * c
-            cls = FCLS[r, k]
-            if cls == 0 or FCLS[r + 1, k] == 0 or FCLS[r, k + 1] == 0 or FCLS[r + 1, k + 1] == 0:
-                continue
+            cls = max(FCLS[r, k], FCLS[r + 1, k], FCLS[r, k + 1], FCLS[r + 1, k + 1])
+            if cls == 0:
+                continue      # the river floor under the water: the banks slope down to it under the water plane
             if is_public(x, y):
                 continue
-            mat = 'wv_pavers_herringbone' if cls == 1 else 'grass_verge_weeds'
+            mat = 'wv_concrete_tiles' if cls == 1 else 'grass_verge_weeds'
             q = [(x - c / 2, y - c / 2), (x + c / 2, y - c / 2), (x + c / 2, y + c / 2), (x - c / 2, y + c / 2)]
             zs = [FZ[r, k], FZ[r, k + 1], FZ[r + 1, k + 1], FZ[r + 1, k]]
             # inside the slice the height field is truer (flattened under the buildings)
@@ -1514,6 +1467,8 @@ def budget(objs):
             rows.append((o, len(o.data.loop_triangles), rng))
     spots = {'town_hall_square': (35, 40, 1.7), 'leiestraat': (-20, -40, 1.7), 'church_square': (-95, -95, 1.7),
              'market_square': (26, 224, 1.7), 'bridge': (-17, -154, 1.7), 'belfry': (-176, -98, 31.0)}
+    cat = {r['id']: r for r in json.loads(CATALOG.read_text(encoding='utf-8'))['props']}
+    props = [(p['prop'], p['x'], p['y']) for p in PLAN['props']] + [(pid, x, y) for pid, _, x, y, _, _ in SHOP_PROPS]
     out = {}
     for k, (x, y, z) in spots.items():
         tri = draws = 0
@@ -1522,20 +1477,25 @@ def budget(objs):
             if r0 <= d < r1:
                 tri += t
                 draws += 1
-        out[k] = dict(triangles=tri, draws=draws)
+        # catalog props within 250 m (full detail: an upper bound, the game draws their LOD1 further out)
+        near = [pid for pid, px, py in props if math.hypot(px - x, py - y) < 250.0]
+        ptri = sum(cat[pid].get('triangles', 0) for pid in near)
+        out[k] = dict(triangles=tri, draws=draws, prop_triangles=ptri, props=len(near), prop_kinds=len(set(near)))
     totals = {f: dict(objects=len(obs), triangles=tri_count(obs)) for f, obs in objs.items()}
     return dict(spots=out, files=totals)
 
 
 # ------------------------------------------------------------------------------------------------ render
-VIEWS = {  # eye, target, lens: the reference photos' spots (LANDMARKS.md, REFERENCE_BOARD.jpg)
-    'thumbnail': ((-12.0, -160.0, 1.9), (-80.0, -105.0, 14.0), 26),
-    'town_hall_square': ((52.0, 46.0, 1.7), (12.0, 4.0, 5.0), 24),       # photo 1: the town hall from the square
-    'leiestraat': ((24.0, -6.0, 1.7), (-120.0, -92.0, 12.0), 26),        # photo 7: down Leiestraat to the church
-    'bridge': ((-8.0, -170.0, 1.7), (-75.0, -85.0, 14.0), 24),           # photo 13: from the deck, the tower ahead-left
-    'market_square': ((18.0, 206.0, 1.7), (22.0, 262.0, 7.0), 22),       # photo 9/10: Steenakker's north side
-    'church_square': ((-62.0, -96.0, 1.7), (-176.0, -98.0, 22.0), 24),   # photo 6/8: the apse and the tower
-    'aerial': ((-40.0, -330.0, 210.0), (-30.0, 40.0, 0.0), 30),
+VIEWS = {  # name: (x, y, eye height over the ground (the deck on the bridge), heading, pitch, h-fov); the first
+    # three are the brief's blockout spots next to the reference photos (blockout_vs_photo.jpg, REFERENCE_BOARD.jpg)
+    'town_hall_square': (47.0, 41.0, 1.7, 222.0, 6.0, 90.0),      # photo 1: Sint-Maartensplein, the town hall
+    'leiestraat': (-64.7, -78.9, 1.7, 255.0, 12.0, 90.0),         # photo 7: Leiestraat by the Vrijdagmarkt, west
+    'bridge': (-16.0, -149.3, 1.7, 330.0, 8.0, 95.0),             # photo 13: on the bridge, the church and the quay
+    'market_square': (58.0, 198.0, 1.7, 322.0, 5.0, 90.0),        # photo 9: Steenakker looking north-west
+    'church_square': (-68.0, -114.0, 1.7, 290.0, 14.0, 90.0),     # photo 8: the church from the south-east
+    'belfry': (0.0, 0.0, 0.0, 0.0, -5.0, 60.0),                     # from the belfry's slot to Town Hall Square
+    'thumbnail': (-16.0, -149.3, 1.7, 330.0, 8.0, 80.0),
+    'aerial': (160.0, -330.0, 150.0, 315.0, -24.0, 70.0),
 }
 
 
@@ -1586,41 +1546,41 @@ def import_props_for_render(inst):
 def render(views, samples, objs):
     for f, obs in objs.items():
         for o in obs:
-            hide = o.name.startswith('LOD1_7') or o.name.startswith('LOD2_')
-            o.hide_render = hide
+            o.hide_render = o.name.startswith('LOD1_7') or o.name.startswith('LOD2_')
     cam = C.stage()
     sc = bpy.context.scene
     sc.cycles.samples = samples
     sc.cycles.device = 'CPU'
+    cam.data.sensor_fit = 'HORIZONTAL'
     for name in views:
-        eye, tgt, lens = VIEWS[name]
-        if name != 'aerial' and not is_public(eye[0], eye[1]):
-            # a view from the street: the nearest public point
-            for rad in [r * .5 for r in range(1, 40)]:
-                hit = next(((eye[0] + rad * math.cos(a / 8 * math.pi), eye[1] + rad * math.sin(a / 8 * math.pi))
-                            for a in range(16) if is_public(eye[0] + rad * math.cos(a / 8 * math.pi),
-                                                            eye[1] + rad * math.sin(a / 8 * math.pi))), None)
-                if hit:
-                    print('VIEW', name, 'moved to', hit, flush=True)
-                    eye = (hit[0], hit[1], eye[2])
-                    break
+        x, y, h, head, pitch, hfov = VIEWS[name]
         if name in ('bridge', 'thumbnail'):
-            sdeck = (eye[0] - BF['north'][0]) * BF['u'][0] + (eye[1] - BF['north'][1]) * BF['u'][1]
-            eye = (eye[0], eye[1], DECK[0](sdeck) + eye[2])
-        elif name != 'aerial':
-            eye = (eye[0], eye[1], tz(eye[0], eye[1]) + eye[2])
+            s_ = (x - BF['north'][0]) * BF['u'][0] + (y - BF['north'][1]) * BF['u'][1]
+            z = DECK[0](s_) + h
+        elif name == 'aerial':
+            z = h
+        elif name == 'belfry':
+            ch = LANDMARK_FACTS['church']
+            fo, fu = ch['frame']['origin'], ch['frame']['u']
+            lx, ly = ch['tower_half'] + .4, 2.35
+            x, y = fo[0] + fu[0] * lx - fu[1] * ly, fo[1] + fu[1] * lx + fu[0] * ly
+            z = ch['belfry_floor'] + 1.75
+            head = math.degrees(math.atan2(35.0 - x, 42.0 - y)) % 360
+        else:
+            if not is_public(x, y):
+                print('VIEW', name, 'is not on public ground', flush=True)
+            z = tz(x, y) + h
         rx, ry = (960, 540) if name == 'thumbnail' else (1280, 720)
         sc.render.resolution_x, sc.render.resolution_y = rx, ry
-        cam.location = eye
-        cam.rotation_euler = (Vector(tgt) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler()
+        cam.location = (x, y, z)
+        cam.rotation_euler = (math.radians(90 + pitch), 0, math.radians(-head))
         cam.data.type = 'PERSP'
-        cam.data.lens = lens
+        cam.data.angle = math.radians(hfov)
+        cam.data.clip_start = .05
         cam.data.clip_end = 3000
         sc.render.filepath = str(OUT / 'thumbnail.png' if name == 'thumbnail' else PREVIEW / f'town_{name}.png')
         bpy.ops.render.render(write_still=True)
         print('RENDER', name, flush=True)
-    if 'top' in views or not views:
-        pass
 
 
 def render_top(samples):
@@ -1652,26 +1612,34 @@ def main():
 
     def stamp(what):
         print(f'[{time.time() - t0:7.1f} s] {what}', flush=True)
+    T = sys.modules[__name__]
+    LANDMARK_FACTS.clear()
     for B in PLAN['buildings']:
         over = None
         if B['landmark'] == 'town_hall':
-            over = dict(storeys=2, gf_h=4.2, uf_h=4.2, skin='wv_brick_painted_white', windows=['sash', 'sash_curtain'],
-                        door='door_front', rise=max(2.0, (B['ridge_data'] or 12.2) - 9.0),
-                        roof='wv_roof_slate', swap=dict(brick='wv_brick_painted_white', brick_low='wv_brick_painted_white',
-                                                        roof='wv_roof_slate', door='wv_wood_paint_green'))
-        elif B['landmark'] == 'turret':
-            over = dict(storeys=5, gf_h=3.3, uf_h=3.0, skin='wv_brick_red_soot', rise=2.0, no_cornice=True,
-                        roof='wv_roof_slate',
-                        swap=dict(brick='wv_brick_red_soot', brick_low='wv_brick_red_soot', roof='wv_roof_slate',
-                                  door='wv_wood_paint_oxblood'))
+            LANDMARK_FACTS['town_hall'] = LM.town_hall(T, B)
+            continue
+        if B['landmark'] == 'turret':
+            LM.turret(T, B)
+            HOUSES.append(dict(id=B['id'], storeys=5, wall_top=15.5, eave_z=round(B['base'] + 15.5, 2),
+                               ridge_z=round(B['base'] + 19.5, 2), base=B['base'], cell=list(cell_of(*B['centroid'])),
+                               shop=False, centroid=B['centroid'], inside=[round(v, 3) for v in inside_point(
+                                   [tuple(q) for q in B['poly']])], landmark='turret'))
+            continue
+        if B['id'] == 'b6722430':          # the chapel on Market Square's north side: yellow brick
+            over = dict(skin='wv_brick_yellow_flemish',
+                        swap=dict(house_spec(B)['swap'], brick='wv_brick_yellow_flemish',
+                                  brick_low='wv_brick_yellow_damp'))
         build_house(B, over)
+        if B['id'] == 'b6722430':          # the chapel on Market Square's north side: its bell turret
+            LM.bell_turret(T, B)
     stamp(f'buildings: {len(HOUSES)} ({STATS["facades"]} kit facades, {STATS["shops"]} shops), '
           f'{sum(len(b.kit) for b in BUCKETS.values())} kit instances')
     for D in PLAN['backdrop']:
         build_backdrop(D)
     stamp(f'backdrop: {len(PLAN["backdrop"])}')
     DECK[0] = bridge()
-    church_simple(PLAN['landmarks']['church'][0])
+    LANDMARK_FACTS['church'] = LM.church(T, PLAN['landmarks']['church'][0]['base'])
     stamp('landmarks')
     ground_base()
     ground_detail()
@@ -1705,7 +1673,7 @@ def main():
         z0_taw=PLAN['z0_taw'], ceiling=CEIL, kill_z=PLAN['kill_z'], water_z=PLAN['water_z'],
         slice=PLAN['slice'], pocket=PLAN['pocket'], border_post=PLAN['border_post'], callouts=PLAN['callouts'],
         lod=dict(cell_m=LOD_CELL, lod0_end_m=LOD0_END, lod1_end_m=LOD1_END), houses=HOUSES, shops=SHOPS,
-        ladders=PLAN['ladders'], spawns=doc['spawns'], extracts=doc['extracts'], tower=TOWER,
+        ladders=PLAN['ladders'], spawns=doc['spawns'], extracts=doc['extracts'], landmarks=LANDMARK_FACTS,
         north_bank=PLAN['north_bank'],
         bridge=dict(PLAN['bridge_frame']),
         counts=dict(houses=len(HOUSES), backdrop=len(PLAN['backdrop']), shops=len(SHOPS), facades=STATS['facades'],
