@@ -1536,6 +1536,18 @@ def drying_beds():
         seg_box("PConcreteStain", (x0, y1), (mx - 1.5, y1), Y - 0.3, Y + 0.8, 0.3, name=f"bed{k}_n")
         seg_box("PConcreteStain", (mx + 1.5, y1), (x1, y1), Y - 0.3, Y + 0.8, 0.3, name=f"bed{k}_n")
         box("Dirt", x0 + 0.15, y0 + 0.15, Y + 0.01, x1 - 0.15, y1 - 0.15, Y + 0.06, collide=False)
+        # dried, cracked sludge; the older beds grown over with weeds, rain standing in the low corners
+        rng = np.random.default_rng(71 + k)
+        for _ in range(10):
+            K.ground_decal("crack", (rng.uniform(x0 + 2, x1 - 2), rng.uniform(y0 + 2, y1 - 2)), Y + 0.065,
+                           rng.uniform(3.0, 5.0), rng.uniform(3.0, 5.0), rng.uniform(0, 3.1))
+        for _ in range(2):
+            K.ground_decal("puddle", (rng.uniform(x0 + 2, x1 - 2), rng.uniform(y0 + 2, y1 - 2)), Y + 0.07,
+                           rng.uniform(2.0, 4.0), rng.uniform(1.5, 3.0), rng.uniform(0, 3.1), mat="PPuddle")
+        if k in (0, 2, 3, 5):
+            K.weeds_patch((x0 + x1) / 2, (y0 + y1) / 2, 9.0, [140, 0, 60, 220, 0, 90][k], rng,
+                          lambda x, y: Y + 0.06, h=(0.3, 1.0))
+        K.weeds_along([(x0, y0 - 0.3), (x1, y0 - 0.3)], 0.9, rng, g.T.z, h=(0.3, 0.8), p=0.8)
 
 
 def shed(name, x0, y0, x1, y1, h, doors, mat="PSheet"):
@@ -1650,40 +1662,162 @@ def pipe_racks():
                      Y + 2.6, Y + 3.2, name="pr3_pipe")
 
 
+def road_edges(r):
+    """A road's polyline (open) and its mitred half-width offsets (left normals) per point."""
+    P = np.asarray(r["pts"], float)
+    closed = np.allclose(P[0], P[-1])
+    if closed:
+        P = P[:-1]
+    n_pts = len(P)
+    left = []
+    for i in range(n_pts):
+        prev = P[i - 1] if (closed or i > 0) else None
+        nxt = P[(i + 1) % n_pts] if (closed or i < n_pts - 1) else None
+        dirs = []
+        if prev is not None:
+            dirs.append((P[i] - prev) / np.linalg.norm(P[i] - prev))
+        if nxt is not None:
+            dirs.append((nxt - P[i]) / np.linalg.norm(nxt - P[i]))
+        nrm = [np.array([-dd[1], dd[0]]) for dd in dirs]
+        m = sum(nrm) / len(nrm)
+        m = m / np.linalg.norm(m)
+        scale = 1.0 / max(float(m @ nrm[0]), 0.3)
+        left.append(m * scale)
+    idx = list(range(n_pts)) + ([0] if closed else [])
+    return P, left, idx
+
+
+def flat_quad(mat, q, z, rep_=None):
+    """A flat, upward quad (four 2D corners, counter-clockwise from above) at height z."""
+    rep_ = rep_ or g.mat_uv_scale(mat)
+    V = np.array([(x, y, z) for x, y in q])
+    g.B.add(mat, V, [(0, 1, 2, 3)], np.array([(x / rep_, y / rep_) for x, y in q]),
+            normals=np.tile([0, 0, 1.0], (4, 1)))
+
+
 def roads():
-    """The ring road and the yards: concrete ribbons on the gravel pad (visual; the terrain is the floor), mitred at
-    the joints so no two pieces overlap."""
+    """The ring road, the gate apron and the weir yard road: patched asphalt ribbons on the gravel pad (visual; the
+    terrain is the floor), mitred at the joints so no two pieces overlap, with kerbs along their edges (visual)."""
     for ri, r in enumerate(PLAN["roads"]):
-        P = np.asarray(r["pts"], float)
-        closed = np.allclose(P[0], P[-1])
-        if closed:
-            P = P[:-1]
-        n_pts = len(P)
-        left = []
-        for i in range(n_pts):
-            prev = P[i - 1] if (closed or i > 0) else None
-            nxt = P[(i + 1) % n_pts] if (closed or i < n_pts - 1) else None
-            dirs = []
-            if prev is not None:
-                dirs.append((P[i] - prev) / np.linalg.norm(P[i] - prev))
-            if nxt is not None:
-                dirs.append((nxt - P[i]) / np.linalg.norm(nxt - P[i]))
-            nrm = [np.array([-dd[1], dd[0]]) for dd in dirs]
-            m = sum(nrm) / len(nrm)
-            m = m / np.linalg.norm(m)
-            scale = 1.0 / max(float(m @ nrm[0]), 0.3)
-            left.append(m * r["width"] / 2 * scale)
-        idx = list(range(n_pts)) + ([0] if closed else [])
+        P, left, idx = road_edges(r)
+        w = r["width"] / 2
         V, F, UV = [], [], []
         for k in range(len(idx) - 1):
             i, j = idx[k], idx[k + 1]
-            q = [P[i] - left[i], P[j] - left[j], P[j] + left[j], P[i] + left[i]]
+            q = [P[i] - left[i] * w, P[j] - left[j] * w, P[j] + left[j] * w, P[i] + left[i] * w]
             base = len(V)
             V += [(x, y, Y + 0.03 + 0.004 * ri) for x, y in q]       # ribbons that meet never share a plane
-            UV += [(x / g.mat_uv_scale("PSlab"), y / g.mat_uv_scale("PSlab")) for x, y in q]
+            UV += [(x / g.mat_uv_scale("PAsphalt"), y / g.mat_uv_scale("PAsphalt")) for x, y in q]
             F.append((base, base + 1, base + 2, base + 3))
+            for sd in (-1, 1):                             # kerbs: low concrete strips on both edges
+                a = P[i] + left[i] * sd * (w + 0.08)
+                b = P[j] + left[j] * sd * (w + 0.08)
+                seg_box("Kerb", a, b, Y - 0.05, Y + 0.1 + 0.002 * (k % 2), 0.16, collide=False)
         V = np.array(V)
-        g.B.add("PSlab", V, F, np.array(UV), normals=np.tile([0, 0, 1.0], (len(V), 1)))
+        g.B.add("PAsphalt", V, F, np.array(UV), normals=np.tile([0, 0, 1.0], (len(V), 1)))
+
+
+def ground(rng):
+    """The plant's ground (area 6 of the art pass), all visual on the gravel pad: concrete yards with expansion
+    joints round the buildings, coarse gravel strips along the fence and round the tanks, covered channels between
+    the tanks, weeds in the joints, cracks, kerbs and fence, patches and cracks in the asphalt, puddles and oil,
+    drive marks from the gates."""
+    z_yard = Y + 0.014
+    yards = [(816.0, 346.0, 874.0, 385.0),            # the control building's yard
+             (646.0, 331.0, 654.0, 371.0),            # round the pump house (never over its hatch)
+             (684.0, 331.0, 692.0, 371.0),
+             (654.0, 359.0, 684.0, 371.0),
+             (646.0, 326.0, 692.0, 331.0),
+             (641.0, 314.0, 693.0, 326.0),            # the weir yard
+             (842.0, 288.0, 889.5, 337.0),            # the digesters, boiler house and gas holder
+             (818.0, 315.0, 842.0, 339.0),            # the blower house
+             (848.0, 188.0, 889.5, 247.0),            # the press shed and workshop yard
+             (731.0, 253.0, 753.0, 269.3)]            # the chemical store
+    for k, (x0, y0, x1, y1) in enumerate(yards):
+        flat_quad("PYard", [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z_yard + 0.002 * k)
+        # weeds in the expansion joints (every 4 m, where the texture has them) and along the yard's edges
+        for xx in np.arange(math.ceil(x0 / 4.0) * 4.0, x1, 4.0):
+            for yy in np.arange(y0 + rng.uniform(0, 3), y1, rng.uniform(3.0, 7.0)):
+                if rng.random() < 0.45:
+                    K.tuft(xx + rng.normal(0, 0.05), yy, z_yard, rng.uniform(0.15, 0.4),
+                           ["grass", "grass2", "clover", "moss", "dry"][rng.integers(0, 5)], rng.uniform(0, 3))
+        for yy in np.arange(math.ceil(y0 / 4.0) * 4.0, y1, 4.0):
+            for xx in np.arange(x0 + rng.uniform(0, 3), x1, rng.uniform(3.0, 7.0)):
+                if rng.random() < 0.45:
+                    K.tuft(xx, yy + rng.normal(0, 0.05), z_yard, rng.uniform(0.15, 0.4),
+                           ["grass", "grass3", "clover", "rosette"][rng.integers(0, 4)], rng.uniform(0, 3))
+        K.weeds_along([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], 0.9, rng, g.T.z, h=(0.3, 0.8), p=0.85)
+        for _ in range(int((x1 - x0) * (y1 - y0) / 220)):
+            c = (rng.uniform(x0 + 1.5, x1 - 1.5), rng.uniform(y0 + 1.5, y1 - 1.5))
+            K.ground_decal(["crack", "crack", "oil", "litter"][rng.integers(0, 4)], c, z_yard + 0.03,
+                           rng.uniform(1.6, 3.2), rng.uniform(1.6, 3.2), rng.uniform(0, 3.1))
+        for _ in range(int((x1 - x0) * (y1 - y0) / 500) + 1):
+            c = (rng.uniform(x0 + 2, x1 - 2), rng.uniform(y0 + 2, y1 - 2))
+            K.ground_decal("puddle", c, z_yard + 0.032, rng.uniform(1.4, 3.4), rng.uniform(1.2, 2.6),
+                           rng.uniform(0, 3.1), mat="PPuddle")
+    # the roads: asphalt patches and cracks, weeds along the kerbs, puddles
+    for ri, r in enumerate(PLAN["roads"]):
+        P, left, idx = road_edges(r)
+        w = r["width"] / 2
+        zr = Y + 0.03 + 0.004 * ri + 0.012
+        for k in range(len(idx) - 1):
+            a, b = P[idx[k]], P[idx[k + 1]]
+            L = float(np.linalg.norm(b - a))
+            d = (b - a) / L
+            nrm = np.array([-d[1], d[0]])
+            yaw = math.atan2(d[1], d[0])
+            for s_ in np.arange(rng.uniform(2, 10), L - 2, rng.uniform(9, 16)):
+                c = a + d * s_ + nrm * rng.uniform(-w + 1.2, w - 1.2)
+                kind = ["patch", "patch", "crack", "crack", "oil"][rng.integers(0, 5)]
+                K.ground_decal(kind, c, zr + 0.002 * (int(s_) % 3), rng.uniform(1.4, 3.0), rng.uniform(1.4, 3.6),
+                               yaw + rng.normal(0, 0.1))
+            for s_ in np.arange(rng.uniform(5, 30), L - 3, rng.uniform(25, 45)):
+                c = a + d * s_ + nrm * rng.uniform(-w + 1.5, w - 1.5)
+                K.ground_decal("puddle", c, zr + 0.008, rng.uniform(1.6, 3.6), rng.uniform(1.2, 2.4),
+                               rng.uniform(0, 3.1), mat="PPuddle")
+            for sd in (-1, 1):
+                K.weeds_along([a + nrm * sd * (w + 0.3), b + nrm * sd * (w + 0.3)], 0.8, rng, g.T.z, h=(0.25, 0.7),
+                              p=0.7)
+    # coarse gravel along the fence (inside) and round the tanks, weeds in it
+    poly = np.asarray(next(q for q in g.L["pois"] if q["id"] == "PLANT")["poly"], float)
+    poly = np.vstack([poly, poly[:1]])
+    pts, _ = g.resample(poly, 4.0)
+    cen = poly[:-1].mean(0)
+    for a, b in zip(pts[:-1], pts[1:]):
+        d = K.unit([b[0] - a[0], b[1] - a[1], 0.0])[:2]
+        nrm = np.array([-d[1], d[0]])
+        if np.dot(nrm, cen - (a + b) / 2) < 0:
+            nrm = -nrm
+        q = [a + nrm * 0.4, b + nrm * 0.4, b + nrm * 3.0, a + nrm * 3.0]
+        if np.cross(q[1] - q[0], q[3] - q[0]) < 0:
+            q = [q[1], q[0], q[3], q[2]]
+        zz = max(g.T.z(*a), g.T.z(*b)) + 0.012
+        if abs(zz - Y) < 0.3:
+            flat_quad("PGravel", [tuple(v) for v in q], zz)
+        K.weeds_along([a + nrm * 0.8, b + nrm * 0.8], 0.7, rng, g.T.z, h=(0.3, 1.0), p=0.85,
+                      kinds=["grass", "grass2", "grass3", "dry", "dry2", "seed", "seed2", "thistle", "rosette2"])
+    for sid in ("P1", "P2", "S1", "S2"):
+        cx, cy, r = S[sid]["at"]
+        annulus("PGravel", cx, cy, r - 0.05, r + 1.6, Y + 0.01, 48, uv_scale=2.0)
+    # covered channels between the clarifiers and the basin: a concrete strip with grating covers
+    for P in ([(733.5, 361.0), (751.0, 361.0)], [(733.5, 296.0), (745.0, 296.0), (745.0, 330.0), (751.0, 330.0)],
+              [(785.0, 318.5), (785.0, 303.0), (790.0, 296.0)]):
+        for a, b in zip(P[:-1], P[1:]):
+            seg_box("PConcrete", a, b, Y - 0.1, Y + 0.05, 1.3, collide=False)
+            a2, b2 = np.asarray(a, float), np.asarray(b, float)
+            L = float(np.linalg.norm(b2 - a2))
+            d = (b2 - a2) / L
+            for s_ in np.arange(1.0, L - 0.8, 2.4):
+                c = a2 + d * s_
+                g.emit_box("PGrating", (c[0], c[1], Y + 0.05), (1.0, 0.9, 0.015), math.atan2(d[1], d[0]),
+                           collide=False)
+    # drive marks: from the north gate down the apron and west along the ring, from the east gate into the
+    # workshop yard, from the weir gate along the weir yard road
+    zt = lambda x, y: Y + 0.05                                       # noqa: E731
+    K.track_decal("tyres", [(857.5, 401.0), (857.5, 389.5), (845.0, 388.6), (828.0, 388.2), (806.0, 387.6)], 3.6, zt)
+    K.track_decal("tyres", [(855.0, 388.0), (852.0, 384.5), (852.0, 382.6)], 3.6, zt)
+    K.track_decal("tyres", [(905.0, 251.0), (891.0, 250.4), (878.0, 249.6), (872.0, 242.0), (872.5, 232.0)], 3.6, zt)
+    K.track_decal("tyres", [(640.0, 316.6), (652.0, 321.7), (668.0, 322.0), (690.0, 322.0)], 3.6, zt)
 
 
 def vehicles(rng):
@@ -2068,6 +2202,7 @@ def build(module):
     Y = float(g.T.z(780.0, 300.0))
     rng = np.random.default_rng(7)
     roads()
+    ground(np.random.default_rng(61))
     control_building()
     tx0, ty0, tx1, ty1 = S["CB_T"]["at"]
     stair_tower("cb_tower", tx0, ty0, tx1, ty1, [Y + 0.15, Y + 3.65, Y + 7.15, Y + 10.65], Y + 13.65,
