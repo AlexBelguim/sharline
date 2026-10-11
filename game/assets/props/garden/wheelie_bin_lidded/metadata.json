@@ -1,0 +1,22 @@
+{
+  "id": "wheelie_bin_lidded",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/wheelie_bin_lidded/wheelie_bin_lidded.glb",
+  "lod1": "props/garden/wheelie_bin_lidded/wheelie_bin_lidded_lod1.glb",
+  "collision": "props/garden/wheelie_bin_lidded/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.699999988079071,
+    0.8765925765037537,
+    1.0465924739837646
+  ],
+  "triangles": 200,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

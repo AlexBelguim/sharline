@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "notes": "Kitchen units of the three furniture sets on the Showhome v3 fitted-kitchen grid (assets/maps/showhome_v3/kitchens.json, the core map branch): base units 0.60 deep, a 0.65 deep worktop with its top at 0.91 m, a 0.08 m plinth recessed 50 mm, wall units 0.72 high and 0.34 deep hung 0.54 m above the worktop (bottom at 1.45 m), tall units 2.17 m. Floor units: the pivot is the kitchens.json slot point (bottom centre, half the depth from the wall), so a floor unit drops into a slot at its slot position and yaw. Wall units (mount = wall): the pivot is the back face, so place them at the slot point moved 0.17 m back to the wall (half the 0.34 m depth), z = the slot z (1.45 m above the floor). The hood (mount = wall) hangs its canopy bottom at 1.55 m and its chimney reaches a 2.6 m ceiling. Every set unit carries its own worktop: map a module with keeps_worktop false to show the set's worktop, or true to keep the baked one over it (doors and drawers only; sinks and hobs need their own worktop). A run made only of set units has one continuous worktop; end it with worktop_end (18 mm, its pivot 9 mm out from the last unit).",
+  "module_types": {
+    "base_door":    {"A": "kitchen_base_1door",  "B": "kitchen_base_1door_oak",  "C": "kitchen_base_1door_slate",  "width_m": 0.6},
+    "base_drawers": {"A": "kitchen_drawer",      "B": "kitchen_drawer_oak",      "C": "kitchen_drawer_slate",      "width_m": 0.6},
+    "drawers_loot": {"A": "kitchen_drawer",      "B": "kitchen_drawer_oak",      "C": "kitchen_drawer_slate",      "width_m": 0.6},
+    "base_narrow":  {"A": "kitchen_base_narrow", "B": "kitchen_base_narrow_oak", "C": "kitchen_base_narrow_slate", "width_m": 0.3},
+    "corner_blind": {"A": "kitchen_base_1door",  "B": "kitchen_base_1door_oak",  "C": "kitchen_base_1door_slate",  "width_m": 0.6,
+                     "note": "a 1-door unit stands in for the blind corner; for an L run use kitchen_corner (0.9 x 0.9) instead"},
+    "hob":          {"A": "kitchen_hob",         "B": "kitchen_hob_oak",         "C": "kitchen_hob_slate",         "width_m": 0.6},
+    "sink":         {"A": "kitchen_sink_single", "B": "kitchen_sink_single_oak", "C": "kitchen_sink_single_slate", "width_m": 0.6},
+    "dishwasher":   {"A": "dishwasher",          "B": "dishwasher_oak",          "C": "dishwasher_slate",          "width_m": 0.6},
+    "tall_fridge":  {"A": "fridge_freezer",      "B": "fridge_freezer_oak",      "C": "fridge_freezer_slate",      "width_m": 0.6,
+                     "note": "or kitchen_tall* (a 2.17 m larder) for a tall cupboard"},
+    "end_panel":    {"A": "worktop_end",         "B": "worktop_end_oak",         "C": "worktop_end_slate",         "width_m": 0.018},
+    "wall_door":    {"A": "kitchen_wall_1door",  "B": "kitchen_wall_1door_oak",  "C": "kitchen_wall_1door_slate",  "width_m": 0.6},
+    "wall_narrow":  {"A": "kitchen_wall_narrow", "B": "kitchen_wall_narrow_oak", "C": "kitchen_wall_narrow_slate", "width_m": 0.3},
+    "hood":         {"A": "extractor_hood",      "B": "extractor_hood_oak",      "C": "extractor_hood_slate",      "width_m": 0.6,
+                     "z_offset_m": 0.10, "note": "its canopy bottom sits 0.10 m above the wall-unit row's bottom"}
+  },
+  "extra_units": {
+    "kitchen_base":   {"width_m": 0.9, "what": "2-door floor unit"},
+    "kitchen_sink":   {"width_m": 0.9, "what": "double sink with a drainer"},
+    "kitchen_corner": {"width_m": 0.9, "depth_m": 0.9, "what": "L corner floor unit for a back-right corner (back face y = +0.30, its +X side on the side wall at x = +0.45; the side run starts 0.90 m out from the back wall). Rotate +90 deg for a back-left corner."},
+    "kitchen_wall":   {"width_m": 0.9, "what": "2-door wall unit"},
+    "kitchen_tall":   {"width_m": 0.6, "what": "2.17 m larder"}
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "spring_rider",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/spring_rider/spring_rider.glb",
+  "lod1": "props/garden/spring_rider/spring_rider_lod1.glb",
+  "collision": "props/garden/spring_rider/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): spring rider pony",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7385872602462769,
+    1.1534496545791626,
+    1.1402822732925415
+  ],
+  "triangles": 2364,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

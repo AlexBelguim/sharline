@@ -1,0 +1,24 @@
+{
+  "id": "bed_single_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bed_single_slate/bed_single_slate.glb",
+  "lod1": "props/furniture/bed_single_slate/bed_single_slate_lod1.glb",
+  "collision": "props/furniture/bed_single_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.059457778930664,
+    2.0920000076293945,
+    0.949999988079071
+  ],
+  "triangles": 2464,
+  "collision_volumes": 10,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "black steel tube single bed"
+}

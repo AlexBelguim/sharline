@@ -1,0 +1,22 @@
+{
+  "id": "coffee_table",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/coffee_table/coffee_table.glb",
+  "lod1": "props/clutter/coffee_table/coffee_table_lod1.glb",
+  "collision": "props/clutter/coffee_table/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.100000023841858,
+    0.6000000238418579,
+    0.5299999713897705
+  ],
+  "triangles": 680,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

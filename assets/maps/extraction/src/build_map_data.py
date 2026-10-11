@@ -1410,6 +1410,7 @@ def vegetation():
         sol = sol[d > 60.0]
     sol = sol[ex.ok(sol, 2.0)][:28]
     add("oak_a", sol, rng.uniform(0.9, 1.25, len(sol)), True)
+    cover_trees(inst, rng, ex)
     # heights, collision flags (backdrop past the bounds: no collision)
     arr = np.asarray([(v, x, y, yw, s_, c) for v, x, y, yw, s_, c in inst], float)
     z = T.z(arr[:, 1], arr[:, 2]) - 0.08
@@ -1432,6 +1433,65 @@ def vegetation():
         counts[VARIANTS[int(a[0])]] = counts.get(VARIANTS[int(a[0])], 0) + 1
     REPORT["vegetation"] = dict(total=len(arr), colliding=int(arr[:, 5].sum()), hedgerow_shrubs=hcount,
                                 poplar_row=rows, by_variant=counts)
+
+
+COVER_VARIANTS = dict(oak_veteran=0.65, beech=0.35)
+
+
+def cover_trees(inst, rng, ex):
+    """Cover trees (an old oak or a beech, trunk 1.2-1.8 m across, solid to bullets and players), placed where
+    fights happen rather than on a grid: a few metres inside the forest edges every 60-85 m, about one per 40-80 m
+    in the woods, at hedgerow corners and ends, and along the roads near the POIs. Each replaces the plants within
+    7 m of it. species.json marks the variants as cover."""
+    cands = []
+    for f in L["forests"]:
+        if f["id"] == "POPLARS":
+            continue
+        poly = np.asarray(to_grid_edge(f["poly"]), float)
+        P = poisson(poly, 52.0, rng)
+        if len(P):
+            cands.append(P[rng.random(len(P)) < 0.75])
+        ring, _ = resample(np.vstack([poly, poly[:1]]), float(rng.uniform(60.0, 85.0)))
+        n, _ = normals2d(ring)
+        for side in (1.0, -1.0):
+            q = ring + n * 5.0 * side
+            inside = point_in_poly(poly, q)
+            if inside.mean() > 0.5:
+                cands.append(q[inside])
+                break
+    for a, d, L_, gaps in HEDGE_GAPS:
+        side = np.array([-d[1], d[0]])
+        for q in (a, a + d * L_):
+            if rng.random() < 0.45:
+                cands.append((q + side * rng.choice([-2.0, 2.0]))[None])
+    nodes = np.array([p["node"] for p in L["pois"] if p["id"] not in ("SHOWHOME", "WORKSITE")], float)
+    for r in L["roads"]:
+        if r["kind"] not in ("main", "street", "gravel"):
+            continue
+        P, _ = resample(r["line"], 70.0)
+        if len(P) < 2:
+            continue
+        n, _ = normals2d(P)
+        near = np.min(np.linalg.norm(P[:, None, :] - nodes[None], axis=-1), axis=1) < 170.0
+        sides = np.where(np.arange(len(P)) % 2 == 0, 1.0, -1.0)[:, None]
+        cands.append((P + n * sides * (r["width"] / 2 + 6.0))[near])
+    C = np.vstack([c for c in cands if len(c)])
+    C = C[ex.ok(C, 2.0) & playable(C, -10.0)]
+    keep = []
+    for q in C[rng.permutation(len(C))]:
+        if all(np.linalg.norm(q - k) > 35.0 for k in keep):
+            keep.append(q)
+    keep = np.array(keep)
+    # make room: drop the plants that stood where a cover tree goes
+    pos = np.array([(x, y) for _, x, y, *_ in inst])
+    d, _ = cKDTree(keep).query(pos)
+    inst[:] = [it for it, dd in zip(inst, d) if dd > 7.0]
+    ids = list(COVER_VARIANTS)
+    w = np.array([COVER_VARIANTS[i] for i in ids])
+    for q in keep:
+        vid = ids[int(rng.choice(len(ids), p=w / w.sum()))]
+        inst.append((VI[vid], float(q[0]), float(q[1]), float(rng.uniform(0, 360)), float(rng.uniform(0.92, 1.08)), 1))
+    REPORT["cover_trees"] = len(keep)
 
 
 # ------------------------------------------------------------------ markers: spawns, extracts, bounds
@@ -1497,7 +1557,6 @@ def manifest(v3_files):
         raid_players=L.get("raid_players", 16),
         kill_z=round(float(np.nanmin(T.H)) - 25.0, 1),
         sun=dict(azimuth_deg=188, elevation_deg=48, linear_rgb=[1.0, 0.86, 0.7], illuminance=9500.0),
-        fog=dict(start_m=180.0, end_m=1600.0, srgb=[0.70, 0.78, 0.86]),
         camera_far_m=2600.0,
         shadow_reach_m=260.0,
     )

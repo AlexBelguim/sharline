@@ -1162,6 +1162,415 @@
         "orm": "cardboard_orm.png",
         "height": "cardboard_height.png"
       }
+    },
+    "wood_decking_weathered": {
+      "use": "Weathered garden decking: 145 mm boards along V, 6 mm gaps, faint ribs, screws on 3 joists per repeat; U across boards",
+      "repeat_m": 1.45,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2307,
+        0.1981,
+        0.1559
+      ],
+      "target_linear": [
+        0.2313,
+        0.198,
+        0.1587
+      ],
+      "roughness": 0.86,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "boards_v",
+      "brush": "decking",
+      "variant": "weathered",
+      "maps": {
+        "albedo": "wood_decking_weathered.png",
+        "normal": "wood_decking_weathered_normal.png",
+        "orm": "wood_decking_weathered_orm.png",
+        "height": "wood_decking_weathered_height.png"
+      }
+    },
+    "wood_fence_boards": {
+      "use": "Vertical sawn fence boards: 150 mm along V (boards vertical), 4 mm gaps, faded honey stain, two replacement boards, nails on two rails",
+      "repeat_m": 1.5,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.4452,
+        0.2462,
+        0.1119
+      ],
+      "target_linear": [
+        0.3998,
+        0.2576,
+        0.1351
+      ],
+      "roughness": 0.84,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.008,
+      "height_range_m": 0.008,
+      "structure": "boards_v",
+      "brush": "fence",
+      "variant": "faded",
+      "maps": {
+        "albedo": "wood_fence_boards.png",
+        "normal": "wood_fence_boards_normal.png",
+        "orm": "wood_fence_boards_orm.png",
+        "height": "wood_fence_boards_height.png"
+      }
+    },
+    "wood_cladding_cedar": {
+      "use": "Vertical cedar facade cladding: 120 mm boards along V, 10 mm crisp shadow gaps, alternate faces proud, silvering; house wood element",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2623,
+        0.0931,
+        0.0452
+      ],
+      "target_linear": [
+        0.2096,
+        0.1065,
+        0.068
+      ],
+      "roughness": 0.78,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "boards_v",
+      "brush": "cedar",
+      "variant": "weathered",
+      "maps": {
+        "albedo": "wood_cladding_cedar.png",
+        "normal": "wood_cladding_cedar_normal.png",
+        "orm": "wood_cladding_cedar_orm.png",
+        "height": "wood_cladding_cedar_height.png"
+      }
+    },
+    "wood_shed_shiplap": {
+      "use": "Horizontal painted shiplap: courses run along U, 150 mm courses stacked along V, lap channel at each course top, sage paint flaking to bare wood",
+      "repeat_m": 1.2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1746,
+        0.2232,
+        0.1812
+      ],
+      "target_linear": [
+        0.2103,
+        0.2139,
+        0.1765
+      ],
+      "roughness": 0.74,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "courses_u",
+      "brush": "shiplap",
+      "variant": "flaking",
+      "maps": {
+        "albedo": "wood_shed_shiplap.png",
+        "normal": "wood_shed_shiplap_normal.png",
+        "orm": "wood_shed_shiplap_orm.png",
+        "height": "wood_shed_shiplap_height.png"
+      }
+    },
+    "wood_rough_sleeper": {
+      "use": "Rough sawn heavy timber (sleepers, pergola posts and beams, raised planters): one continuous face, grain and deep drying checks along V",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.0931,
+        0.0529,
+        0.0307
+      ],
+      "target_linear": [
+        0.088,
+        0.0541,
+        0.0341
+      ],
+      "roughness": 0.9,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "timber_v",
+      "brush": "sleeper",
+      "variant": "checked",
+      "maps": {
+        "albedo": "wood_rough_sleeper.png",
+        "normal": "wood_rough_sleeper_normal.png",
+        "orm": "wood_rough_sleeper_orm.png",
+        "height": "wood_rough_sleeper_height.png"
+      }
+    },
+    "wood_painted_white_worn": {
+      "use": "White painted timber (pickets, trims): paint cracked along the grain and flaking to grey wood; grain along V",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": "picket_white",
+      "target_linear": [
+        0.645,
+        0.5951,
+        0.5105
+      ],
+      "roughness": 0.66,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "whitepaint",
+      "variant": "flaking",
+      "maps": {
+        "albedo": "wood_painted_white_worn.png",
+        "normal": "wood_painted_white_worn_normal.png",
+        "orm": "wood_painted_white_worn_orm.png",
+        "height": "wood_painted_white_worn_height.png"
+      }
+    },
+    "asphalt_aged": {
+      "use": "Aged road asphalt: stylized aggregate, tar-sealed crack lines, oil blotches, worn polish; calm over a road",
+      "repeat_m": 6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": "asphalt",
+      "target_linear": [
+        0.1621,
+        0.15,
+        0.1745
+      ],
+      "roughness": 0.86,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.006,
+      "height_range_m": 0.006,
+      "structure": "asphalt",
+      "brush": "painted_ground",
+      "variant": "aged",
+      "maps": {
+        "albedo": "asphalt_aged.png",
+        "normal": "asphalt_aged_normal.png",
+        "orm": "asphalt_aged_orm.png",
+        "height": "asphalt_aged_height.png"
+      }
+    },
+    "paving_slabs_weedy": {
+      "use": "600 mm paving, exactly the paving_slabs joints (10 mm deep): weeds and moss in the joints, cracked slabs, leaf stains, dirt",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": "paving",
+      "target_linear": [
+        0.3736,
+        0.325,
+        0.2785
+      ],
+      "roughness": 0.84,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "slabs",
+      "brush": "painted_ground",
+      "variant": "weedy",
+      "maps": {
+        "albedo": "paving_slabs_weedy.png",
+        "normal": "paving_slabs_weedy_normal.png",
+        "orm": "paving_slabs_weedy_orm.png",
+        "height": "paving_slabs_weedy_height.png"
+      }
+    },
+    "roof_shingle_abandoned": {
+      "use": "Half-bond shingles 500 x 250 mm, V up the slope (exact roof_shingle_dark height and normal): moss along the butts, lichen, slipped shingles, leaves",
+      "repeat_m": 2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": "roof_dark",
+      "target_linear": [
+        0.0917,
+        0.0793,
+        0.0752
+      ],
+      "roughness": 0.76,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "shingles",
+      "brush": "painted_ground",
+      "variant": "abandoned",
+      "maps": {
+        "albedo": "roof_shingle_abandoned.png",
+        "normal": "roof_shingle_abandoned_normal.png",
+        "orm": "roof_shingle_abandoned_orm.png",
+        "height": "roof_shingle_abandoned_height.png"
+      }
+    },
+    "printed_concrete_weathered": {
+      "use": "Printed beads 40 mm, 32 per repeat (exact printed_concrete_layers height and normal): dust, faint rain streaks, slight algae, hairline stains; calm for big walls",
+      "repeat_m": 1.28,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": "printed_concrete",
+      "target_linear": [
+        0.6077,
+        0.5264,
+        0.391
+      ],
+      "roughness": 0.84,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.009,
+      "height_range_m": 0.009,
+      "structure": "beads",
+      "brush": "painted_ground",
+      "variant": "weathered",
+      "maps": {
+        "albedo": "printed_concrete_weathered.png",
+        "normal": "printed_concrete_weathered_normal.png",
+        "orm": "printed_concrete_weathered_orm.png",
+        "height": "printed_concrete_weathered_height.png"
+      }
+    },
+    "plaster_interior_stained": {
+      "use": "Interior emulsion wall, near-neutral off-white (tinted per room): water stains, scuffs, pale picture marks, slight mould; V up",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.7305,
+        0.7084,
+        0.6584
+      ],
+      "target_linear": [
+        0.734,
+        0.7066,
+        0.6573
+      ],
+      "roughness": 0.9,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.0006,
+      "height_range_m": 0.0006,
+      "structure": "smooth",
+      "brush": "painted_panels",
+      "variant": "stained",
+      "maps": {
+        "albedo": "plaster_interior_stained.png",
+        "normal": "plaster_interior_stained_normal.png",
+        "orm": "plaster_interior_stained_orm.png",
+        "height": "plaster_interior_stained_height.png"
+      }
+    },
+    "floor_oak_worn": {
+      "use": "Interior oak floor: 14 boards (~143 mm) along V, staggered butt joints, worn finish, scratches, dust, a water-damaged cupped patch",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.314,
+        0.1683,
+        0.0802
+      ],
+      "target_linear": [
+        0.3076,
+        0.1703,
+        0.0808
+      ],
+      "roughness": 0.6,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.003,
+      "height_range_m": 0.003,
+      "structure": "boards_v",
+      "brush": "oak",
+      "variant": "worn",
+      "maps": {
+        "albedo": "floor_oak_worn.png",
+        "normal": "floor_oak_worn_normal.png",
+        "orm": "floor_oak_worn_orm.png",
+        "height": "floor_oak_worn_height.png"
+      }
+    },
+    "tile_floor_grimy": {
+      "use": "300 mm ceramic floor squares (kitchen, bathroom): 5 mm dirty grout, grime at the joints, two cracked units and a chipped corner",
+      "repeat_m": 1.2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5271,
+        0.5149,
+        0.4678
+      ],
+      "target_linear": [
+        0.5234,
+        0.5149,
+        0.4758
+      ],
+      "roughness": 0.38,
+      "metalness": 0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "tiles",
+      "brush": "painted_ground",
+      "variant": "grimy",
+      "maps": {
+        "albedo": "tile_floor_grimy.png",
+        "normal": "tile_floor_grimy_normal.png",
+        "orm": "tile_floor_grimy_orm.png",
+        "height": "tile_floor_grimy_height.png"
+      }
     }
   },
   "macro_masks": {

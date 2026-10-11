@@ -18,6 +18,16 @@ Based on the TRELLIS.2 prop test pipeline (assets/props/_tests/trellis2/scripts/
    same id, glb, lod1 and collision paths as the procedural vehicle it replaces (whose source stays in
    assets/maps/showhome/build_props.py). Without it, only writes <work>/<id>_budget.glb for the comparison.
 Work files go to the scratch dir given by the VEH_WORK environment variable (default: next to this script, _work/).
+
+Optional environment variables (added for the abandoned cars, 2026-10-11):
+- VEH_HULLS=<json>: explicit convex hulls instead of the automatic bands, so an open boot or door is not closed off
+  by a hull. A list of {"name": "Vehicle_Lower", "phys": "metal_heavy", "box": [x0, x1, y0, y1, z0, z1]}: each hull
+  wraps the model's vertices inside its box (prop metres after placing, front -Y). See hulls/<id>.json.
+- VEH_XSHIFT=<m>: move the model along X after scaling, so the body (not the open doors) is centred on X = 0.
+- VEH_DEFLATE="yf,yr,R,xin,rim,k": press the tyres toward the rims and lower the car onto them (burnt_car).
+- VEH_NOTE=<text>: the catalog "source" note (default: the 2026-10-10 prop-audit note of the first three vehicles).
+- VEH_TAGS=a,b: extra catalog tags for a new id.
+A new id is appended to catalog.json (merge by id); an existing id is replaced in place.
 """
 import json
 import math
@@ -100,6 +110,10 @@ def place(ob):
     LENGTH = (mx.y - mn.y) * s
     ob.data.transform(Matrix.Translation(Vector((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))))
     ob.data.transform(Matrix.Scale(s, 4))
+    xs = float(os.environ.get("VEH_XSHIFT", "0") or 0)
+    if xs:  # re-centre the body when open doors stick out unevenly (the bbox centre is then off the body)
+        ob.data.transform(Matrix.Translation(Vector((xs, 0, 0))))
+        STATS["x_shift"] = xs
     if OFFSET_Y:
         ob.data.transform(Matrix.Translation(Vector((0, OFFSET_Y, 0))))
         STATS["offset_y"] = OFFSET_Y
@@ -115,6 +129,38 @@ def place(ob):
     bm.to_mesh(ob.data)
     bm.free()
     log("placed", STATS["size_m"], "scale", round(s, 3))
+
+
+def deflate(ob):
+    """VEH_DEFLATE="yf,yr,R,xin,rim,k": burnt-out tyres. Around each axle (Y = yf / yr, height R = the tyre radius),
+    points of the outer wheel band (|x| > xin) between the rim radius and the tyre radius are pressed toward the rim
+    (r -> rim + (r - rim) * k), then the whole model drops so the shrunken wheels rest on the ground (Z = 0).
+    Runs on the full mesh before the cull and the bake, so the low mesh and the baked texture stay consistent."""
+    spec = os.environ.get("VEH_DEFLATE")
+    if not spec:
+        return
+    yf, yr, R, xin, rim, k = [float(v) for v in spec.split(",")]
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    moved = 0
+    for yc in (yf, yr):
+        dy, dz = co[:, 1] - yc, co[:, 2] - R
+        r = np.sqrt(dy * dy + dz * dz)
+        # below the axle the tyre bulges at the contact patch; above it the wheel arch lip comes close
+        m = (np.abs(co[:, 0]) > xin) & (r > rim) & (r < R + np.where(dz < 0, 0.016, 0.004))
+        f = (rim + (r[m] - rim) * k) / r[m]
+        co[m, 1] = yc + dy[m] * f
+        co[m, 2] = R + dz[m] * f
+        moved += int(m.sum())
+    drop = (R - rim) * (1 - k)
+    co[:, 2] -= drop
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+    STATS["deflate"] = {"spec": spec, "verts_moved": moved, "drop_m": round(drop, 3)}
+    STATS["size_m"] = [round(float(np.ptp(co[:, i])), 3) for i in range(3)]
+    log("deflated tyres:", moved, "verts, dropped", round(drop, 3), "m ->", STATS["size_m"])
 
 
 def exterior(src, proxy=120000, ndirs=60):
@@ -351,6 +397,28 @@ def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
     return C.col_mesh(name, verts, faces, phys, parent=parent)
 
 
+def collision_spec(ob, root, C, spec_path):
+    """Explicit hulls: each wraps the vertices inside its box (keeps an open boot / door area free of collision)."""
+    pts = np.array([tuple(v.co) for v in ob.data.vertices])
+    spec = json.loads(Path(spec_path).read_text())
+    STATS["collision_spec"] = spec_path
+    STATS["hulls"] = []
+    for h in spec:
+        x0, x1, y0, y1, z0, z1 = h["box"]
+        m = ((pts[:, 0] >= x0) & (pts[:, 0] <= x1) & (pts[:, 1] >= y0) & (pts[:, 1] <= y1) & (pts[:, 2] >= z0)
+             & (pts[:, 2] <= z1))
+        part = pts[m]
+        if len(part) < 8:
+            log("hull", h["name"], "has only", len(part), "points, skipped")
+            continue
+        if h.get("clamp", True):  # a hull never grows past its box (a body hull must not reach into the open door)
+            part = np.clip(part, [x0, y0, z0], [x1, y1, z1])
+        hull(h["name"], [tuple(p) for p in part], h.get("phys", "sheet_metal"), root, C, merge=h.get("merge", 0.04))
+        STATS["hulls"].append({"name": h["name"], "points": int(len(part)),
+                               "bounds": [[round(float(v), 3) for v in part.min(0)],
+                                          [round(float(v), 3) for v in part.max(0)]]})
+
+
 def truck_collision(ob, root, C):
     """Box truck (front at -Y): four hulls along its length. The cab (full height, metal_heavy), the chassis band under
     the cargo box (metal_heavy) and the cargo box in two halves (sheet_metal), so each hull hugs its part of a 10 m
@@ -395,6 +463,8 @@ def truck_collision(ob, root, C):
 
 def collision(ob, root, C):
     """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps."""
+    if os.environ.get("VEH_HULLS"):
+        return collision_spec(ob, root, C, os.environ["VEH_HULLS"])
     if PID == "moving_truck":
         return truck_collision(ob, root, C)
     pts = np.array([tuple(v.co) for v in ob.data.vertices])
@@ -423,6 +493,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     full = import_full(FULL)
     place(full)
+    deflate(full)
     STATS["full_tris"] = tris(full)
     budget = exterior(full)
     select_only(budget)
@@ -455,15 +526,19 @@ def main():
     collision(ob, root, C)
     when = ("2026-10-11 long side-view reference, scaled uniformly to the old mover's length" if PID == "moving_truck"
             else "2026-10-10 prop audit")
-    BL.save_prop(root, PID, "vehicles", f"TRELLIS.2 image-to-3D from an original Krea2 concept, {when}; "
-                 "the procedural source stays in assets/maps/showhome/build_props.py")
+    BL.save_prop(root, PID, "vehicles", os.environ.get("VEH_NOTE") or (
+        f"TRELLIS.2 image-to-3D from an original Krea2 concept, {when}; "
+        "the procedural source stays in assets/maps/showhome/build_props.py"))
     entry = BL.CATALOG[-1]
     cat_path = ROOT / "assets/props/catalog.json"
-    data = json.loads(cat_path.read_text())
+    data = json.loads(cat_path.read_text())  # re-read right before writing: another tool may have changed it
     old = next((r for r in data["props"] if r["id"] == PID), None)
     if old:
         entry["tags"] = old.get("tags", entry["tags"])
-    data["props"] = [r if r["id"] != PID else entry for r in data["props"]]
+        data["props"] = [r if r["id"] != PID else entry for r in data["props"]]
+    else:
+        entry["tags"] = entry["tags"] + [t for t in os.environ.get("VEH_TAGS", "").split(",") if t]
+        data["props"].append(entry)
     C.write(cat_path, data)
     C.write(ROOT / "assets/props/vehicles" / PID / "metadata.json", entry)
     STATS["catalog"] = entry

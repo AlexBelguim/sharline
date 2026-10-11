@@ -1,0 +1,22 @@
+{
+  "id": "office_chair",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/office_chair/office_chair.glb",
+  "lod1": "props/clutter/office_chair/office_chair_lod1.glb",
+  "collision": "props/clutter/office_chair/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6659255623817444,
+    0.6588627696037292,
+    1.108144998550415
+  ],
+  "triangles": 896,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

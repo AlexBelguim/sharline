@@ -1,0 +1,25 @@
+{
+  "id": "fuel_tank_bunded",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "power",
+    "worksite",
+    "extraction"
+  ],
+  "glb": "props/industrial/fuel_tank_bunded/fuel_tank_bunded.glb",
+  "lod1": "props/industrial/fuel_tank_bunded/fuel_tank_bunded_lod1.glb",
+  "collision": "props/industrial/fuel_tank_bunded/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bunded diesel tank",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.3062264919281006,
+    1.6059999465942383,
+    1.8075000047683716
+  ],
+  "triangles": 2312,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

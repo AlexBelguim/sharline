@@ -1,0 +1,22 @@
+{
+  "id": "patio_chair_slatted",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/patio_chair_slatted/patio_chair_slatted.glb",
+  "lod1": "props/garden/patio_chair_slatted/patio_chair_slatted_lod1.glb",
+  "collision": "props/garden/patio_chair_slatted/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.5223459601402283,
+    0.5703199505805969,
+    0.9808109998703003
+  ],
+  "triangles": 216,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

@@ -1,10 +1,14 @@
 //! Iroh carries Lightyear/netcode packets as unreliable QUIC datagrams.
 //! Each remote peer gets its own loopback socket, preserving netcode client identities.
+//!
+//! WHO CAN JOIN = Friends only gates the host's bridge ([`Gate`]): only session keys a friend announced through the
+//! presence endpoint (`social::service`) get in; anyone else is closed with [`FRIENDS_ONLY_CODE`].
 use iroh::{
-    Endpoint, EndpointId,
+    Endpoint, EndpointId, SecretKey,
     endpoint::{Connection, presets},
 };
 use std::{
+    collections::HashSet,
     net::SocketAddr,
     sync::{Arc, Mutex, mpsc},
     time::Duration,
@@ -45,6 +49,19 @@ pub enum Event {
     Failed(String),
 }
 
+/// The session keys a friends-only host lets in (shared with the presence endpoint, which adds a friend's key
+/// before it hands them the invite). Empty: nobody gets in.
+pub type Gate = Arc<Mutex<HashSet<EndpointId>>>;
+
+/// The close code a gated host sends to a key it does not know ("friends only").
+pub const FRIENDS_ONLY_CODE: u32 = 3;
+const FRIENDS_ONLY_REASON: &[u8] = b"friends only";
+
+/// A connection error from a friends-only host that turned us away.
+pub fn is_friends_only_refusal(error: &str) -> bool {
+    error.contains(std::str::from_utf8(FRIENDS_ONLY_REASON).unwrap_or("friends only"))
+}
+
 /// Drop cancels startup and all forwarding tasks, including on leave/rehost or app exit.
 pub struct Bridge {
     stop: Option<oneshot::Sender<()>>,
@@ -64,19 +81,33 @@ impl Bridge {
         self.events.lock().ok()?.try_recv().ok()
     }
 
+    /// Host open to anyone with the invite (the game itself uses [`Bridge::host_gated`]).
+    #[cfg(test)]
     pub fn host(port: u16, max_peers: usize) -> std::io::Result<Self> {
-        Self::start(move |endpoint, events| Box::pin(host(endpoint, port, max_peers, events)))
+        Self::host_gated(port, max_peers, None)
     }
 
+    /// Host behind a [`Gate`] (friends only), or open to anyone with the invite (`None`).
+    pub fn host_gated(port: u16, max_peers: usize, gate: Option<Gate>) -> std::io::Result<Self> {
+        Self::start(None, move |endpoint, events| Box::pin(host(endpoint, port, max_peers, events, gate)))
+    }
+
+    /// Join with a fresh session key (the game itself uses [`Bridge::join_as`]).
+    #[cfg(test)]
     pub fn join(id: EndpointId) -> std::io::Result<(Self, SocketAddr)> {
+        Self::join_as(id, None)
+    }
+
+    /// Join with this session key (one a friends-only host was told about), or a fresh random one (`None`).
+    pub fn join_as(id: EndpointId, key: Option<SecretKey>) -> std::io::Result<(Self, SocketAddr)> {
         let socket = std::net::UdpSocket::bind("127.0.0.1:0")?;
         socket.set_nonblocking(true)?;
         let addr = socket.local_addr()?;
-        let bridge = Self::start(move |endpoint, _events| Box::pin(join(endpoint, id, socket)))?;
+        let bridge = Self::start(key, move |endpoint, _events| Box::pin(join(endpoint, id, socket)))?;
         Ok((bridge, addr))
     }
 
-    fn start<F>(run: F) -> std::io::Result<Self>
+    fn start<F>(key: Option<SecretKey>, run: F) -> std::io::Result<Self>
     where
         F: FnOnce(
                 Endpoint,
@@ -94,7 +125,7 @@ impl Bridge {
                     let result: Result<()> = async {
                         let endpoint = tokio::select! {
                             _ = &mut stopped => return Ok(()),
-                            endpoint = endpoint() => endpoint?,
+                            endpoint = bind_endpoint(vec![ALPN.to_vec()], key) => endpoint?,
                         };
                         let result = tokio::select! {
                             _ = &mut stopped => Ok(()),
@@ -119,8 +150,14 @@ impl Bridge {
     }
 }
 
-async fn endpoint() -> Result<Endpoint> {
-    let mut builder = Endpoint::builder(presets::N0).alpns(vec![ALPN.to_vec()]);
+/// An internet endpoint (n0 relays and discovery) answering `alpns`, with `key` as its identity (the friends
+/// presence endpoint uses the profile key) or a fresh random one. `VETF_IROH_RELAY_URL` and
+/// `VETF_IROH_RELAY_ONLY=1` apply to every endpoint the game makes.
+pub(crate) async fn bind_endpoint(alpns: Vec<Vec<u8>>, key: Option<SecretKey>) -> Result<Endpoint> {
+    let mut builder = Endpoint::builder(presets::N0).alpns(alpns);
+    if let Some(key) = key {
+        builder = builder.secret_key(key);
+    }
     if let Ok(url) = std::env::var("VETF_IROH_RELAY_URL") {
         builder = builder.relay_mode(iroh::RelayMode::Custom(iroh::RelayMap::try_from_iter([url.as_str()])?));
     }
@@ -131,9 +168,20 @@ async fn endpoint() -> Result<Endpoint> {
     Ok(builder.bind().await?)
 }
 
-async fn host(endpoint: Endpoint, port: u16, max_peers: usize, events: mpsc::Sender<Event>) -> Result<()> {
+async fn host(
+    endpoint: Endpoint,
+    port: u16,
+    max_peers: usize,
+    events: mpsc::Sender<Event>,
+    gate: Option<Gate>,
+) -> Result<()> {
     timeout(Duration::from_secs(30), endpoint.online()).await?;
     let _ = events.send(Event::Ready(invite(endpoint.id())));
+    serve(endpoint, port, max_peers, gate).await
+}
+
+/// Forward every accepted peer to the game's UDP `port`; behind a gate, only keys it lists get through.
+async fn serve(endpoint: Endpoint, port: u16, max_peers: usize, gate: Option<Gate>) -> Result<()> {
     let slots = Arc::new(Semaphore::new(max_peers));
     let mut peers = JoinSet::new();
     loop {
@@ -141,9 +189,18 @@ async fn host(endpoint: Endpoint, port: u16, max_peers: usize, events: mpsc::Sen
             incoming = endpoint.accept() => {
                 let Some(incoming) = incoming else { return Err("Host endpoint closed".into()); };
                 let Ok(slot) = slots.clone().try_acquire_owned() else { incoming.refuse(); continue; };
+                let gate = gate.clone();
                 peers.spawn(async move {
                     let _slot = slot;
                     let connection = timeout(Duration::from_secs(10), incoming).await??;
+                    if let Some(gate) = gate
+                        && !gate.lock().map_err(|_| "gate poisoned")?.contains(&connection.remote_id())
+                    {
+                        connection.close(FRIENDS_ONLY_CODE.into(), FRIENDS_ONLY_REASON);
+                        // Keep the connection a moment so the close frame reaches the joiner.
+                        tokio::time::sleep(Duration::from_millis(500)).await;
+                        return Ok(());
+                    }
                     let socket = UdpSocket::bind("127.0.0.1:0").await?;
                     socket.connect(("127.0.0.1", port)).await?;
                     let result = forward(&connection, &socket).await;
@@ -158,14 +215,19 @@ async fn host(endpoint: Endpoint, port: u16, max_peers: usize, events: mpsc::Sen
 
 async fn join(endpoint: Endpoint, id: EndpointId, socket: std::net::UdpSocket) -> Result<()> {
     let connection = timeout(Duration::from_secs(30), endpoint.connect(id, ALPN)).await??;
-    let socket = UdpSocket::from_std(socket)?;
-    // Only local programs can reach this socket. Pin it to the game's first sender.
-    let mut buf = [0u8; MAX_PACKET + 1];
-    let (n, sender) = timeout(Duration::from_secs(10), socket.recv_from(&mut buf)).await??;
-    socket.connect(sender).await?;
-    let mut sequence = 0;
-    send_packet(&connection, &buf[..n], &mut sequence)?;
-    let result = forward(&connection, &socket).await;
+    let result: Result<()> = async {
+        let socket = UdpSocket::from_std(socket)?;
+        // Only local programs can reach this socket. Pin it to the game's first sender.
+        let mut buf = [0u8; MAX_PACKET + 1];
+        let (n, sender) = timeout(Duration::from_secs(10), socket.recv_from(&mut buf)).await??;
+        socket.connect(sender).await?;
+        let mut sequence = 0;
+        send_packet(&connection, &buf[..n], &mut sequence)?;
+        forward(&connection, &socket).await
+    }
+    .await;
+    // "connection lost" says nothing: the host's own reason does (a friends-only host turning us away).
+    let result = result.map_err(|e| connection.close_reason().map_or(e, |why| why.to_string().into()));
     connection.close(0u32.into(), b"session ended");
     result
 }
@@ -321,6 +383,41 @@ mod tests {
             client_task.abort();
             client.close().await;
             host.close().await;
+            Ok::<_, Box<dyn std::error::Error + Send + Sync>>(())
+        })
+        .await?
+    }
+
+    /// WHO CAN JOIN = Friends only: the host's bridge lets in the session keys its gate lists (a friend's, added
+    /// by the presence endpoint) and closes anyone else with "friends only"; local QUIC, no public services.
+    #[tokio::test]
+    async fn a_gated_host_only_admits_listed_keys() -> Result<()> {
+        timeout(Duration::from_secs(15), async {
+            let host = Endpoint::builder(presets::Minimal).alpns(vec![ALPN.to_vec()]).bind().await?;
+            let friend_key = SecretKey::from_bytes(&[11; 32]);
+            let friend = Endpoint::builder(presets::Minimal).secret_key(friend_key.clone()).bind().await?;
+            let stranger = Endpoint::builder(presets::Minimal).bind().await?;
+            let gate: Gate = Arc::new(Mutex::new(HashSet::from([friend_key.public()])));
+            let game_host = UdpSocket::bind("127.0.0.1:0").await?;
+            let port = game_host.local_addr()?.port();
+            let server = tokio::spawn(serve(host.clone(), port, 4, Some(gate)));
+            let host_addr = host.addr();
+
+            let refused = stranger.connect(host_addr.clone(), ALPN).await?;
+            let why = timeout(Duration::from_secs(5), refused.closed()).await?.to_string();
+            assert!(is_friends_only_refusal(&why), "{why}");
+
+            let admitted = friend.connect(host_addr, ALPN).await?;
+            let mut sequence = 0;
+            send_packet(&admitted, b"hello host", &mut sequence)?;
+            let mut buf = [0; MAX_PACKET + 1];
+            let (n, _) = timeout(Duration::from_secs(5), game_host.recv_from(&mut buf)).await??;
+            assert_eq!(&buf[..n], b"hello host", "the friend's packets reach the game");
+            assert!(admitted.close_reason().is_none(), "and the friend stays connected");
+            server.abort();
+            for e in [&friend, &stranger, &host] {
+                e.close().await;
+            }
             Ok::<_, Box<dyn std::error::Error + Send + Sync>>(())
         })
         .await?

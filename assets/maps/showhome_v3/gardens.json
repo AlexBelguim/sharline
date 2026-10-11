@@ -1,26 +1,102 @@
 {
-  "notes": "Four deliberately different, usable plots. Doors face paths; hot tubs belong to patios; planters sit on soil/paving without an extra kerb ring.",
-  "props": [
-    {"id":"greenhouse","position":[337,635,0],"yaw":0},
-    {"id":"shed","position":[345.4,640.6,0],"yaw":0},
-    {"id":"hot_tub","position":[344.8,626.5,0],"yaw":0},
-    {"id":"pergola","position":[342.5,627.5,0],"yaw":0},
-    {"id":"raised_planter","position":[334.3,640,0],"yaw":90},
-    {"id":"greenhouse","position":[336.5,649.5,0],"yaw":180},
-    {"id":"shed","position":[334.8,660.5,0],"yaw":90},
-    {"id":"hot_tub","position":[342,660.5,0],"yaw":0},
-    {"id":"raised_planter","position":[341,653.5,0],"yaw":0},
-    {"id":"greenhouse","position":[403.5,638.5,0],"yaw":90},
-    {"id":"shed","position":[396,635,0],"yaw":-90},
-    {"id":"hot_tub","position":[398,626,0],"yaw":0},
-    {"id":"raised_planter","position":[405.5,630,0],"yaw":0},
-    {"id":"greenhouse","position":[403,657.5,0],"yaw":0},
-    {"id":"shed","position":[398,651,0],"yaw":0},
-    {"id":"pergola","position":[404,650,0],"yaw":0},
-    {"id":"raised_planter","position":[394,659,0],"yaw":90}
-  ],
-  "paths": [[339,622,341,644],[339,646,341,663],[392.5,626,394.5,644],[400,646,402,663]],
-  "patios": [[340,624.5,347,630],[340,658.5,344,663],[396,624,401,628.5],[401.5,647.5,406.5,652.5]],
-  "gravel_pads": [[334.8,632,339.2,638],[334.3,646.5,338.7,652.5],[400.5,636.3,406.5,640.7],[400.8,654.5,405.2,660.5]],
-  "shed_pads": [[343.8,638.7,347,642.5],[332.8,658.9,336.8,662.1],[394.1,633.4,397.9,636.6],[396.4,649.1,399.6,652.9]]
+  "notes": "2026-10-11 rebuild (DIRECTION_LOG 19 + user feedback): four gardens, one story each, nothing repeated in the same spot: SW the play garden (trampoline), SE the BBQ and patio garden, NW the vegetable garden (greenhouse, raised beds), NE the overgrown garden (paddling pool, kids' toys). Rose bushes and framed rose hedges (the user's favourites from the original Showhome) in every garden. No path cuts from garden to garden. Design world metres. Patios are paving, decks raised timber kit, pads gravel, beds bark mulch. face = the direction the prop's front looks [dx, dy]; yaw = explicit degrees instead; z only for props standing on a deck. rose_bushes = [x, y] centres of 1.2 m FOL rose bushes (the game grows the leaves, rose_blooms_bush adds the flowers); rose_frames = [x, y, yaw] of rose_blooms_frame sets on framed hedges.",
+  "gardens": {
+    "sw_play": {
+      "home": "sage_south",
+      "story": "the play garden: trampoline, swing set, slide and a washing line, a bike dropped by the shed, a bench on a plain patio",
+      "patios": [[345.6, 634.6, 350.35, 640.6]],
+      "pads": [[332.9, 639.3, 336.3, 642.7]],
+      "beds": [[331.65, 621.85, 338.5, 623.4]],
+      "props": [
+        {"id": "shed", "position": [334.6, 641.0, 0], "face": [1, 0]},
+        {"id": "trampoline", "position": [339.2, 628.6, 0], "yaw": 0},
+        {"id": "swing_set", "position": [344.8, 629.4, 0], "yaw": 0},
+        {"id": "kids_slide", "position": [341.7, 634.6, 0], "yaw": 35},
+        {"id": "rotary_washing_line", "position": [344.6, 625.0, 0], "yaw": 20},
+        {"id": "compost_bin", "position": [333.4, 625.6, 0], "face": [1, 0]},
+        {"id": "bicycle", "position": [337.2, 643.6, 0], "yaw": 78},
+        {"id": "garden_bench", "position": [346.4, 637.6, 0], "face": [-1, 0]},
+        {"id": "plant_pots", "position": [349.4, 634.9, 0], "yaw": 0},
+        {"id": "wheelie_bin", "position": [358.4, 631.8, 0], "face": [0, -1]},
+        {"id": "wheelie_bin", "position": [359.4, 631.8, 0], "face": [0, -1]},
+        {"id": "plant_pots", "position": [352.4, 631.6, 0], "yaw": 0}
+      ],
+      "rose_bushes": [[345.4, 641.8], [347.8, 641.8], [333.0, 631.0], [333.0, 634.4]],
+      "rose_frames": [[348.35, 632.85, 0]]
+    },
+    "nw_vegetable": {
+      "home": "sage_north",
+      "story": "the vegetable garden: greenhouse, raised beds, compost, wheelbarrow and tools, pots on the patio",
+      "patios": [[345.6, 649.4, 350.35, 655.4]],
+      "pads": [[333.3, 648.5, 339.0, 654.5]],
+      "beds": [[331.65, 656.0, 333.2, 669.7]],
+      "props": [
+        {"id": "greenhouse", "position": [336.15, 651.5, 0], "yaw": 90},
+        {"id": "raised_planter", "position": [337.4, 658.2, 0], "yaw": 0},
+        {"id": "raised_planter", "position": [337.4, 661.0, 0], "yaw": 0},
+        {"id": "raised_planter", "position": [337.4, 663.8, 0], "yaw": 0},
+        {"id": "raised_green_bed", "position": [344.6, 661.6, 0], "yaw": 0},
+        {"id": "compost_bin", "position": [333.4, 646.7, 0], "face": [1, 0]},
+        {"id": "compost_bin_plastic", "position": [333.2, 667.4, 0], "yaw": 0},
+        {"id": "wheelbarrow", "position": [340.4, 657.4, 0], "yaw": 120},
+        {"id": "garden_tools", "position": [339.6, 649.2, 0], "yaw": 0},
+        {"id": "garden_bench", "position": [347.6, 654.8, 0], "face": [0, -1]},
+        {"id": "plant_pots", "position": [349.5, 649.9, 0], "yaw": 40},
+        {"id": "plant_pots", "position": [345.9, 650.2, 0], "yaw": 210}
+      ],
+      "framed_hedge_x": 341.4,
+      "rose_bushes": [[345.0, 666.6], [347.6, 666.6]],
+      "rose_frames": [[341.4, 648.9, 90], [341.4, 653.1, 90]]
+    },
+    "se_bbq": {
+      "home": "clay_south",
+      "story": "the BBQ garden: hot tub on a raised deck under a pergola, patio set, brick and kettle BBQs, loungers, a rose-covered arbour",
+      "decks": [[389.65, 633.4, 395.6, 642.2, 0.15]],
+      "pads": [[403.7, 639.3, 407.1, 642.7]],
+      "beds": [[401.5, 621.85, 408.35, 623.4]],
+      "props": [
+        {"id": "hot_tub", "position": [393.0, 635.7, 0.15], "yaw": 0},
+        {"id": "pergola", "position": [392.7, 636.1, 0.15], "yaw": 0},
+        {"id": "patio_table", "position": [393.3, 640.4, 0.15], "yaw": 0},
+        {"id": "patio_chair", "position": [392.2, 640.4, 0.15], "face": [1, 0]},
+        {"id": "patio_chair", "position": [394.4, 640.4, 0.15], "face": [-1, 0]},
+        {"id": "patio_chair", "position": [393.3, 641.5, 0.15], "yaw": 160},
+        {"id": "bbq_brick", "position": [397.6, 643.6, 0], "face": [0, -1]},
+        {"id": "bbq_kettle", "position": [396.6, 641.2, 0], "yaw": 160},
+        {"id": "gas_bottle", "position": [396.0, 642.6, 0], "yaw": 0},
+        {"id": "parasol", "position": [396.8, 635.4, 0], "yaw": -20},
+        {"id": "sun_lounger", "position": [399.8, 636.6, 0], "face": [-1, 0]},
+        {"id": "sun_lounger", "position": [399.8, 638.9, 0], "face": [-1, 0]},
+        {"id": "shed", "position": [405.4, 641.0, 0], "face": [-1, 0]},
+        {"id": "rose_arbour", "position": [402.6, 627.6, 0], "yaw": 90},
+        {"id": "compost_bin", "position": [406.6, 625.6, 0], "face": [-1, 0]},
+        {"id": "wheelie_bin", "position": [381.6, 631.8, 0], "face": [0, -1]},
+        {"id": "wheelie_bin", "position": [380.6, 631.8, 0], "face": [0, -1]}
+      ],
+      "rose_bushes": [[403.2, 622.6], [405.8, 622.6], [397.2, 632.0]],
+      "rose_frames": []
+    },
+    "ne_overgrown": {
+      "home": "clay_north",
+      "story": "the overgrown garden: long dry lawn, a weedy patio with one chair left, paddling pool, toys and a kid's bike, sheets on the line, a rose-smothered arbour",
+      "lawn": "dry",
+      "patios": [[389.65, 649.4, 394.4, 655.4]],
+      "pads": [],
+      "beds": [],
+      "props": [
+        {"id": "patio_chair", "position": [392.9, 651.6, 0], "yaw": 200},
+        {"id": "plant_pots", "position": [393.9, 649.9, 0], "yaw": 0},
+        {"id": "paddling_pool", "position": [401.6, 662.2, 0], "yaw": 0},
+        {"id": "toy_set", "position": [399.4, 664.4, 0], "yaw": 70},
+        {"id": "kids_bike", "position": [397.3, 657.6, 0], "yaw": 40},
+        {"id": "rotary_washing_line", "position": [395.4, 659.2, 0], "yaw": 10},
+        {"id": "garden_tools", "position": [395.2, 648.6, 0], "yaw": 180},
+        {"id": "rose_arbour", "position": [404.2, 652.2, 0], "yaw": 0},
+        {"id": "compost_bin_plastic", "position": [406.8, 667.4, 0], "yaw": 0}
+      ],
+      "framed_hedge_x": 398.6,
+      "rose_bushes": [[396.6, 646.6], [401.0, 667.2], [404.6, 664.6], [406.8, 658.0], [391.4, 657.6]],
+      "rose_frames": [[398.6, 648.9, 90], [398.6, 653.1, 90]]
+    }
+  }
 }

@@ -93,7 +93,7 @@
  "ammo_crate": {
   "verdict": "FIX",
   "problems": "lid floated 16 mm above the walls (slit), carry handle floating, feet hidden under the floor",
-  "action": "walls rise to the lid, lid hinged on its back bottom edge and cracked 7 deg, handle on posts, skids, dark inner liner",
+  "action": "round 2 (2026-10-11, build_round2.py): olive-painted wooden ammunition crate: three-board walls, corner cleats and bands, rope beckets, a board lid on cleats cracked 7 deg on strap hinges, a hasp over a staple, a yellow ammo band and a blank plate",
   "left": ""
  },
  "backpack": {
@@ -117,13 +117,13 @@
  "gang_box": {
   "verdict": "FIX",
   "problems": "lid floated 42 mm above the walls; lid and handle touched nothing",
-  "action": "chest fix (see ammo_crate)",
+  "action": "round 2 (2026-10-11, build_round2.py): worksite job box: ribbed yellow steel on graphite forklift skids, lifting handles, corner guards, a deep-lipped lid cracked 7 deg, a padlock hanging open",
   "left": ""
  },
  "garage_cabinet": {
   "verdict": "FIX",
   "problems": "drawer boxes detached from their fronts; carcass z-fight",
-  "action": "drawer and carcass fix (see dresser)",
+  "action": "round 2 (2026-10-11, build_round2.py): charcoal steel workshop cabinet (same footprint): a butcher-block top, three drawers on runners with pull channels and blank labels (out 3-5 cm), a recessed plinth, a side rail with a rag",
   "left": ""
  },
  "kitchen_base": {
@@ -147,7 +147,7 @@
  "metal_crate": {
   "verdict": "FIX",
   "problems": "lid floated 42 mm above the walls",
-  "action": "chest fix",
+  "action": "round 2 (2026-10-11, build_round2.py): military steel crate: olive (the approved ammo can's paint) with pressed bands, graphite corner caps, recessed handles, butterfly latches, a raised lid panel over a dark gasket line, cracked 7 deg",
   "left": ""
  },
  "nightstand": {
@@ -159,7 +159,7 @@
  "toolbox": {
   "verdict": "FIX",
   "problems": "lid floated 42 mm above the walls",
-  "action": "chest fix",
+  "action": "round 2 (2026-10-11, build_round2.py): red steel toolbox: rolled rim, a lift-out tray with dividers, a lid on a piano hinge cracked 8 deg, folding handle, two clasps",
   "left": ""
  },
  "wardrobe": {
@@ -171,13 +171,13 @@
  "weapon_case": {
   "verdict": "FIX",
   "problems": "lid floated 42 mm above the walls",
-  "action": "chest fix",
+  "action": "round 2 (2026-10-11, build_round2.py): polymer rifle hard case: ribbed clamshell cracked 8 deg on three hinges, four latches, carry handle, end wheels; a foam bed with a rifle-shaped recess in a real cavity",
   "left": ""
  },
  "weapon_crate": {
   "verdict": "FIX",
   "problems": "lid floated 16 mm (slit)",
-  "action": "chest fix",
+  "action": "round 2 (2026-10-11, build_round2.py): long olive rifle crate: planked walls with three cleats a side, rope handles, a two-board lid cracked 7 deg, hasps, a bone band and blank plate; two notched rifle saddles inside",
   "left": ""
  },
  "garden_gate": {
@@ -321,7 +321,7 @@
  "arbour": {
   "verdict": "OK",
   "problems": "",
-  "action": "",
+  "action": "round 2 (2026-10-11, build_round2.py): an open timber arbour walk (was a solid vine block): posts, beams, rafters, lattice side panels, a climbing rose over the roof, a bench inside",
   "left": ""
  },
  "carport": {
@@ -363,7 +363,7 @@
  "hedge_frame": {
   "verdict": "FIX",
   "problems": "posts z-fought with the header; the base rail floated 2 cm",
-  "action": "posts stop under the header, base on the ground",
+  "action": "round 2 (2026-10-11, build_round2.py): dark posts on steel shoes and pads, a doubled header with a cap, knee braces, a base rail (same envelope; the core map grows the hedge inside)",
   "left": ""
  },
  "hedge_lawn_5m": {
@@ -399,26 +399,26 @@
  "pergola": {
   "verdict": "OK",
   "problems": "",
-  "action": "",
-  "left": ""
+  "action": "round 2 (2026-10-11, build_round2.py): posts on shoes and pads, cut-end beams, angled rafter tails, knee braces, a climbing rose up the back posts and beam (same footprint)",
+  "left": "the climber has no collision (a placed prop must not add foliage phys; vetf_sim fixed-foliage test)"
  },
  "playground_set": {
   "verdict": "OK",
   "problems": "ladder stringers pass through the steps (normal joinery)",
-  "action": "",
+  "action": "round 2 (2026-10-11, build_round2.py): swing frame with a belt seat, a toddler cradle and a seat hanging by one snapped chain; a slide tower with a roof, rails, a ladder and a slide; faded sage and clay; leaf litter",
   "left": ""
  },
  "raised_green_bed": {
   "verdict": "OK",
   "problems": "",
-  "action": "",
-  "left": ""
+  "action": "round 2 (2026-10-11, build_round2.py): chamfered precast walls, a timber rim, soil at 0.355 m, overgrown planting (FOL_bush) and dried sunflower stalks (same footprint)",
+  "left": "plants have no collision on purpose (COLLISION GAPS)"
  },
  "raised_planter": {
   "verdict": "OK",
   "problems": "",
-  "action": "",
-  "left": ""
+  "action": "round 2 (2026-10-11, build_round2.py): stained timber boards between corner posts, a mitred cap, soil, overgrown planting (FOL_bush, walk-through) and dried stalks (same footprint)",
+  "left": "plants have no collision on purpose (COLLISION GAPS)"
  },
  "rear_garage": {
   "verdict": "FIX",
@@ -457,9 +457,9 @@
   "left": "style is plain; a canopy and cable holsters would help"
  },
  "heat_pump": {
-  "verdict": "OK",
-  "problems": "",
-  "action": "",
+  "verdict": "REBUILD",
+  "problems": "user playtest: a flat white box with a painted fan circle and painted louvres (passed as OK in the first audit)",
+  "action": "rebuilt 2026-10-11 after the user's playtest (build_round2.py): same 2.0 x 1.0 x 1.2 m footprint: a concrete slab with rubber pads and rails, a white steel case with a top panel, a recessed round grille (real rings and spokes) over a shroud with the fan, hub and motor bracket behind, the coil behind a wire guard at the back, deep louvred sides, a service panel with screws, brass valves and the line set (insulated suction line, copper liquid line, power cable) into a wall collar, a condensate hose; leaves in the grille and on the lid, dirt streaks, a stain on the slab",
   "left": ""
  },
  "parcel_lockers": {
@@ -483,13 +483,13 @@
  "utility_pole": {
   "verdict": "FIX",
   "problems": "insulators floated 1 cm above the crossbar",
-  "action": "insulators sit on the crossbar",
+  "action": "round 2 (2026-10-11, build_round2.py): tapered concrete pole, a top insulator whose groove is at Z 6.4 (the core map's wire ends, POLE_SOCKET_Wire_Top), a braced crossarm with four pin insulators (POLE_SOCKET_Wire_0-3), a fuse box on a cable riser, step bolts, a blank number plate, a footing collar",
   "left": ""
  },
  "utility_pylon": {
   "verdict": "FIX",
   "problems": "12% z-fighting (deck edges and grating slats), four inside-out braces, footing collar coplanar with the mast",
-  "action": "edges and slats proud, bar-basis fix, collar proud",
+  "action": "round 2 (2026-10-11, build_round2.py): the zipline pylon at the bar: chamfered concrete mast on a footing, the 2 m service pad at Z 4.0 with grating and toe boards, step bolts, crossarm and insulators, the zipline anchor at +X Z 6.3 (POLE_SOCKET_Zipline), transformer box, a guy stay",
   "left": ""
  },
  "wire_span_20m": {
@@ -634,6 +634,348 @@
   "verdict": "OK",
   "problems": "",
   "action": "",
+  "left": ""
+ },
+ "tool_chest": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a rolling mechanic's chest, red steel on four casters, a top till under a lid cracked 8 deg (OPEN_LID_0, LOOT_SLOT_4), four graduated drawers (OPEN_DRAWER_0-3, LOOT_SLOT_0-3), a side push handle, a bumper",
+  "left": ""
+ },
+ "see_saw": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a see-saw tipped onto a half-buried tyre, clay saddles with grips, a steel fulcrum on a pad",
+  "left": ""
+ },
+ "roundabout": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a 2 m roundabout tilted on its bearing, four grab rails to a hub post",
+  "left": ""
+ },
+ "spring_rider": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a chunky pony spring rider (one ear snapped off) on a coil spring and pad",
+  "left": ""
+ },
+ "spring_rider_car": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a stubby car spring rider with a steering wheel and seat (a headlight cracked out)",
+  "left": ""
+ },
+ "climbing_dome": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a 2.8 m geodesic climbing dome, each bar with its own convex collision, ochre grips",
+  "left": ""
+ },
+ "monkey_bars": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: monkey bars with ladder ends, one rung fallen into the grass",
+  "left": ""
+ },
+ "basket_swing": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a rope-net basket swing hanging tilted on an A-frame",
+  "left": ""
+ },
+ "sandpit": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a sleeper sandpit with corner seats, a sand mound, a bucket on its side and a spade",
+  "left": ""
+ },
+ "play_tower": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a small play tower with a pitched roof, a porthole panel, a rope net, a ladder and a slide",
+  "left": ""
+ },
+ "safety_tiles_2m": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: 2 x 2 m rubber safety tiles, one missing (dirt), one lifted at a corner; walkable",
+  "left": ""
+ },
+ "raised_bed_sleeper": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: three stacked timber sleepers with staggered corners, soil, planting",
+  "left": "plants have no collision on purpose"
+ },
+ "raised_bed_steel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: weathered corten steel bed with a rolled edge and seams, soil, planting",
+  "left": "plants have no collision on purpose"
+ },
+ "raised_bed_brick": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: real stretcher-bond brick courses proud of recessed mortar, a coping, soil, planting",
+  "left": "plants have no collision on purpose"
+ },
+ "rose_bush_small": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a small rose bush: canes in a mulch ring, a FOL_bush leaf volume, red roses set into its surface",
+  "left": ""
+ },
+ "rose_bush": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a rose bush with pink and white roses, dead blooms and fallen petals",
+  "left": ""
+ },
+ "rose_bush_large": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a large overgrown rose bush, red and pink",
+  "left": ""
+ },
+ "rose_arch": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a sage steel rose arch with climbing roses (FOL_climber) up the sides and over the crown, open walk-through",
+  "left": ""
+ },
+ "trellis_panel_roses": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: a framed diagonal timber trellis on posts with a climbing rose",
+  "left": ""
+ },
+ "hedge_frame_roses": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: the hedge frame with its own rose hedge (FOL_hedge) and pink and white roses, as on the original Showhome",
+  "left": ""
+ },
+ "utility_pole_transformer": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 2 (2026-10-11, build_round2.py): new: the pole with a pole-mounted transformer can, bushings and drop leads, and a guy stay to a ground anchor",
+  "left": ""
+ },
+ "filing_cabinet_2": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new: a putty steel 2-drawer filing cabinet: overlay fronts with cup pulls, blank label frames and a lock, hanging folders inside, both drawers out 3-4.5 cm (OPEN_DRAWER_0-1, LOOT_SLOT_0-1), papers on top",
+  "left": ""
+ },
+ "filing_cabinet_4": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new: the 4-drawer version (OPEN_DRAWER_0-3, LOOT_SLOT_0-3)",
+  "left": ""
+ },
+ "office_desk": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new: a 1.4 m steel-frame PC desk: laminate top with a grommet, leg frames on foot bars, a slotted modesty panel, a three-drawer pedestal (pencil, box, file; OPEN_DRAWER_0-2), papers and a mug",
+  "left": ""
+ },
+ "office_desk_l": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new: an L-shaped desk (1.6 m main top and a 1.2 m return), a cable tray with a loose cable, the three-drawer pedestal facing the sitter",
+  "left": "the audit FRONT flag is expected: the pedestal faces the sitter in the L, not the prop front"
+ },
+ "office_pc": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a flat monitor with a cracked screen on its stand, a keyboard, a mouse and a tower with a cable",
+  "left": ""
+ },
+ "pc_tower": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (pc_case): a putty PC tower lying with its side panel ajar to the front (OPEN_DOOR_0), a motherboard, cooler, RAM, graphics card, PSU and drive cage inside, LOOT_SLOT_0 on the case floor",
+  "left": ""
+ },
+ "server_rack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a closed 42U rack, perforated slat door with the dark servers behind it, rear door, levellers, fan plates",
+  "left": ""
+ },
+ "server_rack_open": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (pc_case): the rack with its door ajar (OPEN_DOOR_0), UPS, servers, storage, switch and patch panels, one server slid out under a 2U gap, a dangling patch lead; LOOT_SLOT_0 in the gap, LOOT_SLOT_1 on the top shelf",
+  "left": ""
+ },
+ "network_cabinet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (electrical_box, mount wall): a wall-hung 12U cabinet, smoked glass door ajar (OPEN_DOOR_0), patch panel, switch with lit ports, patch leads, side and roof vents",
+  "left": ""
+ },
+ "printer_copier": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a floor copier on casters, the paper tray pulled out with paper, an output bay with sheets, the scanner lid propped on hinges, a control panel, a side tray",
+  "left": ""
+ },
+ "water_cooler": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a cream cooler, tap bay with drip grid, the inverted bottle with stale water, an empty cup tube, a cup on the floor",
+  "left": ""
+ },
+ "locker_bank": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (site_locker): three louvred steel lockers, each door ajar on its front hinge (OPEN_DOOR_0-2), shelf and hook rail inside, a jacket and boots in one; LOOT_SLOT_0-5 on the floors and shelves",
+  "left": ""
+ },
+ "key_cabinet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (filing_cabinet, mount wall): a wall key cabinet, door ajar (OPEN_DOOR_0), hook rows with a few keys on coloured tags",
+  "left": ""
+ },
+ "first_aid_cabinet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (medical, mount wall): a white first-aid cabinet with a green cross (never red), door ajar, two shelves with packs and bottles (LOOT_SLOT_0-1)",
+  "left": ""
+ },
+ "floor_safe": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (safe): a green-steel floor safe, the thick door ajar on barrel hinges with its stepped plug, a dial and a spoked wheel, a shelf inside (LOOT_SLOT_0-1)",
+  "left": ""
+ },
+ "office_chair": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a swivel office chair left turned and reclined: five-star base on casters, gas lift, padded seat and back on a spine, T arms",
+  "left": ""
+ },
+ "generator_site": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a towable site generator: a yellow acoustic canopy on a two-wheel trailer chassis (A-frame drawbar, tow eye, jockey wheel, wind-down stands, mudguards), intake louvres, a radiator grille, an exhaust with a rain cap, a lifting frame; the service door hangs wide open on the engine and alternator, one tyre is flat, rust and dirt runs",
+  "left": ""
+ },
+ "generator_standby": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a 6 m containerised standby generator on a plinth: real corrugated sides and end, a dark frame with corner castings, a personnel door with a step, a cable box, two intake louvre panels, an open radiator louvre with a blade missing, a roof silencer on saddles with its stack and rain cap; rust runs, leaves",
+  "left": ""
+ },
+ "fuel_tank_bunded": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a green bunded diesel tank on skids with forklift pockets, a manhole, fill point, vent and contents gauge, lifting eyes; the dispenser cabinet door hangs open on the hose reel and pump, the hose trails to a nozzle in a diesel stain",
+  "left": ""
+ },
+ "jerry_cans": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: three 20 l jerry cans with pressed X stiffeners, three handles and a capped spout: red and olive standing, a green one tipped on its side",
+  "left": ""
+ },
+ "grain_silo": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new (farm landmark, 9 m across, 19 m to the vent): concrete staves bound by steel hoops on a footing ring, a domed roof with a vent and a rail, a caged ladder with one hoop missing, a filling pipe on brackets, a base hatch and an unloader chute; rust runs, leaves",
+  "left": ""
+ },
+ "feed_silo": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: a galvanised feed bin with a cone roof on four braced legs, a cone hopper into a slide gate, an auger running off to a motor, a bracketed fill pipe and a caged ladder; rust runs, a spill heap under the gate",
+  "left": ""
+ },
+ "ibc_tank": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: a caged 1000 l IBC on a steel pallet: cloudy bottle with a dark liquid line, filler cap, bottom tap with a red lever, galvanised tube cage; dirt runs",
+  "left": ""
+ },
+ "oil_drum": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new (barrel, lootable): an open-head 200 l drum, faded blue with rolling hoops, its lid and clamping ring cracked open on the back rim (OPEN_LID_0), LOOT_SLOT_0 on the dark floor; a rust run",
+  "left": ""
+ },
+ "drum_cluster": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: four tight-head drums with bungs on a timber pallet (blue, rust-brown, olive) and a fifth tipped over beside it in an oil stain",
+  "left": ""
+ },
+ "hay_bale_round": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: a net-wrapped round bale lying on its side, its bottom pressed flat, a pressed spiral on the ends, loose straw (solid soil collision: field cover)",
+  "left": ""
+ },
+ "hay_bale_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: five round bales in a 2.7 m pyramid (three on the ground, two nested on top): field cover",
+  "left": ""
+ },
+ "water_trough": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 3 (2026-10-11, build_round3.py): new: a galvanised field trough with sloped walls, a rolled rim, splayed legs, a float-valve box and feed pipe, stale water with leaves floating",
+  "left": ""
+ },
+ "fire_hydrant": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a pillar hydrant: faded red barrel on a bolted flange and ground collar, a cream bonnet with a five-sided nut, two side outlets and a front outlet; one cap gone and hanging on its chain, a rust run",
+  "left": ""
+ },
+ "bollard_steel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a dark steel tube bollard with two reflective bands and a domed cap in a concrete collar, leaning after a knock, scuffed",
+  "left": ""
+ },
+ "bollard_concrete": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a round precast bollard with a chamfered top, a dark band and moss at the foot",
+  "left": ""
+ },
+ "street_lamp": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a 6 m tapered column on a flared base with an access hatch, a curved outreach arm, a flat luminaire with a cracked glass and a photocell; a cable hanging from the hatch",
+  "left": ""
+ },
+ "street_lamp_double": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: an 8 m median column with two outreach arms and luminaires, one glass cracked",
+  "left": ""
+ },
+ "litter_bin": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a post-mounted ribbed green litter bin on a footing, its black liner hanging over the rim, leaves inside",
+  "left": ""
+ },
+ "wheelie_bin": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new (barrel, lootable): a tapered 240 l bin, hollow, with a back handle, two wheels on an axle and a front foot; the lid cracked on its back hinge (OPEN_LID_0), LOOT_SLOT_0 on the floor",
+  "left": ""
+ },
+ "bike_rack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: five steel hoop stands on foot plates, a bent bicycle wheel still D-locked to one",
   "left": ""
  }
 }

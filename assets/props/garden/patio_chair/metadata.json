@@ -1,0 +1,22 @@
+{
+  "id": "patio_chair",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/patio_chair/patio_chair.glb",
+  "lod1": "props/garden/patio_chair/patio_chair_lod1.glb",
+  "collision": "props/garden/patio_chair/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.4699999988079071,
+    0.4949606657028198,
+    0.8819823265075684
+  ],
+  "triangles": 500,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

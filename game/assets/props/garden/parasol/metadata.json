@@ -1,0 +1,22 @@
+{
+  "id": "parasol",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/parasol/parasol.glb",
+  "lod1": "props/garden/parasol/parasol_lod1.glb",
+  "collision": "props/garden/parasol/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.5,
+    0.5277029275894165,
+    2.389660358428955
+  ],
+  "triangles": 680,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

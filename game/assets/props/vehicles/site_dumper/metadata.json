@@ -1,0 +1,23 @@
+{
+  "id": "site_dumper",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "trellis_placeholder"
+  ],
+  "glb": "props/vehicles/site_dumper/site_dumper.glb",
+  "lod1": "props/vehicles/site_dumper/site_dumper_lod1.glb",
+  "collision": "props/vehicles/site_dumper/collision.json",
+  "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.6998400688171387,
+    3.0172839164733887,
+    2.5466246604919434
+  ],
+  "triangles": 9000,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

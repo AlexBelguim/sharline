@@ -20,7 +20,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 25;
+pub const PROTOCOL_VERSION: u64 = 26;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -58,6 +58,12 @@ pub struct PlayerInfo {
     /// A test bot the host runs (no client behind it): the lobby and the scoreboard mark it.
     pub bot: bool,
 }
+
+/// The player's persistent profile key (their friends identity: an Iroh public key, 32 bytes), as their client
+/// told the host in [`ProfileHello`]. Everyone in the match sees it, so a player can be added as a friend from
+/// the match or from match history. Test bots have none.
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlayerKey(pub [u8; 32]);
 
 /// Movement state. Predicted by the owner, interpolated for everyone else.
 #[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -342,6 +348,13 @@ pub struct Hello {
     pub data_fingerprint: u64,
 }
 
+/// Client -> host, after connecting (next to [`Hello`]): the player's persistent profile key. The host puts it
+/// on their player as [`PlayerKey`]. Only the players of the match learn it.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProfileHello {
+    pub key: [u8; 32],
+}
+
 /// Host -> a joining client, as it connects: the rate the host simulates at. A client running at another rate
 /// (it has no player: see [`client_id`]) reconnects at this one.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -575,6 +588,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerNet>().replicate();
         app.component::<PlayerAgent>().replicate();
         app.component::<MatchState>().replicate();
+        app.component::<PlayerKey>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -603,6 +617,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ShotFx>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<ThrowNews>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<crate::recap::LifeRecap>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
     }
 }
 
@@ -981,9 +996,22 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 25,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25"
+            PROTOCOL_VERSION, 26,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26"
         );
+    }
+
+    /// Friends (DIRECTION_LOG 22): a client tells the host its profile key, and every player's key rides on their
+    /// player to everyone in the match, so they can be added as friends. A bot has none (no component).
+    #[test]
+    fn profile_keys_roundtrip() {
+        let key: [u8; 32] = std::array::from_fn(|i| (i as u8).wrapping_mul(37).wrapping_add(5));
+        let bytes = roundtrip(&ProfileHello { key });
+        assert_eq!(bytes.len(), 32, "a fixed-size array: the 32 bytes and nothing else");
+        roundtrip(&PlayerKey(key));
+        roundtrip(&PlayerKey([0; 32]));
+        assert_ne!(roundtrip(&PlayerKey([1; 32])), roundtrip(&PlayerKey([2; 32])));
+        assert!((protocol_id() ^ 0x5641_4c5f_4554_4600) >= 26, "the profile keys bumped the protocol to 26");
     }
 
     /// The death screen's recap: damage taken, encounters per opponent life, kills; or none of it (a fall).

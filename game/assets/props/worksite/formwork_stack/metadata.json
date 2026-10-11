@@ -1,0 +1,22 @@
+{
+  "id": "formwork_stack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/formwork_stack/formwork_stack.glb",
+  "lod1": "props/worksite/formwork_stack/formwork_stack_lod1.glb",
+  "collision": "props/worksite/formwork_stack/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.557405471801758,
+    1.4491820335388184,
+    0.24799999594688416
+  ],
+  "triangles": 360,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

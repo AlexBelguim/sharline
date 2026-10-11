@@ -3,21 +3,20 @@
   "category": "utilities",
   "tags": [
     "utilities",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/utilities/utility_pylon/utility_pylon.glb",
   "lod1": "props/utilities/utility_pylon/utility_pylon_lod1.glb",
   "collision": "props/utilities/utility_pylon/collision.json",
-  "source": "original assets/maps/showhome procedural Pylon",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): zipline pylon with a service pad",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.00600004196167,
-    2.00600004196167,
-    6.604000091552734
+    3.6637988090515137,
+    2.0,
+    6.630000114440918
   ],
-  "triangles": 2004,
-  "collision_volumes": 2,
-  "loot_slots": [],
-  "legacy_root": "PROP_Pylon"
+  "triangles": 1792,
+  "collision_volumes": 8,
+  "loot_slots": []
 }

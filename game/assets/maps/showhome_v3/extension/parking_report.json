@@ -8487,7 +8487,7 @@
       "yaw_deg": 180
     }
   ],
-  "triangles": 5713,
+  "triangles": 7589,
   "collision_volumes": 308,
   "min_collision_thickness_m": 0.03,
   "uv_ok": true,
@@ -11926,136 +11926,535 @@
   "temporary_work_lights": [
     {
       "position": [
-        349,
-        761,
+        384,
+        752,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        349,
+        384,
+        764,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        776,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
         788,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        349,
-        815,
+        384,
+        800,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        349,
+        384,
+        812,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        824,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        836,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        848,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        860,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        872,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        384,
+        884,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        764,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        782,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        800,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        410,
+        764,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        410,
+        782,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        410,
+        800,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        852,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        870,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        358,
+        888,
+        -0.52
+      ],
+      "housing_top_z_m": -0.22,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        342,
+        760,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        342,
+        790,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        342,
+        820,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        342,
         850,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        349,
-        883,
+        342,
+        880,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        385,
-        761,
+        431,
+        760,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        385,
-        788,
+        431,
+        785,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        385,
-        815,
+        431,
+        810,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        385,
-        850,
+        431,
+        835,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        385,
-        883,
+        431,
+        860,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        415,
-        761,
+        431,
+        885,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        415,
-        788,
+        446,
+        760,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     },
     {
       "position": [
-        415,
-        815,
+        446,
+        785,
         -0.55
       ],
+      "housing_top_z_m": -0.25,
       "type": "point",
-      "source_watts": 120,
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        446,
+        810,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        446,
+        835,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        350,
+        821,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        366,
+        821,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        402,
+        821,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        418,
+        821,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        360,
+        747,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        410,
+        747,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        360,
+        894,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
+      "export": "KHR_lights_punctual"
+    },
+    {
+      "position": [
+        436,
+        894,
+        -0.55
+      ],
+      "housing_top_z_m": -0.25,
+      "type": "point",
+      "source_watts": 300,
+      "range_m": 24.0,
       "export": "KHR_lights_punctual"
     }
   ],
-  "minimum_under_fixture_clearance_m": 2.842,
+  "work_light_count": 44,
+  "minimum_under_fixture_clearance_m": 2.846,
   "integrated_route_qa": {
     "passed": true,
     "supported_samples": 746,

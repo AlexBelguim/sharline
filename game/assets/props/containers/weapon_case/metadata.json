@@ -9,14 +9,14 @@
   "glb": "props/containers/weapon_case/weapon_case.glb",
   "lod1": "props/containers/weapon_case/weapon_case_lod1.glb",
   "collision": "props/containers/weapon_case/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): polymer rifle hard case",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_LID_0",
       "properties": {
         "axis": "X",
-        "ajar": -7,
+        "ajar": -8,
         "pose": "ajar",
         "pose_unit": "degrees",
         "min_deg": -105,
@@ -26,12 +26,12 @@
     }
   ],
   "size_m": [
-    1.1399999856948853,
-    0.36296242475509644,
-    0.2309516817331314
+    1.1200000047683716,
+    0.44849979877471924,
+    0.26933351159095764
   ],
-  "triangles": 616,
-  "collision_volumes": 6,
+  "triangles": 1628,
+  "collision_volumes": 7,
   "loot_slots": [
     "LOOT_SLOT_0"
   ]

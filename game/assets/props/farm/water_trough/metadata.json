@@ -1,0 +1,23 @@
+{
+  "id": "water_trough",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/farm/water_trough/water_trough.glb",
+  "lod1": "props/farm/water_trough/water_trough_lod1.glb",
+  "collision": "props/farm/water_trough/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): galvanised water trough",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.082908868789673,
+    0.7211769223213196,
+    0.6777673363685608
+  ],
+  "triangles": 364,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

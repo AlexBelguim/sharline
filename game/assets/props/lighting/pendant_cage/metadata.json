@@ -1,0 +1,45 @@
+{
+  "id": "pendant_cage",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/pendant_cage/pendant_cage.glb",
+  "lod1": "props/lighting/pendant_cage/pendant_cage_lod1.glb",
+  "collision": "props/lighting/pendant_cage/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.17599999904632568,
+    0.17599999904632568,
+    0.6123901605606079
+  ],
+  "triangles": 1180,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "mount": "ceiling",
+  "design": "black cage pendant, exposed bulb",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "source_watts": 50.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 6.0,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

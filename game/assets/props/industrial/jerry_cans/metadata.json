@@ -1,0 +1,24 @@
+{
+  "id": "jerry_cans",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "power",
+    "extraction"
+  ],
+  "glb": "props/industrial/jerry_cans/jerry_cans.glb",
+  "lod1": "props/industrial/jerry_cans/jerry_cans_lod1.glb",
+  "collision": "props/industrial/jerry_cans/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three jerry cans",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.9549981355667114,
+    0.5413371324539185,
+    0.5144999623298645
+  ],
+  "triangles": 1536,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

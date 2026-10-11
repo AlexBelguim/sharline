@@ -1,0 +1,117 @@
+{
+ "id": "city_car_open_b",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/envcore/veh/city_car_open_b_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y3.0",
+ "target_tris": 12000,
+ "x_shift": 0.171,
+ "scale": 2.9975393943465387,
+ "size_m": [
+  2.8,
+  3.0,
+  1.83
+ ],
+ "welded": 0,
+ "full_tris": 696447,
+ "hidden_of_proxy": [
+  85613,
+  119999
+ ],
+ "budget_tris": 11999,
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-a9edf02d22d309ac5/assets/props/vehicles/_trellis/hulls/city_car_open_b.json",
+ "hulls": [
+  {
+   "name": "Vehicle_Lower",
+   "points": 5749,
+   "bounds": [
+    [
+     -0.829,
+     -1.5,
+     0.002
+    ],
+    [
+     0.83,
+     1.499,
+     0.999
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Cabin",
+   "points": 2374,
+   "bounds": [
+    [
+     -0.809,
+     -1.145,
+     0.95
+    ],
+    [
+     0.801,
+     1.448,
+     1.83
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_L",
+   "points": 699,
+   "bounds": [
+    [
+     0.84,
+     -0.467,
+     0.27
+    ],
+    [
+     1.57,
+     0.31,
+     1.824
+    ]
+   ]
+  },
+  {
+   "name": "Vehicle_Door_R",
+   "points": 254,
+   "bounds": [
+    [
+     -1.229,
+     -0.423,
+     0.33
+    ],
+    [
+     -0.842,
+     0.244,
+     1.323
+    ]
+   ]
+  }
+ ],
+ "hull_merge_m": {
+  "Vehicle_Lower": 0.12,
+  "Vehicle_Cabin": 0.04,
+  "Vehicle_Door_L": 0.08,
+  "Vehicle_Door_R": 0.18
+ },
+ "catalog": {
+  "id": "city_car_open_b",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3",
+   "abandoned"
+  ],
+  "glb": "props/vehicles/city_car_open_b/city_car_open_b.glb",
+  "lod1": "props/vehicles/city_car_open_b/city_car_open_b_lod1.glb",
+  "collision": "props/vehicles/city_car_open_b/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   2.7994630336761475,
+   2.9983067512512207,
+   1.8281874656677246
+  ],
+  "triangles": 11999,
+  "collision_volumes": 4,
+  "loot_slots": []
+ }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "bed_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bed_oak/bed_oak.glb",
+  "lod1": "props/furniture/bed_oak/bed_oak_lod1.glb",
+  "collision": "props/furniture/bed_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.6700000762939453,
+    2.1700000762939453,
+    1.065000057220459
+  ],
+  "triangles": 4704,
+  "collision_volumes": 10,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "oak double bed with slatted ends, made, a knitted throw"
+}

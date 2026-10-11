@@ -1,0 +1,24 @@
+{
+  "id": "bed_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bed_slate/bed_slate.glb",
+  "lod1": "props/furniture/bed_slate/bed_slate_lod1.glb",
+  "collision": "props/furniture/bed_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.7200000286102295,
+    2.1100001335144043,
+    1.149999976158142
+  ],
+  "triangles": 2800,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "walnut platform bed, cognac leather channel headboard, unmade"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "gas_bottle",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/gas_bottle/gas_bottle.glb",
+  "lod1": "props/garden/gas_bottle/gas_bottle_lod1.glb",
+  "collision": "props/garden/gas_bottle/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.3100000023841858,
+    0.3052904009819031,
+    0.6664126515388489
+  ],
+  "triangles": 532,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

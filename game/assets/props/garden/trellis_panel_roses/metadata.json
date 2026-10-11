@@ -1,0 +1,27 @@
+{
+  "id": "trellis_panel_roses",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "roses"
+  ],
+  "glb": "props/garden/trellis_panel_roses/trellis_panel_roses.glb",
+  "lod1": "props/garden/trellis_panel_roses/trellis_panel_roses_lod1.glb",
+  "collision": "props/garden/trellis_panel_roses/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): trellis with a climbing rose",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0199999809265137,
+    0.8736045956611633,
+    2.102940082550049
+  ],
+  "triangles": 2460,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_climber_rose_climb",
+    "FOL_climber_rose_post"
+  ]
+}

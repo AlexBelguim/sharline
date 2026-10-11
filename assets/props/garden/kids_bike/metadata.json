@@ -1,0 +1,22 @@
+{
+  "id": "kids_bike",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/kids_bike/kids_bike.glb",
+  "lod1": "props/garden/kids_bike/kids_bike_lod1.glb",
+  "collision": "props/garden/kids_bike/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6827621459960938,
+    0.9644891023635864,
+    0.665090024471283
+  ],
+  "triangles": 1446,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

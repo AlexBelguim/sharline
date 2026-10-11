@@ -1,0 +1,22 @@
+{
+  "id": "rose_blooms_bush",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/rose_blooms_bush/rose_blooms_bush.glb",
+  "lod1": "props/garden/rose_blooms_bush/rose_blooms_bush_lod1.glb",
+  "collision": "props/garden/rose_blooms_bush/collision.json",
+  "source": "original procedural v3",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.4287986755371094,
+    1.1693763732910156,
+    1.041036605834961
+  ],
+  "triangles": 540,
+  "collision_volumes": 0,
+  "loot_slots": []
+}
