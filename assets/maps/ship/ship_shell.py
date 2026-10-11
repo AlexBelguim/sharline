@@ -243,6 +243,8 @@ def ceiling_panel(key, rect, z, depth=.02, r=.07):
 # ============================================================================================== the aisle
 AISLE_X = .94
 RIBS = (6.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0)
+HATCH = (0.0, 22.0)                 # the belly hatch over the docked drop pod (LAYOUT x = 22 m)
+HATCH_HOLE = (-.8, .8, 21.2, 22.8)  # the opening in the deck under the hatch ring
 
 
 def aisle_profile(off=0.0):
@@ -264,8 +266,8 @@ def build_aisle():
     room("aisle")
     y0, y1 = 6.06, 21.94
     # floors: planks with a woven runner up to the bays, deck plates in the boarding area by the hatch
-    floor("aisle_floor", -1.0, 1.0, 5.94, 16.0, "floor_wood")
-    floor("aisle_floor_boarding", -1.0, 1.0, 16.0, 21.25, "deck")
+    floor("aisle_floor", -1.06, 1.06, 5.94, 16.0, "floor_wood")      # runs under the aisle walls: no slot at doorways
+    floor("aisle_floor_boarding", -1.06, 1.06, 16.0, 22.06, "deck", holes=[HATCH_HOLE])
     box("rug_runner", (-.55, 6.4, 0), (.55, 15.7, .012))
     # chamfer soffits with warm light strips (the aisle's indirect light)
     for s in (-1, 1):
@@ -288,7 +290,7 @@ def build_aisle():
         aisle_rib(y)
     # spawn pads for visiting friends (two columns of four, 1 m apart; pad 0 nearest the hatch)
     k = 0
-    for y in (20.9, 19.6, 18.3, 17.0):
+    for y in (20.6, 19.3, 18.0, 16.7):       # LAYOUT rows 17.0 .. 20.9, moved 0.3 m forward to clear the hatch ring
         for x in (.5, -.5):
             spawn_pad(x, y)
             socket("SPAWN_PAD_%d" % k, (x, y, 0.0), (0, -1, 0), kind="spawn_pad", index=k, wave="first; a second wave reuses the pads 1 s later")

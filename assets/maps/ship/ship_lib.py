@@ -63,7 +63,7 @@ MATS = {
     "paint_clay": ("PaintClay", "sheet_metal", "v2", dict(tex="truck_paint_white", tint=P["clay"], rough=.6)),
     "slate": ("SlateFrame", "metal_heavy", "detail", dict(img="worn_paint_s.png", tint=P["slate"], rough=.55, metal=.25, rep=1.2)),
     "slate_d": ("SlateDark", "metal_heavy", "detail", dict(img="worn_paint_s.png", tint=P["slate_d"], rough=.6, metal=.2, rep=1.2)),
-    "deck": ("DeckPlate", "metal_heavy", "img", dict(img="deck_plate.png", tint=srgb(140, 148, 156), rough=.62, metal=.3, rep=1.0)),
+    "deck": ("DeckPlate", "metal_heavy", "img", dict(img="deck_plate.png", tint=srgb(160, 166, 170), rough=.62, metal=.25, rep=1.0)),
     "deck_cream": ("DeckCream", "sheet_metal", "img", dict(img="deck_plate.png", tint=srgb(240, 230, 208), rough=.7, rep=1.0)),
     # wood
     "wood": ("WoodHoney", "wood_thin", "img", dict(img="wood_honey.png", tint=(1, 1, 1), rough=.55, rep=1.6)),
@@ -1011,7 +1011,7 @@ def finish_meshes():
 def write_json(path, data):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf8")
+    p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf8", newline="\n")
 
 
 def stats(objs):
