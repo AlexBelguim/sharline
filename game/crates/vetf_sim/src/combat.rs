@@ -324,7 +324,8 @@ pub fn resolve_hit(
     health: &mut Health,
     bypass_roll: f32,
 ) -> HitReport {
-    let raw = raw_damage(weapon, range_m, zone) * ammo.damage_mult;
+    // A slug carries its damage further: the gun's falloff, stretched by the round's `range_mult`.
+    let raw = raw_damage(weapon, range_m / ammo.range_mult.max(1e-3), zone) * ammo.damage_mult;
     let a = halo.absorb(halo_spec, zone, raw, ammo, bypass_roll);
     let hp = health.apply(zone, a.to_hp, &ammo.spill(spill));
     let bleed_added = match ammo.bleed {
@@ -343,6 +344,49 @@ pub fn resolve_hit(
         newly_broken: hp.newly_broken,
         killed: hp.died,
     }
+}
+
+/// One pellet of a shot that landed (round 5): its zone, range and shield-bypass roll.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PelletLanded {
+    pub zone: Zone,
+    pub range_m: f32,
+    pub bypass_roll: f32,
+}
+
+/// The pellets of one shotgun shot that hit one player, landed one after another ([`resolve_hit`] each, so the
+/// first pellets break an arc and the rest reach flesh) and reported as one hit: the damage summed, the zone the
+/// head if any pellet found it (else the first pellet's), an arc broken or a bleed started by any. Pellets after
+/// the one that kills do nothing. A bullet is a shot of one pellet.
+#[allow(clippy::too_many_arguments)]
+pub fn resolve_pellets(
+    weapon: &WeaponSpec,
+    ammo: &AmmoSpec,
+    pellets: &[PelletLanded],
+    spill: &SpillToTorso,
+    halo_spec: &HaloSpec,
+    halo: &mut HaloState,
+    health: &mut Health,
+) -> HitReport {
+    let mut total = HitReport::default();
+    for p in pellets {
+        if health.dead {
+            break;
+        }
+        let r = resolve_hit(weapon, ammo, p.range_m, p.zone, spill, halo_spec, halo, health, p.bypass_roll);
+        if total.zone.is_none() || p.zone == Zone::Head {
+            total.zone = Some(p.zone);
+        }
+        total.raw += r.raw;
+        total.absorbed += r.absorbed;
+        total.to_hp += r.to_hp;
+        total.shield_broke |= r.shield_broke;
+        total.bypassed |= r.bypassed;
+        total.bleed_added |= r.bleed_added;
+        total.newly_broken.0 |= r.newly_broken.0;
+        total.killed |= r.killed;
+    }
+    total
 }
 
 #[cfg(test)]
@@ -637,5 +681,46 @@ mod tests {
             hp.bleeding.add_stack(Zone::Torso, &bleed);
         }
         assert_eq!(hp.bleeding.stacks.torso, bleed.max_stacks);
+    }
+
+    /// The pellets of one shot land one after another as one hit (round 5): the same damage as landing each on its
+    /// own, the head named if any pellet found it, an arc broken by any, and nothing after the kill.
+    #[test]
+    fn the_pellets_of_a_shot_land_as_one_hit() {
+        let d = GameData::embedded();
+        let w = d.weapon("bk12_bison").unwrap();
+        let std = ammo(&d, "bk12_bison", AmmoKind::Standard, 1);
+        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let landed = |zone, range_m| PelletLanded { zone, range_m, bypass_roll: NEVER };
+        let pellets =
+            [landed(Zone::Torso, 9.0), landed(Zone::Torso, 9.0), landed(Zone::Head, 9.0), landed(Zone::Legs, 9.0)];
+        let spill = &d.weapons.spill_to_torso;
+        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let one = resolve_pellets(w, &std, &pellets, spill, &spec, &mut halo, &mut hp);
+        // the same, one pellet at a time
+        let (mut halo2, mut hp2) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let each: Vec<HitReport> = pellets
+            .iter()
+            .map(|p| resolve_hit(w, &std, p.range_m, p.zone, spill, &spec, &mut halo2, &mut hp2, NEVER))
+            .collect();
+        assert_eq!((halo, hp.hp), (halo2, hp2.hp));
+        assert!((one.raw - each.iter().map(|r| r.raw).sum::<f32>()).abs() < 1e-3);
+        assert!((one.absorbed - each.iter().map(|r| r.absorbed).sum::<f32>()).abs() < 1e-3);
+        assert!((one.to_hp - each.iter().map(|r| r.to_hp).sum::<f32>()).abs() < 1e-3);
+        assert_eq!(one.shield_broke, each.iter().any(|r| r.shield_broke));
+        assert_eq!(one.zone, Some(Zone::Head), "a pellet in the head makes it a head hit");
+        // a full shot close in kills a bare target; the pellets after the kill do nothing
+        let bare = HaloSpec::NONE;
+        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let all = [landed(Zone::Torso, 4.0); 8];
+        let r = resolve_pellets(w, &std, &all, spill, &bare, &mut halo, &mut hp);
+        assert!(r.killed && hp.dead);
+        assert!(r.to_hp < 8.0 * w.damage, "the pellets past the kill are not counted: {}", r.to_hp);
+        // the single slug is one pellet that carries 2.5x as far
+        let slug = ammo(&d, "bk12_bison", AmmoKind::Slug, 1);
+        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, &slug, &[landed(Zone::Torso, 25.0)], spill, &bare, &mut halo, &mut hp);
+        let close = raw_damage(w, 10.0, Zone::Torso) * slug.damage_mult;
+        assert!((r.raw - close).abs() < 1e-3, "a slug at 25 m hits like pellets at 10 m, x{}", slug.damage_mult);
     }
 }

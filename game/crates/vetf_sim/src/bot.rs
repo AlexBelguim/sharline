@@ -41,6 +41,19 @@ pub struct BotTuning {
     pub burst_pause_s: f32,
     /// Aim down sights while shooting.
     pub ads: bool,
+    /// The guns bots carry in turn (round 5): bot 1 the first, bot 2 the second, and so on (none: the default
+    /// loadout's), each engaging no further than its own range.
+    #[serde(default)]
+    pub guns: Vec<BotGun>,
+}
+
+/// A gun bots carry (`bots.ron` `guns`), with its default parts.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BotGun {
+    /// A weapons.ron id.
+    pub weapon: String,
+    /// It shoots at heads no further than this (m; the bot's `range_m` caps it): a shotgun only close in.
+    pub range_m: f32,
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/bots.ron");
@@ -77,7 +90,20 @@ impl BotTuning {
         if self.name.trim().is_empty() {
             return Err("bots.ron: name must not be empty".into());
         }
+        if self.guns.iter().any(|g| !g.range_m.is_finite() || g.range_m <= 0.0 || g.weapon.trim().is_empty()) {
+            return Err("bots.ron: every gun names a weapon and a range above 0".into());
+        }
         Ok(())
+    }
+
+    /// The gun bot number `n` (1-based) carries, if `guns` names any.
+    pub fn gun(&self, n: u32) -> Option<&BotGun> {
+        (!self.guns.is_empty()).then(|| &self.guns[(n.max(1) as usize - 1) % self.guns.len()])
+    }
+
+    /// How far a bot with `weapon` in hand engages: that gun's range, never past the bot's own.
+    pub fn engage_m(&self, weapon: &str) -> f32 {
+        self.guns.iter().find(|g| g.weapon == weapon).map_or(self.range_m, |g| g.range_m.min(self.range_m))
     }
 
     /// The callsign of bot number `n` (1-based): "BOT 1".
@@ -302,7 +328,7 @@ impl BotBrain {
                 let pull = match weapon.fire_mode {
                     FireMode::Auto => true,
                     // A fresh pull every other tick.
-                    FireMode::Semi | FireMode::Bolt => !self.prev.held(Buttons::FIRE),
+                    FireMode::Semi | FireMode::Bolt | FireMode::Pump => !self.prev.held(Buttons::FIRE),
                 };
                 b.set(Buttons::FIRE, pull);
             }
@@ -345,8 +371,32 @@ mod tests {
         assert!(bad.validate().is_err());
         let bad = BotTuning { reaction_s: f32::NAN, ..t.clone() };
         assert!(bad.validate().is_err());
-        let bad = BotTuning { name: " ".into(), ..t };
+        let bad = BotTuning { name: " ".into(), ..t.clone() };
         assert!(bad.validate().is_err());
+        let bad = BotTuning { guns: vec![BotGun { weapon: "ar7_mako".into(), range_m: 0.0 }], ..t };
+        assert!(bad.validate().is_err());
+    }
+
+    /// Round 5: bots carry the guns in turn, every one a gun the players can pick, the Bison among them; each
+    /// engages no further than its own range (the Bison only close in), never past the bot's.
+    #[test]
+    fn bots_carry_the_guns_in_turn() {
+        let d = GameData::embedded();
+        let t = BotTuning::embedded();
+        assert!(t.guns.len() >= 4, "{:?}", t.guns);
+        for g in &t.guns {
+            assert!(d.offered_weapon(&g.weapon).is_some(), "{}: a gun players can pick", g.weapon);
+        }
+        let ids: Vec<&str> = (1..=t.guns.len() as u32).map(|n| t.gun(n).unwrap().weapon.as_str()).collect();
+        for gun in ["ar7_mako", "bk12_bison", "hx9_hornet", "dm4_heron"] {
+            assert!(ids.contains(&gun), "{gun} in {ids:?}");
+        }
+        assert_eq!(ids[0], "ar7_mako", "bot 1 keeps the default rifle");
+        assert_eq!(t.gun(t.guns.len() as u32 + 1), t.gun(1), "then round again");
+        assert!(t.engage_m("bk12_bison") <= 15.0, "the Bison only close in");
+        assert_eq!(t.engage_m("ar7_mako"), t.range_m);
+        assert_eq!(t.engage_m("sk9_skink"), t.range_m, "a gun not on the list: the bot's own range");
+        assert_eq!(BotTuning { guns: vec![], ..t }.gun(3), None);
     }
 
     #[test]

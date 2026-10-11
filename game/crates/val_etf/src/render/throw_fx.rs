@@ -867,6 +867,7 @@ fn sync_clouds(
     mut clouds: Query<(Entity, &mut CloudFx)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
+    (thermal, feel): (Option<Res<super::thermal::ThermalView>>, Option<Res<super::feel::FeelData>>),
 ) {
     let (Some(level), Some(assets)) = (level, assets) else { return };
     let sim = &data.throwables.smoke;
@@ -902,6 +903,12 @@ fn sync_clouds(
             rgb(look.tint),
         )
         .extend(params.tint.w);
+        // Through the thermal sight the heat reads through a cloud: it shows thinner (only the picture).
+        if let (Some(t), Some(f)) = (&thermal, &feel)
+            && t.on
+        {
+            params.tint.w *= f.thermal.smoke_opacity;
+        }
         match clouds.iter_mut().find(|(_, c)| c.id == s.smoke.id) {
             Some((_, mut c)) => {
                 if let Some(mut m) = materials.get_mut(&c.material) {
