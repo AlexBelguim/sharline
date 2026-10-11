@@ -1,0 +1,11 @@
+Player frame: R6 (the REARVIEW frame's body)
+
+An original model for this game, built procedurally in Blender (assets/characters/robots/: build_robot.py,
+frame_r6.py). Rigid parts on the game skeleton.
+
+The skeleton's rest pose comes from Blender Studio's Rain: Rain Rig (c) Blender Foundation | cloud.blender.org,
+https://studio.blender.org/characters/rain/v2/, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+None of her meshes or textures are used.
+
+Animations: Universal Animation Library (Standard) by Quaternius, https://quaternius.com, CC0 1.0 (public domain),
+retargeted onto that skeleton (assets/characters/rain/build_rain_anims.py).

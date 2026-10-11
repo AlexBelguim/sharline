@@ -264,7 +264,11 @@ mod tests {
         assert!(slots.contains(&Act::Slot(AttachmentCategory::Mag)), "the MAG slot picks the magazine type");
         let rows = &cols.cols[1];
         assert_eq!(rows.len(), 4, "the frames, armor, ammo, the buttons");
-        assert_eq!(rows[0], [Act::Frame(0), Act::Frame(1)], "STANDARD and REARVIEW (HOVER waits for its art)");
+        assert_eq!(
+            rows[0],
+            [Act::Frame(0), Act::Frame(1), Act::Frame(3)],
+            "STANDARD, REARVIEW and WORKFRAME (HOVER waits for its art)"
+        );
         assert_eq!(rows[1], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO first, then T1-T4");
         assert_eq!(rows[2][0], Act::Ammo(AmmoChoice::STANDARD));
         let start = step(&cols, None, Move::Down);

@@ -1,5 +1,8 @@
 //! The ship hub (DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3): the menu is Rain's ship.
 //!
+//! **On hold (DIRECTION_LOG 27):** off by default ([`enabled`]: `hub.ron` `enabled`, or `--hub` for a run). Off, none of
+//! its plugins are added and the old 2D menu (`crate::menu`) is the menu; the code stays, compiled and tested.
+//!
 //! - [`ShipView`]: the ship is on screen in the menu (`AppState::MainMenu`) and in a match's lobby, where friends
 //!   visit the host's ship ([`visitors`]); leaving it for the match plays the launch ([`pod`]).
 //! - [`ship`]: the scene while it is shown: the art's ship ([`art`]:
@@ -8,7 +11,8 @@
 //! - [`sky`]: the planet, the moons, the twin suns and the stars, as shader spheres on the sky layer.
 //! - [`player`]: the boot view in the pilot seat, walking (the match's controller), F at the stations, the camera
 //!   between framings, the ESC hint and the F prompt.
-//! - [`route`]: the console's routing (ESC anywhere, F at a station). The console itself is the menu (`menu`).
+//! - [`console`]: the ship console, the menu while the hub is on; [`route`]: its routing (ESC anywhere, F at a
+//!   station).
 //! - [`maps`]: the map registry PLAY reads (`data/maps.ron` and `data/maps_*.ron`).
 //! - [`hatch`]: the climb down the belly hatch into the pod as a launch begins.
 //! - [`pod`]: the drop-pod launch that hides the map load.
@@ -17,6 +21,7 @@
 //! - [`data`]: `data/hub.ron`, every number of the hub.
 
 pub mod art;
+pub mod console;
 pub mod data;
 pub mod greybox;
 pub mod hatch;
@@ -34,6 +39,12 @@ pub mod visitors;
 use crate::AppState;
 use bevy::prelude::*;
 use vetf_net::{MatchPhase, MatchState};
+
+/// The 3D ship hub is the menu this run: `--hub`, or `hub.ron` `enabled` (DIRECTION_LOG 27: off for now; the old 2D
+/// menu, `crate::menu`, is the menu then, and none of the hub's plugins are added).
+pub fn enabled(cli: &crate::config::Cli) -> bool {
+    cli.hub || data::HubData::load().enabled
+}
 
 /// The ship's own render layer (its meshes, its lights, its camera): in a lobby the match's map is loaded too, and
 /// neither may see the other.

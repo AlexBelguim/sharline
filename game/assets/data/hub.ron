@@ -3,6 +3,9 @@
 // maps/ship/ship_interior.glb once it exists); the places PLAY offers are maps.ron. Colours are sRGB hex.
 // Placeholders until the user's playtest.
 (
+    // DIRECTION_LOG 27: the 3D ship hub is on hold. Off, the old 2D menu is the menu and nothing of the ship loads;
+    // `--hub` turns it on for a run.
+    enabled: false,
     boot: (
         // The seat the game opens in (its view is BOOT_CAM).
         station: "pilot_seat",

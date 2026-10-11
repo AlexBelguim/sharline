@@ -82,7 +82,7 @@ pub(super) fn spawn_surface(
             Camera {
                 order: -30,
                 is_active: false,
-                clear_color: ClearColorConfig::Custom(super::console::SCREEN),
+                clear_color: ClearColorConfig::Custom(super::palette::SCREEN),
                 ..default()
             },
             RenderTarget::Image(ImageRenderTarget { handle: image.clone(), scale_factor: 1.0 }),
