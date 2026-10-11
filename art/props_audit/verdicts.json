@@ -1323,7 +1323,7 @@
  "wall_ladder": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, grab hoops over the roof edge, a cage from 2.2 m, the anti-climb shutter hanging open",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, a cage from 2 m, the anti-climb shutter hanging open. Batch 16 (playtest: the stiles rose 1.1 m above the roof edge into grab hoops and blocked the mantle): the stile tops now bend back into the wall on bolted brackets just under the roof edge; mesh and collision end at Z = 3.0, level with the roof; the walkable ladder collision stays as before",
   "left": ""
  },
  "median_barrier": {

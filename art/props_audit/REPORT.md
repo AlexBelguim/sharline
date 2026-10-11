@@ -369,6 +369,11 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     the kit doors. Two colour variants are the same texture recoloured, with the chips and rust kept
     (`assets/props/rebuilds/textures/roller_paint_*.png`): `roller_door_orange` (its padlock cut and dropped) and
     `roller_door_blue`.
+  - Wall ladder: `wall_ladder` carried its stiles 1.1 m above the roof edge into grab hoops, which blocked the
+    mantle onto the roof. The stile tops now bend back into the wall on bolted brackets just under the roof edge,
+    the cage runs from 2.0 to 2.9 m, and the mesh and its walkable ladder collision both end at Z = 3.0, level with
+    the roof. The self-storage site builds its own ladder (`assets/maps/extraction/src/storage.py`), so its
+    placements are not affected.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

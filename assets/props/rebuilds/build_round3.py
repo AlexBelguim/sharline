@@ -4094,30 +4094,36 @@ def build_roller_door_strip():
 
 def build_wall_ladder():
     """A caged wall ladder for the storage rows' roofs (new): galvanised stiles from the ground to a 3 m roof with
-    rungs, wall brackets, stiles carried 1.1 m above the roof edge and bent over into grab hoops, a cage from 2 m
-    up. Its back (the wall) is at Y = 0, the ladder in front."""
+    rungs, wall brackets, the stile tops bent back into the wall just under the roof edge, a cage from 2 m up. Its
+    back (the wall) is at Y = 0, the ladder in front.
+    2026-10-11 (playtest: the stiles and grab hoops rose 1.1 m above the roof edge and blocked the mantle over it):
+    nothing rises above the roof edge now. The mesh and the collision end at Z = 3.0, level with the roof."""
     storage_mats()
-    H, top = 3.0, 4.1
+    H = 3.0
     y = -.2
     for x in (-.22, .22):
-        tube("Stile", (x, y, 0), (x, y, top - .3), .025, "galv", 8)
-        sweep("Grab_Hoop", [(x, y, top - .3), (x, y + .02, top - .1), (x, .05, top), (x, .25, top - .1), (x, .35, H + .02)], .025, "galv",
-              8)
-        for z in (.4, 1.6, 2.8):
+        tube("Stile", (x, y, 0), (x, y, H - .2), .025, "galv", 8)
+        # the top return: the stile bends back and is bolted into the wall under the roof edge
+        sweep("Stile_Return", [(x, y, H - .2), (x, y, H - .07), (x, y + .04, H - .03), (x, -.04, H - .03), (x, .0, H - .03)], .025,
+              "galv", 8)
+        box("Top_Bracket", (x - .04, -.012, H - .1), (x + .04, .0, H - .005), "galv", .003)
+        for bx in (x - .026, x + .026):
+            cyl("Bracket_Bolt", .007, .012, (bx, -.016, H - .075), "steel", "Y", 8)
+        for z in (.4, 1.6):
             box("Wall_Bracket", (x - .03, y, z), (x + .03, 0, z + .05), "galv", .004)
         box("Foot_Plate", (x - .06, y - .06, 0), (x + .06, y + .06, .015), "galv", .003)
-    for k in range(int((top - .6) / .28)):
+    for k in range(int((H - .1) / .28)):
         z = .28 + k * .28
         tube("Rung", (-.22, y, z), (.22, y, z), .016, "galv", 6)
-    for k in range(5):
-        z = 2.2 + k * .45
+    for k in range(3):
+        z = 2.0 + k * .44
         pts = [(.22, y, z)] + [(.36 * math.cos(math.pi * j / 10), y - .1 - .36 * math.sin(math.pi * j / 10), z) for j in range(11)] + \
               [(-.22, y, z)]
         sweep("Cage_Hoop", pts, .014, "galv", 5)
     for a in (20, 90, 160):
         x, yy = .36 * math.cos(math.radians(a)), y - .1 - .36 * math.sin(math.radians(a))
-        tube("Cage_Bar", (x, yy, 2.2), (x, yy, top - .3), .012, "galv", 5)
-    colbox("Ladder", (-.3, y - .05, 0), (.3, y + .05, top), "metal_heavy")
+        tube("Cage_Bar", (x, yy, 2.0), (x, yy, 2.88), .012, "galv", 5)
+    colbox("Ladder", (-.3, y - .05, 0), (.3, y + .05, H), "metal_heavy")
     # the anti-climb shutter at the foot, hanging open on its hinge, its padlock gone
     hm = Matrix.Translation((-.22, y - .03, 0)) @ Matrix.Rotation(math.radians(-80), 4, "Z")
     obox("Shutter", (.5, .012, 1.7), hm @ Matrix.Translation((.25, -.006, 1.2)), "galv", .004)

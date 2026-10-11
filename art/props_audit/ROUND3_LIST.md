@@ -188,7 +188,7 @@ Used in:
 | `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | done |
 | `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | done |
 | `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | done |
-| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | done |
+| `wall_ladder` | 3 m caged wall ladder, its top level with the roof edge (batch 16: no grab hoops above it) | row ends (roof access) | P1 | no | done |
 
 ## Batch 13: highway (`utilities`)
 
