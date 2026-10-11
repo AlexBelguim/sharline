@@ -22,5 +22,19 @@
         // HOVER (DIRECTION_LOG 24): smaller than the other frames, balanced with less HP. A placeholder until the
         // hover robot is modelled; then it gets boxes of its own.
         (id: "compact", scale: (0.9, 0.85, 0.9)),
+        // REARVIEW's R6 (user, 2026-10-11: "widen head box, like this could be trade off for the vision"): the rear-view
+        // mirror is paid for with a bigger head to hit. The standard boxes, with the head in two: the neck and the bar's
+        // mount at the standard head's width, and the hammerhead sensor bar over it, 0.44 m across like the model's
+        // (assets/characters/robots/frame_r6.py: the bar is 0.438 m wide with its end caps, 1.585-1.70 m up, from
+        // 0.15 m ahead of the neck to 0.14 m behind it).
+        (id: "hammerhead", scale: (1.0, 1.0, 1.0), boxes: [
+            (zone: head, center: (0.0, 1.6425, -0.0175), half: (0.22, 0.0575, 0.1575)),
+            (zone: head, center: (0.0, 1.495, 0.0), half: (0.11, 0.09, 0.12)),
+            (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
+            (zone: arms, center: (-0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+            (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+        ]),
     ],
 )
