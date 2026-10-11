@@ -468,3 +468,8 @@ fn spawns(world: &CollisionWorld, p: &Placements) -> Vec<SpawnPoint> {
 
 #[cfg(test)]
 mod tests;
+
+// --- storage (self-storage, phase B) ---
+#[cfg(test)]
+mod storage_tests;
+// --- end storage ---
