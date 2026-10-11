@@ -2267,3 +2267,43 @@ Follows 73. Code: `src/hub/` (`screens.rs`, `launch.rs`, `visitors.rs`), `src/me
   screen), `hub::player` (the camera reads the screen; far moves fade; lobby stations), `hub::launch` (the art parses,
   keys ease, the pod's axes), `hub::pod` (outside then inside; when the launch plays), `hub` (when the ship shows),
   `hub::visitors` (pads in waves, our pose, bodies follow), `vetf_net` (ship poses round-trip; protocol 31).
+
+## 77. The ship hub, round 3: guests drawn seated and tagged, bots on the pads, the practice lane, the hatch climb (2026-10-11)
+Follows 75. Code: `src/hub/` (`visitors.rs`, `practice.rs`, `hatch.rs`, `player.rs`, `mod.rs`); numbers in `data/hub.ron`
+(`visitors`, `practice`, `hatch`). Protocol 33 (32 is the loot round's keys and doors).
+- **Guests in the host's ship** are drawn as Rain playing one of her clips: standing, the jog loop while walking (at
+  her feet's pace), the sprint past `visitors.sprint_anim_mps`; at a sit spot her crouch `visitors.seated_forward_m`
+  in front of the seat's point, facing its way (rain.glb has no sit clip yet: an art ask). Only her full mesh shows.
+  - A callsign tag floats over each one (`visitors.tag_height_m` over the feet): within `tag_max_m`, only with a clear
+    line from the camera through the ship's collision, hidden while a screen is open.
+  - **One player per sit spot:** the host gives a seat to the first who claims it; a spot someone holds shows no F
+    prompt (a station with a screen, the bunk, still opens it without sitting); a player who sat down at the same
+    moment as someone the host seated first stands up again.
+- **Bots in the lobby ship** stand on the pads no guest stands on (in pad order, then round the pads again), facing
+  the nose. The host sets their `ShipPose`.
+- **The practice lane** (the hold's folding table, `GUN_practice`, and the board, `TARGET_range`): F at the table picks
+  up `practice.weapon` (the AR-7 Mako, its default parts, three standard magazines) into first person and F there puts
+  it back; so does walking `practice.leave_lane_m` (2 m) off the lane, sitting, or the hatch climb.
+  - It fires as in a match (the match's weapon step at the match's tick: equip, fire rate and modes, spread and bloom,
+    recoil kicking the view, hip sway, ADS, reloads; its sounds). The magazines refill when the last runs dry. No
+    round count shows anywhere; a small aim dot shows from the hip.
+  - Shots are cosmetic: one that reaches the board's face (0.4 m) with nothing of the ship in between leaves a mark
+    there (the newest `practice.max_marks`); the marks are the shooter's own. The game had no range target code to
+    reuse (the range's targets are data only), so the board test is the lane's own.
+  - One shooter at a time: `ShipPose::gun` (protocol 33), given by the host to the first who takes it. While someone
+    else holds it the table is empty, F shows nothing there, and they carry it (`practice.carry_m`).
+- **The hatch climb:** leaving the ship for a launch (START MATCH from a lobby, or the host's own HOST or range), Rain
+  climbs down the belly hatch first. The ship stays on screen (`ShipView` holds) while the view fades, cuts to above
+  `HATCH_drop_pod` looking down as the art's grate (`HATCH_drop_pod_cover`) swings open with a hiss, goes `hatch.drop_m`
+  down the well toward the docked pod with a thump at the bottom, and fades out as the launch shot fades in (about a
+  second, `hatch`). Input is off; the match's HUD and input stay off while the ship is on screen. A join does not climb
+  (it may land in a lobby). Placeholder sounds: `hub/hatch_hiss` (a copy of the gas canister's release) and
+  `movement/land`.
+- **CREATE LOBBY** no longer flashes the connecting screen: the host's own ship stays on screen while its server starts
+  and the lobby's ship takes its place, the camera carrying on from where it was (a re-show keeps the camera's move).
+- **Not yet:** guests boarding with a climb up through the hatch (they appear on their pads), a sit clip, others
+  seeing the shooter's marks.
+- Pinned by: `hub::visitors` (bots' pads, one per spot and one shooter, the stations the others hold, seated bodies,
+  clips), `hub::player` (taken spots show no prompt, standing up, lobby stations), `hub::practice` (the gun, it fires,
+  the lane, the board, a clear lane on the greybox), `hub::hatch` (the climb's timing, its view, who climbs, its
+  sounds), `hub` (CREATE LOBBY keeps the ship), `vetf_net` (the lane's shooter on the wire; protocol 33).
