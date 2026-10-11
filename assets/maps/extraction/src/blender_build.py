@@ -465,7 +465,7 @@ def set_lod(instances, colls, cam_pos, near=110.0):
 # Catalog lights: a Cycles lamp at each lighting prop in the renders (the game shows their emissive parts).
 # prop id: (kind, size m, watts, offset below the prop's origin m)
 PROP_LIGHTS = dict(led_panel=("AREA", (1.1, 0.26), 20.0, 0.03), flush_light=("AREA", (0.28, 0.28), 12.0, 0.03),
-                   pendant_cage=("POINT", 0.05, 45.0, 0.25), wall_lantern=("POINT", 0.05, 18.0, -0.25))
+                   pendant_cage=("POINT", 0.08, 150.0, 0.72), wall_lantern=("POINT", 0.05, 18.0, -0.25))
 
 
 def showhome_v3(with_v3=True):
@@ -583,7 +583,7 @@ VIEWS = {
     "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=-0.6)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
     "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
-    "plant_pump_in": ((682.5, 357.5, 4.5, "abs"), (664.0, 336.0, 0.4, "abs"), 18, dict(exposure=0.8)),
+    "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }
 
 

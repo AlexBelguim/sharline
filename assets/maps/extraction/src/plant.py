@@ -988,7 +988,7 @@ def pump_house():
         box("PPanelBlue", px - 0.7, 334.3, F + 0.62, px + 0.7, 337.45, F + 1.95, name=f"ph_pump{i}", visual=False)
         K.ground_decal("oil", (px + 0.6, 338.4), F + 0.006, 1.4, 1.1, 0.5 * i)
     K.pipe("PPanelBlue", [(662.0, 335.08, F + 3.2), (x1 - 0.1, 335.08, F + 3.2)], 0.3)
-    K.pipe("PPanelBlue", [(x1 + 0.3, 335.08, F + 3.2), (x1 + 2.2, 335.08, F + 3.2), (x1 + 2.2, 335.08, Y - 0.6)], 0.3)
+    K.pipe("PPanelBlue", [(x1 + 0.3, 335.08, F + 3.2), (x1 + 4.0, 335.08, F + 3.2), (x1 + 4.0, 335.08, Y - 0.6)], 0.3)
     for yy in (333.0,):
         K.tube("PGalv", [(662.0, yy, F + 2.2), (x1 - 0.4, yy, F + 2.2)], 0.09, 8)
     # the drain channel along the pumps, litter blown in at the roller door
@@ -1629,8 +1629,8 @@ def chemical_store():
     K.sign((739.0, y0 - 0.125), (0, -1), 0.9, 0.9, Y + 3.2, 2)
     K.sign((744.6, y0 - 0.125), (0, -1), 0.9, 0.9, Y + 3.2, 2)
     corner_downpipes(x0, y0, x1, y1, Y + 4.5, Y, 0.25)
-    for k, (bx, by) in enumerate(((737.0, 262.5), (738.4, 262.5), (744.0, 262.5), (745.4, 262.5))):
-        box("PPlastic", bx, by, Y + 0.15, bx + 1.2, by + 1.0, Y + 1.3, name=f"cs_ibc{k}")
+    for bx in (737.6, 739.0, 744.6, 746.0):
+        prop("ibc_tank", bx, 263.05, Y + 0.15, front=(0, -1))
     box("PConcrete", x0 + 0.5, 261.8, Y + 0.15, x1 - 0.5, 262.0, Y + 0.45, name="cs_bund")
 
 
@@ -1652,14 +1652,18 @@ def outfall():
 
 
 def pipe_racks():
-    for x in (686.5, 700.0):
+    """The pipe racks: steel portal frames carrying flanged pipes and a cable tray (overhead, visual), the old
+    rack between the boiler house and the digesters likewise."""
+    for x in (686.5, 693.25, 700.0):
         box("PSteel", x - 0.15, 344.5, Y, x + 0.15, 345.5, Y + 5.2, name="pr1_col")
-    for zz in (Y + 4.6, Y + 5.2):
-        g.emit_prism("PPanelBlue", [(684.0, 344.7), (703.0, 344.7), (703.0, 345.3), (684.0, 345.3)], zz - 0.5, zz,
-                     name="pr1_pipe")
+        g.beam("PSteel", (x, 343.9, Y + 4.35), (x, 346.1, Y + 4.35), 0.2, 0.2, collide=False)
+    K.pipe("PPanelBlue", [(684.0, 344.6, Y + 4.82), (703.0, 344.6, Y + 4.82)], 0.26)
+    K.pipe("PGalv", [(684.0, 345.45, Y + 4.74), (703.0, 345.45, Y + 4.74)], 0.18)
+    box("PGalv", 684.0, 343.95, Y + 4.55, 703.0, 344.2, Y + 4.62, collide=False)
     for y in (299.0, 323.0):
-        g.emit_prism("PPanelBlue", [(860.0, y - 0.3), (869.5, y - 0.3), (869.5, y + 0.3), (860.0, y + 0.3)],
-                     Y + 2.6, Y + 3.2, name="pr3_pipe")
+        for x in (860.6, 865.0, 869.2):
+            box("PSteel", x - 0.1, y - 0.1, Y, x + 0.1, y + 0.1, Y + 2.6, name="pr3_col")
+        K.pipe("PGalv", [(860.0, y, Y + 2.85), (869.5, y, Y + 2.85)], 0.24)
 
 
 def road_edges(r):
@@ -1822,10 +1826,136 @@ def ground(rng):
 
 def vehicles(rng):
     g.vehicle(np.array([800.0, 248.5]), 0.0, rng, "plant_tanker", kind="lorry")
-    g.vehicle(np.array([849.0, 392.0]), 0.0, rng, "plant_van", kind="van")
-    g.vehicle(np.array([884.0, 236.5]), math.pi / 2, rng, "plant_pickup", kind="car")
+    prop("suv_car_slate", 846.5, 391.8, Y, yaw=97.0)
+    prop("burnt_car", 884.0, 236.5, Y, yaw=8.0)
     box("PYellow", 860.0, 231.5, Y, 862.6, 232.7, Y + 2.1, name="plant_forklift")
-    box("MetalDark", 864.5, 231.0, Y, 868.5, 233.4, Y + 1.6, name="plant_skip")
+    prop("skip", 866.5, 232.2, Y, yaw=4.0)
+
+
+def breach_panels(poly):
+    """The breaches' palisade panels (catalog palisade_fence_panel, their own collision): B1 three panels down
+    flat, B3 one bent in by a fallen poplar, B4 two flattened by a runaway skip, B5 two cut and folded back."""
+    P = np.asarray(poly, float)
+    for gt in PLAN["gates"]:
+        if gt["kind"] != "breach" or gt["id"] == "B2":
+            continue
+        c = np.array(gt["at"], float)
+        i = int(np.argmin(np.linalg.norm(P[:-1] - c, axis=1) + np.linalg.norm(P[1:] - c, axis=1)
+                          - np.linalg.norm(P[1:] - P[:-1], axis=1)))
+        d = K.unit([*(P[i + 1] - P[i]), 0.0])[:2]
+        n_in = np.array([-d[1], d[0]])
+        if np.dot(n_in, P[:-1].mean(0) - c) < 0:
+            n_in = -n_in
+        yaw = math.degrees(math.atan2(d[1], d[0]))
+        z = float(g.T.z(*c))
+        # tilt about the panel's x by +90 lays it down toward its local -y, i.e. world (sin yaw, -cos yaw)
+        fall = np.array([math.sin(math.radians(yaw)), -math.cos(math.radians(yaw))])
+        flat_in = 90.0 if np.dot(fall, n_in) > 0 else -90.0
+        w = gt["w"]
+        if gt["id"] == "B1":
+            for k, sx in enumerate((-2.6, 0.2, 2.9)):
+                q = c + d * sx + (n_in if k != 1 else -n_in) * 0.15
+                prop("palisade_fence_panel", q[0], q[1], z + 0.02, yaw=yaw + (k - 1) * 6.0,
+                     tilt=(flat_in if k != 1 else -flat_in, 0.0))
+        elif gt["id"] == "B3":
+            q = c + d * 0.3
+            prop("palisade_fence_panel", q[0], q[1], z, yaw=yaw, tilt=(flat_in * 0.6, 0.0))
+        elif gt["id"] == "B4":
+            for sx in (-1.4, 1.5):
+                q = c + d * sx + n_in * 0.1
+                prop("palisade_fence_panel", q[0], q[1], z + 0.02, yaw=yaw + sx * 4.0, tilt=(flat_in, 0.0))
+            q = c + n_in * 4.2 + d * 0.8
+            prop("skip", q[0], q[1], z, yaw=yaw + 25.0)
+        elif gt["id"] == "B5":
+            for sgn in (-1, 1):                         # each swung 70 deg inward about the gap's edge
+                hinge = c + d * sgn * (w / 2 + 0.05)
+                dirv = K.unit([*(math.cos(math.radians(70.0)) * (-sgn * d) + math.sin(math.radians(70.0)) * n_in),
+                               0.0])[:2]
+                q = hinge + dirv * 1.45
+                prop("palisade_fence_panel", q[0], q[1], z, yaw=math.degrees(math.atan2(dirv[1], dirv[0])))
+
+
+def dress_plant(rng):
+    """The plant's catalog dressing outside the control building (area 7 of the art pass)."""
+    yy = Y
+    # the pump house: valves on its discharge main, a ground pipe run on toward the clarifiers, a control
+    # cabinet, a cable drum, pallets and drums by the roller door, pendant lamps under the trusses, lanterns
+    prop("pipe_valve", 688.0, 337.0, yy, front=(0, 1))
+    prop("pipe_run_6m", 691.2 + 3.0, 335.1, yy, yaw=0.0)
+    prop("pipe_run_6m", 697.4 + 3.0, 335.1, yy, yaw=0.0)
+    prop("pipe_elbow", 704.4, 335.1, yy, yaw=0.0)
+    prop("control_cabinet", 689.4, 352.8, yy, front=(1, 0))
+    prop("control_cabinet", 689.4, 354.0, yy, front=(1, 0))
+    prop("cable_drum", 667.5, 328.0, yy, yaw=28.0)
+    for k in range(3):
+        prop("timber_pallet", 650.6, 351.6, yy + 0.17 * k, yaw=90.0 + rng.normal(0, 4))
+    prop("pallet_empty", 650.6, 353.4, yy, yaw=95.0)
+    for k, (dx, dy) in enumerate(((0.0, 0.0), (0.7, 0.2), (0.25, 0.75))):
+        prop("oil_drum", 651.0 + dx, 337.0 + dy, yy, yaw=rng.uniform(0, 360))
+    for x in (662.0, 676.0):
+        for y in (339.0, 343.0, 355.0):
+            prop("pendant_cage", x, y, Y + 7.3 - 0.45, front=(0, -1))
+    prop("wall_lantern", 666.5, 359.0 + 0.2, Y + 2.7, front=(0, 1))
+    prop("wall_lantern", 684.0 + 0.2, 347.0, Y + 2.7, front=(1, 0))
+    prop("wall_lantern", 654.0 - 0.2, 341.6, Y + 4.6, front=(-1, 0))
+    prop("control_cabinet", 651.6, 323.6, yy, front=(1, 0))                       # by the gate house
+    # the clarifiers: cabinets by their steps, valves on the channels to the basin
+    prop("control_cabinet", 734.6, 364.4, yy, front=(0, -1))
+    prop("control_cabinet", 734.6, 289.6, yy, front=(0, 1))
+    prop("control_cabinet", 792.6, 296.4, yy, front=(0, -1))
+    prop("pipe_valve", 749.0, 327.6, yy, front=(-1, 0))
+    prop("pipe_valve", 731.5, 358.2, yy, front=(0, 1))
+    # the basin: cones by the collapse on the gantry, loose railings in the mud of lane 4
+    for k in range(3):
+        prop("traffic_cone", 800.2 + 0.7 * k, 374.4, Y + 1.5, yaw=rng.uniform(0, 360))
+    prop("traffic_cone", 801.9, 373.8, Y + 1.5, yaw=20.0, tilt=(90.0, 0.0))
+    prop("railing_2m", 806.0, 343.0, Y - 3.3 + 0.08, yaw=62.0, tilt=(88.0, 0.0))
+    prop("railing_2m", 809.5, 349.0, Y - 3.3 + 0.08, yaw=-20.0, tilt=(-86.0, 0.0))
+    # the control building's yard: the standby generator and its fuel tank, bins, bollards, a hydrant
+    prop("generator_standby", 878.6, 366.0, yy, yaw=90.0)
+    prop("fuel_tank_bunded", 878.4, 375.4, yy, yaw=90.0)
+    prop("drum_cluster", 876.0, 357.0, yy, yaw=0.0)
+    for k in range(3):
+        prop("wheelie_bin", 843.2 + 0.75 * k, 349.6, yy, front=(0, -1), tilt=(90.0, 0.0) if k == 2 else None)
+    for x in (855.2, 856.4, 857.6, 858.8):
+        prop("bollard_steel", x, 385.3, yy)
+    prop("bin_bag_heap", 840.8, 349.3, yy, yaw=10.0)
+    # the digesters and the boiler house: gas bottles, drums, a ground pipe run, valves on the sludge mains
+    for k in range(4):
+        prop("gas_bottle", 845.3, 300.0 + 0.36 * k, yy, yaw=rng.uniform(0, 360))
+    prop("drum_cluster", 862.0, 313.6, yy, yaw=180.0)
+    prop("pipe_run_6m", 864.6, 311.0, yy, yaw=0.0)
+    prop("pipe_valve", 870.0, 323.4, yy, front=(-1, 0))
+    prop("pipe_valve", 870.0, 298.6, yy, front=(-1, 0))
+    # the workshop and press shed yard: pallets and bags, drums, tyres, scrap, a site generator, a light tower,
+    # lamps in the sheds, jerry cans on the bench
+    for k in range(4):
+        prop("pallet_empty", 851.0, 222.0, yy + 0.17 * k, yaw=rng.normal(0, 5))
+    for k in range(2):
+        prop("timber_pallet", 851.0, 225.6, yy + 0.17 * k, yaw=rng.normal(0, 5))
+    prop("cement_bag_pallet", 850.8, 210.0, yy, yaw=8.0)
+    prop("cement_bag_pallet", 850.6, 211.4, yy, yaw=-4.0)
+    prop("wood_crate", 852.0, 230.6, yy, yaw=12.0)
+    prop("drum_cluster", 889.4, 205.0, yy, yaw=90.0)
+    prop("oil_drum", 870.4, 231.2, yy, yaw=40.0)
+    prop("oil_drum", 869.7, 231.6, yy, yaw=10.0, tilt=(90.0, 0.0))
+    prop("tyre_stack", 889.8, 216.5, yy, yaw=90.0)
+    prop("scrap_heap", 893.0, 192.5, yy, yaw=30.0)
+    prop("generator_site", 851.6, 201.0, yy, yaw=0.0)
+    prop("light_tower", 846.0, 243.0, yy, yaw=35.0)
+    prop("jerry_cans", 875.4, 225.5, Y + 1.05, yaw=0.0)
+    for x, y, h in ((862.5, 205.0, 7.0), (862.5, 220.0, 7.0), (879.5, 205.0, 6.0), (879.5, 220.0, 6.0)):
+        prop("pendant_cage", x, y, Y + h, front=(0, -1))
+    # the chemical store's yard
+    prop("drum_cluster", 733.6, 259.0, yy, yaw=90.0)
+    prop("ibc_tank", 750.4, 258.6, yy, yaw=90.0)
+    prop("ibc_tank", 750.4, 259.9, yy, yaw=92.0)
+    # street lamps along the ring road and hydrants by it
+    for x, y, yawd in ((735.0, 390.6, -90.0), (790.0, 391.6, -90.0), (895.0, 300.0, 180.0), (895.0, 360.0, 180.0),
+                       (800.0, 246.0, 90.0), (720.0, 246.0, 90.0), (689.0, 300.0, 0.0)):
+        prop("street_lamp", x, y, g.T.z(x, y), yaw=yawd)
+    for x, y in ((826.0, 390.6), (895.2, 330.0), (760.0, 246.0)):
+        prop("fire_hydrant", x, y, g.T.z(x, y))
 
 
 # ------------------------------------------------------------------ the fence
@@ -1841,14 +1971,6 @@ def fence():
         hit = [gp for gp in gaps if np.linalg.norm(mid - gp[0]) < gp[1] / 2 + 0.2]
         if hit:
             gid = hit[0][2]
-            if gid.startswith("B") and rng.random() < 0.7:     # a fallen panel lying by the breach
-                d = (b - a) / np.linalg.norm(b - a)
-                n = np.array([-d[1], d[0]])
-                c = mid + n * rng.uniform(-1.6, 1.6)
-                pts3 = [(p[0], p[1], g.T.z(*p) + dz) for p in (c - d * 1.2 - n * 1.1, c + d * 1.2 - n * 1.1,
-                                                              c + d * 1.2 + n * 1.1, c - d * 1.2 + n * 1.1)
-                        for dz in (0.02, 0.1)]
-                g.emit_hull("PFence", pts3, collide=False)
             continue
         za, zb = g.T.z(*a), g.T.z(*b)
         near_culvert = np.linalg.norm(mid - culvert) < 2.0
@@ -1867,6 +1989,7 @@ def fence():
             g.emit_box("PFence", (p[0], p[1], z0), (0.07, 0.02, z + 2.4 - z0), math.atan2(d[1], d[0]), collide=False)
         lo = Y + 0.05 if near_culvert else base - 0.3
         seg_box("PFence", a, b, lo, top + 2.5, 0.12, name="plant_fence", kind="player_clip", visual=False)
+    breach_panels(poly)
     # the gate leaves: K7 slid aside, GW swung open, GE jammed half across its opening
     for gt in PLAN["gates"]:
         if gt["kind"] != "gate":
@@ -2224,5 +2347,6 @@ def build(module):
     pipe_racks()
     vehicles(rng)
     fence()
+    dress_plant(np.random.default_rng(67))
     g.REPORT["plant_yard_z"] = round(Y, 3)
     return poly
