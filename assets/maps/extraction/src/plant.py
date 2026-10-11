@@ -24,6 +24,8 @@ import os
 
 import numpy as np
 
+import plant_kit as K
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = json.load(open(os.path.join(HERE, "..", "sites", "treatment_plant", "plan.json"), encoding="utf-8"))
 S = {s["id"]: s for s in PLAN["structures"]}
@@ -59,10 +61,15 @@ def cyl(mat, cx, cy, r, z0, z1, n=16, **kw):
     g.emit_prism(mat, g.circle(cx, cy, r, n), z0, z1, **kw)
 
 
-def wall(name, a, b, z0, z1, t, mat, openings=(), glass=None, phys=None, rng=None):
+def wall(name, a, b, z0, z1, t, mat, openings=(), glass=None, phys=None, rng=None, dress=None, kind="solid"):
     """A straight wall from a to b with rectangular openings (s0, s1, zb, zt): s along the wall from a, z absolute.
     The solid part is cut into a grid of pieces between the openings' edges, none overlapping another. `glass`
-    fills window openings (zb above the floor) with panes, some of them broken out."""
+    fills window openings (zb above the floor) with panes, some of them broken out.
+
+    `dress` (the art pass) frames the openings: dict(floors=[...] (an opening starting within 0.35 m of one is a
+    door), sill=material or None, glazing=(cols, rows) for small-paned industrial windows, boards=probability that a
+    window below `board_below` is boarded up (a player clip then fills it), leaf=door leaf material or None). The
+    outside is the wall's right-hand side (walls run counter-clockwise round a building)."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     L = float(np.linalg.norm(b - a))
     d = (b - a) / L
@@ -84,18 +91,46 @@ def wall(name, a, b, z0, z1, t, mat, openings=(), glass=None, phys=None, rng=Non
         for za, zc in spans:
             if zc - za < 0.03:
                 continue
-            seg_box(mat, a + d * sa, a + d * sb, za, zc, t, name=f"{name}_{k}", phys=phys)
+            seg_box(mat, a + d * sa, a + d * sb, za, zc, t, name=f"{name}_{k}", phys=phys, kind=kind)
             k += 1
-    if glass:
-        for s0, s1, zb, zt in ops:
-            if zb > z0 + 0.4 and (rng is None or rng.random() > 0.35):
+    n_out = np.array([d[1], -d[0]])
+    for s0, s1, zb, zt in ops:
+        door = dress is not None and any(abs(zb - f) < 0.35 for f in dress.get("floors", [])) or zb <= z0 + 0.4
+        boarded = (dress is not None and not door and rng is not None and zb < dress.get("board_below", -1e9)
+                   and rng.random() < dress.get("boards", 0.0))
+        has_glass = False
+        if glass and not door and not boarded:
+            has_glass = rng is None or rng.random() > 0.35
+            if dress is not None and dress.get("glazing"):
+                cols, rows = dress["glazing"]
+                K.glazing(a, d, n_out, t, s0, s1, zb, zt, cols, rows, rng, broken=0.12 if has_glass else 0.75)
+                if has_glass:
+                    seg_box(glass, a + d * s0, a + d * s1, zb, zt, 0.02, name=f"{name}_pane_{k}", phys="glass",
+                            visual=False)
+            elif has_glass:
                 seg_box(glass, a + d * s0, a + d * s1, zb, zt, 0.02, name=f"{name}_pane_{k}", phys="glass")
-                k += 1
+            k += 1
+        if dress is None:
+            continue
+        if dress.get("frame", True):
+            gl = bool(dress.get("glazing"))
+            K.frame_opening(a, d, n_out, t, s0, s1, zb, zt, door, rng, sill_mat=dress.get("sill", "PConcrete"),
+                            mullions=0 if (gl or not has_glass) else None, transom=0 if gl else None,
+                            fw=0.1 if gl else 0.07)
+        if door and s1 - s0 > 2.5:
+            K.roller(a, d, n_out, t, s0, s1, zb, zt, rng)
+            continue
+        if boarded:
+            K.boards(a, d, n_out, t, s0, s1, zb, zt, rng)
+            seg_box("PBoard", a + d * s0, a + d * s1, zb, zt, 0.04, name=f"{name}_boarded", kind="player_clip",
+                    visual=False)
+        if door and dress.get("leaf") and rng is not None and rng.random() < dress.get("leaf_p", 0.8):
+            K.door_leaf(a, d, n_out, t, s0, s1, zb, zt, rng, mat=dress["leaf"])
 
 
-def rail(a, b, z, h=1.1, mat="PYellow", clip_top=None, name="rail"):
-    """A railing along a-b at deck height z: posts, a top and a mid rail (bullets pass), and a player clip to the
-    rail's top (or up to `clip_top` over water: no entry)."""
+def rail(a, b, z, h=1.1, mat="PYellow", clip_top=None, name="rail", toe=True):
+    """A railing along a-b at deck height z: round posts, a top and a knee rail and a toe board (bullets pass),
+    and a player clip to the rail's top (or up to `clip_top` over water: no entry)."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     L = float(np.linalg.norm(b - a))
     if L < 0.1:
@@ -104,9 +139,11 @@ def rail(a, b, z, h=1.1, mat="PYellow", clip_top=None, name="rail"):
     n = max(1, int(L / 1.6))
     for i in range(n + 1):
         p = a + d * (L * i / n)
-        box(mat, p[0] - 0.03, p[1] - 0.03, z, p[0] + 0.03, p[1] + 0.03, z + h, collide=False)
-    for zz in (h - 0.05, h * 0.5):
-        g.beam(mat, (a[0], a[1], z + zz), (b[0], b[1], z + zz), 0.05, 0.05, collide=False)
+        K.tube(mat, [(p[0], p[1], z), (p[0], p[1], z + h)], 0.024, 6)
+    for zz in (h - 0.025, h * 0.5):
+        K.tube(mat, [(a[0], a[1], z + zz), (b[0], b[1], z + zz)], 0.022, 6)
+    if toe and L > 0.4:
+        g.emit_box(mat, (*((a + b) / 2), z), (L, 0.015, 0.1), math.atan2(d[1], d[0]), collide=False)
     top = z + h if clip_top is None else clip_top
     seg_box("PYellow", a, b, z, top, 0.08, name=name, kind="player_clip", visual=False)
 
@@ -215,6 +252,141 @@ def water(cx_poly, z, mat="PAlgae"):
     g.B.add(mat, V, [tuple(range(len(poly)))], poly / 6.0, normals=np.tile([0, 0, 1.0], (len(poly), 1)))
 
 
+# ------------------------------------------------------------------ building dressing
+def loop_walls(x0, y0, x1, y1):
+    """The four walls of a rectangle, counter-clockwise (outside on each wall's right)."""
+    return dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
+                west=((x0, y1), (x0, y0)))
+
+
+def outward(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    return np.array([d[1], -d[0]])
+
+
+def strip(mat, a, b, t, proud, za, zc, skip=(), name=None, collide=False, phys=None):
+    """A band on the outside face of the wall a-b (thickness t), `proud` metres out, between za and zc, broken
+    where it would cross one of the `skip` ranges (s0, s1) along the wall."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L = float(np.linalg.norm(b - a))
+    d = (b - a) / L
+    n = np.array([d[1], -d[0]])
+    cuts = [(0.0, L)]
+    for s0, s1 in sorted(skip):
+        out = []
+        for c0, c1 in cuts:
+            if s1 <= c0 or s0 >= c1:
+                out.append((c0, c1))
+                continue
+            if s0 > c0:
+                out.append((c0, s0))
+            if s1 < c1:
+                out.append((s1, c1))
+        cuts = out
+    for c0, c1 in cuts:
+        if c1 - c0 < 0.05:
+            continue
+        p0 = a + d * c0 + n * (t / 2 + proud / 2)
+        p1 = a + d * c1 + n * (t / 2 + proud / 2)
+        seg_box(mat, p0, p1, za, zc, proud, name=name or "strip", collide=collide, phys=phys)
+
+
+def weather_walls(walls, t, z_foot, z_top, rng, grime="grime0", streaks=True, rust_sills=(), moss=None,
+                  grime_proud=0.0, rust_proud=0.0):
+    """Grime along every wall's foot, rain and soot streaks from the top, rust runs under some sills (the proud
+    offsets clear a plinth or spandrel standing out of the face)."""
+    for side, (a, b) in walls.items():
+        n = outward(a, b)
+        a2, b2 = np.asarray(a) + n * (t / 2), np.asarray(b) + n * (t / 2)
+        K.wall_grime(a2 + n * grime_proud, b2 + n * grime_proud, n, z_foot, 0.9 if side != moss else 1.3,
+                     cell=grime if side != moss else "grime1")
+        if streaks:
+            K.wall_streaks(a2, b2, n, z_top, rng)
+    for (a, b, s0, s1, zb) in rust_sills:
+        n = outward(a, b)
+        d = (np.asarray(b, float) - np.asarray(a, float))
+        d /= np.linalg.norm(d)
+        c = np.asarray(a, float) + d * ((s0 + s1) / 2) + n * (t / 2 + rust_proud)
+        K.wall_decal("rust2", (c[0], c[1], zb - 0.07), n, s1 - s0 + 0.1, rng.uniform(0.8, 1.6))
+
+
+def corner_downpipes(x0, y0, x1, y1, z_top, z_bot, t, extra=(), proud=0.03):
+    """Downpipes at the four corners (on the east and west faces, 0.5 m in) and at any extra (x, y, normal), on
+    the outside faces of walls t thick (`proud` clears a plinth)."""
+    for x, y, n in ((x0, y0 + 0.5, (-1, 0)), (x1, y0 + 0.5, (1, 0)), (x1, y1 - 0.5, (1, 0)), (x0, y1 - 0.5, (-1, 0)),
+                    *extra):
+        K.downpipe(x + n[0] * (t / 2 + proud), y + n[1] * (t / 2 + proud), z_top, z_bot, n)
+
+
+def pitched_roof(name, x0, y0, x1, y1, z_eave, rise, holes=(), over=0.45, verge=0.3, mat="PRoofSheet"):
+    """A gable roof with its ridge along y at the middle of x0..x1: two sloped sheet slabs (walkable hulls, cut
+    around `holes` = rects on the west slope), eaves `over` beyond the walls, the ridge cap and rooflights. The
+    collision stops at the walls (the eaves' overhang is visual)."""
+    xm = (x0 + x1) / 2
+    k = rise / (xm - x0)
+    th = 0.15
+
+    def zr(x):                                     # the roof's top surface over x (the eaves continue the slope)
+        return z_eave + k * ((xm - x0) - abs(x - xm))
+
+    def slab(xa, xb, ya, yb, collide=True, visual=True):
+        pts = []
+        for x in (xa, xb):
+            for y in (ya, yb):
+                z = zr(x)
+                pts += [(x, y, z), (x, y, z - th)]
+        if collide:
+            g.emit_hull(mat, pts, name=name, visual=False)
+        if visual:
+            # the sheet's corrugations run down the slope: uv (y, x along the slope)
+            P = np.array([(xa, ya, zr(xa)), (xb, ya, zr(xb)), (xb, yb, zr(xb)), (xa, yb, zr(xa))])
+            up_n = K.unit(np.cross(P[1] - P[0], P[3] - P[0]))
+            if up_n[2] < 0:
+                P = P[[1, 0, 3, 2]]
+                up_n = -up_n
+            rep_ = g.mat_uv_scale(mat)
+            slope = np.hypot(1.0, k)
+            uv = [(q[1] / rep_, (q[0] - xm) * slope / rep_) for q in P]
+            g.B.add(mat, P, [(0, 1, 2, 3)], np.array(uv), normals=np.tile(up_n, (4, 1)))
+            Pd = P[[1, 0, 3, 2]] - np.array([0, 0, th])
+            g.B.add("PSteel", Pd, [(0, 1, 2, 3)], np.array(uv), normals=np.tile(-up_n, (4, 1)))
+
+    # the slopes, the west one cut round the holes
+    hx = [(hx0, hy0, hx1, hy1) for hx0, hy0, hx1, hy1 in holes]
+    yb = [y0] + sorted({v for h in hx for v in (h[1], h[3])}) + [y1]
+    for ya, yc in zip(yb[:-1], yb[1:]):
+        inside = [h for h in hx if h[1] <= ya + 1e-6 and h[3] >= yc - 1e-6]
+        xs = [x0] + sorted({v for h in inside for v in (h[0], h[2])}) + [xm]
+        for xa, xc in zip(xs[:-1], xs[1:]):
+            if any(h[0] <= xa + 1e-6 and h[2] >= xc - 1e-6 for h in inside):
+                continue
+            slab(xa, xc, ya, yc)
+    slab(xm, x1, y0, y1)
+    # eaves and verges (visual), the ridge cap, gutters
+    slab(x0 - over, x0, y0 - verge, y1 + verge, collide=False)
+    slab(x1, x1 + over, y0 - verge, y1 + verge, collide=False)
+    slab(x0, xm, y0 - verge, y0, collide=False)
+    slab(x0, xm, y1, y1 + verge, collide=False)
+    slab(xm, x1, y0 - verge, y0, collide=False)
+    slab(xm, x1, y1, y1 + verge, collide=False)
+    K.tube("PGalv", [(xm, y0 - verge, zr(xm) + 0.02), (xm, y1 + verge, zr(xm) + 0.02)], 0.12, 8)
+    for x in (x0 - over + 0.05, x1 + over - 0.05):
+        K.tube("PGalv", [(x, y0 - verge, zr(x) - 0.12), (x, y1 + verge, zr(x) - 0.12)], 0.08, 8)
+    # rooflights: glass strips on both slopes
+    for xa, xb in ((x0 + 3.0, xm - 3.5), (xm + 3.5, x1 - 3.0)):
+        for ya in np.arange(y0 + 2.0, y1 - 3.0, 6.0):
+            yc = min(ya + 4.0, y1 - 2.0)
+            P = np.array([(xa, ya, zr(xa) + 0.03), (xb, ya, zr(xb) + 0.03), (xb, yc, zr(xb) + 0.03),
+                          (xa, yc, zr(xa) + 0.03)])
+            nrm = K.unit(np.cross(P[1] - P[0], P[3] - P[0]))
+            if nrm[2] < 0:
+                P = P[[1, 0, 3, 2]]
+                nrm = -nrm
+            g.B.add("Glass", P, [(0, 1, 2, 3)], np.zeros((4, 2)), normals=np.tile(nrm, (4, 1)))
+    return zr
+
+
 # ------------------------------------------------------------------ the control building
 def control_building():
     x0, y0, x1, y1 = S["CB"]["at"]
@@ -234,6 +406,7 @@ def control_building():
     t = 0.3
     walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
                  west=((x0, y1), (x0, y0)))
+    rust_sills = []
     for side, (a, b) in walls.items():
         L = float(np.hypot(b[0] - a[0], b[1] - a[1]))
         ops = []
@@ -252,7 +425,55 @@ def control_building():
                 if side == "west" or k == 0:
                     ops = [o for o in ops if not (o[2] < f + 2.6 and o[3] > f and not (o[1] < s0 - 0.3 or o[0] > s1 + 0.3))]
                     ops.append((s0, s1, f, f + 2.5))
-        wall(f"cb_{side}", a, b, Y - 0.4, R + 1.1, t, "PPanel", ops, glass="Glass", rng=rng)
+        wall(f"cb_{side}", a, b, Y - 0.4, R + 1.1, t, "PPanel", ops, glass="Glass", rng=rng,
+             dress=dict(floors=F + [R], sill="PConcrete", boards=0.3 if side in ("north", "east") else 0.12,
+                        board_below=F[1], leaf="PPanelBlue", leaf_p=0.7))
+        # the facade: a dark plinth, blue-grey spandrel panels under the windows, concrete floor bands, slim fins
+        # between the bays, a coping on the parapet (all visual, proud of the wall face)
+        door_s = [(o[0] - 0.12, o[1] + 0.12) for o in ops if any(abs(o[2] - f) < 0.35 for f in F + [R])]
+        strip("PConcreteDark", a, b, t, 0.06, Y - 0.4, Y + 0.45, door_s)
+        for k, f in enumerate(F):
+            big = k == 2 and side in ("west", "south")
+            lo = Y + 0.45 if k == 0 else f + 0.1
+            strip("PPanelBlue", a, b, t, 0.05, lo, f + (0.83 if big else 0.93), door_s)
+            if k > 0:
+                strip("PConcrete", a, b, t, 0.12, f - 0.32, f + 0.1, door_s)
+        strip("PConcrete", a, b, t, 0.12, R - 0.32, R + 0.1, door_s)
+        lift = dict(south=0.0, east=0.003, north=0.006, west=0.009)[side]          # corners never share a plane
+        seg_box("PConcrete", a, b, R + 1.1, R + 1.22 + lift, t + 0.16, collide=False)
+        d2 = (np.asarray(b, float) - np.asarray(a, float)) / L
+        n2 = np.array([d2[1], -d2[0]])
+        s = 4.2
+        while s < L - 1.0:
+            if not any(s0 - 0.3 < s < s1 + 0.3 for s0, s1 in door_s):
+                c = np.asarray(a, float) + d2 * s + n2 * (t / 2 + 0.09)
+                g.emit_box("PConcrete", (c[0], c[1], Y - 0.4), (0.3, 0.18, R + 1.22 - (Y - 0.4)),
+                           math.atan2(d2[1], d2[0]), collide=False)
+            s += 3.0
+        for o in ops:
+            if o[2] > F[0] + 0.5 and rng.random() < 0.35:
+                rust_sills.append((a, b, o[0], o[1], o[2]))
+    weather_walls(walls, t, Y - 0.4, R + 1.1, rng, rust_sills=rust_sills, moss="north", grime_proud=0.062,
+                  rust_proud=0.052)
+    corner_downpipes(x0, y0, x1, y1, R + 1.0, Y, t, proud=0.07)
+    # the entrance canopy over the north door (walkable: a jetpack perch at +3.3), its columns and fascia sign
+    box("PConcrete", 853.6, y1 + 0.2, Y + 3.05, 860.4, y1 + 3.2, Y + 3.3, name="cb_canopy")
+    strip("PPanelBlue", (860.4, y1 + 3.2), (853.6, y1 + 3.2), 0.0, 0.1, Y + 2.85, Y + 3.45)
+    for cxp in (854.0, 860.0):
+        K.tube("PGalv", [(cxp, y1 + 2.9, Y), (cxp, y1 + 2.9, Y + 3.05)], 0.11, 10)
+        box("PGalv", cxp - 0.11, y1 + 2.79, Y, cxp + 0.11, y1 + 3.01, Y + 3.05, name="cb_canopy_col", visual=False)
+    K.sign((857.0, y1 + 3.32), (0, 1), 2.4, 0.45, Y + 2.92, 1)
+    K.sign((849.0, y1 + 0.16), (0, 1), 6.0, 0.8, R + 0.2, 0)                 # a blank on the north parapet
+    K.sign((x1 + 0.16, 362.0), (1, 0), 1.0, 1.0, Y + 1.6, 2)                 # the east door's hazard board
+    K.ground_decal("oil", (857.0, y1 + 5.0), Y + 0.04, 2.0, 2.4, 0.4)
+    # louvres for the ground floor plant room (east), wall air-conditioning units on the south face
+    for yy in (355.0, 357.5):
+        K.louvre((x1 + 0.15, yy), (1, 0), 1.6, 1.0, Y + 1.2)
+    for xx, zz in ((833.4, F[1] + 0.2), (842.4, F[2] + 0.15), (851.4, F[1] + 0.2)):
+        c = np.array([xx, y0 - 0.15 - 0.2])
+        box("PGalv", c[0] - 0.45, c[1] - 0.2, zz, c[0] + 0.45, c[1] + 0.2, zz + 0.62, collide=False)
+        K.disc("PWinFrame", c[0] + 0.12, c[1] - 0.205, zz + 0.31, 0.22, 16)
+        K.wall_decal("rust1", (c[0], y0 - 0.15, zz), (0, -1), 0.8, 1.2)
     # the roof: parapet gap at the stair tower, a stair bulkhead over the core, HVAC boxes
     cx0, cy0, cx1, cy1 = core
     wall("cb_bulk_w", (cx0, cy0), (cx0, cy1), R, R + 2.8, 0.25, "PConcrete", [(4.0, 5.2, R, R + 2.4)])
@@ -262,6 +483,30 @@ def control_building():
     box("PRoof", cx0 - 0.2, cy0 - 0.2, R + 2.8, cx1 + 0.2, cy1 + 0.2, R + 3.0, name="cb_bulk_roof")
     for hx, hy in ((835.0, 372.0), (842.0, 358.0), (852.0, 374.0)):
         box("PPanelBlue", hx - 1.5, hy - 1.0, R, hx + 1.5, hy + 1.0, R + 1.6, name="cb_hvac")
+        for fx in (hx - 0.75, hx + 0.75):                  # fans in their shrouds on top
+            K.band("PGalv", fx, hy, R + 1.6, R + 1.85, 0.6, 20)
+            K.disc("PWinFrame", fx, hy, R + 1.62, 0.58, 20)
+            K.tube("PGalv", [(fx - 0.55, hy, R + 1.84), (fx + 0.55, hy, R + 1.84)], 0.015, 4)
+            K.tube("PGalv", [(fx, hy - 0.55, R + 1.84), (fx, hy + 0.55, R + 1.84)], 0.015, 4)
+        K.louvre((hx + 1.5, hy), (1, 0), 1.6, 1.0, R + 0.3)
+        K.louvre((hx - 1.5, hy), (-1, 0), 1.6, 1.0, R + 0.3)
+        K.ground_decal("oil", (hx, hy - 1.6), R + 0.03, 1.4, 1.2, 0.0)
+    # ducts from the units into the stair bulkhead, a cable tray, the radio mast on the bulkhead
+    K.tube("PGalv", K.fillet([(836.5, 372.0, R + 0.9), (848.0, 372.0, R + 0.9), (848.0, 373.0, R + 0.9),
+                              (core[0], 373.0, R + 0.9)], 0.6), 0.32, 12)
+    K.tube("PGalv", K.fillet([(853.5, 374.0, R + 0.9), (core[0], 374.0, R + 0.9)], 0.5), 0.28, 12)
+    K.tube("PGalv", K.fillet([(842.0, 359.0, R + 0.7), (842.0, 362.5, R + 0.7), (core[0] - 0.1, 369.0, R + 0.7)], 0.8),
+           0.25, 12)
+    for xx in np.arange(834.0, 859.0, 3.0):
+        box("PGalv", xx - 0.05, 366.0, R, xx + 0.05, 366.6, R + 0.35, collide=False)
+    box("PGalv", 834.0, 366.0, R + 0.35, 859.0, 366.6, R + 0.4, collide=False)
+    K.tube("PGalv", [(863.0, 373.0, R + 3.0), (863.0, 373.0, R + 9.0)], 0.06, 8)
+    for zz in (R + 6.0, R + 8.0):
+        K.tube("PGalv", [(862.2, 373.0, zz), (863.8, 373.0, zz)], 0.025, 6)
+    K.disc("PGalv", 863.4, 372.6, R + 7.0, 0.45, 16)
+    for k2 in range(6):                                    # puddles and moss on the flat roof
+        px, py = 832.0 + 5.2 * k2, 356.0 + 3.7 * ((k2 * 7) % 5)
+        K.ground_decal("puddle", (px, py), R + 0.035, 2.4, 1.8, 0.3 * k2, mat="PPuddle")
     box("PRoof", x0 + 0.3, y0 + 0.3, R + 0.001, x1 - 0.3, y1 - 0.3, R + 0.02, collide=False)
     # the internal stair: two flights a storey, landings at the north end (mid) and the south end (floors)
     levels = [F[0], F[1], F[2], R]
@@ -305,10 +550,9 @@ def control_building():
         a = math.radians(-20 + 20 * k)
         c = (838.0 + 3.0 * math.sin(a), 366.0 - 3.0 * math.cos(a) + 3.0)
         obox("PPanelBlue", c, 2.4, 0.9, F[2], 1.0, a, name="cb_console")
-    box("PPanelBlue", 828.35, 357.0, F[2] + 1.0, 828.45, 377.0, F[2] + 2.8, collide=False)
 
 
-def stair_tower(name, x0, y0, x1, y1, levels, top):
+def stair_tower(name, x0, y0, x1, y1, levels, top, clad=()):
     """An open steel stair tower: corner posts, switchback flights between the given floor levels and up to a
     top landing (no roof over it), railings."""
     for px, py in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
@@ -323,14 +567,38 @@ def stair_tower(name, x0, y0, x1, y1, levels, top):
     # the outer sides' railings, every flight
     for z in zs[1:-1]:
         rail((x0, y1), (x1, y1), z - 0.15, mat="PSteel", name=f"{name}_rail")
+    if clad:
+        # perforated sheet cladding in vertical strips with gaps on the outer faces (sheet metal: bullets pass,
+        # players do not; never walkable: no perch on their tops)
+        for (a, b) in clad:
+            a, b = np.asarray(a, float), np.asarray(b, float)
+            L = float(np.linalg.norm(b - a))
+            d = (b - a) / L
+            nrm = np.array([d[1], -d[0]])
+            s = 0.15
+            while s < L - 0.3:
+                w = min(0.85, L - 0.15 - s)
+                p0 = a + d * s + nrm * 0.2
+                p1 = a + d * (s + w) + nrm * 0.2
+                seg_box("PSheet", p0, p1, Y + 1.6, top - 0.6, 0.04, name=f"{name}_clad", phys="sheet_metal",
+                        walkable=False)
+                s += w + 0.4
 
 
 # ------------------------------------------------------------------ pump house, screen annex, gate house
 def pump_house():
+    """The inlet pump house: a brick hall with piers between tall small-paned windows, a gable roof (ridge along y,
+    eaves at +7.3, ridge +10.3) with rooflights, steel trusses and an overhead crane on runway beams; four pump sets
+    on plinths with their pipework, the north mezzanine with a stair up through a roof hatch, the wet well under its
+    hatch, an outside stair up the east wall to the eaves."""
     x0, y0, x1, y1 = S["PH"]["at"]
     rng = np.random.default_rng(9)
     F = Y + 0.15
     R = Y + 7.3
+    RISE = 3.0
+    MZ = Y + 3.5
+    t = 0.4
+    xm = (x0 + x1) / 2
     # the hall floor, with the wet-well hatch left open over the basement stair
     hatch = (658.8, 337.0, 660.6, 345.5)
     for part in ((x0, y0, x1, hatch[1]), (x0, hatch[3], x1, y1), (x0, hatch[1], hatch[0], hatch[3]),
@@ -344,50 +612,137 @@ def pump_house():
         seg_box("PConcreteDark", a, b, BF - 0.4, Y - 0.3, 0.4, name="ph_wet_wall")
     box("PConcreteDark", 661.0, by0, Y - 0.3, bx1, by1, Y - 0.3 + 0.01, collide=False)
     ramp("ph_wet_stair", hatch[0], hatch[1], hatch[2], hatch[3], BF, F, "+y", mat="PSteel")
-    for p in ((664.0, 339.0), (668.0, 343.0)):                 # pipes down into the well
-        cyl("PPanelBlue", p[0], p[1], 0.35, BF, F + 0.8, 10, name="ph_pipe")
+    for q in ((664.0, 339.0), (668.0, 343.0)):                 # pipes down into the well
+        K.pipe("PPanelBlue", [(q[0], q[1], BF), (q[0], q[1], F + 0.8)], 0.35)
+        cyl("PPanelBlue", q[0], q[1], 0.35, BF, F + 0.8, 10, name="ph_pipe", visual=False)
+    K.ground_decal("algae", (665.0, 341.0), BF + 0.02, 6.0, 4.0, 0.0)
+    K.ground_decal("puddle", (668.0, 338.5), BF + 0.03, 3.0, 2.2, 0.6, mat="PPuddle")
     rail((hatch[2] + 0.05, hatch[1]), (hatch[2] + 0.05, hatch[3]), F, name="ph_hatch_rail")
     rail((hatch[0], hatch[1] - 0.05), (hatch[2], hatch[1] - 0.05), F, name="ph_hatch_rail")
-    # brick walls: west roller door, east and north doors, tall windows high up
-    t = 0.4
-    walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
-                 west=((x0, y1), (x0, y0)))
+    # brick walls: eaves walls (east, west) up to the eaves, gable walls (north, south) and their gable triangles
+    walls = loop_walls(x0, y0, x1, y1)
+    wz = (Y + 2.0, Y + 6.2)
+    bays = dict(south=[2.5, 7.5, 12.5, 17.5, 22.5, 27.5], north=[2.5, 7.5, 12.5, 22.5, 27.5],
+                east=[2.0, 6.0, 10.0, 18.0, 22.0, 26.0], west=[2.0, 6.0, 10.0, 18.0, 22.0, 26.0])
+    piers = dict(south=[5.0, 10.0, 15.0, 20.0, 25.0], north=[5.0, 10.0, 15.0, 20.0, 25.0],
+                 east=[4.0, 8.0, 12.0, 16.0, 20.0, 24.0], west=[4.0, 8.0, 12.0, 16.0, 20.0, 24.0])
+    doors = dict(west=[(12.4, 15.6, F, F + 4.2)], east=[(13.4, 14.6, F, F + 2.4)], north=[(16.9, 18.1, F, F + 2.4)],
+                 south=[])
+    rust_sills = []
     for side, (a, b) in walls.items():
+        hw = 1.0 if side in ("north", "south") else 0.9
+        ops = [(c - hw, c + hw, *wz) for c in bays[side]] + doors[side]
+        wall(f"ph_{side}", a, b, Y - 0.4, R, t, "PBrick", ops, glass="Glass", rng=rng,
+             dress=dict(floors=[F], sill="PConcrete", glazing=(4, 8), boards=0.15, board_below=Y + 2.5,
+                        leaf="PSteel", leaf_p=0.6))
+        door_s = [(o[0] - 0.1, o[1] + 0.1) for o in doors[side]]
+        strip("PConcreteStain", a, b, t, 0.08, Y - 0.4, Y + 0.7, door_s)               # plinth
+        strip("PBrick", a, b, t, 0.1, R - 0.38, R - 0.05)                              # corbel course
         L = float(np.hypot(b[0] - a[0], b[1] - a[1]))
-        ops = [(s, s + 1.6, Y + 3.8, Y + 6.2) for s in np.arange(2.5, L - 2.5, 4.0)]
-        if side == "west":
-            ops = [o for o in ops if o[1] < 15.0 or o[0] > 19.0] + [(15.0, 19.0, F, F + 4.5)]
-        if side == "east":
-            ops += [(14.0, 15.2, F, F + 2.4)]
-        if side == "north":
-            ops += [(17.0, 18.2, F, F + 2.4)]
-        if side == "east":
-            ops += [(17.0, 19.0, R - 0.3, R + 1.0)]                # the external stair reaches the roof here
-        wall(f"ph_{side}", a, b, Y - 0.4, R + 1.0, t, "PBrick", ops, glass="Glass", rng=rng)
-    box("PConcrete", x0, y0, R - 0.3, x1, y1, R, name="ph_roof")
-    box("PRoof", x0 + 0.4, y0 + 0.4, R + 0.001, x1 - 0.4, y1 - 0.4, R + 0.02, collide=False)
-    # pumps on plinths along the south half
-    for k, px in enumerate((664.0, 669.0, 674.0, 679.0)):
-        box("PConcrete", px - 1.2, 334.0, F, px + 1.2, 337.6, F + 0.5, name=f"ph_plinth{k}")
-        g.emit_prism("PPanelBlue", g.circle(px, 335.8, 0.75, 12), F + 0.5, F + 1.9, name=f"ph_pump{k}")
-        box("PPanelBlue", px - 0.5, 336.6, F + 0.5, px + 0.5, 337.5, F + 1.5, name=f"ph_motor{k}")
-    # the mezzanine on the north wall, its stair, the stair on to the roof hatch
-    MZ = Y + 3.5
-    box("PSteel", x0 + 0.4, 352.0, MZ - 0.15, x1 - 0.4, y1 - 0.4, MZ, name="ph_mezz")
+        d2 = (np.asarray(b, float) - np.asarray(a, float)) / L
+        n2 = np.array([d2[1], -d2[0]])
+        yaw = math.atan2(d2[1], d2[0])
+        for sp in piers[side]:
+            c = np.asarray(a, float) + d2 * sp + n2 * (t / 2 + 0.1)
+            g.emit_box("PBrick", (c[0], c[1], Y - 0.4), (0.7, 0.2, R - 0.38 - (Y - 0.4)), yaw, collide=False)
+            g.emit_box("PConcrete", (c[0], c[1], R - 0.38 - 0.12), (0.78, 0.26, 0.12), yaw, collide=False)
+        for c0 in bays[side]:                                                          # concrete lintels
+            c = np.asarray(a, float) + d2 * c0 + n2 * (t / 2 + 0.03)
+            g.emit_box("PConcrete", (c[0], c[1], wz[1]), (2 * hw + 0.3, 0.06, 0.28), yaw, collide=False)
+            if rng.random() < 0.5:
+                rust_sills.append((a, b, c0 - hw, c0 + hw, wz[0]))
+    for cx_, cy_ in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):                          # corner piers
+        box("PBrick", cx_ - 0.5, cy_ - 0.5, Y - 0.4, cx_ + 0.5, cy_ + 0.5, R + 0.1, collide=False)
+        box("PConcrete", cx_ - 0.56, cy_ - 0.56, R + 0.1, cx_ + 0.56, cy_ + 0.56, R + 0.22, collide=False)
+    for yy, sgn in ((y0, -1), (y1, 1)):                                               # the gables
+        pts = [(x, yy + e, z) for x, z in ((x0, R), (x1, R), (xm, R + RISE - 0.05)) for e in (-t / 2, t / 2)]
+        g.emit_hull("PBrick", pts, name="ph_gable")
+        K.louvre((xm, yy + sgn * t / 2), (0, sgn), 1.4, 1.0, R + 0.7)
+    zr = pitched_roof("ph_roof", x0, y0, x1, y1, R, RISE, holes=[(656.4, 352.9, 661.0, 354.5)])
+    weather_walls(walls, t, Y - 0.4, R - 0.05, rng, rust_sills=rust_sills, moss="north", grime_proud=0.082)
+    corner_downpipes(x0, y0, x1, y1, R - 0.1, Y, t, proud=0.55)
+    K.sign((x1 + t / 2 + 0.1, 342.2), (1, 0), 0.9, 0.9, Y + 1.4, 2)
+    K.sign((670.0, y1 + t / 2), (0, 1), 1.6, 0.9, Y + 2.6, 0)
+    # the roof hatch: a curb round the opening, the lid thrown back
+    hx0, hy0, hx1, hy1 = 656.4, 352.9, 661.0, 354.5
+    for a, b in (((hx0, hy0), (hx1, hy0)), ((hx1, hy0), (hx1, hy1)), ((hx1, hy1), (hx0, hy1)), ((hx0, hy1), (hx0, hy0))):
+        za = min(zr(a[0]), zr(b[0]))
+        seg_box("PGalv", a, b, za - 0.15, max(zr(a[0]), zr(b[0])) + 0.12, 0.1, collide=False)
+    g.emit_hull("PGalv", [(hx0 - 0.05, hy0, zr(hx0) + 0.1), (hx0 - 0.05, hy1, zr(hx0) + 0.1),
+                          (hx0 - 0.9, hy0, zr(hx0) + 1.2), (hx0 - 0.9, hy1, zr(hx0) + 1.2),
+                          (hx0 - 0.12, hy0, zr(hx0) + 0.1), (hx0 - 0.12, hy1, zr(hx0) + 0.1),
+                          (hx0 - 0.97, hy0, zr(hx0) + 1.2), (hx0 - 0.97, hy1, zr(hx0) + 1.2)], collide=False)
+    # steel trusses every 4 m: a tie beam, rafters, a king post and struts (visual)
+    k = RISE / (xm - x0)
+    for yy in np.arange(y0 + 4.0, y1 - 1.0, 4.0):
+        g.beam("PSteel", (x0 + 0.2, yy, R - 0.45), (x1 - 0.2, yy, R - 0.45), 0.14, 0.24, collide=False)
+        for xa, xb in ((x0 + 0.2, xm), (x1 - 0.2, xm)):
+            g.beam("PSteel", (xa, yy, R - 0.45), (xb, yy, R + RISE - 0.45), 0.14, 0.22, collide=False)
+        g.emit_box("PSteel", (xm, yy, R - 0.45), (0.14, 0.14, RISE), 0.0, collide=False)
+        for xs in (xm - 5.0, xm + 5.0):                # struts from the tie beam up to the rafters
+            xr = xm + (xs - xm) * 0.45
+            zt = R - 0.45 + k * ((xm - x0) - abs(xr - xm))
+            g.beam("PSteel", (xs, yy, R - 0.3), (xr, yy, zt), 0.1, 0.12, collide=False)
+    # the overhead crane: runway beams on brick corbels along both eaves walls, the yellow bridge, its trolley and
+    # the hook hanging on its chain (visual: overhead)
+    zc = Y + 5.9
+    for xr in (x0 + t / 2 + 0.25, x1 - t / 2 - 0.25):
+        g.beam("PSteel", (xr, y0 + 0.6, zc - 0.4), (xr, y1 - 0.6, zc - 0.4), 0.32, 0.4, collide=False)
+        for yy in (335.0, 339.0, 343.0, 347.0, 351.0, 355.0):
+            box("PBrick", xr - 0.25, yy - 0.3, zc - 0.8, xr + 0.25, yy + 0.3, zc - 0.4, collide=False)
+    cy_ = 347.5
+    box("PYellow", x0 + 0.5, cy_ - 0.3, zc, x1 - 0.5, cy_ + 0.3, zc + 0.75, collide=False)
+    for xr in (x0 + 0.75, x1 - 0.75):
+        box("PYellow", xr - 0.35, cy_ - 1.3, zc - 0.05, xr + 0.35, cy_ + 1.3, zc + 0.5, collide=False)
+        K.wall_decal("rust1", (xr, cy_ - 1.31, zc + 0.5), (0, -1), 0.6, 0.6)
+    tx = 666.0
+    box("PSteel", tx - 0.6, cy_ - 0.55, zc + 0.75, tx + 0.6, cy_ + 0.55, zc + 1.2, collide=False)
+    K.palette_box("hazard", (tx, cy_ - 0.56, zc + 0.8), (1.0, 0.02, 0.3), 0.0)
+    K.tube("PGalv", [(tx, cy_, zc), (tx, cy_, Y + 3.5)], 0.03, 6)
+    box("PYellow", tx - 0.2, cy_ - 0.14, Y + 3.0, tx + 0.2, cy_ + 0.14, Y + 3.5, collide=False)
+    K.tube("PGalv", [(tx, cy_, Y + 3.0), (tx, cy_, Y + 2.75), (tx + 0.14, cy_, Y + 2.62), (tx + 0.26, cy_, Y + 2.78)],
+           0.035, 6)
+    # four pump sets on their plinths: volute casing, coupling guard, motor; suction into the floor, discharge up
+    # into a header that runs out through the east wall
+    for i, px in enumerate((664.0, 669.0, 674.0, 679.0)):
+        box("PConcrete", px - 1.2, 334.0, F, px + 1.2, 337.6, F + 0.5, name=f"ph_plinth{i}")
+        box("PSteel", px - 0.85, 334.3, F + 0.5, px + 0.85, 337.4, F + 0.62, collide=False)
+        K.tube("PPanelBlue", [(px, 334.75, F + 1.3), (px, 335.4, F + 1.3)], 0.66, 18, cap=True)
+        K.tube("PPanelBlue", [(px, 334.45, F + 1.3), (px, 334.75, F + 1.3)], 0.3, 12, cap=True)
+        box("PYellow", px - 0.28, 335.4, F + 1.0, px + 0.28, 336.0, F + 1.55, collide=False)
+        K.tube("PPanelBlue", [(px, 336.0, F + 1.18), (px, 337.25, F + 1.18)], 0.44, 18, cap=True)
+        K.tube("PGalv", [(px, 337.25, F + 1.18), (px, 337.45, F + 1.18)], 0.4, 14, cap=True)
+        for fz in np.arange(F + 0.9, F + 1.5, 0.12):
+            box("PPanelBlue", px - 0.47, 336.1, fz, px + 0.47, 337.15, fz + 0.03, collide=False)
+        K.pipe("PPanelBlue", [(px, 334.45, F + 1.3), (px, 333.0, F + 1.3), (px, 333.0, Y - 0.6)], 0.25)
+        K.pipe("PPanelBlue", [(px, 335.08, F + 1.9), (px, 335.08, F + 3.2), (px + 2.5, 335.08, F + 3.2)], 0.2)
+        box("PPanelBlue", px - 0.7, 334.3, F + 0.62, px + 0.7, 337.45, F + 1.95, name=f"ph_pump{i}", visual=False)
+        K.ground_decal("oil", (px + 0.6, 338.4), F + 0.006, 1.4, 1.1, 0.5 * i)
+    K.pipe("PPanelBlue", [(662.0, 335.08, F + 3.2), (x1 - 0.1, 335.08, F + 3.2)], 0.3)
+    K.pipe("PPanelBlue", [(x1 + 0.3, 335.08, F + 3.2), (x1 + 2.2, 335.08, F + 3.2), (x1 + 2.2, 335.08, Y - 0.6)], 0.3)
+    for yy in (333.0,):
+        K.tube("PGalv", [(662.0, yy, F + 2.2), (x1 - 0.4, yy, F + 2.2)], 0.09, 8)
+    # the drain channel along the pumps, litter blown in at the roller door
+    box("PGrating", 662.5, 338.0, F + 0.002, 681.0, 338.4, F + 0.006, collide=False)
+    for k2 in range(5):
+        K.ground_decal("litter", (x0 + 1.8 + 1.4 * (k2 % 2), 341.0 + 1.6 * k2), F + 0.008, 2.2, 2.2, 0.7 * k2)
+    # the mezzanine on the north wall (grating), its stair; the stair on up through the roof hatch
+    box("PGrating", x0 + 0.4, 352.0, MZ - 0.15, x1 - 0.4, y1 - 0.4, MZ, name="ph_mezz")
     for px in np.arange(x0 + 3.0, x1 - 1.0, 6.0):
         box("PSteel", px - 0.12, 351.9, F, px + 0.12, 352.15, MZ - 0.15, name="ph_mezz_col")
     rail((x0 + 0.4, 352.0), (678.6, 352.0), MZ, name="ph_mezz_rail")
     ramp("ph_mezz_stair", 680.0, 344.0, 681.4, 352.0, F, MZ, "+y")
-    ramp("ph_roof_stair", 656.0, 353.0, 664.0, 354.4, MZ, R, "+x")
-    box("PSteel", 664.0, 352.6, R - 0.15, 666.0, 354.8, R, name="ph_roof_hatch_land")
-    # the crane beam (yellow)
-    g.beam("PYellow", (x0 + 0.5, 345.0, Y + 6.0), (x1 - 0.5, 345.0, Y + 6.0), 0.35, 0.5, collide=False)
-    # the outside stair up the east wall to the roof
+    zt = zr(658.2)
+    ramp("ph_roof_stair", 658.2, 353.0, 666.0, 354.4, MZ, zt, "-x")
+    box("PGrating", hx0, hy0, zt - 0.15, 658.2, hy1, zt, name="ph_roof_hatch_land")
+    # the outside stair up the east wall to the eaves
     ramp("ph_ext_stair1", 684.6, 333.0, 686.0, 341.0, Y, Y + 3.65, "+y")
-    box("PSteel", 684.6, 341.0, Y + 3.5, 687.4, 342.4, Y + 3.65, name="ph_ext_land")
+    box("PGrating", 684.6, 341.0, Y + 3.5, 687.4, 342.4, Y + 3.65, name="ph_ext_land")
     ramp("ph_ext_stair2", 686.0, 342.4, 687.4, 350.4, Y + 3.65, R, "+y")
-    box("PSteel", 684.4, 349.0, R - 0.15, 687.4, 351.0, R, name="ph_ext_top")
+    box("PGrating", 684.4, 349.0, R - 0.15, 687.4, 351.0, R, name="ph_ext_top")
     rail((687.4, 333.0), (687.4, 351.0), Y + 3.65, mat="PSteel", name="ph_ext_rail")
+    rail((687.4, 349.0), (687.4, 351.0), R, mat="PSteel", name="ph_ext_top_rail")
+    rail((684.4, 351.0), (687.4, 351.0), R, mat="PSteel", name="ph_ext_top_rail")
 
 
 def screen_annex():
@@ -409,15 +764,23 @@ def screen_annex():
 def gate_house():
     x0, y0, x1, y1 = S["GH"]["at"]
     rng = np.random.default_rng(13)
+    t = 0.3
     box("PConcrete", x0, y0, Y - 0.3, x1, y1, Y + 0.15, name="gh_floor")
-    walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
-                 west=((x0, y1), (x0, y0)))
+    walls = loop_walls(x0, y0, x1, y1)
     ops = dict(south=[(3.0, 4.2, Y + 0.15, Y + 2.4)], west=[(2.5, 5.5, Y + 1.0, Y + 2.2)],
                north=[(3.0, 6.0, Y + 1.0, Y + 2.2)], east=[])
     for side, (a, b) in walls.items():
-        wall(f"gh_{side}", a, b, Y - 0.3, Y + 4.0, 0.3, "PBrick", ops[side], glass="Glass", rng=rng)
+        wall(f"gh_{side}", a, b, Y - 0.3, Y + 4.0, t, "PBrick", ops[side], glass="Glass", rng=rng,
+             dress=dict(floors=[Y + 0.15], sill="PConcrete", boards=0.5, board_below=Y + 1.5, leaf="PSteel"))
+        strip("PConcreteStain", a, b, t, 0.06, Y - 0.3, Y + 0.6, [(o[0] - 0.1, o[1] + 0.1) for o in ops[side]
+                                                                 if o[2] < Y + 0.5])
     box("PConcrete", x0, y0, Y + 3.6, x1, y1, Y + 3.8, name="gh_roof")
+    box("PRoofSheet", x0 - 0.25, y0 - 0.25, Y + 3.8, x1 + 0.25, y1 + 0.25, Y + 4.05, collide=False)
     box("PPanelBlue", x0 + 0.4, y1 - 1.2, Y + 0.15, x0 + 3.0, y1 - 0.4, Y + 1.4, name="gh_controls")
+    weather_walls(walls, t, Y - 0.3, Y + 3.8, rng, moss="west", grime_proud=0.062)
+    corner_downpipes(x0, y0, x1, y1, Y + 3.8, Y, t, proud=0.07)
+    K.louvre((x1 + t / 2, 324.0), (1, 0), 1.0, 0.8, Y + 2.2)
+    K.sign((x0 + 6.6, y0 - t / 2), (0, -1), 1.0, 1.0, Y + 1.5, 2)
 
 
 # ------------------------------------------------------------------ tanks and basin
@@ -560,13 +923,20 @@ def digesters():
 def boiler_house():
     x0, y0, x1, y1 = S["BH"]["at"]
     rng = np.random.default_rng(17)
+    t = 0.3
     box("PConcrete", x0, y0, Y - 0.3, x1, y1, Y + 0.15, name="bh_floor")
-    walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
-                 west=((x0, y1), (x0, y0)))
+    walls = loop_walls(x0, y0, x1, y1)
     ops = dict(north=[(8.0, 9.4, Y + 0.15, Y + 2.5)], west=[(6.0, 7.4, Y + 0.15, Y + 2.5), (2.0, 4.0, Y + 3.0, Y + 4.5)],
                south=[(4.0, 6.0, Y + 3.0, Y + 4.5)], east=[(5.0, 7.0, Y + 3.0, Y + 4.5)])
+    rust = []
     for side, (a, b) in walls.items():
-        wall(f"bh_{side}", a, b, Y - 0.3, Y + 6.4, 0.3, "PBrick", ops[side], glass="Glass", rng=rng)
+        wall(f"bh_{side}", a, b, Y - 0.3, Y + 6.4, t, "PBrick", ops[side], glass="Glass", rng=rng,
+             dress=dict(floors=[Y + 0.15], sill="PConcrete", glazing=(3, 3), leaf="PSteel"))
+        strip("PConcreteStain", a, b, t, 0.06, Y - 0.3, Y + 0.6, [(o[0] - 0.1, o[1] + 0.1) for o in ops[side]
+                                                                 if o[2] < Y + 0.5])
+        strip("PBrick", a, b, t, 0.09, Y + 5.7, Y + 6.0)
+        strip("PConcrete", a, b, t, 0.1, Y + 6.3, Y + 6.45)
+        rust += [(a, b, o[0], o[1], o[2]) for o in ops[side] if o[2] > Y + 1.0]
     box("PConcrete", x0, y0, Y + 6.0, x1, y1, Y + 6.3, name="bh_roof")
     for k, by in enumerate((300.0, 305.5)):
         pts = []
@@ -574,7 +944,15 @@ def boiler_house():
             for bx in (848.5, 856.0):
                 pts.append((bx, by + 1.1 * math.cos(a), Y + 1.4 + 1.1 * math.sin(a)))
         g.emit_hull("PPanelBlue", pts, name=f"bh_boiler{k}")
+        K.pipe("PGalv", [(856.0, by, Y + 1.8), (857.5, by, Y + 1.8), (857.5, by, Y + 4.6), (858.5, 297.6 + 0.0 * k,
+                                                                                                Y + 4.6)], 0.16)
     cyl("PBrick", 858.5, 297.6, 0.75, Y, Y + 14.0, 12, name="bh_chimney", walkable=False)
+    K.band("PConcrete", 858.5, 297.6, Y + 13.6, Y + 14.0, 0.84, 12)
+    K.disc("PWinFrame", 858.5, 297.6, Y + 14.0, 0.84, 12)
+    K.ring_decal("soot1", 858.5, 297.6, 0.78, Y + 11.4, Y + 13.6, inward=False, seg_len=0.8)
+    weather_walls(walls, t, Y - 0.3, Y + 6.3, rng, rust_sills=rust, grime_proud=0.062)
+    corner_downpipes(x0, y0, x1, y1, Y + 6.3, Y, t, proud=0.07)
+    K.sign((x0 + 8.0, y1 + t / 2), (0, 1), 0.9, 0.9, Y + 2.7, 2)
 
 
 def gas_holder():
@@ -597,6 +975,20 @@ def blower_house():
     box("PSheet", x0 - 0.2, y0 - 0.2, Y + 5.0, x1 + 0.2, y1 + 0.2, Y + 5.2, name="bl_roof")
     for k, bx in enumerate((825.0, 830.0, 835.0)):
         box("PPanelBlue", bx, 322.0, Y + 0.15, bx + 2.5, 323.6, Y + 1.8, name=f"bl_blower{k}")
+        K.pipe("PGalv", [(bx + 1.25, 323.6, Y + 1.2), (bx + 1.25, 325.0, Y + 1.2), (bx + 1.25, 325.0, Y + 4.4),
+                         (bx + 1.25, y1 + 1.5, Y + 4.4)], 0.22)
+    rng = np.random.default_rng(19)
+    for xx in (825.5, 829.5, 833.5, 837.5):                 # intake louvres in the sheet walls
+        K.louvre((xx, y0 - 0.04), (0, -1), 1.6, 1.2, Y + 2.4)
+        K.louvre((xx, y1 + 0.04), (0, 1), 1.6, 1.2, Y + 2.4)
+    weather_walls(walls, 0.3, Y - 0.3, Y + 5.0, rng, grime="grime1", grime_proud=0.0)
+    corner_downpipes(x0, y0, x1, y1, Y + 5.0, Y, 0.3, proud=0.05)
+    for side, (a, b) in walls.items():
+        doors = dict(west=[(6.0, 8.0, Y + 0.15, Y + 2.6)], east=[(6.0, 8.0, Y + 0.15, Y + 2.6)]).get(side, [])
+        for o in doors:
+            K.frame_opening(a, (np.asarray(b) - np.asarray(a)), outward(a, b), 0.3, o[0], o[1], o[2], o[3], True, rng)
+            K.door_leaf(a, (np.asarray(b) - np.asarray(a)), outward(a, b), 0.3, o[0], o[1], o[2], o[3], rng,
+                        mat="PSheet")
 
 
 # ------------------------------------------------------------------ beds, sheds, store, outfall, racks
@@ -612,7 +1004,9 @@ def drying_beds():
 
 
 def shed(name, x0, y0, x1, y1, h, doors, mat="PSheet"):
-    """A steel-framed shed: a concrete kerb, sheet walls (bullets pass), columns, a sheet roof."""
+    """A steel-framed shed: a concrete kerb, sheet walls (bullets pass), columns, a sheet roof; framed doors, a
+    roller shutter box over a wide opening, louvres, gutters and downpipes, weathering."""
+    rng = np.random.default_rng(int(abs(x0 * 7 + y0 * 13)) % 9973)
     box("PConcrete", x0, y0, Y - 0.3, x1, y1, Y + 0.15, name=f"{name}_floor")
     walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
                  west=((x0, y1), (x0, y0)))
@@ -625,7 +1019,25 @@ def shed(name, x0, y0, x1, y1, h, doors, mat="PSheet"):
         for s in np.arange(0.0, L + 0.01, 6.0):
             p = np.asarray(a) + d * s
             box("PSteel", p[0] - 0.15, p[1] - 0.15, Y + 0.15, p[0] + 0.15, p[1] + 0.15, Y + h, name=f"{name}_col")
+        n = outward(a, b)
+        for o in ops:
+            big = o[1] - o[0] > 3.0
+            K.frame_opening(a, d, n, 0.3, o[0], o[1], o[2], o[3], True, rng, fw=0.12 if big else 0.07)
+            if big:                                        # a roller shutter, rolled up into its box
+                c = np.asarray(a) + d * ((o[0] + o[1]) / 2) + n * 0.25
+                g.emit_box("PGalv", (c[0], c[1], o[3] + 0.05), (o[1] - o[0] + 0.3, 0.45, 0.45), math.atan2(d[1], d[0]),
+                           collide=False)
+            elif rng.random() < 0.7:
+                K.door_leaf(a, d, n, 0.3, o[0], o[1], o[2], o[3], rng, mat="PSheet")
+        for s in np.arange(3.0, L - 2.0, 9.0):
+            if not any(o[0] - 1.0 < s < o[1] + 1.0 for o in ops):
+                q = np.asarray(a) + d * s + n * 0.04
+                K.louvre(q, n, 1.2, 0.9, Y + h - 1.4)
     box(mat, x0 - 0.3, y0 - 0.3, Y + h, x1 + 0.3, y1 + 0.3, Y + h + 0.2, name=f"{name}_roof")
+    for xx in (x0 - 0.3, x1 + 0.3):
+        K.tube("PGalv", [(xx, y0 - 0.3, Y + h - 0.05), (xx, y1 + 0.3, Y + h - 0.05)], 0.08, 8)
+    corner_downpipes(x0, y0, x1, y1, Y + h, Y, 0.3, proud=0.2)
+    weather_walls(walls, 0.3, Y - 0.3, Y + h, rng, grime="grime0", grime_proud=0.0)
 
 
 def press_shed_and_workshop():
@@ -661,9 +1073,15 @@ def chemical_store():
     walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
                  west=((x0, y1), (x0, y0)))
     ops = dict(north=[(6.0, 7.4, Y + 0.15, Y + 2.4)], south=[(3.0, 7.0, Y + 0.15, Y + 3.0)], east=[], west=[])
+    rng = np.random.default_rng(29)
     for side, (a, b) in walls.items():
-        wall(f"cs_{side}", a, b, Y - 0.3, Y + 4.5, 0.25, "PConcrete", ops[side])
+        wall(f"cs_{side}", a, b, Y - 0.3, Y + 4.5, 0.25, "PConcrete", ops[side], rng=rng,
+             dress=dict(floors=[Y + 0.15], leaf="PPanelBlue", leaf_p=0.5))
     box("PConcrete", x0, y0, Y + 4.3, x1, y1, Y + 4.55, name="cs_roof")
+    weather_walls(walls, 0.25, Y - 0.3, Y + 4.55, rng, moss="north")
+    K.sign((739.0, y0 - 0.125), (0, -1), 0.9, 0.9, Y + 3.2, 2)
+    K.sign((744.6, y0 - 0.125), (0, -1), 0.9, 0.9, Y + 3.2, 2)
+    corner_downpipes(x0, y0, x1, y1, Y + 4.5, Y, 0.25)
     for k, (bx, by) in enumerate(((737.0, 262.5), (738.4, 262.5), (744.0, 262.5), (745.4, 262.5))):
         box("PPlastic", bx, by, Y + 0.15, bx + 1.2, by + 1.0, Y + 1.3, name=f"cs_ibc{k}")
     box("PConcrete", x0 + 0.5, 261.8, Y + 0.15, x1 - 0.5, 262.0, Y + 0.45, name="cs_bund")
@@ -801,6 +1219,7 @@ def weir_deck(module, top):
     sides, and the gate hoist frames on the upstream pier line. Returns (deck centre, half width) for the clips."""
     global g
     g = module
+    K.g = module
     a, b, d, nn, yaw, L_ = g.span_frame("C3", 0.0)
     off = PLAN["weir"]["catwalk_offset"]
     W = PLAN["weir"]["deck_w"]
@@ -911,12 +1330,15 @@ def loot():
 def build(module):
     global g, Y
     g = module
+    K.g = module
     poly = np.asarray(next(p for p in g.L["pois"] if p["id"] == "PLANT")["poly"], float)
     Y = float(g.T.z(780.0, 300.0))
     rng = np.random.default_rng(7)
     roads()
     control_building()
-    stair_tower("cb_tower", *S["CB_T"]["at"], [Y + 0.15, Y + 3.65, Y + 7.15, Y + 10.65], Y + 13.65)
+    tx0, ty0, tx1, ty1 = S["CB_T"]["at"]
+    stair_tower("cb_tower", tx0, ty0, tx1, ty1, [Y + 0.15, Y + 3.65, Y + 7.15, Y + 10.65], Y + 13.65,
+                clad=(((tx0, ty1), (tx0, ty0)), ((tx0, ty0), (tx1 - 0.2, ty0))))
     pump_house()
     screen_annex()
     gate_house()

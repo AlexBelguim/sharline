@@ -159,7 +159,9 @@ def grid():
 LIBRARY = ["asphalt", "gravel_compacted", "worn_dirt", "paving_slabs", "kerb_concrete", "grass_lawn",
            # the water treatment plant (plant.py)
            "concrete_smooth", "metal_scaffold_tube", "metal_painted_yellow", "fibercement_panel", "foundation_slab",
-           "metal_corrugated_site", "plaster_interior_stained", "tile_floor_grimy", "printed_concrete_weathered"]
+           "metal_corrugated_site", "plaster_interior_stained", "tile_floor_grimy", "printed_concrete_weathered",
+           # its art pass: patched roads, gravel strips, boarded windows (the rest is painted in paint_plant.py)
+           "asphalt_aged", "gravel", "wood_boards_stained"]
 
 
 def brick_red(n=1024, seed=41):
