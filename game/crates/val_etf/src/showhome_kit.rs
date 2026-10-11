@@ -665,13 +665,19 @@ fn attach_sky(
         return;
     }
     let Some(handle) = assets.sky.as_ref() else { return };
+    // WERVIK TOWN is half a kilometre of real town seen from a 30 m belfry: its fog starts further out
+    let (start, end) = if vetf_sim::maps::wervik::by_name(&level.name) == Some(vetf_sim::maps::wervik::TOWN) {
+        (220.0, 900.0)
+    } else {
+        (80.0, 420.0)
+    };
     // ViewCamera is created by a different OnEnter system. Update sees it after deferred commands apply.
     for camera in &cameras {
         commands.entity(camera).insert((
             Skybox { image: Some(handle.clone()), brightness: SKY_BRIGHTNESS, rotation: Quat::IDENTITY },
             DistanceFog {
                 color: Color::srgb(0.66, 0.76, 0.86),
-                falloff: FogFalloff::Linear { start: 80.0, end: 420.0 },
+                falloff: FogFalloff::Linear { start, end },
                 ..default()
             },
         ));

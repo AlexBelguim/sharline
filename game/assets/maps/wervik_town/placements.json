@@ -765,21 +765,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_graphite_p2",
-      "prop_id": "sedan_car_graphite",
-      "position": [
-        95.625,
-        242.12,
-        -0.3087
-      ],
-      "yaw_deg": 326.5,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "pickup_truck_slate_p3",
+      "id": "pickup_truck_slate_p2",
       "prop_id": "pickup_truck_slate",
       "position": [
         -31.018,
@@ -793,7 +779,7 @@
       "mode": "all"
     },
     {
-      "id": "suv_car_clay_p4",
+      "id": "suv_car_clay_p3",
       "prop_id": "suv_car_clay",
       "position": [
         -26.868,
@@ -807,7 +793,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_p5",
+      "id": "sedan_car_p4",
       "prop_id": "sedan_car",
       "position": [
         -120.738,
@@ -821,7 +807,7 @@
       "mode": "all"
     },
     {
-      "id": "suv_car_clay_p6",
+      "id": "suv_car_clay_p5",
       "prop_id": "suv_car_clay",
       "position": [
         -217.486,
@@ -835,7 +821,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_graphite_p7",
+      "id": "sedan_car_graphite_p6",
       "prop_id": "sedan_car_graphite",
       "position": [
         -216.869,
@@ -849,7 +835,7 @@
       "mode": "all"
     },
     {
-      "id": "panel_van_cream_p8",
+      "id": "panel_van_cream_p7",
       "prop_id": "panel_van_cream",
       "position": [
         -203.584,
@@ -863,7 +849,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_sage_p9",
+      "id": "sedan_car_sage_p8",
       "prop_id": "sedan_car_sage",
       "position": [
         -178.371,
@@ -877,7 +863,7 @@
       "mode": "all"
     },
     {
-      "id": "suv_car_clay_p10",
+      "id": "suv_car_clay_p9",
       "prop_id": "suv_car_clay",
       "position": [
         -154.065,
@@ -891,7 +877,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_slate_p11",
+      "id": "sedan_car_slate_p10",
       "prop_id": "sedan_car_slate",
       "position": [
         -143.268,
@@ -905,7 +891,7 @@
       "mode": "all"
     },
     {
-      "id": "sedan_car_slate_p12",
+      "id": "sedan_car_slate_p11",
       "prop_id": "sedan_car_slate",
       "position": [
         -157.131,
@@ -919,7 +905,7 @@
       "mode": "all"
     },
     {
-      "id": "pickup_truck_slate_p13",
+      "id": "pickup_truck_slate_p12",
       "prop_id": "pickup_truck_slate",
       "position": [
         -172.466,
@@ -933,7 +919,7 @@
       "mode": "all"
     },
     {
-      "id": "suv_car_p14",
+      "id": "suv_car_p13",
       "prop_id": "suv_car",
       "position": [
         -6.801,
@@ -941,426 +927,6 @@
         -1.9918
       ],
       "yaw_deg": 106.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "panel_van_cream_p15",
-      "prop_id": "panel_van_cream",
-      "position": [
-        26.477,
-        -54.407,
-        -1.9897
-      ],
-      "yaw_deg": 125.3,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_slate_p16",
-      "prop_id": "suv_car_slate",
-      "position": [
-        36.682,
-        -46.955,
-        -1.9887
-      ],
-      "yaw_deg": 126.8,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_slate_p17",
-      "prop_id": "sedan_car_slate",
-      "position": [
-        79.671,
-        215.681,
-        0.2344
-      ],
-      "yaw_deg": 327.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_graphite_p18",
-      "prop_id": "sedan_car_graphite",
-      "position": [
-        65.493,
-        193.887,
-        0.5626
-      ],
-      "yaw_deg": 327.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_slate_p19",
-      "prop_id": "suv_car_slate",
-      "position": [
-        -195.963,
-        -69.942,
-        -0.107
-      ],
-      "yaw_deg": 285.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_open_p20",
-      "prop_id": "city_car_open",
-      "position": [
-        77.212,
-        -71.907,
-        -2.0
-      ],
-      "yaw_deg": 111.5,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "panel_van_cream_p21",
-      "prop_id": "panel_van_cream",
-      "position": [
-        92.769,
-        -65.69,
-        -2.0
-      ],
-      "yaw_deg": 112.5,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_graphite_p22",
-      "prop_id": "sedan_car_graphite",
-      "position": [
-        57.772,
-        187.408,
-        0.7075
-      ],
-      "yaw_deg": 240.3,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "panel_van_cream_p23",
-      "prop_id": "panel_van_cream",
-      "position": [
-        37.088,
-        199.524,
-        0.6483
-      ],
-      "yaw_deg": 246.3,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_p24",
-      "prop_id": "sedan_car",
-      "position": [
-        14.969,
-        192.066,
-        0.8968
-      ],
-      "yaw_deg": 297.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_p25",
-      "prop_id": "city_car",
-      "position": [
-        6.76,
-        188.182,
-        1.0141
-      ],
-      "yaw_deg": 293.9,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_p26",
-      "prop_id": "sedan_car",
-      "position": [
-        52.427,
-        178.568,
-        0.8776
-      ],
-      "yaw_deg": 331.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_p27",
-      "prop_id": "sedan_car",
-      "position": [
-        39.666,
-        134.028,
-        1.3372
-      ],
-      "yaw_deg": 6.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_open_p28",
-      "prop_id": "city_car_open",
-      "position": [
-        -33.358,
-        -133.323,
-        -6.2
-      ],
-      "yaw_deg": 112.5,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "pickup_truck_slate_p29",
-      "prop_id": "pickup_truck_slate",
-      "position": [
-        -76.673,
-        -146.03,
-        -1.999
-      ],
-      "yaw_deg": 109.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_open_p30",
-      "prop_id": "city_car_open",
-      "position": [
-        -66.908,
-        -142.379,
-        -1.9936
-      ],
-      "yaw_deg": 111.4,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_red_p31",
-      "prop_id": "suv_car_red",
-      "position": [
-        -231.6,
-        -191.3,
-        -1.8466
-      ],
-      "yaw_deg": 90.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_p32",
-      "prop_id": "city_car",
-      "position": [
-        -202.728,
-        -190.054,
-        -1.8965
-      ],
-      "yaw_deg": 103.3,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_red_p33",
-      "prop_id": "suv_car_red",
-      "position": [
-        -183.266,
-        -185.448,
-        -1.9425
-      ],
-      "yaw_deg": 103.3,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "panel_van_cream_p34",
-      "prop_id": "panel_van_cream",
-      "position": [
-        -172.46,
-        -182.101,
-        -1.9803
-      ],
-      "yaw_deg": 111.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_slate_p35",
-      "prop_id": "suv_car_slate",
-      "position": [
-        -158.525,
-        -176.548,
-        -1.9982
-      ],
-      "yaw_deg": 111.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "pickup_truck_slate_p36",
-      "prop_id": "pickup_truck_slate",
-      "position": [
-        -88.612,
-        -77.436,
-        -1.2563
-      ],
-      "yaw_deg": 74.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_p37",
-      "prop_id": "sedan_car",
-      "position": [
-        -74.753,
-        -80.675,
-        -1.5322
-      ],
-      "yaw_deg": 80.7,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_red_p38",
-      "prop_id": "suv_car_red",
-      "position": [
-        -24.346,
-        -18.692,
-        0.2619
-      ],
-      "yaw_deg": 293.4,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_sage_p39",
-      "prop_id": "sedan_car_sage",
-      "position": [
-        -19.721,
-        -111.132,
-        -1.9636
-      ],
-      "yaw_deg": 289.0,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "panel_van_cream_p40",
-      "prop_id": "panel_van_cream",
-      "position": [
-        -181.845,
-        -124.505,
-        -0.796
-      ],
-      "yaw_deg": 13.4,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_red_p41",
-      "prop_id": "suv_car_red",
-      "position": [
-        -179.688,
-        -137.818,
-        -1.0253
-      ],
-      "yaw_deg": 1.8,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "city_car_p42",
-      "prop_id": "city_car",
-      "position": [
-        -178.376,
-        -147.115,
-        -1.2046
-      ],
-      "yaw_deg": 13.4,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "sedan_car_graphite_p43",
-      "prop_id": "sedan_car_graphite",
-      "position": [
-        -174.443,
-        -163.654,
-        -1.5606
-      ],
-      "yaw_deg": 13.4,
-      "scale": 1.0,
-      "lootable": false,
-      "locked": true,
-      "mode": "all"
-    },
-    {
-      "id": "suv_car_p44",
-      "prop_id": "suv_car",
-      "position": [
-        -28.15,
-        2.615,
-        0.4788
-      ],
-      "yaw_deg": 21.8,
       "scale": 1.0,
       "lootable": false,
       "locked": true,
@@ -5144,9 +4710,9 @@
     {
       "id": "spawn_a_4",
       "position": [
-        42.17,
-        203.75,
-        0.5396
+        39.5,
+        204.13,
+        0.5531
       ],
       "yaw_deg": 200,
       "mode": "all",

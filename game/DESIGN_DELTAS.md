@@ -2370,3 +2370,90 @@ Follows 75. Code: `src/hub/` (`visitors.rs`, `practice.rs`, `hatch.rs`, `player.
   clips), `hub::player` (taken spots show no prompt, standing up, lobby stations), `hub::practice` (the gun, it fires,
   the lane, the board, a clear lane on the greybox), `hub::hatch` (the climb's timing, its view, who climbs, its
   sounds), `hub` (CREATE LOBBY keeps the ship), `vetf_net` (the lane's shooter on the wire; protocol 33).
+
+## 78. WERVIK TOWN, round 1: the real centre at 1:1, playable (2026-10-12)
+
+Phase B of the full Wervik map starts with the centre (DIRECTION_LOG 26): **WERVIK TOWN (WIP)**, map id
+`wervik_town`, TDM and FFA, on the planet in PLAY. It is the real town at 1:1 with real north, from the open data in
+`art/briefs/wervik_full/` (GRB footprints with DSM heights, OSM streets with measured widths, the river, the
+bridge, the DTM). It is recognisable, not a mirror: every sign, emblem and banner is original, and all callouts
+are English.
+
+- **The slice:**
+  - Town Hall Square, Church Square and Market Square with their blocks;
+  - Leiestraat, Ooievaarsstraat and Vlamingenstraat between them;
+  - the north quay, and the road bridge with the Border Post pocket on the French bank.
+
+  A temporary bounds wall closes it. Where it crosses a street, site fences stand in front of a player clip;
+  on the water, the wall runs mid-river.
+- **Planning** (`assets/maps/wervik/town/plan_town.py`, system Python): the public space is the street corridors,
+  the squares, the quay, the deck and the pocket, minus every building.
+  - **Built:** every footprint the slice touches (295), simplified. Its edges are classed street, party or yard,
+    and its storeys and roof come from the DSM. 32 ground-floor shops are open, a few per block.
+  - **Backdrop:** footprints up to 110 m outside the slice (295) get the far LODs only.
+  - **Sealing:** garden walls seal the yards from the street, and rectangle player clips close everything behind
+    the facades.
+  - **Ground:** the terrain is the DTM, with the quay level along the river and the river floor in it.
+- **Building** (`build_town.py`, Blender, about 30 s):
+  - **Street facades:** kit wall bays scaled to each real edge, with light window and door inserts (about 60
+    triangles, against 750-1240 for the kit's) and cornices.
+  - **Other walls:** plain walls follow the roof line, with dark windows on yard walls.
+  - **Roofs:** 45 degree slopes from the main street edge up to the DSM's rise.
+  - **LODs:** three per 40 m cell, as `houses_lod0/1/2.glb`. LOD0 (the kit) shows to 75 m. LOD1 is one
+    vertex-coloured mesh of walls, windows, cornice bands and roofs, to 240 m. LOD2 is walls and roofs. The game
+    reads each mesh's range from its name (`LOD<k>_<from>_<to>_...`).
+- **Landmarks** (`town_landmarks.py`, procedural, from LANDMARKS.md's measurements):
+  - **The church:** pale stone. The west tower is 9.5 m square, its shaft runs to 42 m with pinnacles, then the
+    octagonal stage and the spire rise to 80 m. It has a clerestoried nave with flying buttresses, aisles, the
+    transept, the choir, the apse and its ambulatory, Gothic lights, and steep slate roofs.
+  - **Inside the church:** you can walk in by the west portal and the transept doors. There are pews and an
+    altar.
+  - **The tower stair:** a square newel stair of ten flights climbs to **the belfry at 30 m**. It is the only
+    high nest. Two firing slots per side let bullets out but not players. A solid ceiling closes the belfry, and
+    nothing above it is walkable.
+  - **The town hall:**
+    - its long whitewashed classicist front has nine bays over two tall storeys, the central door and balcony,
+      and an original medallion;
+    - the corner wing over Leiestraat is one storey taller, with its own balcony;
+    - it has window surrounds with keystones, string courses, quoins, a stepped cornice and hipped slate roofs;
+    - flagpoles carry plain banners.
+  - **The bridge:** white box-girder parapets, footways, markings, lamps, and two leaning masts with stays at the
+    French end.
+  - **Smaller landmarks:** the quay turret (Leiestraat 24), and the bell turret on the chapel on Market Square.
+- **The ground:**
+  - setts streets, with footpaths and flush granite kerbs along every facade;
+  - fan setts on Town Hall Square round the dry fountain basin, with iron bollards and chains;
+  - Market Square's setts and gravel beds with young trees, and the lawns;
+  - the quay wall with blue-stone coping, mooring bollards and lamps.
+- **The river:** you can wade in it (no swimming). The bounds wall runs mid-river, and stone steps up the quay
+  wall lead out about every 120 m.
+- **Spawns and extract:** TDM sets team A on Market Square and team B round Church Square. FFA draws from both and
+  the middle. The Border Post extract (X3) is placed for later raids.
+- **The game:**
+  - `vetf_sim::maps::wervik` serves both Wervik maps, with the town's height field. Spawns are lifted a few cm
+    on sloping ground.
+  - The town's GLBs share the kit textures (`maps/wervik/textures`) and ground arrays.
+  - The kit fog starts at 220 m on the town.
+- **Budget** (layout.json `budget`): the worst view (Market Square) is about 340k triangles in houses, ground and
+  landmarks, plus the props within 250 m. All LOD0 in the slice is 709k triangles, and the town has 6.4k collision
+  volumes.
+- **Next rounds:**
+  - the town hall's interior;
+  - the church's interior light;
+  - the new families PLAN.md lists (church stone, gravel, riprap, white steel), which stand in from existing
+    families;
+  - the station and the other zones outward.
+- **Pinned by** `vetf_sim/src/maps/wervik_town_tests.rs`:
+  - loads;
+  - spawns grounded by their squares;
+  - the bounds hold to the ceiling;
+  - nobody crosses the river, and the steps lead out;
+  - shut houses closed, shops open with ceilings;
+  - the bridge walk reaches the French end;
+  - the church is walk-in;
+  - the belfry is reached by the stair, with its slots, its ceiling and nothing walkable above;
+  - `build_mode_check wervik_town` is valid.
+
+  Also pinned by:
+  - `showhome_kit.rs`: LOD ranges meet;
+  - `menu/host.rs`: the registry card.

@@ -250,3 +250,98 @@ fn build_mode_inspects_the_town() {
     assert_eq!(report.spawns, town().placements.spawns.len());
     assert!(report.warnings.iter().all(|w| w.code != "no_spawns"), "{:?}", report.warnings);
 }
+
+/// The church frame from the layout report: a church-frame point (x along the axis, y to the north side) in plan.
+fn church_pt(x: f32, y: f32) -> (f32, f32) {
+    let c = &layout()["landmarks"]["church"]["frame"];
+    let (ox, oy) = (num(&c["origin"][0]), num(&c["origin"][1]));
+    let (ux, uy) = (num(&c["u"][0]), num(&c["u"][1]));
+    (ox + ux * x - uy * y, oy + uy * x + ux * y)
+}
+
+#[test]
+fn the_church_is_walk_in_from_the_west_portal_to_the_nave() {
+    let m = town();
+    let church = &layout()["landmarks"]["church"];
+    let base = num(&church["frame"]["base"]);
+    let tw = num(&church["tower_half"]);
+    // outside the west portal, through the tower's ground floor (round the stair's core, under the flights on its
+    // north side) and the arch into the nave
+    let (x, y) = church_pt(-tw - 2.5, 0.0);
+    let mut end = Vec3::new(at(x, y, 0.0).x, ground(x, y), at(x, y, 0.0).z);
+    let lane = (num(&church["core_half"]) + num(&church["stair"]["inner"])) / 2.0;
+    for (lx, ly) in [(-lane, 0.0), (-lane, lane), (lane, lane), (lane, 0.0), (tw + 6.0, 0.0)] {
+        let (tx, ty) = church_pt(lx, ly);
+        let target = at(tx, ty, 0.0);
+        for _ in 0..40 {
+            let d = Vec3::new(target.x - end.x, 0.0, target.z - end.z);
+            if d.length() < 0.3 {
+                break;
+            }
+            end = walk(&m.level, end, (-d.z).atan2(d.x) - std::f32::consts::FRAC_PI_2, 0.1);
+        }
+    }
+    let c = &church["frame"];
+    let (ox, oy, ux, uy) = (num(&c["origin"][0]), num(&c["origin"][1]), num(&c["u"][0]), num(&c["u"][1]));
+    let along = (end.x - ox) * ux + (-end.z - oy) * uy;
+    assert!(along > tw + 4.0, "the walk reaches the nave ({along} m along the axis)");
+    assert!((end.y - base).abs() < 0.3, "on the church floor ({} for {base})", end.y);
+}
+
+#[test]
+fn the_belfry_is_reached_by_the_one_stair_and_nothing_is_above_it() {
+    let m = town();
+    let church = &layout()["landmarks"]["church"];
+    let base = num(&church["frame"]["base"]);
+    let floor = num(&church["belfry_floor"]);
+    let ceiling = num(&church["belfry_ceiling"]);
+    assert!((floor - base - 30.0).abs() < 0.01, "the belfry at about 30 m");
+    // climb: from the ground-floor landing, steering up each flight to the next landing's middle, turning there
+    let stair = &church["stair"];
+    let (sx, sy) = (num(&stair["start"][0]), num(&stair["start"][1]));
+    let lane = (num(&church["core_half"]) + num(&stair["inner"])) / 2.0;
+    let mut pos = Vec3::new(at(sx, sy, 0.0).x, base, at(sx, sy, 0.0).z);
+    for f in stair["flights"].as_array().unwrap() {
+        let (dx, dy) = (num(&f["dir"][0]), num(&f["dir"][1]));
+        // the landing this flight leads to: the corner ahead, on the flight's lane
+        let lx = if dx != 0.0 { dx * lane } else { dy * lane };
+        let ly = if dy != 0.0 { dy * lane } else { -dx * lane };
+        let (tx, ty) = church_pt(lx, ly);
+        let target = at(tx, ty, 0.0);
+        for _ in 0..40 {
+            let d = Vec3::new(target.x - pos.x, 0.0, target.z - pos.z);
+            if d.length() < 0.3 {
+                break;
+            }
+            let yaw = (-d.z).atan2(d.x) - std::f32::consts::FRAC_PI_2;
+            pos = walk(&m.level, pos, yaw, 0.1);
+        }
+        assert!(pos.y > num(&f["top"]) + base - 0.4, "flight up to {} reached ({})", num(&f["top"]), pos.y - base);
+    }
+    assert!((pos.y - floor).abs() < 0.2, "the stair ends on the belfry floor ({} for {floor})", pos.y);
+    // the belfry's ceiling closes it; nothing above the belfry is walkable
+    let c = pos + Vec3::Y * HALF.y;
+    let up = m.level.world.trace_box(c, c + Vec3::Y * 30.0, HALF);
+    assert!(up.hit() && up.end.y + HALF.y <= ceiling + 0.05, "the belfry ceiling ({})", up.end.y + HALF.y);
+    let (tx, ty) = church_pt(0.0, 0.0);
+    let top = m.level.world.trace_box(at(tx, ty, base + 120.0), at(tx, ty, base + 31.0), Vec3::ZERO);
+    assert!(top.hit() && !top.walkable, "the spire and the tower top are not walkable");
+    // the firing slots: a bullet from the belfry gets out through each of the eight; a player does not
+    let tw = num(&church["tower_half"]);
+    let mut slots = 0;
+    for (nx, ny) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+        for off in [-2.4f32, 2.4] {
+            let (px, py) = (nx * (tw - 2.0) + ny.abs() * off, ny * (tw - 2.0) + nx.abs() * off);
+            let (ix, iy) = church_pt(px, py);
+            let (ex, ey) = church_pt(px + nx * 40.0, py + ny * 40.0);
+            let eye = at(ix, iy, floor + 1.75);
+            let dir = (at(ex, ey, floor + 1.75) - eye).normalize();
+            if m.level.world.line_of_sight(eye, eye + dir * 4.0) {
+                slots += 1;
+                let t = m.level.world.trace_box(eye, eye + dir * 4.0, HALF * 0.9);
+                assert!(t.hit(), "a player squeezes out of the belfry through a slot");
+            }
+        }
+    }
+    assert_eq!(slots, 8, "two firing slots per side");
+}

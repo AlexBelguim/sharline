@@ -223,6 +223,8 @@ class Bucket:
         self.kit = []        # (mesh datablock, world matrix) kit pieces appended at join time
 
     def poly(self, pts, uvs=None, col=None):
+        if len(pts) < 3:
+            return
         i0 = len(self.v)
         self.v.extend(pts)
         self.f.append(list(range(i0, i0 + len(pts))))
