@@ -475,7 +475,7 @@ fn follow_match_map(
 }
 
 /// The map is in: the match is up and every scene it loads has arrived. Returns (ready, progress 0..1).
-fn map_loaded(
+pub(crate) fn map_loaded(
     state: &AppState,
     server: &AssetServer,
     scenes: &Query<&WorldAssetRoot>,

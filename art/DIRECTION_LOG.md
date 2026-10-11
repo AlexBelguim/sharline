@@ -376,3 +376,10 @@
       comms. They keep the newer pieces: maps from the registry, the FRAME row, friends and history.
     - **If the hub comes back:** its sky should come from the concept art (a painted skybox), not the procedural
       shader, and its look should be rethought to fit the robot players.
+
+28. **A redesign of the 2D menus (2026-10-11, night).** The user: "we should update the hub right withthe new theme and
+    styling, frame selection in loadout and new better design", and "like with tumbnaisl for the map etc".
+    - The 2D menus get a new theme that fits the robot look.
+    - HOST GAME gets visual map cards with thumbnails, and the same kind of cards for modes and frames.
+    - LOADOUT gets a proper frame picker that shows the robot bodies.
+    - Mockups come first; the user picks a direction before anything is built.

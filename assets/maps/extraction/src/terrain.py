@@ -36,6 +36,8 @@ from matplotlib.path import Path as MPath
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
+import fill_layout  # (the extraction fill's ditches, hedge-banks, yards and pond: art/briefs/extraction_fill/PLAN.md)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 LAYOUT = os.path.join(HERE, "..", "data", "layout_build.json")
@@ -252,7 +254,7 @@ def noise(rng, shape, wavelength, amp):
 
 # ------------------------------------------------------------------ the build
 def build():
-    L = json.load(open(LAYOUT, encoding="utf-8"))
+    L = fill_layout.extend(json.load(open(LAYOUT, encoding="utf-8")))
     g = Grid(X0, Y0, NX, NY)
     rng = np.random.default_rng(20261011)
     X, Y = g.X, g.Y
@@ -331,6 +333,9 @@ def build():
     for h in L["hedgerows"]:
         dist, *_ = g.line_field(h, 4.0)
         H += 0.35 * (1.0 - smoothstep(0.4, 2.6, np.nan_to_num(dist, nan=99.0))) * (1.0 - zone_w)
+    # --- fill: Dike Farm's pond, a bowl `depth` deep in the middle, its rim at the ground
+    px, py, pr, pdepth = fill_layout.POND
+    H -= pdepth * (1.0 - smoothstep(pr * 0.45, pr + 1.2, np.hypot(X - px, Y - py))) * (1.0 - zone_w)
 
     # --- 6. road beds (zero cross-fall), weakest first so the main road wins
     d_hw, s_hw, o_hw, hw_dense, hw_s = g.line_field(hw, 80.0)
@@ -479,6 +484,8 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
     for d in L["ditches"]:
         dist, *_ = q.line_field(d, 3.0)
         cov[np.nan_to_num(dist, nan=99.0) < 2.0] = C["ditch"]
+    px, py, pr, _ = fill_layout.POND
+    cov[np.hypot(q.X - px, q.Y - py) < pr + 1.0] = C["ditch"]
     pq = at_q(pads.astype(float)) > 0.5
     cov[pq] = C["pad_gravel"]
     for p in L["pois"]:
