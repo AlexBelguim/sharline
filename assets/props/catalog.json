@@ -2809,28 +2809,6 @@
       "legacy_root": "PROP_Zipline_Cable"
     },
     {
-      "id": "scaffold_bay_netted",
-      "category": "worksite",
-      "tags": [
-        "worksite",
-        "showhome_v3"
-      ],
-      "glb": "props/worksite/scaffold_bay_netted/scaffold_bay_netted.glb",
-      "lod1": "props/worksite/scaffold_bay_netted/scaffold_bay_netted_lod1.glb",
-      "collision": "props/worksite/scaffold_bay_netted/collision.json",
-      "source": "original procedural phase-2 worksite kit",
-      "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        4.199999809265137,
-        1.3619976043701172,
-        10.699999809265137
-      ],
-      "triangles": 2492,
-      "collision_volumes": 65,
-      "loot_slots": []
-    },
-    {
       "id": "scaffold_bay_low",
       "category": "worksite",
       "tags": [
@@ -3060,6 +3038,52 @@
       ],
       "triangles": 9000,
       "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "mixer_truck",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/mixer_truck/mixer_truck.glb",
+      "lod1": "props/vehicles/mixer_truck/mixer_truck_lod1.glb",
+      "collision": "props/vehicles/mixer_truck/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.495934247970581,
+        5.9300665855407715,
+        3.097400426864624
+      ],
+      "triangles": 14999,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "telehandler",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/telehandler/telehandler.glb",
+      "lod1": "props/vehicles/telehandler/telehandler_lod1.glb",
+      "collision": "props/vehicles/telehandler/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.2966604232788086,
+        5.47566032409668,
+        2.542773962020874
+      ],
+      "triangles": 12000,
+      "collision_volumes": 8,
       "loot_slots": []
     },
     {
@@ -3870,6 +3894,28 @@
       "front": "design -Y",
       "original_geometry": true,
       "source_builder": "maps/showhome_v3/extension/build_organic_planter.py"
+    },
+    {
+      "id": "scaffold_bay_netted",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/scaffold_bay_netted/scaffold_bay_netted.glb",
+      "lod1": "props/worksite/scaffold_bay_netted/scaffold_bay_netted_lod1.glb",
+      "collision": "props/worksite/scaffold_bay_netted/collision.json",
+      "source": "original procedural phase-2 worksite kit",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.199999809265137,
+        1.4083733558654785,
+        10.699999809265137
+      ],
+      "triangles": 3240,
+      "collision_volumes": 65,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

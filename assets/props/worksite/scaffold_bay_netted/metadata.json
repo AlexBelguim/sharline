@@ -13,10 +13,10 @@
   "openable_parts": [],
   "size_m": [
     4.199999809265137,
-    1.3619976043701172,
+    1.4083733558654785,
     10.699999809265137
   ],
-  "triangles": 2492,
+  "triangles": 3240,
   "collision_volumes": 65,
   "loot_slots": []
 }

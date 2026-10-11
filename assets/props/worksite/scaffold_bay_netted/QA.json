@@ -3,6 +3,6 @@
   "uv_ok": true,
   "convex_collision_ok": true,
   "min_thickness_m": 0.042,
-  "lod0_triangles": 2492,
+  "lod0_triangles": 3240,
   "openables": 0
 }
