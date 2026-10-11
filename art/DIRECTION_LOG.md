@@ -308,5 +308,10 @@
       with a rear-facing camera that gives a rear-view-mirror view.
     - **Halo:** the halo stays as the armour indicator for now. Bolt-on plates would need modelling per frame.
       Concept art leaves the halo out; the game adds it.
+    - **Chosen designs so far:**
+      - the hover frame is H2: an egg core with a tapered thruster;
+      - the work-frame is C3: slate with safety yellow and a caged twin-lamp head;
+      - the rear-view frame (R) keeps a big teal-ringed rear camera on the upper back.
+      Concepts are in `art/briefs/player_robots/`.
     - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
       from other games and films are mood only.
