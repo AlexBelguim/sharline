@@ -1,7 +1,7 @@
 """Build the frame lineup from the picked turnarounds: each frame's front three-quarter view, cut out of its
 turnaround, scaled to its design height and stood on one floor line, in the same family order.
 
-python make_lineup.py <base_dir> <out.jpg> [family|options|round4]
+python make_lineup.py <base_dir> <out.jpg> [family|options|round4|scrap]
 
 Generated "lineup" prompts drew cartoon heads and dropped gimmicks, so this lineup is assembled from the frames'
 own turnarounds instead. Heights are design targets (legged frames 1.70 m to the top of the head, the hover frame
@@ -48,7 +48,21 @@ PRESETS = {
         ("clean/R7v2_turn_s11", (0.0, 0.36), 1.70, 0.0, "R7 crouched sprinter"),
     ] + H2C3,
 }
+# the scrap robots (free runs) next to the current family, for scale. Broken ones stand lower (design heights).
+PRESETS["scrap"] = PRESETS["family"] + [
+    # hero shots (single figures): the scrap damage reads there; SC1's spring leg only shows in its heroes
+    ("clean/SC1v4_hero_s11", (0.0, 1.0), 1.60, 0.0, "SC1 spring-leg"),
+    ("clean/SC2v2_hero_s11", (0.0, 1.0), 1.72, 0.0, "SC2 claw"),
+    ("clean/SC3v2_hero_s11", (0.0, 1.0), 1.50, 0.0, "SC3 sparky"),
+    ("clean/SC4v2_hero_s11", (0.0, 1.0), 1.70, 0.0, "SC4 cyclops"),
+    ("clean/SC5v2_hero_s11", (0.0, 1.0), 1.68, 0.0, "SC5 shield-side"),
+]
 FRAMES = PRESETS[sys.argv[3] if len(sys.argv) > 3 else "family"]
+TITLE = {"scrap": "The scrap robots (free runs) beside the frame family, silhouettes below (frames from turnarounds, scrap "
+                  "robots from hero shots; heights are design targets)"}.get(sys.argv[3] if len(sys.argv) > 3 else "family",
+                                                     "The frame family in the painted style, silhouettes below "
+                                                     "(assembled from each frame's turnaround; heights are design "
+                                                     "targets)")
 PX_PER_M = 360
 FLOOR = 60 + int(1.75 * PX_PER_M)
 
@@ -63,7 +77,7 @@ def cutout(spec, xr):
     rows = slice(int(H * 0.1), int(H * 0.85))                    # skip the top vignette and the floor shadow
     strong = (np.sqrt(((full[rows] - bg0) ** 2).sum(2)) > 30).mean(0) > 0.01
     x1 = int(xr[1] * W)
-    for x in range(int(0.2 * W), int(0.5 * W)):
+    for x in (range(int(0.2 * W), int(0.5 * W)) if xr[1] < 1 else ()):   # a single-figure image keeps its width
         if not strong[x:x + 10].any():
             x1 = x + 5
             break
@@ -72,6 +86,9 @@ def cutout(spec, xr):
     # background per row from the crop's left edge (the right edge can cut into the next view), compared in RGB
     # (bone and sand differ from the grey in hue more than in brightness)
     bg = np.median(a[:, :10], axis=1, keepdims=True)
+    if xr[1] >= 1:   # a single figure: blend the left and right edges per row (gradient and shadow on one side)
+        t = np.linspace(0, 1, a.shape[1])[None, :, None]
+        bg = bg * (1 - t) + np.median(a[:, -10:], axis=1, keepdims=True) * t
     dev = np.sqrt(((a - bg) ** 2).sum(2))
     fig = ndimage.binary_opening(dev > 13, iterations=1)
     fig = ndimage.binary_closing(fig, iterations=3)
@@ -121,8 +138,7 @@ H = SIL_FLOOR + 30
 S = Image.new("RGB", (W, H), (214, 214, 218))
 d = ImageDraw.Draw(S)
 d.rectangle((0, 0, W, 54), fill=(34, 38, 44))
-d.text((16, 14), "The frame family in the painted style, silhouettes below (assembled from each frame's "
-       "turnaround; heights are design targets)", fill=(245, 238, 220), font=ImageFont.truetype(FONT_B, 24))
+d.text((16, 14), TITLE, fill=(245, 238, 220), font=ImageFont.truetype(FONT_B, 24))
 for m in (0.5, 1.0, 1.5):                              # height guides
     y = FLOOR - int(m * PX_PER_M)
     d.line((0, y, W, y), fill=(196, 196, 202), width=1)
