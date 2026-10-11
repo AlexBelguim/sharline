@@ -367,3 +367,12 @@
         extract runs stand for the first playtest; if they are too long, move the extracts in before cutting town.
       - **Phase B starts with the centre:** the three squares, the church, the town hall and the bridge with the Border
         Post, as a playable slice, then outward.
+
+27. **The 3D ship hub is on hold; the old 2D menus come back (2026-10-11, night).** After playtesting, the user said: "the
+    hub menu's dont work and the skybox should be from the art, also the vibe doenst really fit the robot astetics can
+    we disable the 3d hub right now and just fix the screens the olds ones i think still look better".
+    - The 3D hub is switched off by default (`hub.ron` `enabled: false`), and its code stays behind the switch.
+    - The old 2D menu screens are the default again: main menu, HOST GAME, JOIN, lobby, loading, loadout, settings,
+      comms. They keep the newer pieces: maps from the registry, the FRAME row, friends and history.
+    - **If the hub comes back:** its sky should come from the concept art (a painted skybox), not the procedural
+      shader, and its look should be rethought to fit the robot players.
