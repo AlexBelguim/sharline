@@ -573,8 +573,9 @@ def car_collision(ob, root, C, door=False):
     P = S.P
     half = S.half_width(0.6, 0.95)
     ys, t = S.profile(np.linspace(-0.4 * half, 0.4 * half, 5))
-    ends = (ys < S.at(0.2)) | (ys > S.at(0.88))
-    belt = min(float(t[ends].max()) + 0.03, 0.75 * S.h)
+    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it)
+    bonnet = (ys > S.at(0.06)) & (ys < S.at(0.2))
+    belt = min(float(t[bonnet].max()) + 0.03, 0.75 * S.h)
     body = np.abs(P[:, 0]) <= half
     STATS["collision_body_half_width"] = round(half, 3)
     STATS["collision_belt_m"] = round(belt, 3)
