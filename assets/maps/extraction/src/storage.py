@@ -50,6 +50,11 @@ SPOTS = []                     # loot spots added by build()
 ROW_FOUND = {}                 # every row unit as built: {id: (state, face, centre s)}
 
 
+def owns(x, y):
+    """Whether a layout element at (x, y) lies inside the storage site (build_map_data leaves those out)."""
+    return X0 <= x <= X1 and Y0 <= y <= Y1
+
+
 # ------------------------------------------------------------------ frames and primitives
 class Face:
     """An axis-aligned wall face: s along it (absolute x or y), t inward from its line, z absolute."""
@@ -949,8 +954,7 @@ def vehicle_canopy(rng):
     K.ground_decal("oil", (1094.0, 766.5), Y + 0.03, 1.6, 2.0, 1.5)
     K.wall_streaks((x0, y0 + 0.06), (x1, y0 + 0.06), (0, 1), zt - 0.2, rng)
     # a pallet stack by the middle column: the way onto the canopy roof without a jetpack
-    for k in range(9):
-        prop("pallet_empty", 1098.4, y1 + 0.75, Y + 0.17 * k, yaw=90.0 + rng.normal(0, 3))
+    pallet_stack(1098.4, y1 + 0.75, 90.0, 1.55, rng)
 
 
 # ------------------------------------------------------------------ the gate
@@ -1450,6 +1454,400 @@ def furnish(rng):
     spot("storage_loot_r3_roof", c, "L2", note="R3's roof: a lookout's pack (exposed)")
 
 
+# ------------------------------------------------------------------ cover: the aisle stations, vehicles, spills
+CAT = {p["id"]: p for p in json.load(open(os.path.join(HERE, "..", "..", "..", "..", "game", "assets", "props",
+                                                       "catalog.json"), encoding="utf-8"))["props"]}
+
+
+def centred(pid, x, y, z, yaw, **kw):
+    """Places a catalog prop so the centre of its collision footprint lands on (x, y) (some props' origins sit off
+    their middle, e.g. the moving truck's)."""
+    path = os.path.join(HERE, "..", "..", "..", "..", "game", "assets", CAT[pid]["collision"])
+    vols = json.load(open(path, encoding="utf-8"))["volumes"]
+    lo = np.min([v["aabb"]["min"] for v in vols], axis=0)
+    hi = np.max([v["aabb"]["max"] for v in vols], axis=0)
+    cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+    a = math.radians(yaw)
+    ox, oy = cx * math.cos(a) - cy * math.sin(a), cx * math.sin(a) + cy * math.cos(a)
+    return prop(pid, x - ox, y - oy, z, yaw=yaw, **kw)
+
+
+def pallet_stack(x, y, yaw, h, rng, z0=None):
+    """A stack of wooden pallets, built in the kit (a catalog pallet each would be ~3.5k triangles a stack): per
+    pallet three runners and a slatted deck, a little out of line; one collision box (wood)."""
+    z0 = Y if z0 is None else z0
+    n = max(1, int(round(h / 0.15)))
+    a = math.radians(yaw)
+    d = np.array([math.cos(a), math.sin(a)])
+    for k in range(n):
+        z = z0 + 0.15 * k
+        j = rng.normal(0, 0.025, 2)
+        ja = a + rng.normal(0, 0.03)
+        c = np.array([x, y]) + j
+        g.emit_box("PWoodDesk", (c[0], c[1], z), (1.1, 0.7, 0.1), ja, collide=False)      # the runners, in shadow
+        g.emit_box("PBoard", (c[0], c[1], z + 0.1), (1.2, 0.8, 0.045), ja, collide=False)   # the deck boards
+    g.emit_box("PBoard", (x, y, z0), (1.24, 0.84, 0.15 * n), a, visual=False, phys="wood_thin", name="st_pallets")
+    del d
+
+
+def tiles(c, lx, ly, yaw, unit_l, unit_w):
+    """Centres of props of footprint unit_l (along the box's long side) x unit_w filling an oriented box."""
+    a = math.radians(yaw)
+    d = np.array([math.cos(a), math.sin(a)])
+    n = np.array([-d[1], d[0]])
+    long_x = lx >= ly
+    L, W = (lx, ly) if long_x else (ly, lx)
+    ax = d if long_x else n
+    bx = n if long_x else d
+    nl = max(1, int(L / unit_l + 0.3))
+    nw = max(1, int(W / unit_w + 0.3))
+    out = []
+    for i in range(nl):
+        for j in range(nw):
+            p = np.asarray(c) + ax * ((i - (nl - 1) / 2) * L / nl) + bx * ((j - (nw - 1) / 2) * W / nw)
+            out.append((p, math.degrees(math.atan2(ax[1], ax[0]))))
+    return out
+
+
+def condenser_stack(x, y, yaw, rng):
+    """Two air-conditioning condensers stacked on a steel frame (kit): grey cabinets, a fan grille on the front,
+    louvred sides; collision one box (sheet metal)."""
+    a = math.radians(yaw)
+    d = np.array([math.cos(a), math.sin(a)])
+    n = np.array([-d[1], d[0]])
+    for z0 in (Y + 0.1, Y + 1.15):
+        g.emit_box("PGalv", (x, y, z0), (1.9, 0.9, 1.0), a, collide=False)
+        for s in (-0.45, 0.45):
+            c = np.array([x, y]) + d * s - n * 0.455
+            pts = []
+            for k in range(12):
+                th = 2 * math.pi * k / 12
+                q = c + d * (0.36 * math.cos(th))
+                pts.append((q[0], q[1], z0 + 0.5 + 0.36 * math.sin(th)))
+            ring = np.array(pts)
+            ctr = np.array([c[0], c[1], z0 + 0.5])
+            P = np.vstack([ctr, ring])
+            faces = [(0, 1 + k, 1 + (k + 1) % 12) for k in range(12)]
+            nrm = np.array([*(-n), 0.0])
+            if np.dot(np.cross(P[faces[0][1]] - P[0], P[faces[0][2]] - P[0]), nrm) < 0:
+                faces = [(f[0], f[2], f[1]) for f in faces]
+            g.B.add("PWinFrame", P, faces, np.zeros((13, 2)), normals=np.tile(nrm, (13, 1)))
+    for s in (-0.9, 0.9):
+        for t in (-0.4, 0.4):
+            c = np.array([x, y]) + d * s + n * t
+            box("PSteel", c[0] - 0.03, c[1] - 0.03, Y, c[0] + 0.03, c[1] + 0.03, Y + 2.2, collide=False)
+    g.emit_box("PGalv", (x, y, Y), (2.0, 1.0, 2.2), a, visual=False, phys="sheet_metal", name="st_condensers")
+    del rng
+
+
+VEHICLES = dict(panel_van=("panel_van", "panel_van_sage", "panel_van_clay", "panel_van_cream"),
+                SUV=("suv_car", "suv_car_slate", "suv_car_red", "suv_car_cream", "suv_car_clay"),
+                sedan=("sedan_car", "sedan_car_slate", "sedan_car_sage", "sedan_car_graphite"),
+                pickup=("pickup_truck", "pickup_truck_sage", "pickup_truck_slate", "pickup_truck_cream"))
+
+
+def cover_piece(c, rng):
+    """One cover piece of the plan (cover station) as catalog props; returns the main prop."""
+    x, y = c["at"]
+    lx, ly = c["size"]
+    yaw = c["yaw"]
+    what = c["what"]
+    long_yaw = yaw + (90.0 if ly > lx else 0.0)              # the box's long axis as a prop's local x
+    flip = 180.0 if rng.random() < 0.5 else 0.0
+    w = what.lower()
+    if any(k in w for k in ("kiosk", "external stair", "sofa, mattress", "rammed", "backed up to the dock")):
+        return None                       # kit-built, the move-out spill (theme_spills), placed by breaches / the bay
+    if "moving truck" in w or "box truck" in w:
+        return centred("moving_truck", x, y, Y, long_yaw - 90.0 + flip)
+    for key, ids in VEHICLES.items():
+        if key.lower().replace("_", " ") in w or (key == "panel_van" and " van" in f" {w}"):
+            pid = "suv_car_open" if (key == "SUV" and "boot open" in w) else ids[int(rng.integers(0, len(ids)))]
+            return centred(pid, x, y, Y, long_yaw - 90.0 + flip)
+    if "car that died" in w:
+        return centred("sedan_car_slate", x, y, Y, long_yaw - 90.0 + 180.0)
+    if "roll-off skip" in w:
+        pid = "rolloff_skip_wood" if "furniture" in w else ["rolloff_skip", "rolloff_skip_rubble", "rolloff_skip_green",
+                                                             "rolloff_skip_metal"][int(rng.integers(0, 4))]
+        return centred(pid, x, y, Y, long_yaw + flip)
+    if "dumpster" in w:
+        out = None
+        for p, a in tiles((x, y), lx, ly, yaw, 1.6, 1.2):
+            out = prop("dumpster", p[0], p[1], Y, yaw=a + flip)
+        return out
+    if "concrete pipe" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.6, 2.0):
+            prop("concrete_pipe", p[0], p[1], Y, yaw=a + 90.0)
+        return None
+    if "ibc" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.25, 1.2):
+            prop("drum_cluster" if "drums" in w and rng.random() < 0.4 else "ibc_tank", p[0], p[1], Y, yaw=a)
+            if "two high" in w:
+                prop("ibc_tank", p[0], p[1], Y + 1.17, yaw=a + rng.normal(0, 4))
+        return None
+    if "condenser" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 2.0, 1.0):
+            condenser_stack(p[0], p[1], a, rng)
+        return None
+    if "generator" in w:
+        return centred("generator_standby", x, y, Y, long_yaw)
+    if "fuel tank" in w:
+        return centred("fuel_tank_bunded", x, y, Y, long_yaw)
+    if "gas-bottle cage" in w:
+        return centred("hazmat_cage", x, y, Y, long_yaw - 90.0)
+    if "garage shelving" in w:
+        return centred("garage_shelving", x, y, Y, long_yaw)
+    if "workbench" in w:
+        return centred("workbench", x, y, Y, long_yaw)
+    if "cable drum" in w:
+        return centred("cable_drum", x, y, Y, long_yaw)
+    if "insulation" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.45, 1.75):
+            prop("pallet_empty", p[0], p[1], Y, yaw=a)
+            prop("insulation_rolls", p[0], p[1], Y + 0.17, yaw=a)
+        return None
+    if "tarped" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.9, 1.24):
+            prop("tarped_stack", p[0], p[1], Y, yaw=a)
+            prop("tarped_stack", p[0], p[1], Y + 0.93, yaw=a + rng.normal(0, 5))
+        return None
+    if "block pallets" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.67, 1.05):
+            prop("block_pallet", p[0], p[1], Y, yaw=a)
+            prop("block_pallet", p[0], p[1], Y + 1.23, yaw=a + rng.normal(0, 3))
+        return None
+    if "water barrier" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 2.0, 0.76):
+            prop("water_barrier", p[0], p[1], Y, yaw=a + rng.normal(0, 6))
+        return None
+    if "fly-tip" in w or "hoarder's spill" in w:
+        return centred("flytip_pile", x, y, Y, long_yaw + rng.uniform(-20, 20))
+    if "contractor's spill" in w:
+        centred("timber_stack", x, y + 0.3, Y, long_yaw)
+        prop("cable_drum", x - 0.2, y - 0.9, Y, yaw=long_yaw + 70.0)
+        return None
+    if "scrap heap" in w:                 # tyres and crates stacked high (the catalog scrap heap collides 0.75 high)
+        for k, (p, a) in enumerate(tiles((x, y), lx, ly, yaw, 1.02, 1.02)):
+            if k == 0:
+                prop("tyre_stack", p[0], p[1], Y, yaw=a + 90.0)
+                continue
+            prop("box_stack" if k % 2 else "wood_crate", p[0], p[1], Y, yaw=a + rng.normal(0, 6))
+            prop("box_stack", p[0], p[1], Y + 1.0, yaw=a + rng.normal(0, 8))
+        return None
+    if "box" in w or "moving kits" in w or "wardrobes" in w:
+        n_hi = 2 if c["h"] > 1.5 else 1
+        for p, a in tiles((x, y), lx, ly, yaw, 1.02, 1.02):
+            for k in range(n_hi):
+                prop("box_stack", p[0] + rng.normal(0, 0.04), p[1] + rng.normal(0, 0.04), Y + k * 1.0,
+                     yaw=a + rng.normal(0, 6))
+        if "wardrobes" in w:
+            prop("wardrobe", x, y + 0.9, Y, yaw=long_yaw + 90.0, tilt=(0.0, -8.0))
+        return None
+    if "pallet" in w:
+        for p, a in tiles((x, y), lx, ly, yaw, 1.2, 0.8):
+            pallet_stack(p[0], p[1], a, c["h"], rng)
+        return None
+    print("storage: cover piece without a prop:", c["id"], what)
+    return None
+
+
+def theme_spills(rng):
+    """What spilled out of the open units into the aisles: the half-done move-out (sofa, mattress, boxes, a
+    standing lamp), the contractor's timber, the hoarder's bags."""
+    st, F, s = ROW_FOUND["R2E04"]
+    uput(F, s - 0.6, -1.3, "sofa", Y, face="left", spin=8)
+    uput(F, s + 0.9, -0.9, "mattress", Y, face="left", spin=-20, tilt=(0.0, 0.0))
+    for k, (ds, dt) in enumerate(((0.2, -2.6), (-1.2, -2.4), (1.2, -2.2))):
+        uput(F, s + ds, dt, ["box_large", "box_medium_open", "suitcase"][k], Y, spin=rng.uniform(0, 360))
+    uput(F, s + 1.4, -1.9, "floor_lamp", Y, spin=0.0, tilt=(0.0, 70.0))
+    st, F, s = ROW_FOUND["R5W03"]
+    uput(F, s + 0.4, -0.8, "bin_bag_heap", Y, spin=30)
+
+
+def behind(rec, dist):
+    """The point `dist` metres behind a vehicle prop (along its local +y, away from its front)."""
+    a = math.radians(rec["yaw_deg"])
+    x, y = rec["position"][:2]
+    return x - math.sin(a) * dist, y + math.cos(a) * dist
+
+
+# The aisle stations as built: each blocks the aisle at chest height except a 2.6 m walking gap on alternate sides,
+# with the plan's story pieces first (from the side away from the gap), then fillers. Station y's keep clear of the
+# open, ajar and looted units' doors. (aisle, y, gap side, pieces)
+AISLE_X = dict(W=(X0 + 0.3, 1089.0 - 0.65), A1=(1097.65, 1108.35), A2=(1117.65, 1128.35), A3=(1137.65, 1148.35),
+               A4=(1157.65, 1168.35), A5=(1177.65, 1187.05), E=(BX1 + 0.15, X1 - 0.3))
+# Stations block at chest height with full-height pieces (vans, skips, the truck, cages, pallets, boxes and IBCs two
+# high, dumpsters, pipes, shelving, condensers); the cars (their bonnets and beds are below chest height) park
+# between the stations (CARS).
+STATIONS = [
+    ("W", 790.0, "e", ["pipes", "pallets", "boxes2"]),
+    ("W", 812.0, "w", ["van", "pallets"]),
+    ("W", 836.5, "e", ["boxes2", "pallets", "ibc2"]),
+    ("W", 866.0, "w", ["pallets", "boxes2", "workbench", "pallets"]),
+    ("A1", 791.0, "w", ["pallets", "boxes2", "pallets"]),
+    ("A1", 806.0, "e", ["ibc2", "boxes2", "pallets"]),
+    ("A1", 822.0, "w", ["van", "pallets"]),
+    ("A1", 845.0, "e", ["dumpster", "pallets", "boxes2"]),
+    ("A1", 872.0, "w", ["pipes", "insulation", "pallets"]),
+    ("A2", 789.5, "e", ["pipes", "pallets"]),
+    ("A2", 821.0, "w", ["van", "boxes2"]),
+    ("A2", 840.0, "e", ["pallets", "boxes2", "pallets"]),
+    ("A2", 866.0, "w", ["dumpster_loot", "boxes2", "pipes"]),
+    ("A3", 792.5, "e", ["pallets", "boxes2", "pallets"]),
+    ("A3", 806.0, "w", ["pallets", "boxes2", "pallets"]),
+    ("A3", 836.0, "truck", ["truck"]),
+    ("A3", 868.0, "w", ["skip", "boxes2"]),
+    ("A4", 791.0, "w", ["pipes", "pallets"]),
+    ("A4", 809.5, "e", ["skip", "boxes2"]),
+    ("A4", 840.0, "w", ["ibc2", "pallets", "boxes2"]),
+    ("A4", 866.0, "e", ["van", "pipes"]),
+    ("A5", 790.0, "e", ["pipes", "pallets", "boxes2"]),
+    ("A5", 814.0, "w", ["cage", "van"]),
+    ("A5", 838.0, "e", ["ibc2", "pallets", "ibc2"]),
+    ("A5", 864.0, "w", ["skip", "pallets"]),
+    ("E", 798.0, "e", ["generator"]),
+    ("E", 820.0, "w", ["condensers", "pallets", "boxes2"]),
+    ("E", 840.0, "e", ["skip_along", "pallets", "pallets"]),
+    ("E", 857.0, "w", ["condensers", "ibc2", "pallets"]),
+    ("E", 878.0, "e", ["skip"]),
+]
+# under the walkway (between its posts) at the A5 stations whose gap is on the west: pallets against the block
+UNDER_WALKWAY = [814.0]
+# Cars between the stations, parked along a row face (long axis along y): (aisle, y, side, kind)
+CARS = [("A1", 834.0, "e", "suv"), ("A1", 862.0, "w", "pickup"), ("A2", 853.0, "w", "suv_open"),
+        ("A3", 820.0, "w", "sedan"), ("A4", 826.0, "e", "sedan"), ("A5", 851.0, "w", "suv"),
+        ("W", 826.0, "w", "sedan")]
+# chest-height width along the aisle's cross axis (x) of each piece
+PIECE_W = dict(pipes=4.05, pallets=1.26, boxes2=1.04, ibc2=1.24, van=4.5, suv=4.45, suv_open=4.45, sedan=4.6,
+               pickup=5.3, skip=6.2, skip_along=2.6, dumpster=1.58, dumpster_loot=1.58, cage=3.25, shelving=3.7,
+               workbench=2.45, insulation=1.22, condensers=2.05, generator=6.6)
+
+
+def place_piece(kind, x, y, rng):
+    """One station piece centred at (x, y), its chest-height length along x."""
+    flip = 180.0 if rng.random() < 0.5 else 0.0
+    jy = rng.normal(0, 0.15)
+    if kind in ("van", "suv", "suv_open", "sedan", "pickup"):
+        ids = dict(van=VEHICLES["panel_van"], suv=VEHICLES["SUV"], suv_open=("suv_car_open",),
+                   sedan=VEHICLES["sedan"], pickup=VEHICLES["pickup"])[kind]
+        return centred(ids[int(rng.integers(0, len(ids)))], x, y + jy, Y, -90.0 + flip + rng.normal(0, 4))
+    if kind in ("skip", "skip_along"):
+        pid = ["rolloff_skip", "rolloff_skip_rubble", "rolloff_skip_green", "rolloff_skip_metal"][int(rng.integers(0, 4))]
+        return centred(pid, x, y + jy, Y, (90.0 if kind == "skip_along" else 0.0) + flip + rng.normal(0, 2))
+    if kind == "pipes":
+        for dx in (-1.0, 1.0):
+            prop("concrete_pipe", x + dx, y + jy, Y, yaw=rng.normal(0, 3))
+        return None
+    if kind == "pallets":
+        pallet_stack(x, y + jy, rng.normal(0, 5), rng.choice([1.65, 1.8, 1.95]), rng)
+        return None
+    if kind == "boxes2":
+        for k in range(2):
+            prop("box_stack" if k or rng.random() < 0.6 else "wood_crate", x + rng.normal(0, 0.03),
+                 y + jy + rng.normal(0, 0.03), Y + k * 1.0, yaw=rng.normal(0, 7))
+        return None
+    if kind == "ibc2":
+        prop("ibc_tank", x, y + jy, Y, yaw=rng.normal(0, 4))
+        prop("ibc_tank", x, y + jy, Y + 1.17, yaw=rng.normal(0, 6))
+        return None
+    if kind in ("dumpster", "dumpster_loot"):
+        return prop("dumpster", x, y + jy, Y, yaw=flip + rng.normal(0, 5))
+    if kind == "cage":
+        return centred("hazmat_cage", x, y + jy, Y, -90.0 + flip)
+    if kind == "shelving":
+        return centred("garage_shelving", x, y + jy, Y, flip)
+    if kind == "workbench":
+        return centred("workbench", x, y + jy, Y, flip)
+    if kind == "insulation":
+        pallet_stack(x, y + jy, 0.0, 0.15, rng)
+        return prop("insulation_rolls", x, y + jy, Y + 0.15, yaw=rng.normal(0, 6))
+    if kind == "condensers":
+        condenser_stack(x, y + jy, 0.0, rng)
+        return None
+    if kind == "generator":
+        centred("generator_standby", x, y - 0.6, Y, flip)
+        return centred("fuel_tank_bunded", x - 1.5, y + 2.2, Y, 0.0)
+    raise ValueError(kind)
+
+
+STATION_LOG = []                                         # (aisle, y, piece, x0, x1) as built, for the report
+
+
+def station(aisle, y, gap, kinds, rng, placed):
+    lo, hi = AISLE_X[aisle]
+    if gap == "truck":                  # the moving truck parked across the main aisle at 40 degrees, a gap at its cab
+        rec = centred("moving_truck", lo + 4.4, y, Y, -50.0)
+        placed.append(("truck", rec))
+        return
+    G = 2.6
+    if aisle == "W" and abs(y - 834.0) < 4.0:
+        lo = X0 + 3.0                                   # the SUV rammed through the breach holds the lane's west side
+    a, b = (lo + G, hi - 0.15) if gap == "w" else (lo + 0.15, hi - G)
+    cur = b if gap == "w" else a                        # fill from the side away from the gap
+    sgn = -1 if gap == "w" else 1
+    seq = list(kinds)
+    fill = ["pallets", "boxes2"]
+    k = 0
+    while True:
+        kind = seq.pop(0) if seq else fill[k % 2]
+        k += 1
+        w = PIECE_W[kind]
+        end = cur + sgn * w
+        if (sgn > 0 and end > b + 0.05) or (sgn < 0 and end < a - 0.05):
+            if kind in fill or not seq:
+                if PIECE_W["boxes2"] <= abs((b if sgn > 0 else a) - cur) + 0.05 and kind != "boxes2":
+                    seq = ["boxes2"]
+                    continue
+                break
+            continue
+        rec = place_piece(kind, (cur + end) / 2, y, rng)
+        placed.append((kind, rec))
+        STATION_LOG.append((aisle, y, kind, round(min(cur, end), 2), round(max(cur, end), 2)))
+        cur = end + sgn * 0.08
+
+
+def cover(rng):
+    placed = {}
+    for c in PLAN["cover"]:
+        if c["id"][0] in ("S", "N"):                    # the apron and the north lane: the plan's pieces
+            placed[c["id"]] = (cover_piece(c, rng), c)
+    stations = []
+    STATION_LOG.clear()
+    for aisle, y, gap, kinds in STATIONS:
+        station(aisle, y, gap, kinds, rng, stations)
+    for y in UNDER_WALKWAY:
+        pallet_stack(1188.15, y, 90.0, 1.8, rng)
+        prop("box_stack", 1188.3, y + 1.3, Y, yaw=rng.normal(0, 6))
+        prop("box_stack", 1188.3, y + 1.3, Y + 1.0, yaw=rng.normal(0, 8))
+    for aisle, y, side, kind in CARS:                    # cars along a row face, between the stations
+        lo, hi = AISLE_X[aisle]
+        x = lo + 1.6 if side == "w" else hi - 1.6
+        ids = dict(suv=VEHICLES["SUV"], suv_open=("suv_car_open",), sedan=VEHICLES["sedan"],
+                   pickup=VEHICLES["pickup"])[kind]
+        rec = centred(ids[int(rng.integers(0, len(ids)))], x, y, Y, (180.0 if rng.random() < 0.5 else 0.0)
+                      + rng.normal(0, 6))
+        stations.append((kind, rec))
+    with open(os.path.join(HERE, "..", "_work", "storage_stations.json"), "w", encoding="utf-8") as f:
+        json.dump(STATION_LOG, f, indent=0)
+    theme_spills(rng)
+    # the loot that rides with the cover: a backpack by the A1 van, a toolbox by the pickup's tailgate in bay 2,
+    # two dumpsters (A2's station and the skip yard)
+    van = next(r for k, r in stations if k == "van" and 1097 < r["position"][0] < 1109 and abs(r["position"][1] - 822) < 4)
+    c = prop("backpack", van["position"][0] - 2.9, 822.0 + 2.0, Y, yaw=rng.uniform(0, 360), lootable=True,
+             cid="storage_backpack_a1van")
+    spot("storage_loot_a1_van", c, "L1", note="dropped by the A1 panel van")
+    pick = next(r for r, c in placed.values() if r and c["what"] == "pickup in bay 2")
+    bx, by = behind(pick, 3.2)
+    c = prop("toolbox", bx + 0.6, by, Y, yaw=15.0, lootable=True, cid="storage_toolbox_vc")
+    spot("storage_loot_vc_pickup", c, "L1", note="by the pickup's tailgate in bay 2")
+    d = next(r for k, r in stations if k == "dumpster_loot")
+    d["lootable"], d["id"] = True, "storage_dumpster_a2"
+    spot("storage_loot_dumpster_a2", d, "L1", note="a dumpster in A2")
+    d = next((p for p in PROPS if p["prop_id"] == "dumpster" and abs(p["position"][0] - 1199.0) < 1.0
+              and abs(p["position"][1] - 882.8) < 1.5), None)
+    d["lootable"], d["id"] = True, "storage_dumpster_skipyard"
+    spot("storage_loot_dumpster_skipyard", d, "L1", note="the skip yard's dumpster")
+
+
 # ------------------------------------------------------------------ loot and props
 def loot():
     """Loot spots (placements.ron loot_spots) and the catalog containers placed with them (instances)."""
@@ -1482,4 +1880,5 @@ def build(module):
     ground(np.random.default_rng(1207))
     site_lights(np.random.default_rng(1208))
     furnish(np.random.default_rng(1209))
+    cover(np.random.default_rng(1210))
     g.REPORT["storage"] = dict(yard_z=round(Y, 3), props=len(PROPS), spots=len(SPOTS))

@@ -205,6 +205,92 @@ fn storage_loot_matches_the_plan() {
     }
 }
 
+/// The aisles and lanes between the rows: a walking route runs down each from row end to row end past its cover
+/// stations, and the standing lines down it stay short (the plan: 44-72 m; at most 80 m here, fence to fence).
+#[test]
+fn storage_aisles_have_lanes_and_broken_lines() {
+    let w = &map().level.world;
+    let y0 = yard();
+    let half = Vec3::new(0.32, 0.9, 0.32);
+    let aisles = [
+        ("W", 1077.6, 1088.3),
+        ("A1", 1097.7, 1108.3),
+        ("A2", 1117.7, 1128.3),
+        ("A3", 1137.7, 1148.3),
+        ("A4", 1157.7, 1168.3),
+        ("A5", 1177.7, 1188.9),
+        ("E", 1207.7, 1216.4),
+    ];
+    let res = 0.5;
+    let (ya, yb) = (797.0, 879.0);
+    let mut report = Vec::new();
+    for (name, xa, xb) in aisles {
+        let nx = ((xb - xa) / res) as usize;
+        let ny = ((yb - ya) / res) as usize;
+        let free: Vec<Vec<bool>> = (0..ny)
+            .map(|j| {
+                (0..nx)
+                    .map(|i| {
+                        let p = b(xa + (i as f32 + 0.5) * res, ya + (j as f32 + 0.5) * res, y0 + half.y + 0.06);
+                        !w.trace_box(p, p + Vec3::Y * 0.01, half).start_solid
+                    })
+                    .collect()
+            })
+            .collect();
+        // breadth first from the south row to the north row (8-connected)
+        let mut seen = vec![vec![false; nx]; ny];
+        let mut queue: std::collections::VecDeque<(usize, usize)> = (0..nx).filter(|&i| free[0][i]).map(|i| (0, i)).collect();
+        for &(j, i) in &queue {
+            seen[j][i] = true;
+        }
+        let mut through = false;
+        while let Some((j, i)) = queue.pop_front() {
+            if j == ny - 1 {
+                through = true;
+                break;
+            }
+            for (dj, di) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+                let (nj, ni) = (j as i32 + dj, i as i32 + di);
+                if nj < 0 || ni < 0 || nj >= ny as i32 || ni >= nx as i32 {
+                    continue;
+                }
+                let (nj, ni) = (nj as usize, ni as usize);
+                if free[nj][ni] && !seen[nj][ni] {
+                    seen[nj][ni] = true;
+                    queue.push_back((nj, ni));
+                }
+            }
+        }
+        assert!(through, "{name}: no walking route down the aisle past its cover");
+        // the longest standing line at chest height (1.3 m), fence to fence, in bands 0.75 m wide
+        let step = 0.25;
+        let samples = ((889.5 - 762.5) / step) as usize;
+        let mut runs = Vec::new();
+        let mut x = xa + 0.4;
+        while x < xb - 0.4 {
+            let mut run: f32 = 0.0;
+            let mut best: f32 = 0.0;
+            for k in 0..samples {
+                // a continuous sweep over each step, so thin walls (a skip's sides) are never stepped over
+                let p = b(x, 762.5 + k as f32 * step, y0 + 1.3);
+                let q = b(x, 762.5 + (k + 1) as f32 * step, y0 + 1.3);
+                let hit = w.trace_box(p, q, Vec3::splat(0.01)).hit();
+                run = if hit { 0.0 } else { run + step };
+                best = best.max(run);
+            }
+            runs.push(best);
+            x += step;
+        }
+        let band: Vec<f32> = runs.windows(3).map(|r| r.iter().cloned().fold(f32::MAX, f32::min)).collect();
+        let (at, longest) = band.iter().enumerate().fold((0, 0.0f32), |a, (k, &v)| if v > a.1 { (k, v) } else { a });
+        report.push((name, longest, xa + 0.4 + (at + 1) as f32 * step));
+    }
+    eprintln!("storage aisle lines: {report:?}");
+    for (name, longest, x) in report {
+        assert!(longest <= 80.0, "{name}: a standing line of {longest:.0} m down the aisle at x {x}");
+    }
+}
+
 #[test]
 fn storage_has_no_nest() {
     // nothing walkable more than 1.6 m above the block roof (its HVAC units) anywhere in the site

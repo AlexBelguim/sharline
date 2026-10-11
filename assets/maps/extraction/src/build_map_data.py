@@ -1040,6 +1040,10 @@ def hay():
     for k, (x, y) in enumerate(L["hay"]):
         if in_v3(np.array([x]), np.array([y]))[0]:
             continue
+        # --- storage (self-storage, phase B): no hay stack inside the storage site (the layout put one in its yard)
+        if storage.owns(x, y):
+            continue
+        # --- end storage ---
         yaw = rng.uniform(0, math.pi)
         z = T.z(x, y)
         emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4), yaw, name=f"hay_{k}")
