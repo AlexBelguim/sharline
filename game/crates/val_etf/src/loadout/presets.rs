@@ -39,6 +39,7 @@ impl Preset {
                 agent: String::new(),
                 primary2: None,
                 sidearm: None,
+                frame: String::new(),
             },
         }
     }
@@ -153,6 +154,7 @@ pub fn default_presets(data: &GameData, agent: &str) -> Vec<Preset> {
             weapon: id.into(),
             attachments: super::model::normalize_parts(data, id, None),
         }),
+        frame: data.frames.default.clone(),
     };
     let long_gun = data
         .weapons

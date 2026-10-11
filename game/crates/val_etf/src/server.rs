@@ -445,7 +445,7 @@ pub(crate) fn new_player(
 ) -> impl Bundle {
     // The match's variant may hand out its own (the session's data carries the match's variant); else the choice
     // the player comes with (a bot's gun, `bots::bot_choice`), else the default.
-    let loadout = variant_loadout(data, data.variant, mode, None)
+    let loadout = variant_for(data, data.variant, mode, &sp)
         .or_else(|| sp.choice.as_ref().and_then(|c| loadout_from_choice(data, c, mode).ok()))
         .unwrap_or_else(|| default_loadout(data, mode));
     (
@@ -477,6 +477,7 @@ pub fn default_choice(data: &GameData) -> LoadoutChoice {
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: d.sidearm.as_deref().map(GunChoice::new),
+        frame: data.frames.default.clone(),
     }
 }
 
@@ -494,7 +495,8 @@ fn loadout_fuel(data: &GameData, l: &Loadout) -> f32 {
 
 fn fresh_vitals(data: &GameData, l: &Loadout, mode: MatchMode) -> Vitals {
     Vitals {
-        health: Health::new(data.armor.zone_hp),
+        // The frame's max HP (`frames.ron` hp_mult; HOVER has less).
+        health: Health::new(data.frame_zone_hp(&l.frame)),
         halo: HaloState::full(&l.halo),
         wounds: Wounds::default(),
         respawn_s: 0.0,
@@ -576,6 +578,10 @@ pub enum LoadoutError {
     },
     /// A gun in a slot it does not go in (a sidearm as a main gun, a rifle as the sidearm).
     WrongSlot,
+    /// A frame (`frames.ron`) that does not exist.
+    UnknownFrame,
+    /// A frame kept out of the loadout until its art exists (HOVER).
+    HiddenFrame,
 }
 
 /// Build a loadout from a client's choice (the Loadout screen checks the same rules before CONFIRM).
@@ -619,6 +625,11 @@ fn build_loadout(
     if !choice.halo.within_caps(data.armor.loadout_tier_caps) {
         return Err(LoadoutError::TierCap);
     }
+    // The frame: an offered one (empty: a loadout from before frames, the default).
+    let frame = vetf_sim::frame::check_pick(&data.frames, &choice.frame).map_err(|r| match r {
+        vetf_sim::frame::FrameRefusal::Unknown => LoadoutError::UnknownFrame,
+        vetf_sim::frame::FrameRefusal::Hidden => LoadoutError::HiddenFrame,
+    })?;
     let choice = &choice.for_mode(data, mode);
     for m in &choice.mags {
         data.ammo_for(spec, *m).filter(|a| a.player_loadout).ok_or(LoadoutError::Ammo)?;
@@ -680,7 +691,8 @@ fn build_loadout(
     let armor = data.armor.resolve_halo(&choice.halo);
     Ok(Loadout::new(weapon, &armor, data.items.kit(mode))
         .with_throws(data.rules.throw_kit(mode))
-        .with_arms(primary2.map(|g| g.0), sidearm.map(|g| g.0)))
+        .with_arms(primary2.map(|g| g.0), sidearm.map(|g| g.0))
+        .with_frame(frame))
 }
 
 /// The running match's rules (full rules before the match entity exists).
@@ -738,6 +750,8 @@ pub fn variant_loadout(
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: None,
+        // A variant fixes the guns, not the body: the pick's frame where it is one players may pick.
+        frame: pick.and_then(|p| vetf_sim::frame::check_pick(&data.frames, &p.frame).ok()).unwrap_or("").into(),
     };
     match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
@@ -746,6 +760,17 @@ pub fn variant_loadout(
             None
         }
     }
+}
+
+/// [`variant_loadout`] on a player: their own frame comes with them (the last loadout they sent), since a variant fixes
+/// the guns, not the body.
+fn variant_for(data: &GameData, variant: Variant, mode: MatchMode, sp: &ServerPlayer) -> Option<Loadout> {
+    let l = variant_loadout(data, variant, mode, sp.variant_pick.as_ref())?;
+    let own = sp.choice.as_ref().and_then(|c| vetf_sim::frame::check_pick(&data.frames, &c.frame).ok());
+    Some(match own {
+        Some(frame) => l.with_frame(frame),
+        None => l,
+    })
 }
 
 /// Deterministic shield-bypass roll for one hit (shooter, shot number, victim).
@@ -819,7 +844,9 @@ fn receive_hellos(
                 match loadout_within(&data, &hello.loadout, mode, budget) {
                     Ok(l) => {
                         // A variant with its own loadout (SKYSHOT) overrides the pick; the pick is kept for later.
-                        let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref()).unwrap_or(l);
+                        let own = l.frame.clone();
+                        let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref())
+                            .map_or(l, |v| v.with_frame(own));
                         info!("{}: loadout {}", info.name, loadout_words(&data, &l));
                         equip(&data, l, mode, (lo, w, it, v, mv));
                         // Kept for every respawn (a LoadoutUpdate replaces it).
@@ -867,7 +894,11 @@ fn receive_loadout_updates(
                 // player's own loadout, and only its chosen slots count (`variant_loadout`).
                 if let Some(f) = fixed.filter(|f| !f.choose.is_empty() && f.weapon == update.loadout.weapon) {
                     sp.variant_pick = Some(update.loadout.clone());
-                    let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref());
+                    // The frame picked on that screen is the player's frame, in the variant and after it.
+                    if let Some(c) = sp.choice.as_mut() {
+                        c.frame = update.loadout.frame.clone();
+                    }
+                    let l = variant_for(&data, variant, mode, &sp);
                     info!(
                         "{}: {} pick {:?}",
                         info.name,
@@ -3106,7 +3137,7 @@ fn respawn_players(
         }
         // The variant's own loadout (SKYSHOT), else the player's choice as this mode takes it (a lobby mode change
         // reshapes it), else the default.
-        if let Some(l) = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref()) {
+        if let Some(l) = variant_for(&data, variant, mode, &sp) {
             lo.0 = l;
         } else {
             match sp.choice.as_ref().map(|c| loadout_within(&data, c, mode, budget)) {
@@ -3640,6 +3671,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         }
     }
 
@@ -3656,6 +3688,7 @@ mod tests {
             agent: String::new(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         }
     }
 
@@ -3772,6 +3805,70 @@ mod tests {
                 "{mode:?}: back in"
             );
         }
+    }
+
+    /// Frames (DIRECTION_LOG 24): the host takes an offered frame onto the life's loadout, opens a loadout from before
+    /// frames (no frame) on the default, and refuses an unknown frame or one kept out of the loadout (HOVER, until its
+    /// art exists), in every mode. Once HOVER is offered it goes through, and its life starts at its own max HP.
+    #[test]
+    fn the_host_checks_the_picked_frame() {
+        let d = GameData::embedded();
+        for mode in MatchMode::ALL {
+            let mut c = picks("ar7_mako", 1, AmmoChoice::STANDARD, &[]);
+            let l = super::loadout_from_choice(&d, &c, mode).unwrap();
+            assert_eq!(l.frame, "standard", "{mode:?}: no frame is the default");
+            c.frame = "rearview".into();
+            let l = super::loadout_from_choice(&d, &c, mode).unwrap();
+            assert_eq!(l.frame, "rearview", "{mode:?}");
+            assert_eq!(fresh_vitals(&d, &l, mode).health.max, d.armor.zone_hp, "REARVIEW keeps the full HP");
+            c.frame = "hover".into();
+            assert_eq!(super::loadout_from_choice(&d, &c, mode).err(), Some(LoadoutError::HiddenFrame), "{mode:?}");
+            c.frame = "x-ray".into();
+            assert_eq!(super::loadout_from_choice(&d, &c, mode).err(), Some(LoadoutError::UnknownFrame), "{mode:?}");
+        }
+        let mut shown = d.clone();
+        shown.frames.frames.iter_mut().for_each(|f| f.hidden = false);
+        let c = LoadoutChoice { frame: "hover".into(), ..picks("ar7_mako", 1, AmmoChoice::STANDARD, &[]) };
+        let l = super::loadout_from_choice(&shown, &c, MatchMode::Tdm).unwrap();
+        let v = fresh_vitals(&shown, &l, MatchMode::Tdm);
+        for z in Zone::ALL {
+            assert!((v.health.max[z] - d.armor.zone_hp[z] * 0.8).abs() < 1e-4, "{z:?}: HOVER's 80 %");
+            assert_eq!(v.health.hp[z], v.health.max[z], "{z:?}: a life starts full");
+        }
+        assert_eq!(l.body(&shown), 1, "and its compact hitboxes");
+        assert_eq!(default_choice(&d).frame, "standard");
+    }
+
+    /// A variant fixes the guns, not the body: SKYSHOT's own loadout wears the frame the player picked (their loadout,
+    /// or their pick on the variant's screen); a frame they may not pick falls back to the default.
+    #[test]
+    fn a_variants_own_loadout_keeps_the_players_frame() {
+        let d = GameData::embedded().with_variant(Variant::Skyshot);
+        let mut sp = ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Local(0));
+        assert_eq!(variant_for(&d, Variant::Skyshot, MatchMode::Tdm, &sp).unwrap().frame, "standard");
+        sp.choice = Some(LoadoutChoice { frame: "rearview".into(), ..default_choice(&d) });
+        let l = variant_for(&d, Variant::Skyshot, MatchMode::Tdm, &sp).unwrap();
+        assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("rearview", "vk50_warden"));
+        sp.choice = Some(LoadoutChoice { frame: "hover".into(), ..default_choice(&d) });
+        assert_eq!(variant_for(&d, Variant::Skyshot, MatchMode::Tdm, &sp).unwrap().frame, "standard");
+        let pick = LoadoutChoice { frame: "rearview".into(), ..default_choice(&d) };
+        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, Some(&pick)).unwrap();
+        assert_eq!(l.frame, "rearview", "a pick on the variant's own screen");
+        assert!(variant_for(&d, Variant::Standard, MatchMode::Tdm, &sp).is_none(), "Standard: the player's loadout");
+    }
+
+    /// Test bots wear STANDARD, whatever gun the tuning gives them.
+    #[test]
+    fn bots_wear_the_standard_frame() {
+        let d = GameData::embedded();
+        let t = vetf_sim::bot::BotTuning::embedded();
+        for n in 0..4 {
+            if let Some(c) = crate::bots::bot_choice(&d, &t, n) {
+                assert_eq!(c.frame, "standard", "bot {n}");
+                assert!(super::loadout_from_choice(&d, &c, MatchMode::Tdm).is_ok_and(|l| l.frame == "standard"));
+            }
+        }
+        assert_eq!(default_loadout(&d, MatchMode::Ffa).frame, "standard", "a bot without a gun of its own");
     }
 
     /// SKYSHOT (playtest round 4): the host gives everyone the Warden with its 6-12x scope, no halo and no

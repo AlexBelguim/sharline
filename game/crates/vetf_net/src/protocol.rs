@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 27;
+pub const PROTOCOL_VERSION: u64 = 28;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -138,6 +138,12 @@ pub struct PlayerNet {
 /// it is kept until the match ends; `None` in the lobby. The gun range: the one picked on the Loadout screen.
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 pub struct PlayerAgent(pub Option<String>);
+
+/// The player's ultimate (frames, `vetf_sim::frame`): its charge, whether it runs, how often it fired. The host
+/// charges it (time alive, damage dealt, kills) and fires it ([`UltimateRequest`]); everyone sees it (the HUD meter).
+/// Every player has one; a frame without an ultimate keeps it empty.
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub struct PlayerAbility(pub vetf_sim::frame::AbilityState);
 
 /// A thing lying in the world to pick up (weapon slots round: a thrown knife), as the host has it. One replicated
 /// entity each; it goes when someone takes it (F, or walking over it) or it ages out.
@@ -331,6 +337,10 @@ pub struct LoadoutChoice {
     /// The SIDEARM (`None`: none). A loadout saved before sidearms gets the default one.
     #[serde(default = "default_sidearm")]
     pub sidearm: Option<GunChoice>,
+    /// The frame: the body, with its passive and ultimate (`frames.ron` id; DIRECTION_LOG 24). Empty: the default
+    /// frame (a loadout saved before frames). The host refuses an unknown or hidden one.
+    #[serde(default)]
+    pub frame: String,
 }
 
 /// An extra gun of a loadout (PRIMARY 2, the SIDEARM): which, and its parts (categories left out take its defaults).
@@ -553,6 +563,11 @@ pub enum StreakNews {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RespawnRequest;
 
+/// Client -> host: fire my ultimate (the Ultimate key, X by default). The host fires it if this life's frame has one
+/// and it is fully charged ([`PlayerAbility`]); otherwise nothing happens.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UltimateRequest;
+
 /// Host -> everyone but the shooter: draw a tracer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShotFx {
@@ -665,6 +680,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<Score>().replicate();
         app.component::<PlayerNet>().replicate();
         app.component::<PlayerAgent>().replicate();
+        app.component::<PlayerAbility>().replicate();
         app.component::<MatchState>().replicate();
         app.component::<PlayerKey>().replicate();
         app.component::<WorldPickup>().replicate();
@@ -689,6 +705,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<LobbyAction>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShotClaim>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<RespawnRequest>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<UltimateRequest>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<TickRate>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<HitConfirm>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<DamageTaken>().add_direction(NetworkDirection::ServerToClient);
@@ -811,6 +828,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: "rearview".into(),
         };
         roundtrip(&Hello { name: "KESTREL_YOU".into(), loadout: choice.clone(), data_fingerprint: d.fingerprint });
         roundtrip(&LoadoutUpdate { loadout: choice });
@@ -1029,6 +1047,7 @@ mod tests {
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         roundtrip(&LoadoutUpdate { loadout: choice.clone() });
         let bytes = roundtrip(&choice);
@@ -1057,6 +1076,7 @@ mod tests {
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
+            frame: "rearview".into(),
         };
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let kit = d.rules.fixed_loadout(mode).unwrap();
@@ -1066,6 +1086,7 @@ mod tests {
             assert_eq!(s.halo, HaloChoice::of_tier(kit, 3), "{mode:?}: head 3 makes T3, on the one core");
             assert_eq!(s.halo.core, Core::Mender);
             assert_eq!((&s.weapon, &s.attachments), (&rich.weapon, &rich.attachments), "the gun stays free");
+            assert_eq!(s.frame, rich.frame, "{mode:?}: the frame is the player's own pick");
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
             roundtrip(&LoadoutUpdate { loadout: s });
         }
@@ -1082,9 +1103,36 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 27,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27"
+            PROTOCOL_VERSION, 28,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 28"
         );
+    }
+
+    /// Frames (DIRECTION_LOG 24): the picked frame rides in the loadout choice and the life's loadout, the ultimate's
+    /// state on every player, and the Ultimate key's request survive the wire. A loadout saved before frames opens on
+    /// the default frame (an empty id).
+    #[test]
+    fn frames_roundtrip() {
+        use vetf_sim::frame::AbilityState;
+        let d = GameData::embedded();
+        let loadout = Loadout::default_for(&d, MatchMode::Tdm).with_frame("rearview");
+        roundtrip(&PlayerLoadout(loadout.clone()));
+        let bytes = postcard::to_allocvec(&PlayerLoadout(loadout)).unwrap();
+        let back: PlayerLoadout = postcard::from_bytes(&bytes).unwrap();
+        assert_eq!(back.0.frame, "rearview");
+        roundtrip(&PlayerAbility::default());
+        roundtrip(&PlayerAbility(AbilityState { charge: 62.5, active_s: 1.25, fired: 3 }));
+        assert_eq!(roundtrip(&UltimateRequest).len(), 0, "a unit message: no payload");
+        let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
+                   halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
+        let c: LoadoutChoice = ron::from_str(old).unwrap();
+        assert_eq!(c.frame, "", "a loadout from before frames: the default frame");
+        assert_eq!(d.frame(&c.frame).id, "standard");
+        let picked = LoadoutChoice { frame: "rearview".into(), ..c };
+        roundtrip(&LoadoutUpdate { loadout: picked.clone() });
+        let text = ron::to_string(&picked).unwrap();
+        assert_eq!(ron::from_str::<LoadoutChoice>(&text).unwrap().frame, "rearview", "a saved preset keeps it");
+        assert_eq!(picked.for_mode(&d, MatchMode::Tdm).frame, "rearview", "every mode keeps the pick");
     }
 
     /// Friends (DIRECTION_LOG 22): a client tells the host its profile key, and every player's key rides on their
@@ -1361,6 +1409,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: Some(GunChoice { weapon: "vk50_warden".into(), attachments: vec!["optic_sniper".into()] }),
             sidearm: Some(GunChoice { weapon: "hc50_mastiff".into(), attachments: vec!["supp_50".into()] }),
+            frame: "standard".into(),
         };
         roundtrip(&LoadoutUpdate { loadout: choice.clone() });
         roundtrip(&LoadoutUpdate { loadout: LoadoutChoice { sidearm: None, primary2: None, ..choice.clone() } });

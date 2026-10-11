@@ -216,6 +216,8 @@ fn cli_bots(
 pub(crate) fn bot_choice(data: &vetf_sim::GameData, t: &BotTuning, n: u32) -> Option<LoadoutChoice> {
     let gun = t.gun(n)?;
     let mut c = crate::server::default_choice(data);
+    // Bots wear the baseline frame (no passive, no ultimate).
+    c.frame = data.frames.offered_or_default(vetf_sim::frame::STANDARD).into();
     if c.weapon != gun.weapon {
         c.weapon = gun.weapon.clone();
         c.attachments.clear();
