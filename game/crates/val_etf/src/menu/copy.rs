@@ -330,6 +330,7 @@ mod tests {
             agent: crate::config::DEFAULT_AGENT.into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         }
     }
 

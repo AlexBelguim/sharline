@@ -384,6 +384,7 @@ pub fn loadout_choice(cli: &Cli, data: &GameData) -> vetf_net::LoadoutChoice {
         agent: DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: vetf_net::default_sidearm().filter(|_| d.sidearm.is_some()),
+        frame: data.frames.default.clone(),
     }
 }
 
