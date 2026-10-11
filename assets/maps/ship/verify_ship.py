@@ -133,13 +133,18 @@ def main():
             idx = p.get("indices")
             tris += (doc["accessors"][idx]["count"] if idx is not None else doc["accessors"][p["attributes"]["POSITION"]]["count"]) // 3
     mats_no_phys = [m.get("name") for m in doc.get("materials", []) if "phys" not in m.get("extras", {})]
+    for im in doc.get("images", []):
+        if "uri" in im and not (GAME / im["uri"]).is_file():
+            problems.append("missing image " + im["uri"])
+    tex_bytes = sum(p.stat().st_size for p in (GAME / "textures").glob("*")) if (GAME / "textures").exists() else 0
+    rep["textures_mb"] = round(tex_bytes / 1e6, 2)
     rep.update(nodes=len(nodes), meshes=len(doc["meshes"]), primitives=prims, triangles=tris, lights=len(lights),
                materials=len(doc.get("materials", [])), images=len(doc.get("images", [])),
                materials_without_phys=mats_no_phys, glb_mb=round((GAME / "ship_interior.glb").stat().st_size / 1e6, 2),
                sockets=len(sockets["sockets"]),
                shadowed_lights=[n.get("name") for n in nodes if n.get("extras", {}).get("shadows")])
     rep["problems"] = problems
-    (HERE / "verify_report.json").write_text(json.dumps(rep, indent=1) + "\n", encoding="utf8")
+    (HERE / "verify_report.json").write_text(json.dumps(rep, indent=1) + "\n", encoding="utf8", newline="\n")
     print(json.dumps({k: v for k, v in rep.items() if k != "problems"}, indent=1))
     print("PROBLEMS:", len(problems))
     for p in problems[:40]:

@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector
 
 import ship_dressing as D
 from ship_lib import (T, box, col_box, col_obox, col_prism, cylinder, emit, frame, in_room, light, loft, loft_bm,
-                      look_at, node_extras, ring, room, rr_ring, rrect, slab, socket, sweep, wall_frame)
+                      look_at, node_extras, ring, room, rr_ring, rrect, slab, socket, sweep, tube, ellipsoid, wall_frame)
 from ship_shell import H, aisle_profile, ceiling_panel
 
 A, DEP, CY, ZS, B, NEXP = 3.6, 3.3, 3.3, 0.72, 2.4, 2.6
@@ -318,11 +318,9 @@ def console_details():
             for k in range(2):
                 x = -.07 + k * .14
                 cylinder("slate_d", (0, 0, 0), .03, .03, seg=10, M=F @ T(x, .035, 0, rx=-90))
-                from ship_lib import tube
                 p0 = F @ Vector((x, .05, 0))
                 p1 = F @ Vector((x, .19, .05))
                 tube("steel", [tuple(p0), tuple(p1)], .011, 6)
-                from ship_lib import ellipsoid
                 ellipsoid("paint_clay" if k == 0 else "wood", tuple(p1), (.024, .024, .03), seg=10, rings=6)
     # little status lights along the console lip
     for t in range(-74, 75, 6):
@@ -330,7 +328,6 @@ def console_details():
             continue
         p = con_pt(t, .672, ZS - .11)
         key = "led_sage" if (t // 6) % 3 else "led_honey"
-        from ship_lib import ellipsoid
         ellipsoid(key, tuple(p), (.012, .012, .008), seg=8, rings=4)
 
 
@@ -366,7 +363,6 @@ def side_console(x, y0, y1, side):
     F = frame((x, (y0 + y1) / 2 - .12, .672), (1, 0, 0) if side > 0 else (1, 0, 0), (0, 0, 1))
     slab("slate", rrect(-.11, .11, -.16, .16, .03, 2), 0, .012, F)
     slab("scr_gauges", rrect(-.09, .09, -.13, .13, .02, 2), .012, .016, F, uv_fit="front")
-    from ship_lib import tube, ellipsoid
     p0 = Vector((x, y1 - .15, .67))
     p1 = Vector((x + side * .02, y1 - .2, .86))
     tube("steel", [tuple(p0), tuple(p1)], .013, 6)

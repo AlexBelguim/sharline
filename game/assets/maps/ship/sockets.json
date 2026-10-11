@@ -8,7 +8,7 @@
    "room": "aisle",
    "position_design": [
     0.5,
-    20.9,
+    20.6,
     0.0
    ],
    "forward_design": [
@@ -19,7 +19,7 @@
    "position_bevy": [
     0.5,
     0.0,
-    -20.9
+    -20.6
    ],
    "forward_bevy": [
     0.0,
@@ -35,7 +35,7 @@
    "room": "aisle",
    "position_design": [
     -0.5,
-    20.9,
+    20.6,
     0.0
    ],
    "forward_design": [
@@ -46,7 +46,7 @@
    "position_bevy": [
     -0.5,
     0.0,
-    -20.9
+    -20.6
    ],
    "forward_bevy": [
     0.0,
@@ -62,7 +62,7 @@
    "room": "aisle",
    "position_design": [
     0.5,
-    19.6,
+    19.3,
     0.0
    ],
    "forward_design": [
@@ -73,7 +73,7 @@
    "position_bevy": [
     0.5,
     0.0,
-    -19.6
+    -19.3
    ],
    "forward_bevy": [
     0.0,
@@ -89,7 +89,7 @@
    "room": "aisle",
    "position_design": [
     -0.5,
-    19.6,
+    19.3,
     0.0
    ],
    "forward_design": [
@@ -100,7 +100,7 @@
    "position_bevy": [
     -0.5,
     0.0,
-    -19.6
+    -19.3
    ],
    "forward_bevy": [
     0.0,
@@ -116,7 +116,7 @@
    "room": "aisle",
    "position_design": [
     0.5,
-    18.3,
+    18.0,
     0.0
    ],
    "forward_design": [
@@ -127,7 +127,7 @@
    "position_bevy": [
     0.5,
     0.0,
-    -18.3
+    -18.0
    ],
    "forward_bevy": [
     0.0,
@@ -143,7 +143,7 @@
    "room": "aisle",
    "position_design": [
     -0.5,
-    18.3,
+    18.0,
     0.0
    ],
    "forward_design": [
@@ -154,7 +154,7 @@
    "position_bevy": [
     -0.5,
     0.0,
-    -18.3
+    -18.0
    ],
    "forward_bevy": [
     0.0,
@@ -170,7 +170,7 @@
    "room": "aisle",
    "position_design": [
     0.5,
-    17.0,
+    16.7,
     0.0
    ],
    "forward_design": [
@@ -181,7 +181,7 @@
    "position_bevy": [
     0.5,
     0.0,
-    -17.0
+    -16.7
    ],
    "forward_bevy": [
     0.0,
@@ -197,7 +197,7 @@
    "room": "aisle",
    "position_design": [
     -0.5,
-    17.0,
+    16.7,
     0.0
    ],
    "forward_design": [
@@ -208,7 +208,7 @@
    "position_bevy": [
     -0.5,
     0.0,
-    -17.0
+    -16.7
    ],
    "forward_bevy": [
     0.0,
@@ -960,6 +960,212 @@
    ],
    "fov_v_deg": 60.0,
    "note": "third person: Rain left of centre with halo and weight class readable; the open locker door with SCREEN_locker on the right half"
+  },
+  {
+   "name": "HATCH_drop_pod",
+   "kind": "hatch",
+   "room": "hold",
+   "position_design": [
+    0.0,
+    22.0,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.0,
+    0.0,
+    -22.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "note": "belly hatch over the docked drop pod; guests climb up here and step off toward the nose (SPAWN_PAD_*)",
+   "cover": "HATCH_drop_pod_cover",
+   "pod_top_design": [
+    0.0,
+    22.0,
+    -1.0
+   ]
+  },
+  {
+   "name": "STATION_range",
+   "kind": "station",
+   "room": "hold",
+   "position_design": [
+    0,
+    23.15,
+    0
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0,
+    0,
+    -23.15
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "key": "G",
+   "tab": "",
+   "sit": false,
+   "cam": "CAM_range",
+   "note": "pick up the practice gun (GUN_practice); it returns to the table when the shooter walks 2 m off the lane",
+   "lane_min_design": [
+    -0.75,
+    23.0
+   ],
+   "lane_max_design": [
+    0.75,
+    31.3
+   ],
+   "one_shooter": true
+  },
+  {
+   "name": "CAM_range",
+   "kind": "camera",
+   "room": "hold",
+   "position_design": [
+    0.0,
+    23.15,
+    1.62
+   ],
+   "forward_design": [
+    0.0,
+    0.9992,
+    -0.0407
+   ],
+   "position_bevy": [
+    0.0,
+    1.62,
+    -23.15
+   ],
+   "forward_bevy": [
+    0.0,
+    -0.0407,
+    -0.9992
+   ],
+   "fov_v_deg": 55.0,
+   "note": "first person with the practice gun, down the lane"
+  },
+  {
+   "name": "GUN_practice",
+   "kind": "gun_rest",
+   "room": "hold",
+   "position_design": [
+    0,
+    23.7,
+    0.79
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0,
+    0.79,
+    -23.7
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "note": "the practice gun rests here, muzzle down the lane"
+  },
+  {
+   "name": "TARGET_range",
+   "kind": "target",
+   "room": "hold",
+   "position_design": [
+    0,
+    30.987,
+    1.3
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0,
+    1.3,
+    -30.987
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "radius_m": 0.4,
+   "note": "shots are cosmetic: they mark the board only"
+  },
+  {
+   "name": "STATION_range_stool",
+   "kind": "station",
+   "room": "hold",
+   "position_design": [
+    -1.15,
+    23.65,
+    0
+   ],
+   "forward_design": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    -1.15,
+    0,
+    -23.65
+   ],
+   "forward_bevy": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "F",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_range_stool"
+  },
+  {
+   "name": "CAM_range_stool",
+   "kind": "camera",
+   "room": "hold",
+   "position_design": [
+    -2.0,
+    22.8,
+    1.55
+   ],
+   "forward_design": [
+    0.5922,
+    0.7896,
+    -0.1604
+   ],
+   "position_bevy": [
+    -2.0,
+    1.55,
+    -22.8
+   ],
+   "forward_bevy": [
+    0.5922,
+    -0.1604,
+    -0.7896
+   ],
+   "fov_v_deg": 55.0
   }
  ],
  "lights": [
@@ -1221,6 +1427,120 @@
    ],
    "watts": 18,
    "range_m": 5.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_hold_0",
+   "room": "hold",
+   "type": "point",
+   "position_design": [
+    -2.3,
+    24.5,
+    4.7
+   ],
+   "watts": 45,
+   "range_m": 8.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_hold_1",
+   "room": "hold",
+   "type": "point",
+   "position_design": [
+    2.3,
+    24.5,
+    4.7
+   ],
+   "watts": 45,
+   "range_m": 8.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_hold_2",
+   "room": "hold",
+   "type": "point",
+   "position_design": [
+    -2.3,
+    29.2,
+    4.7
+   ],
+   "watts": 45,
+   "range_m": 8.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_hold_3",
+   "room": "hold",
+   "type": "point",
+   "position_design": [
+    2.3,
+    29.2,
+    4.7
+   ],
+   "watts": 45,
+   "range_m": 8.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_hold_target",
+   "room": "hold",
+   "type": "spot",
+   "position_design": [
+    0,
+    28.8,
+    3.4
+   ],
+   "watts": 40,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": 40
+  },
+  {
+   "name": "LIGHT_hold_table",
+   "room": "hold",
+   "type": "point",
+   "position_design": [
+    0,
+    23.5,
+    2.3
+   ],
+   "watts": 12,
+   "range_m": 3.5,
    "color": [
     1.0,
     0.8,

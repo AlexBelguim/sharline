@@ -1,28 +1,30 @@
 {
- "triangles": 145588,
- "draw_calls_mesh_primitives": 260,
- "mesh_nodes": 196,
- "lights": 14,
+ "triangles": 201918,
+ "draw_calls_mesh_primitives": 334,
+ "mesh_nodes": 254,
+ "lights": 20,
  "shadowed_lights": [
   "LIGHT_locker_key",
   "LIGHT_lounge_main"
  ],
- "sockets": 34,
- "collision_volumes": 171,
- "foliage_volumes": 24,
+ "sockets": 41,
+ "collision_volumes": 207,
+ "foliage_volumes": 37,
  "triangles_per_room": {
+  "hold": 38746,
   "galley": 24984,
   "lounge": 16936,
   "cockpit": 16508,
   "bunk": 11420,
-  "aisle": 10892,
+  "aisle": 10916,
   "locker": 10376,
+  "roof": 8840,
   "head": 7896,
-  "roof": 6216,
+  "workbench": 6372,
+  "hydroponics": 6028,
   "cockpitroof": 5524,
-  "hydroponics": 3472,
-  "workbench": 3388,
-  "hold": 3060,
+  "FOL_hold_hang_aft": 2528,
+  "FOL_hold_hang_fore": 2464,
   "FOL_kc_hang_stbd": 2240,
   "FOL_lounge_hang_aft": 2080,
   "FOL_kc_hang_port": 2048,
@@ -30,13 +32,24 @@
   "FOL_bunk_hang": 1792,
   "FOL_kc_canopy_stbd": 1792,
   "FOL_galley_hang": 1728,
+  "FOL_hydro_hang": 1728,
   "FOL_kc_canopy_port": 1664,
   "FOL_locker_hang": 1632,
   "FOL_lounge_shelf_vine": 800,
+  "FOL_hydro_seedlings_0_0_0": 640,
+  "FOL_hydro_seedlings_0_0_1": 640,
+  "FOL_hydro_seedlings_0_0_2": 640,
+  "FOL_hydro_seedlings_0_1_1": 640,
+  "FOL_hydro_seedlings_1_0_2": 640,
+  "FOL_hydro_seedlings_1_0_3": 640,
   "GLASS_canopy": 576,
+  "HATCH_drop_pod_cover": 520,
   "shell": 428,
   "DOOR_locker": 408,
   "FOL_locker_floor_plant": 368,
+  "FOL_hold_stack_plant_241": 352,
+  "FOL_hold_stack_plant_262": 352,
+  "FOL_hold_stack_plant_301": 352,
   "FOL_lounge_cabinet_plant": 352,
   "FOL_head_floor_plant": 336,
   "DOOR_head": 332,
@@ -47,6 +60,7 @@
   "FOL_kc_console_port": 320,
   "FOL_kc_console_stbd": 320,
   "FOL_lounge_sideboard_plant": 320,
+  "FOL_workbench_plant": 320,
   "FOL_galley_herbs": 304,
   "FOL_galley_table_plant": 304,
   "FOL_kc_shelf_plant": 304,
@@ -269,8 +283,83 @@
     0.386,
     0.497
    ]
+  },
+  {
+   "id": "metal_crate",
+   "room": "hold",
+   "position": [
+    -2.55,
+    25.0,
+    0.0
+   ],
+   "yaw_deg": 95,
+   "size_m": [
+    0.88,
+    0.588,
+    0.578
+   ]
+  },
+  {
+   "id": "cool_box",
+   "room": "hold",
+   "position": [
+    2.7,
+    27.0,
+    0.0
+   ],
+   "yaw_deg": -80,
+   "size_m": [
+    0.68,
+    0.425,
+    0.41
+   ]
+  },
+  {
+   "id": "jerry_cans",
+   "room": "hold",
+   "position": [
+    -2.65,
+    29.0,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.955,
+    0.541,
+    0.514
+   ]
+  },
+  {
+   "id": "duffel_bag",
+   "room": "hold",
+   "position": [
+    2.55,
+    23.2,
+    0.0
+   ],
+   "yaw_deg": -100,
+   "size_m": [
+    0.679,
+    0.473,
+    0.32
+   ]
+  },
+  {
+   "id": "toolbox",
+   "room": "hold",
+   "position": [
+    -2.8,
+    22.9,
+    0.0
+   ],
+   "yaw_deg": 30,
+   "size_m": [
+    0.492,
+    0.248,
+    0.267
+   ]
   }
  ],
- "glb_bytes": 17153384,
- "build_seconds": 3.4
+ "glb_bytes": 14722764,
+ "build_seconds": 5.0
 }
