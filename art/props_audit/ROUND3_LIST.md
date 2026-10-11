@@ -65,10 +65,10 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `generator_site` | site generator on a two-wheel trailer, a service door ajar | worksite office compound, the farm | P1 | no | - |
-| `generator_standby` | containerised standby generator (6 m), louvres, an exhaust stack, a door ajar | plant, substation, self-storage | P1 | no | - |
-| `fuel_tank_bunded` | bunded diesel tank on skids, a hose reel | worksite compound, the farm | P2 | no | - |
-| `jerry_cans` | three jerry cans, one tipped over | compounds, the farm, the gas station | P2 | no | - |
+| `generator_site` | site generator on a two-wheel trailer, a service door ajar | worksite office compound, the farm | P1 | no | done |
+| `generator_standby` | containerised standby generator (6 m), louvres, an exhaust stack, a door ajar | plant, substation, self-storage | P1 | no | done |
+| `fuel_tank_bunded` | bunded diesel tank on skids, a hose reel | worksite compound, the farm | P2 | no | done |
+| `jerry_cans` | three jerry cans, one tipped over | compounds, the farm, the gas station | P2 | no | done |
 
 ## Batch 3: farm and industrial (`farm`, `industrial`)
 

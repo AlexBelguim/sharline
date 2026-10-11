@@ -276,6 +276,11 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
 - **Map data.** `build_mode_check showhome_v3` is valid (198 catalog props), `collision_assembled_qa.json` is regenerated
   for the placed set-A ids, and the `vetf_sim` maps (39) and build_mode (18) tests pass.
 
+- **Batch 2, power (4 props, decor, new category `industrial`):** generator_site (a towable generator on a trailer,
+  its service door hanging open on the engine), generator_standby (a 6 m containerised set with real corrugation and a
+  roof silencer), fuel_tank_bunded (its dispenser cabinet open, the hose trailing to a nozzle in a stain) and
+  jerry_cans. Doors on decor props hang wide open, never 10-15 deg, so they do not read as lootable.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
