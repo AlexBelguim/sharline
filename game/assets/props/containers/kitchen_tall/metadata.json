@@ -41,8 +41,8 @@
   ],
   "size_m": [
     0.6099057197570801,
-    0.7597243189811707,
-    2.200000047683716
+    0.7897243499755859,
+    2.1700000762939453
   ],
   "triangles": 2256,
   "collision_volumes": 13,
@@ -52,5 +52,5 @@
     "LOOT_SLOT_2"
   ],
   "furniture_set": "sage",
-  "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+  "design": "tall larder unit, 0.6 x 2.17 m, two doors, stocked shelves"
 }

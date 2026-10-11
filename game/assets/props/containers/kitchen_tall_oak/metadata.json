@@ -41,8 +41,8 @@
   ],
   "size_m": [
     0.6087385416030884,
-    0.7548624873161316,
-    2.200000047683716
+    0.7848625183105469,
+    2.1700000762939453
   ],
   "triangles": 2744,
   "collision_volumes": 13,
@@ -52,5 +52,5 @@
     "LOOT_SLOT_2"
   ],
   "furniture_set": "oak",
-  "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+  "design": "tall larder unit, 0.6 x 2.17 m, two doors, stocked shelves"
 }

@@ -12,13 +12,13 @@
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    0.02500000037252903,
-    0.6200000047683716,
-    0.8999999761581421
+    0.017999999225139618,
+    0.6499999761581421,
+    0.9099999666213989
   ],
   "triangles": 88,
   "collision_volumes": 2,
   "loot_slots": [],
   "furniture_set": "sage",
-  "design": "run end: 25 mm end panel under a worktop return"
+  "design": "run end: 18 mm end panel under a worktop return"
 }

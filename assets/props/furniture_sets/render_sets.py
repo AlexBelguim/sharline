@@ -179,8 +179,9 @@ def lineup(s):
     LABEL_MAT = flat_mat("Label", (.9, .9, .88), .6)
     plane("Floor", (60, 60), (0, 0, 0), mat=floor_mat())
     suf = SUF[s]
-    kitchen = ["worktop_end", "kitchen_tall", "fridge_freezer", "kitchen_drawer", "kitchen_hob", "kitchen_base", "kitchen_sink",
-               "kitchen_base_1door", "kitchen_corner", "kitchen_wall_1door", "kitchen_wall", "extractor_hood"]
+    kitchen = ["worktop_end", "kitchen_tall", "fridge_freezer", "kitchen_drawer", "kitchen_hob", "dishwasher", "kitchen_sink_single",
+               "kitchen_base", "kitchen_sink", "kitchen_base_narrow", "kitchen_base_1door", "kitchen_corner", "kitchen_wall_narrow",
+               "kitchen_wall_1door", "kitchen_wall", "extractor_hood"]
     k_ids = [i + suf for i in kitchen]
     if s == "A":
         living = ["dining_table", "dining_chair_sage", "dining_chair_sage", "rug", "sofa", "armchair", "media_unit"]
@@ -220,43 +221,41 @@ def room(walls, size=(6, 6), wall_rgb=(.62, .6, .55), floor_rgb=(.32, .26, .2)):
 
 
 def kitchen(s):
-    """An L kitchen in a back-right corner: along the back wall an end panel, the tall larder, the fridge, drawers, hob
-    (hood above), 2-door unit, sink and the corner unit; down the right wall a 1-door unit and drawers; wall units."""
+    """An L kitchen in a back-right corner on the fitted-kitchen grid: along the back wall the corner unit, double sink,
+    dishwasher, hob (hood above), narrow unit, drawers, fridge-freezer and tall larder with an end panel; down the right
+    wall a 2-door unit and an end panel; wall units 0.54 m above the worktop, tops level with the tall unit."""
     reset(sun=2.2)
     global LABEL_MAT
     LABEL_MAT = flat_mat("Label", (.9, .9, .88), .6)
     suf = SUF[s]
     P = lambda i: i + suf  # noqa: E731
-    yw = .30                                # back wall plane; floor units' pivot y = 0
+    yw = .30                                # back wall plane; floor units' pivot y = 0 (half their 0.6 m depth)
     xc = 1.35                               # corner unit pivot x; right wall at xc + .45
     xr = xc + .45
     room((yw, None, xr), floor_rgb=(.36, .30, .22) if s != "C" else (.22, .22, .23))
     x = xc - .45                            # left edge of the corner unit
-    run = [("kitchen_sink", .9), ("kitchen_base", .9), ("kitchen_hob", .6), ("kitchen_drawer", .6), ("fridge_freezer", .6),
-           ("kitchen_tall", .6)]
+    run = [("kitchen_sink", .9), ("dishwasher", .6), ("kitchen_hob", .6), ("kitchen_base_narrow", .3), ("kitchen_drawer", .6),
+           ("fridge_freezer", .6), ("kitchen_tall", .6)]
     xs = {}
     for item, w in run:
         cx = x - w / 2
         xs[item] = cx
         place(P(item), (cx, 0, 0))
         x -= w
-    place(P("worktop_end"), (x - .0125, 0, 0))
+    place(P("worktop_end"), (x - .009, 0, 0))
     place(P("kitchen_corner"), (xc, 0, 0))
-    # down the right wall (units face -X: yaw -90; their back on the right wall)
-    y = 0 + .30 - .9                        # the corner unit's side arm ends here
-    for item, w in (("kitchen_base_1door", .6), ("kitchen_drawer", .6)):
-        place(P(item), (xr - .30, y - w / 2, 0), -90)
-        y -= w
-    place(P("worktop_end"), (xr - .30, y - .0125, 0), -90)
-    # wall units at 1.45 m (back face on the wall), the hood over the hob at 1.55 m
-    place(P("kitchen_wall"), (xs["kitchen_sink"], yw, 1.45))
-    place(P("kitchen_wall_1door"), (xs["kitchen_drawer"], yw, 1.45))
-    place(P("kitchen_wall"), (xs["kitchen_base"], yw, 1.45)) if s == "C" else None
+    # down the right wall (units face -X: yaw -90, their back on the right wall), starting 0.9 m out from the back wall
+    y = yw - .9
+    place(P("kitchen_base"), (xr - .30, y - .45, 0), -90)
+    place(P("worktop_end"), (xr - .30, y - .9 - .009, 0), -90)
+    # wall units at 1.45 m (back face on the wall), the hood over the hob with its canopy at 1.55 m
+    place(P("kitchen_wall_1door"), (xs["dishwasher"], yw, 1.45))
     place(P("extractor_hood"), (xs["kitchen_hob"], yw, 1.55))
-    place(P("kitchen_wall_1door"), (xr, -.9, 1.45), -90)
-    # a pendant lit over the room
-    place("pendant_cage" if s == "C" else P("pendant_dome"), (-.3, -1.6, 2.6), 0, None, 1.0)
-    camera((-2.6, -4.6, 1.75), (.2, .0, 1.0), 26)
+    place(P("kitchen_wall_narrow"), (xs["kitchen_base_narrow"], yw, 1.45))
+    place(P("kitchen_wall_1door"), (xs["kitchen_drawer"], yw, 1.45))
+    place(P("kitchen_wall"), (xr, y - .45, 1.45), -90)
+    place("pendant_cage" if s == "C" else P("pendant_dome"), (-.4, -1.7, 2.6), 0, None, 1.0)
+    camera((-3.2, -5.0, 1.75), (-.2, .0, 1.0), 24)
     render("kitchen_" + s)
 
 

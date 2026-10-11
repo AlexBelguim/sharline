@@ -41,8 +41,8 @@
   ],
   "size_m": [
     0.9180735349655151,
-    0.7248242497444153,
-    0.9800000190734863
+    0.7548242211341858,
+    0.9900000095367432
   ],
   "triangles": 1632,
   "collision_volumes": 10,
@@ -51,5 +51,5 @@
     "LOOT_SLOT_1"
   ],
   "furniture_set": "sage",
-  "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+  "design": "2-door floor unit, 0.9 m, worktop at 0.91 m"
 }

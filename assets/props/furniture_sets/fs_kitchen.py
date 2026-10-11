@@ -1,9 +1,11 @@
 """Kitchen units for the furniture sets: one modular system, three styles.
 
-Grid: floor units have their back face at y = +0.30, carcass front at y = -0.27, door fronts at y = -0.29 and the
-worktop front at y = -0.32; the worktop top is at Z = 0.90 and the plinth is 0.10 high, recessed 35 mm. Widths are
-multiples of 0.3 m: 0.6 (1-door, drawers, hob, tall, fridge), 0.9 (2-door, sink), 0.9 x 0.9 (L corner). Wall units are
-0.75 high and 0.33 deep with their back face at y = 0; hung at 1.45 m their tops meet the 2.2 m tall unit.
+Grid (the Showhome v3 fitted-kitchen grid, assets/maps/showhome_v3/kitchens.json, so a set swaps into its slots 1:1):
+floor units are 0.60 deep with their back face at y = +0.30 (the pivot is the slot point, half the depth from the
+wall), carcass front at y = -0.30, door fronts at y = -0.32, a 0.65 deep worktop to y = -0.35, its top at Z = 0.91; the
+plinth is 0.08 high, recessed 50 mm. Widths are multiples of 0.3 m: 0.3 (narrow), 0.6 (1-door, drawers, hob, single
+sink, dishwasher, tall, fridge), 0.9 (2-door, double sink), 0.9 x 0.9 (L corner). Wall units are 0.72 high and 0.34
+deep with their back face at y = 0; hung at 1.45 m (0.54 m above the worktop) their tops meet the 2.17 m tall unit.
 
 Every door and drawer is a real part: OPEN_DOOR_n on its true hinge (left / right edge, or the bottom edge for an oven
 door) exported ajar 10-15 deg, OPEN_DRAWER_n out 3-5 cm, with LOOT_SLOT_n inside on a shelf or a drawer floor.
@@ -17,11 +19,11 @@ import fs_clutter as K
 import fs_lib as F
 
 BL = F.BL
-BACK, CF, TD = .30, -.27, .019
+BACK, CF, TD = .30, -.30, .019
 YB = CF - .001          # door back face
-YF = YB - TD            # door front face (-0.29)
-WTF, ZT, PL, B = -.32, .90, .10, .018
-WALL_D, WALL_H = .31, .75
+YF = YB - TD            # door front face (-0.32)
+WTF, ZT, PL, B = -.35, .91, .08, .018
+WALL_D, WALL_H = .32, .72
 
 
 def zt(S):
@@ -74,7 +76,7 @@ def carcass(S, x0, x1, z1, y0=CF, y1=BACK, z0=PL, top=True, sides=(True, True), 
 
 
 def plinth(x0, x1, knocked=False, legs=True):
-    y = CF + .035
+    y = CF + .05
     if knocked:
         # the kick board has come off its clips: it leans forward from its bottom edge
         m = Matrix.Translation((0, y - .016, 0)) @ Matrix.Rotation(math.radians(-28), 4, "X") @ \
@@ -171,8 +173,9 @@ def base_sink(S, w=.9, seed=3):
     F.bx("Top_Rail", (x0 + B, CF, z1 - .05), (x1 - B, CF + .035, z1), "inner", .002, col=True)
     F.bx("Top_Rail", (x0 + B, BACK - .07, z1 - .05), (x1 - B, BACK - .008, z1), "inner", .002, col=True)
     plinth(x0, x1)
-    # bowl opening (inner) and outer (the worktop cut-out)
-    bc, bw, depth = -.13, .40, .18
+    # bowl opening (inner) and outer (the worktop cut-out); the 0.6 m single sink has no drainer
+    single = w < .7
+    bc, bw, depth = (0.0, .42, .18) if single else (-.13, .40, .18)
     ix0, ix1 = bc - bw / 2, bc + bw / 2
     iy0, iy1 = -.215, .175
     wt = .008
@@ -185,13 +188,13 @@ def base_sink(S, w=.9, seed=3):
     ceramic = S["sink"] == "ceramic"
     dt = .012 if ceramic else .004
     sm = "sink"
-    dx0, dx1, dy0, dy1 = ix0 - .035, .405, iy0 - .03, iy1 + .04
+    dx0, dx1, dy0, dy1 = ix0 - .035, (ix1 + .035 if single else .405), iy0 - .03, iy1 + .04
     # the sink deck lies on the worktop round the bowl, with the drainer on the right
     F.bx("Sink_Deck", (dx0, dy0, ZT), (ix0, dy1, ZT + dt), sm, .002)
     F.bx("Sink_Deck", (ix1, dy0, ZT), (dx1, dy1, ZT + dt), sm, .002)
     F.bx("Sink_Deck", (ix0, dy0, ZT), (ix1, iy0, ZT + dt), sm, .002)
     F.bx("Sink_Deck", (ix0, iy1, ZT), (ix1, dy1, ZT + dt), sm, .002)
-    for k in range(6):
+    for k in range(0 if single else 6):
         x = ix1 + .045 + k * .042
         F.bx("Drainer_Rib", (x - .006, iy0 + .02, ZT + dt), (x + .006, iy1 - .03, ZT + dt + .003), sm, .002)
     # bowl walls and floor below the deck
@@ -218,16 +221,23 @@ def base_sink(S, w=.9, seed=3):
     # left behind: plates and a mug in the bowl, a glass on the drainer, a stain on the worktop
     K.plate_stack((bc - .02, byc + .01, zf + .0042), 2, .1, 15)            # resting on the drain
     K.mug((bc + .13, byc - .12, zf), 10, "accent", toppled=True)
-    K.glass_tumbler((ix1 + .12, .0, ZT + dt + .003))
-    F.stain("Stain", .33, -.24, ZT, .045, seed)
+    if single:
+        F.stain("Stain", .2, -.31, ZT, .03, seed)
+    else:
+        K.glass_tumbler((ix1 + .12, .0, ZT + dt + .003))
+        F.stain("Stain", .33, -.24, ZT, .045, seed)
     # under the sink: the trap and a cleaning bottle
     zt_ = zf - wt
     F.tube("Trap", [(bc, byc, zt_), (bc, byc, zt_ - .08), (bc, byc + .03, zt_ - .14), (bc, byc + .08, zt_ - .15),
                     (bc, byc + .12, zt_ - .10), (bc, BACK - .008, zt_ - .10)], .02, "dark", 10)
-    K.bottle((.25, .1, PL + B), 30, mat="accent", h=.24)
-    doors(S, 2, x0, x1, PL + .003, z1 - .004, ajars=(12, 11))
-    BL.slot(F.R(), (-.2, .03, PL + B + .03), 0)
-    BL.slot(F.R(), (.12, -.05, PL + B + .03), 1)
+    K.bottle((x1 - .1, .1, PL + B), 30, mat="accent", h=.24)
+    if single:
+        doors(S, 1, x0, x1, PL + .003, z1 - .004, ajars=(12,))
+        BL.slot(F.R(), (-.12, -.05, PL + B + .03), 0)
+    else:
+        doors(S, 2, x0, x1, PL + .003, z1 - .004, ajars=(12, 11))
+        BL.slot(F.R(), (-.2, .03, PL + B + .03), 0)
+        BL.slot(F.R(), (.12, -.05, PL + B + .03), 1)
 
 
 def cooktop(S, x0, x1):
@@ -348,7 +358,7 @@ def base_corner(S, seed=5):
     # inner corner post where the two fronts meet
     F.bx("Corner_Post", (xs - .001, CF - .001, PL + B), (xs + .035, CF + .035, z1 - B), "carcass", .002)
     # plinth round the L, legs
-    yp, xp = CF + .035, xs + .035
+    yp, xp = CF + .05, xs + .05
     F.bx("Plinth", (-xw, yp - .016, 0), (xp, yp, PL), "plinth", .002, col="wood_thin")
     F.bx("Plinth", (xp - .016, ys, 0), (xp, yp - .016, PL), "plinth", .002, col="wood_thin")
     for p in ((-xw + .06, BACK - .06), (xw - .06, BACK - .06), (xw - .06, ys + .06)):
@@ -416,8 +426,61 @@ def l_door(S, x0, xb, y1, z0, z1, ajar=-12.0):
                  parent=ob)
 
 
-def tall_unit(S, w=.6, H=2.2, seed=6):
-    """A tall larder unit: carcass to 2.2 m, two doors (lower and upper), five shelves of tins, jars and packets."""
+def dishwasher(S, w=.6, seed=10):
+    """An integrated dishwasher under the worktop: a door in the set's style hinged on its bottom edge (drop-down) with
+    a control strip along its top, a stainless tub, a lower rack of plates and an upper rack of cups, a cutlery basket."""
+    x0, x1 = -w / 2, w / 2
+    z1 = zt(S)
+    plinth(x0, x1)
+    worktop(S, x0, x1)
+    F.mat("tub", "DishwasherTub", "sheet_metal", albedo=(.5, .5, .5), rough=.3, metal=.8)
+    t = .01
+    tx0, tx1, ty0, ty1, tz0, tz1 = x0 + .01, x1 - .01, CF, BACK - .03, PL, z1 - .002
+    # the appliance body: sides, floor, roof and back of the tub (open at the front, behind the door)
+    F.bx("Tub_Side", (tx0, ty0, tz0), (tx0 + t, ty1, tz1), "tub", .001, col="sheet_metal")
+    F.bx("Tub_Side", (tx1 - t, ty0, tz0), (tx1, ty1, tz1), "tub", .001, col="sheet_metal")
+    F.bx("Tub_Floor", (tx0 + t, ty0, tz0), (tx1 - t, ty1, tz0 + .04), "tub", .002, col="sheet_metal")
+    F.bx("Tub_Roof", (tx0 + t, ty0, tz1 - t), (tx1 - t, ty1, tz1), "tub", .001, col="sheet_metal")
+    F.bx("Tub_Back", (tx0 + t, ty1 - t, tz0 + .04), (tx1 - t, ty1, tz1 - t), "tub", .001, col="sheet_metal")
+    F.bx("Body_Back", (x0 + .01, ty1, tz0), (x1 - .01, BACK, z1), "dark", .001)
+    for x in (x0 + .06, x1 - .06):
+        F.cyl("Leg", .015, PL - .002, (x, BACK - .06, PL / 2 - .001), "dark", "Z", 8)
+    # racks on runners: plates standing in the lower one, cups upside down in the upper one
+    for zr in (.22, .52):
+        for x in (tx0 + t, tx1 - t - .006):
+            F.bx("Runner", (x, ty0 + .03, zr - .01), (x + .006, ty1 - .02, zr), "chrome", .0)
+        rx0, rx1 = tx0 + t + .006, tx1 - t - .006
+        F.bx("Rack_Frame", (rx0, ty0 + .03, zr), (rx1, ty0 + .036, zr + .06), "chrome", .0)
+        F.bx("Rack_Frame", (rx0, ty1 - .026, zr), (rx1, ty1 - .02, zr + .06), "chrome", .0)
+        for k in range(8):
+            y = ty0 + .04 + k * (ty1 - ty0 - .07) / 7
+            F.bx("Rack_Wire", (rx0, y, zr), (rx1, y + .004, zr + .004), "chrome", .0)
+    for k in range(6):
+        F.lathe("Plate", [(0, 0), (.06, 0), (.07, .006), (.11, .02), (.104, .022), (.065, .01), (0, .01)], "ceramic", 14,
+                mtx=F.at((-.08 + k * .028, -.04, .22 + .114), 90, 0, -90 + k * 2))
+    for k in range(4):
+        K.mug((-.15 + k * .1, .05, .524), 0, ("ceramic", "accent")[k % 2], toppled=False)
+    tub("Cutlery", (.14, -.22, .224), (.22, -.12, .33), "chrome", .003)
+    # the door: the set's front, a dark control strip inside its top edge, hinged at the bottom and dropped open
+    style = S["door"]
+
+    def dw_handle(ob, w_, h_, t_, sx):
+        if S["handle"] == "knob":
+            F.knob(ob, w_ / 2, -t_, h_ - .07)
+        elif S["handle"] == "bar":
+            F.bar_pull(ob, w_ / 2, -t_, h_ - .07, .3)
+        else:
+            F.bar_pull(ob, w_ / 2, -t_, h_ - .045, w_ * .62, thick=.014, depth=.022)
+    d = F.hinge_door(0, x0 + .002, x1 - .002, PL + .003, z1 - .004, YB, TD, "front", "bottom", 12, style, dw_handle)
+    F.bx("Control_Strip", (.02, TD, z1 - .004 - PL - .003 - .05), (w - .024, TD + .003, z1 - .004 - PL - .003 - .004), "dark",
+         .001, parent=d)
+    BL.slot(F.R(), (-.1, .1, .22 + .03), 0)
+    BL.slot(F.R(), (.1, .1, .52 + .03), 1)
+    F.stain("Stain", .0, -.33, .0005, .12, seed)       # a dried leak on the floor in front
+
+
+def tall_unit(S, w=.6, H=2.17, seed=6):
+    """A tall larder unit: carcass to 2.17 m, two doors (lower and upper), five shelves of tins, jars and packets."""
     x0, x1 = -w / 2, w / 2
     carcass(S, x0, x1, H, top_key="carcass")
     plinth(x0, x1)
@@ -561,11 +624,15 @@ def wall_unit(S, w, n, seed=8):
         F.hinge_door(0, x0 + .002, xm - .0015, .002, H - .002, yb, TD, "front", "left", 13, style, door_handle(S, "bottom"), **kw)
         F.hinge_door(1, xm + .0015, x1 - .002, .002, H - .002, yb, TD, "front", "right", 11.5, style, door_handle(S, "bottom"), **kw)
     # crockery inside (seen through the ajar doors, or the glass)
-    K.plate_stack((x0 + .14, -.16, B), 4, .11, 0)
-    for j in range(2 if n == 2 else 1):
-        K.mug((x1 - .12 - j * .11, -.15, B), 200 + j * 30, "accent" if j else "ceramic")
-    for j in range(3 if n == 2 else 2):
-        K.glass_tumbler((x0 + .1 + j * .1, -.16, zs + B))
+    if w < .5:
+        K.mug((0, -.15, B), 200, "ceramic")
+        K.glass_tumbler((0, -.16, zs + B))
+    else:
+        K.plate_stack((x0 + .14, -.16, B), 4, .11, 0)
+        for j in range(2 if n == 2 else 1):
+            K.mug((x1 - .12 - j * .11, -.15, B), 200 + j * 30, "accent" if j else "ceramic")
+        for j in range(3 if n == 2 else 2):
+            K.glass_tumbler((x0 + .1 + j * .1, -.16, zs + B))
     BL.slot(F.R(), (0, -.16, B + .03), 0)
     BL.slot(F.R(), (0, -.16, zs + B + .03), 1)
 
@@ -609,9 +676,9 @@ def hood(S, seed=9):
 
 
 def worktop_end(S):
-    """A run end: a 25 mm end panel down to the floor (it hides the plinth and the carcass edge) under a worktop
-    return. Symmetric in X, so the same piece ends a run on either side (pivot 12.5 mm out from the last unit)."""
-    hw = .0125
+    """A run end: an 18 mm end panel down to the floor (it hides the plinth and the carcass edge) under a worktop
+    return. Symmetric in X, so the same piece ends a run on either side (pivot 9 mm out from the last unit)."""
+    hw = .009
     z1 = zt(S)
     F.bx("End_Panel", (-hw, YF, 0), (hw, BACK, z1), "end", .003, col=True)
     F.bx("Worktop", (-hw, WTF, z1), (hw, BACK, ZT), "worktop", .002, col=True, g=(0, 1, 0))

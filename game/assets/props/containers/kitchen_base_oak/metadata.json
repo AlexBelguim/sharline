@@ -41,8 +41,8 @@
   ],
   "size_m": [
     0.9159094095230103,
-    0.7199623584747314,
-    0.9800000190734863
+    0.7499623894691467,
+    0.9900000095367432
   ],
   "triangles": 2120,
   "collision_volumes": 10,
@@ -51,5 +51,5 @@
     "LOOT_SLOT_1"
   ],
   "furniture_set": "oak",
-  "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+  "design": "2-door floor unit, 0.9 m, worktop at 0.91 m"
 }

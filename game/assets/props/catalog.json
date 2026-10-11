@@ -44,8 +44,8 @@
       ],
       "size_m": [
         0.9180735349655151,
-        0.7248242497444153,
-        0.9800000190734863
+        0.7548242211341858,
+        0.9900000095367432
       ],
       "triangles": 1632,
       "collision_volumes": 10,
@@ -54,7 +54,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "sage",
-      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+      "design": "2-door floor unit, 0.9 m, worktop at 0.91 m"
     },
     {
       "id": "kitchen_wall",
@@ -99,8 +99,8 @@
       ],
       "size_m": [
         0.9176403284072876,
-        0.46113350987434387,
-        0.75
+        0.4711335301399231,
+        0.7200000286102295
       ],
       "triangles": 2160,
       "collision_volumes": 8,
@@ -134,7 +134,7 @@
             "ajar": 0.05,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -149,7 +149,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -164,7 +164,7 @@
             "ajar": 0.042,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -175,8 +175,8 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.671999990940094,
-        0.9014999866485596
+        0.7020000219345093,
+        0.9114999771118164
       ],
       "triangles": 1192,
       "collision_volumes": 10,
@@ -3221,9 +3221,9 @@
         }
       ],
       "size_m": [
-        0.9659871459007263,
-        0.9588413834571838,
-        0.972000002861023
+        0.9597497582435608,
+        0.9532596468925476,
+        0.9819999933242798
       ],
       "triangles": 1180,
       "collision_volumes": 16,
@@ -3264,8 +3264,8 @@
       ],
       "size_m": [
         0.6090384721755981,
-        0.7497891187667847,
-        0.9080725908279419
+        0.7797890901565552,
+        0.9180725812911987
       ],
       "triangles": 724,
       "collision_volumes": 9,
@@ -3319,8 +3319,8 @@
       ],
       "size_m": [
         0.9163347482681274,
-        0.7137181162834167,
-        1.2416691780090332
+        0.743718147277832,
+        1.25166916847229
       ],
       "triangles": 3020,
       "collision_volumes": 16,
@@ -3329,7 +3329,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "sage",
-      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+      "design": "double sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
     },
     {
       "id": "kitchen_hob",
@@ -3365,7 +3365,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -3376,8 +3376,8 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.7476298213005066,
-        1.1878615617752075
+        0.779708981513977,
+        1.1978615522384644
       ],
       "triangles": 3424,
       "collision_volumes": 11,
@@ -3418,8 +3418,8 @@
       ],
       "size_m": [
         0.6086034774780273,
-        0.48480087518692017,
-        0.75
+        0.4948009252548218,
+        0.7200000286102295
       ],
       "triangles": 1668,
       "collision_volumes": 7,
@@ -3475,8 +3475,8 @@
       ],
       "size_m": [
         0.6099057197570801,
-        0.7597243189811707,
-        2.200000047683716
+        0.7897243499755859,
+        2.1700000762939453
       ],
       "triangles": 2256,
       "collision_volumes": 13,
@@ -3486,7 +3486,7 @@
         "LOOT_SLOT_2"
       ],
       "furniture_set": "sage",
-      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+      "design": "tall larder unit, 0.6 x 2.17 m, two doors, stocked shelves"
     },
     {
       "id": "fridge_freezer",
@@ -3583,15 +3583,15 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.02500000037252903,
-        0.6200000047683716,
-        0.8999999761581421
+        0.017999999225139618,
+        0.6499999761581421,
+        0.9099999666213989
       ],
       "triangles": 88,
       "collision_volumes": 2,
       "loot_slots": [],
       "furniture_set": "sage",
-      "design": "run end: 25 mm end panel under a worktop return"
+      "design": "run end: 18 mm end panel under a worktop return"
     },
     {
       "id": "kitchen_base_oak",
@@ -3636,8 +3636,8 @@
       ],
       "size_m": [
         0.9159094095230103,
-        0.7199623584747314,
-        0.9800000190734863
+        0.7499623894691467,
+        0.9900000095367432
       ],
       "triangles": 2120,
       "collision_volumes": 10,
@@ -3646,7 +3646,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "oak",
-      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+      "design": "2-door floor unit, 0.9 m, worktop at 0.91 m"
     },
     {
       "id": "kitchen_base_1door_oak",
@@ -3678,8 +3678,8 @@
       ],
       "size_m": [
         0.6079562306404114,
-        0.7449076175689697,
-        0.9080725908279419
+        0.774907648563385,
+        0.9180725812911987
       ],
       "triangles": 968,
       "collision_volumes": 9,
@@ -3711,7 +3711,7 @@
             "ajar": 0.05,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -3726,7 +3726,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -3741,7 +3741,7 @@
             "ajar": 0.042,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -3752,8 +3752,8 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.6700000166893005,
-        0.9014999866485596
+        0.7000000476837158,
+        0.9114999771118164
       ],
       "triangles": 1852,
       "collision_volumes": 10,
@@ -3808,8 +3808,8 @@
       ],
       "size_m": [
         0.914341151714325,
-        0.7088273763656616,
-        1.2496691942214966
+        0.7388273477554321,
+        1.2596691846847534
       ],
       "triangles": 3508,
       "collision_volumes": 16,
@@ -3818,7 +3818,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "oak",
-      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+      "design": "double sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
     },
     {
       "id": "kitchen_hob_oak",
@@ -3854,7 +3854,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -3865,8 +3865,8 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.7455507516860962,
-        1.0829999446868896
+        0.7776298522949219,
+        1.0929999351501465
       ],
       "triangles": 4724,
       "collision_volumes": 12,
@@ -3906,9 +3906,9 @@
         }
       ],
       "size_m": [
-        0.9659871459007263,
-        0.9588413834571838,
-        0.972000002861023
+        0.9597497582435608,
+        0.9532596468925476,
+        0.9819999933242798
       ],
       "triangles": 1600,
       "collision_volumes": 16,
@@ -3962,8 +3962,8 @@
       ],
       "size_m": [
         0.9155187010765076,
-        0.45626166462898254,
-        0.75
+        0.46626168489456177,
+        0.7200000286102295
       ],
       "triangles": 2648,
       "collision_volumes": 8,
@@ -4006,8 +4006,8 @@
       ],
       "size_m": [
         0.6075639724731445,
-        0.4799101650714874,
-        0.75
+        0.48991018533706665,
+        0.7200000286102295
       ],
       "triangles": 1912,
       "collision_volumes": 7,
@@ -4063,8 +4063,8 @@
       ],
       "size_m": [
         0.6087385416030884,
-        0.7548624873161316,
-        2.200000047683716
+        0.7848625183105469,
+        2.1700000762939453
       ],
       "triangles": 2744,
       "collision_volumes": 13,
@@ -4074,7 +4074,7 @@
         "LOOT_SLOT_2"
       ],
       "furniture_set": "oak",
-      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+      "design": "tall larder unit, 0.6 x 2.17 m, two doors, stocked shelves"
     },
     {
       "id": "fridge_freezer_oak",
@@ -4171,15 +4171,15 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.02500000037252903,
-        0.6200000047683716,
-        0.8999999761581421
+        0.017999999225139618,
+        0.6499999761581421,
+        0.9099999666213989
       ],
       "triangles": 88,
       "collision_volumes": 2,
       "loot_slots": [],
       "furniture_set": "oak",
-      "design": "run end: 25 mm end panel under a worktop return"
+      "design": "run end: 18 mm end panel under a worktop return"
     },
     {
       "id": "kitchen_base_slate",
@@ -4224,8 +4224,8 @@
       ],
       "size_m": [
         0.916775107383728,
-        0.7219071388244629,
-        0.9800000190734863
+        0.7519071102142334,
+        0.9900000095367432
       ],
       "triangles": 1632,
       "collision_volumes": 10,
@@ -4234,7 +4234,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "slate",
-      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+      "design": "2-door floor unit, 0.9 m, worktop at 0.91 m"
     },
     {
       "id": "kitchen_base_1door_slate",
@@ -4266,8 +4266,8 @@
       ],
       "size_m": [
         0.608389139175415,
-        0.7468602657318115,
-        0.9080725908279419
+        0.776860237121582,
+        0.9180725812911987
       ],
       "triangles": 724,
       "collision_volumes": 9,
@@ -4299,7 +4299,7 @@
             "ajar": 0.05,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -4314,7 +4314,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -4329,7 +4329,7 @@
             "ajar": 0.042,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -4340,8 +4340,8 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.6690000295639038,
-        0.9014999866485596
+        0.6990000009536743,
+        0.9114999771118164
       ],
       "triangles": 1192,
       "collision_volumes": 10,
@@ -4396,8 +4396,8 @@
       ],
       "size_m": [
         0.9151386022567749,
-        0.7107836604118347,
-        1.2416691780090332
+        0.74078369140625,
+        1.25166916847229
       ],
       "triangles": 3020,
       "collision_volumes": 16,
@@ -4406,7 +4406,7 @@
         "LOOT_SLOT_1"
       ],
       "furniture_set": "slate",
-      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+      "design": "double sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
     },
     {
       "id": "kitchen_hob_slate",
@@ -4442,7 +4442,7 @@
             "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44079999999999997,
+            "travel_m": 0.4648,
             "closed_location": [
               0.0,
               0.0,
@@ -4453,8 +4453,8 @@
       ],
       "size_m": [
         0.7025789022445679,
-        0.743471622467041,
-        1.0000782012939453
+        0.7755507230758667,
+        1.0100781917572021
       ],
       "triangles": 4376,
       "collision_volumes": 11,
@@ -4494,9 +4494,9 @@
         }
       ],
       "size_m": [
-        0.9659871459007263,
-        0.9588413834571838,
-        0.972000002861023
+        0.9597497582435608,
+        0.9532596468925476,
+        0.9819999933242798
       ],
       "triangles": 1180,
       "collision_volumes": 16,
@@ -4550,8 +4550,8 @@
       ],
       "size_m": [
         0.9163673520088196,
-        0.45821040868759155,
-        0.75
+        0.4682104289531708,
+        0.7200000286102295
       ],
       "triangles": 2448,
       "collision_volumes": 8,
@@ -4594,8 +4594,8 @@
       ],
       "size_m": [
         0.6079797744750977,
-        0.4818664789199829,
-        0.75
+        0.49186646938323975,
+        0.7200000286102295
       ],
       "triangles": 1812,
       "collision_volumes": 7,
@@ -4651,8 +4651,8 @@
       ],
       "size_m": [
         0.6092053651809692,
-        0.7568072080612183,
-        2.200000047683716
+        0.7868071794509888,
+        2.1700000762939453
       ],
       "triangles": 2256,
       "collision_volumes": 13,
@@ -4662,7 +4662,7 @@
         "LOOT_SLOT_2"
       ],
       "furniture_set": "slate",
-      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+      "design": "tall larder unit, 0.6 x 2.17 m, two doors, stocked shelves"
     },
     {
       "id": "fridge_freezer_slate",
@@ -4759,15 +4759,15 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.02500000037252903,
-        0.6200000047683716,
-        0.8999999761581421
+        0.017999999225139618,
+        0.6499999761581421,
+        0.9099999666213989
       ],
       "triangles": 88,
       "collision_volumes": 2,
       "loot_slots": [],
       "furniture_set": "slate",
-      "design": "run end: 25 mm end panel under a worktop return"
+      "design": "run end: 18 mm end panel under a worktop return"
     },
     {
       "id": "dining_chair_sage",
@@ -6531,6 +6531,513 @@
           "export": "KHR_lights_punctual"
         }
       ]
+    },
+    {
+      "id": "kitchen_base_narrow",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_narrow/kitchen_base_narrow.glb",
+      "lod1": "props/containers/kitchen_base_narrow/kitchen_base_narrow_lod1.glb",
+      "collision": "props/containers/kitchen_base_narrow/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.3090384304523468,
+        0.7148572206497192,
+        0.9114999771118164
+      ],
+      "triangles": 652,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "narrow 1-door floor unit, 0.3 m"
+    },
+    {
+      "id": "kitchen_sink_single",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink_single/kitchen_sink_single.glb",
+      "lod1": "props/containers/kitchen_sink_single/kitchen_sink_single_lod1.glb",
+      "collision": "props/containers/kitchen_sink_single/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6086034774780273,
+        0.7748008966445923,
+        1.25166916847229
+      ],
+      "triangles": 2468,
+      "collision_volumes": 15,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "furniture_set": "sage",
+      "design": "single sink unit, 0.6 m: one bowl, swan-neck tap, trap inside"
+    },
+    {
+      "id": "dishwasher",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/dishwasher/dishwasher.glb",
+      "lod1": "props/containers/dishwasher/dishwasher_lod1.glb",
+      "collision": "props/containers/dishwasher/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.8161746859550476,
+        0.9099999666213989
+      ],
+      "triangles": 2916,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "integrated dishwasher, 0.6 m, drop-down door in the set's front, racks of plates"
+    },
+    {
+      "id": "kitchen_wall_narrow",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_narrow/kitchen_wall_narrow.glb",
+      "lod1": "props/containers/kitchen_wall_narrow/kitchen_wall_narrow_lod1.glb",
+      "collision": "props/containers/kitchen_wall_narrow/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.30860352516174316,
+        0.43242740631103516,
+        0.7200000286102295
+      ],
+      "triangles": 756,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "narrow 1-door wall unit, 0.3 m"
+    },
+    {
+      "id": "kitchen_base_narrow_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_narrow_oak/kitchen_base_narrow_oak.glb",
+      "lod1": "props/containers/kitchen_base_narrow_oak/kitchen_base_narrow_oak_lod1.glb",
+      "collision": "props/containers/kitchen_base_narrow_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.3079562187194824,
+        0.7099757194519043,
+        0.9114999771118164
+      ],
+      "triangles": 896,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "narrow 1-door floor unit, 0.3 m"
+    },
+    {
+      "id": "kitchen_sink_single_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink_single_oak/kitchen_sink_single_oak.glb",
+      "lod1": "props/containers/kitchen_sink_single_oak/kitchen_sink_single_oak_lod1.glb",
+      "collision": "props/containers/kitchen_sink_single_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.6075639724731445,
+        0.7699102163314819,
+        1.2596691846847534
+      ],
+      "triangles": 2712,
+      "collision_volumes": 15,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "furniture_set": "oak",
+      "design": "single sink unit, 0.6 m: one bowl, swan-neck tap, trap inside"
+    },
+    {
+      "id": "dishwasher_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/dishwasher_oak/dishwasher_oak.glb",
+      "lod1": "props/containers/dishwasher_oak/dishwasher_oak_lod1.glb",
+      "collision": "props/containers/dishwasher_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.8092048764228821,
+        0.9099999666213989
+      ],
+      "triangles": 3160,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "integrated dishwasher, 0.6 m, drop-down door in the set's front, racks of plates"
+    },
+    {
+      "id": "kitchen_wall_narrow_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_narrow_oak/kitchen_wall_narrow_oak.glb",
+      "lod1": "props/containers/kitchen_wall_narrow_oak/kitchen_wall_narrow_oak_lod1.glb",
+      "collision": "props/containers/kitchen_wall_narrow_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.3075639605522156,
+        0.42753666639328003,
+        0.7200000286102295
+      ],
+      "triangles": 1000,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "narrow 1-door wall unit, 0.3 m"
+    },
+    {
+      "id": "kitchen_base_narrow_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_narrow_slate/kitchen_base_narrow_slate.glb",
+      "lod1": "props/containers/kitchen_base_narrow_slate/kitchen_base_narrow_slate_lod1.glb",
+      "collision": "props/containers/kitchen_base_narrow_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.3083891272544861,
+        0.7119283676147461,
+        0.9114999771118164
+      ],
+      "triangles": 652,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "narrow 1-door floor unit, 0.3 m"
+    },
+    {
+      "id": "kitchen_sink_single_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink_single_slate/kitchen_sink_single_slate.glb",
+      "lod1": "props/containers/kitchen_sink_single_slate/kitchen_sink_single_slate_lod1.glb",
+      "collision": "props/containers/kitchen_sink_single_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6079797744750977,
+        0.7718664407730103,
+        1.25166916847229
+      ],
+      "triangles": 2468,
+      "collision_volumes": 15,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "furniture_set": "slate",
+      "design": "single sink unit, 0.6 m: one bowl, swan-neck tap, trap inside"
+    },
+    {
+      "id": "dishwasher_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/dishwasher_slate/dishwasher_slate.glb",
+      "lod1": "props/containers/dishwasher_slate/dishwasher_slate_lod1.glb",
+      "collision": "props/containers/dishwasher_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.80908203125,
+        0.9099999666213989
+      ],
+      "triangles": 2916,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "integrated dishwasher, 0.6 m, drop-down door in the set's front, racks of plates"
+    },
+    {
+      "id": "kitchen_wall_narrow_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_narrow_slate/kitchen_wall_narrow_slate.glb",
+      "lod1": "props/containers/kitchen_wall_narrow_slate/kitchen_wall_narrow_slate_lod1.glb",
+      "collision": "props/containers/kitchen_wall_narrow_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        }
+      ],
+      "size_m": [
+        0.3079797625541687,
+        0.4294929504394531,
+        0.7200000286102295
+      ],
+      "triangles": 900,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "narrow 1-door wall unit, 0.3 m, black-framed glass door"
     }
   ]
 }

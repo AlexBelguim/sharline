@@ -41,8 +41,8 @@
   ],
   "size_m": [
     0.9151386022567749,
-    0.7107836604118347,
-    1.2416691780090332
+    0.74078369140625,
+    1.25166916847229
   ],
   "triangles": 3020,
   "collision_volumes": 16,
@@ -51,5 +51,5 @@
     "LOOT_SLOT_1"
   ],
   "furniture_set": "slate",
-  "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+  "design": "double sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
 }
