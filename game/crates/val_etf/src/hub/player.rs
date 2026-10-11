@@ -312,12 +312,17 @@ fn control(
     mut cursor: ResMut<HubCursor>,
     player: Option<ResMut<HubPlayer>>,
     (mouse, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
-    (view, session, taken): (Res<ShipView>, Res<Session>, Res<super::visitors::TakenSeats>),
+    (view, session, taken, climb): (
+        Res<ShipView>,
+        Res<Session>,
+        Res<super::visitors::TakenSeats>,
+        Option<Res<super::hatch::HatchClimb>>,
+    ),
 ) {
     let host = session.role == Role::Host;
     let (Some(mut player), Some(level), Some(walk)) = (player, level, walk) else { return };
     let dt = time.delta_secs();
-    let blocked = console.open || !screens.is_empty();
+    let blocked = console.open || !screens.is_empty() || climb.is_some();
     if cursor.0 == blocked {
         cursor.0 = !blocked;
     }
@@ -482,10 +487,29 @@ fn place_camera(
     mut cams: Query<(&mut Transform, &mut Projection), (With<ShipCamera>, Without<SkyCamera>)>,
     mut skies: Query<(&mut Transform, &mut Projection), (With<SkyCamera>, Without<ShipCamera>)>,
     mut fades: Query<&mut BackgroundColor, With<ScreenFade>>,
+    climb: Option<Res<super::hatch::HatchClimb>>,
 ) {
     let Some(player) = player else { return };
     let Ok((mut cam, mut projection)) = cams.single_mut() else { return };
     let Projection::Perspective(lens) = &mut *projection else { return };
+    // Climbing down the hatch: the view holds while it fades, then goes down the well (`hatch.rs`).
+    let (climb_view, climb_black) =
+        climb.as_deref().map_or((None, 0.0), |c| super::hatch::climb_camera(&hub, &sockets, c));
+    if let Some(view) = climb_view {
+        let fov = hub.camera.fov_deg.to_radians();
+        *cam = view;
+        lens.fov = fov;
+        for mut bg in &mut fades {
+            bg.0 = Color::BLACK.with_alpha(climb_black);
+        }
+        for (mut sky, mut p) in &mut skies {
+            sky.rotation = view.rotation;
+            if let Projection::Perspective(s) = &mut *p {
+                s.fov = fov;
+            }
+        }
+        return;
+    }
     let (key, target, fov) = camera_target(&hub, &sockets, &screens, &console, &player, lens.aspect_ratio);
     let fov = fov.map_or(hub.camera.fov_deg.to_radians(), |f| f.vertical_rad(lens.aspect_ratio));
     if blend.key != Some(key) {
@@ -501,7 +525,7 @@ fn place_camera(
     blend.t = (blend.t + time.delta_secs()).min(1e6);
     let (k, black) = camera_move(blend.t, hub.camera.blend_s, blend.fade, hub.camera.fade_s);
     for mut bg in &mut fades {
-        let want = Color::BLACK.with_alpha(black);
+        let want = Color::BLACK.with_alpha(black.max(climb_black));
         if bg.0 != want {
             bg.0 = want;
         }

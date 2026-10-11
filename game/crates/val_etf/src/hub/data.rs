@@ -18,6 +18,7 @@ pub struct HubData {
     pub ambient: AmbientSpec,
     pub sky: SkySpec,
     pub drop_pod: PodSpec,
+    pub hatch: HatchSpec,
     pub visitors: VisitorSpec,
 }
 
@@ -277,6 +278,31 @@ pub struct PodSpec {
     pub ambient: f32,
     /// Past this the shot stops waiting (the match shows however far it got).
     pub give_up_s: f32,
+}
+
+/// The climb down the belly hatch before a launch (`hatch.rs`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HatchSpec {
+    /// The view fades to black over `fade_s`, cuts to above the hatch while the grate swings open (`open_s`), goes
+    /// `drop_m` down the well over `climb_s`, and fades out over the last `fade_s`.
+    pub fade_s: f32,
+    pub open_s: f32,
+    pub climb_s: f32,
+    /// The eye starts this high over the deck, `back_m` behind the hatch's centre (against its facing), looking
+    /// down by `pitch_top_deg`, and ends `drop_m` lower looking down by `pitch_bottom_deg`.
+    pub eye_m: f32,
+    pub drop_m: f32,
+    pub back_m: f32,
+    pub pitch_top_deg: f32,
+    pub pitch_bottom_deg: f32,
+    /// The grate's node in the art's ship (its origin on the hinge): it turns `cover_open_deg` about `cover_axis`
+    /// (Bevy, its parent's space).
+    pub cover: String,
+    pub cover_axis: (f32, f32, f32),
+    pub cover_open_deg: f32,
+    /// `sounds.ron` ids: as the grate opens, and at the bottom.
+    pub hiss_sound: String,
+    pub land_sound: String,
 }
 
 /// Friends in the host's ship during the lobby (LAYOUT.md section 4b, `visitors.rs`).

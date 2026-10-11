@@ -191,6 +191,27 @@
         thruster_plume_m: 0.9,
         ambient: 320.0,
     ),
+    // Leaving the ship for a launch (START MATCH in a lobby, or the host's own HOST / range), Rain first climbs down the
+    // belly hatch (HATCH_drop_pod) into her pod: the view fades, cuts to above the hatch as the grate swings open with a
+    // hiss, goes down the well and fades out as the launch shot fades in. A join skips it (it may land in a lobby).
+    hatch: (
+        fade_s: 0.18,
+        open_s: 0.3,
+        climb_s: 0.55,
+        eye_m: 1.55,
+        drop_m: 2.0,
+        back_m: 0.35,
+        pitch_top_deg: -55.0,
+        pitch_bottom_deg: -75.0,
+        // The art's grate, hinged on its port edge (assets/maps/ship/README.md): +105 degrees about the hinge (Bevy -Z)
+        // swings its free edge up.
+        cover: "HATCH_drop_pod_cover",
+        cover_axis: (0.0, 0.0, -1.0),
+        cover_open_deg: 105.0,
+        // Placeholders until the hatch's own sounds: the gas canister's pop and hiss, the landing thump.
+        hiss_sound: "hub/hatch_hiss",
+        land_sound: "movement/land",
+    ),
     // Friends in the host's ship during the lobby (LAYOUT.md section 4b): guest pads SPAWN_PAD_0..7 (a second wave
     // after), each player's pose sent this often and the others' bodies easing toward it.
     visitors: (

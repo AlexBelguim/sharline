@@ -10,6 +10,7 @@
 //!   between framings, the ESC hint and the F prompt.
 //! - [`route`]: the console's routing (ESC anywhere, F at a station). The console itself is the menu (`menu`).
 //! - [`maps`]: the map registry PLAY reads (`data/maps.ron` and `data/maps_*.ron`).
+//! - [`hatch`]: the climb down the belly hatch into the pod as a launch begins.
 //! - [`pod`]: the drop-pod launch that hides the map load.
 //! - [`visitors`]: friends in the host's ship during the lobby: their replicated poses, drawn walking.
 //! - [`data`]: `data/hub.ron`, every number of the hub.
@@ -17,6 +18,7 @@
 pub mod art;
 pub mod data;
 pub mod greybox;
+pub mod hatch;
 pub mod launch;
 pub mod maps;
 pub mod player;
@@ -79,15 +81,41 @@ pub fn ship_shown(view: Res<ShipView>) -> bool {
     view.shown
 }
 
+#[allow(clippy::too_many_arguments)]
 fn follow_ship_view(
     state: Res<State<AppState>>,
     session: Res<crate::net::Session>,
+    cli: Res<crate::config::Cli>,
+    (hub, time): (Res<data::HubData>, Res<Time>),
     matches: Query<&MatchState>,
+    climb: Option<ResMut<hatch::HatchClimb>>,
     mut view: ResMut<ShipView>,
     mut edges: MessageWriter<ShipEdge>,
+    mut commands: Commands,
 ) {
+    use crate::net::Role;
     let in_lobby = matches.iter().any(|m| m.phase == MatchPhase::Lobby);
-    let want = ship_view_for(*state.get(), in_lobby, session.role == crate::net::Role::Host);
+    let hosting = session.role == Role::Host;
+    let want = ship_view_for(*state.get(), in_lobby, hosting);
+    // Leaving the ship for a launch: Rain climbs down the hatch first, the ship held on screen until she is down.
+    match climb {
+        Some(mut c) => {
+            c.t += time.delta_secs();
+            if !want.shown && !hatch::climb_frame(&hub.hatch, c.t).done {
+                return;
+            }
+            commands.remove_resource::<hatch::HatchClimb>();
+        }
+        None => {
+            let leaving = view.shown && !want.shown;
+            let launch =
+                pod::launches(*state.get(), view.lobby, in_lobby) && !cli.automated() && session.role != Role::Offline;
+            if leaving && launch && hatch::climbs(view.lobby, hosting) {
+                commands.insert_resource(hatch::HatchClimb::default());
+                return;
+            }
+        }
+    }
     for e in ship_edges(*view, want) {
         edges.write(e);
     }
@@ -151,6 +179,7 @@ impl Plugin for HubPlugin {
         ship::plugin(app);
         player::plugin(app);
         pod::plugin(app);
+        hatch::plugin(app);
         launch::plugin(app);
         visitors::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());
