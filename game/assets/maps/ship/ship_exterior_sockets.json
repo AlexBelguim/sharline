@@ -1,0 +1,415 @@
+{
+ "schema": 1,
+ "frame": "design metres, the interior's frame: X port(+)/starboard(-), Y nose -> tail, Z up; glTF/Bevy = (x, z, -y). Every socket node's Bevy Transform::forward() (-Z) is forward_bevy and its +Y is up.",
+ "sockets": [
+  {
+   "name": "ENGINE_stbd",
+   "kind": "engine",
+   "room": "engines",
+   "position_design": [
+    -8.35,
+    29.4,
+    2.4
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    -8.35,
+    2.4,
+    -29.4
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "exhaust centre (FX): thrust points along +Y (design), the nozzle radius is about 1.3 m"
+  },
+  {
+   "name": "ENGINE_port",
+   "kind": "engine",
+   "room": "engines",
+   "position_design": [
+    8.35,
+    29.4,
+    2.4
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    8.35,
+    2.4,
+    -29.4
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "exhaust centre (FX): thrust points along +Y (design), the nozzle radius is about 1.3 m"
+  },
+  {
+   "name": "POD_DOCK",
+   "kind": "pod_dock",
+   "room": "belly",
+   "position_design": [
+    0.0,
+    22.0,
+    -1.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    0.0,
+    -1.0,
+    -22.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "drop_pod.glb's root goes here (its hatch meets the docking collar; nose toward the ship's nose)"
+  },
+  {
+   "name": "CAM_launch_0",
+   "kind": "camera",
+   "room": "hull",
+   "position_design": [
+    -26.0,
+    6.0,
+    -8.5
+   ],
+   "forward_design": [
+    0.8544,
+    0.4272,
+    0.2958
+   ],
+   "up_design": [
+    -0.2645,
+    -0.1323,
+    0.9553
+   ],
+   "position_bevy": [
+    -26.0,
+    -8.5,
+    -6.0
+   ],
+   "forward_bevy": [
+    0.8544,
+    0.2958,
+    -0.4272
+   ],
+   "up_bevy": [
+    -0.2645,
+    0.9553,
+    0.1323
+   ],
+   "t_s": 0.0,
+   "fov_v_deg": 45.0,
+   "note": "wide: the ship holds over the body, the pod docked"
+  },
+  {
+   "name": "CAM_launch_1",
+   "kind": "camera",
+   "room": "hull",
+   "position_design": [
+    -9.0,
+    13.5,
+    -6.0
+   ],
+   "forward_design": [
+    0.695,
+    0.6564,
+    0.2934
+   ],
+   "up_design": [
+    -0.2133,
+    -0.2015,
+    0.956
+   ],
+   "position_bevy": [
+    -9.0,
+    -6.0,
+    -13.5
+   ],
+   "forward_bevy": [
+    0.695,
+    0.2934,
+    -0.6564
+   ],
+   "up_bevy": [
+    -0.2133,
+    0.956,
+    0.2015
+   ],
+   "t_s": 1.0,
+   "fov_v_deg": 50.0,
+   "note": "under the belly: the hatch opens, the pod drops"
+  },
+  {
+   "name": "CAM_launch_2",
+   "kind": "camera",
+   "room": "hull",
+   "position_design": [
+    4.5,
+    28.5,
+    -3.5
+   ],
+   "forward_design": [
+    -0.4265,
+    -0.5592,
+    -0.7109
+   ],
+   "up_design": [
+    -0.4311,
+    -0.5652,
+    0.7033
+   ],
+   "position_bevy": [
+    4.5,
+    -3.5,
+    -28.5
+   ],
+   "forward_bevy": [
+    -0.4265,
+    -0.7109,
+    0.5592
+   ],
+   "up_bevy": [
+    -0.4311,
+    0.7033,
+    0.5652
+   ],
+   "t_s": 2.2,
+   "fov_v_deg": 55.0,
+   "note": "above and behind the pod, looking down past it at the body (concept exterior/04)"
+  },
+  {
+   "name": "CAM_launch_3",
+   "kind": "camera",
+   "room": "hull",
+   "position_design": [
+    2.0,
+    25.5,
+    -17.0
+   ],
+   "forward_design": [
+    -0.0709,
+    -0.0957,
+    -0.9929
+   ],
+   "up_design": [
+    -0.591,
+    -0.7978,
+    0.1191
+   ],
+   "position_bevy": [
+    2.0,
+    -17.0,
+    -25.5
+   ],
+   "forward_bevy": [
+    -0.0709,
+    -0.9929,
+    0.0957
+   ],
+   "up_bevy": [
+    -0.591,
+    0.1191,
+    0.7978
+   ],
+   "t_s": 3.5,
+   "fov_v_deg": 60.0,
+   "note": "following the pod down toward the body"
+  },
+  {
+   "name": "POD_DROP_0",
+   "kind": "pod_path",
+   "room": "hull",
+   "position_design": [
+    0.0,
+    22.0,
+    -1.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    0.0,
+    -1.0,
+    -22.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "t_s": 0.0,
+   "note": "the pod's root at time t_s (forward = its nose); it tips nose-down as it falls, retro-thrusters firing from POD_DROP_1 on"
+  },
+  {
+   "name": "POD_DROP_1",
+   "kind": "pod_path",
+   "room": "hull",
+   "position_design": [
+    0.0,
+    22.05,
+    -2.6
+   ],
+   "forward_design": [
+    0.0,
+    -0.9404,
+    -0.3401
+   ],
+   "up_design": [
+    0.0,
+    -0.3401,
+    0.9404
+   ],
+   "position_bevy": [
+    0.0,
+    -2.6,
+    -22.05
+   ],
+   "forward_bevy": [
+    0.0,
+    -0.3401,
+    0.9404
+   ],
+   "up_bevy": [
+    0.0,
+    0.9404,
+    0.3401
+   ],
+   "t_s": 1.0,
+   "note": "the pod's root at time t_s (forward = its nose); it tips nose-down as it falls, retro-thrusters firing from POD_DROP_1 on"
+  },
+  {
+   "name": "POD_DROP_2",
+   "kind": "pod_path",
+   "room": "hull",
+   "position_design": [
+    0.0,
+    22.6,
+    -11.0
+   ],
+   "forward_design": [
+    0.0,
+    -0.3401,
+    -0.9404
+   ],
+   "up_design": [
+    0.0,
+    -0.9404,
+    0.3401
+   ],
+   "position_bevy": [
+    0.0,
+    -11.0,
+    -22.6
+   ],
+   "forward_bevy": [
+    0.0,
+    -0.9404,
+    0.3401
+   ],
+   "up_bevy": [
+    0.0,
+    0.3401,
+    0.9404
+   ],
+   "t_s": 2.2,
+   "note": "the pod's root at time t_s (forward = its nose); it tips nose-down as it falls, retro-thrusters firing from POD_DROP_1 on"
+  },
+  {
+   "name": "POD_DROP_3",
+   "kind": "pod_path",
+   "room": "hull",
+   "position_design": [
+    0.0,
+    22.8,
+    -28.0
+   ],
+   "forward_design": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.0,
+    -28.0,
+    -22.8
+   ],
+   "forward_bevy": [
+    0.0,
+    -1.0,
+    -0.0
+   ],
+   "up_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "t_s": 3.5,
+   "note": "the pod's root at time t_s (forward = its nose); it tips nose-down as it falls, retro-thrusters firing from POD_DROP_1 on"
+  }
+ ],
+ "lights": []
+}

@@ -36,8 +36,8 @@ def all_renders():
     rows = (len(files) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * w, 70 + rows * (h + lab)), (236, 232, 222))
     d = ImageDraw.Draw(sheet)
-    d.text((14, 12), "Rain's ship interior: built renders (Cycles; the space outside is render-only)", fill=(30, 30, 30),
-           font=font(30))
+    d.text((14, 12), "Rain's ship: interior, exterior and drop pod renders (Cycles; space, planet and plumes are render-only)",
+           fill=(30, 30, 30), font=font(28))
     for i, f in enumerate(files):
         x = (i % cols) * w
         y = 70 + (i // cols) * (h + lab)
@@ -49,14 +49,18 @@ def all_renders():
 
 
 PAIRS = [
-    ("01_boot_view.jpg", "01_boot_view.jpg", "boot view (the shot the game opens on)"),
-    ("02_console_ui.jpg", "03_console.jpg", "ship console on the flight console (placeholder glyphs)"),
-    ("03_lounge_bunk.jpg", "05_lounge.jpg", "lounge: bench under the long porthole"),
-    ("03_lounge_bunk.jpg", "07_bunk.jpg", "bunk alcove: curtain, reading light, SETTINGS screen"),
-    ("04_galley.jpg", "06_galley.jpg", "galley: counter, kettle, fold-down table and stools"),
-    ("05_workbench_bay.jpg", "09_workbench_bay.jpg", "workbench bay (reserved, closed)"),
-    ("06_hydroponics_bay.jpg", "10_hydroponics_bay.jpg", "hydroponics bay (reserved, closed)"),
-    ("07_cargo_hold_lane.jpg", "11_hold_lane.jpg", "cargo hold and the one practice lane"),
+    ("A_lived_in/01_boot_view.jpg", "01_boot_view.jpg", "boot view (the shot the game opens on)"),
+    ("A_lived_in/02_console_ui.jpg", "03_console.jpg", "ship console on the flight console (placeholder glyphs)"),
+    ("A_lived_in/03_lounge_bunk.jpg", "05_lounge.jpg", "lounge: bench under the long porthole"),
+    ("A_lived_in/03_lounge_bunk.jpg", "07_bunk.jpg", "bunk alcove: curtain, reading light, SETTINGS screen"),
+    ("A_lived_in/04_galley.jpg", "06_galley.jpg", "galley: counter, kettle, fold-down table and stools"),
+    ("A_lived_in/05_workbench_bay.jpg", "09_workbench_bay.jpg", "workbench bay (reserved, closed, lit)"),
+    ("A_lived_in/06_hydroponics_bay.jpg", "10_hydroponics_bay.jpg", "hydroponics bay (reserved, closed, lit)"),
+    ("A_lived_in/07_cargo_hold_lane.jpg", "11_hold_lane.jpg", "cargo hold and the one practice lane"),
+    ("exterior/05_chosen_merged_side.jpg", "20_ext_side.jpg", "exterior from the side: 02's tug body, 01's bubble canopy, unarmed"),
+    ("exterior/06_chosen_merged_three_quarter.jpg", "21_ext_three_quarter.jpg", "exterior, three-quarter front"),
+    ("exterior/04_drop_pod_launch.jpg", "24_launch_1.jpg", "drop-pod launch: key 1 of 4 (the pod leaves the belly hatch)"),
+    ("exterior/04_drop_pod_launch.jpg", "30_pod.jpg", "the drop pod"),
 ]
 
 
@@ -70,7 +74,7 @@ def built_vs_concept():
     for i, (concept, built, label) in enumerate(PAIRS):
         y = 60 + i * (h + lab + 8)
         d.text((12, y + 2), label, fill=(30, 30, 30), font=font(20))
-        sheet.paste(thumb(BRIEF / "A_lived_in" / concept, w).crop((0, 0, w, h)), (0, y + lab))
+        sheet.paste(thumb(BRIEF / concept, w).crop((0, 0, w, h)), (0, y + lab))
         sheet.paste(thumb(R / built, w).crop((0, 0, w, h)), (w + 10, y + lab))
     out = BRIEF / "_built_vs_concept.jpg"
     q = 84

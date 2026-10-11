@@ -61,6 +61,10 @@ MATS = {
     "paint_sage": ("PaintSage", "sheet_metal", "v2", dict(tex="truck_paint_white", tint=P["sage"], rough=.64)),
     "paint_sage_d": ("PaintSageDeep", "sheet_metal", "v2", dict(tex="truck_paint_white", tint=P["sage_d"], rough=.64)),
     "paint_clay": ("PaintClay", "sheet_metal", "v2", dict(tex="truck_paint_white", tint=P["clay"], rough=.6)),
+    "paint_honey": ("PaintHoney", "sheet_metal", "v2", dict(tex="truck_paint_white", tint=srgb(208, 160, 86), rough=.45)),
+    "glass_dark": ("GlassDark", "glass", "flat", dict(color=srgb(34, 48, 62), rough=.08, metal=.3)),
+    "hull_dark": ("HullDark", "metal_heavy", "flat", dict(color=srgb(30, 34, 40), rough=.5, metal=.3)),
+    "engine_glow": ("EngineGlow", "plastic", "emit", dict(color=srgb(150, 215, 255), strength=5.0)),
     "slate": ("SlateFrame", "metal_heavy", "detail", dict(img="worn_paint_s.png", tint=P["slate"], rough=.55, metal=.25, rep=1.2)),
     "slate_d": ("SlateDark", "metal_heavy", "detail", dict(img="worn_paint_s.png", tint=P["slate_d"], rough=.6, metal=.2, rep=1.2)),
     "deck": ("DeckPlate", "metal_heavy", "img", dict(img="deck_plate.png", tint=srgb(160, 166, 170), rough=.62, metal=.25, rep=1.0)),
@@ -318,6 +322,59 @@ def emit(key, bm, M=None, node=None, grain=None, uv_fit=None, closed=True, towar
         else:
             b.uvs.append(_uv_box(m, [v.co for v in f.verts], f.normal, grain))
     bm.free()
+
+
+def emit_keyed(bm, keys, M=None, node=None, closed=True, toward=None, away=None, grain=None):
+    """Like emit(), but face f goes to the bucket of keys[f.material_index]: one solid, several materials."""
+    M = M or I4
+    bmesh.ops.transform(bm, matrix=M, verts=bm.verts)
+    if closed:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    if not closed and (toward is not None or away is not None):
+        for f in bm.faces:
+            c = f.calc_center_median()
+            d = (Vector(toward) - c) if toward is not None else (c - Vector(away))
+            if f.normal.dot(d) < 0:
+                f.normal_flip()
+        bm.normal_update()
+    bm.verts.index_update()
+    for ki, key in enumerate(keys):
+        sub = [f for f in bm.faces if f.material_index == ki]
+        if not sub:
+            continue
+        b = bucket(key, node)
+        m = mat(key)
+        idx = {}
+        for f in sub:
+            vids = []
+            for v in f.verts:
+                if v.index not in idx:
+                    idx[v.index] = len(b.verts)
+                    b.verts.append(tuple(v.co))
+                vids.append(idx[v.index])
+            b.faces.append(tuple(vids))
+            b.uvs.append(_uv_box(m, [v.co for v in f.verts], f.normal, grain))
+    bm.free()
+
+
+def lathe_keyed(profile, seg_keys, keys, c, seg=24, M=None, node=None):
+    """A closed lathe (profile [(r, z)] from axis to axis round local Z at c) whose band between profile points a and
+    a+1 gets keys[seg_keys[a]]."""
+    bm = bmesh.new()
+    rows = [[bm.verts.new((r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), z))
+             for k in range(seg)] for r, z in profile]
+    for a in range(len(rows) - 1):
+        for k in range(seg):
+            j = (k + 1) % seg
+            try:
+                f = bm.faces.new((rows[a][k], rows[a][j], rows[a + 1][j], rows[a + 1][k]))
+                f.material_index = seg_keys[a]
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    emit_keyed(bm, keys, (M or I4) @ Matrix.Translation(c), node)
 
 
 def poly(key, pts, node=None, grain=None, toward=None, away=None):
@@ -697,16 +754,72 @@ def col_hull(name, pts, phys, kind="solid", walkable=False, parent=None, extra=N
 SOCKETS = []
 LIGHTS = []
 _ROOT = [None]
+ROOT_NAME = ["SHIP_Interior"]
+ROOT_FRAME = ["design metres: X port(+)/starboard(-), Y nose 0 -> tail 32, Z up; glTF/Bevy = (x, z, -y)"]
 
 
 def root():
     if _ROOT[0] is None:
-        ob = bpy.data.objects.new("SHIP_Interior", None)
+        ob = bpy.data.objects.new(ROOT_NAME[0], None)
         bpy.context.scene.collection.objects.link(ob)
         ob["map"] = "ship"
-        ob["frame"] = "design metres: X port(+)/starboard(-), Y nose 0 -> tail 32, Z up; glTF/Bevy = (x, z, -y)"
+        ob["frame"] = ROOT_FRAME[0]
         _ROOT[0] = ob
     return _ROOT[0]
+
+
+def reset(root_name, frame_note=None):
+    """Start a new model in the same Blender session (empty scene, empty buckets and lists)."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.unit_settings.system = "METRIC"
+    for d in (BUCKETS, NAMED, NODE_EXTRAS, NODE_PIVOT, NODE_PARENT, _MAT_CACHE):
+        d.clear()
+    for lst in (COL, SOCKETS, LIGHTS, FOLIAGE, PROP_OBJECTS, PROP_LOG):
+        lst.clear()
+    _ROOT[0] = None
+    ROOT_NAME[0] = root_name
+    if frame_note:
+        ROOT_FRAME[0] = frame_note
+    ROOM[0] = "shell"
+    return root()
+
+
+def export_glb(path, lighting="RAW"):
+    """Export everything under the root to a GLB and move its images to content-hashed files in a shared
+    textures/ folder beside it."""
+    import sys as _sys
+    r = root()
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in [r] + list(r.children_recursive):
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = r
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
+                              export_yup=True, export_normals=True, export_tangents=True, export_extras=True,
+                              export_lights=True, export_cameras=False, export_image_format="AUTO",
+                              export_import_convert_lighting_mode=lighting, export_animations=False)
+    _sys.path.insert(0, str(ROOT / "assets/maps/showhome_v3"))
+    import gltf_shared
+    gltf_shared.externalize(Path(path), Path(path).parent / "textures")
+
+
+def prune_textures(folder):
+    """Delete hashed textures that no GLB in `folder` references any more."""
+    import struct
+    folder = Path(folder)
+    used = set()
+    for g in folder.glob("*.glb"):
+        raw = g.read_bytes()
+        n, _t = struct.unpack_from("<II", raw, 12)
+        j = json.loads(raw[20:20 + n])
+        for im in j.get("images", []):
+            if "uri" in im:
+                used.add((g.parent / im["uri"]).resolve())
+    removed = 0
+    for f in (folder / "textures").glob("*"):
+        if f.resolve() not in used:
+            f.unlink()
+            removed += 1
+    return removed
 
 
 def _look_rot(forward, up=(0, 0, 1)):
@@ -735,10 +848,12 @@ def socket(name, pos, forward=(0, -1, 0), up=(0, 0, 1), kind="station", **extras
     for k, v in extras.items():
         ob[k] = v
     f = Vector(forward).normalized()
+    u = ob.matrix_world.to_3x3().col[2].normalized()
     SOCKETS.append(dict(name=name, kind=kind, room=ROOM[0], position_design=[round(v, 4) for v in pos],
-                        forward_design=[round(v, 4) for v in f],
+                        forward_design=[round(v, 4) for v in f], up_design=[round(v, 4) for v in u],
                         position_bevy=[round(pos[0], 4), round(pos[2], 4), round(-pos[1], 4)],
-                        forward_bevy=[round(f.x, 4), round(f.z, 4), round(-f.y, 4)], **extras))
+                        forward_bevy=[round(f.x, 4), round(f.z, 4), round(-f.y, 4)],
+                        up_bevy=[round(u.x, 4), round(u.z, 4), round(-u.y, 4)], **extras))
     return ob
 
 

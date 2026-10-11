@@ -1,0 +1,48 @@
+{
+ "exterior": {
+  "triangles": 22480,
+  "primitives": 27,
+  "triangles_per_part": {
+   "belly": 664,
+   "engines": 3088,
+   "greenhouse": 8616,
+   "hull": 9406,
+   "EXT_canopy_glass": 576,
+   "EXT_greenhouse_glass": 94,
+   "EXT_skylight_covers": 36
+  },
+  "sockets": [
+   "ENGINE_stbd",
+   "ENGINE_port",
+   "POD_DOCK",
+   "CAM_launch_0",
+   "CAM_launch_1",
+   "CAM_launch_2",
+   "CAM_launch_3",
+   "POD_DROP_0",
+   "POD_DROP_1",
+   "POD_DROP_2",
+   "POD_DROP_3"
+  ]
+ },
+ "exterior_lod1": {
+  "triangles": 4668,
+  "primitives": 20
+ },
+ "drop_pod": {
+  "triangles": 7780,
+  "primitives": 23,
+  "sockets": [
+   "THRUSTER_0",
+   "THRUSTER_1",
+   "THRUSTER_2",
+   "THRUSTER_3",
+   "SEAT_pod",
+   "CAM_pod_inside"
+  ],
+  "lights": [
+   "LIGHT_pod_cabin"
+  ]
+ },
+ "build_seconds": 1.1
+}
