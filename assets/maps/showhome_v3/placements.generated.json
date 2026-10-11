@@ -191,8 +191,8 @@
       "locked": false
     },
     {
-      "id": "suv_car_slate_0",
-      "prop_id": "suv_car_slate",
+      "id": "city_car_0",
+      "prop_id": "city_car",
       "position": [
         370.2783,
         638.8195,
@@ -200,7 +200,7 @@
       ],
       "yaw_deg": 20,
       "scale": 1,
-      "color_variant": null,
+      "color_variant": "blue",
       "lootable": false,
       "locked": false
     },
@@ -1745,8 +1745,8 @@
       "locked": false
     },
     {
-      "id": "suv_car_0",
-      "prop_id": "suv_car",
+      "id": "city_car_1",
+      "prop_id": "city_car",
       "position": [
         370.0,
         625.12,
@@ -1801,8 +1801,8 @@
       "locked": false
     },
     {
-      "id": "suv_car_clay_0",
-      "prop_id": "suv_car_clay",
+      "id": "city_car_2",
+      "prop_id": "city_car",
       "position": [
         355.5,
         659.9,
@@ -1815,8 +1815,8 @@
       "locked": false
     },
     {
-      "id": "suv_car_cream_0",
-      "prop_id": "suv_car_cream",
+      "id": "city_car_3",
+      "prop_id": "city_car",
       "position": [
         384.5,
         659.9,
