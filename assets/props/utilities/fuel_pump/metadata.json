@@ -1,0 +1,24 @@
+{
+  "id": "fuel_pump",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "extraction"
+  ],
+  "glb": "props/utilities/fuel_pump/fuel_pump.glb",
+  "lod1": "props/utilities/fuel_pump/fuel_pump_lod1.glb",
+  "collision": "props/utilities/fuel_pump/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fuel dispenser",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.9468374252319336,
+    0.7766506671905518,
+    1.8550000190734863
+  ],
+  "triangles": 668,
+  "collision_volumes": 1,
+  "loot_slots": []
+}
