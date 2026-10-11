@@ -21,13 +21,15 @@ animations mapped onto her." Our own first-person view keeps its viewmodel.
 ```
 blender -b --factory-startup -P assets/characters/rain/build_rain.py         # ~1 min, CPU bake
 blender -b --factory-startup -P assets/characters/rain/build_rain_anims.py   # ~1 min with the renders
-blender -b --factory-startup -P assets/characters/rain/build_rain_arms.py    # seconds
+blender -b --factory-startup -P assets/characters/rain/build_rain_arms.py    # ~30 s, CPU bake
+blender -b --factory-startup -P assets/characters/rain/render_fp_hands.py    # review renders, ~5 min a sheet
 ```
-Stage 1 writes `_work/rain_base.blend` (gitignored) and the baked maps; stage 2 writes `rain.blend`,
-`game/assets/characters/rain/rain.glb` and `renders/`; stage 3 writes the first-person arms,
-`game/assets/characters/rain/rain_arms.glb` (the faces her arm bones move, 9,620 triangles, on the same skeleton with
-the hand sockets, no clips and no textures: the game gives them `rain.glb`'s material). Shared names, the bone map
-and paths: `rain_common.py`.
+- Stage 1 writes `_work/rain_base.blend` (gitignored) and the baked maps.
+- Stage 2 writes `rain.blend`, `game/assets/characters/rain/rain.glb` and `renders/`.
+- Stage 3 writes the first-person arms (see "First-person arms") and `_work/rain_arms.blend`, which
+  `render_fp_hands.py` poses.
+- Shared names, the bone map and paths are in `rain_common.py`. `ron_lite.py` reads the game's RON data for the
+  review renders.
 The sources are looked up in this checkout's `_source` folder first, then in the main checkout's.
 
 ## What changed for the game, and what did not
@@ -70,6 +72,41 @@ four influences per vertex, normalised. Vertices her armature never moved (carri
 - `rain_springs.rs`: her ponytail, hair strand and scarf tail swing on damped springs, bounded to a cone around the
   animated direction and kept above her feet (a dead body's ponytail lies on the floor).
 - `fp_arms.rs`: our own first-person hands, `rain_arms.glb` on the viewmodel gun with the same IK.
+- Both hold each gun by grip kinds (`player_anim.ron` `hands`).
+  - Right hand: a pistol-grip hold per gun (`rifle_raked` for the Mako, `rifle_forward` for the Warden, `rifle` for
+    the rest, `pistol` for the sidearms to come).
+  - Support hand: by the deepest `*_SOCKET_LeftHand`'s name: `handguard`, `vertical` (grips t1-t3), `angled`, `ugl`,
+    `pump` (the Bison, riding its pump), `pistol_cup`.
+  - Each kind gives the hand socket's place from the gun socket and a finger pose (per-joint curls, thumb opposition,
+    palm cup, spread).
+  - The arms roll so the elbow is a hinge. The wrist's twist is spread over the forearm (0.3) and its twist bone
+    (0.7), and kept continuous from frame to frame.
+
+## First-person arms (`build_rain_arms.py`, `rain_arms.glb`)
+- The faces her arm bones move, on the same skeleton with the hand sockets, with no clips.
+- **Fuller forearms**: a radial scale about each forearm (1.03 at the elbow, 1.25 at the wrist, none past the palm),
+  weighted by each vertex's share on the arm bones. Median wrist radius goes from 20 to 25 mm and mid-forearm from 27
+  to 31 mm. Her slim wrists read as sticks from inches away.
+- **Cuffs**: a knit cuff on each wrist, charcoal cloth with a teal stripe (STYLE_GUIDE colours). It is fitted to the
+  skin by ray casts, its ends are walls that meet the skin in a clean ring, and it is skinned from the skin beneath it.
+  It exists only in first person: the third-person `rain.glb` stays unedited.
+- **Own maps** (2048): base colour from her atlas with a little tone (warmer knuckles and fingertips, paler palms,
+  a touch darker toward the elbow) and baked AO in the creases; a tangent normal map from a twice-subdivided copy with
+  fine skin grain and a knit grain on the cuffs; ORM. Own UVs: her atlas islands packed to fill the map, plus the cuffs.
+- 10,388 triangles, one material, 5.5 MB.
+
+## Review renders of the first-person hands (`render_fp_hands.py`)
+- It poses `_work/rain_arms.blend` exactly as the game does: the same data (`player_anim.ron`,
+  `weapon_models.ron`, `attachments.ron`), the same IK, arm roll and finger posing, ported to Blender's space.
+- Each primary is assembled from its GLBs with every underbarrel part that fits it. Its default optic is used; a
+  magnified optic is swapped for the holo when aimed, as the scope view hides the arms.
+- Each is posed at the hip and aimed (raised from the hip in steps, as the game blends it).
+- Sheets in `renders/`:
+  - `fp_hands_hip.jpg` and `fp_hands_ads.jpg`: the game's view, 68 degrees tall, 16:9;
+  - `fp_hands_detail_hip.jpg`: the player's view zoomed on each hand, plus each hand from the gun's side;
+  - `fp_hands_detail_ads.jpg`: the sight picture zoomed, plus each hand from the side.
+- `--only`, `--cams` (for example `R+x`: the right hand seen from the gun's +X) and `--set pose.field=...` help
+  tuning. A tagged run goes to `_work/review/`.
 
 ## Animations (in `rain.glb`, 30 fps, one skeleton)
 | Clip | From UAL Standard | Notes |
@@ -116,8 +153,12 @@ and crouch's forward lean of the arms. Turnaround: `renders/rain_turnaround.jpg`
 - Hair sheen: see above. Facial expressions, eye and jaw motion are gone (all on `head`).
 - The springs know her feet but not her body: a strong swing can brush the scarf tail into her chest or the
   ponytail past her neck (each is held within a cone of its animated direction).
-- The left hand's grip pose is one palm-up support grip for every handguard and foregrip (its place follows the gun,
-  its shape does not); there is no forearm twist share, so a strongly turned wrist can pinch.
+- Grip poses are per kind, not per gun: a new gun with an odd grip needs its own kind (one rule and one entry in
+  `player_anim.ron`). The right index lies on the trigger; on the Mako its tip shows just through the left side of the
+  trigger guard. The Heron's support fingertips can touch the bottom edge of the holo window when aimed.
+- Raising the gun turns the right wrist about 180 degrees relative to its hinged forearm, because the elbow follows a
+  fixed pole by the shoulder. The roll is spread and continuous (no pop), but a target-relative pole would turn it
+  less.
 - The slide is a leaned crouch pose, not a true slide; there are no mantle, zipline or jetpack clips (the take-off
   and fall poses stand in).
 - Strafes are hip-turned forward and backward cycles: the free pack has no strafe clips (its paid tiers were not

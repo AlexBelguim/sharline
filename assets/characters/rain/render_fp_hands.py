@@ -674,6 +674,6 @@ else:  # one row per gun and grip, the cameras across
     for c in combos_done:
         row = [p for c2, _, p in rows if c2 is c]
         grid += [row[k:k + cols] for k in range(0, len(row), cols)]
-    sheet("detail", grid, cols)
+    sheet("detail_" + A.views.replace(",", "_"), grid, cols)
 (rc.WORK / f"fp_report{A.tag}.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
 print("[fp] done", flush=True)
