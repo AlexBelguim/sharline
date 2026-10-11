@@ -24,6 +24,9 @@
         near_m: 0.03,
         // Boot view to the flight console, a station's framing, back to first person: one ease this long.
         blend_s: 0.4,
+        // Farther than this, the camera fades through black instead of flying through the walls.
+        fade_travel_m: 5.0,
+        fade_s: 0.35,
     ),
     walk: (
         // In the ship Rain only walks and sprints (no jump, slide or jetpack), with the match's controller. LAYOUT.md
@@ -39,6 +42,10 @@
         dim_alpha: 0.55,
         // At the locker the console takes the right side, this share of the width; Rain stands on the mirror pad.
         locker_panel_width: 0.52,
+        // The console is drawn on the ship's screens (SCREEN_*); the reading camera fills this much of the view with
+        // the screen. The texture is the layout size times the window's UI scale, within 1 and screen_max_scale.
+        screen_fill: 0.92,
+        screen_max_scale: 1.5,
     ),
     // F at a station (the art's sockets STATION_<id> and CAM_<id>, assets/maps/ship/README.md). The tab is the console
     // tab it opens (LAYOUT.md section 3); `sit` seats Rain (her view is the CAM, or first person from the seat with

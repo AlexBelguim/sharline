@@ -14,6 +14,7 @@ use super::HubSet;
 use super::data::HubData;
 use super::greybox::{Fov, ShipSockets, Socket};
 use super::route::{ConsoleState, StationUse, aimed_station, ease, esc_hint_alpha};
+use super::screens::ShipScreens;
 use super::ship::{ShipCamera, SkyCamera};
 use crate::AppState;
 use crate::client::BindDevices;
@@ -294,19 +295,45 @@ pub struct CameraBlend {
     from: Transform,
     from_fov: f32,
     t: f32,
+    /// This move is a fade through black (too far to fly).
+    fade: bool,
+}
+
+/// The camera's move `t` seconds in: how far toward the target (0..1) and how black the view is (0..1). A move
+/// eases over `blend_s`; a long one (`fade`) holds, goes black, cuts at the darkest and clears again over `fade_s`.
+pub fn camera_move(t: f32, blend_s: f32, fade: bool, fade_s: f32) -> (f32, f32) {
+    if !fade {
+        return (ease(t, blend_s), 0.0);
+    }
+    let half = (fade_s * 0.5).max(1e-3);
+    if t < half { (0.0, t / half) } else { (1.0, (1.0 - (t - half) / half).clamp(0.0, 1.0)) }
 }
 
 /// Where the camera wants to be now, and its field of view (a socket's suggestion, else `camera.fov_deg`).
+///
+/// With the console open at a station: on the art's ship, the camera reads the station's screen (in front of it,
+/// leaning toward the art's camera, the screen across `console.screen_fill` of the view); at the locker (third person)
+/// and on the greybox, the station's `CAM_<id>`.
 fn camera_target(
     hub: &HubData,
     sockets: &ShipSockets,
+    screens: &ShipScreens,
     console: &ConsoleState,
     player: &HubPlayer,
+    aspect: f32,
 ) -> (CamKey, Transform, Option<Fov>) {
     if console.open
         && let Some(s) = console.station
     {
         let st = &hub.stations[s];
+        if !st.third_person
+            && let Some(rect) = st.tab.and_then(|t| screens.for_tab(t))
+        {
+            let hint = sockets.cam(&st.id).map(|c| c.pos);
+            let vfov = hub.camera.fov_deg.to_radians();
+            let view = rect.view(hint, vfov, aspect, hub.console.screen_fill);
+            return (CamKey::Station(s), view, Some(Fov::Vertical(hub.camera.fov_deg)));
+        }
         // The pilot seat's console view tilts down from the boot view.
         if let Some(cam) = sockets.cam(&st.id) {
             return (CamKey::Station(s), cam.transform(), cam.fov);
@@ -330,31 +357,41 @@ fn camera_target(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn place_camera(
     time: Res<Time>,
     hub: Res<HubData>,
     sockets: Res<ShipSockets>,
+    screens: Res<ShipScreens>,
     console: Res<ConsoleState>,
     player: Option<Res<HubPlayer>>,
     mut blend: ResMut<CameraBlend>,
     mut cams: Query<(&mut Transform, &mut Projection), (With<ShipCamera>, Without<SkyCamera>)>,
     mut skies: Query<(&mut Transform, &mut Projection), (With<SkyCamera>, Without<ShipCamera>)>,
+    mut fades: Query<&mut BackgroundColor, With<ScreenFade>>,
 ) {
     let Some(player) = player else { return };
     let Ok((mut cam, mut projection)) = cams.single_mut() else { return };
     let Projection::Perspective(lens) = &mut *projection else { return };
-    let (key, target, fov) = camera_target(&hub, &sockets, &console, &player);
+    let (key, target, fov) = camera_target(&hub, &sockets, &screens, &console, &player, lens.aspect_ratio);
     let fov = fov.map_or(hub.camera.fov_deg.to_radians(), |f| f.vertical_rad(lens.aspect_ratio));
     if blend.key != Some(key) {
-        // The first framing is a cut; every later change eases from wherever the camera is.
+        // The first framing is a cut; every later change eases from wherever the camera is (or fades, if far).
         let first = blend.key.is_none();
+        blend.fade = !first && cam.translation.distance(target.translation) > hub.camera.fade_travel_m;
         blend.from = if first { target } else { *cam };
         blend.from_fov = if first { fov } else { lens.fov };
         blend.key = Some(key);
         blend.t = if first { f32::MAX } else { 0.0 };
     }
     blend.t = (blend.t + time.delta_secs()).min(1e6);
-    let k = ease(blend.t, hub.camera.blend_s);
+    let (k, black) = camera_move(blend.t, hub.camera.blend_s, blend.fade, hub.camera.fade_s);
+    for mut bg in &mut fades {
+        let want = Color::BLACK.with_alpha(black);
+        if bg.0 != want {
+            bg.0 = want;
+        }
+    }
     let next = Transform {
         translation: blend.from.translation.lerp(target.translation, k),
         rotation: blend.from.rotation.slerp(target.rotation, k),
@@ -433,6 +470,10 @@ fn mirror_rain(
 #[derive(Component)]
 struct EscHint;
 
+/// Black over the view while the camera fades across the ship.
+#[derive(Component)]
+struct ScreenFade;
+
 /// The F prompt under the crosshair's place.
 #[derive(Component)]
 struct Prompt;
@@ -448,6 +489,14 @@ struct PromptLabel;
 struct Fade(Color);
 
 fn spawn_overlays(mut commands: Commands, fonts: Res<UiFonts>) {
+    commands.spawn((
+        ScreenFade,
+        DespawnOnExit(AppState::MainMenu),
+        Pickable::IGNORE,
+        GlobalZIndex(800),
+        Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
+        BackgroundColor(Color::NONE),
+    ));
     let cap = |text: &str| {
         (
             Node {
@@ -626,15 +675,16 @@ mod tests {
     #[test]
     fn the_camera_follows_the_console_and_the_seat() {
         let (hub, sockets) = setup();
+        let none = ShipScreens::default();
         let pilot = hub.station(&hub.boot.station).unwrap();
         let mut p = HubPlayer::seated(pilot);
         let mut console = ConsoleState::default();
-        let (key, boot, fov) = camera_target(&hub, &sockets, &console, &p);
+        let (key, boot, fov) = camera_target(&hub, &sockets, &none, &console, &p, 16.0 / 9.0);
         assert_eq!(fov, Some(Fov::Horizontal(hub.camera.boot_fov_h_deg)));
         assert_eq!(key, CamKey::Seat(pilot));
         assert!(boot.forward().z > 0.9, "looking out of the canopy");
         console.open_on_esc(Some(pilot));
-        let (key, tilt, _) = camera_target(&hub, &sockets, &console, &p);
+        let (key, tilt, _) = camera_target(&hub, &sockets, &none, &console, &p, 16.0 / 9.0);
         assert_eq!(key, CamKey::Station(pilot));
         assert!(tilt.forward().y < -0.3, "tilted onto the console");
         console.close();
@@ -642,10 +692,48 @@ mod tests {
         p.mv = MoveState::spawn(Vec3::new(0.0, 0.0, -10.0), 0.0);
         p.prev = p.mv.pos;
         console.open_on_esc(None);
-        let (key, eye, fov) = camera_target(&hub, &sockets, &console, &p);
+        let (key, eye, fov) = camera_target(&hub, &sockets, &none, &console, &p, 16.0 / 9.0);
         assert_eq!(fov, None, "walking: hub.ron's field of view");
         assert_eq!(key, CamKey::Walk, "ESC away from a station: the console over her own view");
         assert!((eye.translation.y - p.mv.eye).abs() < 1e-5);
+    }
+
+    /// On the art's ship the open console's camera reads the station's screen; at the locker it stays third person.
+    #[test]
+    fn the_camera_reads_the_screen_the_console_is_on() {
+        let hub = HubData::embedded();
+        let root = crate::config::assets_root();
+        let (sockets, _, _) = crate::hub::art::load(root).expect("the art's ship");
+        let json = crate::hub::screens::glb_json(&root.join(crate::hub::art::SHIP_GLB)).unwrap();
+        let screens = ShipScreens(crate::hub::screens::screens_from_gltf(&json));
+        let p = HubPlayer::seated(hub.station("pilot_seat").unwrap());
+        for (id, screen) in [("pilot_seat", "SCREEN_pilot"), ("comms", "SCREEN_comms"), ("bunk", "SCREEN_bunk")] {
+            let mut console = ConsoleState::default();
+            let s = hub.station(id).unwrap();
+            console.open_at(hub.stations[s].tab.unwrap(), Some(s));
+            let (key, view, _) = camera_target(&hub, &sockets, &screens, &console, &p, 16.0 / 9.0);
+            assert_eq!(key, CamKey::Station(s));
+            let rect = screens.0.iter().find(|r| r.name == screen).unwrap();
+            assert!(view.forward().dot((rect.centre - view.translation).normalize()) > 0.999, "{id} looks at {screen}");
+            assert!(rect.hit(view.translation, view.forward().into()).is_some());
+        }
+        let locker = hub.station("locker").unwrap();
+        let mut console = ConsoleState::default();
+        console.open_at(crate::hub::route::ConsoleTab::Loadout, Some(locker));
+        let (_, view, _) = camera_target(&hub, &sockets, &screens, &console, &p, 16.0 / 9.0);
+        assert_eq!(view.translation, sockets.cam("locker").unwrap().pos, "third person at the locker");
+    }
+
+    #[test]
+    fn far_moves_fade_through_black() {
+        assert_eq!(camera_move(0.2, 0.4, false, 0.35), (0.5, 0.0), "a near move eases");
+        let (k, black) = camera_move(0.1, 0.4, true, 0.4);
+        assert_eq!(k, 0.0, "holds while it darkens");
+        assert!((black - 0.5).abs() < 1e-5);
+        let (k, black) = camera_move(0.3, 0.4, true, 0.4);
+        assert_eq!(k, 1.0, "cut at the darkest");
+        assert!((black - 0.5).abs() < 1e-5);
+        assert_eq!(camera_move(1.0, 0.4, true, 0.4), (1.0, 0.0));
     }
 
     /// Standing up from the pilot seat (and the sofa) puts Rain where a standing body fits, next to the seat; the art's

@@ -200,7 +200,7 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                     initial: if host.lobby_name.is_empty() { default_name } else { host.lobby_name.clone() },
                     display: None,
                 },
-                input_box(None),
+                (input_box(None), Interaction::None, FocusTarget(Focus::Host(HostItem::Name))),
                 |_| {},
             );
         });
@@ -318,7 +318,7 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                         initial: host.port.to_string(),
                         display: None,
                     },
-                    input_box(Some(136.0)),
+                    (input_box(Some(136.0)), Interaction::None, FocusTarget(Focus::Host(HostItem::Port))),
                     |_| {},
                 );
                 row.spawn((

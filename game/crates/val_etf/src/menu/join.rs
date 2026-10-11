@@ -156,6 +156,8 @@ pub(super) fn spawn_flyout(r: &mut ChildSpawnerCommands, ctx: &Ctx, recent: &Rec
                         },
                         BackgroundColor(K45),
                         BorderColor::all(STROKE_HI),
+                        Interaction::None,
+                        FocusTarget(Focus::Join(JoinItem::Input)),
                     ),
                     |f| {
                         f.spawn((

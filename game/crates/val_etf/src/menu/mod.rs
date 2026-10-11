@@ -2,9 +2,13 @@
 //! cockpit's screens (a honey-wood frame, a slate bezel, one violet accent), with a navbar of PLAY, LOADOUT, FRIENDS,
 //! HISTORY, SETTINGS and QUIT. It replaces the old flat main menu: the ship (`hub`) is the menu now.
 //!
-//! - **Two ways in** (`hub::route`): ESC anywhere in the ship opens it on the last-used tab (in the pilot seat the
-//!   camera tilts down onto the flight console); F at a station opens it on that station's tab. ESC again, or ESC
-//!   CLOSE, closes it. In a match ESC keeps the in-match menu (`esc_menu`).
+//! - **On the ship's screens** (`surface.rs`): on the art's ship the console is drawn onto the in-world `SCREEN_*`
+//!   rectangles, each tab on its station's screen, and the camera reads it; the mouse works through the screen. With
+//!   the greybox it draws over the view in a wooden frame.
+//! - **Two ways in** (`hub::route`): ESC anywhere in the ship opens it (at a station: that station's screen and tab;
+//!   elsewhere the last tab on its screen, the pilot console first); F at a station opens it on that station's tab.
+//!   A navbar pick moves the camera to that tab's screen. ESC again, or ESC CLOSE, closes it. In a match ESC keeps
+//!   the in-match menu (`esc_menu`).
 //! - **PLAY** (`play.rs`): the star map, the map cards and the mode picker from the map registry, CREATE LOBBY; HOST
 //!   GAME's settings (`host.rs`) or JOIN (`join.rs`) in the side panel.
 //! - **LOADOUT, SETTINGS**: the player card and the existing Loadout and Settings screens, opened over the console
@@ -19,13 +23,16 @@ mod field;
 mod host;
 mod join;
 pub(crate) mod play;
+mod surface;
 
 use crate::AppState;
 use crate::config::{Cli, Data};
 use crate::hub::data::HubData;
+use crate::hub::greybox::ShipSockets;
 use crate::hub::maps::MapRegistry;
 use crate::hub::player::HubPlayer;
-use crate::hub::route::{ConsoleState, ConsoleTab, EscAction, esc_action};
+use crate::hub::route::{ConsoleState, ConsoleTab, EscAction, esc_action, esc_target, station_for_tab};
+use crate::hub::screens::ShipScreens;
 use crate::loadout::{ActiveLoadout, summary};
 use crate::net::{HostSettings, Session};
 use crate::screens::{CommsTab, EscPress, EscSystems, Screen, Screens, SettingsTab};
@@ -93,7 +100,18 @@ impl Plugin for MenuPlugin {
         host::plugin(app);
         join::plugin(app);
         play::plugin(app);
+        surface::plugin(app);
+        app.add_systems(Update, settle_station.before(keyboard).run_if(in_state(AppState::MainMenu)));
     }
+}
+
+/// On the screens the console always sits at a station (a session message or a screenshot opens it with none: its
+/// tab's own, else the pilot console).
+fn settle_station(screens: Res<ShipScreens>, hub: Res<HubData>, mut console: ResMut<ConsoleState>) {
+    if screens.is_empty() || !console.open || console.station.is_some() {
+        return;
+    }
+    console.station = hub.home_station(console.tab).or_else(|| hub.home_station(ConsoleTab::Play));
 }
 
 // ---------------------------------------------------------------------------------------------- state
@@ -374,90 +392,112 @@ fn spawn_console(
     recent: Res<RecentServers>,
     state: Res<MenuState>,
     reg: Res<MapRegistry>,
+    screens: Res<ShipScreens>,
+    (mut textures, mut meshes, mut materials): (
+        ResMut<Assets<Image>>,
+        ResMut<Assets<Mesh>>,
+        ResMut<Assets<StandardMaterial>>,
+    ),
 ) {
     let ctx = Ctx { fonts: &fonts, images: &images, data: &data };
     let full =
         || Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() };
-    commands
-        .spawn((
-            MenuRoot,
-            DespawnOnExit(AppState::MainMenu),
-            Node { display: Display::None, ..full() },
-            // Over the hub's overlays (the ESC hint, the F prompt), under the screens (Loadout 100+).
-            GlobalZIndex(50),
-        ))
-        .with_children(|r| {
-            r.spawn((ConsoleDim, full(), BackgroundColor(black(0.5))));
-            r.spawn((
-                ConsoleFrame,
-                Node {
-                    padding: UiRect::all(px(14)),
-                    border: UiRect::all(px(2)),
-                    border_radius: BorderRadius::all(px(30)),
-                    ..abs(Some(40.0), Some(40.0), Some(28.0), Some(28.0))
-                },
-                BackgroundColor(console::WOOD),
-                BorderColor::all(console::WOOD_EDGE),
-                BoxShadow(vec![ShadowStyle {
+    // On the art's ship the console renders into the in-world screens' texture; with the greybox, over the view.
+    let on_screens = !screens.is_empty();
+    let mut root = commands.spawn((
+        MenuRoot,
+        DespawnOnExit(AppState::MainMenu),
+        Node { display: Display::None, ..full() },
+        // Over the hub's overlays (the ESC hint, the F prompt), under the screens (Loadout 100+).
+        GlobalZIndex(50),
+    ));
+    if on_screens {
+        let surface = surface::spawn_surface(root.commands_mut(), &mut textures, &mut meshes, &mut materials);
+        root.insert(UiTargetCamera(surface.camera));
+        root.commands_mut().insert_resource(surface);
+    }
+    // The wooden frame and the bezel only over the view: on a screen the ship's own bezel frames it.
+    let (frame_inset, frame_pad, frame_radius, wood, bezel_pad, bezel_radius) = if on_screens {
+        (0.0, 0.0, 0.0, console::SCREEN, 0.0, 0.0)
+    } else {
+        (40.0, 14.0, 30.0, console::WOOD, 8.0, 18.0)
+    };
+    root.with_children(|r| {
+        r.spawn((ConsoleDim, full(), BackgroundColor(black(if on_screens { 0.0 } else { 0.5 }))));
+        r.spawn((
+            ConsoleFrame,
+            Node {
+                padding: UiRect::all(px(frame_pad)),
+                border: UiRect::all(px(if on_screens { 0.0 } else { 2.0 })),
+                border_radius: BorderRadius::all(px(frame_radius)),
+                ..abs(Some(frame_inset), Some(frame_inset), Some(frame_inset * 0.7), Some(frame_inset * 0.7))
+            },
+            BackgroundColor(wood),
+            BorderColor::all(console::WOOD_EDGE),
+            BoxShadow(if on_screens {
+                vec![]
+            } else {
+                vec![ShadowStyle {
                     color: black(0.55),
                     x_offset: px(0),
                     y_offset: px(18),
                     spread_radius: px(0),
                     blur_radius: px(50),
-                }]),
-                // Clicks on the console stay on it.
-                Interaction::None,
-                bevy::ui::FocusPolicy::Block,
+                }]
+            }),
+            // Clicks on the console stay on it.
+            Interaction::None,
+            bevy::ui::FocusPolicy::Block,
+        ))
+        .with_children(|f| {
+            f.spawn((
+                Node {
+                    flex_grow: 1.0,
+                    padding: UiRect::all(px(bezel_pad)),
+                    border_radius: BorderRadius::all(px(bezel_radius)),
+                    ..default()
+                },
+                BackgroundColor(console::BEZEL),
             ))
-            .with_children(|f| {
-                f.spawn((
+            .with_children(|b| {
+                b.spawn((
                     Node {
                         flex_grow: 1.0,
-                        padding: UiRect::all(px(8)),
-                        border_radius: BorderRadius::all(px(18)),
+                        flex_direction: FlexDirection::Column,
+                        border_radius: BorderRadius::all(px(if on_screens { 0.0 } else { 12.0 })),
+                        overflow: Overflow::clip(),
                         ..default()
                     },
-                    BackgroundColor(console::BEZEL),
+                    BackgroundColor(console::SCREEN),
                 ))
-                .with_children(|b| {
-                    b.spawn((
-                        Node {
-                            flex_grow: 1.0,
-                            flex_direction: FlexDirection::Column,
-                            border_radius: BorderRadius::all(px(12)),
-                            overflow: Overflow::clip(),
-                            ..default()
-                        },
-                        BackgroundColor(console::SCREEN),
-                    ))
-                    .with_children(|s| {
-                        navbar(s, &ctx, &session);
-                        s.spawn(Node { flex_grow: 1.0, min_height: px(0), ..default() }).with_children(|body| {
-                            let page = |tab: ConsoleTab| {
-                                (
-                                    TabBody(tab),
-                                    Node {
-                                        display: Display::None,
-                                        column_gap: px(24),
-                                        ..abs(Some(28.0), Some(28.0), Some(22.0), Some(18.0))
-                                    },
-                                )
-                            };
-                            body.spawn(page(ConsoleTab::Play)).with_children(|p| {
-                                play::spawn(p, &ctx, &reg);
-                                side_panel(p, &ctx, &host, &session, &recent, &state);
-                            });
-                            body.spawn(page(ConsoleTab::Loadout)).with_children(|p| loadout_page(p, &ctx, &session));
-                            body.spawn(page(ConsoleTab::Friends)).with_children(|p| comms_page(p, CommsTab::Friends));
-                            body.spawn(page(ConsoleTab::History)).with_children(|p| comms_page(p, CommsTab::History));
-                            body.spawn(page(ConsoleTab::Settings)).with_children(|p| settings_page(p, &ctx));
-                            body.spawn(page(ConsoleTab::Quit)).with_children(|p| quit_page(p, &ctx));
+                .with_children(|s| {
+                    navbar(s, &ctx, &session);
+                    s.spawn(Node { flex_grow: 1.0, min_height: px(0), ..default() }).with_children(|body| {
+                        let page = |tab: ConsoleTab| {
+                            (
+                                TabBody(tab),
+                                Node {
+                                    display: Display::None,
+                                    column_gap: px(24),
+                                    ..abs(Some(28.0), Some(28.0), Some(22.0), Some(18.0))
+                                },
+                            )
+                        };
+                        body.spawn(page(ConsoleTab::Play)).with_children(|p| {
+                            play::spawn(p, &ctx, &reg);
+                            side_panel(p, &ctx, &host, &session, &recent, &state);
                         });
-                        footer(s, &ctx);
+                        body.spawn(page(ConsoleTab::Loadout)).with_children(|p| loadout_page(p, &ctx, &session));
+                        body.spawn(page(ConsoleTab::Friends)).with_children(|p| comms_page(p, CommsTab::Friends));
+                        body.spawn(page(ConsoleTab::History)).with_children(|p| comms_page(p, CommsTab::History));
+                        body.spawn(page(ConsoleTab::Settings)).with_children(|p| settings_page(p, &ctx));
+                        body.spawn(page(ConsoleTab::Quit)).with_children(|p| quit_page(p, &ctx));
                     });
+                    footer(s, &ctx);
                 });
             });
         });
+    });
 }
 
 /// The navbar: the six tabs on a cream band, the callsign and ESC CLOSE.
@@ -485,7 +525,7 @@ fn navbar(s: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
                 ring(),
                 Node {
                     height: px(50),
-                    min_width: px(150),
+                    min_width: px(130),
                     padding: UiRect::horizontal(px(22)),
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
@@ -687,6 +727,8 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
                             ..default()
                         },
                         BorderColor::all(STROKE_HI),
+                        Interaction::None,
+                        FocusTarget(Focus::EditName),
                     ),
                     |_| {},
                 );
@@ -980,6 +1022,7 @@ fn keyboard(
     input: Res<InputFocus>,
     editors: Query<(), With<FieldEditor>>,
     (hub, player, reg, pick): (Res<HubData>, Option<Res<HubPlayer>>, Res<MapRegistry>, Option<ResMut<PlayPick>>),
+    (ship_screens, sockets, data): (Res<ShipScreens>, Res<ShipSockets>, Res<Data>),
     mut live: Local<bool>,
 ) {
     // Not while an overlay is open, nor on the frame it closes (the Enter or click that closed it must not act on
@@ -991,8 +1034,13 @@ fn keyboard(
     }
     if esc_press.take() {
         match esc_action(&console) {
-            // ESC anywhere in the ship: the console on its last tab, framed on the seat's console in the pilot seat.
-            EscAction::OpenConsole => console.open_on_esc(crate::hub::esc_seat(&hub, player.as_deref())),
+            // ESC anywhere in the ship: at a station, its screen and tab; elsewhere the last tab on its screen.
+            EscAction::OpenConsole => {
+                let near = crate::hub::esc_near(&hub, player.as_deref(), &sockets, data.interact.reach_m);
+                let (tab, station) =
+                    esc_target(near, console.last_tab, !ship_screens.is_empty(), |t| hub.home_station(t));
+                console.open_at(tab, station);
+            }
             // The name being edited first, then the console.
             EscAction::CloseConsole if state.focus == Focus::EditName => {
                 actions.write(MenuAction::CancelName);
@@ -1115,10 +1163,14 @@ fn nav_actions(
     mut session: ResMut<Session>,
     mut profile: ResMut<PlayerProfile>,
     mut editors: Query<(&FieldEditor, &mut EditableText)>,
+    (hub, ship_screens): (Res<HubData>, Res<ShipScreens>),
 ) {
     for action in actions.read() {
         match *action {
             MenuAction::Nav(tab) => {
+                // On the screens a tab lives on its station's screen: the camera goes there.
+                let on_screens = !ship_screens.is_empty();
+                console.station = station_for_tab(console.station, tab, on_screens, |t| hub.home_station(t));
                 console.select(tab);
                 state.focus = Focus::Nav(tab);
             }
@@ -1176,6 +1228,7 @@ fn nav_actions(
 fn console_visuals(
     console: Res<ConsoleState>,
     hub: Res<HubData>,
+    screens: Res<ShipScreens>,
     mut state: ResMut<MenuState>,
     added: Query<(), Added<MenuRoot>>,
     mut roots: Query<&mut Node, With<MenuRoot>>,
@@ -1198,6 +1251,22 @@ fn console_visuals(
         if n.display != want {
             n.display = want;
         }
+    }
+    // Over the view only (the greybox): the frame takes the right side at the locker, and the view behind is dimmed.
+    if !screens.is_empty() {
+        for (p, mut n) in &mut pages {
+            let want = if p.0 == console.tab { Display::Flex } else { Display::None };
+            if n.display != want {
+                n.display = want;
+            }
+        }
+        for (t, mut on) in &mut tabs {
+            let want = t.0 == console.tab;
+            if on.0 != want {
+                on.0 = want;
+            }
+        }
+        return;
     }
     let station = console.station.and_then(|s| hub.stations.get(s));
     let side = station.is_some_and(|s| s.third_person);
@@ -1577,6 +1646,9 @@ mod tests {
             .insert_resource(PlayerProfile::default())
             .insert_resource(MapRegistry::embedded())
             .insert_resource(HubPlayer::seated(pilot))
+            .insert_resource(ShipScreens::default())
+            .insert_resource(crate::hub::greybox::Greybox::embedded().sockets())
+            .insert_resource(Data(std::sync::Arc::new(vetf_sim::GameData::embedded())))
             .insert_resource(hub)
             .init_resource::<TestEsc>()
             // Esc goes through the screen stack's routing (`EscPress`), as the key does.

@@ -46,6 +46,9 @@ pub struct CameraSpec {
     pub near_m: f32,
     /// The camera eases between framings (boot view, a station, walking) over this long.
     pub blend_s: f32,
+    /// A move longer than this (m) is a quick fade through black instead (no flying through walls), over `fade_s`.
+    pub fade_travel_m: f32,
+    pub fade_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -65,8 +68,13 @@ pub struct WalkSpec {
 pub struct ConsoleSpec {
     /// ESC away from a station: the console opens over the first-person view, dimmed this much (0..1).
     pub dim_alpha: f32,
-    /// At the locker the panel takes this share of the width (right side), so Rain shows on the mirror pad.
+    /// At the locker the panel takes this share of the width (right side), so Rain shows on the mirror pad (over the
+    /// view, the greybox).
     pub locker_panel_width: f32,
+    /// On an in-world screen: the reading camera puts the screen across this share of the view.
+    pub screen_fill: f32,
+    /// The console texture's resolution over its layout size, at most (the window's UI scale, within 1 and this).
+    pub screen_max_scale: f32,
 }
 
 /// A station: its sockets are `STATION_<id>` (the interact point F aims at) and `CAM_<id>` (the camera while it is
@@ -286,6 +294,11 @@ impl HubData {
 
     pub fn station(&self, id: &str) -> Option<usize> {
         self.stations.iter().position(|s| s.id == id)
+    }
+
+    /// A tab's home station: the first station that opens it (its screen shows that tab).
+    pub fn home_station(&self, tab: ConsoleTab) -> Option<usize> {
+        self.stations.iter().position(|s| s.tab == Some(tab))
     }
 }
 
