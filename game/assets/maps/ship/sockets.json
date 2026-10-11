@@ -473,6 +473,493 @@
    ],
    "fov_v_deg": 45.0,
    "note": "square on to SCREEN_log, about 70 percent of the view"
+  },
+  {
+   "name": "STATION_sofa_0",
+   "kind": "station",
+   "room": "lounge",
+   "position_design": [
+    4.5,
+    7.275,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    4.5,
+    0,
+    -7.275
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "S",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_sofa_0",
+   "note": "rest: idle view of the long porthole"
+  },
+  {
+   "name": "CAM_sofa_0",
+   "kind": "camera",
+   "room": "lounge",
+   "position_design": [
+    1.75,
+    11.45,
+    1.62
+   ],
+   "forward_design": [
+    0.5471,
+    -0.8343,
+    -0.0675
+   ],
+   "position_bevy": [
+    1.75,
+    1.62,
+    -11.45
+   ],
+   "forward_bevy": [
+    0.5471,
+    -0.0675,
+    0.8343
+   ],
+   "fov_v_deg": 55.0,
+   "note": "AFK view: Rain on the bench under the window"
+  },
+  {
+   "name": "STATION_sofa_1",
+   "kind": "station",
+   "room": "lounge",
+   "position_design": [
+    4.5,
+    8.425,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    4.5,
+    0,
+    -8.425
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "S",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_sofa_1",
+   "note": "rest: idle view of the long porthole"
+  },
+  {
+   "name": "CAM_sofa_1",
+   "kind": "camera",
+   "room": "lounge",
+   "position_design": [
+    1.75,
+    11.45,
+    1.62
+   ],
+   "forward_design": [
+    0.6567,
+    -0.7498,
+    -0.081
+   ],
+   "position_bevy": [
+    1.75,
+    1.62,
+    -11.45
+   ],
+   "forward_bevy": [
+    0.6567,
+    -0.081,
+    0.7498
+   ],
+   "fov_v_deg": 55.0,
+   "note": "AFK view: Rain on the bench under the window"
+  },
+  {
+   "name": "STATION_sofa_2",
+   "kind": "station",
+   "room": "lounge",
+   "position_design": [
+    4.5,
+    9.575,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    4.5,
+    0,
+    -9.575
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "S",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_sofa_2",
+   "note": "rest: idle view of the long porthole"
+  },
+  {
+   "name": "CAM_sofa_2",
+   "kind": "camera",
+   "room": "lounge",
+   "position_design": [
+    1.75,
+    6.55,
+    1.62
+   ],
+   "forward_design": [
+    0.6567,
+    0.7498,
+    -0.081
+   ],
+   "position_bevy": [
+    1.75,
+    1.62,
+    -6.55
+   ],
+   "forward_bevy": [
+    0.6567,
+    -0.081,
+    -0.7498
+   ],
+   "fov_v_deg": 55.0,
+   "note": "AFK view: Rain on the bench under the window"
+  },
+  {
+   "name": "STATION_sofa_3",
+   "kind": "station",
+   "room": "lounge",
+   "position_design": [
+    4.5,
+    10.725,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    4.5,
+    0,
+    -10.725
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "S",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_sofa_3",
+   "note": "rest: idle view of the long porthole"
+  },
+  {
+   "name": "CAM_sofa_3",
+   "kind": "camera",
+   "room": "lounge",
+   "position_design": [
+    1.75,
+    6.55,
+    1.62
+   ],
+   "forward_design": [
+    0.5471,
+    0.8343,
+    -0.0675
+   ],
+   "position_bevy": [
+    1.75,
+    1.62,
+    -6.55
+   ],
+   "forward_bevy": [
+    0.5471,
+    -0.0675,
+    -0.8343
+   ],
+   "fov_v_deg": 55.0,
+   "note": "AFK view: Rain on the bench under the window"
+  },
+  {
+   "name": "STATION_galley_stool_0",
+   "kind": "station",
+   "room": "galley",
+   "position_design": [
+    -3.98,
+    9.0,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    -3.98,
+    0,
+    -9.0
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "F",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_galley_stool_0",
+   "note": "sit spot at the fold-down table"
+  },
+  {
+   "name": "CAM_galley_stool_0",
+   "kind": "camera",
+   "room": "galley",
+   "position_design": [
+    -1.6,
+    8.0,
+    1.55
+   ],
+   "forward_design": [
+    -0.9144,
+    0.381,
+    -0.1372
+   ],
+   "position_bevy": [
+    -1.6,
+    1.55,
+    -8.0
+   ],
+   "forward_bevy": [
+    -0.9144,
+    -0.1372,
+    -0.381
+   ],
+   "fov_v_deg": 55.0
+  },
+  {
+   "name": "STATION_galley_stool_1",
+   "kind": "station",
+   "room": "galley",
+   "position_design": [
+    -3.98,
+    9.62,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    -3.98,
+    0,
+    -9.62
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "F",
+   "sit": true,
+   "tab": "",
+   "cam": "CAM_galley_stool_1",
+   "note": "sit spot at the fold-down table"
+  },
+  {
+   "name": "CAM_galley_stool_1",
+   "kind": "camera",
+   "room": "galley",
+   "position_design": [
+    -1.6,
+    9.6,
+    1.55
+   ],
+   "forward_design": [
+    -0.9824,
+    -0.1146,
+    -0.1474
+   ],
+   "position_bevy": [
+    -1.6,
+    1.55,
+    -9.6
+   ],
+   "forward_bevy": [
+    -0.9824,
+    -0.1474,
+    0.1146
+   ],
+   "fov_v_deg": 55.0
+  },
+  {
+   "name": "STATION_bunk",
+   "kind": "station",
+   "room": "bunk",
+   "position_design": [
+    -3.72,
+    12.2,
+    0.0
+   ],
+   "forward_design": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    -3.72,
+    0.0,
+    -12.2
+   ],
+   "forward_bevy": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "B",
+   "tab": "SETTINGS",
+   "sit": true,
+   "cam": "CAM_bunk",
+   "rest_cam": "CAM_bunk_rest"
+  },
+  {
+   "name": "CAM_bunk",
+   "kind": "camera",
+   "room": "bunk",
+   "position_design": [
+    -3.75,
+    12.15,
+    1.12
+   ],
+   "forward_design": [
+    -0.2411,
+    -0.9699,
+    0.0336
+   ],
+   "position_bevy": [
+    -3.75,
+    1.12,
+    -12.15
+   ],
+   "forward_bevy": [
+    -0.2411,
+    0.0336,
+    0.9699
+   ],
+   "fov_v_deg": 50.0,
+   "note": "SCREEN_bunk beside the reading light"
+  },
+  {
+   "name": "CAM_bunk_rest",
+   "kind": "camera",
+   "room": "bunk",
+   "position_design": [
+    -4.45,
+    10.95,
+    0.86
+   ],
+   "forward_design": [
+    -0.5924,
+    0.7001,
+    0.3985
+   ],
+   "position_bevy": [
+    -4.45,
+    0.86,
+    -10.95
+   ],
+   "forward_bevy": [
+    -0.5924,
+    0.3985,
+    -0.7001
+   ],
+   "fov_v_deg": 60.0,
+   "note": "Rest: lying down, an idle view of the porthole"
+  },
+  {
+   "name": "STATION_locker",
+   "kind": "station",
+   "room": "locker",
+   "position_design": [
+    2.4,
+    15.0,
+    0.07
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    2.4,
+    0.07,
+    -15.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "key": "K",
+   "tab": "LOADOUT",
+   "sit": false,
+   "cam": "CAM_locker",
+   "third_person": true,
+   "interact_design": [
+    4.0,
+    14.67,
+    0.0
+   ],
+   "note": "Rain on the mirror pad, facing the camera; press K at the locker or anywhere in the room"
+  },
+  {
+   "name": "CAM_locker",
+   "kind": "camera",
+   "room": "locker",
+   "position_design": [
+    2.55,
+    12.45,
+    1.42
+   ],
+   "forward_design": [
+    0.0772,
+    0.9838,
+    -0.162
+   ],
+   "position_bevy": [
+    2.55,
+    1.42,
+    -12.45
+   ],
+   "forward_bevy": [
+    0.0772,
+    -0.162,
+    -0.9838
+   ],
+   "fov_v_deg": 60.0,
+   "note": "third person: Rain left of centre with halo and weight class readable; the open locker door with SCREEN_locker on the right half"
   }
  ],
  "lights": [
@@ -582,6 +1069,158 @@
    ],
    "watts": 10,
    "range_m": 3.5,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_lounge_main",
+   "room": "lounge",
+   "type": "point",
+   "position_design": [
+    3.3,
+    9.6,
+    2.62
+   ],
+   "watts": 40,
+   "range_m": 7.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": true,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_lounge_lamp",
+   "room": "lounge",
+   "type": "point",
+   "position_design": [
+    4.7,
+    11.61,
+    1.05
+   ],
+   "watts": 12,
+   "range_m": 3.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_galley_main",
+   "room": "galley",
+   "type": "point",
+   "position_design": [
+    -2.9,
+    8.0,
+    2.62
+   ],
+   "watts": 35,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_galley_counter",
+   "room": "galley",
+   "type": "point",
+   "position_design": [
+    -4.62,
+    7.2,
+    1.36
+   ],
+   "watts": 10,
+   "range_m": 2.5,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_bunk_reading",
+   "room": "bunk",
+   "type": "point",
+   "position_design": [
+    -4.55,
+    10.62,
+    1.3
+   ],
+   "watts": 8,
+   "range_m": 2.5,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_bunk_main",
+   "room": "bunk",
+   "type": "point",
+   "position_design": [
+    -2.3,
+    12.0,
+    2.62
+   ],
+   "watts": 25,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_locker_key",
+   "room": "locker",
+   "type": "spot",
+   "position_design": [
+    2.6,
+    13.85,
+    2.66
+   ],
+   "watts": 70,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": true,
+   "spot_deg": 55
+  },
+  {
+   "name": "LIGHT_locker_fill",
+   "room": "locker",
+   "type": "point",
+   "position_design": [
+    3.8,
+    13.3,
+    2.55
+   ],
+   "watts": 18,
+   "range_m": 5.0,
    "color": [
     1.0,
     0.8,

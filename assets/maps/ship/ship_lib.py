@@ -816,10 +816,11 @@ def _dedupe_material(m):
 
 
 def prop(pid, pos, yaw=0.0, closed=True, collide=True, phys=None, walkable=False, drop=(), col_pad=0.0,
-         col_parts=None):
+         col_parts=None, back=None):
     """Place a v3 library prop (game/assets/props/<cat>/<id>/<id>.glb): its meshes stay (custom normals kept) and are
     joined per room and material at the end; OPEN_* parts are closed (the ship is looked after), stains dropped.
-    One box collider per prop unless col_parts gives local boxes [(name, lo, hi, phys)]."""
+    back: put the prop's back face (its local max y; props face -Y) at this local y from pos, e.g. 0 = flush with a
+    wall through pos. One box collider per prop unless col_parts gives local boxes [(name, lo, hi, phys)]."""
     entry = catalog()[pid]
     path = ROOT / "game/assets" / entry["glb"]
     before = set(bpy.data.objects)
@@ -833,9 +834,8 @@ def prop(pid, pos, yaw=0.0, closed=True, collide=True, phys=None, walkable=False
                 o.rotation_quaternion = (1, 0, 0, 0)
             if o.name.startswith("OPEN_DRAWER") and "closed_location" in o.keys():
                 o.location = tuple(o["closed_location"])
-    rootp.matrix_world = T(pos[0], pos[1], pos[2], rz=yaw)
+    rootp.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
-    inv = rootp.matrix_world.inverted()
     lo = Vector((1e9, 1e9, 1e9))
     hi = Vector((-1e9, -1e9, -1e9))
     keep = []
@@ -847,9 +847,13 @@ def prop(pid, pos, yaw=0.0, closed=True, collide=True, phys=None, walkable=False
             continue
         keep.append(o)
         for v in o.data.vertices:
-            lp = inv @ (o.matrix_world @ v.co)
+            lp = o.matrix_world @ v.co
             lo = Vector(map(min, lo, lp))
             hi = Vector(map(max, hi, lp))
+    shift = Matrix.Translation((0, back - hi.y, 0)) if back is not None else Matrix.Identity(4)
+    Mp = T(pos[0], pos[1], pos[2], rz=yaw) @ shift
+    rootp.matrix_world = Mp
+    bpy.context.view_layer.update()
     for o in new:
         if o not in keep:
             continue
@@ -865,7 +869,6 @@ def prop(pid, pos, yaw=0.0, closed=True, collide=True, phys=None, walkable=False
         if o not in keep:
             bpy.data.objects.remove(o, do_unlink=True)
     if collide:
-        Mp = T(pos[0], pos[1], pos[2], rz=yaw)
         main_phys = phys or {"furniture": "wood_thick", "containers": "wood_thin", "lighting": "sheet_metal"}.get(
             entry["category"], "plastic")
         if col_parts:
@@ -875,9 +878,9 @@ def prop(pid, pos, yaw=0.0, closed=True, collide=True, phys=None, walkable=False
             p = col_pad
             col_obox("%s_%s_%d" % (ROOM[0], pid, len(PROP_LOG)), Mp, (lo.x - p, lo.y - p, max(lo.z, 0)),
                      (hi.x + p, hi.y + p, hi.z), main_phys, walkable=walkable)
-    PROP_LOG.append(dict(id=pid, room=ROOM[0], position=[round(v, 3) for v in pos], yaw_deg=yaw,
+    PROP_LOG.append(dict(id=pid, room=ROOM[0], position=[round(v, 3) for v in Mp.translation], yaw_deg=yaw,
                          size_m=[round(v, 3) for v in (hi - lo)]))
-    return lo, hi
+    return lo, hi, Mp
 
 
 def _join(objs, name):
@@ -912,10 +915,25 @@ def finish_props(room_parents):
 
 # ============================================================================================== finish
 NODE_EXTRAS = {}
+NODE_PIVOT = {}
 
 
 def node_extras(node, **kw):
     NODE_EXTRAS.setdefault(node, {}).update(kw)
+
+
+NODE_PARENT = {}
+
+
+def node_parent(node, parent):
+    """Parent a named node to another named node (e.g. the locker screen rides on the locker door)."""
+    NODE_PARENT[node] = parent
+
+
+def node_pivot(node, pivot):
+    """Give a named node its origin at `pivot` (design coords): the mesh is stored relative to it, so the game can
+    rotate a hinged part (the hatch cover, the locker door) or slide a door from its own transform."""
+    NODE_PIVOT[node] = tuple(pivot)
 
 
 def _mesh(name, buckets, smooth_deg=35):
@@ -966,12 +984,26 @@ def finish_meshes():
         bs = [b for b in d.values() if b.faces]
         if not bs:
             continue
-        ob = bpy.data.objects.new(node, _mesh(node, bs))
+        me = _mesh(node, bs)
+        ob = bpy.data.objects.new(node, me)
         bpy.context.scene.collection.objects.link(ob)
         ob.parent = root()
+        if node in NODE_PIVOT:
+            pv = Vector(NODE_PIVOT[node])
+            me.transform(Matrix.Translation(-pv))
+            ob.location = pv
+            ob["pivot_design"] = [round(v, 4) for v in pv]
         for k, v in NODE_EXTRAS.get(node, {}).items():
             ob[k] = v
         out.append(ob)
+    for child, par in NODE_PARENT.items():
+        c, p = bpy.data.objects.get(child), bpy.data.objects.get(par)
+        if c and p:
+            bpy.context.view_layer.update()
+            mw = c.matrix_world.copy()
+            c.parent = p
+            c.matrix_parent_inverse = Matrix.Identity(4)
+            c.matrix_world = mw
     out += finish_props(parents)
     return out
 

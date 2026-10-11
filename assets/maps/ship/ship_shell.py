@@ -5,7 +5,7 @@ Rooms (design frame, see ship_lib): every partition is 0.12 m thick, centred on 
 from mathutils import Vector
 
 from ship_lib import (T, box, circle2, col_box, col_obox, cylinder, door_frame, frame, in_room, light, loft, node_extras,
-                      ring, room, rr_ring, rrect, slab, socket, wall_frame)
+                      node_pivot, ring, room, rr_ring, rrect, slab, socket, wall_frame)
 
 H = 2.8            # room ceiling
 HOLD_H = 5.0
@@ -79,8 +79,8 @@ STYLES = {
                    upper=("paint_cream_l", 1.05, 2.6, .016, 1.0, .06, .07), top=("wood", 2.66, 2.74, .03)),
     "bunk": dict(base=("slate", .12), wains=("wood", .17, 1.2, .022, .8, .05, .05), rail=("wood_dark", 1.22, 1.28, .03),
                  upper=("paint_cream", 1.33, 2.6, .016, 1.0, .06, .07), top=("wood_dark", 2.66, 2.74, .03)),
-    "locker": dict(base=("slate", .12), wains=("paint_sage_d", .17, .92, .02, .9, .06, .05), rail=("slate", .94, 1.0, .03),
-                   upper=("paint_sage", 1.05, 2.6, .016, 1.0, .06, .07), top=("slate", 2.66, 2.74, .03)),
+    "locker": dict(base=("slate", .12), wains=("wood", .17, .92, .022, .9, .06, .05), rail=("wood_dark", .94, 1.0, .03),
+                   upper=("paint_sage", 1.05, 2.6, .016, 1.0, .06, .07), top=("wood_dark", 2.66, 2.74, .03)),
     "bay": dict(base=("slate", .14), wains=("paint_cream", .19, 1.1, .02, 1.2, .06, .04), rail=("slate", 1.12, 1.2, .03),
                 upper=("paint_cream_l", 1.25, 2.6, .016, 1.2, .06, .05), top=("slate", 2.66, 2.74, .03)),
     "head": dict(base=("slate", .1), wains=("ceramic", .12, 1.2, .012, .3, .012, .01), rail=("slate", 1.2, 1.25, .02),
@@ -108,14 +108,27 @@ def dress(M, u0, u1, style, holes=(), ribs=(), H_=H, frames_margin=.14):
         key, v0, v1, d, pw, gap, r = spec
         if band == "upper":
             v1 = min(v1, H_ - .2)
+        cells = []
         for a, b in free_spans(u0, u1, blocks_for(v0, v1) + rib_blocks, frames_margin):
             n = max(1, round((b - a) / pw))
             w = (b - a) / n
-            for k in range(n):
-                pa, pb = a + k * w + gap / 2, a + (k + 1) * w - gap / 2
-                if pb - pa < .12:
+            cells += [(a + k * w + gap / 2, a + (k + 1) * w - gap / 2, v0, v1) for k in range(n)]
+        # over and under a window: shorter panels across the window's width
+        for h in holes:
+            if not (h[2] < v1 and h[3] > v0) or h[2] < .05:
+                continue
+            for sv0, sv1 in ((v0, h[2] - frames_margin - .02), (h[3] + frames_margin + .02, v1)):
+                if sv1 - sv0 < .16:
                     continue
-                slab(key, rrect(pa, pb, v0, v1, r, 3), 0, d, M, bevel=min(.008, d * .4), grain=2 if key.startswith("wood") else None)
+                for a, b in free_spans(max(u0, h[0] - frames_margin), min(u1, h[1] + frames_margin), rib_blocks, 0):
+                    n = max(1, round((b - a) / pw))
+                    w = (b - a) / n
+                    cells += [(a + k * w + gap / 2, a + (k + 1) * w - gap / 2, sv0, sv1) for k in range(n)]
+        for pa, pb, c0, c1 in cells:
+            if pb - pa < .12:
+                continue
+            slab(key, rrect(pa, pb, c0, c1, min(r, (c1 - c0) * .3), 3), 0, d, M, bevel=min(.008, d * .4),
+                 grain=2 if key.startswith("wood") else None)
     for band in ("rail", "top"):
         spec = st.get(band)
         if not spec:
@@ -153,6 +166,7 @@ def doorway(name, M, u0, u1, n_back, n_front, kind="open", side_sign=1, sign_cel
         node_extras(node, kind="slide_door", state="closed", slide_axis_design=[round(v, 4) for v in ax],
                     slide_open_m=round(u1 - u0 + .04, 3), centre_design=[round(v, 4) for v in c],
                     note="closed today (reserved for the hideout / the head); slide along slide_axis to open")
+        node_pivot(node, tuple(c))
 
 
 def sign_plate(M, uc, vc, n_face, flip, cell, size=.17):
@@ -302,7 +316,7 @@ ROOMS = dict(
 )
 # Hull windows: (side, y0, y1, z0, z1, radius)
 WINDOWS = dict(
-    lounge=(1, 6.9, 11.1, 1.0, 1.95, .3), galley=(-1, 9.0, 9.6, 1.2, 1.8, .26), bunk=(-1, 11.3, 11.8, .98, 1.48, .22),
+    lounge=(1, 6.9, 11.1, 1.0, 1.95, .3), galley=(-1, 9.0, 9.6, 1.2, 1.8, .26), bunk=(-1, 11.35, 11.85, .98, 1.48, .22),
 )
 
 
@@ -460,7 +474,7 @@ def build_rooms_floors_ceilings():
         head=("deck_cream", dict(lights=[], panels=True)),
         hydroponics=("deck_cream", dict(lights=[], holes=[(-4.4, -1.6, 16.6, 21.4)])),
         lounge=("floor_wood", dict(lights=[(2.2, 3.0, 10.2, 11.2)], holes=[(2.4, 4.2, 7.0, 9.6)])),
-        locker=("deck", dict(lights=[(2.0, 3.0, 13.0, 13.6)])),
+        locker=("floor_wood", dict(lights=[(3.4, 4.0, 12.7, 13.5)])),
         workbench=("deck_cream", dict(lights=[(2.6, 3.4, 17.0, 17.8), (2.6, 3.4, 20.2, 21.0)])),
     )
     for nm, (fkey, cs) in spec.items():

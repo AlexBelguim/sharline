@@ -126,6 +126,312 @@
      2.326
     ]
    }
+  },
+  {
+   "name": "FOL_lounge_cabinet_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     4.458,
+     6.148,
+     0.7832
+    ],
+    "max": [
+     4.942,
+     6.632,
+     1.144
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_table_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     3.46,
+     9.27,
+     0.516
+    ],
+    "max": [
+     3.68,
+     9.49,
+     0.68
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_shelf_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     1.058,
+     9.618,
+     1.7672
+    ],
+    "max": [
+     1.322,
+     9.882,
+     1.964
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_shelf_vine",
+   "foliage": "climber",
+   "density": 0.8,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     1.07,
+     9.6,
+     1.05
+    ],
+    "max": [
+     1.37,
+     9.9,
+     1.8
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_sideboard_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     2.574,
+     6.124,
+     0.9096
+    ],
+    "max": [
+     2.926,
+     6.476,
+     1.172
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_hang_fore",
+   "foliage": "climber",
+   "density": 0.9,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     4.15,
+     6.32,
+     1.65
+    ],
+    "max": [
+     4.75,
+     6.92,
+     2.7
+    ]
+   }
+  },
+  {
+   "name": "FOL_lounge_hang_aft",
+   "foliage": "climber",
+   "density": 0.9,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     4.15,
+     11.1,
+     1.75
+    ],
+    "max": [
+     4.75,
+     11.7,
+     2.7
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_herbs",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -5.001,
+     8.039,
+     1.8016
+    ],
+    "max": [
+     -4.759,
+     8.281,
+     1.982
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_fridge_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -4.774,
+     6.276,
+     1.9384
+    ],
+    "max": [
+     -4.466,
+     6.584,
+     2.168
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_table_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -4.871,
+     9.129,
+     0.8016
+    ],
+    "max": [
+     -4.629,
+     9.371,
+     0.982
+    ]
+   }
+  },
+  {
+   "name": "FOL_galley_hang",
+   "foliage": "climber",
+   "density": 0.9,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -4.8,
+     9.0,
+     1.8
+    ],
+    "max": [
+     -4.2,
+     9.6,
+     2.7
+    ]
+   }
+  },
+  {
+   "name": "FOL_bunk_shelf_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -5.009,
+     11.021,
+     1.6204
+    ],
+    "max": [
+     -4.811,
+     11.219,
+     1.768
+    ]
+   }
+  },
+  {
+   "name": "FOL_bunk_dresser_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -2.254,
+     13.566,
+     1.1284
+    ],
+    "max": [
+     -1.946,
+     13.874,
+     1.358
+    ]
+   }
+  },
+  {
+   "name": "FOL_bunk_hang",
+   "foliage": "climber",
+   "density": 0.9,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -1.85,
+     10.2,
+     1.75
+    ],
+    "max": [
+     -1.25,
+     10.8,
+     2.7
+    ]
+   }
+  },
+  {
+   "name": "FOL_head_floor_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     -4.948,
+     14.852,
+     0.1008
+    ],
+    "max": [
+     -4.552,
+     15.248,
+     0.396
+    ]
+   }
+  },
+  {
+   "name": "FOL_locker_floor_plant",
+   "foliage": "bush",
+   "density": 1.3,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     1.064,
+     15.364,
+     0.1456
+    ],
+    "max": [
+     1.636,
+     15.936,
+     0.572
+    ]
+   }
+  },
+  {
+   "name": "FOL_locker_hang",
+   "foliage": "climber",
+   "density": 0.9,
+   "tint": "sage_hedge",
+   "aabb": {
+    "min": [
+     3.7,
+     15.25,
+     1.85
+    ],
+    "max": [
+     4.3,
+     15.85,
+     2.7
+    ]
+   }
   }
  ]
 }
