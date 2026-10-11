@@ -327,7 +327,13 @@
     "skip",
     "dumpster",
     "scrap_heap",
-    "tyre_stack"
+    "tyre_stack",
+    "foresters_hut",
+    "hunting_stand",
+    "woodpile",
+    "log_stack",
+    "log_pile_small",
+    "cool_box"
   ],
   "sun": {
     "azimuth_deg": 188,

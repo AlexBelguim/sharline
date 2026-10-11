@@ -294,6 +294,10 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   park's 6 m roll-off skips come in batch 10), scrap_heap and tyre_stack, plus the lootable dumpster (`barrel`, split
   lid cracked). The bags are procedural soft bodies, not TRELLIS.
 
+- **Batch 6, forest (6 props):** foresters_hut (`buildings`: an enterable log cabin, procedural, with the door open,
+  windows, a porch and an empty plank floor), and in the new category `forest`: hunting_stand (a walkable high seat),
+  woodpile, log_stack and log_pile_small. There is also a lootable cool_box (the brief's `cooler`) for the hut.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

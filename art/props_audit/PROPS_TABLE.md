@@ -16,6 +16,7 @@ before the fixes) and the automatic checks before and after. Worst first within 
 | `sales_office` | **FIX** | 33104 | 1.7% z-fighting between the printed courses of walls that overlap at the corners; 33k triangles (over the 30k target); entrance not on -Y | wall ends pulled in 1 mm (z-fight gone) **Open:** triangle budget (the 4 cm printed beads), front convention | BUDGET, PIERCE, Z-FIGHT -> BUDGET | [sheet](sheets/buildings/sales_office.jpg) / [before-after](before_after/sales_office.jpg) |
 | `studio_clay` | **FIX** | 23644 | 2.5% z-fighting between overlapping printed walls at the corners; door and windows face +Y | wall ends pulled in 1 mm (z-fight gone) **Open:** front convention | Z-FIGHT -> - | [sheet](sheets/buildings/studio_clay.jpg) / [before-after](before_after/studio_clay.jpg) |
 | `studio_sage` | **FIX** | 23644 | same as studio_clay | same fix **Open:** front convention | Z-FIGHT -> - | [sheet](sheets/buildings/studio_sage.jpg) / [before-after](before_after/studio_sage.jpg) |
+| `foresters_hut` | **NEW** | new: 5076 | - | round 3 batch 6 (2026-10-11, build_round3.py): new (small building, enterable): a 5 x 4 m log cabin on stone footings, interlocking log courses with proud ends, a plank door standing open inward, framed windows (one pane broken), plank gables, a shingle roof on purlins with a ridge board, a front porch with its own shallow roof, a stove pipe; empty plank floor for furniture; wall, floor, porch and roof collision | - -> COLLISION SMALLER than the mesh by 0.96 m, PIERCE, SEAMS | [after](sheets_after/buildings/foresters_hut.jpg) |
 
 ## clutter
 
@@ -49,6 +50,7 @@ before the fixes) and the automatic checks before and after. Worst first within 
 | `wardrobe` | **FIX** | 836 -> 1012 | doors swung inward; z-fight | door and carcass fix | OPEN_DOOR_0, OPEN_DOOR_1, SEAMS, Z-FIGHT -> SEAMS | [sheet](sheets/containers/wardrobe.jpg) / [before-after](before_after/wardrobe.jpg) |
 | `weapon_case` | **FIX** | 616 -> 1628 | lid floated 42 mm above the walls | round 2 (2026-10-11, build_round2.py): polymer rifle hard case: ribbed clamshell cracked 8 deg on three hinges, four latches, carry handle, end wheels; a foam bed with a rifle-shaped recess in a real cavity | - -> SEAMS | [sheet](sheets/containers/weapon_case.jpg) / [after](sheets_after/containers/weapon_case.jpg) / [before-after](before_after/weapon_case.jpg) |
 | `weapon_crate` | **FIX** | 792 -> 1280 | lid floated 16 mm (slit) | round 2 (2026-10-11, build_round2.py): long olive rifle crate: planked walls with three cleats a side, rope handles, a two-board lid cracked 7 deg, hasps, a bone band and blank plate; two notched rifle saddles inside | - -> SEAMS | [sheet](sheets/containers/weapon_crate.jpg) / [after](sheets_after/containers/weapon_crate.jpg) / [before-after](before_after/weapon_crate.jpg) |
+| `cool_box` | **NEW** | new: 436 | - | round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner | - -> PIERCE | [after](sheets_after/containers/cool_box.jpg) |
 | `dumpster` | **NEW** | new: 1768 | - | round 3 batch 5 (2026-10-11, build_round3.py): new (barrel, lootable): an 1100 l four-wheel bin with ribbed front, lifting pins, push handles and casters, the split lid cracked on its back hinge (OPEN_LID_0-1), LOOT_SLOT_0-1 on the floor | - -> COLLISION SMALLER than the mesh by 0.20 m, PIERCE, SEAMS | [after](sheets_after/containers/dumpster.jpg) |
 | `filing_cabinet_2` | **NEW** | new: 1032 | - | round 3 batch 1 (2026-10-11, build_round3.py): new: a putty steel 2-drawer filing cabinet: overlay fronts with cup pulls, blank label frames and a lock, hanging folders inside, both drawers out 3-4.5 cm (OPEN_DRAWER_0-1, LOOT_SLOT_0-1), papers on top | - -> PIERCE, SEAMS | [after](sheets_after/containers/filing_cabinet_2.jpg) |
 | `filing_cabinet_4` | **NEW** | new: 1788 | - | round 3 batch 1 (2026-10-11, build_round3.py): new: the 4-drawer version (OPEN_DRAWER_0-3, LOOT_SLOT_0-3) | - -> HIDDEN, PIERCE, SEAMS | [after](sheets_after/containers/filing_cabinet_4.jpg) |
@@ -91,6 +93,15 @@ before the fixes) and the automatic checks before and after. Worst first within 
 | `picket_panel` | **OK** | 836 | - | - | - -> - | [sheet](sheets/fences/picket_panel.jpg) |
 | `picket_panel_short` | **OK** | 836 | - | - | - -> - | [sheet](sheets/fences/picket_panel_short.jpg) |
 | `site_mesh_panel` | **OK** | 1188 | mesh wires have no collision on purpose (bullets pass a mesh fence) | - | COLLISION GAPS -> COLLISION GAPS | [sheet](sheets/fences/site_mesh_panel.jpg) |
+
+## forest
+
+| prop | verdict | tris | problems (before) | what changed | automatic flags before -> after | sheets |
+|---|---|---|---|---|---|---|
+| `hunting_stand` | **NEW** | new: 2196 | - | round 3 batch 6 (2026-10-11, build_round3.py): new: a hunter's high seat: four splayed pole legs with cross braces, a plank box at 3.5 m with a shooting slot on three sides and a missing plank, a felt mono-pitch roof, a walkable floor, a ladder up the back | - -> COLLISION GAPS, PIERCE, PIVOT, SEAMS | [after](sheets_after/forest/hunting_stand.jpg) |
+| `log_pile_small` | **NEW** | new: 440 | - | round 3 batch 6 (2026-10-11, build_round3.py): new: three loose logs, two side by side and one across them, moss on the bark | - -> - | [after](sheets_after/forest/log_pile_small.jpg) |
+| `log_stack` | **NEW** | new: 1628 | - | round 3 batch 6 (2026-10-11, build_round3.py): new: nine 5 m trunks in a 4-3-2 pyramid on skid logs, stakes, a chain across the top, pale end grain and an orange tally mark | - -> COLLISION OUTSIDE ART, PIERCE, SEAMS | [after](sheets_after/forest/log_stack.jpg) |
+| `woodpile` | **NEW** | new: 4900 | - | round 3 batch 6 (2026-10-11, build_round3.py): new: split firewood stacked on rails between end posts under a corrugated lean-to, a chopping block with an axe in it, chips on the ground | - -> COLLISION GAPS, COLLISION SMALLER than the mesh by 0.55 m, PIERCE, SEAMS | [after](sheets_after/forest/woodpile.jpg) |
 
 ## furniture
 

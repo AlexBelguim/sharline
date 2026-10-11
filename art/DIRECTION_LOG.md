@@ -290,3 +290,10 @@
       and moons: Earth-like, ice, desert.
     - **Gun range:** the full range is on its own moon. The cargo hold keeps one improvised target lane between
       the crates.
+    - **Exterior:** concept 02, a tug body with a greenhouse strip and the drop pod under the belly, with 01's bubble canopy.
+      No gun barrels: it is a home, not a gunship.
+    - **Where modes are played:** extraction on the big planet, Showhome TDM/FFA on the ocean moon, the range on the
+      range moon. The ice and desert moons are kept for new maps.
+    - **Friends in your lobby appear in your ship, walking around.** A 3-4 s drop-pod launch starts each match
+      and hides the map load.
+    - **Vehicles:** the everyday car is the compact 2060s EV crossover (reference B), with body-colour variants.
