@@ -1,0 +1,169 @@
+{
+ "1": {
+  "props": 38,
+  "unique_props": 17,
+  "prop_tris": 69303,
+  "proc_tris": 2500,
+  "tree_tris": 132775,
+  "total_lod0": 204578,
+  "draws": 36,
+  "textures": "beehive prop (request)"
+ },
+ "2": {
+  "props": 24,
+  "unique_props": 11,
+  "prop_tris": 54759,
+  "proc_tris": 14000,
+  "tree_tris": 0,
+  "total_lod0": 68759,
+  "draws": 28,
+  "textures": "none (plant families: PSteel, PRoofSheet, PConcrete, PYard)"
+ },
+ "3": {
+  "props": 17,
+  "unique_props": 11,
+  "prop_tris": 33219,
+  "proc_tris": 26000,
+  "tree_tris": 63732,
+  "total_lod0": 122951,
+  "draws": 30,
+  "textures": "brick farmhouse trims (from the farm's art pass)"
+ },
+ "4": {
+  "props": 32,
+  "unique_props": 20,
+  "prop_tris": 47506,
+  "proc_tris": 1500,
+  "tree_tris": 0,
+  "total_lod0": 49006,
+  "draws": 41,
+  "textures": "none"
+ },
+ "5": {
+  "props": 20,
+  "unique_props": 10,
+  "prop_tris": 40415,
+  "proc_tris": 14000,
+  "tree_tris": 0,
+  "total_lod0": 54415,
+  "draws": 24,
+  "textures": "polytunnel film (torn, alpha mask) 1k"
+ },
+ "6": {
+  "props": 11,
+  "unique_props": 8,
+  "prop_tris": 56594,
+  "proc_tris": 9000,
+  "tree_tris": 0,
+  "total_lod0": 65594,
+  "draws": 19,
+  "textures": "none (palisade from the plant)"
+ },
+ "7": {
+  "props": 18,
+  "unique_props": 12,
+  "prop_tris": 52127,
+  "proc_tris": 1000,
+  "tree_tris": 0,
+  "total_lod0": 53127,
+  "draws": 25,
+  "textures": "none (a clearing removes about 40 forest plants)"
+ },
+ "8": {
+  "props": 9,
+  "unique_props": 7,
+  "prop_tris": 30171,
+  "proc_tris": 2000,
+  "tree_tris": 0,
+  "total_lod0": 32171,
+  "draws": 16,
+  "textures": "none"
+ },
+ "M": {
+  "props": 22,
+  "unique_props": 9,
+  "prop_tris": 75915,
+  "proc_tris": 6000,
+  "tree_tris": 285140,
+  "total_lod0": 367055,
+  "draws": 20,
+  "textures": "pollard-willow tree variant (tree kit)"
+ },
+ "estate_V1": {
+  "homes": 6,
+  "home_tris": 210000,
+  "car_tris": 72000,
+  "garden_tris": 30000,
+  "street_tris": 7200,
+  "ground_tris": 10000,
+  "total_lod0": 329200,
+  "draws": 35
+ },
+ "estate_V2": {
+  "homes": 7,
+  "home_tris": 245000,
+  "car_tris": 72000,
+  "garden_tris": 35000,
+  "street_tris": 7200,
+  "ground_tris": 10000,
+  "total_lod0": 369200,
+  "draws": 35
+ },
+ "road_metres": {
+  "v3_street": 160.0,
+  "now": {
+   "street": 568,
+   "gravel": 243,
+   "dirt": 85,
+   "total_besides_v3": 896
+  },
+  "now_detail": {
+   "street": [
+    [
+     "SH_LINK_W",
+     95
+    ],
+    [
+     "SH_LINK_E",
+     108
+    ],
+    [
+     "FRONT_ST",
+     357
+    ],
+    [
+     "CENTRAL_ST stub",
+     8
+    ]
+   ],
+   "gravel": [
+    [
+     "SITE_RD_W",
+     100
+    ],
+    [
+     "SITE_TRACK_W",
+     76
+    ],
+    [
+     "BACK_RD stubs",
+     67
+    ]
+   ],
+   "dirt": [
+    [
+     "FD_VERGE",
+     85
+    ]
+   ]
+  },
+  "V1": {
+   "street": 187,
+   "footpath": 199
+  },
+  "V2": {
+   "street": 154,
+   "footpath": 438
+  }
+ }
+}
