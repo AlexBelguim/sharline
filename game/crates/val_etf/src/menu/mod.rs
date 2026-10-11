@@ -1560,7 +1560,7 @@ mod tests {
     #[test]
     fn esc_opens_the_console_and_tabs_route() {
         let hub = HubData::embedded();
-        let pilot = hub.station("pilot").unwrap();
+        let pilot = hub.station("pilot_seat").unwrap();
         let mut app = App::new();
         app.add_plugins(MinimalPlugins)
             .add_plugins(bevy::state::app::StatesPlugin)

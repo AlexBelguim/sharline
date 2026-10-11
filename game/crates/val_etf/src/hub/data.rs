@@ -14,6 +14,7 @@ pub struct HubData {
     pub walk: WalkSpec,
     pub console: ConsoleSpec,
     pub stations: Vec<StationSpec>,
+    pub ship: ShipSpec,
     pub ambient: AmbientSpec,
     pub sky: SkySpec,
     pub drop_pod: PodSpec,
@@ -36,8 +37,12 @@ pub struct BootSpec {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct CameraSpec {
-    /// Vertical field of view in the ship (degrees).
+    /// Vertical field of view in the ship (degrees), where a camera socket suggests none (walking).
     pub fov_deg: f32,
+    /// The boot view's field of view across (degrees) and how much more it looks up than its socket: the art's
+    /// dash fills the bottom ~20 % at 90 degrees, and the user wants mostly the window.
+    pub boot_fov_h_deg: f32,
+    pub boot_pitch_up_deg: f32,
     pub near_m: f32,
     /// The camera eases between framings (boot view, a station, walking) over this long.
     pub blend_s: f32,
@@ -52,6 +57,8 @@ pub struct WalkSpec {
     pub tick_hz: f32,
     /// Standing up from a seat, the view rises to the standing eye over this long.
     pub stand_up_s: f32,
+    /// A seat sat in first person (`seat_eye`): the eye this high over the seat's socket.
+    pub seated_eye_m: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -81,6 +88,20 @@ pub struct StationSpec {
     /// When friends visit, only the host sits here (the pilot seat; a guest gets the console read-only).
     #[serde(default)]
     pub host_only: bool,
+    /// Sitting here is first person from the seat (`walk.seated_eye_m` up, facing the seat's way), not its `CAM_<id>`
+    /// (the art's sofa and stool cameras are third-person idle views that need a seated body).
+    #[serde(default)]
+    pub seat_eye: bool,
+}
+
+/// The art's ship (`ship_interior.glb`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ShipSpec {
+    /// Its lights come in as Blender watts read as 4π × W lumens: times this. 683 / 4π (54.35) is Blender's look at
+    /// Bevy's default exposure.
+    pub glb_light_scale: f32,
+    /// Lights off while their room is shut (name prefixes): the reserved bays.
+    pub dark_lights: Vec<String>,
 }
 
 impl StationSpec {
@@ -305,14 +326,15 @@ mod tests {
     fn stations_route_to_their_tabs() {
         let d = HubData::embedded();
         let usage = |id: &str| d.stations[d.station(id).unwrap_or_else(|| panic!("station {id}"))].usage();
-        assert_eq!(usage("pilot"), StationUse::Console(ConsoleTab::Play));
+        assert_eq!(usage("pilot_seat"), StationUse::Console(ConsoleTab::Play));
         assert_eq!(usage("comms"), StationUse::Console(ConsoleTab::Friends));
         assert_eq!(usage("log"), StationUse::Console(ConsoleTab::History));
         assert_eq!(usage("locker"), StationUse::Console(ConsoleTab::Loadout));
         assert_eq!(usage("bunk"), StationUse::Console(ConsoleTab::Settings));
-        assert_eq!(usage("sofa"), StationUse::Sit);
-        assert_eq!(usage("copilot"), StationUse::Sit);
-        let pilot = &d.stations[d.station("pilot").unwrap()];
+        assert_eq!(usage("sofa_0"), StationUse::Sit);
+        assert_eq!(usage("copilot_seat"), StationUse::Sit);
+        assert_eq!(d.boot.station, "pilot_seat");
+        let pilot = &d.stations[d.station("pilot_seat").unwrap()];
         assert!(pilot.sit && pilot.host_only, "the pilot seat is sat in, and the host's");
         assert!(d.stations[d.station("locker").unwrap()].third_person);
     }

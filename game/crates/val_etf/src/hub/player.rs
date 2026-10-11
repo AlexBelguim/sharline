@@ -10,11 +10,11 @@
 //! - **The camera** eases over `camera.blend_s` between the boot view, a station's `CAM_<id>` framing and her eye; the
 //!   sky camera turns with it.
 
+use super::HubSet;
 use super::data::HubData;
-use super::greybox::{ShipSockets, Socket};
+use super::greybox::{Fov, ShipSockets, Socket};
 use super::route::{ConsoleState, StationUse, aimed_station, ease, esc_hint_alpha};
 use super::ship::{ShipCamera, SkyCamera};
-use super::{HubSet, ShipGreybox};
 use crate::AppState;
 use crate::client::BindDevices;
 use crate::config::{Cli, Data};
@@ -107,32 +107,72 @@ pub fn walk_data(data: &GameData, hub: &HubData) -> GameData {
     d
 }
 
-fn enter_ship(
-    mut commands: Commands,
-    hub: Res<HubData>,
-    data: Res<Data>,
-    greybox: Res<ShipGreybox>,
-    mut blend: ResMut<CameraBlend>,
-) {
+fn enter_ship(mut commands: Commands, hub: Res<HubData>, data: Res<Data>, mut blend: ResMut<CameraBlend>) {
     // Back in the pilot seat with the boot view (the console stays as the menu left it: closed, or open on PLAY to
     // show why a session ended).
     let boot = hub.station(&hub.boot.station).unwrap_or(0);
     commands.insert_resource(HubPlayer::seated(boot));
-    commands.insert_resource(ShipLevel(Arc::new(greybox.0.level())));
     commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
     *blend = CameraBlend::default();
 }
 
-/// The station's view while Rain sits there with the console closed: the boot view for the boot seat, else its
-/// `CAM_<id>`.
-fn seat_view(hub: &HubData, sockets: &ShipSockets, station: usize) -> Option<Socket> {
-    let st = hub.stations.get(station)?;
-    if st.id == hub.boot.station { sockets.get("BOOT_CAM").or(sockets.cam(&st.id)) } else { sockets.cam(&st.id) }
+/// The boot view: `BOOT_CAM`, a little more up, at `camera.boot_fov_h_deg` across.
+fn boot_view(hub: &HubData, sockets: &ShipSockets) -> Option<Socket> {
+    let mut boot = sockets.get("BOOT_CAM")?;
+    let right = boot.forward.cross(Vec3::Y).normalize_or(Vec3::X);
+    boot.forward = Quat::from_axis_angle(right, hub.camera.boot_pitch_up_deg.to_radians()) * boot.forward;
+    boot.fov = Some(Fov::Horizontal(hub.camera.boot_fov_h_deg));
+    Some(boot)
 }
 
-/// The station points F can reach: (station index, its `STATION_<id>`).
+/// The station's view while Rain sits there with the console closed: the boot view for the boot seat; first person
+/// from a `seat_eye` seat; else its `CAM_<id>`.
+fn seat_view(hub: &HubData, sockets: &ShipSockets, station: usize) -> Option<Socket> {
+    let st = hub.stations.get(station)?;
+    if st.id == hub.boot.station {
+        return boot_view(hub, sockets).or(sockets.cam(&st.id));
+    }
+    if st.seat_eye {
+        let seat = sockets.station(&st.id)?;
+        let forward = Vec3::new(seat.forward.x, 0.0, seat.forward.z).normalize_or(Vec3::Z);
+        return Some(Socket { pos: seat.pos + Vec3::Y * hub.walk.seated_eye_m, forward, fov: None, interact: None });
+    }
+    sockets.cam(&st.id)
+}
+
+/// The station points F can reach: (station index, where F aims at it).
 fn station_points(hub: &HubData, sockets: &ShipSockets) -> Vec<(usize, Vec3)> {
-    hub.stations.iter().enumerate().filter_map(|(i, s)| sockets.station(&s.id).map(|p| (i, p.pos))).collect()
+    hub.stations.iter().enumerate().filter_map(|(i, s)| sockets.station(&s.id).map(|p| (i, p.aim_point()))).collect()
+}
+
+/// F in the ship: the station nearest across the deck within reach and within the aim cone of where she faces
+/// (heights left out: a seat's point is on the floor, a screen's at eye height).
+fn aimed_on_deck(eye: Vec3, view: Vec3, points: &[(usize, Vec3)], reach: f32, cone_deg: f32) -> Option<usize> {
+    let flat: Vec<(usize, Vec3)> = points.iter().map(|(i, p)| (*i, Vec3::new(p.x, eye.y, p.z))).collect();
+    aimed_station(eye, Vec3::new(view.x, 0.0, view.z), &flat, reach, cone_deg)
+}
+
+/// Where Rain stands up from a seat: the seat's own spot if a standing body fits there, else the first that fits
+/// round it (in front, behind, to the sides, up to about a metre and a half).
+pub fn stand_spot(level: &Level, seat: Vec3, facing: Vec3) -> Vec3 {
+    let half = Vec3::new(0.3, 0.85, 0.3);
+    let fits = |p: Vec3| {
+        let base = Vec3::new(p.x, 0.0, p.z);
+        // Lowered from above the head to just over the deck: clear all the way if nothing is in the body's space.
+        !level.world.trace_box(base + Vec3::Y * 2.2, base + Vec3::Y * (half.y + 0.06), half).hit()
+    };
+    let f = Vec3::new(facing.x, 0.0, facing.z).normalize_or(Vec3::Z);
+    let r = f.cross(Vec3::Y);
+    let floor = Vec3::new(seat.x, 0.0, seat.z);
+    for d in [0.0, 0.5, 0.8, 1.1, 1.5] {
+        for dir in [f, -f, r, -r] {
+            let p = floor + dir * d;
+            if fits(p) {
+                return p;
+            }
+        }
+    }
+    floor
 }
 
 /// Use station `i`: the console on its tab, or a seat.
@@ -196,9 +236,10 @@ fn control(
             player.head.y = (player.head.y - dy * s).clamp(-pl, pl);
             player.aimed = None;
             if wish != Vec2::ZERO {
-                // Stand up where the seat's view is, facing as she looked.
+                // Stand up by the seat, facing as she looked.
                 let view = seat_view(&hub, &sockets, i);
-                let feet = view.map_or(Vec3::ZERO, |v| Vec3::new(v.pos.x, 0.0, v.pos.z));
+                let seat = hub.stations.get(i).and_then(|st| sockets.station(&st.id)).or(view);
+                let feet = seat.map_or(Vec3::ZERO, |s| stand_spot(&level.0, s.pos, s.forward));
                 player.mv = MoveState::spawn(feet, 0.0);
                 player.prev = feet;
                 player.acc = 0.0;
@@ -231,7 +272,7 @@ fn control(
             let eye = player.mv.eye_pos();
             let view = frame.view_dir();
             let reach = &data.interact;
-            player.aimed = aimed_station(eye, view, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
+            player.aimed = aimed_on_deck(eye, view, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
             if interact && let Some(i) = player.aimed {
                 use_station(&hub, i, &mut player, &mut console);
             }
@@ -251,30 +292,32 @@ enum CamKey {
 pub struct CameraBlend {
     key: Option<CamKey>,
     from: Transform,
+    from_fov: f32,
     t: f32,
 }
 
-/// Where the camera wants to be now.
+/// Where the camera wants to be now, and its field of view (a socket's suggestion, else `camera.fov_deg`).
 fn camera_target(
     hub: &HubData,
     sockets: &ShipSockets,
     console: &ConsoleState,
     player: &HubPlayer,
-) -> (CamKey, Transform) {
+) -> (CamKey, Transform, Option<Fov>) {
     if console.open
         && let Some(s) = console.station
     {
         let st = &hub.stations[s];
         // The pilot seat's console view tilts down from the boot view.
         if let Some(cam) = sockets.cam(&st.id) {
-            return (CamKey::Station(s), cam.transform());
+            return (CamKey::Station(s), cam.transform(), cam.fov);
         }
     }
     match player.view {
         HubView::Seated(s) => {
-            let base = seat_view(hub, sockets, s).map_or(Transform::from_xyz(0.0, 1.2, -2.0), |v| v.transform());
+            let view = seat_view(hub, sockets, s);
+            let base = view.map_or(Transform::from_xyz(0.0, 1.2, -2.0), |v| v.transform());
             let head = Quat::from_euler(EulerRot::YXZ, player.head.x, player.head.y, 0.0);
-            (CamKey::Seat(s), base.with_rotation(base.rotation * head))
+            (CamKey::Seat(s), base.with_rotation(base.rotation * head), view.and_then(|v| v.fov))
         }
         HubView::Walking => {
             let tick = 1.0 / hub.walk.tick_hz.max(1.0);
@@ -282,7 +325,7 @@ fn camera_target(
             let feet = player.prev.lerp(player.mv.pos, k);
             let eye = feet + Vec3::Y * player.mv.eye;
             let rot = Quat::from_rotation_y(player.yaw) * Quat::from_rotation_x(player.pitch);
-            (CamKey::Walk, Transform::from_translation(eye).with_rotation(rot))
+            (CamKey::Walk, Transform::from_translation(eye).with_rotation(rot), None)
         }
     }
 }
@@ -294,16 +337,19 @@ fn place_camera(
     console: Res<ConsoleState>,
     player: Option<Res<HubPlayer>>,
     mut blend: ResMut<CameraBlend>,
-    mut cams: Query<&mut Transform, (With<ShipCamera>, Without<SkyCamera>)>,
-    mut skies: Query<&mut Transform, (With<SkyCamera>, Without<ShipCamera>)>,
+    mut cams: Query<(&mut Transform, &mut Projection), (With<ShipCamera>, Without<SkyCamera>)>,
+    mut skies: Query<(&mut Transform, &mut Projection), (With<SkyCamera>, Without<ShipCamera>)>,
 ) {
     let Some(player) = player else { return };
-    let Ok(mut cam) = cams.single_mut() else { return };
-    let (key, target) = camera_target(&hub, &sockets, &console, &player);
+    let Ok((mut cam, mut projection)) = cams.single_mut() else { return };
+    let Projection::Perspective(lens) = &mut *projection else { return };
+    let (key, target, fov) = camera_target(&hub, &sockets, &console, &player);
+    let fov = fov.map_or(hub.camera.fov_deg.to_radians(), |f| f.vertical_rad(lens.aspect_ratio));
     if blend.key != Some(key) {
         // The first framing is a cut; every later change eases from wherever the camera is.
         let first = blend.key.is_none();
         blend.from = if first { target } else { *cam };
+        blend.from_fov = if first { fov } else { lens.fov };
         blend.key = Some(key);
         blend.t = if first { f32::MAX } else { 0.0 };
     }
@@ -317,8 +363,17 @@ fn place_camera(
     if *cam != next {
         *cam = next;
     }
-    for mut sky in &mut skies {
+    let next_fov = blend.from_fov + (fov - blend.from_fov) * k;
+    if (lens.fov - next_fov).abs() > 1e-5 {
+        lens.fov = next_fov;
+    }
+    for (mut sky, mut p) in &mut skies {
         sky.rotation = next.rotation;
+        if let Projection::Perspective(s) = &mut *p
+            && (s.fov - next_fov).abs() > 1e-5
+        {
+            s.fov = next_fov;
+        }
     }
 }
 
@@ -341,7 +396,9 @@ fn mirror_rain(
     match (want, existing.iter().next()) {
         (false, Some(e)) => commands.entity(e).despawn(),
         (true, None) => {
-            let (Some(pad), Ok(root)) = (sockets.get("PAD_mirror"), roots.single()) else { return };
+            // The third-person station's socket is Rain's spot on the mirror pad, facing the camera.
+            let station = console.station.and_then(|s| hub.stations.get(s)).and_then(|s| sockets.station(&s.id));
+            let (Some(pad), Ok(root)) = (station, roots.single()) else { return };
             let at = Transform::from_translation(pad.pos)
                 .looking_to(Vec3::new(pad.forward.x, 0.0, pad.forward.z).normalize_or(Vec3::Z), Vec3::Y);
             let body =
@@ -551,7 +608,7 @@ mod tests {
         let mut console = ConsoleState::default();
         let mut p = HubPlayer::seated(0);
         p.view = HubView::Walking;
-        let pilot = hub.station("pilot").unwrap();
+        let pilot = hub.station("pilot_seat").unwrap();
         use_station(&hub, pilot, &mut p, &mut console);
         assert_eq!((p.view, console.open, console.tab), (HubView::Seated(pilot), true, ConsoleTab::Play));
         console.close();
@@ -559,7 +616,7 @@ mod tests {
         use_station(&hub, hub.station("comms").unwrap(), &mut p, &mut console);
         assert_eq!((p.view, console.tab), (HubView::Walking, ConsoleTab::Friends), "she stays standing");
         console.close();
-        let sofa = hub.station("sofa").unwrap();
+        let sofa = hub.station("sofa_0").unwrap();
         use_station(&hub, sofa, &mut p, &mut console);
         assert_eq!((p.view, console.open), (HubView::Seated(sofa), false));
     }
@@ -572,11 +629,12 @@ mod tests {
         let pilot = hub.station(&hub.boot.station).unwrap();
         let mut p = HubPlayer::seated(pilot);
         let mut console = ConsoleState::default();
-        let (key, boot) = camera_target(&hub, &sockets, &console, &p);
+        let (key, boot, fov) = camera_target(&hub, &sockets, &console, &p);
+        assert_eq!(fov, Some(Fov::Horizontal(hub.camera.boot_fov_h_deg)));
         assert_eq!(key, CamKey::Seat(pilot));
         assert!(boot.forward().z > 0.9, "looking out of the canopy");
         console.open_on_esc(Some(pilot));
-        let (key, tilt) = camera_target(&hub, &sockets, &console, &p);
+        let (key, tilt, _) = camera_target(&hub, &sockets, &console, &p);
         assert_eq!(key, CamKey::Station(pilot));
         assert!(tilt.forward().y < -0.3, "tilted onto the console");
         console.close();
@@ -584,9 +642,41 @@ mod tests {
         p.mv = MoveState::spawn(Vec3::new(0.0, 0.0, -10.0), 0.0);
         p.prev = p.mv.pos;
         console.open_on_esc(None);
-        let (key, eye) = camera_target(&hub, &sockets, &console, &p);
+        let (key, eye, fov) = camera_target(&hub, &sockets, &console, &p);
+        assert_eq!(fov, None, "walking: hub.ron's field of view");
         assert_eq!(key, CamKey::Walk, "ESC away from a station: the console over her own view");
         assert!((eye.translation.y - p.mv.eye).abs() < 1e-5);
+    }
+
+    /// Standing up from the pilot seat (and the sofa) puts Rain where a standing body fits, next to the seat; the art's
+    /// ship and the greybox alike.
+    #[test]
+    fn rain_stands_up_beside_her_seat() {
+        let hub = HubData::embedded();
+        let mut ships = vec![(Greybox::embedded().sockets(), Greybox::embedded().level())];
+        if let Some((s, _, level)) = crate::hub::art::load(crate::config::assets_root()) {
+            ships.push((s, level));
+        }
+        for (sockets, level) in &ships {
+            for id in ["pilot_seat", "sofa_0", "copilot_seat", "bunk"] {
+                let seat = sockets.station(id).unwrap();
+                let spot = stand_spot(level, seat.pos, seat.forward);
+                assert!(spot.distance(Vec3::new(seat.pos.x, 0.0, seat.pos.z)) <= 1.6, "{id}: {spot}");
+                let half = Vec3::new(0.3, 0.85, 0.3);
+                let at = spot + Vec3::Y * (half.y + 0.06);
+                assert!(!level.world.trace_box(at + Vec3::Y * 1.0, at, half).hit(), "{id}: room to stand at {spot}");
+            }
+        }
+        assert!(hub.stations.iter().all(|s| !s.seat_eye || s.sit), "first-person seats are seats");
+    }
+
+    /// F across the deck: a seat's point is on the floor, so only where she faces counts, not how far she looks down.
+    #[test]
+    fn f_aims_across_the_deck() {
+        let points = [(0, Vec3::new(0.0, 0.0, -1.5)), (1, Vec3::new(1.5, 1.4, 0.0))];
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        assert_eq!(aimed_on_deck(eye, Vec3::new(0.0, 0.3, -1.0), &points, 2.2, 25.0), Some(0), "the seat ahead");
+        assert_eq!(aimed_on_deck(eye, Vec3::X, &points, 2.2, 25.0), Some(1));
     }
 
     /// The controller walks the ship at the hub's speed, not the match's jog.
