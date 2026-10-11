@@ -41,6 +41,7 @@ mod shared;
 mod showhome_ground;
 mod showhome_kit;
 mod showhome_v3;
+mod social;
 mod sound;
 mod streaks;
 mod throwables;
@@ -163,6 +164,8 @@ fn main() -> AppExit {
         sound::SoundPlugin,
         impacts::ImpactsPlugin,
     ));
+    // Friends, the player profile and match history (COMMS, F7).
+    app.add_plugins(social::SocialPlugin);
     app.add_systems(Update, place_window);
     // Frame statistics for measuring changes; nothing of it is added unless VETF_PERF=1 (perf_probe.rs).
     app.add_plugins(perf_probe::PerfProbePlugin);

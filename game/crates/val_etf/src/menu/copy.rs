@@ -256,6 +256,9 @@ pub fn access_help(access: crate::net::JoinAccess, port: u16) -> String {
             "No internet invite. Friends join with your public IP and port: forward UDP {port}, or \
              share a VPN."
         ),
+        FriendsOnly => "Only your friends: they press JOIN on you in FRIENDS (F7), or accept your INVITE. \
+                        No invite to share; no port forwarding."
+            .into(),
     }
 }
 
