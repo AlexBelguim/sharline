@@ -9,14 +9,14 @@
   "glb": "props/containers/toolbox/toolbox.glb",
   "lod1": "props/containers/toolbox/toolbox_lod1.glb",
   "collision": "props/containers/toolbox/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): red steel toolbox",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_LID_0",
       "properties": {
         "axis": "X",
-        "ajar": -7,
+        "ajar": -8,
         "pose": "ajar",
         "pose_unit": "degrees",
         "min_deg": -105,
@@ -26,11 +26,11 @@
     }
   ],
   "size_m": [
-    0.5,
-    0.2629624009132385,
-    0.3248582184314728
+    0.4920000433921814,
+    0.2601996660232544,
+    0.3007655739784241
   ],
-  "triangles": 616,
+  "triangles": 964,
   "collision_volumes": 6,
   "loot_slots": [
     "LOOT_SLOT_0"

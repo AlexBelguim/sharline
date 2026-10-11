@@ -384,7 +384,7 @@
       "glb": "props/containers/garage_cabinet/garage_cabinet.glb",
       "lod1": "props/containers/garage_cabinet/garage_cabinet_lod1.glb",
       "collision": "props/containers/garage_cabinet/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): workshop drawer cabinet",
       "licence": "project original",
       "openable_parts": [
         {
@@ -394,7 +394,7 @@
             "ajar": 0.04,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44639999999999996,
+            "travel_m": 0.4416,
             "closed_location": [
               0.0,
               0.0,
@@ -406,10 +406,10 @@
           "name": "OPEN_DRAWER_1",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.03,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44639999999999996,
+            "travel_m": 0.4416,
             "closed_location": [
               0.0,
               0.0,
@@ -421,10 +421,10 @@
           "name": "OPEN_DRAWER_2",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.05,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.44639999999999996,
+            "travel_m": 0.4416,
             "closed_location": [
               0.0,
               0.0,
@@ -434,12 +434,12 @@
         }
       ],
       "size_m": [
-        1.399999976158142,
-        0.6840000152587891,
-        0.9199999570846558
+        1.4619998931884766,
+        0.6920000314712524,
+        0.9200000762939453
       ],
-      "triangles": 1452,
-      "collision_volumes": 24,
+      "triangles": 868,
+      "collision_volumes": 11,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1",
@@ -495,7 +495,7 @@
       "glb": "props/containers/ammo_crate/ammo_crate.glb",
       "lod1": "props/containers/ammo_crate/ammo_crate_lod1.glb",
       "collision": "props/containers/ammo_crate/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): olive wooden ammunition crate",
       "licence": "project original",
       "openable_parts": [
         {
@@ -512,12 +512,12 @@
         }
       ],
       "size_m": [
-        0.6700000166893005,
-        0.47999998927116394,
-        0.45572954416275024
+        0.7007846236228943,
+        0.4551185071468353,
+        0.43604063987731934
       ],
-      "triangles": 792,
-      "collision_volumes": 10,
+      "triangles": 1316,
+      "collision_volumes": 8,
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
@@ -533,14 +533,14 @@
       "glb": "props/containers/weapon_case/weapon_case.glb",
       "lod1": "props/containers/weapon_case/weapon_case_lod1.glb",
       "collision": "props/containers/weapon_case/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): polymer rifle hard case",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_LID_0",
           "properties": {
             "axis": "X",
-            "ajar": -7,
+            "ajar": -8,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -105,
@@ -550,12 +550,12 @@
         }
       ],
       "size_m": [
-        1.1399999856948853,
-        0.36296242475509644,
-        0.2309516817331314
+        1.1200000047683716,
+        0.44849979877471924,
+        0.26933351159095764
       ],
-      "triangles": 616,
-      "collision_volumes": 6,
+      "triangles": 1628,
+      "collision_volumes": 7,
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
@@ -571,7 +571,7 @@
       "glb": "props/containers/weapon_crate/weapon_crate.glb",
       "lod1": "props/containers/weapon_crate/weapon_crate_lod1.glb",
       "collision": "props/containers/weapon_crate/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): olive wooden rifle crate",
       "licence": "project original",
       "openable_parts": [
         {
@@ -588,12 +588,12 @@
         }
       ],
       "size_m": [
-        1.2699999809265137,
-        0.5,
-        0.3969482481479645
+        1.2925165891647339,
+        0.4975596070289612,
+        0.4214029014110565
       ],
-      "triangles": 792,
-      "collision_volumes": 10,
+      "triangles": 1280,
+      "collision_volumes": 8,
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
@@ -609,7 +609,7 @@
       "glb": "props/containers/metal_crate/metal_crate.glb",
       "lod1": "props/containers/metal_crate/metal_crate_lod1.glb",
       "collision": "props/containers/metal_crate/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): military steel crate",
       "licence": "project original",
       "openable_parts": [
         {
@@ -626,12 +626,12 @@
         }
       ],
       "size_m": [
-        0.8700000047683716,
-        0.5729624032974243,
-        0.633747935295105
+        0.8799999952316284,
+        0.5975058078765869,
+        0.648712158203125
       ],
-      "triangles": 616,
-      "collision_volumes": 6,
+      "triangles": 1872,
+      "collision_volumes": 8,
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
@@ -647,14 +647,14 @@
       "glb": "props/containers/toolbox/toolbox.glb",
       "lod1": "props/containers/toolbox/toolbox_lod1.glb",
       "collision": "props/containers/toolbox/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): red steel toolbox",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_LID_0",
           "properties": {
             "axis": "X",
-            "ajar": -7,
+            "ajar": -8,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -105,
@@ -664,11 +664,11 @@
         }
       ],
       "size_m": [
-        0.5,
-        0.2629624009132385,
-        0.3248582184314728
+        0.4920000433921814,
+        0.2601996660232544,
+        0.3007655739784241
       ],
-      "triangles": 616,
+      "triangles": 964,
       "collision_volumes": 6,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -685,7 +685,7 @@
       "glb": "props/containers/gang_box/gang_box.glb",
       "lod1": "props/containers/gang_box/gang_box_lod1.glb",
       "collision": "props/containers/gang_box/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): worksite job box",
       "licence": "project original",
       "openable_parts": [
         {
@@ -702,12 +702,12 @@
         }
       ],
       "size_m": [
-        1.2200000286102295,
-        0.6729624271392822,
-        0.8098414540290833
+        1.309999942779541,
+        0.7083005309104919,
+        0.8492482304573059
       ],
-      "triangles": 616,
-      "collision_volumes": 6,
+      "triangles": 1508,
+      "collision_volumes": 8,
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
@@ -964,22 +964,28 @@
       "category": "garden",
       "tags": [
         "garden",
-        "showhome_v3"
+        "showhome_v3",
+        "roses"
       ],
       "glb": "props/garden/pergola/pergola.glb",
       "lod1": "props/garden/pergola/pergola_lod1.glb",
       "collision": "props/garden/pergola/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): pergola with a climbing rose",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        5.119999885559082,
-        4.300000190734863,
-        2.759999990463257
+        5.327932357788086,
+        4.369685173034668,
+        2.973109006881714
       ],
-      "triangles": 748,
+      "triangles": 3616,
       "collision_volumes": 17,
-      "loot_slots": []
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_climber_rose_beam",
+        "FOL_climber_rose_post0",
+        "FOL_climber_rose_post1"
+      ]
     },
     {
       "id": "picket_panel",
@@ -1070,16 +1076,16 @@
       "glb": "props/garden/hedge_frame/hedge_frame.glb",
       "lod1": "props/garden/hedge_frame/hedge_frame_lod1.glb",
       "collision": "props/garden/hedge_frame/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): hedge frame",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        4.159999847412109,
-        0.1599999964237213,
-        2.9099998474121094
+        4.170000076293945,
+        0.17000000178813934,
+        2.9100000858306885
       ],
-      "triangles": 220,
-      "collision_volumes": 5,
+      "triangles": 704,
+      "collision_volumes": 9,
       "loot_slots": []
     },
     {
@@ -1092,17 +1098,22 @@
       "glb": "props/garden/raised_planter/raised_planter.glb",
       "lod1": "props/garden/raised_planter/raised_planter_lod1.glb",
       "collision": "props/garden/raised_planter/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): timber raised planter",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.3999998569488525,
-        1.2000000476837158,
-        0.47999998927116394
+        2.4240000247955322,
+        1.2239999771118164,
+        1.4534419775009155
       ],
-      "triangles": 220,
+      "triangles": 1450,
       "collision_volumes": 5,
-      "loot_slots": []
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_bed0",
+        "FOL_bush_bed1",
+        "FOL_bush_bed2"
+      ]
     },
     {
       "id": "bookcase",
@@ -1180,15 +1191,15 @@
       "glb": "props/utilities/utility_pole/utility_pole.glb",
       "lod1": "props/utilities/utility_pole/utility_pole_lod1.glb",
       "collision": "props/utilities/utility_pole/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): concrete utility pole",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        1.399999976158142,
-        0.4399999976158142,
-        6.400000095367432
+        1.559999942779541,
+        0.9092409610748291,
+        6.465000152587891
       ],
-      "triangles": 264,
+      "triangles": 1404,
       "collision_volumes": 3,
       "loot_slots": []
     },
@@ -1655,21 +1666,17 @@
       "glb": "props/garden/raised_green_bed/raised_green_bed.glb",
       "lod1": "props/garden/raised_green_bed/raised_green_bed_lod1.glb",
       "collision": "props/garden/raised_green_bed/collision.json",
-      "source": "original procedural communal kit; extension/build_communal_props.py",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): concrete raised bed",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        4.0,
-        2.0,
-        0.44999998807907104
+        4.019999980926514,
+        2.0199999809265137,
+        1.3799567222595215
       ],
-      "triangles": 396,
-      "collision_volumes": 9,
+      "triangles": 1206,
+      "collision_volumes": 5,
       "loot_slots": [],
-      "pivot": "base-centre at Z=0",
-      "front": "design -Y",
-      "original_geometry": true,
-      "source_builder": "maps/showhome_v3/extension/build_communal_props.py",
       "soil_top_m": 0.355,
       "foliage_local_min": [
         -1.8,
@@ -1681,33 +1688,35 @@
         0.8,
         0.85
       ],
-      "foliage_baked": false
+      "foliage_baked": true,
+      "foliage_volumes": [
+        "FOL_bush_bed0",
+        "FOL_bush_bed1",
+        "FOL_bush_bed2"
+      ]
     },
     {
       "id": "playground_set",
       "category": "garden",
       "tags": [
         "garden",
-        "showhome_v3"
+        "showhome_v3",
+        "playground"
       ],
       "glb": "props/garden/playground_set/playground_set.glb",
       "lod1": "props/garden/playground_set/playground_set_lod1.glb",
       "collision": "props/garden/playground_set/collision.json",
-      "source": "original procedural communal kit; extension/build_communal_props.py",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): swing set and slide tower",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        8.0,
-        6.0,
-        2.700000047683716
+        6.7699995040893555,
+        4.500367641448975,
+        2.5999999046325684
       ],
-      "triangles": 5664,
-      "collision_volumes": 76,
-      "loot_slots": [],
-      "pivot": "base-centre at Z=0",
-      "front": "design -Y",
-      "original_geometry": true,
-      "source_builder": "maps/showhome_v3/extension/build_communal_props.py"
+      "triangles": 2864,
+      "collision_volumes": 21,
+      "loot_slots": []
     },
     {
       "id": "organic_planter_bench",
@@ -1863,23 +1872,27 @@
       "category": "garden",
       "tags": [
         "garden",
-        "showhome_legacy"
+        "showhome_v3",
+        "roses"
       ],
       "glb": "props/garden/arbour/arbour.glb",
       "lod1": "props/garden/arbour/arbour_lod1.glb",
       "collision": "props/garden/arbour/collision.json",
-      "source": "original assets/maps/showhome procedural Arbour",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): arbour walk with a climbing rose",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        3.0264549255371094,
-        6.020316123962402,
-        2.4085581302642822
+        3.3376669883728027,
+        6.0,
+        2.8787643909454346
       ],
-      "triangles": 5668,
-      "collision_volumes": 1,
+      "triangles": 6104,
+      "collision_volumes": 32,
       "loot_slots": [],
-      "legacy_root": "PROP_Arbour"
+      "foliage_volumes": [
+        "FOL_climber_rose_roof",
+        "FOL_climber_rose_side"
+      ]
     },
     {
       "id": "armchair_boxed",
@@ -2783,23 +2796,22 @@
       "category": "utilities",
       "tags": [
         "utilities",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/utilities/utility_pylon/utility_pylon.glb",
       "lod1": "props/utilities/utility_pylon/utility_pylon_lod1.glb",
       "collision": "props/utilities/utility_pylon/collision.json",
-      "source": "original assets/maps/showhome procedural Pylon",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): zipline pylon with a service pad",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.00600004196167,
-        2.00600004196167,
-        6.604000091552734
+        3.6637988090515137,
+        2.0,
+        6.630000114440918
       ],
-      "triangles": 2004,
-      "collision_volumes": 2,
-      "loot_slots": [],
-      "legacy_root": "PROP_Pylon"
+      "triangles": 1792,
+      "collision_volumes": 8,
+      "loot_slots": []
     },
     {
       "id": "rain_tank",
@@ -3165,6 +3177,597 @@
       "collision_volumes": 0,
       "loot_slots": [],
       "legacy_root": "PROP_Zipline_Cable"
+    },
+    {
+      "id": "tool_chest",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "toolbox"
+      ],
+      "glb": "props/containers/tool_chest/tool_chest.glb",
+      "lod1": "props/containers/tool_chest/tool_chest_lod1.glb",
+      "collision": "props/containers/tool_chest/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rolling mechanic's tool chest",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33120000000000005,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33120000000000005,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33120000000000005,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_3",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33120000000000005,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.7493147850036621,
+        0.5562628507614136,
+        1.0465033054351807
+      ],
+      "triangles": 2136,
+      "collision_volumes": 14,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3",
+        "LOOT_SLOT_4"
+      ]
+    },
+    {
+      "id": "see_saw",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/see_saw/see_saw.glb",
+      "lod1": "props/garden/see_saw/see_saw_lod1.glb",
+      "collision": "props/garden/see_saw/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): see-saw",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.739999771118164,
+        0.8935354351997375,
+        1.2136163711547852
+      ],
+      "triangles": 1212,
+      "collision_volumes": 12,
+      "loot_slots": []
+    },
+    {
+      "id": "roundabout",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/roundabout/roundabout.glb",
+      "lod1": "props/garden/roundabout/roundabout_lod1.glb",
+      "collision": "props/garden/roundabout/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): roundabout",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.314906120300293,
+        2.4769911766052246,
+        1.149209976196289
+      ],
+      "triangles": 840,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "spring_rider",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/spring_rider/spring_rider.glb",
+      "lod1": "props/garden/spring_rider/spring_rider_lod1.glb",
+      "collision": "props/garden/spring_rider/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): spring rider pony",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7385872602462769,
+        1.1534496545791626,
+        1.1402822732925415
+      ],
+      "triangles": 2364,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "spring_rider_car",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/spring_rider_car/spring_rider_car.glb",
+      "lod1": "props/garden/spring_rider_car/spring_rider_car_lod1.glb",
+      "collision": "props/garden/spring_rider_car/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): spring rider car",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7547229528427124,
+        0.8718357682228088,
+        0.9490624666213989
+      ],
+      "triangles": 2856,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "climbing_dome",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/climbing_dome/climbing_dome.glb",
+      "lod1": "props/garden/climbing_dome/climbing_dome_lod1.glb",
+      "collision": "props/garden/climbing_dome/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): geodesic climbing dome",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.869999885559082,
+        2.869999885559082,
+        1.459999918937683
+      ],
+      "triangles": 2384,
+      "collision_volumes": 65,
+      "loot_slots": []
+    },
+    {
+      "id": "monkey_bars",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/monkey_bars/monkey_bars.glb",
+      "lod1": "props/garden/monkey_bars/monkey_bars_lod1.glb",
+      "collision": "props/garden/monkey_bars/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): monkey bars",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.200000047683716,
+        0.912727952003479,
+        2.0880422592163086
+      ],
+      "triangles": 1064,
+      "collision_volumes": 23,
+      "loot_slots": []
+    },
+    {
+      "id": "basket_swing",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/basket_swing/basket_swing.glb",
+      "lod1": "props/garden/basket_swing/basket_swing_lod1.glb",
+      "collision": "props/garden/basket_swing/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): basket swing",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.640000104904175,
+        2.240000009536743,
+        2.3470773696899414
+      ],
+      "triangles": 1152,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "sandpit",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/sandpit/sandpit.glb",
+      "lod1": "props/garden/sandpit/sandpit_lod1.glb",
+      "collision": "props/garden/sandpit/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): sandpit",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.4000000953674316,
+        2.618124008178711,
+        0.33443403244018555
+      ],
+      "triangles": 1090,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "play_tower",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/play_tower/play_tower.glb",
+      "lod1": "props/garden/play_tower/play_tower_lod1.glb",
+      "collision": "props/garden/play_tower/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): play tower with slide and net",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.612260341644287,
+        3.7903990745544434,
+        2.9200000762939453
+      ],
+      "triangles": 2128,
+      "collision_volumes": 14,
+      "loot_slots": []
+    },
+    {
+      "id": "safety_tiles_2m",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "playground"
+      ],
+      "glb": "props/garden/safety_tiles_2m/safety_tiles_2m.glb",
+      "lod1": "props/garden/safety_tiles_2m/safety_tiles_2m_lod1.glb",
+      "collision": "props/garden/safety_tiles_2m/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rubber safety tiles",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.996999979019165,
+        1.996999979019165,
+        0.10444149374961853
+      ],
+      "triangles": 968,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "raised_bed_sleeper",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/raised_bed_sleeper/raised_bed_sleeper.glb",
+      "lod1": "props/garden/raised_bed_sleeper/raised_bed_sleeper_lod1.glb",
+      "collision": "props/garden/raised_bed_sleeper/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): sleeper raised bed",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.4000000953674316,
+        1.2000000476837158,
+        1.243476390838623
+      ],
+      "triangles": 1054,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_bed0",
+        "FOL_bush_bed1"
+      ]
+    },
+    {
+      "id": "raised_bed_steel",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/raised_bed_steel/raised_bed_steel.glb",
+      "lod1": "props/garden/raised_bed_steel/raised_bed_steel_lod1.glb",
+      "collision": "props/garden/raised_bed_steel/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): corten raised bed",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0299999713897705,
+        1.0299999713897705,
+        1.425752878189087
+      ],
+      "triangles": 954,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_bed0",
+        "FOL_bush_bed1"
+      ]
+    },
+    {
+      "id": "raised_bed_brick",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/raised_bed_brick/raised_bed_brick.glb",
+      "lod1": "props/garden/raised_bed_brick/raised_bed_brick_lod1.glb",
+      "collision": "props/garden/raised_bed_brick/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): brick raised bed",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.840000033378601,
+        1.0399999618530273,
+        1.403768539428711
+      ],
+      "triangles": 2768,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_bed0",
+        "FOL_bush_bed1"
+      ]
+    },
+    {
+      "id": "rose_bush_small",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/rose_bush_small/rose_bush_small.glb",
+      "lod1": "props/garden/rose_bush_small/rose_bush_small_lod1.glb",
+      "collision": "props/garden/rose_bush_small/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): small rose bush",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7223508954048157,
+        0.6615976691246033,
+        0.6786400079727173
+      ],
+      "triangles": 960,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_rose"
+      ]
+    },
+    {
+      "id": "rose_bush",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/rose_bush/rose_bush.glb",
+      "lod1": "props/garden/rose_bush/rose_bush_lod1.glb",
+      "collision": "props/garden/rose_bush/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rose bush",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2109777927398682,
+        1.1497300863265991,
+        1.083321452140808
+      ],
+      "triangles": 1572,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_rose"
+      ]
+    },
+    {
+      "id": "rose_bush_large",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/rose_bush_large/rose_bush_large.glb",
+      "lod1": "props/garden/rose_bush_large/rose_bush_large_lod1.glb",
+      "collision": "props/garden/rose_bush_large/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): large rose bush",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.5386574268341064,
+        1.656097173690796,
+        1.5759872198104858
+      ],
+      "triangles": 2636,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_bush_rose"
+      ]
+    },
+    {
+      "id": "rose_arch",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/rose_arch/rose_arch.glb",
+      "lod1": "props/garden/rose_arch/rose_arch_lod1.glb",
+      "collision": "props/garden/rose_arch/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rose arch",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.808427095413208,
+        1.05190110206604,
+        2.3718209266662598
+      ],
+      "triangles": 2800,
+      "collision_volumes": 35,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_climber_rose_crown",
+        "FOL_climber_rose_low",
+        "FOL_climber_rose_side"
+      ]
+    },
+    {
+      "id": "trellis_panel_roses",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/trellis_panel_roses/trellis_panel_roses.glb",
+      "lod1": "props/garden/trellis_panel_roses/trellis_panel_roses_lod1.glb",
+      "collision": "props/garden/trellis_panel_roses/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): trellis with a climbing rose",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0199999809265137,
+        0.8736045956611633,
+        2.102940082550049
+      ],
+      "triangles": 2460,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_climber_rose_climb",
+        "FOL_climber_rose_post"
+      ]
+    },
+    {
+      "id": "hedge_frame_roses",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3",
+        "roses"
+      ],
+      "glb": "props/garden/hedge_frame_roses/hedge_frame_roses.glb",
+      "lod1": "props/garden/hedge_frame_roses/hedge_frame_roses_lod1.glb",
+      "collision": "props/garden/hedge_frame_roses/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): hedge frame with a rose hedge",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.170000076293945,
+        1.807726263999939,
+        2.9100000858306885
+      ],
+      "triangles": 3368,
+      "collision_volumes": 10,
+      "loot_slots": [],
+      "foliage_volumes": [
+        "FOL_hedge_rose_hedge"
+      ]
+    },
+    {
+      "id": "utility_pole_transformer",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3"
+      ],
+      "glb": "props/utilities/utility_pole_transformer/utility_pole_transformer.glb",
+      "lod1": "props/utilities/utility_pole_transformer/utility_pole_transformer_lod1.glb",
+      "collision": "props/utilities/utility_pole_transformer/collision.json",
+      "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): utility pole with a transformer",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.559999942779541,
+        2.82285737991333,
+        6.465000152587891
+      ],
+      "triangles": 2032,
+      "collision_volumes": 4,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

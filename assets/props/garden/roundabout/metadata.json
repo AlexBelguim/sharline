@@ -1,0 +1,23 @@
+{
+  "id": "roundabout",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/roundabout/roundabout.glb",
+  "lod1": "props/garden/roundabout/roundabout_lod1.glb",
+  "collision": "props/garden/roundabout/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): roundabout",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.314906120300293,
+    2.4769911766052246,
+    1.149209976196289
+  ],
+  "triangles": 840,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

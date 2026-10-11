@@ -178,6 +178,57 @@ re-exported and staged into `game/assets`. Per-prop details are in [`PROPS_TABLE
 - **Map data.** `build_mode_check showhome_v3` is still valid: 106 props, 371 instances, unchanged prop collision. The
   `vetf_sim` showhome_v3 tests and the closed-decor container test (which uses the backpack) pass.
 
+## Round 2 (2026-10-11): loot boxes, playground, garden, street
+
+36 props from a sibling builder, `assets/props/rebuilds/build_round2.py` (it reuses `build_rebuilds.py`'s helpers).
+15 are rebuilt under their ids and catalog fields; 21 are new ids. All have glb, lod1, collision.json, metadata and
+QA, and are staged into `game/assets`. Rows are in [`PROPS_TABLE.md`](PROPS_TABLE.md) (new ids have the verdict
+NEW); every prop has a sheet in `sheets_after/<category>/`, and the 15 rebuilt ones also have `before_after/<id>.jpg`.
+
+- **Loot boxes** (`containers`, at the ammo-can bar, 03_LOOT_CONTAINERS): ammo_crate, weapon_crate, weapon_case,
+  toolbox, gang_box, metal_crate, garage_cabinet and the new tool_chest. Lids are cracked 7-8 deg on their real
+  hinge line (`OPEN_LID_*`, axis X, ajar negative), drawers are out 3-5 cm (`OPEN_DRAWER_n`), and every `LOOT_SLOT_n`
+  sits in a real cavity. Every openable has its own `COL_`. Colour codes: ammo is olive steel or olive wood with a
+  yellow band and no stencils, weapons are the long case and the long crate, tools are red or charcoal.
+  tool_chest: a top lid (`OPEN_LID_0`, `LOOT_SLOT_4`) and four drawers (`OPEN_DRAWER_0-3`, `LOOT_SLOT_0-3`) on casters.
+- **Playground** (`garden`, tag `playground`): playground_set rebuilt (a seat hanging by one chain, a slide tower);
+  new see_saw, roundabout, spring_rider (pony) and spring_rider_car, climbing_dome, monkey_bars, basket_swing,
+  sandpit (sleeper edge, sand, a bucket on its side), play_tower (tower, slide, net), safety_tiles_2m (walkable, one
+  tile missing, one lifted). They are abandoned: faded sage, clay and ochre, leaf litter, one ear or rung missing.
+- **Garden** (`garden`): raised_planter and raised_green_bed rebuilt; new raised_bed_sleeper, raised_bed_steel
+  (corten) and raised_bed_brick (real brick courses). All have a soil surface (`soil_top_m` in the catalog) and
+  overgrown planting as `FOL_bush_*` volumes. Roses: rose_bush_small, rose_bush, rose_bush_large, rose_arch,
+  trellis_panel_roses and hedge_frame_roses (the rose hedge on the frame). hedge_frame, pergola and arbour are at the
+  bar; arbour is now an open walk with a bench instead of a solid vine block.
+- **Street** (`utilities`): utility_pole (concrete, crossarm, four pin insulators, fuse box, step bolts, footing),
+  the new utility_pole_transformer (a transformer can and a guy stay) and utility_pylon (the zipline pylon: service
+  pad at Z 4.0, anchor at +X Z 6.3).
+
+**Contracts kept:**
+- Placed props keep their footprint and pivot: garage_cabinet, hedge_frame, pergola, raised_planter and utility_pole
+  are in Showhome v3, and `refresh_assembled_collision.py` has been re-run (3240 assembled volumes).
+- Wire ends: the core map's baked wires end at the pole's top centre, Z 6.4. The top insulator's groove is there
+  (`POLE_SOCKET_Wire_Top`); the crossarm pins are `POLE_SOCKET_Wire_0-3` for future spans. The pylon's zipline
+  anchor is `POLE_SOCKET_Zipline` at (+X, Z 6.3), the old layout.
+- Foliage: `FOL_<kind>_<name>` meshes use `M_V3_FoliageProxy*` materials (the hedge-leaf texture, so the proxy reads
+  in renders); the game dresses them as it does hedges. Catalog entries list them in `foliage_volumes`. Bed plants
+  and the pergola's climber have **no** collision. A placed prop must not add foliage-phys collision outside the
+  foliage layer (the `vetf_sim` test `promoted_fixed_foliage_can_be_moved_or_deleted_without_phantom_collision`).
+  The free-standing rose bushes, the arch, the trellis, hedge_frame_roses and the arbour do have foliage collision; none
+  is placed yet, so a map that places them should check that test.
+
+**Flags.** The 15 rebuilt props went from 9 flags to 25. Across all 36 there are 74, nearly all informational:
+SEAMS (lid and drawer reveals, slat gaps), PIERCE (rails through posts, roses into leaf volumes) and COLLISION
+SMALLER (leaves, chains, ropes and thin parts with no collision). COLLISION GAPS on the five raised beds and the
+pergola are the plants without collision, on purpose.
+
+**Things to know:**
+- `extension/build_communal_props.py` still builds playground_set and raised_green_bed. Re-running it would
+  overwrite these versions; it should skip them as `import_legacy_props.py` does.
+- `build_library.py main` would overwrite backpack and duffel_bag (round 1), as before.
+- Checks: `build_mode_check showhome_v3` is valid (127 catalog props, 371 instances); the `vetf_sim` showhome_v3
+  tests and the closed-decor container test pass.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

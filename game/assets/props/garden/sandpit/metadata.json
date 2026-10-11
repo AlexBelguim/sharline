@@ -1,0 +1,23 @@
+{
+  "id": "sandpit",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/sandpit/sandpit.glb",
+  "lod1": "props/garden/sandpit/sandpit_lod1.glb",
+  "collision": "props/garden/sandpit/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): sandpit",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.4000000953674316,
+    2.618124008178711,
+    0.33443403244018555
+  ],
+  "triangles": 1090,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

@@ -1,0 +1,23 @@
+{
+  "id": "safety_tiles_2m",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/safety_tiles_2m/safety_tiles_2m.glb",
+  "lod1": "props/garden/safety_tiles_2m/safety_tiles_2m_lod1.glb",
+  "collision": "props/garden/safety_tiles_2m/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rubber safety tiles",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.996999979019165,
+    1.996999979019165,
+    0.10444149374961853
+  ],
+  "triangles": 968,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

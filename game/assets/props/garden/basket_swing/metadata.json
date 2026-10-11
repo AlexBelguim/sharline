@@ -1,0 +1,23 @@
+{
+  "id": "basket_swing",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/basket_swing/basket_swing.glb",
+  "lod1": "props/garden/basket_swing/basket_swing_lod1.glb",
+  "collision": "props/garden/basket_swing/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): basket swing",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.640000104904175,
+    2.240000009536743,
+    2.3470773696899414
+  ],
+  "triangles": 1152,
+  "collision_volumes": 10,
+  "loot_slots": []
+}

@@ -3,20 +3,26 @@
   "category": "garden",
   "tags": [
     "garden",
-    "showhome_v3"
+    "showhome_v3",
+    "roses"
   ],
   "glb": "props/garden/pergola/pergola.glb",
   "lod1": "props/garden/pergola/pergola_lod1.glb",
   "collision": "props/garden/pergola/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): pergola with a climbing rose",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    5.119999885559082,
-    4.300000190734863,
-    2.759999990463257
+    5.327932357788086,
+    4.369685173034668,
+    2.973109006881714
   ],
-  "triangles": 748,
+  "triangles": 3616,
   "collision_volumes": 17,
-  "loot_slots": []
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_climber_rose_beam",
+    "FOL_climber_rose_post0",
+    "FOL_climber_rose_post1"
+  ]
 }

@@ -1,0 +1,102 @@
+{
+  "id": "tool_chest",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "toolbox"
+  ],
+  "glb": "props/containers/tool_chest/tool_chest.glb",
+  "lod1": "props/containers/tool_chest/tool_chest_lod1.glb",
+  "collision": "props/containers/tool_chest/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rolling mechanic's tool chest",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.035,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33120000000000005,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_1",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.045,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33120000000000005,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_2",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.03,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33120000000000005,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_3",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.04,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.33120000000000005,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_LID_0",
+      "properties": {
+        "axis": "X",
+        "ajar": -8,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -105,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
+  ],
+  "size_m": [
+    0.7493147850036621,
+    0.5562628507614136,
+    1.0465033054351807
+  ],
+  "triangles": 2136,
+  "collision_volumes": 14,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1",
+    "LOOT_SLOT_2",
+    "LOOT_SLOT_3",
+    "LOOT_SLOT_4"
+  ]
+}
