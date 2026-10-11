@@ -24,6 +24,7 @@ mod foliage;
 // The console's routing and the map registry's helpers are wired up in the hub's next step.
 #[allow(dead_code)]
 mod hub;
+mod frames;
 mod hud;
 mod impacts;
 mod interact;
@@ -157,6 +158,8 @@ fn main() -> AppExit {
     app.add_plugins(throwables::ThrowablesPlugin);
     // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
     app.add_plugins(interact::InteractPlugin);
+    // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter, REARVIEW's mirror.
+    app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).
     app.add_plugins(foliage::FoliagePlugin);
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.

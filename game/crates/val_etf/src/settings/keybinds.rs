@@ -85,7 +85,9 @@ const RIGHT: &[Row] = &[
     Row::Act("Next · previous weapon", &[Action::WeaponNext, Action::WeaponPrev], "—"),
     Row::Act("Weapon wheel · tap: last · hold: pick", &[Action::WeaponWheel], "Y / △ hold"),
     Row::Group("ABILITIES"),
-    Row::Act("Ability 1 · Signature · Ultimate", &[Action::Ability1, Action::Signature, Action::Ultimate], "LB · RB"),
+    Row::Act("Ability 1 · Signature", &[Action::Ability1, Action::Signature], "LB · RB"),
+    // The frame's ultimate (frames.ron; a frame without one ignores the key).
+    Row::Act("Ultimate (your frame's)", &[Action::Ultimate], "LB + RB"),
     Row::Group("ITEMS & HEALTH"),
     Row::Act("Heal · item radial (toggle)", &[Action::Heal], "D-pad ← hold"),
     Row::Act("Throwable wheel · tap: throw the last · hold: pick", &[Action::ThrowWheel], "RB hold"),
