@@ -1,0 +1,24 @@
+{
+  "id": "block_pallet",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/block_pallet/block_pallet.glb",
+  "lod1": "props/worksite/block_pallet/block_pallet_lod1.glb",
+  "collision": "props/worksite/block_pallet/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): concrete blocks on a pallet",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.6716541051864624,
+    1.045597791671753,
+    1.2313332557678223
+  ],
+  "triangles": 2428,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

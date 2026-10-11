@@ -2451,6 +2451,266 @@ def build_cool_box():
     slot((0, 0, .06), 0)
 
 
+# ============================================================================================== batch 7: building materials
+def material_mats():
+    forest_mats()
+    addmat("block_grey", "ConcreteBlock", "concrete", "concrete_smooth", (.80, .80, .78), rough=.9)
+    addmat("block_core", "BlockCore", "concrete", None, (.12, .12, .12), rough=.9)
+    addmat("pine", "SawnPine", "wood_thin", "picket_wood_white", (.95, .82, .62), rough=.8)
+    addmat("plasterboard", "Plasterboard", "drywall", None, (.82, .82, .80), rough=.9)
+    addmat("board_paper", "BoardPaper", "drywall", None, (.70, .64, .52), rough=.9)
+    addmat("pvc", "PvcPipe", "plastic", None, (.55, .28, .13), rough=.45)
+    addmat("pvc_dark", "PvcInside", "plastic", None, (.18, .09, .05), rough=.6)
+    addmat("pipe_concrete", "PipeConcrete", "concrete", "concrete_smooth", (.88, .86, .82), rough=.9)
+    addmat("drum_wood", "DrumWood", "wood_thick", "timber_pallets", (1.25, 1.15, 1.0), rough=.85)
+    texmat("tarp", "BlueTarp", "fabric", "fabric_ripstop.png", (.14, .27, .46), .7, .5)
+    addmat("rope_yellow", "RopeYellow", "fabric", None, (.72, .58, .15), rough=.8)
+    addmat("insul_wrap", "InsulationWrap", "plastic", None, (.78, .62, .16), rough=.3)
+    texmat("insul_fibre", "InsulationFibre", "fabric", "fabric_soft.png", (.86, .78, .55), .95, .2)
+
+
+def euro_pallet(x, y, rz=0.0, W=1.2, D=.8):
+    """A timber pallet (top boards, nine blocks, three bottom boards) with its top at z 0.144."""
+    m = at((x, y, 0), rz)
+    for k in range(3):
+        yy = -D / 2 + .05 + k * (D - .1) / 2
+        obox("Pallet_Bottom", (W, .1, .022), m @ Matrix.Translation((0, yy, .011)), "wood", .003)
+        for xx in (-W / 2 + .05, 0, W / 2 - .05):
+            obox("Pallet_Block", (.1, .1, .078), m @ Matrix.Translation((xx, yy, .022 + .039)), "wood", .004)
+    for k in range(3):
+        xx = -W / 2 + .05 + k * (W - .1) / 2
+        obox("Pallet_Stringer", (.1, D, .022), m @ Matrix.Translation((xx, 0, .111)), "wood", .003)
+    for k in range(5):
+        yy = -D / 2 + .05 + k * (D - .1) / 4
+        obox("Pallet_Top", (W, .1, .022), m @ Matrix.Translation((0, yy, .133)), "wood", .003)
+    C.col_mesh("Pallet", RB.box_corners((W, D, .144), m @ Matrix.Translation((0, 0, .072))), BOX_FACES, "wood_thin").parent = RB.R
+    return .144
+
+
+def strap(points, w=.016):
+    """A flat steel packing strap along a closed loop of points."""
+    sweep("Strap", points, w / 2, "steel", 4, closed=True, caps=False)
+
+
+def build_block_pallet():
+    """Grey concrete blocks on a pallet (new): five courses of six, the top course showing the two cores of each
+    block, two steel straps, one block missing from the top and lying broken on the ground."""
+    material_mats()
+    z = euro_pallet(0, 0)
+    bl, bw, bh = .44, .215, .215
+    for k in range(5):
+        for i in range(2):
+            for j in range(3):
+                if (k, i, j) == (4, 1, 2):
+                    continue
+                x = -bl / 2 - .005 + i * (bl + .01) if k % 2 == 0 else -bl / 2 - .005 + i * (bl + .01)
+                y = -bw - .005 + j * (bw + .005)
+                box("Block", (x - bl / 2 + .0025, y - bw / 2 + .0025, z), (x + bl / 2 - .0025, y + bw / 2 - .0025, z + bh - .003),
+                    "block_grey", .006)
+                if k == 4:
+                    for cx in (x - .1, x + .1):
+                        box("Block_Core", (cx - .07, y - .055, z + bh - .004), (cx + .07, y + .055, z + bh - .002), "block_core", .0)
+        z += bh
+    top = z
+    for x in (-.25, .25):
+        strap([(x, -.37, .144), (x, -.37, top + .003), (x, .37, top + .003), (x, .37, .144)])
+    obox("Broken_Block", (.25, .215, .2), at((.75, -.5, .1), 30), "block_grey", .02)
+    obox("Broken_Block", (.18, .2, .16), at((.95, -.25, .088), 70, 0, 12), "block_grey", .02)
+    colbox("Blocks", (-.45, -.33, .144), (.45, .33, top), "concrete")
+
+
+def build_timber_stack():
+    """A banded stack of sawn timber (new): 4.8 m pine boards in six layers separated by sticks, on three bearers, two
+    steel bands, a board slipped out at one end."""
+    material_mats()
+    L = 4.8
+    for x in (-1.9, 0, 1.9):
+        box("Bearer", (x - .05, -.5, 0), (x + .05, .5, .1), "wood", .006)
+    z = .1
+    for k in range(6):
+        for j in range(6):
+            y = -.45 + j * .155
+            dx = .35 if (k, j) == (4, 5) else 0.0
+            box("Board", (-L / 2 + dx, y, z), (L / 2 + dx, y + .15, z + .047), "pine", .004)
+        z += .047
+        if k < 5:
+            for x in (-1.9, 0, 1.9):
+                box("Stick", (x - .022, -.47, z), (x + .022, .47, z + .022), "wood", .003)
+            z += .022
+    for x in (-1.2, 1.2):
+        strap([(x, -.462, .1), (x, -.462, z + .003), (x, .482, z + .003), (x, .482, .1)])
+    colbox("Stack", (-L / 2, -.46, 0), (L / 2, .48, z), "wood_thick")
+
+
+def build_plasterboard_stack():
+    """A stack of plasterboard on bearers (new): thirty sheets showing their paper edges, the top sheet with a corner
+    snapped off and the broken piece lying across it, dust."""
+    material_mats()
+    W, D = 2.4, 1.2
+    for x in (-1.0, 0, 1.0):
+        box("Bearer", (x - .04, -D / 2 - .02, 0), (x + .04, D / 2 + .02, .08), "wood", .006)
+    z = .08
+    box("Board_Stack", (-W / 2, -D / 2, z), (W / 2, D / 2, z + .3625), "plasterboard", .002)
+    for k in range(14):
+        zz = z + (2 * k + 1) * .0125
+        box("Board_Edge", (-W / 2 - .003, -D / 2 - .003, zz - .003), (W / 2 + .003, D / 2 + .003, zz), "board_paper", .0)
+    zt = z + .3625
+    prism("Top_Sheet", [(-W / 2, -D / 2), (W / 2, -D / 2), (W / 2, D / 2), (-W / 2 + .45, D / 2), (-W / 2, D / 2 - .4)], "Z", zt,
+          zt + .0125, "plasterboard")
+    obox("Broken_Corner", (.45, .4, .0125), at((-.2, .1, zt + .02), 35, 0, 6), "plasterboard", .0)
+    lathe("Dust", [(0, zt + .0133), (.25, zt + .0133), (0, zt + .017)], "board_paper", 10).data.transform(Matrix.Translation((.6, -.2, 0)))
+    colbox("Stack", (-W / 2, -D / 2, 0), (W / 2, D / 2, zt + .0125), "drywall")
+
+
+def insulation_roll(m, r=.27, h=1.2, torn=False):
+    lathe("Roll_Wrap", [(0, 0), (r, 0), (r + .01, .03), (r + .01, h - .03), (r, h), (0, h)], "insul_wrap", 16).data.transform(m)
+    if not torn:
+        c = cyl("Roll_End", r - .02, .004, (0, 0, h + .002), "insul_fibre", "Z", 16)
+        c.data.transform(m)
+    if torn:
+        for k in range(3):
+            rr = .07 + k * .07
+            ring = sweep("Roll_Spiral", [(rr * math.cos(2 * math.pi * j / 14), rr * math.sin(2 * math.pi * j / 14), h + .004)
+                                          for j in range(14)], .01, "insul_fibre", 3, closed=True, caps=False)
+            ring.data.transform(m)
+        c = cyl("Roll_Top", r - .015, .01, (0, 0, h - .004), "insul_fibre", "Z", 16)
+        c.data.transform(m)
+
+
+def build_insulation_rolls():
+    """Insulation rolls on a pallet (new): four rolls standing in yellow wrap, one more lying beside with its wrap torn
+    open on the end."""
+    material_mats()
+    z = euro_pallet(0, 0, 0, 1.2, 1.0)
+    for x in (-.29, .29):
+        for y in (-.24, .24):
+            insulation_roll(Matrix.Translation((x, y, z)))
+    insulation_roll(Matrix.Translation((.2, -.95, .28)) @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -.6)),
+                    torn=True)
+    colbox("Rolls", (-.6, -.52, 0), (.6, .52, z + 1.2), "fabric")
+    axis_prism_col("Lying_Roll", (.2, -.95, .28), .28, .6, "X", "fabric", 8)
+
+
+def build_pipe_stack():
+    """PVC drain pipes in a timber cradle (new): fifteen 3 m pipes stacked 6-5-4 between two pairs of posts on
+    bearers, the dark insides showing, one pipe pulled half out."""
+    material_mats()
+    L, r = 3.0, .08
+    for x in (-1.0, 1.0):
+        box("Bearer", (x - .06, -.65, 0), (x + .06, .65, .12), "wood", .006)
+        for y in (-.56, .56):
+            box("Cradle_Post", (x - .04, y - .04, .12), (x + .04, y + .04, .62), "wood", .006)
+    z = .12 + r
+    for k, n in enumerate((6, 5, 4)):
+        y0 = -(n - 1) * r
+        for j in range(n):
+            y = y0 + j * 2 * r
+            dx = 1.0 if (k, j) == (1, 2) else 0.0
+            lathe("Pipe", [(r - .006, -L / 2), (r, -L / 2), (r, L / 2), (r - .006, L / 2), (r - .006, -L / 2)], "pvc", 12).data.transform(
+                Matrix.Translation((dx, y, z)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+            for sx in (-1, 1):
+                cyl("Pipe_Inside", r - .007, .002, (dx + sx * (L / 2 - .3), y, z), "pvc_dark", "X", 12)
+        z += r * 1.73
+    colbox("Pipes", (-L / 2, -.52, 0), (L / 2, .52, z + r * .2), "plastic")
+    colbox("Pulled_Pipe", (L / 2, -.0 - r, .12 + r + r * 1.73 - r), (L / 2 + 1.0, r, .12 + r + r * 1.73 + r), "plastic")
+
+
+def build_concrete_pipe():
+    """A 1.2 m concrete culvert ring lying on its side (new, crawl-through cover): a thick wall with a socket at one
+    end, a lifting hole, mud and grass at its foot. Its collision is a ring of slabs, so it can be crawled through."""
+    material_mats()
+    ri, ro, L = .6, .72, 2.0
+    prof = [(ri, -L / 2), (ro, -L / 2), (ro, L / 2 - .25), (ro + .08, L / 2 - .2), (ro + .08, L / 2), (ri + .06, L / 2), (ri, L / 2 - .1),
+            (ri, -L / 2)]
+    zc = ro + .08
+    lathe("Culvert", prof, "pipe_concrete", 28).data.transform(Matrix.Translation((0, 0, zc)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+    cyl("Lift_Hole", .05, .02, (0, 0, zc + ro + .002), "block_core", "Z", 10)
+    lathe("Mud", [(0, 0), (.5, 0), (.3, .04), (0, .05)], "soil", 12).data.transform(Matrix.Translation((.1, 0, .0)))
+    n = 10
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        pts = []
+        for a in (a0, a1):
+            for rr in (ri, ro):
+                pts.append((math.cos(a) * rr, math.sin(a) * rr))
+        vs = [(-L / 2, y, zc + z) for y, z in (pts[0], pts[1], pts[3], pts[2])] + [(L / 2, y, zc + z) for y, z in (pts[0], pts[1], pts[3], pts[2])]
+        C.col_mesh("Culvert", vs, BOX_FACES, "concrete").parent = RB.R
+
+
+def build_cable_drum():
+    """A big wooden cable drum standing on its flanges (new): plank flanges with bolts, a core wound with black cable,
+    the cable end trailing on the ground, chocks under the flanges."""
+    material_mats()
+    R, Wd, rc = .7, .9, .38
+    zc = R
+    for sy in (-1, 1):
+        y = sy * (Wd / 2 + .03)
+        cyl("Flange", R, .06, (0, y, zc), "drum_wood", "Y", 24, .01)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            cyl("Flange_Bolt", .02, .08, (math.cos(a) * .25, y, zc + math.sin(a) * .25), "steel", "Y", 6)
+        cyl("Arbor_Hole", .08, .07, (0, y, zc), "block_core", "Y", 12)
+    cyl("Core", rc, Wd, (0, 0, zc), "drum_wood", "Y", 20)
+    cyl("Cable_Wound", rc + .12, Wd - .02, (0, 0, zc), "tyre", "Y", 24)
+    for k in range(9):
+        y = -Wd / 2 + .05 + k * (Wd - .1) / 8
+        cyl("Cable_Turn", rc + .135, .03, (0, y, zc), "tyre", "Y", 24, .012)
+    sweep("Cable_End", [(0, .2, zc - rc - .12), (.3, .25, .08), (.8, .1, .03), (1.3, -.2, .03), (1.6, -.15, .03)], .025, "tyre", 8)
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            prism("Chock", [(sx * .39, 0), (sx * .62, 0), (sx * .39, .12)], "Y", sy * (Wd / 2 + .03) - .05,
+                  sy * (Wd / 2 + .03) + .05, "wood")
+    axis_prism_col("Drum", (0, 0, zc), R, Wd / 2 + .06, "Y", "wood_thick", 10)
+
+
+def build_tarped_stack():
+    """A stack of materials under a blue tarp (new): the tarp draped over pallets of stock, sagging between corners,
+    tied down with yellow rope to blocks on the hem, one corner blown back showing the pallets underneath."""
+    material_mats()
+    z = euro_pallet(0, 0, 0, 1.2, 1.0)
+    box("Stock", (-.58, -.48, z), (.58, .48, z + .7), "cardboard", .02)
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    W, D, H = 1.32, 1.12, .9
+    rng = random.Random(97)
+    for v in bm.verts:
+        x, y, zz = v.co.x * W, v.co.y * D, (v.co.z + .5) * H
+        top = zz > H - .01
+        if top:
+            sag = .06 * (1 - (2 * abs(v.co.x)) ** 2) * (1 - (2 * abs(v.co.y)) ** 2)
+            zz -= sag
+        else:
+            f = 1 - zz / H
+            x *= 1 + .1 * f
+            y *= 1 + .1 * f
+        x += rng.uniform(-.01, .01)
+        y += rng.uniform(-.01, .01)
+        if v.co.x > .3 and v.co.y < -.3 and zz < H * .5:
+            zz = H * .5 + (zz - H * .5) * .2 + .2   # the blown-back corner
+        v.co = Vector((x, y, zz + .02))
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context="FACES")
+    me = bpy.data.meshes.new("Tarp")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Tarp", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BL.M["tarp"])
+    ob.parent = RB.R
+    C.uv(ob, .5)
+    C.bc.shade_smooth(ob, 40)
+    sol = ob.modifiers.new("Thickness", "SOLIDIFY")
+    sol.thickness = .006
+    C.apply(ob)
+    for y in (-.3, .3):
+        sweep("Rope", [(-.85, y, .05), (-.7, y, .92), (.7, y, .92), (.85, y, .05)], .008, "rope_yellow", 5)
+    for x, y in ((-.85, -.3), (-.85, .3), (.85, .3), (.85, -.3)):
+        box("Hem_Block", (x - .1, y - .05, 0), (x + .1, y + .05, .1), "block_grey", .006)
+    colbox("Stack", (-.66, -.56, 0), (.66, .56, .9), "fabric")
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -2514,6 +2774,17 @@ SPECS = {
     "log_stack": ("forest", build_log_stack, None, None, (), "stack of felled logs"),
     "log_pile_small": ("forest", build_log_pile_small, None, None, (), "three loose logs"),
     "cool_box": ("containers", build_cool_box, "cooler", "small", ("forest",), "camping cool box, lid ajar"),
+    "block_pallet": ("worksite", build_block_pallet, None, None, ("building_materials",), "concrete blocks on a pallet"),
+    "timber_stack": ("worksite", build_timber_stack, None, None, ("building_materials",), "banded sawn timber"),
+    "plasterboard_stack": ("worksite", build_plasterboard_stack, None, None, ("building_materials",),
+                           "plasterboard on bearers"),
+    "insulation_rolls": ("worksite", build_insulation_rolls, None, None, ("building_materials",),
+                         "insulation rolls on a pallet"),
+    "pipe_stack": ("worksite", build_pipe_stack, None, None, ("building_materials",), "PVC pipes in a cradle"),
+    "concrete_pipe": ("worksite", build_concrete_pipe, None, None, ("building_materials", "cover"),
+                      "1.2 m concrete culvert ring"),
+    "cable_drum": ("worksite", build_cable_drum, None, None, ("building_materials",), "wooden cable drum"),
+    "tarped_stack": ("worksite", build_tarped_stack, None, None, ("building_materials",), "stack under a blue tarp"),
 }
 
 

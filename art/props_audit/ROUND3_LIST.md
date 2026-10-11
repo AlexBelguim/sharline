@@ -123,14 +123,14 @@ Used in:
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
 | `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | exists (worksite agent's `brick_pallet`, `brick_pallet_used`): dropped here |
-| `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | - |
-| `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | - |
-| `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | - |
-| `insulation_rolls` | wrapped insulation rolls on a pallet | worksite | P2 | no | - |
-| `pipe_stack` | stacked PVC drain pipes in a timber cradle | worksite material yard | P1 | no | - |
-| `concrete_pipe` | 1.2 m concrete culvert ring, crawl-through cover | worksite, the dike, fields | P1 | no | - |
-| `cable_drum` | large wooden cable drum, cable on it | worksite, substation | P1 | no | - |
-| `tarped_stack` | a pallet stack under a roped tarp | worksite, the farm | P1 | no | - |
+| `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | done |
+| `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | done |
+| `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | done |
+| `insulation_rolls` | wrapped insulation rolls on a pallet | worksite | P2 | no | done |
+| `pipe_stack` | stacked PVC drain pipes in a timber cradle | worksite material yard | P1 | no | done |
+| `concrete_pipe` | 1.2 m concrete culvert ring, crawl-through cover | worksite, the dike, fields | P1 | no | done |
+| `cable_drum` | large wooden cable drum, cable on it | worksite, substation | P1 | no | done |
+| `tarped_stack` | a pallet stack under a roped tarp | worksite, the farm | P1 | no | done |
 
 ## Batch 8: gas station (`utilities`)
 

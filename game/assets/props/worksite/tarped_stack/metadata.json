@@ -1,0 +1,24 @@
+{
+  "id": "tarped_stack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/tarped_stack/tarped_stack.glb",
+  "lod1": "props/worksite/tarped_stack/tarped_stack_lod1.glb",
+  "collision": "props/worksite/tarped_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack under a blue tarp",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.9000000953674316,
+    1.244876503944397,
+    0.9266347885131836
+  ],
+  "triangles": 1960,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

@@ -1049,5 +1049,53 @@
   "problems": "-",
   "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner",
   "left": ""
+ },
+ "block_pallet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: five courses of grey concrete blocks on a timber pallet, the top course showing the cores, two steel straps, one block missing and lying broken on the ground",
+  "left": ""
+ },
+ "timber_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: 4.8 m sawn pine in six layers separated by sticks on three bearers, two steel bands, one board slipped out",
+  "left": ""
+ },
+ "plasterboard_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: plasterboard on bearers with paper edges, the top sheet's corner snapped off and lying across it, dust",
+  "left": ""
+ },
+ "insulation_rolls": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: four wrapped insulation rolls standing on a pallet, a fifth lying beside with its wrap torn open on the end",
+  "left": ""
+ },
+ "pipe_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: fifteen 3 m PVC drain pipes stacked 6-5-4 in a timber cradle on bearers, dark insides, one pipe pulled half out",
+  "left": ""
+ },
+ "concrete_pipe": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new (cover): a 1.2 m concrete culvert ring lying on its socket, a lifting hole, mud at its foot; collision is a ring of slabs so players can crawl through",
+  "left": ""
+ },
+ "cable_drum": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: a wooden cable drum on its plank flanges with bolts, wound with black cable, the end trailing, chocks under the flanges",
+  "left": ""
+ },
+ "tarped_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: pallets of stock under a draped blue tarp sagging between corners, roped to blocks on the hem, one corner blown back",
+  "left": ""
  }
 }
