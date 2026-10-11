@@ -4990,7 +4990,7 @@ def build_car_door_loose():
     """A car door torn off and dropped (new): lying on its inner side with the outer skin up, a crease, the window
     frame with its glass broken out (a shard left in the corner), the handle and a mirror stub, a bent hinge tab."""
     camp_mats()
-    m = Matrix.Translation((-.5, -.45, .065)) @ Matrix.Rotation(math.radians(-90), 4, "X")
+    m = Matrix.Translation((-.5, -.45, .076)) @ Matrix.Rotation(math.radians(-90), 4, "X")
     m = at((0, 0, 0), 18) @ m
     car_door(m, "car_teal", glass=False, broken=True)
     obox("Hinge_Tab", (.06, .1, .03), m @ Matrix.Translation((-.03, .02, .3)) @ Matrix.Rotation(math.radians(30), 4, "Z"), "steel", .004)
@@ -5006,11 +5006,10 @@ def build_car_bonnet_loose():
     def f(u, v):
         x = -W / 2 + u * W
         y = -D / 2 + v * D
-        z = .1 + .08 * math.sin(math.pi * u) * (1 - .4 * v) + .25 * v
+        z = .01 + .08 * math.sin(math.pi * u) * (1 - .4 * v) + .32 * v
         d = max(0.0, 1 - math.hypot(x - .3, y + .1) / .35)
         return (x, y, z - .05 * d * d)
     sheet_mesh("Bonnet", W, D, f, "car_teal", 12, 10, .012)
-    prism("Rust_Patch", [(-.7, -.55), (-.4, -.56), (-.3, -.4), (-.55, -.3), (-.72, -.35)], "Z", .101, .103, "rust")
     box("Brick", (-.15, .35, 0), (.15, .5, .33), "cinder", .006)
     for x in (-.5, .5):
         obox("Hinge_Arm", (.03, .25, .02), at((x, D / 2 - .05, .37), 0, 25), "steel", .004)
@@ -5036,7 +5035,7 @@ def build_car_wheel_loose():
     a second wheel leaning against it."""
     camp_mats()
     alloy_wheel(Matrix.Translation((0, 0, .11)))
-    m2 = Matrix.Translation((.55, .1, .34)) @ Matrix.Rotation(math.radians(70), 4, "Z") @ Matrix.Rotation(math.radians(70), 4, "X")
+    m2 = Matrix.Translation((.58, .15, .33)) @ Matrix.Rotation(math.radians(70), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
     alloy_wheel(m2)
     RB.ngon_prism_col("Wheel", 0, 0, .33, 0, .22, "plastic", 10)
     C.col_mesh("Wheel_Leaning", RB.box_corners((.66, .66, .22), m2), BOX_FACES, "plastic").parent = RB.R
@@ -5081,6 +5080,7 @@ def build_broken_glass_scatter():
         w = rng.uniform(.06, .14)
         prism("Shard", [(x, y), (x + w, y + rng.uniform(-.02, .03)), (x + rng.uniform(0, w), y + w * .8)], "Z", .001 + k * .0005, .004 + k * .0005,
               "car_glass")
+    colbox("Glass", (-.6, -.45, 0), (.6, .45, .006), "glass")
 
 
 def cinder_stack(x, y, n=2, rz=0.0):
@@ -5103,8 +5103,8 @@ def build_car_on_blocks_kit():
     box("Jack_Body", (.75 + .1, -.25, .03), (.75 + .25, .45, .14), "jerry_red", .01)
     for y in (-.2, .4):
         cyl("Jack_Wheel", .03, .03, (.75 + .175, y, .03), "graphite", "X", 8)
-    obox("Jack_Arm", (.06, .4, .04), at((.75 + .175, -.35, .25), 0, 35), "jerry_red", .006)
-    cyl("Jack_Saddle", .05, .03, (.75 + .175, -.5, .4), "graphite", "Z", 10)
+    obox("Jack_Arm", (.06, .4, .04), at((.75 + .175, -.35, .25), 0, -35), "jerry_red", .006)
+    cyl("Jack_Saddle", .05, .03, (.75 + .175, -.51, .38), "graphite", "Z", 10)
     tube("Jack_Handle", (.75 + .175, .45, .1), (.75 + .3, 1.3, .6), .015, "steel", 6)
     # wheel brace and lug nuts
     sweep("Wheel_Brace", [(-.3, -.5, .012), (.1, -.5, .012), (.1, -.35, .012)], .012, "steel", 6)
