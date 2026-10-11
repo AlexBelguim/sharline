@@ -1,0 +1,276 @@
+{
+ "triangles": 145588,
+ "draw_calls_mesh_primitives": 260,
+ "mesh_nodes": 196,
+ "lights": 14,
+ "shadowed_lights": [
+  "LIGHT_locker_key",
+  "LIGHT_lounge_main"
+ ],
+ "sockets": 34,
+ "collision_volumes": 171,
+ "foliage_volumes": 24,
+ "triangles_per_room": {
+  "galley": 24984,
+  "lounge": 16936,
+  "cockpit": 16508,
+  "bunk": 11420,
+  "aisle": 10892,
+  "locker": 10376,
+  "head": 7896,
+  "roof": 6216,
+  "cockpitroof": 5524,
+  "hydroponics": 3472,
+  "workbench": 3388,
+  "hold": 3060,
+  "FOL_kc_hang_stbd": 2240,
+  "FOL_lounge_hang_aft": 2080,
+  "FOL_kc_hang_port": 2048,
+  "FOL_lounge_hang_fore": 1984,
+  "FOL_bunk_hang": 1792,
+  "FOL_kc_canopy_stbd": 1792,
+  "FOL_galley_hang": 1728,
+  "FOL_kc_canopy_port": 1664,
+  "FOL_locker_hang": 1632,
+  "FOL_lounge_shelf_vine": 800,
+  "GLASS_canopy": 576,
+  "shell": 428,
+  "DOOR_locker": 408,
+  "FOL_locker_floor_plant": 368,
+  "FOL_lounge_cabinet_plant": 352,
+  "FOL_head_floor_plant": 336,
+  "DOOR_head": 332,
+  "DOOR_hydroponics": 332,
+  "DOOR_workbench": 332,
+  "FOL_bunk_dresser_plant": 320,
+  "FOL_galley_fridge_plant": 320,
+  "FOL_kc_console_port": 320,
+  "FOL_kc_console_stbd": 320,
+  "FOL_lounge_sideboard_plant": 320,
+  "FOL_galley_herbs": 304,
+  "FOL_galley_table_plant": 304,
+  "FOL_kc_shelf_plant": 304,
+  "FOL_lounge_shelf_plant": 304,
+  "FOL_lounge_table_plant": 304,
+  "FOL_bunk_shelf_plant": 288,
+  "SCREEN_comms": 60,
+  "SCREEN_locker": 60,
+  "SCREEN_log": 60,
+  "SCREEN_pilot": 60,
+  "SCREEN_bunk": 44
+ },
+ "props": [
+  {
+   "id": "rug_oak",
+   "room": "lounge",
+   "position": [
+    3.3,
+    9.0,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    1.769,
+    1.4,
+    0.019
+   ]
+  },
+  {
+   "id": "armchair_oak",
+   "room": "lounge",
+   "position": [
+    1.78,
+    10.45,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.775,
+    0.841,
+    0.835
+   ]
+  },
+  {
+   "id": "floor_lamp_oak",
+   "room": "lounge",
+   "position": [
+    1.42,
+    11.58,
+    0.0
+   ],
+   "yaw_deg": 0,
+   "size_m": [
+    0.489,
+    0.494,
+    1.525
+   ]
+  },
+  {
+   "id": "fridge_freezer_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    6.43,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.697,
+    1.85
+   ]
+  },
+  {
+   "id": "kitchen_hob_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.04,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.669,
+    1.093
+   ]
+  },
+  {
+   "id": "kitchen_base_narrow_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.495,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.3,
+    0.65,
+    0.91
+   ]
+  },
+  {
+   "id": "kitchen_sink_single_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.955,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.65,
+    1.26
+   ]
+  },
+  {
+   "id": "worktop_end_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    8.27,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.018,
+    0.65,
+    0.91
+   ]
+  },
+  {
+   "id": "kitchen_wall_oak",
+   "room": "galley",
+   "position": [
+    -5.0,
+    7.195,
+    1.45
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.9,
+    0.367,
+    0.72
+   ]
+  },
+  {
+   "id": "kitchen_tall_oak",
+   "room": "galley",
+   "position": [
+    -3.55,
+    6.36,
+    0.0
+   ],
+   "yaw_deg": 180,
+   "size_m": [
+    0.6,
+    0.647,
+    2.17
+   ]
+  },
+  {
+   "id": "dresser_oak",
+   "room": "bunk",
+   "position": [
+    -2.55,
+    13.678,
+    0.0
+   ],
+   "yaw_deg": 0,
+   "size_m": [
+    1.03,
+    0.553,
+    1.048
+   ]
+  },
+  {
+   "id": "toilet",
+   "room": "head",
+   "position": [
+    -4.63,
+    14.6,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.424,
+    0.737,
+    0.902
+   ]
+  },
+  {
+   "id": "vanity_basin",
+   "room": "head",
+   "position": [
+    -4.77,
+    15.45,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.62,
+    0.492,
+    1.212
+   ]
+  },
+  {
+   "id": "backpack",
+   "room": "locker",
+   "position": [
+    4.7,
+    14.47,
+    0.08
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.336,
+    0.386,
+    0.497
+   ]
+  }
+ ],
+ "glb_bytes": 17153384,
+ "build_seconds": 3.4
+}
