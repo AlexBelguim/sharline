@@ -1,0 +1,46 @@
+{
+ "map_id": "extraction",
+ "title": "EXTRACTION (WIP)",
+ "frame": "design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
+ "terrain": "terrain/terrain.json",
+ "kit_scenes": [
+  "kit/static.glb"
+ ],
+ "collision": "collision.json",
+ "showhome_v3_collision": [
+  "maps/showhome_v3/collision.json",
+  "maps/showhome_v3/extension/collision.json"
+ ],
+ "vegetation": "vegetation.json",
+ "tree_kit": "trees/tree_kit.glb",
+ "species": "trees/species.json",
+ "placements": "placements.ron",
+ "play_bounds_design": [
+  0.0,
+  0.0,
+  1300.0,
+  1100.0
+ ],
+ "kill_z": -30.3,
+ "sun": {
+  "azimuth_deg": 188,
+  "elevation_deg": 48,
+  "linear_rgb": [
+   1.0,
+   0.86,
+   0.7
+  ],
+  "illuminance": 9500.0
+ },
+ "fog": {
+  "start_m": 180.0,
+  "end_m": 1600.0,
+  "srgb": [
+   0.7,
+   0.78,
+   0.86
+  ]
+ },
+ "camera_far_m": 2600.0,
+ "shadow_reach_m": 260.0
+}

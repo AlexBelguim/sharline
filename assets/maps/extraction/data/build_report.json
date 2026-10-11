@@ -1,0 +1,39 @@
+{
+ "road_quads": 5037,
+ "highway_vehicles": 34,
+ "u1_clearance_m": 4.96,
+ "poi_structures": 90,
+ "hay_stacks": 63,
+ "pylons": 8,
+ "hedgerow_segments": 621,
+ "showhome_v3_volumes_drawn": 3467,
+ "vegetation": {
+  "total": 11304,
+  "colliding": 5240,
+  "hedgerow_shrubs": 1939,
+  "poplar_row": [
+   66
+  ],
+  "by_variant": {
+   "oak_b": 1040,
+   "birch_a": 796,
+   "pine_b": 1600,
+   "pine_a": 2121,
+   "oak_a": 1030,
+   "birch_b": 378,
+   "hawthorn": 1808,
+   "hazel": 1592,
+   "poplar": 267,
+   "apple": 672
+  }
+ },
+ "spawns": 24,
+ "extracts": 6,
+ "collision_volumes": 2134,
+ "by_kind": {
+  "solid": 1498,
+  "player_clip": 636
+ },
+ "static_meshes": 452,
+ "static_triangles": 110690
+}

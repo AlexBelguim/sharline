@@ -1,0 +1,365 @@
+{
+ "schema": 1,
+ "map_id": "extraction",
+ "frame": "design metres: x east, y north, z up; origin = the playable rect's SW corner; bevy = (x, z, -y)",
+ "generator": "assets/maps/extraction/src/terrain.py",
+ "origin": [
+  -118.0,
+  -90.0
+ ],
+ "cell_m": 1.0,
+ "nx": 1537,
+ "ny": 1281,
+ "triangulation": "each quad split along its SW-NE diagonal (x+, y+)",
+ "height": {
+  "file": "height.bin",
+  "format": "u16 little-endian, row-major, row 0 = south",
+  "offset_m": -32.0,
+  "scale_m": 0.001,
+  "hole": 65535,
+  "sha256": "ecead4fc08613c56aff702699bcf7f35da2a932bfca5c76819e7a3ed70cc3b38"
+ },
+ "cover": {
+  "file": "cover.bin",
+  "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
+  "sha256": "d4859e0b3dde7dc7b6d22df11eb9bfa8272241187bc57f181ccbba3db0316b39"
+ },
+ "playable": [
+  0.0,
+  0.0,
+  1300.0,
+  1100.0
+ ],
+ "showhome_flat": [
+  242.0,
+  576.0,
+  532.0,
+  920.0
+ ],
+ "water": {
+  "bank_top": -0.6,
+  "upstream": -2.9,
+  "downstream": -3.7,
+  "weir_s": 986.0,
+  "note": "upstream of the weir (north, s < weir_s along the river line) and downstream to the sluice"
+ },
+ "dike_crest": 5.671,
+ "families": [
+  {
+   "id": "grass",
+   "texture": "meadow",
+   "repeat_m": 3.0,
+   "roughness": 0.92,
+   "rows": false
+  },
+  {
+   "id": "wheat",
+   "texture": "wheat_rows",
+   "repeat_m": 2.4,
+   "roughness": 0.88,
+   "rows": true
+  },
+  {
+   "id": "maize",
+   "texture": "maize_rows",
+   "repeat_m": 3.0,
+   "roughness": 0.9,
+   "rows": true
+  },
+  {
+   "id": "plough",
+   "texture": "ploughed",
+   "repeat_m": 2.4,
+   "roughness": 0.95,
+   "rows": true
+  },
+  {
+   "id": "forest",
+   "texture": "forest_floor",
+   "repeat_m": 3.0,
+   "roughness": 0.95,
+   "rows": false
+  },
+  {
+   "id": "soil",
+   "texture": "dirt",
+   "repeat_m": 2.5,
+   "roughness": 0.95,
+   "rows": false
+  },
+  {
+   "id": "rock",
+   "texture": "riprap",
+   "repeat_m": 2.5,
+   "roughness": 0.85,
+   "rows": false
+  },
+  {
+   "id": "pad",
+   "texture": "yard",
+   "repeat_m": 4.0,
+   "roughness": 0.8,
+   "rows": false
+  }
+ ],
+ "classes": [
+  {
+   "id": 0,
+   "name": "meadow",
+   "family": "grass",
+   "tint": [
+    0.78,
+    0.86,
+    0.55
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 1,
+   "name": "pasture",
+   "family": "grass",
+   "tint": [
+    0.62,
+    0.84,
+    0.44
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 2,
+   "name": "verge",
+   "family": "grass",
+   "tint": [
+    0.84,
+    0.86,
+    0.58
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 3,
+   "name": "slope",
+   "family": "grass",
+   "tint": [
+    0.74,
+    0.78,
+    0.5
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 4,
+   "name": "dike",
+   "family": "grass",
+   "tint": [
+    0.66,
+    0.82,
+    0.48
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 5,
+   "name": "ditch",
+   "family": "grass",
+   "tint": [
+    0.5,
+    0.62,
+    0.38
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 6,
+   "name": "hedge_bank",
+   "family": "grass",
+   "tint": [
+    0.56,
+    0.58,
+    0.4
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 7,
+   "name": "fallow",
+   "family": "grass",
+   "tint": [
+    0.98,
+    0.9,
+    0.6
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 8,
+   "name": "bank_grass",
+   "family": "grass",
+   "tint": [
+    0.66,
+    0.76,
+    0.46
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 9,
+   "name": "clearing",
+   "family": "grass",
+   "tint": [
+    0.72,
+    0.8,
+    0.5
+   ],
+   "phys": "grass"
+  },
+  {
+   "id": 10,
+   "name": "wheat",
+   "family": "wheat",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 11,
+   "name": "maize",
+   "family": "maize",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 12,
+   "name": "ploughed",
+   "family": "plough",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 13,
+   "name": "forest",
+   "family": "forest",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 14,
+   "name": "dirt",
+   "family": "soil",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 15,
+   "name": "site",
+   "family": "soil",
+   "tint": [
+    1.12,
+    1.06,
+    0.96
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 16,
+   "name": "riverbed",
+   "family": "soil",
+   "tint": [
+    0.62,
+    0.62,
+    0.58
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 17,
+   "name": "road_bed",
+   "family": "pad",
+   "tint": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "phys": "gravel"
+  },
+  {
+   "id": 18,
+   "name": "riprap",
+   "family": "rock",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "concrete"
+  },
+  {
+   "id": 19,
+   "name": "pad_concrete",
+   "family": "pad",
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "phys": "concrete"
+  },
+  {
+   "id": 20,
+   "name": "pad_gravel",
+   "family": "pad",
+   "tint": [
+    0.86,
+    0.82,
+    0.74
+   ],
+   "phys": "gravel"
+  },
+  {
+   "id": 21,
+   "name": "nursery",
+   "family": "soil",
+   "tint": [
+    0.86,
+    0.8,
+    0.72
+   ],
+   "phys": "soil"
+  },
+  {
+   "id": 22,
+   "name": "deck",
+   "family": "pad",
+   "tint": [
+    0.42,
+    0.42,
+    0.44
+   ],
+   "phys": "asphalt"
+  }
+ ],
+ "stats": {
+  "min_z": -5.3,
+  "max_z": 12.265,
+  "holes": 18825
+ }
+}
