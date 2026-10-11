@@ -11944,6 +11944,127 @@
       "triangles": 800,
       "collision_volumes": 3,
       "loot_slots": []
+    },
+    {
+      "id": "power_transformer",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "substation",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/industrial/power_transformer/power_transformer.glb",
+      "lod1": "props/industrial/power_transformer/power_transformer_lod1.glb",
+      "collision": "props/industrial/power_transformer/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): yard power transformer",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.0,
+        3.200000047683716,
+        4.090000152587891
+      ],
+      "triangles": 6464,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "substation_gantry",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "substation",
+        "extraction"
+      ],
+      "glb": "props/industrial/substation_gantry/substation_gantry.glb",
+      "lod1": "props/industrial/substation_gantry/substation_gantry_lod1.glb",
+      "collision": "props/industrial/substation_gantry/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 12 m lattice gantry",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        13.0,
+        1.005030632019043,
+        9.625
+      ],
+      "triangles": 4726,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "isolator_switch",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "substation",
+        "extraction"
+      ],
+      "glb": "props/industrial/isolator_switch/isolator_switch.glb",
+      "lod1": "props/industrial/isolator_switch/isolator_switch_lod1.glb",
+      "collision": "props/industrial/isolator_switch/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three-phase disconnector",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.1999998092651367,
+        1.2000000476837158,
+        4.671230316162109
+      ],
+      "triangles": 6320,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "substation_fence_panel",
+      "category": "fences",
+      "tags": [
+        "fences",
+        "showhome_v3",
+        "substation",
+        "extraction"
+      ],
+      "glb": "props/fences/substation_fence_panel/substation_fence_panel.glb",
+      "lod1": "props/fences/substation_fence_panel/substation_fence_panel_lod1.glb",
+      "collision": "props/fences/substation_fence_panel/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 3 m chain-link bay with barbed wire",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.151841163635254,
+        0.51033616065979,
+        2.7176778316497803
+      ],
+      "triangles": 1384,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "control_kiosk",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "substation",
+        "extraction"
+      ],
+      "glb": "props/buildings/control_kiosk/control_kiosk.glb",
+      "lod1": "props/buildings/control_kiosk/control_kiosk_lod1.glb",
+      "collision": "props/buildings/control_kiosk/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): substation control kiosk, enterable",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.5149998664855957,
+        3.63543701171875,
+        2.7800002098083496
+      ],
+      "triangles": 1944,
+      "collision_volumes": 13,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

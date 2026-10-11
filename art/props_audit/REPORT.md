@@ -327,6 +327,11 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - Lootable: ewaste_cage (`pc_case`, the e-waste shed's L3 pocket). crt_tv is dropped because the core agent's
     `tv_old` exists.
 
+- **Batch 11, substation (5 props, tag `substation`):**
+  - `industrial`: power_transformer (`metal_heavy` cover), substation_gantry (12 m lattice) and isolator_switch.
+  - `fences`: substation_fence_panel (chain link with barbed wire, tiles every 3 m).
+  - `buildings`: control_kiosk (enterable). The X4 breaker stays a map object.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

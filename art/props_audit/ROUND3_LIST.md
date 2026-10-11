@@ -175,11 +175,11 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `power_transformer` | yard transformer: a tank with radiator banks, bushings, a conservator, on a plinth | the 12-transformer grid (`metal_heavy` cover) | P1 | no | - |
-| `substation_gantry` | lattice gantry (12 m span) with insulator strings | the yard | P1 | no | - |
-| `isolator_switch` | disconnector on a steel stand, post insulators | the yard rows | P2 | no | - |
-| `substation_fence_panel` | 2.4 m chain-link panel with barbed wire | the yard fence | P1 | no | - |
-| `control_kiosk` | small concrete kiosk (3 x 2.5 m), a door ajar, the breaker panel inside | X4 breaker | P1 | no (the breaker is a map object) | - |
+| `power_transformer` | yard transformer: a tank with radiator banks, bushings, a conservator, on a plinth | the 12-transformer grid (`metal_heavy` cover) | P1 | no | done |
+| `substation_gantry` | lattice gantry (12 m span) with insulator strings | the yard | P1 | no | done |
+| `isolator_switch` | disconnector on a steel stand, post insulators | the yard rows | P2 | no | done |
+| `substation_fence_panel` | 2.4 m chain-link panel with barbed wire | the yard fence | P1 | no | done |
+| `control_kiosk` | small concrete kiosk (3 x 2.5 m), a door ajar, the breaker panel inside | X4 breaker | P1 | no (the breaker is a map object) | done |
 
 ## Batch 12: self-storage (`buildings`)
 
