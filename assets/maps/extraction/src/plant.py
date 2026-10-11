@@ -201,9 +201,10 @@ def switchback(name, x0, y0, x1, y1, z0, z1, flights, mat="PSteel"):
     return levels
 
 
-def lathe(mat, cx, cy, profile, n=28, walkable=True, name=None, collide=True):
+def lathe(mat, cx, cy, profile, n=28, walkable=True, name=None, collide=True, unit_uv=False, u0=0.0):
     """A surface of revolution (profile [(z, r)] bottom to top), smooth-shaded; its collision is the convex hull
-    of the profile (`walkable` False: players slide off it)."""
+    of the profile (`walkable` False: players slide off it). `unit_uv` maps the texture once round and once up
+    (u0 turns it), for a painted shell such as the eggs'."""
     ring = []
     for z, r in profile:
         ring.append([(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n), z)
@@ -219,7 +220,10 @@ def lathe(mat, cx, cy, profile, n=28, walkable=True, name=None, collide=True):
             V.append(ring[i][k])
             nn = np.array([dz * math.cos(a), dz * math.sin(a), -dr])
             N.append(nn / max(np.linalg.norm(nn), 1e-9))
-            UV.append((k / n * 2 * math.pi * max(r, 0.5) / 2.0, z / 2.0))
+            if unit_uv:
+                UV.append((k / n + u0, (z - profile[0][0]) / (profile[-1][0] - profile[0][0])))
+            else:
+                UV.append((k / n * 2 * math.pi * max(r, 0.5) / 2.0, z / 2.0))
     for i in range(m - 1):
         for k in range(n):
             a0, a1 = i * (n + 1) + k, i * (n + 1) + k + 1
@@ -1318,25 +1322,104 @@ def egg_radius(profile, z):
     return float(np.interp(z, zs, rs))
 
 
+def egg_dressing(sid, cx, cy, prof, gallery):
+    """An egg's fittings (visual): insulation straps and a clad band, a caged ladder from the gallery up the shell
+    to the vent, a manway, a side nozzle and the sludge pipe out of the bottom tip into the ground, rust below
+    them."""
+    rng = np.random.default_rng(53 if sid == "DG1" else 59)
+    for z0, h in ((Y + 5.6, 0.1), (Y + 8.2, 0.1), (Y + 15.6, 0.1), (Y + 17.6, 0.1)):
+        rr = egg_radius(prof, z0 + h / 2) + 0.03
+        K.band("PGalv", cx, cy, z0, z0 + h, rr, 40)
+    za, zb = Y + 9.4, Y + 11.2                             # the clad band below the gallery
+    K.cone_band("PGalv", cx, cy, (za, egg_radius(prof, za) + 0.06), (zb, egg_radius(prof, zb) + 0.06), 40)
+    # the caged ladder from the gallery up the north-west of the shell to the vent
+    a = math.radians(135.0 if sid == "DG1" else 225.0)
+    u = np.array([math.cos(a), math.sin(a)])
+    t = np.array([-u[1], u[0]])
+    zs = np.linspace(gallery + 0.1, Y + 20.6, 26)
+    rails = {-1: [], 1: []}
+    for z in zs:
+        rr = egg_radius(prof, z) + 0.28
+        for sd in (-1, 1):
+            q = np.array([cx, cy]) + u * rr + t * 0.22 * sd
+            rails[sd].append((q[0], q[1], z))
+    for sd in (-1, 1):
+        K.tube("PSteel", rails[sd], 0.025, 5)
+    for i in range(0, len(zs), 1):
+        K.tube("PSteel", [rails[-1][i], rails[1][i]], 0.016, 4)
+    for i in range(2, len(zs) - 1, 3):                   # the cage hoops
+        z = zs[i]
+        rr = egg_radius(prof, z) + 0.28
+        c0 = np.array([cx, cy]) + u * (rr + 0.38)
+        hoop = [(c0[0] + math.cos(b) * 0.38 * u[0] + math.sin(b) * 0.38 * t[0],
+                 c0[1] + math.cos(b) * 0.38 * u[1] + math.sin(b) * 0.38 * t[1], z)
+                for b in np.linspace(-math.pi * 0.95, math.pi * 0.95, 11)]
+        K.tube("PSteel", hoop, 0.015, 4)
+    # the manway on the lower shell (south-east), bolted
+    am = math.radians(-40.0)
+    zm = Y + 6.6
+    rm = egg_radius(prof, zm)
+    um = np.array([math.cos(am), math.sin(am)])
+    c0 = np.array([cx, cy]) + um * (rm - 0.1)
+    c1 = np.array([cx, cy]) + um * (rm + 0.35)
+    K.tube("PEgg", [(c0[0], c0[1], zm), (c1[0], c1[1], zm)], 0.45, 16)
+    K.tube("PGalv", [(c1[0], c1[1], zm), (c1[0] + um[0] * 0.08, c1[1] + um[1] * 0.08, zm)], 0.56, 16, cap=True)
+    for k in range(10):
+        b = 2 * math.pi * k / 10
+        q = c1 + um * 0.09 + np.array([-um[1], um[0]]) * 0.48 * math.cos(b)
+        K.palette_box("chrome", (q[0], q[1], zm + 0.48 * math.sin(b) - 0.02), (0.05, 0.05, 0.05), am)
+    K.wall_decal("rust1", (c1[0] + um[0] * 0.1, c1[1] + um[1] * 0.1, zm - 0.5), um, 0.8, 1.6)
+    # a side nozzle with an elbow down to a valve on the plinth, the sludge main from the bottom tip
+    an = math.radians(200.0 if sid == "DG1" else 160.0)
+    zn = Y + 4.6
+    rn = egg_radius(prof, zn)
+    un = np.array([math.cos(an), math.sin(an)])
+    q0 = np.array([cx, cy]) + un * (rn - 0.2)
+    q1 = np.array([cx, cy]) + un * (rn + 1.0)
+    K.pipe("PGalv", [(q0[0], q0[1], zn), (q1[0], q1[1], zn), (q1[0], q1[1], Y + 1.0)], 0.22)
+    K.pipe("PGalv", [(cx, cy, Y + 2.7), (cx, cy, Y + 1.5), (cx - 6.2, cy, Y + 1.5), (cx - 6.2, cy, Y - 0.4)], 0.3)
+    seg_box("PGalv", (cx - 5.6, cy), (cx - 1.0, cy), Y + 1.2, Y + 1.8, 0.6, name=f"{sid}_sludge_main", visual=False)
+    for k in range(3):
+        a2 = rng.uniform(0, 2 * math.pi)
+        z2 = Y + rng.uniform(3.5, 5.0)
+        r2 = egg_radius(prof, z2) + 0.01
+        K.wall_decal("rust3", (cx + r2 * math.cos(a2), cy + r2 * math.sin(a2), z2), (math.cos(a2), math.sin(a2)),
+                     1.4, 1.8)
+
+
 def digesters():
     tw = S["DG_T"]["at"]
     gallery = Y + 12.0
     for sid in ("DG1", "DG2"):
         cx, cy, r = S[sid]["at"]
-        prof = egg_profile(Y + 2.5, 19.0, r - 1.6)
-        # the egg: one curved, non-walkable shell (players slide off it; no flat top to stand on)
-        lathe("PEgg", cx, cy, prof, walkable=False, name=f"{sid}_shell")
+        prof = egg_profile(Y + 2.5, 19.0, r - 1.6, n=28)
+        # the egg: one curved, non-walkable shell (players slide off it; no flat top to stand on), its painted
+        # stainless plates mapped once round it (the two eggs turned differently)
+        lathe("PEgg", cx, cy, prof, n=40, walkable=False, name=f"{sid}_shell", unit_uv=True,
+              u0=0.0 if sid == "DG1" else 0.37)
+        egg_dressing(sid, cx, cy, prof, gallery)
         cyl("PConcrete", cx, cy, 5.2, Y - 0.3, Y + 1.0, 20, name=f"{sid}_base")
+        K.ring_decal("grime0", cx, cy, 5.2, Y - 0.3, Y + 0.7, inward=False, seg_len=2.0)
+        legs = []
         for k in range(6):
             a = 2 * math.pi * k / 6 + 0.3
             p0 = (cx + 4.6 * math.cos(a), cy + 4.6 * math.sin(a), Y + 1.0)
             p1 = (cx + 3.8 * math.cos(a), cy + 3.8 * math.sin(a), Y + 5.6)
             pts = [(p[0] + dx, p[1] + dy, p[2]) for p in (p0, p1) for dx in (-0.2, 0.2) for dy in (-0.2, 0.2)]
             g.emit_hull("PSteel", pts, name=f"{sid}_leg")
+            box("PSteel", p0[0] - 0.35, p0[1] - 0.35, Y + 1.0, p0[0] + 0.35, p0[1] + 0.35, Y + 1.08, collide=False)
+            legs.append((p0, p1))
+        for k in range(6):                                 # X bracing between neighbouring legs
+            (a0, a1), (b0, b1) = legs[k], legs[(k + 1) % 6]
+            for t0, t1 in ((0.15, 0.85), (0.85, 0.15)):
+                qa = np.array(a0) + (np.array(a1) - np.array(a0)) * t0
+                qb = np.array(b0) + (np.array(b1) - np.array(b0)) * t1
+                K.tube("PSteel", [qa, qb], 0.05, 6)
         cyl("PSteel", cx, cy, 0.3, Y + 21.1, Y + 23.5, 8, name=f"{sid}_vent", walkable=False)
-        # the gallery ring at +12, railed, joined to the stair tower
+        K.tube("PGalv", [(cx, cy, Y + 23.5), (cx, cy, Y + 23.7)], 0.45, 12, cap=True)
+        # the gallery ring at +12 (grating), railed, joined to the stair tower
         ri = egg_radius(prof, gallery) + 0.05
-        ring_wall(f"{sid}_gallery", cx, cy, ri, ri + 1.4, gallery - 0.15, gallery, "PSteel", n=28)
+        ring_wall(f"{sid}_gallery", cx, cy, ri, ri + 1.4, gallery - 0.15, gallery, "PGrating", n=28)
         n = 28
         for k in range(n):
             a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
@@ -1360,9 +1443,16 @@ def digesters():
     g.emit_hull("PSteel", pts, collide=False)                  # the broken stub of the next flight
     rail((x0, y0), (x0, y1), gallery, name="dg_tower_rail")
     rail((x1, y0), (x1, y1), gallery, name="dg_tower_rail")
-    for zz in (Y + 18.5, Y + 17.8):
-        g.emit_prism("PSteel", [(876.6, 300.5), (877.4, 300.5), (877.4, 321.5), (876.6, 321.5)], zz, zz + 0.6,
-                     collide=False)
+    # the gas main between the egg tops: two pipes on a frame standing on the stair tower's posts
+    for xx, zz, rr in ((876.4, Y + 18.6, 0.28), (877.6, Y + 18.3, 0.2)):
+        y_a = S["DG2"]["at"][1] + egg_radius(egg_profile(Y + 2.5, 19.0, S["DG2"]["at"][2] - 1.6, n=28), zz) - 0.3
+        y_b = S["DG1"]["at"][1] - egg_radius(egg_profile(Y + 2.5, 19.0, S["DG1"]["at"][2] - 1.6, n=28), zz) + 0.3
+        K.pipe("PGalv", [(xx, y_a, zz), (xx, y_b, zz)], rr)
+    for px, py in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        K.tube("PSteel", [(px, py, gallery + 1.1), (px, py, Y + 18.0)], 0.1, 6)
+    for py in (y0, y1):
+        g.beam("PSteel", (x0, py, Y + 17.85), (x1, py, Y + 17.85), 0.2, 0.2, collide=False)
+    g.beam("PSteel", (877.0, y0, Y + 17.85), (877.0, y1, Y + 17.85), 0.2, 0.2, collide=False)
 
 
 def boiler_house():

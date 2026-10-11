@@ -38,12 +38,12 @@
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 3687,
+ "collision_volumes": 3689,
  "by_kind": {
-  "solid": 2499,
+  "solid": 2501,
   "player_clip": 1187,
   "bullet_only": 1
  },
  "static_meshes": 490,
- "static_triangles": 227980
+ "static_triangles": 237288
 }
