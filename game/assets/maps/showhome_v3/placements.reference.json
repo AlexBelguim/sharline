@@ -1143,6 +1143,62 @@
       "locked": false
     },
     {
+      "id": "plant_pots_3",
+      "prop_id": "plant_pots",
+      "position": [
+        361.4,
+        641.65,
+        0
+      ],
+      "yaw_deg": 20,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false
+    },
+    {
+      "id": "plant_pots_4",
+      "prop_id": "plant_pots",
+      "position": [
+        378.3,
+        649.65,
+        0
+      ],
+      "yaw_deg": 200,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false
+    },
+    {
+      "id": "kids_bike_1",
+      "prop_id": "kids_bike",
+      "position": [
+        362.3,
+        638.4,
+        0
+      ],
+      "yaw_deg": 35,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false
+    },
+    {
+      "id": "holdall_1",
+      "prop_id": "holdall",
+      "position": [
+        362.9,
+        647.3,
+        0
+      ],
+      "yaw_deg": 70,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false
+    },
+    {
       "id": "privacy_panel_0",
       "prop_id": "privacy_panel",
       "position": [
@@ -2333,7 +2389,7 @@
       "locked": false
     },
     {
-      "id": "holdall_1",
+      "id": "holdall_2",
       "prop_id": "holdall",
       "position": [
         356.7563,
@@ -2378,9 +2434,9 @@
       "id": "mattress_1",
       "prop_id": "mattress",
       "position": [
-        351.0287,
-        640.5203,
-        3.2
+        357.0787,
+        639.8203,
+        0.0
       ],
       "yaw_deg": 71.08,
       "scale": 1,
@@ -2767,7 +2823,7 @@
       "locked": false
     },
     {
-      "id": "holdall_2",
+      "id": "holdall_3",
       "prop_id": "holdall",
       "position": [
         356.7674,
@@ -2812,11 +2868,11 @@
       "id": "tv_old_0",
       "prop_id": "tv_old",
       "position": [
-        350.9267,
-        652.2512,
+        353.0267,
+        651.8011,
         3.2
       ],
-      "yaw_deg": 103.629,
+      "yaw_deg": -107.68,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -2826,9 +2882,9 @@
       "id": "mattress_2",
       "prop_id": "mattress",
       "position": [
-        350.9992,
-        649.5071,
-        3.2
+        357.0492,
+        650.2071,
+        0.0
       ],
       "yaw_deg": 74.254,
       "scale": 1,
@@ -3187,7 +3243,7 @@
       "locked": false
     },
     {
-      "id": "holdall_3",
+      "id": "holdall_4",
       "prop_id": "holdall",
       "position": [
         383.4362,
@@ -3232,11 +3288,11 @@
       "id": "tv_old_1",
       "prop_id": "tv_old",
       "position": [
-        388.9599,
-        637.8771,
+        386.8599,
+        638.327,
         3.2
       ],
-      "yaw_deg": -79.21,
+      "yaw_deg": 76.233,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -3621,7 +3677,7 @@
       "locked": false
     },
     {
-      "id": "holdall_4",
+      "id": "holdall_5",
       "prop_id": "holdall",
       "position": [
         383.4886,
@@ -3666,11 +3722,11 @@
       "id": "tv_old_2",
       "prop_id": "tv_old",
       "position": [
-        389.1065,
-        652.2752,
+        387.0065,
+        651.8252,
         3.2
       ],
-      "yaw_deg": -76.532,
+      "yaw_deg": 76.846,
       "scale": 1,
       "color_variant": null,
       "lootable": false,

@@ -481,6 +481,9 @@ def starter():
     for g in GARDENS.values():
         for p in g['props']:place(p['id'],p['position'],p.get('yaw',0),face=p.get('face'))
     place('wheelie_bin',(391.1,664.3,0),face=(1,0));place('wheelie_bin',(391.1,665.3,0),face=(1,0))
+    # front gardens: pots by the doors, a kid's bike dropped on the lawn, a bag left on a path
+    place('plant_pots',(361.4,DOOR_Y[0]-1.3,0),20);place('plant_pots',(378.3,DOOR_Y[1]+2.6,0),200)
+    place('kids_bike',(362.3,638.4,0),35);place('holdall',(362.9,DOOR_Y[1]+.25,0),70)
     # dark timber dividers between the south and north gardens, each with one open gate (no path to it)
     for a,gx,b in ((331.65,337.6,350.35),(389.65,402.4,408.35)):
         fence_run(a,gx-1,645,pid='privacy_panel');fence_run(gx+1,b,645,pid='privacy_panel');place('privacy_gate',(gx,645,0),0)

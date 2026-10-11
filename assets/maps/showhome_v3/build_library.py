@@ -1108,9 +1108,8 @@ def main():
     for pid,cnt,w,d,h,mat,wood in specs:
         if only and pid not in only:continue
         root=begin(pid,'containers',cnt,'small' if w<.6 else 'large');chest(root,w,d,h,mat,wood=wood);save_prop(root,pid,'containers',container=cnt)
-    for pid in ('backpack','duffel_bag'):
-        if only and pid not in only:continue
-        root=begin(pid,'containers',pid,'small');open_bag(root,pid=='backpack');save_prop(root,pid,'containers',container=pid)
+    # backpack and duffel_bag are soft TRELLIS bags built by assets/props/containers/{backpack,duffel_bag}/build_*.py
+    # (2026-10-11); the old open_bag() tubs are never rebuilt here.
     models={'privacy_panel':('fences',privacy),'privacy_gate':('fences',lambda r:privacy(r,True)),'rear_garage':('garden',rear_garage),'greenhouse':('garden',greenhouse),'shed':('garden',shed),'carport':('garden',carport),'pergola':('garden',lambda r:carport(r,True)),'picket_panel':('fences',fence),'picket_panel_short':('fences',lambda r:fence(r,width_override=1.75)),'garden_gate':('fences',lambda r:fence(r,gate=True)),'site_mesh_panel':('fences',lambda r:fence(r,mesh_site=True)),'concrete_barrier':('worksite',concrete_barrier),'hedge_frame':('garden',hedge_frame),'raised_planter':('garden',planter),'bookcase':('furniture',bookcase),'dining_table':('furniture',lambda r:furniture(r,'dining_table')),'bed':('furniture',lambda r:furniture(r,'bed')),'utility_pole':('utilities',pole)}
     for pid,(cat,fn) in models.items():
         if only and pid not in only:continue
@@ -1121,7 +1120,8 @@ def main():
     # sofa was a reused legacy box-with-cartons until the 2026-10-10 audit; it is now built by sofa() above.
     if not only or 'sofa' in only:
         root=begin('sofa','furniture');sofa(root);save_prop(root,'sofa','furniture','original procedural v3 (rebuilt 2026-10-10 prop audit)')
-    models={'moving_truck':('vehicles','MoverTruck'),'city_car':('vehicles','GarageCar'),'heat_pump':('utilities','HeatPump')}
+    # moving_truck and city_car are TRELLIS vehicles now (assets/props/vehicles/_trellis); only the heat pump is reused.
+    models={'heat_pump':('utilities','HeatPump')}
     for pid,(cat,old) in models.items():
         if only and pid not in only:continue
         root=begin(pid,cat);reuse(root,ROOT/'assets/maps/showhome/kit/props.glb','PROP_'+old+'_Root');reused_collision(root,pid);save_prop(root,pid,cat,'original assets/maps/showhome procedural '+old)

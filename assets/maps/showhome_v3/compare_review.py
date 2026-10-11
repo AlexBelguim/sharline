@@ -12,7 +12,9 @@ GROUPS={
     'houses':['drive_west_front','drive_east_front','party_seam','west_garden'],
     'gardens':['east_garden','west_garden'],
     'interiors':['living_room','kitchen','hall_stair','landing','upstairs'],
+    'details':['kerb_corner','porch'],
 }
+EXTRAS=['se_deck','nw_gardener','street_cars','estate_car','east_garden','aerial']
 def font(n):
     for f in ('C:/Windows/Fonts/segoeuib.ttf','C:/Windows/Fonts/arialbd.ttf'):
         if Path(f).exists():return ImageFont.truetype(f,n)
@@ -29,4 +31,16 @@ def main():
             for k,src in enumerate((before,after)):
                 im=Image.open(src/(n+'.png')).convert('RGB').resize((W,th),Image.LANCZOS);sheet.paste(im,(10+k*(W+10),y+30))
         sheet.save(out/('before_after_'+group+'.jpg'),quality=86,optimize=True);print('SHEET',group,len(rows))
-if __name__=='__main__':main()
+def extras(after,out):
+    """After-only views (new places that had no counterpart before), two per row."""
+    names=[n for n in EXTRAS if (after/(n+'.png')).exists()]
+    if not names:return
+    W=900;th=int(W*800/1280);rows=(len(names)+1)//2
+    sheet=Image.new('RGB',(2*W+30,rows*(th+46)+60),'#1d2125');d=ImageDraw.Draw(sheet)
+    d.text((12,12),'SHOWHOME v3 CORE  |  AFTER  |  gardens, cars and dressing',font=font(24),fill='#e8e2d4')
+    for i,n in enumerate(names):
+        x=10+(i%2)*(W+10);y=60+(i//2)*(th+46);d.text((x,y),n.replace('_',' '),font=font(20),fill='#b9c7a8')
+        sheet.paste(Image.open(after/(n+'.png')).convert('RGB').resize((W,th),Image.LANCZOS),(x,y+30))
+    sheet.save(out/'after_gardens_and_street.jpg',quality=86,optimize=True);print('SHEET extras',len(names))
+if __name__=='__main__':
+    main();extras(Path(sys.argv[2]),Path(sys.argv[3]))

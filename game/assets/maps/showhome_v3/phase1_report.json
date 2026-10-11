@@ -1382,9 +1382,9 @@
         "home": "sage_south",
         "prop_id": "mattress",
         "position": [
-          351.0287,
-          640.5203,
-          3.2
+          357.0787,
+          639.8203,
+          0.0
         ],
         "yaw_deg": 71.08,
         "lootable": false
@@ -1723,20 +1723,20 @@
         "home": "sage_north",
         "prop_id": "tv_old",
         "position": [
-          350.9267,
-          652.2512,
+          353.0267,
+          651.8011,
           3.2
         ],
-        "yaw_deg": 103.629,
+        "yaw_deg": -107.68,
         "lootable": false
       },
       {
         "home": "sage_north",
         "prop_id": "mattress",
         "position": [
-          350.9992,
-          649.5071,
-          3.2
+          357.0492,
+          650.2071,
+          0.0
         ],
         "yaw_deg": 74.254,
         "lootable": false
@@ -2053,11 +2053,11 @@
         "home": "clay_south",
         "prop_id": "tv_old",
         "position": [
-          388.9599,
-          637.8771,
+          386.8599,
+          638.327,
           3.2
         ],
-        "yaw_deg": -79.21,
+        "yaw_deg": 76.233,
         "lootable": false
       },
       {
@@ -2394,11 +2394,11 @@
         "home": "clay_north",
         "prop_id": "tv_old",
         "position": [
-          389.1065,
-          652.2752,
+          387.0065,
+          651.8252,
           3.2
         ],
-        "yaw_deg": -76.532,
+        "yaw_deg": 76.846,
         "lootable": false
       },
       {
@@ -2576,8 +2576,8 @@
     ]
   },
   "fixed_collision_volumes": 1043,
-  "assembled_collision_volumes": 3602,
-  "prop_instances": 272,
+  "assembled_collision_volumes": 3610,
+  "prop_instances": 276,
   "decals": 169,
   "missing_props": [
     "burnt_car",

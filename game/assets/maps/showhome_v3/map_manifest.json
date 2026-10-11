@@ -107,7 +107,8 @@
     "tv_unit",
     "barricade_furniture",
     "barricade_planks",
-    "greenhouse"
+    "greenhouse",
+    "estate_car_open"
   ],
   "sun": {
     "azimuth_deg": 188,
