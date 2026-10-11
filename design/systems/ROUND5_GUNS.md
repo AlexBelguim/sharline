@@ -119,3 +119,36 @@ Scoped through the thermal optic:
 - **Bots** can use the new guns.
 - **Tests** for the pellets, the tiers and points, the families and fit rules, the suppressor, the thermal on/off,
   and the protocol.
+
+## Sidearms (added 2026-10-11, the sidearm slot; a code agent wires them later)
+
+All original designs. "Hand cannon" and "light fast pistol" are gameplay roles, not the shape or name of any real
+pistol. The ids and prefixes are fixed; the numbers are starting points.
+
+| id | name | class | key traits | prefix |
+|---|---|---|---|---|
+| **hc50_mastiff** | **HC-50 Mastiff** | hand cannon | big calibre (.50), heavy and slow, hard kick, 7-round magazine (9 extended), exposed hammer | MASTIFF |
+| **fp57_wren** | **FP-57 Wren** | light pistol | fast firing, high capacity (20, 30 extended), slim polymer frame, low recoil | WREN |
+| **knife_throw** | throwing knife | throwable / melee | a slim balanced blade: thrown (it spins end over end), picked up again from the ground; a melee slash if cheap | KNIFE |
+
+**Pistol sockets:** `<PREFIX>_SOCKET_Mag / Optic / Muzzle / Side_R / Side_L / LeftHand`. The Optic socket is a
+child of `<PREFIX>_Slide`, so a dot rides the slide. The side rails sit on the dust cover and take the shared laser
+and flashlight. Moving nodes: `<PREFIX>_Slide` (travel), `<PREFIX>_Trigger`, and `MASTIFF_Hammer`.
+
+**Pistol attachments:**
+
+| category | id | fits |
+|---|---|---|
+| optic | `optic_pistol_dot` (pistol-sized open reflex on the slide plate) | Mastiff, Wren |
+| muzzle | `supp_50` (Mastiff), `supp_57` (Wren): one suppressor per calibre | per calibre |
+| side | `laser`, `flashlight` (existing) | Mastiff, Wren |
+| mag | `MASTIFF_mag_7` / `_mag_9`, `WREN_mag_20` / `_mag_30` | per gun |
+
+**Calibres:** 50 (Mastiff) and 57 (Wren) join 556, 9mm, 12g and 338.
+
+**Knife files:** `knife_throw.glb` (held: origin at the grip), `knife_throw_flight.glb` (in flight: origin at the
+balance point, spins about glTF X, with an optional translucent spin-blur disc) and `knife_throw_ground.glb` (lying
+flat for pick-up, origin on the floor). Held, wind-up and melee view poses: `assets/weapons/knife_throw/poses.json`.
+
+**Sounds** (local MiniMax H3, like the round-5 guns): a shot and a suppressed shot per pistol; the knife's throw and
+hit are extras.

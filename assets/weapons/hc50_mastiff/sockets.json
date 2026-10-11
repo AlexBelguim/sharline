@@ -1,0 +1,74 @@
+{
+  "MASTIFF_SOCKET_Optic": {
+    "location": [
+      0.0,
+      0.006,
+      0.0555
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "MASTIFF_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.005,
+      0.003
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "MASTIFF_SOCKET_Side_R": {
+    "location": [
+      -0.0245,
+      -0.147,
+      -0.0005
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "MASTIFF_SOCKET_Side_L": {
+    "location": [
+      0.0245,
+      -0.147,
+      -0.0005
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "MASTIFF_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.214,
+      0.034
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "MASTIFF_SOCKET_LeftHand": {
+    "location": [
+      0.0208,
+      0.004,
+      -0.05
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

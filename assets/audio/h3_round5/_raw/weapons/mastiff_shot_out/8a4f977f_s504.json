@@ -1,0 +1,21 @@
+{
+ "name": "weapons/mastiff_shot_out",
+ "seed": 504,
+ "prompt": "summary: A static close-up of a huge heavy black hand-cannon pistol resting on a sandbag at an empty outdoor shooting range on a calm afternoon.\n\ndetailed_description:\n[Shot 1] A static close-up of a huge heavy black hand-cannon pistol resting on a sandbag at an empty outdoor shooting range on a calm afternoon. It fires exactly one round: one muzzle flash, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single huge hand-cannon gunshot, a massive punchy bang with a heavy low end and a rolling outdoor echo that fades within a second, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 107,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 4.944,
+ "wall_s": 5.3,
+ "peak_vram_gib": 15.5,
+ "audio_s": 4.46
+}

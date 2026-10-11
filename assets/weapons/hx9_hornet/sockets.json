@@ -1,0 +1,98 @@
+{
+  "HORNET_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.046,
+      0.0895
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.23,
+      0.045
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.116,
+      0.022
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Under": {
+    "location": [
+      0.0,
+      -0.197,
+      0.0105
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Side_R": {
+    "location": [
+      -0.032,
+      -0.175,
+      0.045
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Side_L": {
+    "location": [
+      0.032,
+      -0.175,
+      0.045
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.262,
+      0.045
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HORNET_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.197,
+      0.0105
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

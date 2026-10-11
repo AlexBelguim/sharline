@@ -1,0 +1,21 @@
+{
+ "name": "weapons/supp_556_shot",
+ "seed": 502,
+ "prompt": "summary: A static close-up of a black assault rifle fitted with a thick black suppressor, resting on a bench at an outdoor range.\n\ndetailed_description:\n[Shot 1] A static close-up of a black assault rifle fitted with a thick black suppressor, resting on a bench at an outdoor range. It fires exactly one round: no flash, only a small puff of smoke, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single suppressed rifle shot, a muffled hard thump with a sharp metallic clack of the action and a short airy hiss, much quieter than a normal gunshot, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 50.07,
+ "wall_s": 54.5,
+ "peak_vram_gib": 15.21,
+ "audio_s": 3.04
+}

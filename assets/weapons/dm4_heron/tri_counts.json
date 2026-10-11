@@ -1,0 +1,31 @@
+{
+  "groups": {
+    "base": 8318,
+    "mag_10": 994,
+    "mag_20": 1320,
+    "stock_std": 1340,
+    "stock_cheek": 1006,
+    "default_total": 10652,
+    "base_lod1": 3734
+  },
+  "objects": {
+    "HERON_Upper": 440,
+    "HERON_Lower": 316,
+    "HERON_TriggerGuard": 124,
+    "HERON_Grip": 506,
+    "HERON_Trigger": 68,
+    "HERON_Handguard": 816,
+    "HERON_Barrel": 948,
+    "HERON_RailTop": 2612,
+    "HERON_RailUnder": 836,
+    "HERON_RailSide_R": 308,
+    "HERON_RailSide_L": 308,
+    "HERON_StockHinge": 172,
+    "HERON_ChargingHandle": 260,
+    "HERON_Bolt": 144,
+    "HERON_Selector": 156,
+    "HERON_BoltCatch": 44,
+    "HERON_MagRelease": 44,
+    "HERON_Pins": 216
+  }
+}

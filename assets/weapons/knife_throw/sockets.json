@@ -1,0 +1,38 @@
+{
+  "KNIFE_SOCKET_Hand": {
+    "location": [
+      0,
+      0,
+      0
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "KNIFE_SOCKET_Tip": {
+    "location": [
+      0,
+      -0.168,
+      0
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "KNIFE_SOCKET_Balance": {
+    "location": [
+      0.0,
+      -0.0497,
+      0.0
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

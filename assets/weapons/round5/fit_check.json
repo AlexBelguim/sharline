@@ -1,0 +1,470 @@
+{
+  "hornet+optic_reddot": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+optic_holo": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+optic_projector": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+optic_3x": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+laser_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 66,
+    "at": null
+  },
+  "hornet+laser_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 45,
+    "at": null
+  },
+  "hornet+flashlight_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "hornet+flashlight_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 36,
+    "at": null
+  },
+  "hornet+hornet_mag_30": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+hornet_mag_45": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+supp_9mm": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 51,
+    "at": null
+  },
+  "hornet+comp_9mm_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 76,
+    "at": null
+  },
+  "hornet+comp_9mm_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 76,
+    "at": null
+  },
+  "hornet+comp_9mm_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 82,
+    "at": null
+  },
+  "hornet+stock_tube_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+stock_tube_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+stock_tube_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "hornet+grip_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 40,
+    "at": null
+  },
+  "hornet+grip_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 40,
+    "at": null
+  },
+  "hornet+grip_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 49,
+    "at": null
+  },
+  "bison+optic_reddot": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+optic_holo": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+laser_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 42,
+    "at": null
+  },
+  "bison+laser_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 42,
+    "at": null
+  },
+  "bison+flashlight_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 42,
+    "at": null
+  },
+  "bison+flashlight_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 42,
+    "at": null
+  },
+  "bison+bison_tube_6": {
+    "max_penetration_mm": 4.0,
+    "tri_pairs": 402,
+    "at": [
+      0.0128,
+      -0.171,
+      0.0167
+    ],
+    "expected": "the tube's rear 4 mm sits inside the receiver face (hidden seat)"
+  },
+  "bison+bison_tube_8": {
+    "max_penetration_mm": 4.0,
+    "tri_pairs": 602,
+    "at": [
+      0.0099,
+      -0.608,
+      0.0177
+    ],
+    "expected": "rear seat in the receiver + the tube passes through the barrel band (hidden)"
+  },
+  "bison+supp_12g": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+choke_tight": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 134,
+    "at": null
+  },
+  "bison+choke_wide": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 136,
+    "at": null
+  },
+  "bison+stock_tube_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+stock_tube_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+stock_tube_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "bison+grip_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 56,
+    "at": null
+  },
+  "bison+grip_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 56,
+    "at": null
+  },
+  "bison+grip_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 77,
+    "at": null
+  },
+  "heron+optic_reddot": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+optic_holo": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+optic_projector": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+optic_3x": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+optic_4x": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 79,
+    "at": null
+  },
+  "heron+optic_thermal": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+laser_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 66,
+    "at": null
+  },
+  "heron+laser_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 76,
+    "at": null
+  },
+  "heron+flashlight_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "heron+flashlight_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 56,
+    "at": null
+  },
+  "heron+heron_mag_10": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "heron+heron_mag_20": {
+    "max_penetration_mm": 0.4,
+    "tri_pairs": 31,
+    "at": [
+      -0.0116,
+      -0.1528,
+      -0.0316
+    ]
+  },
+  "heron+heron_stock_std": {
+    "max_penetration_mm": 0.31,
+    "tri_pairs": 57,
+    "at": [
+      -0.0142,
+      0.064,
+      0.0667
+    ]
+  },
+  "heron+heron_stock_cheek": {
+    "max_penetration_mm": 0.11,
+    "tri_pairs": 22,
+    "at": [
+      -0.0132,
+      0.064,
+      0.0662
+    ]
+  },
+  "heron+supp_556": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 84,
+    "at": null
+  },
+  "heron+comp_556_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 76,
+    "at": null
+  },
+  "heron+comp_556_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 77,
+    "at": null
+  },
+  "heron+comp_556_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 86,
+    "at": null
+  },
+  "heron+grip_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 36,
+    "at": null
+  },
+  "heron+grip_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 36,
+    "at": null
+  },
+  "heron+grip_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 45,
+    "at": null
+  },
+  "heron+bipod": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 46,
+    "at": null
+  },
+  "mako+supp_556": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 90,
+    "at": null
+  },
+  "mako+comp_556_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 72,
+    "at": null
+  },
+  "mako+comp_556_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 72,
+    "at": null
+  },
+  "mako+comp_556_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 93,
+    "at": null
+  },
+  "mako+stock_tube_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mako+stock_tube_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mako+stock_tube_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mako+grip_t1": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mako+grip_t2": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mako+grip_t3": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "warden+supp_338": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 84,
+    "at": null
+  },
+  "mastiff+optic_pistol_dot": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 12,
+    "at": null
+  },
+  "mastiff+supp_50": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mastiff+mastiff_mag_7": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mastiff+mastiff_mag_9": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "mastiff+laser_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "mastiff+laser_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 40,
+    "at": null
+  },
+  "mastiff+flashlight_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "mastiff+flashlight_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 40,
+    "at": null
+  },
+  "wren+optic_pistol_dot": {
+    "max_penetration_mm": 0.5,
+    "tri_pairs": 51,
+    "at": [
+      0.0099,
+      0.0195,
+      0.0411
+    ]
+  },
+  "wren+supp_57": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 0,
+    "at": null
+  },
+  "wren+wren_mag_20": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 28,
+    "at": null
+  },
+  "wren+wren_mag_30": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 28,
+    "at": null
+  },
+  "wren+laser_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "wren+laser_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 56,
+    "at": null
+  },
+  "wren+flashlight_R": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 48,
+    "at": null
+  },
+  "wren+flashlight_L": {
+    "max_penetration_mm": 0.0,
+    "tri_pairs": 56,
+    "at": null
+  },
+  "_sweeps_mm": {
+    "mako CH pulled 0.05 vs stock_tube_t1": 0.0,
+    "mako CH pulled 0.05 vs stock_tube_t2": 0.0,
+    "mako CH pulled 0.05 vs stock_tube_t3": 0.0,
+    "bison pump back + grip_t1 vs receiver": 0.0,
+    "bison pump back + grip_t2 vs receiver": 0.0,
+    "bison pump back + grip_t3 vs receiver": 0.0
+  },
+  "_summary": {
+    "checked": 86,
+    "over_0.5mm_unexpected": {}
+  }
+}

@@ -1,0 +1,21 @@
+{
+ "name": "weapons/supp_57_shot",
+ "seed": 504,
+ "prompt": "summary: A static close-up of a light slim black polymer pistol fitted with a thick black suppressor, resting on a bench at an outdoor range.\n\ndetailed_description:\n[Shot 1] A static close-up of a light slim black polymer pistol fitted with a thick black suppressor, resting on a bench at an outdoor range. It fires exactly one round: no flash, only a small puff of smoke, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single suppressed small pistol shot, a quick soft muffled pop and a light slide click, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 7.551,
+ "wall_s": 8.5,
+ "peak_vram_gib": 15.5,
+ "audio_s": 3.04
+}

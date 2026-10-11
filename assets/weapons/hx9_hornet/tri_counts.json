@@ -1,0 +1,31 @@
+{
+  "groups": {
+    "base": 6870,
+    "mag_30": 1396,
+    "mag_45": 1900,
+    "default_total": 8266,
+    "base_lod1": 3062
+  },
+  "objects": {
+    "HORNET_Upper": 908,
+    "HORNET_Lower": 320,
+    "HORNET_TriggerGuard": 120,
+    "HORNET_Grip": 550,
+    "HORNET_Trigger": 68,
+    "HORNET_Barrel": 1468,
+    "HORNET_RailTop": 1364,
+    "HORNET_RailUnder": 260,
+    "HORNET_RailSide_R": 308,
+    "HORNET_RailSide_L": 308,
+    "HORNET_StockAdapter": 68,
+    "HORNET_Tube": 188,
+    "HORNET_TubeNut": 92,
+    "HORNET_ChargingHandle": 260,
+    "HORNET_Bolt": 92,
+    "HORNET_Selector": 148,
+    "HORNET_MagRelease_L": 44,
+    "HORNET_MagRelease_R": 44,
+    "HORNET_BoltCatch": 44,
+    "HORNET_Pins": 216
+  }
+}
