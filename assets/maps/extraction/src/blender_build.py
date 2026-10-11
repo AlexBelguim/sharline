@@ -100,11 +100,15 @@ MATS = {
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
     "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
+    # the container park (container_park.py)
+    "PMesh": ((1.0, 1.0, 1.0), "weld_mesh", 1.0, 0.5, 0.5, "metal_heavy"),
+    "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
+    "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
 # Alpha and emission (glTF: the texture's alpha straight into Alpha exports BLEND, through Math Round MASK).
 # Weed cards are single-sided, emitted in both windings with up normals: a double-sided material would flip the
 # normals of the back faces in the game and shade half the cards from below.
-FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True),
+FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True), PMesh=dict(alpha="mask", cull=True),
              PScreen=dict(emit=((0.35, 0.95, 0.75), 1.6)))
 
 

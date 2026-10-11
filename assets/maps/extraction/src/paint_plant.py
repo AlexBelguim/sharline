@@ -22,6 +22,8 @@ the Showhome v2 library):
 - ceiling_tiles.png (+ normal): 600 mm suspended ceiling tiles, water-stained, 2.4 m a repeat.
 - console_paint.png (+ normal): the control desks' beige enamel with switch rows and worn edges, 1 m a repeat.
 - plant_palette.png (64^2, 4 x 4 flat swatches): small parts in solid colours (binders, lamps, tyres, paint).
+- weld_mesh.png (RGBA), ewaste_stack.png (+ normal), recycle_signs.png: the container park's fence mesh, stacked
+  electronics and pictogram signboards (container_park.py).
 - plant_concrete.png, plant_concrete_stain.png (+ normals): the library's concrete_smooth and
   printed_concrete_weathered with the plant's light tint baked in (glTF colour factors stop at 1, so a tint above 1
   in the kit material reached the renders but not the game).
@@ -686,6 +688,120 @@ def baked_tints():
         Image.open(os.path.join(OUT, src + "_normal.png")).save(os.path.join(OUT, dst + "_normal.png"), optimize=True)
 
 
+# ------------------------------------------------------------------ the container park (container_park.py)
+def weld_mesh():
+    """Galvanized weld mesh on alpha, 1 m a repeat: verticals every 50 mm, horizontals every 200 mm (the park's
+    fence panels; cards in both windings)."""
+    n = 512
+    yy, xx = np.mgrid[0:n, 0:n]
+    wire = (np.mod(xx, n / 20) < 2.2) | (np.mod(yy, n / 5) < 2.6)
+    noise = fbm((n, n), (64, 16), (1.0, 0.5), 501)
+    rust = np.clip(fbm((n, n), (32, 8), (1.0, 0.6), 502), 0, 1) * 0.22
+    col = np.array([0.58, 0.60, 0.60]) * (0.9 + 0.15 * noise[..., None])
+    col = col * (1 - rust[..., None]) + np.array([0.42, 0.24, 0.12]) * rust[..., None]
+    a = np.zeros((n, n, 4))
+    a[..., :3] = col
+    a[..., 3] = wire.astype(float)
+    save(to_img(a, "RGBA"), "weld_mesh")
+
+
+def ewaste_stack():
+    """The fronts of stacked old electronics, 1.6 m a repeat: CRT monitors and TVs (cream and grey bezels, dark
+    screens), PC towers (drive bays, buttons), keyboards on edge, cable tangles in the gaps."""
+    n = 1024
+    rng = np.random.default_rng(511)
+    im = Image.new("RGB", (n, n), (34, 33, 32))
+    d = ImageDraw.Draw(im)
+    y = 0
+    while y < n:
+        h = int(rng.uniform(110, 190))
+        x = int(rng.uniform(-40, 0))
+        while x < n:
+            kind = rng.random()
+            if kind < 0.5:                               # a monitor or TV front
+                w = int(h * rng.uniform(1.0, 1.35))
+                bez = [(206, 198, 176), (168, 166, 160), (120, 118, 116), (60, 60, 62)][rng.integers(0, 4)]
+                d.rectangle([x + 3, y + 3, x + w - 3, y + h - 3], fill=bez)
+                b = int(w * 0.12)
+                d.rounded_rectangle([x + b, y + b, x + w - b, y + h - int(b * 1.6)], radius=10,
+                                    fill=tuple(int(v) for v in rng.integers(18, 40, 3)))
+                d.rectangle([x + b + 6, y + b + 6, x + b + 26, y + b + 18], fill=(80, 96, 100))
+                d.ellipse([x + w - b - 14, y + h - b, x + w - b - 4, y + h - b + 10], fill=(60, 140, 70))
+            elif kind < 0.85:                            # a PC tower front
+                w = int(h * rng.uniform(0.35, 0.5))
+                body = [(196, 190, 170), (150, 148, 144), (52, 52, 54)][rng.integers(0, 3)]
+                d.rectangle([x + 3, y + 3, x + w - 3, y + h - 3], fill=body)
+                for k in range(3):
+                    yy0 = y + 14 + k * 18
+                    d.rectangle([x + 8, yy0, x + w - 8, yy0 + 12], fill=tuple(max(0, c - 40) for c in body))
+                d.ellipse([x + w // 2 - 6, y + h - 40, x + w // 2 + 6, y + h - 28], fill=(90, 90, 90))
+            else:                                        # a gap with cables
+                w = int(rng.uniform(30, 80))
+                for _ in range(6):
+                    pts = [(x + rng.uniform(0, w), y + rng.uniform(0, h)) for _ in range(4)]
+                    d.line(pts, fill=tuple(int(v) for v in rng.integers(10, 60, 3)), width=4, joint="curve")
+            x += w + int(rng.uniform(0, 6))
+        y += h + 4
+    a = np.asarray(im, float) / 255
+    grime = np.clip(fbm((n, n), (128, 32), (1, .5), 512), 0, 1)
+    a = a * (1 - 0.25 * grime[..., None])
+    out = to_img(a)
+    save(out, "ewaste_stack")
+    save(normal_from(np.asarray(out.convert("L"), float) / 255, 3.0), "ewaste_stack_normal")
+
+
+def recycle_signs():
+    """Recycling-park signboards with pictograms only (2 x 4 cells): glass (a bottle), paper (sheets), wood (a
+    log), garden (a leaf), metal (a can), rubble (bricks), electronics (a monitor), hazardous (a drop)."""
+    n = 256
+    A = Image.new("RGB", (4 * n, 2 * n), (200, 200, 200))
+    d = ImageDraw.Draw(A)
+    cells = [((42, 120, 70), "bottle"), ((40, 84, 150), "paper"), ((120, 80, 46), "log"), ((70, 140, 60), "leaf"),
+             ((90, 100, 110), "can"), ((150, 110, 80), "bricks"), ((60, 60, 140), "monitor"), ((210, 170, 40), "drop")]
+    for k, (bg, pic) in enumerate(cells):
+        r, c = divmod(k, 4)
+        x0, y0 = c * n, r * n
+        d.rectangle([x0, y0, x0 + n - 1, y0 + n - 1], fill=bg, outline=(236, 236, 230), width=12)
+        w = (236, 236, 230)
+        cx, cy = x0 + n / 2, y0 + n / 2
+        if pic == "bottle":
+            d.rounded_rectangle([cx - 30, cy - 40, cx + 30, cy + 80], radius=18, fill=w)
+            d.rectangle([cx - 12, cy - 85, cx + 12, cy - 30], fill=w)
+        elif pic == "paper":
+            for k2 in range(3):
+                d.rectangle([cx - 55 + k2 * 14, cy - 70 + k2 * 12, cx + 35 + k2 * 14, cy + 50 + k2 * 12], fill=w,
+                            outline=bg, width=4)
+        elif pic == "log":
+            d.rectangle([cx - 80, cy - 30, cx + 60, cy + 30], fill=w)
+            d.ellipse([cx + 35, cy - 30, cx + 95, cy + 30], fill=w, outline=bg, width=6)
+            d.ellipse([cx + 55, cy - 12, cx + 75, cy + 12], outline=bg, width=4)
+        elif pic == "leaf":
+            d.ellipse([cx - 45, cy - 80, cx + 45, cy + 60], fill=w)
+            d.line([(cx, cy - 60), (cx, cy + 90)], fill=bg, width=6)
+        elif pic == "can":
+            d.rounded_rectangle([cx - 40, cy - 70, cx + 40, cy + 75], radius=12, fill=w)
+            d.rectangle([cx - 40, cy - 30, cx + 40, cy + 30], fill=bg)
+            d.rectangle([cx - 30, cy - 22, cx + 30, cy + 22], fill=w)
+        elif pic == "bricks":
+            for row in range(3):
+                for col in range(3):
+                    xx = cx - 85 + col * 58 + (29 if row % 2 else 0)
+                    yy = cy - 60 + row * 42
+                    d.rectangle([xx, yy, xx + 52, yy + 36], fill=w)
+        elif pic == "monitor":
+            d.rectangle([cx - 70, cy - 60, cx + 70, cy + 40], fill=w)
+            d.rectangle([cx - 54, cy - 46, cx + 54, cy + 26], fill=bg)
+            d.rectangle([cx - 20, cy + 40, cx + 20, cy + 62], fill=w)
+            d.rectangle([cx - 50, cy + 62, cx + 50, cy + 74], fill=w)
+        elif pic == "drop":
+            d.polygon([(cx, cy - 85), (cx + 55, cy + 15), (cx - 55, cy + 15)], fill=(30, 30, 30))
+            d.ellipse([cx - 56, cy - 30, cx + 56, cy + 82], fill=(30, 30, 30))
+    a = np.asarray(A, float) / 255
+    noise = fbm((2 * n, 4 * n), (64, 16), (1.0, 0.5), 521)
+    a = a * (0.92 + 0.08 * noise[..., None])
+    save(to_img(a), "recycle_signs")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     palette()
@@ -701,6 +817,9 @@ def main():
     concrete_yard()
     ceiling_tiles()
     console_paint()
+    weld_mesh()
+    ewaste_stack()
+    recycle_signs()
 
 
 if __name__ == "__main__":
