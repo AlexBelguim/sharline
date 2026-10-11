@@ -383,3 +383,20 @@
     - HOST GAME gets visual map cards with thumbnails, and the same kind of cards for modes and frames.
     - LOADOUT gets a proper frame picker that shows the robot bodies.
     - Mockups come first; the user picks a direction before anything is built.
+
+29. **Loadout as an inventory, gun presets, lore and scrap robots (2026-10-11, night).**
+    - **Loadout:** "should be like not that much be abut the selection like this", with two reference screenshots of
+      extraction-shooter inventory screens. They are mood only and are not to be copied. The loadout becomes a gear
+      and inventory screen: equipment slots, a backpack grid, quick use, a safe pocket and the stash. It needs "a way
+      to go to the gun edits and ways to save gun pressets". It is designed first, then built.
+    - **Lore** (`design/LORE.md`):
+      - The player is a mind from a far more advanced civilisation, working robot frames through a link from the ship.
+        The first planet is at about 2060-level technology.
+      - On death the link beams the mind back up. The link's bandwidth carries the mind plus a few items, which
+        explains the safe pocket.
+      - The ship gets an uplink antenna and a frame constructor machine.
+    - **Free runs:** a copy of the mind (it doesn't know it's a copy, and its memories are partly erased) runs a
+      salvaged scrap robot. Whether the robot comes back whole, in part or not at all is still open (the proposal is in
+      part, as frame parts).
+    - **Scrap robots:** "design a few of these scrap robots, should like really rusty and maybe half broken mabye some
+      lsot a leg or arm that have some gameplay gimick".
