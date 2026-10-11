@@ -10520,7 +10520,7 @@
       "loot_slots": []
     },
     {
-      "id": "wheelie_bin",
+      "id": "wheelie_bin_lootable",
       "category": "containers",
       "tags": [
         "containers",
