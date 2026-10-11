@@ -102,8 +102,28 @@ step 5 rewrites it, so copy edits back first.
     the rest), M5 and M7; ditches M2 (with pollard willows), M6 and M13 (with a field gate); bale stacks M3 and M12;
     a tractor and bale trailer M4; a stalled van and cable drums M8; a removal lorry M9; a wreck and junk M10; flood
     debris and sandbags M11.
-  21 loot spots, 125 dressing props, 70 trees. A sim test walks it (`the_fill_plays_as_planned`). Review views
-  `fill_*` (`fill_mats.VIEWS`).
+  Round 2:
+  - zone 4, the embankment camp: squatters in the lee of the highway embankment. The cattle shelter is a tarped
+    longhouse standing in a cut through the field hedge (`fill_layout.HEDGE_CUTS`: the hedge and its bank are gone
+    there; with the lane south of it, the camp's way through). Tents, a lean-to, barricades of car doors, pallets
+    and sheet metal, fire barrels, a generator with string lights, a car on blocks, a caravan, two tarped stashes
+    (table `fill_stash`, one L2) and the scrap watchtower (its 3.5 m platform is the zone's one perch);
+  - zone 5, the market garden on the West Fields' lane: four polytunnels (procedural galvanised hoops and torn film,
+    `polytunnel_film.png` from `paint_fill.py`, alpha-blended; the film is a player clip, so bullets and sight pass
+    it), raised beds, a glasshouse, the old field barn as the packing shed, water tanks, a caravan and a pickup;
+  - zone 6, Line Junction: a palisaded switching station under the power line (three transformers, an isolator
+    gantry, a control kiosk and an L2 cabinet), and a broken sandbag line 4 m off the dike path with a stalled lorry
+    and pallets of bags;
+  - zone 7, the logging camp: a new clearing on the Forest Track (two circles in `fill_layout.CLEARINGS`) with the
+    forester's cabin (closed: the catalog cabin's door leaf leaves 0.6 m, so its L2 chest stands by the workbench),
+    a site cabin, log stacks along the track, a bunded fuel tank, a generator and a pickup; no high seat (the camp's
+    watchtower is the only new perch);
+  - zone 8, the chapel crossroads: a south lay-by with a bus shelter and kerb, a zebra crossing to the West Gate
+    footpath, a farm-gate stall, direction signs and two stalled cars on the Old Road; and the bus stop by the estate
+    link (V2), the layout's greybox shelter rebuilt as the catalog shelter on a north lay-by.
+  The places are named on the minimap and the diagram (`layout_data.FILL_POIS`; `export_layout.py` leaves them out
+  of the build layout). 36 loot spots, 277 dressing props, 79 trees (with the estate's street trees). A sim test
+  walks it (`the_fill_plays_as_planned`). Review views `fill_*` (`fill_mats.VIEWS`).
 - **POI greyboxes:** farm, Forester's Hut, substation,
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
@@ -226,16 +246,17 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
 - Static kit: 703 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
-  498.8k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the fill's
-  round 1 31k, the container park 27k). The plant's 269, the park's 170 and the storage site's 457 catalog props add
-  about 355k, 150k and 684k triangles at LOD0 if all were in view (the storage site's 23 vehicles are 291k of that,
-  and most of its dressing stands inside units); the fill's 146 are spread over the map, one zone in view at a time.
-- Trees: 11,368 plants (140 of them cover trees, 70 the fill's orchards and willows) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
+  537.2k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the fill
+  71k (round 2 40k, most of it the polytunnels' film and hoops and the sandbags), the container park 27k). The
+  plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k triangles at
+  LOD0 if all were in view (the storage site's 23 vehicles are 291k of that, and most of its dressing stands inside
+  units); the fill's 313 are spread over the map, one zone in view at a time.
+- Trees: 11,355 plants (131 of them cover trees, 79 the fill's orchards, willows and street trees) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
   impostor) but 64 (mesh, material) pairs, so Bevy draws them as about 64 instanced batches (plus shadows). Tree
   triangles drawn: about 0.65M from the map centre, about 1.96M in the North Woods (all directions; LOD0 to 45 m,
   LOD1 to 150 m, a third of it in view; it was 0.44M and 1.32M with the old LOD1 and 40/140 m).
-- Collision: the height field (1.97M samples, 3.9 MB), 5,298 kit volumes (4 of them the locked storage doors, which
-  move), the Showhome v3 volumes, a trunk and a canopy for 5,240 plants (about 16k brushes) behind the grid broad
+- Collision: the height field (1.97M samples, 3.9 MB), 5,412 kit volumes (4 of them the locked storage doors, which
+  move), the Showhome v3 volumes, a trunk and a canopy for 5,261 plants (about 16k brushes) behind the grid broad
   phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
   background tasks.

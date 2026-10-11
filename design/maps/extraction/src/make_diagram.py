@@ -60,7 +60,11 @@ C = dict(
     industrial="#A7A9AD",
 )
 POI_FILL = dict(SHOWHOME="#E4572E", WORKSITE="#F2A541", FARM="#9C6B3F", HUT="#7F9A3A", CONTAINER="#8E6CCF",
-                PLANT="#2A9D8F", SUBSTATION="#6C7A89", STORAGE="#C0508F", GAS="#E2B714", SLUICE="#4E93A6")
+                PLANT="#2A9D8F", SUBSTATION="#6C7A89", STORAGE="#C0508F", GAS="#E2B714", SLUICE="#4E93A6",
+                # the extraction fill's small places (layout_data.FILL_POIS)
+                CHECKPOINT="#A8794E", LINE_FARM="#A8794E", DIKE_FARM="#A8794E", CAMP="#A8794E",
+                MARKET_GARDEN="#A8794E", LINE_JUNCTION="#A8794E", LOGGING_CAMP="#A8794E",
+                CHAPEL_CROSSROADS="#A8794E")
 TIER = {1: "#8A99A6", 2: "#D9A520", 3: "#EC7A1C", 4: "#D7263D"}
 CAR_COLS = ["#F4F4F4", "#E15B4F", "#5AA0E0", "#F2C94C", "#9FD27E", "#C7CCD3"]
 HALO = [pe.withStroke(linewidth=3.2, foreground="white")]
@@ -735,6 +739,10 @@ def draw_main_labels(ax, X, R):
         "WORKSITE": P("WS", 300, 684), "FARM": P("FARM", 172, 350), "HUT": P("HUT", 200, 836),
         "CONTAINER": P("CP", 646, 600), "PLANT": P("PLANT", 598, 372), "SUBSTATION": P("SUB", 890, 222),
         "STORAGE": P("STO", 882, 762), "GAS": P("GAS", 952, 560), "SLUICE": (800, 94),
+        # the fill's places: just outside their footprints
+        "CHECKPOINT": (742, 538), "LINE_FARM": (1036, 462), "DIKE_FARM": (381, 52), "CAMP": (985, 604),
+        "MARKET_GARDEN": (176, 616), "LINE_JUNCTION": (909, 140), "LOGGING_CAMP": (738, 976),
+        "CHAPEL_CROSSROADS": (232, 478),
     }
     for p in D.POIS:
         if p["id"] == "SHOWHOME":
@@ -753,8 +761,8 @@ def draw_main_labels(ax, X, R):
 
     small = [
         (*P("WS", 212, 548), "site office"), (*P("WS", 372, 536), "material yard"), (*P("WS", 306, 623), "the Shells"),
-        (*P("WS", 370, 596), "Crane 1"), (*P("WS", 240, 638), "Crane 2"), (*P("WS", 380, 574), "back road"),
-        (*P("WS", 218, 484), "front street"),
+        (*P("WS", 370, 596), "Crane 1"), (*P("WS", 240, 638), "Crane 2"),
+        (497, 610, "estate link"),
         (422, 404, "tree nursery"), (*P("MAP", 134, 152), "South Woods"), (*P("MAP", 90, 760), "North Woods"),
         (*P("MAP", 562, 830), "Riverside Woods"), (772, 528, "plant woods"), (*P("MAP", 803, 196), "pylon woods"),
         (*P("FARM", 240, 300), "silo"), (*P("FARM", 200, 262), "courtyard"),

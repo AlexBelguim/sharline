@@ -20,6 +20,20 @@ Round 1 (fill_layout.ROUND = 1):
 - the mid-field cover pass M1-M13 (fill_layout: the hedges and ditches; here: bales, wrecks, a tractor, sandbags, a
   field gate, the pollard willows of M2).
 
+Round 2:
+- zone 4, Embankment Field: a squatters' camp in the lee of the highway embankment (the cattle shelter tarped into a
+  longhouse in a cut through the field hedge, tents, a lean-to, barricades, fire barrels, string lights, a car on blocks, a caravan, two tarped
+  stashes, the scrap watchtower: a 3.5 m platform);
+- zone 5, West Fields: a market garden on the field lane (four polytunnels of torn film south of it: they hide, they
+  do not stop bullets; the field barn as the packing shed, raised beds, tanks, a glasshouse, a caravan, a pickup);
+- zone 6, SE Strip: Line Junction, a fenced switching station under the power line (transformers, a gantry, a kiosk
+  with an L2 cabinet) and a broken sandbag line along the dike path with a stalled lorry;
+- zone 7, Riverside Woods: a logging camp in a new clearing on the Forest Track (a forester's cabin, log stacks, a
+  site cabin, a fuel tank, a workbench, a pickup; no high seat: the camp's watchtower is the one new perch);
+- zone 8, the chapel crossroads (where the estate's West Gate footpath meets the Old Road): a lay-by and bus stop with
+  a zebra crossing to the footpath, a farm-gate stall, signs, two stalled cars; and the bus stop by the estate link
+  (the layout's greybox shelter as a catalog one, on its own lay-by).
+
 Loot stays L1-L2 (tables fill_* in game/assets/data/loot.ron). Prop and loot ids start with "fill_". A prop the
 catalog does not have yet would stand in with a TODO_PROP note (prop(..., todo=...)); the farm batch (beehives,
 wrapped silage, the tractor and its bale trailer, the caravan) is in, so none does.
@@ -675,6 +689,399 @@ def midfield(rng):
     willows_along(FL.DITCHES["M2"], 8.0, 1.8, rng)
 
 
+# ------------------------------------------------------------------ round 2 helpers
+def line_y(rid, x):
+    """A layout road's centre line y at x (a road that runs roughly east-west)."""
+    P = np.asarray(next(r for r in g.L["roads"] if r["id"] == rid)["line"], float)
+    o = np.argsort(P[:, 0])
+    return float(np.interp(x, P[o, 0], P[o, 1]))
+
+
+def light_sandbags(a, b, h, rng, name, gaps=0.0):
+    """A cheap sandbag wall for long runs: bags as boxes in bond, `h` high (3-5 courses), two deep at the foot,
+    one player-and-bullet hull per 3 m. `gaps`: the share of 3 m pieces left out (a broken line)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    L = float(np.linalg.norm(b - a))
+    d = (b - a) / L
+    nrm = np.array([-d[1], d[0]])
+    yaw = math.atan2(d[1], d[0])
+    courses = max(2, int(round(h / 0.18)))
+    n = max(1, int(math.ceil(L / 3.0)))
+    for k in range(n):
+        if rng.random() < gaps:
+            continue
+        s0, s1 = L * k / n, L * (k + 1) / n
+        c = a + d * (s0 + s1) / 2
+        z = Z(*c) - 0.04
+        for cc in range(courses):
+            rows = (-0.2, 0.2) if cc < courses - 1 else (0.0,)
+            off = 0.29 if cc % 2 else 0.0
+            s = s0 + off - 0.29
+            while s < s1 - 0.1:
+                for r in rows:
+                    p = a + d * (s + 0.29) + nrm * (r + rng.normal(0, 0.02))
+                    g.emit_box("PSandbag", (p[0], p[1], z + cc * 0.18), (0.56, 0.34, 0.17),
+                               yaw + rng.normal(0, 0.05), collide=False)
+                s += 0.58
+        g.emit_box("PSandbag", (c[0], c[1], z), (s1 - s0, 0.7, courses * 0.18), yaw, name=f"{name}_{k}",
+                   visual=False)
+
+
+def tarp_panel(a, b, z0, z1, mat, rng, name, clip=True):
+    """A tarp hung between two posts: a slightly sagging, wrinkled sheet (both faces), and a player clip."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = b - a
+    L = float(np.linalg.norm(d))
+    n = np.array([-d[1], d[0]]) / L
+    m = max(2, int(L / 0.8))
+    for k in range(m):
+        t0, t1 = k / m, (k + 1) / m
+        w0, w1 = (rng.normal(0, 0.06) for _ in range(2))
+        p0, p1 = a + d * t0 + n * w0, a + d * t1 + n * w1
+        sag = 0.12 * math.sin(math.pi * (t0 + t1) / 2)
+        P = np.array([(p0[0], p0[1], z0 + 0.05), (p1[0], p1[1], z0 + 0.05), (p1[0], p1[1], z1 - sag),
+                      (p0[0], p0[1], z1 - sag)])
+        K.quad(mat, P, [(t0, 0), (t1, 0), (t1, 1), (t0, 1)], (n[0], n[1], 0.0))
+        K.quad(mat, P[[1, 0, 3, 2]], [(t1, 0), (t0, 0), (t0, 1), (t1, 1)], (-n[0], -n[1], 0.0))
+    if clip:
+        PL.seg_box("FTarpBlue", a, b, z0, z1, 0.06, name=name, kind="player_clip", visual=False)
+
+
+# ------------------------------------------------------------------ zone 4: the embankment camp
+def embankment_camp(rng):
+    """Squatters in the lee of the highway embankment: the cattle shelter tarped into a longhouse (it stands in a cut
+    through the field hedge, fill_layout.HEDGE_CUTS, the camp's way through it), tents and a
+    lean-to, barricades of car doors, sheet metal and pallets, fire barrels, a generator with string lights, a car
+    on blocks, a caravan, two tarped stashes (one L2), and the scrap watchtower (its platform at 3.5 m: a low, open
+    perch over the field and the container park's east fence)."""
+    Y = Z(985.0, 645.0)
+    x0, y0, x1, y1 = 968.0, 640.0, 984.0, 648.0
+    # the longhouse: timber posts, a mono-pitch sheet roof (3.4 m north, 2.7 m south), tarps on three sides
+    for x in np.arange(x0, x1 + 0.1, 4.0):
+        for y, h in ((y0, 2.7), (y1, 3.4)):
+            g.emit_box("PBoard", (x, y, Y - 0.3), (0.2, 0.2, h + 0.3), name="fill_camp_post")
+    rp = [(x0 - 0.4, y0 - 0.5, Y + 2.7), (x1 + 0.4, y0 - 0.5, Y + 2.7), (x0 - 0.4, y1 + 0.5, Y + 3.4),
+          (x1 + 0.4, y1 + 0.5, Y + 3.4)]
+    g.emit_hull("PRoofSheet", rp + [(x, y, z + 0.12) for x, y, z in rp], name="fill_camp_roof")
+    for k, (a, b, mat) in enumerate((((x0, y1), (x1, y1), "FTarpBlue"), ((x0, y0), (x0, y1), "FTarpGreen"),
+                                     ((x1, y0), (x1, 643.0), "FTarpBlue"), ((x0, y0), (974.0, y0), "FTarpGreen"))):
+        top = Y + (3.3 if a[1] == y1 and b[1] == y1 else 2.6)
+        tarp_panel(a, b, Y, top, mat, rng, f"fill_camp_tarp_{k}")
+    for pid, x, y, yaw in (("mattress_dirty", 971.0, 646.4, 90.0), ("mattress_dirty", 973.4, 646.6, 88.0),
+                           ("sleeping_bag_pile", 976.4, 646.2, 10.0), ("camp_stove", 980.6, 646.8, 0.0),
+                           ("cooking_pot_rack", 982.6, 645.0, 30.0), ("crate_table", 978.0, 642.6, 4.0)):
+        prop(pid, x, y, Y, yaw=yaw)
+    container("cool_box", 978.0, 642.6, Y + 0.7, 15.0, "fill_common", "L1", "on the longhouse's crate table")
+    container("loot_stash_tarped", 970.8, 642.0, Y, 80.0, "fill_stash", "L2", "the longhouse's tarped stash")
+    # tents, the lean-to, the camp's middle: a fire barrel ring, a wrecked sofa, string lights
+    prop("tent_dome", 998.0, 650.0, yaw=20.0)
+    prop("tent_dome_collapsed", 1002.0, 638.0, yaw=-10.0)
+    prop("tarp_lean_to", 992.0, 626.0, front=(-0.3, 1.0))
+    container("duffel_bag", 997.6, 648.6, Z(997.6, 648.6), 40.0, "fill_common", "L1", "in the dome tent's porch")
+    for c in ((988.5, 640.0), (994.0, 632.5), (979.5, 655.5)):
+        prop("fire_barrel", c[0], c[1])
+    prop("camp_sofa_wrecked", 990.2, 637.8, front=(-0.4, 1.0))
+    prop("cardboard_shelter", 1004.8, 646.0, yaw=95.0)
+    prop("laundry_line_camp", 994.0, 657.0, yaw=12.0)
+    prop("generator_camp", 986.0, 650.4, yaw=0.0)
+    prop("string_lights", 987.0, 652.5, yaw=-15.0)
+    prop("crate_table", 1000.5, 630.0, yaw=30.0)
+    container("loot_stash_tarped", 1006.0, 633.0, Z(1006.0, 633.0), 120.0, "fill_stash", "L1", "under the bank")
+    # the scrap watchtower at the camp's north edge, looking over the field and the container park
+    prop("watchtower_scrap", 985.5, 662.5, front=(-1.0, -0.2))
+    # barricades: car doors along the south, a pallet wall to the north, sheet metal and a tyre wall at the gaps
+    for k in range(4):
+        x = 971.0 + k * 4.2
+        prop("barricade_car_doors", x, 621.6 - k * 1.0, yaw=-13.0 + rng.normal(0, 3))
+    for k in range(3):
+        a = np.array([992.0, 670.0]) + np.array([10.0, -8.0]) * (k + 0.5) / 3
+        prop("barricade_pallet_wall", a[0], a[1], yaw=-38.7 + rng.normal(0, 4))
+    prop("barricade_sheet_metal", 962.5, 631.0, yaw=80.0)
+    prop("barricade_sheet_metal", 1010.5, 655.5, yaw=100.0)
+    prop("spikes_tyre_wall", 987.0, 619.0, yaw=-10.0)
+    # the car on blocks and the caravan
+    prop("car_on_blocks_kit", 1008.0, 626.0, yaw=30.0)
+    prop("sedan_car_slate", 1008.0, 626.0, Z(1008.0, 626.0) + 0.32, yaw=30.0)
+    prop("car_wheel_loose", 1004.6, 623.4, yaw=40.0)
+    prop("caravan", 961.0, 641.0, front=(0.1, -1.0))
+    K.weeds_patch(985.0, 645.0, 22.0, 60, rng, lambda x, y: Z(x, y) + 0.01, h=(0.3, 0.9))
+    for _ in range(6):
+        c = (rng.uniform(970, 1005), rng.uniform(625, 665))
+        K.ground_decal(["litter", "soot0", "oil"][int(rng.integers(0, 3))], c, Z(*c) + 0.04, rng.uniform(1.5, 3.0),
+                       rng.uniform(1.5, 3.0), rng.uniform(0, 3))
+    return Y
+
+
+# ------------------------------------------------------------------ zone 5: the market garden
+def polytunnel(name, x0, x1, yc, w, h, rng, Y, ends=(True, True)):
+    """A polytunnel along x: galvanised hoops every 2 m (a half-ellipse w wide, h high), a ridge and two side
+    purlins, torn film (FFilm, alpha) over the hoops and on the ends round a door. The film's lower sides are a player
+    clip (bullets and sight pass through it; the ends are open)."""
+    hw = w / 2
+    m = 10                                                   # facets across the arch
+
+    def arch(t):                                             # t 0..1 from the south foot to the north foot
+        a = math.pi * (1 - t)
+        return yc + hw * math.cos(a), h * math.sin(a)
+
+    xs = np.arange(x0, x1 + 0.01, 2.0)
+    for x in xs:
+        K.tube("PGalv", [(x, arch(t)[0], Y + arch(t)[1]) for t in np.linspace(0, 1, 17)], 0.025, 6)
+    for t in (0.5, 0.2, 0.8):
+        yy, zz = arch(t)
+        K.tube("PGalv", [(x0, yy, Y + zz), (x1, yy, Y + zz)], 0.02, 6)
+    # the film over the hoops, in 4 m panels (a panel or two blown off)
+    for xa in np.arange(x0, x1 - 0.01, 4.0):
+        xb = min(x1, xa + 4.0)
+        if rng.random() < 0.12:
+            continue
+        u0 = rng.uniform(0, 1)
+        for i in range(m):
+            ya, za = arch(i / m)
+            yb, zb = arch((i + 1) / m)
+            P = np.array([(xa, ya, Y + za), (xb, ya, Y + za), (xb, yb, Y + zb), (xa, yb, Y + zb)])
+            nn = K.unit(np.cross(P[1] - P[0], P[3] - P[0]))
+            if nn[2] < -0.01 or (abs(nn[2]) < 0.01 and (nn[1] * ((ya + yb) / 2 - yc)) < 0):
+                P = P[[1, 0, 3, 2]]
+                nn = -nn
+            s0, s1 = i / m * (math.pi * hw), (i + 1) / m * (math.pi * hw)
+            K.quad("FFilm", P, [(u0 + (xa - x0) / 4.0, s0 / 4.0), (u0 + (xb - x0) / 4.0, s0 / 4.0),
+                                (u0 + (xb - x0) / 4.0, s1 / 4.0), (u0 + (xa - x0) / 4.0, s1 / 4.0)], tuple(nn))
+    # the lower sides are a player clip; bullets pass
+    for side in (-1, 1):
+        g.emit_box("FFilm", ((x0 + x1) / 2, yc + side * (hw - 0.15), Y - 0.1), (x1 - x0, 0.3, 1.9), name=name,
+                   kind="player_clip", visual=False)
+        for x, has in ((x0, ends[0]), (x1, ends[1])):          # the end walls beside the door
+            if has:
+                g.emit_box("FFilm", (x, yc + side * (hw + 0.8) / 2, Y - 0.1), (0.2, hw - 0.8, 1.9), name=name,
+                           kind="player_clip", visual=False)
+    # the ends: film round a 1.6 m door (a half-moon over it, two side pieces)
+    for x, has in ((x0, ends[0]), (x1, ends[1])):
+        if not has:
+            continue
+        for i in range(m):
+            ya, za = arch(i / m)
+            yb, zb = arch((i + 1) / m)
+            if min(abs(ya - yc), abs(yb - yc)) < 0.8 and max(za, zb) < 2.1:
+                continue                                     # the doorway
+            zt = max(za, zb)
+            zbase = 2.1 if min(abs(ya - yc), abs(yb - yc)) < 0.8 else 0.0
+            P = np.array([(x, ya, Y + zbase), (x, yb, Y + zbase), (x, yb, Y + zb), (x, ya, Y + za)])
+            if zt - zbase < 0.05:
+                continue
+            K.quad("FFilm", P, [(ya / 4.0, zbase / 4.0), (yb / 4.0, zbase / 4.0), (yb / 4.0, zb / 4.0),
+                                (ya / 4.0, za / 4.0)], (1.0 if x == x1 else -1.0, 0.0, 0.0))
+
+
+def market_garden(rng):
+    """The West Fields' market garden on the field lane: four polytunnels south of the lane (torn film: they hide,
+    they do not stop bullets), the field barn as the packing shed north of it, raised beds and water tanks, a
+    glasshouse, a caravan and a pickup. L1 only."""
+    Yt = Z(188.0, 641.0)
+    Ys = Z(172.0, 696.0)
+    for k, yc in enumerate((628.0, 636.5, 645.0, 653.5)):
+        polytunnel(f"fill_mg_tunnel_{k}", 170.0, 204.0, yc, 7.0, 3.1, rng, Yt, ends=(True, k != 2))
+        for r in (-1.6, 1.6):                               # the crop rows inside, gone to seed
+            K.weeds_along([(171.5, yc + r), (202.5, yc + r)], 0.7, rng, lambda x, y: Yt + 0.02, h=(0.3, 0.8), p=0.7,
+                          kinds=["grass3", "seed", "seed2", "dry", "dry2", "thistle", "rosette2"])
+        for j in range(2):
+            prop("raised_bed_sleeper", 176.0 + j * 18.0, yc, Yt, yaw=0.0)
+    prop("wheelbarrow", 168.2, 632.5, Yt, yaw=70.0)
+    prop("plant_pots", 206.6, 649.0, Yt, yaw=20.0)
+    prop("garden_tools", 168.6, 649.6, Yt, yaw=-80.0)
+    prop("greenhouse", 214.5, 640.5, front=(-1.0, 0.0))
+    # the packing shed (the old field barn) north of the lane: sheet walls on a kerb, a roller opening to the south
+    old = PL.Y
+    PL.Y = Ys
+    PL.shed("fill_mg_shed", 140.0, 690.0, 160.0, 700.0, 4.2, dict(south=[(6.0, 14.0, Ys - 0.3, Ys + 3.6)],
+                                                                    east=[(4.0, 5.1, Ys + 0.15, Ys + 2.2)]))
+    PL.Y = old
+    for pid, x, y, yaw in (("shop_shelf", 141.2, 698.6, 90.0), ("shop_shelf", 141.2, 695.4, 90.0),
+                           ("box_stack", 144.0, 698.8, 4.0), ("wood_crate", 145.4, 698.6, -6.0),
+                           ("pallet_empty", 153.0, 696.0, 12.0), ("cage_trolley", 156.8, 692.4, 30.0),
+                           ("crate_table", 150.0, 698.4, 0.0)):
+        prop(pid, x, y, Ys + 0.15, yaw=yaw)
+    container("gang_box", 158.4, 698.8, Ys + 0.15, 0.0, "fill_tools", "L1", "the packing shed's gang box")
+    container("cool_box", 150.0, 698.4, Ys + 0.85, 10.0, "fill_common", "L1", "on the packing table")
+    # raised beds and water tanks north of the lane, the caravan and the pickup
+    for j, x in enumerate((166.5, 170.0, 173.5, 177.0)):
+        for y in (689.5, 693.5):
+            prop("raised_bed_sleeper", x, y, yaw=90.0 + rng.normal(0, 2))
+    prop("rain_tank", 182.5, 698.0, yaw=0.0)
+    prop("ibc_tank", 186.2, 692.0, yaw=8.0)
+    prop("ibc_tank", 187.6, 694.0, yaw=-6.0)
+    prop("caravan", 200.0, 697.0, front=(-1.0, 0.15))
+    container("backpack", 197.0, 694.6, Z(197.0, 694.6), 300.0, "fill_common", "L1", "by the caravan's door")
+    prop("pickup_truck_sage", 178.5, 681.0, front=(1.0, 0.45))
+    K.weeds_patch(185.0, 694.0, 10.0, 30, rng, lambda x, y: Z(x, y) + 0.01, h=(0.3, 0.8))
+    return Yt
+
+
+# ------------------------------------------------------------------ zone 6: Line Junction and the dike sandbags
+def line_junction(rng):
+    """A small fenced switching station under the power line (three transformers, an isolator gantry, a control
+    kiosk with an L2 cabinet beside it, a palisade with a gate), and a broken sandbag line along the dike foot where
+    someone tried to hold back a flood, with a stalled lorry and pallets of bags."""
+    Y = Z(909.0, 111.0)
+    x0, y0, x1, y1 = 890.0, 96.0, 928.0, 126.0
+    flat("PGravel", rect(x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3), Y + 0.03)
+    # the palisade: catalog panels round the compound, a 6 m gate gap in the south side
+    for (a, b) in (((x0, y0), (905.0, y0)), ((911.0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)),
+                   ((x0, y1), (x0, y0))):
+        a, b = np.asarray(a), np.asarray(b)
+        L = float(np.linalg.norm(b - a))
+        n = max(1, int(round(L / 3.0)))
+        d = (b - a) / L
+        yaw = math.degrees(math.atan2(d[1], d[0]))
+        for k in range(n):
+            c = a + d * (L * (k + 0.5) / n)
+            prop("palisade_fence_panel", c[0], c[1], Y, yaw=yaw)
+    for x in (898.0, 906.5, 915.0):
+        prop("power_transformer", x, 104.5, Y, front=(0.0, -1.0))
+    prop("substation_gantry", 907.0, 115.5, Y, front=(0.0, -1.0))
+    prop("isolator_switch", 899.0, 121.0, Y, front=(0.0, -1.0))
+    prop("isolator_switch", 912.0, 121.0, Y, front=(0.0, -1.0))
+    prop("control_kiosk", 923.5, 120.8, Y, front=(-1.0, 0.0))
+    container("control_cabinet", 923.6, 116.8, Y, 0.0, "fill_tools", "L2", "the switching station's cabinet")
+    prop("cable_drum", 894.2, 112.0, Y, yaw=90.0)
+    prop("oil_drum", 926.0, 99.0, Y, yaw=0.0)
+    prop("road_sign_triangle", 903.5, 94.6, front=(0.0, -1.0))
+    # the sandbag line along the dike path's south side, broken; the stalled lorry and its bags
+    for xa, xb in ((800.0, 840.0), (860.0, 900.0), (925.0, 965.0), (985.0, 1010.0)):
+        a = (xa, line_y("FD_DIKE_E", xa) - 4.0)
+        b = (xb, line_y("FD_DIKE_E", xb) - 4.0)
+        light_sandbags(a, b, 0.8, rng, f"fill_lj_sandbags_{int(xa)}", gaps=0.18)
+    lx = 947.0
+    ly = line_y("FD_DIKE_E", lx)
+    d = np.array([1.0, line_y("FD_DIKE_E", lx + 5.0) - ly]) / 5.0
+    d /= np.linalg.norm(d)
+    r = prop("moving_truck", lx, ly, front=(d[0], d[1]))
+    for k, (dx, dy) in enumerate(((2.4, 7.6), (-0.2, 8.4))):
+        q = local(lx, ly, r["yaw_deg"], dx, dy)
+        prop("cement_bag_pallet", q[0], q[1], yaw=rng.uniform(0, 90))
+    q = local(lx, ly, r["yaw_deg"], 1.6, -3.4)
+    container("duffel_bag", q[0], q[1], Z(*q), rng.uniform(0, 360), "fill_common", "L1", "by the lorry's cab")
+    q = (918.0, line_y("FD_DIKE_E", 918.0) - 5.0)
+    container("ammo_box", q[0], q[1], Z(*q), 0.0, "fill_common", "L1", "behind the sandbags")
+    return Y
+
+
+# ------------------------------------------------------------------ zone 7: the logging camp
+def logging_camp(rng):
+    """A new clearing on the Forest Track (fill_layout.CLEARINGS) with a logging camp: a forester's cabin, log
+    stacks along the track, a site cabin, a bunded fuel tank, a generator, a pickup and a workbench."""
+    Y = Z(752.0, 951.0)
+    flat("PGravel", rect(740.5, 941.0, 768.0, 960.5), Y + 0.03)
+    prop("foresters_hut", 748.5, 953.5, Y, front=(0.0, -1.0))
+    # (the catalog cabin's door leaf leaves 0.6 m: a closed building, so its L2 chest stands by the workbench)
+    container("tool_chest", 742.4, 951.5, Y, 90.0, "fill_tools", "L2", "by the forester's workbench")
+    prop("site_office", 761.5, 946.0, Y, front=(0.0, -1.0))
+    container("filing_cabinet_2", 762.8, 947.0, Y + 0.1, 0.0, "fill_common", "L1", "in the site cabin")
+    prop("fuel_tank_bunded", 766.0, 954.5, Y, yaw=90.0)
+    prop("generator_site", 742.5, 944.0, Y, yaw=15.0)
+    prop("jerry_cans", 744.6, 942.5, Y, yaw=40.0)
+    prop("pickup_truck_slate", 734.5, 945.0, front=(0.25, -1.0))
+    container("duffel_bag", *local(734.5, 945.0, yaw_of((0.25, -1.0)), 0.1, 1.5), Z(734.5, 945.0) + 0.71,
+              yaw_of((0.25, -1.0)), "fill_vehicle", "L1", "the forestry pickup's bed")
+    for x in (718.0, 726.0, 760.0):
+        y = line_y("FOREST_TRACK", x) + 8.5
+        prop("log_stack", x, y, yaw=rng.normal(0, 3))
+    prop("log_pile_small", 751.0, 934.5, yaw=10.0)
+    prop("woodpile", 753.5, 958.4, Y, yaw=0.0)
+    prop("timber_stack", 769.0, 944.0, yaw=95.0)
+    prop("log_pile_small", 722.5, 958.5, yaw=25.0)        # (no high seat: the camp watchtower is the only perch)
+    prop("workbench", 742.2, 954.0, Y, front=(1.0, 0.0))
+    K.weeds_patch(738.0, 942.0, 18.0, 40, rng, lambda x, y: Z(x, y) + 0.01, h=(0.25, 0.7))
+    return Y
+
+
+# ------------------------------------------------------------------ zone 8: the chapel crossroads and the bus stops
+def road_strip(rid, x0, x1, o0, o1, mat, lift, taper=4.0):
+    """A strip beside a road (offsets o0 at the road's edge to o1, + north of its centre line), its outer edge
+    tapering back to o0 over `taper` metres at each end (a lay-by)."""
+    xs = np.arange(x0, x1 + 0.01, 1.0)
+    rep_ = g.mat_uv_scale(mat)
+    for xa, xb in zip(xs[:-1], xs[1:]):
+        pts = []
+        for x in (xa, xb):
+            t = max(0.0, min(1.0, (x - x0) / taper, (x1 - x) / taper))
+            yc = line_y(rid, x)
+            pts.append((x, yc + o0, yc + o0 + (o1 - o0) * t))
+        P = np.array([(pts[0][0], pts[0][1], 0.0), (pts[1][0], pts[1][1], 0.0), (pts[1][0], pts[1][2], 0.0),
+                      (pts[0][0], pts[0][2], 0.0)])
+        P[:, 2] = [Z(p[0], p[1]) + lift for p in P]
+        nn = K.unit(np.cross(P[1] - P[0], P[3] - P[0]))
+        if nn[2] < 0:
+            P = P[[1, 0, 3, 2]]
+            nn = -nn
+        K.quad(mat, P, [(p[0] / rep_, p[1] / rep_) for p in P], tuple(nn))
+
+
+def kerb_line(rid, x0, x1, o, name):
+    """A kerb along a road at offset o (a low solid: a step, not a wall)."""
+    xs = np.arange(x0, x1 + 0.01, 2.0)
+    for xa, xb in zip(xs[:-1], xs[1:]):
+        a = (xa, line_y(rid, xa) + o)
+        b = (xb, line_y(rid, xb) + o)
+        za, zb = Z(*a), Z(*b)
+        g.beam("Kerb", (a[0], a[1], za - 0.15), (b[0], b[1], zb - 0.15), 0.2, 0.3, name=name)
+
+
+def chapel_crossroads(rng):
+    """The junction where the West Gate footpath (estate V2) meets the Old Road by the chapel and the farm lane: a
+    lay-by and bus stop on the south side with a zebra crossing to the footpath, a farm-gate vegetable stall,
+    direction signs and two stalled cars (car boots are the loot); and the bus stop by the estate link (the layout's
+    greybox shelter as the catalog shelter, with its own lay-by on the north side)."""
+    # the south lay-by and its kerb
+    road_strip("OLD_ROAD", 212.0, 250.0, -4.4, -7.4, "Asphalt", 0.035)
+    kerb_line("OLD_ROAD", 216.0, 246.0, -7.5, "fill_chapel_kerb")
+    bx = 233.0
+    by = line_y("OLD_ROAD", bx) - 9.3
+    prop("shuttle_stop", bx, by, front=(0.0, 1.0))
+    prop("litter_bin", bx + 3.2, by + 0.4, yaw=0.0)
+    prop("road_sign_round", bx - 3.0, line_y("OLD_ROAD", bx - 3.0) - 8.0, front=(0.0, 1.0))
+    # the zebra crossing from the footpath's end to the lay-by
+    zx = 249.5
+    zc = line_y("OLD_ROAD", zx)
+    for k in range(6):
+        o = -3.75 + k * 1.5
+        y = zc + o
+        P = np.array([(zx - 1.25, y - 0.25, 0.0), (zx + 1.25, y - 0.25, 0.0), (zx + 1.25, y + 0.25, 0.0),
+                      (zx - 1.25, y + 0.25, 0.0)])
+        P[:, 2] = [Z(p[0], p[1]) + 0.045 for p in P]
+        K.quad("Marking", P, [(0, 0), (1, 0), (1, 0.25), (0, 0.25)], (0.0, 0.0, 1.0))
+    # the farm-gate stall east of the farm lane's mouth, the signs
+    sx = 277.0
+    sy = line_y("OLD_ROAD", sx) - 9.0
+    prop("crate_table", sx, sy, front=(0.0, 1.0))
+    prop("crate_table", sx + 2.2, sy - 0.1, front=(0.0, 1.0))
+    prop("box_medium_open", sx - 0.4, sy, Z(sx, sy) + 0.7, yaw=10.0)
+    prop("box_medium_open", sx + 2.4, sy, Z(sx, sy) + 0.7, yaw=-6.0)
+    prop("plant_pots", sx + 4.6, sy + 0.2, yaw=0.0)
+    prop("wood_crate", sx - 2.2, sy - 0.6, yaw=8.0)
+    prop("road_sign_direction", 271.5, line_y("OLD_ROAD", 271.5) - 6.6, front=(0.0, 1.0))
+    prop("road_sign_direction", 254.0, line_y("OLD_ROAD", 254.0) + 7.2, front=(0.0, -1.0))
+    # the two stalled cars on the eastbound lane, a boot open
+    for pid, x, dy in (("car_boot_open", 299.0, -2.3), ("panel_van_clay", 311.5, -2.1)):
+        dyx = line_y("OLD_ROAD", x + 2.0) - line_y("OLD_ROAD", x - 2.0)
+        fr = (4.0, dyx)
+        y = line_y("OLD_ROAD", x) + dy
+        r = prop(pid, x, y, front=fr)
+        if pid == "car_boot_open":
+            q = local(x, y, r["yaw_deg"], 0.0, 1.3)
+            container("backpack", q[0], q[1], Z(x, y) + 1.13, r["yaw_deg"] + 180, "fill_vehicle", "L1",
+                      "in the open boot at the crossroads")
+        else:
+            q = local(x, y, r["yaw_deg"], 0.3, 3.05)
+            container("toolbox", q[0], q[1], Z(*q), r["yaw_deg"] + 180, "fill_vehicle", "L1", "behind the van")
+    # the bus stop by the estate link: the catalog shelter on a short north lay-by (the old greybox shelter)
+    road_strip("OLD_ROAD", 462.0, 486.0, 4.4, 7.4, "Asphalt", 0.035)
+    kerb_line("OLD_ROAD", 466.0, 482.0, 7.5, "fill_busstop_kerb")
+    ex = 474.0
+    prop("shuttle_stop", ex, line_y("OLD_ROAD", ex) + 9.3, front=(0.0, -1.0))
+    prop("litter_bin", ex - 3.2, line_y("OLD_ROAD", ex) + 9.0, yaw=0.0)
+
+
 # ------------------------------------------------------------------ the Showhome estate (V2)
 def estate(rng):
     """The map build's share of the Showhome estate's V2 layout (PLAN.md 5.4, DIRECTION_LOG 26): the street trees
@@ -715,6 +1122,13 @@ def build(module):
     y3 = dike_farm(np.random.default_rng(103))
     midfield(np.random.default_rng(104))
     estate(np.random.default_rng(105))
+    y4 = embankment_camp(np.random.default_rng(106))
+    y5 = market_garden(np.random.default_rng(107))
+    y6 = line_junction(np.random.default_rng(108))
+    y7 = logging_camp(np.random.default_rng(109))
+    chapel_crossroads(np.random.default_rng(110))
     g.REPORT["fill"] = dict(round=FL.ROUND, line_farm_yard_z=round(y2, 3), dike_farm_yard_z=round(y3, 3),
+                            camp_z=round(y4, 3), market_garden_z=round(y5, 3), junction_z=round(y6, 3),
+                            logging_z=round(y7, 3),
                             loot_spots=len(SPOTS), containers=len(LOOT_PROPS), dressing=len(PROPS), trees=len(TREES),
                             stand_ins=sorted(set(TODO.values())))
