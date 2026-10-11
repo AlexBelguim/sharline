@@ -99,11 +99,17 @@ GATES = [
          note="the main vehicle gate (layout K7): open; the plant road from the Old Road crossroads"),
     dict(id="GW", name="Weir gate", at=(641, 317), w=6.0, kind="gate", note="the weir's landing: a pedestrian gate"),
     dict(id="GE", name="East service gate", at=(902, 250), w=6.0, kind="gate",
-         note="proposed: jammed half open (1.6 m gap) toward the substation track and the east spawns"),
+         note="jammed half open (1.6 m gap) toward the substation track and the east spawns"),
     dict(id="B1", name="North breach", at=(712, 391), w=7.5, kind="breach",
          note="three palisade panels down, from the riverbank path and the plant woods"),
     dict(id="B2", name="Outfall culvert", at=(649, 272), w=1.6, kind="breach",
          note="the outfall channel under the fence: a broken grate, crouch through"),
+    dict(id="B3", name="West breach", at=(643.5, 362), w=5.0, kind="breach",
+         note="a panel bent in by a fallen poplar, from the bank path north of the weir"),
+    dict(id="B4", name="South breach", at=(760, 181), w=6.0, kind="breach",
+         note="panels flattened by a runaway skip, from the dike and the sluice house"),
+    dict(id="B5", name="East breach", at=(902, 312), w=5.0, kind="breach",
+         note="two panels cut and folded back, from the east fields"),
 ]
 # the weir crossing: deck widened to 3.2 m, cover every ~7 m, alternating sides (s from the west end, side +1 =
 # upstream / north, -1 = downstream / south); full = stands behind it, crouch = crouch behind it

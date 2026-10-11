@@ -455,7 +455,7 @@
    ],
    "w": 6.0,
    "kind": "gate",
-   "note": "proposed: jammed half open (1.6 m gap) toward the substation track and the east spawns"
+   "note": "jammed half open (1.6 m gap) toward the substation track and the east spawns"
   },
   {
    "id": "B1",
@@ -478,6 +478,39 @@
    "w": 1.6,
    "kind": "breach",
    "note": "the outfall channel under the fence: a broken grate, crouch through"
+  },
+  {
+   "id": "B3",
+   "name": "West breach",
+   "at": [
+    643.5,
+    362
+   ],
+   "w": 5.0,
+   "kind": "breach",
+   "note": "a panel bent in by a fallen poplar, from the bank path north of the weir"
+  },
+  {
+   "id": "B4",
+   "name": "South breach",
+   "at": [
+    760,
+    181
+   ],
+   "w": 6.0,
+   "kind": "breach",
+   "note": "panels flattened by a runaway skip, from the dike and the sluice house"
+  },
+  {
+   "id": "B5",
+   "name": "East breach",
+   "at": [
+    902,
+    312
+   ],
+   "w": 5.0,
+   "kind": "breach",
+   "note": "two panels cut and folded back, from the east fields"
   }
  ],
  "weir": {
