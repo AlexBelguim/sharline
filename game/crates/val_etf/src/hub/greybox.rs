@@ -199,8 +199,7 @@ impl ShipSockets {
         self.get(&format!("CAM_{id}"))
     }
 
-    /// `SPAWN_PAD_0` .. in order, pad 0 nearest the hatch (the guests' pads: visiting friends, a later step).
-    #[allow(dead_code)]
+    /// `SPAWN_PAD_0` .. in order, pad 0 nearest the hatch (the guests' pads in a lobby: `visitors.rs`).
     pub fn spawn_pads(&self) -> Vec<Socket> {
         (0..).map_while(|i| self.get(&format!("SPAWN_PAD_{i}"))).collect()
     }

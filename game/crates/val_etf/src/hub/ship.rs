@@ -1,4 +1,6 @@
-//! The ship scene: spawned when the menu opens (`AppState::MainMenu`), gone when a match starts.
+//! The ship scene: spawned when the ship shows (the menu, or a match's lobby: [`super::ShipView`]), gone when it
+//! goes. It is drawn on its own layer ([`super::SHIP_LAYER`]): in a lobby the match's map is loaded at the same
+//! place, and the match's camera sleeps while the ship's draws (and the UI).
 //!
 //! - The interior is the art's `maps/ship/ship_interior.glb` (`art.rs`: with its sockets and collision) when it is
 //!   there; otherwise the greybox (`ship_greybox.ron`) is drawn: flat-coloured boxes of LAYOUT.md's rooms.
@@ -12,20 +14,52 @@ use super::art::{SHIP_GLB, ShipSource, Tuned, named};
 use super::data::{HubData, linear, sky_dir, srgb};
 use super::greybox::{Greybox, ShipSockets, box_to_bevy, to_bevy};
 use super::sky::{SKY_LAYER, SkyMaterial, SkyMeshes, spawn_sky};
-use super::{HubSet, ShipGreybox};
-use crate::AppState;
+use super::{SHIP_LAYER, ShipEdge, ShipEdges, ShipGreybox, ShipScene, ship_shown};
+use bevy::app::Propagate;
 use bevy::camera::visibility::RenderLayers;
 use bevy::light::{CascadeShadowConfigBuilder, NotShadowCaster};
 use bevy::prelude::*;
 use std::collections::HashMap;
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(OnEnter(AppState::MainMenu), spawn_ship)
-        .add_systems(OnExit(AppState::MainMenu), wake_menu_camera)
-        .add_systems(
-            Update,
-            (sleep_menu_camera, tune_glb_lights).in_set(HubSet::Scene).run_if(in_state(AppState::MainMenu)),
-        );
+    app.add_systems(Update, (despawn_ship, spawn_ship).chain().in_set(ShipEdges).in_set(ShipSpawned)).add_systems(
+        Update,
+        (sleep_other_cameras, tune_glb_lights).after(ShipEdges).in_set(super::HubSet::Scene).run_if(ship_shown),
+    );
+}
+
+/// The ship's spawning and despawning (the other edge systems come after).
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ShipSpawned;
+
+/// The ship goes: everything of its showing, and the menu's and the match's cameras wake.
+fn despawn_ship(
+    mut edges: MessageReader<ShipEdge>,
+    scene: Query<Entity, With<ShipScene>>,
+    mut cams: Query<&mut Camera, Or<(With<crate::render::MenuCamera>, With<crate::render::ViewCamera>)>>,
+    mut commands: Commands,
+) {
+    if !edges.read().any(|e| matches!(e, ShipEdge::Hidden { .. })) {
+        return;
+    }
+    for e in &scene {
+        commands.entity(e).try_despawn();
+    }
+    for mut c in &mut cams {
+        c.is_active = true;
+    }
+}
+
+/// The menus' 2D camera and the match's camera sleep while the ship's draws (it is the UI camera then: the highest
+/// order on the window).
+fn sleep_other_cameras(
+    mut cams: Query<&mut Camera, Or<(With<crate::render::MenuCamera>, With<crate::render::ViewCamera>)>>,
+) {
+    for mut c in &mut cams {
+        if c.is_active {
+            c.is_active = false;
+        }
+    }
 }
 
 /// The ship's root (everything of the scene is under it, and goes when the menu closes).
@@ -44,7 +78,9 @@ pub struct ShipCamera;
 #[derive(Component)]
 pub struct SkyCamera;
 
+#[allow(clippy::too_many_arguments)]
 fn spawn_ship(
+    mut edges: MessageReader<ShipEdge>,
     mut commands: Commands,
     hub: Res<HubData>,
     greybox: Res<ShipGreybox>,
@@ -55,14 +91,19 @@ fn spawn_ship(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut sky_materials: ResMut<Assets<SkyMaterial>>,
 ) {
+    if !edges.read().any(|e| matches!(e, ShipEdge::Shown { .. })) {
+        return;
+    }
     let g = &greybox.0;
+    let ship_layer = RenderLayers::layer(SHIP_LAYER);
     let root = commands
         .spawn((
             Name::new("Ship"),
             ShipRoot,
+            ShipScene,
             Transform::default(),
             Visibility::default(),
-            DespawnOnExit(AppState::MainMenu),
+            Propagate(ship_layer.clone()),
         ))
         .id();
     if source.glb {
@@ -117,9 +158,7 @@ fn spawn_ship(
     }
     // The sky: its own root (at the origin of the sky layer) and camera.
     let sky_meshes = SkyMeshes::new(&mut meshes);
-    let sky_root = commands
-        .spawn((Name::new("Sky"), Transform::default(), Visibility::default(), DespawnOnExit(AppState::MainMenu)))
-        .id();
+    let sky_root = commands.spawn((Name::new("Sky"), ShipScene, Transform::default(), Visibility::default())).id();
     let layer = RenderLayers::layer(SKY_LAYER);
     spawn_sky(&mut commands, &sky_meshes, &mut sky_materials, &hub, &layer, sky_root);
     commands.insert_resource(sky_meshes);
@@ -129,23 +168,25 @@ fn spawn_ship(
         Name::new("sky camera"),
         SkyCamera,
         Camera3d::default(),
-        Camera { order: -1, clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() },
+        // Above the match's camera (0) and the menus' (0), which sleep while the ship shows.
+        Camera { order: 1, clear_color: ClearColorConfig::Custom(Color::BLACK), ..default() },
         Projection::from(PerspectiveProjection { fov, near: 0.5, far: 4000.0, ..default() }),
         Transform::from_rotation(boot.rotation),
         layer,
-        DespawnOnExit(AppState::MainMenu),
+        ShipScene,
     ));
     let ambient = &hub.ambient;
     commands.spawn((
         Name::new("ship camera"),
         ShipCamera,
         Camera3d::default(),
-        // Over the sky camera's picture: no clear.
-        Camera { order: 0, clear_color: ClearColorConfig::None, ..default() },
+        // Over the sky camera's picture: no clear. The highest order on the window: the UI draws here.
+        Camera { order: 2, clear_color: ClearColorConfig::None, ..default() },
         Projection::from(PerspectiveProjection { fov, near: hub.camera.near_m, ..default() }),
         AmbientLight { color: srgb(ambient.color), brightness: ambient.brightness, affects_lightmapped_meshes: false },
         boot,
-        DespawnOnExit(AppState::MainMenu),
+        ship_layer,
+        ShipScene,
     ));
 }
 
@@ -230,22 +271,6 @@ fn spawn_greybox(
             NotShadowCaster,
             ChildOf(root),
         ));
-    }
-}
-
-/// The menus' 2D camera sleeps while the ship camera draws (it is the UI camera then).
-fn sleep_menu_camera(mut cams: Query<&mut Camera, With<crate::render::MenuCamera>>) {
-    for mut c in &mut cams {
-        if c.is_active {
-            c.is_active = false;
-        }
-    }
-}
-
-/// Leaving the ship (connecting, the match): the 2D camera draws the UI again.
-fn wake_menu_camera(mut cams: Query<&mut Camera, With<crate::render::MenuCamera>>) {
-    for mut c in &mut cams {
-        c.is_active = true;
     }
 }
 

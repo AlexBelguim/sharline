@@ -2223,3 +2223,47 @@ console). Numbers: `data/hub.ron`; places: `data/maps.ron` (+ `maps_*.ron`).
   - `frames`: the ultimate jam.
   - `hud` and `throw_line`: the far-throw-only line and strength.
   - `vetf_net`: the roundtrips and the gas message's size.
+
+## 75. The ship hub, round 2: the console on the ship's screens, the launch from outside, friends in the host's ship (2026-10-11)
+Follows 73. Code: `src/hub/` (`screens.rs`, `launch.rs`, `visitors.rs`), `src/menu/surface.rs`; numbers in `data/hub.ron`.
+- **The console on the in-world screens** (the user: no flat overlay, "like the cockpit would" bring up the menu).
+  On the art's ship the console's UI renders through its own camera into a texture shown on the `SCREEN_*` rectangle
+  of the station it is at (from the glb's extras: centre, size, axes): PLAY on the pilot console, FRIENDS on comms,
+  HISTORY on the log, LOADOUT on the locker door, SETTINGS by the bunk. The texture follows the screen's shape
+  (1840 px across a landscape screen, 1200 across the portrait locker door) and the window's UI scale (up to
+  `console.screen_max_scale`).
+  - The camera reads the screen: in front of it, leaning toward the art's camera, the screen across
+    `console.screen_fill` (92 %) of the view; at the locker it stays the art's third-person view with Rain on the pad.
+  - A navbar pick moves the camera to that tab's screen; ESC opens the console at the station Rain is at (within F's
+    reach, or the seat she sits in), else on the last tab's screen (the pilot console the first time). Moves longer
+    than `camera.fade_travel_m` (5 m) fade through black instead of flying through walls.
+  - The mouse works through a ray from the camera onto the screen. Bevy's UI focus only knows window cursors, so
+    `menu/surface.rs` sets the texture's `Interaction` (a press lasts one frame) and `RelativeCursorPosition` after it;
+    text fields take focus on click, lists scroll with the wheel.
+  - The greybox (no screens) keeps the framed console over the view.
+- **The launch shot with the art** (`ship_exterior.glb` and its LOD1, `drop_pod.glb`, their sockets): outside first,
+  the art's timed cameras `CAM_launch_*` follow the pod along `POD_DROP_*` out of the belly (engines glowing,
+  retro-thrusters from `POD_DROP_1`), the art's first 2.6 s played in `drop_pod.exterior_s` (1.9 s); then a cut to
+  `CAM_pod_inside` for the fall: the body grows through the nose window, clouds from 2.6 s. The same 3.4 s minimum and
+  the cloud loop with its progress mark while the map loads. LOD1 beyond 22 m. Without the art: the fall only.
+- **Friends in the host's ship.** A match's lobby (`MatchPhase::Lobby`) is the host's ship ([`ShipView`]): the ship
+  shows instead of the map (loaded underneath; the ship has its own render layer, 26, its own lights and camera, and
+  the match's camera sleeps), the match's UI (HUD, minimap, scoreboard) is hidden and the match takes no input.
+  - The host sits in the pilot seat; each guest boards on a guest pad (`SPAWN_PAD_0..7` by player id, a second wave
+    after). Everyone walks with the hub's controller.
+  - Stations open the match's screens: the pilot console the lobby (START MATCH the host's, READY for everyone),
+    comms FRIENDS, the log HISTORY, the locker the Loadout, the bunk Settings; ESC opens the lobby, and ESC on it
+    closes it to walk. The pilot seat seats only the host.
+  - Netcode, on the lobby's own connection (protocol 31): each client sends `ShipPoseUpdate` (feet, facing, seat) at
+    `visitors.send_hz` (15 Hz) on the unreliable `PoseChannel`; the host puts it on that player as `ShipPose`,
+    replicated to everyone; each client draws the others as Rain, easing toward it (`visitors.follow_rate`).
+  - START MATCH: the ship goes and everyone launches together, each in their own pod, the map already loaded. The end
+    of a match brings everyone back to the host's ship. CREATE LOBBY goes straight into the lobby's ship (no launch); a
+    join into a lobby cuts its launch short when the ship shows.
+- **Not yet:** the hatch climb and its sound, callsign tags over the guests, one player per sit spot, seated poses for
+  guests (they stand at the seat), the practice lane's gun.
+- Pinned by: `hub::screens` (a ray onto a screen, the quad, the reading view, texture sizes, a screen per tab),
+  `menu::surface` (texture scale, the pointer on the texture, which screen), `hub::route` (ESC and navbar to each tab's
+  screen), `hub::player` (the camera reads the screen; far moves fade; lobby stations), `hub::launch` (the art parses,
+  keys ease, the pod's axes), `hub::pod` (outside then inside; when the launch plays), `hub` (when the ship shows),
+  `hub::visitors` (pads in waves, our pose, bodies follow), `vetf_net` (ship poses round-trip; protocol 31).

@@ -191,6 +191,7 @@
         thruster_plume_m: 0.9,
         ambient: 320.0,
     ),
-    // Friends in your lobby walking your ship (LAYOUT.md section 4b): planned, not built yet.
-    visitors: (pads: 8, second_wave_s: 1.0, send_hz: 15.0),
+    // Friends in the host's ship during the lobby (LAYOUT.md section 4b): guest pads SPAWN_PAD_0..7 (a second wave
+    // after), each player's pose sent this often and the others' bodies easing toward it.
+    visitors: (pads: 8, second_wave_s: 1.0, send_hz: 15.0, follow_rate: 12.0),
 )

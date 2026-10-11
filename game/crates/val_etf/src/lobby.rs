@@ -31,8 +31,9 @@ impl Plugin for LobbyPlugin {
             (
                 follow_phase,
                 spawn_root,
-                // Esc does nothing here: LEAVE leaves (the screens over the lobby close with Esc as usual).
-                keep_esc.in_set(EscSystems::Top).run_if(screen_on_top(Screen::Lobby)),
+                // Esc does nothing here: LEAVE leaves (the screens over the lobby close with Esc as usual). In the
+                // host's ship Esc closes it to walk the ship (Esc there opens it again).
+                keep_esc.in_set(EscSystems::Top).run_if(screen_on_top(Screen::Lobby)).run_if(not(lobby_in_ship)),
                 buttons,
                 mode_toggle,
                 mag_check_toggle,
@@ -183,9 +184,24 @@ pub fn mode_title(mode: MatchMode) -> &'static str {
 }
 
 /// The lobby is open exactly while the match is in its lobby phase.
-fn follow_phase(matches: Query<&MatchState>, mut screens: ResMut<Screens>) {
+/// The lobby is the host's ship (`hub::visitors`): the lobby screen can be closed to walk it.
+fn lobby_in_ship(ship: Option<Res<crate::hub::ShipView>>) -> bool {
+    ship.is_some_and(|s| s.lobby)
+}
+
+/// The lobby screen opens as the match enters its lobby (and goes as it leaves). In the host's ship it may be closed
+/// to walk the ship; over the map it stays (it is reopened each frame).
+fn follow_phase(
+    matches: Query<&MatchState>,
+    mut screens: ResMut<Screens>,
+    ship: Option<Res<crate::hub::ShipView>>,
+    mut was: Local<bool>,
+) {
     let lobby = matches.iter().next().is_some_and(|m| m.phase == MatchPhase::Lobby);
-    if lobby && !screens.contains(Screen::Lobby) {
+    let entered = lobby && !*was;
+    *was = lobby;
+    let in_ship = ship.is_some_and(|s| s.lobby);
+    if lobby && !screens.contains(Screen::Lobby) && (entered || !in_ship) {
         // Back from a finished match: whatever was open (the ESC menu, a loadout) makes way.
         screens.clear();
         screens.push(Screen::Lobby);

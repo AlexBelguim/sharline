@@ -100,6 +100,8 @@ pub(super) fn spawn_surface(
             Visibility::Hidden,
             NotShadowCaster,
             NotShadowReceiver,
+            // The ship's layer: only the ship's camera sees it.
+            bevy::camera::visibility::RenderLayers::layer(crate::hub::SHIP_LAYER),
             DespawnOnExit(AppState::MainMenu),
         ))
         .id();

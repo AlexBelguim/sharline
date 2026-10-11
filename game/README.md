@@ -16,7 +16,7 @@ cargo test --workspace                  # gameplay math, design-data sync, netco
 Linux needs the usual Bevy packages: `libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev`.
 
 ### The ship (the menu)
-The menu is Rain's spaceship (DIRECTION_LOG 22-23, `art/briefs/ship_hub/LAYOUT.md`, DESIGN_DELTAS 73). The game opens
+The menu is Rain's spaceship (DIRECTION_LOG 22-23, `art/briefs/ship_hub/LAYOUT.md`, DESIGN_DELTAS 73 and 75). The game opens
 in the pilot seat looking out of the canopy at the planet, its moons and the twin suns, with no UI; after 8 s idle
 a faint **ESC** hint fades in (`hub.ron` `boot.esc_hint_delay_s`, 0 = never).
 
@@ -25,10 +25,12 @@ a faint **ESC** hint fades in (`hub.ron` `boot.esc_hint_delay_s`, 0 = never).
 - **Stations (F):** the flight console (PLAY, and Rain sits in the pilot seat), the comms console (FRIENDS), the
   ship's log (HISTORY), the locker (LOADOUT, third person on the mirror pad), the bunk (SETTINGS); the co-pilot
   seat, the sofa and the stools only sit. The F prompt names the station.
-- **The ship console:** one UI with a navbar: **PLAY · LOADOUT · FRIENDS · HISTORY · SETTINGS · QUIT**. **Esc
-  anywhere in the ship** opens it on the last tab (in the pilot seat the view tilts down onto the flight console);
-  Esc again or **ESC CLOSE** closes it. **Q / E** switch tabs, ↑↓ / ←→ / Enter / Tab move inside. In a match Esc
-  is still the in-match menu.
+- **The ship console:** one UI with a navbar: **PLAY · LOADOUT · FRIENDS · HISTORY · SETTINGS · QUIT**, drawn on the
+  ship's own screens (PLAY on the pilot console, FRIENDS on comms, HISTORY on the log, LOADOUT on the locker door,
+  SETTINGS by the bunk); the camera reads the screen and the mouse clicks on it. A navbar pick moves the camera to
+  that tab's screen. **Esc anywhere in the ship** opens it (at a station: that one; elsewhere the last tab's screen,
+  the pilot console first); Esc again or **ESC CLOSE** closes it. **Q / E** switch tabs, ↑↓ / ←→ / Enter / Tab move
+  inside. In a match Esc is still the in-match menu. With the greybox ship the console draws over the view.
 - **PLAY:** the star map (the big planet and four moons), the map cards of the picked body (thumbnail, modes,
   seats; **WIP**, **TEST** and **INCOMING** tags), a **MODE** picker that only offers the map's modes (TDM, FFA,
   SKYSHOT, LAUNCHERS, the gun range), and **CREATE LOBBY** (**LAUNCH** for the range). The side panel is **HOST**
@@ -39,8 +41,12 @@ a faint **ESC** hint fades in (`hub.ron` `boot.esc_hint_delay_s`, 0 = never).
   mode takes it, its points against that mode's total) and **EDIT LOADOUT** (the Loadout screen).
 - **FRIENDS / HISTORY:** COMMS' panels in the console (F7 still opens COMMS anywhere). **SETTINGS:** a card per
   Settings tab. **QUIT:** quit to desktop after a second click.
-- **Launch:** hosting or joining plays the drop-pod shot (at least 3.4 s, longer while the map loads, with a small
-  progress mark) instead of a loading screen; after the match you are back in the pilot seat.
+- **Lobby = the host's ship:** while a match is in its lobby everyone is in the host's ship, walking (the host in the
+  pilot seat, guests on the aisle's pads); the pilot console (or Esc) opens the lobby (Esc closes it again), comms
+  FRIENDS, the log HISTORY, the locker the Loadout, the bunk Settings.
+- **Launch:** START MATCH (or joining a match, the range) plays the drop-pod shot instead of a loading screen: the
+  ship and the pod leaving its belly from outside, then inside the pod falling through the clouds (at least 3.4 s,
+  longer while the map loads, with a small progress mark). After the match you are back in the ship.
 - **The ship's art** is `assets/maps/ship/ship_interior.glb` with `sockets.json` and `collision.json` (see
   `../assets/maps/ship/README.md`); `assets/maps/ship/ship_greybox.ron` stands in if they are missing.
 - **Free-for-all:** everyone against everyone, first to 25 kills (`ffa` in `rules.ron`). No teams and no SWITCH

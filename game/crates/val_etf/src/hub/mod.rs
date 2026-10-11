@@ -1,6 +1,8 @@
 //! The ship hub (DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3): the menu is Rain's ship.
 //!
-//! - [`ship`]: the scene while the menu is up (`AppState::MainMenu`): the art's ship ([`art`]:
+//! - [`ShipView`]: the ship is on screen in the menu (`AppState::MainMenu`) and in a match's lobby, where friends
+//!   visit the host's ship ([`visitors`]); leaving it for the match plays the launch ([`pod`]).
+//! - [`ship`]: the scene while it is shown: the art's ship ([`art`]:
 //!   `maps/ship/ship_interior.glb`, its `sockets.json` and `collision.json`) or, while that is missing, the
 //!   [`greybox`] (`maps/ship/ship_greybox.ron`); the suns and room lights, the ship and sky cameras.
 //! - [`sky`]: the planet, the moons, the twin suns and the stars, as shader spheres on the sky layer.
@@ -9,7 +11,7 @@
 //! - [`route`]: the console's routing (ESC anywhere, F at a station). The console itself is the menu (`menu`).
 //! - [`maps`]: the map registry PLAY reads (`data/maps.ron` and `data/maps_*.ron`).
 //! - [`pod`]: the drop-pod launch that hides the map load.
-//! - [`visitors`]: the plan for friends walking your ship (not built yet).
+//! - [`visitors`]: friends in the host's ship during the lobby: their replicated poses, drawn walking.
 //! - [`data`]: `data/hub.ron`, every number of the hub.
 
 pub mod art;
@@ -27,6 +29,68 @@ pub mod visitors;
 
 use crate::AppState;
 use bevy::prelude::*;
+use vetf_net::{MatchPhase, MatchState};
+
+/// The ship's own render layer (its meshes, its lights, its camera): in a lobby the match's map is loaded too, and
+/// neither may see the other.
+pub const SHIP_LAYER: usize = 26;
+
+/// Whether the ship is on screen: the menu, or a match's lobby (the host's ship, friends walking it).
+#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ShipView {
+    pub shown: bool,
+    /// The ship is the lobby of a match (`MatchPhase::Lobby`): stations open the match's screens, not the console.
+    pub lobby: bool,
+}
+
+/// The ship appears or goes (a lobby's ship and the menu's are separate showings).
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShipEdge {
+    Shown { lobby: bool },
+    Hidden { was_lobby: bool },
+}
+
+/// What the ship view should be: shown in the menu and in a match's lobby.
+pub fn ship_view_for(state: AppState, in_lobby: bool) -> ShipView {
+    let lobby = state == AppState::InGame && in_lobby;
+    ShipView { shown: state == AppState::MainMenu || lobby, lobby }
+}
+
+/// The edges from one view to the next: a change of showing hides the old ship before the new one shows.
+pub fn ship_edges(from: ShipView, to: ShipView) -> Vec<ShipEdge> {
+    let mut out = Vec::new();
+    if from == to {
+        return out;
+    }
+    if from.shown {
+        out.push(ShipEdge::Hidden { was_lobby: from.lobby });
+    }
+    if to.shown {
+        out.push(ShipEdge::Shown { lobby: to.lobby });
+    }
+    out
+}
+
+/// Run condition: the ship is on screen.
+pub fn ship_shown(view: Res<ShipView>) -> bool {
+    view.shown
+}
+
+fn follow_ship_view(
+    state: Res<State<AppState>>,
+    matches: Query<&MatchState>,
+    mut view: ResMut<ShipView>,
+    mut edges: MessageWriter<ShipEdge>,
+) {
+    let in_lobby = matches.iter().any(|m| m.phase == MatchPhase::Lobby);
+    let want = ship_view_for(*state.get(), in_lobby);
+    for e in ship_edges(*view, want) {
+        edges.write(e);
+    }
+    if *view != want {
+        *view = want;
+    }
+}
 
 /// The hub's frame: the scene's upkeep, input, the camera, then the overlays.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -68,7 +132,11 @@ impl Plugin for HubPlugin {
             .insert_resource(player::ShipLevel(std::sync::Arc::new(level)))
             .insert_resource(ShipGreybox(greybox))
             .init_resource::<route::ConsoleState>()
+            .init_resource::<ShipView>()
+            .add_message::<ShipEdge>()
             .configure_sets(Update, (HubSet::Scene, HubSet::Input, HubSet::Camera, HubSet::Ui).chain())
+            .add_systems(Update, follow_ship_view.in_set(HubSet::Scene).before(ShipEdges))
+            .configure_sets(Update, ShipEdges.in_set(HubSet::Scene))
             // After the menu's keyboard (ESC opens or closes the console there) and before the screens draw.
             .configure_sets(Update, HubSet::Input.after(crate::screens::EscSystems::Base));
         sky::plugin(app);
@@ -76,7 +144,44 @@ impl Plugin for HubPlugin {
         player::plugin(app);
         pod::plugin(app);
         launch::plugin(app);
+        visitors::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());
+    }
+}
+
+/// The systems that answer [`ShipEdge`]s (after the view is followed).
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ShipEdges;
+
+/// Every entity of a showing of the ship (despawned when it goes).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ShipScene;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The ship shows in the menu and in a match's lobby; menu to lobby (a join, a CREATE LOBBY) goes through the
+    /// connecting screen, and a lobby back to the menu (LEAVE) is a new showing.
+    #[test]
+    fn the_ship_shows_in_the_menu_and_the_lobby() {
+        let menu = ship_view_for(AppState::MainMenu, false);
+        let lobby = ship_view_for(AppState::InGame, true);
+        let live = ship_view_for(AppState::InGame, false);
+        let connecting = ship_view_for(AppState::Connecting, true);
+        assert_eq!((menu.shown, menu.lobby), (true, false));
+        assert_eq!((lobby.shown, lobby.lobby), (true, true));
+        assert!(!live.shown && !connecting.shown);
+        assert_eq!(ship_edges(menu, connecting), [ShipEdge::Hidden { was_lobby: false }]);
+        assert_eq!(ship_edges(connecting, lobby), [ShipEdge::Shown { lobby: true }]);
+        assert_eq!(ship_edges(lobby, live), [ShipEdge::Hidden { was_lobby: true }], "START: the launch");
+        assert_eq!(ship_edges(live, lobby), [ShipEdge::Shown { lobby: true }], "the match ends: back in the ship");
+        assert_eq!(
+            ship_edges(lobby, ship_view_for(AppState::MainMenu, false)),
+            [ShipEdge::Hidden { was_lobby: true }, ShipEdge::Shown { lobby: false }],
+            "LEAVE: back to your own ship"
+        );
+        assert!(ship_edges(menu, menu).is_empty());
     }
 }
 

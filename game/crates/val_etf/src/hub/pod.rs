@@ -9,6 +9,10 @@
 //! still loading (the match not up yet, or its scenes still coming in), it keeps falling through clouds with a small
 //! progress mark; once both are done the view fades to the spawn. A failed join cuts straight back to the ship.
 //!
+//! When it plays: leaving the ship for a match. CREATE LOBBY goes straight into the lobby, which is the host's ship
+//! again, so no launch then; START MATCH launches everyone from the lobby's ship, each in their own pod, the map
+//! already loaded underneath; a join launches at once and is cut short if it lands in a lobby (the host's ship).
+//!
 //! It draws on its own layer with its own camera into an image shown over everything, so the connecting screen, the
 //! match's first frames, the HUD and the lobby stay hidden under it. Scripted runs (`--screenshot`, `--demo-ui`,
 //! `--exit-after`) skip it.
@@ -39,7 +43,7 @@ const POD_Z: i32 = 900;
 const BODY_DISTANCE: f32 = 500.0;
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(OnExit(AppState::MainMenu), start_pod)
+    app.add_systems(Update, start_pod.in_set(super::ShipEdges).after(super::ship::ShipSpawned))
         .add_systems(Update, (follow_match_map, run_pod, tune_pod_lights).chain().run_if(resource_exists::<Pod>));
 }
 
@@ -159,6 +163,12 @@ pub fn pod_frame(spec: &super::data::PodSpec, t: f32, ready: bool, leaving: Opti
     }
 }
 
+/// The ship went: does the launch play? Not back in the menu (a LEAVE, a failed join); not when the ship went for a
+/// lobby that is the host's ship again (CREATE LOBBY); yes from a lobby's ship (START) or into a match.
+pub fn launches(state: AppState, was_lobby: bool, match_in_lobby: bool) -> bool {
+    state != AppState::MainMenu && (was_lobby || !match_in_lobby)
+}
+
 /// The shot may end: the map is in (or the shot gave up waiting) and it has played its minimum.
 pub fn pod_may_leave(spec: &super::data::PodSpec, t: f32, ready: bool) -> bool {
     t >= spec.min_s && (ready || t >= spec.give_up_s)
@@ -197,7 +207,17 @@ fn start_pod(
     existing: Option<Res<Pod>>,
     art: Option<Res<LaunchArt>>,
     mut std_materials: ResMut<Assets<StandardMaterial>>,
+    (mut edges, state, matches): (MessageReader<super::ShipEdge>, Res<State<AppState>>, Query<&vetf_net::MatchState>),
 ) {
+    let Some(was_lobby) = edges.read().find_map(|e| match e {
+        super::ShipEdge::Hidden { was_lobby } => Some(*was_lobby),
+        super::ShipEdge::Shown { .. } => None,
+    }) else {
+        return;
+    };
+    if !launches(*state.get(), was_lobby, matches.iter().any(|m| m.phase == vetf_net::MatchPhase::Lobby)) {
+        return;
+    }
     if cli.automated() || existing.is_some() || session.role == Role::Offline {
         return;
     }
@@ -488,7 +508,7 @@ fn run_pod(
     session: Res<Session>,
     scenes: Query<&WorldAssetRoot>,
     mut pod: ResMut<Pod>,
-    launch: Option<Res<LaunchArt>>,
+    (launch, ship): (Option<Res<LaunchArt>>, Res<super::ShipView>),
     mut transforms: Query<&mut Transform>,
     mut visibility: Query<&mut Visibility, (Without<PodProgress>, Without<PodShade>)>,
     mut projections: Query<&mut Projection>,
@@ -504,8 +524,9 @@ fn run_pod(
     let spec = &hub.drop_pod;
     pod.t += time.delta_secs();
     let t = pod.t;
-    // A failed join (or a host error) is back in the ship: the shot ends at once.
-    if *state.get() == AppState::MainMenu {
+    // A failed join (or a host error) is back in the ship, or a join landed in a lobby (the host's ship): the shot
+    // ends at once.
+    if *state.get() == AppState::MainMenu || ship.lobby {
         commands.entity(pod.root).despawn();
         commands.entity(pod.overlay).despawn();
         commands.remove_resource::<Pod>();
@@ -642,6 +663,15 @@ mod tests {
         let leaving = pod_frame(&spec, spec.min_s + spec.fade_out_s * 0.5, true, Some(spec.min_s));
         assert!(!leaving.progress && leaving.black > 0.4 && !leaving.done);
         assert!(pod_frame(&spec, spec.min_s + spec.fade_out_s, true, Some(spec.min_s)).done);
+    }
+
+    /// START launches from the lobby's ship; CREATE LOBBY goes straight to it; LEAVE and a failed join do not launch.
+    #[test]
+    fn the_launch_plays_when_leaving_the_ship_for_a_match() {
+        assert!(launches(AppState::InGame, true, false), "START MATCH");
+        assert!(!launches(AppState::Connecting, false, true), "CREATE LOBBY: the lobby is a ship");
+        assert!(launches(AppState::Connecting, false, false), "a join (its match not known yet), the range");
+        assert!(!launches(AppState::MainMenu, true, false), "LEAVE");
     }
 
     /// With the art the shot opens outside for `exterior_s` (the art's cameras played to `exterior_art_end_s`), then

@@ -279,15 +279,16 @@ pub struct PodSpec {
     pub give_up_s: f32,
 }
 
-/// Friends in your lobby walking your ship (LAYOUT.md section 4b): not built yet, the plan's numbers.
+/// Friends in the host's ship during the lobby (LAYOUT.md section 4b, `visitors.rs`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct VisitorSpec {
     /// Guest pads: `SPAWN_PAD_1` .. `SPAWN_PAD_<pads>`.
     pub pads: usize,
     /// Guests past the pads (the 16-player raids) take them again in a second wave this much later.
     pub second_wave_s: f32,
-    /// Position updates of walking guests (Hz).
+    /// Each player sends its pose this often (Hz); the others' bodies ease toward it at this rate (per second).
     pub send_hz: f32,
+    pub follow_rate: f32,
 }
 
 impl HubData {

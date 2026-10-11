@@ -10,16 +10,17 @@
 //! - **The camera** eases over `camera.blend_s` between the boot view, a station's `CAM_<id>` framing and her eye; the
 //!   sky camera turns with it.
 
-use super::HubSet;
 use super::data::HubData;
 use super::greybox::{Fov, ShipSockets, Socket};
 use super::route::{ConsoleState, StationUse, aimed_station, ease, esc_hint_alpha};
 use super::screens::ShipScreens;
 use super::ship::{ShipCamera, SkyCamera};
-use crate::AppState;
+use super::{HubSet, ShipEdge, ShipEdges, ShipScene, ShipView, ship_shown};
 use crate::client::BindDevices;
 use crate::config::{Cli, Data};
+use crate::net::{Role, Session};
 use crate::screens::Screens;
+use crate::screens::{CommsTab, Screen, SettingsTab};
 use crate::settings::{Action, Settings, rad_per_count};
 use crate::ui_kit::*;
 use bevy::input::mouse::AccumulatedMouseMotion;
@@ -33,8 +34,7 @@ use vetf_sim::movement::{MoveModifiers, MoveState};
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<HubCursor>()
         .init_resource::<CameraBlend>()
-        .add_systems(OnEnter(AppState::MainMenu), (enter_ship, spawn_overlays))
-        .add_systems(OnExit(AppState::MainMenu), |mut cursor: ResMut<HubCursor>| cursor.0 = false)
+        .add_systems(Update, (enter_ship, spawn_overlays, leave_ship).in_set(ShipEdges).after(super::ship::ShipSpawned))
         .add_systems(
             Update,
             (
@@ -42,7 +42,7 @@ pub(super) fn plugin(app: &mut App) {
                 (place_camera, mirror_rain).chain().in_set(HubSet::Camera),
                 (esc_hint, interact_prompt).in_set(HubSet::Ui),
             )
-                .run_if(in_state(AppState::MainMenu)),
+                .run_if(ship_shown),
         );
 }
 
@@ -108,13 +108,82 @@ pub fn walk_data(data: &GameData, hub: &HubData) -> GameData {
     d
 }
 
-fn enter_ship(mut commands: Commands, hub: Res<HubData>, data: Res<Data>, mut blend: ResMut<CameraBlend>) {
-    // Back in the pilot seat with the boot view (the console stays as the menu left it: closed, or open on PLAY to
-    // show why a session ended).
+/// The ship shows: in your own ship (the menu) you are back in the pilot seat with the boot view (the console stays
+/// as the menu left it: closed, or open on PLAY to show why a session ended). In a lobby the host sits in the pilot
+/// seat; a guest boards and stands on a guest pad (`SPAWN_PAD_*`, by the guests' order: [`super::visitors`]).
+#[allow(clippy::too_many_arguments)]
+fn enter_ship(
+    mut edges: MessageReader<ShipEdge>,
+    mut commands: Commands,
+    hub: Res<HubData>,
+    data: Res<Data>,
+    session: Res<Session>,
+    sockets: Res<ShipSockets>,
+    players: Query<(&vetf_net::PlayerId, &vetf_net::PlayerInfo, Has<lightyear::prelude::Controlled>)>,
+    mut blend: ResMut<CameraBlend>,
+) {
+    let Some(lobby) = edges.read().find_map(|e| match e {
+        ShipEdge::Shown { lobby } => Some(*lobby),
+        ShipEdge::Hidden { .. } => None,
+    }) else {
+        return;
+    };
     let boot = hub.station(&hub.boot.station).unwrap_or(0);
-    commands.insert_resource(HubPlayer::seated(boot));
+    let mut player = HubPlayer::seated(boot);
+    if lobby && session.role != Role::Host {
+        let mut ids: Vec<(u64, bool)> =
+            players.iter().filter(|(_, i, _)| !i.bot).map(|(id, _, me)| (id.0, me)).collect();
+        ids.sort_by_key(|(id, _)| *id);
+        // The guests' order: by player id (the host's own place in it is never a pad's).
+        let mine = ids.iter().position(|(_, me)| *me).unwrap_or(ids.len());
+        let pads = sockets.spawn_pads();
+        if let Some((pad, _)) = super::visitors::visitor_pad(mine, pads.len(), hub.visitors.second_wave_s)
+            && let Some(at) = pads.get(pad)
+        {
+            let feet = Vec3::new(at.pos.x, 0.0, at.pos.z);
+            player.view = HubView::Walking;
+            player.mv = MoveState::spawn(feet, 0.0);
+            player.prev = feet;
+            player.yaw = at.yaw();
+        }
+    }
+    commands.insert_resource(player);
     commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
     *blend = CameraBlend::default();
+}
+
+/// The ship goes: the pointer is the match's again.
+fn leave_ship(mut edges: MessageReader<ShipEdge>, mut cursor: ResMut<HubCursor>) {
+    if edges.read().any(|e| matches!(e, ShipEdge::Hidden { .. })) {
+        cursor.0 = false;
+    }
+}
+
+/// In a lobby (the host's ship) a station opens the match's own screen for its tab: the pilot console the lobby,
+/// comms FRIENDS, the log HISTORY, the locker the Loadout, the bunk Settings.
+pub fn lobby_screen(tab: super::route::ConsoleTab) -> Option<Screen> {
+    use super::route::ConsoleTab as T;
+    match tab {
+        T::Play => Some(Screen::Lobby),
+        T::Loadout => Some(Screen::Loadout),
+        T::Friends => Some(Screen::Comms(CommsTab::Friends)),
+        T::History => Some(Screen::Comms(CommsTab::History)),
+        T::Settings => Some(Screen::Settings(SettingsTab::Gameplay)),
+        T::Quit => None,
+    }
+}
+
+/// F at a station in a lobby: its screen, and its seat (the pilot seat is the host's: a guest gets the lobby without
+/// sitting).
+pub fn use_station_in_lobby(hub: &HubData, i: usize, player: &mut HubPlayer, screens: &mut Screens, host: bool) {
+    let Some(st) = hub.stations.get(i) else { return };
+    if st.sit && (host || !st.host_only) {
+        player.view = HubView::Seated(i);
+        player.head = Vec2::ZERO;
+    }
+    if let Some(s) = st.tab.and_then(lobby_screen) {
+        screens.push(s);
+    }
 }
 
 /// The boot view: `BOOT_CAM`, a little more up, at `camera.boot_fov_h_deg` across.
@@ -199,15 +268,16 @@ fn control(
     hub: Res<HubData>,
     data: Res<Data>,
     sockets: Res<ShipSockets>,
-    screens: Res<Screens>,
+    mut screens: ResMut<Screens>,
     level: Option<Res<ShipLevel>>,
     walk: Option<Res<HubWalkData>>,
     mut console: ResMut<ConsoleState>,
     mut cursor: ResMut<HubCursor>,
     player: Option<ResMut<HubPlayer>>,
-    mouse: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
+    (mouse, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
+    (view, session): (Res<ShipView>, Res<Session>),
 ) {
+    let host = session.role == Role::Host;
     let (Some(mut player), Some(level), Some(walk)) = (player, level, walk) else { return };
     let dt = time.delta_secs();
     let blocked = console.open || !screens.is_empty();
@@ -249,9 +319,15 @@ fn control(
                 player.head = Vec2::ZERO;
                 player.view = HubView::Walking;
             } else if interact && hub.stations.get(i).is_some_and(|st| st.tab.is_some()) {
-                // F looking at the seat's console (the flight console): the same as ESC.
+                // F looking at the seat's console (the flight console): the same as ESC (in a lobby: the lobby).
                 let tab = hub.stations[i].tab.unwrap_or_default();
-                console.open_at_station(i, tab);
+                if view.lobby {
+                    if let Some(s) = lobby_screen(tab) {
+                        screens.push(s);
+                    }
+                } else {
+                    console.open_at_station(i, tab);
+                }
             }
         }
         HubView::Walking => {
@@ -271,11 +347,15 @@ fn control(
                 player.mv = mv;
             }
             let eye = player.mv.eye_pos();
-            let view = frame.view_dir();
+            let look = frame.view_dir();
             let reach = &data.interact;
-            player.aimed = aimed_on_deck(eye, view, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
+            player.aimed = aimed_on_deck(eye, look, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
             if interact && let Some(i) = player.aimed {
-                use_station(&hub, i, &mut player, &mut console);
+                if view.lobby {
+                    use_station_in_lobby(&hub, i, &mut player, &mut screens, host);
+                } else {
+                    use_station(&hub, i, &mut player, &mut console);
+                }
             }
         }
     }
@@ -488,10 +568,13 @@ struct PromptLabel;
 #[derive(Component, Clone, Copy)]
 struct Fade(Color);
 
-fn spawn_overlays(mut commands: Commands, fonts: Res<UiFonts>) {
+fn spawn_overlays(mut edges: MessageReader<ShipEdge>, mut commands: Commands, fonts: Res<UiFonts>) {
+    if !edges.read().any(|e| matches!(e, ShipEdge::Shown { .. })) {
+        return;
+    }
     commands.spawn((
         ScreenFade,
-        DespawnOnExit(AppState::MainMenu),
+        ShipScene,
         Pickable::IGNORE,
         GlobalZIndex(800),
         Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
@@ -516,7 +599,7 @@ fn spawn_overlays(mut commands: Commands, fonts: Res<UiFonts>) {
     };
     commands.spawn((
         EscHint,
-        DespawnOnExit(AppState::MainMenu),
+        ShipScene,
         Pickable::IGNORE,
         Node {
             column_gap: px(8),
@@ -531,7 +614,7 @@ fn spawn_overlays(mut commands: Commands, fonts: Res<UiFonts>) {
     ));
     commands.spawn((
         Prompt,
-        DespawnOnExit(AppState::MainMenu),
+        ShipScene,
         Pickable::IGNORE,
         Visibility::Hidden,
         Node {
@@ -765,6 +848,31 @@ mod tests {
         let eye = Vec3::new(0.0, 1.6, 0.0);
         assert_eq!(aimed_on_deck(eye, Vec3::new(0.0, 0.3, -1.0), &points, 2.2, 25.0), Some(0), "the seat ahead");
         assert_eq!(aimed_on_deck(eye, Vec3::X, &points, 2.2, 25.0), Some(1));
+    }
+
+    /// In a lobby the stations open the match's screens; the pilot seat seats only the host.
+    #[test]
+    fn lobby_stations_open_the_matchs_screens() {
+        let (hub, _) = setup();
+        let mut screens = Screens::default();
+        let mut p = HubPlayer::seated(0);
+        p.view = HubView::Walking;
+        let pilot = hub.station("pilot_seat").unwrap();
+        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, false);
+        assert_eq!((p.view, screens.top()), (HubView::Walking, Some(Screen::Lobby)), "a guest stands; the lobby opens");
+        screens.clear();
+        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, true);
+        assert_eq!(p.view, HubView::Seated(pilot), "the host sits");
+        screens.clear();
+        p.view = HubView::Walking;
+        use_station_in_lobby(&hub, hub.station("comms").unwrap(), &mut p, &mut screens, false);
+        assert_eq!(screens.top(), Some(Screen::Comms(CommsTab::Friends)));
+        assert_eq!(lobby_screen(crate::hub::route::ConsoleTab::Loadout), Some(Screen::Loadout));
+        assert_eq!(lobby_screen(crate::hub::route::ConsoleTab::Quit), None);
+        let sofa = hub.station("sofa_1").unwrap();
+        screens.clear();
+        use_station_in_lobby(&hub, sofa, &mut p, &mut screens, false);
+        assert_eq!((p.view, screens.top()), (HubView::Seated(sofa), None), "anyone sits on the sofa");
     }
 
     /// The controller walks the ship at the hub's speed, not the match's jog.

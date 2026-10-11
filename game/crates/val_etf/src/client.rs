@@ -305,8 +305,16 @@ fn esc_in_match(
     mut screens: ResMut<Screens>,
     me: Query<&PlayerItems, With<Controlled>>,
     editor: Option<Res<crate::build_editor::EditorActive>>,
+    ship: Option<Res<crate::hub::ShipView>>,
 ) {
     if editor.is_some_and(|e| e.0) {
+        return;
+    }
+    // In the lobby's ship Esc opens the lobby (the host's console), not the match's ESC menu.
+    if ship.is_some_and(|s| s.lobby) {
+        if esc.take() {
+            screens.push(crate::screens::Screen::Lobby);
+        }
         return;
     }
     if esc.take() {
@@ -447,6 +455,7 @@ fn gather_input(
     editor: Option<Res<crate::build_editor::EditorActive>>,
     me: Query<(&PlayerLoadout, &PlayerItems, Option<&Vitals>, Option<&PlayerWeapon>), With<Controlled>>,
     mut control: ResMut<LocalControl>,
+    ship: Option<Res<crate::hub::ShipView>>,
     mut logged: Local<Option<(f32, u32)>>,
     mut grenade_demo_entered: Local<Option<f32>>,
 ) {
@@ -465,7 +474,9 @@ fn gather_input(
         let deg = rad_per_count(m.cm_per_360, m.dpi).to_degrees();
         info!("look: {} cm/360 at {} DPI = {deg:.4} deg per count", m.cm_per_360, m.dpi);
     }
-    if control.paused || !screens.is_empty() || editing {
+    // The lobby in the host's ship: the hub walks Rain there; the match takes nothing.
+    let in_ship = ship.is_some_and(|s| s.lobby);
+    if control.paused || !screens.is_empty() || editing || in_ship {
         control.movement = Vec2::ZERO;
         control.held = 0;
         control.latched = Buttons::THROW_CANCEL;
