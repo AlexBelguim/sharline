@@ -506,7 +506,7 @@ mod tests {
         let (l, mut h, mut halo, mut w) = hurt_player(&d);
         let (hp, rounds) = (h.hp, w.rounds.clone());
         let cap = l.weapon.mag_capacity;
-        let mut throws = ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0 };
+        let mut throws = ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0, ..Default::default() };
         let target = RewardTarget {
             health: &mut h,
             halo: &mut halo,
@@ -516,7 +516,7 @@ mod tests {
             throws: &mut throws,
         };
         assert_eq!(apply_rewards(&[StreakReward::Grenade], target), [StreakReward::Grenade]);
-        assert_eq!(throws, ThrowKit { smoke: 2, molotov: 1, grenade: 1, knife: 0 });
+        assert_eq!(throws, ThrowKit { smoke: 2, molotov: 1, grenade: 1, knife: 0, ..Default::default() });
         assert_eq!((h.hp, w.rounds.clone()), (hp, rounds));
         let target = RewardTarget {
             health: &mut h,

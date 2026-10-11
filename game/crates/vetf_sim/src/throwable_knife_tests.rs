@@ -31,7 +31,7 @@ fn picks_roundtrip() {
         }
     }
     assert_eq!(decode_throw_pick(0), None);
-    assert_eq!(decode_throw_pick(5), None);
+    assert_eq!(decode_throw_pick(ThrowKind::ALL.len() as u8 + 1), None);
     assert_eq!(ThrowKind::Knife.button(), 0, "no key of its own: the wheels pick it");
     let mut kit = ThrowKit { knife: 1, ..Default::default() };
     assert!(kit.pick_up_knife(2) && !kit.pick_up_knife(2), "carry at most two");

@@ -177,4 +177,52 @@
         carry_max: 2,
         slash: (total_s: 0.45, hit_s: 0.15, range_m: 2.2, fan_deg: 12.0, damage: (head: 60.0, torso: 50.0, arms: 40.0, legs: 40.0)),
     ),
+    // The EMP grenade (throwables round; players are robots, DIRECTION_LOG 24; vetf_sim/src/emp.rs). A canister on a
+    // fuse (it bounces and rolls like the hand grenade) whose pulse stuns every robot whose chest is within radius_m
+    // of it, through at most pierce_m of solid in all along the line (a thin wall or a door; not a building). No
+    // damage, and the halo keeps its shield: the pulse holds the halo's regen until the stun is over instead.
+    // Strength: full within full_m, falling to edge_power at radius_m. The stun lasts min_s (edge) to max_s (full).
+    // While it lasts: the jetpack is jammed, the robot moves `slow` x strength slower (a Phase core, which resists
+    // slows, takes phase_slow_mult of that), its view sways up to sway_deg at about sway_hz, and its HUD is
+    // scrambled. The thrower and their teammates take team_power of the strength.
+    emp: (
+        fuse_s: 1.8,
+        radius_m: 8.0,
+        full_m: 3.0,
+        edge_power: 0.35,
+        pierce_m: 0.35,
+        min_s: 3.0,
+        max_s: 5.0,
+        slow: 0.35,
+        phase_slow_mult: 0.5,
+        sway_deg: 2.5,
+        sway_hz: 0.6,
+        team_power: 0.5,
+    ),
+    // The corrosive gas grenade (throwables round; vetf_sim/src/gas.rs): nanite gas that eats robot plating. The
+    // canister pops once it lies still or after fuse_s (in the air: on the ground up to lift_m below). The gas fills
+    // volume_m3 of open space in cells of cell_m, nearest first, up to walls and shut doors, through doorways and
+    // corridors (a flood fill, never through a wall): in a building it fills the room, then spills out of its doors;
+    // in the open it is a low, wide cloud (a step up counts up_weight steps across; down_weight a step down: it
+    // sinks). No cell past reach_m across, height_m above or drop_m below the pop. It spreads to all of it over
+    // spread_s, holds hold_s, thins out over fade_s, and stops hurting below min_density. Anyone whose middle is in it
+    // corrodes: dps in pulses of pulse_s straight to health on `zone` (the halo is an energy field; the nanites eat
+    // the plating under it, so the arcs neither soak it nor wait to regen for it), the thrower and teammates too, as
+    // in fire. A view inside it is impaired (a sickly tint, blur and grime). Bots walk out of it.
+    gas: (
+        fuse_s: 1.4,
+        lift_m: 2.5,
+        volume_m3: 420.0,
+        cell_m: 0.75,
+        up_weight: 3.0,
+        down_weight: 1.0,
+        reach_m: 14.0,
+        height_m: 4.5,
+        drop_m: 3.0,
+        spread_s: 3.0,
+        hold_s: 10.0,
+        fade_s: 3.0,
+        min_density: 0.2,
+        damage: (dps: 8.0, pulse_s: 0.5, zone: torso),
+    ),
 )
