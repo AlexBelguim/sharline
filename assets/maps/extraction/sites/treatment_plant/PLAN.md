@@ -1,0 +1,219 @@
+# Water treatment plant (L3): phase-A plan
+
+![site plan](plan.png)
+
+`plan.py` draws `plan.png` and writes `plan.json` from the built layout (`../../data/layout_build.json`) plus the
+site data in the script. Design metres: x east, y north, z up from the plant yard. Phase B builds from `plan.json`.
+
+Sources: `design/maps/extraction/LAYOUT.md` ("Water treatment plant — L3", C3 Weir, L1/L3/L11, K3/K7/K9, Z2), the
+concept art `art/briefs/showhome_v3_handoff/concept_areas/05_treatment_plant_*.png` and `04_weir_*.png`, and the
+greybox already on the map. The concept art sets the mood and materials; the layout sets the positions.
+
+## The user's answers (2026-10-11), built in
+
+| Question | Answer | In this plan |
+|---|---|---|
+| Walk on tank rims and walkways? | Yes | Rims +1.5 (0.6 m wide), bridges and basin catwalks +1.5, all railed and walkable. |
+| Tank water? | No entry for now | Invisible player clips over every tank and basin lane, as on the river; bullets and grenades pass. |
+| Control building? | The plant's POI and loot hotspot | Three floors and a roof, the best loot, two ways up. |
+| The weir crossing? | The plant overlooks it; the crossing gets cover, "not safe but some obstacles to hide behind" | A 3.2 m deck with seven cover pieces, alternating sides, mixed heights; no wall, no gate on the weir. |
+
+## The site
+
+5.3 ha inside a 2.4 m green palisade (the west fence follows the river's east bank). Players enter by:
+
+| Id | Where | What |
+|---|---|---|
+| K7 | north, (857, 396) | The main vehicle gate (layout K7), open, at the end of the plant road from the Old Road crossroads (K9). |
+| GW | west, (641, 317) | The weir gate: the weir's east landing. |
+| GE | east, (902, 250) | **Proposed:** a service gate jammed half open (1.6 m), toward the substation track and the east spawns. |
+| B1 | north, (712, 391) | A breach: three palisade panels down, from the riverbank path and the plant woods. |
+| B2 | west, (649, 272) | The outfall culvert: the outfall channel runs under the fence through a broken grate (crouch). |
+
+A ring road (6 m, gravel and concrete) loops the tank field: the north lane along the fence, the east lane past the
+digesters, the south lane between the tanks and the drying beds, the west lane between the pump house and the
+primary clarifiers. **Change from the layout:** the layout's internal road ran straight south from the gate
+through the control building's footprint; the control building moves 6 m south and the road becomes this loop.
+
+### Structures
+
+| Id | Structure | Size (m) | Height | In? | Purpose and play |
+|---|---|---|---|---|---|
+| CB | Control building | 42 x 30 | floors 0 / 3.5 / 7, roof 10.5 | yes | The stronghold and loot hotspot. Ground: lobby, lab, lockers, mess. First: three offices, a meeting room, the server room. Second: the control room (ribbon windows west and south over the tanks) and the supervisor's office. Roof with a 1.1 m parapet and HVAC boxes for cover. |
+| T | Stair tower (CB) | 8 x 8 | top landing 13.5 | yes | Open steel stairs outside the SW corner to every floor and the roof: the second way up, so the building cannot be held from one stairwell. |
+| PH | Inlet pump house | 30 x 28 | basement -3, hall 0, mezzanine 3.5, roof 7 | yes | Brick and concrete hall at the weir: four pumps on plinths, a mezzanine on the north wall, the wet-well basement (dark, flashlight play) under a hatch and stairs, a roof with a parapet (ladder inside, cage ladder on the east wall). It holds the weir crossing: L3, 35-83 m. |
+| SA | Screen annex | 16 x 8 | 4 | yes | Inlet works north of the pump house: bar screens over the inlet channel, half-open sides, a skip. |
+| GH | Weir gate house | 9 x 9 | 3.6 | yes | The sluice controls beside the weir's landing; it shelters the landing from the pump-house roof. |
+| P1, P2 | Primary clarifiers | Ø 30 | rim 1.5 | rims, bridges | Round tanks with a full-width railed bridge to the drive housing; curved rim cover; steps up at both bridge ends. P2's bridge looks down the weir (92 m). |
+| S1, S2 | Secondary clarifiers | Ø 28 | rim 1.5 | rims, bridges | As the primaries; algae-green water; S2's railing is broken and bent out. |
+| AB | Aeration basin | 66 x 56 | wall 1.0, catwalks 1.5 | walls, catwalks | Four lanes of water at -3, catwalks on the three dividers and a gantry along the north end; lane 3's catwalk has collapsed half-way into the water (go around). A long internal lane with sight across the plant. |
+| BL | Blower house | 18 x 14 | 5 | yes | Three blowers and a switchboard; cover between the basin and the digesters. |
+| DG1, DG2 | Digesters | Ø 16 | 20 | no | The two silver eggs: the landmark, hard cover. |
+| T | Digester stair tower | 8 x 8 | gallery 12 | yes | Stairs between the eggs to the gas-pipe bridge and gallery rings at +12; the flight above has collapsed (no 20 m nest). |
+| BH, GHD | Boiler house, gas holder | 14 x 14, Ø 10 | 6, 6 | BH yes | Heat for the digesters, a 14 m chimney; the low dome is cover. |
+| BEDS | Six sludge drying beds | 22 x 46 each | walls 0.8 | yes | Rows of crouch cover on the south side; the dry sludge floor is walkable. |
+| PS | Sludge press shed | 17 x 32 | 7, platform 2.5 | yes | Two belt presses on a platform, a conveyor to a skip. |
+| WS | Workshop and garage | 17 x 32 | 6, mezzanine 3 | yes | Roller door onto the east lane, a pickup, benches, an office mezzanine. |
+| CS | Chemical store | 12 x 10 | 4.5 | yes | A bunded store: IBC tanks, drums, a dosing skid. |
+| OF | Outfall channel | 1.6 wide, 110 long | -1.3 | yes | Treated water from S1 to the river: a dry sunken lane (crouched you are hidden), under a plate bridge at the west lane and under the fence (B2) to the outfall headwall below the weir. |
+
+## The weir crossing (C3)
+
+The 53 m crossing gets a **3.2 m service deck** (the layout's 1.4 m catwalk cannot hold cover on both sides) on the
+downstream ends of the eight piers, railed on both sides (rails stop no bullets; side clips stop falls). Seven
+abandoned pieces stand on it, alternating upstream and downstream, so a crossing player always has one within
+7.5 m and there is cover against shots from both the plant side and the far bank:
+
+| | s from the west end (m) | Side | Piece | Size (m) | Cover |
+|---|---|---|---|---|---|
+| W1 | 5.0 | upstream | sluice-gate gearbox housing | 1.4 x 1.0 x 1.9 | full |
+| W2 | 12.0 | downstream | sandbag stack | 1.8 x 0.8 x 1.0 | crouch |
+| W3 | 19.0 | upstream | cable drum with a toppled railing panel | 1.4 x 1.3 x 1.3 | crouch |
+| W4 | 26.5 | downstream | control kiosk (mid-span) | 1.5 x 1.3 x 2.3 | full |
+| W5 | 34.0 | upstream | stalled maintenance cart | 2.2 x 1.3 x 1.6 | full |
+| W6 | 41.0 | downstream | debris pile (broken grating, a beam) | 1.6 x 1.2 x 0.9 | crouch |
+| W7 | 48.0 | upstream | sluice-gate gearbox housing | 1.4 x 1.0 x 1.9 | full |
+
+Gaps between cover: 5, 7, 7, 7.5, 7.5, 7, 7, 5 m. A clear lane of at least 1.8 m runs past every piece: no wall,
+no gate, no chokepoint one team can lock. The seven gate-hoist frames over the upstream pier line are open steel
+(bullets pass their openings; their posts are solid). The loud water masks footsteps on and near the deck. Bullet
+collision follows each piece's own shape (boxes and hulls built from the same dimensions as the mesh, the drum a
+12-sided prism), in the solid wood, metal and sandbag classes.
+
+**Approaches from the weir into the plant** (three):
+- A1: through the weir gate (GW) into the pump-house yard;
+- A2: north along the bank path, outside the fence, to the breach B1 (or on to the north gate);
+- A3: south along the bank to the outfall culvert (B2) and up the sunken channel into the tank field.
+
+**Overlook** (2.5-D checks in `plan.py`, eye to a player's chest on the deck):
+
+| From (eye above the yard) | To weir mid-span | To the east landing |
+|---|---|---|
+| Pump-house roof (8.6) | 53 m, clear | 35 m, screened by the gate house |
+| P2 bridge (3.1) | 92 m, clear | 67 m, clear |
+| P1 bridge (3.1) | blocked by the pump house | blocked |
+| Basin catwalks (3.1) | 144 m, clear | 118 m, clear |
+| Control roof (12.1) | 222 m, clear | 196 m, clear |
+| Stair tower top (15.1) | 212 m, clear | 185 m, clear |
+| Digester gallery (13.6) | 256 m, clear | 230 m, clear |
+
+Close overwatch comes from the pump house, mid-range from the tank walkways, long range from the control roof and
+the digester gallery. The landing itself is screened from the pump-house roof, so attackers can regroup there.
+
+## Spawns and timing
+
+Straight-line sprint times (7.0 m/s) from the nearest spawn zones:
+
+| Spawn | To | Distance | Time |
+|---|---|---|---|
+| S6 Dike East | the east gate GE | 300 m | 43 s |
+| S2 Dike West | the weir's west end | 372 m | 53 s |
+| S5 East Field | the north gate K7 | 555 m | 79 s |
+| S7 South-West Field | the weir's west end | 579 m | 83 s |
+| S8 Riverside North | the north gate K7 | 713 m | 102 s |
+
+An S6 squad reaches the plant about 10 s before an S2 squad reaches the weir: the east spawns take the plant and
+the west spawns contest it across the weir. Without GE the S6 squad has to walk round to K7 (another ~200 m).
+
+## Cover and sight lines
+
+- Long internal lanes: the south lane (200 m, beds on one side, tanks on the other), the east lane (140 m), the
+  basin catwalks (56 m).
+- Curved cover: the clarifier rims (1.5 m) and the gas holder; the digester rings.
+- Rows of crouch cover: the six drying-bed walls (0.8 m), the basin's perimeter wall (1.0 m).
+- Sunken: the outfall channel (1.3 m).
+- Hard cover in the open: the blower house, the boiler house, the chemical store, two abandoned vehicles (a tanker
+  on the south lane, a van at the gate), skips, IBC tanks, pipe-rack legs.
+- The layout's L3 (pump-house roof to the weir) holds; L1 (Road Bridge to the weir, 237 m) and L11 (weir to the
+  sluice house, 298 m) cross the river and stay sniper lanes.
+
+## Verticality
+
+| Level | Where |
+|---|---|
+| -3 | pump-house wet well (basement) |
+| -1.3 | outfall channel |
+| +1.5 | tank rims, clarifier bridges, basin catwalks and gantry |
+| +2.5 / +3 / +3.5 | press platform, workshop mezzanine, pump-house mezzanine |
+| +3.5 / +7 / +10.5 | control building floors and roof |
+| +12 | digester gallery and gas-pipe bridge (the flight above collapsed) |
+| +13.5 | the control building's stair-tower top landing |
+| Zipline Z2 | control roof down to the pump-house roof (layout suggestion; see the questions) |
+
+## Loot (L3 site; catalog containers where they exist)
+
+| Where | Container | Tier |
+|---|---|---|
+| Control building, lab | medical cabinet (NEW) | L3 |
+| Control building, lockers | 8 steel lockers (NEW), one L3 | L2 |
+| Control building, lobby | reception desk drawers (NEW) | L1 |
+| Control building, offices | 3 filing cabinets (NEW), desks | L2 |
+| Control building, server room | 2 server racks (NEW), `weapon_case` | L3 (L4 candidate) |
+| Control building, control room | console drawers (NEW) | L2 |
+| Control building, supervisor | floor safe (NEW), `weapon_case` | L3 |
+| Control building, roof | `ammo_crate` | L2 |
+| Pump house hall / mezzanine | `garage_cabinet`, 2 `toolbox`, `gang_box` | L2 |
+| Pump house wet well | `metal_crate` | L3 |
+| Gate house | `ammo_box` | L2 |
+| Weir kiosk (W4) | `ammo_box`, in the open | L1 |
+| Workshop and garage | `workbench` + `toolbox`, `gang_box`, `garage_cabinet`, a `duffel_bag` in the pickup | L2 |
+| Press shed, boiler house | `metal_crate` | L2 |
+| Chemical store | `metal_crate`, first-aid cabinet (NEW) | L2 |
+| Blower house | `toolbox`, `gang_box` | L1 |
+| Digester gallery (+12) | `weapon_case`, exposed | L3 |
+| P2 drive housing (bridge centre) | `backpack`, exposed | L2 |
+| Basin north gantry | `ammo_box` | L1 |
+
+## Props
+
+From the catalog: `ammo_box`, `ammo_crate`, `weapon_case`, `weapon_crate`, `metal_crate`, `toolbox`, `gang_box`,
+`garage_cabinet`, `backpack`, `duffel_bag`, `workbench`, `garage_shelving`, `concrete_barrier`,
+`water_barrier`, `pallet_empty`, `box_*`, `wood_crate`, `traffic_cone`, `utility_pole`, `site_mesh_panel`,
+`temporary_guardrail`. Expected from the props agent's round 3: railings, valves, pipe runs, IBC tanks, drums,
+generators.
+
+Still needed (none in the catalog yet): steel lockers, filing cabinet, office desk with drawers, office chair,
+server rack, control console, mimic panel, lab bench, medical cabinet, floor safe, first-aid cabinet, electrical
+cabinet; centrifugal pump with motor, bar screen, belt press, conveyor, hopper, blower unit, boiler, clarifier
+drive housing; sluice-gate gearbox housing, control kiosk, maintenance cart, cable drum, sandbag stack, debris
+pile; cage ladder, grating panels, a tanker truck, a pickup, a van, a forklift, skips. The buildings, tanks, basin,
+digesters, stair towers, pipe racks, the weir deck and the fence are built procedurally in phase B (no TRELLIS for
+architecture), in the Showhome v3 material families.
+
+## Performance budget (the plant in view, everything near)
+
+| Item | Budget |
+|---|---|
+| Architecture, LOD0 | 220k triangles (control building with its interior 45k, pump house 30k, other buildings 40k, tanks 24k, basin 15k, digesters and towers 25k, rails and pipe racks 30k, weir 10k); LOD1 shells past 120 m |
+| Props | 120k triangles, about 400 instances, instanced per mesh |
+| Draw calls | 250 or fewer (merged per material per site chunk; props instanced) |
+| Textures | the v3 families; new: stained tank concrete, grating with alpha, a rust and algae decal sheet (2k each) |
+| Collision | 1,500 or fewer convex volumes, 80 or fewer player clips (tank water, basin lanes, weir sides) |
+| Water | 4 tank discs and 4 basin lanes with the existing water material |
+| Light | the sun only; interiors get an `interiors.ron` entry like Showhome v3's basement |
+
+## Open questions (with my recommendation)
+
+1. **Widen the weir deck to 3.2 m** so the cover can alternate sides? *Recommend yes* (a 1.4 m catwalk leaves no
+   room for cover and a lane).
+2. **Move the control building 6 m south and loop the ring road** (the layout's road ran through it)? *Recommend
+   yes.*
+3. **Add the east service gate GE** (jammed half open) for the S6 and substation side? *Recommend yes*; without it
+   the east spawns walk ~200 m round to K7.
+4. **Digester climb:** stairs to the +12 gallery only, the flight to the top collapsed? *Recommend yes*: higher
+   than the control roof but exposed and one stair, so strong and punishable; a 20 m nest would own the map.
+5. **The server room:** L4 behind a key (like the storage units) or plain L3? *Recommend an L4 room with a plant
+   keycard found elsewhere on the map.*
+6. **Zipline Z2** (control roof down to the pump-house roof): keep? *Recommend yes, one way down.*
+7. **The basin lanes:** the same no-entry clips as the tanks (the layout had ladders out of the water)?
+   *Recommend yes*, for consistency.
+8. **Fence:** can players vault the 2.4 m palisade anywhere, or only use gates and breaches? *Recommend gates and
+   breaches only*: it makes the five entries the plan's chokepoints.
+
+## Concept art
+
+The extra concept art (the control room, a clarifier walkway at eye level, the pump-house hall, the digester area,
+the abandoned basin and the weir crossing with its cover) is set up but not generated yet: ComfyUI on
+127.0.0.1:8188 stopped answering during this session (every request timed out), and it must not be restarted by an
+agent. Prompts: `art/briefs/extraction_sites/treatment_plant/_prompts.json`; generator: `gen_concepts.py` here
+(claims the GPU flag per subject, two seeds each).
