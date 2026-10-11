@@ -1,0 +1,13 @@
+{
+  "sheets": [
+    {"out": "_A_android", "folder": "A_android",
+     "title": "A, android: sleek ivory shell over graphite joints, teal accent (turnarounds s11/s12, then front 3/4, side, back x2 seeds)",
+     "rows": [
+       [["A_turn_s11", "turnaround_s11", "turnaround s11: front 3/4, side, back of one design"],
+        ["A_turn_s12", "turnaround_s12", "turnaround s12"]],
+       [["A_front34_s11", "front34_s11", "front 3/4 s11"], ["A_front34_s12", "front34_s12", "front 3/4 s12"],
+        ["A_side_s11", "side_s11", "side s11"], ["A_side_s12", "side_s12", "side s12"],
+        ["A_back_s11", "back_s11", "back s11"], ["A_back_s12", "back_s12", "back s12"]]
+     ]}
+  ]
+}
