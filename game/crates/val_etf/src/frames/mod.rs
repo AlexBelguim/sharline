@@ -183,4 +183,49 @@ mod tests {
         let t = life_totals(&life, true);
         assert_eq!((t.life, t.dealt, t.kills, t.alive), (3, 65.0, 1, true));
     }
+
+    /// The host's systems: every player gets an ultimate state; a REARVIEW player's kills charge it to READY on the
+    /// replicated copy, firing spends it; a STANDARD player's stays empty.
+    #[test]
+    fn the_host_charges_a_players_ultimate_from_their_kills() {
+        use bevy::ecs::system::RunSystemOnce;
+        use vetf_sim::combat::{HaloState, Health};
+        use vetf_sim::player::{Loadout, Wounds};
+        let d = vetf_sim::GameData::embedded();
+        let mut world = World::new();
+        world.insert_resource(Data(std::sync::Arc::new(d.clone())));
+        let player = |world: &mut World, frame: &str| {
+            let l = Loadout::default_for(&d, vetf_net::MatchMode::Tdm).with_frame(frame);
+            let v = Vitals {
+                health: Health::new(d.frame_zone_hp(frame)),
+                halo: HaloState::full(&l.halo),
+                wounds: Wounds::default(),
+                respawn_s: 0.0,
+                protected_s: 0.0,
+                awaiting_respawn: false,
+            };
+            world.spawn((ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Local(0)), PlayerLoadout(l), v)).id()
+        };
+        let (rear, plain) = (player(&mut world, "rearview"), player(&mut world, "standard"));
+        world.run_system_once(give_abilities).unwrap();
+        world.run_system_once(charge_ultimates).unwrap();
+        assert_eq!(world.get::<PlayerAbility>(rear), Some(&PlayerAbility::default()));
+        for e in [rear, plain] {
+            let mut sp = world.get_mut::<ServerPlayer>(e).unwrap();
+            for victim in 0..7 {
+                sp.life.killed(victim, 0, Some(Zone::Torso));
+            }
+        }
+        world.run_system_once(charge_ultimates).unwrap();
+        let c = d.frame("rearview").ultimate.unwrap().charge;
+        let a = world.get::<PlayerAbility>(rear).unwrap().0;
+        assert!(a.ready(&c), "seven kills fill REARVIEW's placeholder: {a:?}");
+        assert_eq!(world.get::<PlayerAbility>(plain).unwrap().0, Default::default(), "STANDARD has none");
+        let frame = d.frame("rearview");
+        let mut track = world.get_mut::<UltimateTrack>(rear).unwrap();
+        assert_eq!(track.0.fire(frame), Some(UltimateKind::Placeholder));
+        world.run_system_once(charge_ultimates).unwrap();
+        let a = world.get::<PlayerAbility>(rear).unwrap().0;
+        assert_eq!((a.charge, a.fired), (0.0, 1), "spent, and everyone sees it fired");
+    }
 }
