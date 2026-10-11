@@ -209,3 +209,32 @@ fn two_shops_are_open_and_every_other_house_is_shut() {
     }
     assert!(shut > 80);
 }
+
+/// The build-mode tools take the map as staged. `build_mode_check wervik` (inspect_map) reads its placements.json and
+/// reports it valid without writing anything; F8's document round-trips through the RON the editor saves, and the
+/// map rebuilds from it unchanged.
+#[test]
+fn build_mode_inspects_the_staged_map_and_round_trips_its_document() {
+    let root = assets();
+    let source = folder(&root).join("placements.json");
+    let before = fs::read(&source).unwrap();
+    let report = crate::build_mode::inspect_map(&root, MAP_ID).expect("build_mode_check wervik");
+    assert!(report.valid);
+    let m = map();
+    assert_eq!(report.instances, m.placements.instances.len());
+    assert_eq!(report.spawns, m.placements.spawns.len());
+    assert_eq!(report.player_clips, m.placements.player_clips.len());
+    let fixed = CollisionDocument::load(&folder(&root).join("collision.json")).unwrap().volumes.len();
+    assert_eq!(report.fixed_collision_volumes, fixed);
+    assert!(report.prop_collision_volumes > 0);
+    assert!(report.warnings.iter().all(|w| w.code != "no_spawns"), "{:?}", report.warnings);
+    assert_eq!(fs::read(&source).unwrap(), before, "inspection is read-only");
+    assert_eq!(Placements::load(&source).unwrap(), m.placements, "JSON placements load as the map plays them");
+    // F8: the editor starts from the loaded placements and saves them as RON; the map reloads from that document.
+    let doc = Placements::from_ron(&m.placements.to_ron().unwrap()).unwrap();
+    assert_eq!(doc, m.placements);
+    let reloaded = load_with_placements(&root, Some(&doc)).unwrap();
+    assert_eq!(reloaded.volumes.len(), m.volumes.len());
+    assert_eq!(reloaded.level.spawns.len(), m.level.spawns.len());
+    assert_eq!(reloaded.placements_source, editor_path(&root));
+}

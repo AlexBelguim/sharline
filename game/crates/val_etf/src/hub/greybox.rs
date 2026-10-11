@@ -1,6 +1,6 @@
 //! The ship's greybox (`game/assets/maps/ship/ship_greybox.ron`): LAYOUT.md's rooms as boxes of the right size, the
-//! furniture, the lights and the named sockets. It is the ship's collision always, and what is drawn until the art's
-//! `ship_interior.glb` exists. The frame and the socket contract are in the RON's header.
+//! furniture, the lights and the named sockets. It stands in for the art's ship (`art.rs`: `ship_interior.glb`,
+//! `sockets.json`, `collision.json`) when that is missing. The frame and the socket contract are in the RON's header.
 
 use bevy::prelude::*;
 use serde::Deserialize;
@@ -118,6 +118,9 @@ pub struct SocketSpec {
     pub name: String,
     pub at: (f32, f32, f32),
     pub look_at: (f32, f32, f32),
+    /// Where F aims, when not the socket itself (the locker: Rain stands on the mirror pad).
+    #[serde(default)]
+    pub interact: Option<(f32, f32, f32)>,
 }
 
 /// A layout point (x toward the tail, y to starboard, z up) in Bevy (the nose down +Z, starboard -X).
@@ -131,11 +134,31 @@ pub fn box_to_bevy(min: (f32, f32, f32), max: (f32, f32, f32)) -> (Vec3, Vec3) {
     (a.min(b), a.max(b))
 }
 
-/// A named place in the ship, in Bevy: where it is and where it looks.
+/// A camera socket's suggested field of view (degrees).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Fov {
+    Vertical(f32),
+    Horizontal(f32),
+}
+
+impl Fov {
+    /// The vertical field of view (radians) at `aspect` (width / height).
+    pub fn vertical_rad(self, aspect: f32) -> f32 {
+        match self {
+            Fov::Vertical(v) => v.to_radians(),
+            Fov::Horizontal(h) => 2.0 * ((h.to_radians() * 0.5).tan() / aspect.max(0.1)).atan(),
+        }
+    }
+}
+
+/// A named place in the ship, in Bevy: where it is and where it looks (a camera socket's view direction), the field
+/// of view it suggests, and where F aims at it if not at the socket itself.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Socket {
     pub pos: Vec3,
     pub forward: Vec3,
+    pub fov: Option<Fov>,
+    pub interact: Option<Vec3>,
 }
 
 impl Socket {
@@ -151,19 +174,16 @@ impl Socket {
         (-f.x).atan2(-f.z)
     }
 
-    /// From a world transform whose local +Z is the facing (a Blender empty's -Y after the glTF export).
-    pub fn from_world(t: &GlobalTransform) -> Self {
-        let (_, rot, pos) = t.to_scale_rotation_translation();
-        Socket { pos, forward: (rot * Vec3::Z).normalize_or(Vec3::Z) }
+    /// Where F aims at it.
+    pub fn aim_point(&self) -> Vec3 {
+        self.interact.unwrap_or(self.pos)
     }
 }
 
-/// The ship's sockets by name (the greybox's, replaced one by one by the glb's).
+/// The ship's sockets by name: the art's (`sockets.json`) or the greybox's.
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct ShipSockets {
     pub by_name: HashMap<String, Socket>,
-    /// Some came from `ship_interior.glb`.
-    pub from_glb: bool,
 }
 
 impl ShipSockets {
@@ -179,33 +199,21 @@ impl ShipSockets {
         self.get(&format!("CAM_{id}"))
     }
 
-    /// `SPAWN_PAD_1` .. in order (the guests' pads: visiting friends, a later step).
+    /// `SPAWN_PAD_0` .. in order, pad 0 nearest the hatch (the guests' pads: visiting friends, a later step).
     #[allow(dead_code)]
     pub fn spawn_pads(&self) -> Vec<Socket> {
-        (1..).map_while(|i| self.get(&format!("SPAWN_PAD_{i}"))).collect()
-    }
-
-    /// Names the glb carries replace ours; every other socket stays the greybox's.
-    pub fn apply_glb(&mut self, found: impl IntoIterator<Item = (String, Socket)>) -> usize {
-        let mut n = 0;
-        for (name, s) in found {
-            if is_socket_name(&name) {
-                self.by_name.insert(name, s);
-                n += 1;
-            }
-        }
-        if n > 0 {
-            self.from_glb = true;
-        }
-        n
+        (0..).map_while(|i| self.get(&format!("SPAWN_PAD_{i}"))).collect()
     }
 }
 
 /// A node name the socket contract knows.
+#[cfg(test)]
 pub fn is_socket_name(name: &str) -> bool {
     name == "BOOT_CAM"
         || name == "HATCH_drop_pod"
-        || ["STATION_", "CAM_", "SPAWN_PAD_", "PAD_"].iter().any(|p| name.starts_with(p) && name.len() > p.len())
+        || ["STATION_", "CAM_", "SPAWN_PAD_", "GUN_", "TARGET_"]
+            .iter()
+            .any(|p| name.starts_with(p) && name.len() > p.len())
 }
 
 /// One wall piece: on its line, from..to, up to `height`; `glass` stretches collide but are not drawn.
@@ -359,10 +367,11 @@ impl Greybox {
             .map(|s| {
                 let pos = to_bevy(s.at.0, s.at.1, s.at.2);
                 let target = to_bevy(s.look_at.0, s.look_at.1, s.look_at.2);
-                (s.name.clone(), Socket { pos, forward: (target - pos).normalize_or(Vec3::Z) })
+                let interact = s.interact.map(|p| to_bevy(p.0, p.1, p.2));
+                (s.name.clone(), Socket { pos, forward: (target - pos).normalize_or(Vec3::Z), fov: None, interact })
             })
             .collect();
-        ShipSockets { by_name, from_glb: false }
+        ShipSockets { by_name }
     }
 
     /// The ship as a level for the character controller: floors, walls (glass too), ceilings and the furniture that
@@ -392,7 +401,7 @@ impl Greybox {
             world.push(solid(s.min, s.max, Look::Prop));
         }
         world.build_index();
-        let start = self.sockets().get("STATION_pilot").map_or(Vec3::ZERO, |s| Vec3::new(s.pos.x, 0.0, s.pos.z));
+        let start = self.sockets().get("STATION_pilot_seat").map_or(Vec3::ZERO, |s| Vec3::new(s.pos.x, 0.0, s.pos.z));
         Level {
             name: "ship".into(),
             world,
@@ -421,7 +430,9 @@ mod tests {
     #[test]
     fn the_greybox_loads_every_socket() {
         let s = Greybox::embedded().sockets();
-        assert!(s.get("BOOT_CAM").is_some() && s.get("HATCH_drop_pod").is_some() && s.get("PAD_mirror").is_some());
+        assert!(s.get("BOOT_CAM").is_some() && s.get("HATCH_drop_pod").is_some());
+        let locker = s.station("locker").unwrap();
+        assert!(locker.aim_point().distance(locker.pos) > 0.5, "F aims at the locker, Rain stands on the pad");
         let hub = super::super::data::HubData::embedded();
         for st in &hub.stations {
             assert!(s.station(&st.id).is_some(), "STATION_{}", st.id);
@@ -432,7 +443,7 @@ mod tests {
         let boot = s.get("BOOT_CAM").unwrap();
         assert!(boot.forward.z > 0.95 && boot.forward.y > 0.0, "{boot:?}");
         assert!((boot.pos.y - 1.15).abs() < 0.01);
-        assert!(s.cam("pilot").unwrap().forward.y < -0.3, "the console view tilts down onto the flight console");
+        assert!(s.cam("pilot_seat").unwrap().forward.y < -0.3, "the console view tilts down onto the flight console");
         assert!(s.by_name.keys().all(|n| is_socket_name(n)));
     }
 
@@ -440,12 +451,12 @@ mod tests {
     fn layout_points_turn_into_the_ship_frame() {
         assert_eq!(to_bevy(2.0, 0.0, 1.0), Vec3::new(0.0, 1.0, -2.0), "toward the tail is -Z");
         assert_eq!(to_bevy(0.0, 1.0, 0.0), Vec3::new(-1.0, 0.0, 0.0), "starboard is -X");
-        let s = Socket { pos: Vec3::ZERO, forward: Vec3::Z };
+        let s = Socket { pos: Vec3::ZERO, forward: Vec3::Z, fov: None, interact: None };
         assert!((s.yaw().abs() - std::f32::consts::PI).abs() < 1e-5, "facing the nose");
-        assert!(s.transform().forward().abs_diff_eq(Vec3::Z, 1e-5));
-        let glb = GlobalTransform::from(Transform::from_xyz(1.0, 2.0, 3.0).with_rotation(Quat::from_rotation_y(0.5)));
-        let from = Socket::from_world(&glb);
-        assert!(from.forward.abs_diff_eq(Quat::from_rotation_y(0.5) * Vec3::Z, 1e-5) && from.pos.y == 2.0);
+        assert!(s.transform().forward().abs_diff_eq(Vec3::Z, 1e-5), "a socket's forward is its camera's");
+        let h = Fov::Horizontal(90.0).vertical_rad(16.0 / 9.0).to_degrees();
+        assert!((h - 58.7).abs() < 0.2, "90 degrees across at 16:9 is about 58.7 up and down: {h}");
+        assert_eq!(Fov::Vertical(50.0).vertical_rad(2.0), 50f32.to_radians());
     }
 
     /// The doorways are open, the head and the reserved bays closed, the canopy glass.

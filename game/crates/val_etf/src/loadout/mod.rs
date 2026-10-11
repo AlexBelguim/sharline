@@ -478,6 +478,8 @@ pub enum Act {
     Armor(u8),
     /// The deathmatch layout: the one ammo type.
     Ammo(AmmoChoice),
+    /// A frame (its index in `frames.ron`; the FRAME row, `frames::picker`).
+    Frame(usize),
 }
 
 /// The popover panel (clicks inside it never close it).
@@ -858,6 +860,11 @@ fn presses(
         Act::Agent(i) => {
             if let Some(a) = ui_data.agents.get(i) {
                 edit.draft.agent = a.id.clone();
+            }
+        }
+        Act::Frame(i) => {
+            if let Some(f) = data.frames.frames.get(i) {
+                edit.draft.set_frame(&f.id, &data);
             }
         }
         Act::Weapon(i) => {

@@ -174,6 +174,42 @@ def main():
                materials_without_phys=mats_no_phys, glb_mb=round((GAME / "ship_interior.glb").stat().st_size / 1e6, 2),
                sockets=len(sockets["sockets"]),
                shadowed_lights=[n.get("name") for n in nodes if n.get("extras", {}).get("shadows")])
+    # the exterior and the drop pod: sockets round-trip, images exist, the dock lines up with the interior hatch
+    others = {}
+    for glb_name, js in (("ship_exterior.glb", "ship_exterior_sockets.json"), ("ship_exterior_lod1.glb", None),
+                         ("drop_pod.glb", "drop_pod_sockets.json")):
+        if not (GAME / glb_name).is_file():
+            problems.append("missing " + glb_name)
+            continue
+        d2 = glb_json(GAME / glb_name)
+        for im in d2.get("images", []):
+            if "uri" in im and not (GAME / im["uri"]).is_file():
+                problems.append("missing image %s (%s)" % (im["uri"], glb_name))
+        names2 = {n.get("name"): i for i, n in enumerate(d2["nodes"])}
+        wt2 = world_transforms(d2)
+        tri2 = sum((d2["accessors"][p["indices"]]["count"]) // 3 for m in d2["meshes"] for p in m["primitives"])
+        others[glb_name] = dict(triangles=tri2, primitives=sum(len(m["primitives"]) for m in d2["meshes"]),
+                                mb=round((GAME / glb_name).stat().st_size / 1e6, 2))
+        if js:
+            for s in json.loads((GAME / js).read_text(encoding="utf8"))["sockets"]:
+                i = names2.get(s["name"])
+                if i is None:
+                    problems.append("socket missing in %s: %s" % (glb_name, s["name"]))
+                    continue
+                t, r = wt2[i]
+                fwd = qrot(r, [0, 0, -1])
+                if max(abs(a - b) for a, b in zip(t, s["position_bevy"])) > 1e-3 or \
+                        max(abs(a - b) for a, b in zip(fwd, s["forward_bevy"])) > 2e-3:
+                    problems.append("socket mismatch in %s: %s" % (glb_name, s["name"]))
+    rep["models"] = others
+    try:
+        ext = {s["name"]: s for s in json.loads((GAME / "ship_exterior_sockets.json").read_text(encoding="utf8"))["sockets"]}
+        hatch = next(s for s in sockets["sockets"] if s["name"] == "HATCH_drop_pod")
+        dock = ext["POD_DOCK"]["position_design"]
+        if abs(dock[0] - hatch["position_design"][0]) > 1e-3 or abs(dock[1] - hatch["position_design"][1]) > 1e-3:
+            problems.append("POD_DOCK is not under the interior hatch")
+    except (OSError, StopIteration, KeyError):
+        problems.append("cannot check POD_DOCK against HATCH_drop_pod")
     if len(lights) > 24:
         problems.append("light budget: %d lights (LAYOUT: about 24)" % len(lights))
     if len(rep["shadowed_lights"]) > 2:

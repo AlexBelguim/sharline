@@ -1958,7 +1958,8 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
   `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
   staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
-- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`. Placements files
+  ending in `.json` load as JSON (`Placements::load`), so `build_mode_check wervik` reports the map valid.
 - Pinned by:
   - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
     bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and
@@ -1970,3 +1971,255 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
     HOST GAME offers it, and every name of it loads WERVIK (TEST);
   - `render/interior.rs`: the shops are interiors.
+
+## 72. Frames: the body you pick, each with its own passive and ultimate; REARVIEW's rear-view mirror (2026-10-11)
+DIRECTION_LOG 24: players become robots, and you pick a **frame** (the body), which carries its own passive and
+ultimate. Frames are not role classes: the user adds one whenever there is a good idea for a gimmick. So adding a frame
+is a `frames.ron` entry, plus at most one small ability module. The sim side is `vetf_sim::frame`; the game side is
+`src/frames/`. The halo stays the armour; a frame never changes it.
+- **`frames.ron`:** each frame has an `id` (what a loadout saves and the host checks) and a `name`. It also has a
+  `model`: `rain` for every frame until the robots are modelled. Then come the stat modifiers: `hp_mult` (every zone's
+  `zone_hp` times it) and `move_speed_mult` (walk, jog, sprint and crouch). `hitbox` names a `hitboxes.ron` profile.
+  Last come `passive` and `ultimate`, then `description` (the loadout's line) and `hidden` (out of the loadout, and
+  refused by the host, until the art exists). The file also names the `default` frame: the one a loadout from before
+  frames (with no frame) wears.
+- **Passives and ultimates are typed:** `Passive::RearView(..)`, `UltimateKind::Placeholder`. A frame that names one
+  the code lacks fails to load, naming it. Every number is checked when the data loads.
+- **To add a new gimmick:**
+  1. Add a variant with its numbers in `vetf_sim::frame`.
+  2. Write one module for its behaviour. It goes in `src/frames/` when only its player sees it (like `mirror.rs`), or
+     it is a host system that reads `frames::UltimateFired` when it changes the match.
+- **Hitbox profiles (`hitboxes.ron` `profiles`):** a profile scales the standard boxes about the feet (width, height,
+  depth), or brings boxes of its own. A `hitbox::Pose` now carries its body (`body`: 0 is the standard boxes). So
+  everything that hits a body uses the frame's boxes:
+  - the host's rewound claim check (the pose history);
+  - the shooter's own hit test;
+  - the host's own and its bots' shots;
+  - bots aiming at a head;
+  - knife slashes and thrown knives (`zone_at_height_on`).
+
+  The laser's dot is cosmetic and uses the standard boxes.
+- **The host** checks the picked frame:
+  - An unknown frame is refused (`LoadoutError::UnknownFrame`), and so is a hidden one (`HiddenFrame`), in every mode.
+  - An empty frame is the default.
+  - A life starts at the frame's max HP (`fresh_vitals`).
+  - A variant's own loadout (SKYSHOT) keeps the player's frame: a variant fixes the guns, not the body.
+  - Test bots wear STANDARD.
+
+  The frame rides in `LoadoutChoice::frame` and the life's `Loadout::frame`, so every client sees every player's
+  frame. The move-speed modifier goes through `player::move_modifiers`, so prediction matches the host.
+- **Ultimates (host-authoritative):**
+  - Every player has a `PlayerAbility` (the charge, the seconds it still runs, how often it fired). The host inserts
+    it, and every client sees it.
+  - Each tick the host charges it by what changed in the life's recap totals: `per_s` per second alive, `per_damage`
+    per point of halo and health damage dealt to enemies, and `per_kill` per kill. It charges only in a live match (the
+    range is always live), never while the ultimate runs, and not past `full`. A death ends a running ultimate and
+    keeps or clears the charge (`keep_on_death`). A new frame starts empty.
+  - The host publishes a coarse copy (whole points; exactly full when ready), so the component changes a few times a
+    second, not every tick.
+  - The **Ultimate key (X)**, no longer LATER, sends `UltimateRequest`. The host fires the ultimate if the player is
+    alive and it is full, then writes `UltimateFired`.
+  - The HUD's meter sits at the bottom centre, only for a frame with an ultimate: the key cap, a bar,
+    `ULTIMATE 62%` / `ULTIMATE READY` / `ULTIMATE RUNNING`, and a toast naming the ultimate when it fires.
+  - The keybinds table splits the row into "Ability 1 · Signature" (still LATER) and "Ultimate (your frame's)".
+- **The first frames:**
+  - **STANDARD:** the baseline, with no passive and no ultimate. It is the default.
+  - **REARVIEW (the user's idea):**
+    - Passive: a small rear-view mirror at the top centre of the HUD, under the score and clock, flipped like a car
+      mirror. It comes from a second camera at the head, facing back.
+    - Ultimate: a **placeholder**. It charges (100 points: 0.5/s alive, 0.2 per damage point, 15 per kill; kept
+      through a death) and fires, and does nothing. The toast says NO ULTIMATE YET. Replace `Placeholder` with the real
+      kind when there is one.
+  - **HOVER (stub, hidden):** 80 % HP and the `compact` hitbox profile (x 0.9, y 0.85, z 0.9). It has no passive or
+    ultimate yet and wears Rain. It moves like everyone else. It stays out of the loadout until the hover robot exists;
+    `hidden: false` brings it in.
+- **The mirror is fair by construction:**
+  - The camera sits at the eye itself: the point the view camera uses, which the simulation keeps clear of walls, with
+    the same near plane. It faces straight back and level.
+  - It draws the same world on the same render layers, with the view camera's fog, sky, ambient light and grading. So
+    it sees what the eye would see if turned round: smoke and walls block it, and there is no wallhack.
+  - Its fog closes in by its far plane (`far_m`, 60 m), so it never sees further than the eye.
+  - It is hidden while aiming down sights (from 15 % of the ADS blend), while dead, under a screen or the pause, and
+    with Settings > HUD > REAR-VIEW MIRROR off.
+
+  **The mirror's cost:**
+  - The picture is small (384 x 128) and redrawn 20 times a second, all numbers in `frames.ron`.
+  - It has no MSAA, and its camera is off whenever the mirror is hidden. A frame without the passive has no camera.
+  - One cost remains: each redraw also renders the sun's shadow cascades for the mirror's view (Bevy computes cascades
+    per active camera). Lower `hz` if it shows in the frame time.
+- **The loadout's FRAME row** is `frames::picker::frame_row`. It is self-contained, and the host screen gives each card
+  its click action, so the ship console's LOADOUT tab can host the same row. It has one card per offered frame (name,
+  passive, ultimate) and the picked frame's description.
+  - Team deathmatch and free-for-all put it at the top of the right column, above ARMOR. The gun range puts it under
+    the agents.
+  - Keyboard focus reaches it.
+  - The draft opens an unknown or hidden frame as the default.
+  - The frame is saved in the preset with the rest of the loadout.
+- **Protocol 29** (after bullet penetration's 28): `LoadoutChoice::frame`, `Loadout::frame`, `PlayerAbility`,
+  `UltimateRequest`. Old saved loadouts load with no frame, which is the default.
+- Pinned by tests:
+  - `vetf_sim::frame` tests:
+    - the frames load with known passives and ultimates;
+    - unknown ids, profiles and numbers are refused;
+    - the HP modifier, including a HOVER body dying at its own torso HP;
+    - the host's pick check;
+    - the charge maths and the host tracker (each damage point and kill counted once, life resets, the death edge, a
+      new frame empty, fire only when full, the coarse copy);
+    - the mirror hides while aiming;
+    - the compact hitboxes (a ray over HOVER's head, the knife's zone);
+    - the move-speed modifier.
+  - `server` tests: the host checks the picked frame (and HOVER's 80 % vitals once offered); a variant keeps the
+    player's frame; bots wear STANDARD.
+  - Protocol round trips (`frames_roundtrip`; old saves get the default).
+  - The loadout draft's frame pick, and the FRAME row's cards.
+  - The keyboard focus columns.
+  - The mirror's ADS rule from the player's state, and its fog.
+  - The meter's text.
+  - The HUD settings row.
+- **Not yet:**
+  - Robot models: every frame wears Rain, so HOVER's smaller hitbox would not match its body; it stays hidden.
+  - A real ultimate.
+  - The HUD's per-zone health bars keep `zone_hp`'s segment count, so a frame with less HP reads full at its own max.
+  - The scoreboard and the lobby do not show frames yet.
+  - The ship console's LOADOUT tab is to host `frame_row` once it exists.
+
+## 73. The ship hub: the menu is Rain's ship, one console UI, PLAY rebuilt on a map registry, the drop-pod launch (2026-10-11)
+DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3. Code: `src/hub/` (the ship) and `src/menu/` (the
+console). Numbers: `data/hub.ron`; places: `data/maps.ron` (+ `maps_*.ron`).
+- **The ship is the menu state.** Entering `AppState::MainMenu` spawns the art's `maps/ship/ship_interior.glb` with
+  its `sockets.json` (every socket's Bevy position, facing, suggested field of view; the locker's interact spot) and
+  `collision.json` (convex volumes, the showhome_v3 format) as the walking collision (`hub/art.rs`). If any of them is
+  missing, `maps/ship/ship_greybox.ron` stands in: LAYOUT's rooms as boxes, the same socket names.
+  - glTF lights come in as Blender watts (4π × W lumens): times `ship.glb_light_scale` (683 / 4π); shadows on the two
+    `sockets.json` marks (`LIGHT_lounge_main`, `LIGHT_locker_key`); the reserved bays' lights off while their doors
+    are shut (`ship.dark_lights`).
+- **Space outside** (`hub/sky.rs`, `shaders/hub_sky.wgsl`): one procedural material for the big planet (invented
+  continents, ice caps, drifting swirled clouds, an atmosphere rim and a glow shell), four moons (ocean, ice with
+  cracks, desert with a canyon and craters, slate mesas), the two suns as glowing cards, and a hashed, twinkling
+  starfield with a faint band. All on a sky layer drawn first by its own camera, which turns with the ship camera but
+  never moves; nothing there casts or takes shadows. The planet turns slowly. The big white sun is the one shadowed
+  directional light (2 cascades, 40 m); the orange companion is unshadowed.
+- **Boot:** first person in the pilot seat (`BOOT_CAM`, 84° across and 2° more up than the socket, so the window
+  fills the view), no UI. After `boot.esc_hint_delay_s` (8 s; 0 = never) without input a faint ESC hint fades in.
+- **Walking:** a move key stands Rain up beside the seat (the first spot where a standing body fits); she walks
+  (4 m/s) and sprints (7 m/s) with the match's controller (`vetf_sim::movement::step`), no jump, slide or jetpack, no
+  weapon. F aims across the deck (the nearest station within `interact.ron`'s reach and cone, heights left out).
+- **Stations** (`hub.ron` `stations`, the art's ids): pilot_seat → PLAY (sits), comms → FRIENDS, log → HISTORY,
+  locker → LOADOUT (third person: Rain on the mirror pad, the console on the right 52 %), bunk → SETTINGS (sits);
+  copilot_seat, sofa_0..3, galley_stool_0..1, range_stool only sit (the sofa and stools in first person from the
+  seat: their art cameras are third-person idle views that need a seated body). The camera eases 0.4 s between the
+  boot view, a station's `CAM_*` (with its field of view) and her eye.
+- **One console UI** (`menu/mod.rs`), styled like the cockpit screens: honey-wood frame, slate bezel, a cream navbar
+  with one violet accent: PLAY · LOADOUT · FRIENDS · HISTORY · SETTINGS · QUIT. ESC anywhere in the ship opens it on
+  the last tab (in the pilot seat, framed on the flight console); ESC again closes it. In a match ESC keeps the
+  in-match menu. LOADOUT shows the player card and opens the Loadout screen; SETTINGS opens the Settings screen on a
+  tab; FRIENDS and HISTORY show COMMS' own panels in the tab; QUIT asks once.
+- **PLAY, data-driven** (`hub/maps.rs`, `menu/play.rs`): a star map of the bodies, the map cards of the picked body
+  (thumbnail, tags, modes, seats), a mode picker that only shows the map's modes, CREATE LOBBY (LAUNCH for a map
+  without a lobby). HOST settings or JOIN in the side panel. `maps.ron` lists bodies (name, star-map place, colours),
+  modes (match mode, lobby variant, lobby or not) and maps (body, thumbnail, modes, max players, tag, `requires`); every
+  `maps_*.ron` is read after it and adds or replaces entries by id. Places: the planet holds EXTRACTION (WIP) and
+  WERVIK (TEST); the ocean moon SHOWHOME, SHOWHOME v3 and its full map (TDM, FFA, SKYSHOT, LAUNCHERS); the range moon
+  the GUN RANGE; the ice and desert moons are kept for later. SKYSHOT and LAUNCHERS open as team deathmatch and set
+  their variant in the lobby once it is up. A map's `max_players` caps MAX PLAYERS within the mode's.
+- **Drop-pod launch** (`hub/pod.rs`): leaving the ship for a match plays the shot from inside the pod, over every
+  screen: the target body (the hosted map's; a join learns it from the match) grows below, then cloud layers stream
+  past. At least `drop_pod.min_s` (3.4 s); while the map is still loading (the match not up, or its scenes still
+  coming in) it keeps falling through clouds with a small progress mark; then it fades to the spawn. A failed join cuts
+  back to the ship. Scripted runs skip it. After a match you are back in the pilot seat.
+- **Visiting friends: not built** (`hub/visitors.rs` holds the plan): guests board at `HATCH_drop_pod` and take
+  `SPAWN_PAD_0..7` (then a second wave), walk with the same controller and collision, and use their own local
+  console; it needs a ship session before the match (today the lobby lives in the match's map). The pod then moves
+  to the host's START.
+- **Not yet:** the console is not fitted onto the in-world `SCREEN_*` rectangles (it is a fixed frame over a dimmed
+  view); Rain on the mirror pad is her model in its rest pose; the practice lane in the hold has no gun.
+- Pinned by: `hub::route` (ESC and station routing, the hint timer, the ease), `hub::data` (stations route to their
+  tabs, one shadowed sun), `hub::maps` (every map has a body, a thumbnail and valid modes; the mode picker filters;
+  add-on files merge by id), `hub::greybox` and `hub::art` (sockets for every station, the walls and doorways, the art's
+  collision as a level), `hub::player` (stations open their tab or sit, the camera follows the console and the seat,
+  standing up, walking at the ship's speed), `hub::sky` (sizes; the shader compiles), `hub::pod` (the minimum, the
+  wait, the cloud loop), `hub::visitors` (pads in waves), `menu::play` (picks follow the registry) and `menu` (ESC
+  opens the console, Q / E and the navbar route, screens return to it).
+
+## 74. Throwables round: the far throw's aim UI, the EMP grenade and the corrosive gas grenade (2026-10-11)
+- **The user:** "the UI doesn't show the landing zone, only strength and the line, for the far throw only, not for
+  the lob throw". They also asked for an EMP grenade for the robots (DIRECTION_LOG 24) and a corrosive gas grenade
+  that fills rooms.
+- **Aim UI** (`render/throw_line.rs`, `hud.rs`): THROW LINE now draws only the far (overhand, LMB) throw's arc, at
+  the charge held so far or for the committed throw. There is no landing ring, no bounce marks and no line for the
+  soft underhand lob. The action bar's strength is the far throw's charge; it hides for the lob and the knife, since
+  neither is charged. The fix from section 47 still holds: the view aims every throw and the hold sets only its
+  strength (`the_view_aims_the_throw_and_the_hold_sets_its_strength`).
+- **The EMP** (`vetf_sim/src/emp.rs`, `throwables.ron` `emp`):
+  - **Throw and reach:** a canister that bounces and rolls like the hand grenade and goes off on a 1.8 s fuse. Its
+    pulse reaches every robot whose chest is within 8 m, when the line from the blast passes through at most 0.35 m
+    of solid in all. A thin wall or a door lets it through; a building does not.
+  - **Strength and length:** full within 3 m, falling to 0.35 at the edge. The stun lasts 3 to 5 s with the
+    strength. The thrower and their teammates take half.
+  - **Halo and damage (decided here):** no damage, and the halo keeps its shield. The pulse holds the halo's regen
+    until the stun is over (its regen wait is at least the stun). This fits the halo spec's arcs as energy pools: the
+    EMP jams them rather than draining them.
+  - **What the stun does (gameplay):**
+    - The jetpack is jammed: it will not light, and a lit one cuts out (`MoveModifiers::no_jetpack`).
+    - The robot moves up to 35 % slower with the strength. A Phase core takes half of that, matching the halo
+      spec's "resistance to slow".
+    - The ultimate is jammed: the host does not hear the key (`frames::ultimate_allowed`).
+    - A stunned bot sees nobody.
+    - The stun lives on `Wounds::emp_s` / `emp_power`, which the host sets and the owner predicts, so the slow and
+      the jet jam are the same in the host's step and in prediction.
+  - **What the stunned player sees and hears** (`render/status_fx.rs`, `throwable_fx.ron` `status`):
+    - The HUD is scrambled with static, tearing glitch bars and a stuttering SYSTEMS JAMMED, all as strong as the
+      stun and fading over its last half second.
+    - The minimap scrambles through its own hook (`HudScramble`).
+    - The view sways up to 2.5 degrees, added to the look angles, so shots go where the player looks.
+    - A glitch sting plays.
+  - **The look in the world:** an electric blue-white shell expands to the stun's reach (so you see how far it got),
+    brightest along its front at the blast's height and crackling. Lightning arcs flicker out from the blast, sparks
+    are thrown outward and fall, and a blue-white flash lights the area. A crack-and-power-down sting plays where it
+    goes off.
+  - **Not jammed yet:** REARVIEW's mirror (a passive) keeps working.
+- **The corrosive gas** (`vetf_sim/src/gas.rs`, `throwables.ron` `gas`):
+  - **The canister:** it pops like a smoke, once it lies still or after 1.4 s.
+  - **How it fills:** the gas fills 420 m³ of open space in 0.75 m cells, nearest first. It goes up to walls and shut
+    doors (the level's movers as they are at the pop), through doorways and down corridors, never through a wall.
+    A step up counts three steps across, so in a building it fills the room and then spills out of its doors, and in
+    the open it is a low, wide cloud of the same volume (about 17 m across and under 3 m tall).
+  - **Deterministic:** the host fills it once and sends the cells as runs along x (`ThrowNews::Gas`; a room is a few
+    hundred bytes), so the volume is the same on every client whatever a door does later.
+  - **Over time:** it spreads over 3 s (nearest cells first), holds 10 s and thins out over 3 s.
+  - **Damage (decided here):** a body whose middle is in it corrodes at 8 dps in 0.5 s pulses on the torso, straight
+    to health. The halo is an energy field over the head and the nanites eat the plating under it, so the arcs
+    neither soak the damage nor wait to regen for it. Everyone in it corrodes, the thrower and teammates too, as in
+    fire. An enemy thrower gets the kill (cause GAS).
+  - **Vision:** a view inside it gets a sickly green-yellow tint, grime blotched over the screen and a depth-of-field
+    blur past 1.2 m, easing in and out.
+  - **Bots:** they walk out of it by the nearest way out (`GasCloud::way_out`).
+  - **The look:** the smoke's procedural puff in a toxic green-yellow over the cells. Each puff is sized to its
+    cell's room: clear of walls and shut doors, and ending softly at the open edge. The biggest are in the middle,
+    and each fades in as the spread reaches its cell. Motes drift and glint in it. A pop-and-hiss plays.
+- **Wiring:**
+  - `ThrowKind::Emp` and `Gas` are on the grenade wheel (hold 4); they have no key of their own.
+  - Each life carries 5 EMPs and 5 gas grenades in TDM and FFA and 3 on the range (`rules.ron`).
+  - Canister looks (gunmetal with a blue glow; hazard yellow-green).
+  - Three synthesized placeholder sounds: `throw/emp_burst`, `combat/emp_jammed`, `throw/gas_release`.
+  - PROTOCOL_VERSION 30 (`ThrowKind`, `ThrowKit`, `Wounds`, `ThrowNews::Gas`, `DeathCause::Gas`).
+- **Cost:**
+  - EMP: a 32 x 16 sphere and 14 to 58 cards for about a second.
+  - Gas: 110 to 260 puffs per cloud (as the smoke's) plus motes. The fill costs about six line tests per cell (about
+    6,000 for a full cloud), once, on the host only.
+  - The blur is Bevy's Gaussian depth of field, only while the view is in gas.
+- Pinned by:
+  - `vetf_sim::emp`: falloff and duration; reach through thin walls but not buildings; the jet jam, slow and wear-off
+    through `player::step`; the sway.
+  - `vetf_sim::gas`: a room filled up to walls and shut doors and never into a sealed closet; the doorway; the volume
+    cap; a low, wide cloud in the open; determinism; the runs; spread, hold and fade; the way out; corrosion to
+    health only.
+  - `server` host tests: gas corrosion and kill credit; the EMP stunning without damage and holding the regen; a
+    stunned bot holding fire; a bot walking out of gas.
+  - `throwables`: the view's EMP pulses and gas, and the in-gas toggle.
+  - `render::throw_fx`: the pulse's look; gas puffs filling a room, staying within their room and keeping to the
+    budget; the shader compiling every branch.
+  - `render::status_fx`: the scramble, the gas look's easing and the overlay images.
+  - `frames`: the ultimate jam.
+  - `hud` and `throw_line`: the far-throw-only line and strength.
+  - `vetf_net`: the roundtrips and the gas message's size.
