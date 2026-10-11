@@ -5,11 +5,17 @@ import numpy as np
 HERE=Path(__file__).resolve().parent;sys.path.insert(0,str(HERE.parent))
 import verify as V
 j=V.GLB(HERE/'extension.glb');rows,thin=V.collision(HERE/'collision.json');report=V.jsonfile(HERE/'report.json');route=V.jsonfile(HERE/'stairs_route.json')
-V.check(report.get('source_revision')=='2026-10-10_perpendicular_road_straight_ramp_recessed_homes','Latest revised extension source was rebuilt before delivery')
+V.check(report.get('source_revision')=='2026-10-11_finished_homes_footed_fence_paved_courtyards','Latest revised extension source was rebuilt before delivery')
 V.check(len(report['homes'])==3,'Three extension homes')
 V.check(all(h['front']=='-Y' for h in report['homes']),'All extension homes face the road')
 V.check(all(h.get('added_gable') and not h.get('attached_garage',True) for h in report['homes']),'All three homes stand separately with closed former party gables and no attached garage')
-V.check(report.get('residential_plots')==[[332,684,356,728],[358,684,382,728],[384,684,408,728]],'Three equal24x44m roadside plots')
+plots=report.get('residential_plots')
+V.check(plots==[[331,684,357,728],[357,684,383,728],[383,684,409,728]],'Three equal 26x44m roadside plots')
+V.check(all(abs(a[2]-b[0])<1e-6 for a,b in zip(plots,plots[1:])),'Neighbouring gardens share one boundary: no strip runs between them')
+V.check(all(h['party_wall']['cut_faces']>0 and len(h['party_wall']['openings'])>=4 and h['party_wall']['mirrored_objects'] for h in report['homes']),'Every former party wall is finished as a facade with real openings')
+qa=report.get('interior_furniture_qa',{})
+V.check(qa.get('placed',0)>=50,'Interior furniture placed after the window and door check',qa.get('placed'))
+V.check(len(report.get('trees',[]))>=13 and all(t['lumps']>=6 for t in report['trees']),'Gardens and park have real trees: limbs with clouds of runtime foliage lumps')
 V.check([h['centre'] for h in report['homes']]==[[344,700,0],[370,700,0],[396,700,0]],'Standalone homes are recessed4m for visible drive-ups')
 V.check(report['apartment']['storeys']==5 and report['apartment']['floor_elevations_m']==[0,3.2,6.4,9.6,12.8],'Five-storey apartment elevations')
 V.check(report['homes'][2].get('added_gable') is not None,'Detached former party end closed')
@@ -99,6 +105,20 @@ V.check(not bad,'Flat haul-road collision leaves vehicle slope uncapped',bad)
 placements=V.jsonfile(HERE/'placements.generated.json')['instances'];counts={pid:sum(p['prop_id']==pid for p in placements) for pid in set(p['prop_id'] for p in placements)}
 V.check(counts.get('tower_crane',0)==2 and counts.get('moving_truck',0)>=5 and counts.get('site_office',0)>=7 and counts.get('portable_toilet',0)>=4,'Active campus has two cranes, five trucks, seven cabins and toilet cluster',counts)
 V.check(counts.get('playground_set',0)>=1 and counts.get('organic_planter_bench',0)==6,'Two organic printed-planter runs combine greenery and integrated timber benches',counts)
+park=report['park']['bounds'];play=[p for p in placements if p['prop_id']=='playground_set']
+V.check(all(park[0]<p['position'][0]<park[2] and park[1]<p['position'][1]<park[3] for p in play),'Swings and slide moved to the park between the homes and the haul road')
+V.check(counts.get('site_mesh_panel',0)==0,'The old continuous mesh fence is gone')
+bays=sum(v for k,v in counts.items() if k.startswith('site_fence_bay'))
+V.check(bays>=150 and counts.get('site_fence_foot',0)>=10 and counts.get('site_fence_bay_tarp',0)+counts.get('site_fence_bay_tarp_torn',0)>=25,'Site fence is footed panels, clamped panel to panel, with tarp screening',dict(bays=bays,feet=counts.get('site_fence_foot',0)))
+stages=[b['stage'] for b in report['building_stages']['buildings']]
+V.check(stages==['finished','partial','skeleton','foundation'],'Apartment buildings stand at different stages',stages)
+deck=report['deck_surfaces'];park_kinds={r['kind'] for r in report['park']['surfaces']}
+V.check(deck.get('paver_basket',0)>0 and deck.get('paver_diamond',0)>0 and deck.get('paver_polygon',0)>0 and {'paver_polygon','paver_basket'}<=park_kinds and 'paver_diamond' not in park_kinds,'One paver pattern per zone: diamonds in the courtyard, irregular stone on the park paths, basket weave at the entrances',dict(deck=deck,park=sorted(park_kinds)))
+V.check(deck.get('edging_strips',0)>=20 and deck.get('lifted_pavers',0)>=6 and deck.get('weed_clumps',0)>=6,'Paver zones are edged and broken up with lifted stones and weeds',deck)
+lights=j.j.get('extensions',{}).get('KHR_lights_punctual',{}).get('lights',[])
+V.check(len(lights)>=35 and all(abs(l.get('range',0)-24)<.01 for l in lights if l.get('name','').startswith('ParkingWorkLamp')),'Basement has about forty work lamps with an exported 24 m range',len(lights))
+names={m['name'] for m in j.j['materials']}
+V.check({'M_EXT_GarageFloor','M_EXT_GarageWall','M_EXT_GarageSoffit','M_EXT_GarageColumn','M_EXT_GarageLineWhite'}<=names,'Basement floor, walls, ceiling, columns and line paint have their own materials')
 fol=V.jsonfile(HERE/'foliage.json')['volumes'];V.check(sum(r.get('source_prop')=='organic_planter_bench' for r in fol)==18,'All six organic planters carry three runtime planting volumes')
 stairs_instances=[p for p in placements if p['prop_id']=='site_office_stairs'];stacks=[]
 for stair in stairs_instances:
@@ -120,5 +140,24 @@ for p in placements:
             if abs(z-want)<.035 and V.contains(r,(x,y,z)):tops.append(z)
     if not tops:ground_support_fail.append(dict(id=p['id'],position=p['position']))
 V.check(not ground_support_fail,'Ground-level vehicles/materials/courtyard props have terrain or deck support',ground_support_fail)
+# Movable props must not stand on an authored standing route (stairs, basement cores, lifts, ramp).
+import math
+catalog={r['id']:r for r in V.jsonfile(V.ROOT/'assets/props/catalog.json')['props']}
+route_points=[p for r in routes for p in r['supported_path']]+parking['integrated_route_qa']['supported_path']
+blocked=[];volumes={}
+pts=np.array(route_points)
+for inst in placements:
+    pid=inst['prop_id']
+    if pid not in catalog:continue
+    if pid not in volumes:volumes[pid]=json.loads((V.ROOT/'assets'/catalog[pid]['collision']).read_text())['volumes']
+    a=math.radians(inst['yaw_deg']);c,s_=math.cos(a),math.sin(a);k=inst.get('scale',1);x,y,z=inst['position']
+    for vol in volumes[pid]:
+        if vol.get('kind')=='bullet_only' or vol['phys'] in ('foliage_thin','glass'):continue
+        v=np.array(vol['vertices'])*k;wx=x+c*v[:,0]-s_*v[:,1];wy=y+s_*v[:,0]+c*v[:,1];wz=z+v[:,2]
+        lo=np.array([wx.min(),wy.min(),wz.min()]);hi=np.array([wx.max(),wy.max(),wz.max()])
+        hit=(pts[:,0]>lo[0]-.3)&(pts[:,0]<hi[0]+.3)&(pts[:,1]>lo[1]-.3)&(pts[:,1]<hi[1]+.3)&(pts[:,2]+1.8>lo[2]+.36)&(pts[:,2]<hi[2]-.36)
+        if hit.any():
+            blocked.append(dict(id=inst['id'],prop=pid,volume=vol['name'],point=pts[hit][0].tolist()));break
+V.check(not blocked,'No movable prop stands on a stair, lift, basement or ramp route',blocked[:10])
 output={'passed':not V.FAIL,'failures':V.FAIL,'warnings':V.WARN,'standing_route_samples':len(path),'radius_m':.32,'player_height_m':1.8,'fixed_volumes':len(rows),'cabin_stacks':stacks,'instance_counts':counts,'road_support_vertices':len(unique),'ground_prop_support_samples':ground_prop_samples,'inputs_sha256':V.FILES}
 (HERE/'serialized_QA.json').write_text(json.dumps(output,indent=2)+'\n',encoding='utf8');print(json.dumps({k:v for k,v in output.items() if k!='inputs_sha256'},indent=2));sys.exit(bool(V.FAIL))

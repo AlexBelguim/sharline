@@ -7,15 +7,8 @@ clipped out, so no finish face bridges a void or changes a playable route.
 """
 import math
 
-PATHS=[
-    dict(name='west_receiving_lane',controls=[(323,745),(320.5,770),(322,792),(321,802)],width_m=5.8,wheel_strength=.56),
-    dict(name='west_rear_haul_lane',controls=[(321,831),(323,842),(316.8,862),(315,883)],width_m=4.8,wheel_strength=.52),
-    dict(name='east_delivery_lane',controls=[(466,762),(465,790),(465,817),(469,834)],width_m=5.6,wheel_strength=.58),
-    dict(name='east_frame_supply_lane',controls=[(432,748),(435,775),(433,802)],width_m=4.6,wheel_strength=.50),
-    dict(name='west_frame_turnout',controls=[(333,791),(335,800),(341,810),(346,814)],width_m=4.2,wheel_strength=.46),
-    dict(name='material_worker_scuff',controls=[(329,750),(328,775),(330,786)],width_m=1.6,wheel_strength=.18),
-]
-WET_SPOTS=[(321.5,795,3.4),(465,807,3.0),(316,860,2.6)]
+# The lanes follow the site's truck route (worksite.py): entry, brick yard, west haul lane, excavation, deck supply.
+from worksite import LANES as PATHS, WET_SPOTS
 
 def nearest(x,y,controls):
     best=None;station=0
@@ -64,8 +57,19 @@ def subtract_rect(poly,rect):
     parts=[_clip(poly,0,x0,True),_clip(poly,0,x1,False),_clip(middle,1,y0,True),_clip(middle,1,y1,False)]
     return [p for p in parts if len(p)>=3 and abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(p,p[1:]+p[:1])))>.0001]
 
+def rounded(controls,iterations=3):
+    # Chaikin corner cutting: a ribbon swept along sharp polyline corners folds over on the inside of the turn
+    # (flipped, black triangles); the rounded centre line keeps every turn radius well above the half width.
+    pts=list(controls)
+    for _ in range(iterations):
+        out=[pts[0]]
+        for a,b in zip(pts,pts[1:]):
+            out.append((.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]));out.append((.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]))
+        out.append(pts[-1]);pts=out
+    return pts
+
 def geometry(path,exclusions):
-    sections=[];station=0;controls=path['controls'];half=path['width_m']/2
+    sections=[];station=0;controls=rounded(path['controls']);half=path['width_m']/2
     offsets=sorted({-half,half,-.95,-.43,0,.43,.95} if half>.95 else {-half,0,half})
     for index,(a,b) in enumerate(zip(controls,controls[1:])):
         dx,dy=b[0]-a[0],b[1]-a[1];length=math.hypot(dx,dy);count=max(1,math.ceil(length/1.2))
