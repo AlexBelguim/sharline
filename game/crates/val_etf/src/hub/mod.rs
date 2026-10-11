@@ -59,7 +59,6 @@ impl Plugin for HubPlugin {
 #[derive(Resource, Debug, Clone)]
 pub struct ShipGreybox(pub greybox::Greybox);
 
-#[allow(dead_code)] // the console (menu) uses it next
 /// The seat whose console ESC frames (Rain sits at a station with a tab: the pilot seat), if any.
 pub fn esc_seat(hub: &data::HubData, player: Option<&player::HubPlayer>) -> Option<usize> {
     match player?.view {

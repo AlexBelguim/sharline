@@ -99,6 +99,7 @@ impl MapRegistry {
         Self { bodies, modes, maps, available }
     }
 
+    #[cfg(test)]
     pub fn embedded() -> Self {
         let file: MapsFile = ron::from_str(EMBEDDED).expect("the built-in maps.ron is valid");
         Self::from_files([file], asset_exists)
@@ -137,7 +138,11 @@ impl MapRegistry {
                 Err(e) => error!("{}: {e}", path.display()),
             }
         }
-        Self::from_files(files, asset_exists)
+        let reg = Self::from_files(files, asset_exists);
+        for p in reg.problems() {
+            warn!("maps: {p}");
+        }
+        reg
     }
 
     pub fn body(&self, id: &str) -> Option<&BodySpec> {

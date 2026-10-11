@@ -37,8 +37,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                // Until the console replaces the old main menu, the old menu keeps the pointer and the keys.
-                control.in_set(HubSet::Input).run_if(not(any_with_component::<crate::menu::MenuRoot>)),
+                control.in_set(HubSet::Input),
                 (place_camera, mirror_rain).chain().in_set(HubSet::Camera),
                 (esc_hint, interact_prompt).in_set(HubSet::Ui),
             )
@@ -113,14 +112,14 @@ fn enter_ship(
     hub: Res<HubData>,
     data: Res<Data>,
     greybox: Res<ShipGreybox>,
-    mut console: ResMut<ConsoleState>,
     mut blend: ResMut<CameraBlend>,
 ) {
+    // Back in the pilot seat with the boot view (the console stays as the menu left it: closed, or open on PLAY to
+    // show why a session ended).
     let boot = hub.station(&hub.boot.station).unwrap_or(0);
     commands.insert_resource(HubPlayer::seated(boot));
     commands.insert_resource(ShipLevel(Arc::new(greybox.0.level())));
     commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
-    console.close();
     *blend = CameraBlend::default();
 }
 
