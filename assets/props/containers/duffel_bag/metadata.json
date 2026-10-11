@@ -9,28 +9,28 @@
   "glb": "props/containers/duffel_bag/duffel_bag.glb",
   "lod1": "props/containers/duffel_bag/duffel_bag_lod1.glb",
   "collision": "props/containers/duffel_bag/collision.json",
-  "source": "original procedural v3",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (duffel, Krea2 seed pick in _trellis/inputs), rebuilt 2026-10-11; lid cut and lined procedurally, assets/props/containers/duffel_bag/build_duffel_bag.py",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_LID_Flap",
       "properties": {
         "axis": "X",
-        "ajar": -28,
+        "ajar": -25,
         "pose": "ajar",
         "pose_unit": "degrees",
-        "min_deg": -120,
+        "min_deg": -100,
         "max_deg": 0,
         "closed_rotation_deg": 0
       }
     }
   ],
   "size_m": [
-    0.7860000133514404,
-    0.3400000035762787,
-    0.4583956003189087
+    0.6786994338035583,
+    0.47282543778419495,
+    0.4312061667442322
   ],
-  "triangles": 1080,
+  "triangles": 1482,
   "collision_volumes": 5,
   "loot_slots": [
     "LOOT_SLOT_0"

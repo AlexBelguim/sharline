@@ -1,0 +1,18 @@
+{
+  "id": "duffel_bag",
+  "full": "duffel_bag_full.glb",
+  "input": "assets/props/containers/_trellis/inputs/PICK_duffel_bag.png",
+  "yaw": 0.0,
+  "fit": [
+    0,
+    0.68
+  ],
+  "z_cut": 0.27721547216176984,
+  "size_m": [
+    0.6786994338035583,
+    0.47282543778419495,
+    0.4312061667442322
+  ],
+  "triangles": 1482,
+  "ajar_deg": 25
+}

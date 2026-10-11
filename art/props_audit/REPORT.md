@@ -17,7 +17,7 @@ big truck the maps use, so it was treated as the semi.
 |---|---|---|---|
 | OK | 36 | 0 | 0 |
 | FIX | 47 | 47: all fixed (the kerb pod by replacement) | small notes only |
-| REBUILD | 23 | 11: hot_tub, sofa and ammo_box rebuilt, city_car and moving_truck replaced, bags and fence z-fight fixed | 12, listed below with plans |
+| REBUILD | 23 | 11: hot_tub, sofa and ammo_box rebuilt, city_car and moving_truck replaced, bags and fence z-fight fixed | 12, listed below with plans; **all rebuilt in the second pass (2026-10-11, below)** |
 
 - **Automatic flags** (`tools/prop_audit.py`): 192 before, 101 after. Props with no flag at all went from 29 to 46.
   Most of the flags that remain are by design (see "Reading the flags").
@@ -30,7 +30,9 @@ big truck the maps use, so it was treated as the semi.
   - [`OVERVIEW.jpg`](OVERVIEW.jpg): before, with a verdict colour bar on each prop (green OK, orange FIX, red REBUILD);
   - [`OVERVIEW_after.jpg`](OVERVIEW_after.jpg): after;
   - `sheets/<category>/<id>.jpg`: 4 angles, a close-up of the worst joint and the automatic flags;
-  - `before_after/<id>.jpg`: each of the 59 changed props.
+  - `before_after/<id>.jpg`: each of the 59 changed props (for the 18 props of the second pass: before = the state
+    after the first pass, after = the rebuild);
+  - `sheets_after/<category>/<id>.jpg`: the 18 rebuilds of the second pass, with their flags after.
 
 ## Worst offenders, worst first
 
@@ -111,7 +113,41 @@ big truck the maps use, so it was treated as the semi.
 - **Blue car variant.** `showhome_kit.rs` paints the blue city-car variant by recolouring `M_CarSilver`, which the new
   car does not have. No placement uses the blue variant today; it needs a game-side mask if it comes back.
 
-## REBUILD list still open (unplaced legacy props unless noted)
+## Second pass (2026-10-11): the open REBUILD list, rebuilt
+
+All 18 props of the list below are rebuilt under the same ids and catalog fields, with glb, lod1 and collision
+re-exported and staged into `game/assets`. Per-prop details are in [`PROPS_TABLE.md`](PROPS_TABLE.md); sheets are in
+`sheets_after/` and `before_after/`.
+
+- **16 procedural props** come from a new builder, `assets/props/rebuilds/build_rebuilds.py`, in the v3 kit's look
+  and with DIRECTION_LOG 19's abandoned dressing. `import_legacy_props.py` now skips them. The old builders in
+  `assets/maps/showhome/build_props.py` stay as they were, because the old Showhome map still draws them.
+  - parcel_hub, shed_clay and shed_sage: real buildings (doors left open, a hatch, lockers, windows, gables).
+  - kitchen_island, workbench, garage_shelving, model_table, armchair_boxed: real furniture.
+  - chest_of_drawers: four real drawers, lootable like the dresser. It moved to category `containers`
+    (`props/containers/chest_of_drawers`), so build mode closes it when it is decor.
+  - bin_store, rain_tank, shuttle_stop: real utilities.
+  - The four picket fences: open and thin, in the picket_panel style, now along X.
+- **The two bags** are TRELLIS.2 bases:
+  - original Krea2 concepts, `assets/props/containers/_trellis/` (`gen_inputs.py`, `inputs/PICK_*.png`,
+    `run_all.sh`);
+  - processed by `bag_common.py`: a voxel remesh first (it fixes TRELLIS's double sheets, which collapse into
+    flipped faces at a small budget), then a collapse, a CPU rebake and a plane cut. The lid or top panel becomes
+    `OPEN_LID_Flap`, hinged on its back edge and exported half open, with a lined cavity and `LOOT_SLOT_0`;
+  - built by `build_backpack.py` and `build_duffel_bag.py` in their folders.
+- **Automatic flags** on these 18 props went from 8 to 22. The old blocks were plain boxes. The new props have
+  real joinery and gaps, so most of their flags are the informational SEAMS (bar-pull clearance, slat and shelf
+  gaps) and PIERCE (seated roofs, rails through posts). The remaining real notes:
+  - backpack: the audit reports a 17 mm lid overlap at the strap junction. A ray-parity check finds no overlap
+    closed and at most 3 mm fully open, so this is the nearest-face test misreading the junction.
+  - duffel_bag: 0.4% back faces where the cut meets the handle roots.
+  - kitchen_island: HIDDEN (the dark core that makes the door reveals read).
+- **Facing.** The rebuilt buildings and furniture face −Y and pivot on the base centre. The fences run along X. None of
+  these 18 props are placed in a map, so no placement changes.
+- **Map data.** `build_mode_check showhome_v3` is still valid: 106 props, 371 instances, unchanged prop collision. The
+  `vetf_sim` showhome_v3 tests and the closed-decor container test (which uses the backpack) pass.
+
+## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
 |---|---|---|
@@ -130,7 +166,8 @@ big truck the maps use, so it was treated as the semi.
 | picket_fence_1m, picket_fence_2m, picket_run_5m, picket_run_10m | 0.3 m solid slabs, against "fences are open and thin"; the z-fight is fixed | replace with `picket_panel` |
 
 **Other open notes:**
-- The old buildings face +Y or ±X and pivot on a wall, not on the base centre.
+- The old buildings face +Y or ±X and pivot on a wall, not on the base centre (parcel_hub and the two sheds no longer
+  do).
 - `sales_office` has 33k triangles against a 30k target.
 
 ## Reading the flags
