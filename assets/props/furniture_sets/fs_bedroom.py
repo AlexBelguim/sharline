@@ -64,8 +64,8 @@ def bedding(mw, ml, yc, ztop, made=True, pillows=2, seed=1, throw=False, duvet="
     xs = [0] if pillows == 1 else [-mw / 4, mw / 4] if pillows == 2 else [-mw / 4, mw / 4, 0]
     for k, x in enumerate(xs):
         if k == 2:
-            # a scatter cushion lying across the two pillows
-            F.pillow("Cushion", (.42, .14, .38), F.at((x, py, ztop + .19), 8, -82), "fab3")
+            # a scatter cushion standing between the pillows, leaning back toward the headboard
+            F.pillow("Cushion", (.42, .14, .38), F.at((x, yc + ml / 2 - .1, ztop + .16), 8, -12), "fab3")
             continue
         pw = min(.6, mw * .42) if pillows >= 2 else min(.6, mw * .68)
         F.pillow("Pillow", (pw, .4, .13), F.at((x, py, ztop + .068), (-4, 6)[k % 2], 4), pillow_key, sag=.02)

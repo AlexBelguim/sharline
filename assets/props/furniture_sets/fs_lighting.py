@@ -101,6 +101,7 @@ def pendant_cage():
                .0028, "lantern", 4)
     F.light(0, (0, 0, zc - .08), 40, 6.0)
     F.colbox("Cage", (-.09, -.09, zc - .19), (.09, .09, zt), "sheet_metal")
+    F.colbox("Cord", (-.03, -.03, zt), (.03, .03, 0), "plastic")
 
 
 def flush_light():

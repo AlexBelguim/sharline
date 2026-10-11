@@ -5076,7 +5076,7 @@
         1.2580000162124634
       ],
       "triangles": 3516,
-      "collision_volumes": 8,
+      "collision_volumes": 10,
       "loot_slots": [],
       "furniture_set": "slate",
       "design": "walnut fluted media unit on a steel frame, cracked flat TV, toppled speaker"
@@ -6326,7 +6326,7 @@
         0.6123901605606079
       ],
       "triangles": 1180,
-      "collision_volumes": 1,
+      "collision_volumes": 2,
       "loot_slots": [],
       "furniture_set": "shared",
       "mount": "ceiling",

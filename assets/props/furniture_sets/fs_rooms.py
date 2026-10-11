@@ -399,6 +399,7 @@ def media_unit(S, set_key):
             for sy in (-1, 1):
                 F.bx("Frame_Leg", (x - .015, sy * (D / 2 - .04) - .015, 0), (x + .015, sy * (D / 2 - .04) + .015, leg), "metal", .002)
             F.bx("Frame_Rail", (x - .015, -D / 2 + .025, leg - .03), (x + .015, D / 2 - .025, leg), "metal", .002)
+            F.colbox("Frame", (x - .015, -D / 2 + .025, 0), (x + .015, D / 2 - .025, leg), "sheet_metal")
         body, top_key = "wood", "wood"
     zb = leg
     F.bx("Carcass_Base", (-W / 2, -D / 2, zb), (W / 2, D / 2, zb + .02), body, .003, col="wood_thin")

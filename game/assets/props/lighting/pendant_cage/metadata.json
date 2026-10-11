@@ -17,7 +17,7 @@
     0.6123901605606079
   ],
   "triangles": 1180,
-  "collision_volumes": 1,
+  "collision_volumes": 2,
   "loot_slots": [],
   "furniture_set": "shared",
   "mount": "ceiling",
