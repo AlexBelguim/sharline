@@ -14,11 +14,17 @@
 //!   where she looks (`pose_rain`, after the animation and before transforms propagate);
 //! - reload and a hit flinch are upper-body layers over whatever the legs do (a mask group for the hips and legs).
 //!
-//! The halo rides `RAIN_SOCKET_Halo` (its position; it stays level) and the held gun sits in `RAIN_SOCKET_HandR`,
-//! pointing along the look, or along her hand while it is lowered. A dead body plays the death clip and stays
-//! `corpse_s`, without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
+//! The halo rides `RAIN_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
+//! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]); her right
+//! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
+//! fit every gun, stock and grip. A gun without a stock sits in her right hand. While the gun is lowered (sprint,
+//! reload) it follows her hand instead, and during a reload her left hand plays the reload. Her ponytail, hair strand
+//! and scarf swing on springs ([`super::rain_springs`]). A dead body plays the death clip and stays `corpse_s`,
+//! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
 use super::friend_foe::{BodyLook, BodyMaterial};
+use super::rain_ik::{ArmChain, GunGrips, arm_limb, reach};
+use super::rain_springs::{SpringData, Springs, swing_rain};
 use super::{Body, HALO_Y, HeldGun, PlayerVisual, ViewCamera};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -47,9 +53,13 @@ impl Plugin for RainPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(PlayerAnimData::load())
             .add_systems(Startup, load_rain)
-            .add_systems(Update, build_rain_graph)
+            .add_plugins(super::fp_arms::FpArmsPlugin)
+            .add_systems(Update, (build_rain_graph, super::rain_ik::measure_guns))
             .add_systems(Update, drive_rain.after(super::update_player_visuals).run_if(in_state(AppState::InGame)))
-            .add_systems(PostUpdate, pose_rain.after(AnimationSystems).before(TransformSystems::Propagate));
+            .add_systems(
+                PostUpdate,
+                (pose_rain, swing_rain).chain().after(AnimationSystems).before(TransformSystems::Propagate),
+            );
     }
 }
 
@@ -78,6 +88,22 @@ pub struct PlayerAnimData {
     pub corpse_s: f32,
     pub lod1_m: f32,
     pub lod_band_m: f32,
+    pub hold: HoldData,
+    pub springs: SpringData,
+    pub first_person: super::fp_arms::FpArmsData,
+}
+
+/// How a gun sits in her hands (third person).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct HoldData {
+    /// The butt goes on her right shoulder joint plus this, in the gun's axes (+X right, +Y up, +Z back).
+    pub pocket: (f32, f32, f32),
+    /// When her left hand cannot reach the support grip, the gun slides back toward her this far at most.
+    pub max_slide_m: f32,
+    /// Her arms reach this share of their length at most.
+    pub reach: f32,
+    /// A gun with no support-hand socket: the left hand cups the right here (the gun's frame: +Z ahead, +X its left).
+    pub pistol_support: (f32, f32, f32),
 }
 
 /// Each move loop's own speed (m/s): the speed at which it plays at its authored rate with no foot sliding.
@@ -226,9 +252,9 @@ pub const SPINE: [&str; 6] = ["pelvis", "spine_01", "spine_02", "spine_03", "nec
 pub const HAND_R: [&str; 4] = ["clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"];
 pub const SOCKET_HALO: &str = "RAIN_SOCKET_Halo";
 pub const SOCKET_HAND_R: &str = "RAIN_SOCKET_HandR";
-/// The support hand's palm on the handguard: in the GLB, nothing is placed on it yet.
-#[cfg(test)]
-const SOCKET_HAND_L: &str = "RAIN_SOCKET_HandL";
+pub const HAND_L: [&str; 4] = ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"];
+/// The support hand's palm on a handguard (weapon axes like the grip's).
+pub const SOCKET_HAND_L: &str = "RAIN_SOCKET_HandL";
 pub const LODS: [&str; 2] = ["RAIN_LOD0", "RAIN_LOD1"];
 /// Bones the upper-body layers leave to the legs' clip.
 pub const LOWER_BODY: [&str; 16] = [
@@ -515,6 +541,11 @@ impl AnimState {
         self.lowered += (lowered - self.lowered) * k;
     }
 
+    /// How much of her upper body the reload has (0..1): her left hand leaves the gun for it.
+    pub fn reload_share(&self, d: &PlayerAnimData) -> f32 {
+        (self.weight(Clip::Reload) / d.reload_weight.max(1e-3)).clamp(0.0, 1.0)
+    }
+
     /// How far the upper body is turned so the gun points where she looks: not while it is lowered or she is down.
     pub fn lock(&self, d: &AimData) -> f32 {
         if self.dead_s.is_some() { 0.0 } else { d.lock * (1.0 - self.lowered).clamp(0.0, 1.0) }
@@ -559,6 +590,16 @@ pub fn gun_lock(hand: Quat, pitch: f32, lock: f32) -> Quat {
     Quat::IDENTITY.slerp(Quat::from_rotation_arc(ahead.normalize(), look), lock.clamp(0.0, 1.0))
 }
 
+/// Where a gun's grip goes so its stock's `butt` (in the gun's frame; `root` is that frame's place under the held
+/// gun) rests at her shoulder pocket: the shoulder joint plus `pocket` in the gun's axes, the gun turned `rot`.
+pub fn seat(shoulder: Vec3, rot: Quat, root: Affine3A, butt: Vec3, pocket: Vec3) -> Vec3 {
+    shoulder + rot * pocket - rot * root.transform_point3(butt)
+}
+
+fn v3(t: (f32, f32, f32)) -> Vec3 {
+    Vec3::new(t.0, t.1, t.2)
+}
+
 /// The product of a chain of local transforms (parent first).
 fn chain<'a>(transforms: &Query<&mut Transform>, entities: impl IntoIterator<Item = &'a Entity>) -> Affine3A {
     entities
@@ -597,24 +638,32 @@ impl RainModel {
 }
 
 /// An unfetched Git LFS file is a short text pointer, not a GLB.
-fn is_lfs_pointer(bytes: &[u8]) -> bool {
+pub(crate) fn is_lfs_pointer(bytes: &[u8]) -> bool {
     bytes.starts_with(b"version https://git-lfs")
 }
 
+/// A model file can be loaded: it is there and not an unfetched Git LFS pointer (only its start is read).
+pub(crate) fn model_file(path: &std::path::Path) -> Result<(), String> {
+    use std::io::Read;
+    let mut head = Vec::with_capacity(64);
+    std::fs::File::open(path)
+        .and_then(|f| f.take(64).read_to_end(&mut head))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if is_lfs_pointer(&head) {
+        return Err(format!("{} is a Git LFS pointer (run `git lfs pull`)", path.display()));
+    }
+    Ok(())
+}
+
 fn load_rain(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
-    let file = assets_root().join(&data.model);
-    let head = std::fs::read(&file).map(|b| b.into_iter().take(64).collect::<Vec<u8>>());
-    match head {
-        Ok(b) if !is_lfs_pointer(&b) => {
-            commands.insert_resource(RainModel {
-                gltf: server.load(data.model.clone()),
-                scene: server.load(GltfAssetLabel::Scene(0).from_asset(data.model.clone())),
-                graph: None,
-                failed: false,
-            });
-        }
-        Ok(_) => warn!("{} is a Git LFS pointer (run `git lfs pull`): players stay capsules", file.display()),
-        Err(e) => warn!("{}: {e}; players stay capsules", file.display()),
+    match model_file(&assets_root().join(&data.model)) {
+        Ok(()) => commands.insert_resource(RainModel {
+            gltf: server.load(data.model.clone()),
+            scene: server.load(GltfAssetLabel::Scene(0).from_asset(data.model.clone())),
+            graph: None,
+            failed: false,
+        }),
+        Err(e) => warn!("{e}; players stay capsules"),
     }
 }
 
@@ -686,6 +735,8 @@ pub struct RainRig {
     spine: [Entity; 6],
     /// [`HAND_R`] then the grip socket (below spine_03).
     hand: [Entity; 5],
+    /// [`HAND_L`] then the support socket.
+    hand_l: [Entity; 5],
     halo: Entity,
     lods: [Entity; 2],
     far: bool,
@@ -714,11 +765,13 @@ fn rain_ready(
     tree: Query<&Children>,
     names: Query<&Name>,
     parents: Query<&ChildOf>,
+    transforms: Query<&Transform>,
     meshes: Query<&MeshMaterial3d<StandardMaterial>>,
     looks: Query<&BodyLook>,
     standard: Res<Assets<StandardMaterial>>,
     mut bodies: ResMut<Assets<BodyMaterial>>,
     model: Option<Res<RainModel>>,
+    data: Res<PlayerAnimData>,
 ) {
     let body = ready.entity;
     let mut found: HashMap<&str, Entity> = HashMap::new();
@@ -739,11 +792,16 @@ fn rain_ready(
         warn!("rain.glb lacks part of her rig (the bones, sockets or LODs the game uses)");
         return;
     };
+    let (Some(hl), Some(socket_l)) = (all(&HAND_L), get(SOCKET_HAND_L)) else {
+        warn!("rain.glb lacks her left arm or its socket");
+        return;
+    };
     let mut rig = RainRig {
         player,
         base: [body, player, root],
         spine: spine.try_into().expect("six spine bones"),
         hand: [hand[0], hand[1], hand[2], hand[3], socket],
+        hand_l: [hl[0], hl[1], hl[2], hl[3], socket_l],
         halo,
         lods: [lods[0], lods[1]],
         far: false,
@@ -755,6 +813,7 @@ fn rain_ready(
         rig.graph = true;
     }
     commands.entity(body).insert(rig);
+    commands.entity(body).insert(Springs::new(&data.springs, body, get, &parents, &transforms));
     // The player's own body material, with her baked maps.
     let look = parents.get(body).ok().and_then(|p| looks.get(p.parent()).ok());
     if let Some(look) = look {
@@ -867,13 +926,15 @@ fn drive_rain(
 /// After the animation, before transforms propagate: the hips and spine turned (legs to the move direction, the
 /// look's pitch), the upper body turned so the gun points along the look, then the halo on its socket (level) and the
 /// held gun in her hand.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn pose_rain(
     data: Res<PlayerAnimData>,
     players: Query<(&PlayerLook, &Children), With<PlayerVisual>>,
     bodies: Query<(&ChildOf, &RainRig, &AnimState)>,
     halos: Query<(), With<Body>>,
     guns: Query<(), With<HeldGun>>,
+    tree: Query<&Children>,
+    grips: Query<&GunGrips>,
     mut transforms: Query<&mut Transform>,
 ) {
     let aim = &data.aim;
@@ -907,25 +968,66 @@ fn pose_rain(
                 parent *= t.rotation;
             }
         }
-        // 3. The halo and the gun.
+        // 3. The halo, the gun and her hands on it.
         let halo = chain(&transforms, rig.base.iter().chain(&rig.spine).chain([&rig.halo])).translation;
         let (_, socket, hand_pos) = upper(&transforms).to_scale_rotation_translation();
         let hand_rot = gun_in_socket(socket);
+        let mut held = None;
         for c in children.iter() {
             if halos.contains(c)
                 && let Ok(mut t) = transforms.get_mut(c)
             {
                 *t = Transform::from_translation(Vec3::from(halo) - Vec3::Y * HALO_Y);
-            } else if guns.contains(c)
-                && let Ok(mut t) = transforms.get_mut(c)
-            {
-                // `update_player_visuals` turned it to the look, with the mag check's and dry fire's turns after.
-                let along = Quat::from_rotation_x(look.pitch);
-                let turns = along.inverse() * t.rotation;
-                t.translation = hand_pos;
-                t.rotation = along.slerp(hand_rot, state.lowered) * turns;
+            } else if guns.contains(c) {
+                held = Some(c);
             }
         }
+        let Some(gun) = held else { continue };
+        let Ok(gun_t) = transforms.get(gun).copied() else { continue };
+        // `update_player_visuals` turned it to the look, with the mag check's and dry fire's turns after.
+        let along = Quat::from_rotation_x(look.pitch);
+        let turns = along.inverse() * gun_t.rotation;
+        let rot = along.slerp(hand_rot, state.lowered) * turns;
+        // Its root (the gun's frame under the held gun) with where it wants hands, once measured.
+        let measured = tree.get(gun).ok().into_iter().flatten().find_map(|r| {
+            let g = *grips.get(*r).ok()?;
+            Some((transforms.get(*r).ok()?.compute_affine(), g))
+        });
+        let hold = &data.hold;
+        // The upper arms' parents (the clavicles) in her frame.
+        let base_r = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand[..1]));
+        let base_l = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l[..1]));
+        let right = ArmChain { upper: rig.hand[1], lower: rig.hand[2], hand: rig.hand[3], socket: rig.hand[4] };
+        let left = ArmChain { upper: rig.hand_l[1], lower: rig.hand_l[2], hand: rig.hand_l[3], socket: rig.hand_l[4] };
+        let (limb_r, limb_l) =
+            (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
+        let mut pos = hand_pos;
+        // A stock: its butt at her right shoulder, slid back if her left hand cannot reach the support grip.
+        if let (Some((root, g)), Some(r)) = (measured, limb_r)
+            && let Some(butt) = g.butt
+        {
+            let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket));
+            if let (Some(l), Some(limb)) = (g.left, limb_l) {
+                let grip = (Affine3A::from_rotation_translation(rot, at) * root).transform_point3(l.translation);
+                let over = grip.distance(limb.shoulder) - limb.reach() * hold.reach;
+                if over > 0.0 {
+                    at += rot * Vec3::Z * over.min(hold.max_slide_m);
+                }
+            }
+            pos = at.lerp(hand_pos, state.lowered);
+        }
+        if let Ok(mut t) = transforms.get_mut(gun) {
+            t.translation = pos;
+            t.rotation = rot;
+        }
+        let (Some((root, g)), Some(r), Some(l)) = (measured, limb_r, limb_l) else { continue };
+        let frame = Affine3A::from_rotation_translation(rot, pos) * root;
+        // The right hand on the grip (the gun's origin), the left on its support socket; elbows down.
+        reach(&mut transforms, base_r, &right, frame, r.elbow + Vec3::new(0.1, -0.3, 0.0), 1.0 - state.lowered, None);
+        let support =
+            g.left.map_or_else(|| Affine3A::from_translation(v3(hold.pistol_support)), |t| t.compute_affine());
+        let w = 1.0 - state.reload_share(&data);
+        reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w, None);
     }
 }
 
@@ -1242,9 +1344,25 @@ mod tests {
             p = at(Some(p), t);
             hand[k] = p;
         }
+        let mut hand_l = [root; 5];
+        let mut p = spine[3];
+        for (k, t) in [
+            Transform::from_xyz(0.03, 0.05, 0.02),
+            Transform::from_xyz(0.12, 0.0, 0.0),
+            Transform::from_xyz(0.0, -0.22, 0.05),
+            Transform::from_xyz(-0.05, 0.0, 0.2),
+            Transform::from_xyz(0.0, 0.0, 0.05),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            p = at(Some(p), t);
+            hand_l[k] = p;
+        }
         let halo = at(Some(spine[5]), Transform::from_xyz(0.0, 0.25, 0.0));
         let lods = [at(Some(rig), Transform::default()), at(Some(rig), Transform::default())];
-        let r = RainRig { player: rig, base: [scene, rig, root], spine, hand, halo, lods, far: false, graph: true };
+        let r =
+            RainRig { player: rig, base: [scene, rig, root], spine, hand, hand_l, halo, lods, far: false, graph: true };
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
         world.entity_mut(gun).insert(HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 });
@@ -1286,6 +1404,57 @@ mod tests {
         assert!((b.translation + Vec3::Y * HALO_Y).abs_diff_eq(Vec3::from(halo), 1e-5), "the arcs on her halo socket");
         assert_eq!(b.rotation, Quat::IDENTITY, "the halo stays level");
         assert!(halo.y > 1.4, "over her head: {halo}");
+    }
+
+    /// With a measured gun (a stock and a support grip), the butt rests at her shoulder pocket (slid straight back
+    /// along the bore when her left arm is short), her right hand's socket is on the grip and her left hand's on the
+    /// support grip, whatever the gun's length.
+    #[test]
+    fn her_hands_hold_a_measured_gun() {
+        use bevy::ecs::system::RunSystemOnce;
+        let pitch = 0.2f32;
+        for support in [0.12f32, 0.2] {
+            let mut world = World::new();
+            world.insert_resource(data().clone());
+            let (_, gun, _, rig) = rig_world(&mut world, pitch, 0.0);
+            let butt = Vec3::new(0.0, 0.01, -0.28);
+            let grips = GunGrips {
+                left: Some(Transform::from_xyz(0.0, -0.02, support)),
+                butt: Some(butt),
+                mag: Some(Vec3::new(0.0, 0.0, 0.15)),
+            };
+            let root = world.spawn((grips, Transform::from_rotation(face_ahead()), ChildOf(gun))).id();
+            world.run_system_once(pose_rain).unwrap();
+            // her shoulder joint where the spine turns left it (the arm's IK turns about it)
+            let shoulder =
+                Vec3::from(model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..2]].concat()).translation);
+            let held = model(&world, &[gun, root]);
+            let rot = world.get::<Transform>(gun).unwrap().rotation;
+            let pocket = shoulder + rot * v3(data().hold.pocket);
+            let back = held.transform_point3(butt) - pocket;
+            let slide = back.dot(rot * Vec3::Z);
+            assert!((back - rot * Vec3::Z * slide).length() < 1e-4, "{support}: the butt on the bore line: {back}");
+            assert!((-1e-4..=data().hold.max_slide_m + 1e-4).contains(&slide), "{support}: slid {slide}");
+            let hand_r = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat());
+            assert!(
+                Vec3::from(hand_r.translation).distance(held.translation.into()) < 2e-3,
+                "{support}: right on the grip"
+            );
+            let hand_l = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand_l[..]].concat());
+            let want = held.transform_point3(Vec3::new(0.0, -0.02, support));
+            assert!(Vec3::from(hand_l.translation).distance(want) < 2e-3, "{support}: left on the support");
+        }
+    }
+
+    /// The seat puts the butt at the pocket.
+    #[test]
+    fn the_seat_puts_the_butt_at_the_pocket() {
+        let (shoulder, rot) = (Vec3::new(0.15, 1.3, 0.0), Quat::from_euler(EulerRot::YXZ, 0.3, 0.2, 0.05));
+        let root = Affine3A::from_quat(face_ahead());
+        let (butt, pocket) = (Vec3::new(0.0, 0.02, -0.27), Vec3::new(-0.04, -0.03, -0.02));
+        let at = seat(shoulder, rot, root, butt, pocket);
+        let placed = Affine3A::from_rotation_translation(rot, at) * root;
+        assert!(placed.transform_point3(butt).abs_diff_eq(shoulder + rot * pocket, 1e-5));
     }
 
     /// The GLB's JSON and binary chunks (None for an unfetched Git LFS pointer).

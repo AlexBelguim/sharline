@@ -9,28 +9,28 @@
   "glb": "props/containers/backpack/backpack.glb",
   "lod1": "props/containers/backpack/backpack_lod1.glb",
   "collision": "props/containers/backpack/collision.json",
-  "source": "original procedural v3",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (backpack, Krea2 seed pick in _trellis/inputs), rebuilt 2026-10-11; lid cut and lined procedurally, assets/props/containers/backpack/build_backpack.py",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_LID_Flap",
       "properties": {
         "axis": "X",
-        "ajar": -28,
+        "ajar": -30,
         "pose": "ajar",
         "pose_unit": "degrees",
-        "min_deg": -120,
+        "min_deg": -100,
         "max_deg": 0,
         "closed_rotation_deg": 0
       }
     }
   ],
   "size_m": [
-    0.3400000035762787,
-    0.2814745604991913,
-    0.5827629566192627
+    0.3358915448188782,
+    0.386200487613678,
+    0.5914623737335205
   ],
-  "triangles": 1124,
+  "triangles": 1480,
   "collision_volumes": 5,
   "loot_slots": [
     "LOOT_SLOT_0"

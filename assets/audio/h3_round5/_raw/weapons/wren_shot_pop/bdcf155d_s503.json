@@ -1,0 +1,21 @@
+{
+ "name": "weapons/wren_shot_pop",
+ "seed": 503,
+ "prompt": "summary: A static close-up of a light slim black polymer pistol resting on a sandbag at an empty outdoor shooting range on a calm afternoon.\n\ndetailed_description:\n[Shot 1] A static close-up of a light slim black polymer pistol resting on a sandbag at an empty outdoor shooting range on a calm afternoon. It fires exactly one round: one muzzle flash, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single small-calibre pistol shot, a crisp high pop with a quick light echo, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 8.655,
+ "wall_s": 9.4,
+ "peak_vram_gib": 15.5,
+ "audio_s": 3.04
+}

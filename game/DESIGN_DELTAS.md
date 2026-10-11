@@ -1199,7 +1199,37 @@ User (playtest): "The directional sound is still pretty bad, and I think you hea
   (`remote_shots_play_a_spatial_gunshot_at_the_shooter`, `the_near_miss_crack_plays_only_within_its_radius`,
   `far_shots_fade_into_their_tail`, `the_listener_follows_the_view_camera`).
 
-## 53. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
+## 53. Rain's hands fit every gun; her hair and scarf swing; our own hands in first person (2026-10-11)
+User, after section 51: "Can we make her ponytail and scarf swing?", "Can we place it on the right place for every
+gun and stock?", "Also show hands in first person, please." Visual only; nothing new on the wire.
+- **Hands on every gun** (`render/rain_ik.rs`): each assembled gun (held by another player or in our viewmodel) is
+  measured once from its own nodes by the socket convention (art/WEAPON_MODULAR_SPEC.md): the grip is its origin,
+  the support hand goes on `*_SOCKET_LeftHand` (an attached foregrip's or launcher's before the gun's own), the
+  reload's hand on `*_SOCKET_Mag`, and the butt is the rear face of what hangs on `*_SOCKET_Stock` (its `*ButtPad`
+  mesh when it has one). The coming Hornet, Bison, Heron and pistols need no code if they keep the names; a gun with
+  no stock is held in the hand, the left hand cupping the right where it has no support socket.
+- **Third person:** the gun points along the look with its butt against her right shoulder (`hold.pocket`), per stock
+  length and tier. Her arms are short, so when her left hand cannot reach the support grip the gun slides back
+  along its bore (at most `hold.max_slide_m`, 0.2 m). Two-bone IK then puts her right hand on the grip and her left
+  hand on the support socket. Sprinting and reloading, the gun follows her animated hand as before; during a reload
+  her left hand plays the reload instead of holding on.
+- **Swing** (`render/rain_springs.rs`): her ponytail, the strand of hair by her face and her scarf's tail are damped
+  springs (each bone's tip a point mass pulled to where the animation puts it, so it lags when her root accelerates
+  or turns), kept within a cone of the animated direction and above her feet. Stepped at 120 Hz, so it behaves the
+  same at any frame rate; a respawn restarts it at rest. A dead body's ponytail lies on the floor, not in it.
+- **First-person arms** (`render/fp_arms.rs`, `characters/rain/rain_arms.glb`: her arms only, 9.6k triangles, wearing
+  `rain.glb`'s material): they hang from two points below the view inside the viewmodel's lens squeeze (so they
+  match the gun at any viewmodel FOV) and reach the viewmodel gun with the same IK, so they follow its hip and ADS
+  poses, sway, kick, sprint pose, mag check, dry pulls and holster. The reload takes the left hand to the magazine,
+  down out of view and back. They show only when the gun does: hidden through magnified optics (the scope view),
+  with the gun holstered away, dead and in the editor. No body or legs. A shoulder too far for its hand moves toward
+  it below the view instead of the arm stretching.
+- Numbers: `player_anim.ron` `hold`, `springs`, `first_person`. Pinned by `render/rain_ik.rs` (two-bone IK, an arm
+  of nodes reaching a frame, the butt, guns measured by their sockets), `render/rain.rs`
+  (`her_hands_hold_a_measured_gun`, `the_seat_puts_the_butt_at_the_pocket`), `render/rain_springs.rs` (tips settle,
+  stay in their cone and above the floor) and `render/fp_arms.rs` (the reload's hand path, shoulders reaching).
+
+## 54. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
 The contract is `design/systems/ROUND5_GUNS.md`. The user: "the current stats on the gun parts feel like low-end
 gear; top gear should make the AR practically a laser", more parts per gun type ("some fit several guns but not
 all"), and the front shield "makes no sense".
@@ -1233,11 +1263,11 @@ all"), and the front shield "makes no sense".
   the climb needs a pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
   never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
 - **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
-  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 57 makes them real).
+  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 58 makes them real).
 - **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
 - **Models:** `weapon_models.ron` `no_model` lists the parts that wait on the art side (tube stocks, suppressors,
   compensators); the gun shows without them, and the muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
-- Wire: `ModTotals::cone` (protocol 25, with section 56).
+- Wire: `ModTotals::cone` (protocol 25, with section 57).
 - Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
   `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
   `stocks_lower_the_climb_and_grips_the_sweep`), `weapon` (`a_full_t3_mako_is_near_a_laser_at_mid_range`), the
@@ -1245,7 +1275,7 @@ all"), and the front shield "makes no sense".
 - **Design follow-up (local session):** in `attachments_stats.slice.json` drop `shield_front` and the three grips,
   add the round 5 families; then delete `retired_round_5()` in `design_sync.rs`.
 
-## 54. SKYSHOT: each player picks the Warden's optic; the LOADOUT button stops flickering (2026-10-11)
+## 55. SKYSHOT: each player picks the Warden's optic; the LOADOUT button stops flickering (2026-10-11)
 - **The user:** "flying scoutsman should allow you to choose a visor, and that's all in the loadout."
 - **The pick:** a variant's own loadout may list slots players choose (`rules.ron` `fixed_loadout.choose`; SKYSHOT:
   `[optic]`). Everything else stays the variant's: the Warden, its stock and magazine, standard ammo, no halo, no
@@ -1272,7 +1302,7 @@ all"), and the front shield "makes no sense".
   `lobby::the_loadout_button_follows_the_variant_from_one_rule`, `esc_menu::loadout_follows_the_variant` and
   `death::the_loadout_button_follows_the_variant`.
 
-## 55. The HX-9 Hornet SMG and the DM-4 Heron marksman rifle (2026-10-11)
+## 56. The HX-9 Hornet SMG and the DM-4 Heron marksman rifle (2026-10-11)
 The contract is `design/systems/ROUND5_GUNS.md` (the user: "a Vector-style SMG in our style" and "what else to
 start out: a DMR"). Both are new rows in `weapons.ron`, offered on the Loadout screen; the Hornet takes the hidden
 Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (the new guns are appended).
@@ -1308,7 +1338,7 @@ Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (
 - **Design follow-up (local session):** add the two guns to `weapons.slice.json` and their parts to
   `attachments_stats.slice.json` (the sync test compares the design's records by id, so new game records pass).
 
-## 56. The BK-12 Bison pump shotgun: pellets claimed one by one, a pump, a tube loaded shell by shell (2026-10-11)
+## 57. The BK-12 Bison pump shotgun: pellets claimed one by one, a pump, a tube loaded shell by shell (2026-10-11)
 The contract is `design/systems/ROUND5_GUNS.md` ("12 gauge, 8 pellets in a cone, about 1.2 s per pump, a 6-shell
 tube, reloaded shell by shell ..., lethal at 0-8 m, poor past 15 m"). A new row in `weapons.ron`, offered on the
 Loadout screen (index 6; the indices of the other guns are kept).
@@ -1335,7 +1365,7 @@ Loadout screen (index 6; the indices of the other guns are kept).
   hit: one `HitConfirm` (with `pellets`: how many landed), one damage indicator, one line on the death recap. A bot's
   shot is claimed the same way (`server::bot_shot_claims`). `ShotFx` carries the other pellets' ends
   (`pellets: Vec<Vec3>`), so everyone draws all eight tracers and holes; one near-miss crack per shot (pellet
-  0's). Protocol 25 (with section 53).
+  0's). Protocol 25 (with section 54).
 - **Hit markers** aggregate the pellets of a shot: one marker per player hit, a head marker if any pellet found the
   head, larger by `feel.ron` `hits.pellet_scale` (5 %) per pellet past the first.
 - **The pump:** fire mode PUMP, one shot per pull, a whole `bolt_cycle_s` (1.2 s, whole ticks at 60 and 120 Hz)
@@ -1348,7 +1378,7 @@ Loadout screen (index 6; the indices of the other guns are kept).
   TO STOP with the shell's progress, never a count. The 8-shell tube (`bison_tube_8`) costs a point, aim +5 %,
   move -2 %.
 - **Parts:** red dot (default) or holo; its own stock (default) and the tube stocks; the rail grips; laser and
-  flashlight; `supp_12g` (section 57) and the two chokes; no compensator.
+  flashlight; `supp_12g` (section 58) and the two chokes; no compensator.
 - **Sound:** `bk12_bison` in `sounds.ron`: shot (with its distant tail from `tools/make_distant_tails.py bison`),
   the pump at the simulation's own `pump.delay_s` (cut to end as the next shot can go, like the Warden's bolt), a
   click per shell. TODO(art) placeholders until the real files land under the same names. Shot shake in `feel.ron`.

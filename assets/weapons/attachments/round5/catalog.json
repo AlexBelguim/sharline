@@ -1,0 +1,543 @@
+{
+  "schema_version": 1,
+  "prefix": "ATT",
+  "source": "assets/weapons/attachments/round5/build_round5_att.py",
+  "units": "metres; Blender Z up, muzzle -Y, shooter's right -X",
+  "attachments": [
+    {
+      "id": "supp_556",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_556.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_556.glb",
+      "root_node": "ATT_supp_556",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "dm4_heron"
+      ],
+      "tris": 1732,
+      "nodes": [
+        "ATT_supp_556_SOCKET_Muzzle"
+      ],
+      "length_m": 0.175,
+      "radius_m": 0.0185,
+      "size_m": [
+        0.0357,
+        0.174,
+        0.0357
+      ]
+    },
+    {
+      "id": "supp_9mm",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_9mm.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_9mm.glb",
+      "root_node": "ATT_supp_9mm",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "hx9_hornet"
+      ],
+      "tris": 1694,
+      "nodes": [
+        "ATT_supp_9mm_SOCKET_Muzzle"
+      ],
+      "length_m": 0.15,
+      "radius_m": 0.0165,
+      "size_m": [
+        0.0319,
+        0.149,
+        0.0319
+      ]
+    },
+    {
+      "id": "supp_12g",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_12g.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_12g.glb",
+      "root_node": "ATT_supp_12g",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "bk12_bison"
+      ],
+      "tris": 1200,
+      "nodes": [
+        "ATT_supp_12g_SOCKET_Muzzle"
+      ],
+      "length_m": 0.2,
+      "radius_m": 0.0235,
+      "size_m": [
+        0.047,
+        0.185,
+        0.045
+      ]
+    },
+    {
+      "id": "supp_338",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_338.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_338.glb",
+      "root_node": "ATT_supp_338",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "vk50_warden"
+      ],
+      "tris": 1736,
+      "nodes": [
+        "ATT_supp_338_SOCKET_Muzzle"
+      ],
+      "length_m": 0.235,
+      "radius_m": 0.0225,
+      "size_m": [
+        0.0435,
+        0.234,
+        0.0435
+      ]
+    },
+    {
+      "id": "supp_50",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_50.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_50.glb",
+      "root_node": "ATT_supp_50",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "hc50_mastiff"
+      ],
+      "tris": 1704,
+      "nodes": [
+        "ATT_supp_50_SOCKET_Muzzle"
+      ],
+      "length_m": 0.14,
+      "radius_m": 0.0185,
+      "size_m": [
+        0.0357,
+        0.139,
+        0.0357
+      ]
+    },
+    {
+      "id": "supp_57",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_supp_57.glb",
+      "game_file": "models/weapons/muzzle/ATT_supp_57.glb",
+      "root_node": "ATT_supp_57",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "fp57_wren"
+      ],
+      "tris": 1708,
+      "nodes": [
+        "ATT_supp_57_SOCKET_Muzzle"
+      ],
+      "length_m": 0.125,
+      "radius_m": 0.0145,
+      "size_m": [
+        0.028,
+        0.124,
+        0.028
+      ]
+    },
+    {
+      "id": "comp_556_t1",
+      "category": "muzzle",
+      "tier": 1,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_556_t1.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_556_t1.glb",
+      "root_node": "ATT_comp_556_t1",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "dm4_heron"
+      ],
+      "tris": 1230,
+      "nodes": [
+        "ATT_comp_556_t1_SOCKET_Muzzle"
+      ],
+      "length_m": 0.046,
+      "size_m": [
+        0.0239,
+        0.046,
+        0.0237
+      ]
+    },
+    {
+      "id": "comp_556_t2",
+      "category": "muzzle",
+      "tier": 2,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_556_t2.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_556_t2.glb",
+      "root_node": "ATT_comp_556_t2",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "dm4_heron"
+      ],
+      "tris": 1198,
+      "nodes": [
+        "ATT_comp_556_t2_SOCKET_Muzzle"
+      ],
+      "length_m": 0.054,
+      "size_m": [
+        0.0237,
+        0.0541,
+        0.0237
+      ]
+    },
+    {
+      "id": "comp_556_t3",
+      "category": "muzzle",
+      "tier": 3,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_556_t3.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_556_t3.glb",
+      "root_node": "ATT_comp_556_t3",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "dm4_heron"
+      ],
+      "tris": 2350,
+      "nodes": [
+        "ATT_comp_556_t3_SOCKET_Muzzle"
+      ],
+      "length_m": 0.068,
+      "size_m": [
+        0.0316,
+        0.068,
+        0.0316
+      ]
+    },
+    {
+      "id": "comp_9mm_t1",
+      "category": "muzzle",
+      "tier": 1,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_9mm_t1.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_9mm_t1.glb",
+      "root_node": "ATT_comp_9mm_t1",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "hx9_hornet"
+      ],
+      "tris": 1204,
+      "nodes": [
+        "ATT_comp_9mm_t1_SOCKET_Muzzle"
+      ],
+      "length_m": 0.0396,
+      "size_m": [
+        0.0207,
+        0.0396,
+        0.0206
+      ]
+    },
+    {
+      "id": "comp_9mm_t2",
+      "category": "muzzle",
+      "tier": 2,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_9mm_t2.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_9mm_t2.glb",
+      "root_node": "ATT_comp_9mm_t2",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "hx9_hornet"
+      ],
+      "tris": 1244,
+      "nodes": [
+        "ATT_comp_9mm_t2_SOCKET_Muzzle"
+      ],
+      "length_m": 0.0464,
+      "size_m": [
+        0.0203,
+        0.0465,
+        0.0203
+      ]
+    },
+    {
+      "id": "comp_9mm_t3",
+      "category": "muzzle",
+      "tier": 3,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_comp_9mm_t3.glb",
+      "game_file": "models/weapons/muzzle/ATT_comp_9mm_t3.glb",
+      "root_node": "ATT_comp_9mm_t3",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "hx9_hornet"
+      ],
+      "tris": 2370,
+      "nodes": [
+        "ATT_comp_9mm_t3_SOCKET_Muzzle"
+      ],
+      "length_m": 0.0585,
+      "size_m": [
+        0.0272,
+        0.0585,
+        0.0272
+      ]
+    },
+    {
+      "id": "choke_tight",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_choke_tight.glb",
+      "game_file": "models/weapons/muzzle/ATT_choke_tight.glb",
+      "root_node": "ATT_choke_tight",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "bk12_bison"
+      ],
+      "tris": 2600,
+      "nodes": [
+        "ATT_choke_tight_SOCKET_Muzzle"
+      ],
+      "length_m": 0.044,
+      "size_m": [
+        0.027,
+        0.044,
+        0.027
+      ]
+    },
+    {
+      "id": "choke_wide",
+      "category": "muzzle",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/muzzle/ATT_choke_wide.glb",
+      "game_file": "models/weapons/muzzle/ATT_choke_wide.glb",
+      "root_node": "ATT_choke_wide",
+      "socket": "Muzzle",
+      "compatible_weapon_ids": [
+        "bk12_bison"
+      ],
+      "tris": 1614,
+      "nodes": [
+        "ATT_choke_wide_SOCKET_Muzzle"
+      ],
+      "length_m": 0.044,
+      "size_m": [
+        0.0353,
+        0.044,
+        0.0353
+      ]
+    },
+    {
+      "id": "stock_tube_t1",
+      "category": "stock",
+      "tier": 1,
+      "file": "assets/weapons/attachments/round5/stocks/ATT_stock_tube_t1.glb",
+      "game_file": "models/weapons/stocks/ATT_stock_tube_t1.glb",
+      "root_node": "ATT_stock_tube_t1",
+      "socket": "Stock",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison"
+      ],
+      "tris": 1400,
+      "nodes": [
+        "ATT_stock_tube_t1_Latch",
+        "ATT_stock_tube_t1_Pad"
+      ],
+      "size_m": [
+        0.039,
+        0.179,
+        0.132
+      ]
+    },
+    {
+      "id": "stock_tube_t2",
+      "category": "stock",
+      "tier": 2,
+      "file": "assets/weapons/attachments/round5/stocks/ATT_stock_tube_t2.glb",
+      "game_file": "models/weapons/stocks/ATT_stock_tube_t2.glb",
+      "root_node": "ATT_stock_tube_t2",
+      "socket": "Stock",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison"
+      ],
+      "tris": 1808,
+      "nodes": [
+        "ATT_stock_tube_t2_Lever",
+        "ATT_stock_tube_t2_Pad"
+      ],
+      "size_m": [
+        0.038,
+        0.18,
+        0.1368
+      ]
+    },
+    {
+      "id": "stock_tube_t3",
+      "category": "stock",
+      "tier": 3,
+      "file": "assets/weapons/attachments/round5/stocks/ATT_stock_tube_t3.glb",
+      "game_file": "models/weapons/stocks/ATT_stock_tube_t3.glb",
+      "root_node": "ATT_stock_tube_t3",
+      "socket": "Stock",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison"
+      ],
+      "tris": 2044,
+      "nodes": [
+        "ATT_stock_tube_t3_Cheek",
+        "ATT_stock_tube_t3_Knob",
+        "ATT_stock_tube_t3_Pad",
+        "ATT_stock_tube_t3_QD",
+        "ATT_stock_tube_t3_Spacer"
+      ],
+      "size_m": [
+        0.05,
+        0.188,
+        0.1526
+      ]
+    },
+    {
+      "id": "grip_t1",
+      "category": "under",
+      "tier": 1,
+      "file": "assets/weapons/attachments/round5/tactical/ATT_grip_t1.glb",
+      "game_file": "models/weapons/tactical/ATT_grip_t1.glb",
+      "root_node": "ATT_grip_t1",
+      "socket": "Under",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison",
+        "dm4_heron"
+      ],
+      "tris": 288,
+      "nodes": [
+        "ATT_grip_t1_SOCKET_LeftHand",
+        "ATT_grip_t1_Screw"
+      ],
+      "size_m": [
+        0.037,
+        0.0419,
+        0.0983
+      ]
+    },
+    {
+      "id": "grip_t2",
+      "category": "under",
+      "tier": 2,
+      "file": "assets/weapons/attachments/round5/tactical/ATT_grip_t2.glb",
+      "game_file": "models/weapons/tactical/ATT_grip_t2.glb",
+      "root_node": "ATT_grip_t2",
+      "socket": "Under",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison",
+        "dm4_heron"
+      ],
+      "tris": 388,
+      "nodes": [
+        "ATT_grip_t2_Body",
+        "ATT_grip_t2_Cap",
+        "ATT_grip_t2_SOCKET_LeftHand"
+      ],
+      "size_m": [
+        0.031,
+        0.0489,
+        0.1092
+      ]
+    },
+    {
+      "id": "grip_t3",
+      "category": "under",
+      "tier": 3,
+      "file": "assets/weapons/attachments/round5/tactical/ATT_grip_t3.glb",
+      "game_file": "models/weapons/tactical/ATT_grip_t3.glb",
+      "root_node": "ATT_grip_t3",
+      "socket": "Under",
+      "compatible_weapon_ids": [
+        "ar7_mako",
+        "hx9_hornet",
+        "bk12_bison",
+        "dm4_heron"
+      ],
+      "tris": 488,
+      "nodes": [
+        "ATT_grip_t3_Lever",
+        "ATT_grip_t3_Panel",
+        "ATT_grip_t3_SOCKET_LeftHand",
+        "ATT_grip_t3_Stop"
+      ],
+      "size_m": [
+        0.0385,
+        0.0679,
+        0.094
+      ]
+    },
+    {
+      "id": "optic_4x",
+      "category": "optic",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/optics/ATT_optic_4x.glb",
+      "game_file": "models/weapons/optics/ATT_optic_4x.glb",
+      "root_node": "ATT_optic_4x",
+      "socket": "Optic",
+      "compatible_weapon_ids": [
+        "dm4_heron"
+      ],
+      "tris": 3210,
+      "nodes": [
+        "ATT_optic_4x_Body",
+        "ATT_optic_4x_Objective",
+        "ATT_optic_4x_Ocular",
+        "ATT_optic_4x_SOCKET_ADS",
+        "ATT_optic_4x_TurretCaps"
+      ],
+      "ads_location_m": [
+        0,
+        0.1,
+        0.042
+      ],
+      "eye_relief_m": 0.075,
+      "magnification": 4.0,
+      "scope": "rifle",
+      "size_m": [
+        0.0557,
+        0.216,
+        0.0818
+      ]
+    },
+    {
+      "id": "optic_pistol_dot",
+      "category": "optic",
+      "tier": null,
+      "file": "assets/weapons/attachments/round5/optics/ATT_optic_pistol_dot.glb",
+      "game_file": "models/weapons/optics/ATT_optic_pistol_dot.glb",
+      "root_node": "ATT_optic_pistol_dot",
+      "socket": "Optic",
+      "compatible_weapon_ids": [
+        "hc50_mastiff",
+        "fp57_wren"
+      ],
+      "tris": 744,
+      "nodes": [
+        "ATT_optic_pistol_dot_Glass",
+        "ATT_optic_pistol_dot_Reticle",
+        "ATT_optic_pistol_dot_SOCKET_ADS"
+      ],
+      "ads_location_m": [
+        0,
+        0.014,
+        0.0175
+      ],
+      "eye_relief_m": 0.3,
+      "magnification": 1.0,
+      "size_m": [
+        0.026,
+        0.034,
+        0.03
+      ]
+    }
+  ]
+}

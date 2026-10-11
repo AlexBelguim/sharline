@@ -1,6 +1,7 @@
 """TRELLIS.2 vehicle -> game-budget catalog prop (Blender 5.2, headless).
 
   blender -b --factory-startup -P process_vehicle.py -- <id> <full.glb> <yaw_deg> <fit> <target_tris> [--catalog]
+      [--offset-y=<m>]
   fit: "y4.41" scales the length to 4.41 m (default axis y), "x2.5" the width, "z3.2" the height (uniform scale)
 
 Based on the TRELLIS.2 prop test pipeline (assets/props/_tests/trellis2/scripts/process_prop.py):
@@ -11,7 +12,8 @@ Based on the TRELLIS.2 prop test pipeline (assets/props/_tests/trellis2/scripts/
 3. Smart UV (66 deg) and a rebake from the full mesh at 2048: base colour (through emission, so metallic does not
    darken it) and a tangent-space normal map. Roughness / metallic are style-guide constants (TRELLIS's maps are
    unreliable), so the painted look stays flat and matte;
-4. simple convex collision: one hull for the lower body and one per upper volume (cab / cabin / cargo box);
+4. simple convex collision: one hull for the lower body and one per upper volume (cab / cabin / cargo box); the
+   moving_truck gets four hulls along its length instead (cab, chassis band, cargo box front and rear halves);
 5. with --catalog: export through the v3 library pipeline (build_library.save_prop) as props/vehicles/<id>/, the
    same id, glb, lod1 and collision paths as the procedural vehicle it replaces (whose source stays in
    assets/maps/showhome/build_props.py). Without it, only writes <work>/<id>_budget.glb for the comparison.
@@ -37,6 +39,9 @@ FIT_AXIS = "xyz".index(FIT[0]) if FIT[0] in "xyz" else 1
 FIT_M = float(FIT[1:] if FIT[0] in "xyz" else FIT)
 LENGTH = FIT_M  # replaced by the real length once the model is placed
 CATALOG = "--catalog" in argv
+# --offset-y=1.258 moves the placed model along Y after centring, so the AABB matches the prop it replaces (the map
+# placement code compensates the old procedural truck's off-centre pivot: its AABB is y -4.0 .. 6.52).
+OFFSET_Y = next((float(a.split("=", 1)[1]) for a in argv if a.startswith("--offset-y=")), 0.0)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 WORK = Path(os.environ.get("VEH_WORK", str(HERE / "_work")))
@@ -95,6 +100,9 @@ def place(ob):
     LENGTH = (mx.y - mn.y) * s
     ob.data.transform(Matrix.Translation(Vector((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))))
     ob.data.transform(Matrix.Scale(s, 4))
+    if OFFSET_Y:
+        ob.data.transform(Matrix.Translation(Vector((0, OFFSET_Y, 0))))
+        STATS["offset_y"] = OFFSET_Y
     ob.data.update()
     STATS["scale"] = s
     pts = [v.co for v in ob.data.vertices]
@@ -171,6 +179,10 @@ def principled(m):
 
 
 def setup_gpu():
+    if os.environ.get("VEH_CPU_BAKE"):  # the GPU is shared: VEH_CPU_BAKE=1 bakes on the CPU and needs no gpu_busy flag
+        bpy.context.scene.cycles.device = "CPU"
+        log("CPU bake (VEH_CPU_BAKE)")
+        return
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
         for t in ("OPTIX", "CUDA"):
@@ -273,20 +285,7 @@ def bake(low, high):
     return m
 
 
-def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
-    """Convex hull of the support points along ndirs directions. Support points closer than `merge` are merged so
-    the hull has no sliver faces: its planes stay convex after the map moves it to world coordinates (f32)."""
-    P = np.array(pts)
-    dirs = []
-    for i in range(ndirs):
-        z = 1 - 2 * (i + 0.5) / ndirs
-        r = math.sqrt(max(0.0, 1 - z * z))
-        a = i * 2.399963
-        dirs.append((r * math.cos(a), r * math.sin(a), z))
-    support = []
-    for i in sorted({int(np.argmax(P @ np.array(d))) for d in dirs}):
-        if all(np.linalg.norm(P[i] - P[j]) > merge for j in support):
-            support.append(i)
+def _hull_tris(P, support):
     bm = bmesh.new()
     for i in support:
         bm.verts.new(tuple(P[i]))
@@ -298,11 +297,106 @@ def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
     verts = [tuple(v.co) for v in bm.verts]
     faces = [[v.index for v in f.verts] for f in bm.faces]
     bm.free()
+    return verts, faces
+
+
+def _world_safe(verts, faces, tol=1e-4):
+    """The map exports each placed hull in world metres (props stand ~300-900 m from the origin) and asserts, in f32
+    mathutils arithmetic, that every triangle's plane keeps all vertices inside within 0.2 mm. Simulate that in f32
+    with a far offset and the turns the maps use, keeping half the tolerance as margin."""
+    V = np.array(verts, dtype=np.float64)
+    worst = 0.0
+    for yaw in (0.0, math.radians(188), math.radians(25)):
+        c, s_ = math.cos(yaw), math.sin(yaw)
+        R = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])
+        W = (V @ R.T + np.array([471.0, 834.0, 0.0])).astype(np.float32)
+        ctr = W.mean(axis=0)
+        for f in faces:
+            a, b, d = W[f[0]], W[f[1]], W[f[2]]
+            n = np.cross(b - a, d - a).astype(np.float32)
+            ln = np.float32(np.linalg.norm(n))
+            if ln < 1e-9:
+                return False, 1.0
+            n = (n / ln).astype(np.float32)
+            if np.dot(n, (a + b + d) / np.float32(3) - ctr) < 0:
+                n = -n
+            worst = max(worst, float((W @ n - np.dot(n, a)).max()))
+    return worst < tol, worst
+
+
+def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
+    """Convex hull of the support points along ndirs directions. Support points closer than `merge` are merged so
+    the hull has no sliver faces: its planes stay convex after the map moves it to world coordinates (f32). When a
+    hull still fails that check (a long flat box side gives thin slivers), the merge distance grows until it passes."""
+    P = np.array(pts)
+    dirs = []
+    for i in range(ndirs):
+        z = 1 - 2 * (i + 0.5) / ndirs
+        r = math.sqrt(max(0.0, 1 - z * z))
+        a = i * 2.399963
+        dirs.append((r * math.cos(a), r * math.sin(a), z))
+    cand = sorted({int(np.argmax(P @ np.array(d))) for d in dirs})
+    for m in (merge, 0.08, 0.12, 0.18, 0.25, 0.35):
+        support = []
+        for i in cand:
+            if all(np.linalg.norm(P[i] - P[j]) > m for j in support):
+                support.append(i)
+        verts, faces = _hull_tris(P, support)
+        ok, worst = _world_safe(verts, faces)
+        if ok:
+            break
+    STATS.setdefault("hull_merge_m", {})[name] = m
+    if not ok:
+        log("WARNING hull", name, "still off-plane in world f32 by", worst)
     return C.col_mesh(name, verts, faces, phys, parent=parent)
+
+
+def truck_collision(ob, root, C):
+    """Box truck (front at -Y): four hulls along its length. The cab (full height, metal_heavy), the chassis band under
+    the cargo box (metal_heavy) and the cargo box in two halves (sheet_metal), so each hull hugs its part of a 10 m
+    body instead of one long hull bridging the cab/box step. Hulls use every vertex (a random subset can miss the
+    extremes), and the cab/box cut comes from a ray-cast roof profile (a decimated flat roof has few vertices)."""
+    pts = np.array([tuple(v.co) for v in ob.data.vertices])
+    h = pts[:, 2].max()
+    y0, y1 = pts[:, 1].min(), pts[:, 1].max()
+    L = y1 - y0
+    belt = 0.33 * h
+    bvh = BVHTree.FromPolygons([tuple(v.co) for v in ob.data.vertices], [tuple(f.vertices) for f in ob.data.polygons])
+    ys = np.linspace(y0 + 0.02, y1 - 0.02, 106)
+    tops = []
+    for y in ys:
+        zs = [bvh.ray_cast(Vector((x, y, h + 5)), Vector((0, 0, -1)))[0] for x in np.linspace(-0.5, 0.5, 5)]
+        tops.append(max((z.z for z in zs if z is not None), default=0.0))
+    tops = np.array(tops)
+    box_roof = float(np.median(tops[ys > y0 + 0.5 * L]))
+    # the cab ends where the cargo box roof begins (searched in the front 45 %); a cab as tall as the box falls back
+    # to a quarter of the length
+    front = np.where((ys < y0 + 0.45 * L) & (tops >= box_roof - 0.04 * h))[0]
+    cab_top = float(tops[ys < y0 + 0.12 * L].max())
+    if len(front) and cab_top < box_roof - 0.06 * h:
+        cut = float(ys[front[0]]) - 0.05
+    else:
+        cut = y0 + 0.24 * L
+    STATS["collision_roof_m"] = {"cab": round(cab_top, 3), "box": round(box_roof, 3)}
+    STATS["collision_cab_cut_y"] = round(float(cut), 3)
+    mid = (cut + y1) / 2
+    # the cab hull leaves the wing mirrors out (they stick out ~0.25 m a side): clip it to the cargo box's width
+    half = float(np.abs(pts[pts[:, 1] > cut + 0.3, 0]).max()) + 0.02
+    STATS["collision_body_half_width"] = round(half, 3)
+    cab = pts[(pts[:, 1] <= cut + 0.02) & (np.abs(pts[:, 0]) <= half)]
+    hull("Vehicle_Cab", [tuple(p) for p in cab], "metal_heavy", root, C)
+    chassis = pts[(pts[:, 1] >= cut - 0.02) & (pts[:, 2] <= belt + 0.02)]
+    hull("Vehicle_Chassis", [tuple(p) for p in chassis], "metal_heavy", root, C)
+    for k, (a, b) in enumerate(((cut, mid), (mid, y1))):
+        part = pts[(pts[:, 1] >= a - 0.02) & (pts[:, 1] <= b + 0.02) & (pts[:, 2] >= belt - 0.02)]
+        hull("Vehicle_Box_" + str(k), [tuple(p) for p in part], "sheet_metal", root, C)
+    STATS["collision_cuts_y"] = [round(float(cut), 3), round(float(mid), 3)]
 
 
 def collision(ob, root, C):
     """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps."""
+    if PID == "moving_truck":
+        return truck_collision(ob, root, C)
     pts = np.array([tuple(v.co) for v in ob.data.vertices])
     rng = np.random.default_rng(3)
     if len(pts) > 6000:
@@ -359,7 +453,9 @@ def main():
     ob.name = "VEH_" + PID
     C.parent_keep(ob, root)
     collision(ob, root, C)
-    BL.save_prop(root, PID, "vehicles", "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; "
+    when = ("2026-10-11 long side-view reference, scaled uniformly to the old mover's length" if PID == "moving_truck"
+            else "2026-10-10 prop audit")
+    BL.save_prop(root, PID, "vehicles", f"TRELLIS.2 image-to-3D from an original Krea2 concept, {when}; "
                  "the procedural source stays in assets/maps/showhome/build_props.py")
     entry = BL.CATALOG[-1]
     cat_path = ROOT / "assets/props/catalog.json"

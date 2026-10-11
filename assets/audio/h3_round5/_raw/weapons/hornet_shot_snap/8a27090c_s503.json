@@ -1,0 +1,21 @@
+{
+ "name": "weapons/hornet_shot_snap",
+ "seed": 503,
+ "prompt": "summary: A static close-up of a compact boxy black submachine gun clamped in a vise at an empty indoor shooting range with concrete walls.\n\ndetailed_description:\n[Shot 1] A static close-up of a compact boxy black submachine gun clamped in a vise at an empty indoor shooting range with concrete walls. It fires exactly one round: one muzzle flash, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single sharp 9 mm submachine gun shot, a fast tight snappy crack with a little low punch and a very short dry tail, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 6.625,
+ "wall_s": 6.8,
+ "peak_vram_gib": 15.37,
+ "audio_s": 3.04
+}

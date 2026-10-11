@@ -560,6 +560,8 @@ Read across the table:
 
 ### 12 or 16 players?
 
+**Decided (2026-10-11, DIRECTION_LOG 21): 16 players.** S7 and S8 are always open.
+
 - **The density numbers:**
   - The map grew by 59 %. With 12 players it holds **8.4 players per km²**, against 13.3 in v0.1.
   - With **16 players** it holds 11.2 per km², close to what v0.1 had with 12. There is also about one player per
