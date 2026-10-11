@@ -519,8 +519,8 @@
  "moving_truck": {
   "verdict": "REBUILD",
   "problems": "30% z-fighting (trim and body panels share planes), 4.8k hidden triangles, thin-plate collision missing 27% of the visible surface, cab at +Y; blocky rather than chunky",
-  "action": "replaced by the TRELLIS.2 version: 15k triangles, a 2.5 x 6.4 x 3.0 m cab-over box truck with four axles, nose at -Y, baked 4096 base colour (JPEG) and 2048 normal map, three convex hulls (chassis, cab, box)",
-  "left": "4.1 m shorter than the old 10.5 m mover (less cover where the maps place it); painted grime and rust on the box rear go against 'no photoreal grime'; placeholder grade"
+  "action": "replaced by a TRELLIS.2 truck (2026-10-11, the long pass): 15k triangles, a three-axle cab-over box truck scaled uniformly to the old mover's 10.52 m (body 2.29 x 3.19 m, 2.74 m over the mirrors) on the old footprint, nose at -Y, clean flat paint, baked 4096 base colour (JPEG) and 2048 normal map, four convex hulls along its length (cab, chassis, two cargo-box halves)",
+  "left": "placeholder grade (TRELLIS); the placed trucks face the other way from the old procedural mover (nose at -Y), on the same footprint; the bake keeps a few soft smudges at the cab corners"
  },
  "cement_bag": {
   "verdict": "OK",
