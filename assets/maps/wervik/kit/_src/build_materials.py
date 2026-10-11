@@ -1606,7 +1606,8 @@ def write_manifest():
         mats[n] = manifest_entry(n)
     doc['materials'] = {k: mats[k] for k in FAM if k in mats}
     path.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
-    prov = json.loads((HERE / 'raw/KREA_PROVENANCE.json').read_text(encoding='utf-8'))
+    pp = W.RAW / 'KREA_PROVENANCE.json'
+    prov = json.loads(pp.read_text(encoding='utf-8')) if pp.exists() else {}
     uses = {}
     import inspect
     for n in FAM:

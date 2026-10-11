@@ -28,7 +28,8 @@ import blender_common as bc  # noqa: E402
 import common as C  # noqa: E402  (v3: PHYS ids, col_mesh, collision_rows, export_glb, stage lighting)
 from gltf_shared import read as glb_read, save as glb_save  # noqa: E402
 
-TEX = KIT / 'textures'
+import os
+TEX = Path(os.environ.get('WV_TEX_DIR', KIT / 'textures'))  # override only for dry runs
 
 # ------------------------------------------------------------------------------------------------ the grid
 G = 0.675          # horizontal module: 2 Flemish-bond units (2 x 0.3375) = 3 stretchers (3 x 0.225)
@@ -103,7 +104,11 @@ _MATS = {}
 
 
 def rel_path(p):
-    return str(Path(p).resolve().relative_to(ROOT)).replace('\\', '/')
+    p = Path(p).resolve()
+    try:
+        return str(p.relative_to(ROOT)).replace('\\', '/')
+    except ValueError:  # dry runs on scratch textures
+        return str(p).replace('\\', '/')
 
 
 def family_material(name, family, phys, tint=None, rough=.75, metal=0.0, extras=None):
@@ -174,6 +179,8 @@ def mat(key):
     if key.startswith('wv_'):
         phys = FAMILIES.get(key, {}).get('phys') or 'brick'
         extras = dict(world_uv=True, skin=True) if key in SKINS.values() or key in DAMP.values() else {}
+        if key.startswith('wv_roof'):
+            extras = dict(skin_roof=True)
         m = family_material('M_WV_' + key, key, phys, None, FAMILIES.get(key, {}).get('roughness', .8),
                             FAMILIES.get(key, {}).get('metalness', 0), extras)
     else:

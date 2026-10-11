@@ -44,6 +44,14 @@ def T(x, y, z):
     return Matrix.Translation(Vector((x, y, z)))
 
 
+YZX = Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))  # (-y, e, z) -> (e, y, z): a proper rotation
+
+
+def prism_x(P, mk, prof_yz, x0, x1):
+    """Extrude a profile drawn in (y, z) along X from x0 to x1."""
+    P.prism(mk, [(-y, z) for y, z in prof_yz], x0, x1, M=YZX)
+
+
 # ============================================================================================== openings
 def dress_window(P, xc, sill, head):
     """Blue-stone sill (projecting, on the opening's foot) and lintel (slightly proud, over the head)."""
@@ -303,7 +311,7 @@ PIECES['win_boarded'] = ('windows', lambda: window_insert('win_boarded', 'sash',
 def door_leaf(P, x0, x1, z0, z1, y0, y1, mk, glazed=False, M=None):
     """Panelled front door: core slab, proud stiles and rails on both faces, fielded panels, brass furniture."""
     B = lambda lo, hi, c=.006, k=mk: P.box(k, lo, hi, c=c, M=M)  # noqa: E731
-    B((x0, y0 + .012, z0), (x1, y1 - .012, z1), 0)
+    B((x0 + .002, y0 + .012, z0 + .002), (x1 - .002, y1 - .012, z1 - .002), 0)  # inset: no coplanar faces
     st, br, lr, tr = .11, .22, .14, .12
     zl = z0 + .95
     for yy0, yy1 in ((y0, y0 + .014), (y1 - .014, y1)):
@@ -809,7 +817,7 @@ def roof_eaves(name, W, mk='roof'):
         P.tube('ridge', (x + .005, yr, zr - .02), (xe - .005, yr, zr - .02), .11, 8)
         x, k = xe, k + 1
     P.col_prism('Roof', [(ye, ze), (yr, zr + .05), (yb, zb)], 0, W, 'cladding',
-                M=Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))), walkable=False)
+                M=Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))), walkable=False)
     return P
 
 
@@ -844,7 +852,7 @@ def roof_gablefront(name, W, mk='roof'):
         xa, xb = (x, x + .18) if x == 0 else (x - .18, x)
         P.box('zinc', (xa, y0, -.06), (xb, D, .02))
     # plain back gable wall closing the roof
-    P.wall_profile('brick', [(0, 0), (W / 2, h), (W, 0)], -.3, [], y0=D, y1=D + WALL_T, back='interior')
+    P.wall_profile('interior', [(0, 0), (W / 2, h), (W, 0)], -.3, [], y0=D, y1=D + WALL_T, back='brick')
     P.col_prism('RoofL', [(0, 0), (W / 2, h + .05), (W / 2, h - .2), (0, -.2)], y0, D, 'cladding', walkable=False)
     P.col_prism('RoofR', [(W / 2, h - .2), (W / 2, h + .05), (W, 0), (W, -.2)], y0, D, 'cladding', walkable=False)
     return P
@@ -867,9 +875,7 @@ def cornice(name, W):
     for k in range(n):
         xc = (k + .5) * G
         prof = [(-.05, .22), (-.05, .3), (-.12, .36), (-.3, .4), (-.36, .46), (-.36, .5), (-.05, .5)]
-        outline = [(y, z) for y, z in prof]
-        P.prism('frame', [(y, z) for y, z in outline], xc - .07, xc + .07,
-                M=Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))))
+        prism_x(P, 'frame', prof, xc - .07, xc + .07)
     P.beam_x('frame', 0, W, -.44, WALL_T, .5, .54, c=.01, caps=False)
     P.beam_x('frame', 0, W, -.48, WALL_T, .54, .6, c=.02, caps=False)
     P.beam_x('zinc', 0, W, -.46, .25, .6, .62, c=0, caps=False)
@@ -927,8 +933,7 @@ def dormer(name, roofed):
     P.box('interior', (x0 + .1, .05, 0), (x1 - .1, Hd, Hd - .02))
     for x, d in ((x0, -1), (x1, 1)):
         xa, xb = (x - .04, x) if d < 0 else (x, x + .04)
-        P.prism('zinc', [(0, 0), (Hd, Hd), (0, Hd)], 0, 1,
-                M=Matrix(((0, 0, xb - xa, xa), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+        prism_x(P, 'zinc', [(0, 0), (Hd, Hd), (0, Hd)], xa, xb)
     if roofed:
         rz = Hd
         apex = .55
@@ -1004,7 +1009,7 @@ def corner(name, floor, chamfer=False):
     P = Piece(name, 'corners', size=(G, G, H), floor=floor, chamfer=chamfer)
     zb = PLINTH if floor == 'gf' else 0.0
     if not chamfer:
-        P.wall('brick', 0, G, zb, H, [], back='interior', ends=False, top=floor != 'gf',
+        P.wall('brick', 0, G, zb, H, [], back='interior', ends=True, top=floor != 'gf',
                split_z=1.35 if floor == 'gf' else None, mk_low='brick_low' if floor == 'gf' else None)
         Mside = Matrix(((0, -1, 0, G), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))  # local x -> +Y, y -> -X
         P.wall('brick', WALL_T, G, zb, H, [], back='interior', ends=False, top=floor != 'gf', M=Mside,
@@ -1015,8 +1020,11 @@ def corner(name, floor, chamfer=False):
             hz = min(.3, H - z)
             long_front = k % 2 == 0
             lf, ls = (.42, .22) if long_front else (.22, .42)
-            P.box('bluestone', (G - lf, -.015, z + .004), (G + .015, WALL_T * .8, z + hz - .004), c=.01)
-            P.box('bluestone', (G - WALL_T * .8, -.015, z + .004), (G + .015, ls, z + hz - .004), c=.01)
+            # one L block per course from two NON-overlapping boxes (coplanar overlaps z-fight / self-shadow)
+            dq = .23
+            P.box('bluestone', (G - lf, -.015, z + .004), (G + .015, dq, z + hz - .004), c=.01)
+            if ls > dq + .01:
+                P.box('bluestone', (G - dq, dq, z + .004), (G + .015, ls, z + hz - .004), c=.01)
             z += hz
             k += 1
         if floor == 'gf':
@@ -1158,8 +1166,7 @@ def bench():
            (.14, .86), (.04, .46), (-.2, .44)]
     end = [(z_y[0], z_y[1]) for z_y in end]
     for x in (-L / 2 + .12, L / 2 - .12):
-        M = Matrix(((0, 0, 1, x - .02), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
-        P.prism('iron', end, 0, .04, M=M)
+        prism_x(P, 'iron', end, x - .02, x + .02)
     rng = random.Random(4)
     for k, y in enumerate((-.24, -.15, -.06, .03)):
         P.box('bench_wood', (-L / 2, y, .44), (L / 2, y + .08, .475), c=.008, rot=True)
