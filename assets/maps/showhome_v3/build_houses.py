@@ -108,6 +108,10 @@ ROOM_PAINT={
     'clay':dict(kitchen=srgb(236,230,216),living=srgb(196,206,182),hall=srgb(214,204,190),master=srgb(220,196,184),bed2=srgb(182,196,210),bed3=srgb(214,214,180),landing=srgb(214,208,198),corridor=srgb(214,208,198),ensuite=srgb(226,226,220),bath=srgb(226,226,220),garage=srgb(178,176,170)),
 }
 KITCHEN=json.loads((C.HERE/'kitchens.json').read_text())
+# the furniture agent's kitchen sets A/B/C on this grid (assets/props/furniture_sets/kitchen_modules.json)
+_KM=C.ROOT/'assets/props/furniture_sets/kitchen_modules.json'
+KIT_MODULES=json.loads(_KM.read_text())['module_types'] if _KM.exists() else {}
+KIT_CATALOG={r['id'] for r in json.loads((C.ROOT/'assets/props/catalog.json').read_text())['props']}
 FLOOR_MAT={'kitchen':'tile','hall':'tile','bath':'tile','ensuite':'tile','garage':'concrete'}
 def mul(c,k):return tuple(a*k for a in c[:3])
 # ------------------------------------------------------------------------------------------------ rooms
@@ -647,8 +651,24 @@ class Home:
         """Fitted L-kitchen on the 60 cm grid from kitchens.json (user playtest note 2026-10-11): base units flush to
         the wall under one continuous worktop, recessed plinth, end panels, wall units 0.54 m above the worktop on the
         same rhythm, a tall fridge housing level with the wall units, a real sink basin and a hob with its hood.
-        Module types mapped in kitchens.json 'props' leave their slot to a library prop (1:1 swappable later)."""
+        Module types mapped in kitchens.json 'props', or covered by this home's furniture set (kitchens.json 'sets' and
+        the set's kitchen_modules.json), leave their slot to a library prop; only unmapped modules are baked."""
         acc=s.acc['kitchen'];K=KITCHEN;B=K['base'];W_=K['wall'];FR='kitfront';FC=WHITE
+        setid=K.get('sets',{}).get('by_home',{}).get(s.id)
+        def kmap(typ):
+            m=K['props'].get(typ)
+            if m:return m
+            spec=KIT_MODULES.get(typ)
+            if setid and spec and spec.get(setid) in KIT_CATALOG:
+                return dict(prop_id=spec[setid],lootable=typ in K['sets'].get('lootable_types',[]),keeps_worktop=False,z_offset=spec.get('z_offset_m',0.0))
+            return None
+        def merged(iv):
+            out=[]
+            for a0,a1 in sorted(iv):
+                if out and a0-out[-1][1]<1e-6:out[-1]=(out[-1][0],max(out[-1][1],a1))
+                else:out.append((a0,a1))
+            return out
+        s.kitchen_set=setid
         dep,ft=B['depth_m'],B['front_m'];zf0,zf1=ZF+B['front_bottom_m'],ZF+B['front_top_m'];zp=ZF+B['plinth_m']
         wt=ZF+B['worktop_top_m'];wb=wt-B['worktop_thick_m'];wd=B['worktop_depth_m'];zt=ZF+K['tall']['height_m']
         zw0=wt+W_['gap_above_worktop_m'];zw1=zw0+W_['height_m'];wdep=W_['depth_m'];wft=W_['front_m']
@@ -674,8 +694,8 @@ class Home:
             base_end=[x for x in slots if x[0] not in ('tall_fridge','end_panel')]
             A0,A1=min(x[1] for x in base_end),max(x[2] for x in base_end)
             # worktop (continuous, 2 cm front overhang; the sink module cuts a basin hole), plinth along all base units
-            cuts=[(x[1]+.04,x[2]-.04) for x in slots if x[0]=='sink']
-            spans=[(A0,A1)]
+            cuts=[(x[1]+.04,x[2]-.04) for x in slots if x[0]=='sink' and not kmap('sink')]
+            spans=merged([(x[1],x[2]) for x in base_end if not kmap(x[0]) or kmap(x[0]).get('keeps_worktop')])
             for c0,c1 in cuts:
                 new=[]
                 for sp in spans:new+=[(sp[0],c0),(c1,sp[1])] if sp[0]<c0 and c1<sp[1] else [sp]
@@ -687,10 +707,10 @@ class Home:
                 bx(lo,hi,0,wd,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk))
             for c0,c1 in cuts:
                 bx(c0,c1,0,.10,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk));bx(c0,c1,.52,wd,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk))
-            p_end=max(x[2] for x in slots if x[0]!='end_panel') if sg>0 else min(x[1] for x in slots if x[0]!='end_panel')
-            bx(min(A0,p_end),max(A1,p_end),0,dep-B['plinth_recess_m'],ZF,zp,'paint',S.C_DARK)
+            for p0,p1 in merged([(x[1],x[2]) for x in base_end if not kmap(x[0])]):   # plinth under baked units only
+                bx(p0,p1,0,dep-B['plinth_recess_m'],ZF,zp,'paint',S.C_DARK)
             for k,(typ,a0,a1) in enumerate(slots):
-                mapped=K['props'].get(typ);cu,cv=P((a0+a1)/2,dep/2)
+                mapped=kmap(typ);cu,cv=P((a0+a1)/2,dep/2)
                 s.kitchen_slots.append(dict(run=run['id'],index=k,type=typ,width_m=round(a1-a0,4),u=cu,v=cv,face=nrm,z=ZF,
                                             baked=not mapped,prop_id=mapped['prop_id'] if mapped else None))
                 if mapped:
@@ -739,12 +759,12 @@ class Home:
             # collision: one convex box per contiguous stretch of baked base modules (fillers and end panels included)
             cur=None;n=0
             for typ,a0,a1 in sorted(slots,key=lambda x:x[1])+[('_end',9e9,9e9)]:
-                baked=typ!='tall_fridge' and typ!='_end' and not K['props'].get(typ)
+                baked=typ!='tall_fridge' and typ!='_end' and not kmap(typ)
                 if baked and cur and abs(cur[1]-a0)<1e-6:cur=(cur[0],a1);continue
                 if cur:col_box('Kitchen_'+run['id']+'_'+str(n),cur[0],cur[1],0,dep+ft,0,wt,'wood_thin');n+=1
                 cur=(a0,a1) if baked else None
             for k,(typ,a0,a1) in enumerate(slots):
-                mapped=K['props'].get(typ)
+                mapped=kmap(typ)
                 if mapped and mapped.get('keeps_worktop'):col_box('Kitchen_Worktop_'+run['id']+'_'+str(k),a0,a1,0,wd,wb,wt,'wood_thin')
             # splashback between worktop and wall units
             if run['wall_units']:
@@ -755,8 +775,13 @@ class Home:
                 a0,a1=(a,a+w) if sg>0 else (a-w,a);wslots.append((typ,a0,a1));a+=sg*w
             seg=None
             for k,(typ,a0,a1) in enumerate(wslots):
-                s.kitchen_slots.append(dict(run=run['id']+'_wall',index=k,type=typ,width_m=round(a1-a0,4),u=P((a0+a1)/2,wdep/2)[0],v=P((a0+a1)/2,wdep/2)[1],face=nrm,z=zw0,baked=not K['props'].get(typ),prop_id=(K['props'].get(typ) or {}).get('prop_id')))
-                if K['props'].get(typ):continue
+                mapped=kmap(typ)
+                s.kitchen_slots.append(dict(run=run['id']+'_wall',index=k,type=typ,width_m=round(a1-a0,4),u=P((a0+a1)/2,wdep/2)[0],v=P((a0+a1)/2,wdep/2)[1],face=nrm,z=zw0,baked=not mapped,prop_id=(mapped or {}).get('prop_id')))
+                if mapped:   # wall-mounted set units pivot on their back face: the slot point moved back to the wall
+                    wu,wv=P((a0+a1)/2,0.0)
+                    s.furniture.append(dict(prop_id=mapped['prop_id'],u=wu,v=wv,z=zw0+mapped.get('z_offset',0.0),face=nrm,lootable=False,kitchen_slot=run['id']+'_wall_'+str(k)))
+                    if seg:col_box('KitchenWall_'+str(k),seg[0],seg[1],0,wdep+wft,zw0,zw1,'wood_thin');seg=None
+                    continue
                 if typ=='hood':
                     bx(a0,a1,0,.50,ZF+1.62,ZF+1.70,'steelbright',(1,1,1));bx(a0+.02,a1-.02,.02,.48,ZF+1.619,ZF+1.62,'dark',(1,1,1))
                     m=(a0+a1)/2;bx(m-.13,m+.13,0,.27,ZF+1.70,ZS,'steelbright',(1,1,1))
@@ -1150,7 +1175,7 @@ def main():
             openings.append(dict(home=h.id,role=o.role,kind=o.kind,floor=o.floor,facade=o.facade,state=o.state,width_m=round(o.a1-o.a0-.09 if o.kind in ('window',) else (getattr(o,'clear_width',o.a1-o.a0-.02)),3),height_m=round(o.z1-o.z0-(.09 if o.kind=='window' else .0),3),sill_m=o.z0,head_m=o.z1,span_home=[o.a0,o.a1],leaf=getattr(o,'leaf',None),slide_only=o.kind=='roller'))
         for f in h.furniture:
             p=M@V((f['u'],f['v'],f['z']));d=R@V((f['face'][0],f['face'][1],0));yaw=math.degrees(math.atan2(d.x,-d.y))
-            furniture.append(dict(home=h.id,prop_id=f['prop_id'],position=[round(p.x,4),round(p.y,4),round(p.z,4)],yaw_deg=round(yaw+f.get('rotate',0),3),lootable=f['lootable']))
+            furniture.append(dict(home=h.id,prop_id=f['prop_id'],position=[round(p.x,4),round(p.y,4),round(p.z,4)],yaw_deg=round(yaw+f.get('rotate',0),3),lootable=f['lootable'],**({'kitchen_slot':f['kitchen_slot']} if 'kitchen_slot' in f else {})))
         for sl in h.kitchen_slots:
             p=M@V((sl['u'],sl['v'],sl['z']));d=R@V((sl['face'][0],sl['face'][1],0))
             kitchens.append(dict(home=h.id,run=sl['run'],index=sl['index'],type=sl['type'],width_m=sl['width_m'],baked=sl['baked'],prop_id=sl['prop_id'],

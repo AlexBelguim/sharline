@@ -3406,8 +3406,8 @@
       "glass_max_m": 0.14
     },
     "houses": {
-      "collision_volumes": 508,
-      "triangles": 169926,
+      "collision_volumes": 476,
+      "triangles": 164966,
       "builder_samples": 499,
       "thinnest": [
         [
@@ -3506,7 +3506,7 @@
       ]
     },
     "placements": {
-      "instances": 318,
+      "instances": 402,
       "decals": 169,
       "source_file": "placements.generated.json",
       "front_gates": 4,
@@ -3519,48 +3519,48 @@
       "handed_off": true
     },
     "assembled": {
-      "collision_volumes": 3797,
-      "fixed_source_volumes_compared": 1054,
-      "prop_volumes_compared_to_source": 2743,
+      "collision_volumes": 4461,
+      "fixed_source_volumes_compared": 1022,
+      "prop_volumes_compared_to_source": 3439,
       "thinnest": [
         [
-          0.008000001311302185,
-          "COL_dresser_0__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_0__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_1__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_1__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_2__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_2__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_3__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_3__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_4__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_4__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_5__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_5__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_6__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_6__COL_Carcass_Back",
           "wood_thin"
         ],
         [
-          0.008000001311302185,
-          "COL_dresser_7__COL_Carcass_Back",
+          0.00800000037997961,
+          "COL_kitchen_wall_1door_7__COL_Carcass_Back",
           "wood_thin"
         ]
       ]
@@ -4504,16 +4504,16 @@
     "assets\\props\\containers\\cool_box\\cool_box.glb": "31440a011731046ba72926da09463ad4ec8ec6bd439013126a782fce15b1da16",
     "assets\\props\\containers\\cool_box\\cool_box_lod1.glb": "564d646eb4c88a610bdb6dd183da44f84ae371e034f94ee997bd9c2aa646a568",
     "assets\\props\\containers\\cool_box\\collision.json": "755bf28b112db9a0f274509d36918c6153ac6b4998877e06e16da799aaff07f7",
-    "assets\\maps\\showhome_v3\\kit\\houses.glb": "8ac3a2b8f87a59ca8e82b9e4bae48022e8812a2ef6c97d7b00a1d9871e2325f6",
-    "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "bd778cfa5e009b9abcd1f3de1c6e40b03d8864179b9cfab9081d0db94912af14",
-    "assets\\maps\\showhome_v3\\kit\\houses_report.json": "26a0e6f02aa9d7d5eb54028cba97c60917b99c6c938b5d0c95963711840f67b2",
+    "assets\\maps\\showhome_v3\\kit\\houses.glb": "26f8716250934db807d623358c8de46a31e2b1972da665a4b60ed0e6cbe29125",
+    "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "bea56a7ce19fc0b34a67b2f2aa62e788d308ef949538e57a45b07210ea326c32",
+    "assets\\maps\\showhome_v3\\kit\\houses_report.json": "fadf6eebd05470e7a0c00c628a8bc20e4b3cf74e3320548d9d52a66388e2fab6",
     "assets\\maps\\showhome_v3\\layout.json": "eae5eb605752e2b68431e1d4a86ed5a9bcfa5c36d1fba366082a2794783d5f70",
-    "assets\\maps\\showhome_v3\\kit\\ground.glb": "665420ad2fd35a694f6ccb01cadfcf44874ac4a152a4ae1e18aeed7418b40a94",
+    "assets\\maps\\showhome_v3\\kit\\ground.glb": "1a6360e0cd8886994f142e0ad9f0cefcec4d9baadc6cfda972bc7fce64583d93",
     "assets\\maps\\showhome_v3\\kit\\collision_ground.json": "f5f167d671c10e2cbddd2cf398086aa5b26ab90d296613cd7e0710161018d1dc",
-    "assets\\maps\\showhome_v3\\placements.generated.json": "fb4e7d59d2bb25dbfcab58a2f175764f31d7fc9314d61e99ba9fe923fa046e28",
+    "assets\\maps\\showhome_v3\\placements.generated.json": "55996ded06ccb170bd3a59e49aceb4a5ef8b8f29eaef71e1c5181a37da7ccc2b",
     "assets\\maps\\showhome_v3\\kit\\foliage.json": "2ae518ade10fb07bfddc4680b05beffde7ec7a6edafd31c927021275cde41b86",
-    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "5d3abbfd3de5c437456abc2d7f96215234b6b94998f07c07884850d464b7a847",
-    "assets\\maps\\showhome_v3\\collision.json": "52df1a659318c87abcdccc190ccb96cfb49e02d649eec9b2a14402de123cc32e",
+    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "afee3983fc708d7d331fdabce6956f1f9ea25f018fae90b2ff25a763f577c009",
+    "assets\\maps\\showhome_v3\\collision.json": "28d59bef170873817bdadbde0b129f85d0d051cf22740c3074c067f5127c82fd",
     "assets\\props\\clutter\\box_medium_open\\box_medium_open.glb": "4f52eac02cd28753a47cb00cba883b3ffc67cc7c62912b2af5d6207690918b7e",
     "assets\\props\\clutter\\box_medium_open\\collision.json": "6a1b85b628a9937197463187c37cff05d1c284e541eb8638ef912267b4cea072",
     "assets\\props\\clutter\\box_large\\box_large.glb": "a20262c2490aeb0dce0a2c2911ce80c8bcf36b5bcf2e016c347c0aeba72e8afe",
