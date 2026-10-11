@@ -57,25 +57,11 @@ def build():
 def export(objs):
     out = L.OUT_GAME
     out.mkdir(parents=True, exist_ok=True)
-    root = L.root()
-    sel = [root] + list(root.children_recursive)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in sel:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = root
     glb = out / "ship_interior.glb"
-    bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", use_selection=True, export_apply=True,
-                              export_yup=True, export_normals=True, export_tangents=True, export_extras=True,
-                              export_lights=True, export_cameras=False, export_image_format="AUTO",
-                              export_import_convert_lighting_mode="RAW", export_animations=False)
-    # images go to content-hashed files beside the GLB (like Showhome v3): rebuilds only re-upload what changed
-    sys.path.insert(0, str(L.ROOT / "assets/maps/showhome_v3"))
-    import gltf_shared
-    for old in (out / "textures").glob("*.png") if (out / "textures").exists() else []:
-        old.unlink()
-    for old in (out / "textures").glob("*.jpg") if (out / "textures").exists() else []:
-        old.unlink()
-    gltf_shared.externalize(glb, out / "textures")
+    # images go to content-hashed files beside the GLB (like Showhome v3), shared with the exterior and the pod;
+    # rebuilds only re-upload what changed, and textures no GLB uses any more are pruned
+    L.export_glb(glb)
+    L.prune_textures(out)
     L.write_json(out / "collision.json", dict(
         schema=1, frame="design: Blender metres, X port(+)/starboard(-), Y nose 0 -> tail 32, Z up (deck at 0); "
                         "Bevy = (x, z, -y)",
