@@ -374,6 +374,11 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     the cage runs from 2.0 to 2.9 m, and the mesh and its walkable ladder collision both end at Z = 3.0, level with
     the roof. The self-storage site builds its own ladder (`assets/maps/extraction/src/storage.py`), so its
     placements are not affected.
+  - Storage yard stand-ins (`industrial`, tags `self_storage` and `warehouse`, decor): `cage_trolley` is a roll
+    cage on castors with mesh sides and back, its shelf folded up, cartons on the deck, a loose load strap and torn
+    stretch wrap. It is separate from the lootable `ewaste_cage`. `pallet_truck` is a hand pallet truck with channel
+    forks, rollers, a pump on a steering turntable and a loop-grip tiller dropped back, with paint scraped off the
+    fork tops. Both are convex boxes for collision; the cartons carry their own.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

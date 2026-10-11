@@ -4134,6 +4134,190 @@ def build_wall_ladder():
         cyl("Shutter_Hinge", .015, .08, (-.22, y - .03, z), "steel", "Z", 8)
 
 
+# ================================================================================ batch 16: storage yard stand-ins
+def yard_mats():
+    storage_mats()
+    addmat("strap_orange", "StrapOrange", "fabric", None, (.62, .20, .04), rough=.8)
+    addmat("castor_grey", "CastorGrey", "plastic", None, (.30, .31, .32), rough=.6)
+    addmat("truck_yellow", "PalletTruckYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.55)
+    addmat("wrap", "StretchWrap", "plastic", None, (.80, .84, .86), rough=.25, alpha=.45)
+
+
+def castor(m, r=.06, w=.032, swivel=True):
+    """A trolley castor placed by the 4x4 m: a top plate at local z 2r + .03, a swivel bearing (swivel castors
+    trail their wheel by 3 cm), a pressed fork, the wheel (axis X, rolling along Y) on its axle bolt, Z = 0 the floor."""
+    top = 2 * r + .03
+    obox("Castor_Plate", (.08, .08, .008), m @ Matrix.Translation((0, 0, top - .004)), "steel", .002)
+    kz = top - .008
+    trail = .03 if swivel else 0.0
+    if swivel:
+        cyl("Castor_Swivel", .02, .012, (0, 0, kz - .006), "steel", "Z", 10, mtx=m)
+        kz -= .012
+    obox("Castor_Bridge", (w + .022, trail + .05, .008), m @ Matrix.Translation((0, -trail / 2, kz - .004)), "steel", .002)
+    for sx in (-1, 1):
+        obox("Castor_Fork", (.006, .05, kz - r), m @ Matrix.Translation((sx * (w / 2 + .006), -trail, (kz + r) / 2)), "steel", .001)
+    cyl("Castor_Wheel", r, w, (0, -trail, r), "tyre", "X", 14, .004, mtx=m)
+    cyl("Castor_Hub", r * .55, w + .006, (0, -trail, r), "castor_grey", "X", 10, mtx=m)
+    cyl("Castor_Axle", .008, w + .026, (0, -trail, r), "steel", "X", 6, mtx=m)
+
+
+def build_cage_trolley():
+    """A roll cage trolley left in a storage corridor (new): a galvanised base frame with a slatted deck on four
+    castors (fixed at the back, swivel at the front, one turned across), mesh sides and back between square posts, the
+    middle shelf folded up against the back, cartons stacked on the deck (the top one open), an orange load strap
+    hanging loose from the front post, a torn scrap of stretch wrap on the right side rail, rust on the base. Open
+    front at -Y."""
+    yard_mats()
+    W, D, H = .8, .7, 1.8
+    hw, hd = W / 2, D / 2
+    r = .06
+    zt = 2 * r + .03            # castor plate top = base frame bottom
+    zb = zt + .05               # deck top
+    for sx in (-1, 1):
+        castor(at((sx * (hw - .07), hd - .08, 0)), r, swivel=False)
+    castor(at((-(hw - .07), -(hd - .08), 0), 180), r)
+    castor(at((hw - .07, -(hd - .08), 0), 95), r)
+    # base frame and deck
+    for sy in (-1, 1):
+        box("Base_Rail", (-hw, sy * hd - (.04 if sy > 0 else 0), zt), (hw, sy * hd + (0 if sy > 0 else .04), zb - .005), "galv", .003)
+    for sx in (-1, 1):
+        box("Base_Rail", (sx * hw - (.04 if sx > 0 else 0), -hd + .04, zt), (sx * hw + (0 if sx > 0 else .04), hd - .04, zb - .005), "galv",
+            .003)
+    box("Base_Cross", (-hw + .04, -.02, zt), (hw - .04, .02, zb - .005), "galv", .003)
+    n = 5
+    pitch = (D - .02) / n
+    for k in range(n):
+        y0 = -hd + .01 + k * pitch
+        box("Deck_Slat", (-hw + .01, y0 + .006, zb - .005), (hw - .01, y0 + pitch - .006, zb), "galv", .002)
+    for x in (-.25, .12, .31):
+        streak(x, zb - .006, zt + .008, .025, -hd, "rust")
+    # posts, rails and mesh (sides and back)
+    p = .03
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - (p if sx > 0 else 0), sy * hd - (p if sy > 0 else 0), zb),
+                (sx * hw + (0 if sx > 0 else p), sy * hd + (0 if sy > 0 else p), H), "galv", .004)
+    for sx in (-1, 1):
+        for z0 in (zb, H - .03):
+            box("Side_Rail", (sx * hw - (p if sx > 0 else 0), -hd + p, z0), (sx * hw + (0 if sx > 0 else p), hd - p, z0 + .03), "galv", .003)
+        mesh_panel(-hd + p, hd - p, zb + .03, H - .03, sx * (hw - p / 2), pitch=.12, r=.005, axis="Y")
+    for z0 in (zb, H - .03):
+        box("Back_Rail", (-hw + p, hd - p, z0), (hw - p, hd, z0 + .03), "galv", .003)
+    mesh_panel(-hw + p, hw - p, zb + .03, H - .03, hd - p / 2, pitch=.12, r=.005)
+    # the middle shelf, folded up against the back on its two hinge brackets
+    ys0, ys1 = hd - .056, hd - .036
+    z0, z1 = zb + .75, zb + 1.33
+    for sx in (-1, 1):
+        box("Shelf_Frame", (sx * (hw - p) - (.02 if sx > 0 else 0), ys0, z0), (sx * (hw - p) + (0 if sx > 0 else .02), ys1, z1), "galv", .003)
+        box("Shelf_Hinge", (sx * (hw - p) - (.03 if sx > 0 else 0), ys0 - .01, z0 - .01), (sx * (hw - p) + (0 if sx > 0 else .03), hd - p, z0 + .05),
+            "steel", .002)
+    for zz in (z0, z1 - .02):
+        box("Shelf_Frame", (-hw + p + .02, ys0, zz), (hw - p - .02, ys1, zz + .02), "galv", .003)
+    mesh_panel(-hw + p + .02, hw - p - .02, z0 + .02, z1 - .02, (ys0 + ys1) / 2, pitch=.12, r=.004)
+    # cartons on the deck
+    RB.carton("Carton", (-.35, -.3, zb), (-.02, .26, zb + .42), 2)
+    RB.carton("Carton", (.01, -.31, zb), (.35, .05, zb + .34), -3)
+    RB.carton("Carton", (.04, .08, zb), (.34, .27, zb + .3), 0)
+    RB.carton("Carton", (-.32, -.24, zb + .42), (-.05, .18, zb + .72), 7, open_flaps=True)
+    RB.carton("Carton", (.05, -.27, zb + .34), (.3, .0, zb + .56), 12)
+    # the load strap, unhooked, hanging from the left front post, its buckle swinging low
+    x0 = -hw + p / 2
+    sweep("Load_Strap", [(x0, -hd - .008, 1.25), (x0 + .05, -hd - .03, 1.02), (x0 + .11, -hd - .05, .7), (x0 + .14, -hd - .06, .4),
+                         (x0 + .14, -hd - .06, .36)], .008, "strap_orange", 4)
+    obox("Strap_Buckle", (.04, .014, .05), at((x0 + .14, -hd - .06, .34)), "steel", .003)
+    obox("Strap_Hook", (.03, .02, .04), at((x0, -hd - .012, 1.27)), "steel", .003)
+
+    # a torn scrap of stretch wrap hanging off the right side's top rail
+    def wrap(u, v):
+        return (hw + .004 + .02 * v * math.sin(7 * u), -.2 + .36 * u, H - .012 - v * (.28 + .14 * math.sin(9 * u + 1)))
+    sheet_mesh("Wrap_Scrap", .36, .4, wrap, "wrap", 10, 6, .003)
+    # collision: the castors and base, the deck, the sides and the back (the cartons carry their own)
+    colbox("Base", (-hw, -hd, 0), (hw, hd, zb), "metal_heavy")
+    for sx in (-1, 1):
+        colbox("Cage_Side", (sx * hw - (p if sx > 0 else 0), -hd, zb), (sx * hw + (0 if sx > 0 else p), hd, H), "sheet_metal")
+    colbox("Cage_Back", (-hw + p, hd - p - .03, zb), (hw - p, hd, H), "sheet_metal")
+
+
+def build_pallet_truck():
+    """A hand pallet truck left in the yard (new): two pressed channel forks lowered, with tip rollers and entry
+    rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop
+    grip and a release lever, dropped back 25 deg; worn yellow paint scraped off the fork tops, a torn scrap of
+    stretch wrap caught on the left fork, an oil stain under the pump. Forks to -Y."""
+    yard_mats()
+    FW, t, fh = .16, .005, .085
+    fx = .19                      # fork centres: outer width .54
+    y_tip, y_heel = -.82, .30
+    for sx in (-1, 1):
+        cx = sx * fx
+        prof = [(-FW / 2, .02), (FW / 2, .02), (FW / 2, fh), (-FW / 2, fh)]
+        inner = [(-FW / 2 + t, .02), (-FW / 2 + t, fh - t), (FW / 2 - t, fh - t), (FW / 2 - t, .02)]
+        pts = [prof[3], prof[0], inner[0], inner[1], inner[2], inner[3], prof[1], prof[2]]
+        prism("Fork", [(cx + u, z) for u, z in pts], "Y", y_tip + .1, y_heel, "truck_yellow", .002)
+        prism("Fork_Nose", [(y_tip, .02), (y_tip + .1, .02), (y_tip + .1, fh), (y_tip + .03, .05)], "X", cx - FW / 2, cx + FW / 2,
+              "truck_yellow", .002)
+        # tip rollers in the channel and the entry roller under the nose
+        for dx in (-.035, .035):
+            cyl("Load_Roller", .035, .05, (cx + dx, y_tip + .19, .035), "castor_grey", "X", 12, .003)
+        cyl("Roller_Axle", .008, FW, (cx, y_tip + .19, .035), "steel", "X", 6)
+        cyl("Entry_Roller", .015, FW - .04, (cx, y_tip + .05, .02), "castor_grey", "X", 8)
+        # paint scraped off the fork top where pallets slide
+        rng = random.Random(160 + sx)
+        for a, b in ((y_tip + .14, y_tip + .42), (y_tip + .5, y_tip + .62)):
+            n = 7
+            pts = [(cx + rng.uniform(-.055, -.03), a + (b - a) * k / (n - 1)) for k in range(n)]
+            pts += [(cx + rng.uniform(.025, .055), b - (b - a) * k / (n - 1)) for k in range(n)]
+            prism("Paint_Scrape", pts, "Z", fh + .0003, fh + .0009, "galv")
+        colbox("Fork", (cx - FW / 2, y_tip, 0), (cx + FW / 2, y_heel, fh), "metal_heavy")
+    # heel frame, turntable, steering wheels and the pump
+    box("Fork_Frame", (-fx - FW / 2, y_heel, .02), (fx + FW / 2, y_heel + .05, .23), "truck_yellow", .006)
+    box("Frame_Top", (-.15, y_heel + .05, .21), (.15, y_heel + .30, .23), "truck_yellow", .004)
+    py = y_heel + .17
+    cyl("Turntable", .12, .02, (0, py, .2), "graphite", "Z", 16, .002)
+    for sx in (-1, 1):
+        box("Wheel_Yoke", (sx * .095 - .006, py - .05, .07), (sx * .095 + .006, py + .05, .19), "graphite", .002)
+        cyl("Steer_Wheel", .09, .05, (sx * .055, py, .09), "castor_grey", "X", 18, .006)
+        cyl("Steer_Hub", .04, .056, (sx * .055, py, .09), "steel", "X", 10)
+    cyl("Steer_Axle", .012, .2, (0, py, .09), "steel", "X", 8)
+    cyl("Pump_Body", .055, .15, (0, py, .305), "truck_yellow", "Z", 16, .004)
+    cyl("Pump_Collar", .062, .025, (0, py, .24), "graphite", "Z", 16, .002)
+    box("Tiller_Pivot", (-.06, py - .04, .38), (.06, py + .04, .44), "truck_yellow", .004)
+    cyl("Pivot_Pin", .014, .16, (0, py, .42), "steel", "X", 8)
+    colbox("Heel", (-fx - FW / 2, y_heel, 0), (fx + FW / 2, y_heel + .05, .23), "metal_heavy")
+    colbox("Steer", (-.15, y_heel + .05, 0), (.15, y_heel + .30, .23), "metal_heavy")
+    colbox("Pump", (-.07, py - .065, .23), (.07, py + .065, .44), "metal_heavy")
+    # the tiller, dropped back toward +Y
+    L = 1.12
+    Mt = Matrix.Translation((0, py, .42)) @ Matrix.Rotation(math.radians(-25), 4, "X")
+    for sx in (-1, 1):
+        obox("Tiller_Yoke", (.012, .06, .14), Mt @ Matrix.Translation((sx * .07, 0, .03)), "truck_yellow", .003)
+    obox("Tiller_Bridge", (.152, .05, .02), Mt @ Matrix.Translation((0, 0, .09)), "truck_yellow", .003)
+    tube("Tiller_Tube", tuple(Mt @ Vector((0, 0, .08))), tuple(Mt @ Vector((0, 0, L - .21))), .02, "truck_yellow", 10)
+    loop = [(0, L - .22), (-.12, L - .17), (-.15, L - .09), (-.11, L - .01), (0, L), (.11, L - .01), (.15, L - .09), (.12, L - .17)]
+    sweep("Tiller_Loop", [tuple(Mt @ Vector((u, 0, s))) for u, s in loop], .016, "truck_yellow", 8, closed=True, caps=False)
+    # the grip rubber, its right end split and pushed back
+    cyl("Grip_Rubber", .022, .13, (-.025, 0, L - .005), "rubber", "X", 10, .003, mtx=Mt)
+    obox("Lever_Pivot", (.03, .03, .022), Mt @ Matrix.Translation((0, 0, L - .026)), "steel", .002)
+    obox("Release_Lever", (.075, .012, .012), Mt @ Matrix.Translation((.045, 0, L - .032)) @ Matrix.Rotation(math.radians(-12), 4, "Y"),
+         "graphite", .002)
+    C.col_mesh("Tiller", RB.box_corners((.33, .06, L - .05), Mt @ Matrix.Translation((0, 0, L / 2 + .03))), BOX_FACES, "metal_heavy",
+               walkable=False).parent = RB.R
+
+    # a torn scrap of stretch wrap caught over the left fork
+    def wrap(u, v):
+        x = -fx + FW / 2 + .005 - u * (FW + .03)
+        z = fh + .008 + .004 * math.sin(11 * u + 3 * v)
+        if u > .8:
+            z -= (u - .8) / .2 * (fh - .02)
+            x = -fx - FW / 2 - .01 - .01 * math.sin(5 * v)
+        return (x, -.1 + .26 * v + .02 * math.sin(6 * u), z)
+    sheet_mesh("Wrap_Scrap", FW, .26, wrap, "wrap", 10, 6, .003)
+    # the oil stain under the pump
+    rng = random.Random(161)
+    stain = [((.16 + rng.uniform(-.03, .03)) * math.cos(2 * math.pi * k / 12) + .03,
+              py + .02 + (.12 + rng.uniform(-.03, .03)) * math.sin(2 * math.pi * k / 12)) for k in range(12)]
+    prism("Oil_Stain", stain, "Z", .0003, .0009, "oil_stain")
+
+
 # ============================================================================================== batch 13: highway
 def highway_mats():
     storage_mats()
@@ -5281,6 +5465,8 @@ SPECS = {
     "roller_door_strip": ("buildings", build_roller_door_strip, None, None, ("self_storage",), "five-unit facade strip"),
     "roller_door_orange": ("buildings", build_roller_door_orange, None, None, ("self_storage",), "unit door, faded orange"),
     "roller_door_blue": ("buildings", build_roller_door_blue, None, None, ("self_storage",), "unit door, faded blue"),
+    "cage_trolley": ("industrial", build_cage_trolley, None, None, ("self_storage", "warehouse"), "roll cage trolley with cartons"),
+    "pallet_truck": ("industrial", build_pallet_truck, None, None, ("self_storage", "warehouse"), "hand pallet truck"),
     "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
     "median_barrier": ("utilities", build_median_barrier, None, None, ("highway", "cover"), "4 m concrete median barrier"),
     "guardrail": ("utilities", build_guardrail, None, None, ("highway",), "4 m W-beam guardrail"),

@@ -1,0 +1,25 @@
+{
+  "id": "pallet_truck",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "self_storage",
+    "warehouse",
+    "extraction"
+  ],
+  "glb": "props/industrial/pallet_truck/pallet_truck.glb",
+  "lod1": "props/industrial/pallet_truck/pallet_truck_lod1.glb",
+  "collision": "props/industrial/pallet_truck/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hand pallet truck",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.5629526376724243,
+    1.7810351848602295,
+    1.4517967700958252
+  ],
+  "triangles": 2784,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

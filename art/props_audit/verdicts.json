@@ -1547,5 +1547,17 @@
   "problems": "-",
   "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded blue (the kit teal paint texture recoloured), padlocked",
   "left": ""
+ },
+ "cage_trolley": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a roll cage trolley left in a storage corridor: a galvanised base frame with a slatted deck on four castors (fixed at the back, swivel at the front, one turned across), mesh sides and back between square posts, the middle shelf folded up against the back, five cartons on the deck (the top one open), an orange load strap hanging loose from the front post, a torn scrap of stretch wrap on the side rail, rust runs on the base; open front at -Y",
+  "left": ""
+ },
+ "pallet_truck": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a hand pallet truck left in the yard: pressed channel forks (lowered) with tip and entry rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop grip and a release lever dropped back 25 deg; worn yellow paint scraped to bare metal on the fork tops, stretch wrap caught on a fork, an oil stain under the pump; forks to -Y",
+  "left": ""
  }
 }

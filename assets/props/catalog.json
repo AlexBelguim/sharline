@@ -13887,6 +13887,56 @@
       "triangles": 1520,
       "collision_volumes": 4,
       "loot_slots": []
+    },
+    {
+      "id": "cage_trolley",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "self_storage",
+        "warehouse",
+        "extraction"
+      ],
+      "glb": "props/industrial/cage_trolley/cage_trolley.glb",
+      "lod1": "props/industrial/cage_trolley/cage_trolley_lod1.glb",
+      "collision": "props/industrial/cage_trolley/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll cage trolley with cartons",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.826610803604126,
+        0.7679996490478516,
+        1.7984956502914429
+      ],
+      "triangles": 3960,
+      "collision_volumes": 9,
+      "loot_slots": []
+    },
+    {
+      "id": "pallet_truck",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "self_storage",
+        "warehouse",
+        "extraction"
+      ],
+      "glb": "props/industrial/pallet_truck/pallet_truck.glb",
+      "lod1": "props/industrial/pallet_truck/pallet_truck_lod1.glb",
+      "collision": "props/industrial/pallet_truck/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hand pallet truck",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.5629526376724243,
+        1.7810351848602295,
+        1.4517967700958252
+      ],
+      "triangles": 2784,
+      "collision_volumes": 6,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
