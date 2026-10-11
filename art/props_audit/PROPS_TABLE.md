@@ -144,6 +144,15 @@ before the fixes) and the automatic checks before and after. Worst first within 
 | `spring_rider_car` | **NEW** | new: 2856 | - | round 2 (2026-10-11, build_round2.py): new: a stubby car spring rider with a steering wheel and seat (a headlight cracked out) | - -> COLLISION SMALLER than the mesh by 0.19 m, SEAMS | [after](sheets_after/garden/spring_rider_car.jpg) |
 | `trellis_panel_roses` | **NEW** | new: 2460 | - | round 2 (2026-10-11, build_round2.py): new: a framed diagonal timber trellis on posts with a climbing rose | - -> COLLISION SMALLER than the mesh by 0.29 m, PIERCE, SEAMS | [after](sheets_after/garden/trellis_panel_roses.jpg) |
 
+## industrial
+
+| prop | verdict | tris | problems (before) | what changed | automatic flags before -> after | sheets |
+|---|---|---|---|---|---|---|
+| `fuel_tank_bunded` | **NEW** | new: 2312 | - | round 3 batch 2 (2026-10-11, build_round3.py): new: a green bunded diesel tank on skids with forklift pockets, a manhole, fill point, vent and contents gauge, lifting eyes; the dispenser cabinet door hangs open on the hose reel and pump, the hose trails to a nozzle in a diesel stain | - -> COLLISION SMALLER than the mesh by 0.40 m, PIERCE, SEAMS | [after](sheets_after/industrial/fuel_tank_bunded.jpg) |
+| `generator_site` | **NEW** | new: 3960 | - | round 3 batch 2 (2026-10-11, build_round3.py): new: a towable site generator: a yellow acoustic canopy on a two-wheel trailer chassis (A-frame drawbar, tow eye, jockey wheel, wind-down stands, mudguards), intake louvres, a radiator grille, an exhaust with a rain cap, a lifting frame; the service door hangs wide open on the engine and alternator, one tyre is flat, rust and dirt runs | - -> COLLISION SMALLER than the mesh by 0.35 m, PIERCE, SEAMS | [after](sheets_after/industrial/generator_site.jpg) |
+| `generator_standby` | **NEW** | new: 5292 | - | round 3 batch 2 (2026-10-11, build_round3.py): new: a 6 m containerised standby generator on a plinth: real corrugated sides and end, a dark frame with corner castings, a personnel door with a step, a cable box, two intake louvre panels, an open radiator louvre with a blade missing, a roof silencer on saddles with its stack and rain cap; rust runs, leaves | - -> PIERCE, SEAMS | [after](sheets_after/industrial/generator_standby.jpg) |
+| `jerry_cans` | **NEW** | new: 1536 | - | round 3 batch 2 (2026-10-11, build_round3.py): new: three 20 l jerry cans with pressed X stiffeners, three handles and a capped spout: red and olive standing, a green one tipped on its side | - -> SEAMS | [after](sheets_after/industrial/jerry_cans.jpg) |
+
 ## utilities
 
 | prop | verdict | tris | problems (before) | what changed | automatic flags before -> after | sheets |

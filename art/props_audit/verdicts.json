@@ -857,5 +857,29 @@
   "problems": "-",
   "action": "round 3 batch 1 (2026-10-11, build_round3.py): new (decor): a swivel office chair left turned and reclined: five-star base on casters, gas lift, padded seat and back on a spine, T arms",
   "left": ""
+ },
+ "generator_site": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a towable site generator: a yellow acoustic canopy on a two-wheel trailer chassis (A-frame drawbar, tow eye, jockey wheel, wind-down stands, mudguards), intake louvres, a radiator grille, an exhaust with a rain cap, a lifting frame; the service door hangs wide open on the engine and alternator, one tyre is flat, rust and dirt runs",
+  "left": ""
+ },
+ "generator_standby": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a 6 m containerised standby generator on a plinth: real corrugated sides and end, a dark frame with corner castings, a personnel door with a step, a cable box, two intake louvre panels, an open radiator louvre with a blade missing, a roof silencer on saddles with its stack and rain cap; rust runs, leaves",
+  "left": ""
+ },
+ "fuel_tank_bunded": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: a green bunded diesel tank on skids with forklift pockets, a manhole, fill point, vent and contents gauge, lifting eyes; the dispenser cabinet door hangs open on the hose reel and pump, the hose trails to a nozzle in a diesel stain",
+  "left": ""
+ },
+ "jerry_cans": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 2 (2026-10-11, build_round3.py): new: three 20 l jerry cans with pressed X stiffeners, three handles and a capped spout: red and olive standing, a green one tipped on its side",
+  "left": ""
  }
 }

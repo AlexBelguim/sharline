@@ -4508,6 +4508,104 @@
       "triangles": 1072,
       "collision_volumes": 3,
       "loot_slots": []
+    },
+    {
+      "id": "generator_site",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "power",
+        "worksite",
+        "extraction"
+      ],
+      "glb": "props/industrial/generator_site/generator_site.glb",
+      "lod1": "props/industrial/generator_site/generator_site_lod1.glb",
+      "collision": "props/industrial/generator_site/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): towable site generator on a trailer",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.2960000038146973,
+        2.1774449348449707,
+        1.817699670791626
+      ],
+      "triangles": 3960,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "generator_standby",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "power",
+        "extraction"
+      ],
+      "glb": "props/industrial/generator_standby/generator_standby.glb",
+      "lod1": "props/industrial/generator_standby/generator_standby_lod1.glb",
+      "collision": "props/industrial/generator_standby/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): containerised standby generator",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.559999942779541,
+        3.18999981880188,
+        3.9969284534454346
+      ],
+      "triangles": 5292,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "fuel_tank_bunded",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "power",
+        "worksite",
+        "extraction"
+      ],
+      "glb": "props/industrial/fuel_tank_bunded/fuel_tank_bunded.glb",
+      "lod1": "props/industrial/fuel_tank_bunded/fuel_tank_bunded_lod1.glb",
+      "collision": "props/industrial/fuel_tank_bunded/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bunded diesel tank",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.3062264919281006,
+        1.6059999465942383,
+        1.8075000047683716
+      ],
+      "triangles": 2312,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "jerry_cans",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "power",
+        "extraction"
+      ],
+      "glb": "props/industrial/jerry_cans/jerry_cans.glb",
+      "lod1": "props/industrial/jerry_cans/jerry_cans_lod1.glb",
+      "collision": "props/industrial/jerry_cans/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three jerry cans",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.9549981355667114,
+        0.5413371324539185,
+        0.5144999623298645
+      ],
+      "triangles": 1536,
+      "collision_volumes": 3,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

@@ -31,7 +31,7 @@ import build_library as BL  # noqa: E402
 import build_rebuilds as RB  # noqa: E402
 import build_round2 as R2  # noqa: E402
 from build_rebuilds import BOX_FACES, addmat, at, box, colbox, cyl, lathe, obox, prism  # noqa: E402,F401
-from build_round2 import join, attach, drawer, sweep, texmat, tube, leaves  # noqa: E402,F401
+from build_round2 import join, attach, drawer, sweep, texmat, tube, leaves, bar  # noqa: E402,F401
 
 
 # ============================================================================================== helpers
@@ -859,6 +859,358 @@ def build_office_chair():
                "fabric").parent = RB.R
 
 
+# ============================================================================================== batch 2: power
+def power_mats():
+    addmat("genset_green", "GensetGreen", "sheet_metal", "truck_paint_white", (.30, .40, .32), rough=.55)
+    addmat("genset_frame", "GensetFrame", "sheet_metal", "truck_paint_white", (.15, .17, .16), rough=.55)
+    addmat("tyre", "Tyre", "plastic", None, (.03, .03, .032), rough=.9)
+    addmat("engine", "EngineGrey", "metal_heavy", None, (.20, .21, .22), rough=.5, metal=.3)
+    addmat("dirt_streak", "DirtStreak", "sheet_metal", None, (.36, .33, .27), rough=.9)
+    addmat("rust", "RustStreak", "sheet_metal", None, (.33, .17, .08), rough=.85)
+    addmat("jerry_red", "JerryRed", "sheet_metal", "truck_paint_white", (.55, .11, .07), rough=.5)
+    addmat("jerry_olive", "JerryOlive", "sheet_metal", "truck_paint_white", (.25, .30, .17), rough=.55)
+    addmat("footing", "FootingConcrete", "concrete", "concrete_smooth", (.85, .83, .78))
+    addmat("oil_stain", "OilStain", "concrete", None, (.06, .06, .055), rough=.4)
+
+
+def wheel(x, y, zc, r, w, flat=0.0):
+    """A trailer wheel turning about Y: a tyre with rounded shoulders, a steel rim and a hub (flat: the tyre's
+    bottom pressed flat by that much)."""
+    tyre = cyl("Tyre", r, w, (x, y, zc), "tyre", "Y", 20, .03)
+    if flat:
+        for v in tyre.data.vertices:
+            if v.co.z < zc - r + flat:
+                v.co.z = zc - r + flat
+    cyl("Rim", r * .6, w + .01, (x, y, zc), "steel", "Y", 16, .006)
+    cyl("Hub", r * .2, w + .04, (x, y, zc), "graphite", "Y", 10, .004)
+
+
+def streak(x, top, low, w, yface, mat="dirt_streak", sign=-1):
+    """A dirt or rust run down a face in the XZ plane at y = yface (sign: the side it sits on)."""
+    pts = [(x - w, top), (x + w, top), (x + w * .45, low + .06), (x, low), (x - w * .45, low + .06)]
+    a, b = sorted((yface + sign * .0004, yface + sign * .0016))
+    return prism("Streak", pts, "Y", a, b, mat)
+
+
+def louvre_bank(x0, x1, z0, z1, y, n, mat, sign=-1, depth=.05):
+    """Angled louvre blades in an opening of the XZ plane at y (blades along X), a dark plate behind them."""
+    a, b = sorted((y - sign * depth, y - sign * (depth + .004)))
+    box("Louvre_Back", (x0, a, z0), (x1, b, z1), "graphite", .0)
+    for k in range(n):
+        z = z0 + (k + .5) * (z1 - z0) / n
+        m = Matrix.Translation(((x0 + x1) / 2, y - sign * depth / 2, z)) @ Matrix.Rotation(math.radians(sign * 40), 4, "X")
+        obox("Louvre", (x1 - x0, .005, (z1 - z0) / n * 1.25), m, mat, .0)
+    for x in (x0, x1):
+        box("Louvre_Jamb", (x - .01, min(y, y - sign * depth), z0), (x + .01, max(y, y - sign * depth), z1), mat, .0)
+
+
+def build_generator_site():
+    """A towable site generator (new): a worksite-yellow acoustic canopy on a two-wheel trailer chassis with an A-frame
+    drawbar, a tow eye and a jockey wheel, wind-down rear stands, mudguards, intake louvres along the back, a radiator
+    grille at the rear end, an exhaust stack with a rain cap and a lifting frame on the roof. Abandoned: the service
+    door hangs wide open on the engine and alternator, one tyre is flat, rust and dirt runs, leaves on the roof."""
+    power_mats()
+    zr = .44
+    for y in (-.42, .42):
+        box("Chassis_Rail", (-1.05, y - .04, zr), (1.05, y + .04, zr + .1), "genset_frame", .006)
+    for x in (-.95, .1, .95):
+        box("Cross_Member", (x - .04, -.38, zr), (x + .04, .38, zr + .1), "genset_frame", .006)
+    box("Axle", (.06, -.66, .26), (.14, .66, .34), "graphite", .006)
+    for sy in (-1, 1):
+        box("Spring_Hanger", (.0, sy * .42 - .03, .3), (.2, sy * .42 + .03, zr), "graphite", .004)
+        wheel(.1, sy * .72, .3, .3, .17, flat=.04 if sy > 0 else 0.0)
+        arc_o = [(.1 + .37 * math.cos(math.radians(a)), .3 + .37 * math.sin(math.radians(a))) for a in range(15, 166, 15)]
+        arc_i = [(.1 + .35 * math.cos(math.radians(a)), .3 + .35 * math.sin(math.radians(a))) for a in range(165, 14, -15)]
+        y0, y1 = sorted((sy * .62, sy * .82))
+        prism("Mudguard", arc_o + arc_i, "Y", y0, y1, "genset_frame", .0)
+        box("Guard_Bracket", (.08, min(sy * .46, sy * .62), .62), (.12, max(sy * .46, sy * .62), .66), "graphite", .0)
+    for sy in (-1, 1):
+        bar("Drawbar", (-1.0, sy * .4, zr + .05), (-1.95, 0, zr + .05), .07, "genset_frame")
+    box("Hitch", (-2.1, -.05, zr), (-1.9, .05, zr + .1), "steel", .006)
+    sweep("Tow_Eye", [(-2.17 + .06 * math.cos(2 * math.pi * k / 12), .06 * math.sin(2 * math.pi * k / 12), zr + .05)
+                      for k in range(12)], .016, "steel", 6, closed=True, caps=False)
+    cyl("Jockey_Tube", .03, .62, (-1.62, -.14, .41), "steel", "Z", 10)
+    box("Jockey_Clamp", (-1.67, -.19, zr - .01), (-1.57, -.09, zr + .11), "graphite", .004)
+    cyl("Jockey_Wheel", .08, .05, (-1.62, -.14, .08), "tyre", "Y", 14, .01)
+    for dy in (-.04, .04):
+        box("Jockey_Fork", (-1.635, -.14 + dy - .006, .08), (-1.605, -.14 + dy + .006, .12), "steel", .0)
+    box("Jockey_Fork_Top", (-1.64, -.19, .12), (-1.6, -.09, .14), "steel", .0)
+    tube("Jockey_Crank", (-1.62, -.14, .72), (-1.62, -.3, .72), .012, "steel", 6)
+    for y in (-.36, .36):
+        cyl("Rear_Stand", .025, zr - .02, (.98, y, zr / 2 + .01), "steel", "Z", 8)
+        box("Stand_Foot", (.92, y - .06, 0), (1.04, y + .06, .02), "steel", .002)
+    colbox("Chassis", (-1.05, -.46, zr), (1.05, .46, zr + .1), "sheet_metal")
+    beam_col = R2.beam_col
+    for sy in (-1, 1):
+        beam_col("Drawbar", (-1.0, sy * .4, zr + .05), (-1.95, 0, zr + .05), .07, "sheet_metal")
+        colbox("Wheel", (-.2, sy * .72 - .09, 0), (.4, sy * .72 + .09, .6), "plastic")
+    # the canopy
+    z0, z1 = zr + .18, 1.42
+    box("Skid", (-1.0, -.47, zr + .1), (1.0, .47, z0), "genset_frame", .006)
+    box("Floor", (-.98, -.44, z0), (.98, .44, z0 + .02), "graphite", .0)
+    t = .02
+    dx0, dx1, dz0, dz1 = -.65, .25, z0 + .08, z1 - .08
+    box("Front_Wall", (-1.0, -.46, z0), (dx0, -.46 + t, z1), "yellow", .004)
+    box("Front_Wall", (dx1, -.46, z0), (1.0, -.46 + t, z1), "yellow", .004)
+    box("Front_Wall", (dx0, -.46, z0), (dx1, -.46 + t, dz0), "yellow", .002)
+    box("Front_Wall", (dx0, -.46, dz1), (dx1, -.46 + t, z1), "yellow", .002)
+    for xa, xb, za, zb in ((-1.0, -.8, z0, z1), (.7, 1.0, z0, z1), (-.8, .7, z0, .8), (-.8, .7, 1.25, z1)):
+        box("Back_Wall", (xa, .46 - t, za), (xb, .46, zb), "yellow", .003)
+    louvre_bank(-.8, .7, .8, 1.25, .46, 7, "yellow", sign=1, depth=.05)
+    box("End_Wall", (-1.0, -.46 + t, z0), (-1.0 + t, .46 - t, z1), "yellow", .003)
+    box("End_Wall", (1.0 - t, -.46 + t, z0), (1.0, .46 - t, .72), "yellow", .003)
+    box("End_Wall", (1.0 - t, -.46 + t, 1.32), (1.0, .46 - t, z1), "yellow", .003)
+    for k in range(9):
+        z = .74 + k * .064
+        m = Matrix.Translation((1.0 - .01, 0, z)) @ Matrix.Rotation(math.radians(-38), 4, "Y")
+        obox("Radiator_Louvre", (.005, .88, .07), m, "yellow", .0)
+    box("Radiator", (.86, -.4, z0 + .02), (.92, .4, 1.3), "graphite", .0)
+    box("Control_Door", (-1.012, -.3, .82), (-1.0, .25, 1.3), "yellow", .003)
+    box("Control_Window", (-1.016, -.2, 1.05), (-1.012, .1, 1.24), "screen", .0)
+    box("Roof", (-1.03, -.49, z1), (1.03, .49, z1 + .05), "yellow", .012)
+    for x in (-.25, .25):
+        box("Lift_Post", (x - .03, -.03, z1 + .05), (x + .03, .03, z1 + .2), "genset_frame", .004)
+    box("Lift_Beam", (-.3, -.035, z1 + .2), (.3, .035, z1 + .25), "genset_frame", .004)
+    sweep("Lift_Eye", [(.05 * math.cos(2 * math.pi * k / 10), 0, z1 + .3 + .05 * math.sin(2 * math.pi * k / 10))
+                       for k in range(10)], .012, "steel", 6, closed=True, caps=False)
+    cyl("Exhaust", .045, .3, (.65, .22, z1 + .2), "steel", "Z", 12)
+    obox("Rain_Cap", (.1, .1, .006), Matrix.Translation((.695, .22, z1 + .35)) @ Matrix.Rotation(math.radians(25), 4, "Y")
+         @ Matrix.Translation((-.05, 0, .003)), "graphite", .0)
+    # inside through the open door: the engine, alternator, a fuel cap and a battery
+    box("Engine_Block", (-.55, -.25, z0 + .02), (.05, .2, z0 + .42), "engine", .02)
+    box("Cylinder_Head", (-.5, -.18, z0 + .42), (.0, .14, z0 + .52), "engine", .015)
+    cyl("Air_Filter", .08, .22, (-.25, -.05, z0 + .595), "genset_frame", "X", 14, .01)
+    cyl("Alternator", .17, .32, (.24, -.02, z0 + .19), "genset_green", "X", 18, .015)
+    box("Battery", (-.9, -.38, z0 + .02), (-.68, -.2, z0 + .2), "plastic_dark", .006)
+    cyl("Fuel_Cap", .04, .03, (.6, -.3, z0 + .035), "steel", "Z", 10)
+    # the service door, hanging wide open on its left hinge
+    hm = Matrix.Translation((dx0, -.47, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z") @ \
+        Matrix.Translation((-dx0, .47, 0))
+    W = dx1 - dx0 - .01
+    cx = (dx0 + dx1) / 2
+    obox("Service_Door", (W, .02, dz1 - dz0 - .01), hm @ Matrix.Translation((cx, -.47, (dz0 + dz1) / 2)), "yellow", .004)
+    for k in range(5):
+        obox("Door_Louvre", (W * .6, .012, .025), hm @ Matrix.Translation((cx, -.483, dz0 + .15 + k * .055)), "graphite",
+             .0)
+    obox("Door_Handle", (.03, .03, .12), hm @ Matrix.Translation((dx1 - .08, -.493, (dz0 + dz1) / 2)), "steel", .004)
+    for z in (dz0 + .1, dz1 - .1):
+        cyl("Door_Hinge", .014, .08, (dx0, -.47, z), "steel", "Z", 8)
+    C.col_mesh("Service_Door", RB.box_corners((W, .03, dz1 - dz0), hm @ Matrix.Translation((cx, -.47, (dz0 + dz1) / 2))),
+               BOX_FACES, "sheet_metal").parent = RB.R
+    colbox("Canopy", (-1.0, -.46, zr + .1), (1.0, .46, z1 + .05), "sheet_metal")
+    # abandoned
+    for x, low in ((-.85, 1.05), (.6, 1.12), (.9, .95)):
+        streak(x, z1, low, .025, -.46, "rust" if x > 0 else "dirt_streak")
+    for x, low in ((-.5, 1.0), (.75, 1.08)):
+        streak(x, z1, low, .03, .46, "dirt_streak", sign=1)
+    for k in range(6):
+        leaves(1, (-.95, -.45, .95, .45), 200 + k, z1 + .05 + k * .0008)
+
+
+def corrugated(name, x0, x1, y, z0, z1, depth, pitch, mat, sign=-1, t=.003):
+    """A closed corrugated steel sheet in the XZ plane at y: trapezoid flutes `depth` deep toward sign*Y, run
+    vertically from z0 to z1."""
+    prof = []
+    n = max(1, round((x1 - x0) / pitch))
+    p = (x1 - x0) / n
+    for k in range(n):
+        xa = x0 + k * p
+        prof += [(xa, 0.0), (xa + .15 * p, 0.0), (xa + .35 * p, depth), (xa + .65 * p, depth), (xa + .85 * p, 0.0)]
+    prof.append((x1, 0.0))
+    m = len(prof)
+    verts = []
+    for d0 in (0.0, -t):
+        for z in (z0, z1):
+            verts += [(x, y + sign * (d + d0), z) for x, d in prof]
+    o0, o1, i0, i1 = 0, m, 2 * m, 3 * m
+    faces = []
+    for k in range(m - 1):
+        faces += [(o0 + k, o0 + k + 1, o1 + k + 1, o1 + k), (i0 + k + 1, i0 + k, i1 + k, i1 + k + 1),
+                  (o0 + k + 1, o0 + k, i0 + k, i0 + k + 1), (o1 + k, o1 + k + 1, i1 + k + 1, i1 + k)]
+    faces += [(o0, o1, i1, i0), (o0 + m - 1, i0 + m - 1, i1 + m - 1, o1 + m - 1)]
+    ob = C.mesh(name, verts, faces, BL.M[mat], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=20)
+    return ob
+
+
+def build_generator_standby():
+    """A containerised standby generator (new): a 6 m sage-green steel enclosure on a concrete plinth, corrugated sides
+    and ends between a dark frame with corner castings, a personnel door and a cable box on the front, intake louvres,
+    a big radiator louvre on the +X end, a fuel-fill box, and on the roof a silencer on saddles with its stack and rain
+    cap. Abandoned: rust runs, a missing louvre blade, leaves on the plinth and roof."""
+    power_mats()
+    L, W, H, P = 6.06, 2.44, 2.59, .15
+    hl, hw = L / 2, W / 2
+    box("Plinth", (-hl - .25, -hw - .3, 0), (hl + .25, hw + .3, P), "footing", .02, col="concrete")
+    z0, z1 = P, P + H
+    f = .12
+    # frame: bottom and top rails, corner posts with castings
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hw, sy * (hw - f)))
+        box("Bottom_Rail", (-hl, ya, z0), (hl, yb, z0 + .16), "genset_frame", .006)
+        box("Top_Rail", (-hl, ya, z1 - .12), (hl, yb, z1), "genset_frame", .006)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * hl, sx * (hl - f)))
+        box("End_Bottom_Rail", (xa, -hw + f, z0), (xb, hw - f, z0 + .16), "genset_frame", .006)
+        box("End_Top_Rail", (xa, -hw + f, z1 - .12), (xb, hw - f, z1), "genset_frame", .006)
+        for sy in (-1, 1):
+            ya, yb = sorted((sy * hw, sy * (hw - f)))
+            box("Corner_Post", (xa, ya, z0 + .16), (xb, yb, z1 - .12), "genset_frame", .006)
+            for z in (z0, z1 - .12):
+                box("Corner_Casting", (min(xa, xb) - .004, min(ya, yb) - .004, z), (max(xa, xb) + .004,
+                                                                                    max(ya, yb) + .004, z + .12),
+                    "graphite", .01)
+    # corrugated sides (front -Y and back +Y) and ends
+    for sy in (-1, 1):
+        corrugated("Side_Wall", -hl + f, hl - f, sy * (hw - .05), z0 + .16, z1 - .12, .04, .28, "genset_green", sy)
+    # the -X end wall runs along Y: build it along X and turn it by -90 deg
+    ob = corrugated("End_Wall", -hw + f, hw - f, 0, z0 + .16, z1 - .12, .04, .28, "genset_green", -1)
+    ob.data.transform(Matrix.Translation((-(hl - .05), 0, 0)) @ Matrix.Rotation(math.radians(-90), 4, "Z"))
+    ry0, ry1, rz0, rz1 = -hw + .3, hw - .3, z0 + .4, z1 - .35
+    for ya, yb, za, zb in ((-hw + f, ry0, z0 + .16, z1 - .12), (ry1, hw - f, z0 + .16, z1 - .12),
+                           (ry0, ry1, z0 + .16, rz0), (ry0, ry1, rz1, z1 - .12)):
+        box("End_Panel", (hl - .06, ya, za), (hl - .02, yb, zb), "genset_green", .002)
+    box("Roof", (-hl + f, -hw + f, z1 - .03), (hl - f, hw - f, z1 - .005), "genset_green", .0)
+    # front: personnel door, cable box, intake louvres, fuel fill
+    yf = -hw
+    box("Door_Frame", (-2.45, yf - .02, z0 + .16), (-1.45, yf + .06, z0 + 2.2), "genset_frame", .006)
+    box("Door", (-2.4, yf - .03, z0 + .2), (-1.5, yf - .015, z0 + 2.15), "genset_green", .006)
+    box("Door_Handle", (-1.62, yf - .06, z0 + 1.0), (-1.58, yf - .03, z0 + 1.16), "steel", .004)
+    for z in (z0 + .5, z0 + 1.8):
+        box("Door_Hinge", (-2.43, yf - .045, z), (-2.39, yf - .02, z + .1), "steel", .002)
+    box("Step", (-2.4, yf - .45, P), (-1.5, yf - .02, P + .14), "steel", .004, col="sheet_metal")
+    box("Cable_Box", (-.9, yf - .18, z0 + .2), (-.3, yf + .02, z0 + .8), "genset_frame", .008)
+    for k in range(3):
+        cyl("Gland", .03, .05, (-.8 + k * .2, yf - .1, z0 + .19), "graphite", "Z", 10)
+    for x0 in (.4, 1.6):
+        for xa, xb, za, zb in ((x0 - .04, x0, z0 + .7, z0 + 2.04), (x0 + 1.0, x0 + 1.04, z0 + .7, z0 + 2.04),
+                               (x0, x0 + 1.0, z0 + .7, z0 + .74), (x0, x0 + 1.0, z0 + 2.0, z0 + 2.04)):
+            box("Louvre_Frame", (xa, yf - .06, za), (xb, yf + .06, zb), "genset_frame", .004)
+        louvre_bank(x0, x0 + 1.0, z0 + .74, z0 + 2.0, yf - .06, 10, "genset_green", sign=-1, depth=.05)
+    box("Fuel_Box", (2.45, yf - .12, z0 + .5), (2.85, yf + .02, z0 + .9), "genset_frame", .006)
+    # radiator louvre on the +X end (one blade missing)
+    for ya, yb, za, zb in ((ry0 - .05, ry0, rz0 - .05, rz1 + .05), (ry1, ry1 + .05, rz0 - .05, rz1 + .05),
+                           (ry0, ry1, rz0 - .05, rz0), (ry0, ry1, rz1, rz1 + .05)):
+        box("Radiator_Frame", (hl - .1, ya, za), (hl + .01, yb, zb), "genset_frame", .004)
+    box("Radiator_Core", (hl - .2, ry0, rz0), (hl - .1, ry1, rz1), "graphite", .0)
+    n = 14
+    for k in range(n):
+        if k == 9:
+            continue
+        z = rz0 + (k + .5) * (rz1 - rz0) / n
+        m = Matrix.Translation((hl - .05, 0, z)) @ Matrix.Rotation(math.radians(-40), 4, "Y")
+        obox("Radiator_Louvre", (.005, ry1 - ry0, (rz1 - rz0) / n * 1.25), m, "genset_green", .0)
+    # roof: silencer on saddles, stack, rain cap
+    zs = z1 + .4
+    for x in (-1.2, .2):
+        box("Saddle", (x - .08, -.3, z1 - .006), (x + .08, .3, zs - .15), "genset_frame", .006)
+    cyl("Silencer", .3, 1.8, (-.5, 0, zs), "steel", "X", 18, .02)
+    for x in (-1.4, .4):
+        cyl("Silencer_Band", .31, .05, (x, 0, zs), "graphite", "X", 18)
+    tube("Exhaust_Riser", (-1.6, 0, z1 - .006), (-1.6, 0, zs - .2), .08, "steel", 10)
+    tube("Exhaust_Elbow", (-1.6, 0, zs - .2), (-1.35, 0, zs), .08, "steel", 10)
+    tube("Stack", (.45, 0, zs), (.7, 0, zs + .1), .09, "steel", 10)
+    tube("Stack_Up", (.7, 0, zs + .1), (.7, 0, zs + .75), .09, "steel", 10)
+    obox("Rain_Cap", (.2, .2, .008), Matrix.Translation((.79, 0, zs + .75)) @ Matrix.Rotation(math.radians(30), 4, "Y")
+         @ Matrix.Translation((-.1, 0, .004)), "graphite", .0)
+    colbox("Container", (-hl - .02, -hw - .06, P), (hl + .04, hw + .06, z1), "sheet_metal")
+    colbox("Silencer", (-1.4, -.31, zs - .31), (.4, .31, zs + .31), "sheet_metal")
+    colbox("Exhaust_Riser", (-1.69, -.09, z1), (-1.51, .09, zs - .1), "sheet_metal")
+    colbox("Stack", (.6, -.1, zs + .1), (.8, .1, zs + .75), "sheet_metal")
+    colbox("Step", (-2.4, yf - .45, P), (-1.5, yf, P + .14), "sheet_metal")
+    for x, low in ((-2.0, z1 - .7), (.9, z1 - .9), (2.2, z1 - .6)):
+        streak(x, z1 - .12, low, .04, yf, "rust")
+    for k in range(6):
+        leaves(1, (-hl - .2, -hw - .28, hl + .2, -hw - .05), 300 + k, P + k * .0008)
+    for k in range(5):
+        leaves(1, (-hl + .2, -hw + .2, hl - .2, hw - .2), 310 + k, z1 - .005 + k * .0008)
+
+
+def build_fuel_tank_bunded():
+    """A bunded site diesel tank (new): a green steel tank on skids with forklift pockets, a manhole, a fill point, a
+    vent with a mushroom cap and a contents gauge on top, lifting eyes, and a dispenser cabinet on the +X end with its
+    door hanging open on the hose reel and pump; the hose trails out to a nozzle lying on the ground in a diesel
+    stain."""
+    power_mats()
+    for y in (-.45, .45):
+        box("Skid", (-1.05, y - .06, 0), (1.05, y + .06, .1), "genset_frame", .006)
+    box("Tank", (-1.0, -.6, .1), (1.0, .6, 1.4), "genset_green", .03, col="sheet_metal")
+    for x in (-.55, .55):
+        box("Fork_Pocket", (x - .14, -.606, .12), (x + .14, .606, .26), "graphite", .0)
+    box("Seam_Band", (-1.004, -.604, .82), (1.004, .604, .86), "genset_green", .004)
+    cyl("Manhole", .22, .03, (-.4, 0, 1.415), "genset_frame", "Z", 18, .006)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        cyl("Manhole_Bolt", .012, .015, (-.4 + .19 * math.cos(a), .19 * math.sin(a), 1.432), "steel", "Z", 6)
+    cyl("Fill_Point", .05, .1, (.3, -.3, 1.45), "steel", "Z", 12)
+    cyl("Fill_Cap", .065, .03, (.3, -.3, 1.515), "graphite", "Z", 12, .005)
+    tube("Vent", (.6, .35, 1.4), (.6, .35, 1.75), .025, "steel", 8)
+    lathe("Vent_Cap", [(0, 1.72), (.08, 1.72), (.08, 1.76), (.03, 1.8), (0, 1.8)], "graphite", 12, centre=(.6, .35))
+    cyl("Gauge", .06, .03, (-.8, -.45, 1.415), "steel", "Z", 16)
+    cyl("Gauge_Face", .05, .006, (-.8, -.45, 1.432), "bone", "Z", 16)
+    obox("Gauge_Needle", (.04, .004, .002), at((-.8, -.45, 1.4365), 60) @ Matrix.Translation((.018, 0, 0)), "jerry_red",
+         .0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            sweep("Lift_Eye", [(sx * .9, sy * .5 + .04 * math.cos(2 * math.pi * k / 10), 1.44 + .04 * math.sin(2 * math.pi * k / 10))
+                               for k in range(10)], .01, "steel", 6, closed=True, caps=False)
+    # the dispenser cabinet on +X, its door swung open toward -Y
+    x0, x1 = 1.0, 1.36
+    box("Cabinet_Back", (x0, -.45, .1), (x1, -.43, 1.25), "genset_frame", .004)
+    box("Cabinet_Side", (x0, .43, .1), (x1, .45, 1.25), "genset_frame", .004)
+    box("Cabinet_Top", (x0, -.45, 1.23), (x1 + .02, .45, 1.26), "genset_frame", .004)
+    box("Cabinet_Floor", (x0, -.43, .1), (x1, .43, .13), "genset_frame", .004)
+    cyl("Hose_Reel", .22, .2, (1.18, .15, .62), "steel", "Y", 18, .01)
+    cyl("Hose_Coil", .2, .16, (1.18, .15, .62), "tyre", "Y", 18, .02)
+    box("Pump", (1.04, -.4, .13), (1.3, -.12, .45), "engine", .01)
+    box("Meter", (1.06, -.38, .45), (1.28, -.16, .6), "graphite", .01)
+    hm = Matrix.Translation((x1, -.45, 0)) @ Matrix.Rotation(math.radians(-95), 4, "Z") @ Matrix.Translation((-x1, .45, 0))
+    obox("Cabinet_Door", (.02, .9, 1.1), hm @ Matrix.Translation((x1 + .01, 0, .67)), "genset_frame", .004)
+    obox("Door_Latch", (.02, .04, .1), hm @ Matrix.Translation((x1 + .025, .38, .7)), "steel", .002)
+    for z in (.3, 1.05):
+        cyl("Door_Hinge", .014, .1, (x1, -.45, z), "steel", "Z", 8)
+    C.col_mesh("Cabinet_Door", RB.box_corners((.03, .9, 1.1), hm @ Matrix.Translation((x1 + .01, 0, .67))), BOX_FACES,
+               "sheet_metal").parent = RB.R
+    colbox("Cabinet", (x0, -.45, .1), (x1, .45, 1.26), "sheet_metal")
+    sweep("Hose", [(1.3, .15, .45), (1.4, .05, .25), (1.45, -.2, .03), (1.35, -.55, .03), (1.0, -.75, .03),
+                   (.7, -.8, .03)], .022, "tyre", 8)
+    m = at((.62, -.82, .035), 160)
+    obox("Nozzle", (.2, .05, .05), m, "graphite", .01)
+    obox("Nozzle_Spout", (.14, .022, .022), m @ Matrix.Translation((-.16, 0, -.01)), "steel", .004)
+    obox("Nozzle_Lever", (.12, .02, .015), m @ Matrix.Translation((.0, 0, -.035)), "jerry_red", .004)
+    prism("Stain", [(.3, -.95), (.75, -1.0), (1.0, -.85), (.9, -.62), (.5, -.6), (.32, -.72)], "Z", .0, .0015,
+          "oil_stain")
+    streak(-.6, 1.4, 1.05, .03, -.6, "rust")
+    streak(.4, 1.4, 1.15, .025, -.6, "dirt_streak")
+
+
+def jerry_can(m, mat):
+    """A 20 l steel jerry can (base centre at the origin of m): pressed X stiffeners on both faces, three handles, a
+    spout with its cap."""
+    W, D, H = .165, .345, .47
+    obox("Can", (W, D, H - .02), m @ Matrix.Translation((0, 0, (H - .02) / 2)), mat, .02)
+    for sx in (-1, 1):
+        for ang, off in ((52, .002), (-52, .003)):
+            mm = m @ Matrix.Translation((sx * (W / 2 + off), 0, (H - .02) / 2)) @ Matrix.Rotation(math.radians(ang), 4, "X")
+            obox("Stiffener", (.008, .03, .4), mm, mat, .004)
+    for y in (-.08, 0, .08):
+        obox("Handle", (W * .8, .016, .016), m @ Matrix.Translation((0, y, H + .012)), mat, .004)
+        for sx in (-1, 1):
+            obox("Handle_Post", (.012, .014, .03), m @ Matrix.Translation((sx * W * .36, y, H - .01)), mat, .0)
+    obox("Spout", (.05, .05, .05), m @ Matrix.Translation((0, -D / 2 + .05, H - .01)), mat, .01)
+    obox("Spout_Cap", (.06, .06, .025), m @ Matrix.Translation((0, -D / 2 + .05, H + .025)), "graphite", .008)
+    C.col_mesh("Can", RB.box_corners((W, D, H), m @ Matrix.Translation((0, 0, H / 2))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_jerry_cans():
+    """Three 20 l jerry cans (new): a red and an olive one standing, a faded green one tipped over on its side."""
+    power_mats()
+    jerry_can(at((-.22, .05, 0), 4), "jerry_red")
+    jerry_can(at((.0, .12, 0), -12), "jerry_olive")
+    jerry_can(at((.32, -.12, .0825), 70, 0, 90), "genset_green")
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -886,6 +1238,12 @@ SPECS = {
                           "wall first-aid cabinet (green cross)"),
     "floor_safe": ("containers", build_floor_safe, "safe", "small", ("office",), "small floor safe"),
     "office_chair": ("furniture", build_office_chair, None, None, ("office",), "swivel office chair"),
+    "generator_site": ("industrial", build_generator_site, None, None, ("power", "worksite"),
+                       "towable site generator on a trailer"),
+    "generator_standby": ("industrial", build_generator_standby, None, None, ("power",),
+                          "containerised standby generator"),
+    "fuel_tank_bunded": ("industrial", build_fuel_tank_bunded, None, None, ("power", "worksite"), "bunded diesel tank"),
+    "jerry_cans": ("industrial", build_jerry_cans, None, None, ("power",), "three jerry cans"),
 }
 
 

@@ -254,6 +254,11 @@ The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LI
   collide), and drawers are out 3-5 cm. Every openable has its `COL_`, and every `LOOT_SLOT_n` sits in a real
   cavity.
 
+- **Batch 2, power (4 props, decor, new category `industrial`):** generator_site (a towable generator on a trailer,
+  its service door hanging open on the engine), generator_standby (a 6 m containerised set with real corrugation and a
+  roof silencer), fuel_tank_bunded (its dispenser cabinet open, the hose trailing to a nozzle in a stain) and
+  jerry_cans. Doors on decor props hang wide open, never 10-15 deg, so they do not read as lootable.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
