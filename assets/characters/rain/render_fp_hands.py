@@ -346,22 +346,25 @@ def reach(side, target, shoulder, pole_off):
         hinge = arc.lerp(norm_or(bend, arc), t)
         new_u = frame_turn(r["along_u"], r["hinge_u"], du, hinge)
         new_l = frame_turn(r["along_l"], r["hinge_l"], dl, hinge)
-    set_bone_world(up, trs(mu.translation, new_u, SCALE))
-    set_bone_world(lo, trs(elbow, new_l, SCALE))
-    set_bone_world(ha, trs(wrist, rot(want_hand), SCALE))
-    missed = (SOCKET[side].matrix_world.translation - target.translation).length
-    # The wrist's twist: how far the hand is turned about the forearm from its rest turn (degrees). The forearm's
-    # twist bone takes its share.
+    # The wrist's twist: how far the hand is turned about the forearm from its rest turn. The forearm rolls its share
+    # and its twist bone its own (rain_ik::ArmRoll::wrist_twist and reach).
     lh = new_l.inverted() @ rot(want_hand)
     delta = lh @ r["hand_rest"].inverted()
     axis = r["along_l"]
     twist = 2 * math.atan2(Vector(delta[1:]).dot(axis), delta[0])
     twist = (twist + math.pi) % (2 * math.pi) - math.pi
-    share = 0.0 if A.no_roll else HANDS["forearm_twist"]
+    s0, s1 = (0.0, 0.0) if A.no_roll else HANDS["forearm_twist"]
+    new_l = new_l @ axis_angle(axis, twist * s0)
+    set_bone_world(up, trs(mu.translation, new_u, SCALE))
+    set_bone_world(lo, trs(elbow, new_l, SCALE))
+    set_bone_world(ha, trs(wrist, rot(want_hand), SCALE))
+    missed = (SOCKET[side].matrix_world.translation - target.translation).length
     tb = RIG.pose.bones[f"lowerarm_twist_01_{side}"]
-    tb.rotation_quaternion = axis_angle(r["twist_rest"].inverted() @ axis, twist * share)
+    tb.rotation_quaternion = axis_angle(r["twist_rest"].inverted() @ axis, twist * (s1 - s0))
     update()
-    return missed, math.degrees(twist), math.degrees(twist) * (1 - share), (s - shoulder).length
+    # the largest turn between neighbouring skin bones along the forearm (elbow, middle, wrist)
+    worst = max(abs(twist * s0), abs(twist * (s1 - s0)), abs(twist * (1 - s1)))
+    return missed, math.degrees(twist), math.degrees(worst), (s - shoulder).length
 
 
 def frame_turn(along, hinge, to_along, to_hinge):
@@ -597,7 +600,7 @@ for i, c in enumerate(combos()):
     for o in GUN_OBJS:
         o.hide_render = A.hide_gun
     line = " | ".join(
-        f"{side} {kind:9s} missed {m * 1000:4.1f} mm twist {tw:6.1f} (wrist {wr:6.1f}) shoulder +{sh * 100:4.1f} cm"
+        f"{side} {kind:9s} missed {m * 1000:4.1f} mm twist {tw:6.1f} (worst joint {wr:5.1f}) shoulder +{sh * 100:4.1f} cm"
         for side, kind, (m, tw, wr, sh) in (("R", kinds[0], res_r), ("L", kinds[1], res_l)))
     line = f"{c['label']:40s} {line}"
     print("[fp]", line, flush=True)

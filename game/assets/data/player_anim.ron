@@ -147,9 +147,9 @@
         },
         // The support hand's pose while a reload takes it off the gun.
         reload_pose: "reload_grab",
-        // The arms roll so the elbow bends as a hinge, and a hand turned about its forearm shares the twist with the
-        // forearm's twist bone, which takes this share (the rest twists at the wrist). A wrist that took all of it
-        // would wring thin.
-        forearm_twist: 0.8,
+        // The arms roll so the elbow bends as a hinge, and a hand turned about its forearm spreads the twist along it:
+        // the forearm rolls the first share, its twist bone (halfway down) the second, the wrist the rest. Skin
+        // blended between two bones shrinks with the turn between them: a wrist that took all of it would wring thin.
+        forearm_twist: (0.3, 0.7),
     ),
 )

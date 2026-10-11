@@ -48,8 +48,8 @@ pub struct HandsData {
     pub grips: BTreeMap<String, GripData>,
     pub poses: BTreeMap<String, FingerPose>,
     pub reload_pose: String,
-    /// The share of the wrist's twist the forearm's twist bone takes ([`ArmRoll`]).
-    pub forearm_twist: f32,
+    /// The shares of the wrist's twist the forearm and its twist bone take ([`ArmRoll`]).
+    pub forearm_twist: (f32, f32),
 }
 
 /// A grip kind for names that contain `text`.
@@ -421,10 +421,11 @@ pub struct ArmChain {
 }
 
 /// How an arm's bones roll about their length. The elbow bends as a hinge (across the arm's bend, as at rest where
-/// it bends toward the body's front), and the hand's turn about the forearm (the wrist's twist) is shared with the
-/// forearm's twist bone: a wrist that took all of it would wring thin. From the rest pose: each bone's direction
-/// and the hinge in its own frame, the hand's rest turn in the forearm, the twist bone with its rest turn, and its
-/// share of the twist.
+/// it bends toward the body's front), and the hand's turn about the forearm (the wrist's twist) is spread along the
+/// forearm: the forearm bone rolls a share of it and its twist bone (halfway to the wrist) a larger share, so no
+/// joint between them wrings thin (blended skin shrinks with the turn between its bones). From the rest pose: each
+/// bone's direction and the hinge in its own frame, the hand's rest turn in the forearm, the twist bone with its
+/// rest turn, and the two shares.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ArmRoll {
     along_u: Vec3,
@@ -433,7 +434,7 @@ pub struct ArmRoll {
     hinge_l: Vec3,
     hand_rest: Quat,
     twist: Option<(Entity, Quat)>,
-    share: f32,
+    shares: (f32, f32),
 }
 
 impl ArmRoll {
@@ -442,7 +443,7 @@ impl ArmRoll {
         arm: &ArmChain,
         twist: Option<Entity>,
         forward: Vec3,
-        share: f32,
+        shares: (f32, f32),
         frame: impl Fn(Entity) -> Option<Affine3A>,
         local: impl Fn(Entity) -> Option<Quat>,
     ) -> Option<ArmRoll> {
@@ -458,7 +459,7 @@ impl ArmRoll {
             hinge_l: rl * (hinge - dl * hinge.dot(dl)).try_normalize()?,
             hand_rest: local(arm.hand)?,
             twist: twist.and_then(|t| Some((t, local(t)?))),
-            share: share.clamp(0.0, 1.0),
+            shares: (shares.0.clamp(0.0, 1.0), shares.1.clamp(0.0, 1.0)),
         })
     }
 
@@ -556,8 +557,12 @@ pub fn reach<F: QueryFilter>(
     let lower_now = (turn_u * (limb.wrist - limb.elbow)).normalize_or_zero();
     let turn_l = Quat::from_rotation_arc(lower_now, (wrist - elbow).normalize_or_zero());
     let mut new_l = turn_l * turn_u * rot(&ml);
+    // With a roll: the elbow a hinge, then the forearm rolls its share of the wrist's twist about its length.
+    let mut twist = 0.0;
     if let Some(roll) = &arm.roll {
         (new_u, new_l) = roll.turns(limb.shoulder, elbow, wrist, new_u);
+        twist = roll.wrist_twist((new_l.inverse() * rot(&want_hand)).normalize());
+        new_l *= Quat::from_axis_angle(roll.along_l, twist * roll.shares.0);
     }
     let lu = (rot(&parent).inverse() * new_u).normalize();
     let ll = (new_u.inverse() * new_l).normalize();
@@ -567,12 +572,12 @@ pub fn reach<F: QueryFilter>(
             t.rotation = from.slerp(to, w);
         }
     }
-    // The forearm's twist bone takes its share of the wrist's twist (the hand keeps its turn).
+    // The forearm's twist bone rolls to its share (the hand keeps its turn).
     if let Some(roll) = &arm.roll
         && let Some((bone, rest)) = roll.twist
         && let Ok(mut t) = transforms.get_mut(bone)
     {
-        let to = Quat::from_axis_angle(roll.along_l, roll.wrist_twist(lh) * roll.share) * rest;
+        let to = Quat::from_axis_angle(roll.along_l, twist * (roll.shares.1 - roll.shares.0)) * rest;
         t.rotation = t.rotation.slerp(to.normalize(), w);
     }
     Some((want_hand.translation - Vec3A::from(wrist)).length() * w)
@@ -648,7 +653,8 @@ mod tests {
     }
 
     /// With a roll, the socket still lands on its target, the elbow bends as a hinge (the rest hinge stays across
-    /// the bend in both bones), and the forearm's twist bone takes its share of the hand's turn about the forearm.
+    /// the bend in the upper arm), and the hand's turn about the forearm is spread: the forearm rolls its share, the
+    /// twist bone its own, the wrist the rest.
     #[test]
     fn a_rolled_arm_hinges_its_elbow_and_shares_the_twist() {
         let mut world = World::new();
@@ -663,7 +669,8 @@ mod tests {
             .map(|(e, x)| (e, Affine3A::from_translation(Vec3::new(x, 0.0, 0.0))))
             .collect();
         let mut arm = ArmChain { upper, lower, hand, socket, roll: None };
-        arm.roll = ArmRoll::new(&arm, Some(twist), Vec3::Z, 0.8, |e| rest.get(&e).copied(), |_| Some(Quat::IDENTITY));
+        arm.roll =
+            ArmRoll::new(&arm, Some(twist), Vec3::Z, (0.3, 0.7), |e| rest.get(&e).copied(), |_| Some(Quat::IDENTITY));
         let roll = arm.roll.expect("a roll from the rest pose");
         let target = Affine3A::from_rotation_translation(
             Quat::from_rotation_y(-1.3) * Quat::from_rotation_x(1.1),
@@ -684,13 +691,15 @@ mod tests {
             Vec3::from((ml * t(hand)).translation - ml.translation).normalize(),
         );
         let bend = du.cross(dl).normalize();
-        for (name, r) in [("upper", rot(&mu)), ("forearm", rot(&ml))] {
-            assert!((r * Vec3::Y).dot(bend) > 0.999, "{name}: its hinge across the bend");
-        }
+        assert!((rot(&mu) * Vec3::Y).dot(bend) > 0.999, "the upper arm's hinge across the bend");
+        // The forearm's own hinge, rolled about the forearm by its share of the whole twist.
+        let rolled = (rot(&ml) * Vec3::Y).dot(bend).clamp(-1.0, 1.0).acos();
         let lh = world.get::<Transform>(hand).unwrap().rotation;
-        let turned = roll.wrist_twist(lh);
-        assert!(turned.abs() > 0.3, "the target twists the wrist: {turned}");
-        let want = Quat::from_axis_angle(Vec3::NEG_X, turned * 0.8);
+        let rest_twist = roll.wrist_twist(lh); // what is left at the wrist
+        let whole = rest_twist / 0.7;
+        assert!(whole.abs() > 0.3, "the target twists the wrist: {whole}");
+        assert!((rolled - (whole * 0.3).abs()).abs() < 1e-3, "the forearm rolls its share: {rolled} of {whole}");
+        let want = Quat::from_axis_angle(Vec3::NEG_X, whole * 0.4);
         let got = world.get::<Transform>(twist).unwrap().rotation;
         assert!(got.abs_diff_eq(want, 1e-4) || got.abs_diff_eq(-want, 1e-4), "{got} vs {want}");
     }
