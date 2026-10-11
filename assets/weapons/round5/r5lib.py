@@ -68,7 +68,55 @@ SURFACES = {
     "machined": ("Machined", (0.17, 0.175, 0.18), 0.30, 0.90, "brushed_metal", 0.35, 10.0, False),  # T3
     "violet": ("Violet", VIOLET, 0.30, 0.70, "brushed_metal", 0.20, 10.0, False),                   # T3 accent
     "glass": ("Glass", (0.012, 0.016, 0.024), 0.08, 0.0, None, 0, 0, False),
+    # per-gun colourways (revision 2): each gun its own two- or three-colour scheme from the palette
+    "charcoal": ("Charcoal", PAL["charcoal"], 0.58, 0.15, "worn_paint", 0.40, 6.0, False),
+    "teal": ("Teal", (0.0, 0.55, 0.49), 0.45, 0.10, "worn_paint", 0.20, 6.0, False),       # Hornet accent
+    "olive": ("Olive", (0.115, 0.125, 0.072), 0.58, 0.10, "worn_paint", 0.45, 5.0, False),  # Bison receiver
+    "wood": ("Walnut", (0.105, 0.048, 0.022), 0.55, 0.0, "@wood_grain", 0.55, 4.0, False),  # Bison furniture
+    "slate": ("Slate", (0.070, 0.086, 0.105), 0.48, 0.25, "worn_paint", 0.40, 5.0, False),  # Heron
+    "slate_stipple": ("SlateStipple", (0.070, 0.086, 0.105), 0.85, 0.0, "polymer_stipple", 0.40, 6.0, True),
+    "orange": ("Signal", (0.85, 0.26, 0.03), 0.45, 0.05, "worn_paint", 0.15, 6.0, False),  # Heron accent
+    "brass_trim": ("BrassTrim", (0.42, 0.30, 0.13), 0.32, 0.90, "brushed_metal", 0.25, 10.0, False),  # Mastiff
+    "steel": ("Steel", (0.26, 0.265, 0.27), 0.26, 0.92, "brushed_metal", 0.30, 8.0, False),  # Mastiff slide
+    "white": ("White", (0.72, 0.71, 0.68), 0.50, 0.0, "worn_paint", 0.14, 6.0, False),     # Wren
+    "white_stipple": ("WhiteStipple", (0.72, 0.71, 0.68), 0.85, 0.0, "polymer_stipple", 0.30, 6.0, True),
+    "coral": ("Coral", (1.0, 0.36, 0.30), 0.45, 0.0, "worn_paint", 0.12, 6.0, False),      # Wren accent
 }
+
+
+def wood_grain(path, size=512, seed=7):
+    """A procedural dark-wood grain detail map (grey), long fibres along U, written once (no download, no AI)."""
+    import numpy as np
+    if os.path.exists(path):
+        return path
+    rng = np.random.default_rng(seed)
+    v = np.linspace(0, 1, size, endpoint=False)
+    u = np.linspace(0, 1, size, endpoint=False)
+    U, V = np.meshgrid(u, v)
+
+    def noise(freq, amp):
+        out = np.zeros((size, size))
+        for _ in range(4):
+            fx, fy = rng.integers(1, freq + 1, 2)
+            ph = rng.uniform(0, 2 * np.pi, 2)
+            out += amp * np.sin(2 * np.pi * (fx * U) + ph[0]) * np.sin(2 * np.pi * (fy * V) + ph[1])
+        return out
+    warp = noise(3, 0.020) + noise(7, 0.006)
+    rings = np.sin(2 * np.pi * (V * 26 + warp * 26)) * 0.5 + 0.5
+    fibre = rng.normal(0, 1, (size, 1)).repeat(size, 1)
+    fibre = np.roll(fibre, 0, 1)
+    t = 0.62 + 0.28 * rings ** 3 + 0.05 * np.tanh(fibre)
+    t = np.clip(t, 0, 1)
+    img = bpy.data.images.new("_wood_grain", size, size, alpha=False)
+    rgba = np.ones((size, size, 4), np.float32)
+    rgba[..., :3] = t[..., None]
+    img.pixels = rgba.ravel()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    return path
 
 
 class Mats:
@@ -85,7 +133,10 @@ class Mats:
             return self.m[key]
         surf, col, rough, metal, tex, mix, reps, stretch = SURFACES[key]
         name = f"M_{self.tag}_{surf}"
-        texp = os.path.join(TEX, tex + ".png") if tex else None
+        if tex and tex.startswith("@"):
+            texp = wood_grain(os.path.join(HERE, "textures", tex[1:] + ".png"))
+        else:
+            texp = os.path.join(TEX, tex + ".png") if tex else None
         mat = L.gl_material(name, col, rough=rough, metal=metal, tex=texp, tex_mix=mix, bake_dir=self.bake_dir,
                             stretch=stretch)
         if key == "glass":

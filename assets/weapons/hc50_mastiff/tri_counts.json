@@ -1,24 +1,24 @@
 {
   "groups": {
-    "base": 3950,
-    "mag_7": 808,
+    "base": 4636,
+    "mag_7": 800,
     "mag_9": 872,
-    "default_total": 4758,
-    "base_lod1": 1974
+    "default_total": 5436,
+    "base_lod1": 2316
   },
   "objects": {
-    "MASTIFF_Slide": 1268,
+    "MASTIFF_Slide": 1718,
     "MASTIFF_Barrel": 572,
     "MASTIFF_TriggerGuard": 144,
-    "MASTIFF_Grip": 698,
+    "MASTIFF_Grip": 634,
     "MASTIFF_Trigger": 68,
-    "MASTIFF_Frame": 212,
-    "MASTIFF_RailSide_R": 212,
-    "MASTIFF_RailSide_L": 212,
+    "MASTIFF_Frame": 216,
+    "MASTIFF_RailSide_R": 260,
+    "MASTIFF_RailSide_L": 260,
     "MASTIFF_Sights": 136,
-    "MASTIFF_Hammer": 196,
+    "MASTIFF_Hammer": 220,
     "MASTIFF_SlideStop": 44,
     "MASTIFF_MagRelease": 44,
-    "MASTIFF_Pins": 144
+    "MASTIFF_Pins": 320
   }
 }

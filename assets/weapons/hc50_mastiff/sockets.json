@@ -3,7 +3,7 @@
     "location": [
       0.0,
       0.006,
-      0.0555
+      0.0665
     ],
     "rotation_deg": [
       0,
@@ -25,9 +25,9 @@
   },
   "MASTIFF_SOCKET_Side_R": {
     "location": [
-      -0.0245,
-      -0.147,
-      -0.0005
+      -0.0253,
+      -0.158,
+      0.0
     ],
     "rotation_deg": [
       0,
@@ -37,9 +37,9 @@
   },
   "MASTIFF_SOCKET_Side_L": {
     "location": [
-      0.0245,
-      -0.147,
-      -0.0005
+      0.0253,
+      -0.158,
+      0.0
     ],
     "rotation_deg": [
       0,
@@ -50,8 +50,8 @@
   "MASTIFF_SOCKET_Muzzle": {
     "location": [
       0.0,
-      -0.214,
-      0.034
+      -0.252,
+      0.04
     ],
     "rotation_deg": [
       0,
@@ -61,7 +61,7 @@
   },
   "MASTIFF_SOCKET_LeftHand": {
     "location": [
-      0.0208,
+      0.022,
       0.004,
       -0.05
     ],

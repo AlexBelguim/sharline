@@ -31,6 +31,8 @@ UP_BOT, UP_TOP, UP_HW = 0.020, 0.080, 0.0225
 STOCK_SOCKET = (0.0, 0.230, BZ)
 MAG_Y, MAG_Z = -0.1160, 0.022  # mag top-front lip
 MUZZLE_Y = -0.262
+WELL_BOT = -0.064             # revision 2: a deeper raked lower (was -0.050)
+CHIN_Z = 0.000                # the flat chin under the nose carries the under rail
 CH_STROKE = 0.060
 BOLT_TRAVEL = 0.030
 
@@ -76,23 +78,26 @@ def build_upper():
 
 
 def build_lower():
-    side = [(-0.172, 0.024), (0.074, 0.024), (0.074, 0.012), (0.040, -0.004), (-0.062, -0.004),
-            (-0.066, -0.050), (-0.128, -0.050), (-0.133, -0.044)]
-    lo = R.two_view("HORNET_Lower", side, R.crect(0.0205, -0.2, 0.2, c_bot=0.004), M("graphite"), BASE)
-    cuts = []
-    # magazine well: cavity + flared mouth
-    cuts.append(L.box("_well", -0.0127, 0.0127, -0.1168, -0.0792, -0.07, 0.030, mat=M("dark")))
-    mouth = L.loft("_mouth", [(-0.0505, [(-0.0160, -0.1200), (0.0160, -0.1200), (0.0160, -0.0760),
-                                         (-0.0160, -0.0760)]),
-                              (-0.0440, [(-0.0127, -0.1168), (0.0127, -0.1168), (0.0127, -0.0792),
-                                         (-0.0127, -0.0792)])], "Z", mat=M("dark"))
-    cuts.append(mouth)
-    # trigger slot
+    """Revision 2: the Hornet's signature. A bone lower that starts as a flat chin under the nose (the under rail),
+    rakes down and back in one long face to a deep, tall magazine well, then steps up to the trigger guard: a short,
+    tall outline with its mass hanging forward and low. A teal inset runs along the raked face."""
+    side = [(-0.220, 0.024), (0.074, 0.024), (0.074, 0.012), (0.040, -0.004), (-0.062, -0.004),
+            (-0.066, WELL_BOT), (-0.128, WELL_BOT), (-0.174, CHIN_Z), (-0.214, CHIN_Z), (-0.220, CHIN_Z + 0.006)]
+    lo = R.two_view("HORNET_Lower", side, R.crect(0.0205, -0.2, 0.2, c_bot=0.004), M("bone"), BASE)
+    cuts = [L.box("_well", -0.0127, 0.0127, -0.1168, -0.0792, WELL_BOT - 0.02, 0.030, mat=M("dark"))]
+    cuts.append(L.loft("_mouth", [(WELL_BOT - 0.0005, [(-0.0160, -0.1200), (0.0160, -0.1200), (0.0160, -0.0760),
+                                                       (-0.0160, -0.0760)]),
+                                  (WELL_BOT + 0.0065, [(-0.0127, -0.1168), (0.0127, -0.1168), (0.0127, -0.0792),
+                                                       (-0.0127, -0.0792)])], "Z", mat=M("dark")))
     cuts.append(L.box("_tslot", -0.0045, 0.0045, -0.050, -0.026, -0.010, 0.014, mat=M("dark")))
-    # finger ledge groove across the raked front, both sides
     for sx in (1, -1):
-        g = [(-0.158, 0.002), (-0.154, 0.002), (-0.140, -0.026), (-0.144, -0.026)]
-        cuts.append(R.P("_fl", g, 0.0185 if sx > 0 else -0.03, 0.03 if sx > 0 else -0.0185, M("dark")))
+        rng = (0.0193, 0.03) if sx > 0 else (-0.03, -0.0193)
+        # teal inset along the raked face
+        cuts.append(R.P("_inset", [(-0.166, -0.004), (-0.154, -0.004), (-0.126, -0.046), (-0.138, -0.046)],
+                        *rng, M("teal")))
+        # parting groove between the chin and the drop
+        cuts.append(R.P("_pg", [(-0.214, 0.0105), (-0.150, 0.0105), (-0.150, 0.0125), (-0.214, 0.0125)], *rng,
+                        M("dark")))
     L.boolean(lo, cuts)
     R.finish(lo, bevel=0.0015, segs=1, angle=30, smooth_angle=32)
     return lo
@@ -102,7 +107,7 @@ def build_guard():
     side = [(-0.067, -0.004), (-0.060, -0.004), (-0.060, -0.022), (-0.020, -0.022), (-0.014, -0.010),
             (-0.012, -0.004), (-0.006, -0.004), (-0.008, -0.020), (-0.016, -0.031), (-0.064, -0.031),
             (-0.067, -0.026)]
-    g = R.P("HORNET_TriggerGuard", side, -0.0065, 0.0065, M("graphite"), BASE)
+    g = R.P("HORNET_TriggerGuard", side, -0.0065, 0.0065, M("charcoal"), BASE)
     R.finish(g, bevel=0.0012, segs=1)
     return g
 
@@ -111,7 +116,7 @@ def build_grip():
     side = [(-0.022, 0.000), (-0.015, -0.030), (-0.018, -0.044), (-0.011, -0.058), (-0.004, -0.090),
             (-0.007, -0.101), (0.036, -0.106), (0.034, -0.095), (0.026, -0.050), (0.024, -0.012),
             (0.030, 0.000), (0.033, 0.010), (0.020, 0.012), (-0.010, 0.010)]
-    g = R.two_view("HORNET_Grip", side, R.crect(0.0142, -0.2, 0.2), M("graphite"), BASE)
+    g = R.two_view("HORNET_Grip", side, R.crect(0.0142, -0.2, 0.2), M("charcoal"), BASE)
     cuts = []
     pan = [(-0.010, -0.020), (0.014, -0.020), (0.016, -0.080), (-0.002, -0.084), (-0.008, -0.058)]
     pan = [(y + 0.006, z) for (y, z) in pan]
@@ -134,10 +139,10 @@ def build_trigger():
 
 
 def build_rails():
-    top, tc = R.rail("HORNET_RailTop", -0.210, 0.058, (0, 0, UP_TOP), "+Z", M("graphite"), BASE)
-    und, uc = R.rail("HORNET_RailUnder", -0.211, -0.173, (0, 0, UP_BOT), "-Z", M("graphite"), BASE)
-    sr, sc = R.rail("HORNET_RailSide_R", -0.199, -0.151, (-UP_HW, 0, BZ), "-X", M("graphite"), BASE)
-    sl, _ = R.rail("HORNET_RailSide_L", -0.199, -0.151, (UP_HW, 0, BZ), "+X", M("graphite"), BASE)
+    top, tc = R.rail("HORNET_RailTop", -0.210, 0.058, (0, 0, UP_TOP), "+Z", M("charcoal"), BASE)
+    und, uc = R.rail("HORNET_RailUnder", -0.218, -0.178, (0, 0, CHIN_Z), "-Z", M("charcoal"), BASE)
+    sr, sc = R.rail("HORNET_RailSide_R", -0.199, -0.151, (-UP_HW, 0, BZ), "-X", M("charcoal"), BASE)
+    sl, _ = R.rail("HORNET_RailSide_L", -0.199, -0.151, (UP_HW, 0, BZ), "+X", M("charcoal"), BASE)
     return [top, und, sr, sl], tc, uc, sc
 
 
@@ -157,15 +162,18 @@ def build_barrel():
 
 def build_rear():
     blk = R.two_view("HORNET_StockAdapter",
-                     [(0.070, 0.024), (0.092, 0.024), (0.100, 0.032), (0.100, 0.062), (0.092, 0.070),
-                      (0.070, 0.070)], R.crect(0.0200, 0.0, 0.1, c_top=0.005, c_bot=0.005), M("graphite"), BASE)
+                     [(0.068, 0.014), (0.096, 0.014), (0.105, 0.024), (0.105, 0.068), (0.096, 0.078),
+                      (0.068, 0.078)], R.crect(0.0215, 0.0, 0.1, c_top=0.006, c_bot=0.006), M("teal"), BASE)
+    knuckle = R.cyl_z("_knuckle", 0.0068, 0.012, 0.080, cx=-0.0200, cy=0.086, segs=14, mat=M("charcoal"))
+    blk = R.union([blk, knuckle], "HORNET_StockAdapter")
+    L.boolean(blk, [L.box("_seam", -0.04, 0.04, 0.0855, 0.0870, 0.010, 0.09, mat=M("dark"))])
     R.finish(blk, bevel=0.0014, segs=1)
-    tube = R.cyl_y("HORNET_Tube", R.TUBE_R, 0.099, STOCK_SOCKET[1] - 0.002, cz=BZ, segs=24, mat=M("graphite"),
+    tube = R.cyl_y("HORNET_Tube", R.TUBE_R, 0.103, STOCK_SOCKET[1] - 0.002, cz=BZ, segs=24, mat=M("charcoal"),
                    col=BASE)
     cap = R.lathe("_cap", [(0, 0), (R.TUBE_R - 0.0008, 0), (R.TUBE_R, 0.0008), (R.TUBE_R, 0.004), (0, 0.004)],
-                  STOCK_SOCKET[1], 1, cz=BZ, steps=24, mat=M("graphite"))
+                  STOCK_SOCKET[1], 1, cz=BZ, steps=24, mat=M("charcoal"))
     L.move(cap, (0, -0.004, 0))
-    nut = R.lathe("_nut", [(0, 0), (0.0195, 0), (0.0195, 0.007), (0, 0.007)], 0.100, 1, cz=BZ, steps=8,
+    nut = R.lathe("_nut", [(0, 0), (0.0195, 0), (0.0195, 0.006), (0, 0.006)], 0.104, 1, cz=BZ, steps=8,
                   mat=M("gunmetal"))
     tube = R.union([tube, cap], "HORNET_Tube")
     R.finish(tube, bevel=0.0005, segs=1, angle=40, smooth_angle=40)
@@ -179,10 +187,10 @@ def build_charging_handle():
     knob = R.two_view("_knob", [(-0.1205, 0.0600), (-0.1015, 0.0600), (-0.0995, 0.0670), (-0.1015, 0.0740),
                                 (-0.1205, 0.0740), (-0.1225, 0.0670)],
                       [(-0.0365, 0.0605), (-0.0225, 0.0605), (-0.0225, 0.0735), (-0.0365, 0.0735)],
-                      M("graphite"))
+                      M("teal"))
     ch = R.union([knob, stem], "HORNET_ChargingHandle")
     for yy in (-0.1170, -0.1120, -0.1070):
-        L.boolean(ch, L.box("_gr", -0.040, -0.0350, yy - 0.0011, yy + 0.0011, 0.055, 0.080, mat=M("graphite")))
+        L.boolean(ch, L.box("_gr", -0.040, -0.0350, yy - 0.0011, yy + 0.0011, 0.055, 0.080, mat=M("teal")))
     R.finish(ch, bevel=0.0008, segs=1)
     L.set_origin(ch, (-UP_HW, -0.111, 0.067))
     ch["stroke_m"] = CH_STROKE
@@ -203,8 +211,8 @@ def build_bolt():
 def build_smalls():
     out = []
     sel = R.P("HORNET_Selector", [(-0.010, 0.032), (0.004, 0.034), (0.004, 0.039), (-0.010, 0.037)], UP_HW - 0.001,
-              UP_HW + 0.0022, M("graphite"), BASE)
-    hub = R.cyl_x("_hub", 0.0042, UP_HW - 0.001, UP_HW + 0.0026, cy=0.002, cz=0.0355, segs=12, mat=M("graphite"))
+              UP_HW + 0.0022, M("charcoal"), BASE)
+    hub = R.cyl_x("_hub", 0.0042, UP_HW - 0.001, UP_HW + 0.0026, cy=0.002, cz=0.0355, segs=12, mat=M("charcoal"))
     sel = R.union([sel, hub], "HORNET_Selector")
     R.finish(sel, bevel=0.0005, segs=1)
     L.set_origin(sel, (UP_HW, 0.002, 0.0355))
@@ -248,11 +256,11 @@ def main():
         "HORNET_SOCKET_Optic": (0.0, R.nearest(tc, -0.050), UP_TOP + R.RAIL_H),
         "HORNET_SOCKET_Stock": STOCK_SOCKET,
         "HORNET_SOCKET_Mag": (0.0, MAG_Y, MAG_Z),
-        "HORNET_SOCKET_Under": (0.0, R.nearest(uc, -0.192), UP_BOT - R.RAIL_H),
+        "HORNET_SOCKET_Under": (0.0, R.nearest(uc, -0.198), CHIN_Z - R.RAIL_H),
         "HORNET_SOCKET_Side_R": (-(UP_HW + R.RAIL_H), sum(sc) / len(sc), BZ),
         "HORNET_SOCKET_Side_L": (UP_HW + R.RAIL_H, sum(sc) / len(sc), BZ),
         "HORNET_SOCKET_Muzzle": (0.0, MUZZLE_Y, BZ),
-        "HORNET_SOCKET_LeftHand": (0.0, R.nearest(uc, -0.192), UP_BOT - R.RAIL_H),
+        "HORNET_SOCKET_LeftHand": (0.0, R.nearest(uc, -0.198), CHIN_Z - R.RAIL_H),
     }
     socks = []
     for nm, loc in sockets.items():
@@ -262,10 +270,10 @@ def main():
     R.write_sockets(os.path.join(OUT, "sockets.json"), sockets)
     # magazines
     parts = {}
-    for key, cap, length in (("mag_30", 30, 0.170), ("mag_45", 45, 0.236)):
+    for key, cap, length in (("mag_30", 30, 0.184), ("mag_45", 45, 0.250)):
         m = R.box_mag(PREFIX, key, M, COL[f"HORNET_{key}"], MAG_Y, MAG_Z, 0.0360, 0.0244, length, cap,
-                      cart=(0.0048, 0.0295), body="graphite", floor="bone", stagger=0.0042,
-                      win_top=MAG_Z + 0.056, win_bot=0.016, rib_top=0.080)
+                      cart=(0.0048, 0.0295), body="charcoal", floor="teal", stagger=0.0042,
+                      win_top=MAG_Z - WELL_BOT + 0.006, win_bot=0.016, rib_top=MAG_Z - WELL_BOT + 0.004)
         parts[key] = m
     log("mags")
     degen = R.finalize(M.reps)
