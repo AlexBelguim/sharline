@@ -273,3 +273,17 @@
       - Rain "visits a planet" for each mode or map;
       - a resting space now, with room kept for the hideout later (workbench, farms).
       Concept art comes first.
+23. **The ship hub (2026-10-11).**
+    - **Style A, "lived-in explorer":** warm wood, fabric and plants over metal, in the game palette. No mix with
+      the other directions.
+    - **Menus are stations in the ship**, with no flat overlay. The user: "a bit like Helldivers 2" (the
+      interaction pattern only; nothing copied). You walk the ship and interact with a station:
+      - sit in the pilot seat for the flight console and star map (play: planet, mode, lobby);
+      - the comms console for friends;
+      - the ship's log for match history;
+      - the locker for loadout.
+      Only a minimal ESC menu (settings, quit) stays on top.
+    - **Sky:** a big white main sun with a small orange companion. An invented Earth-like planet (not real Earth)
+      and moons: Earth-like, ice, desert.
+    - **Gun range:** the full range is on its own moon. The cargo hold keeps one improvised target lane between
+      the crates.
