@@ -208,11 +208,12 @@ fn load_image(server: &AssetServer, path: &str, srgb: bool) -> Handle<Image> {
     server.load_builder().with_settings(move |s: &mut ImageLoaderSettings| s.is_srgb = srgb).load(path.to_owned())
 }
 
-/// Showhome v3's extension scene carries a far-field backdrop ground (`EXT_FarField_*` tiles at z 0) for its
-/// standalone map; here the terrain is the ground, and those tiles would cover the river valley and the ditches.
+/// Showhome v3 carries far-field backdrop ground for its standalone maps: the extension's `EXT_FarField_*` tiles at
+/// z 0, and the core's soil pad round its hedges (`SH3_FarField_soil`, estate V2). Here the terrain is the ground,
+/// and those would cover the river valley, the ditches and the estate's plots.
 fn hide_v3_backdrop(mut commands: Commands, added: Query<(Entity, &Name), Added<Name>>) {
     for (entity, name) in &added {
-        if name.as_str().starts_with("EXT_FarField") {
+        if name.as_str().starts_with("EXT_FarField") || name.as_str().starts_with("SH3_FarField") {
             commands.entity(entity).insert(Visibility::Hidden);
         }
     }
