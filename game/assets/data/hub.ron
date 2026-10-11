@@ -24,6 +24,9 @@
         near_m: 0.03,
         // Boot view to the flight console, a station's framing, back to first person: one ease this long.
         blend_s: 0.4,
+        // Farther than this, the camera fades through black instead of flying through the walls.
+        fade_travel_m: 5.0,
+        fade_s: 0.35,
     ),
     walk: (
         // In the ship Rain only walks and sprints (no jump, slide or jetpack), with the match's controller. LAYOUT.md
@@ -39,6 +42,10 @@
         dim_alpha: 0.55,
         // At the locker the console takes the right side, this share of the width; Rain stands on the mirror pad.
         locker_panel_width: 0.52,
+        // The console is drawn on the ship's screens (SCREEN_*); the reading camera fills this much of the view with
+        // the screen. The texture is the layout size times the window's UI scale, within 1 and screen_max_scale.
+        screen_fill: 0.92,
+        screen_max_scale: 1.5,
     ),
     // F at a station (the art's sockets STATION_<id> and CAM_<id>, assets/maps/ship/README.md). The tab is the console
     // tab it opens (LAYOUT.md section 3); `sit` seats Rain (her view is the CAM, or first person from the seat with
@@ -162,15 +169,27 @@
         // a map still loading keeps the pod falling through cloud layers, with a small progress mark.
         min_s: 3.4,
         fade_in_s: 0.3,
-        start_diameter_deg: 34.0,
+        start_diameter_deg: 60.0,
         end_diameter_deg: 160.0,
-        clouds_at_s: 2.1,
+        clouds_at_s: 2.6,
         cloud_layers: 6,
         cloud_spacing_m: 60.0,
         fall_mps: 130.0,
         progress_after_s: 3.4,
         fade_out_s: 0.35,
         give_up_s: 60.0,
+        // With the exterior and pod art: outside first (the art's CAM_launch_* and POD_DROP_*, played up to 2.6 s of
+        // their own 3.5 s within 1.9 s), then inside the pod (CAM_pod_inside) for the fall and the clouds.
+        exterior_s: 1.9,
+        exterior_art_end_s: 2.6,
+        lod1_beyond_m: 22.0,
+        thrusters_from_s: 1.0,
+        engine_color: 0xA9D8FF,
+        thruster_color: 0xFFA44A,
+        glow_nits: 6.0,
+        engine_glow_m: 1.2,
+        thruster_plume_m: 0.9,
+        ambient: 320.0,
     ),
     // Friends in your lobby walking your ship (LAYOUT.md section 4b): planned, not built yet.
     visitors: (pads: 8, second_wave_s: 1.0, send_hz: 15.0),

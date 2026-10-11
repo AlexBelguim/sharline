@@ -13,7 +13,9 @@ use crate::net::{HostSettings, NetRequest, Role, Session};
 use crate::ui_kit::*;
 use bevy::color::Mix;
 use bevy::prelude::*;
-use bevy::ui::{ColorStop, InterpolationColorSpace, RadialGradient, RadialGradientShape, UiPosition};
+use bevy::ui::{
+    ColorStop, InterpolationColorSpace, RadialGradient, RadialGradientShape, RelativeCursorPosition, UiPosition,
+};
 use lightyear::prelude::{Client, MessageSender};
 use vetf_net::{LobbyAction, MatchPhase, MatchState, ReliableChannel};
 use vetf_sim::data::Variant;
@@ -22,7 +24,28 @@ pub(super) fn plugin(app: &mut App) {
     app.init_resource::<PendingVariant>()
         .add_systems(Startup, init_pick)
         .add_systems(OnEnter(AppState::MainMenu), |mut p: ResMut<PendingVariant>| p.0 = None)
-        .add_systems(Update, apply_pending_variant.run_if(in_state(AppState::InGame)));
+        .add_systems(Update, apply_pending_variant.run_if(in_state(AppState::InGame)))
+        .add_systems(Update, scroll_maps.run_if(in_state(AppState::MainMenu)));
+}
+
+/// The mouse wheel scrolls the map cards while the pointer is over them (on the window or on a screen).
+fn scroll_maps(
+    scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
+    mut lists: Query<(&mut ScrollPosition, &ComputedNode, &RelativeCursorPosition), With<MapList>>,
+) {
+    if scroll.delta.y == 0.0 {
+        return;
+    }
+    let step = match scroll.unit {
+        bevy::input::mouse::MouseScrollUnit::Line => 60.0,
+        bevy::input::mouse::MouseScrollUnit::Pixel => 1.0,
+    };
+    for (mut pos, node, cursor) in &mut lists {
+        if cursor.cursor_over() {
+            let max = ((node.content_size().y - node.size().y) * node.inverse_scale_factor()).max(0.0);
+            pos.y = (pos.y - scroll.delta.y * step).clamp(0.0, max);
+        }
+    }
 }
 
 /// What PLAY has picked: a body, a map on it and one of the map's modes (ids of the registry). Kept across visits.
@@ -385,6 +408,7 @@ pub(super) fn spawn(p: &mut ChildSpawnerCommands, ctx: &Ctx, reg: &MapRegistry) 
                     ..default()
                 },
                 ScrollPosition::default(),
+                RelativeCursorPosition::default(),
             ));
             col.spawn((fonts.lbl("Mode"), Node { margin: UiRect::top(px(18)), ..default() }));
             col.spawn((

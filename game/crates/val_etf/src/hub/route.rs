@@ -82,10 +82,18 @@ impl ConsoleState {
     /// ESC with the console closed: open on the last-used tab. `seat` is the station Rain sits at, if it has a
     /// console of its own (the pilot seat): the camera frames it, as the boot view's ESC tilts down onto the flight
     /// console.
+    #[cfg(test)]
     pub fn open_on_esc(&mut self, seat: Option<usize>) {
         self.open = true;
         self.tab = self.last_tab;
         self.station = seat;
+    }
+
+    /// Open on `tab`, framed on `station` (None: over the current view).
+    pub fn open_at(&mut self, tab: ConsoleTab, station: Option<usize>) {
+        self.open = true;
+        self.select(tab);
+        self.station = station;
     }
 
     /// F at a station with a tab: open on that tab, framed on the station.
@@ -116,6 +124,38 @@ pub enum EscAction {
 
 pub fn esc_action(state: &ConsoleState) -> EscAction {
     if state.open { EscAction::CloseConsole } else { EscAction::OpenConsole }
+}
+
+/// Where ESC opens the console: (tab, station framed).
+/// - On in-world screens (the art's ship) each tab lives on its station's screen: at a station with a tab (`near`:
+///   the seat she sits in, or one within F's reach), that station and its tab; anywhere else the last tab on its home
+///   station (`home`), so the first ESC goes to the pilot console. QUIT has no screen of its own: PLAY's.
+/// - Over the view (the greybox): the last tab, framed on the seat's console when she sits at one.
+pub fn esc_target(
+    near: Option<(usize, ConsoleTab)>,
+    last_tab: ConsoleTab,
+    screens: bool,
+    home: impl Fn(ConsoleTab) -> Option<usize>,
+) -> (ConsoleTab, Option<usize>) {
+    if !screens {
+        return (last_tab, near.map(|(s, _)| s));
+    }
+    if let Some((s, tab)) = near {
+        return (tab, Some(s));
+    }
+    let station = home(last_tab).or_else(|| home(ConsoleTab::Play));
+    (last_tab, station)
+}
+
+/// The station a navbar pick frames: on screens, the tab's home station (QUIT stays where it is); over the view,
+/// wherever the console was opened.
+pub fn station_for_tab(
+    current: Option<usize>,
+    tab: ConsoleTab,
+    screens: bool,
+    home: impl Fn(ConsoleTab) -> Option<usize>,
+) -> Option<usize> {
+    if screens { home(tab).or(current) } else { current }
 }
 
 /// The station F reaches: the nearest interact point within `reach` of the eye and within `cone_deg` of the view
@@ -192,6 +232,41 @@ mod tests {
         assert_eq!(c.station, None);
         c.open_on_esc(None);
         assert_eq!(c.tab, ConsoleTab::Loadout);
+    }
+
+    /// On screens ESC goes to the station Rain is at, else to the last tab's own screen (the pilot console first);
+    /// the navbar flies to each tab's screen (QUIT stays). Over the view it keeps the old routing.
+    #[test]
+    fn esc_and_the_navbar_go_to_each_tabs_screen() {
+        let home = |t: ConsoleTab| match t {
+            ConsoleTab::Play => Some(0),
+            ConsoleTab::Friends => Some(2),
+            ConsoleTab::History => Some(3),
+            ConsoleTab::Loadout => Some(4),
+            ConsoleTab::Settings => Some(5),
+            ConsoleTab::Quit => None,
+        };
+        assert_eq!(esc_target(None, ConsoleTab::Play, true, home), (ConsoleTab::Play, Some(0)), "the pilot console");
+        assert_eq!(esc_target(None, ConsoleTab::History, true, home), (ConsoleTab::History, Some(3)));
+        assert_eq!(
+            esc_target(None, ConsoleTab::Quit, true, home),
+            (ConsoleTab::Quit, Some(0)),
+            "QUIT on PLAY's screen"
+        );
+        let at_comms = Some((2, ConsoleTab::Friends));
+        assert_eq!(
+            esc_target(at_comms, ConsoleTab::Settings, true, home),
+            (ConsoleTab::Friends, Some(2)),
+            "where she is"
+        );
+        assert_eq!(esc_target(at_comms, ConsoleTab::Settings, false, home), (ConsoleTab::Settings, Some(2)));
+        assert_eq!(esc_target(None, ConsoleTab::Settings, false, home), (ConsoleTab::Settings, None));
+        assert_eq!(station_for_tab(Some(0), ConsoleTab::Loadout, true, home), Some(4), "fly to the locker");
+        assert_eq!(station_for_tab(Some(4), ConsoleTab::Quit, true, home), Some(4), "QUIT stays");
+        assert_eq!(station_for_tab(Some(0), ConsoleTab::Loadout, false, home), Some(0), "over the view: stays");
+        let mut c = ConsoleState::default();
+        c.open_at(ConsoleTab::History, Some(3));
+        assert_eq!((c.open, c.tab, c.last_tab, c.station), (true, ConsoleTab::History, ConsoleTab::History, Some(3)));
     }
 
     #[test]

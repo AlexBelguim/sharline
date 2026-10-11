@@ -15,10 +15,12 @@
 pub mod art;
 pub mod data;
 pub mod greybox;
+pub mod launch;
 pub mod maps;
 pub mod player;
 pub mod pod;
 pub mod route;
+pub mod screens;
 pub mod ship;
 pub mod sky;
 pub mod visitors;
@@ -41,14 +43,28 @@ impl Plugin for HubPlugin {
     fn build(&self, app: &mut App) {
         // The art's ship when it is there (the glb, its sockets and its collision), else the greybox.
         let greybox = greybox::Greybox::load();
-        let (sockets, source, level) = match art::load(crate::config::assets_root()) {
+        let root = crate::config::assets_root();
+        let (sockets, source, level) = match art::load(root) {
             Some((sockets, shadowed, level)) => (sockets, art::ShipSource { glb: true, shadowed }, level),
             None => (greybox.sockets(), art::ShipSource { glb: false, shadowed: Vec::new() }, greybox.level()),
+        };
+        // The console draws onto the art's screens; with the greybox it draws over the view.
+        let screens = if source.glb {
+            match screens::glb_json(&root.join(art::SHIP_GLB)) {
+                Ok(json) => screens::ShipScreens(screens::screens_from_gltf(&json)),
+                Err(e) => {
+                    error!("ship: cannot read the screens of {} ({e}); the console draws over the view", art::SHIP_GLB);
+                    screens::ShipScreens::default()
+                }
+            }
+        } else {
+            screens::ShipScreens::default()
         };
         app.insert_resource(data::HubData::load())
             .insert_resource(maps::MapRegistry::load())
             .insert_resource(sockets)
             .insert_resource(source)
+            .insert_resource(screens)
             .insert_resource(player::ShipLevel(std::sync::Arc::new(level)))
             .insert_resource(ShipGreybox(greybox))
             .init_resource::<route::ConsoleState>()
@@ -59,6 +75,7 @@ impl Plugin for HubPlugin {
         ship::plugin(app);
         player::plugin(app);
         pod::plugin(app);
+        launch::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());
     }
 }
@@ -67,10 +84,28 @@ impl Plugin for HubPlugin {
 #[derive(Resource, Debug, Clone)]
 pub struct ShipGreybox(pub greybox::Greybox);
 
-/// The seat whose console ESC frames (Rain sits at a station with a tab: the pilot seat), if any.
-pub fn esc_seat(hub: &data::HubData, player: Option<&player::HubPlayer>) -> Option<usize> {
-    match player?.view {
-        player::HubView::Seated(s) => hub.stations.get(s).filter(|st| st.tab.is_some()).map(|_| s),
-        player::HubView::Walking => None,
+/// The station Rain is at, if it has a console tab: the seat she sits in (the pilot seat), or, walking, the nearest
+/// station within F's reach of her eye. ESC opens the console there.
+pub fn esc_near(
+    hub: &data::HubData,
+    player: Option<&player::HubPlayer>,
+    sockets: &greybox::ShipSockets,
+    reach_m: f32,
+) -> Option<(usize, route::ConsoleTab)> {
+    let player = player?;
+    let with_tab = |s: usize| hub.stations.get(s).and_then(|st| st.tab).map(|t| (s, t));
+    match player.view {
+        player::HubView::Seated(s) => with_tab(s),
+        player::HubView::Walking => {
+            let eye = player.mv.eye_pos();
+            hub.stations
+                .iter()
+                .enumerate()
+                .filter(|(_, st)| st.tab.is_some())
+                .filter_map(|(i, st)| sockets.station(&st.id).map(|p| (i, p.aim_point().distance(eye))))
+                .filter(|(_, d)| *d <= reach_m)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .and_then(|(i, _)| with_tab(i))
+        }
     }
 }
