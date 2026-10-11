@@ -150,6 +150,8 @@ pub struct Feedback {
     pub impacts: Vec<(Vec3, Vec3)>,
     /// New bullet lines (from, to), every shot seen; `throwables` cuts see-through tunnels in smoke along them.
     pub bullet_paths: Vec<(Vec3, Vec3)>,
+    /// Other players' new bullets; `sound` cracks the ones passing your head and plays their impacts near you.
+    pub heard_bullets: Vec<crate::sound::HeardBullet>,
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -917,13 +919,17 @@ fn receive_feedback(
             feedback.bullet_paths.push((s.origin, s.end));
             // The host sends where the shot met the level; find the surface it hit for the decal.
             let len = s.origin.distance(s.end);
+            let mut impact = false;
             if let Some(level) = &level
                 && len > 0.01
                 && let Some((d, normal)) = level.world.raycast(s.origin, (s.end - s.origin) / len, len + 0.1)
                 && (d - len).abs() < 0.05
             {
                 feedback.impacts.push((s.origin + (s.end - s.origin) / len * d, normal));
+                impact = true;
             }
+            let heard = crate::sound::HeardBullet { shooter: s.shooter, from: s.origin, to: s.end, impact };
+            feedback.heard_bullets.push(heard);
         }
     }
 }
