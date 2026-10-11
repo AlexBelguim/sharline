@@ -1,0 +1,136 @@
+# Round 5 guns, attachments and sidearms: build notes
+
+Contract: `design/systems/ROUND5_GUNS.md` (ids, prefixes, families, tiers, "Sidearms"). Everything here is original:
+no real gun, part or brand outline was traced. Axes everywhere: metres, Blender Z up, muzzle −Y, shooter's RIGHT = −X.
+
+## Rebuild
+Each builder runs from an empty scene and writes its `.glb` (+ `.fbx`), `.blend`, `sockets.json`, `tri_counts.json`,
+`textures/` and the game copies (`game/assets/models/weapons/<folder>/`):
+
+```
+B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/hx9_hornet/build_hornet.py
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/bk12_bison/build_bison.py
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/dm4_heron/build_heron.py
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/attachments/round5/build_round5_att.py
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/sidearms/build_pistol.py -- --gun=mastiff
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/sidearms/build_pistol.py -- --gun=wren
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/knife_throw/build_knife.py
+$B -b --factory-startup --python-exit-code 1 -P assets/weapons/round5/render_round5.py      # fits + sheets
+```
+Flags: `--no-export`, `--render` (quick iteration views in `_work/iter/`). The builds stop with exit 1 if a mesh
+check fails (empty material slot, no UVs, zero-area triangles, emissive outside an optic reticle).
+
+Shared code: `round5/r5lib.py` (palette and tier materials, rails, the tube-stock standard, the clamp section, the box
+magazine with mag-check nodes, exports, LOD1) on top of the Mako's toolkit `ar7_mako/mako_lib.py` (exact booleans,
+per-edge bevels with the spike guard, the normal-preserving cleanup, glTF-safe baked albedo). `round5/r5render.py`
+renders on the CPU (Cycles) so the shared GPU stays free; `round5/grid.py` makes the labelled sheets.
+
+## Guns
+| | HX-9 Hornet (SMG) | BK-12 Bison (pump) | DM-4 Heron (DMR) |
+|---|---|---|---|
+| folder | `hx9_hornet/` | `bk12_bison/` | `dm4_heron/` |
+| base | `hornet_base.glb` | `bison_base.glb` | `heron_base.glb` |
+| LOD1 | `hornet_base_lod1.glb` (3,062 tris) | `bison_base_lod1.glb` (4,202) | `heron_base_lod1.glb` (3,734) |
+| base tris | 6,870 | 9,254 | 8,318 |
+| mags | `HORNET_mag_30` 1,396 / `_mag_45` 1,900 | `BISON_tube_6` 1,776 / `_tube_8` 2,230 | `HERON_mag_10` 994 / `_mag_20` 1,320 |
+| own stocks | shared tube stocks | shared tube stocks | `HERON_stock_std` 1,340 / `_stock_cheek` 1,006 |
+| default build | 8.3k (base + mag_30) | 11.0k (base + tube_6) | 10.7k (base + mag_10 + stock_std) |
+| bore z | 0.045 | 0.055 (tube axis 0.015) | 0.052 |
+| length | muzzle y −0.262, tube end +0.230 (0.56 m with a tube stock) | muzzle −0.620, tube end +0.215 (0.91 m with a stock) | muzzle −0.660, butt +0.320 (0.98 m) |
+| colours | bone upper, graphite lower and grip | graphite receiver, sand pump and grip, perforated heat shield | graphite, sand furniture (the Warden's marksman family) |
+
+Design notes:
+- **Hornet:** the "Vector-style" idea only: a short boxy bone upper over a low in-line bore, a full top rail, a big
+  raked graphite lower that drops ahead of the trigger guard and holds the tall vertical magazine well, a barrel that
+  barely clears the nose, a tube adapter on the bore axis.
+- **Bison:** the magazine tube IS the swappable Mag part (its origin is the receiver face on the tube axis); the
+  pump rides it on two action bars; a barrel band near the muzzle carries the side rails; a hinged loading gate sits
+  in the port under the receiver. Shell windows between the pump and the band show the front shells.
+- **Heron:** a solid long handguard with staggered angular recesses (no see-through slots), a fluted barrel with a
+  plain crown (muzzle devices are attachments), a side charging handle, a bolt carrier seen in the port, and a
+  chassis hinge block for its own stocks.
+
+### Sockets (empties, zero rotation; `sockets.json` = the same values at rest)
+| socket | Hornet | Bison | Heron |
+|---|---|---|---|
+| Optic | (0, −0.046, 0.0895) | (0, −0.062, 0.0975) | (0, −0.0705, 0.0915) |
+| Stock | (0, 0.230, 0.045) tube end | (0, 0.215, 0.055) tube end | (0, 0.064, 0.052) hinge face |
+| Mag | (0, −0.116, 0.022) lip | (0, −0.175, 0.015) tube seat | (0, −0.152, 0.012) lip |
+| Under | (0, −0.197, 0.0105) | (0, −0.361, −0.016) **child of BISON_Pump** | (0, −0.357, 0.0065) |
+| Side_R / Side_L | (∓0.032, −0.175, 0.045) | (∓0.0267, −0.598, 0.035) | (∓0.031, −0.450, 0.052) |
+| Muzzle | (0, −0.262, 0.045) barrel face | (0, −0.620, 0.055) | (0, −0.660, 0.052) |
+| LeftHand | (0, −0.197, 0.0105) | = Under, **child of BISON_Pump** | (0, −0.357, 0.0065) |
+
+### Moving nodes (`<PREFIX>_<node>`, origin on the pivot; values are glTF extras)
+| node | motion (Blender axes; glTF = −Z for +Y) | extras |
+|---|---|---|
+| `HORNET_Trigger`, `BISON_Trigger`, `HERON_Trigger` | rotate about X | `pull_deg` 12 / 12 / 10 |
+| `HORNET_ChargingHandle` | +Y (charge; locks back with the bolt) | `stroke_m` 0.060 |
+| `HORNET_Bolt` | +Y, held open on empty | `travel_m` 0.030 |
+| `BISON_Pump` | +Y and back to cycle; carries the action bars, the pump rail and the Under / LeftHand sockets | `stroke_m` 0.085 |
+| `BISON_Bolt` | +Y with the pump | `travel_m` 0.085 |
+| `BISON_LoadingGate` | rotate about X, rear edge up into the receiver, while a shell goes in | `open_deg` 32 |
+| `HERON_ChargingHandle` | +Y (non-reciprocating) | `stroke_m` 0.060 |
+| `HERON_Bolt` | +Y on each shot, held open on empty | `travel_m` 0.075 |
+
+### Magazine windows (mag check)
+Mako convention, read by `weapon_models.rs` MagWindow: `<P>_<mag>_Round` (top round, `min_rounds` 1) and one node per
+visible cartridge `<P>_<mag>_Stack_NN` under `<P>_<mag>_Stack` (`capacity`, `visible_rounds`, `rule`), each with
+`min_rounds`. The Bison's tubes carry one node per shell (`BISON_tube_6_Stack_00..05`, 00 nearest the receiver, so the
+front shells vanish first). The pistol magazines are raked with their grips (geometry, not node rotation).
+
+## Sidearms
+| | HC-50 Mastiff | FP-57 Wren | throwing knife |
+|---|---|---|---|
+| folder | `hc50_mastiff/` | `fp57_wren/` | `knife_throw/` |
+| files | `mastiff_base.glb` (3,950), `_lod1` (1,974), `MASTIFF_mag_7` (808) / `_mag_9` (872) | `wren_base.glb` (3,686), `_lod1` (1,866), `WREN_mag_20` (1,196) / `_mag_30` (1,672) | `knife_throw.glb` (2,796), `knife_throw_flight.glb` (1,522), `knife_throw_ground.glb` (2,796) |
+| sockets | Optic (0, 0.006, 0.0555) child of the slide; Mag (0, −0.005, 0.003); Side_R/L (∓0.0245, −0.147, −0.0005); Muzzle (0, −0.214, 0.034); LeftHand (0.0208, 0.004, −0.050) | Optic (0, 0.0025, 0.0405) child of the slide; Mag (0, −0.005, 0.003); Side_R/L (∓0.0213, −0.127, 0); Muzzle (0, −0.184, 0.026); LeftHand (0.0178, 0.004, −0.050) | `KNIFE_SOCKET_Hand` (0,0,0), `_Tip` (0, −0.168, 0), `_Balance` (0, −0.0497, 0) |
+| moving | `MASTIFF_Slide` +Y `travel_m` 0.055 (carries the iron sights), `MASTIFF_Hammer` rotate about X back by `cock_deg` 55, `MASTIFF_Trigger` | `WREN_Slide` +Y `travel_m` 0.042, `WREN_Trigger` (striker) | the flight mesh spins about glTF X (`spin_rps` 2.5); poses in `poses.json` |
+
+The pistols have simple low iron sights (a rear notch and a front post on the slide, 4.5 mm high) so they aim with
+no optic; the dot sits on a recessed plate in front of the rear sight.
+
+## Attachments (`attachments/round5/`, catalog `catalog.json`; game copies by group)
+| group (game folder) | ids | socket | fits | tris |
+|---|---|---|---|---|
+| muzzle (`muzzle/`) | `supp_9mm`, `supp_556`, `supp_12g`, `supp_338`, `supp_50`, `supp_57` | Muzzle | per calibre | 1.2k–1.7k |
+| muzzle | `comp_556_t1/t2/t3` | Muzzle | Mako, Heron | 1,230 / 1,198 / 2,350 |
+| muzzle | `comp_9mm_t1/t2/t3` | Muzzle | Hornet | 1,204 / 1,244 / 2,370 |
+| muzzle | `choke_tight`, `choke_wide` | Muzzle | Bison | 2,600 / 1,614 |
+| stocks (`stocks/`) | `stock_tube_t1/t2/t3` | Stock | Mako, Hornet, Bison | 1,400 / 1,808 / 2,044 |
+| tactical (`tactical/`) | `grip_t1/t2/t3` | Under | Mako, Hornet, Bison, Heron | 288 / 388 / 488 |
+| optics (`optics/`) | `optic_4x` (ADS (0, 0.100, 0.042), `eye_relief_m` 0.075, objective / ocular lens nodes) | Optic | Heron | 3,210 |
+| optics | `optic_pistol_dot` (ADS (0, 0.014, 0.0175), `eye_relief_m` 0.30, `_Glass`, `_Reticle`) | Optic | Mastiff, Wren | 744 |
+
+Every muzzle device has `ATT_<id>_SOCKET_Muzzle` at its exit (move the flash / tracer origin there) and a
+`length_m` extra. Every grip has `ATT_<id>_SOCKET_LeftHand`.
+
+**Tier language** (reads at a glance): **T1** stamped dark parkerised steel, plain shapes, pressed ribs and spot-weld
+dimples; **T2** clean cerakote or bone polymer with generous chamfers; **T3** chunky machined bright metal with
+pockets and one **violet** anodised accent (the halo's T3 colour, not emissive).
+
+**Tube-stock standard:** the receiver-extension tube is R 0.016; the Stock socket is its rear end; a tube stock's
+channel (R 0.0165 + a key slot underneath for the Mako's tube key) runs 0.105 m forward of the socket.
+
+## Fit check (`round5/fit_check.json`, from the exported files, socket nodes read from the gun .glb)
+86 part-on-gun pairs (every family row plus the existing optics, laser, flashlight and bipod on the new rails, and the
+new shared parts on the Mako and the Warden): **no penetration over 0.5 mm** (inside test = nearest-face normal AND
+ray parity). Expected, hidden overlaps: the Bison tubes seat 4 mm into the receiver face and the long tube passes
+through the barrel band. Sweeps: the Mako's charging handle pulled 0.05 m is clear of all three tube stocks; the
+Bison's pump at full stroke with every grip is clear of the receiver.
+
+## Sheets (`round5/renders/sheets/`)
+`round5_guns.png` (each gun bare and in two kits), `round5_tiers.png` (T1/T2/T3 side by side + the Hornet in each
+tier), `round5_parts.png` (suppressors, chokes, optics, every magazine, Heron stocks), `round5_crossfit.png` (new
+parts on the Mako and the Warden), `round5_sidearms.png` (pistols bare and kitted, knife held / flight / ground),
+`round5_viewmodel.png` (hip, aimed bare, aimed with an optic at the game's 68° view-model FOV; knife poses).
+
+## Known limitations
+- The Mako's flash hider (`MAKO_FlashHider`) and the Warden's brake (`WARDEN_Brake`, `WARDEN_BrakeCollar`) are part
+  of their base models, and their Muzzle sockets are the device faces, so a suppressor or compensator mounts in front
+  of them (it reads as a brake-mount can). Hiding those nodes while a muzzle part is on would need the sockets moved
+  back to the barrel ends (a Mako / Warden re-export).
+- The view poses for the sidearms and the knife are proposals (see the view-model sheet), not tuned in game.
+- The knife's spin-blur disc is optional VFX geometry (alpha 0.16).
+- No collision meshes (the engine can use boxes), like the existing guns.
