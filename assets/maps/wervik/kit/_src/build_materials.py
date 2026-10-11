@@ -953,8 +953,8 @@ def brick_painted_bone_peeling(rng, seed):
     return painted_brick(rng, seed, (204, 198, 180), .55, .5)
 
 
-def render_core(rng, seed, colour=(226, 216, 196)):
-    rr = rel(raw('render'))
+def render_core(rng, seed, colour=(226, 216, 196), raw_name='render'):
+    rr = rel(raw(raw_name))
     base = lin(colour) * (1 + .45 * (rr - 1))
     trowel = noise(seed + 1, aniso=(30, 70)) * .5 + noise(seed + 2, aniso=(70, 25)) * .5
     base *= (1 + .035 * trowel)[..., None]
@@ -986,7 +986,7 @@ def half(m):
         'brick (same brick module), with a raised broken edge, damp staining and cracks', 2.7, .020, .86,
         (188, 160, 136), 'render', 'facades', 8531, phys='brick')
 def render_spalled(rng, seed):
-    r = render_core(rng, seed, (222, 208, 182))
+    r = render_core(rng, seed, (222, 208, 182), 'plaster_weathered')
     b = brick_wall(rng, seed + 5, 'stretcher', BRICK_RED, 'brick_red')
     balb, bh, bj = half(b['alb']), half(b['h']), half(b['joint'])
     spall_n = .8 * noise(seed + 6, 60) + .35 * noise(seed + 7, 16) + .12 * noise(seed + 8, 4)
