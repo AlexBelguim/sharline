@@ -126,17 +126,19 @@
         // The hand sockets: the right one in the web of the hand (pistol-grip angle), the left one on the palm
         // (palm up, fingers across to the right): an offset of 0 puts the palm on the socket. The right hand's web
         // sits behind the top of the grip, its palm on the grip's right side, raised (`turn` about X) so the
-        // fingers wrap the front strap; the index lies on the trigger.
+        // fingers wrap the front strap; the index lies on the trigger. The support hand cradles a handguard or pump
+        // from its left and below, rolled 30 degrees toward the gun's right, so the fingertips stay on the far side
+        // below the sight line when aimed; on a foregrip or launcher grip it wraps from the left side.
         grips: {
             "rifle": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.001), turn: (-35.0, 0.0, 0.0)),
             "rifle_raked": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.026), turn: (-28.0, 0.0, 0.0)),
             "rifle_forward": (pose: "rifle_grip", offset: (-0.004, -0.004, 0.017), turn: (-30.0, 0.0, 0.0)),
             "pistol": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.001), turn: (-35.0, 0.0, 0.0)),
-            "handguard": (pose: "under_wrap", offset: (0.0, -0.004, 0.0), turn: (0.0, 0.0, 0.0)),
+            "handguard": (pose: "under_wrap", offset: (0.014, -0.004, 0.0), turn: (0.0, 0.0, 30.0)),
             "vertical": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
             "angled": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (-35.0, 0.0, 90.0)),
             "ugl": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
-            "pump": (pose: "pump_wrap", offset: (0.0, -0.004, 0.0), turn: (0.0, 0.0, 0.0)),
+            "pump": (pose: "pump_wrap", offset: (0.016, -0.004, 0.0), turn: (0.0, 0.0, 30.0)),
             "pistol_cup": (pose: "pistol_cup", offset: (0.0, -0.02, 0.0), turn: (0.0, 0.0, 0.0)),
         },
         // The fingers: each finger's three joints (knuckle out) and the thumb's (`thumb`: the turn of its base

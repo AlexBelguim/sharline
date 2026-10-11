@@ -352,14 +352,21 @@ def reach(side, target, shoulder, pole_off):
     delta = lh @ r["hand_rest"].inverted()
     axis = r["along_l"]
     twist = 2 * math.atan2(Vector(delta[1:]).dot(axis), delta[0])
-    twist = (twist + math.pi) % (2 * math.pi) - math.pi
     s0, s1 = (0.0, 0.0) if A.no_roll else HANDS["forearm_twist"]
+    # the turn nearest the last pose's (what the twist bone carries now), as the game keeps it from frame to frame
+    tb = RIG.pose.bones[f"lowerarm_twist_01_{side}"]
+    q = tb.rotation_quaternion
+    axis_t = r["twist_rest"].inverted() @ axis
+    phi = 2 * math.atan2(Vector(q[1:]).dot(axis_t), q[0])
+    last = ((phi + math.pi) % (2 * math.pi) - math.pi) / (s1 - s0) if abs(s1 - s0) > 1e-3 else 0.0
+    twist += 2 * math.pi * round((last - twist) / (2 * math.pi))
+    if abs(twist) > math.pi * 7 / 6:  # past a turn and a sixth it takes the short way back (rain_ik)
+        twist -= math.copysign(2 * math.pi, twist)
     new_l = new_l @ axis_angle(axis, twist * s0)
     set_bone_world(up, trs(mu.translation, new_u, SCALE))
     set_bone_world(lo, trs(elbow, new_l, SCALE))
     set_bone_world(ha, trs(wrist, rot(want_hand), SCALE))
     missed = (SOCKET[side].matrix_world.translation - target.translation).length
-    tb = RIG.pose.bones[f"lowerarm_twist_01_{side}"]
     tb.rotation_quaternion = axis_angle(r["twist_rest"].inverted() @ axis, twist * (s1 - s0))
     update()
     # the largest turn between neighbouring skin bones along the forearm (elbow, middle, wrist)
@@ -544,12 +551,14 @@ def place_camera(name, rt, lt, gun_rot=None):
         label.data.size = half * 0.16
         label.location = (-half * 16 / 9 * 0.97, half * 0.87, -0.02)
         return
-    if name == "view":
+    if name in ("view", "zv"):  # zv: the game's view, zoomed on its middle
         cam.matrix_world = Matrix.Identity(4)
         cam.rotation_euler = (math.pi / 2, 0, 0)
-        cam.data.angle_y = math.radians(VIEWMODEL_FOV)
-        label.data.size = 0.0011
-        label.location = (-0.0232, 0.0118, -0.02)
+        fov = VIEWMODEL_FOV if name == "view" else 24.0
+        cam.data.angle_y = math.radians(fov)
+        half = 0.02 * math.tan(math.radians(fov / 2))
+        label.data.size = half * 0.08
+        label.location = (-half * 16 / 9 * 0.97, half * 0.87, -0.02)
         return
     focus = (lt if name in ("left", "under", "front", "zl") else rt).translation
     if name in ("zl", "zr"):  # the player's own view of a hand, zoomed in
@@ -577,23 +586,33 @@ for p in frames_dir.glob("*.png"):
     p.unlink()
 CAMS = A.cams.split(",")
 done, rows, report = {}, [], []
-for i, c in enumerate(combos()):
-    clear_gun()
-    rest_rig()
-    root = assemble(c)
-    vm = viewmodel_pose(c, root)
-    root.matrix_world = frame_b(vm)
-    update()
-    gun = c["gun"]
+def hold(c, root):
+    """Both hands onto the gun where it is now (fp_arms::pose_fp_arms)."""
     lefts = [o for o in GUN_OBJS if re.search(r"_SOCKET_LeftHand$", plain(o.name))]
     support = max(lefts, key=depth)
-    kinds = (kind_of(HANDS["right"], HANDS["default_right"], gun["prefix"]),
+    kinds = (kind_of(HANDS["right"], HANDS["default_right"], c["gun"]["prefix"]),
              kind_of(HANDS["support"], HANDS["default_support"], plain(support.name)))
     grip_r, grip_l = grip(kinds[0], True), grip(kinds[1], False)
     right_t = root.matrix_world @ frame_b(grip_place(grip_r))
     left_t = support.matrix_world @ frame_b(grip_place(grip_l))
     res_r = reach("r", right_t, point_b(FP["shoulder_r"]), point_b(FP["pole_r"]))
     res_l = reach("l", left_t, point_b(FP["shoulder_l"]), point_b(FP["pole_l"]))
+    return res_r, res_l, kinds, grip_r, grip_l, right_t, left_t
+
+
+for i, c in enumerate(combos()):
+    clear_gun()
+    rest_rig()
+    root = assemble(c)
+    poses = [viewmodel_pose(c, root)]
+    if c["view"] != "hip":  # aimed: raised from the hip pose in steps, as the game blends the gun up
+        hip, ads = viewmodel_pose(dict(c, view="hip"), root), poses[0]
+        (th, qh, _), (ta, qa, _) = hip.decompose(), ads.decompose()
+        poses = [trs(th.lerp(ta, k / 8), qh.slerp(qa, k / 8)) for k in range(9)]
+    for vm in poses:
+        root.matrix_world = frame_b(vm)
+        update()
+        res_r, res_l, kinds, grip_r, grip_l, right_t, left_t = hold(c, root)
     if not A.rest_fingers:
         pose_fingers(HAND_RIGS["r"], HANDS["poses"][grip_r["pose"]])
         pose_fingers(HAND_RIGS["l"], HANDS["poses"][grip_l["pose"]])

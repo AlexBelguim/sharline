@@ -475,11 +475,27 @@ impl ArmRoll {
         (frame_turn(self.along_u, self.hinge_u, du, hinge), frame_turn(self.along_l, self.hinge_l, dl, hinge))
     }
 
-    /// The wrist's twist (radians, -pi..pi): the hand's turn `hand` (in the forearm) about the forearm, from its rest.
-    pub fn wrist_twist(&self, hand: Quat) -> f32 {
+    /// The wrist's twist (radians): the hand's turn `hand` (in the forearm) about the forearm from its rest, the
+    /// turn nearest `near` of those that give it (a held palm-up grip twists close to half a turn: taking the turn
+    /// nearest the last frame's keeps the forearm from flipping when it passes there).
+    pub fn wrist_twist(&self, hand: Quat, near: f32) -> f32 {
         let d = hand * self.hand_rest.inverse();
         let a = 2.0 * d.xyz().dot(self.along_l).atan2(d.w);
-        (a + PI).rem_euclid(2.0 * PI) - PI
+        let t = a + 2.0 * PI * ((near - a) / (2.0 * PI)).round();
+        // past a turn and a sixth (no wrist goes there) it takes the short way back
+        if t.abs() > PI * 7.0 / 6.0 { t - 2.0 * PI * t.signum() } else { t }
+    }
+
+    /// The twist the twist bone's turn `local` carries (what the last frame gave it).
+    fn last_twist(&self, local: Quat) -> f32 {
+        let Some((_, rest)) = self.twist else { return 0.0 };
+        let share = self.shares.1 - self.shares.0;
+        if share.abs() < 1e-3 {
+            return 0.0;
+        }
+        let d = local * rest.inverse();
+        let a = 2.0 * d.xyz().dot(self.along_l).atan2(d.w);
+        ((a + PI).rem_euclid(2.0 * PI) - PI) / share
     }
 }
 
@@ -561,7 +577,8 @@ pub fn reach<F: QueryFilter>(
     let mut twist = 0.0;
     if let Some(roll) = &arm.roll {
         (new_u, new_l) = roll.turns(limb.shoulder, elbow, wrist, new_u);
-        twist = roll.wrist_twist((new_l.inverse() * rot(&want_hand)).normalize());
+        let last = roll.twist.and_then(|(b, _)| transforms.get(b).ok()).map_or(0.0, |t| roll.last_twist(t.rotation));
+        twist = roll.wrist_twist((new_l.inverse() * rot(&want_hand)).normalize(), last);
         new_l *= Quat::from_axis_angle(roll.along_l, twist * roll.shares.0);
     }
     let lu = (rot(&parent).inverse() * new_u).normalize();
@@ -695,13 +712,31 @@ mod tests {
         // The forearm's own hinge, rolled about the forearm by its share of the whole twist.
         let rolled = (rot(&ml) * Vec3::Y).dot(bend).clamp(-1.0, 1.0).acos();
         let lh = world.get::<Transform>(hand).unwrap().rotation;
-        let rest_twist = roll.wrist_twist(lh); // what is left at the wrist
+        let rest_twist = roll.wrist_twist(lh, 0.0); // what is left at the wrist
         let whole = rest_twist / 0.7;
         assert!(whole.abs() > 0.3, "the target twists the wrist: {whole}");
         assert!((rolled - (whole * 0.3).abs()).abs() < 1e-3, "the forearm rolls its share: {rolled} of {whole}");
         let want = Quat::from_axis_angle(Vec3::NEG_X, whole * 0.4);
         let got = world.get::<Transform>(twist).unwrap().rotation;
         assert!(got.abs_diff_eq(want, 1e-4) || got.abs_diff_eq(-want, 1e-4), "{got} vs {want}");
+    }
+
+    /// The wrist's twist takes the turn nearest the last frame's: past half a turn it goes on rather than flip.
+    #[test]
+    fn the_wrist_twist_goes_on_past_half_a_turn() {
+        let mut world = World::new();
+        let [upper, lower, hand, socket] = [(); 4].map(|_| world.spawn_empty().id());
+        let rest: std::collections::HashMap<Entity, Affine3A> = [(upper, -0.1), (lower, -0.36), (hand, -0.6)]
+            .into_iter()
+            .map(|(e, x)| (e, Affine3A::from_translation(Vec3::new(x, 0.0, 0.0))))
+            .collect();
+        let arm = ArmChain { upper, lower, hand, socket, roll: None };
+        let roll =
+            ArmRoll::new(&arm, None, Vec3::Z, (0.3, 0.7), |e| rest.get(&e).copied(), |_| Some(Quat::IDENTITY)).unwrap();
+        // the forearm runs along -X at rest
+        let turned = Quat::from_axis_angle(Vec3::NEG_X, 175f32.to_radians());
+        assert!((roll.wrist_twist(turned, 0.0) - 175f32.to_radians()).abs() < 1e-4);
+        assert!((roll.wrist_twist(turned, -150f32.to_radians()) + 185f32.to_radians()).abs() < 1e-4);
     }
 
     /// The butt is the rear face's middle of the stock's boxes.
