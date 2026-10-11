@@ -10751,6 +10751,72 @@
       "triangles": 2976,
       "collision_volumes": 4,
       "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_closed",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_closed/lockup_garage_closed.glb",
+      "lod1": "props/buildings/lockup_garage_closed/lockup_garage_closed_lod1.glb",
+      "collision": "props/buildings/lockup_garage_closed/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        5.739999771118164,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_half",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_half/lockup_garage_half.glb",
+      "lod1": "props/buildings/lockup_garage_half/lockup_garage_half_lod1.glb",
+      "collision": "props/buildings/lockup_garage_half/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        6.508126258850098,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_open",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_open/lockup_garage_open.glb",
+      "lod1": "props/buildings/lockup_garage_open/lockup_garage_open_lod1.glb",
+      "collision": "props/buildings/lockup_garage_open/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        6.25,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

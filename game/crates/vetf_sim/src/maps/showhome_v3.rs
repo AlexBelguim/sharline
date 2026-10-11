@@ -511,7 +511,10 @@ mod tests {
         p.foliage_volumes.clear();
         let changed = load_with_placements(&assets(), MAP_ID, Some(&p)).unwrap();
         assert!(changed.foliage.is_empty());
-        assert!(!changed.volumes.iter().any(|v| v.phys == "foliage_dense" || v.phys == "foliage_thin"));
+        // Library props (rose bushes, rose arches, hedge frames with roses) keep their own foliage collision; what
+        // must not survive is the fixed foliage collision.
+        assert!(!changed.volumes.iter().any(|v| !v.extras.contains_key("instance_id")
+            && (v.phys == "foliage_dense" || v.phys == "foliage_thin")));
         assert!(changed.volumes.iter().any(|v| v.phys == "cladding"));
         assert!(Placements::from_ron(&p.to_ron().unwrap()).unwrap().replaced_fixed_foliage);
     }
