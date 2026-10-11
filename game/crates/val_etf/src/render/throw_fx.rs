@@ -154,6 +154,8 @@ pub struct FireLook {
     pub flame_aspect: f32,
     pub edge_height: f32,
     pub middle_width: f32,
+    /// Each flame's height varies by this share (0.6: from 0.7 to 1.3 times).
+    pub height_jitter: f32,
     /// Flicker (a share of the height) and its rate (Hz, smallest and largest).
     pub flicker: f32,
     pub flicker_hz: (f32, f32),
@@ -164,6 +166,9 @@ pub struct FireLook {
     pub edge_tint: (f32, f32, f32),
     pub edge_alpha: f32,
     pub glow: f32,
+    /// Where (in a flame's heat, about 0..1) the red rim gives way to orange, orange to the flame's tint and that to
+    /// the core.
+    pub bands: (f32, f32, f32),
     /// The licks: the noise climbs a flame at `lick_speed` (flame heights a second) and breaks its upper part this
     /// much (`lick`).
     pub lick_speed: f32,
@@ -450,6 +455,7 @@ pub fn fire_uniform(look: &FireLook, spread: f32, alpha: f32, age_s: f32, size: 
         sun: rgb(look.edge_tint).extend(look.lick),
         ambient: rgb(look.ground_tint).extend(look.ground_glow),
         tunnel: rgb(look.char_tint).extend(look.char_opacity),
+        fade: Vec4::new(look.bands.0, look.bands.1, 0.0, look.bands.2),
         smoke: Vec4::new(size, look.wind.0, look.wind.1, heat),
         smoke2: Vec4::new(look.wisp_rise_m, look.wisp_rise_s, look.wisp_grow, look.wisp_opacity),
         tint3: rgb(look.wisp_tint).extend(look.lick_speed),
@@ -688,6 +694,7 @@ pub fn blast_fire_uniform(look: &BlastLook, fire: &FireLook, age_s: f32) -> FxUn
         tint2: rgb(look.ember_tint).extend(0.0),
         sun_dir: rgb(fire.core_tint).extend(0.0),
         sun: rgb(fire.edge_tint).extend(fire.lick),
+        fade: Vec4::new(fire.bands.0, fire.bands.1, 0.0, fire.bands.2),
         smoke: Vec4::new(1.0, 0.0, 0.0, 0.0),
         tint3: Vec4::new(0.0, 0.0, 0.0, fire.lick_speed),
         ..default()
@@ -786,13 +793,13 @@ pub fn fire_cards(
     let scale = (look.flames[SIZE_PRESET] as f32 / flames as f32).sqrt();
     let turn = rng.next_f32() * TAU;
     for i in 0..flames {
-        let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
+        let n: [f32; 5] = std::array::from_fn(|_| rng.next_f32());
         let p = disc_point(i, flames, r * 0.95, turn, (n[0], n[1]));
         let edge = p.length() / r.max(1e-3);
         let tall = 1.0 - (1.0 - look.edge_height) * edge.powf(1.5);
         let wide = look.middle_width + (1.0 - look.middle_width) * edge;
         let w = (look.flame_size.0 + (look.flame_size.1 - look.flame_size.0) * n[2]) * scale * wide;
-        let h = w * look.flame_aspect * tall;
+        let h = w * look.flame_aspect * tall * (1.0 + look.height_jitter * (n[4] - 0.5));
         let Some(foot) = at(p) else { continue };
         let corners =
             [Vec2::new(-w * 0.5, 0.0), Vec2::new(w * 0.5, 0.0), Vec2::new(w * 0.5, h), Vec2::new(-w * 0.5, h)];

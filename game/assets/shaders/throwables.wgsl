@@ -64,8 +64,8 @@ struct ThrowFx {
     sun: vec4<f32>,
     // smoke: rgb the ambient light (exposed); fire: rgb the scorch's glow colour, w its glow
     ambient: vec4<f32>,
-    // x, y: puffs fade out from y to x metres from the camera (and vanish closer); z: soft depth (m);
-    // w: live bullet tunnels
+    // smoke: x, y puffs fade out from y to x metres from the camera (and vanish closer), w live bullet tunnels;
+    // fire: x, y, w where a flame's red rim, orange and yellow give way to the next band; z: soft depth (m)
     fade: vec4<f32>,
     // smoke: x tunnel radius (m), y its soft edge (m); fire: rgb the char's colour, a its opacity
     tunnel: vec4<f32>,
@@ -207,7 +207,8 @@ fn vertex(vertex: Vertex) -> VertexOutput {
             let height = alpha * flicker * size * mix(0.35, 1.0, growth);
             let to_cam = cam - foot;
             let right = normalize(vec3<f32>(to_cam.z, 0.0, -to_cam.x) + vec3<f32>(1e-4, 0.0, 0.0));
-            let rise = corner.y * height;
+            // Its foot sinks a little into the ground: no straight bottom edge shows, on a slope either.
+            let rise = corner.y * height - 0.12 * height;
             let width = mix(0.7, 1.0, alpha) * mix(0.85, 1.1, saturate(size));
             world = foot + right * corner.x * width + vec3<f32>(0.0, rise, 0.0) + wind * 0.05 * rise * rise;
             color = vec4<f32>(data.r, alpha, size, 1.0);
@@ -278,9 +279,9 @@ fn flame(q: vec2<f32>, phase: f32, t: f32, heat: f32) -> vec4<f32> {
     // The noise climbs the flame: it sways it (more toward the tip) and breaks the tip into licks.
     let n1 = fbm2(vec2<f32>(q.x * 1.4 + phase * 17.0, y * 1.6 - climb + phase * 5.0));
     let n2 = noise2(vec2<f32>(q.x * 3.2 + phase * 31.0, y * 3.4 - climb * 1.7));
-    let x = q.x + (n1 - 0.5) * 1.2 * y + sin(t * 1.9 + phase * 9.0 + y * 3.0) * 0.1 * y;
-    // A teardrop: round at the foot, pinched to a tip.
-    let w = pow(max(1.0 - y, 0.0), 0.7) * (0.8 + 0.2 * smoothstep(0.0, 0.25, y));
+    let x = q.x + (n1 - 0.5) * 1.5 * y + sin(t * 1.9 + phase * 9.0 + y * 3.0) * 0.1 * y;
+    // A tongue: wide at its foot (it merges with its neighbours; inside its card as it sways), pinched to a tip.
+    let w = 0.85 * pow(max(1.0 - y, 0.0), 0.7);
     let body = 1.0 - abs(x) / max(w, 1e-3);
     let f = body - (n2 - 0.35) * fx.sun.a * y - y * y * 0.3;
     // Hotter low and in the middle of a flame, and in the middle of the fire (heat).
@@ -289,10 +290,10 @@ fn flame(q: vec2<f32>, phase: f32, t: f32, heat: f32) -> vec4<f32> {
     let e = 0.03;
     let orange = mix(fx.tint.rgb, fx.sun.rgb, 0.5);
     var c = fx.sun.rgb;
-    c = mix(c, orange, smoothstep(0.16, 0.16 + e, v));
-    c = mix(c, fx.tint.rgb, smoothstep(0.34, 0.34 + e, v));
-    c = mix(c, fx.sun_dir.rgb, smoothstep(0.56, 0.56 + e, v));
-    let solid = mix(fx.tint.a, 1.0, smoothstep(0.16, 0.16 + e, v));
+    c = mix(c, orange, smoothstep(fx.fade.x, fx.fade.x + e, v));
+    c = mix(c, fx.tint.rgb, smoothstep(fx.fade.y, fx.fade.y + e, v));
+    c = mix(c, fx.sun_dir.rgb, smoothstep(fx.fade.w, fx.fade.w + e, v));
+    let solid = mix(fx.tint.a, 1.0, smoothstep(fx.fade.x, fx.fade.x + e, v));
     let a = smoothstep(0.0, e, f) * smoothstep(0.0, 0.06, 1.0 - y) * solid;
     return vec4<f32>(c * fx.shape.z * a, a);
 }
