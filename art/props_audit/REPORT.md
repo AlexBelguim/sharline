@@ -281,6 +281,15 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   roof silencer), fuel_tank_bunded (its dispenser cabinet open, the hose trailing to a nozzle in a stain) and
   jerry_cans. Doors on decor props hang wide open, never 10-15 deg, so they do not read as lootable.
 
+- **Batch 3, farm and industrial (8 props):** new category `farm` with grain_silo (the farm landmark, 9 x 19 m),
+  feed_silo, hay_bale_round, hay_bale_stack and water_trough; in `industrial`, ibc_tank and drum_cluster. oil_drum is
+  a lootable `barrel` (`containers`): its lid is cracked on the back rim. Hay bales collide as `soil`, so they are
+  solid field cover and add no foliage collision.
+
+- **Batch 4, street (8 props, `utilities` with the tag `street`):** fire_hydrant, bollard_steel, bollard_concrete,
+  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin (`barrel`, `containers`, lid
+  cracked on its back hinge).
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
