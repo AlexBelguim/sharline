@@ -19,5 +19,22 @@
   "LIGHT_locker_key",
   "LIGHT_lounge_main"
  ],
+ "models": {
+  "ship_exterior.glb": {
+   "triangles": 22480,
+   "primitives": 27,
+   "mb": 1.39
+  },
+  "ship_exterior_lod1.glb": {
+   "triangles": 4668,
+   "primitives": 20,
+   "mb": 0.3
+  },
+  "drop_pod.glb": {
+   "triangles": 7780,
+   "primitives": 23,
+   "mb": 0.44
+  }
+ },
  "problems": []
 }

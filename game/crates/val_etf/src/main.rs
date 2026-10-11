@@ -22,8 +22,6 @@ mod extraction;
 mod first_run;
 mod foliage;
 mod frames;
-// The console's routing and the map registry's helpers are wired up in the hub's next step.
-#[allow(dead_code)]
 mod hub;
 mod hud;
 mod impacts;

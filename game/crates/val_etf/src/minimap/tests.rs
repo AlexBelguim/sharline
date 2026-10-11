@@ -231,12 +231,14 @@ fn extract_details_read_well() {
     assert_eq!(extract_condition("always open"), "Always open");
 }
 
-/// Every map HOST GAME offers has its minimap: a cached picture whose bounds read and match the image, or, for a map
-/// added since (not cached yet), a picture the game can draw from its collision.
+/// Every map PLAY offers (the map registry, `data/maps.ron`; a map whose files are not in yet is left out) has its
+/// minimap: a cached picture whose bounds read and match the image, or, for a map added since (not cached yet), a
+/// picture the game can draw from its collision.
 #[test]
 fn every_registered_map_has_a_minimap() {
     let root = crate::config::assets_root();
-    for (id, _) in crate::menu::MAPS {
+    let maps = crate::hub::maps::MapRegistry::embedded();
+    for id in maps.maps.iter().map(|m| m.id.as_str()).filter(|id| maps.available(id)) {
         match source_for(root, id) {
             Source::Cached(path, b) => {
                 b.validate().unwrap_or_else(|e| panic!("{id}: {e}"));

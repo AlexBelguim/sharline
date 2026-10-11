@@ -9,41 +9,47 @@ listen server: whoever hosts runs the server and plays in the same process, and 
 
 ```sh
 cd game
-cargo run --release -p val_etf          # main menu
+cargo run --release -p val_etf          # the ship (the menu)
 cargo test --workspace                  # gameplay math, design-data sync, netcode serialization
 ```
 
 Linux needs the usual Bevy packages: `libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev`.
 
-### Main menu
-After mockups 04 / 04b (`design/ui/mockups`). The left nav has **PLAY** (with **HOST GAME** and **JOIN GAME**),
-**GUN RANGE**, **SETTINGS** and **QUIT**; the PLAY flyout opens to its right. There is no **LOADOUT** entry for now
-(user direction 2026-10-08): the loadout is picked in the lobby (**LOADOUT**) and from the ESC menu.
+### The ship (the menu)
+The menu is Rain's spaceship (DIRECTION_LOG 22-23, `art/briefs/ship_hub/LAYOUT.md`, DESIGN_DELTAS 73). The game opens
+in the pilot seat looking out of the canopy at the planet, its moons and the twin suns, with no UI; after 8 s idle
+a faint **ESC** hint fades in (`hub.ron` `boot.esc_hint_delay_s`, 0 = never).
 
-- **PLAY > HOST GAME:** lobby name, **MAP** (Showhome or Showhome v3 · four homes), **MODE**, who can join, max players
-  (team deathmatch: even, 2-10; free-for-all: 2-8), port (default **UDP 47820**, or `--port`) and password
-  (shown, not available yet). **CREATE LOBBY** opens the selected map. Original Showhome offers team deathmatch
-  and free-for-all, including mode changes under MATCH SETTINGS. Showhome v3 is a read-only current-kit TDM
-  preview: four homes, catalog props, convex collision and existing foliage/material systems. It loads the
-  authored reference placements without changing user placements; the construction extension is excluded.
-  A busy port or an invalid v3 kit is reported in the panel.
+- **Walking:** a move key stands Rain up; she walks and sprints the ship (no jump, slide or jetpack, no weapon). The
+  mouse looks around (seated too, within limits).
+- **Stations (F):** the flight console (PLAY, and Rain sits in the pilot seat), the comms console (FRIENDS), the
+  ship's log (HISTORY), the locker (LOADOUT, third person on the mirror pad), the bunk (SETTINGS); the co-pilot
+  seat, the sofa and the stools only sit. The F prompt names the station.
+- **The ship console:** one UI with a navbar: **PLAY · LOADOUT · FRIENDS · HISTORY · SETTINGS · QUIT**. **Esc
+  anywhere in the ship** opens it on the last tab (in the pilot seat the view tilts down onto the flight console);
+  Esc again or **ESC CLOSE** closes it. **Q / E** switch tabs, ↑↓ / ←→ / Enter / Tab move inside. In a match Esc
+  is still the in-match menu.
+- **PLAY:** the star map (the big planet and four moons), the map cards of the picked body (thumbnail, modes,
+  seats; **WIP**, **TEST** and **INCOMING** tags), a **MODE** picker that only offers the map's modes (TDM, FFA,
+  SKYSHOT, LAUNCHERS, the gun range), and **CREATE LOBBY** (**LAUNCH** for the range). The side panel is **HOST**
+  (lobby name, who can join incl. Friends only, max players, tick and snapshot rates, port, password) or **JOIN**
+  (an `SL1-...` invite or `ip:port`, PASTE, RECENT). Maps, bodies and modes are data: `data/maps.ron` plus any
+  `data/maps_*.ron` (e.g. `maps_wervik.ron`). SKYSHOT and LAUNCHERS open the lobby on their variant.
+- **LOADOUT:** the player card (**EDIT NAME**: 3-16 letters, digits, spaces, `-`, `_`, `.`; the loadout as the picked
+  mode takes it, its points against that mode's total) and **EDIT LOADOUT** (the Loadout screen).
+- **FRIENDS / HISTORY:** COMMS' panels in the console (F7 still opens COMMS anywhere). **SETTINGS:** a card per
+  Settings tab. **QUIT:** quit to desktop after a second click.
+- **Launch:** hosting or joining plays the drop-pod shot (at least 3.4 s, longer while the map loads, with a small
+  progress mark) instead of a loading screen; after the match you are back in the pilot seat.
+- **The ship's art** is `assets/maps/ship/ship_interior.glb` with `sockets.json` and `collision.json` (see
+  `../assets/maps/ship/README.md`); `assets/maps/ship/ship_greybox.ron` stands in if they are missing.
 - **Free-for-all:** everyone against everyone, first to 25 kills (`ffa` in `rules.ron`). No teams and no SWITCH
   TEAM; every other player is an enemy (enemy colour on bodies and in the kill feed). You spawn on either side, at
   a point far from living enemies (with a little randomness). The HUD shows your kills against the leader's; the
   scoreboard is one list sorted by kills. The most kills wins (tie: fewer deaths, then whoever got there first).
-- **GUN RANGE** hosts the range the same way, so friends can join it.
-- **PLAY > JOIN GAME:** paste an `SL1-...` internet invite or a direct `ip:port` address.
-  Legacy short LAN codes are also accepted. **PASTE** and Ctrl+V use the system clipboard.
-  **RECENT** lists the last three games joined. **ON YOUR NETWORK** discovery is not built yet.
-  Connection problems show under the field.
-- **First launch:** with no saved profile, **CHOOSE YOUR CALLSIGN** opens over the menu: type a name (Enter or
+- **First launch:** with no saved profile, **CHOOSE YOUR CALLSIGN** opens over the cockpit: type a name (Enter or
   CONFIRM) or take the generated **USE AGENT-nnnn**. Esc does not skip it. Until then you show as `UNKNOWN`;
   the OS user name is never used.
-- **Player card:** your name (**EDIT NAME**: 3-16 letters, digits, spaces, `-`, `_`, `.`), the loadout as HOST GAME's
-  mode takes it (its armor tier, its one ammo type and magazine count) and its points against that mode's total
-  (**OVER BUDGET** means the host will give you the default loadout).
-- **Keys:** ↑↓ select (moving onto HOST GAME / JOIN GAME opens it), Enter confirm (or → into the flyout),
-  Tab / Shift+Tab or ↑↓ inside a flyout, ←→ on a toggle, stepper or the tabs, Esc back to the nav.
 - **Saved per user** (in `~/.config/shardline`, `%APPDATA%\shardline` or `~/Library/Application Support/shardline`;
   `VETF_CONFIG_DIR` overrides): the name (`profile.ron`), the recent games (`recent.ron`, with the mode each was
   joined in), the loadout presets (`loadouts.ron`), the player ID (`identity.ron`), friends (`friends.ron`) and
@@ -88,7 +94,7 @@ System clipboard support is enabled, including Ctrl+V and the PASTE button.
 The public Iroh discovery and relay services need internet access and are rate-limited, with no uptime
 guarantee. A relayed connection can have higher latency. If the host leaves, the match ends.
 
-**Friends (no invite links):** **F7** (or FRIENDS on the main menu, in the lobby and in the ESC menu) opens COMMS:
+**Friends (no invite links):** **F7** (or FRIENDS on the ship console, in the lobby and in the ESC menu) opens COMMS:
 - **PROFILE:** your callsign and your **friend code** (`SLF-…`, the same every launch: the game makes a player ID
   once and keeps it in `identity.ron`). COPY it and send it to a friend once. **ONLINE** off stops the friends
   network entirely.
@@ -165,7 +171,7 @@ folder).
 [--weapon ID] [--ammo AMMO | --mags std,ap2,..] [--armor PRESET] [--attach A,B]
 [--demo-ui reload|heal|heal-region|hud|menu-join|menu-join-ip|menu-host]`
 
-- `--name` overrides the name saved from the main menu, for this run only (not saved; no first-launch prompt).
+- `--name` overrides the name saved from the ship console, for this run only (not saved; no first-launch prompt).
   `--host`, `--join`, `--bot`, `--screenshot` and `--demo-ui` runs never show the prompt either.
 - `--demo-ui first-run|first-run-invalid|first-run-valid` opens the first-launch callsign prompt (empty, too
   short, valid) for screenshots.
@@ -199,7 +205,7 @@ folder).
 - `--yaw` makes the bot hold a heading and shoot, which is useful for testing hits over the network.
 - `--mags` lists magazines in slot order (up to six); `--ammo` loads every default magazine with one ammo.
 - `--demo-ui reload|heal|heal-region` opens a ring menu for screenshots (the heal ones also hurt the host's player).
-- `--demo-ui menu-join|menu-join-ip|menu-host` opens the main menu's JOIN GAME (code or direct IP tab) or HOST
+- `--demo-ui menu-join|menu-join-ip|menu-host` opens the ship console's PLAY with JOIN (code or direct IP tab) or HOST
   GAME flyout with its field focused, for screenshots. `--demo-ui loadout|loadout-ammo|loadout-attach` opens the
   Loadout screen (over the lobby or match with `--host` / `--join`). `--demo-ui loadout-set:TIER,AMMO[,MAG][,GUN]`
   (e.g. `loadout-set:3,ap3,mag_45`) also clicks that gun, magazine type, armor tier and ammo on the deathmatch
