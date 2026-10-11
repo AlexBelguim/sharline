@@ -767,6 +767,22 @@ mod tests {
         assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
     }
 
+    /// WERVIK TOWN (the real centre, phase B) is in the registry too: its own card on the planet (maps_wervik.ron
+    /// fills maps.ron's slot), TDM and FFA, hostable once staged, and its id loads the town.
+    #[test]
+    fn host_game_offers_the_wervik_town_slice() {
+        let registry = crate::hub::maps::MapRegistry::load();
+        let m = registry.map("wervik_town").expect("wervik_town is registered");
+        assert_eq!((m.name.as_str(), m.body.as_str()), ("WERVIK TOWN (WIP)", "planet"));
+        assert_eq!(m.modes, ["tdm", "ffa"]);
+        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
+        assert!(registry.available("wervik_town"), "the staged town is there");
+        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik_town")).count(), 1);
+        assert_eq!(vetf_sim::maps::wervik::by_name(&m.id), Some(vetf_sim::maps::wervik::TOWN));
+        assert_eq!(crate::showhome_v3::map_title("wervik_town"), "WERVIK TOWN (WIP)");
+        assert!(crate::showhome_v3::is_wervik("wervik_town"), "drawn with the Wervik kit and ground arrays");
+    }
+
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as
     /// 60 (no more snapshots than ticks) but stays wanted for a switch back; a rate stepped to sticks. The help
     /// warns past `net.ron`'s upload line.
