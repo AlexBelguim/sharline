@@ -15,6 +15,7 @@ pub mod interact;
 pub mod items;
 pub mod level;
 pub mod maps;
+pub mod minimap;
 pub mod movement;
 pub mod penetration;
 pub mod player;

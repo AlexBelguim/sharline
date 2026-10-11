@@ -1,0 +1,122 @@
+// The minimap and the full map (M): sizes, zoom, colours and how the map images are drawn
+// (vetf_sim::minimap::MinimapData; the HUD side is game/crates/val_etf/src/minimap.rs).
+//
+// What each mode may SHOW (the minimap on or off, teammates, extracts, spawn areas, enemy gunfire pings and their
+// radius and duration) is a match rule: rules.ron `minimap`. The player's own SHOW MINIMAP and ROTATE / NORTH UP are
+// Settings > HUD & ACCESSIBILITY. The ally and enemy colours follow TEAM COLOURS (colour-blind presets).
+//
+// Units: px at 1080p and HUD scale 100 %; metres; colours "#RRGGBB" or "#RRGGBBAA" (sRGB, AA = alpha).
+(
+    // The HUD minimap: the top-left corner (the HUD mockup's free corner; the score is top centre, the kill feed top
+    // right, the vitals bottom left).
+    widget: (
+        size_px: 232,
+        // RoundedSquare(corner: share of the half size) or Circle.
+        shape: RoundedSquare(corner: 0.12),
+        border_px: 1.5,
+        // The map fades into the panel colour over this much inside the rim.
+        edge_fade_px: 14,
+        // The map's name and NORTH UP / ROTATING under the minimap.
+        footer: true,
+        // Markers outside the view ride the rim this far inside it.
+        rim_inset_px: 9,
+    ),
+    // Metres across the minimap (its zoom), per rule set: Showhome's street fights read at about 70 m across, the
+    // range's lanes at 110 m, the 1.3 km extraction map at 240 m.
+    zoom: (tdm: 72, ffa: 72, range: 110, extraction: 240),
+    full_map: (
+        height_px: 860,
+        max_width_px: 1180,
+        // The extraction info column (extracts, how they open, how far): extraction rules only.
+        side_px: 330,
+        dim: "#05070ACC",
+    ),
+    markers: (
+        // Your arrow at the centre, teammates' arrows.
+        self_px: 18,
+        ally_px: 14,
+        // A teammate's name shows on the minimap within this distance of you (always on the full map).
+        ally_name_m: 30,
+        name_font_px: 12,
+        // An enemy gunfire ping: a dot, and a ring that grows to ping_ring_px over its life.
+        ping_px: 9,
+        ping_ring_px: 28,
+        extract_px: 18,
+        spawn_px: 16,
+        bounty_px: 14,
+        // The full map draws every marker this much bigger.
+        full_map_scale: 1.25,
+    ),
+    colors: (
+        you: "#F3F0E9",
+        // An open extract, and one that is not open yet (timed, paid or conditional).
+        extract: "#52E5A5",
+        extract_closed: "#FFA23A",
+        // A kill streak's bounty (the streak gold, as through walls).
+        bounty: "#FFC254",
+        // The panel colour around the map and beyond its edge; the rim line; the north mark; place names.
+        outside: "#0C1016",
+        border: "#FFFFFF38",
+        north: "#B3EDFF",
+        poi_label: "#D7D4CD",
+    ),
+    // The EMP's scramble (the HUD scramble hook): markers jump by up to jitter_px and vanish above hide_above
+    // strength; the picture tears and fills with static in the shader. It eases off over its last fade_s seconds.
+    scramble: (jitter_px: 10, hide_above: 0.55, fade_s: 0.8),
+    // How the generator draws the map images (game/assets/maps/<map>/minimap.png). Flat colours from the game
+    // palette on the HUD's dark panel: buildings are the lightest thing on the map, roads the next, then the ground.
+    // Change these, then run the generator again:
+    //   cd game && cargo run -p vetf_sim --example make_minimaps --release
+    style: (
+        supersample: 3,
+        background: "#0C1016",
+        ground: (
+            grass: "#2C3A31",
+            field: "#3B3D2B",
+            forest: "#203026",
+            dirt: "#41392E",
+            gravel: "#444745",
+            paving: "#424850",
+            asphalt: "#555C66",
+            water: "#18394A",
+            rock: "#4A4D47",
+        ),
+        // A structure's top: low cover from 0.6 m above the local ground level, a building from 2.0 m; under 0.6 m
+        // it is a deck (a slab over a basement, a kerb, a low platform). The ground level is the median ground
+        // height over cells of ground_cell_m, so a deck over a basement counts from the street, not the basement.
+        cover_m: 0.6,
+        building_m: 2.0,
+        ground_cell_m: 8.0,
+        cover: "#5F6670",
+        deck: "#4A5059",
+        building_low: "#80878F",
+        building_high: "#BDB9AF",
+        building_high_m: 12.0,
+        roof_shade: 0.35,
+        building_outline: "#E2DED4B8",
+        outline_px: 1.2,
+        shadow: "#05070A8C",
+        shadow_m: 1.6,
+        // Hedges and canopies; canopies closer than vegetation_close_m merge into one mass.
+        vegetation: "#213F2B",
+        vegetation_rim: "#4C8A5C80",
+        vegetation_close_m: 2.5,
+        water_edge: "#5FA9C4A0",
+        road_edge: "#8A919AA0",
+        hillshade: 0.6,
+        relief: 3.0,
+        contour_m: 2.0,
+        contour: "#0C101650",
+        // Ground above the usual level lighter, below darker (up to 18 % at 6 m); ground steps over 0.8 m outlined.
+        elevation_tint: 0.18,
+        elevation_m: 6.0,
+        ledge_m: 0.8,
+        ledge: "#0C101680",
+        outside_dim: 0.5,
+        bounds_line: "#B3EDFF70",
+        poi_px: 6.5,
+        poi: "#C4BFB5",
+        poi_hot: "#FFA23A",
+        grain: 0.035,
+    ),
+)
