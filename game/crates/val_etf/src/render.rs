@@ -1207,7 +1207,8 @@ mod tests {
         app.init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<StandardMaterial>>()
             .init_resource::<Assets<friend_foe::BodyMaterial>>()
-            .insert_resource(friend_foe::FriendFoeData::embedded().clone());
+            .insert_resource(friend_foe::FriendFoeData::embedded().clone())
+            .insert_resource(Data(std::sync::Arc::new(vetf_sim::GameData::embedded().clone())));
         app.add_systems(Update, (attach_player_visuals, sync_halos).chain());
         let data = vetf_sim::GameData::embedded();
         let mut loadout = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
