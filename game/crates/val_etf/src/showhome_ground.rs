@@ -102,16 +102,39 @@ struct ArrayLayer {
     height_range_m: f32,
 }
 
-fn array_manifest() -> &'static ArrayManifest {
-    static MANIFEST: OnceLock<ArrayManifest> = OnceLock::new();
-    MANIFEST.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../assets/maps/showhome/ground_arrays/arrays.json"))
-            .expect("Showhome ground array manifest must match pack_ground_arrays.py")
-    })
+/// The packed ground-array sets: their folder under `game/assets` and their manifest (compiled in). Showhome's
+/// (`assets/maps/showhome/_src/pack_ground_arrays.py`) serves Showhome, v3 and the extraction map; the Wervik town
+/// kit's (its road families plus the overlay layers every surface blends, `assets/maps/wervik/deploy.py`) serves
+/// WERVIK (TEST). Only the current map's set is loaded.
+const ARRAY_SETS: [(&str, &str); 2] = [
+    ("maps/showhome/ground_arrays", include_str!("../../../assets/maps/showhome/ground_arrays/arrays.json")),
+    ("maps/wervik/ground_arrays", include_str!("../../../assets/maps/wervik/ground_arrays/arrays.json")),
+];
+const SHOWHOME_ARRAYS: usize = 0;
+const WERVIK_ARRAYS: usize = 1;
+
+fn array_set(set: usize) -> &'static ArrayManifest {
+    static MANIFESTS: OnceLock<Vec<ArrayManifest>> = OnceLock::new();
+    &MANIFESTS.get_or_init(|| {
+        ARRAY_SETS
+            .iter()
+            .map(|(dir, text)| {
+                serde_json::from_str(text)
+                    .unwrap_or_else(|e| panic!("{dir}/arrays.json must match pack_ground_arrays.py: {e}"))
+            })
+            .collect()
+    })[set]
+}
+
+/// The array set a map's ground draws from.
+fn array_set_for(map: &str) -> usize {
+    if crate::showhome_v3::is_wervik(map) { WERVIK_ARRAYS } else { SHOWHOME_ARRAYS }
 }
 
 #[derive(Resource)]
 struct GroundArrays {
+    /// Which of [`ARRAY_SETS`].
+    set: usize,
     albedo: Handle<Image>,
     normal: Handle<Image>,
     orm: Handle<Image>,
@@ -131,11 +154,16 @@ fn load_ground_arrays(
     server: Res<AssetServer>,
     level: Res<CurrentLevel>,
     loaded: Option<Res<GroundArrays>>,
+    mut cache: ResMut<GroundMaterialCache>,
 ) {
-    if loaded.is_some() || !crate::showhome_kit::is_showhome(&level) {
+    let set = array_set_for(&level.name);
+    if loaded.is_some_and(|l| l.set == set) || !crate::showhome_kit::is_showhome(&level) {
         return;
     }
-    let info = array_manifest();
+    // Another map's set (if any) goes: its images, and the ground materials made with them.
+    cache.0.clear();
+    let (dir, _) = ARRAY_SETS[set];
+    let info = array_set(set);
     let load = |name: &str, srgb: bool, rows: u32, height: bool| {
         server
             .load_builder()
@@ -156,9 +184,10 @@ fn load_ground_arrays(
                     s.texture_format = Some(TextureFormat::R16Uint);
                 }
             })
-            .load(format!("maps/showhome/ground_arrays/{name}_array.png"))
+            .load(format!("{dir}/{name}_array.png"))
     };
     commands.insert_resource(GroundArrays {
+        set,
         albedo: load("albedo", true, info.colour_rows, false),
         normal: load("normal", false, info.colour_rows, false),
         orm: load("orm", false, info.colour_rows, false),
@@ -235,8 +264,14 @@ fn depth_params(q: DepthQuality, relief: GroundRelief) -> (f32, f32, Vec4) {
     (on, q.layers.max(1.0), Vec4::new(relief.steps_per_px.max(0.0), relief.min_px.max(0.0), 0.0, 0.0))
 }
 
-fn params(texture: &str, repeat: f32, class: &str, tint: Color, depth: (f32, f32, Vec4)) -> Option<GroundParams> {
-    let info = array_manifest();
+fn params(
+    info: &ArrayManifest,
+    texture: &str,
+    repeat: f32,
+    class: &str,
+    tint: Color,
+    depth: (f32, f32, Vec4),
+) -> Option<GroundParams> {
     let moss = if class == "earth" { "worksite_mud_tracks" } else { "grass_verge_weeds" };
     let spill = if class == "hard" { "construction_sand" } else { "worksite_mud_tracks" };
     let names = [texture, "worn_dirt", "gravel", moss, spill];
@@ -310,7 +345,11 @@ fn install_ground_materials(
             return;
         }
         arrays.ready = true;
-        info!("Showhome ground arrays ready: {} surfaces, native16-bit height masks", array_manifest().colour_rows);
+        info!(
+            "Ground arrays {} ready: {} surfaces, native16-bit height masks",
+            ARRAY_SETS[arrays.set].0,
+            array_set(arrays.set).colour_rows
+        );
     }
     for (entity, source, name, extras) in &primitives {
         let contract = contract(extras);
@@ -330,7 +369,7 @@ fn install_ground_materials(
             };
             let depth = depth_params(depth.quality.of(level.0), depth.ground);
             let tint = ground_tint(contract.as_ref(), standard.base_color);
-            let Some(mut params) = params(texture, repeat, class, tint, depth) else {
+            let Some(mut params) = params(array_set(arrays.set), texture, repeat, class, tint, depth) else {
                 error!("Showhome ground surface {texture} is missing from the packed arrays");
                 continue;
             };
@@ -376,15 +415,15 @@ mod tests {
     #[test]
     fn contract_layer_order_and_physical_ranges() {
         let depth = depth_params(SurfaceDepthData::embedded().quality.high, SurfaceDepthData::embedded().ground);
-        let p = params("paving_slabs", 2.4, "hard", Color::WHITE, depth).unwrap();
-        let info = array_manifest();
+        let info = array_set(SHOWHOME_ARRAYS);
+        let p = params(info, "paving_slabs", 2.4, "hard", Color::WHITE, depth).unwrap();
         assert_eq!(p.indices.y, info.materials["worn_dirt"].index);
         assert_eq!(p.indices.z, info.materials["gravel"].index);
         assert_eq!(p.indices.w, info.materials["grass_verge_weeds"].index);
         assert_eq!(p.extra_indices.x, info.materials["construction_sand"].index);
         assert_eq!(p.extra_indices.y, info.macro_layer);
         assert!((p.heights.x - 0.010).abs() < 1e-6);
-        let lawn = params("grass_lawn", 2., "lawn", Color::WHITE, depth).unwrap();
+        let lawn = params(info, "grass_lawn", 2., "lawn", Color::WHITE, depth).unwrap();
         assert_eq!(lawn.extra_indices.x, info.materials["worksite_mud_tracks"].index);
     }
 
@@ -395,7 +434,7 @@ mod tests {
         let d = SurfaceDepthData::embedded();
         let at = |p: Preset| {
             let depth = depth_params(d.quality.of(p), d.ground);
-            params("paving_slabs", 2.4, "hard", Color::WHITE, depth).unwrap()
+            params(array_set(SHOWHOME_ARRAYS), "paving_slabs", 2.4, "hard", Color::WHITE, depth).unwrap()
         };
         assert_eq!(at(Preset::Low).parallax.x, 0.0, "LOW: no relief");
         for p in [Preset::Medium, Preset::High, Preset::Ultra] {
@@ -417,6 +456,7 @@ mod tests {
         let tint = ground_tint(Some(&c), Color::WHITE).to_linear();
         assert_eq!((tint.red, tint.green, tint.blue), (1.15, 1.1, 1.05));
         let p = params(
+            array_set(SHOWHOME_ARRAYS),
             &c.base_texture,
             c.base_repeat_m,
             &c.surface_class,
@@ -437,5 +477,54 @@ mod tests {
         assert!(fallback("M_Printed").is_none());
         assert!(fallback("M_GND_WallPrinted").is_none());
         assert!(fallback("M_GND_LineYellow").is_none());
+    }
+
+    /// WERVIK (TEST) draws its ground from its own packed set: every Wervik road family (not the decal atlas) plus
+    /// the overlay layers the shader blends over any base, and every ground-blend material in the deployed
+    /// ground.glb resolves in it. Other maps keep Showhome's set.
+    #[test]
+    fn the_wervik_ground_arrays_hold_the_road_families_and_the_overlays() {
+        assert_eq!(array_set_for("wervik_test"), WERVIK_ARRAYS);
+        assert_eq!(array_set_for("showhome_v3"), SHOWHOME_ARRAYS);
+        let info = array_set(WERVIK_ARRAYS);
+        let kit: serde_json::Value =
+            serde_json::from_str(include_str!("../../../assets/maps/wervik/textures/manifest.json")).unwrap();
+        let roads = kit["materials"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(_, e)| e["group"] == "roads" && !e["alpha"].as_bool().unwrap_or(false))
+            .map(|(n, _)| n.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(roads.len(), 13);
+        for n in &roads {
+            assert!(info.materials.contains_key(n), "{n} is packed");
+        }
+        assert!(!info.materials.contains_key("wv_road_markings"));
+        assert_eq!(info.macro_layer, info.colour_rows);
+        assert_eq!(info.height_rows, info.colour_rows + 1);
+        let depth = depth_params(SurfaceDepthData::embedded().quality.high, SurfaceDepthData::embedded().ground);
+        let p = params(info, "wv_setts_rows", 2.4, "hard", Color::WHITE, depth).unwrap();
+        assert_eq!(p.indices.x, info.materials["wv_setts_rows"].index);
+        assert_eq!(p.indices.y, info.materials["worn_dirt"].index);
+        assert!((p.heights.x - 0.030).abs() < 1e-6);
+        for class in ["hard", "lawn", "earth"] {
+            assert!(params(info, "wv_asphalt_worn", 6., class, Color::WHITE, depth).is_some(), "{class}");
+        }
+        let root = crate::config::assets_root();
+        let bytes = std::fs::read(root.join("maps/wervik/ground.glb")).unwrap();
+        let json = vetf_sim::build_mode::collision::glb_json(&bytes).unwrap();
+        let mut blended = 0;
+        for m in json["materials"].as_array().unwrap() {
+            let Some(text) = m["extras"]["showhome_ground_blend"].as_str() else { continue };
+            let c: GroundContract = serde_json::from_str(text).unwrap();
+            assert!(params(info, &c.base_texture, c.base_repeat_m, &c.surface_class, Color::WHITE, depth).is_some());
+            assert!(m["pbrMetallicRoughness"].get("baseColorTexture").is_none(), "drawn from the arrays only");
+            blended += 1;
+        }
+        assert!(blended >= 10, "{blended} ground-blend materials");
+        for kind in ["albedo", "normal", "orm", "height"] {
+            assert!(root.join(format!("{}/{kind}_array.png", ARRAY_SETS[WERVIK_ARRAYS].0)).is_file());
+        }
     }
 }

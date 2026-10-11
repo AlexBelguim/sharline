@@ -160,7 +160,7 @@ folder).
 | Space / Enter (dead) | Death screen: RESPAWN once the timer is out. L opens LOADOUT; Esc the match menu |
 
 ### Command line (automation and testing)
-`val_etf [--host showhome|showhome_v3|range [--live] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME] [--port PORT] [--width W --height H]
+`val_etf [--host showhome|showhome_v3|wervik_test|range [--live] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME] [--port PORT] [--width W --height H]
 [--screenshot PATH --screenshot-after S] [--exit-after S] [--bot] [--yaw DEG] [--bots N]
 [--weapon ID] [--ammo AMMO | --mags std,ap2,..] [--armor PRESET] [--attach A,B]
 [--demo-ui reload|heal|heal-region|hud|menu-join|menu-join-ip|menu-host]`
@@ -177,6 +177,9 @@ folder).
 - `--host showhome_v3 --live` starts the current four-home TDM preview. Use the same staged kit on host and
   joiners; asset-hash enforcement is pending. Reference placements are read fresh each session and user RONs
   remain untouched. The construction campus is excluded from this preview.
+- `--host wervik_test` opens WERVIK (TEST), a made-up street block from the Wervik town kit (TDM or `--mode ffa`;
+  `game/assets/maps/wervik/`, staged by `assets/maps/wervik/deploy.py`). Every map HOST GAME offers is listed in
+  `assets/data/maps.ron`.
 - `--demo-ui settings-gameplay|settings-mouse|settings-keybinds|settings-video|settings-audio|settings-hud` opens
   that Settings tab from the main menu. `--demo-ui esc|esc-stop|esc-restart` opens the ESC menu or one of its
   confirms over a hosted match. `ads` holds aim down sights (`sprint` / `sprint-ads` hold sprint, and aim, for a

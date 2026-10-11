@@ -344,7 +344,7 @@ fn spawn_level(
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
         // still uses these brushes for collision; drawing them too would obscure the kit with boxes.
         commands.spawn((
-            if crate::showhome_v3::is_v3(&level.name) {
+            if crate::showhome_v3::is_v3(&level.name) || crate::showhome_v3::is_wervik(&level.name) {
                 crate::showhome_v3::preview_sun()
             } else {
                 DirectionalLight {

@@ -566,4 +566,25 @@ mod tests {
         app.update();
         assert_eq!(app.world().get::<AmbientLight>(cam).map(|l| l.brightness), Some(5.0));
     }
+
+    /// WERVIK (TEST)'s two open shops are interiors: each shop's ground floor (the map's layout report) is inside its
+    /// volume, its back half is all interior light, and the street in front of it is outdoors.
+    #[test]
+    fn the_wervik_shops_are_interiors() {
+        let data = InteriorData::embedded();
+        let volumes = &data.map("WERVIK_TEST").expect("wervik_test is listed").volumes;
+        let path = crate::config::assets_root().join("maps/wervik/layout.json");
+        let layout: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let shops = layout["shops"].as_array().unwrap();
+        assert_eq!(volumes.len(), shops.len());
+        for (v, shop) in volumes.iter().zip(shops) {
+            let r: Vec<f32> = shop["interior"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect();
+            for k in 0..3 {
+                assert!(v.min[k] <= r[k] + 0.06 && v.max[k] >= r[k + 3] - 0.06, "{}: axis {k}", v.name);
+            }
+            let back = Vec3::new(r[0] + 1.0, r[4] - 1.0, 1.7);
+            assert_eq!(v.weight_at(back), 1.0, "{}: the back of the shop", v.name);
+            assert_eq!(v.weight_at(Vec3::new(back.x, r[1] - 1.5, 1.7)), 0.0, "{}: the street", v.name);
+        }
+    }
 }

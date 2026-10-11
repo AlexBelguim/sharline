@@ -64,11 +64,13 @@ fn access_enabled(_: JoinAccess) -> bool {
 
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
-const MAPS: [(&str, &str); 5] = [
+/// MAP's segments, in order (their entries in the map registry, `data/maps.ron`).
+const MAPS: [(&str, &str); 6] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),
     ("extraction", "EXTRACTION (WIP)"),
+    ("wervik_test", "WERVIK (TEST)"),
     ("range", "Gun range"),
 ];
 
@@ -1013,6 +1015,23 @@ mod tests {
         assert!(
             create_help_map(&vetf_sim::GameData::embedded(), MatchMode::Tdm, "showhome_v3").contains("Team Deathmatch")
         );
+    }
+
+    /// HOST GAME's maps are the registry's (`data/maps.ron`), in its order and with its titles; WERVIK (TEST) is
+    /// one, and plays team deathmatch and free-for-all.
+    #[test]
+    fn host_game_lists_the_registry_maps_with_wervik() {
+        use vetf_sim::maps::registry::{MapMode, MapRegistry};
+        let registry = MapRegistry::embedded();
+        let listed = MAPS.iter().map(|(id, title)| (id.to_string(), title.to_string())).collect::<Vec<_>>();
+        let registered = registry.maps.iter().map(|m| (m.id.clone(), m.title.clone())).collect::<Vec<_>>();
+        assert_eq!(listed, registered);
+        let i = map_index("wervik_test");
+        assert_eq!(MAPS[i], ("wervik_test", "WERVIK (TEST)"));
+        assert_eq!(registry.get("wervik_test").unwrap().modes, vec![MapMode::Tdm, MapMode::Ffa]);
+        assert_eq!(crate::server::mode_for_map("wervik_test", MatchMode::Ffa), MatchMode::Ffa);
+        assert_eq!(crate::showhome_v3::map_title("WERVIK_TEST"), "WERVIK (TEST)");
+        assert_eq!(copy::mode_map_label("wervik_test", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
     }
 
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as
