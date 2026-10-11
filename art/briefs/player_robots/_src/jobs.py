@@ -296,6 +296,139 @@ MOD = {
                   "silhouette."),
 }
 
+# ---------------------------------------------------------------- round 4: the game's painted style, colourways, skins
+# User: "a great base but too basic". Every frame gets the painted hero-shooter finish of the guns and props (painted
+# panels, a darker trim colour, worn metal edges, readable decals, one strong accent), a signature colourway, three
+# alternates, and the screen-face frame a skin sheet of socketed props plus texture swaps.
+STYLE2 = ("Stylized 3D character art in a painted hero-shooter game style: clean hard-surface shapes with generous "
+          "chamfered bevels and crisp edge highlights, hand-painted materials with rich material breakup: painted "
+          "armour panels in the main colour, a darker trim colour on panel borders and frames, bare gunmetal on "
+          "joints and plate edges with light stylized wear and small paint chips. Readable decals: panel stripes, "
+          "blank number plates showing only plain bar shapes, small hazard chevrons and simple maintenance marks. "
+          "One strong accent colour. Soft colour gradients, grounded near-future design, not cyberpunk, no neon, "
+          "original design. Plain light grey studio background, soft even lighting. No text, no letters, no digits, "
+          "no logos, no weapons.")
+
+# Frame -> (body text, shape text, signature colourway, three alternates). Shapes come from the picked round 1-3
+# designs; the hover frame uses round 3's own body plan; C uses the C3 redesign (slate + safety yellow).
+FRAMES = {
+    "A": (BODY,
+          "Frame 'android': a slim, athletic, fully mechanical chassis with sculpted shell plates over gunmetal "
+          "joints and a graphite inner frame at the waist, neck and inner elbows, segmented fingers. The head is a "
+          "smooth rounded shell with a sculpted faceplate crossed by one thin horizontal visor slit, a single glowing "
+          "light strip, and a round sensor ring on the side of the head.",
+          "bone-white painted panels with graphite trim bands, a teal stripe down the chest, a teal visor strip, a "
+          "blank teal number plate on one shoulder and small hazard chevrons on the forearms",
+          ["graphite panels with gunmetal trim and coral stripes and lights",
+           "sand panels with olive trim and teal stripes and lights",
+           "charcoal panels with bone-white trim and ice-blue stripes and lights"]),
+    "F1": (BODY,
+           "Frame 'friendly screen-face': an approachable, cheerful robot with rounder proportions, soft rounded "
+           "shell plates with big bevels, slightly oversized rounded hands and feet. The head is a wide rounded "
+           "pebble shape with a short hood-like brim; its face is a black display screen showing two simple glowing "
+           "glyph eyes shaped like happy arcs; small round speaker discs on the sides of the head.",
+           "warm sand painted panels with charcoal trim, coral forearm and shin plates, coral glyph eyes and a coral "
+           "racing stripe over the top of the head",
+           ["bone-white panels with graphite trim and teal plates and teal eyes",
+            "olive panels with sand trim and coral plates and coral eyes",
+            "charcoal panels with coral trim and ice-blue eyes"]),
+    "F2": (BODY,
+           "Frame 'friendly lantern': a friendly, expressive robot with soft rounded proportions. The head is an "
+           "upright rounded lantern shape with a dark faceplate holding two thin separate bar screens: a wide "
+           "horizontal glowing eye bar and below it a small short glowing mouth bar; two short broad fins sweep "
+           "backwards from the sides of the head and stay below its top.",
+           "charcoal and ivory two-tone painted panels with ice-blue bar screens, ice-blue trim lines and hazard chevrons "
+           "on the shins",
+           ["bone-white panels with graphite trim and teal bar screens",
+            "coral panels with charcoal trim and bone-white bar screens",
+            "sand panels with graphite trim and teal bar screens"]),
+    "R": (BODY,
+          "Frame 'rear-view': a lean, alert scout robot. The head is a compact rounded shell whose face is a friendly "
+          "cluster of three small round optics of different sizes, like an insect's sensor array. Its gimmick is a bold rear camera on its upper back between the shoulder "
+          "blades: a protruding round lens pod in a raised housing, ringed in a bright glowing ring, looking "
+          "straight backwards, clearly visible from behind and from the side.",
+          "gunmetal-grey painted panels with bone-white trim, a bright teal ring around the rear lens, teal sensor "
+          "lights and teal stripes on the shoulders",
+          ["charcoal panels with sand trim and a coral lens ring",
+           "bone-white panels with graphite trim and a teal lens ring",
+           "sand panels with charcoal trim and a coral lens ring"]),
+    "H": (BODY_HOVER2,
+          "Frame 'hover': its core is a smooth egg-shaped body; below it the body narrows like a spinning top into "
+          "a short cone that ends in the thruster nozzle, and a thin gyro stabiliser ring orbits its waist. The "
+          "head is a rounded hood around one big round camera lens with a visible iris aperture ring, curious and "
+          "friendly, no screen.",
+          "ivory painted panels with sand trim and graphite bands, a coral-lit lens ring, a coral exhaust glow and coral "
+          "stripes on the gyro ring",
+          ["graphite panels with gunmetal trim and a teal exhaust glow",
+           "sand panels with charcoal trim and a coral exhaust glow",
+           "charcoal panels with bone-white trim and an ice-blue exhaust glow"]),
+    "C": (BODY,
+          "Frame 'work-frame': a lean but sturdy salvaged dock-worker robot built on an exposed graphite tube frame "
+          "with bolted plates, chipped paint, scuffs and a few patched panels. Asymmetric shoulders: the right "
+          "shoulder carries a compact boxy hydraulic lifting housing with a short piston, the left is a bare round "
+          "joint with a small cap plate. A flat chest plate with a rectangular cut-out, a narrow waist, sturdy "
+          "shins with toe caps. The head is a short wide work-lamp housing with a wire cage over two round lamp "
+          "eyes, and nothing on top of it.",
+          "slate blue-grey painted panels with graphite trim, safety-yellow lifting housing and forearms with "
+          "black hazard chevrons, warm white lamp eyes",
+          ["clay-red panels with graphite trim and bone-white lamp eyes",
+           "bone-white panels with graphite trim and coral hazard chevrons",
+           "charcoal panels with gunmetal trim and teal hazard chevrons"]),
+}
+
+COLOURS = ("Colourway sheet: the same robot design shown four times side by side in front three-quarter view, "
+           "identical shapes, identical size and the same relaxed A-pose, with empty space above each head, each "
+           "in a different paint scheme. From left to right: (1) {0}; (2) {1}; (3) {2}; (4) {3}.")
+
+# Skins on F1: socketed props (head top, face, neck, back, shoulders) plus texture swaps.
+SKIN_BASE = ("Skin sheet: the same friendly robot shown four times side by side in front three-quarter view, "
+             "identical body shapes, identical size and the same relaxed standing pose, each wearing a different "
+             "cosmetic skin. The robot has rounder proportions, soft rounded shell plates, slightly oversized rounded "
+             "hands and feet, and a wide rounded pebble-shaped head whose face is a black display screen showing two "
+             "glowing glyph eyes shaped like happy arcs.")
+SKINS = {
+    "SK1": ("From left to right: (1) outlaw: a sand-coloured felt cowboy hat with a curled brim sits on its head, "
+            "and a coral bandana is tied over the lower edge of its screen, dusty sand paint; (2) punk: a mohawk "
+            "crest of bristling coral cable fins runs front to back along the top of its head, and its graphite "
+            "plates are tagged with abstract spray-paint swooshes, drips and stars, no letters; (3) hot rod: a "
+            "glossy charcoal paint job with a bold orange-to-coral flame print licking back from the chest and "
+            "the forearms; (4) roadworks: a small orange traffic-cone hat on its head and yellow-and-black hazard "
+            "tape wrapped around its forearms and shins over bone-white paint."),
+    "SK2": ("From left to right: (1) woodland: a camouflage paint job of olive, sand and charcoal blotches, and a "
+            "chunky knitted scarf around its neck; (2) racer: a bone-white racing livery with two bold teal racing "
+            "stripes running over the head and down the chest, and a blank round number disc on the chest; (3) "
+            "sticker bomb: graphite plating covered in many small colourful stickers shaped like stars, hearts, "
+            "arrows and smiley faces, no text, and two short springy antenna bobbles on the sides of its head; "
+            "(4) trinkets: a teal paint job and a small backpack hung with dangling trinkets, a little plush toy, "
+            "charms and a keychain."),
+}
+
+M2 = {
+    "M2_upgrade": ("Progression sheet: the same slim android robot shown three times side by side at exactly the "
+                   "same height, build and silhouette size, full body in front three-quarter view in a relaxed "
+                   "A-pose, empty space above each head. Its body is built like a jointed artist's mannequin from "
+                   "separate rigid parts with compact mechanical joints, and its head is a smooth rounded shell "
+                   "with a blank faceplate and a round sensor ring on the side. Left, level one, the plain frame: a "
+                   "bare graphite skeletal chassis with exposed gunmetal joints and frame struts and only a few flat "
+                   "matte grey primer plates on the chest, forearms and shins, no decals, no accent lights. Middle, "
+                   "level two: a full set of bone-white painted shell plates with graphite trim and a few teal "
+                   "stripes. Right, level three, the upgraded frame: the same plates with crisp layered trim edges, "
+                   "polished gunmetal edges, teal accent stripes and glowing teal joint rings, blank number plates, "
+                   "hazard chevrons and service marks, still exactly the same size and silhouette."),
+    # The six face types, one per frame (user: not every robot gets a full screen face).
+    "M2_heads": ("Design sheet of six interchangeable robot heads that fit the same neck joint, in two rows of three, "
+                 "all the same size in front three-quarter view, each on an identical short gunmetal neck stub, all "
+                 "with bone-white painted shells, graphite trim, worn metal edges and teal accent light. Top row: "
+                 "a smooth rounded head with a sculpted faceplate crossed by one thin horizontal glowing visor slit; "
+                 "a wide pebble head with a short brim whose whole face is a black display screen with two glyph "
+                 "eyes shaped like happy arcs; an upright lantern head with a dark faceplate holding a wide glowing "
+                 "eye bar and a separate small mouth bar below it, with two short swept-back fins. Bottom row: a "
+                 "compact rounded head whose face is a friendly cluster of three small round optics of different "
+                 "sizes; a rounded hood around one big round camera lens with a visible iris aperture ring; a short "
+                 "wide work-lamp head with a wire cage over two round lamp eyes. Robot heads only, no human features, "
+                 "nothing rising above the heads."),
+}
+
 W_V, H_V = 896, 1344       # single views, portrait
 W_T, H_T = 1792, 1024      # turnarounds, three figures; sheets
 SEEDS = [11, 12]
@@ -322,6 +455,16 @@ def all_jobs():
         jobs[f"{d}_hero"] = dict(prompt=f"{VIEW['hero']} {body} {DIR[d]} {STYLE}", w=W_V, h=H_V)
     for k, text in MOD.items():
         jobs[k] = dict(prompt=f"{text} {SHEET}", w=W_T, h=H_T)
+    # round 4 (painted style)
+    for f, (body, shape, sig, alts) in FRAMES.items():
+        turn = TURN_FLY if body is BODY_HOVER2 else TURN
+        jobs[f"P{f}_turn"] = dict(prompt=f"{turn} {body} {shape} Signature paint scheme: {sig}. {STYLE2}",
+                                  w=W_T, h=H_T)
+        jobs[f"P{f}_col"] = dict(prompt=f"{COLOURS.format(sig, *alts)} {body} {shape} {STYLE2}", w=W_T, h=H_T)
+    for k, text in SKINS.items():
+        jobs[k] = dict(prompt=f"{SKIN_BASE} {text} {STYLE2}", w=W_T, h=H_T)
+    for k, text in M2.items():
+        jobs[k] = dict(prompt=f"{text} {STYLE2}", w=W_T, h=H_T)
     return jobs
 
 

@@ -34,9 +34,35 @@
         ["raw/F2_turn_s12", "F2_lantern_turnaround_s12", "F2 turnaround s12"]],
        [["raw/F2_hero_s11", "F2_lantern_hero_s11", "F2 hero s11"], ["raw/F2_hero_s12", "F2_lantern_hero_s12", "F2 hero s12"]]
      ]},
-    {"out": "_R_rearview", "folder": "frames",
-     "title": "R, rear-view frame: a second camera on the back of the head (the player's rear-view mirror)",
+    {"out": "_C2_workframe", "folder": "C_workframe",
+     "title": "C redesign (round 3): new palettes, heads and shoulders, still salvaged and utilitarian",
      "rows": [
+       [["raw/C3_turn_s11", "C3_slate_turnaround_s11", "C3 s11: slate + safety yellow, caged twin-lamp head"],
+        ["raw/C3_turn_s12", "C3_slate_turnaround_s12", "C3 s12 (small antenna: drop it, the halo goes there)"]],
+       [["raw/C4_turn_s11", "C4_clay_turnaround_s11", "C4 s11: clay + graphite, bucket head with three lights"],
+        ["raw/C4_turn_s12", "C4_clay_turnaround_s12", "C4 s12"]]
+     ]},
+    {"out": "_F1_expressions", "folder": "frames",
+     "title": "F1 screen-face expressions (glyph eyes only): happy, calm, surprised, determined, sleepy, dizzy",
+     "rows": [
+       [["raw/F_faces_s11", "F1_expressions_s11", "s11"], ["raw/F_faces_s12", "F1_expressions_s12", "s12"]]
+     ]},
+    {"out": "_H2_hover", "folder": "frames",
+     "title": "Hover frame round 3: built to hover (core body, tapered thruster), plus the ball-roller fallback",
+     "rows": [
+       [["raw/H2_turn_s11", "H2_hover_turnaround_s11", "H2 s11: egg core, nozzle and exhaust, compact"],
+        ["raw/H2_turn_s12", "H2_hover_turnaround_s12", "H2 s12"]],
+       [["raw/H2_hero_s11", "H2_hover_hero_s11", "H2 hero s11"], ["raw/H2_hero_s12", "H2_hover_hero_s12", "H2 hero s12 (gyro ring)"],
+        ["raw/H3_hero_s11", "H3_teardrop_hero_s11", "H3 teardrop + fins s11"], ["raw/H3_hero_s12", "H3_teardrop_hero_s12", "H3 hero s12"]],
+       [["raw/H4_turn_s11", "H4_roller_turnaround_s11", "H4 ball-roller fallback s11"],
+        ["raw/H4_turn_s12", "H4_roller_turnaround_s12", "H4 s12"]],
+       [["raw/H3_turn_s11", "H3_teardrop_turnaround_s11_rejected", "H3 turnaround s11, REJECTED: the generator gave it legs with jet boots"]]
+     ]},
+    {"out": "_R_rearview", "folder": "frames",
+     "title": "R, rear-view frame: a second camera that looks backwards (the player's rear-view mirror)",
+     "rows": [
+       [["raw/R3_turn_s11", "R3_rearview_turnaround_s11", "R3 s11: the rear camera moved to the upper back, ringed teal: reads from behind"],
+        ["raw/R3_turn_s12", "R3_rearview_turnaround_s12", "R3 s12: the same as a square screen with a lens ring"]],
        [["raw/R_rear34_s11", "R_rearview_rear34_s11", "R back 3/4 s11: the rear lens reads"],
         ["raw/R_rear34_s12", "R_rearview_rear34_s12", "R back 3/4 s12"]],
        [["raw/R_turn_s11", "R_rearview_turnaround_s11", "R turnaround s11: no rear lens drawn from behind"],
