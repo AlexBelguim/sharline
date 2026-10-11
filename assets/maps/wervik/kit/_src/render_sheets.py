@@ -8,6 +8,7 @@ The material swatches use exactly the Showhome v3 family sheet scene (Cycles CPU
 camera az 150, 400 x 284 tiles, metre UVs at each family repeat), so the two sheets compare 1:1.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -148,7 +149,7 @@ for job in cfg['jobs']:
     elif job['kind'] == 'decal':
         under = material('under', job['under'], 6.0)
         box(2.6, 2.6, .12, 6.0, under)
-        b = box(2.6, 2.6, .002, job['repeat'] * .5, mat, .12)
+        b = box(2.6, 2.6, .002, job['repeat'] * .5, mat, .126)
         target, dist, elev = Vector((0, 0, .1)), 4.6, 42
     else:
         box(2.6, 2.6, .12, job['repeat'], mat)
@@ -202,7 +203,9 @@ def materials(names=None, samples=40):
         if e.get('tiling') == 'u_only':
             j['v0'] = .45   # damp strips: show them above a 0.45 m plinth line, as on a wall
         jobs.append(j)
-    cfg = dict(jobs=jobs, w=400, h=284, samples=samples, cam_az=150)
+    redo = set(filter(None, os.environ.get('WV_SHEET_REDO', '').split(',')))
+    todo = [j for j in jobs if j['name'] in redo or not Path(j['out']).exists()] if os.environ.get('WV_SHEET_REUSE')         else jobs
+    cfg = dict(jobs=todo, w=400, h=284, samples=samples, cam_az=150)
     (tmp / 'cfg.json').write_text(json.dumps(cfg), encoding='utf-8')
     (tmp / 'sheet.py').write_text(BLENDER_SCRIPT, encoding='utf-8')
     subprocess.run([BLENDER, '-b', '--factory-startup', '-P', str(tmp / 'sheet.py'), '--', str(tmp / 'cfg.json')],

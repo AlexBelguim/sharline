@@ -136,9 +136,76 @@ base is solid. **Slide-only gap:** `door_shutter_half` is jammed 1.10 m up (a de
 <!-- pieces:begin (written by _src/build_kit.py) -->
 | Piece | Category | Size x/y/z m | Triangles | COL volumes | phys |
 |---|---|---|---:|---:|---|
+| `wall_gf_1w` | walls | 2.025 / 0.3 / 3.3 | 144 | 4 | brick |
+| `wall_uf_1w` | walls | 2.025 / 0.3 / 3 | 118 | 4 | brick |
 | `wall_gf_2w` | walls | 4.05 / 0.3 / 3.3 | 256 | 7 | brick |
+| `wall_uf_2w` | walls | 4.05 / 0.3 / 3 | 230 | 7 | brick |
+| `wall_gf_3w` | walls | 6.075 / 0.3 / 3.3 | 368 | 10 | brick |
+| `wall_uf_3w` | walls | 6.075 / 0.3 / 3 | 342 | 10 | brick |
+| `wall_gf_door` | walls | 2.025 / 0.3 / 3.3 | 182 | 5 | brick, concrete |
+| `wall_gf_carriage` | walls | 3.375 / 0.3 / 3.3 | 226 | 3 | brick |
+| `wall_gf_blank_1g` | walls | 0.675 / 0.3 / 3.3 | 32 | 1 | brick |
+| `wall_uf_blank_1g` | walls | 0.675 / 0.3 / 3 | 6 | 1 | brick |
+| `wall_gf_blank_2g` | walls | 1.35 / 0.3 / 3.3 | 32 | 1 | brick |
+| `wall_uf_blank_2g` | walls | 1.35 / 0.3 / 3 | 6 | 1 | brick |
+| `plinth_course` | walls | 0.675 / 0.36 / 0.45 | 24 | 1 | concrete |
 | `win_sash` | windows | 1.05 / 0.2 / 2.025 | 752 | 1 | glass |
+| `win_sash_broken` | windows | 1.05 / 0.2 / 2.025 | 788 | 1 | glass |
+| `win_casement` | windows | 1.05 / 0.2 / 2.025 | 752 | 1 | glass |
+| `win_casement_broken` | windows | 1.05 / 0.2 / 2.025 | 708 | 1 | glass |
+| `win_sash_curtain` | windows | 1.05 / 0.2 / 2.025 | 848 | 1 | glass |
+| `win_boarded` | windows | 1.05 / 0.2 / 2.025 | 892 | 1 | wood_thin |
+| `door_front` | doors | 1.05 / 0.2 / 2.775 | 1240 | 1 | wood_thin |
+| `door_front_red` | doors | 1.05 / 0.2 / 2.775 | 1240 | 1 | wood_thin |
+| `door_front_ajar` | doors | 1.05 / 0.2 / 2.775 | 1252 | 1 | wood_thin |
+| `door_front_boarded` | doors | 1.05 / 0.2 / 2.775 | 1472 | 2 | wood_thin |
+| `door_carriage` | doors | 2.4 / 0.2 / 2.925 | 928 | 1 | wood_thin |
+| `door_shutter` | doors | 2.4 / 0.2 / 2.925 | 188 | 1 | sheet_metal |
+| `door_shutter_half` | doors | 2.4 / 0.2 / 2.925 | 188 | 1 | sheet_metal |
+| `shop_front_4` | shop | 4.05 / 0.3 / 3.3 | 2380 | 10 | glass, wood_thick, wood_thin |
+| `shop_front_6` | shop | 6.075 / 0.3 / 3.3 | 2736 | 13 | glass, wood_thick, wood_thin |
+| `shop_front_4_broken` | shop | 4.05 / 0.3 / 3.3 | 2380 | 9 | glass, wood_thick, wood_thin |
+| `shop_front_6_shuttered` | shop | 6.075 / 0.3 / 3.3 | 3300 | 16 | glass, sheet_metal, wood_thick, wood_thin |
+| `shop_awning_4` | shop | 4.05 / 1.7 / 0.8 | 624 | 1 | fabric |
+| `shop_awning_4_torn` | shop | 4.05 / 1.7 / 0.8 | 574 | 1 | fabric |
+| `shop_awning_6` | shop | 6.075 / 1.7 / 0.8 | 840 | 1 | fabric |
+| `shop_awning_6_torn` | shop | 6.075 / 1.7 / 0.8 | 760 | 1 | fabric |
+| `shop_sign_projecting` | shop | 0.12 / 0.9 / 0.9 | 384 | 1 | wood_thin |
+| `gable_pitched_4` | gables | 4.05 / 0.3 / 2.325 | 596 | 2 | brick |
+| `gable_stepped_4` | gables | 4.05 / 0.3 / 2.325 | 702 | 5 | brick |
+| `gable_spout_4` | gables | 4.05 / 0.3 / 3.169 | 1548 | 18 | brick |
+| `gable_pitched_6` | gables | 6.075 / 0.3 / 3.337 | 596 | 2 | brick |
+| `gable_stepped_6` | gables | 6.075 / 0.3 / 3.675 | 918 | 9 | brick |
+| `gable_spout_6` | gables | 6.075 / 0.3 / 4.312 | 1548 | 18 | brick |
+| `roof_eaves_4` | roofs | 4.05 / 9.7 / 4.8 | 328 | 1 | cladding |
+| `roof_eaves_6` | roofs | 6.075 / 9.7 / 4.8 | 468 | 1 | cladding |
+| `roof_gablefront_4` | roofs | 4.05 / 9 / 2.025 | 692 | 2 | cladding |
+| `roof_gablefront_6` | roofs | 6.075 / 9 / 3.0375 | 692 | 2 | cladding |
+| `cornice_4` | details | 4.05 / 0.75 / 0.6 | 232 | 1 | wood_thick |
+| `cornice_6` | details | 6.075 / 0.75 / 0.6 | 304 | 1 | wood_thick |
+| `eaves_4` | details | 4.05 / 0.5 / 0.3 | 572 | 1 | wood_thin |
+| `eaves_6` | details | 6.075 / 0.5 / 0.3 | 836 | 1 | wood_thin |
+| `string_course` | details | 0.675 / 0.35 / 0.15 | 16 | 0 |  |
+| `dormer_pitched` | details | 1.35 / 2.2 / 2.1 | 312 | 1 | cladding |
+| `dormer_flat` | details | 1.35 / 2.2 / 2.1 | 316 | 1 | cladding |
+| `dormer_pitched_broken` | details | 1.35 / 2.2 / 2.1 | 312 | 1 | cladding |
+| `chimney_stack` | details | 0.9 / 0.5 / 2.3 | 380 | 1 | brick |
+| `downpipe_3m` | details | 0.12 / 0.12 / 3 | 132 | 0 |  |
+| `downpipe_hopper` | details | 0.36 / 0.4 / 0.5 | 100 | 0 |  |
+| `downpipe_shoe` | details | 0.12 / 0.3 / 0.3 | 72 | 0 |  |
+| `corner_gf` | corners | 0.675 / 0.675 / 3.3 | 760 | 2 | brick |
+| `corner_uf` | corners | 0.675 / 0.675 / 3 | 676 | 2 | brick |
+| `corner_chamfer_gf` | corners | 0.9546 / 0.9546 / 3.3 | 194 | 4 | brick |
+| `corner_chamfer_uf` | corners | 0.9546 / 0.9546 / 3 | 118 | 4 | brick |
 | `lamp_post` | street | 0.6 / 0.6 / 4.3 | 744 | 3 | metal_heavy |
+| `lamp_wall` | street | 0.3 / 0.7 / 0.9 | 316 | 1 | metal_heavy |
+| `bollard_iron` | street | 0.22 / 0.22 / 0.95 | 276 | 1 | metal_heavy |
+| `bollard_stone` | street | 0.3 / 0.3 / 0.6 | 60 | 1 | concrete |
+| `bench` | street | 1.8 / 0.7 / 0.85 | 352 | 2 | wood_thin |
+| `planter` | street | 1 / 1 / 0.6 | 232 | 1 | concrete |
+| `bike_rack` | street | 2 / 0.1 / 0.8 | 620 | 3 | metal_heavy |
+| `iron_fence_2m` | street | 2 / 0.3 / 1.55 | 1056 | 2 | concrete, metal_heavy |
+| `iron_fence_post` | street | 0.4 / 0.4 / 1.9 | 164 | 2 | concrete, metal_heavy |
 <!-- pieces:end -->
 
 ### Assembling a terraced house

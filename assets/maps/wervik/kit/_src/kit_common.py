@@ -89,6 +89,7 @@ MAT = {
     'soil': (None, 'soil', (.06, .045, .035), .95, 0, {}),
     'shelf': (None, 'wood_thin', (.20, .15, .10), .7, 0, {}),
     'galv': (None, 'metal_heavy', (.42, .44, .45), .42, .8, {}),
+    'foliage': (None, 'foliage_dense', (.10, .16, .05), .9, 0, {}),
 }
 SKINS = {  # facade skins (one per house): swapped onto the 'brick' slot by the assembler
     'red_flemish': 'wv_brick_red_flemish', 'red_stretcher': 'wv_brick_red_stretcher',

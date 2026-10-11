@@ -121,7 +121,8 @@ def main():
         if 'foliage' in P.meta:
             f = P.meta['foliage']
             fo = K.bc.box(f['name'], [h - l for h, l in zip(f['hi'], f['lo'])],
-                          loc=[(h + l) / 2 for h, l in zip(f['hi'], f['lo'])], mat=K.mat('dark'))
+                          loc=[(h + l) / 2 for h, l in zip(f['hi'], f['lo'])], mat=K.mat('foliage'))
+            fo.data.uv_layers.new(name='UVMap')
             fo['foliage'] = f['foliage']
             fo['density'] = f['density']
             fo['tint'] = f['tint']
