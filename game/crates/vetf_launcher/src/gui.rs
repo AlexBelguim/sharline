@@ -646,13 +646,21 @@ impl App {
                     ui.label(RichText::new(w).color(BAD));
                 }
             }
-            let zip = self.friend_zip.lock().ok().and_then(|z| z.clone());
+            // The zip built this session, else one built earlier (it stays in the repo's dist folder), so its path
+            // keeps showing for the next friend.
+            let zip = self.friend_zip.lock().ok().and_then(|z| z.clone()).or_else(|| {
+                let built = repo.join("dist").join("SHARDLINE-Launcher.zip");
+                built.is_file().then_some(built)
+            });
             if let Some(zip) = zip {
                 ui.horizontal(|ui| {
-                    ui.label("Friend launcher:");
+                    ui.label("Friend launcher (send once to each new friend):");
                     ui.monospace(zip.display().to_string());
                     if ui.small_button("Open folder").clicked() {
                         let _ = publish::open_folder(zip.parent().unwrap_or(Path::new(".")));
+                    }
+                    if ui.small_button("Copy path").clicked() {
+                        ui.ctx().copy_text(zip.display().to_string());
                     }
                 });
             }
