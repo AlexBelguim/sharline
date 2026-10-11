@@ -47,12 +47,13 @@ ROOMS = [
 
 # Consoles / interactables: (x, y, marker label, short text)
 CONSOLES = [
-    (1.4, 0.0, "F", "flight console"),
+    (1.2, -1.7, "F", "flight console"),
     (4.4, 2.9, "C", "comms"),
     (4.4, -2.9, "L", "ship's log"),
     (14.0, -4.4, "K", "locker"),
-    (8.5, 4.4, "", ""),
-    (24.0, 3.5, "R", "range console"),
+    (13.5, 4.3, "B", ""),
+    (10.6, -3.3, "S", "sofa"),
+    (23.4, 0.0, "G", ""),
 ]
 
 SEATS = [(2.4, 0.0, "pilot seat"), (3.2, 1.9, "co-pilot")]
@@ -95,31 +96,33 @@ def main():
     ax.text(3.0, -1.5, "1  COCKPIT", ha="center", va="center", fontsize=8.5, weight="bold", zorder=6)
     ax.text(13.3, -1.8, "6  LOCKER", ha="center", va="center", fontsize=8.5, weight="bold", zorder=6)
 
-    # Cargo hold range detail.
-    ax.text(27.8, 4.5, "9  CARGO HOLD  =  GUN RANGE", ha="center", va="center", fontsize=9, weight="bold",
+    # Cargo hold: cargo storage with ONE improvised practice lane between the crate stacks.
+    # (The full gun range lives on its own moon, reached from the flight console.)
+    ax.text(27.6, 4.5, "9  CARGO HOLD  (storage)", ha="center", va="center", fontsize=9, weight="bold",
             color=C["ink"], zorder=6)
-    ax.text(27.8, 3.85, "10 x 10 m, 5 m high, ramp at the tail", ha="center", fontsize=6.8, color=C["ink"], zorder=6)
-    ax.add_patch(Rectangle((23.0, -3.2), 0.7, 6.0, facecolor=C["slate"], edgecolor=C["ink"], lw=0.8, zorder=4))
-    ax.text(23.35, -3.65, "shooting\ncounter", fontsize=6.3, ha="center", va="top", zorder=6)
-    for i, yc in enumerate((-2.2, 0.0, 2.2)):
-        ax.plot([23.7, 31.6], [yc - 1.1, yc - 1.1], color=C["ink"], lw=0.5, ls=(0, (4, 3)), zorder=4)
-        for xt in (28.0, 31.0):
-            ax.add_patch(Rectangle((xt - 0.1, yc - 0.45), 0.2, 0.9, facecolor=C["clay"], edgecolor=C["ink"],
-                                   lw=0.6, zorder=5))
-    ax.plot([23.7, 31.6], [3.3, 3.3], color=C["ink"], lw=0.5, ls=(0, (4, 3)), zorder=4)
-    ax.text(28.0, -3.7, "5 m", fontsize=6.3, ha="center")
-    ax.text(31.0, -3.7, "8 m", fontsize=6.3, ha="center")
-    for (x0, y0, w, h) in ((24.4, -4.9, 2.4, 0.9), (29.5, -4.9, 2.4, 0.9)):
+    ax.text(27.6, 3.85, "10 x 10 m, 5 m high, ramp at the tail", ha="center", fontsize=6.8, color=C["ink"],
+            zorder=6)
+    crates = [(23.0, 1.4, 2.6, 2.0), (26.0, 1.4, 2.2, 2.0), (28.6, 1.4, 3.0, 2.0),
+              (23.0, -4.9, 2.6, 2.4), (26.0, -4.9, 2.6, 2.4), (29.0, -4.9, 2.6, 2.4), (24.6, -2.3, 1.2, 0.9),
+              (27.4, -2.3, 1.4, 0.9)]
+    for (x0, y0, w, h) in crates:
         ax.add_patch(Rectangle((x0, y0), w, h, facecolor=C["sand"], edgecolor=C["ink"], lw=0.6, hatch="//",
                                zorder=4))
-    ax.text(30.7, -5.35, "crates", fontsize=6, ha="center", color="white")
-    # Ramp and the long lanes out of the open ramp.
-    ax.add_patch(Rectangle((32.0, -3.0), 0.6, 6.0, facecolor=C["violet"], alpha=0.35, edgecolor=C["violet"],
-                           lw=1.2, zorder=4))
-    ax.annotate("", xy=(37.6, 0.0), xytext=(32.8, 0.0),
-                arrowprops=dict(arrowstyle="->", color=C["violet"], lw=1.6))
-    ax.text(33.0, 1.55, "ramp down behind a shield membrane:\ndrone targets out in space\nat 25 / 50 / 100 m",
-            fontsize=7, ha="left", va="center", color=C["violet"])
+    ax.text(27.3, -5.35, "crates and cases strapped down under nets", fontsize=6, ha="center", color="white")
+    # The lane: folding table at the near end, one target board on a stand before sandbags at the far end.
+    ax.add_patch(Rectangle((22.9, -1.1), 9.0, 2.2, facecolor="none", edgecolor=C["violet"], lw=1.0,
+                           ls=(0, (4, 3)), zorder=5))
+    ax.add_patch(Rectangle((23.1, -0.7), 0.6, 1.4, facecolor=C["slate"], edgecolor=C["ink"], lw=0.7, zorder=6))
+    ax.add_patch(Rectangle((31.0, -0.5), 0.25, 1.0, facecolor=C["clay"], edgecolor=C["ink"], lw=0.7, zorder=6))
+    ax.add_patch(Rectangle((31.35, -0.9), 0.5, 1.8, facecolor=C["slate"], edgecolor=C["ink"], lw=0.5, zorder=6))
+    ax.annotate("", xy=(30.8, 0.0), xytext=(24.0, 0.0),
+                arrowprops=dict(arrowstyle="->", color=C["violet"], lw=1.2), zorder=6)
+    ax.text(27.4, 0.38, "one practice lane, about 8 m", fontsize=6.6, ha="center", color=C["violet"], zorder=7)
+    ax.text(23.4, -1.45, "folding\ntable", fontsize=5.8, ha="center", va="top", zorder=7)
+    ax.text(31.2, -1.45, "target +\nsandbags", fontsize=5.8, ha="center", va="top", zorder=7)
+    # Ramp (closed).
+    ax.add_patch(Rectangle((32.0, -3.0), 0.6, 6.0, facecolor=C["slate"], edgecolor=C["ink"], lw=1.0, zorder=4))
+    ax.text(33.0, 0.0, "ramp\n(closed)", fontsize=6.8, ha="left", va="center", color=C["ink"])
 
     # Drop-pod hatch at the front of the hold (belly pod).
     ax.add_patch(Circle((22.0, 0.0), 0.75, facecolor="white", edgecolor=C["violet"], lw=1.4, ls="--", zorder=7))
@@ -131,11 +134,13 @@ def main():
         ax.add_patch(FancyBboxPatch((x - 0.35, y - 0.35), 0.7, 0.7, boxstyle="round,pad=0.05",
                                     facecolor=C["slate"], edgecolor=C["ink"], lw=0.7, zorder=7))
         ax.text(x + 0.62, y + 0.05, t, fontsize=6.2, ha="left", va="center", zorder=8)
-    # Menu camera.
-    ax.add_patch(Polygon([(5.3, 0.0), (5.75, -0.3), (5.75, 0.3)], closed=True, facecolor=C["ink"], zorder=8))
-    ax.plot([5.3, 0.2], [0.0, -2.2], color=C["ink"], lw=0.5, ls=":", zorder=7)
-    ax.plot([5.3, 0.2], [0.0, 2.2], color=C["ink"], lw=0.5, ls=":", zorder=7)
-    ax.text(5.6, -0.75, "menu camera", fontsize=6.0, ha="center", zorder=8)
+    # Boot camera: first person from the pilot seat's eye point, looking out of the canopy (no UI).
+    ax.add_patch(Polygon([(2.15, 0.0), (2.6, -0.3), (2.6, 0.3)], closed=True, facecolor="white",
+                         edgecolor=C["ink"], lw=0.6, zorder=9))
+    ax.plot([2.15, -0.3], [0.0, -3.0], color=C["violet"], lw=0.8, ls=":", zorder=7)
+    ax.plot([2.15, -0.3], [0.0, 3.0], color=C["violet"], lw=0.8, ls=":", zorder=7)
+    ax.text(3.9, -0.75, "boot camera (seat eye point,\nlooking out, no UI)", fontsize=5.8, ha="center", va="center",
+            color=C["violet"], zorder=8)
 
     # Lounge / galley / bunk contents.
     ax.add_patch(Rectangle((6.6, -4.8), 4.8, 0.8, facecolor=C["sage"], edgecolor=C["ink"], lw=0.6, zorder=4))
@@ -144,7 +149,7 @@ def main():
     ax.add_patch(Rectangle((6.3, 4.1), 3.4, 0.7, facecolor=C["slate"], edgecolor=C["ink"], lw=0.6, zorder=4))
     ax.text(8.0, 3.7, "counter, cooktop, kettle", fontsize=6.0, ha="center", va="center", zorder=6)
     ax.add_patch(Rectangle((10.3, 3.0), 2.2, 1.8, facecolor=C["cream"], edgecolor=C["ink"], lw=0.6, zorder=4))
-    ax.text(11.4, 2.3, "Rain's bunk\n(walk-mode spawn)", fontsize=6.0, ha="center", va="center", zorder=6)
+    ax.text(11.4, 2.3, "Rain's bunk", fontsize=6.0, ha="center", va="center", zorder=6)
     ax.add_patch(Rectangle((12.5, -4.9), 3.0, 0.6, facecolor=C["slate"], edgecolor=C["ink"], lw=0.6, zorder=4))
     ax.add_patch(Circle((15.2, -2.2), 0.5, facecolor="white", edgecolor=C["violet"], lw=1.0, zorder=4))
     ax.text(15.2, -3.2, "halo stand\n+ mirror pad", fontsize=5.8, ha="center", va="center", zorder=6)
@@ -163,8 +168,8 @@ def main():
             marker(ax, x, y, ch, t, side="above" if (y < -2 or y > 3.2) else "below")
 
     # Walking route from the pilot seat to the shooting counter.
-    ax.plot([3.0, 6.0, 22.8], [0.0, 0.0, 0.0], color=C["route"], lw=1.2, ls="--", zorder=5, alpha=0.8)
-    ax.text(14.0, 0.35, "pilot seat to range counter: about 21 m  =  3 s sprint, 8 s walk", fontsize=6.8,
+    ax.plot([3.0, 6.0, 21.2], [0.0, 0.0, 0.0], color=C["route"], lw=1.2, ls="--", zorder=5, alpha=0.8)
+    ax.text(14.0, 0.35, "pilot seat to the hold's practice lane: about 21 m  =  3 s sprint, 8 s walk", fontsize=6.8,
             ha="center", color=C["route"], zorder=6)
 
     # Side labels and scale.
@@ -174,26 +179,27 @@ def main():
     ax.text(32.6, -6.55, "TAIL / RAMP", ha="right", fontsize=8, weight="bold", color=C["slate"])
 
     # Legend.
-    legend = [("F", "Flight console = PLAY (star map: pick a destination, host or join, lobby)"),
-              ("C", "Comms console = FRIENDS (list, codes, invites, join)"),
-              ("L", "Ship's log = MATCH HISTORY"),
-              ("K", "Locker = LOADOUT (halo stand + mirror pad for the 3rd-person preview)"),
-              ("R", "Range console = range options (targets, lane distance, personal exact-ammo toggle)")]
+    legend = [("F", "Pilot seat: ship console on PLAY (star map > destination, mode, host / join, lobby)"),
+              ("C", "Comms console: ship console on FRIENDS"),
+              ("L", "Ship's log: ship console on HISTORY"),
+              ("K", "Locker + mirror pad: ship console on LOADOUT (3rd-person view of Rain + halo)"),
+              ("B", "Bunk: ship console on SETTINGS, or rest      S  Sofa: rest (idle view out of the porthole)"),
+              ("G", "Practice gun on the folding table: one lane; the full range is on the RANGE MOON")]
     for i, (ch, t) in enumerate(legend):
         y = -8.0 - i * 0.7
         ax.add_patch(Circle((0.0, y), 0.28, facecolor=C["violet"], edgecolor="white", lw=0.8, zorder=8))
         ax.text(0.0, y, ch, ha="center", va="center", fontsize=6.5, weight="bold", color="white", zorder=9)
         ax.text(0.6, y, t, ha="left", va="center", fontsize=7.4)
-    notes = ["Settings, profile and quit live only in the flat menu overlay (ESC / Tab), which stays on top",
-             "of everything: every console above is a diegetic shortcut, never the only way in.",
+    notes = ["ONE ship console UI, two ways in: ESC anywhere opens it (navbar: PLAY, LOADOUT, FRIENDS,",
+             "HISTORY, SETTINGS, QUIT), and a station + F opens it on that tab. Boot: seated, looking out, no UI.",
              "Interior: 32 m from canopy glass to ramp, 10 m wide, one deck. Hold ceiling 5 m, rest 2.8 m.",
              "Grey bays are shells now (closed doors, no lights); the hideout fills them later.",
-             "In the ship Rain walks and sprints only: no jetpack, no slide, guns only in the hold."]
+             "In the ship Rain walks and sprints only: no jetpack, no slide, a gun only on the hold's lane."]
     for i, t in enumerate(notes):
         ax.text(16.5, -8.0 - i * 0.7, t, ha="left", va="center", fontsize=7.4)
 
     ax.set_xlim(-2.0, 40.0)
-    ax.set_ylim(-11.6, 7.4)
+    ax.set_ylim(-12.6, 7.4)
     ax.set_aspect("equal")
     ax.xaxis.set_major_locator(MultipleLocator(2))
     ax.tick_params(axis="x", labelsize=7)

@@ -97,6 +97,65 @@ PLANETS["planet_earthlike"] = ("lush Earth-like alien planet, clearly not Earth:
                                "white swirling cloud bands, small polar ice caps and a thin glowing blue "
                                "atmosphere rim, no recognisable Earth continents")
 
+# ---- Round 1b (user picked direction A; twin suns = big white + small orange; full range on its own moon) ----
+SKY_A = ("Outside in space: " + WORLD + "; four moons hang in the sky, a small green-and-blue ocean moon, a "
+         "white icy moon with pale blue cracks, an ochre sand-dune desert moon and a small slate-grey rocky moon "
+         "with flat mesas; one big bright white sun with a much smaller orange companion sun close beside it, "
+         "over a deep blue starfield.")
+ROOM_A = {
+    # The boot camera: the game opens on this view (first person from the pilot seat, no UI).
+    "cockpit_boot": ("First-person view from the pilot seat of a small starship, looking straight out through a "
+                     "wide wrap-around panoramic canopy window that fills almost the whole image. " + SKY_A +
+                     " The huge planet fills the lower right of the view, the moons are spread across the "
+                     "middle, the two suns are in the upper left. Only a thin strip of the flight console with a "
+                     "few chunky controls shows along the bottom edge, and the curved canopy frame struts show "
+                     "at the left, right and top edges. No interface and no screens, a calm cinematic opening "
+                     "shot."),
+    # The ship console UI (ESC anywhere / F at a station), shown on the flight console screen.
+    "console_ui": ("First-person view from the pilot seat of a small starship looking down at the flight "
+                   "console: a large wide display screen built into the console, framed by a honey-toned wood "
+                   "and slate-grey metal bezel, fills most of the image; a strip of the canopy window at the top "
+                   "shows a huge alien ocean planet beyond. On the screen a clean game menu interface in cream and "
+                   "sage panels: a navigation bar of six tabs along the top of the screen, each tab only a small "
+                   "simple icon and a short grey placeholder bar, the first tab highlighted with a soft violet "
+                   "underline; below it a large star map panel showing a stylized planet with thin orbit rings "
+                   "and five small moons as circles; on the right a column of rounded cards with grey placeholder "
+                   "bars instead of text; a big rounded clay-coloured button block at the lower right. No "
+                   "letters, no words, no numbers, placeholder bars only."),
+    "cockpit_v2": ("Interior of a small starship cockpit, viewed from behind and slightly above an empty pilot "
+                   "seat. A wide wrap-around panoramic canopy window fills most of the image. " + SKY_A +
+                   " The huge planet fills the lower right of the window, the suns are near the upper left. A low "
+                   "console wraps under the window with chunky physical controls and a few small screens that "
+                   "show only simple abstract shapes."),
+    "lounge_bunk": ("Interior of the living quarters of a small starship: a cosy lounge with a built-in sofa bench "
+                    "with cushions and a low table, and a sleeping bunk set into a wall alcove with a curtain half "
+                    "drawn, a folded blanket and a small reading light. A long porthole window above the sofa shows "
+                    "a huge alien ocean world with a hook-shaped green continent in space. Eye-level view."),
+    "galley": ("Interior of a compact galley kitchen on a small starship: a counter with a two-ring cooktop, a "
+               "kettle, cupboards and open shelves with jars and mugs, a small fold-down table with two stools, "
+               "a porthole window showing stars and a distant planet. Eye-level view."),
+    "workbench": ROOM["workbench"],
+    "hydro": ROOM["hydro"],
+    "hold": ("Interior of the cargo hold of a small starship, used as cargo storage: stacks of crates, cases and "
+             "containers strapped down along both sides under cargo nets, a big closed cargo ramp door at the "
+             "far end. Between the crate stacks runs a single improvised shooting lane about ten metres long: a "
+             "small folding table with a mat at the near end, and one simple round target board on a stand at "
+             "the far end in front of a stack of sandbags. Eye-level view down the lane from the table."),
+}
+PLANETS["moon_range"] = ("small rugged rocky moon in slate grey and muted sage tones, with flat-topped mesas, long "
+                         "straight canyons, pale dusty plains, a few impact craters and a very faint thin "
+                         "atmosphere rim")
+EXT_A = {
+    "ext1": ("a stout rounded hull with a big bubble observation canopy at the nose, a small glass greenhouse "
+             "dome on its back, short stubby wings and one large ring-shaped engine at the tail"),
+    "ext2": ("a chunky tug-like explorer: a raised cockpit with a wide wraparound window at the front, a long "
+             "glass greenhouse strip along its back, two big round engine pods on short side pylons and a belly "
+             "hatch for a drop pod"),
+    "ext3": ("a broad flying-wing explorer with a long low body, a big wraparound canopy at the nose, a raised "
+             "dorsal spine, a deep cargo belly with a rear ramp and two angled tail fins"),
+}
+EXT_A_PAINT = "warm cream and sage hull panels with clay-red stripes and a slate-grey underside"
+
 W16, H16 = 1536, 864
 SEEDS = [11, 12]
 
@@ -114,6 +173,38 @@ def all_jobs():
                     f"colour gradients, grounded near-future design, original design. No people, no text, no "
                     f"letters, no logos."),
             w=W16, h=H16)
+    for room, text in ROOM_A.items():
+        jobs[f"A1b_{room}"] = dict(prompt=f"{text} {DIR['A']} {STYLE}", w=W16, h=H16)
+    for k, shape in EXT_A.items():
+        jobs[f"A1b_{k}"] = dict(
+            prompt=(f"Side profile of a mid-sized personal starship about 35 metres long, flying in space above "
+                    f"a blue-green alien ocean planet, clear readable silhouette, the whole ship in frame: {shape}; "
+                    f"{EXT_A_PAINT}. Stylized 3D game vehicle concept art in the style of a modern hero shooter: "
+                    f"clean planar hard-surface shapes, generous bevels, chunky readable silhouette, painted "
+                    f"slightly flat materials, soft colour gradients, grounded near-future design, original "
+                    f"design. No people, no text, no letters, no logos."),
+            w=W16, h=H16)
+    jobs["P_sky_v2"] = dict(
+        prompt=("Space view from high orbit: " + WORLD + ", fills the lower half of the picture. Around it hang "
+                "four moons at different distances: a smaller green-and-blue ocean moon with islands, a white icy "
+                "moon with pale blue cracks, an ochre desert moon with dunes and craters, and a small slate-grey "
+                "rocky moon with flat mesas. In the upper left sky one big bright white sun with a much smaller "
+                "orange companion sun close beside it. Deep blue-black starfield with a faint soft violet haze. "
+                + SPACE_STYLE + " No spacecraft."),
+        w=W16, h=H16)
+    jobs["P_twin_suns_v2"] = dict(
+        prompt=("Two suns in black space: one big bright white sun with a soft wide glow halo, and a much smaller "
+                "deep orange companion sun close beside it to the lower right with its own small glow, a few faint "
+                "stars, nothing else. " + SPACE_STYLE),
+        w=W16, h=H16)
+    jobs["X_drop_launch_v2"] = dict(
+        prompt=("A small armoured drop pod with stubby fins drops out of the belly hatch of a stout rounded "
+                "explorer starship with warm cream and sage hull panels and clay-red stripes, and dives toward a "
+                "huge blue-green alien ocean planet with a hook-shaped green continent, its thrusters firing small "
+                "blue flames, seen from behind and above the drop pod with the mothership above it, one big white "
+                "sun and a small orange companion sun in the upper left. Dynamic launch moment. " + SPACE_STYLE +
+                " Original spacecraft design."),
+        w=W16, h=H16)
     jobs["P_sky"] = dict(
         prompt=("Space view from high orbit: " + WORLD + ", fills the lower half of the picture. Around it "
                 "hang three moons at different distances: a smaller green-and-blue ocean moon with islands, a white "
