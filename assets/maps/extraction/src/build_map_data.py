@@ -102,7 +102,7 @@ MATERIALS = {
     "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
     "PSheet": ((0.95, 0.97, 1.0), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
     "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
-    "PTile": ((0.34, 0.34, 0.33), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PTile": ((0.5, 0.5, 0.48), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
     "PEgg": ((1.0, 1.0, 1.0), "egg_plates", 1.0, 0.38, 0.55, "metal_heavy"),
     "PAlgae": ((1.0, 1.0, 1.0), "water_scum", 8.0, 0.1, 0.0, "water"),
     "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),

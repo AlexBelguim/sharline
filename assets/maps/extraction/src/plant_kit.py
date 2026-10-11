@@ -136,7 +136,8 @@ def wall_grime(a, b, n_out, z0, h, cell="grime0", lift=0.011, seg=2.6):
 
 # ------------------------------------------------------------------ weeds
 def tuft(x, y, z, h, kind, yaw):
-    """A weed tuft: two crossed double-sided cards (the PWeeds atlas cell `kind`), h tall and wide, normals up."""
+    """A weed tuft: two crossed cards (the PWeeds atlas cell `kind`), h tall and wide, each in both windings with
+    normals up."""
     k = WEEDS.index(kind) if isinstance(kind, str) else int(kind)
     rr, cc = divmod(k, 4)
     for a in (yaw, yaw + math.pi / 2):
@@ -145,7 +146,8 @@ def tuft(x, y, z, h, kind, yaw):
         P = [b - d, b + d, b + d + UP * h, b - d + UP * h]
         uv = [cell_uv(rr, cc, 0, 0, inset=0.01), cell_uv(rr, cc, 1, 0, inset=0.01),
               cell_uv(rr, cc, 1, 1, inset=0.01), cell_uv(rr, cc, 0, 1, inset=0.01)]
-        g.B.add("PWeeds", np.asarray(P), [(0, 1, 2, 3)], np.asarray(uv), normals=np.tile(UP, (4, 1)))
+        # both windings (the material culls back faces), normals up on both, as foliage cards
+        g.B.add("PWeeds", np.asarray(P), [(0, 1, 2, 3), (3, 2, 1, 0)], np.asarray(uv), normals=np.tile(UP, (4, 1)))
 
 
 def weeds_along(P, spacing, rng, z_of, h=(0.25, 0.6), kinds=None, jitter=0.25, p=0.8):

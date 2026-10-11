@@ -429,8 +429,8 @@ def control_building():
         cx0, cy0, cx1, cy1 = core
         for part in ((x0, y0, x1, cy0), (x0, cy1, x1, y1), (x0, cy0, cx0, cy1), (cx1, cy0, x1, cy1)):
             box("PConcrete", part[0], part[1], f - 0.3, part[2], part[3], f, name=f"cb_slab{k}")
-        box("PTile", x0 + 0.3, y0 + 0.3, f + 0.001, x1 - 0.3, y1 - 0.3, f + 0.01, collide=False)
-    box("PTile", x0 + 0.3, y0 + 0.3, F[0] + 0.001, x1 - 0.3, y1 - 0.3, F[0] + 0.01, collide=False)
+        box("PTile", x0 + 0.3, y0 + 0.3, f + 0.001, x1 - 0.3, y1 - 0.3, f + 0.016, collide=False)
+    box("PTile", x0 + 0.3, y0 + 0.3, F[0] + 0.001, x1 - 0.3, y1 - 0.3, F[0] + 0.016, collide=False)
     # outer walls with ribbon windows; doors: north (main), east, south, the stair tower (west, every floor)
     t = 0.3
     walls = dict(south=((x0, y0), (x1, y0)), east=((x1, y0), (x1, y1)), north=((x1, y1), (x0, y1)),
@@ -715,8 +715,8 @@ def furnish_control_building(F, R, rng):
     prop("bookcase", 830.4, N - 0.2, f2, front=(0, -1))
     prop("water_cooler", 850.8, 364.0 - 0.6, f2, front=(-1, 0))
     prop("printer_copier", 847.8, N - 0.35, f2, front=(0, -1))
-    litter_floor(831.0, 354.0, 849.0, 378.0, f2 + 0.001, rng2, binders=14, papers=40)
-    ceiling(W, So, 851.94, N, f2 + 2.95, rng2, holes=0.05, fallen_z=f2)
+    litter_floor(831.0, 354.0, 849.0, 378.0, f2 + 0.017, rng2, binders=14, papers=40)
+    ceiling(W, So, 851.94, N, f2 + 2.95, rng2, holes=0.05, fallen_z=f2 + 0.016)
     # the shift office corner: two desks with their screens, a meeting table, boxes of files
     for k, yy in enumerate((355.6, 357.4)):
         prop("office_desk", 847.6, yy, f2, front=(-1, 0))
@@ -742,7 +742,7 @@ def furnish_control_building(F, R, rng):
     prop("office_chair", 856.2, 356.6, f2, yaw=170.0)
     prop("filing_cabinet_4", 859.5, 360.5, f2, front=(-1, 0))
     prop("bookcase", 852.3, 356.0, f2, front=(1, 0))
-    litter_floor(853.0, 352.0, 859.5, 361.5, f2 + 0.001, rng2, binders=4, papers=10)
+    litter_floor(853.0, 352.0, 859.5, 361.5, f2 + 0.017, rng2, binders=4, papers=10)
     for yy in (354.0, 359.0):
         prop("flush_light", 856.0, yy, R - 0.3, front=(0, -1))
     for xx, yy in ((856.0, 366.0), (856.0, 372.0), (867.0, 380.0), (868.0, 362.0)):
@@ -756,7 +756,7 @@ def furnish_control_building(F, R, rng):
         prop("office_pc", cx - 1.5, 354.2, f1 + 0.74, front=(0, 1))
         prop("filing_cabinet_4", xb - 0.45, 360.9, f1, front=(-1, 0))
         prop("flush_light", cx, 356.5, f2 - 0.3, front=(0, -1))
-        litter_floor(xa + 0.6, So + 0.6, xb - 0.6, 361.4, f1 + 0.001, rng2, binders=3, papers=8)
+        litter_floor(xa + 0.6, So + 0.6, xb - 0.6, 361.4, f1 + 0.017, rng2, binders=3, papers=8)
     for r_, yy in enumerate((365.5, 369.0, 372.5)):
         for k, xx in enumerate((831.5, 835.0, 838.5)):
             if (r_, k) == (1, 2):
@@ -771,7 +771,7 @@ def furnish_control_building(F, R, rng):
     for xx in (832.0, 838.0, 843.5):
         for yy in (366.0, 373.0, 378.5):
             prop("flush_light", xx, yy, f2 - 0.3, front=(0, -1))
-    litter_floor(829.0, 363.0, 845.0, 380.0, f1 + 0.001, rng2, binders=8, papers=26)
+    litter_floor(829.0, 363.0, 845.0, 380.0, f1 + 0.017, rng2, binders=8, papers=26)
     # the server room (x 846-860, y 370-381): two rows of racks, the open one locked (keycard), cable trays
     for k in range(5):
         prop("server_rack", 848.0 + 0.62 * k, 379.6, f1, front=(0, -1))
@@ -812,9 +812,9 @@ def furnish_control_building(F, R, rng):
     for xx, yy in ((837.0, 358.0), (837.0, 362.0), (837.0, 374.0), (852.0, 356.0), (852.0, 362.0), (852.0, 374.0),
                    (857.0, 378.5), (867.5, 358.0)):
         prop("flush_light", xx, yy, f1 - 0.3, front=(0, -1))
-    litter_floor(847.0, 371.0, 859.5, 380.5, f0 + 0.001, rng2, binders=2, papers=12)
-    litter_floor(829.0, 352.0, 845.0, 365.0, f0 + 0.001, rng2, binders=3, papers=10)
-    K.ground_decal("litter", (857.0, 379.0), f0 + 0.004, 3.0, 3.0, 0.4)
+    litter_floor(847.0, 371.0, 859.5, 380.5, f0 + 0.017, rng2, binders=2, papers=12)
+    litter_floor(829.0, 352.0, 845.0, 365.0, f0 + 0.017, rng2, binders=3, papers=10)
+    K.ground_decal("litter", (857.0, 379.0), f0 + 0.02, 3.0, 3.0, 0.4)
     # wall lanterns at the doors outside
     prop("wall_lantern", 857.0, y1 + 0.15, f0 + 2.7, front=(0, 1))
     prop("wall_lantern", x1 + 0.15, 363.5, f0 + 2.6, front=(1, 0))
@@ -879,7 +879,7 @@ def pump_house():
     box("PConcreteDark", bx0, by0, BF - 0.4, bx1, by1, BF, name="ph_wet_floor")
     for a, b in (((bx0, by0), (bx1, by0)), ((bx1, by0), (bx1, by1)), ((bx1, by1), (bx0, by1)), ((bx0, by1), (bx0, by0))):
         seg_box("PConcreteDark", a, b, BF - 0.4, Y - 0.3, 0.4, name="ph_wet_wall")
-    box("PConcreteDark", 661.0, by0, Y - 0.3, bx1, by1, Y - 0.3 + 0.01, collide=False)
+    box("PConcreteDark", 661.0, by0, Y - 0.3, bx1, by1, Y - 0.3 + 0.015, collide=False)
     ramp("ph_wet_stair", hatch[0], hatch[1], hatch[2], hatch[3], BF, F, "+y", mat="PSteel")
     for q in ((664.0, 339.0), (668.0, 343.0)):                 # pipes down into the well
         K.pipe("PPanelBlue", [(q[0], q[1], BF), (q[0], q[1], F + 0.8)], 0.35)
@@ -992,7 +992,7 @@ def pump_house():
     for yy in (333.0,):
         K.tube("PGalv", [(662.0, yy, F + 2.2), (x1 - 0.4, yy, F + 2.2)], 0.09, 8)
     # the drain channel along the pumps, litter blown in at the roller door
-    box("PGrating", 662.5, 338.0, F + 0.002, 681.0, 338.4, F + 0.006, collide=False)
+    box("PGrating", 662.5, 338.0, F + 0.002, 681.0, 338.4, F + 0.014, collide=False)
     for k2 in range(5):
         K.ground_decal("litter", (x0 + 1.8 + 1.4 * (k2 % 2), 341.0 + 1.6 * k2), F + 0.008, 2.2, 2.2, 0.7 * k2)
     # the mezzanine on the north wall (grating), its stair; the stair on up through the roof hatch
