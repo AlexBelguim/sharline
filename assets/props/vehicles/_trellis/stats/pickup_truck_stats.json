@@ -1,0 +1,96 @@
+{
+ "id": "pickup_truck",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/pickupA_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y5.3",
+ "target_tris": 13000,
+ "yaw_applied_deg": 0.0,
+ "scale": 5.290685209053455,
+ "size_m": [
+  2.366,
+  5.3,
+  1.863
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0066,
+  0.0076,
+  0.0063,
+  0.0069
+ ],
+ "tyre_contact_z_m": 0.0068,
+ "full_tris": 699719,
+ "hidden_of_proxy": [
+  85920,
+  119999
+ ],
+ "budget_tris": 12999,
+ "collision_mode": "pickup",
+ "collision_cab_rear_y": 0.734,
+ "collision_bed_floor_m": 0.665,
+ "collision_body_half_width": 1.114,
+ "hulls": {
+  "Vehicle_Cab": {
+   "points": 5466,
+   "phys": "metal_heavy",
+   "y": [
+    -2.65,
+    0.754
+   ],
+   "z": [
+    -0.0,
+    1.862
+   ]
+  },
+  "Vehicle_BedFloor": {
+   "points": 1505,
+   "phys": "metal_heavy",
+   "y": [
+    0.715,
+    2.649
+   ],
+   "z": [
+    0.002,
+    0.695
+   ]
+  },
+  "Vehicle_BedWall_L": {
+   "points": 176,
+   "phys": "sheet_metal",
+   "y": [
+    0.752,
+    2.413
+   ],
+   "z": [
+    0.646,
+    1.234
+   ]
+  },
+  "Vehicle_BedWall_R": {
+   "points": 162,
+   "phys": "sheet_metal",
+   "y": [
+    0.753,
+    2.446
+   ],
+   "z": [
+    0.649,
+    1.176
+   ]
+  }
+ },
+ "hull_dropped_vertices": {
+  "Vehicle_Cab": 0,
+  "Vehicle_BedFloor": 2,
+  "Vehicle_BedWall_L": 0,
+  "Vehicle_BedWall_R": 0
+ },
+ "hull_aabb_shrink_m": {
+  "Vehicle_Cab": 0.031,
+  "Vehicle_BedFloor": 0.061,
+  "Vehicle_BedWall_L": 0.011,
+  "Vehicle_BedWall_R": 0.009
+ },
+ "reference": "inputs/PICK_pickup_truck_b_s37.png",
+ "trellis": "TRELLIS.2 seed 42, upsample 1536, 4096 atlas, 700k faces"
+}
