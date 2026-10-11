@@ -13985,6 +13985,30 @@
       "triangles": 968,
       "collision_volumes": 2,
       "loot_slots": []
+    },
+    {
+      "id": "beehive_row",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "apiary",
+        "extraction"
+      ],
+      "glb": "props/farm/beehive_row/beehive_row.glb",
+      "lod1": "props/farm/beehive_row/beehive_row_lod1.glb",
+      "collision": "props/farm/beehive_row/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): row of four hives on rails",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.4000000953674316,
+        1.2033133506774902,
+        1.0945000648498535
+      ],
+      "triangles": 2876,
+      "collision_volumes": 10,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

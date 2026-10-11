@@ -392,6 +392,9 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `beehive` (`farm`, tag `apiary`): a wooden hive of original design on a timber stand. It has a floor with a
     landing board and an entrance slot, a blue brood box and two supers (cream and green, worn painted wood) with
     hand-hold recesses, a crown board, and a roof with a galvanised cap, moss and a concrete block on top.
+  - `beehive_row`: four of those hives on two timber rails over concrete blocks, each a different height and
+    colour. One roof sits askew; one hive has lost its roof, so its frame top bars and old comb show, and that
+    roof leans against the rail.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

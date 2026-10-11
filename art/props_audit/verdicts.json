@@ -1571,5 +1571,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a single wooden bee hive (original design) on a four-leg timber stand: a floor with a sloped landing board and the entrance slot, a blue brood box and two supers (cream and green, the paint worn to the wood) with hand-hold recesses, a crown board, a roof with a galvanised cap, moss on the cap and a concrete block weighing it down; leaves round the legs; entrance at -Y; decor, box collision",
   "left": ""
+ },
+ "beehive_row": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: an apiary row: four hives (the beehive design) on two timber rails over three concrete blocks, each a different height and paint; one roof askew, one hive without its roof (frame top bars and old comb show) with that roof leaning against the front rail; leaves under the rails; entrances at -Y; a box per hive, the rails and blocks and the loose roof collide",
+  "left": ""
  }
 }
