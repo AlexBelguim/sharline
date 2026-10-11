@@ -1,0 +1,43 @@
+{
+  "id": "nightstand_oak",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "dresser"
+  ],
+  "glb": "props/containers/nightstand_oak/nightstand_oak.glb",
+  "lod1": "props/containers/nightstand_oak/nightstand_oak_lod1.glb",
+  "collision": "props/containers/nightstand_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.037,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.28800000000000003,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    0.47999998927116394,
+    0.49300000071525574,
+    0.6950000524520874
+  ],
+  "triangles": 1088,
+  "collision_volumes": 10,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ],
+  "furniture_set": "oak",
+  "design": "oak nightstand: a drawer over an open shelf"
+}

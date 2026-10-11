@@ -1,0 +1,24 @@
+{
+  "id": "bed_single",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bed_single/bed_single.glb",
+  "lod1": "props/furniture/bed_single/bed_single_lod1.glb",
+  "collision": "props/furniture/bed_single/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.0594520568847656,
+    2.1100001335144043,
+    1.0499999523162842
+  ],
+  "triangles": 2108,
+  "collision_volumes": 6,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "single bed, made"
+}

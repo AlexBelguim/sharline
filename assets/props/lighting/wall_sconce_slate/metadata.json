@@ -1,0 +1,46 @@
+{
+  "id": "wall_sconce_slate",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/wall_sconce_slate/wall_sconce_slate.glb",
+  "lod1": "props/lighting/wall_sconce_slate/wall_sconce_slate_lod1.glb",
+  "collision": "props/lighting/wall_sconce_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.12399999797344208,
+    0.22200000286102295,
+    0.1899999976158142
+  ],
+  "triangles": 744,
+  "collision_volumes": 1,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "mount": "wall",
+  "mount_z_m": 1.65,
+  "design": "up-and-down wall sconce (slate)",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        -0.16,
+        0.12
+      ],
+      "source_watts": 20.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 5.0,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

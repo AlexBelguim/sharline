@@ -1,0 +1,24 @@
+{
+  "id": "bunk_bed_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/bunk_bed_oak/bunk_bed_oak.glb",
+  "lod1": "props/furniture/bunk_bed_oak/bunk_bed_oak_lod1.glb",
+  "collision": "props/furniture/bunk_bed_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.059999942779541,
+    2.1600003242492676,
+    1.6749999523162842
+  ],
+  "triangles": 3696,
+  "collision_volumes": 20,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "oak bunk bed, ladder rungs at the foot"
+}
