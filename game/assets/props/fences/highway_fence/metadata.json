@@ -1,0 +1,24 @@
+{
+  "id": "highway_fence",
+  "category": "fences",
+  "tags": [
+    "fences",
+    "showhome_v3",
+    "highway",
+    "extraction"
+  ],
+  "glb": "props/fences/highway_fence/highway_fence.glb",
+  "lod1": "props/fences/highway_fence/highway_fence_lod1.glb",
+  "collision": "props/fences/highway_fence/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m motorway mesh fence bay",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.141837120056152,
+    0.43688082695007324,
+    2.130000114440918
+  ],
+  "triangles": 682,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

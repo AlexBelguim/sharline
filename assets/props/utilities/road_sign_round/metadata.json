@@ -1,0 +1,25 @@
+{
+  "id": "road_sign_round",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/road_sign_round/road_sign_round.glb",
+  "lod1": "props/utilities/road_sign_round/road_sign_round_lod1.glb",
+  "collision": "props/utilities/road_sign_round/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank round road sign",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6399999856948853,
+    0.2282535582780838,
+    2.630000114440918
+  ],
+  "triangles": 416,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

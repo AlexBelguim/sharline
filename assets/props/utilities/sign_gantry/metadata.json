@@ -1,0 +1,25 @@
+{
+  "id": "sign_gantry",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "landmark",
+    "extraction"
+  ],
+  "glb": "props/utilities/sign_gantry/sign_gantry.glb",
+  "lod1": "props/utilities/sign_gantry/sign_gantry_lod1.glb",
+  "collision": "props/utilities/sign_gantry/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): motorway sign gantry, 36 m",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    37.20000076293945,
+    1.9600000381469727,
+    8.600000381469727
+  ],
+  "triangles": 4920,
+  "collision_volumes": 8,
+  "loot_slots": []
+}

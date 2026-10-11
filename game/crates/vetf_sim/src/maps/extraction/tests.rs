@@ -322,6 +322,13 @@ fn the_treatment_plant_plays_as_planned() {
     let (hit, z) = down(824.0, 355.0, yard + 30.0);
     assert!(hit && (z - (yard + 13.7)).abs() < 0.25, "the stair tower's top landing at +13.65: {}", z - yard);
 
+    // the pump house: a gable roof (eaves +7.3, ridge +10.3) that a player walks on, reached from the mezzanine
+    // by the stair up through the roof hatch
+    let (hit, z) = down(669.0, 345.0, yard + 30.0);
+    assert!(hit && (z - (yard + 10.35)).abs() < 0.3, "the pump house ridge at +10.3: {}", z - yard);
+    let (hit, z) = down(657.3, 353.7, yard + 30.0);
+    assert!(hit && (z - (yard + 8.19)).abs() < 0.3, "the roof hatch landing at +8.14: {}", z - yard);
+
     // the digester eggs: nobody stands on them (non-walkable shells), the gallery at +12 is walkable
     let egg_top = b(877.0, 325.0, yard + 19.8);
     let inside: Vec<_> =

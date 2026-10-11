@@ -1,0 +1,7 @@
+{
+ "_doc": "bulldozer: the bake came out orange-brown (median sRGB 116,71,33); repaint the body paint in place to the site fleet's muted mustard (the extension's excavator, dumper and telehandler). Graphite tracks, blade edge, glass and the cream cab roof are outside the mask.",
+ "body": {"hue": [0.04, 0.125], "sat_min": 0.35, "val": [0.2, 0.95]},
+ "variants": {
+  "bulldozer": {"body": [190, 146, 62]}
+ }
+}

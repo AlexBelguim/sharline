@@ -1,0 +1,24 @@
+{
+  "id": "roller_door_strip",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "self_storage",
+    "extraction"
+  ],
+  "glb": "props/buildings/roller_door_strip/roller_door_strip.glb",
+  "lod1": "props/buildings/roller_door_strip/roller_door_strip_lod1.glb",
+  "collision": "props/buildings/roller_door_strip/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): five-unit facade strip",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    16.0,
+    2.4000000953674316,
+    3.129621982574463
+  ],
+  "triangles": 8248,
+  "collision_volumes": 35,
+  "loot_slots": []
+}

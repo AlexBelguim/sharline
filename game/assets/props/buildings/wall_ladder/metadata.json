@@ -1,0 +1,24 @@
+{
+  "id": "wall_ladder",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "self_storage",
+    "extraction"
+  ],
+  "glb": "props/buildings/wall_ladder/wall_ladder.glb",
+  "lod1": "props/buildings/wall_ladder/wall_ladder_lod1.glb",
+  "collision": "props/buildings/wall_ladder/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): caged roof ladder",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7396008372306824,
+    1.0987334251403809,
+    4.125
+  ],
+  "triangles": 1754,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

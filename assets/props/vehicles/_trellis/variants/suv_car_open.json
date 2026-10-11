@@ -1,0 +1,7 @@
+{
+ "_doc": "suv_car_open came out of TRELLIS with a darker sage (median sRGB 83,94,80) than suv_car (97,114,94); repaint its body to suv_car's sage so the open and closed cars match. Same masks as suv_car, with a lower value floor for the darker paint.",
+ "body": {"hue": [0.22, 0.42], "sat_min": 0.09, "val": [0.12, 0.75]},
+ "variants": {
+  "suv_car_open": {"body": [97, 114, 94]}
+ }
+}

@@ -1301,5 +1301,71 @@
   "problems": "-",
   "action": "round 3 batch 11 (2026-10-11, build_round3.py): new (small building, enterable): a 3 x 2.5 m concrete block kiosk with a roof slab, a steel door standing open, a barred high window, vents, an AC unit, a gutter and downpipe; inside a breaker panel with a big lever (the X4 breaker itself is a map object) and a shelf",
   "left": ""
+ },
+ "roller_door": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m teal roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall",
+  "left": ""
+ },
+ "roller_door_ajar": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground",
+  "left": ""
+ },
+ "roller_door_strip": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs",
+  "left": ""
+ },
+ "wall_ladder": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, grab hoops over the roof edge, a cage from 2.2 m, the anti-climb shutter hanging open",
+  "left": ""
+ },
+ "median_barrier": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new (cover): a 4 m concrete median barrier with a stepped safety profile, a lifting recess, black tyre scuffs at the foot, weeds; convex collision",
+  "left": ""
+ },
+ "guardrail": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a 4 m galvanised W-beam guardrail on blockouts and two C-posts with reflectors, dented where something hit it, rust at the feet; tiles every 4 m",
+  "left": ""
+ },
+ "sign_gantry": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new (landmark): a 36 m motorway sign gantry: two lattice columns on footings, a box truss at 6.5 m, four blank dark-green sign panels with white borders (one hanging askew), a service walkway with a rail",
+  "left": ""
+ },
+ "road_sign_round": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a blank round sign (blue disc, white rim) on a galvanised post with clamps and a concrete collar",
+  "left": ""
+ },
+ "road_sign_triangle": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a blank warning triangle (white, red border) on a post knocked a little off true",
+  "left": ""
+ },
+ "road_sign_direction": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a blank dark-green direction panel with a white border, offset on its post clamps",
+  "left": ""
+ },
+ "highway_fence": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 13 (2026-10-11, build_round3.py): new: a 4 m motorway mesh fence bay, 2 m high: a post on a footing, a top rail, chain link and a bottom wire, the mesh torn open at one corner; tiles every 4 m",
+  "left": ""
  }
 }

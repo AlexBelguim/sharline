@@ -53,12 +53,15 @@ CATALOG = "--catalog" in argv
 # placement code compensates the old procedural truck's off-centre pivot: its AABB is y -4.0 .. 6.52).
 OFFSET_Y = next((float(a.split("=", 1)[1]) for a in argv if a.startswith("--offset-y=")), 0.0)
 # Collision layout per vehicle shape (--collision=<mode> overrides): see the *_collision functions below.
-MODES = {"moving_truck": "box_truck", "suv_car": "car", "suv_car_open": "car_door", "sedan_car": "car", "sedan_car_open": "car_door", "pickup_truck": "pickup",
-         "pickup_truck_open": "pickup_load", "semi_tractor": "tractor", "semi_trailer": "trailer", "panel_van": "van"}
+MODES = {"moving_truck": "box_truck", "suv_car": "car", "suv_car_open": "car_door", "sedan_car": "car",
+         "sedan_car_open": "car_door", "pickup_truck": "pickup", "pickup_truck_open": "pickup_load",
+         "semi_tractor": "tractor", "semi_trailer": "trailer", "panel_van": "car_door", "bulldozer": "dozer"}
 MODE = next((a.split("=", 1)[1] for a in argv if a.startswith("--collision=")), MODES.get(PID, "bands"))
+BELT_ZONE = next((tuple(float(v) for v in a.split("=", 1)[1].split(",")) for a in argv if a.startswith("--belt-zone=")),
+                 (0.06, 0.2))
 # Vehicles added on 2026-10-11 (the user: "a car, semi and maybe cement truck, pickup truck, normal cars"); the
 # others replaced procedural vehicles whose sources stay in assets/maps/showhome/build_props.py.
-NEW_SET = {"suv_car", "suv_car_open", "sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
+NEW_SET = {"bulldozer", "suv_car", "suv_car_open", "sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
            "panel_van"}
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -573,8 +576,10 @@ def car_collision(ob, root, C, door=False):
     P = S.P
     half = S.half_width(0.6, 0.95)
     ys, t = S.profile(np.linspace(-0.4 * half, 0.4 * half, 5))
-    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it)
-    bonnet = (ys > S.at(0.06)) & (ys < S.at(0.2))
+    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it); a van's short sloped nose
+    # needs a zone nearer the bumper: --belt-zone=0.02,0.08
+    b0, b1 = BELT_ZONE
+    bonnet = (ys > S.at(b0)) & (ys < S.at(b1))
     belt = min(float(t[bonnet].max()) + 0.03, 0.75 * S.h)
     body = np.abs(P[:, 0]) <= half
     STATS["collision_body_half_width"] = round(half, 3)
@@ -715,6 +720,66 @@ def van_collision(ob, root, C):
     STATS["collision_open_rear_depth_behind_back_face_m"] = depth
 
 
+def dozer_collision(ob, root, C):
+    """Crawler bulldozer (blade at -Y): the blade with its push-arm ends, the tracks and undercarriage up to the track
+    tops, the engine/battery body up to the hood, and the cab above it, so the air in front of the cab and between
+    the blade and the tracks stays open."""
+    S = Shape(ob)
+    P = S.P
+    # the tracks touch the ground over most of the length; the blade touches it at the front, with a gap between
+    ground = np.sort(P[P[:, 2] < 0.12, 1])
+    front = ground[ground < S.at(0.45)]
+    gaps = np.diff(front)
+    k = int(np.argmax(gaps)) if len(gaps) else None
+    if k is not None and gaps[k] > 0.15:
+        y_t0 = float(front[k + 1])
+    else:
+        y_t0 = S.at(0.2)
+    track = (P[:, 1] >= y_t0 - 0.02)
+    # track top: the highest point over the outer track band (|x| beyond 70 % of the half width), behind the blade
+    half = float(np.abs(P[track, 0]).max())
+    ys, tb = S.profile(np.linspace(0.75 * half, 0.95 * half, 3), n=80)
+    z_tt = float(np.percentile(tb[ys > y_t0 + 0.2], 60))
+    ys2, tw = S.profile(np.linspace(-0.6 * half, 0.6 * half, 7), n=120)
+    body = ys2 > y_t0 + 0.1
+    roof = float(tw[body].max())
+    low = tw[body & (tw < roof - 0.4)]
+    z_hood = float(np.median(low)) if len(low) else z_tt + 0.6
+    # the cab: the longest run of the profile well above the hood
+    tall = body & (tw > z_hood + 0.4)
+    runs, cur = [], []
+    for i, t in enumerate(tall):
+        if t:
+            cur.append(i)
+        elif cur:
+            runs.append(cur)
+            cur = []
+    if cur:
+        runs.append(cur)
+    run = max(runs, key=len) if runs else []
+    cab_y = (float(ys2[run[0]]) - 0.05, float(ys2[run[-1]]) + 0.05) if run else (S.y1, S.y1)
+    STATS["collision_dozer"] = {"track_front_y": round(y_t0, 3), "track_top_z": round(z_tt, 3),
+                                "hood_z": round(z_hood, 3), "cab_y": [round(v, 3) for v in cab_y]}
+    # the blade plate: its back face is where the blade's outer ends (wider than the tracks) stop; the push arms and
+    # lift rams between the blade and the body are thin and stay without collision, so no air there is closed off
+    ahead = P[:, 1] < y_t0
+    reach = float(np.abs(P[ahead, 0]).max()) if ahead.any() else half
+    # (only near the front: the track idlers stand a little ahead of where the tracks touch the ground, as wide)
+    tips = ahead & (np.abs(P[:, 0]) > reach - 0.12) & (P[:, 1] < S.y0 + 1.0)
+    blade_back = float(P[tips, 1].max()) if tips.any() else y_t0
+    STATS["collision_dozer"]["blade_back_y"] = round(blade_back, 3)
+    S.hull("Vehicle_Blade", P[:, 1] <= blade_back + 0.03, "metal_heavy", root, C)
+    S.hull("Vehicle_Tracks", ((P[:, 1] >= y_t0 - 0.35) & (P[:, 1] > blade_back + 0.1)) & (P[:, 2] <= z_tt + 0.03)
+           & (np.abs(P[:, 0]) > 0.45 * half) | track & (P[:, 2] <= z_tt + 0.03), "metal_heavy", root, C)
+    # the body reaches forward past the track contact (the front block over the idlers), but only in the middle, so
+    # the lift rams at the sides stay out
+    nose = (P[:, 1] > blade_back + 0.1) & (np.abs(P[:, 0]) < 0.7 * half)
+    S.hull("Vehicle_Body", (track | nose) & (P[:, 2] >= z_tt - 0.03) & (P[:, 2] <= z_hood + 0.05), "metal_heavy",
+           root, C)
+    S.hull("Vehicle_Cab", (P[:, 1] >= cab_y[0]) & (P[:, 1] <= cab_y[1]) & (P[:, 2] >= z_hood - 0.03), "metal_heavy",
+           root, C)
+
+
 def collision(ob, root, C):
     """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps.
     VEH_HULLS (a hull spec file) or the named modes (MODES / --collision) fit each vehicle shape instead."""
@@ -733,6 +798,8 @@ def collision(ob, root, C):
         return trailer_collision(ob, root, C)
     if MODE == "van":
         return van_collision(ob, root, C)
+    if MODE == "dozer":
+        return dozer_collision(ob, root, C)
     pts = np.array([tuple(v.co) for v in ob.data.vertices])
     rng = np.random.default_rng(3)
     if len(pts) > 6000:

@@ -185,20 +185,20 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | - |
-| `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | - |
-| `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | - |
-| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | - |
+| `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | done |
+| `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | done |
+| `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | done |
+| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | done |
 
 ## Batch 13: highway (`utilities`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `median_barrier` | 4 m concrete median barrier | highway deck | P1 | no | - |
-| `guardrail` | 4 m steel W-beam guardrail on posts | deck edges, the overpass | P1 | no | - |
-| `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | - |
-| `road_sign_post` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | - |
-| `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | - |
+| `median_barrier` | 4 m concrete median barrier | highway deck | P1 | no | done |
+| `guardrail` | 4 m steel W-beam guardrail on posts | deck edges, the overpass | P1 | no | done |
+| `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | done |
+| `road_sign_round`, `road_sign_triangle`, `road_sign_direction` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | done |
+| `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | done |
 
 ## Notes from the concept art
 

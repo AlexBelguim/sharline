@@ -1,0 +1,22 @@
+{
+  "id": "pickup_truck",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3"
+  ],
+  "glb": "props/vehicles/pickup_truck/pickup_truck.glb",
+  "lod1": "props/vehicles/pickup_truck/pickup_truck_lod1.glb",
+  "collision": "props/vehicles/pickup_truck/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.3642361164093018,
+    5.298742771148682,
+    1.86235511302948
+  ],
+  "triangles": 12999,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

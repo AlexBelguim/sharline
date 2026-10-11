@@ -1730,3 +1730,45 @@ clients. Numbers: `interact.ron`.
   with a level of a drop, a step, a ledge and a wall, `the_flames_flare_up_settle_and_die_down` for the curve, the
   scorch's timeline and the uniform's fire lanes, and the shader compile check) and `vetf_sim::throwable`
   (`fire_spreads_and_burns_out`: down the slope it follows, not off a drop, on a low ledge).
+
+## 68. Hands that hold: grip poses per gun and grip, fuller wrists with cuffs, no wrung wrists (2026-10-11)
+User playtest: "hand placement is also kind of bad and the wrist is skinny" (a Mako with the UGL-40 and a holo, at
+the hip). The left hand hung open under the UGL, the right was a flat splayed paddle off the trigger, the wrists and
+forearms were thin and the skin flat. Visual only; nothing new on the wire.
+- **Grip kinds** (`player_anim.ron` `hands`, `render/rain_ik.rs`), shared by first and third person.
+  - Right hand, by the gun's prefix: `rifle_raked` (Mako), `rifle_forward` (Warden), `rifle` (Hornet, Bison, Heron and
+    any new rifle), `pistol` (the Mastiff and the Wren, section 63).
+  - Support hand, by the name of the deepest `*_SOCKET_LeftHand`: `handguard`, `vertical` (grips t1-t3), `angled`,
+    `ugl`, `pump` (the Bison, following its pump as it moves), `pistol_cup` (the left hand cupping the right on a
+    sidearm).
+  - Each kind gives the hand socket's place from the gun socket (`offset`, `turn`) and a finger pose: per-joint curls,
+    thumb opposition, palm cup, spread. The poses are computed from the rest pose of any rig with UE5 finger names.
+  - The right hand: its web behind the grip's top, its fingers round the front strap, the index on the trigger, the
+    thumb over the top.
+  - The support hand: cradles a handguard or pump from the left and below (so its fingertips stay out of the sight
+    picture when aimed) and wraps a foregrip or the launcher's grip.
+  - A new gun or grip needs one rule and one entry, no code.
+- **Wrists that do not wring** (`ArmRoll`). The IK turned each bone by the shortest arc, so all of the hand's turn
+  about the forearm (up to 167 degrees on the hip pose) landed on the wrist and pinched it thin. Now:
+  - the elbow is a hinge across the arm's bend;
+  - the wrist's twist is spread along the forearm (`hands.forearm_twist`: 0.3 on the forearm, 0.7 on its twist bone,
+    the rest at the wrist);
+  - it is kept continuous from frame to frame (a palm-up hold passes half a turn as the gun comes up).
+- **Fuller arms** (`characters/rain/rain_arms.glb`, first person only; the third-person Rain stays unedited).
+  - Forearms and wrists scaled out about the forearm: wrist radius 20 to 25 mm, mid-forearm 27 to 31 mm.
+  - A knit cuff on each wrist, charcoal with a teal stripe.
+  - Own 2048 maps: warmer knuckles and fingertips, paler palms, AO in the creases, a normal map with skin grain.
+  - The arms wear their own material, not `rain.glb`'s. 10.4k triangles.
+- **Review without running the game:** `assets/characters/rain/render_fp_hands.py` poses the arms in Blender with the
+  same data and maths for every modelled gun (the sidearms too) and every underbarrel part that fits it, at the hip
+  and aimed. Sheets are in `assets/characters/rain/renders/fp_hands_*.jpg`.
+- Pinned by:
+  - `render/rain_ik.rs`:
+    - `every_gun_and_grip_has_hands_on_its_sockets`: all 22 gun and grip combinations are assembled from their GLBs
+      and measured; each hand has a kind with a pose; the support socket resolves under the bore, ahead of the grip
+      on a long gun (the Bison's on its pump) and by the grip on a sidearm;
+    - `the_hand_data_is_whole`;
+    - `her_fingers_close_toward_the_palm` (on the real arms GLB);
+    - `a_rolled_arm_hinges_its_elbow_and_shares_the_twist`;
+    - `the_wrist_twist_goes_on_past_half_a_turn`;
+  - `render/fp_arms.rs`: `the_arms_have_their_own_maps`.

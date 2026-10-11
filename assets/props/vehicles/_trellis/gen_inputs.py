@@ -32,6 +32,9 @@ EV = ("a grounded near-future 2060s electric vehicle of original design, a smoot
       "flat aero covers, slightly exaggerated chunky proportions with a readable silhouette, painted slightly flat "
       "matte colours, one accent colour over a neutral base, clean paint, no reflections, no grime, no rust, no "
       "logos, no text, blank number plates, not a present-day production car, not neon cyberpunk, not photoreal")
+# Round-2 wording that made the SUV references read like the long truck's (chunky, painted, dark glass, no badge).
+TOY = ("a chunky stylized game car, simplified toy-like shapes with big soft bevels like a hand-painted 3D game prop, ")
+DARK = "dark tinted opaque windows that hide the interior, no badge or emblem on the nose"
 SUBJECTS = {
     "city_car": "a compact near-future electric city hatchback car seen from the front three-quarter view, muted sage "
                 "green body paint, dark tinted wrap-around windows, short sloped bonnet, rounded boxy cabin, matte "
@@ -141,14 +144,46 @@ SUBJECTS = {
                  "tinted opaque windows that hide the interior, no badge or emblem on the nose, a sage green body with "
                  "a cream roof and graphite lower cladding, seen from a high front three-quarter angle above so the "
                  "roof and the whole length are visible.",
-    "sedan_car_ev":"a low four-door saloon car, " + EV + ", a cream body with a slate blue roof and lower sills, seen "
-                    "from a high front three-quarter angle above so the roof and the whole length are visible.",
-    "pickup_truck_ev": "a double-cab pickup truck with four doors and an open cargo bed with a closed tailgate, " + EV
-                       + ", a sage green body with graphite lower cladding and bed rails, seen from a high front "
-                       "three-quarter angle above so the empty bed, the roof and the whole length are visible.",
-    "panel_van_ev": "a high-roof delivery panel van, " + EV + ", a cream body with one broad clay-orange stripe, its "
-                    "two rear doors swung open showing parcels stacked inside, seen from a high rear three-quarter "
-                    "angle above so the open doors and the whole length are visible.",
+    # The other archetypes, with the round-2 wording that worked for the SUV (TOY + EV + DARK): two prompt variants
+    # each, the user picks from a sheet before TRELLIS.
+    "suv_car_open": TOY + "a compact family crossover SUV with a short bonnet and an upright cabin, " + EV + ", " + DARK
+                    + ", a sage green body with a cream roof and graphite lower cladding, abandoned: its tailgate swung "
+                    "up wide open over an empty boot and the driver's door left ajar, seen from a high rear "
+                    "three-quarter angle above so the open tailgate, the roof and the whole length are visible.",
+    "sedan_car_a": TOY + "a low four-door saloon with a smooth fastback roofline, " + EV + ", " + DARK + ", a slate blue "
+                   "body with a cream roof, seen from a high front three-quarter angle above so the roof and the whole "
+                   "length are visible.",
+    "sedan_car_b": TOY + "a crisp three-box four-door saloon with a short flat boot, " + EV + ", " + DARK + ", a cream "
+                   "body with clay-orange lower sills and mirror caps, seen from a high front three-quarter angle above "
+                   "so the roof and the whole length are visible.",
+    "pickup_truck_a": TOY + "a double-cab pickup truck with four doors and an open cargo bed with a closed tailgate, "
+                      + EV + ", " + DARK + ", a sage green body with graphite lower cladding and bed rails, seen from a "
+                      "high front three-quarter angle above so the empty bed, the roof and the whole length are visible.",
+    "pickup_truck_b": TOY + "a boxy utility pickup truck with a short bonnet, a double cab and a long open cargo bed, "
+                      + EV + ", " + DARK + ", a clay-orange body with a cream roof and graphite bed rails, seen from a "
+                      "high front three-quarter angle above so the empty bed, the roof and the whole length are visible.",
+    "panel_van_a": TOY + "a high-roof delivery panel van with a short sloped nose, " + EV + ", " + DARK + ", a cream "
+                   "body with one broad clay-orange stripe, its two rear doors swung open showing parcels stacked "
+                   "inside, seen from a high rear three-quarter angle above so the open doors and the whole length are "
+                   "visible.",
+    "panel_van_b": TOY + "a boxy forward-control delivery van with a flat front and a tall square body, " + EV + ", "
+                   + DARK + ", a slate blue body with a cream roof, its side sliding door open showing parcel shelves, "
+                   "seen from a high front three-quarter angle above so the open side door, the roof and the whole "
+                   "length are visible.",
+    "bulldozer_a": "a chunky stylized game construction machine, simplified toy-like shapes with big soft bevels like a "
+                   "hand-painted 3D game prop, a compact grounded near-future 2060s electric crawler bulldozer of "
+                   "original design, a wide curved front blade, two steel tracks, a small glazed operator cab with a "
+                   "protective cage, a smooth battery pack housing instead of an engine stack, no exhaust, muted "
+                   "mustard yellow paint with graphite tracks, blade edge and undercarriage, painted slightly flat matte "
+                   "colours, clean, no grime, no rust, no logos, no text, seen from a high front three-quarter angle "
+                   "above so the blade, the tracks and the whole length are visible.",
+    "bulldozer_b": "a chunky stylized game construction machine, simplified toy-like shapes with big soft bevels like a "
+                   "hand-painted 3D game prop, a grounded near-future 2060s electric bulldozer of original design with "
+                   "a long low body, a wide straight front blade on two push arms, a rear ripper, chunky steel tracks, "
+                   "an angular glazed cab, a flush battery housing with cooling slats, muted mustard yellow with a "
+                   "cream cab roof and graphite tracks and blade, painted slightly flat matte colours, clean, no grime, "
+                   "no rust, no logos, no text, seen from a high front three-quarter angle above so the blade, the "
+                   "tracks and the whole length are visible.",
 }
 
 

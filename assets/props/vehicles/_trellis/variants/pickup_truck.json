@@ -1,0 +1,9 @@
+{
+ "_doc": "pickup_truck colour variants (recolour.py). Body = the clay paint (hue 0.022-0.09, saturated; the red tail lights sit below 0.02 and stay red); the cream roof, graphite cladding and bed, glass, light bar and tyres are outside the mask.",
+ "body": {"hue": [0.022, 0.09], "sat_min": 0.33, "val": [0.22, 0.88]},
+ "variants": {
+  "pickup_truck_sage": {"body": [104, 122, 100]},
+  "pickup_truck_slate": {"body": [96, 116, 136]},
+  "pickup_truck_cream": {"body": [214, 206, 186]}
+ }
+}

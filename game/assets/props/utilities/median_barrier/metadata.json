@@ -1,0 +1,25 @@
+{
+  "id": "median_barrier",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/utilities/median_barrier/median_barrier.glb",
+  "lod1": "props/utilities/median_barrier/median_barrier_lod1.glb",
+  "collision": "props/utilities/median_barrier/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m concrete median barrier",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.9600000381469727,
+    0.7400000095367432,
+    0.8100000023841858
+  ],
+  "triangles": 384,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

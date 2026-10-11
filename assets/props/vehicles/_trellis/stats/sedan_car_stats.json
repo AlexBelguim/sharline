@@ -1,0 +1,67 @@
+{
+ "id": "sedan_car",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/sedanA_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y4.6",
+ "target_tris": 12000,
+ "yaw_applied_deg": 0.0,
+ "scale": 4.590417077081935,
+ "size_m": [
+  2.133,
+  4.6,
+  1.592
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0012,
+  0.0011,
+  0.0007,
+  0.0012
+ ],
+ "tyre_contact_z_m": 0.0011,
+ "full_tris": 696845,
+ "hidden_of_proxy": [
+  101488,
+  119999
+ ],
+ "budget_tris": 11999,
+ "collision_mode": "car",
+ "collision_body_half_width": 1.009,
+ "collision_belt_m": 1.1,
+ "hulls": {
+  "Vehicle_Lower": {
+   "points": 6981,
+   "phys": "metal_heavy",
+   "y": [
+    -2.3,
+    2.3
+   ],
+   "z": [
+    -0.0,
+    1.12
+   ]
+  },
+  "Vehicle_Cabin": {
+   "points": 670,
+   "phys": "metal_heavy",
+   "y": [
+    -1.193,
+    2.224
+   ],
+   "z": [
+    1.081,
+    1.593
+   ]
+  }
+ },
+ "hull_dropped_vertices": {
+  "Vehicle_Lower": 4,
+  "Vehicle_Cabin": 1
+ },
+ "hull_aabb_shrink_m": {
+  "Vehicle_Lower": 0.012,
+  "Vehicle_Cabin": 0.036
+ },
+ "reference": "inputs/PICK_sedan_car_b_s37.png",
+ "trellis": "TRELLIS.2 seed 42, upsample 1536, 4096 atlas, 700k faces"
+}

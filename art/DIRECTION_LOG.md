@@ -297,3 +297,15 @@
     - **Friends in your lobby appear in your ship, walking around.** A 3-4 s drop-pod launch starts each match
       and hides the map load.
     - **Vehicles:** the everyday car is the compact 2060s EV crossover (reference B), with body-colour variants.
+24. **Robot player frames (2026-10-11).** Human player models were too hard to model, so players become **fully
+    mechanical robots** (no cyborgs). The body is rigid parts on the same skeleton, so the current animations still work.
+    - **Look:** screen faces with simple glyph expressions are welcome, and some frames should look friendly. A hover
+      frame with no legs is being explored: its hover pod takes the legs' place in the hitbox, it moves like everyone
+      else, and it is as loud as footsteps.
+    - **Frames instead of agents:** you pick a body, and each frame has its own passive and ultimate. Frames are not
+      fixed role classes. New ones are added whenever there is a good idea for a gimmick. The first idea is a frame
+      with a rear-facing camera that gives a rear-view-mirror view.
+    - **Halo:** the halo stays as the armour indicator for now. Bolt-on plates would need modelling per frame.
+      Concept art leaves the halo out; the game adds it.
+    - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
+      from other games and films are mood only.

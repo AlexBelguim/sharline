@@ -332,6 +332,20 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `fences`: substation_fence_panel (chain link with barbed wire, tiles every 3 m).
   - `buildings`: control_kiosk (enterable). The X4 breaker stays a map object.
 
+- **Batch 12, self-storage (4 props, `buildings`, tag `self_storage`):**
+  - roller_door, and roller_door_ajar with its dark unit volume, cartons and walls. The loot goes in the unit as a map
+    loot spot, so the door itself is not a container.
+  - roller_door_strip: five units between pilasters under a fascia and gutter.
+  - wall_ladder: a caged ladder to the 3 m roofs.
+
+- **Batch 13, highway (7 props, tag `highway`):**
+  - `utilities`: median_barrier (cover), guardrail (tiles every 4 m) and sign_gantry (a 36 m landmark with blank
+    panels).
+  - Blank road signs: road_sign_round, road_sign_triangle and road_sign_direction. These three ids replace the list's
+    single road_sign_post.
+  - `fences`: highway_fence (tiles every 4 m).
+  - The stalled cars and the lorry stay with the vehicle agent.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

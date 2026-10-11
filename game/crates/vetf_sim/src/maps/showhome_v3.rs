@@ -562,7 +562,7 @@ mod tests {
         let before = fs::read(assets().join("maps/showhome_v3/placements.ron")).unwrap();
         let initial = load(&assets()).unwrap();
         let mut overlay = initial.placements.clone();
-        let row = overlay.instances.iter_mut().find(|p| p.prop_id == "city_car").unwrap();
+        let row = overlay.instances.iter_mut().find(|p| p.prop_id.starts_with("suv_car") || p.prop_id == "city_car").unwrap();
         let id = row.id.clone();
         row.position[1] += 1.;
         let changed = load_with_placements(&assets(), MAP_ID, Some(&overlay)).unwrap();
