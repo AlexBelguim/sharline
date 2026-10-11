@@ -110,6 +110,11 @@ MATS = {
 # normals of the back faces in the game and shade half the cards from below.
 FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True), PMesh=dict(alpha="mask", cull=True),
              PScreen=dict(emit=((0.35, 0.95, 0.75), 1.6)))
+# --- storage (self-storage, phase B) ---
+import storage_mats  # noqa: E402  (pure data: the site's materials, flags and review views)
+MATS.update(storage_mats.MATS)
+FLAGS.update(storage_mats.FLAGS)
+# --- end storage ---
 
 
 def image(name):
@@ -600,6 +605,9 @@ VIEWS = {
     "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
     "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }
+# --- storage (self-storage, phase B) ---
+VIEWS.update(storage_mats.VIEWS)
+# --- end storage ---
 
 
 def ground_z(x, y):

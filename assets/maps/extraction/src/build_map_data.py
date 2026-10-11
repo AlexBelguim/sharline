@@ -27,6 +27,10 @@ from scipy.spatial import ConvexHull, cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plant  # noqa: E402  (the water treatment plant: procedural architecture, phase B)
 import container_park  # noqa: E402  (the container park: procedural architecture, phase B)
+# --- storage (self-storage, phase B) ---
+import storage  # noqa: E402  (the self-storage site: procedural architecture, sites/self_storage/PLAN.md)
+import storage_mats  # noqa: E402  (its kit materials, shared with blender_build.py)
+# --- end storage ---
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
 
@@ -134,6 +138,9 @@ MATERIALS = {
     "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
     "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
+# --- storage (self-storage, phase B) ---
+MATERIALS.update(storage_mats.MATS)
+# --- end storage ---
 
 
 def mat_uv_scale(mat):
@@ -832,6 +839,10 @@ def pois():
             continue                                  # plant.py builds the water treatment plant
         if poi == "CONTAINER" or container_park.owns(cx, cy):
             continue                                  # container_park.py builds the recycling park and its gate
+        # --- storage (self-storage, phase B) ---
+        if poi == "STORAGE":
+            continue                                  # storage.py builds the self-storage site
+        # --- end storage ---
         st = s["style"]
         name = f"{(poi or 'field').lower()}_{st}_{k}"
         key = tuple(round(v, 0) for v in s.get("rect", (0, 0, 0, 0)))
@@ -884,6 +895,9 @@ def pois():
     REPORT["poi_structures"] = n
     plant.build(sys.modules[__name__])
     container_park.build(sys.modules[__name__])
+    # --- storage (self-storage, phase B) ---
+    storage.build(sys.modules[__name__])
+    # --- end storage ---
     poi_extras()
 
 
@@ -957,18 +971,11 @@ def poi_extras():
     pois_ = {p["id"]: p for p in L["pois"]}
     # perimeter fences with their gates
     plant = pois_["PLANT"]["poly"]
-    st = rect_poly(pois_["STORAGE"]["rect"])
-    fence("storage_fence", st, 2.4, gaps=[((1145.0, 762.0), 9.0), ((1077.0, 880.0), 7.0)])
+    # --- storage (self-storage, phase B): storage.py builds its fence, gates and roof access ---
+    # --- end storage ---
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
     fence("substation_fence", sb, 2.4, gaps=[((1139.0, 235.0), 7.0), ((1201.0, 185.0), 5.0)])
-    # storage: ladders (stair wedges) at the row ends; the gas station's pump islands, car-wash tunnel, price pylon
-    for k in range(5):
-        x = 830 + 20 * k + 265 + 4.0
-        y = 646 + 150 - 0.2
-        zb = T.z(x, y)
-        pts = [(x - 0.6, y - 4.0, zb), (x + 0.6, y - 4.0, zb), (x - 0.6, y, zb), (x + 0.6, y, zb),
-               (x - 0.6, y, zb + 3.05), (x + 0.6, y, zb + 3.05)]
-        emit_hull("Metal", pts, name=f"storage_stair_{k}")
+    # the gas station's pump islands, car-wash tunnel, price pylon
     for k in range(3):
         x = 1213.0 + k * 10.0
         emit_box("Concrete", (x + 2.5, 596.0, T.z(x + 2.5, 596.0) - 0.2), (4.0, 1.2, 1.2), name=f"gas_island_{k}")
@@ -1033,6 +1040,10 @@ def hay():
     for k, (x, y) in enumerate(L["hay"]):
         if in_v3(np.array([x]), np.array([y]))[0]:
             continue
+        # --- storage (self-storage, phase B): no hay stack inside the storage site (the layout put one in its yard)
+        if storage.owns(x, y):
+            continue
+        # --- end storage ---
         yaw = rng.uniform(0, math.pi)
         z = T.z(x, y)
         emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4), yaw, name=f"hay_{k}")
@@ -1585,6 +1596,11 @@ def placements():
     spots += cp_spots
     containers = len(props) + len(cp_props)
     props = props + cp_props + plant.dressing() + container_park.dressing()
+    # --- storage (self-storage, phase B): its containers, dressing and loot spots ride in the same lists ---
+    st_spots, st_props = storage.loot()
+    st_dress = storage.dressing()
+    spots, props = spots + st_spots, props + st_props + st_dress
+    # --- end storage ---
     lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
@@ -1614,6 +1630,10 @@ def placements():
                                 dressing=len(plant.dressing()))
     REPORT["container_park_loot"] = dict(spots=len(cp_spots), containers=len(cp_props),
                                          dressing=len(container_park.dressing()))
+    # --- storage (self-storage, phase B) ---
+    REPORT["plant_loot"]["spots"] -= len(st_spots)
+    REPORT["storage_loot"] = dict(spots=len(st_spots), containers=len(st_props), dressing=len(st_dress))
+    # --- end storage ---
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:
