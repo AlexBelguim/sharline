@@ -1,0 +1,236 @@
+{
+  "wood_decking_weathered": {
+    "mean_linear": [
+      0.2313,
+      0.198,
+      0.1587
+    ],
+    "albedo_seam_ratio": [
+      2.628,
+      0.672
+    ],
+    "height_seam_ratio": [
+      0.0,
+      0.689
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0065
+  },
+  "wood_fence_boards": {
+    "mean_linear": [
+      0.3998,
+      0.2576,
+      0.1351
+    ],
+    "albedo_seam_ratio": [
+      2.729,
+      0.868
+    ],
+    "height_seam_ratio": [
+      0.0,
+      0.876
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0056
+  },
+  "wood_cladding_cedar": {
+    "mean_linear": [
+      0.2096,
+      0.1065,
+      0.068
+    ],
+    "albedo_seam_ratio": [
+      0.93,
+      0.64
+    ],
+    "height_seam_ratio": [
+      0.0,
+      0.771
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0059
+  },
+  "wood_shed_shiplap": {
+    "mean_linear": [
+      0.2103,
+      0.2139,
+      0.1765
+    ],
+    "albedo_seam_ratio": [
+      0.662,
+      28.408
+    ],
+    "height_seam_ratio": [
+      0.631,
+      21.922
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0063
+  },
+  "wood_rough_sleeper": {
+    "mean_linear": [
+      0.088,
+      0.0541,
+      0.0341
+    ],
+    "albedo_seam_ratio": [
+      0.913,
+      1.056
+    ],
+    "height_seam_ratio": [
+      0.759,
+      0.945
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0061
+  },
+  "wood_painted_white_worn": {
+    "mean_linear": [
+      0.645,
+      0.5951,
+      0.5105
+    ],
+    "albedo_seam_ratio": [
+      0.956,
+      0.433
+    ],
+    "height_seam_ratio": [
+      0.638,
+      0.409
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0061
+  },
+  "asphalt_aged": {
+    "mean_linear": [
+      0.1621,
+      0.15,
+      0.1745
+    ],
+    "albedo_seam_ratio": [
+      1.363,
+      0.81
+    ],
+    "height_seam_ratio": [
+      1.103,
+      1.122
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0047
+  },
+  "paving_slabs_weedy": {
+    "mean_linear": [
+      0.3736,
+      0.325,
+      0.2785
+    ],
+    "albedo_seam_ratio": [
+      0.428,
+      0.122
+    ],
+    "height_seam_ratio": [
+      0.084,
+      0.076
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.006
+  },
+  "roof_shingle_abandoned": {
+    "mean_linear": [
+      0.0917,
+      0.0793,
+      0.0752
+    ],
+    "albedo_seam_ratio": [
+      1.898,
+      3.333
+    ],
+    "height_seam_ratio": [
+      0.0,
+      0.0
+    ],
+    "height_min": 0.0,
+    "height_max": 0.9725032448768616,
+    "normal_length_max_error": 0.0054
+  },
+  "printed_concrete_weathered": {
+    "mean_linear": [
+      0.6077,
+      0.5264,
+      0.391
+    ],
+    "albedo_seam_ratio": [
+      0.472,
+      0.039
+    ],
+    "height_seam_ratio": [
+      0.0,
+      0.039
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0049
+  },
+  "plaster_interior_stained": {
+    "mean_linear": [
+      0.734,
+      0.7066,
+      0.6573
+    ],
+    "albedo_seam_ratio": [
+      0.273,
+      0.565
+    ],
+    "height_seam_ratio": [
+      1.025,
+      1.031
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0026
+  },
+  "floor_oak_worn": {
+    "mean_linear": [
+      0.3076,
+      0.1703,
+      0.0808
+    ],
+    "albedo_seam_ratio": [
+      19.587,
+      0.43
+    ],
+    "height_seam_ratio": [
+      15.65,
+      0.408
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.006
+  },
+  "tile_floor_grimy": {
+    "mean_linear": [
+      0.5234,
+      0.5149,
+      0.4758
+    ],
+    "albedo_seam_ratio": [
+      0.754,
+      0.684
+    ],
+    "height_seam_ratio": [
+      0.999,
+      0.875
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "normal_length_max_error": 0.0057
+  }
+}
