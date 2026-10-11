@@ -675,6 +675,17 @@ def midfield(rng):
     willows_along(FL.DITCHES["M2"], 8.0, 1.8, rng)
 
 
+# ------------------------------------------------------------------ the Showhome estate (V2)
+def estate(rng):
+    """The map build's share of the Showhome estate's V2 layout (PLAN.md 5.4, DIRECTION_LOG 26): the street trees
+    along the West Gate footpath and X2's mixer truck at the public street's west end, by the worksite's west fence,
+    facing up the street (the link and the footpaths are layout roads; the homes, their gardens and the street
+    dressing are the Showhome v3 session's)."""
+    for x, y in FL.ESTATE_TREES:
+        tree("birch_b", x + rng.normal(0, 0.3), y + rng.normal(0, 0.3), rng.uniform(0.7, 0.85))
+    prop("mixer_truck", 283.0, 684.6, front=(1.0, 0.0), name="fill_x2_mixer_truck")
+
+
 # ------------------------------------------------------------------ outputs
 def trees():
     """The fill's trees: (variant, x, y, scale, collide)."""
@@ -703,6 +714,7 @@ def build(module):
     y2 = line_farm(np.random.default_rng(102))
     y3 = dike_farm(np.random.default_rng(103))
     midfield(np.random.default_rng(104))
+    estate(np.random.default_rng(105))
     g.REPORT["fill"] = dict(round=FL.ROUND, line_farm_yard_z=round(y2, 3), dike_farm_yard_z=round(y3, 3),
                             loot_spots=len(SPOTS), containers=len(LOOT_PROPS), dressing=len(PROPS), trees=len(TREES),
                             stand_ins=sorted(set(TODO.values())))

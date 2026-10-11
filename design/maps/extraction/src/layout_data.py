@@ -100,16 +100,12 @@ ROADS = [
          pts=Ps("MAP", [(-40, 392), (0, 395), (100, 403), (200, 418), (300, 437), (400, 452), (460, 460), (484, 462),
                         (536, 462), (600, 461), (680, 457), (760, 454), (830, 456), (860, 460), (900, 464),
                         (960, 468), (1000, 471), (1040, 474)])),
-    dict(id="FRONT_ST", kind="street", smooth=True, name="Front street (Showhome, open in front)",
-         pts=Ps("WS", [(172, 492), (250, 492), (330, 492), (392, 490)])
-         + [(520, 603), (566, 584), (590, 568), P("MAP", 460, 460)]),
-    dict(id="CENTRAL_ST", kind="street", smooth=False, name="Central street (truck)",
-         pts=Ps("WS", [(290, 492), (290, 551)])),
-    dict(id="SITE_RD_W", kind="gravel", smooth=True, name="Site road (West Gate)",
-         pts=Ps("WS", [(172, 492), (171, 452)]) + [(251, 512)]),
-    dict(id="SITE_TRACK_W", kind="gravel", smooth=False, name="Site track", pts=Ps("WS", [(172, 492), (178, 568)])),
-    dict(id="BACK_RD", kind="gravel", smooth=False, name="Back road (unfinished)",
-         pts=Ps("WS", [(178, 568), (428, 568)])),
+    # Showhome surroundings V2 (art/briefs/extraction_fill/PLAN.md 5.4, DIRECTION_LOG 26): the estate's one link,
+    # from the Showhome v3 public street's east end down to the Old Road by the bus stop. The old ring (the front
+    # street, the street links of the map build, the central-street stub, the site track, the back road and the verge
+    # path) is gone; the West Gate road is a footpath now (PATHS).
+    dict(id="ESTATE_LINK", kind="street", smooth=True, name="Estate link (to the Old Road at the bus stop)",
+         pts=[(450, 677), (466, 677), (482, 670), (492, 655), (496, 630), (500, 605), (506, 580), (510, 554)]),
     dict(id="SITE_TRACK_N", kind="gravel", smooth=False, name="Track to the Shells",
          pts=Ps("WS", [(290, 568), (290, 590)])),
     dict(id="FOREST_TRACK", kind="gravel", smooth=True, name="Forest Track (Dirt Bridge + Overpass)",
@@ -156,7 +152,11 @@ PATHS = [
     dict(id="FD_EAST", kind="field", pts=[(1290, 740), (1215, 733), (1160, 690)]),
     dict(id="FD_DIKE_E", kind="field", pts=[P("SLU", 600, 40), (910, 42), (1030, 20)]),
     dict(id="FD_DIKE_W", kind="field", pts=[(125, 14), (250, 26), (375, 16)]),
-    dict(id="FD_VERGE", kind="field", pts=[(470, 552), (500, 590), P("WS", 392, 490)]),
+    # the estate's footpaths (V2): the old West Gate road to the chapel crossroads (lined with street trees), and
+    # the path along the south row's fronts to the link
+    dict(id="FP_ESTATE_WEST", kind="field", pts=[(290, 677), (268, 676), (256, 664), (252, 645), (251, 600),
+                                                 (251, 555), (251, 516)]),
+    dict(id="FP_ESTATE_ROW", kind="field", pts=[(252, 580), (300, 580), (440, 580), (502, 590)]),
 ]
 
 # ------------------------------------------------------------------ crossings (centres computed from the lines)
@@ -334,8 +334,9 @@ SPAWNS = [
 EXTRACTS = [
     dict(id="X1", name="Logging Track", at=(8, 1005), kind="always", cond="always open", for_side="E",
          note="logging track into the West Woods at the west edge"),
-    dict(id="X2", name="Cement Truck", at=P("WS", 184, 508), kind="timed", cond="opens at 20:00, one squad",
-         for_side="ALL", note="the mixer truck at the West Gate leaves 60 s after the first squad boards (engine noise)"),
+    dict(id="X2", name="Cement Truck", at=(286, 677), kind="timed", cond="opens at 20:00, one squad",
+         for_side="ALL", note="the mixer truck at the street's west end, by the worksite's west fence, leaves 60 s "
+                              "after the first squad boards (engine noise)"),
     dict(id="X3", name="Sluice Boat", at=P("SLU", 566, 22), kind="paid", cond="pay, boat comes in 40 s",
          for_side="ALL", note="call post on the sluice-house jetty (east bank); price: open question 6"),
     dict(id="X4", name="Substation Gate", at=(1290, 185), kind="conditional", cond="throw the kiosk breaker",
@@ -418,12 +419,10 @@ _WS = [
     dict(rect=(206, 510, 219, 513), style="bldg"), dict(rect=(206, 516, 219, 519), style="bldg"),
     dict(rect=(224, 510, 236, 512.5), style="low"), dict(rect=(190, 534, 203, 537), style="bldg"),
     dict(rect=(206, 534, 219, 537), style="bldg"), dict(rect=(224, 528, 229, 533), style="low"),
-    dict(rect=(176, 500, 180, 510), style="vehicle"),                                  # cement mixer (X2)
     dict(rect=(245, 590, 335, 616), style="shell"),                                    # the Shells
     dict(rect=(342, 504, 352, 512), style="low"), dict(rect=(356, 504, 366, 512), style="low"),
     dict(rect=(342, 518, 352, 526), style="low"), dict(rect=(370, 516, 392, 520), style="low"),
     dict(rect=(370, 526, 392, 529), style="low"), dict(rect=(356, 534, 366, 544), style="low"),
-    dict(rect=(380, 542, 384, 553), style="vehicle"), dict(rect=(398, 512, 404, 518), style="vehicle"),
     dict(rect=(346, 572, 370, 586), style="plot"), dict(rect=(376, 572, 402, 586), style="plot"),
     dict(rect=(346, 598, 370, 614), style="plot"), dict(rect=(376, 598, 402, 614), style="plot"),
     dict(rect=(188, 578, 214, 596), style="plot"), dict(rect=(188, 604, 214, 620), style="plot"),

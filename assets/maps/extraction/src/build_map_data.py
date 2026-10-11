@@ -58,15 +58,10 @@ V3_DIR = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
 # Showhome v3's own ground (its kit draws it): the core's homes and gardens, its public street with pavements, the
 # extension campus. Roads and greybox stop at these; the street links below join the public street's ends.
 V3_RECTS = [(330.0, 620.0, 410.0, 671.0), (290.0, 671.0, 450.0, 685.0), (310.0, 685.0, 483.0, 908.0)]
-# Our additions to the layout's roads: the v3 public street (y 673-681) has open ends at x 290 and x 450; these
-# links join them to the layout's front street and the West Gate road (the front street then runs on to the Old
-# Road at Bridgehead West).
-STREET_LINKS = [
-    dict(id="SH_LINK_W", name="Showhome public street, west link", kind="street",
-         pts=[(289.9, 677.0), (266.0, 677.0), (254.0, 668.0), (252.0, 640.0), (252.0, 612.0)]),
-    dict(id="SH_LINK_E", name="Showhome public street, east link", kind="street",
-         pts=[(450.1, 677.0), (476.0, 677.0), (489.0, 664.0), (490.0, 630.0), (482.0, 612.0), (472.0, 610.0)]),
-]
+# Our additions to the layout's roads. The two street links that joined the v3 public street's ends to the old front
+# street made a ring round the Showhome that served no door; the estate's V2 layout (DIRECTION_LOG 26) replaced the
+# ring with one link in the layout itself (ESTATE_LINK, from the street's east end to the Old Road), so none remain.
+STREET_LINKS = []
 FLAT = TJ["showhome_flat"]
 
 # ------------------------------------------------------------------ materials of the static kit
@@ -310,7 +305,7 @@ def all_roads():
 
 
 def roads():
-    surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt")
+    surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt", paving="Paving")
     count = 0
     for r in all_roads():
         P, s = resample(r["line"], 2.0)

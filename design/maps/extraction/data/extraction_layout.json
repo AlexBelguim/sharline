@@ -830,13 +830,13 @@
    "id": "X2",
    "name": "Cement Truck",
    "at": [
-    264.0,
-    628.0
+    286.0,
+    677.0
    ],
    "kind": "timed",
    "cond": "opens at 20:00, one squad",
    "for_side": "ALL",
-   "note": "the mixer truck at the West Gate leaves 60 s after the first squad boards (engine noise)",
+   "note": "the mixer truck at the street's west end, by the worksite's west fence, leaves 60 s after the first squad boards (engine noise)",
    "radius": 10.0
   },
   {
@@ -974,105 +974,41 @@
    ]
   },
   {
-   "id": "FRONT_ST",
+   "id": "ESTATE_LINK",
    "kind": "street",
-   "name": "Front street (Showhome, open in front)",
+   "name": "Estate link (to the Old Road at the bus stop)",
    "pts": [
     [
-     252.0,
-     612.0
+     450,
+     677
     ],
     [
-     330.0,
-     612.0
+     466,
+     677
     ],
     [
-     410.0,
-     612.0
+     482,
+     670
     ],
     [
-     472.0,
-     610.0
+     492,
+     655
     ],
     [
-     520,
-     603
+     496,
+     630
     ],
     [
-     566,
-     584
+     500,
+     605
     ],
     [
-     590,
-     568
+     506,
+     580
     ],
     [
-     598.0,
-     562.2222222222223
-    ]
-   ]
-  },
-  {
-   "id": "CENTRAL_ST",
-   "kind": "street",
-   "name": "Central street (truck)",
-   "pts": [
-    [
-     370.0,
-     612.0
-    ],
-    [
-     370.0,
-     671.0
-    ]
-   ]
-  },
-  {
-   "id": "SITE_RD_W",
-   "kind": "gravel",
-   "name": "Site road (West Gate)",
-   "pts": [
-    [
-     252.0,
-     612.0
-    ],
-    [
-     251.0,
-     572.0
-    ],
-    [
-     251,
-     512
-    ]
-   ]
-  },
-  {
-   "id": "SITE_TRACK_W",
-   "kind": "gravel",
-   "name": "Site track",
-   "pts": [
-    [
-     252.0,
-     612.0
-    ],
-    [
-     258.0,
-     688.0
-    ]
-   ]
-  },
-  {
-   "id": "BACK_RD",
-   "kind": "gravel",
-   "name": "Back road (unfinished)",
-   "pts": [
-    [
-     258.0,
-     688.0
-    ],
-    [
-     508.0,
-     688.0
+     510,
+     554
     ]
    ]
   },
