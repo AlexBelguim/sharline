@@ -1,0 +1,25 @@
+{
+  "id": "spikes_tyre_wall",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "barricade",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/camp/spikes_tyre_wall/spikes_tyre_wall.glb",
+  "lod1": "props/camp/spikes_tyre_wall/spikes_tyre_wall_lod1.glb",
+  "collision": "props/camp/spikes_tyre_wall/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tyre wall with spikes",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.8400001525878906,
+    1.0999999046325684,
+    1.1055305004119873
+  ],
+  "triangles": 7584,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

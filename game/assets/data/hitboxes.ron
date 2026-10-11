@@ -15,4 +15,12 @@
         (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
         (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
     ],
+    // Other bodies (a frame's `hitbox` in frames.ron; DESIGN_DELTAS "Frames"). A profile scales the boxes above about
+    // the feet (width x, height y, depth z: centres and half sizes alike), or brings boxes of its own (`boxes`, scaled
+    // the same way) for a body shaped differently. The stance scaling applies on top.
+    profiles: [
+        // HOVER (DIRECTION_LOG 24): smaller than the other frames, balanced with less HP. A placeholder until the
+        // hover robot is modelled; then it gets boxes of its own.
+        (id: "compact", scale: (0.9, 0.85, 0.9)),
+    ],
 )

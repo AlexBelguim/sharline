@@ -1,0 +1,24 @@
+{
+  "id": "string_lights",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "light",
+    "extraction"
+  ],
+  "glb": "props/camp/string_lights/string_lights.glb",
+  "lod1": "props/camp/string_lights/string_lights_lod1.glb",
+  "collision": "props/camp/string_lights/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): string lights between poles",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.300000190734863,
+    0.30000001192092896,
+    2.700000047683716
+  ],
+  "triangles": 1116,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

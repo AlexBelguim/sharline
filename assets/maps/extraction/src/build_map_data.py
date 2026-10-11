@@ -26,6 +26,7 @@ from scipy.spatial import ConvexHull, cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plant  # noqa: E402  (the water treatment plant: procedural architecture, phase B)
+import container_park  # noqa: E402  (the container park: procedural architecture, phase B)
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
 
@@ -128,6 +129,10 @@ MATERIALS = {
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
     "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
+    # the container park (container_park.py)
+    "PMesh": ((1.0, 1.0, 1.0), "weld_mesh", 1.0, 0.5, 0.5, "metal_heavy"),
+    "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
+    "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
 
 
@@ -825,6 +830,8 @@ def pois():
         poi = poi_of(cx, cy)
         if poi == "PLANT":
             continue                                  # plant.py builds the water treatment plant
+        if poi == "CONTAINER" or container_park.owns(cx, cy):
+            continue                                  # container_park.py builds the recycling park and its gate
         st = s["style"]
         name = f"{(poi or 'field').lower()}_{st}_{k}"
         key = tuple(round(v, 0) for v in s.get("rect", (0, 0, 0, 0)))
@@ -876,6 +883,7 @@ def pois():
         n += 1
     REPORT["poi_structures"] = n
     plant.build(sys.modules[__name__])
+    container_park.build(sys.modules[__name__])
     poi_extras()
 
 
@@ -949,8 +957,6 @@ def poi_extras():
     pois_ = {p["id"]: p for p in L["pois"]}
     # perimeter fences with their gates
     plant = pois_["PLANT"]["poly"]
-    cp = rect_poly(pois_["CONTAINER"]["rect"])
-    fence("container_fence", cp, 2.0, gaps=[((857.0, 586.0), 10.0)])
     st = rect_poly(pois_["STORAGE"]["rect"])
     fence("storage_fence", st, 2.4, gaps=[((1145.0, 762.0), 9.0), ((1077.0, 880.0), 7.0)])
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
@@ -1142,6 +1148,7 @@ def hedgerows():
             m = max(1, int(L_ / 45))
             for g in range(m):
                 gaps.append((L_ * (g + 0.5) / m + rng.uniform(-6, 6), 3.5))
+        gaps += container_park.hedge_gaps(a, d, L_)          # the park's gates through a hedge on its fence line
         HEDGE_GAPS.append((a, d, L_, gaps))
         # the hedge minus its gaps, in pieces of at most 8 m
         spans = [(0.0, L_)]
@@ -1574,8 +1581,10 @@ def placements():
                      f'mode: "all", locked: true),')
     # the water treatment plant's loot (L3 site): catalog containers placed as props, and the loot spots
     spots, props = plant.loot()
-    containers = len(props)
-    props = props + plant.dressing()
+    cp_spots, cp_props = container_park.loot()
+    spots += cp_spots
+    containers = len(props) + len(cp_props)
+    props = props + cp_props + plant.dressing() + container_park.dressing()
     lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
@@ -1601,7 +1610,10 @@ def placements():
         lines.append(f'        (id: "{sp["id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), loot_table: "{sp["loot_table"]}", '
                      f'tier: Some("{sp["tier"]}"), container_id: {cont}, locked: {str(sp["locked"]).lower()}, '
                      f'mode: "extraction"),')
-    REPORT["plant_loot"] = dict(spots=len(spots), containers=containers, dressing=len(props) - containers)
+    REPORT["plant_loot"] = dict(spots=len(spots) - len(cp_spots), containers=containers - len(cp_props),
+                                dressing=len(plant.dressing()))
+    REPORT["container_park_loot"] = dict(spots=len(cp_spots), containers=len(cp_props),
+                                         dressing=len(container_park.dressing()))
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

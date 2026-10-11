@@ -1772,3 +1772,84 @@ forearms were thin and the skin flat. Visual only; nothing new on the wire.
     - `a_rolled_arm_hinges_its_elbow_and_shares_the_twist`;
     - `the_wrist_twist_goes_on_past_half_a_turn`;
   - `render/fp_arms.rs`: `the_arms_have_their_own_maps`.
+
+## 69. Bullet penetration by material (2026-10-11)
+User (DIRECTION_LOG 18 and 21): glass, fences and thin bushes let bullets through; interior drywall too, with a big
+damage loss; walls, concrete, house outer walls and vehicles stay solid; AP loses less; guns stay hitscan. The material
+ids are `art/briefs/MAP_MATERIALS_SPEC.md`'s. Numbers: `assets/data/penetration.ron` (that spec names the file
+`materials.ron`; it is `penetration.ron` here). Rules in `vetf_sim::penetration`.
+- **Materials.** Every collision brush has a `phys` material:
+  - Showhome v3 volumes, props and doors carry their authored one;
+  - extraction trees: trunks `wood_thick`, canopies their `canopy_phys`;
+  - maps built in code fall back to their look: glass, hedges, fences, water and metal are what they look like, and
+    everything else stops bullets as before.
+- **Each material** has a cost to break its surface (`surface`), a cost per metre inside it (`per_m`) and the share of
+  the damage it lets through (`exit_mult`, plus `loss_per_m`).
+
+  | material | standard 5.56 gets through | damage kept |
+  | --- | --- | --- |
+  | glass, fabric | anything | 95 %, 97 % |
+  | wood_thin (fence boards, doors, sheds) | about 19 cm (a 9 mm about 11 cm) | 85 % |
+  | wood_thick (posts, beams) | about 15 cm | 70 % |
+  | sheet_metal | about 1.5 cm (a car's cabin is a thick volume: it stops) | 75 % |
+  | drywall (interior walls) | one 12 cm wall at any angle, not two | 60 % |
+  | foliage_thin / foliage_dense | about 70 cm / 33 cm of leaves | 95 % / 85 %, less per metre |
+  | plastic, water | about 8 cm, about 55 cm | 90 %, 60 % |
+  | concrete, brick, cladding, metal_heavy, the ground (soil, grass, gravel, sand, asphalt, paving) | never, any round | - |
+
+  The show homes' outer walls are printed concrete, so they stop everything.
+- **Rounds.** A bullet's power is its calibre's times its ammo tier's `power_mult`:
+  - calibres: .338 20, .50 14, 5.56 11, 5.7 9, 9 mm 7, 12 gauge pellet 3.5;
+  - the guns: the Warden .338, the Mastiff .50, the Mako and the Heron 5.56, the Wren 5.7, the Hornet and the Skink
+    9 mm, the Bison 12 gauge; the GL-6 fires grenades, not bullets;
+  - ammo: AP I / II / III x1.3 / 1.5 / 1.7 power, and each surface takes 80 / 65 / 50 % of its usual damage loss;
+    RIP x0.6 power, x1.3 loss; Shrapnel x0.5, x1.5; Slug I / II x2.5 / 2.8 power, x0.8 / 0.75 loss.
+  - So interior drywall stops pellets but not a slug, the 9 mm passes one wall straight on, AP 5.56 or the .338 two.
+- **The trace.** A shot flies on while it can pay. The thickness is measured along the ray, entry to exit, so a
+  slanted shot pays more. Volumes that touch or overlap along the ray (within `join_gap_m`, 1 cm) are one surface,
+  and where pieces overlap the hardest one counts. The bullet stops:
+  - at a stopping material (at its face);
+  - inside a material where its power runs out;
+  - at the 4th surface: a bullet crosses at most `max_surfaces` 3 (the brief's number; the art spec says two).
+
+  The damage multiplies by each surface's share. The halo is not a surface and keeps its own rules.
+- **Network.**
+  - The shooter's client traces each bullet and each Bison pellet with its round, and claims a body anywhere before
+    the bullet stopped.
+  - Each fired shot keeps its round on the host (`FiredShot::round`). The host re-traces every claim, pellet by
+    pellet, with the same rules and collision up to the claimed point. Through what the round can pay for, the claim
+    lands with the walls' share of the damage (`Verdict::Hit` `wall_mult`, `walls`; `PelletLanded::wall_mult`).
+    Against concrete or too much material it is refused (`Reject::Blocked`).
+  - `claim_slack_m` (5 cm) absorbs float noise between the two traces. Lag compensation is unchanged.
+  - Bots' shots are claimed the same way.
+  - Claims are unchanged on the wire. The kill feed line gains `through` (protocol 28).
+- **Feedback.**
+  - Tracers continue through what the shot passed.
+  - Every client draws an entry and an exit hole for each surface a shot went through, from the shot's two ends
+    alone (`PenetrationFile::marks`, `client::shot_marks`), plus the usual hole where it stopped. The exit hole is an
+    ordinary impact on the far face, so it throws the surface's debris puff there.
+  - Hit markers are unchanged.
+  - A kill by a shot that came through a wall is tagged THROUGH WALL in the kill feed (HEADSHOT THROUGH WALL with a
+    head hit).
+- **Bots.** The enemy a bot is on stays its target behind cover its bullets go through, so it keeps shooting through
+  an interior wall or a fence. It never does through concrete, and never picks up a new target through a wall
+  (`bot::pick_target_through`).
+- Pinned by:
+  - `vetf_sim::penetration::tests`: every material passes or stops with its share; AP and the calibres; the thickness
+    along the ray; the 3-surface cap; joined pieces and the hardest material; a shorter trace for a body inside a
+    bush; the look fallback; marks; indexed worlds and doors trace the same; the table's loading and checks;
+  - `maps::showhome_v3::tests::interior_walls_let_a_rifle_through_and_outer_walls_and_cars_stop_it` (the real map);
+  - `hitbox::tests::a_claim_through_a_wall_is_re_traced_with_the_shots_round` (a forged claim through concrete is
+    refused) and `pellets_are_re_traced_through_walls_one_by_one` (the Bison);
+  - `combat::tests::a_hit_through_a_wall_does_the_share_the_wall_left`;
+  - `server::shot_tests::a_bots_shot_through_an_interior_wall_is_claimed_and_lands_with_the_walls_share`;
+  - `bot::tests::a_bot_keeps_shooting_its_target_through_thin_cover`;
+  - `hud::tests::a_kill_through_a_wall_is_tagged`, the protocol roundtrips.
+- **Not yet:**
+  - see-through holes in glass and thin materials;
+  - exit holes on doors (decals find faces on static brushes only);
+  - a distinct exit-hole decal (it uses the surface's normal hole);
+  - wallbang sounds;
+  - the extraction mode's own numbers.
+- **Design follow-up (local session):** add the penetration table to `design/systems`, and drop "a bullet crosses at
+  most two volumes" from `MAP_MATERIALS_SPEC.md` or move this cap back to 2.

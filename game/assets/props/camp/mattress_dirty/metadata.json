@@ -1,0 +1,23 @@
+{
+  "id": "mattress_dirty",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/mattress_dirty/mattress_dirty.glb",
+  "lod1": "props/camp/mattress_dirty/mattress_dirty_lod1.glb",
+  "collision": "props/camp/mattress_dirty/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): dirty floor mattress with bedding",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.234999895095825,
+    1.100000023841858,
+    0.3138640224933624
+  ],
+  "triangles": 456,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

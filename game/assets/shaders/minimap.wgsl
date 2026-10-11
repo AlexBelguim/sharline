@@ -1,0 +1,79 @@
+// The minimap and the full map (src/minimap.rs): the map image laid out by a widget frame (player-centred and turning
+// with the view, or north up), cut to a circle or a rounded square, fading into the panel colour at the rim, with a rim
+// line. While the HUD is scrambled (an EMP) the picture tears into sideways bands and fills with static.
+//
+// The frame (vetf_sim::minimap::WidgetFrame): image uv at widget point n (x right, y down, -1..1 edge to edge) is
+// centre + n.x * axis_x + n.y * axis_y.
+
+#import bevy_ui::ui_vertex_output::UiVertexOutput
+
+struct MapUniform {
+    // xy: image uv at the widget's centre
+    centre: vec4<f32>,
+    // xy: uv per widget unit to the right (axis_x), zw: per widget unit down (axis_y)
+    axes: vec4<f32>,
+    // x: 0 circle, 1 rounded square; y: corner radius (share of the half size); z: edge fade and w: rim line width
+    // (both in widget units)
+    shape: vec4<f32>,
+    // x: scramble strength 0..1, y: time (s), z: how opaque the picture is (0..1)
+    fx: vec4<f32>,
+    // the panel colour around the map and beyond its edge (linear rgba)
+    outside: vec4<f32>,
+    // the rim line (linear rgb, a = strength)
+    border: vec4<f32>,
+}
+
+@group(1) @binding(0) var<uniform> m: MapUniform;
+@group(1) @binding(1) var map_texture: texture_2d<f32>;
+@group(1) @binding(2) var map_sampler: sampler;
+
+fn hash(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(123.34, 456.21));
+    let r = q + dot(q, q + 45.32);
+    return fract(r.x * r.y);
+}
+
+// Signed distance to the outline in widget units (the half size is 1), negative inside.
+fn outline(n: vec2<f32>) -> f32 {
+    if m.shape.x < 0.5 {
+        return length(n) - 1.0;
+    }
+    let r = clamp(m.shape.y, 0.0, 1.0);
+    let q = abs(n) - vec2<f32>(1.0 - r);
+    return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+
+@fragment
+fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
+    let n = in.uv * 2.0 - 1.0;
+    // one screen pixel in widget units
+    let px = 2.0 / max(min(in.size.x, in.size.y), 1.0);
+    let s = clamp(m.fx.x, 0.0, 1.0);
+    let t = m.fx.y;
+
+    // the scramble tears rows of the picture sideways, a few bands at a time, jumping several times a second
+    let band = floor(in.uv.y * 18.0) + floor(t * 9.0) * 7.0;
+    let k = hash(vec2<f32>(band, floor(t * 13.0)));
+    let tear = select(0.0, (k - 0.5) * 0.7 * s, k > 1.0 - 0.6 * s);
+    let uv = m.centre.xy + (n.x + tear) * m.axes.xy + n.y * m.axes.zw;
+
+    let texel = textureSample(map_texture, map_sampler, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)));
+    let on_map = all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0));
+    var col = select(m.outside.rgb, texel.rgb, on_map);
+
+    // static and a rolling scan line while scrambled
+    let grain = hash(floor(in.position.xy * 0.5) + vec2<f32>(floor(t * 30.0) * 17.0, floor(t * 30.0) * 5.0));
+    col = mix(col, vec3<f32>(grain * 0.55), 0.6 * s);
+    let scan = 0.8 + 0.2 * sin(in.position.y * 1.3 + t * 42.0);
+    col = col * mix(1.0, scan, s);
+
+    // the rim: the picture fades into the panel colour, then a thin line, then the cut
+    let d = outline(n);
+    let fade = smoothstep(0.0, 1.0, clamp(-d / max(m.shape.z, 1e-4), 0.0, 1.0));
+    col = mix(m.outside.rgb, col, fade * clamp(m.fx.z, 0.0, 1.0));
+    let w = max(m.shape.w, px);
+    let rim = 1.0 - smoothstep(0.0, px, abs(d + w * 0.5) - w * 0.5);
+    col = mix(col, m.border.rgb, rim * m.border.a);
+    let alpha = 1.0 - smoothstep(-px, 0.0, d);
+    return vec4<f32>(col, alpha * m.outside.a);
+}

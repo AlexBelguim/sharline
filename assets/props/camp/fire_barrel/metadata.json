@@ -1,0 +1,24 @@
+{
+  "id": "fire_barrel",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "light",
+    "extraction"
+  ],
+  "glb": "props/camp/fire_barrel/fire_barrel.glb",
+  "lod1": "props/camp/fire_barrel/fire_barrel_lod1.glb",
+  "collision": "props/camp/fire_barrel/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fire barrel with embers",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6039999723434448,
+    0.6039999723434448,
+    1.0780000686645508
+  ],
+  "triangles": 1664,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

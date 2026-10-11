@@ -1,0 +1,104 @@
+// Bullet penetration by material (game/DESIGN_DELTAS.md section 69; DIRECTION_LOG 18 and 21;
+// art/briefs/MAP_MATERIALS_SPEC.md). Guns stay hitscan; a bullet flies on through what it can pay for.
+//
+// A bullet's POWER is its calibre's (`calibers`, the gun's calibre in `guns`) times its ammo tier's `power_mult`.
+// Each surface it crosses costs `surface + per_m x metres inside it` (the thickness is measured along the ray, entry
+// to exit, so a slanted shot pays more and the corner of a bush costs less than its middle). What is left goes on.
+// The bullet stops:
+//   - at a material with `stops: true` (concrete, brick, a house's outer cladding, heavy metal such as car bodies and
+//     steel posts, the ground), whatever its power;
+//   - inside a material where its power runs out;
+//   - at the surface past `max_surfaces`.
+// Volumes that touch or overlap along the ray (within `join_gap_m`) are ONE surface; where pieces overlap the hardest
+// one counts.
+// DAMAGE: each surface crossed keeps `exit_mult` of it, less `loss_per_m` per metre inside; the round's `loss_mult`
+// scales that loss (AP loses less). The halo is not a surface: it keeps its own rules (ammo.ron `pen`).
+// The host re-traces every claimed hit with these numbers and the same collision; `claim_slack_m` is float noise.
+//
+// Rough envelope with standard ammo (straight on): interior drywall (12 cm) stops pellets, the 9 mm passes one wall,
+// the 5.56 one wall at any angle, AP or the .338 two or three; a fence board (2 cm) or a pane passes everything;
+// 4.5 cm shed boards stop pellets; foliage: the 5.56 passes ~70 cm of thin leaves, ~33 cm of a dense bush.
+(
+    max_surfaces: 3,
+    join_gap_m: 0.01,
+    claim_slack_m: 0.05,
+    materials: {
+        // Passes, almost no loss.
+        glass: (surface: 1.0, per_m: 30.0, exit_mult: 0.95),
+        // Fence boards, doors, sheds, crates, furniture: a 9 mm passes ~11 cm, a 5.56 ~19 cm, small loss.
+        wood_thin: (surface: 1.5, per_m: 50.0, exit_mult: 0.85),
+        // Posts, beams, sleepers: a 5.56 stops beyond ~15 cm.
+        wood_thick: (surface: 3.0, per_m: 50.0, exit_mult: 0.7),
+        // Corrugated sheet, shutters, bins: passes ~1.5 cm, medium loss. A car's cabin is a thick volume: it stops.
+        sheet_metal: (surface: 3.0, per_m: 500.0, exit_mult: 0.75),
+        // Interior partition walls: passes one with a big damage loss (user-confirmed wallbangs).
+        drywall: (surface: 2.0, per_m: 35.0, exit_mult: 0.6),
+        // Low bushes, hedge edges, climbers, canopies: passes ~60 cm, small loss.
+        foliage_thin: (surface: 0.5, per_m: 15.0, exit_mult: 0.95, loss_per_m: 0.1),
+        // Hedge cores, rose bushes: passes ~30 cm, medium loss.
+        foliage_dense: (surface: 1.0, per_m: 30.0, exit_mult: 0.85, loss_per_m: 0.3),
+        // Tarps, awnings, curtains, sofas: passes, almost no loss.
+        fabric: (surface: 0.2, per_m: 6.0, exit_mult: 0.97, loss_per_m: 0.05),
+        // Chairs, bins, barriers, toys: passes ~5 cm, small loss.
+        plastic: (surface: 1.0, per_m: 120.0, exit_mult: 0.9),
+        // Ponds: stops after ~50 cm.
+        water: (per_m: 20.0, exit_mult: 0.6, loss_per_m: 0.6),
+        // Stop every bullet (user: "walls, concrete and vehicles stay solid", "house outer walls stop them").
+        metal_heavy: (stops: true),
+        concrete: (stops: true),
+        brick: (stops: true),
+        cladding: (stops: true),
+        soil: (stops: true),
+        grass: (stops: true),
+        gravel: (stops: true),
+        sand: (stops: true),
+        asphalt: (stops: true),
+        paving: (stops: true),
+    },
+    // Power with standard ammo: .338 > .50 > 5.56 > 5.7 > 9 mm > 12 gauge pellets (a slug: see `ammo`).
+    calibers: {
+        "12g": (power: 3.5),
+        "9mm": (power: 7.0),
+        "5.7mm": (power: 9.0),
+        "5.56mm": (power: 11.0),
+        ".50": (power: 14.0),
+        ".338": (power: 20.0),
+    },
+    // Every gun that fires bullets; the GL-6's 40 mm grenades are throwables, not bullets.
+    guns: {
+        "ar7_mako": "5.56mm",
+        "dm4_heron": "5.56mm",
+        "vk50_warden": ".338",
+        "sk9_skink": "9mm",
+        "hx9_hornet": "9mm",
+        "bk12_bison": "12g",
+        "hc50_mastiff": ".50",
+        "fp57_wren": "5.7mm",
+    },
+    // Per ammo type, one entry per tier (as many as ammo.ron gives it). Omitted fields: 1.
+    ammo: {
+        Standard: [()],
+        // More power, and each material takes 80 / 65 / 50 % of its usual damage loss.
+        ArmorPiercing: [
+            (power_mult: 1.3, loss_mult: 0.8),
+            (power_mult: 1.5, loss_mult: 0.65),
+            (power_mult: 1.7, loss_mult: 0.5),
+        ],
+        // Expanding rounds come apart in a wall.
+        Rip: [
+            (power_mult: 0.6, loss_mult: 1.3),
+            (power_mult: 0.6, loss_mult: 1.3),
+            (power_mult: 0.6, loss_mult: 1.3),
+        ],
+        Shrapnel: [
+            (power_mult: 0.5, loss_mult: 1.5),
+            (power_mult: 0.5, loss_mult: 1.5),
+            (power_mult: 0.5, loss_mult: 1.5),
+        ],
+        // One heavy projectile: far more than a pellet.
+        Slug: [
+            (power_mult: 2.5, loss_mult: 0.8),
+            (power_mult: 2.8, loss_mult: 0.75),
+        ],
+    },
+)

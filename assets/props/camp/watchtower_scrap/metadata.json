@@ -1,0 +1,24 @@
+{
+  "id": "watchtower_scrap",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "barricade",
+    "extraction"
+  ],
+  "glb": "props/camp/watchtower_scrap/watchtower_scrap.glb",
+  "lod1": "props/camp/watchtower_scrap/watchtower_scrap_lod1.glb",
+  "collision": "props/camp/watchtower_scrap/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): scrap lookout tower",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.402170419692993,
+    2.4021668434143066,
+    5.599999904632568
+  ],
+  "triangles": 4700,
+  "collision_volumes": 10,
+  "loot_slots": []
+}

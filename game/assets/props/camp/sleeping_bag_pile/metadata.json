@@ -1,0 +1,23 @@
+{
+  "id": "sleeping_bag_pile",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/sleeping_bag_pile/sleeping_bag_pile.glb",
+  "lod1": "props/camp/sleeping_bag_pile/sleeping_bag_pile_lod1.glb",
+  "collision": "props/camp/sleeping_bag_pile/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pile of sleeping bags",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.066880702972412,
+    1.3802099227905273,
+    0.3998602032661438
+  ],
+  "triangles": 452,
+  "collision_volumes": 1,
+  "loot_slots": []
+}
