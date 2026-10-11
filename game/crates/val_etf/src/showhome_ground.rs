@@ -484,6 +484,7 @@ mod tests {
     /// ground.glb resolves in it. Other maps keep Showhome's set.
     #[test]
     fn the_wervik_ground_arrays_hold_the_road_families_and_the_overlays() {
+        assert_eq!(array_set_for("wervik"), WERVIK_ARRAYS);
         assert_eq!(array_set_for("wervik_test"), WERVIK_ARRAYS);
         assert_eq!(array_set_for("showhome_v3"), SHOWHOME_ARRAYS);
         let info = array_set(WERVIK_ARRAYS);

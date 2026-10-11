@@ -11,7 +11,8 @@ Run after assets/maps/wervik/test_map/build_test_map.py (Blender). It
   - packs the ground arrays (the kit's road families plus the shader's overlay layers, PNG16 heights bit-exact) into
     ground_arrays/ with the kit's pack_ground_arrays.py --overlays;
   - copies the kit's texture manifest (textures/manifest.json: repeat, relief, metalness per family; the game's
-    kit depth loader compiles it in), collision.json, placements.json, layout.json and the map card's thumbnail;
+    kit depth loader compiles it in), collision.json, placements.json and layout.json, and makes the map card
+    (thumbnail.jpg, 400 x 225 like the ship console's other cards) from the render;
   - writes map_manifest.json and checks that every file it names exists, every image resolves, and every catalog
     prop the placements use is in game/assets/props/catalog.json.
 A build-mode placements.editor.ron in the destination is never touched.
@@ -32,6 +33,7 @@ DEST = ASSETS / 'maps/wervik'
 sys.path.insert(0, str(ROOT / 'assets/maps/showhome_v3'))
 from gltf_shared import read, save  # noqa: E402
 
+CARD = (400, 225)   # the map card, as the ship console's ui/maps/*.jpg
 FAMILIES = json.loads((TEX / 'manifest.json').read_text(encoding='utf-8'))['materials']
 # The road families the ground shader draws from the arrays (the decal atlas stays an ordinary alpha material).
 GROUND = {n for n, e in FAMILIES.items() if e['group'] == 'roads' and not e.get('alpha')}
@@ -140,9 +142,10 @@ def main():
     layout = json.loads((BUILD / 'layout.json').read_text(encoding='utf-8'))
     (DEST / 'textures').mkdir(exist_ok=True)
     shutil.copy2(TEX / 'manifest.json', DEST / 'textures/manifest.json')
-    if (BUILD / 'thumbnail.png').is_file():
-        shutil.copy2(BUILD / 'thumbnail.png', DEST / 'thumbnail.png')
-    assert (DEST / 'thumbnail.png').is_file(), 'render the map card first (build_test_map.py --render)'
+    assert (BUILD / 'thumbnail.png').is_file(), 'render the map card first (build_test_map.py --render)'
+    from PIL import Image
+    with Image.open(BUILD / 'thumbnail.png') as im:
+        im.convert('RGB').resize(CARD, Image.LANCZOS).save(DEST / 'thumbnail.jpg', quality=90, optimize=True)
     if '--no-arrays' not in sys.argv:
         subprocess.run([sys.executable, str(KIT / '_src/pack_ground_arrays.py'), '--out', str(DEST / 'ground_arrays'),
                         '--overlays'], check=True)
@@ -152,7 +155,7 @@ def main():
     manifest = dict(
         map_id=layout['map_id'], title=layout['title'], frame=layout['frame'], origin=layout['origin'],
         note=layout['note'], kit_scenes=['houses.glb', 'ground.glb'], collision='collision.json',
-        placements='placements.json', layout='layout.json', thumbnail='thumbnail.png',
+        placements='placements.json', layout='layout.json', thumbnail='thumbnail.jpg',
         texture_manifest='textures/manifest.json', ground_arrays='ground_arrays/arrays.json',
         play_bounds_design=layout['bounds'], ceiling_m=layout['ceiling'], kill_z=layout['kill_z'],
         source='assets/maps/wervik/test_map/build_test_map.py; staged by assets/maps/wervik/deploy.py')

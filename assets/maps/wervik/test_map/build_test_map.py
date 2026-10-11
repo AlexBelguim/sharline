@@ -26,7 +26,7 @@ Writes assets/maps/wervik/test_map/out/:
                    ground slabs, house clips, the open shops' ceilings, the map bounds and ceiling
   placements.json  catalog props (cars, bins, junk, barricades, the shops' furniture) and the spawns (Placements)
   layout.json      the layout report (bounds, houses, shops, spawns, counts) for deploy.py and the game's tests
-with --render: out/thumbnail.png (the map card) and _preview/test_map_*.png; with --save: test_map/wervik_test.blend.
+with --render: out/thumbnail.png (the map card's source) and _preview/test_map_*.png; with --save: test_map/wervik_test.blend.
 Images in the GLBs point at the kit's family PNGs (../../kit/textures); assets/maps/wervik/deploy.py stages them.
 """
 import json
@@ -50,7 +50,7 @@ OUT = HERE / 'out'
 PREVIEW = HERE / '_preview'
 CATALOG = ROOT / 'game/assets/props/catalog.json'
 
-MAP_ID = 'wervik_test'
+MAP_ID = 'wervik'   # the game's map id (vetf_sim::maps::wervik::MAP_ID; `wervik_test` is an alias)
 G = K.G
 W4, W6 = 6 * G, 9 * G
 DT = K.HOUSE_D + K.WALL_T          # 9.3: a house's footprint depth, brick face to the back wall's outer face

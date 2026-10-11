@@ -572,7 +572,7 @@ mod tests {
     #[test]
     fn the_wervik_shops_are_interiors() {
         let data = InteriorData::embedded();
-        let volumes = &data.map("WERVIK_TEST").expect("wervik_test is listed").volumes;
+        let volumes = &data.map("WERVIK").expect("wervik is listed").volumes;
         let path = crate::config::assets_root().join("maps/wervik/layout.json");
         let layout: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let shops = layout["shops"].as_array().unwrap();

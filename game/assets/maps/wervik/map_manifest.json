@@ -1,5 +1,5 @@
 {
-  "map_id": "wervik_test",
+  "map_id": "wervik",
   "title": "WERVIK (TEST)",
   "frame": "design metres east X north Y up Z; Bevy = (x, z, -y)",
   "origin": [
@@ -15,7 +15,7 @@
   "collision": "collision.json",
   "placements": "placements.json",
   "layout": "layout.json",
-  "thumbnail": "thumbnail.png",
+  "thumbnail": "thumbnail.jpg",
   "texture_manifest": "textures/manifest.json",
   "ground_arrays": "ground_arrays/arrays.json",
   "play_bounds_design": [

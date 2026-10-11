@@ -43,7 +43,7 @@ fn plan(p: Vec3) -> (f64, f64) {
 fn the_map_loads_its_kit_scenes_collision_and_props() {
     let m = map();
     assert_eq!(m.level.name, MAP_ID);
-    assert!(is_wervik(" WERVIK_TEST ") && !is_wervik("showhome"));
+    assert!(is_wervik(" WERVIK_TEST ") && is_wervik("Wervik") && !is_wervik("showhome") && !is_wervik("wervik2"));
     assert_eq!(m.kit_scenes, vec!["maps/wervik/houses.glb".to_string(), "maps/wervik/ground.glb".to_string()]);
     assert!(m.kit_scenes.iter().all(|s| assets().join(s).is_file()));
     assert!(m.volumes.len() > 3000, "{} volumes", m.volumes.len());

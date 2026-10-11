@@ -23,14 +23,16 @@ use serde::Deserialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const MAP_ID: &str = "wervik_test";
+/// The map's id on the wire and in `--host` (the ship console's Wervik slot); `wervik_test` is an alias.
+pub const MAP_ID: &str = "wervik";
 pub const TITLE: &str = "WERVIK (TEST)";
 /// The map's folder under `game/assets/maps/` (the town kit's textures and arrays live there too).
 pub const FOLDER: &str = "wervik";
 
-/// Whether a map name means this map.
+/// Whether a map name means this map (`wervik` or `wervik_test`, any case).
 pub fn is_wervik(name: &str) -> bool {
-    name.trim().eq_ignore_ascii_case(MAP_ID)
+    let name = name.trim();
+    name.eq_ignore_ascii_case(MAP_ID) || name.eq_ignore_ascii_case("wervik_test")
 }
 
 /// `map_manifest.json`.

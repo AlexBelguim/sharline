@@ -74,7 +74,7 @@
         // WERVIK (TEST): the two open corner shops' ground floors (assets/maps/wervik/test_map/out/layout.json
         // `shops`, origin 0). Each opens on the main street and on its side (the side street or the square) through
         // a shop front; the display windows and the door lobbies are its openings, the rest is brick and the ceiling.
-        "wervik_test": (
+        "wervik": (
             volumes: [
                 (
                     name: "corner shop on the side street",
