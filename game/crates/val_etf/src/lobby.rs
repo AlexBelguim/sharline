@@ -42,6 +42,7 @@ impl Plugin for LobbyPlugin {
                 setting_steppers.after(kit_controls),
                 demo,
                 refresh,
+                map_card,
             )
                 .chain()
                 .run_if(in_state(AppState::InGame)),
@@ -218,7 +219,7 @@ fn spawn_root(
     screens: Res<Screens>,
     roots: Query<&ScreenRoot>,
     session: Res<Session>,
-    fonts: Res<UiFonts>,
+    (fonts, images): (Res<UiFonts>, Res<UiImages>),
     data: Res<Data>,
     mut commands: Commands,
 ) {
@@ -236,7 +237,8 @@ fn spawn_root(
             BackgroundColor(BG0),
         ))
         .with_children(|r| {
-            r.spawn(page_background(40.0, 20.0, [(0x151C26, 0.0), (0x090C11, 60.0), (0x06080B, 100.0)]));
+            // Night hangar (DIRECTION_LOG 29): the blurred hangar behind the lobby.
+            r.spawn(art_cover(&images, Art::HangarBlur));
             top_bar(r, fonts);
             // Teams: two columns, your team's colour is ALLY wherever it sits.
             r.spawn(Node {
@@ -361,10 +363,20 @@ fn spawn_root(
                 }
                 p.spawn((SettingsBox, Node { flex_direction: FlexDirection::Column, row_gap: px(8), ..default() }));
             });
+            // The map's card beside the connection (its thumbnail and name: `map_card`).
+            r.spawn((
+                LobbyMapCard(String::new()),
+                Node {
+                    width: px(300),
+                    flex_direction: FlexDirection::Column,
+                    ..abs(Some(928.0), None, None, Some(112.0))
+                },
+                Cut::colors(CutSize::M, CARD_GLASS, HANGAR_STROKE),
+            ));
             r.spawn(panel_of(
                 PanelKind::Base,
                 Node {
-                    width: px(1180),
+                    width: px(860),
                     flex_direction: FlexDirection::Column,
                     padding: UiRect::axes(px(16), px(14)),
                     row_gap: px(8),
@@ -781,8 +793,8 @@ struct Seat {
     ready: bool,
     /// A test bot the host runs.
     bot: bool,
-    /// The agent the host dealt (none in the lobby: agents are dealt at random when the match starts).
-    agent: Option<String>,
+    /// The frame the player's loadout wears (its portrait on the row).
+    frame: String,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -793,8 +805,7 @@ fn refresh(
     session: Res<Session>,
     data: Res<Data>,
     copied: Res<InviteCopied>,
-    fonts: Res<UiFonts>,
-    images: Res<UiImages>,
+    (fonts, images, portraits): (Res<UiFonts>, Res<UiImages>, Res<crate::frames::FramePortraits>),
     time: Res<Time>,
     cols: Query<(Entity, &TeamCol)>,
     join_box: Query<Entity, With<JoinBox>>,
@@ -816,7 +827,7 @@ fn refresh(
     let Some(m) = matches.iter().next() else { return };
     let seats: Vec<Seat> = players
         .iter()
-        .map(|(id, info, loadout, net, me, agent)| Seat {
+        .map(|(id, info, loadout, net, me, _agent)| Seat {
             id: id.0,
             name: info.name.to_uppercase(),
             me,
@@ -827,7 +838,7 @@ fn refresh(
             ping_ms: net.map_or(0, |n| n.ping_ms),
             ready: net.is_some_and(|n| n.ready),
             bot: info.bot,
-            agent: agent.and_then(|a| a.0.clone()),
+            frame: loadout.0.frame.clone(),
         })
         .collect();
     let my_team = seats.iter().find(|s| s.me).and_then(|s| s.team);
@@ -892,7 +903,7 @@ fn refresh(
             commands.entity(e).despawn_children().with_children(|c| {
                 team_header(c, fonts, col.0, ally, members.len(), per_team);
                 for s in &members {
-                    seat_row(c, fonts, images, s);
+                    seat_row(c, fonts, images, &portraits, s);
                 }
                 for _ in members.len()..per_team {
                     open_slot(c, fonts);
@@ -913,7 +924,7 @@ fn refresh(
                 ffa_header(c, fonts, first, list.len(), m.max_players as usize);
                 for i in range {
                     match list.get(i) {
-                        Some(s) => seat_row(c, fonts, images, s),
+                        Some(s) => seat_row(c, fonts, images, &portraits, s),
                         None => open_slot(c, fonts),
                     }
                 }
@@ -1054,9 +1065,14 @@ fn ffa_header(c: &mut ChildSpawnerCommands, fonts: &UiFonts, first: bool, n: usi
     );
 }
 
-fn seat_row(c: &mut ChildSpawnerCommands, fonts: &UiFonts, images: &UiImages, s: &Seat) {
+fn seat_row(
+    c: &mut ChildSpawnerCommands,
+    fonts: &UiFonts,
+    images: &UiImages,
+    portraits: &crate::frames::FramePortraits,
+    s: &Seat,
+) {
     let bg = if s.me { hexa(0x52E5A5, 0.16) } else { white(0.035) };
-    let badge = s.agent.as_deref().map_or(("?".to_string(), TEXT_MID), crate::loadout::agent_badge);
     c.spawn((
         Node {
             height: px(64),
@@ -1069,18 +1085,10 @@ fn seat_row(c: &mut ChildSpawnerCommands, fonts: &UiFonts, images: &UiImages, s:
         BackgroundColor(bg),
     ))
     .with_children(|row| {
+        // The frame's portrait (Night hangar, DIRECTION_LOG 29).
         row.spawn((
-            Node {
-                width: px(34),
-                height: px(34),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(px(3)),
-                ..default()
-            },
-            // The dealt agent's initial in its colour; `?` until the match starts and deals them.
-            BackgroundColor(badge.1),
-            children![fonts.text(badge.0, Face::Display, 700, 16.0, ICON_CUT, 0.0)],
+            ImageNode::new(portraits.get(&s.frame)),
+            Node { width: px(48), height: px(48), flex_shrink: 0.0, ..default() },
         ));
         row.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(4), flex_grow: 1.0, ..default() })
             .with_children(|n| {
@@ -1119,6 +1127,45 @@ fn seat_row(c: &mut ChildSpawnerCommands, fonts: &UiFonts, images: &UiImages, s:
             children![fonts.text(label, Face::Display, 700, 13.0, color, 0.14)],
         ));
     });
+}
+
+/// The lobby's map card, built for this map (rebuilt if the map changes).
+#[derive(Component)]
+struct LobbyMapCard(String);
+
+/// The map's card: its thumbnail (the map registry's) and name.
+fn map_card(
+    matches: Query<&MatchState>,
+    reg: Option<Res<crate::hub::maps::MapRegistry>>,
+    server: Res<AssetServer>,
+    fonts: Res<UiFonts>,
+    mut cards: Query<(Entity, &mut LobbyMapCard)>,
+    mut commands: Commands,
+) {
+    let Some(m) = matches.iter().next() else { return };
+    for (e, mut card) in &mut cards {
+        if card.0 == m.map {
+            continue;
+        }
+        card.0.clone_from(&m.map);
+        let spec = reg.as_ref().and_then(|r| r.map(&m.map));
+        let name = spec.map_or_else(|| crate::showhome_v3::map_title(&m.map).to_string(), |s| s.name.clone());
+        let thumb = spec.map(|s| server.load::<Image>(s.thumbnail.clone()));
+        commands.entity(e).despawn_related::<Children>();
+        commands.entity(e).with_children(|c| {
+            let mut pic = c.spawn((
+                Node { width: px(284), height: px(160), margin: UiRect::all(px(8)), ..default() },
+                BackgroundColor(K45),
+            ));
+            if let Some(t) = thumb {
+                pic.insert(ImageNode::new(t));
+            }
+            c.spawn(Node { padding: UiRect { left: px(12), right: px(12), top: px(0), bottom: px(12) }, ..default() })
+                .with_children(|r| {
+                    r.spawn(fonts.text(name.to_uppercase(), Face::Display, 700, 22.0, TEXT_HI, 0.03));
+                });
+        });
+    }
 }
 
 fn open_slot(c: &mut ChildSpawnerCommands, fonts: &UiFonts) {
@@ -1174,7 +1221,7 @@ mod tests {
             ping_ms: 0,
             ready: false,
             bot,
-            agent: None,
+            frame: String::new(),
         };
         let alone: Vec<Seat> =
             std::iter::once(seat(0, true, false)).chain((1..4).map(|i| seat(i, false, true))).collect();

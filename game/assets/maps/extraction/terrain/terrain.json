@@ -17,12 +17,12 @@
   "offset_m": -32.0,
   "scale_m": 0.001,
   "hole": 65535,
-  "sha256": "6735d95b5f154d197e2afaf934f310852992558d3b758b1a6725db30c873edd9"
+  "sha256": "5002661ca7a8a99c08f3af739a041b60a5415caa4df418d94a4a07bf85580e93"
  },
  "cover": {
   "file": "cover.bin",
   "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
-  "sha256": "c5c351d0365c1f7d890b0d178d0d848b52ba52b2c961fa1185846150f19a8500"
+  "sha256": "cb35b80ae4baff2150e59f458c22a4e3a9c3ee11db86de8be6c39ef5d1613d45"
  },
  "playable": [
   0.0,

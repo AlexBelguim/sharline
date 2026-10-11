@@ -310,6 +310,30 @@ POIS = [
          node=P("SLU", 590, 32), label="SLUICE HOUSE", sub=""),
 ]
 
+# The extraction fill's small places (art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26): named on the minimap
+# and the diagram. They are built by the map build's fill (assets/maps/extraction/src/fill.py and fill_layout.py),
+# which gives them their own yards and clearings, so export_layout.py leaves these `fill` POIs out of the build
+# layout (no POI pad, no POI clearance). L1-L2 loot only.
+FILL_POIS = [
+    dict(id="CHECKPOINT", name="Bridge Checkpoint", tier=1, kind="micro", group="FILL", rect=(690, 548, 796, 584),
+         node=(735, 566), label="BRIDGE CHECKPOINT", sub="", fill=True),
+    dict(id="LINE_FARM", name="Line Farm", tier=1, kind="micro", group="FILL", rect=(998, 400, 1074, 452),
+         node=(1030, 426), label="LINE FARM", sub="", fill=True),
+    dict(id="DIKE_FARM", name="Dike Farm", tier=1, kind="micro", group="FILL", rect=(346, 62, 416, 112),
+         node=(378, 88), label="DIKE FARM", sub="", fill=True),
+    dict(id="CAMP", name="Embankment Camp", tier=1, kind="micro", group="FILL", rect=(958, 614, 1012, 672),
+         node=(985, 645), label="EMBANKMENT CAMP", sub="", fill=True),
+    dict(id="MARKET_GARDEN", name="Market Garden", tier=1, kind="micro", group="FILL", rect=(136, 622, 212, 708),
+         node=(180, 665), label="MARKET GARDEN", sub="", fill=True),
+    dict(id="LINE_JUNCTION", name="Line Junction", tier=1, kind="micro", group="FILL", rect=(886, 92, 932, 130),
+         node=(909, 111), label="LINE JUNCTION", sub="", fill=True),
+    dict(id="LOGGING_CAMP", name="Logging Camp", tier=1, kind="micro", group="FILL", circle=(738, 942, 24),
+         node=(745, 948), label="LOGGING CAMP", sub="", fill=True),
+    dict(id="CHAPEL_CROSSROADS", name="Chapel Crossroads", tier=1, kind="micro", group="FILL",
+         rect=(205, 490, 292, 530), node=(255, 510), label="CHAPEL CROSSROADS", sub="", fill=True),
+]
+POIS += FILL_POIS
+
 # ------------------------------------------------------------------ the TDM / FFA cut-out (Showhome v3)
 TDM = dict(rect=R("WS", 250.0, 500.0, 330.0, 560.0),
            walls=[dict(side="S", what="road side: player_clip along the front-street kerb (street visible, open)"),

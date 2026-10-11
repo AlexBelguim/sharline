@@ -692,6 +692,165 @@
    ],
    "label": "SLUICE HOUSE",
    "sub": ""
+  },
+  {
+   "id": "CHECKPOINT",
+   "name": "Bridge Checkpoint",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    690,
+    548,
+    796,
+    584
+   ],
+   "node": [
+    735,
+    566
+   ],
+   "label": "BRIDGE CHECKPOINT",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "LINE_FARM",
+   "name": "Line Farm",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    998,
+    400,
+    1074,
+    452
+   ],
+   "node": [
+    1030,
+    426
+   ],
+   "label": "LINE FARM",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "DIKE_FARM",
+   "name": "Dike Farm",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    346,
+    62,
+    416,
+    112
+   ],
+   "node": [
+    378,
+    88
+   ],
+   "label": "DIKE FARM",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "CAMP",
+   "name": "Embankment Camp",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    958,
+    614,
+    1012,
+    672
+   ],
+   "node": [
+    985,
+    645
+   ],
+   "label": "EMBANKMENT CAMP",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "MARKET_GARDEN",
+   "name": "Market Garden",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    136,
+    622,
+    212,
+    708
+   ],
+   "node": [
+    180,
+    665
+   ],
+   "label": "MARKET GARDEN",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "LINE_JUNCTION",
+   "name": "Line Junction",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    886,
+    92,
+    932,
+    130
+   ],
+   "node": [
+    909,
+    111
+   ],
+   "label": "LINE JUNCTION",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "LOGGING_CAMP",
+   "name": "Logging Camp",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "circle": [
+    738,
+    942,
+    24
+   ],
+   "node": [
+    745,
+    948
+   ],
+   "label": "LOGGING CAMP",
+   "sub": "",
+   "fill": true
+  },
+  {
+   "id": "CHAPEL_CROSSROADS",
+   "name": "Chapel Crossroads",
+   "tier": 1,
+   "kind": "micro",
+   "group": "FILL",
+   "rect": [
+    205,
+    490,
+    292,
+    530
+   ],
+   "node": [
+    255,
+    510
+   ],
+   "label": "CHAPEL CROSSROADS",
+   "sub": "",
+   "fill": true
   }
  ],
  "tdm": {

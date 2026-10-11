@@ -435,10 +435,13 @@ fn the_container_park_plays_as_planned() {
     );
 }
 
-/// The extraction fill, round 1 (art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26): the bridge checkpoint keeps
+/// The extraction fill (art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26). Round 1: the bridge checkpoint keeps
 /// the container deck's scoped lane to the Road Bridge open; Line Farm's burnt barn has a perch on its half roof and
 /// its silage clamp makes three lanes; Dike Farm's farmhouse is enterable downstairs and closed upstairs; the new
-/// ditches are cut and the new hedge-banks stand; the new places carry L1-L2 loot only.
+/// ditches are cut and the new hedge-banks stand. Round 2: the embankment camp's watchtower is its one perch and its
+/// longhouse cuts through the field hedge; the market garden's polytunnels hide but do not stop bullets; Line Junction
+/// is fenced bar its gate and the dike's sandbags stand; the logging camp has its clearing; the bus stops have their
+/// shelters. The new places carry L1-L2 loot only.
 #[test]
 fn the_fill_plays_as_planned() {
     let m = map();
@@ -508,10 +511,57 @@ fn the_fill_plays_as_planned() {
     let x2 = &m.placements.extracts[1];
     assert!((x2.position[0] - 286.0).abs() < 1.0 && (x2.position[1] - 677.0).abs() < 1.0, "X2 at the truck");
 
-    // loot: L1-L2 only, every spot in a container the placements carry
+    // zone 4, the embankment camp: the scrap watchtower's platform (3.5 m) is its perch; the longhouse stands in a
+    // cut through the field hedge, a lane past it to the caravan; the hedge still stands north of the camp
+    let camp = ground(985.0, 645.0);
+    let (hit, z) = down(985.5, 662.5, camp + 10.0, camp - 2.0);
+    assert!(hit && (z - camp - 3.5).abs() < 0.3, "the watchtower's platform: {}", z - camp);
+    let t = w.trace_box(b(962.0, 636.5, camp + 1.0), b(986.0, 636.5, camp + 1.0), player);
+    assert!(!t.hit(), "the camp's way through the hedge: stopped at {}", t.end.x);
+    let gh = ground(984.0, 670.0);
+    assert!(w.trace_box(b(978.0, 672.0, gh + 1.0), b(990.0, 668.0, gh + 1.0), small).hit(), "the hedge north of it");
+
+    // zone 5, the market garden: a polytunnel's torn film stops a player but not a bullet; in at its door
+    let gy = ground(187.0, 628.0);
+    assert!(w.trace_box(b(187.0, 628.0, gy + 1.0), b(187.0, 622.0, gy + 1.0), player).hit(), "the tunnel's film");
+    assert!(w.raycast(b(187.0, 628.0, gy + 1.0), Vec3::Z, 6.0).is_none(), "bullets pass the film");
+    assert!(!w.trace_box(b(165.0, 628.0, gy + 1.0), b(173.0, 628.0, gy + 1.0), player).hit(), "in at the door");
+
+    // zone 6, Line Junction: the palisade closes the compound bar its gate; the dike's sandbag line stands (broken)
+    let lj = ground(909.0, 111.0);
+    assert!(w.trace_box(b(909.0, 134.0, lj + 1.0), b(909.0, 120.0, lj + 1.0), player).hit(), "the palisade");
+    assert!(!w.trace_box(b(908.0, 88.0, lj + 1.0), b(908.0, 100.0, lj + 1.0), player).hit(), "the gate");
+    let bags = (0..10)
+        .filter(|k| {
+            let x = 802.0 + *k as f32 * 4.0;
+            let y = 40.97 + (x - 800.0) * 0.0385 - 4.0; // 4 m off the dike path's centre line
+            let z = ground(x, y) + 0.4;
+            w.trace_box(b(x, y + 3.0, z), b(x, y - 3.0, z), small).hit()
+        })
+        .count();
+    assert!(bags >= 6, "the sandbag line: {bags} of 10 crossings blocked");
+
+    // zone 7, the logging camp: no tree stands in its yard
+    let in_yard = |p: &&Plant| (740.5..768.0).contains(&p.pos[0]) && (941.0..960.5).contains(&p.pos[1]);
+    let trees: Vec<_> = m.plants.iter().filter(|p| p.collide).filter(in_yard).map(|p| p.pos).collect();
+    assert!(trees.is_empty(), "trees in the logging camp's yard: {trees:?}");
+
+    // zone 8: the bus stops' shelters, the chapel's on the south lay-by, the estate link's on the north one
+    let wide = Vec3::new(1.5, 0.2, 0.2); // 3 m along the shelter, inside its front posts
+    for (x, y, dy) in [(233.0, 497.3, -1.0), (474.0, 555.6, 1.0)] {
+        let g = ground(x, y);
+        let back = w.trace_box(b(x, y - dy * 3.0, g + 1.2), b(x, y + dy * 3.0, g + 1.2), wide);
+        assert!(back.hit(), "the shelter at ({x}, {y}) has its back wall");
+        let open = w.trace_box(b(x, y - dy * 3.0, g + 1.2), b(x, y, g + 1.2), wide);
+        assert!(!open.hit(), "the shelter at ({x}, {y}) is open to the road");
+    }
+
+    // loot: L1-L2 only, every spot in a container the placements carry; the camp's tarped stash is the one L2 stash
     let sh = m.showhome.as_ref().unwrap();
     let spots: Vec<_> = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("fill_loot")).collect();
-    assert!(spots.len() >= 18, "{} fill loot spots", spots.len());
+    assert!(spots.len() >= 33, "{} fill loot spots", spots.len());
+    let stash = spots.iter().filter(|l| l.loot_table == "fill_stash").map(|l| l.tier.as_deref()).collect::<Vec<_>>();
+    assert_eq!(stash, [Some("L2"), Some("L1")], "the camp's stashes");
     assert!(spots.iter().all(|l| matches!(l.tier.as_deref(), Some("L1") | Some("L2"))), "L1-L2 only");
     for l in &spots {
         let c = l.container_id.as_deref().expect("a container");

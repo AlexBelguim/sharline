@@ -45,10 +45,16 @@ pub enum Icon {
     Zipline,
     Swap,
     Chev,
+    /// HOST GAME's mode cards (Night hangar): team deathmatch, free-for-all, SKYSHOT, LAUNCHERS, the range.
+    ModeTdm,
+    ModeFfa,
+    ModeSkyshot,
+    ModeLaunchers,
+    ModeRange,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 37] = [
+    pub const ALL: [Icon; 42] = [
         Icon::Head,
         Icon::Torso,
         Icon::Arms,
@@ -86,6 +92,11 @@ impl Icon {
         Icon::Zipline,
         Icon::Swap,
         Icon::Chev,
+        Icon::ModeTdm,
+        Icon::ModeFfa,
+        Icon::ModeSkyshot,
+        Icon::ModeLaunchers,
+        Icon::ModeRange,
     ];
 
     pub fn file(self) -> &'static str {
@@ -127,6 +138,11 @@ impl Icon {
             Icon::Zipline => "zipline",
             Icon::Swap => "swap",
             Icon::Chev => "chev",
+            Icon::ModeTdm => "mode_tdm",
+            Icon::ModeFfa => "mode_ffa",
+            Icon::ModeSkyshot => "mode_skyshot",
+            Icon::ModeLaunchers => "mode_launchers",
+            Icon::ModeRange => "mode_range",
         }
     }
 

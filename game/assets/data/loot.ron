@@ -332,5 +332,20 @@
                 (item: Ammo(smg, Standard, 1), tier: L2, weight: 2, count: (20, 45)),
             ],
         ),
+        // The embankment camp's tarped stashes: what the squatters kept back. The best of the fill, still L2.
+        (
+            id: "fill_stash",
+            entries: [
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 4, count: (20, 45)),
+                (item: Heal("gauze"), tier: L1, weight: 3, count: (1, 2)),
+                (item: Throwable(Smoke), tier: L1, weight: 2),
+                (item: Heal("field_dressing"), tier: L2, weight: 3),
+                (item: Throwable(Molotov), tier: L2, weight: 3),
+                (item: Weapon("fp57_wren"), tier: L2, weight: 2),
+                (item: Part("optic_reddot"), tier: L2, weight: 2),
+                (item: Part("mag_30"), tier: L2, weight: 2),
+                (item: Armor("arm_phase_runner"), tier: L2, weight: 1),
+            ],
+        ),
     ],
 )
