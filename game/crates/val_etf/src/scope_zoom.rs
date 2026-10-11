@@ -156,16 +156,17 @@ pub fn update(
     data: Res<Data>,
     tables: Res<SettingsData>,
     screens: Res<Screens>,
-    me: Query<(&PlayerLoadout, Option<&Vitals>), With<Controlled>>,
+    me: Query<(&PlayerLoadout, Option<&Vitals>, Option<&PlayerWeapon>), With<Controlled>>,
     mut settings: ResMut<Settings>,
     mut control: ResMut<LocalControl>,
 ) {
     let tuning = tables.scope_zoom;
     let me = me.iter().next();
-    let spec = me.and_then(|(l, _)| variable_optic(&data, &l.0.weapon));
+    // The gun in hand's variable optic (weapon slots round).
+    let spec = me.and_then(|(l, _, w)| variable_optic(&data, w.map_or(&l.0.weapon, |w| l.0.held(&w.0))));
     let control = &mut *control;
     control.scope.follow(spec, &settings.optic_zoom);
-    let dead = me.is_some_and(|(_, v)| v.is_some_and(|v| v.health.dead));
+    let dead = me.is_some_and(|(_, v, _)| v.is_some_and(|v| v.health.dead));
     let free = !control.paused && screens.is_empty() && control.heal.is_none() && control.reload_radial.is_none();
     let scope = &mut control.scope;
     scope.active = scope.optic.is_some() && free && !dead && !cli.bot && control.held & Buttons::ADS != 0;

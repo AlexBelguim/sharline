@@ -23,7 +23,7 @@
         // Every life starts with this many throwables (item 10b; throwables.ron has how they work). Keys: 4 smoke,
         // 5 molotov (Settings > Keybinds). 10 of each for testing (user, 2026-10-10: "give in tdm and free for all
         // multiple nades like 10x each"); was 1 and 1.
-        throwables: (smoke: 10, molotov: 10),
+        throwables: (smoke: 10, molotov: 10, knife: 2),
     ),
     // Free-for-all deathmatch on Showhome (user direction 2026-10-08: "i want a free for all deathmatch").
     // Everyone against everyone: no teams, the player with the most kills wins (tie: fewer deaths, then the
@@ -40,7 +40,7 @@
         spawn_slack_m: 6.0,       // spawn at random among the points within 6 m of the farthest from enemies
         assist_min_damage: 40.0,  // like team deathmatch; anyone but the killer and the victim can assist
         assist_window_s: 10.0,
-        throwables: (smoke: 10, molotov: 10),  // like team deathmatch (10 each for testing)
+        throwables: (smoke: 10, molotov: 10, knife: 2),  // like team deathmatch (10 each for testing; 2 knives)
     ),
     // Kill streaks in team deathmatch and free-for-all (user direction, item 9c2). A streak is a player's kills
     // in a row within one life: every kill that scores (an enemy, in a live match) adds one, dying resets it,
@@ -138,7 +138,8 @@
         // weight_effects) for these points.
         no_halo_points: 0,
         // Each gun's standard magazine (mag_30, mag_5, skink_mag_40) is free.
-        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1},
+        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1,
+            "mastiff_mag_9": 1, "wren_mag_30": 1},
         // Optics are free except the variable 1-3x (item 8d: the extra, dearer one next to the free fixed 3x).
         optic_points: {"optic_1_3x": 1},
         // Round 5 (design/systems/ROUND5_GUNS.md): tiered parts (stocks, rail grips, compensators) cost their tier's
@@ -146,7 +147,9 @@
         // T2 armour and standard ammo, but never with T4 armour (5) and the best ammo.
         tier_points: [0, 1, 2],
         // Untiered parts with a price: a suppressor (no flash, a quiet shot heard half as far, a dim tracer).
-        part_points: {"supp_556": 1, "supp_338": 1, "supp_9mm": 1, "supp_12g": 1},
+        // The sidearms' parts are priced the same way (their extended magazines above, their suppressors here; the
+        // pistol dot is free like the rifles' red dot).
+        part_points: {"supp_556": 1, "supp_338": 1, "supp_9mm": 1, "supp_12g": 1, "supp_50": 1, "supp_57": 1},
     ),
     // What each mode switches on (user direction, see game/DESIGN_DELTAS.md). Team deathmatch is the
     // gunplay and netcode test bed: per-region shields and health, but no bleeding and no broken-limb
@@ -159,6 +162,9 @@
     ),
     default_loadout: (
         primary: "ar7_mako",
+        // The sidearm a new player carries on its default parts (weapon slots round), where the mode allows one
+        // (weapon_slots below); the Loadout screen picks another or NONE.
+        sidearm: Some("fp57_wren"),
         // Up to six magazines in slot order, each with its own ammo (the gun range); slot 1 starts in the gun.
         // Team deathmatch and free-for-all load deathmatch_loadout.mags of them with slot 1's ammo, and wear the
         // armor tier of the halo's best head or torso arc (Mender Scout's H2 T2: T2).
@@ -167,8 +173,22 @@
         attachments: ["optic_holo", "mako_stock_standard", "mag_30"],
         armor: "arm_mender_scout",
     ),
-    // The gun range: throwables to practise with, every life.
-    range_throwables: (smoke: 3, molotov: 3),
+    // The gun range: throwables to practise with, every life (and two throwing knives).
+    range_throwables: (smoke: 3, molotov: 3, knife: 2),
+    // Weapon slots (user: "in the extraction shooter you can have 2 main weapons"; DESIGN_DELTAS.md section 63): the
+    // slots a loadout fills besides the PRIMARY, per mode. Team deathmatch and free-for-all: one main gun and a
+    // sidearm; the gun range and the extraction mode: two main guns and a sidearm. The sidearm carries sidearm_mags
+    // magazines and a second main gun primary2_mags, loaded with the loadout's one ammo type where the gun can load
+    // it (else standard). The keys 1 / 2 / 3 draw PRIMARY / PRIMARY 2 / SIDEARM, the wheel cycles them, and the
+    // weapon wheel (Q) picks one (a tap: the last one).
+    weapon_slots: (
+        tdm: (primary2: false, sidearm: true),
+        ffa: (primary2: false, sidearm: true),
+        range: (primary2: true, sidearm: true),
+        extraction: (primary2: true, sidearm: true),
+        sidearm_mags: 3,
+        primary2_mags: 4,
+    ),
     // The match settings the host edits in a team deathmatch or free-for-all lobby (item C): each stepper's
     // range and step, in the stepper's units. A lobby opens with its mode's values above (tdm / ffa), and a mode
     // switch goes back to the new mode's. MAX PLAYERS steps within the mode's max_players and HOST GAME's slots

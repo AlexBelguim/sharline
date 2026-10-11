@@ -12,6 +12,9 @@
         dmr: "MARKSMAN RIFLE",
         bolt_sniper: "HEAVY BOLT-ACTION",
         launcher: "GRENADE LAUNCHER",
+        // The sidearms (weapon slots round).
+        pistol: "PISTOL",
+        hand_cannon: "HAND CANNON",
     },
     fire_mode_labels: { auto: "AUTO", semi: "SEMI", bolt: "BOLT", pump: "PUMP" },
     // Stat bars: the value at an empty bar and at a full one (worst, best).
@@ -105,6 +108,26 @@
                 (slot: under, x: 470.0, y: 250.0, side: below),
                 (slot: side, x: 560.0, y: 196.0, side: above, model_side: Some(right)),
                 (slot: muzzle, x: 690.0, y: 196.0, side: right, model_side: Some(below)),
+            ],
+        ),
+        // The sidearms (weapon slots round, the SIDEARM slot's tabs): their 3D models show. No render or silhouette yet
+        // (art request), so nothing stands in while a model loads; the hotspots sit where a pistol's parts would.
+        "hc50_mastiff": (
+            image: "", icon: "", alpha: 0.35, rect: (285.0, 130.0, 300.0, 170.0),
+            hotspots: [
+                (slot: optic, x: 420.0, y: 140.0, side: above),
+                (slot: mag, x: 360.0, y: 285.0, side: below, model_side: Some(left)),
+                (slot: side, x: 520.0, y: 215.0, side: right, model_side: Some(below)),
+                (slot: muzzle, x: 600.0, y: 170.0, side: right, model_side: Some(right)),
+            ],
+        ),
+        "fp57_wren": (
+            image: "", icon: "", alpha: 0.35, rect: (295.0, 135.0, 280.0, 160.0),
+            hotspots: [
+                (slot: optic, x: 420.0, y: 145.0, side: above),
+                (slot: mag, x: 365.0, y: 280.0, side: below, model_side: Some(left)),
+                (slot: side, x: 515.0, y: 215.0, side: right, model_side: Some(below)),
+                (slot: muzzle, x: 590.0, y: 175.0, side: right, model_side: Some(right)),
             ],
         ),
         // The LAUNCHERS GL-6 (no loadout offers it; no render or silhouette yet): the Mako silhouette, smaller.

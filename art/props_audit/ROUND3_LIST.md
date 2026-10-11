@@ -111,51 +111,52 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `foresters_hut` | log cabin, about 5 x 4 m: a porch, a door ajar, two windows, a stove pipe; enterable, with an empty interior for furniture | Forester's Hut POI (260, 975) | P1 | no (loot goes on the furniture inside) | - |
-| `hunting_stand` | hunter's high seat: a closed box on four legs at 3.5 m, a ladder, a walkable floor | forester's clearing edge, woods, fields | P1 | no | - |
-| `woodpile` | split firewood stacked between posts under a small roof | hut, farm | P1 | no | - |
-| `log_stack` | felled logs (5 m) on skid logs, chained | forest tracks, the clearing | P1 | no | - |
-| `log_pile_small` | three loose logs | woods | P2 | no | - |
+| `foresters_hut` | log cabin, about 5 x 4 m: a porch, a door ajar, two windows, a stove pipe; enterable, with an empty interior for furniture | Forester's Hut POI (260, 975) | P1 | no (loot goes on the furniture inside) | done |
+| `hunting_stand` | hunter's high seat: a closed box on four legs at 3.5 m, a ladder, a walkable floor | forester's clearing edge, woods, fields | P1 | no | done |
+| `woodpile` | split firewood stacked between posts under a small roof | hut, farm | P1 | no | done |
+| `log_stack` | felled logs (5 m) on skid logs, chained | forest tracks, the clearing | P1 | no | done |
+| `log_pile_small` | three loose logs | woods | P2 | no | done |
+| `cool_box` | camping cool box, lid cracked (the brief's `cooler`) | the hut, the farm | P2 | yes (L1-L2), lid | done |
 
 ## Batch 7: building materials (`worksite`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
 | `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | exists (worksite agent's `brick_pallet`, `brick_pallet_used`): dropped here |
-| `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | - |
-| `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | - |
-| `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | - |
-| `insulation_rolls` | wrapped insulation rolls on a pallet | worksite | P2 | no | - |
-| `pipe_stack` | stacked PVC drain pipes in a timber cradle | worksite material yard | P1 | no | - |
-| `concrete_pipe` | 1.2 m concrete culvert ring, crawl-through cover | worksite, the dike, fields | P1 | no | - |
-| `cable_drum` | large wooden cable drum, cable on it | worksite, substation | P1 | no | - |
-| `tarped_stack` | a pallet stack under a roped tarp | worksite, the farm | P1 | no | - |
+| `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | done |
+| `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | done |
+| `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | done |
+| `insulation_rolls` | wrapped insulation rolls on a pallet | worksite | P2 | no | done |
+| `pipe_stack` | stacked PVC drain pipes in a timber cradle | worksite material yard | P1 | no | done |
+| `concrete_pipe` | 1.2 m concrete culvert ring, crawl-through cover | worksite, the dike, fields | P1 | no | done |
+| `cable_drum` | large wooden cable drum, cable on it | worksite, substation | P1 | no | done |
+| `tarped_stack` | a pallet stack under a roped tarp | worksite, the farm | P1 | no | done |
 
 ## Batch 8: gas station (`utilities`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `fuel_pump` | old fuel dispenser, faded panels, a hose on the ground | pump islands | P1 | no | - |
-| `pump_island` | island kerb with two pumps, end bollards, a bin and a screen stand | forecourt (three islands, hard cover) | P1 | no | - |
-| `canopy_bay` | one 8 x 10 m canopy module: a roof slab, fascia, lights, walkable top | forecourt canopy (32 x 20 m from 2 x 4 bays) | P1 | no | - |
-| `canopy_column` | clad canopy column with a footing | forecourt | P1 | no | - |
-| `price_pylon` | 12 m price pylon, faded blank panels | gas station landmark | P1 | no | - |
-| `air_water_stand` | air and water stand, its hose coiled | forecourt | P2 | no | - |
-| `shop_shelf` | gondola shelf unit, half stocked, a shelf down | shop | P2 | no | - |
-| `shop_counter` | till counter, a cash drawer out | shop (tills) | P2 | yes (L2), drawer | - |
-| `drinks_fridge` | upright drinks fridge, glass door ajar | shop | P2 | yes (L1-L2), door | - |
+| `fuel_pump` | old fuel dispenser, faded panels, a hose on the ground | pump islands | P1 | no | done |
+| `pump_island` | island kerb with two pumps, end bollards, a bin and a screen stand | forecourt (three islands, hard cover) | P1 | no | done |
+| `canopy_bay`, `canopy_bay_edge`, `canopy_bay_corner` | 8 x 10 m canopy modules with a walkable top at 5 m: inner, with fascia on one side, with fascia on two | forecourt canopy (32 x 20 m from 4 x 2 modules) | P1 | no | done |
+| `canopy_column` | clad canopy column with a footing | forecourt | P1 | no | done |
+| `price_pylon` | 12 m price pylon, faded blank panels | gas station landmark | P1 | no | done |
+| `air_water_stand` | air and water stand, its hose coiled | forecourt | P2 | no | done |
+| `shop_shelf` | gondola shelf unit, half stocked, a shelf down | shop | P2 | no | done |
+| `shop_counter` | till counter, a cash drawer out | shop (tills) | P2 | yes (L2), drawer | done |
+| `drinks_fridge` | upright drinks fridge, glass door ajar | shop | P2 | yes (L1-L2), door | done |
 
 ## Batch 9: treatment plant (`industrial`, `fences`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `railing_2m` | galvanised handrail section with a toe board, yellow top rail | catwalks, clarifier rims, the pump house | P1 | no | - |
-| `railing_corner` | corner section | same | P2 | no | - |
-| `pipe_run_6m` | 0.4 m steel pipe on two supports, flanged | between tanks, along the plant road | P1 | no | - |
-| `pipe_elbow` | 90-degree elbow with a riser to the ground | pipe runs | P1 | no | - |
-| `pipe_valve` | gate valve with a handwheel, flanged | pipe runs, the pump house | P1 | no | - |
-| `control_cabinet` | outdoor electrical control cabinet on a plinth, door ajar | plant, substation, the weir | P2 | yes (L2), door | - |
-| `palisade_fence_panel` | 2.4 m steel palisade panel and post, green | plant, self-storage, substation | P1 | no | - |
+| `railing_2m` | galvanised handrail section with a toe board, yellow top rail | catwalks, clarifier rims, the pump house | P1 | no | done |
+| `railing_corner` | corner section | same | P2 | no | done |
+| `pipe_run_6m` | 0.4 m steel pipe on two supports, flanged | between tanks, along the plant road | P1 | no | done |
+| `pipe_elbow` | 90-degree elbow with a riser to the ground | pipe runs | P1 | no | done |
+| `pipe_valve` | gate valve with a handwheel, flanged | pipe runs, the pump house | P1 | no | done |
+| `control_cabinet` | outdoor electrical control cabinet on a plinth, door ajar | plant, substation, the weir | P2 | yes (L2), door | done |
+| `palisade_fence_panel` | 2.4 m steel palisade panel and post, green | plant, self-storage, substation | P1 | no | done |
 
 ## Batch 10: container park (`junk`, `utilities`, `buildings`)
 

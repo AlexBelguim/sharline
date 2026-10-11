@@ -1,67 +1,86 @@
 # Ship hub: concept art
 
-These are concepts for the new menu hub, Rain's spaceship (DIRECTION_LOG item 22). The room layout, the
-console stations and the boot camera are in [`LAYOUT.md`](LAYOUT.md).
+These are concepts for the new menu hub, Rain's spaceship (DIRECTION_LOG item 22). The room layout, the boot
+camera and the console stations are in [`LAYOUT.md`](LAYOUT.md).
 
-## 0. Status
+**The user picked direction A, "lived-in explorer"**, as it is. Round 1 compared three directions on the
+cockpit. Round 1b made everything else in A. Round 1c made the chosen exterior.
 
-- **Round 1** is done: one cockpit in each of three art directions, two seeds each.
-- **The user picked direction A, "lived-in explorer"**, as it is, with no A+B mix.
-- **Round 1b** (everything else in A, the planet set with the range moon, the exteriors) has its prompts
-  ready in `_src/jobs.py`.
-- **Round 1b is blocked.** ComfyUI crashed at 04:24:52 (`Fatal Python error: Aborted` in the Krea2 sampler,
-  step 6/8). The old process still held port 8188 at 05:20 and answered nothing, and the coordinator is
-  restarting it.
+**The user's decisions (2026-10-11):**
+- **Exterior:** 02's tug body with 01's bubble canopy, **unarmed** (`exterior/05_*`, `06_*`).
+- **Bodies:**
+  - extraction on the big planet;
+  - Showhome TDM / FFA on the ocean moon;
+  - the full gun range on the range moon;
+  - the ice and desert moons kept for new maps.
+- **Friends in your lobby appear in your ship**, walking around as Rain. They board through the belly hatch
+  onto 8 spawn pads in the aisle (LAYOUT section 4b).
+- **The 3–4 s drop-pod launch replaces the loading screen.** If the map isn't ready, it loops on the pod
+  falling through clouds (LAYOUT section 6).
+- **Boot view ESC hint:** by default, a faint hint after 8 s idle, which the user can change.
 
-## 1. What is here
+## 1. Contact sheets
 
-| File | What |
+| Sheet | What |
 |---|---|
-| `_A_lived_in.jpg`, `_B_sleek_modern.jpg`, `_C_rugged_hauler.jpg` | Round 1 contact sheets: the cockpit in each direction, both seeds. |
-| `_ALL.jpg` | All round 1 images on one sheet. (It is a JPG, not a PNG, to stay under 1 MB like every image here.) |
-| `A_lived_in/`, `B_sleek_modern/`, `C_rugged_hauler/` | The images, as JPGs under 300 KB each. |
-| `layout/` | The top-down room layout (`ship_layout.png` / `.svg` and the script that draws it). |
-| `_src/jobs.py` | Every prompt and seed. |
-| `_src/generated_log.jsonl` | The exact prompt, seed, size and time of every image generated so far. |
-| `_src/run_batch.py`, `_src/gpu_run.py`, `_src/make_sheets.py` | The generation runner (it tolerates ComfyUI stalls), the atomic GPU-flag claim, and the JPG and contact-sheet builder. |
+| **`_ALL.jpg`** | Every round 1b pick on one sheet. (It is a JPG, not a PNG, to stay under 1 MB like every image here.) |
+| `_A_lived_in.jpg` | The rooms: boot view, console UI, lounge and bunk, galley, workbench bay, hydroponics bay, cargo hold. |
+| `_planets.jpg` | The planet set: sky view, big planet, ocean / ice / desert / range moons, twin suns. |
+| `_exterior.jpg` | Three ship silhouettes and the drop-pod launch. |
+| `_round1_cockpits.jpg`, `_round1_{A,B,C}_*.jpg` | Round 1: the cockpit in three directions (A, B, C). |
 
-## 2. Round 1 picks: the cockpit in three directions
+## 2. Round 1b picks (direction A)
 
-| Direction | Pick | Notes |
+Every job ran with seeds 11 and 12, and the better seed is kept. The alternate seeds are not committed, but
+`_src/generated_log.jsonl` has the exact prompts, so they can be regenerated (same model, same seed, same
+image).
+
+### Rooms: `A_lived_in/`
+
+| File | Seed (alt.) | Notes |
 |---|---|---|
-| **A: lived-in explorer** (chosen) | `A_lived_in/01_cockpit_s11.jpg` | All three moons are visible, and the cosy seating sits beside the pilot seat. |
-| B: sleek modern | `B_sleek_modern/01_cockpit_s12.jpg` | The only image with every body in it. |
-| C: rugged hauler | `C_rugged_hauler/01_cockpit_s12.jpg` | |
+| `01_boot_view.jpg` | 12 (11) | **The shot the game opens on.** It is a first-person view out of the canopy with no UI: the planet with its invented hook continent in the lower right; the ocean, ice, rocky range and desert moons across the middle; the big white sun and small orange companion in the upper left. A strip of console and canopy frame, plus plants, show at the edges. Seed 11 drew the range moon as a floating rock chunk. |
+| `02_console_ui.jpg` | 11 (12) | **The ship console UI** on the flight console, in a honey-wood bezel. It has a six-tab navbar with the first tab underlined in violet, a star map with orbit rings and moons, a card column and a clay action button. It uses placeholder bars only. The star-map globe drifts toward real Earth shapes; in the game it shows the real planet. |
+| `03_lounge_bunk.jpg` | 11 (12) | A sofa bench with cushions, a low table, a porthole onto the planet, and the bunk alcove with its curtain, blanket and reading light. |
+| `04_galley.jpg` | 12 (11) | A counter with a cooktop and oven, a kettle, open shelves with jars and mugs, a fold-down table with two stools, and a porthole. |
+| `05_workbench_bay.jpg` | 11 (12) | The empty hideout bay: a workbench, an empty pegboard and shelves, a crane rail with a hook, painted floor stripes and a closed bay door. |
+| `06_hydroponics_bay.jpg` | 11 (12) | Tiered grow racks with greens and tomatoes, warm white grow lights, a walkway, tanks and pipes. |
+| `07_cargo_hold_lane.jpg` | 12 (11) | **The cargo hold as storage:** cases strapped under cargo nets on both sides, and one improvised lane between them, with a folding table and mat and one round target before sandbags. |
+| `r1_cockpit_s11.jpg`, `r1_cockpit_s12.jpg` | — | Round 1 cockpits. **Their planet is real Earth**; use them only for the cockpit interior. |
 
-**Known problem in round 1: the big planet is real Earth** (North America is visible). It is fixed in the
-round 1b prompts with invented geography: "one long hook-shaped green-and-tan supercontinent … scattered
-chains of small islands … no recognisable Earth continents".
+### Planet set: `planets/`
 
-## 3. Round 1b: direction A, ready to run
+These are the references for the planet shader. Each one is a planet on black, lit from the upper left.
 
-Each command claims the GPU flag atomically, runs at most 10 images, and releases the flag:
+| File | Seed (alt.) | Notes |
+|---|---|---|
+| `01_sky_view.jpg` | 11 (12) | The whole system: the big planet below, the ocean / ice / desert / range moons, and the big white sun with its small orange companion. |
+| `02_planet_earthlike.jpg` | 12 (11) | **An invented hook-shaped supercontinent** with island chains, polar ice, cloud bands and a blue rim. Seed 11 drew the Americas, so the v2 prompt works only about half the time. Always check new seeds for real Earth. |
+| `03_moon_ocean.jpg` | 11 (12) | Turquoise shallows, green island chains and thin clouds. The proposed home of Showhome TDM / FFA. |
+| `04_moon_ice.jpg` | 11 (12) | White and pale-blue ice sheets, cyan fracture lines and frosted craters. |
+| `05_moon_desert.jpg` | 11 (12) | Ochre and rust dune seas, a canyon, pale flats, craters and a dusty rim. |
+| `06_moon_range.jpg` | 12 (11) | **The range moon:** slate-grey and sage rock with flat mesas and craters. Both seeds draw the mesas as relief that breaks the round silhouette. The shader keeps a clean sphere, and the mesas become albedo and normal detail. |
+| `07_twin_suns.jpg` | 11 (12) | A big white sun with a wide glow, and a much smaller deep orange companion to its lower right. |
 
-```
-python art/briefs/ship_hub/_src/gpu_run.py b2 A1b_cockpit_boot A1b_console_ui A1b_lounge_bunk A1b_galley A1b_workbench
-python art/briefs/ship_hub/_src/gpu_run.py b3 A1b_hydro A1b_hold P_sky_v2 P_planet_earthlike P_moon_range
-python art/briefs/ship_hub/_src/gpu_run.py b4 P_moon_ocean P_moon_ice P_moon_desert P_twin_suns_v2 X_drop_launch_v2
-python art/briefs/ship_hub/_src/gpu_run.py b5 A1b_ext1 A1b_ext2 A1b_ext3
-```
+### Exterior: `exterior/`
 
-| Job | What |
-|---|---|
-| `A1b_cockpit_boot` | **The boot camera**, the shot the game opens on: a first-person view out of the canopy, with the planet, four moons and twin suns. Only a strip of console and the canopy frame show at the edges. No UI. |
-| `A1b_console_ui` | **The ship console UI** on the flight console screen: a six-tab navbar, a star map, cards and a button, with placeholder blocks only and no text. |
-| `A1b_lounge_bunk`, `A1b_galley` | The resting space: sofa, porthole, bunk alcove; galley counter, cooktop, kettle, shelves, fold-down table. |
-| `A1b_workbench`, `A1b_hydro` | The reserved hideout bays: an empty workbench bay and a hydroponics farm bay. |
-| `A1b_hold` | The cargo hold as storage, with **one improvised practice lane** between the crate stacks: a folding table and one target before sandbags. |
-| `P_sky_v2` | The sky view: the planet, four moons (ocean, ice, desert, range), and a big white sun with a small orange companion. |
-| `P_planet_earthlike`, `P_moon_ocean`, `P_moon_ice`, `P_moon_desert`, `P_moon_range` | Clean "planet on black" references for the planet shader, 1024², lit from the upper left. The range moon is slate-grey rock with mesas and canyons. |
-| `P_twin_suns_v2` | The two suns alone: the big white sun and the small orange companion. |
-| `A1b_ext1..3` | Three exterior silhouettes in A's paint (cream and sage, clay-red stripes, slate underside): a stout rounded hull with a bubble canopy, a greenhouse dome and a ring engine; a tug-like explorer with a greenhouse strip and two engine pods; a broad flying wing with a cargo belly. |
-| `X_drop_launch_v2` | A drop pod leaving the belly of the A-style ship toward the planet (the match-start shot). |
+| File | Seed (alt.) | Notes |
+|---|---|---|
+| `01_silhouette_rounded_ring.jpg` | 11 (12) | A stout rounded hull with a bubble canopy, a greenhouse dome and one big ring engine. It reads instantly as a silhouette, but the ring engine leaves no room for the tail ramp in LAYOUT. |
+| `02_silhouette_tug_greenhouse.jpg` | 11 (12) | A tug-like explorer: a raised cab, a long greenhouse strip along the back, two big engine pods, and **the drop pod docked under the belly**. |
+| `03_silhouette_flying_wing.jpg` | 11 (12) | A broad, low flying-wing body with a long canopy and tail fins. It reads as a generic fighter. |
+| `04_drop_pod_launch.jpg` | 11 (12) | The match-start shot, which replaces the loading screen: the pod drops from the belly hatch toward the planet, the mothership is in A's paint, and the twin suns are in the sky. |
+| **`05_chosen_merged_side.jpg`** | 11 (12) | **The chosen design**, from the side: 02's tug body with 01's bubble canopy, the greenhouse strip, the engine pods, the belly pod and a flat tail with the ramp. |
+| **`06_chosen_merged_three_quarter.jpg`** | 11 (12) | **The chosen design**, three-quarter front view under the twin suns. Seed 12 drew a letter-like glyph on the hull, so it was rejected. |
 
-## 4. Prompts and settings
+**The chosen exterior: 02's tug body with 01's bubble canopy, unarmed (the user's pick).**
+- LAYOUT section 6b maps every exterior feature onto a room. The greenhouse strip sits over the lounge,
+  galley and hydroponics bay; the belly hatch is the drop pod's and the guests'; the ramp is at the tail.
+- Both merged images still show thin sensor rods at the nose and belly. The prompt said "unarmed … no
+  weapons", but Krea2 has no negative prompt. Leave the rods out when modelling, or keep one short antenna,
+  so nothing reads as a gun.
+
+## 3. Prompts and settings
 
 **Model and settings (all images):**
 - Krea2 Turbo text-to-image through ComfyUI at `http://127.0.0.1:8188`, with **no LoRAs**.
@@ -69,31 +88,37 @@ python art/briefs/ship_hub/_src/gpu_run.py b5 A1b_ext1 A1b_ext2 A1b_ext3
 - Sampling: KSampler with 8 steps, cfg 1.0, euler / simple, and ConditioningZeroOut as the negative. This is
   the same graph as `tools/comfy_gen.py`.
 - Size 1536 × 864 (planets on black: 1024 × 1024).
-- Seeds **11** and **12** for every job.
-- About 15–35 s per image.
+- Seeds 11 and 12.
+- About 10–25 s per image.
 
-**How a prompt is built:** room text + direction line + style suffix. The full text is in `_src/jobs.py`,
-and `_src/generated_log.jsonl` has it word for word. The parts:
+**How a prompt is built:** scene text + direction-A line + style suffix. The full text is in `_src/jobs.py`
+(job ids `A1b_*`, `A1c_ext_merged_*`, `P_*`, `X_drop_launch_v2`), and `_src/generated_log.jsonl` has every prompt as it was
+sent. The parts:
 
-- **Style suffix** (from the Showhome and extraction concepts): "Stylized 3D game environment concept art in
-  the style of a modern hero shooter: clean planar hard-surface shapes, generous bevels, chunky readable
-  silhouettes, painted slightly flat materials, soft colour gradients, minimal grime, grounded near-future
-  design, not cyberpunk, no neon. No people, no text, no letters, no logos."
-- **Direction A line:** "warm honey-toned wood panels and woven fabric in sage green and clay terracotta over
+- **Style suffix:** "Stylized 3D game environment concept art in the style of a modern hero shooter: clean
+  planar hard-surface shapes, generous bevels, chunky readable silhouettes, painted slightly flat materials,
+  soft colour gradients, minimal grime, grounded near-future design, not cyberpunk, no neon. No people, no
+  text, no letters, no logos."
+- **Direction A:** "warm honey-toned wood panels and woven fabric in sage green and clay terracotta over
   slate-grey painted metal frames, cream ceiling panels, simple rounded fittings, potted plants and hanging
   greenery, soft warm lamp light, cosy and well cared for."
-- **B and C, round 1 only:**
-  - B: "smooth cream and warm white rounded panels, soft indirect cove lighting, pale sage upholstery,
-    slate-grey floor, a few small soft violet accent lights…"
-  - C: "heavy industrial slate-grey steel with chunky ribs and bolted plates, safety-orange painted frames
-    and handrails, cream utility panels, grated metal floors…"
+- **Planet (v2, which fixes "real Earth"):** "a huge lush ocean world, Earth-like but clearly alien: deep
+  blue oceans, one long hook-shaped green-and-tan supercontinent curving across it and scattered chains of
+  small islands, white cloud swirls, a glowing blue atmosphere rim, no recognisable Earth continents".
+- **Suns:** "one big bright white sun with a much smaller orange companion sun close beside it".
+- **Planets on black:** "A single {body}, centred and fully visible …, lit from the upper left …, isolated
+  on a pure flat black background, no stars …", followed by a painted-asset style line.
+- **Exteriors:** "Side profile of a mid-sized personal starship about 35 metres long … {shape}; warm cream
+  and sage hull panels with clay-red stripes and a slate-grey underside", followed by a vehicle style line.
 
-## 5. Open questions for the user
+**Tools in `_src/`:**
+- `gpu_run.py <label> JOB…` claims the GPU flag atomically, runs the jobs and releases the flag.
+- `run_batch.py` is the runner. It tolerates ComfyUI stalls.
+- `make_sheets.py <raw> art/briefs/ship_hub _src/picks_r1b.json` writes the pick JPGs (under 1 MB) and every
+  contact sheet.
 
-1. **Names** for the planet and the four moons (ocean, ice, desert, range).
-2. **Body assignments:** extraction on the big planet and Showhome TDM / FFA on the ocean moon; the ice and
-   desert moons kept for new maps. OK?
-3. **Party members in your ship:** while friends sit in your lobby, should their Rains appear in the
-   co-pilot seat or the lounge?
-4. **Drop-pod launch at match start:** OK to use a 3–4 s exterior shot to hide the map load?
-5. **The boot view:** should a faint "ESC" hint fade in after a few idle seconds, or show nothing at all?
+## 4. Open questions for the user
+
+1. **Names** for the big planet and the four moons (ocean, ice, desert, range).
+2. **The boot-view ESC hint:** keep the default (a faint hint after 8 s idle), change the delay, or turn it
+   off?

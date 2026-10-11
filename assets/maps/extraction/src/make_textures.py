@@ -156,7 +156,42 @@ def grid():
     print("greybox_grid.png, road_markings.png")
 
 
-LIBRARY = ["asphalt", "gravel_compacted", "worn_dirt", "paving_slabs", "kerb_concrete", "grass_lawn"]
+LIBRARY = ["asphalt", "gravel_compacted", "worn_dirt", "paving_slabs", "kerb_concrete", "grass_lawn",
+           # the water treatment plant (plant.py)
+           "concrete_smooth", "metal_scaffold_tube", "metal_painted_yellow", "fibercement_panel", "foundation_slab",
+           "metal_corrugated_site", "plaster_interior_stained", "tile_floor_grimy", "printed_concrete_weathered"]
+
+
+def brick_red(n=1024, seed=41):
+    """Red brick in stretcher bond for the plant's pump house, gate house and boiler house: 1.2 m a repeat (bricks
+    215 x 65 mm with 10 mm mortar, 16 courses), painted flat with per-brick colour, worn edges and a little soot."""
+    r = np.random.default_rng(seed)
+    px = n / 1.2
+    im = Image.new("RGB", (n, n), (150, 140, 128))
+    d = ImageDraw.Draw(im)
+    course = 1.2 / 16
+    for row in range(16):
+        y0 = int(row * course * px)
+        y1 = int((row + 1) * course * px - 0.010 * px)
+        off = 0.0 if row % 2 == 0 else 0.1125
+        x = -off
+        while x < 1.2:
+            x0, x1 = int(x * px), int((x + 0.215) * px)
+            v = r.uniform(0.82, 1.12)
+            base = np.array([0.56, 0.27, 0.19]) * v + r.normal(0, 0.02, 3)
+            col = tuple(int(c * 255) for c in np.clip(base, 0, 1))
+            for wrap in (0, n):
+                d.rectangle([x0 - wrap, y0, x1 - wrap, y1], fill=col)
+                d.rectangle([x0 + wrap, y0, x1 + wrap, y1], fill=col)
+            x += 0.225
+    a = np.asarray(im, float) / 255.0
+    a *= (0.92 + 0.12 * fbm((n, n), (64, 8), (1.0, 0.4), seed)[..., None])
+    soot = np.clip(fbm((n, n), (256, 64), (1.0, 0.5), seed + 1), 0, 1)[..., None]
+    a = a * (1.0 - 0.18 * soot)
+    out = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    out.save(os.path.join(OUT, "brick_red.png"), optimize=True)
+    normal_from(out, 3.0).save(os.path.join(OUT, "brick_red_normal.png"), optimize=True)
+    print("brick_red.png")
 
 
 def library():
@@ -331,3 +366,4 @@ if __name__ == "__main__":
         terrain()
     if a.only in (None, "library"):
         library()
+        brick_red()

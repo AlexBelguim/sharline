@@ -1,0 +1,24 @@
+{
+  "id": "insulation_rolls",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/insulation_rolls/insulation_rolls.glb",
+  "lod1": "props/worksite/insulation_rolls/insulation_rolls_lod1.glb",
+  "collision": "props/worksite/insulation_rolls/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): insulation rolls on a pallet",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.4126601219177246,
+    1.75,
+    1.3480000495910645
+  ],
+  "triangles": 2072,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

@@ -16,12 +16,14 @@ for pick in city_car_s11:city_car moving_truck_s11:moving_truck kerb_pod_s23:ker
     --seed 42 --faces 700000 --tex 2048 --upsample 1024
 done
 # 3. Game budget and catalog export (same ids, front -Y): exterior cull, collapse, Smart UV, rebake, convex hulls.
+#    The yaw is 0: these were run with 180, which process_vehicle.py ignored until 2026-10-11 (quaternion mode), and
+#    the TRELLIS outputs already faced -Y. The yaw works now, so 0 reproduces the catalog assets.
 export VEH_WORK="$WORK/work"
 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
-  city_car "$WORK/city_car_full.glb" 180 x1.9 12000 --catalog
+  city_car "$WORK/city_car_full.glb" 0 x1.9 12000 --catalog
 # (moving_truck was processed here in the first, 6.4 m pass: 180 x2.5 15000 with BAKE_RES=4096; step 5 replaced it.)
 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
-  kerb_pod "$WORK/kerb_pod_full.glb" 180 x1.9 12000 --catalog
+  kerb_pod "$WORK/kerb_pod_full.glb" 0 x1.9 12000 --catalog
 # 4. Stage into the game and refresh the assembled collision QA the map test compares against.
 python assets/maps/showhome_v3/deploy_props.py --ids city_car,moving_truck,kerb_pod
 "$BLENDER" -b --factory-startup -P assets/maps/showhome_v3/refresh_assembled_collision.py

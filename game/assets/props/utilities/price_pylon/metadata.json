@@ -1,0 +1,25 @@
+{
+  "id": "price_pylon",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "landmark",
+    "extraction"
+  ],
+  "glb": "props/utilities/price_pylon/price_pylon.glb",
+  "lod1": "props/utilities/price_pylon/price_pylon_lod1.glb",
+  "collision": "props/utilities/price_pylon/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 12 m price pylon",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0,
+    1.0,
+    12.050000190734863
+  ],
+  "triangles": 1020,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

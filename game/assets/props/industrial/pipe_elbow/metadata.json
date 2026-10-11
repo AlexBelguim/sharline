@@ -1,0 +1,24 @@
+{
+  "id": "pipe_elbow",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "treatment_plant",
+    "extraction"
+  ],
+  "glb": "props/industrial/pipe_elbow/pipe_elbow.glb",
+  "lod1": "props/industrial/pipe_elbow/pipe_elbow_lod1.glb",
+  "collision": "props/industrial/pipe_elbow/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pipe elbow into the ground",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.6150000095367432,
+    1.0,
+    1.1100000143051147
+  ],
+  "triangles": 1048,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

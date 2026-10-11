@@ -1,0 +1,24 @@
+{
+  "id": "railing_2m",
+  "category": "fences",
+  "tags": [
+    "fences",
+    "showhome_v3",
+    "treatment_plant",
+    "extraction"
+  ],
+  "glb": "props/fences/railing_2m/railing_2m.glb",
+  "lod1": "props/fences/railing_2m/railing_2m_lod1.glb",
+  "collision": "props/fences/railing_2m/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 2 m galvanised handrail",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.070000171661377,
+    0.14000000059604645,
+    1.1240001916885376
+  ],
+  "triangles": 256,
+  "collision_volumes": 2,
+  "loot_slots": []
+}
