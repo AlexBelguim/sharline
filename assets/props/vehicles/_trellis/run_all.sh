@@ -85,3 +85,40 @@ VEH_HULLS=$H/city_car_open_b.json VEH_XSHIFT=0.171 "$BLENDER" -b --factory-start
 unset VEH_TAGS VEH_NOTE
 #    Review sheet: assets/props/vehicles/_trellis/abandoned_cars_sheet.png. Not staged into the game here: deploy with
 #    deploy_props.py --ids city_car_open,estate_car_open,burnt_car,city_car_open_b when they are placed.
+
+# 7. 2026-10-11, the 2060s EV vehicle set (reference first: the user picks from a sheet before TRELLIS).
+#    Krea2 references (no LoRA, the EV/TOY/DARK wording in gen_inputs.py), 1344x768, a few seeds per prompt; the sheets
+#    and the picks are in art/props_audit/vehicles/*_refs.jpg and inputs/PICK_*.png.
+python assets/props/vehicles/_trellis/gen_inputs.py --only suv_car_d,suv_car_e --seeds 11,23,37 --size 1344x768 --out-dir "$WORK/refs"
+python assets/props/vehicles/_trellis/gen_inputs.py --only suv_car_open,sedan_car_a,sedan_car_b,pickup_truck_a,pickup_truck_b,panel_van_a,panel_van_b,bulldozer_a,bulldozer_b \
+  --seeds 11,23,37 --size 1344x768 --out-dir "$WORK/refs"
+#    TRELLIS.2 seed 42 on each pick: upsample 1536 when the game is not running (suv_car, suv_car_open, sedan_car,
+#    pickup_truck); 1024 for panel_van and bulldozer (ComfyUI crashed in the remesh step at 1536).
+for pick in suv_car_e_s11:suv suv_car_open_s23:suvopen sedan_car_b_s37:sedan pickup_truck_b_s37:pickup; do
+  python tools/trellis_gen.py --image "$WORK/refs/${pick%%:*}_1344x768.png" --out "$WORK/${pick##*:}_full.glb" \
+    --seed 42 --faces 700000 --tex 4096 --upsample 1536
+done
+for pick in panel_van_b_s37:van bulldozer_b_s37:dozer; do
+  python tools/trellis_gen.py --image "$WORK/refs/${pick%%:*}_1344x768.png" --out "$WORK/${pick##*:}_full.glb" \
+    --seed 42 --faces 700000 --tex 4096 --upsample 1024
+done
+#    Game budget (CPU bake), collision mode from MODES in process_vehicle.py (car, car_door, pickup, dozer), tyres at 0.
+export BAKE_RES=4096 VEH_CPU_BAKE=1
+"$BLENDER" -b --factory-startup -P $P -- suv_car "$WORK/suv_full.glb" 0 y4.4 12000 --catalog
+VEH_HULLS=$H/suv_car_open.json "$BLENDER" -b --factory-startup -P $P -- suv_car_open "$WORK/suvopen_full.glb" 0 y4.4 12000 --catalog
+"$BLENDER" -b --factory-startup -P $P -- sedan_car "$WORK/sedan_full.glb" 0 y4.6 12000 --catalog
+"$BLENDER" -b --factory-startup -P $P -- pickup_truck "$WORK/pickup_full.glb" 0 y5.3 13000 --catalog
+"$BLENDER" -b --factory-startup -P $P -- panel_van "$WORK/van_full.glb" 0 y4.8 13000 --catalog --belt-zone=0.02,0.08
+"$BLENDER" -b --factory-startup -P $P -- bulldozer "$WORK/dozer_full.glb" 0 y6.2 15000 --catalog
+#    Colours: recolour.py masks the body paint in UV space (variants/<id>.json) and build_variant.py exports each colour
+#    as its own catalog id sharing the mesh (the game has no per-instance texture swap). A variant whose id equals the
+#    base repaints it in place (suv_car_open to suv_car's sage, panel_van to the palette slate, bulldozer to mustard).
+for base in suv_car suv_car_open sedan_car pickup_truck panel_van bulldozer; do
+  python assets/props/vehicles/_trellis/recolour.py "$VEH_WORK/tex/${base}_trellis_basecolor.jpg" "$WORK/var_$base" \
+    assets/props/vehicles/_trellis/variants/$base.json
+  for v in $(python -c "import json; print(' '.join(json.load(open('assets/props/vehicles/_trellis/variants/$base.json'))['variants']))"); do
+    "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/build_variant.py -- $base $v "$WORK/var_$base/$v.jpg"
+  done
+done
+python assets/maps/showhome_v3/deploy_props.py --ids suv_car,suv_car_clay,suv_car_slate,suv_car_cream,suv_car_red,suv_car_open,sedan_car,sedan_car_slate,sedan_car_sage,sedan_car_graphite,pickup_truck,pickup_truck_sage,pickup_truck_slate,pickup_truck_cream,panel_van,panel_van_sage,panel_van_clay,panel_van_cream,bulldozer
+#    Check: blender ... check_tyres.py -- game/assets/props/vehicles/*/<id>.glb (tyre or track contact at Z = 0).

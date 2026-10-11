@@ -760,9 +760,22 @@ def dozer_collision(ob, root, C):
     cab_y = (float(ys2[run[0]]) - 0.05, float(ys2[run[-1]]) + 0.05) if run else (S.y1, S.y1)
     STATS["collision_dozer"] = {"track_front_y": round(y_t0, 3), "track_top_z": round(z_tt, 3),
                                 "hood_z": round(z_hood, 3), "cab_y": [round(v, 3) for v in cab_y]}
-    S.hull("Vehicle_Blade", P[:, 1] < y_t0 + 0.02, "metal_heavy", root, C)
-    S.hull("Vehicle_Tracks", track & (P[:, 2] <= z_tt + 0.03), "metal_heavy", root, C)
-    S.hull("Vehicle_Body", track & (P[:, 2] >= z_tt - 0.03) & (P[:, 2] <= z_hood + 0.05), "metal_heavy", root, C)
+    # the blade plate: its back face is where the blade's outer ends (wider than the tracks) stop; the push arms and
+    # lift rams between the blade and the body are thin and stay without collision, so no air there is closed off
+    ahead = P[:, 1] < y_t0
+    reach = float(np.abs(P[ahead, 0]).max()) if ahead.any() else half
+    # (only near the front: the track idlers stand a little ahead of where the tracks touch the ground, as wide)
+    tips = ahead & (np.abs(P[:, 0]) > reach - 0.12) & (P[:, 1] < S.y0 + 1.0)
+    blade_back = float(P[tips, 1].max()) if tips.any() else y_t0
+    STATS["collision_dozer"]["blade_back_y"] = round(blade_back, 3)
+    S.hull("Vehicle_Blade", P[:, 1] <= blade_back + 0.03, "metal_heavy", root, C)
+    S.hull("Vehicle_Tracks", ((P[:, 1] >= y_t0 - 0.35) & (P[:, 1] > blade_back + 0.1)) & (P[:, 2] <= z_tt + 0.03)
+           & (np.abs(P[:, 0]) > 0.45 * half) | track & (P[:, 2] <= z_tt + 0.03), "metal_heavy", root, C)
+    # the body reaches forward past the track contact (the front block over the idlers), but only in the middle, so
+    # the lift rams at the sides stay out
+    nose = (P[:, 1] > blade_back + 0.1) & (np.abs(P[:, 0]) < 0.7 * half)
+    S.hull("Vehicle_Body", (track | nose) & (P[:, 2] >= z_tt - 0.03) & (P[:, 2] <= z_hood + 0.05), "metal_heavy",
+           root, C)
     S.hull("Vehicle_Cab", (P[:, 1] >= cab_y[0]) & (P[:, 1] <= cab_y[1]) & (P[:, 2] >= z_hood - 0.03), "metal_heavy",
            root, C)
 
