@@ -48,7 +48,9 @@ pub fn is_v3(name: &str) -> bool {
     vetf_sim::maps::showhome_v3::canonical_id(name).is_some()
 }
 pub fn map_title(name: &str) -> &str {
-    if vetf_sim::maps::showhome_v3::canonical_id(name) == Some(FULL_MAP_ID) {
+    if crate::extraction::is_extraction(name) {
+        vetf_sim::maps::extraction::TITLE
+    } else if vetf_sim::maps::showhome_v3::canonical_id(name) == Some(FULL_MAP_ID) {
         "ShowhomeFull"
     } else if is_v3(name) {
         "Showhome v3 Core"
@@ -89,6 +91,11 @@ fn sun_options(maps: Option<&str>, depth: Option<&str>, normal: Option<&str>) ->
 }
 
 pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Level, String> {
+    if crate::extraction::is_extraction(name) {
+        // The extraction map loads Showhome v3 into its Showhome slot and inserts the preview itself.
+        return crate::extraction::load(commands);
+    }
+    commands.remove_resource::<crate::extraction::CurrentExtraction>();
     if is_v3(name) {
         let preview = Arc::new(
             vetf_sim::maps::showhome_v3::load_with_placements(crate::config::assets_root(), name, None)

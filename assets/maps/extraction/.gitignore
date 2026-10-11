@@ -1,0 +1,3 @@
+# raw Krea2 generations (gen_textures.sh); make_textures.py turns them into game textures
+textures/_src/
+_work/

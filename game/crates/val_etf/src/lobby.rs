@@ -37,7 +37,6 @@ impl Plugin for LobbyPlugin {
                 mode_toggle,
                 mag_check_toggle,
                 variant_toggle,
-                loadout_button_follows_variant,
                 snapshot_toggle,
                 setting_steppers.after(kit_controls),
                 demo,
@@ -583,22 +582,17 @@ fn variant_toggle(
     }
 }
 
-/// A variant with its own loadout (SKYSHOT, LAUNCHERS) has no Loadout screen: the LOADOUT button goes away.
-fn loadout_button_follows_variant(
-    matches: Query<&MatchState>,
-    data: Res<Data>,
-    mut buttons: Query<(&LobbyBtn, &mut Node)>,
-) {
-    let fixed = matches
-        .iter()
-        .next()
-        .and_then(|m| data.rules.variant(m.settings.variant))
-        .is_some_and(|r| r.fixed_loadout.is_some());
-    let want = if fixed { Display::None } else { Display::Flex };
-    for (b, mut node) in &mut buttons {
-        if matches!(b, LobbyBtn::Loadout) && node.display != want {
-            node.display = want;
-        }
+/// Whether a lobby button shows: SWITCH TEAM with teams, ADD BOT while a seat is free, REMOVE BOT while there is a
+/// bot, LOADOUT unless the variant's loadout is all its own (LAUNCHERS; SKYSHOT lets players pick the optic), the
+/// rest always. The one place that decides it: a second system used to hide LOADOUT every frame while `refresh`
+/// showed it again four times a second, so in SKYSHOT and LAUNCHERS it flickered and could be clicked.
+fn lobby_btn_shown(b: LobbyBtn, data: &vetf_sim::GameData, m: &MatchState, seats: usize, bots: usize) -> bool {
+    match b {
+        LobbyBtn::SwitchTeam => m.has_teams(),
+        LobbyBtn::AddBot => crate::bots::can_add_bot(m.max_players, seats),
+        LobbyBtn::RemoveBot => bots > 0,
+        LobbyBtn::Loadout => data.rules.loadout_screen(m.settings.variant),
+        LobbyBtn::Leave | LobbyBtn::Ready | LobbyBtn::Start | LobbyBtn::Copy => true,
     }
 }
 
@@ -844,12 +838,7 @@ fn refresh(
     // No teams to switch between in free-for-all; ADD BOT while a seat is free, REMOVE BOT while there is a bot.
     let bots = seats.iter().filter(|s| s.bot).count();
     for (b, _, mut node) in &mut btns {
-        let shown = match b {
-            LobbyBtn::SwitchTeam => teams,
-            LobbyBtn::AddBot => crate::bots::can_add_bot(m.max_players, seats.len()),
-            LobbyBtn::RemoveBot => bots > 0,
-            _ => true,
-        };
+        let shown = lobby_btn_shown(*b, &data, m, seats.len(), bots);
         let display = if shown { Display::Flex } else { Display::None };
         if node.display != display {
             node.display = display;
@@ -1224,6 +1213,48 @@ mod tests {
         assert_eq!(
             (refill_row(0), refill_row(1), refill_row(2)),
             ("NONE".into(), "1 MAGAZINE".into(), "2 MAGAZINES".into())
+        );
+    }
+
+    /// The bug (user: "in this mode the loadout button bugs in the menu"): in SKYSHOT the LOADOUT button flickered,
+    /// hidden every frame by one system and shown four times a second by `refresh`. Now one rule decides every
+    /// button, and LOADOUT shows wherever the Loadout screen has something to pick: Standard, and SKYSHOT (its optic),
+    /// never LAUNCHERS.
+    #[test]
+    fn the_loadout_button_follows_the_variant_from_one_rule() {
+        let d = vetf_sim::GameData::embedded();
+        let base = MatchState {
+            mode: MatchMode::Tdm,
+            map: "showhome".into(),
+            score_a: 0,
+            score_b: 0,
+            score_limit: d.rules.tdm.score_limit,
+            time_left_s: d.rules.tdm.time_limit_s,
+            phase: MatchPhase::Lobby,
+            lobby_name: String::new(),
+            max_players: 10,
+            rules: d.rules.rulesets.tdm,
+            mag_check: Default::default(),
+            tick_hz: 120,
+            snapshot_hz: 60,
+            settings: d.rules.tdm.settings(),
+        };
+        let with = |variant| MatchState { settings: MatchSettings { variant, ..base.settings }, ..base.clone() };
+        for (variant, shown) in [(Variant::Standard, true), (Variant::Skyshot, true), (Variant::Launchers, false)] {
+            assert_eq!(lobby_btn_shown(LobbyBtn::Loadout, &d, &with(variant), 3, 0), shown, "{variant:?}");
+        }
+        // The other buttons keep their rules.
+        let ffa = MatchState { mode: MatchMode::Ffa, ..base.clone() };
+        assert!(
+            !lobby_btn_shown(LobbyBtn::SwitchTeam, &d, &ffa, 3, 0)
+                && lobby_btn_shown(LobbyBtn::SwitchTeam, &d, &base, 3, 0)
+        );
+        assert!(
+            !lobby_btn_shown(LobbyBtn::AddBot, &d, &base, 10, 0) && lobby_btn_shown(LobbyBtn::AddBot, &d, &base, 9, 0)
+        );
+        assert!(
+            lobby_btn_shown(LobbyBtn::RemoveBot, &d, &base, 3, 1)
+                && !lobby_btn_shown(LobbyBtn::RemoveBot, &d, &base, 3, 0)
         );
     }
 

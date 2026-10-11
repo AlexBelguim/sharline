@@ -184,6 +184,8 @@ pub struct LoadoutSummary {
     pub mag_cost: u32,
     /// The optic's points (the variable 1-3x; 0 for every other optic).
     pub optic_cost: u32,
+    /// The other parts' points (tiered stocks, grips and compensators, suppressors).
+    pub parts_cost: u32,
     pub gear_budget: Option<u32>,
     /// The agent's display name (cosmetic for now): the pick in the gun range.
     pub agent_name: String,
@@ -198,7 +200,7 @@ impl LoadoutSummary {
 
     /// The halo's (or armor tier's) part of the points.
     pub fn halo_cost(&self) -> u32 {
-        self.gear_cost.saturating_sub(self.ammo_cost + self.mag_cost + self.optic_cost)
+        self.gear_cost.saturating_sub(self.ammo_cost + self.mag_cost + self.optic_cost + self.parts_cost)
     }
 }
 
@@ -271,6 +273,7 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
         ammo_cost: cost.ammo,
         mag_cost: cost.mags,
         optic_cost: cost.optic,
+        parts_cost: cost.parts,
         gear_budget: gear_budget(data, mode),
         agent_name: agent_name(&choice.agent),
     }
@@ -392,6 +395,9 @@ pub struct ScreenCtx {
     pub simple: bool,
     /// The micro after the budget: TEAM DEATHMATCH, FREE-FOR-ALL, GUN RANGE, TDM DEFAULT.
     pub note: &'static str,
+    /// The match's variant carries its own loadout and lets players choose some of its slots (SKYSHOT: the optic):
+    /// the screen picks only those (a locked draft, [`Draft::for_variant`]), with no points.
+    pub variant: Option<vetf_sim::data::Variant>,
 }
 
 impl ScreenCtx {
@@ -403,7 +409,17 @@ impl ScreenCtx {
         let ctx = Self::for_mode(data, in_match, m.map(|m| m.mode));
         // The points this match allows: the host's lobby setting (`rules.ron`'s over the menu).
         let budget = m.map_or(ctx.budget, |m| m.gear_budget());
-        Self { lobby, dead, budget, ..ctx }
+        let variant = m.filter(|m| m.mode.is_deathmatch()).map(|m| m.settings.variant).filter(|v| {
+            data.rules.variant(*v).and_then(|r| r.fixed_loadout.as_ref()).is_some_and(|l| !l.choose.is_empty())
+        });
+        // A variant's own loadout has no points: it is the same for everyone but the slots it lets them pick.
+        let budget = if variant.is_some() { None } else { budget };
+        Self { lobby, dead, budget, variant, ..ctx }
+    }
+
+    /// The variant's own loadout this screen picks parts of (SKYSHOT), if any.
+    pub fn variant_loadout<'a>(&self, data: &'a GameData) -> Option<&'a vetf_sim::data::VariantLoadout> {
+        data.rules.variant(self.variant?)?.fixed_loadout.as_ref()
     }
 
     /// `mode`: the match's, None over the menu (or before the match state arrives).
@@ -414,7 +430,7 @@ impl ScreenCtx {
         };
         let mode = mode.unwrap_or(MatchMode::Tdm);
         let simple = data.rules.fixed_loadout(mode).is_some();
-        Self { in_match, lobby: false, dead: false, mode, budget: gear_budget(data, mode), simple, note }
+        Self { in_match, lobby: false, dead: false, mode, budget: gear_budget(data, mode), simple, note, variant: None }
     }
 
     /// The deathmatch layout: the gun with its parts and magazine type, an armor tier, one ammo type, points.
@@ -569,7 +585,7 @@ fn demo_open(
 #[allow(clippy::too_many_arguments)]
 fn open_screen(
     mut commands: Commands,
-    screens: Res<Screens>,
+    mut screens: ResMut<Screens>,
     roots: Query<(Entity, &ScreenRoot)>,
     edit: Option<ResMut<LoadoutEdit>>,
     active: Res<ActiveLoadout>,
@@ -588,22 +604,43 @@ fn open_screen(
     }
     let ctx = ScreenCtx::new(&data, state.get(), &matches, None);
     let kit = ctx.kit(&data);
-    // The host switched the lobby between the deathmatch modes: same layout, the new mode's picks (today
-    // both modes sell the same ones, so this only matters once they differ).
+    let variant = ctx.variant_loadout(&data);
     if let Some(mut edit) = edit
         && root.is_some()
-        && edit.draft.fixed.is_some()
-        && kit.is_some()
-        && edit.draft.fixed != kit
     {
-        let parts = edit.draft.parts.clone();
-        edit.draft = Draft::from_choice(&edit.draft.choice(), &parts, &data, kit.clone());
+        if edit.draft.locked.is_some() != variant.is_some() {
+            // The host switched the variant while the screen was open (SKYSHOT and back): its own picks, or the
+            // player's loadout again.
+            let parts = edit.draft.parts.clone();
+            edit.draft = match variant {
+                Some(v) => Draft::for_variant(v, &parts, &data, &active.0.agent),
+                None => Draft::from_choice(&active.0, &parts, &data, kit.clone()),
+            };
+            edit.base = edit.draft.choice();
+        } else if edit.draft.fixed.is_some() && kit.is_some() && edit.draft.fixed != kit {
+            // The host switched the lobby between the deathmatch modes: same layout, the new mode's picks (today
+            // both modes sell the same ones, so this only matters once they differ).
+            let parts = edit.draft.parts.clone();
+            edit.draft = Draft::from_choice(&edit.draft.choice(), &parts, &data, kit.clone());
+        }
     }
     if root.is_some() || !screens.top().is_some_and(|t| t.same_kind(Screen::Loadout)) {
         return;
     }
+    // A variant whose loadout is all its own (LAUNCHERS) has nothing to pick: the screen does not open (its buttons
+    // are hidden or dimmed; this covers any other way in).
+    if let Some(m) = matches.iter().next().filter(|m| m.mode.is_deathmatch() && ctx.in_match)
+        && !data.rules.loadout_screen(m.settings.variant)
+    {
+        screens.pop();
+        return;
+    }
     let mut file = LoadoutsFile::load(&data, crate::config::DEFAULT_AGENT);
-    let draft = Draft::from_choice(&active.0, &file.attachments, &data, kit.clone());
+    let draft = match variant {
+        // SKYSHOT: the variant's Warden, the player picks its optic.
+        Some(v) => Draft::for_variant(v, &file.attachments, &data, &active.0.agent),
+        None => Draft::from_choice(&active.0, &file.attachments, &data, kit.clone()),
+    };
     // The edit starts from what the player spawns with; it belongs to the preset it equals as this mode
     // takes it (else the last one).
     let shaped = |p: &presets::Preset| Draft::from_choice(&p.loadout, &file.attachments, &data, kit.clone()).choice();
@@ -619,6 +656,10 @@ fn open_screen(
 // ---------------------------------------------------------------------------------------------- actions
 
 fn load_preset(edit: &mut LoadoutEdit, ui: &mut LoadoutUi, i: usize, data: &GameData) {
+    // A variant's own loadout (SKYSHOT) has no presets.
+    if edit.draft.locked.is_some() {
+        return;
+    }
     let Some(p) = edit.file.presets.get(i) else { return };
     edit.draft = Draft::from_choice(&p.loadout, &edit.file.attachments, data, edit.draft.fixed.clone());
     edit.file.active = i;
@@ -643,14 +684,21 @@ impl Applier<'_, '_> {
             return false;
         }
         let choice = edit.draft.choice();
-        let i = edit.file.active;
-        edit.file.presets[i].loadout = choice.clone();
+        // A variant's picks (SKYSHOT's optic) are remembered with the gun's parts; the player's own loadout and
+        // presets stay as they are (the host keeps the pick apart, for the variant's gun only).
+        let variant = edit.draft.locked.is_some();
+        if !variant {
+            let i = edit.file.active;
+            edit.file.presets[i].loadout = choice.clone();
+        }
         edit.file.attachments = edit.draft.parts.clone();
         if let Err(e) = edit.file.save() {
             warn!("loadout presets not saved: {e}");
         }
         edit.base = choice.clone();
-        self.active.0 = choice.clone();
+        if !variant {
+            self.active.0 = choice.clone();
+        }
         if ctx.in_match
             && let Some(client) = self.session.client
             && let Ok(mut sender) = self.senders.get_mut(client)
@@ -776,6 +824,8 @@ fn presses(
     let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
     let edit = &mut *edit;
     match act {
+        // A variant's own loadout (SKYSHOT) has no presets to save into.
+        Act::SaveAs if edit.draft.locked.is_some() => {}
         Act::Preset(i) => load_preset(edit, &mut ui, i, &data),
         Act::SaveAs => ui.save_as = true,
         Act::Back => leave(edit, &mut ui, &ctx, &data, &mut applier, &mut screens),

@@ -1,0 +1,48 @@
+// Extraction map markers (build mode format, design metres). Generated once by build_map_data.py;
+// edit freely: the game reads spawns (mode ffa / all), the extracts and the player clips from here.
+// Raids hold 16 players and all eight spawn zones are open, S7 and S8 included (DIRECTION_LOG 21).
+(
+    schema: 1,
+    map_id: "extraction",
+    origin: (0.0, 0.0, 0.0),
+    spawns: [
+        (id: "S1_1", position: (8.00, 686.67, 5.61), yaw_deg: -12.0, mode: "ffa", group: "S1 West Fields"),
+        (id: "S1_2", position: (8.00, 720.00, 5.87), yaw_deg: -14.8, mode: "ffa", group: "S1 West Fields"),
+        (id: "S1_3", position: (8.00, 753.33, 6.39), yaw_deg: -17.6, mode: "ffa", group: "S1 West Fields"),
+        (id: "S2_1", position: (338.33, 9.00, 0.64), yaw_deg: 60.1, mode: "ffa", group: "S2 Dike West"),
+        (id: "S2_2", position: (375.00, 9.00, 0.17), yaw_deg: 63.1, mode: "ffa", group: "S2 Dike West"),
+        (id: "S2_3", position: (411.67, 9.00, -0.74), yaw_deg: 66.2, mode: "ffa", group: "S2 Dike West"),
+        (id: "S3_1", position: (368.33, 1092.00, 5.37), yaw_deg: -62.5, mode: "ffa", group: "S3 North Woods"),
+        (id: "S3_2", position: (405.00, 1092.00, 6.77), yaw_deg: -65.7, mode: "ffa", group: "S3 North Woods"),
+        (id: "S3_3", position: (441.67, 1092.00, 6.45), yaw_deg: -69.0, mode: "ffa", group: "S3 North Woods"),
+        (id: "S4_1", position: (1108.33, 1092.00, 3.00), yaw_deg: -130.2, mode: "ffa", group: "S4 NE Woods"),
+        (id: "S4_2", position: (1145.00, 1092.00, 3.76), yaw_deg: -132.4, mode: "ffa", group: "S4 NE Woods"),
+        (id: "S4_3", position: (1181.67, 1092.00, 3.75), yaw_deg: -134.4, mode: "ffa", group: "S4 NE Woods"),
+        (id: "S5_1", position: (1292.00, 706.67, 3.33), yaw_deg: -166.3, mode: "ffa", group: "S5 East Field"),
+        (id: "S5_2", position: (1292.00, 740.00, 3.01), yaw_deg: -163.5, mode: "ffa", group: "S5 East Field"),
+        (id: "S5_3", position: (1292.00, 773.33, 2.34), yaw_deg: -160.8, mode: "ffa", group: "S5 East Field"),
+        (id: "S6_1", position: (1046.67, 9.00, 0.08), yaw_deg: 126.2, mode: "ffa", group: "S6 Dike East"),
+        (id: "S6_2", position: (1080.00, 9.00, 0.80), yaw_deg: 128.5, mode: "ffa", group: "S6 Dike East"),
+        (id: "S6_3", position: (1113.33, 9.00, 1.42), yaw_deg: 130.6, mode: "ffa", group: "S6 Dike East"),
+        (id: "S7_1", position: (8.00, 266.67, 4.80), yaw_deg: 23.8, mode: "ffa", group: "S7 South-West Field"),
+        (id: "S7_2", position: (8.00, 300.00, 4.92), yaw_deg: 21.3, mode: "ffa", group: "S7 South-West Field"),
+        (id: "S7_3", position: (8.00, 333.33, 5.79), yaw_deg: 18.6, mode: "ffa", group: "S7 South-West Field"),
+        (id: "S8_1", position: (666.67, 1092.00, -0.47), yaw_deg: -91.8, mode: "ffa", group: "S8 Riverside North"),
+        (id: "S8_2", position: (700.00, 1092.00, 0.09), yaw_deg: -95.3, mode: "ffa", group: "S8 Riverside North"),
+        (id: "S8_3", position: (733.33, 1092.00, 1.15), yaw_deg: -98.7, mode: "ffa", group: "S8 Riverside North"),
+    ],
+    extracts: [
+        (id: "X1", name: "Logging Track", position: (8.00, 1005.00, 5.45), radius_m: 10.0, kind: "always", parameters: (condition: "always open (E spawns: logging track into the West Woods at the west edge)"), mode: "extraction"),
+        (id: "X2", name: "Cement Truck", position: (264.00, 628.00, 0.00), radius_m: 10.0, kind: "timed", parameters: (opens_at_seconds: 1200.0, condition: "opens at 20:00, one squad (ALL spawns: the mixer truck at the West Gate leaves 60 s after the first squad boards (engine noise))"), mode: "extraction"),
+        (id: "X3", name: "Sluice Boat", position: (740.81, 22.00, -2.81), radius_m: 10.0, kind: "paid", parameters: (fee: 0, condition: "pay, boat comes in 40 s (ALL spawns: call post on the sluice-house jetty (east bank); price: open question 6)"), mode: "extraction"),
+        (id: "X4", name: "Substation Gate", position: (1290.00, 185.00, 3.30), radius_m: 10.0, kind: "conditional", parameters: (condition: "throw the kiosk breaker (W spawns: the gate opens 60 s after the breaker is thrown, and an alarm sounds)"), mode: "extraction"),
+        (id: "X5", name: "Hard Shoulder", position: (825.48, 1078.79, -4.67), radius_m: 10.0, kind: "always", parameters: (condition: "always open (W spawns: hard shoulder in the highway cutting at the north edge, under the Overpass)"), mode: "extraction"),
+        (id: "X6", name: "Dike Culvert", position: (125.00, 10.00, 1.61), radius_m: 10.0, kind: "conditional", parameters: (condition: "no backpack (E spawns: a drainage culvert through the dike, too tight for a backpack)"), mode: "extraction"),
+    ],
+    player_clips: [
+        (id: "bounds_west", min: (-4.0, -20.0, -30.0), max: (-3.5, 1120.0, 90.0), mode: "all", locked: true),
+        (id: "bounds_east", min: (1303.5, -20.0, -30.0), max: (1304.0, 1120.0, 90.0), mode: "all", locked: true),
+        (id: "bounds_north", min: (-20.0, 1103.5, -30.0), max: (1320.0, 1104.0, 90.0), mode: "all", locked: true),
+        (id: "bounds_south_dike", min: (-20.0, -7.0, -30.0), max: (1320.0, -6.5, 90.0), mode: "all", locked: true),
+    ],
+)

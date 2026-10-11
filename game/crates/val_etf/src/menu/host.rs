@@ -59,10 +59,11 @@ fn access_enabled(_: JoinAccess) -> bool {
 
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
-const MAPS: [(&str, &str); 4] = [
+const MAPS: [(&str, &str); 5] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),
+    ("extraction", "EXTRACTION (WIP)"),
     ("range", "Gun range"),
 ];
 

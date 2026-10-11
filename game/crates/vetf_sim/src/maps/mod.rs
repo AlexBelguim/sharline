@@ -5,6 +5,7 @@
 //! `bevy = (x, z, -y)`. A design plan rect `(x0, y0, x1, y1)` with heights `z0..z1` becomes the Bevy box
 //! `(x0, z0, -y1)..(x1, z1, -y0)`.
 
+pub mod extraction;
 pub mod range;
 pub mod showhome;
 pub mod showhome_v3;

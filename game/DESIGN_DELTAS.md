@@ -1228,3 +1228,228 @@ gun and stock?", "Also show hands in first person, please." Visual only; nothing
   of nodes reaching a frame, the butt, guns measured by their sockets), `render/rain.rs`
   (`her_hands_hold_a_measured_gun`, `the_seat_puts_the_butt_at_the_pocket`), `render/rain_springs.rs` (tips settle,
   stay in their cone and above the floor) and `render/fp_arms.rs` (the reload's hand path, shoulders reaching).
+
+## 54. Round 5 attachments: families, tiers T1-T3 with points, a muzzle slot, no front shield (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md`. The user: "the current stats on the gun parts feel like low-end
+gear; top gear should make the AR practically a laser", more parts per gun type ("some fit several guns but not
+all"), and the front shield "makes no sense".
+- **The front shield is gone:** `shield_front`, its category, its model row and its Loadout slot. Its slot is the
+  new **MUZZLE** (optional; NONE is a bare muzzle). A saved loadout that still names the shield drops it.
+- **Families** (`attachments.ron` `fits`): shared parts fit several guns, not all.
+  - **Tube stocks** `stock_tube_t1/t2/t3` (shared by the guns with a tube receiver; today the Mako).
+  - **Rail grips** `grip_t1/t2/t3` (shared). They replace the stub, angled and brace grips: `attachments.ron`
+    `renamed` maps the old ids, so a saved loadout or preset opens with grip T1 / T2 / T3 (`GameData::attachment`
+    follows it). They wear their own models (section 56).
+  - **Muzzle:** a suppressor per caliber (`supp_556` Mako, `supp_338` Warden) and compensators per caliber
+    (`comp_556_t1/t2/t3`, Mako). The Warden takes no compensator.
+  - Gun-specific parts stay and are re-tiered: the Mako's LIGHT stock T2, PRECISION T3; the Warden's FOLDING T1.
+  - The data check: every `fits` names a gun, a default fits its gun, tiers are 1-3, suppressors and chokes are
+    muzzle parts, signature multipliers are sane, `renamed` leads from a retired id to a live part.
+- **Tiers and points** (`rules.ron` `deathmatch_loadout`): `tier_points: [0, 1, 2]` (T1 free, T2 one, T3 two);
+  `part_points` prices untiered parts (a suppressor: 1); every gun's default part stays free (checked). The points
+  are a fifth part of the total, PARTS (`GearCost::parts`), next to armor, ammo, magazine and optic; every card and
+  popover row shows them as before, the RESULT bar and the ESC menu split them out. The gun range prices no parts.
+- **T3 is dramatic** (playtest-free numbers; tuned by the tests):
+
+  | part | T1 | T2 | T3 |
+  | --- | --- | --- | --- |
+  | tube stock (climb) | −10 %, sway +4 % | −24 %, aim +3 %, move −1 % | −50 %, moving spread −10 %, aim +6 %, move −1.5 % |
+  | rail grip (sweep) | −10 %, sprint-to-fire −8 %, sway +3 % | −24 %, sway −3 %, aim +3 % | −50 %, moving spread −15 %, aim +6 %, move −1 % |
+  | compensator (both) | −5 % | −10 % / −12 %, aim +2 % | −20 %, aim +4 %, louder, a bigger flash |
+
+  A full T3 Mako (T3 stock, grip and compensator) keeps 40 % of the climb and of the sweep (−60 %, inside the
+  contract's −55 to −65 %), 23 % tighter on the move, for 17 % more aim time and 2.5 % less speed. Aimed, its whole
+  30-round climb is under 5° and its sideways wander stays within a body's width (torso and arms) at 15 m: only
+  the climb needs a pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
+  never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
+- **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
+  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 58 makes them real).
+- **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
+- **Models:** every part has its model since the art landed (section 56: `weapon_models.ron`, `no_model` empty); the
+  muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
+- Wire: `ModTotals::cone` (protocol 25, with section 57).
+- Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
+  `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
+  `stocks_lower_the_climb_and_grips_the_sweep`), `weapon` (`a_full_t3_mako_is_near_a_laser_at_mid_range`), the
+  Loadout model, popover and text tests, and `design_sync` (the shield and the three grips are retired there).
+- **Design follow-up (local session):** in `attachments_stats.slice.json` drop `shield_front` and the three grips,
+  add the round 5 families; then delete `retired_round_5()` in `design_sync.rs`.
+
+## 55. SKYSHOT: each player picks the Warden's optic; the LOADOUT button stops flickering (2026-10-11)
+- **The user:** "flying scoutsman should allow you to choose a visor, and that's all in the loadout."
+- **The pick:** a variant's own loadout may list slots players choose (`rules.ron` `fixed_loadout.choose`; SKYSHOT:
+  `[optic]`). Everything else stays the variant's: the Warden, its stock and magazine, standard ammo, no halo, no
+  throwables. A chosen slot must offer at least two parts (the data check).
+  - **The Loadout screen** in SKYSHOT opens on the variant's Warden with the player's last optic for it (remembered
+    with each gun's parts in `loadouts.ron`; the 6-12x until they pick). Only the optic card and hotspot open; the
+    other slots show the variant's parts and stay shut; there are no other gun tabs, presets, points, armor or ammo
+    rows, only a note "THE VARIANT'S OWN: NO HALO · STANDARD AMMO · NO THROWABLES". CONFIRM (or Esc, or each edit
+    while dead) sends the pick; the player's own loadout and presets are left alone.
+  - **The host** keeps the pick apart from the player's loadout (`ServerPlayer::variant_pick`) and takes from it only
+    the chosen slots of the variant's gun (`VariantLoadout::attachments_with`): a pick for another gun or another
+    slot changes nothing. In the lobby it is worn at once; in a match at the next spawn. No wire change.
+  - LAUNCHERS chooses nothing, so it still has no Loadout screen.
+- **The bug** ("in this mode the loadout button bugs in the menu"): in the lobby a variant's LOADOUT button had two
+  owners. One system hid it every frame while `refresh` showed it again four times a second, so in SKYSHOT and
+  LAUNCHERS it flickered and could be clicked into the full Loadout screen. Now one rule (`lobby_btn_shown`) decides
+  every lobby button, and LOADOUT shows wherever the Loadout screen has something to pick
+  (`RulesFile::loadout_screen`): Standard and SKYSHOT, not LAUNCHERS. The ESC menu dims LOADOUT in LAUNCHERS ("THE
+  VARIANT'S OWN"), the death screen hides it there, and the screen itself refuses to open there.
+- **Not yet:** the pick reaches the host when the player confirms it on the screen; a player who joins a SKYSHOT
+  match carries the 6-12x until they open the screen once.
+- Pinned by `data::skyshot_players_choose_the_optic_only`, `server::a_skyshot_pick_changes_only_the_optic`,
+  `loadout::model::the_skyshot_draft_picks_the_optic_only`,
+  `lobby::the_loadout_button_follows_the_variant_from_one_rule`, `esc_menu::loadout_follows_the_variant` and
+  `death::the_loadout_button_follows_the_variant`.
+
+## 56. The HX-9 Hornet SMG and the DM-4 Heron marksman rifle (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md` (the user: "a Vector-style SMG in our style" and "what else to
+start out: a DMR"). Both are new rows in `weapons.ron`, offered on the Loadout screen; the Hornet takes the hidden
+Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (the new guns are appended).
+- **HX-9 Hornet** (`smg`, 9mm): 36 damage to 18 m, then a steep drop (18 at 26 m, 12 from 40 m), head x1.0;
+  **1200 rpm** (the contract's ~1100: 1200 is the nearest rate on whole ticks at 60 and 120 Hz), 900 aimed;
+  a 30-round magazine (`hornet_mag_30`, or `hornet_mag_45` for 1 point); the fastest aim in the game (0.10 s),
+  0.09 s out of a sprint; tighter moving hip cones than the rifles (0.9 / 2.2 / 2.6 deg walking / jogging /
+  sprinting). It kills at least as fast as the Mako at 5-10 m (aimed on a bare torso they tie at 0.2 s; through the
+  default halo it wins), and takes at least 1.25x the Mako's time at 25 m and 1.5x at 40 m. RIP III never one-taps a
+  bare head.
+- **Its recoil** (`hornet_recoil_pattern`, fixed standing still): a short, gentle climb (0.4 deg a round easing to
+  0.19), 5.6 deg over its first second (the Skink's 7.6), with a small fixed zigzag that never strays 0.3 deg from the
+  column; from kick 16 it loops one full zigzag with no net drift.
+- **DM-4 Heron** (`dmr`, a new weapon class, 5.56, neutral against halos like the Mako): semi-automatic, at most 300
+  rpm (a shot every 0.2 s, hip or aimed); 62 damage to 35 m, 52 at 80 m, 46 from 120 m: **two bare-torso hits kill to
+  about 40 m**, three past it and through the default halo; head x1.6 (one hit kills a bare head at any range and
+  through a deathmatch T3 head arc, not through T4). A 10-round magazine (`heron_mag_20` for 1 point), 0.18 s aim.
+- **Its recoil** (`heron_recoil_pattern`): a strong vertical kick on every shot (1.6 rising to 1.9 deg) with a fixed
+  nudge that alternates right and left (net drift under 0.3 deg over ten shots); taps 0.2 s apart follow it, slower
+  ones (0.45 s) are always the first kick. A slow tap lets half the uncompensated climb settle back; rapid fire never.
+- **Parts:** the Hornet takes the red dot (its default), holo, projector and 1-3x; its own folded stock (default) and
+  the tube stocks; the rail grips; laser and flashlight; `supp_9mm` and `comp_9mm_t1/t2/t3`. The Heron takes the rail
+  optics, the 3x, the thermal and its own **4x DMR scope** (`optic_4x`, its default; id chosen here, the contract
+  names none; its ADS sensitivity shares the thermal's row in `settings.ron`); its standard stock and a T2 cheek
+  riser; the rail grips and the bipod; laser and flashlight; the 5.56 suppressor and compensators.
+- **Look:** the art agent's models (revision 2, `assets/weapons/round5/NOTES.md`) in `weapon_models.ron`: the
+  bases, the Hornet's 30 and 45-round magazines (the long one is `hornet_mag_45`, 45 rounds, after the art; it was
+  sketched as a 50), the Heron's 10 and 20-round magazines and its two stocks, and every round 5 part: the shared tube
+  stocks and rail grips T1-T3 (the grips no longer wear the old stub, angled and brace models), the suppressors,
+  compensators, chokes and the 4x DMR scope (`scope: rifle`). The Hornet's own folded stock and the Bison's standard
+  stock (both the plain pattern, free) wear the T1 and T2 tube stocks' models, as the art lines the guns up.
+  `no_model` is empty. Moving nodes: the Hornet's bolt and charging handle and the Heron's bolt stay back on an empty
+  magazine. Text-only weapon tabs (with five tabs the silhouettes go), shot shake rows in `feel.ron`.
+- **Sound:** the art agent's H3 shots at its in-game balance (the Hornet 1.5 dB(A) under the Mako, the Heron 2.5
+  over), distant tails remade from them by `tools/make_distant_tails.py`; after a reload from empty each works its
+  charging handle (`sounds.ron` `charge`). The bolt-release sounds wait for a hold-open release in the code.
+- Pinned by `weapon::the_dmr_and_smg_patterns_are_fixed_standing`, `balance` (`two_heron_body_shots_kill_a_bare_target_to_about_40_m`,
+  `the_hornet_wins_close_and_fades_after_18_m`), `data` (the offered guns, the families), `gear` (fits) and the
+  existing per-gun tests (fire intervals at 60 and 120 Hz, punch, recovery, sounds, feel).
+- **Design follow-up (local session):** add the two guns to `weapons.slice.json` and their parts to
+  `attachments_stats.slice.json` (the sync test compares the design's records by id, so new game records pass).
+
+## 57. The BK-12 Bison pump shotgun: pellets claimed one by one, a pump, a tube loaded shell by shell (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md` ("12 gauge, 8 pellets in a cone, about 1.2 s per pump, a 6-shell
+tube, reloaded shell by shell ..., lethal at 0-8 m, poor past 15 m"). A new row in `weapons.ron`, offered on the
+Loadout screen (index 6; the indices of the other guns are kept).
+- **Pellets** (`pellets: (count: 8, cone_deg: 2.6)`): every shot sends eight pellets around its own direction (the
+  view with its spread on the move), laid out from the shot's seed (`weapon::pellet_dir`): pellet 0 near the middle
+  (within a quarter of the cone), the other seven one per sector round a ring (0.55-1.0 of the cone), the ring turned
+  by the seed. The shooter's client, the host and a bot all derive the same pattern (`weapon::shot_dirs`); no
+  clumps, no holes, a new pattern per shot. Each pellet does the gun's damage at its own range: 25 to 8 m, 14 at
+  13 m, 8 at 18 m, 5 from 26 m (head x1.25). Aimed at a bare torso one shot kills every time to 6 m and about half
+  the time at 8 m, rarely at 10 m (about 100 damage), never at 15 m (about 25: a few pellets). The contract's 3.4 deg
+  cone was 2.6 here: at 3.4 the ring missed the torso from 7 m on and 8 m almost never killed.
+- **Chokes** scale the cone (`attachments.ron` `cone`, the popover's PELLET SPREAD): tight x0.7 (more pellets on
+  target further out, aim +3 %), wide x1.35 (easy hits up close, sprint-to-fire -10 %). **Slugs** (`ammo.ron`
+  `pellets: Some(1)`, `range_mult: 2.5`) are one heavy projectile instead: x4 / x4.6 a pellet's damage, the falloff
+  stretched 2.5x (a slug at 25 m hits like pellets at 10 m); it flies straight along the shot (no cone). They were
+  x1.8 / x2.1 of a bullet before (section 1).
+- **Over the network:** the shooter's client sends ONE `ShotClaim` per shot and player hit, with the shot's own
+  direction and `pellets: Vec<PelletHit>` (pellet number, zone, point; at most `MAX_PELLETS` 16, a full claim is
+  under 200 bytes, one every 1.2 s). The host checks the direction like a bullet's, then each pellet where the
+  shot's seed sends it from that direction (`hitbox::validate_pellets`): the client cannot steer a pellet, and a
+  pellet the shot does not have, or one claimed before (in this claim or another: `FiredShot::claimed`, a bit per
+  pellet) is refused. The same bitmask now refuses a bullet claimed twice (it could be before). The pellets that
+  pass land one after another (`combat::resolve_pellets`: the first ones break an arc, the rest reach flesh) as ONE
+  hit: one `HitConfirm` (with `pellets`: how many landed), one damage indicator, one line on the death recap. A bot's
+  shot is claimed the same way (`server::bot_shot_claims`). `ShotFx` carries the other pellets' ends
+  (`pellets: Vec<Vec3>`), so everyone draws all eight tracers and holes; one near-miss crack per shot (pellet
+  0's). Protocol 25 (with section 54).
+- **Hit markers** aggregate the pellets of a shot: one marker per player hit, a head marker if any pellet found the
+  head, larger by `feel.ron` `hits.pellet_scale` (5 %) per pellet past the first.
+- **The pump:** fire mode PUMP, one shot per pull, a whole `bolt_cycle_s` (1.2 s, whole ticks at 60 and 120 Hz)
+  apart, aimed or not; the pump is worked `pump.delay_s` (0.3 s) after the shot (`WeaponEvents::pumped`, on the tick
+  both the host and the prediction see), for its sound and animation.
+- **The tube:** a tap of reload (or a pouch picked on the reload radial) opens the gate (0.35 s) and loads shells
+  one by one (0.45 s each) from the pouches until the tube is full or the pouches are empty (`ReloadKind::Shell`,
+  `WeaponEvents::shell_loaded`). A pull of the trigger with a shell in stops it; the shot goes off at once, or as
+  soon as the pump is done (the pull is kept). An empty tube does not stop it. The HUD shows LOADING SHELLS / FIRE
+  TO STOP with the shell's progress, never a count. The 8-shell tube (`bison_tube_8`) costs a point, aim +5 %,
+  move -2 %.
+- **Parts:** red dot (default) or holo; its own stock (default) and the tube stocks; the rail grips; laser and
+  flashlight; `supp_12g` (section 58) and the two chokes; no compensator.
+- **Sound:** `bk12_bison` in `sounds.ron`: the art agent's H3 shot (4 dB(A) over the Mako, its distant tail from
+  `tools/make_distant_tails.py bison`), the pump at the simulation's own `pump.delay_s` (over before the next shot can
+  go), `weapons/bison_shell_insert` per shell. Shot shake in `feel.ron`.
+- **Look:** its model (revision 2: a real receiver) with the 6 and 8-shell tubes (one shell node per round in the
+  window). New moving-node motions (`weapon_models.rs` `MoveWhen`): `pump` slides the pump and its bolt back 0.09 m
+  when the simulation works the pump and forward after `hold_s`; `shell` swings the loading gate up while shells go
+  in. The Under and LeftHand sockets ride the pump, so a grip (and the support hand) moves with it.
+- Pinned by `weapon` (`the_bison_pumps_between_shots`, `the_tube_loads_shell_by_shell_and_the_trigger_stops_it`,
+  `pellets_are_deterministic_and_fill_the_cone`, `the_chokes_and_the_slug_change_the_pattern`), `hitbox`
+  (`pellet_claims_are_checked_pellet_by_pellet`), `combat::the_pellets_of_a_shot_land_as_one_hit`, `balance`
+  (`the_bison_is_lethal_close_and_poor_past_15_m`), `server::a_bots_pellets_are_claimed_per_victim_and_pass_the_check`,
+  `client::a_shotguns_pellets_make_one_claim_per_player`, the protocol roundtrips, the hit marker and sound tests.
+- **Bots carry the round 5 guns** (`bots.ron` `guns`): BOT 1 the Mako, BOT 2 the Bison, BOT 3 the Hornet, BOT 4
+  the Heron, BOT 5 the Warden, then round again, each on its default parts with the default loadout's halo and ammo
+  (a variant's own gun still wins), from the first spawn. Each shoots only at heads within its gun's `range_m` (the
+  Bison 12 m, the Hornet 30 m, the rifles 60 m, the bot's own range). A Bison bot's shot is claimed pellet by pellet
+  like a player's. Pinned by `bot::bots_carry_the_guns_in_turn`, `server::bot_tests::bots_carry_their_guns_in_turn`
+  and `server::bot_tests::a_bison_bot_kills_close_in_through_the_pellet_claims`.
+- **Copy:** the slug's ammo row reads DAMAGE x4.00 / RANGE x2.50 (`loadout::text::ammo_deltas`).
+- **Design follow-up (local session):** add the Bison and its parts to `weapons.slice.json` and
+  `attachments_stats.slice.json`; the cone (2.6) and falloff differ from the contract's sketch as above.
+
+## 58. The suppressor works: no flash, a quiet shot heard half as far, a dim tracer; muzzle flashes (2026-10-11)
+The contract (`design/systems/ROUND5_GUNS.md`, "Suppressor"): no muzzle flash, quieter (about -12 dB, heard at half
+the distance), a dimmer tracer, a slight cost; it never hides the hit sound or the kill feed. Visual and audio only:
+nothing on the wire (everyone reads the shooter's parts from their replicated loadout, `ShotSignature`).
+- **Muzzle flashes** (new, `render/muzzle_flash.rs`, `feel.ron` `muzzle_flash`): every shot flashes a hot star at
+  the muzzle for 0.05 s with a short light (no shadows). Ours leaves the viewmodel's muzzle (none through a magnified
+  scope, where the gun is hidden); another player's sits 0.75 m along their shot from their eye. Its size is the
+  parts' `flash`: **none behind a suppressor**, x1.7 off a T3 compensator. One flash per shotgun shot.
+- **Sound:** each gun names its suppressed shot (`sounds.ron` weapons `suppressed`): the art agent's H3 picks per
+  calibre (`supp_556`, `supp_9mm`, `supp_12g`, `supp_338`), about 12 dB under the loud shot, in a new falloff class
+  **`suppressed`: silent from 160 m, half a gunshot's 320 m**, with no distant tail. A T3 compensator plays the loud
+  shot x1.3 (its `loudness`). `WeaponSounds::worn` picks the shot from the gun's parts, for our own shots and
+  everyone else's. Hit sounds, the kill feed and other players' near-miss cracks are unchanged.
+- **Tracer:** x0.3 (`tracer`): the streak and its smoke trail are drawn that much dimmer, for everyone.
+- **Cost:** +4 % aim time and 1 point (`rules.ron` `part_points`), no damage cost.
+- The popover's suppressor and T3 compensator effects are no longer marked NOT IN THE GAME YET.
+- Pinned by `sound::a_suppressor_makes_a_quiet_shot_heard_half_as_far`, `render::tracer_fx::a_suppressed_tracer_is_dimmer`,
+  `render::muzzle_flash::{a_flash_shrinks_dims_and_ends, flashes_come_and_go}`.
+- **Art follow-up:** the flash leaves the gun's muzzle socket, not the end of a fitted compensator or choke
+  (`ATT_<id>_SOCKET_Muzzle`, a few centimetres further out); the Mako's and the Warden's sockets sit on their
+  built-in flash hider and brake (NOTES.md).
+
+## 59. The thermal sight works: a cold world, hot bodies, smoke that hides less heat (2026-10-11)
+The contract (`design/systems/ROUND5_GUNS.md`, "Thermal sight"): through the thermal optic the world renders a cold
+monochrome (dark blue to grey) and living players and bots glow hot white to yellow; the halo and the smoke do not
+block the heat read the way they block vision, and the code decides how smoke interacts. Visual only
+(`render/thermal.rs`, `feel.ron` `thermal`); nothing on the wire.
+- **When:** fully aimed through `optic_thermal` (the Warden's or the Heron's), exactly while its scope picture shows
+  (`weapon_models::scoped`), and only while we live. It goes off the moment the sight comes down.
+- **The world:** the view camera's colour grading: shadows and midtones lose their colour (saturation 0) and dim
+  (gain 0.55) under a blue white balance (temperature -0.45); the highlights keep theirs. The video settings' exposure
+  is left alone, and everything is put back when it ends.
+- **Bodies:** every mesh under a player's `PlayerVisual` root wears one hot, unlit material (linear 6.0 / 5.2 / 2.6:
+  white-yellow, glowing through the bloom), whatever the model is (Rain's body material or the stand-in capsule),
+  keyed on the root and not on named meshes, so Rain's v2 model and any later one need nothing. The gun in their
+  hands and a dead body show cold (near black). The halo's arcs keep their own look: they sit over the head and do not
+  hide the body. Each mesh gets its own material back when the picture ends.
+- **Smoke (decided here):** in the thermal picture a cloud shows at 20 % of its density, so the heat behind it reads
+  through. Only the picture changes: smoke still blocks bots' sight (`ThrowWorld::sight_blocked`) and nothing about
+  shots or claims changes, so a thermal user sees through smoke and can shoot what they see, at the price of the
+  sight's +20 % aim time, sway and climb (section 54).
+- The popover's HEAT VIEW tag is no longer NOT IN THE GAME YET, with a new tag: SMOKE HIDES LESS HEAT.
+- Pinned by `render::thermal` (`the_thermal_picture_needs_the_thermal_sight_fully_aimed`,
+  `the_world_goes_cold_and_comes_back`, `players_glow_hot_and_get_their_own_look_back`) and the popover tag test.
+- **Not yet:** a hot barrel after firing, cooling bodies after death, a scope noise or a white-hot / black-hot toggle.
