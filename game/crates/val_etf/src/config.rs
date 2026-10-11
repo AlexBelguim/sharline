@@ -231,7 +231,7 @@ impl Cli {
                 }
                 "--help" | "-h" => {
                     println!(
-                        "val_etf [--host showhome|showhome_v3|showhome_full|range [--live] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME]\n\
+                        "val_etf [--host showhome|showhome_v3|showhome_full|extraction|range [--live] [--mode tdm|ffa]] [--join CODE|IP[:PORT]] [--name NAME]\n\
                          \x20       [--port PORT]\n\
                          \x20       [--width W --height H] [--screenshot PATH [--screenshot-after S]] [--exit-after S] [--bot] [--yaw DEG]\n\
                          \x20       [--bots N]\n\
@@ -255,6 +255,7 @@ impl Cli {
                          --host showhome opens the lobby; --live starts the match at once. --mode ffa hosts a\n\
                          \x20 free-for-all deathmatch instead of team deathmatch (also preselects HOST GAME's MODE).\n\
                          --host showhome_v3 loads the four-home core; showhome_full adds the latest neighbourhood/campus. Both support TDM and FFA.\n\
+                         --host extraction loads the whole-map extraction greybox (terrain, roads, woods); play it with --mode ffa.\n\
                          --demo-ui settings-gameplay|-mouse|-keybinds|-video|-audio|-hud opens that Settings tab from the\n\
                          \x20 main menu; esc | esc-stop | esc-restart opens the ESC menu (or its confirm) over a hosted\n\
                          \x20 match; ads holds aim down sights; hud-fx shows the damage flash; overlay keeps the\n\

@@ -6,7 +6,8 @@
 //! picks in the lobby (team deathmatch, free-for-all) or a personal one in the gun range. Off by default.
 
 use crate::data::{
-    AmmoChoice, AmmoSpec, AttachmentCategory, FireMode, GameData, ModifierTotals, RecoilSpec, WeaponClass, WeaponSpec,
+    AmmoChoice, AmmoSpec, AttachmentCategory, FireMode, GameData, ModifierTotals, RecoilSpec, ShotSignature,
+    WeaponClass, WeaponSpec,
 };
 use crate::input::{Buttons, InputFrame, view_dir};
 use crate::movement::MoveMode;
@@ -79,6 +80,8 @@ pub struct ModTotals {
     pub hip_spread: f32,
     pub reload: f32,
     pub sprint_to_fire: f32,
+    /// A shotgun's pellet cone (the chokes).
+    pub cone: f32,
 }
 
 impl From<ModifierTotals> for ModTotals {
@@ -92,6 +95,7 @@ impl From<ModifierTotals> for ModTotals {
             hip_spread: m.hip_spread,
             reload: m.reload,
             sprint_to_fire: m.sprint_to_fire,
+            cone: m.cone,
         }
     }
 }
@@ -153,6 +157,11 @@ impl WeaponLoadout {
 
     pub fn spec<'a>(&self, data: &'a GameData) -> &'a WeaponSpec {
         &data.weapons.weapons[self.weapon as usize]
+    }
+
+    /// How this gun's shots show and sound to everyone, from its parts (a suppressor, a heavy compensator).
+    pub fn signature(&self, data: &GameData) -> ShotSignature {
+        ShotSignature::of(self.attachments.iter().filter_map(|id| data.attachment(id)))
     }
 
     /// Resolve the default loadout from rules.ron.
@@ -262,6 +271,9 @@ pub enum ReloadKind {
     Tactical,
     /// Mag ran dry: longer, the bolt has to be released.
     Empty,
+    /// A tube magazine (round 5, the Bison): shells go in one by one from the pouch in `slot`; `left` counts down to
+    /// the next shell. Pulling the trigger stops it (and fires, with a shell in).
+    Shell,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -378,6 +390,10 @@ pub struct WeaponEvents {
     pub mag_checked: Option<MagEstimate>,
     pub fire_mode_changed: bool,
     pub laser_toggled: bool,
+    /// A pump-action's pump was worked (round 5): `pump.delay_s` after the shot. Its sound and animation follow it.
+    pub pumped: bool,
+    /// A shell went into the tube (round 5: a shell-by-shell reload).
+    pub shell_loaded: bool,
 }
 
 impl WeaponState {
@@ -474,7 +490,16 @@ impl WeaponState {
             ev.laser_toggled = true;
         }
 
+        let was = self.cooldown;
         self.cooldown = self.cooldown.saturating_sub(1);
+        // A pump-action works its pump `pump.delay_s` into the cycle (a whole number of ticks, so the host and the
+        // shooter's prediction agree): once per shot, as the cycle's countdown passes that point.
+        if let Some(mark) = pump_mark(spec, hz)
+            && was > mark
+            && self.cooldown <= mark
+        {
+            ev.pumped = true;
+        }
         self.since_shot = self.since_shot.saturating_add(1);
         self.sway_tick = self.sway_tick.wrapping_add(1);
         if let Some(card) = &mut self.card {
@@ -500,7 +525,42 @@ impl WeaponState {
             self.sprint_lock = self.sprint_lock.saturating_sub(1);
         }
 
-        // Timed actions.
+        // Timed actions. A tube's shell-by-shell reload first (it reads and moves rounds).
+        if let WeaponAction::Reloading { left, slot, kind: ReloadKind::Shell } = self.action {
+            // The trigger stops it (a shell in: the shot goes off below, this tick, or as soon as the pump is done), as
+            // does a mantle or an item in hand; a sprint does not.
+            let pull = b.pressed(prev, Buttons::FIRE) && self.mag() > 0;
+            let stop = pull || env.hands_busy || env.mode == MoveMode::Mantle;
+            let tick = left.saturating_sub(1);
+            if stop {
+                self.action = WeaponAction::Ready;
+                ev.reload_finished = true;
+                self.fire_queued = pull;
+            } else if tick > 0 {
+                self.action = WeaponAction::Reloading { left: tick, kind: ReloadKind::Shell, slot };
+            } else {
+                let tube = self.loaded as usize;
+                let from = Some(slot).filter(|p| self.slot_has_rounds(*p)).or_else(|| self.next_slot());
+                if let Some(p) = from {
+                    self.rounds[p as usize] -= 1;
+                    self.rounds[tube] += 1;
+                    ev.shell_loaded = true;
+                }
+                let full = self.rounds[tube] >= loadout.mag_capacity;
+                let next = from.filter(|p| self.slot_has_rounds(*p)).or_else(|| self.next_slot());
+                match next.filter(|_| !full) {
+                    Some(pouch) => {
+                        let shell = spec.tube.map_or(0.5, |t| t.shell_s) * loadout.mods.reload;
+                        let left = secs_to_ticks(shell, hz).max(1);
+                        self.action = WeaponAction::Reloading { left, kind: ReloadKind::Shell, slot: pouch };
+                    }
+                    None => {
+                        self.action = WeaponAction::Ready;
+                        ev.reload_finished = true;
+                    }
+                }
+            }
+        }
         match &mut self.action {
             WeaponAction::Ready => {}
             WeaponAction::Equipping { left } => {
@@ -509,6 +569,8 @@ impl WeaponState {
                     self.action = WeaponAction::Ready;
                 }
             }
+            // Handled above.
+            WeaponAction::Reloading { kind: ReloadKind::Shell, .. } => {}
             WeaponAction::Reloading { left, slot, .. } => {
                 *left = left.saturating_sub(1);
                 if *left == 0 {
@@ -577,9 +639,28 @@ impl WeaponState {
             ev.fire_mode_changed = true;
         }
 
+        // A tube (the Bison): a tap of reload loads shells until the tube is full; a picked slot (reload radial) loads
+        // from that pouch first. Nothing to do with a full tube or empty pouches.
+        if let Some(tube) = spec.tube {
+            let pouch = match input.reload_slot {
+                0 if b.pressed(prev, Buttons::RELOAD) => self.next_slot(),
+                0 => None,
+                k => Some(k - 1).filter(|s| *s != self.loaded && self.slot_has_rounds(*s)),
+            };
+            if let Some(slot) = pouch.filter(|_| self.mag() < loadout.mag_capacity) {
+                let s = (tube.open_s + tube.shell_s) * loadout.mods.reload;
+                self.action =
+                    WeaponAction::Reloading { left: secs_to_ticks(s, hz).max(1), kind: ReloadKind::Shell, slot };
+                self.ads = 0.0;
+                self.fire_queued = false;
+                ev.reload_started = Some(ReloadKind::Shell);
+                return ev;
+            }
+        }
         // Reload: a picked slot (reload radial) swaps to that magazine even from a full one; a tap of
         // reload takes the next slot in order, unless the magazine in the gun is full.
         let target = match input.reload_slot {
+            _ if spec.tube.is_some() => None,
             0 if b.pressed(prev, Buttons::RELOAD) && self.mag() < loadout.mag_capacity => self.next_slot(),
             0 => None,
             k => Some(k - 1).filter(|s| *s != self.loaded && self.slot_has_rounds(*s)),
@@ -587,7 +668,7 @@ impl WeaponState {
         if let Some(slot) = target {
             let kind = if self.mag() == 0 { ReloadKind::Empty } else { ReloadKind::Tactical };
             let s = match kind {
-                ReloadKind::Tactical => spec.reload_tactical_s,
+                ReloadKind::Tactical | ReloadKind::Shell => spec.reload_tactical_s,
                 ReloadKind::Empty => spec.reload_empty_s,
             } * loadout.mods.reload;
             self.action = WeaponAction::Reloading { left: secs_to_ticks(s, hz).max(1), kind, slot };
@@ -609,7 +690,7 @@ impl WeaponState {
         let wants_fire = self.fire_queued
             || match self.fire_mode {
                 FireMode::Auto => b.held(Buttons::FIRE),
-                FireMode::Semi | FireMode::Bolt => b.pressed(prev, Buttons::FIRE),
+                FireMode::Semi | FireMode::Bolt | FireMode::Pump => b.pressed(prev, Buttons::FIRE),
             };
         if wants_fire && !lowered && self.sprint_lock > 0 && self.cooldown <= self.sprint_lock {
             if self.mag() == 0 {
@@ -695,15 +776,17 @@ impl WeaponState {
     /// lighter on the move ([`Self::recoil_kick`]). This is also what the crosshair opens by, so it shows the plain
     /// cross for every gun at rest and opens by the real cone on the move.
     pub fn spread_deg(&self, data: &GameData, spec: &WeaponSpec, loadout: &WeaponLoadout, env: &WeaponEnv) -> f32 {
-        if is_still(spec, env) {
-            return 0.0;
-        }
         let sp = &spec.spread_deg;
         let crouch = if env.crouched { sp.crouch_mult } else { 1.0 };
-        let cone = move_cone_deg(data, spec, env);
-        let hip = cone * loadout.hip_spread(self.laser_on) + self.bloom_deg;
-        let ads = cone * sp.ads_move_mult + self.bloom_deg * aimed_bloom_frac(spec);
         let aimed = (self.ads / ADS_AIMED).clamp(0.0, 1.0);
+        // A gun with a standing hip cone (`hip_still`, the Warden) is never exact from the hip.
+        let still_hip = sp.hip_still.max(0.0);
+        if is_still(spec, env) {
+            return lerp(still_hip, 0.0, aimed) * crouch;
+        }
+        let cone = move_cone_deg(data, spec, env);
+        let hip = still_hip + cone * loadout.hip_spread(self.laser_on) + self.bloom_deg;
+        let ads = cone * sp.ads_move_mult + self.bloom_deg * aimed_bloom_frac(spec);
         lerp(hip, ads, aimed).max(0.0) * crouch
     }
 
@@ -829,6 +912,65 @@ pub fn shot_direction(yaw: f32, pitch: f32, spread_deg: f32, seed: u64) -> Vec3 
 /// Seed for a player's shot (player id and shot number).
 pub fn shot_seed(player: u64, seq: u32) -> u64 {
     SplitMix::from_parts(&[player, seq as u64, 0x5348_4f54]).next_u64()
+}
+
+/// Where in a pump-action's cycle the pump is worked: the cooldown (ticks) left when it is, `pump.delay_s` after the
+/// shot. None for other guns.
+pub fn pump_mark(spec: &WeaponSpec, tick_hz: u32) -> Option<u16> {
+    let p = spec.pump?;
+    let cycle = fire_interval_ticks(spec, tick_hz, false);
+    Some(cycle.saturating_sub(secs_to_ticks(p.delay_s, tick_hz).max(1)))
+}
+
+/// A shot's pellets: how many, and the cone they fly in (degrees, half-angle). The round may change the count (a slug
+/// is one) and the muzzle the cone (the chokes). `None` for a gun that fires bullets.
+pub fn pellet_pattern(data: &GameData, loadout: &WeaponLoadout, ammo_slot: u8) -> Option<(u8, f32)> {
+    let p = loadout.spec(data).pellets?;
+    let count = loadout.ammo(ammo_slot).pellets.unwrap_or(p.count).clamp(1, crate::data::MAX_PELLETS);
+    Some((count, p.cone_deg * loadout.mods.cone))
+}
+
+/// The direction of pellet `i` of `count` (round 5, the shotgun): around the shot's own direction `base` (the view
+/// with its spread), laid out from the shot's `seed`, so the shooter's client and the host place every pellet the same
+/// way. Pellet 0 flies near the middle; the others share the ring out to `cone_deg` evenly by angle, each jittered
+/// within its own sector and radius band, so a shot is a full, even pattern (no clumps, no holes) that still differs
+/// from shot to shot. One pellet (a slug) flies straight along `base`.
+pub fn pellet_dir(base: Vec3, cone_deg: f32, count: u8, seed: u64, i: u8) -> Vec3 {
+    let base = base.normalize_or_zero();
+    if count <= 1 || cone_deg <= 0.0 || base == Vec3::ZERO {
+        return base;
+    }
+    let mut rng = SplitMix::from_parts(&[seed, i as u64, 0x5045_4c4c_4554]);
+    let (r_frac, theta) = if i == 0 {
+        (0.25 * rng.next_f32(), rng.next_f32() * std::f32::consts::TAU)
+    } else {
+        let ring = (count - 1) as f32;
+        let sector = std::f32::consts::TAU / ring;
+        // The ring's turn comes from the shot's seed, the same for every pellet of the shot.
+        let turn = SplitMix::from_parts(&[seed, 0x5455_524e]).next_f32() * std::f32::consts::TAU;
+        let theta = turn + sector * ((i - 1) as f32 + 0.15 + 0.7 * rng.next_f32());
+        (0.55 + 0.45 * rng.next_f32(), theta)
+    };
+    let r = (cone_deg * r_frac).to_radians();
+    let right = base.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
+    let up = right.cross(base).normalize();
+    let tan = r.tan();
+    (base + right * (theta.cos() * tan) + up * (theta.sin() * tan)).normalize()
+}
+
+/// Every pellet's direction of a shot (see [`pellet_dir`]).
+pub fn pellet_dirs(base: Vec3, cone_deg: f32, count: u8, seed: u64) -> Vec<Vec3> {
+    (0..count.max(1)).map(|i| pellet_dir(base, cone_deg, count, seed, i)).collect()
+}
+
+/// Everything a shot sends flying, from its own direction `base` (the view with its spread) and its seed: one
+/// direction for a bullet or a slug, every pellet's for a shotgun shot. The shooter's client, the host and a bot's
+/// claim all use this.
+pub fn shot_dirs(data: &GameData, loadout: &WeaponLoadout, ammo_slot: u8, base: Vec3, seed: u64) -> Vec<Vec3> {
+    match pellet_pattern(data, loadout, ammo_slot) {
+        Some((count, cone)) if count > 1 => pellet_dirs(base, cone, count, seed),
+        _ => vec![base],
+    }
 }
 
 pub fn is_sniper(spec: &WeaponSpec) -> bool {
@@ -1459,6 +1601,62 @@ mod tests {
         assert!(near(got, (7.584, -0.222)), "skink: {got:?}");
     }
 
+    /// Round 5, DIRECTION_LOG 17: standing still the new guns' patterns are fixed. The DM-4 Heron kicks hard and
+    /// nearly straight up on every shot (1.6-1.9 deg, a small fixed nudge that alternates sides), the same at every
+    /// tap rate up to its 300 rpm cap; the HX-9 Hornet climbs gently (under 80 % of the Skink's first second) and
+    /// stays within 0.3 deg of its column.
+    #[test]
+    fn the_dmr_and_smg_patterns_are_fixed_standing() {
+        let d = GameData::embedded();
+        // The Heron: semi-automatic, a fresh pull per shot (fire held and let go every other tick).
+        let heron_taps = |gap: u16| {
+            let (d, l, mut s) = setup("dm4_heron");
+            assert_eq!(s.fire_mode, FireMode::Semi);
+            let mut kicks = vec![];
+            for t in 0..ticks(&d, 6.0) {
+                let bits = if t % gap == 0 { Buttons::FIRE } else { 0 };
+                if let Some(shot) = s.step(&d, &l, &input(bits), &still()).shot {
+                    kicks.push((shot.kick_pitch, shot.kick_yaw));
+                }
+            }
+            kicks
+        };
+        let cap = fire_interval_ticks(d.weapon("dm4_heron").unwrap(), d.net.tick_hz, false);
+        assert!((cap as f32 / d.net.tick_hz as f32 - 0.2).abs() < 1e-6, "300 rpm at most");
+        let fast = heron_taps(2);
+        assert_eq!(fast.len(), 10, "a 10-round magazine");
+        assert_eq!(fast, heron_taps(2), "the same every time");
+        for (n, (p, y)) in fast.iter().enumerate() {
+            assert!((1.6..=1.9).contains(p) && y.abs() <= 0.25, "shot {}: ({p}, {y})", n + 1);
+        }
+        assert!(fast.windows(2).all(|w| w[0].1.signum() != w[1].1.signum()), "the nudge alternates: {fast:?}");
+        let drift: f32 = fast.iter().map(|k| k.1).sum();
+        assert!(drift.abs() < 0.3, "nearly straight up: {drift}");
+        // Slow taps (more than reset_after_s apart) are always the first kick.
+        let slow = heron_taps(ticks(&d, 0.5));
+        assert!(slow.iter().all(|k| *k == fast[0]), "{slow:?}");
+        // The Hornet: low recoil, fixed.
+        let (hp, hy) = spray_kick("hx9_hornet", 20, false);
+        let (sp, _) = spray_kick("sk9_skink", 20, false);
+        assert!(hp < 0.8 * sp && hp > 4.0, "the Hornet climbs {hp} deg in a second (the Skink {sp})");
+        assert!(hy.abs() < 0.3, "{hy}");
+        let pattern = &d.recoil_patterns["hornet_recoil_pattern"];
+        let mut yaw = 0.0_f32;
+        for shot in 1..60 {
+            yaw += pattern.kick(shot).1;
+            assert!(yaw.abs() <= 0.3, "shot {shot}: {yaw} deg off the column");
+        }
+        let hornet = |aimed| {
+            let (d, l, mut s) = setup("hx9_hornet");
+            let shots = spray(&d, &l, &mut s, &still(), aimed, 30);
+            assert!(shots.iter().all(|x| x.spread_deg == 0.0), "exact standing still");
+            shots.iter().map(|x| (x.kick_pitch, x.kick_yaw)).collect::<Vec<_>>()
+        };
+        for aimed in [false, true] {
+            assert_eq!(hornet(aimed), hornet(aimed), "aimed {aimed}: a standing spray is the same every time");
+        }
+    }
+
     /// Every kick of a standing Mako spray (pitch, yaw), fully aimed or from the hip, with `parts` fitted.
     fn mako_spray(parts: &[&str], aimed: bool) -> Vec<(f32, f32)> {
         let d = GameData::embedded();
@@ -1499,10 +1697,13 @@ mod tests {
                 for parts in [
                     &["mako_stock_precision"][..],
                     &["mako_stock_light"],
-                    &["grip_vertical"],
-                    &["grip_angled"],
-                    &["grip_stub"],
-                    &["mako_stock_precision", "grip_vertical"],
+                    &["stock_tube_t3"],
+                    &["grip_t3"],
+                    &["grip_t2"],
+                    &["grip_t1"],
+                    &["comp_556_t3"],
+                    &["mako_stock_precision", "grip_t3"],
+                    &["stock_tube_t3", "grip_t3", "comp_556_t3"],
                 ] {
                     let (v, h) = parts
                         .iter()
@@ -1523,6 +1724,36 @@ mod tests {
         }
     }
 
+    /// Round 5: a full T3 Mako (T3 tube stock, T3 rail grip, T3 compensator) is near a laser at mid range. Aimed,
+    /// its 30-round spray climbs and sweeps 35-45 % as far as the plain gun's; the sideways wander never leaves a
+    /// body's width (torso and arms, about 0.31 m either side) at 15 m, so only the climb needs a pull, where the plain
+    /// gun's sweep carries it off. Standing still it is the same every time (no randomness).
+    #[test]
+    fn a_full_t3_mako_is_near_a_laser_at_mid_range() {
+        let walk = |kicks: &[(f32, f32)]| {
+            let (mut pitch, mut yaw, mut wander) = (0.0_f32, 0.0_f32, 0.0_f32);
+            for (p, y) in kicks.iter().take(29) {
+                pitch += p;
+                yaw += y;
+                wander = wander.max(yaw.abs());
+            }
+            (pitch, wander)
+        };
+        let plain = mako_spray(&["mag_30"], true);
+        let full = ["mag_30", "stock_tube_t3", "grip_t3", "comp_556_t3"];
+        let t3 = mako_spray(&full, true);
+        assert_eq!(t3, mako_spray(&full, true), "the same spray every time");
+        let ((p0, w0), (p3, w3)) = (walk(&plain), walk(&t3));
+        assert!((0.35..=0.45).contains(&(p3 / p0)), "climb {p0} -> {p3}");
+        assert!((0.35..=0.45).contains(&(w3 / w0)), "sweep {w0} -> {w3}");
+        // A body's half-width: the torso and arm boxes' outer edge (hitboxes.ron).
+        let d = GameData::embedded();
+        let half = d.hitboxes.boxes.iter().filter(|b| b.zone != crate::Zone::Legs).map(|b| b.center.0.abs() + b.half.0);
+        let body = (half.fold(0.0_f32, f32::max) / 15.0).atan().to_degrees();
+        assert!(w3 < body && w0 > body, "sideways at 15 m: plain {w0} deg, T3 {w3} deg, a body {body} deg");
+        assert!(p3 < 5.0, "the whole climb of a 30-round magazine is under 5 deg: {p3}");
+    }
+
     /// Item B, recoil penalties: the laser widens every round of the Mako's sweep by its `recoil_h` and leaves the
     /// climb alone; on top of a grip the two multiply. The thermal optic raises the Warden's kick by its `recoil_v`.
     #[test]
@@ -1538,8 +1769,8 @@ mod tests {
             for (n, (k, b)) in lit.iter().zip(&plain).enumerate() {
                 assert!(near(k.0, b.0) && near(k.1, b.1 * h), "round {}: {k:?} vs {b:?}", n + 1);
             }
-            let grip = d.attachment("grip_angled").and_then(|a| a.recoil_h).unwrap();
-            let both = mako_spray(&["mag_30", "laser", "grip_angled"], aimed);
+            let grip = d.attachment("grip_t2").and_then(|a| a.recoil_h).unwrap();
+            let both = mako_spray(&["mag_30", "laser", "grip_t2"], aimed);
             assert!(both.iter().zip(&plain).all(|(k, b)| near(k.1, b.1 * h * grip)), "they stack");
         }
         let first_kick = |parts: &[&str]| {
@@ -1651,7 +1882,11 @@ mod tests {
             let walk = at(&s, ground(speed.walk / speed.jog));
             let jog = at(&s, ground(1.0));
             let sprint = at(&s, WeaponEnv { sprinting: true, ..ground(speed.sprint / speed.jog) });
-            assert!((walk - sp.walk_hip * k).abs() < 1e-5 && (jog - sp.move_full_hip * k).abs() < 1e-5, "{gun}");
+            let h = sp.hip_still;
+            assert!(
+                (walk - h - sp.walk_hip * k).abs() < 1e-5 && (jog - h - sp.move_full_hip * k).abs() < 1e-5,
+                "{gun}"
+            );
             assert!(0.0 < walk && walk < jog && jog < sprint, "{gun}: walk {walk}, jog {jog}, sprint {sprint}");
             let crouch_walk = at(&s, WeaponEnv { crouched: true, ..ground(speed.crouch / speed.jog) });
             assert!(crouch_walk > 0.0 && crouch_walk < walk, "{gun}: a crouch walk is moving, a bit tighter");
@@ -1665,7 +1900,7 @@ mod tests {
             s.ads = ADS_AIMED / 2.0;
             let air = WeaponEnv { mode: MoveMode::Air, ..still() };
             let half = at(&s, air);
-            let (hip, aimed) = (sp.air * k, sp.air * sp.ads_move_mult);
+            let (hip, aimed) = (sp.hip_still + sp.air * k, sp.air * sp.ads_move_mult);
             assert!((half - (hip + aimed) / 2.0).abs() < 1e-5, "{gun}: {half}");
         }
     }
@@ -1683,10 +1918,12 @@ mod tests {
             let lit = WeaponLoadout::resolve(&d, gun, &[AmmoChoice::STANDARD; 4], &["laser".into()]).unwrap();
             let (spec, mut s) = (plain.spec(&d), WeaponState::new(&d, &plain));
             let at = |l: &WeaponLoadout, s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, l, &env);
-            assert_eq!((at(&plain, &s, still()), at(&lit, &s, still())), (0.0, 0.0), "{gun}: still is exact");
+            // Standing still: the gun's own standing cone (0 for all but the Warden); the laser does not change it.
+            let h = spec.spread_deg.hip_still;
+            assert_eq!((at(&plain, &s, still()), at(&lit, &s, still())), (h, h), "{gun}: still is the standing cone");
             let jog = WeaponEnv { speed_frac: 1.0, ..still() };
             let (a, b) = (at(&plain, &s, jog), at(&lit, &s, jog));
-            assert!(b > 0.0 && (b - a * laser).abs() < 1e-5, "{gun}: jogging hip {a} -> {b} with the laser");
+            assert!(b > 0.0 && (b - h - (a - h) * laser).abs() < 1e-5, "{gun}: jogging hip {a} -> {b} with the laser");
             s.bloom_deg = 0.5;
             assert!((at(&lit, &s, jog) - (b + 0.5)).abs() < 1e-5, "{gun}: the bloom is not scaled");
             s.ads = 1.0;
@@ -1739,7 +1976,8 @@ mod tests {
             s.laser_on = false;
             let off = s.spread_deg(&d, spec, &lit, &jog);
             let bare = s.spread_deg(&d, spec, &plain, &jog);
-            assert!((off - bare).abs() < 1e-6 && (on - off * k).abs() < 1e-5, "{gun}: on {on}, off {off}");
+            let h = spec.spread_deg.hip_still;
+            assert!((off - bare).abs() < 1e-6 && (on - h - (off - h) * k).abs() < 1e-5, "{gun}: on {on}, off {off}");
             let a = d.attachment("laser").unwrap();
             let (t, h) = (a.ads_time.unwrap_or(1.0), a.recoil_h.unwrap_or(1.0));
             assert!((lit.mods.ads_time - plain.mods.ads_time * t).abs() < 1e-6, "{gun}: its weight always counts");
@@ -1758,12 +1996,14 @@ mod tests {
             let spec = l.spec(&d);
             let at = |s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, &l, &env);
             s.bloom_deg = 1.0;
-            assert_eq!(at(&s, still()), 0.0, "{gun}: at rest, the plain cross");
-            assert_eq!(at(&s, WeaponEnv { crouched: true, ..still() }), 0.0, "{gun}");
+            // At rest: the plain cross, or the gun's standing cone (the Warden's, tighter crouched).
+            let h = spec.spread_deg.hip_still;
+            assert_eq!(at(&s, still()), h, "{gun}: at rest");
+            assert_eq!(at(&s, WeaponEnv { crouched: true, ..still() }), h * spec.spread_deg.crouch_mult, "{gun}");
             let run = WeaponEnv { speed_frac: 1.0, ..still() };
             s.bloom_deg = 0.0;
             let open = at(&s, run);
-            assert!((open - move_cone_deg(&d, spec, &run) * l.mods.hip_spread).abs() < 1e-5, "{gun}");
+            assert!((open - h - move_cone_deg(&d, spec, &run) * l.mods.hip_spread).abs() < 1e-5, "{gun}");
             s.bloom_deg = 0.5;
             assert!((at(&s, run) - (open + 0.5)).abs() < 1e-5, "{gun}: bloom opens it more");
             s.ads = 1.0;
@@ -1850,6 +2090,9 @@ mod tests {
                 for crouched in [false, true] {
                     let env = WeaponEnv { crouched, ..still() };
                     let (d, l, mut s) = setup(gun);
+                    if !aimed && l.spec(&d).spread_deg.hip_still > 0.0 {
+                        continue; // the Warden's hip fire is a random cone on purpose (its own test below)
+                    }
                     let n = l.mag_capacity as usize;
                     let first = spray(&d, &l, &mut s, &env, aimed, n);
                     assert!(first.iter().all(|s| s.spread_deg == 0.0), "{gun}: no random cone standing still");
@@ -1992,7 +2235,7 @@ mod tests {
     fn from_a_sprint_an_aimed_shot_never_waits_on_the_raise() {
         let d = GameData::embedded();
         let fastest: [(&str, &[&str]); 3] = [
-            ("ar7_mako", &["optic_reddot", "grip_angled", "mako_stock_light"]),
+            ("ar7_mako", &["optic_reddot", "grip_t1", "mako_stock_light"]),
             ("sk9_skink", &["optic_reddot"]),
             ("vk50_warden", &["optic_reddot", "warden_stock_folding"]),
         ];
@@ -2105,7 +2348,7 @@ mod tests {
     /// aimed fire go exactly where the view points.
     #[test]
     fn the_warden_hip_sway_is_fixed_bounded_and_only_from_the_hip() {
-        let d = GameData::embedded();
+        let d = with_test_sway();
         let hz = d.net.tick_hz;
         let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let spec = warden.spec(&d);
@@ -2132,18 +2375,56 @@ mod tests {
         s.ads = ADS_AIMED * 0.5;
         let half = s.hip_sway_deg(spec, hz);
         assert!((half.0 - a.0 * 0.5).abs() < 1e-4 && (half.1 - a.1 * 0.5).abs() < 1e-4);
-        // Every other gun: none.
-        for gun in &d.weapons.weapons {
-            if gun.id != "vk50_warden" {
-                assert!(gun.hip_sway.is_none(), "{}", gun.id);
-            }
-        }
+        // The shipped data gives no gun a sway (playtest round 4: the crosshair must not move).
+        assert!(GameData::embedded().weapons.weapons.iter().all(|g| g.hip_sway.is_none()));
+    }
+
+    /// The Warden with the old hip sway and no standing cone, to test the sway mechanism on its own.
+    fn with_test_sway() -> GameData {
+        let mut d = GameData::embedded();
+        let w = d.weapons.weapons.iter_mut().find(|w| w.id == "vk50_warden").unwrap();
+        w.hip_sway = Some(crate::data::HipSwaySpec { amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4 });
+        w.spread_deg.hip_still = 0.0;
+        d
+    }
+
+    /// Playtest round 4, second take: the Warden's hip fire is a random cone, a little standing still and a lot on
+    /// the move, never better moving; aimed it is gone. A no-scope always hits a torso at 1 m and is a coin flip at
+    /// 5 m.
+    #[test]
+    fn the_warden_hip_fire_is_a_random_cone_easy_at_1_m_unreliable_at_5_m() {
+        let d = GameData::embedded();
+        let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
+        let spec = warden.spec(&d);
+        let mut s = WeaponState::new(&d, &warden);
+        let h = spec.spread_deg.hip_still;
+        assert!(h > 0.0, "the Warden has a standing hip cone");
+        let at = |s: &WeaponState, env: WeaponEnv| s.spread_deg(&d, spec, &warden, &env);
+        assert_eq!(at(&s, still()), h);
+        let walk = at(&s, WeaponEnv { speed_frac: d.movement.speed.walk / d.movement.speed.jog, ..still() });
+        assert!(walk > h * 1.5, "a lot more on the move: {walk}");
+        s.ads = ADS_AIMED;
+        assert_eq!(at(&s, still()), 0.0, "aimed it is exact");
+        // How often a standing no-scope lands on a torso (0.44 m wide, 0.6 m tall) at 1 m and at 5 m.
+        let hits = |range: f32| {
+            (0..2000u32)
+                .filter(|i| {
+                    let dir = shot_direction(0.0, 0.0, h, shot_seed(11, *i));
+                    let t = range / -dir.z;
+                    (dir.x * t).abs() < 0.22 && (dir.y * t).abs() < 0.30
+                })
+                .count() as f32
+                / 2000.0
+        };
+        let (near, far) = (hits(1.0), hits(5.0));
+        assert!(near > 0.99, "1 m: {near}");
+        assert!((0.3..0.7).contains(&far), "5 m: {far}");
     }
 
     /// A hip shot from the Warden leaves along the swayed aim, at the place the crosshair shows.
     #[test]
     fn a_warden_hip_shot_leaves_where_the_sway_points() {
-        let d = GameData::embedded();
+        let d = with_test_sway();
         let warden = WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let mut s = WeaponState::new(&d, &warden);
         let env = still();
@@ -2192,5 +2473,164 @@ mod tests {
         assert_eq!(s.refill_mags(1, cap), 1);
         assert_eq!(s.rounds, vec![cap; 4], "the gun's own magazine last");
         assert_eq!(s.refill_mags(1, cap), 0, "nothing to fill");
+    }
+
+    // ------------------------------------------------------------------------------------------ round 5: the Bison
+
+    /// Fire `n` shots (a fresh pull every other tick), however long the pump takes.
+    fn fire_n(d: &GameData, l: &WeaponLoadout, s: &mut WeaponState, n: usize) {
+        let mut fired = 0;
+        for t in 0..5000 {
+            if fired == n {
+                return;
+            }
+            let bits = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+            fired += s.step(d, l, &input(bits), &still()).shot.is_some() as usize;
+        }
+        panic!("only {fired} of {n} shots");
+    }
+
+    /// The Bison's pump: one shot per pull, a whole cycle (`bolt_cycle_s`) apart however fast the trigger is pulled
+    /// or whether aimed, and the pump worked once per shot `pump.delay_s` after it, to the tick, at 60 and 120 Hz.
+    #[test]
+    fn the_bison_pumps_between_shots() {
+        for hz in [60, 120] {
+            let mut d = GameData::embedded();
+            d.net.tick_hz = hz;
+            let l = WeaponLoadout::resolve(&d, "bk12_bison", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let mut s = WeaponState::new(&d, &l);
+            s.action = WeaponAction::Ready;
+            assert_eq!(s.fire_mode, FireMode::Pump);
+            let spec = l.spec(&d);
+            let cycle = fire_interval_ticks(spec, hz, false);
+            assert_eq!(cycle, fire_interval_ticks(spec, hz, true), "aiming does not pump faster");
+            assert!((cycle as f32 / hz as f32 - spec.bolt_cycle_s.unwrap()).abs() < 1e-6, "{hz} Hz: whole ticks");
+            let delay = secs_to_ticks(spec.pump.unwrap().delay_s, hz) as u32;
+            let (mut shots, mut pumps) = (vec![], vec![]);
+            for t in 0..(cycle as u32 * 6) {
+                let bits = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+                let ev = s.step(&d, &l, &input(bits), &still());
+                if ev.shot.is_some() {
+                    shots.push(t);
+                }
+                if ev.pumped {
+                    pumps.push(t);
+                }
+            }
+            assert_eq!(shots.len(), l.mag_capacity as usize, "{hz} Hz: the tube empties");
+            assert!(shots.windows(2).all(|w| w[1] - w[0] == cycle as u32), "{hz} Hz: {shots:?}");
+            assert_eq!(pumps, shots.iter().map(|t| t + delay).collect::<Vec<_>>(), "{hz} Hz: one pump per shot");
+        }
+    }
+
+    /// The Bison's tube: a tap of reload opens the gate and loads shell by shell from the pouches (the first after
+    /// `open_s + shell_s`, then one every `shell_s`) until the tube is full. A pull of the trigger with a shell in
+    /// stops it and fires as soon as the pump is done; with the tube empty it does not stop it. No shell is lost or
+    /// made.
+    #[test]
+    fn the_tube_loads_shell_by_shell_and_the_trigger_stops_it() {
+        let (d, l, mut s) = setup("bk12_bison");
+        let (tube, m, cap) = (l.spec(&d).tube.unwrap(), l.mods.reload, l.mag_capacity);
+        let total = |s: &WeaponState| s.rounds.iter().sum::<u16>();
+        let before = total(&s);
+        fire_n(&d, &l, &mut s, 3);
+        assert_eq!((s.mag(), total(&s)), (cap - 3, before - 3));
+        assert_eq!(s.step(&d, &l, &input(Buttons::RELOAD), &still()).reload_started, Some(ReloadKind::Shell));
+        let (mut loaded, mut finished) = (vec![], None);
+        for t in 1..2000u16 {
+            let ev = s.step(&d, &l, &input(0), &still());
+            if ev.shell_loaded {
+                loaded.push(t);
+            }
+            if ev.reload_finished {
+                finished = Some(t);
+                break;
+            }
+        }
+        let (first, each) = (ticks(&d, (tube.open_s + tube.shell_s) * m), ticks(&d, tube.shell_s * m));
+        assert_eq!(loaded, vec![first, first + each, first + 2 * each], "the gate, then a shell at a time");
+        assert_eq!(finished, Some(first + 2 * each), "done with the shell that fills it");
+        assert!(s.is_ready());
+        assert_eq!((s.mag(), total(&s)), (cap, before - 3), "the shells came from the pouches");
+
+        // Fire two and reload at once: the first shell is in before the pump is done (0.8 s of 1.2 s). A pull then
+        // stops the reload, and the shot goes off as the pump finishes, without another pull.
+        fire_n(&d, &l, &mut s, 2);
+        s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        while !s.step(&d, &l, &input(0), &still()).shell_loaded {}
+        assert!(s.cooldown > 0, "still pumping");
+        let ev = s.step(&d, &l, &input(Buttons::FIRE), &still());
+        assert!(ev.reload_finished && ev.shot.is_none() && s.is_ready());
+        let shot = (0..200).find_map(|t| s.step(&d, &l, &input(0), &still()).shot.map(|_| t));
+        assert!(shot.is_some(), "the pull waits for the pump");
+        assert_eq!((s.mag(), total(&s)), (cap - 2, before - 6));
+
+        // Empty: the trigger clicks and the reload goes on.
+        while s.mag() > 0 {
+            fire_n(&d, &l, &mut s, 1);
+        }
+        for _ in 0..200 {
+            s.step(&d, &l, &input(0), &still());
+        }
+        s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        let ev = s.step(&d, &l, &input(Buttons::FIRE), &still());
+        assert!(!ev.reload_finished && matches!(s.action, WeaponAction::Reloading { kind: ReloadKind::Shell, .. }));
+    }
+
+    /// A shotgun shot's pellets: the same pattern for the same seed (the shooter's client and the host agree), a new
+    /// one for the next shot, all inside the cone, the first near the middle and the rest spread round the ring
+    /// one per sector (no clumps, no holes). One pellet (a slug) flies straight.
+    #[test]
+    fn pellets_are_deterministic_and_fill_the_cone() {
+        let base = view_dir(0.7, -0.2);
+        let (cone, n) = (3.4_f32, 8u8);
+        for seq in 0..200 {
+            let seed = shot_seed(4, seq);
+            let dirs = pellet_dirs(base, cone, n, seed);
+            assert_eq!(dirs, pellet_dirs(base, cone, n, seed), "deterministic");
+            assert_ne!(dirs, pellet_dirs(base, cone, n, shot_seed(4, seq + 1)), "each shot its own");
+            assert_eq!(dirs[3], pellet_dir(base, cone, n, seed, 3));
+            let off: Vec<f32> = dirs.iter().map(|d| d.angle_between(base).to_degrees()).collect();
+            assert!(off.iter().all(|a| *a <= cone + 1e-3), "{off:?}");
+            assert!(off[0] <= 0.25 * cone + 1e-3, "the first near the middle: {}", off[0]);
+            assert!(off[1..].iter().all(|a| *a >= 0.55 * cone - 1e-3), "the rest on the ring: {off:?}");
+            // one per sector round the ring: sorted by their angle round the middle, neighbours at least a few deg
+            // apart and no gap wider than two sectors
+            let right = base.cross(Vec3::Y).normalize();
+            let up = right.cross(base);
+            let mut around: Vec<f32> =
+                dirs[1..].iter().map(|d| d.dot(up).atan2(d.dot(right)).rem_euclid(std::f32::consts::TAU)).collect();
+            around.sort_by(f32::total_cmp);
+            let sector = std::f32::consts::TAU / (n - 1) as f32;
+            let gaps: Vec<f32> =
+                around.windows(2).map(|w| w[1] - w[0]).chain([around[0] + std::f32::consts::TAU - around[6]]).collect();
+            assert!(gaps.iter().all(|g| *g > 0.25 * sector && *g < 2.0 * sector), "{gaps:?}");
+        }
+        assert_eq!(pellet_dirs(base, cone, 1, 9), vec![base], "a slug flies straight");
+    }
+
+    /// The chokes change the cone (`cone`), the slug makes one projectile (`pellets: Some(1)`), and only the
+    /// shotgun has pellets.
+    #[test]
+    fn the_chokes_and_the_slug_change_the_pattern() {
+        let d = GameData::embedded();
+        let cone = d.weapon("bk12_bison").and_then(|w| w.pellets).unwrap().cone_deg;
+        let with = |parts: &[&str], ammo: AmmoChoice| {
+            let parts: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
+            let l = WeaponLoadout::resolve(&d, "bk12_bison", &[ammo; 4], &parts).unwrap();
+            pellet_pattern(&d, &l, 0).unwrap()
+        };
+        assert_eq!(with(&[], AmmoChoice::STANDARD), (8, cone));
+        let tight = with(&["choke_tight"], AmmoChoice::STANDARD);
+        let wide = with(&["choke_wide"], AmmoChoice::STANDARD);
+        assert!(tight.1 < cone && wide.1 > cone && tight.0 == 8 && wide.0 == 8, "{tight:?} {wide:?}");
+        let slug = AmmoChoice { kind: crate::data::AmmoKind::Slug, tier: 1 };
+        assert_eq!(with(&[], slug).0, 1);
+        let l = WeaponLoadout::resolve(&d, "bk12_bison", &[slug; 4], &[]).unwrap();
+        let base = view_dir(0.1, 0.0);
+        assert_eq!(shot_dirs(&d, &l, 0, base, 77), vec![base], "a slug is one bullet");
+        let (_, mako, _) = setup("ar7_mako");
+        assert_eq!(pellet_pattern(&d, &mako, 0), None);
+        assert_eq!(shot_dirs(&d, &mako, 0, base, 77), vec![base]);
     }
 }

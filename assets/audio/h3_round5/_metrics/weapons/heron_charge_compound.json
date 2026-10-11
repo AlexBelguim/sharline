@@ -1,0 +1,61 @@
+{
+ "name": "heron_charge",
+ "outputs": [
+  {
+   "out": "weapons/heron_charge_c1.ogg",
+   "src": "2b07b9f6_s501.flac",
+   "n_events": 7,
+   "dur_s": 0.89,
+   "snr_db": 68.5,
+   "tonal_run_s": 0.016,
+   "tonal_run_hz": 531,
+   "flatness": 0.058,
+   "voiced": 0.0,
+   "voiced_frames": 31,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/heron_charge_c2.ogg",
+   "src": "2b07b9f6_s502.flac",
+   "n_events": 5,
+   "dur_s": 0.711,
+   "snr_db": 77.9,
+   "tonal_run_s": 0.048,
+   "tonal_run_hz": 625,
+   "flatness": 0.055,
+   "voiced": 0.143,
+   "voiced_frames": 28,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/heron_charge_c3.ogg",
+   "src": "2b07b9f6_s503.flac",
+   "n_events": 5,
+   "dur_s": 0.843,
+   "snr_db": 65.0,
+   "tonal_run_s": 0.0,
+   "tonal_run_hz": 0,
+   "flatness": 0.226,
+   "voiced": 0.056,
+   "voiced_frames": 18,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/heron_charge_c4.ogg",
+   "src": "2b07b9f6_s504.flac",
+   "n_events": 8,
+   "dur_s": 0.89,
+   "snr_db": 78.5,
+   "tonal_run_s": 0.048,
+   "tonal_run_hz": 656,
+   "flatness": 0.106,
+   "voiced": 0.367,
+   "voiced_frames": 30,
+   "clip_samples": 0,
+   "score": 72
+  }
+ ]
+}

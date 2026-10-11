@@ -39,7 +39,8 @@
             // Moving nodes (`<prefix>_<node>`, glTF axes: muzzle +Z): `slide` in metres, a turn of `turn_deg` about
             // the node's `axis`, over `move_s`. `trigger` while FIRE is held; `hold_open` while the magazine in the
             // gun is empty, so an empty gun shows it at a glance (the reload closes it). The Mako's bolt carrier is
-            // not a node of its own, so its charging handle comes back the export's `stroke_m` instead.
+            // not a node of its own, so its charging handle comes back the export's `stroke_m` instead. `pump` and
+            // `shell` are a pump-action's (the Bison, below).
             moving: [
                 (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
                 (node: "ChargingHandle", when: hold_open, slide: (0.0, 0.0, -0.05), move_s: 0.05),
@@ -58,6 +59,51 @@
                 (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
                 (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.13), axis: (0.0, 0.0, -1.0), turn_deg: 60.0,
                     move_s: 0.15),
+            ],
+        ),
+        // Round 5 (assets/weapons/round5/NOTES.md, revision 2). The Hornet's bolt and charging handle stay back on an
+        // empty magazine; so does the Heron's bolt.
+        (
+            weapon: "hx9_hornet",
+            prefix: "HORNET",
+            base: "models/weapons/hornet/hornet_base.glb",
+            hip: (pos: (0.16, -0.205, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+                (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.03), move_s: 0.05),
+                (node: "ChargingHandle", when: hold_open, slide: (0.0, 0.0, -0.06), move_s: 0.05),
+            ],
+        ),
+        // The Bison has no hold-open: `pump` slides the pump and its bolt back by the export's stroke (0.09 m) when the
+        // simulation works the pump (weapons.ron pump.delay_s after the shot), holds them back `hold_s`, then forward;
+        // `shell` swings the loading gate's rear edge up while shells go into the tube. Its Under and LeftHand sockets
+        // ride the pump, so a grip moves with it.
+        (
+            weapon: "bk12_bison",
+            prefix: "BISON",
+            base: "models/weapons/bison/bison_base.glb",
+            hip: (pos: (0.16, -0.205, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+                (node: "Pump", when: pump, slide: (0.0, 0.0, -0.09), move_s: 0.09, hold_s: 0.12),
+                (node: "Bolt", when: pump, slide: (0.0, 0.0, -0.09), move_s: 0.09, hold_s: 0.12),
+                (node: "LoadingGate", when: shell, axis: (1.0, 0.0, 0.0), turn_deg: 32.0, move_s: 0.08),
+            ],
+        ),
+        (
+            weapon: "dm4_heron",
+            prefix: "HERON",
+            base: "models/weapons/heron/heron_base.glb",
+            hip: (pos: (0.16, -0.215, -0.3), yaw: 2.5, pitch: 1.5, roll: -5.0),
+            no_optic_eye: (height: 0.07, behind: 0.16),
+            hand: (0.2, 1.28, -0.22),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 10.0, move_s: 0.04),
+                (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.075), move_s: 0.05),
             ],
         ),
     ],
@@ -81,29 +127,64 @@
             tint: Some((rgb: (0.62, 0.42, 0.16), mix: 0.45))),
         (id: "optic_sniper", file: "models/weapons/optics/ATT_optic_sniper.glb", socket: "Optic", scope: Some(rifle)),
         (id: "optic_thermal", file: "models/weapons/optics/ATT_optic_thermal.glb", socket: "Optic", scope: Some(thermal)),
+        // The Heron's 4x DMR scope (round 5).
+        (id: "optic_4x", file: "models/weapons/optics/ATT_optic_4x.glb", socket: "Optic", scope: Some(rifle)),
         // stocks
         (id: "mako_stock_standard", file: "models/weapons/mako/MAKO_stock_standard.glb", socket: "Stock"),
         (id: "mako_stock_precision", file: "models/weapons/mako/MAKO_stock_precision.glb", socket: "Stock"),
         (id: "mako_stock_light", file: "models/weapons/mako/MAKO_stock_light.glb", socket: "Stock"),
         (id: "warden_stock_standard", file: "models/weapons/warden/warden_stock_standard.glb", socket: "Stock"),
         (id: "warden_stock_folding", file: "models/weapons/warden/warden_stock_folding.glb", socket: "Stock"),
+        // Round 5: the shared tube stocks T1-T3 (Mako, Hornet, Bison) and the Heron's own. The Hornet's and the
+        // Bison's own default stocks (the plain pattern, free) wear the T1 and the T2 tube stock's models, as the art
+        // lines them up (NOTES.md: the two tube-stock guns' rear ends differ).
+        (id: "stock_tube_t1", file: "models/weapons/stocks/ATT_stock_tube_t1.glb", socket: "Stock"),
+        (id: "stock_tube_t2", file: "models/weapons/stocks/ATT_stock_tube_t2.glb", socket: "Stock"),
+        (id: "stock_tube_t3", file: "models/weapons/stocks/ATT_stock_tube_t3.glb", socket: "Stock"),
+        (id: "hornet_stock_folded", file: "models/weapons/stocks/ATT_stock_tube_t1.glb", socket: "Stock"),
+        (id: "bison_stock_std", file: "models/weapons/stocks/ATT_stock_tube_t2.glb", socket: "Stock"),
+        (id: "heron_stock_std", file: "models/weapons/heron/HERON_stock_std.glb", socket: "Stock"),
+        (id: "heron_stock_cheek", file: "models/weapons/heron/HERON_stock_cheek.glb", socket: "Stock"),
         // magazines
         (id: "mag_30", file: "models/weapons/mako/MAKO_mag_30.glb", socket: "Mag"),
         (id: "mag_45", file: "models/weapons/mako/MAKO_mag_45.glb", socket: "Mag"),
         (id: "mag_drum60", file: "models/weapons/mako/MAKO_mag_drum60.glb", socket: "Mag"),
         (id: "mag_5", file: "models/weapons/warden/warden_mag_5.glb", socket: "Mag"),
         (id: "mag_8", file: "models/weapons/warden/warden_mag_8.glb", socket: "Mag"),
-        // under-rail
-        (id: "grip_vertical", file: "models/weapons/tactical/ATT_grip_vertical.glb", socket: "Under"),
-        (id: "grip_angled", file: "models/weapons/tactical/ATT_grip_angled.glb", socket: "Under"),
-        (id: "grip_stub", file: "models/weapons/tactical/ATT_grip_stub.glb", socket: "Under"),
+        (id: "hornet_mag_30", file: "models/weapons/hornet/HORNET_mag_30.glb", socket: "Mag"),
+        (id: "hornet_mag_45", file: "models/weapons/hornet/HORNET_mag_45.glb", socket: "Mag"),
+        (id: "heron_mag_10", file: "models/weapons/heron/HERON_mag_10.glb", socket: "Mag"),
+        (id: "heron_mag_20", file: "models/weapons/heron/HERON_mag_20.glb", socket: "Mag"),
+        // The Bison's tube is its magazine part: one shell node per round in the window (the front ones go first).
+        (id: "bison_tube_6", file: "models/weapons/bison/BISON_tube_6.glb", socket: "Mag"),
+        (id: "bison_tube_8", file: "models/weapons/bison/BISON_tube_8.glb", socket: "Mag"),
+        // under-rail: the shared rail grips T1-T3 (round 5; T1 stamped steel, T2 clean polymer, T3 machined).
+        (id: "grip_t1", file: "models/weapons/tactical/ATT_grip_t1.glb", socket: "Under"),
+        (id: "grip_t2", file: "models/weapons/tactical/ATT_grip_t2.glb", socket: "Under"),
+        (id: "grip_t3", file: "models/weapons/tactical/ATT_grip_t3.glb", socket: "Under"),
         (id: "ugl_launcher", file: "models/weapons/tactical/ATT_ugl_launcher.glb", socket: "Under"),
         // The bipod is exported deployed; nothing deploys it in play yet, so it rides folded under the handguard.
         (id: "bipod", file: "models/weapons/tactical/ATT_bipod.glb", socket: "Under", pose: Some("folded")),
         // side rail: the shooter's right (the _R export; ATT_*_L would go on Side_L)
         (id: "laser", file: "models/weapons/tactical/ATT_laser_R.glb", socket: "Side_R"),
         (id: "flashlight", file: "models/weapons/tactical/ATT_flashlight_R.glb", socket: "Side_R"),
-        // gun shield (the Mako's Shield socket)
-        (id: "shield_front", file: "models/weapons/tactical/ATT_shield_front.glb", socket: "Shield"),
+        // muzzle (round 5; the front shield is gone): suppressors per calibre, compensators T1-T3, the Bison's chokes,
+        // on the gun's `<PREFIX>_SOCKET_Muzzle`. Each has its own `ATT_<id>_SOCKET_Muzzle` at its exit. The Mako's and
+        // the Warden's sockets sit on their built-in flash hider and brake (art: a can mounts on the device).
+        (id: "supp_556", file: "models/weapons/muzzle/ATT_supp_556.glb", socket: "Muzzle"),
+        (id: "supp_9mm", file: "models/weapons/muzzle/ATT_supp_9mm.glb", socket: "Muzzle"),
+        (id: "supp_12g", file: "models/weapons/muzzle/ATT_supp_12g.glb", socket: "Muzzle"),
+        (id: "supp_338", file: "models/weapons/muzzle/ATT_supp_338.glb", socket: "Muzzle"),
+        (id: "comp_556_t1", file: "models/weapons/muzzle/ATT_comp_556_t1.glb", socket: "Muzzle"),
+        (id: "comp_556_t2", file: "models/weapons/muzzle/ATT_comp_556_t2.glb", socket: "Muzzle"),
+        (id: "comp_556_t3", file: "models/weapons/muzzle/ATT_comp_556_t3.glb", socket: "Muzzle"),
+        (id: "comp_9mm_t1", file: "models/weapons/muzzle/ATT_comp_9mm_t1.glb", socket: "Muzzle"),
+        (id: "comp_9mm_t2", file: "models/weapons/muzzle/ATT_comp_9mm_t2.glb", socket: "Muzzle"),
+        (id: "comp_9mm_t3", file: "models/weapons/muzzle/ATT_comp_9mm_t3.glb", socket: "Muzzle"),
+        (id: "choke_tight", file: "models/weapons/muzzle/ATT_choke_tight.glb", socket: "Muzzle"),
+        (id: "choke_wide", file: "models/weapons/muzzle/ATT_choke_wide.glb", socket: "Muzzle"),
     ],
+    // Parts of modelled guns with no model yet (art to do, design/systems/ROUND5_GUNS.md): the gun shows without
+    // them. A row above takes a part off this list (a test holds that every part is in exactly one place).
+    no_model: [],
 )

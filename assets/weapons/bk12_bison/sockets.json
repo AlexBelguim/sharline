@@ -1,0 +1,98 @@
+{
+  "BISON_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.0695,
+      0.1095
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.243,
+      0.044
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.195,
+      0.022
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Under": {
+    "location": [
+      0.0,
+      -0.4,
+      -0.0155
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Side_R": {
+    "location": [
+      -0.027,
+      -0.646,
+      0.043
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Side_L": {
+    "location": [
+      0.027,
+      -0.646,
+      0.043
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.692,
+      0.064
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "BISON_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.4,
+      -0.0155
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

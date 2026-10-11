@@ -3,21 +3,20 @@
   "category": "fences",
   "tags": [
     "fences",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/fences/picket_run_10m/picket_run_10m.glb",
   "lod1": "props/fences/picket_run_10m/picket_run_10m_lod1.glb",
   "collision": "props/fences/picket_run_10m/collision.json",
-  "source": "original assets/maps/showhome procedural Fence_Run_S",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Fence_Run_S block",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    0.30000001192092896,
-    10.600000381469727,
-    1.2000000476837158
+    10.61600112915039,
+    0.11599999666213989,
+    1.2879998683929443
   ],
-  "triangles": 9744,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_Fence_Run_S"
+  "triangles": 5336,
+  "collision_volumes": 94,
+  "loot_slots": []
 }

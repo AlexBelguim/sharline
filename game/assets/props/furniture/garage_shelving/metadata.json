@@ -3,21 +3,20 @@
   "category": "furniture",
   "tags": [
     "furniture",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/furniture/garage_shelving/garage_shelving.glb",
   "lod1": "props/furniture/garage_shelving/garage_shelving_lod1.glb",
   "collision": "props/furniture/garage_shelving/collision.json",
-  "source": "original assets/maps/showhome procedural Shelving",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Shelving block",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    4.010000228881836,
-    0.5640000104904175,
-    2.200000047683716
+    3.6599998474121094,
+    1.0033817291259766,
+    2.291675567626953
   ],
-  "triangles": 2744,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_Shelving"
+  "triangles": 4664,
+  "collision_volumes": 53,
+  "loot_slots": []
 }

@@ -18,45 +18,128 @@
 //                   or Ambient (MASTER only: the mockup has no ambience slider)
 //   volume          linear gain, 0..1 (before the sliders)
 //   pitch           playback rate (1 = as recorded); pitch_jitter: each play varies by up to +/- this fraction
-//   spatial         heard from where it happens (other players); your own sounds are never spatial
-//   ref_distance_m  full volume up to here (spatial only)
-//   max_distance_m  silent from here (spatial only); the fall-off between is quadratic
+//   class           heard from where it happens (other players, grenades), fading with distance as this class in
+//                   `falloff` (below) does. No class: never spatial (your own sounds, hits, announcer, menus)
 //   looped          plays until the game stops it (jetpack, zipline, ambience)
-//   far             (sound, beyond_m): past this distance the far sound plays instead (gunshots)
+//   far             (sound, from_m, full_m): a distant layer (a gunshot's tail) fades in from `from_m` as this one
+//                   fades out, at equal power, until only it plays from `full_m`
+// The gunshot tails (weapons/<gun>_tail_<n>.ogg) are made from the shots by game/tools/make_distant_tails.py:
+// re-run it when a shot file changes.
 (
     sounds: {
         // ------------------------------------------------------------------ weapons
         "weapons/mako_shot": (
             files: ["weapons/mako_shot_1.ogg", "weapons/mako_shot_2.ogg", "weapons/mako_shot_3.ogg"],
-            category: Weapons, volume: 0.85, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 4.0, max_distance_m: 140.0,
-            far: Some((sound: "weapons/shot_distant", beyond_m: 60.0)),
+            category: Weapons, volume: 0.85, pitch_jitter: 0.04, class: "gunshot",
+            far: Some((sound: "weapons/mako_tail", from_m: 45.0, full_m: 130.0)),
         ),
         // About 5 dB(A) over the Mako: a crack, a boom and a rolling echo.
         "weapons/warden_shot": (
             files: ["weapons/warden_shot_1.ogg", "weapons/warden_shot_2.ogg", "weapons/warden_shot_3.ogg"],
-            category: Weapons, volume: 0.72, pitch_jitter: 0.03,
-            spatial: true, ref_distance_m: 6.0, max_distance_m: 180.0,
-            far: Some((sound: "weapons/shot_distant", beyond_m: 60.0)),
+            category: Weapons, volume: 0.72, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/warden_tail", from_m: 45.0, full_m: 130.0)),
         ),
         "weapons/skink_shot": (
             files: ["weapons/skink_shot_1.ogg", "weapons/skink_shot_2.ogg", "weapons/skink_shot_3.ogg"],
-            category: Weapons, volume: 0.75, pitch_jitter: 0.05,
-            spatial: true, ref_distance_m: 3.0, max_distance_m: 120.0,
-            far: Some((sound: "weapons/shot_distant", beyond_m: 60.0)),
+            category: Weapons, volume: 0.75, pitch_jitter: 0.05, class: "gunshot",
+            far: Some((sound: "weapons/skink_tail", from_m: 45.0, full_m: 130.0)),
         ),
-        // Any gun from far away. Spatial from 60 m (the near shots hand over there) to 400 m.
+        // Each gun's distant tail: its own shot with the highs gone, echoes off far walls and a low roll, as loud
+        // as the shot (the loudest 30 ms match), so the crossfade keeps the level and a far gun still sounds like
+        // itself (an SMG lighter than the bolt rifle).
+        "weapons/mako_tail": (
+            files: ["weapons/mako_tail_1.ogg", "weapons/mako_tail_2.ogg", "weapons/mako_tail_3.ogg"],
+            category: Weapons, volume: 0.85, pitch_jitter: 0.04, class: "gunshot",
+        ),
+        "weapons/warden_tail": (
+            files: ["weapons/warden_tail_1.ogg", "weapons/warden_tail_2.ogg", "weapons/warden_tail_3.ogg"],
+            category: Weapons, volume: 0.72, pitch_jitter: 0.03, class: "gunshot",
+        ),
+        "weapons/skink_tail": (
+            files: ["weapons/skink_tail_1.ogg", "weapons/skink_tail_2.ogg", "weapons/skink_tail_3.ogg"],
+            category: Weapons, volume: 0.75, pitch_jitter: 0.05, class: "gunshot",
+        ),
+        // Round 5 guns (design/systems/ROUND5_GUNS.md): the art agent's MiniMax H3 picks (assets/audio/h3_round5,
+        // assets/weapons/round5/NOTES.md), at its in-game balance against the Mako: the HX-9 Hornet -1.5 dB(A), the
+        // DM-4 Heron +2.5, the BK-12 Bison +4. Each gun's distant tail is made from its own shots by
+        // `python game/tools/make_distant_tails.py <gun>`.
+        "weapons/hornet_shot": (
+            files: ["weapons/hornet_shot_1.ogg", "weapons/hornet_shot_2.ogg", "weapons/hornet_shot_3.ogg"],
+            category: Weapons, volume: 0.43, pitch_jitter: 0.04, class: "gunshot",
+            far: Some((sound: "weapons/hornet_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/hornet_tail": (
+            files: ["weapons/hornet_tail_1.ogg", "weapons/hornet_tail_2.ogg", "weapons/hornet_tail_3.ogg"],
+            category: Weapons, volume: 0.43, pitch_jitter: 0.04, class: "gunshot",
+        ),
+        "weapons/heron_shot": (
+            files: ["weapons/heron_shot_1.ogg", "weapons/heron_shot_2.ogg", "weapons/heron_shot_3.ogg"],
+            category: Weapons, volume: 0.68, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/heron_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/heron_tail": (
+            files: ["weapons/heron_tail_1.ogg", "weapons/heron_tail_2.ogg", "weapons/heron_tail_3.ogg"],
+            category: Weapons, volume: 0.68, pitch_jitter: 0.03, class: "gunshot",
+        ),
+        "weapons/bison_shot": (
+            files: ["weapons/bison_shot_1.ogg", "weapons/bison_shot_2.ogg", "weapons/bison_shot_3.ogg"],
+            category: Weapons, volume: 0.65, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/bison_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/bison_tail": (
+            files: ["weapons/bison_tail_1.ogg", "weapons/bison_tail_2.ogg", "weapons/bison_tail_3.ogg"],
+            category: Weapons, volume: 0.65, pitch_jitter: 0.03, class: "gunshot",
+        ),
+        // The Bison's pump (as loud as the Warden's bolt), worked at weapons.ron's pump.delay_s after the shot and
+        // over before the next shot can go (sound.rs the_bolt_sound_ends_as_the_gun_can_fire_again). No pitch jitter.
+        "weapons/bison_pump": (
+            files: ["weapons/bison_pump_1.ogg", "weapons/bison_pump_2.ogg"], category: Weapons, volume: 0.52,
+            class: "reload",
+        ),
+        // A shell pushed into the tube, once per shell of a shell-by-shell reload (mag_in -3 dB).
+        "weapons/bison_shell_insert": (
+            files: ["weapons/bison_shell_insert_1.ogg", "weapons/bison_shell_insert_2.ogg"], category: Weapons,
+            volume: 0.56, pitch_jitter: 0.04, class: "reload",
+        ),
+        // The Hornet's and the Heron's charging handle, worked after a reload from empty.
+        "weapons/hornet_charge": (
+            files: ["weapons/hornet_charge_1.ogg", "weapons/hornet_charge_2.ogg"], category: Weapons, volume: 0.55,
+            pitch_jitter: 0.03, class: "reload",
+        ),
+        "weapons/heron_charge": (
+            files: ["weapons/heron_charge_1.ogg", "weapons/heron_charge_2.ogg"], category: Weapons, volume: 0.61,
+            pitch_jitter: 0.03, class: "reload",
+        ),
+        // Suppressed shots per calibre (round 5; the art agent's H3 picks): about 12 dB under the unsuppressed shot of
+        // the calibre (the Mako's, the Hornet's, the Bison's, the Warden's), in the `suppressed` class: heard at half a
+        // gunshot's distance, with no distant tail. A gun's row below names its own (`suppressed`).
+        "weapons/supp_556_shot": (
+            files: ["weapons/supp_556_shot_1.ogg", "weapons/supp_556_shot_2.ogg"], category: Weapons, volume: 0.1,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
+        "weapons/supp_9mm_shot": (
+            files: ["weapons/supp_9mm_shot_1.ogg", "weapons/supp_9mm_shot_2.ogg"], category: Weapons, volume: 0.08,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
+        "weapons/supp_12g_shot": (
+            files: ["weapons/supp_12g_shot_1.ogg", "weapons/supp_12g_shot_2.ogg"], category: Weapons, volume: 0.16,
+            pitch_jitter: 0.03, class: "suppressed",
+        ),
+        "weapons/supp_338_shot": (
+            files: ["weapons/supp_338_shot_1.ogg", "weapons/supp_338_shot_2.ogg"], category: Weapons, volume: 0.21,
+            pitch_jitter: 0.03, class: "suppressed",
+        ),
+        // A launcher or a blast from far away: a muffled crack and two echoes.
         "weapons/shot_distant": (
             files: ["weapons/shot_distant_1.ogg", "weapons/shot_distant_2.ogg"],
-            category: Weapons, volume: 0.7, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 60.0, max_distance_m: 400.0,
+            category: Weapons, volume: 0.7, pitch_jitter: 0.06, class: "blast",
         ),
         // The trigger pulled on an empty magazine: once per pull, every gun. Other players' are heard nearby. Loud
         // and crisp (user direction: "the clicking because of no bullets can be really hard"): a hot, dense metal
         // clack near full scale, about 9 dB(A) over the magazine sounds and 14 dB over the old placeholder.
         "weapons/dry_fire": (
             files: ["weapons/dry_fire_1.ogg", "weapons/dry_fire_2.ogg"], category: Weapons, volume: 0.6,
-            pitch_jitter: 0.03, spatial: true, ref_distance_m: 1.0, max_distance_m: 10.0,
+            pitch_jitter: 0.03, class: "handling",
         ),
         // The low-mag cue (AUDIO > LOW-MAG CUE, off by default): a lighter trigger click under each shot once the
         // magazine is about ALMOST EMPTY (see low_mag_cue at the end). Approximate by design, like a mag check:
@@ -67,12 +150,10 @@
             pitch_jitter: 0.03,
         ),
         "weapons/mag_out": (
-            files: ["weapons/mag_out.ogg"], category: Weapons, volume: 0.8, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 1.5, max_distance_m: 18.0,
+            files: ["weapons/mag_out.ogg"], category: Weapons, volume: 0.8, pitch_jitter: 0.04, class: "reload",
         ),
         "weapons/mag_in": (
-            files: ["weapons/mag_in.ogg"], category: Weapons, volume: 0.85, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 1.5, max_distance_m: 18.0,
+            files: ["weapons/mag_in.ogg"], category: Weapons, volume: 0.85, pitch_jitter: 0.04, class: "reload",
         ),
         // Lift, back, forward, lock, cut to end exactly as the Warden can fire again: its length is weapons.ron's
         // bolt_cycle_s minus the bolt_delay_s below (1.25 - 0.35 = 0.90 s), its lock click in the last 0.07 s.
@@ -80,61 +161,58 @@
         // the_bolt_sound_ends_as_the_gun_can_fire_again).
         "weapons/bolt_cycle": (
             files: ["weapons/bolt_cycle_1.ogg", "weapons/bolt_cycle_2.ogg"], category: Weapons, volume: 0.75,
-            spatial: true, ref_distance_m: 1.5, max_distance_m: 20.0,
+            class: "reload",
         ),
-        "weapons/fire_mode": (
-            files: ["weapons/fire_mode.ogg"], category: Weapons, volume: 0.7,
-            spatial: true, ref_distance_m: 1.0, max_distance_m: 6.0,
-        ),
+        "weapons/fire_mode": (files: ["weapons/fire_mode.ogg"], category: Weapons, volume: 0.7, class: "handling"),
         "weapons/mag_check": (
-            files: ["weapons/mag_check.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.03,
-            spatial: true, ref_distance_m: 1.0, max_distance_m: 8.0,
+            files: ["weapons/mag_check.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.03, class: "handling",
         ),
         "weapons/equip": (
-            files: ["weapons/equip.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 1.5, max_distance_m: 12.0,
+            files: ["weapons/equip.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.04, class: "reload",
+        ),
+        // ------------------------------------------------------------------ other players' bullets near you
+        // Placeholders (game/tools/make_placeholder_sounds.py). The crack of a supersonic bullet passing within
+        // `bullets.crack_radius_m` of your head; an impact where one stops on the level near you.
+        "combat/bullet_crack": (
+            files: ["combat/bullet_crack_1.ogg", "combat/bullet_crack_2.ogg"], category: Weapons, volume: 0.45,
+            pitch_jitter: 0.06, class: "crack",
+        ),
+        "combat/bullet_impact": (
+            files: ["combat/bullet_impact_1.ogg", "combat/bullet_impact_2.ogg", "combat/bullet_impact_3.ogg"],
+            category: Weapons, volume: 0.4, pitch_jitter: 0.08, class: "impact",
         ),
         // ------------------------------------------------------------------ movement
         "movement/step_concrete": (
             files: ["movement/step_concrete_1.ogg", "movement/step_concrete_2.ogg", "movement/step_concrete_3.ogg"],
-            category: Movement, volume: 0.30, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 32.0,
+            category: Movement, volume: 0.30, pitch_jitter: 0.06, class: "step",
         ),
         "movement/step_grass": (
             files: ["movement/step_grass_1.ogg", "movement/step_grass_2.ogg", "movement/step_grass_3.ogg"],
-            category: Movement, volume: 0.45, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 26.0,
+            category: Movement, volume: 0.45, pitch_jitter: 0.06, class: "step",
         ),
         "movement/step_gravel": (
             files: ["movement/step_gravel_1.ogg", "movement/step_gravel_2.ogg", "movement/step_gravel_3.ogg"],
-            category: Movement, volume: 0.33, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 36.0,
+            category: Movement, volume: 0.33, pitch_jitter: 0.06, class: "step",
         ),
         "movement/step_wood": (
             files: ["movement/step_wood_1.ogg", "movement/step_wood_2.ogg", "movement/step_wood_3.ogg"],
-            category: Movement, volume: 0.17, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 32.0,
+            category: Movement, volume: 0.17, pitch_jitter: 0.06, class: "step",
         ),
         "movement/jump": (
-            files: ["movement/jump.ogg"], category: Movement, volume: 0.55, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 28.0,
+            files: ["movement/jump.ogg"], category: Movement, volume: 0.55, pitch_jitter: 0.06, class: "movement",
         ),
         "movement/land": (
             files: ["movement/land_1.ogg", "movement/land_2.ogg", "movement/land_3.ogg"], category: Movement,
-            volume: 0.26, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 34.0,
+            volume: 0.26, pitch_jitter: 0.06, class: "movement",
         ),
         "movement/slide": (
-            files: ["movement/slide.ogg"], category: Movement, volume: 0.6, pitch_jitter: 0.05,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 30.0,
+            files: ["movement/slide.ogg"], category: Movement, volume: 0.6, pitch_jitter: 0.05, class: "movement",
         ),
         "movement/jetpack": (
-            files: ["movement/jetpack.ogg"], category: Movement, volume: 0.6, looped: true,
-            spatial: true, ref_distance_m: 3.0, max_distance_m: 60.0,
+            files: ["movement/jetpack.ogg"], category: Movement, volume: 0.6, looped: true, class: "gear_loop",
         ),
         "movement/zipline": (
-            files: ["movement/zipline.ogg"], category: Movement, volume: 0.5, looped: true,
-            spatial: true, ref_distance_m: 3.0, max_distance_m: 45.0,
+            files: ["movement/zipline.ogg"], category: Movement, volume: 0.5, looped: true, class: "gear_loop",
         ),
         // ------------------------------------------------------------------ hits (you hear your own)
         "combat/hit_flesh": (files: ["combat/hit_flesh.ogg"], category: Hits, volume: 0.7, pitch_jitter: 0.04),
@@ -143,7 +221,9 @@
         "combat/shield_hit": (files: ["combat/shield_hit.ogg"], category: Hits, volume: 0.6, pitch_jitter: 0.02),
         "combat/shield_break": (files: ["combat/shield_break.ogg"], category: Hits, volume: 0.75, pitch_jitter: 0.03),
         "combat/kill": (files: ["combat/kill.ogg"], category: Hits, volume: 0.75),
-        "combat/damage_taken": (files: ["combat/damage_taken.ogg"], category: Hits, volume: 0.8, pitch_jitter: 0.05),
+        // A bullet hitting you. Under the gunshot that fired it (it was 0.8, about 5 dB over a rifle shot from 30 m,
+        // so "you hear the bullets and not the shots").
+        "combat/damage_taken": (files: ["combat/damage_taken.ogg"], category: Hits, volume: 0.5, pitch_jitter: 0.05),
         // An assist (you helped with someone else's kill): a soft blip under the kill confirm.
         "combat/assist": (files: ["combat/assist.ogg"], category: Hits, volume: 0.6),
         // ------------------------------------------------------------------ announcer (HITS slider for now)
@@ -156,46 +236,39 @@
         "announcer/streak_10": (files: ["announcer/streak_10.ogg"], category: Hits, volume: 0.65),
         // ------------------------------------------------------------------ items (ABILITIES & HALOS slider)
         "items/heal": (
-            files: ["items/heal.ogg"], category: Abilities, volume: 0.7, pitch_jitter: 0.03,
-            spatial: true, ref_distance_m: 1.5, max_distance_m: 14.0,
+            files: ["items/heal.ogg"], category: Abilities, volume: 0.7, pitch_jitter: 0.03, class: "item",
         ),
         // ------------------------------------------------------------------ throwables (WEAPONS slider; placeholders)
         // Smoke grenades and molotovs (item 10b, src/throwables.rs). Your own throw is not spatial; the rest is heard
         // from where it happens, everyone's alike. The fire loop plays while a fire burns.
         "throw/throw": (files: ["throw/throw.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.05),
         "throw/bounce": (
-            files: ["throw/bounce.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.08,
-            spatial: true, ref_distance_m: 2.0, max_distance_m: 30.0,
+            files: ["throw/bounce.ogg"], category: Weapons, volume: 0.6, pitch_jitter: 0.08, class: "throwable",
         ),
         "throw/smoke_pop": (
-            files: ["throw/smoke_pop.ogg"], category: Weapons, volume: 0.8, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 4.0, max_distance_m: 60.0,
+            files: ["throw/smoke_pop.ogg"], category: Weapons, volume: 0.8, pitch_jitter: 0.04, class: "burst",
         ),
         "throw/molotov_burst": (
-            files: ["throw/molotov_burst.ogg"], category: Weapons, volume: 0.85, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 4.0, max_distance_m: 70.0,
+            files: ["throw/molotov_burst.ogg"], category: Weapons, volume: 0.85, pitch_jitter: 0.04, class: "burst",
         ),
         "throw/fire_loop": (
-            files: ["throw/fire_loop.ogg"], category: Weapons, volume: 0.55,
-            spatial: true, ref_distance_m: 3.0, max_distance_m: 30.0, looped: true,
+            files: ["throw/fire_loop.ogg"], category: Weapons, volume: 0.55, looped: true, class: "throwable",
         ),
         "throw/douse": (
-            files: ["throw/douse.ogg"], category: Weapons, volume: 0.7, pitch_jitter: 0.05,
-            spatial: true, ref_distance_m: 3.0, max_distance_m: 40.0,
+            files: ["throw/douse.ogg"], category: Weapons, volume: 0.7, pitch_jitter: 0.05, class: "throwable",
         ),
         // 40 mm grenades (playtest round 4, item I). Placeholders: copies of existing sounds (the Warden's shots, the
         // molotov's burst) under their own names, so a real sound drops in, re-pitched here: the UGL's shot pitched
-        // down to a hollow thump, the blast to a heavy crump (far away, the distant gunshot).
+        // down to a hollow thump, the blast to a heavy crump (far away, the distant crack and echoes).
         "weapons/ugl_launch": (
             files: ["weapons/ugl_launch_1.ogg", "weapons/ugl_launch_2.ogg", "weapons/ugl_launch_3.ogg"],
-            category: Weapons, volume: 0.6, pitch: 0.5, pitch_jitter: 0.04,
-            spatial: true, ref_distance_m: 4.0, max_distance_m: 120.0,
-            far: Some((sound: "weapons/shot_distant", beyond_m: 60.0)),
+            category: Weapons, volume: 0.6, pitch: 0.5, pitch_jitter: 0.04, class: "launcher",
+            far: Some((sound: "weapons/shot_distant", from_m: 45.0, full_m: 130.0)),
         ),
         "throw/grenade_blast": (
             files: ["throw/grenade_blast.ogg"], category: Weapons, volume: 1.0, pitch: 0.55, pitch_jitter: 0.06,
-            spatial: true, ref_distance_m: 8.0, max_distance_m: 160.0,
-            far: Some((sound: "weapons/shot_distant", beyond_m: 70.0)),
+            class: "blast",
+            far: Some((sound: "weapons/shot_distant", from_m: 60.0, full_m: 160.0)),
         ),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
@@ -210,14 +283,29 @@
     // Shot sounds per weapon id (weapons.ron). A gun without a row uses `default_weapon`. A bolt gun works its
     // bolt `bolt_delay_s` after each shot, and after a reload from empty when `bolt_after_empty_reload`. The bolt
     // sound is cut to end as the gun can fire again: bolt_delay_s + its length = weapons.ron bolt_cycle_s (tested),
-    // so a change to either needs the sound re-cut (assets/audio/h3_round2).
+    // so a change to either needs the sound re-cut (assets/audio/h3_round2). `suppressed`: its shot through a
+    // suppressor (round 5; every gun a suppressor fits has one, tested). A T3 compensator plays the shot louder (its
+    // attachments.ron `loudness`).
     weapons: {
-        "ar7_mako": (shot: "weapons/mako_shot"),
+        "ar7_mako": (shot: "weapons/mako_shot", suppressed: Some("weapons/supp_556_shot")),
         "vk50_warden": (
             shot: "weapons/warden_shot", bolt: Some("weapons/bolt_cycle"), bolt_delay_s: 0.35,
-            bolt_after_empty_reload: true,
+            bolt_after_empty_reload: true, suppressed: Some("weapons/supp_338_shot"),
         ),
         "sk9_skink": (shot: "weapons/skink_shot"),
+        // Round 5. The Hornet and the Heron work their charging handle after a reload from empty (`charge`). The
+        // Bison's pump is worked at weapons.ron's pump.delay_s after each shot (the simulation's own moment); a shell
+        // clicks in per shell of the tube reload.
+        "hx9_hornet": (
+            shot: "weapons/hornet_shot", charge: Some("weapons/hornet_charge"), suppressed: Some("weapons/supp_9mm_shot"),
+        ),
+        "dm4_heron": (
+            shot: "weapons/heron_shot", charge: Some("weapons/heron_charge"), suppressed: Some("weapons/supp_556_shot"),
+        ),
+        "bk12_bison": (
+            shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell_insert"),
+            suppressed: Some("weapons/supp_12g_shot"),
+        ),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },
@@ -286,8 +374,76 @@
         ),
     ),
 
-    // Head width for left/right panning of spatial sounds (metres).
-    ear_gap_m: 0.3,
+    // How each class of spatial sound fades with distance (src/sound/spatial.rs `Falloff`). Full volume up to
+    // `min_m`, then `rolloff_db` quieter per doubling of the distance (6 dB is open air's inverse-distance law; less
+    // carries further), fading to silence over the last quarter before `max_m`.
+    falloff: {
+        // Every gun: -5.5 dB at 30 m, -9 dB at 60 m, -12.5 dB at 120 m, -16 dB at 240 m, silent from 320 m (and from
+        // 45 m on, its distant tail takes over: see `far` above).
+        "gunshot": (min_m: 10.0, max_m: 320.0, rolloff_db: 3.5),
+        // A suppressed shot (round 5): heard at half a gunshot's distance (silent from 160 m), falling off faster.
+        "suppressed": (min_m: 5.0, max_m: 160.0, rolloff_db: 4.5),
+        // The 40 mm launcher's thump.
+        "launcher": (min_m: 6.0, max_m: 220.0, rolloff_db: 4.0),
+        // The grenade blast (and the far crack of blasts and launchers): heard furthest.
+        "blast": (min_m: 10.0, max_m: 360.0, rolloff_db: 3.5),
+        // Other players' bullets around you: an impact is a close sound (and never over the shot, `bullets`).
+        "impact": (min_m: 1.0, max_m: 20.0, rolloff_db: 8.0),
+        // The crack of a bullet passing your head (it only plays within `bullets.crack_radius_m`).
+        "crack": (min_m: 0.5, max_m: 6.0, rolloff_db: 6.0),
+        // Running steps: -10 dB at 15 m, -12 dB at 20 m, gone by 26 m (walking and crouching make none: `footsteps`).
+        "step": (min_m: 3.0, max_m: 26.0, rolloff_db: 4.5),
+        // Jumps, landings, slides.
+        "movement": (min_m: 2.0, max_m: 32.0, rolloff_db: 5.0),
+        // The jetpack and the zipline.
+        "gear_loop": (min_m: 3.0, max_m: 60.0, rolloff_db: 4.5),
+        // Magazines, the bolt, raising the gun.
+        "reload": (min_m: 2.0, max_m: 20.0, rolloff_db: 5.0),
+        // The dry click, the fire mode switch, a mag check: close by only.
+        "handling": (min_m: 1.0, max_m: 10.0, rolloff_db: 6.0),
+        // Healing.
+        "item": (min_m: 1.5, max_m: 15.0, rolloff_db: 6.0),
+        // A grenade bouncing, a fire burning, a fire put out.
+        "throwable": (min_m: 2.0, max_m: 35.0, rolloff_db: 5.0),
+        // A smoke popping, a molotov bursting.
+        "burst": (min_m: 4.0, max_m: 80.0, rolloff_db: 4.5),
+    },
+
+    // How you hear where a sound is (src/sound/spatial.rs `ListenerModel`); the listener is the view camera.
+    listener: (
+        // Straight to your side, the far ear hears a sound 12 dB quieter, 0.65 ms later (the way round the head) and
+        // low-passed to 4.5 kHz (its shadow). The overall level stays as from straight ahead.
+        ild_db: 12.0,
+        itd_ms: 0.65,
+        shadow_hz: 4500.0,
+        // Straight behind you: 4 dB quieter and low-passed to 3.5 kHz, so behind never sounds like ahead.
+        behind_db: -4.0,
+        behind_hz: 3500.0,
+        // Straight below you: low-passed to 8 kHz (above you sounds as ahead).
+        below_hz: 8000.0,
+        // Air: open up to 20 m, low-passed to 3 kHz at 200 m (evenly per doubling), never under 1.5 kHz.
+        air: (from_m: 20.0, at_m: 200.0, hz: 3000.0, min_hz: 1500.0),
+        // Walls: four lines from your ear (to the sound raised 0.4 m, 0.7 m to each side of it and above it)
+        // through the level's bullet-blocking collision. Each one cut blocks a quarter: fully blocked is 7 dB quieter
+        // and low-passed to 1 kHz. A playing sound looks again every 0.1 s.
+        occlusion: (rays: 4, spread_m: 0.7, lift_m: 0.4, db: -7.0, hz: 1000.0, recheck_s: 0.1),
+    ),
+
+    // Other players' bullets near you. A crack where one passes within `crack_radius_m` of your head (not one that
+    // hit you), an impact where one stops on the level near you. Either plays at least `below_shot_db` under the
+    // gunshot it came from as you hear it, unless it is within `next_to_you_m`, so you hear the shooter, not the
+    // bullet.
+    bullets: (
+        crack: "combat/bullet_crack",
+        crack_radius_m: 2.0,
+        impact: "combat/bullet_impact",
+        below_shot_db: 6.0,
+        next_to_you_m: 1.0,
+    ),
+
+    // Another player's gunshot is heard from their muzzle: 0.15 m right of their eye, 0.1 m below it and 0.7 m
+    // ahead (-Z), in their view.
+    muzzle_offset_m: (0.15, -0.1, -0.7),
 
     // AUDIO > LOW-MAG CUE (off by default): each magazine starts the lighter click under its shots somewhere
     // between these fractions of its capacity (drawn when it is first fired from full), around the mag check's

@@ -33,3 +33,17 @@ bundles and temporary rails are original reusable models. Materials and sky
 continue the existing painted v2 library and its recorded provenance.
 
 The shared parking basement, access cores, open foundation structure, external office stairs and gravel haul-road helpers are original procedural project work. User-supplied cabin/excavation/fence photographs are retained only as design references; no third-party meshes or logos are shipped.
+
+## Player character: Rain (CC BY 4.0) with the Universal Animation Library (CC0)
+
+Every player model in the game is **Rain** by Blender Studio:
+**Rain Rig © Blender Foundation | cloud.blender.org** (https://studio.blender.org/characters/rain/v2/),
+licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/). Changes for the game: her meshes frozen in
+their rest shape and scaled to 1.70 m, the mouth interior, shoe laces and hairband decimated, a second lighter mesh,
+her materials baked to one texture set, the cornea shells left out, and her rig replaced by a game skeleton
+(`assets/characters/rain/NOTES.md`). Her looks are otherwise unedited.
+
+Her animations are retargeted from the **Universal Animation Library (Standard)** by **Quaternius**
+(https://quaternius.com, https://quaternius.itch.io/universal-animation-library), **CC0 1.0**, with an added rifle
+hold and reload. The attribution ships with the game in `game/assets/characters/rain/CREDITS.txt` and in the
+`dist\README.txt` that `make_dist.cmd` writes (the game has no credits screen yet).

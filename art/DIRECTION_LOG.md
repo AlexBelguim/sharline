@@ -240,3 +240,36 @@
       - Blue tarp screening on parts of it.
       - Concrete and dirt with variety.
     - **Props:** a TRELLIS placeholder is fine when a prop is needed fast (not for architecture).
+20. **Player model: Rain (2026-10-11).** Player-model modelling is skipped for now. Every player and bot is Blender Studio's
+    Rain, unedited in looks (CC BY 4.0, credited), animated with Quaternius's Universal Animation Library (CC0). This
+    replaces the "one player model: Solace" decision in item 18; Solace and Kestrel stay parked.
+21. **Raid size and the prop quality bar (2026-10-11).**
+    - **Extraction raids hold 16 players.** All eight spawn zones are used, so S7 and S8 are always open
+      (`design/maps/extraction/LAYOUT.md`, section 6).
+    - **Bullet penetration is wanted.** It is queued after the weapon-slots work.
+    - **The prop quality bar is the second-pass rebuild** (`art/props_audit/before_after/`, 2026-10-11): real parts with
+      depth (doors, drawers, shelves, slats), the v3 palette and textures, and abandoned touches. The user: "those props
+      seem like the quality I want". Houses, poles, pylons and every other v3 asset should match it.
+    - **More props wanted:**
+      - several furniture sets for houses (kitchens and kitchen cabinets, bedrooms, lighting fixtures);
+      - more playground equipment;
+      - raised garden beds;
+      - the rose bushes and frames the user liked on the original Showhome;
+      - the loot boxes (ammo, weapon, tool chests) at this bar;
+      - vehicles: normal cars, a pickup, a semi, and a cement mixer.
+22. **Friends, a custom launcher, and a spaceship hub (2026-10-11).**
+    - **Friends in game:** a permanent player ID, friend codes, adding players from recent matches, online/in-lobby/
+      in-match status, and one-click Join and Invite (no more pasted invite links). Reachable from the menu, the ESC
+      menu and the lobby. A local **profile** stands in for "register" (no passwords or server for now). **Match
+      history** is saved per player.
+    - **Custom launcher (a separate small app), peer to peer:**
+      - The user has the **publisher** version: build, version, sign and push a release from their PC.
+      - Friends have the **player** version: it pulls updates from the user or from any friend whose launcher is
+        open, then starts the game.
+      - Every release is signed with the user's private key, which never leaves the user's PC. Launchers refuse unsigned
+        builds.
+    - **The hub becomes a spaceship** (the old agent-select hub no longer fits, now that every player is Rain):
+      - a cockpit looking out at a big Earth-like planet with moons (Earth-like, icy, desert) in a twin-sun system;
+      - Rain "visits a planet" for each mode or map;
+      - a resting space now, with room kept for the hideout later (workbench, farms).
+      Concept art comes first.

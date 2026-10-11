@@ -1,0 +1,1580 @@
+//! Everyone else's body: Blender Studio's Rain (CC BY 4.0, her looks unedited) moved by Quaternius's Universal
+//! Animation Library clips (CC0) retargeted onto her skeleton (`assets/characters/rain/`, the GLB in
+//! `characters/rain/rain.glb`). Bots and other players alike; our own body never shows.
+//!
+//! The clip comes from state that is already replicated: the movement (mode, stance, speed and direction against the
+//! look's yaw, sprint, slide, air, jetpack, zipline, mantle), the look, the vitals (death, a hit) and the weapon (a
+//! reload). Nothing new goes over the network. [`AnimState::step`] is the whole choice, a pure function of those, so
+//! it is tested without a window:
+//! - one shared cycle for every move loop, advanced by run speed / the loop's own speed, so a planted foot stays
+//!   put whatever the loadout's speed, and blended loops keep their feet in step;
+//! - the legs turn to the move direction (the forward or backward cycle, the upper body turned back to the aim), and
+//!   standing still they stay planted while she turns until the twist is too much, then step around;
+//! - the look's pitch bends the spine, neck and head, and the upper body is then turned so the gun in her hands points
+//!   where she looks (`pose_rain`, after the animation and before transforms propagate);
+//! - reload and a hit flinch are upper-body layers over whatever the legs do (a mask group for the hips and legs).
+//!
+//! The halo rides `RAIN_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
+//! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]); her right
+//! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
+//! fit every gun, stock and grip. A gun without a stock sits in her right hand. While the gun is lowered (sprint,
+//! reload) it follows her hand instead, and during a reload her left hand plays the reload. Her ponytail, hair strand
+//! and scarf swing on springs ([`super::rain_springs`]). A dead body plays the death clip and stays `corpse_s`,
+//! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
+
+use super::friend_foe::{BodyLook, BodyMaterial};
+use super::rain_ik::{ArmChain, GunGrips, arm_limb, reach};
+use super::rain_springs::{SpringData, Springs, swing_rain};
+use super::{Body, HALO_Y, HeldGun, PlayerVisual, ViewCamera};
+use crate::AppState;
+use crate::config::{Data, assets_root};
+use crate::weapon_models::face_ahead;
+use bevy::animation::AnimationTargetId;
+use bevy::animation::graph::AnimationNodeIndex;
+use bevy::app::AnimationSystems;
+use bevy::gltf::{Gltf, GltfNode};
+use bevy::math::Affine3A;
+use bevy::prelude::*;
+use bevy::transform::TransformSystems;
+use bevy::world_serialization::WorldInstanceReady;
+use lightyear::prelude::*;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::f32::consts::{PI, TAU};
+use std::sync::OnceLock;
+use vetf_net::*;
+use vetf_sim::Zone;
+use vetf_sim::movement::{MoveMode, Stance};
+use vetf_sim::weapon::WeaponAction;
+
+pub struct RainPlugin;
+
+impl Plugin for RainPlugin {
+    fn build(&self, app: &mut App) {
+        app.insert_resource(PlayerAnimData::load())
+            .add_systems(Startup, load_rain)
+            .add_plugins(super::fp_arms::FpArmsPlugin)
+            .add_systems(Update, (build_rain_graph, super::rain_ik::measure_guns))
+            .add_systems(Update, drive_rain.after(super::update_player_visuals).run_if(in_state(AppState::InGame)))
+            .add_systems(
+                PostUpdate,
+                (pose_rain, swing_rain).chain().after(AnimationSystems).before(TransformSystems::Propagate),
+            );
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- data
+
+/// `game/assets/data/player_anim.ron`.
+#[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
+pub struct PlayerAnimData {
+    /// Under `game/assets/`.
+    pub model: String,
+    pub loops: LoopSpeeds,
+    pub idle_mps: f32,
+    pub moving_mps: f32,
+    pub blend_s: f32,
+    pub back_enter_deg: f32,
+    pub back_leave_deg: f32,
+    pub legs: LegsData,
+    pub aim: AimData,
+    pub jump_rate: f32,
+    pub land_min_air_s: f32,
+    pub land_moving_weight: f32,
+    pub land_rate: f32,
+    pub reload_weight: f32,
+    pub hit_weight: f32,
+    pub gun_follow_s: f32,
+    pub corpse_s: f32,
+    pub lod1_m: f32,
+    pub lod_band_m: f32,
+    pub hold: HoldData,
+    pub springs: SpringData,
+    pub first_person: super::fp_arms::FpArmsData,
+}
+
+/// How a gun sits in her hands (third person).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct HoldData {
+    /// The butt goes on her right shoulder joint plus this, in the gun's axes (+X right, +Y up, +Z back).
+    pub pocket: (f32, f32, f32),
+    /// When her left hand cannot reach the support grip, the gun slides back toward her this far at most.
+    pub max_slide_m: f32,
+    /// Her arms reach this share of their length at most.
+    pub reach: f32,
+    /// A gun with no support-hand socket: the left hand cups the right here (the gun's frame: +Z ahead, +X its left).
+    pub pistol_support: (f32, f32, f32),
+}
+
+/// Each move loop's own speed (m/s): the speed at which it plays at its authored rate with no foot sliding.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct LoopSpeeds {
+    pub walk_mps: f32,
+    pub jog_mps: f32,
+    pub sprint_mps: f32,
+    pub crouch_mps: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct LegsData {
+    pub max_warp_deg: f32,
+    pub follow_per_s: f32,
+    pub turn_start_deg: f32,
+    pub turn_deg_per_s: f32,
+    pub step_weight: f32,
+    pub step_hz: f32,
+    pub max_twist_deg: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct AimData {
+    pub pitch_spine: [f32; 3],
+    pub pitch_neck: f32,
+    pub pitch_head: f32,
+    pub lock: f32,
+    pub lock_spine: [f32; 3],
+    pub max_pitch_deg: f32,
+}
+
+const EMBEDDED: &str = include_str!("../../../../assets/data/player_anim.ron");
+
+impl PlayerAnimData {
+    /// The copy compiled into the binary.
+    pub fn embedded() -> &'static PlayerAnimData {
+        static DATA: OnceLock<PlayerAnimData> = OnceLock::new();
+        DATA.get_or_init(|| ron::from_str(EMBEDDED).expect("game/assets/data/player_anim.ron is valid"))
+    }
+
+    /// From the data folder (so it can be tuned without a rebuild), else the built-in copy.
+    pub fn load() -> PlayerAnimData {
+        let path = assets_root().join("data").join("player_anim.ron");
+        match std::fs::read_to_string(&path).map(|text| ron::from_str(&text)) {
+            Ok(Ok(d)) => d,
+            Ok(Err(e)) => {
+                error!("{} is invalid ({e}); using the built-in copy", path.display());
+                Self::embedded().clone()
+            }
+            Err(_) => Self::embedded().clone(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- clips and bones
+
+/// The clips in `rain.glb` (glTF animation names in [`Clip::name`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Clip {
+    Idle,
+    WalkF,
+    WalkB,
+    JogF,
+    JogB,
+    SprintF,
+    CrouchIdle,
+    CrouchF,
+    CrouchB,
+    JumpStart,
+    Fall,
+    Land,
+    Slide,
+    Death,
+    Reload,
+    Hit,
+}
+
+const N: usize = 16;
+
+impl Clip {
+    pub const ALL: [Clip; N] = [
+        Clip::Idle,
+        Clip::WalkF,
+        Clip::WalkB,
+        Clip::JogF,
+        Clip::JogB,
+        Clip::SprintF,
+        Clip::CrouchIdle,
+        Clip::CrouchF,
+        Clip::CrouchB,
+        Clip::JumpStart,
+        Clip::Fall,
+        Clip::Land,
+        Clip::Slide,
+        Clip::Death,
+        Clip::Reload,
+        Clip::Hit,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Clip::Idle => "Idle",
+            Clip::WalkF => "Walk_F",
+            Clip::WalkB => "Walk_B",
+            Clip::JogF => "Jog_F",
+            Clip::JogB => "Jog_B",
+            Clip::SprintF => "Sprint_F",
+            Clip::CrouchIdle => "Crouch_Idle",
+            Clip::CrouchF => "Crouch_F",
+            Clip::CrouchB => "Crouch_B",
+            Clip::JumpStart => "Jump_Start",
+            Clip::Fall => "Fall",
+            Clip::Land => "Land",
+            Clip::Slide => "Slide",
+            Clip::Death => "Death",
+            Clip::Reload => "Reload",
+            Clip::Hit => "Hit",
+        }
+    }
+
+    /// Layered over the legs' clip: only the spine, arms and head (the hips and legs are masked out).
+    pub fn upper_body(self) -> bool {
+        matches!(self, Clip::Reload | Clip::Hit)
+    }
+
+    /// The move loops, which share one cycle, with their own speed.
+    fn loop_speed(self, l: &LoopSpeeds) -> Option<f32> {
+        match self {
+            Clip::WalkF | Clip::WalkB => Some(l.walk_mps),
+            Clip::JogF | Clip::JogB => Some(l.jog_mps),
+            Clip::SprintF => Some(l.sprint_mps),
+            Clip::CrouchF | Clip::CrouchB => Some(l.crouch_mps),
+            _ => None,
+        }
+    }
+
+    fn i(self) -> usize {
+        self as usize
+    }
+}
+
+/// The node names in her GLB: the animation root, the chain down to the head, and the sockets.
+pub const RIG_ROOT: &str = "RAIN_Rig";
+pub const SPINE: [&str; 6] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"];
+pub const HAND_R: [&str; 4] = ["clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"];
+pub const SOCKET_HALO: &str = "RAIN_SOCKET_Halo";
+pub const SOCKET_HAND_R: &str = "RAIN_SOCKET_HandR";
+pub const HAND_L: [&str; 4] = ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"];
+/// The support hand's palm on a handguard (weapon axes like the grip's).
+pub const SOCKET_HAND_L: &str = "RAIN_SOCKET_HandL";
+pub const LODS: [&str; 2] = ["RAIN_LOD0", "RAIN_LOD1"];
+/// Bones the upper-body layers leave to the legs' clip.
+pub const LOWER_BODY: [&str; 16] = [
+    "root",
+    "pelvis",
+    "thigh_l",
+    "thigh_twist_01_l",
+    "calf_l",
+    "calf_twist_01_l",
+    "foot_l",
+    "ball_l",
+    "thigh_r",
+    "thigh_twist_01_r",
+    "calf_r",
+    "calf_twist_01_r",
+    "foot_r",
+    "ball_r",
+    "hair_ponytail_01",
+    "hair_strand_01",
+];
+const LOWER_GROUP: u32 = 0;
+
+/// The path of node names from the top of the scene down to `name`, given each node's parent.
+pub fn node_path(parents: &HashMap<String, String>, name: &str) -> Vec<String> {
+    let mut path = vec![name.to_string()];
+    let mut at = name;
+    while let Some(p) = parents.get(at) {
+        path.push(p.clone());
+        at = p;
+        if path.len() > 64 {
+            break;
+        }
+    }
+    path.reverse();
+    path
+}
+
+// ---------------------------------------------------------------------------------------------- the state machine
+
+/// What the body is doing this frame, from replicated state.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AnimInput {
+    pub dt: f32,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub mode: MoveMode,
+    pub stance: Stance,
+    pub sprinting: bool,
+    pub vel: Vec3,
+    pub dead: bool,
+    /// Seconds left of a reload in progress.
+    pub reload_left_s: Option<f32>,
+    /// Health and halo left, summed: a drop is a hit.
+    pub hp: f32,
+    /// A mantle's progress, 0..1.
+    pub mantle: Option<f32>,
+}
+
+/// One body's animation: each clip's weight and time this frame, and the procedural turns.
+#[derive(Component, Debug, Clone, PartialEq, Default)]
+pub struct AnimState {
+    pub weights: [f32; N],
+    pub times: [f32; N],
+    clock: f32,
+    /// The shared move cycle, 0..1.
+    pub phase: f32,
+    /// How far the legs are turned from the look's yaw (radians, + to her right... about +Y).
+    pub legs_yaw: f32,
+    last_yaw: Option<f32>,
+    pub turning: bool,
+    pub backward: bool,
+    air_s: f32,
+    jump_s: Option<f32>,
+    land_s: Option<f32>,
+    pub dead_s: Option<f32>,
+    /// A reload in progress: (seconds in, seconds it takes).
+    reload: Option<(f32, f32)>,
+    hit_s: Option<f32>,
+    last_hp: Option<f32>,
+    /// 0..1: how far the held gun follows her hand instead of the look (sprinting, reloading).
+    pub lowered: f32,
+}
+
+fn wrap(a: f32) -> f32 {
+    (a + PI).rem_euclid(TAU) - PI
+}
+
+fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
+    let t = ((x - e0) / (e1 - e0).max(1e-6)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+impl AnimState {
+    pub fn weight(&self, c: Clip) -> f32 {
+        self.weights[c.i()]
+    }
+
+    pub fn time(&self, c: Clip) -> f32 {
+        self.times[c.i()]
+    }
+
+    /// The input's velocity in her own frame: (speed on the ground, its direction from the look's yaw, + right).
+    fn ground_motion(i: &AnimInput) -> (f32, f32) {
+        let local = Quat::from_rotation_y(-i.yaw) * i.vel;
+        (Vec2::new(local.x, local.z).length(), local.x.atan2(-local.z))
+    }
+
+    /// Advances one frame: timers, the legs' turn, each clip's target weight (cross-faded) and time. `dur` is each
+    /// clip's length in seconds.
+    pub fn step(&mut self, i: &AnimInput, d: &PlayerAnimData, dur: &[f32; N]) {
+        use Clip::*;
+        let dt = i.dt.clamp(0.0, 0.25);
+        self.clock += dt;
+        let (speed, dir) = Self::ground_motion(i);
+        let moving = speed > d.idle_mps;
+        let grounded = i.mode == MoveMode::Ground;
+        let airborne = matches!(i.mode, MoveMode::Air | MoveMode::Jetpack | MoveMode::Zipline);
+        let sliding = i.mode == MoveMode::Slide || i.stance == Stance::Slide;
+
+        // Death, hits, reloads.
+        self.dead_s = if i.dead { Some(self.dead_s.map_or(0.0, |t| t + dt)) } else { None };
+        let hurt = !i.dead && self.last_hp.is_some_and(|h| i.hp < h - 0.5);
+        self.last_hp = Some(i.hp);
+        self.hit_s = if hurt { Some(0.0) } else { self.hit_s.map(|t| t + dt).filter(|t| *t < dur[Hit.i()]) };
+        self.reload = match (i.reload_left_s, self.reload) {
+            (Some(_), Some((e, total))) => Some((e + dt, total)),
+            (Some(left), None) => Some((0.0, left.max(0.2))),
+            (None, _) => None,
+        };
+
+        // Take-off and landing.
+        if airborne {
+            if self.air_s == 0.0 && i.mode == MoveMode::Air && i.vel.y > 0.5 {
+                self.jump_s = Some(0.0);
+            } else if let Some(j) = self.jump_s.as_mut() {
+                *j += dt;
+            }
+            self.air_s += dt;
+            self.land_s = None;
+        } else {
+            if grounded && self.air_s >= d.land_min_air_s {
+                self.land_s = Some(0.0);
+            } else if let Some(l) = self.land_s.as_mut() {
+                *l += dt;
+            }
+            if self.land_s.is_some_and(|l| l * d.land_rate >= dur[Land.i()]) {
+                self.land_s = None;
+            }
+            self.air_s = 0.0;
+            self.jump_s = None;
+        }
+        let jumping = self.jump_s.is_some_and(|j| j * d.jump_rate < dur[JumpStart.i()]) && i.vel.y > -1.0;
+
+        // Forward or backward cycle, with some hysteresis around the side.
+        if moving {
+            let a = dir.abs().to_degrees();
+            self.backward = if self.backward { a > d.back_leave_deg } else { a > d.back_enter_deg };
+        }
+
+        // The legs' turn from the look.
+        let dyaw = self.last_yaw.map_or(0.0, |y| wrap(i.yaw - y));
+        self.last_yaw = Some(i.yaw);
+        let follow = 1.0 - (-dt * d.legs.follow_per_s).exp();
+        let max_warp = d.legs.max_warp_deg.to_radians();
+        if i.dead {
+            self.turning = false;
+        } else if grounded && moving {
+            let target = if self.backward { wrap(dir - PI) } else { dir }.clamp(-max_warp, max_warp);
+            self.legs_yaw += (target - self.legs_yaw) * follow;
+            self.turning = false;
+        } else if grounded && !sliding {
+            // Planted: the feet keep their place as the look turns, until the twist is too much.
+            self.legs_yaw = wrap(self.legs_yaw - dyaw);
+            if self.legs_yaw.abs() > d.legs.turn_start_deg.to_radians() {
+                self.turning = true;
+            }
+            if self.turning {
+                let step = d.legs.turn_deg_per_s.to_radians() * dt;
+                self.legs_yaw =
+                    if self.legs_yaw.abs() <= step { 0.0 } else { self.legs_yaw - step * self.legs_yaw.signum() };
+                self.turning = self.legs_yaw != 0.0;
+            }
+        } else {
+            self.legs_yaw -= self.legs_yaw * follow;
+            self.turning = false;
+        }
+        let max_twist = d.legs.max_twist_deg.to_radians();
+        self.legs_yaw = self.legs_yaw.clamp(-max_twist, max_twist);
+
+        // Target weights.
+        let mut t = [0.0f32; N];
+        let go = smoothstep(d.idle_mps, d.moving_mps, speed);
+        if i.dead {
+            t[Death.i()] = 1.0;
+        } else if sliding {
+            t[Slide.i()] = 1.0;
+        } else if i.mode == MoveMode::Mantle || (airborne && jumping) {
+            t[JumpStart.i()] = 1.0;
+        } else if airborne {
+            t[Fall.i()] = 1.0;
+        } else {
+            let crouch = i.stance == Stance::Crouch;
+            let (idle, step) = if crouch { (CrouchIdle, CrouchF) } else { (Idle, WalkF) };
+            t[idle.i()] = 1.0 - go;
+            if crouch {
+                t[if self.backward { CrouchB } else { CrouchF }.i()] = go;
+            } else if i.sprinting && !self.backward {
+                t[SprintF.i()] = go;
+            } else {
+                let l = &d.loops;
+                let a = ((speed - l.walk_mps) / (l.jog_mps - l.walk_mps).max(1e-3)).clamp(0.0, 1.0);
+                let (w, j) = if self.backward { (WalkB, JogB) } else { (WalkF, JogF) };
+                t[w.i()] = go * (1.0 - a);
+                t[j.i()] = go * a;
+            }
+            if !moving && self.turning {
+                t[idle.i()] *= 1.0 - d.legs.step_weight;
+                t[step.i()] += d.legs.step_weight;
+            }
+            if self.land_s.is_some() {
+                let w = if moving { d.land_moving_weight } else { 1.0 };
+                t.iter_mut().for_each(|x| *x *= 1.0 - w);
+                t[Land.i()] += w;
+            }
+        }
+        if !i.dead {
+            if self.reload.is_some() {
+                t[Reload.i()] = d.reload_weight;
+            }
+            if self.hit_s.is_some() {
+                t[Hit.i()] = d.hit_weight;
+            }
+        }
+        let k = if d.blend_s > 0.0 { 1.0 - (-dt / d.blend_s).exp() } else { 1.0 };
+        for (w, target) in self.weights.iter_mut().zip(t) {
+            *w += (target - *w) * k;
+            if target == 0.0 && *w < 1e-3 {
+                *w = 0.0;
+            }
+        }
+
+        // The shared move cycle: run speed over the blended loops' stride.
+        let (mut wsum, mut stride) = (0.0, 0.0);
+        for c in Clip::ALL {
+            if let Some(v) = c.loop_speed(&d.loops) {
+                let w = self.weights[c.i()];
+                wsum += w;
+                stride += w * v * dur[c.i()];
+            }
+        }
+        if wsum > 1e-3 {
+            let stride = (stride / wsum).max(0.05);
+            let rate = if moving {
+                speed / stride
+            } else if self.turning {
+                d.legs.step_hz
+            } else {
+                0.0
+            };
+            self.phase = (self.phase + dt * rate).rem_euclid(1.0);
+        }
+
+        // Each clip's time.
+        for c in Clip::ALL {
+            let len = dur[c.i()].max(1e-3);
+            self.times[c.i()] = match c {
+                Idle | CrouchIdle | Fall => self.clock.rem_euclid(len),
+                Slide => 0.0,
+                JumpStart => match i.mantle {
+                    Some(m) if i.mode == MoveMode::Mantle => m.clamp(0.0, 1.0) * len,
+                    _ => (self.jump_s.unwrap_or(0.0) * d.jump_rate).min(len),
+                },
+                Land => (self.land_s.unwrap_or(len) * d.land_rate).min(len),
+                Death => self.dead_s.unwrap_or(0.0).min(len),
+                Reload => self.reload.map_or(0.0, |(e, total)| (e / total).clamp(0.0, 1.0) * len),
+                Hit => self.hit_s.unwrap_or(len).min(len),
+                _ => self.phase * len,
+            };
+        }
+
+        // The gun lowers with the sprint and the reload.
+        let lowered = if i.dead { 0.0 } else { (self.weight(SprintF) + self.reload.map_or(0.0, |_| 1.0)).min(1.0) };
+        let k = if d.gun_follow_s > 0.0 { 1.0 - (-dt / d.gun_follow_s).exp() } else { 1.0 };
+        self.lowered += (lowered - self.lowered) * k;
+    }
+
+    /// How much of her upper body the reload has (0..1): her left hand leaves the gun for it.
+    pub fn reload_share(&self, d: &PlayerAnimData) -> f32 {
+        (self.weight(Clip::Reload) / d.reload_weight.max(1e-3)).clamp(0.0, 1.0)
+    }
+
+    /// How far the upper body is turned so the gun points where she looks: not while it is lowered or she is down.
+    pub fn lock(&self, d: &AimData) -> f32 {
+        if self.dead_s.is_some() { 0.0 } else { d.lock * (1.0 - self.lowered).clamp(0.0, 1.0) }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- the turns
+
+/// The hips', spine's, neck's and head's extra turns (in her own frame: +Y up, -Z ahead, +X right): the hips to
+/// the legs' yaw, the spine back to the look and the look's pitch shared down the chain. In [`SPINE`] order.
+pub fn bone_turns(legs_yaw: f32, pitch: f32, d: &AimData) -> [Quat; 6] {
+    let p = pitch.clamp(-d.max_pitch_deg.to_radians(), d.max_pitch_deg.to_radians());
+    let spine =
+        |k: usize| Quat::from_rotation_x(p * d.pitch_spine[k]) * Quat::from_rotation_y(-legs_yaw * d.lock_spine[k]);
+    [
+        Quat::from_rotation_y(legs_yaw),
+        spine(0),
+        spine(1),
+        spine(2),
+        Quat::from_rotation_x(p * d.pitch_neck),
+        Quat::from_rotation_x(p * d.pitch_head),
+    ]
+}
+
+/// A bone's new local rotation after turning it by `turn` in the frame its parent's rotation `parent` is in.
+pub fn turn_local(parent: Quat, local: Quat, turn: Quat) -> Quat {
+    (parent.inverse() * turn * parent * local).normalize()
+}
+
+/// A held gun's rotation (the [`HeldGun`] convention: muzzle -Z, up +Y) for a grip socket's rotation in the player's
+/// frame. The socket carries the weapon axes as glTF has them, the muzzle along its +Z (Blender's -Y), like the guns'
+/// own files, which are turned by [`face_ahead`] when they are spawned; so is the gun here.
+pub fn gun_in_socket(socket: Quat) -> Quat {
+    socket * face_ahead()
+}
+
+/// The turn that brings the gun's forward (`-Z` of `hand`, a gun rotation from [`gun_in_socket`]) onto the look at
+/// `pitch`, `lock` of the way.
+pub fn gun_lock(hand: Quat, pitch: f32, lock: f32) -> Quat {
+    let ahead = hand * Vec3::NEG_Z;
+    let look = Vec3::new(0.0, pitch.sin(), -pitch.cos());
+    Quat::IDENTITY.slerp(Quat::from_rotation_arc(ahead.normalize(), look), lock.clamp(0.0, 1.0))
+}
+
+/// Where a gun's grip goes so its stock's `butt` (in the gun's frame; `root` is that frame's place under the held
+/// gun) rests at her shoulder pocket: the shoulder joint plus `pocket` in the gun's axes, the gun turned `rot`.
+pub fn seat(shoulder: Vec3, rot: Quat, root: Affine3A, butt: Vec3, pocket: Vec3) -> Vec3 {
+    shoulder + rot * pocket - rot * root.transform_point3(butt)
+}
+
+fn v3(t: (f32, f32, f32)) -> Vec3 {
+    Vec3::new(t.0, t.1, t.2)
+}
+
+/// The product of a chain of local transforms (parent first).
+fn chain<'a>(transforms: &Query<&mut Transform>, entities: impl IntoIterator<Item = &'a Entity>) -> Affine3A {
+    entities
+        .into_iter()
+        .filter_map(|e| transforms.get(*e).ok())
+        .fold(Affine3A::IDENTITY, |acc, t| acc * t.compute_affine())
+}
+
+// ---------------------------------------------------------------------------------------------- loading
+
+/// Her GLB, its scene, and the animation graph once it has loaded.
+#[derive(Resource)]
+pub struct RainModel {
+    gltf: Handle<Gltf>,
+    scene: Handle<WorldAsset>,
+    graph: Option<RainGraph>,
+    failed: bool,
+}
+
+#[derive(Clone)]
+struct RainGraph {
+    handle: Handle<AnimationGraph>,
+    nodes: [AnimationNodeIndex; N],
+    durations: [f32; N],
+}
+
+impl RainModel {
+    /// The model can be drawn (not failed to load).
+    pub fn usable(&self) -> bool {
+        !self.failed
+    }
+
+    pub fn scene(&self) -> Handle<WorldAsset> {
+        self.scene.clone()
+    }
+}
+
+/// An unfetched Git LFS file is a short text pointer, not a GLB.
+pub(crate) fn is_lfs_pointer(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"version https://git-lfs")
+}
+
+/// A model file can be loaded: it is there and not an unfetched Git LFS pointer (only its start is read).
+pub(crate) fn model_file(path: &std::path::Path) -> Result<(), String> {
+    use std::io::Read;
+    let mut head = Vec::with_capacity(64);
+    std::fs::File::open(path)
+        .and_then(|f| f.take(64).read_to_end(&mut head))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if is_lfs_pointer(&head) {
+        return Err(format!("{} is a Git LFS pointer (run `git lfs pull`)", path.display()));
+    }
+    Ok(())
+}
+
+fn load_rain(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
+    match model_file(&assets_root().join(&data.model)) {
+        Ok(()) => commands.insert_resource(RainModel {
+            gltf: server.load(data.model.clone()),
+            scene: server.load(GltfAssetLabel::Scene(0).from_asset(data.model.clone())),
+            graph: None,
+            failed: false,
+        }),
+        Err(e) => warn!("{e}; players stay capsules"),
+    }
+}
+
+/// Once her GLB is in: one blend of every clip (the upper-body layers masked off the hips and legs).
+fn build_rain_graph(
+    model: Option<ResMut<RainModel>>,
+    server: Res<AssetServer>,
+    gltfs: Res<Assets<Gltf>>,
+    nodes: Res<Assets<GltfNode>>,
+    clips: Res<Assets<AnimationClip>>,
+    mut graphs: ResMut<Assets<AnimationGraph>>,
+) {
+    let Some(mut model) = model else { return };
+    if model.graph.is_some() || model.failed {
+        return;
+    }
+    if server.load_state(&model.gltf).is_failed() {
+        warn!("characters/rain/rain.glb did not load: players stay capsules");
+        model.failed = true;
+        return;
+    }
+    let Some(gltf) = gltfs.get(&model.gltf) else { return };
+    let mut parents = HashMap::new();
+    for h in &gltf.nodes {
+        let Some(node) = nodes.get(h) else { return };
+        for c in &node.children {
+            if let Some(child) = nodes.get(c) {
+                parents.insert(child.name.clone(), node.name.clone());
+            }
+        }
+    }
+    let mut graph = AnimationGraph::new();
+    let root = graph.root;
+    let mut indices = [root; N];
+    let mut durations = [1.0; N];
+    for c in Clip::ALL {
+        let Some(clip) = gltf.named_animations.get(c.name()) else {
+            warn!("rain.glb has no clip {}: players stay capsules", c.name());
+            model.failed = true;
+            return;
+        };
+        let Some(asset) = clips.get(clip) else { return };
+        durations[c.i()] = asset.duration();
+        let mask = if c.upper_body() { 1 << LOWER_GROUP } else { 0 };
+        indices[c.i()] = graph.add_clip_with_mask(clip.clone(), mask, 1.0, root);
+    }
+    for bone in LOWER_BODY {
+        let path = node_path(&parents, bone);
+        graph.add_target_to_mask_group(AnimationTargetId::from_iter(path.iter()), LOWER_GROUP);
+    }
+    model.graph = Some(RainGraph { handle: graphs.add(graph), nodes: indices, durations });
+    info!("Rain's animation graph is ready ({} clips)", N);
+}
+
+// ---------------------------------------------------------------------------------------------- spawning
+
+/// Her scene under a player (the scene's root: turned to face -Z like the guns).
+#[derive(Component)]
+pub struct RainBody;
+
+/// Her rig, found once her scene is in the world.
+#[derive(Component, Debug, Clone)]
+pub struct RainRig {
+    /// The node with the AnimationPlayer.
+    player: Entity,
+    /// Her scene root, RAIN_Rig and root: the chain above the hips.
+    base: [Entity; 3],
+    /// [`SPINE`].
+    spine: [Entity; 6],
+    /// [`HAND_R`] then the grip socket (below spine_03).
+    hand: [Entity; 5],
+    /// [`HAND_L`] then the support socket.
+    hand_l: [Entity; 5],
+    halo: Entity,
+    lods: [Entity; 2],
+    far: bool,
+    graph: bool,
+}
+
+/// Spawns her under a player: [`rain_ready`] finds her rig and dresses her in the player's own material.
+pub fn spawn_rain(parent: &mut ChildSpawnerCommands, model: &RainModel) {
+    parent
+        .spawn((
+            RainBody,
+            AnimState::default(),
+            WorldAssetRoot(model.scene()),
+            Transform::from_rotation(face_ahead()),
+            Visibility::default(),
+        ))
+        .observe(rain_ready);
+}
+
+/// Her scene is in: the rig's nodes, the graph on the player node, and her material swapped for the player's own
+/// body material (the ally rim, `friend_foe`), built from the GLB's.
+#[allow(clippy::too_many_arguments)]
+fn rain_ready(
+    ready: On<WorldInstanceReady>,
+    mut commands: Commands,
+    tree: Query<&Children>,
+    names: Query<&Name>,
+    parents: Query<&ChildOf>,
+    transforms: Query<&Transform>,
+    meshes: Query<&MeshMaterial3d<StandardMaterial>>,
+    looks: Query<&BodyLook>,
+    standard: Res<Assets<StandardMaterial>>,
+    mut bodies: ResMut<Assets<BodyMaterial>>,
+    model: Option<Res<RainModel>>,
+    data: Res<PlayerAnimData>,
+) {
+    let body = ready.entity;
+    let mut found: HashMap<&str, Entity> = HashMap::new();
+    let mut materials = Vec::new();
+    for e in tree.iter_descendants(body) {
+        if let Ok(name) = names.get(e) {
+            found.insert(name.as_str(), e);
+        }
+        if let Ok(m) = meshes.get(e) {
+            materials.push((e, m.0.clone()));
+        }
+    }
+    let get = |n: &str| found.get(n).copied();
+    let all = |ns: &[&str]| ns.iter().map(|n| get(n)).collect::<Option<Vec<_>>>();
+    let (Some(player), Some(root), Some(spine), Some(hand), Some(socket), Some(halo), Some(lods)) =
+        (get(RIG_ROOT), get("root"), all(&SPINE), all(&HAND_R), get(SOCKET_HAND_R), get(SOCKET_HALO), all(&LODS))
+    else {
+        warn!("rain.glb lacks part of her rig (the bones, sockets or LODs the game uses)");
+        return;
+    };
+    let (Some(hl), Some(socket_l)) = (all(&HAND_L), get(SOCKET_HAND_L)) else {
+        warn!("rain.glb lacks her left arm or its socket");
+        return;
+    };
+    let mut rig = RainRig {
+        player,
+        base: [body, player, root],
+        spine: spine.try_into().expect("six spine bones"),
+        hand: [hand[0], hand[1], hand[2], hand[3], socket],
+        hand_l: [hl[0], hl[1], hl[2], hl[3], socket_l],
+        halo,
+        lods: [lods[0], lods[1]],
+        far: false,
+        graph: false,
+    };
+    commands.entity(lods[1]).insert(Visibility::Hidden);
+    if let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) {
+        commands.entity(player).insert(AnimationGraphHandle(graph.handle.clone()));
+        rig.graph = true;
+    }
+    commands.entity(body).insert(rig);
+    commands.entity(body).insert(Springs::new(&data.springs, body, get, &parents, &transforms));
+    // The player's own body material, with her baked maps.
+    let look = parents.get(body).ok().and_then(|p| looks.get(p.parent()).ok());
+    if let Some(look) = look {
+        if let Some(src) = materials.first().and_then(|(_, h)| standard.get(h))
+            && let Some(mut m) = bodies.get_mut(&look.body)
+        {
+            m.base = src.clone();
+        }
+        for (e, _) in materials {
+            commands.entity(e).remove::<MeshMaterial3d<StandardMaterial>>().insert(MeshMaterial3d(look.body.clone()));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- each frame
+
+/// Health and halo left, summed.
+fn hp_total(v: &Vitals) -> f32 {
+    Zone::ALL.iter().map(|z| v.health.hp[*z] + v.halo.shield[*z]).sum()
+}
+
+/// Steps each body's animation and plays it: weights and times onto her AnimationPlayer, her LOD, and a dead body
+/// kept for `corpse_s` without its gun and halo.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+fn drive_rain(
+    mut commands: Commands,
+    time: Res<Time>,
+    data: Res<PlayerAnimData>,
+    game: Res<Data>,
+    model: Option<Res<RainModel>>,
+    camera: Query<&Transform, With<ViewCamera>>,
+    players: Query<
+        (&PlayerMove, &PlayerLook, &Vitals, Option<&PlayerWeapon>, &Children, Has<Controlled>),
+        With<PlayerVisual>,
+    >,
+    mut bodies: Query<(&ChildOf, &mut AnimState, &mut RainRig)>,
+    mut anim: Query<&mut AnimationPlayer>,
+    mut vis: Query<&mut Visibility>,
+    parts: Query<(), Or<(With<Body>, With<HeldGun>)>>,
+) {
+    let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) else { return };
+    let cam = camera.iter().next().map(|t| t.translation);
+    let tick = game.tick_dt();
+    for (child_of, mut state, mut rig) in &mut bodies {
+        let Ok((mv, look, vitals, weapon, children, mine)) = players.get(child_of.parent()) else { continue };
+        if !rig.graph {
+            commands.entity(rig.player).insert(AnimationGraphHandle(graph.handle.clone()));
+            rig.graph = true;
+        }
+        let m = &mv.0;
+        let input = AnimInput {
+            dt: time.delta_secs(),
+            yaw: look.yaw,
+            pitch: look.pitch,
+            mode: m.mode,
+            stance: m.stance,
+            sprinting: m.sprinting,
+            vel: m.vel,
+            dead: vitals.health.dead,
+            reload_left_s: weapon.and_then(|w| match w.0.action {
+                WeaponAction::Reloading { left, .. } => Some(left as f32 * tick),
+                _ => None,
+            }),
+            hp: hp_total(vitals),
+            mantle: m.mantle.map(|mm| mm.t / mm.duration.max(1e-3)),
+        };
+        state.step(&input, &data, &graph.durations);
+        if let Ok(mut player) = anim.get_mut(rig.player) {
+            for c in Clip::ALL {
+                let node = graph.nodes[c.i()];
+                let w = state.weight(c);
+                if w > 0.0 {
+                    let a = player.play(node);
+                    a.pause();
+                    a.set_weight(w);
+                    a.set_seek_time(state.time(c));
+                } else if player.is_playing_animation(node) {
+                    player.stop(node);
+                }
+            }
+        }
+        // The lighter mesh far away.
+        if let Some(cam) = cam {
+            let d = cam.distance(m.pos);
+            let far = if rig.far { d > data.lod1_m - data.lod_band_m } else { d > data.lod1_m + data.lod_band_m };
+            if far != rig.far {
+                rig.far = far;
+                for (k, e) in rig.lods.iter().enumerate() {
+                    if let Ok(mut v) = vis.get_mut(*e) {
+                        *v = if (k == 1) == far { Visibility::Inherited } else { Visibility::Hidden };
+                    }
+                }
+            }
+        }
+        // A dead body stays a while, without its gun and halo (`update_player_visuals` hides the dead).
+        if vitals.health.dead && !mine {
+            let shown = state.dead_s.is_some_and(|t| t < data.corpse_s);
+            if let Ok(mut v) = vis.get_mut(child_of.parent()) {
+                v.set_if_neq(if shown { Visibility::Inherited } else { Visibility::Hidden });
+            }
+        }
+        for c in children.iter().filter(|c| parts.contains(*c)) {
+            if let Ok(mut v) = vis.get_mut(c) {
+                v.set_if_neq(if vitals.health.dead { Visibility::Hidden } else { Visibility::Inherited });
+            }
+        }
+    }
+}
+
+/// After the animation, before transforms propagate: the hips and spine turned (legs to the move direction, the
+/// look's pitch), the upper body turned so the gun points along the look, then the halo on its socket (level) and the
+/// held gun in her hand.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+fn pose_rain(
+    data: Res<PlayerAnimData>,
+    players: Query<(&PlayerLook, &Children), With<PlayerVisual>>,
+    bodies: Query<(&ChildOf, &RainRig, &AnimState)>,
+    halos: Query<(), With<Body>>,
+    guns: Query<(), With<HeldGun>>,
+    tree: Query<&Children>,
+    grips: Query<&GunGrips>,
+    mut transforms: Query<&mut Transform>,
+) {
+    let aim = &data.aim;
+    for (child_of, rig, state) in &bodies {
+        let Ok((look, children)) = players.get(child_of.parent()) else { continue };
+        if state.dead_s.is_some() {
+            continue; // the death clip as it is; her gun and halo are hidden (`drive_rain`)
+        }
+        let pitch = look.pitch.clamp(-aim.max_pitch_deg.to_radians(), aim.max_pitch_deg.to_radians());
+        // 1. The legs' yaw and the look's pitch, down the chain.
+        let turns = bone_turns(state.legs_yaw, pitch, aim);
+        let mut parent = chain(&transforms, &rig.base).to_scale_rotation_translation().1;
+        for (k, e) in rig.spine.iter().enumerate() {
+            let Ok(mut t) = transforms.get_mut(*e) else { break };
+            t.rotation = turn_local(parent, t.rotation, turns[k]);
+            parent *= t.rotation;
+        }
+        // 2. The gun in her hands onto the look, shared over the spine.
+        let lock = state.lock(aim);
+        let upper = |transforms: &Query<&mut Transform>| {
+            chain(transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand))
+        };
+        if lock > 0.0 {
+            let hand = gun_in_socket(upper(&transforms).to_scale_rotation_translation().1);
+            let fix = gun_lock(hand, pitch, lock);
+            let mut parent =
+                chain(&transforms, rig.base.iter().chain(&rig.spine[..1])).to_scale_rotation_translation().1;
+            for (k, e) in rig.spine[1..4].iter().enumerate() {
+                let Ok(mut t) = transforms.get_mut(*e) else { break };
+                t.rotation = turn_local(parent, t.rotation, Quat::IDENTITY.slerp(fix, aim.lock_spine[k]));
+                parent *= t.rotation;
+            }
+        }
+        // 3. The halo, the gun and her hands on it.
+        let halo = chain(&transforms, rig.base.iter().chain(&rig.spine).chain([&rig.halo])).translation;
+        let (_, socket, hand_pos) = upper(&transforms).to_scale_rotation_translation();
+        let hand_rot = gun_in_socket(socket);
+        let mut held = None;
+        for c in children.iter() {
+            if halos.contains(c)
+                && let Ok(mut t) = transforms.get_mut(c)
+            {
+                *t = Transform::from_translation(Vec3::from(halo) - Vec3::Y * HALO_Y);
+            } else if guns.contains(c) {
+                held = Some(c);
+            }
+        }
+        let Some(gun) = held else { continue };
+        let Ok(gun_t) = transforms.get(gun).copied() else { continue };
+        // `update_player_visuals` turned it to the look, with the mag check's and dry fire's turns after.
+        let along = Quat::from_rotation_x(look.pitch);
+        let turns = along.inverse() * gun_t.rotation;
+        let rot = along.slerp(hand_rot, state.lowered) * turns;
+        // Its root (the gun's frame under the held gun) with where it wants hands, once measured.
+        let measured = tree.get(gun).ok().into_iter().flatten().find_map(|r| {
+            let g = *grips.get(*r).ok()?;
+            Some((transforms.get(*r).ok()?.compute_affine(), g))
+        });
+        let hold = &data.hold;
+        // The upper arms' parents (the clavicles) in her frame.
+        let base_r = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand[..1]));
+        let base_l = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l[..1]));
+        let right = ArmChain { upper: rig.hand[1], lower: rig.hand[2], hand: rig.hand[3], socket: rig.hand[4] };
+        let left = ArmChain { upper: rig.hand_l[1], lower: rig.hand_l[2], hand: rig.hand_l[3], socket: rig.hand_l[4] };
+        let (limb_r, limb_l) =
+            (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
+        let mut pos = hand_pos;
+        // A stock: its butt at her right shoulder, slid back if her left hand cannot reach the support grip.
+        if let (Some((root, g)), Some(r)) = (measured, limb_r)
+            && let Some(butt) = g.butt
+        {
+            let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket));
+            if let (Some(l), Some(limb)) = (g.left, limb_l) {
+                let grip = (Affine3A::from_rotation_translation(rot, at) * root).transform_point3(l.translation);
+                let over = grip.distance(limb.shoulder) - limb.reach() * hold.reach;
+                if over > 0.0 {
+                    at += rot * Vec3::Z * over.min(hold.max_slide_m);
+                }
+            }
+            pos = at.lerp(hand_pos, state.lowered);
+        }
+        if let Ok(mut t) = transforms.get_mut(gun) {
+            t.translation = pos;
+            t.rotation = rot;
+        }
+        let (Some((root, g)), Some(r), Some(l)) = (measured, limb_r, limb_l) else { continue };
+        let frame = Affine3A::from_rotation_translation(rot, pos) * root;
+        // The right hand on the grip (the gun's origin), the left on its support socket; elbows down.
+        reach(&mut transforms, base_r, &right, frame, r.elbow + Vec3::new(0.1, -0.3, 0.0), 1.0 - state.lowered, None);
+        let support =
+            g.left.map_or_else(|| Affine3A::from_translation(v3(hold.pistol_support)), |t| t.compute_affine());
+        let w = 1.0 - state.reload_share(&data);
+        reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w, None);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data() -> &'static PlayerAnimData {
+        PlayerAnimData::embedded()
+    }
+
+    /// Clip lengths like the export's (seconds).
+    fn durations() -> [f32; N] {
+        let mut d = [1.0; N];
+        for (c, s) in [
+            (Clip::Idle, 2.5),
+            (Clip::WalkF, 1.333),
+            (Clip::WalkB, 1.333),
+            (Clip::JogF, 0.933),
+            (Clip::JogB, 0.933),
+            (Clip::SprintF, 0.667),
+            (Clip::CrouchIdle, 2.933),
+            (Clip::CrouchF, 2.0),
+            (Clip::CrouchB, 2.0),
+            (Clip::JumpStart, 1.233),
+            (Clip::Fall, 2.5),
+            (Clip::Land, 1.267),
+            (Clip::Slide, 0.033),
+            (Clip::Death, 2.4),
+            (Clip::Reload, 1.8),
+            (Clip::Hit, 0.333),
+        ] {
+            d[c.i()] = s;
+        }
+        d
+    }
+
+    fn input() -> AnimInput {
+        AnimInput {
+            dt: 1.0 / 60.0,
+            yaw: 0.0,
+            pitch: 0.0,
+            mode: MoveMode::Ground,
+            stance: Stance::Stand,
+            sprinting: false,
+            vel: Vec3::ZERO,
+            dead: false,
+            reload_left_s: None,
+            hp: 400.0,
+            mantle: None,
+        }
+    }
+
+    /// Runs `secs` of frames with the same input.
+    fn run(s: &mut AnimState, i: &AnimInput, secs: f32) {
+        for _ in 0..(secs * 60.0).round() as usize {
+            s.step(i, data(), &durations());
+        }
+    }
+
+    /// Velocity `speed` m/s toward `deg` degrees from where she looks (0 ahead, 90 her right) at yaw `yaw`.
+    fn moving(yaw: f32, deg: f32, speed: f32) -> Vec3 {
+        let local = Vec3::new(deg.to_radians().sin(), 0.0, -deg.to_radians().cos()) * speed;
+        Quat::from_rotation_y(yaw) * local
+    }
+
+    /// The clip with the most weight.
+    fn top(s: &AnimState) -> Clip {
+        *Clip::ALL.iter().max_by(|a, b| s.weight(**a).total_cmp(&s.weight(**b))).unwrap()
+    }
+
+    #[test]
+    fn the_data_file_parses_with_sane_numbers() {
+        let d = data();
+        assert_eq!(*d, ron::from_str::<PlayerAnimData>(EMBEDDED).unwrap());
+        let l = d.loops;
+        assert!(0.0 < l.crouch_mps && l.walk_mps < l.jog_mps && l.jog_mps < l.sprint_mps, "{l:?}");
+        assert!(d.idle_mps < d.moving_mps && d.back_leave_deg < 90.0 && d.back_enter_deg > 90.0);
+        let a = d.aim;
+        let pitch: f32 = a.pitch_spine.iter().sum::<f32>() + a.pitch_neck + a.pitch_head;
+        assert!((pitch - 1.0).abs() < 0.05, "the pitch shares sum to about 1: {pitch}");
+        assert!((a.lock_spine.iter().sum::<f32>() - 1.0).abs() < 1e-4, "the lock's shares sum to 1");
+        assert!((0.0..=1.0).contains(&a.lock) && d.corpse_s > 0.0 && d.lod1_m > d.lod_band_m);
+        assert_eq!(d.model, "characters/rain/rain.glb");
+    }
+
+    /// Still: idle. Walking pace: mostly the walk; jog pace: mostly the jog; sprinting: the sprint; crouched: the crouch
+    /// loops; the backward cycles when backing up.
+    #[test]
+    fn the_clip_follows_the_movement() {
+        let mut s = AnimState::default();
+        run(&mut s, &input(), 0.5);
+        assert_eq!(top(&s), Clip::Idle);
+        let speed = |v: f32, deg: f32| AnimInput { vel: moving(0.0, deg, v), ..input() };
+        run(&mut s, &speed(1.2, 0.0), 0.6);
+        assert_eq!(top(&s), Clip::WalkF);
+        run(&mut s, &speed(4.8, 0.0), 0.6);
+        assert_eq!(top(&s), Clip::JogF, "{:?}", s.weights);
+        run(&mut s, &AnimInput { sprinting: true, ..speed(7.0, 0.0) }, 0.6);
+        assert_eq!(top(&s), Clip::SprintF);
+        run(&mut s, &speed(4.08, 180.0), 0.6);
+        assert_eq!(top(&s), Clip::JogB, "backing up: {:?}", s.weights);
+        assert!(s.backward);
+        let crouched = |v: f32, deg: f32| AnimInput { stance: Stance::Crouch, ..speed(v, deg) };
+        run(&mut s, &crouched(0.0, 0.0), 0.6);
+        assert_eq!(top(&s), Clip::CrouchIdle);
+        run(&mut s, &crouched(2.4, 0.0), 0.6);
+        assert_eq!(top(&s), Clip::CrouchF);
+        // Weights stay a blend: never negative, the base layer sums to 1 once settled.
+        let base: f32 = Clip::ALL.iter().filter(|c| !c.upper_body()).map(|c| s.weight(*c)).sum();
+        assert!((base - 1.0).abs() < 0.02, "{base}");
+        assert!(s.weights.iter().all(|w| *w >= 0.0));
+    }
+
+    /// The air, a slide, a mantle, the landing and death each have their clip.
+    #[test]
+    fn jumps_slides_landings_and_death() {
+        let mut s = AnimState::default();
+        run(&mut s, &input(), 0.3);
+        let jump = AnimInput { mode: MoveMode::Air, vel: Vec3::new(0.0, 6.0, 0.0), ..input() };
+        run(&mut s, &jump, 0.3);
+        assert_eq!(top(&s), Clip::JumpStart);
+        assert!(s.time(Clip::JumpStart) > 0.0, "the take-off plays from the jump");
+        run(&mut s, &AnimInput { vel: Vec3::new(0.0, -8.0, 0.0), ..jump }, 0.5);
+        assert_eq!(top(&s), Clip::Fall, "falling");
+        run(&mut s, &input(), 0.15);
+        assert_eq!(top(&s), Clip::Land, "landing after a real fall");
+        run(&mut s, &input(), 2.0);
+        assert_eq!(top(&s), Clip::Idle, "and back to standing");
+        run(&mut s, &AnimInput { mode: MoveMode::Jetpack, ..input() }, 0.4);
+        assert_eq!(top(&s), Clip::Fall, "the jetpack hangs in the fall pose");
+        run(
+            &mut s,
+            &AnimInput { mode: MoveMode::Slide, stance: Stance::Slide, vel: Vec3::NEG_Z * 9.0, ..input() },
+            0.4,
+        );
+        assert_eq!(top(&s), Clip::Slide);
+        run(&mut s, &AnimInput { dead: true, ..input() }, 0.5);
+        assert_eq!(top(&s), Clip::Death);
+        assert!((s.time(Clip::Death) - 0.5).abs() < 0.05, "the death clip plays from the death");
+        assert!(s.dead_s.is_some());
+        run(&mut s, &input(), 0.1);
+        assert!(s.dead_s.is_none(), "a respawn ends it");
+    }
+
+    /// A reload and a hit are upper-body layers: they come in over the legs' clip (which keeps its weight) and go
+    /// when they are done.
+    #[test]
+    fn reloads_and_hits_layer_over_the_legs() {
+        let d = data();
+        let mut s = AnimState::default();
+        let jog = AnimInput { vel: moving(0.0, 0.0, 4.8), ..input() };
+        run(&mut s, &jog, 0.5);
+        run(&mut s, &AnimInput { reload_left_s: Some(2.0), ..jog }, 0.5);
+        assert!(s.weight(Clip::Reload) > d.reload_weight * 0.9, "{:?}", s.weights);
+        assert!(s.weight(Clip::JogF) > 0.5, "the legs keep jogging");
+        let t = s.time(Clip::Reload);
+        assert!((t - 0.5 / 2.0 * 1.8).abs() < 0.05, "the clip runs over the reload's own time: {t}");
+        assert!(s.lowered > 0.9, "the gun follows the hands while reloading");
+        run(&mut s, &jog, 0.6);
+        assert!(s.weight(Clip::Reload) < 0.1, "faded out: {}", s.weight(Clip::Reload));
+        assert!(s.lowered < 0.1);
+        run(&mut s, &AnimInput { hp: 350.0, ..jog }, 0.1);
+        assert!(s.weight(Clip::Hit) > 0.5, "a drop in health or halo flinches");
+        run(&mut s, &AnimInput { hp: 350.0, ..jog }, 0.6);
+        assert!(s.weight(Clip::Hit) < 0.1, "for the flinch's length: {}", s.weight(Clip::Hit));
+        assert!(Clip::Reload.upper_body() && Clip::Hit.upper_body() && !Clip::JogF.upper_body());
+    }
+
+    /// No foot skating: a loop's cycle advances by run speed over its own stride, so the planted foot moves back at
+    /// exactly the run speed, at any speed the loadout gives.
+    #[test]
+    fn the_cycle_keeps_pace_with_the_run() {
+        let d = data();
+        let dur = durations();
+        for (v, sprint, clip) in [(4.8, false, Clip::JogF), (4.08, false, Clip::JogF), (7.0, true, Clip::SprintF)] {
+            let mut s = AnimState::default();
+            let i = AnimInput { vel: moving(0.0, 0.0, v), sprinting: sprint, ..input() };
+            run(&mut s, &i, 2.0);
+            let before = s.phase;
+            s.step(&i, d, &dur);
+            let advanced = (s.phase - before).rem_euclid(1.0);
+            // At the settled blend, cycles per second x stride per cycle = speed.
+            let stride: f32 = {
+                let (mut w, mut st) = (0.0, 0.0);
+                for c in Clip::ALL {
+                    if let Some(sp) = c.loop_speed(&d.loops) {
+                        w += s.weight(c);
+                        st += s.weight(c) * sp * dur[c.i()];
+                    }
+                }
+                st / w
+            };
+            let ground = advanced * 60.0 * stride;
+            assert!((ground - v).abs() < 0.05, "{clip:?} at {v}: the foot moves {ground} m/s");
+            assert!(s.weight(clip) > 0.5);
+        }
+    }
+
+    /// Strafing turns the legs to the move direction (the upper body is turned back by the spine turns); moving
+    /// back-left uses the backward cycle with the legs turned the other way.
+    #[test]
+    fn strafing_turns_the_legs() {
+        let mut s = AnimState::default();
+        run(&mut s, &AnimInput { vel: moving(0.3, 90.0, 4.8), yaw: 0.3, ..input() }, 1.0);
+        assert!((s.legs_yaw - 90f32.to_radians()).abs() < 0.05, "right strafe: {}", s.legs_yaw.to_degrees());
+        assert!(!s.backward);
+        run(&mut s, &AnimInput { vel: moving(0.3, -135.0, 4.0), yaw: 0.3, ..input() }, 1.0);
+        assert!(s.backward);
+        assert!((s.legs_yaw - 45f32.to_radians()).abs() < 0.05, "back-left: {}", s.legs_yaw.to_degrees());
+        // The spine's yaw shares undo the legs' turn: the chest faces the look.
+        let turns = bone_turns(s.legs_yaw, 0.0, &data().aim);
+        let chest = turns[0] * turns[1] * turns[2] * turns[3];
+        assert!((chest * Vec3::NEG_Z).abs_diff_eq(Vec3::NEG_Z, 1e-4), "{}", chest * Vec3::NEG_Z);
+    }
+
+    /// Standing still, small turns of the look leave the feet planted (the legs keep their world yaw); past the
+    /// threshold they step around to the look and the walk cycle plays in place meanwhile.
+    #[test]
+    fn turning_in_place_keeps_the_feet_planted() {
+        let d = data();
+        let mut s = AnimState::default();
+        run(&mut s, &input(), 0.2);
+        let start = d.legs.turn_start_deg.to_radians();
+        let mut yaw = 0.0;
+        for _ in 0..20 {
+            yaw += start * 0.9 / 20.0;
+            s.step(&AnimInput { yaw, ..input() }, d, &durations());
+            // the legs' world yaw = look yaw + legs_yaw stays where it was
+            assert!((yaw + s.legs_yaw).abs() < 1e-4, "feet turned: {}", (yaw + s.legs_yaw).to_degrees());
+        }
+        assert!(!s.turning);
+        yaw += start * 0.3;
+        s.step(&AnimInput { yaw, ..input() }, d, &durations());
+        assert!(s.turning, "past the threshold she steps around");
+        run(&mut s, &AnimInput { yaw, ..input() }, 0.1);
+        assert!(s.weight(Clip::WalkF) > 0.2, "stepping in place");
+        run(&mut s, &AnimInput { yaw, ..input() }, 1.0);
+        assert!(!s.turning && s.legs_yaw.abs() < 1e-4, "caught up with the look");
+        assert!(s.weight(Clip::WalkF) < 0.01);
+    }
+
+    /// The aim offset: the look's pitch shared down the spine, neck and head adds up to the pitch (the head looks
+    /// where she looks), and each bone's turn is made in her frame whatever its parent's rotation.
+    #[test]
+    fn the_look_bends_the_spine() {
+        let a = data().aim;
+        for pitch in [-1.0f32, -0.4, 0.0, 0.5, 1.2] {
+            let turns = bone_turns(0.0, pitch, &a);
+            let head = turns.iter().fold(Quat::IDENTITY, |acc, t| acc * *t);
+            let want = pitch.clamp(-a.max_pitch_deg.to_radians(), a.max_pitch_deg.to_radians());
+            let got = (head * Vec3::NEG_Z).y.asin();
+            assert!((got - want).abs() < 0.06, "pitch {pitch}: head at {got}");
+        }
+        // turn_local: turning a bone by T in her frame turns its model rotation by exactly T.
+        let parent = Quat::from_euler(EulerRot::YXZ, 0.7, -0.3, 0.2);
+        let local = Quat::from_euler(EulerRot::YXZ, -0.2, 0.4, 0.1);
+        let turn = Quat::from_rotation_x(0.3) * Quat::from_rotation_y(-0.5);
+        let after = parent * turn_local(parent, local, turn);
+        assert!(after.abs_diff_eq(turn * parent * local, 1e-5));
+    }
+
+    /// The gun lock turns the hands' gun onto the look exactly at full lock, and not at all at none.
+    #[test]
+    fn the_lock_points_the_gun_along_the_look() {
+        let hand = Quat::from_euler(EulerRot::YXZ, 0.3, -0.5, 0.2);
+        for pitch in [-0.8f32, 0.0, 0.6] {
+            let fix = gun_lock(hand, pitch, 1.0);
+            let ahead = fix * hand * Vec3::NEG_Z;
+            assert!(ahead.abs_diff_eq(Vec3::new(0.0, pitch.sin(), -pitch.cos()), 1e-4), "{pitch}: {ahead}");
+            assert!(gun_lock(hand, pitch, 0.0).abs_diff_eq(Quat::IDENTITY, 1e-6));
+        }
+        let mut s = AnimState::default();
+        assert!((s.lock(&data().aim) - data().aim.lock).abs() < 1e-6);
+        s.lowered = 1.0;
+        assert_eq!(s.lock(&data().aim), 0.0, "a lowered gun follows her hands");
+    }
+
+    /// A rig like hers in the world (glTF axes: +Y up, she faces +Z, under a scene root turned to face -Z): the
+    /// hips, spine, right arm with its grip socket pointing `hand_down` below level, and the halo socket.
+    fn rig_world(world: &mut World, pitch: f32, hand_down: f32) -> (Entity, Entity, Entity, RainRig) {
+        let mut at = |parent: Option<Entity>, t: Transform| {
+            let mut e = world.spawn(t);
+            if let Some(p) = parent {
+                e.insert(ChildOf(p));
+            }
+            e.id()
+        };
+        let player = at(None, Transform::default());
+        let body = at(Some(player), Transform::default());
+        let gun = at(Some(player), Transform::from_rotation(Quat::from_rotation_x(pitch)));
+        let scene = at(Some(player), Transform::from_rotation(face_ahead()));
+        let rig = at(Some(scene), Transform::default());
+        let root = at(Some(rig), Transform::default());
+        let mut parent = root;
+        let mut spine = [root; 6];
+        for (k, y) in [0.9, 0.12, 0.14, 0.14, 0.12, 0.1].into_iter().enumerate() {
+            parent = at(Some(parent), Transform::from_xyz(0.0, y, 0.0));
+            spine[k] = parent;
+        }
+        let mut hand = [root; 5];
+        let mut p = spine[3];
+        for (k, t) in [
+            Transform::from_xyz(-0.03, 0.05, 0.02),
+            Transform::from_xyz(-0.12, 0.0, 0.0),
+            Transform::from_xyz(0.0, -0.22, 0.05),
+            Transform::from_xyz(0.05, 0.0, 0.2),
+            // the grip socket in glTF's weapon axes: the muzzle along +Z (her front), `hand_down` below level
+            Transform::from_xyz(0.0, 0.0, 0.05).with_rotation(Quat::from_rotation_x(hand_down)),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            p = at(Some(p), t);
+            hand[k] = p;
+        }
+        let mut hand_l = [root; 5];
+        let mut p = spine[3];
+        for (k, t) in [
+            Transform::from_xyz(0.03, 0.05, 0.02),
+            Transform::from_xyz(0.12, 0.0, 0.0),
+            Transform::from_xyz(0.0, -0.22, 0.05),
+            Transform::from_xyz(-0.05, 0.0, 0.2),
+            Transform::from_xyz(0.0, 0.0, 0.05),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            p = at(Some(p), t);
+            hand_l[k] = p;
+        }
+        let halo = at(Some(spine[5]), Transform::from_xyz(0.0, 0.25, 0.0));
+        let lods = [at(Some(rig), Transform::default()), at(Some(rig), Transform::default())];
+        let r =
+            RainRig { player: rig, base: [scene, rig, root], spine, hand, hand_l, halo, lods, far: false, graph: true };
+        world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
+        world.entity_mut(body).insert(Body);
+        world.entity_mut(gun).insert(HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 });
+        world.entity_mut(scene).insert((RainBody, AnimState::default(), r.clone()));
+        (body, gun, scene, r)
+    }
+
+    /// The product of local transforms along a list of entities.
+    fn model(world: &World, chain: &[Entity]) -> Affine3A {
+        chain.iter().fold(Affine3A::IDENTITY, |acc, e| acc * world.get::<Transform>(*e).unwrap().compute_affine())
+    }
+
+    /// After the animation: the held gun sits in her grip socket pointing along the look, the halo's holder puts the
+    /// arcs on her halo socket, and the gun lock turns her upper body so the gun in her hands points (most of the
+    /// way) where she looks.
+    #[test]
+    fn the_gun_and_halo_ride_her_sockets() {
+        use bevy::ecs::system::RunSystemOnce;
+        let pitch = 0.3f32;
+        let mut world = World::new();
+        world.insert_resource(data().clone());
+        let (body, gun, _, rig) = rig_world(&mut world, pitch, 0.5);
+        let ahead = |w: &World| {
+            let hand = model(w, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat());
+            gun_in_socket(hand.to_scale_rotation_translation().1) * Vec3::NEG_Z
+        };
+        let look = Vec3::new(0.0, pitch.sin(), -pitch.cos());
+        let before = ahead(&world).angle_between(look);
+        world.run_system_once(pose_rain).unwrap();
+        let after = ahead(&world).angle_between(look);
+        let lock = data().aim.lock;
+        assert!(before > 0.4 && after < before * (1.0 - lock) + 0.02, "the lock: {before} -> {after}");
+        let hand = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat());
+        let g = world.get::<Transform>(gun).unwrap();
+        assert!(g.translation.abs_diff_eq(Vec3::from(hand.translation), 1e-5), "the grip in her hand");
+        assert!((g.rotation * Vec3::NEG_Z).abs_diff_eq(look, 1e-5), "the gun along the look");
+        let halo = model(&world, &[&rig.base[..], &rig.spine[..], &[rig.halo][..]].concat()).translation;
+        let b = world.get::<Transform>(body).unwrap();
+        assert!((b.translation + Vec3::Y * HALO_Y).abs_diff_eq(Vec3::from(halo), 1e-5), "the arcs on her halo socket");
+        assert_eq!(b.rotation, Quat::IDENTITY, "the halo stays level");
+        assert!(halo.y > 1.4, "over her head: {halo}");
+    }
+
+    /// With a measured gun (a stock and a support grip), the butt rests at her shoulder pocket (slid straight back
+    /// along the bore when her left arm is short), her right hand's socket is on the grip and her left hand's on the
+    /// support grip, whatever the gun's length.
+    #[test]
+    fn her_hands_hold_a_measured_gun() {
+        use bevy::ecs::system::RunSystemOnce;
+        let pitch = 0.2f32;
+        for support in [0.12f32, 0.2] {
+            let mut world = World::new();
+            world.insert_resource(data().clone());
+            let (_, gun, _, rig) = rig_world(&mut world, pitch, 0.0);
+            let butt = Vec3::new(0.0, 0.01, -0.28);
+            let grips = GunGrips {
+                left: Some(Transform::from_xyz(0.0, -0.02, support)),
+                butt: Some(butt),
+                mag: Some(Vec3::new(0.0, 0.0, 0.15)),
+            };
+            let root = world.spawn((grips, Transform::from_rotation(face_ahead()), ChildOf(gun))).id();
+            world.run_system_once(pose_rain).unwrap();
+            // her shoulder joint where the spine turns left it (the arm's IK turns about it)
+            let shoulder =
+                Vec3::from(model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..2]].concat()).translation);
+            let held = model(&world, &[gun, root]);
+            let rot = world.get::<Transform>(gun).unwrap().rotation;
+            let pocket = shoulder + rot * v3(data().hold.pocket);
+            let back = held.transform_point3(butt) - pocket;
+            let slide = back.dot(rot * Vec3::Z);
+            assert!((back - rot * Vec3::Z * slide).length() < 1e-4, "{support}: the butt on the bore line: {back}");
+            assert!((-1e-4..=data().hold.max_slide_m + 1e-4).contains(&slide), "{support}: slid {slide}");
+            let hand_r = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat());
+            assert!(
+                Vec3::from(hand_r.translation).distance(held.translation.into()) < 2e-3,
+                "{support}: right on the grip"
+            );
+            let hand_l = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand_l[..]].concat());
+            let want = held.transform_point3(Vec3::new(0.0, -0.02, support));
+            assert!(Vec3::from(hand_l.translation).distance(want) < 2e-3, "{support}: left on the support");
+        }
+    }
+
+    /// The seat puts the butt at the pocket.
+    #[test]
+    fn the_seat_puts_the_butt_at_the_pocket() {
+        let (shoulder, rot) = (Vec3::new(0.15, 1.3, 0.0), Quat::from_euler(EulerRot::YXZ, 0.3, 0.2, 0.05));
+        let root = Affine3A::from_quat(face_ahead());
+        let (butt, pocket) = (Vec3::new(0.0, 0.02, -0.27), Vec3::new(-0.04, -0.03, -0.02));
+        let at = seat(shoulder, rot, root, butt, pocket);
+        let placed = Affine3A::from_rotation_translation(rot, at) * root;
+        assert!(placed.transform_point3(butt).abs_diff_eq(shoulder + rot * pocket, 1e-5));
+    }
+
+    /// The GLB's JSON and binary chunks (None for an unfetched Git LFS pointer).
+    fn glb() -> Option<(serde_json::Value, Vec<u8>)> {
+        let path = assets_root().join(&data().model);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if is_lfs_pointer(&bytes) {
+            eprintln!("{} is a Git LFS pointer; skipped", path.display());
+            return None;
+        }
+        assert_eq!(&bytes[0..4], b"glTF");
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
+        let bin = bytes[20 + len + 8..].to_vec();
+        Some((json, bin))
+    }
+
+    /// The first value of a float accessor.
+    fn first(json: &serde_json::Value, bin: &[u8], accessor: usize, n: usize) -> Vec<f32> {
+        let a = &json["accessors"][accessor];
+        let view = &json["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+        assert_eq!(a["componentType"], 5126, "float data");
+        let at = view["byteOffset"].as_u64().unwrap_or(0) as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
+        (0..n).map(|i| f32::from_le_bytes(bin[at + 4 * i..at + 4 * i + 4].try_into().unwrap())).collect()
+    }
+
+    /// The whole pipeline: in the exported Idle clip's first frame, the gun in her right-hand socket (turned like
+    /// the scene) points ahead, and its grip is in front of her chest on her right, so the axis convention, the hold
+    /// and the export agree.
+    #[test]
+    fn the_exported_idle_holds_the_gun_ahead() {
+        let Some((json, bin)) = glb() else { return };
+        let nodes = json["nodes"].as_array().unwrap();
+        let index = |n: &str| nodes.iter().position(|x| x["name"] == n).unwrap_or_else(|| panic!("node {n}"));
+        let mut trs: Vec<Transform> = nodes
+            .iter()
+            .map(|n| {
+                let v = |k: &str, d: &[f32]| -> Vec<f32> {
+                    n[k].as_array().map_or(d.to_vec(), |a| a.iter().map(|x| x.as_f64().unwrap() as f32).collect())
+                };
+                let (t, r, s) =
+                    (v("translation", &[0.0; 3]), v("rotation", &[0.0, 0.0, 0.0, 1.0]), v("scale", &[1.0; 3]));
+                Transform {
+                    translation: Vec3::new(t[0], t[1], t[2]),
+                    rotation: Quat::from_xyzw(r[0], r[1], r[2], r[3]),
+                    scale: Vec3::new(s[0], s[1], s[2]),
+                }
+            })
+            .collect();
+        let idle = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == "Idle").unwrap();
+        for c in idle["channels"].as_array().unwrap() {
+            let node = c["target"]["node"].as_u64().unwrap() as usize;
+            let out = idle["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
+            match c["target"]["path"].as_str().unwrap() {
+                "translation" => trs[node].translation = Vec3::from_slice(&first(&json, &bin, out, 3)),
+                "rotation" => trs[node].rotation = Quat::from_slice(&first(&json, &bin, out, 4)).normalize(),
+                "scale" => trs[node].scale = Vec3::from_slice(&first(&json, &bin, out, 3)),
+                _ => {}
+            }
+        }
+        let path = [RIG_ROOT, "root", "pelvis", "spine_01", "spine_02", "spine_03"]
+            .into_iter()
+            .chain(HAND_R)
+            .chain([SOCKET_HAND_R]);
+        let socket = path.fold(Affine3A::from_quat(face_ahead()), |acc, n| acc * trs[index(n)].compute_affine());
+        let (_, rot, grip) = socket.to_scale_rotation_translation();
+        let ahead = gun_in_socket(rot) * Vec3::NEG_Z;
+        assert!(ahead.angle_between(Vec3::NEG_Z) < 12f32.to_radians(), "the gun points {ahead}");
+        assert!(grip.z < -0.08 && (1.0..1.4).contains(&grip.y) && (-0.05..0.25).contains(&grip.x), "grip at {grip}");
+    }
+
+    /// The mask group's targets are the GLB's node paths: from the scene's top down to each bone.
+    #[test]
+    fn node_paths_run_from_the_top() {
+        let parents: HashMap<String, String> = [("root", "RAIN_Rig"), ("pelvis", "root"), ("thigh_l", "pelvis")]
+            .into_iter()
+            .map(|(c, p)| (c.to_string(), p.to_string()))
+            .collect();
+        assert_eq!(node_path(&parents, "thigh_l"), ["RAIN_Rig", "root", "pelvis", "thigh_l"]);
+        assert_eq!(node_path(&parents, "RAIN_Rig"), ["RAIN_Rig"]);
+        assert!(is_lfs_pointer(b"version https://git-lfs.github.com/spec/v1\noid sha256:00"));
+        assert!(!is_lfs_pointer(b"glTF\x02\x00\x00\x00"));
+    }
+
+    /// The exported GLB has every clip, bone and socket the game uses, with UE5 mannequin bone names (skipped where
+    /// the file is an unfetched Git LFS pointer).
+    #[test]
+    fn the_glb_has_the_clips_bones_and_sockets() {
+        let Some((json, _)) = glb() else { return };
+        let names = |key: &str| -> Vec<String> {
+            json[key].as_array().unwrap().iter().filter_map(|n| n["name"].as_str().map(str::to_string)).collect()
+        };
+        let anims = names("animations");
+        for c in Clip::ALL {
+            assert!(anims.iter().any(|a| a == c.name()), "clip {} in {anims:?}", c.name());
+        }
+        let nodes = names("nodes");
+        let ue5 = [
+            "root",
+            "spine_01",
+            "neck_01",
+            "clavicle_l",
+            "upperarm_r",
+            "lowerarm_l",
+            "hand_r",
+            "thigh_l",
+            "calf_r",
+            "foot_l",
+            "ball_r",
+            "index_01_l",
+            "thumb_03_r",
+        ];
+        for n in SPINE.iter().chain(&HAND_R).chain(&LOWER_BODY).chain(&LODS).chain(&ue5).copied().chain([
+            RIG_ROOT,
+            SOCKET_HALO,
+            SOCKET_HAND_R,
+            SOCKET_HAND_L,
+        ]) {
+            assert!(nodes.iter().any(|x| x == n), "node {n}");
+        }
+        assert_eq!(json["skins"].as_array().unwrap().len(), 1, "one skeleton for both LODs");
+    }
+}

@@ -1,0 +1,74 @@
+{
+  "WREN_SOCKET_Optic": {
+    "location": [
+      0.0,
+      0.0025,
+      0.0385
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WREN_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.005,
+      0.003
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WREN_SOCKET_Side_R": {
+    "location": [
+      -0.0213,
+      -0.173,
+      0.001
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WREN_SOCKET_Side_L": {
+    "location": [
+      0.0213,
+      -0.173,
+      0.001
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WREN_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.2,
+      0.028
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "WREN_SOCKET_LeftHand": {
+    "location": [
+      0.017,
+      0.004,
+      -0.05
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

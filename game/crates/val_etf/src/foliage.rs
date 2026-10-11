@@ -212,8 +212,9 @@ fn wave_number(w: &WindData) -> f32 {
 
 /// The card atlases (reserved handles, filled with mips once loaded) and the hedge card material.
 #[derive(Resource)]
-struct FoliageAssets {
-    hedge: Handle<FoliageMaterial>,
+pub(crate) struct FoliageAssets {
+    /// The hedge leaf-card material; the extraction map's near trees draw their leaf cards with it too.
+    pub(crate) hedge: Handle<FoliageMaterial>,
     pending: Vec<PendingImage>,
 }
 
@@ -791,16 +792,11 @@ fn build_foliage(
         m.extension.params = hedge_uniform(&data);
     }
     let play = play_area(&level, 2.0);
-    let solids: Vec<&Brush> = level
-        .world
-        .brushes
-        .iter()
-        .filter(|b| {
-            matches!(b.kind, BrushKind::Solid | BrushKind::SolidNonWalkable)
-                && b.look != Look::Invisible
-                && b.ramp.is_none()
-        })
-        .collect();
+    let solid = |b: &Brush| {
+        matches!(b.kind, BrushKind::Solid | BrushKind::SolidNonWalkable)
+            && b.look != Look::Invisible
+            && b.ramp.is_none()
+    };
 
     // Hedges.
     let h = &data.hedge;
@@ -847,7 +843,13 @@ fn build_foliage(
             perceptual_roughness: 0.95,
             ..default()
         });
-        let max_eye = if level.name == vetf_sim::maps::showhome_v3::FULL_MAP_ID { 42. } else { MAX_EYE };
+        let max_eye = if level.name == vetf_sim::maps::showhome_v3::FULL_MAP_ID
+            || crate::extraction::is_extraction(&level.name)
+        {
+            42.
+        } else {
+            MAX_EYE
+        };
         for (k, (min, max, matrix, multiplier, tint)) in envelopes.into_iter().enumerate() {
             if multiplier < 0. {
                 continue;
@@ -857,8 +859,7 @@ fn build_foliage(
                 let p = matrix.transform_point3(p);
                 let n = matrix.transform_vector3(n).normalize_or_zero();
                 let probe = p + n * 0.15;
-                faces_play_area(p, n, play, max_eye)
-                    && !solids.iter().any(|b| probe.cmpgt(b.min).all() && probe.cmplt(b.max).all())
+                faces_play_area(p, n, play, max_eye) && !level.world.any_aabb_contains(probe, solid)
             };
             let shell = hedge_shell(min, max, centre, h, density * multiplier, k as u64, visible);
             cards += shell.cards();

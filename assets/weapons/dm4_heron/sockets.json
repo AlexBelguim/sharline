@@ -1,0 +1,98 @@
+{
+  "HERON_SOCKET_Optic": {
+    "location": [
+      0.0,
+      -0.077,
+      0.0915
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Stock": {
+    "location": [
+      0.0,
+      0.064,
+      0.052
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Mag": {
+    "location": [
+      0.0,
+      -0.152,
+      0.012
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Under": {
+    "location": [
+      0.0,
+      -0.397,
+      0.0165
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Side_R": {
+    "location": [
+      -0.0275,
+      -0.502,
+      0.052
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Side_L": {
+    "location": [
+      0.0275,
+      -0.502,
+      0.052
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_Muzzle": {
+    "location": [
+      0.0,
+      -0.775,
+      0.052
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  },
+  "HERON_SOCKET_LeftHand": {
+    "location": [
+      0.0,
+      -0.397,
+      0.0165
+    ],
+    "rotation_deg": [
+      0,
+      0,
+      0
+    ]
+  }
+}

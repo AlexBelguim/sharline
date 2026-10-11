@@ -1,0 +1,586 @@
+"""Blender side of the extraction map build: the static kit GLB and the review renders.
+
+    blender -b --factory-startup -P blender_build.py -- --export
+    blender -b --factory-startup -P blender_build.py -- --render [view ...] [--samples N] [--res W H]
+
+--export: reads _work/static_meshes.npz (build_map_data.py), makes one object per chunk / material bucket with the
+          kit materials (custom property `phys`), exports game/assets/maps/extraction/kit/static.glb and points its
+          images at ../textures/<name>.png instead of embedding them (the game and the renders share one copy), and
+          saves extraction_static.blend next to the sources.
+--render: rebuilds the same scene plus the terrain (2 m grid, the game's land-cover families and tints) and the
+          trees (tree_kit.glb as collection instances: LOD0 near the camera, LOD1 elsewhere), lights it like the game
+          (sun azimuth 188, elevation 48, the Showhome v3 sky) and renders the review views into ../renders/.
+Views: aerial, fields, river, highway, forest, overpass (or `all`).
+"""
+import json
+import math
+import os
+import struct
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
+GAME = os.path.join(ROOT, "game", "assets", "maps", "extraction")
+TEX = os.path.join(GAME, "textures")
+WORK = os.path.join(HERE, "..", "_work")
+RENDERS = os.path.join(HERE, "..", "renders")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+sys.path.insert(0, HERE)
+
+# The kit materials (kept in step with build_map_data.MATERIALS; imported from there would pull in scipy).
+MATS = {
+    "Asphalt": ((0.62, 0.62, 0.64), "asphalt", 4.0, 0.85, 0.0, "asphalt"),
+    "AsphaltDark": ((0.42, 0.42, 0.45), "asphalt", 4.0, 0.85, 0.0, "asphalt"),
+    "Gravel": ((0.95, 0.92, 0.86), "gravel_compacted", 2.0, 0.9, 0.0, "gravel"),
+    "Dirt": ((0.92, 0.86, 0.78), "worn_dirt", 2.0, 0.95, 0.0, "soil"),
+    "Paving": ((0.9, 0.88, 0.85), "paving_slabs", 2.4, 0.8, 0.0, "paving"),
+    "Kerb": ((0.85, 0.85, 0.83), "kerb_concrete", 2.0, 0.8, 0.0, "concrete"),
+    "Marking": ((1.0, 1.0, 1.0), "road_markings", 2.0, 0.7, 0.0, "asphalt"),
+    "Concrete": ((0.66, 0.66, 0.64), "greybox_grid", 4.0, 0.85, 0.0, "concrete"),
+    "ConcreteDark": ((0.44, 0.44, 0.43), "greybox_grid", 4.0, 0.85, 0.0, "concrete"),
+    "Wall": ((0.80, 0.76, 0.70), "greybox_grid", 4.0, 0.85, 0.0, "concrete"),
+    "Brick": ((0.55, 0.30, 0.22), "greybox_grid", 4.0, 0.85, 0.0, "brick"),
+    "Roof": ((0.30, 0.22, 0.20), "greybox_grid", 4.0, 0.8, 0.0, "concrete"),
+    "Metal": ((0.38, 0.44, 0.50), "greybox_grid", 4.0, 0.55, 0.3, "metal_heavy"),
+    "MetalDark": ((0.16, 0.17, 0.19), None, 1.0, 0.6, 0.4, "metal_heavy"),
+    "Wood": ((0.42, 0.30, 0.20), "greybox_grid", 4.0, 0.85, 0.0, "wood_thick"),
+    "Tank": ((0.86, 0.86, 0.82), "greybox_grid", 4.0, 0.7, 0.0, "concrete"),
+    "Accent": ((0.85, 0.55, 0.15), "greybox_grid", 4.0, 0.7, 0.0, "metal_heavy"),
+    "CarWhite": ((0.80, 0.80, 0.78), None, 1.0, 0.45, 0.2, "sheet_metal"),
+    "CarRed": ((0.55, 0.12, 0.10), None, 1.0, 0.45, 0.2, "sheet_metal"),
+    "CarBlue": ((0.14, 0.24, 0.42), None, 1.0, 0.45, 0.2, "sheet_metal"),
+    "CarRust": ((0.36, 0.22, 0.14), None, 1.0, 0.7, 0.1, "sheet_metal"),
+    "Hay": ((0.78, 0.64, 0.34), None, 1.0, 0.95, 0.0, "foliage_dense"),
+    "Water": ((0.10, 0.20, 0.20), None, 1.0, 0.06, 0.0, "water"),
+    "Glass": ((0.55, 0.70, 0.78), None, 1.0, 0.1, 0.0, "glass"),
+    "Lawn": ((0.80, 0.90, 0.62), "grass_lawn", 2.0, 0.92, 0.0, "grass"),
+    "Hedge": ((0.16, 0.26, 0.12), None, 1.0, 0.9, 0.0, "foliage_dense"),
+    "Clad": ((0.60, 0.62, 0.50), "greybox_grid", 4.0, 0.85, 0.0, "cladding"),
+}
+
+
+def image(name):
+    path = os.path.join(TEX, name + ".png")
+    if not os.path.exists(path):
+        return None
+    im = bpy.data.images.load(path, check_existing=True)
+    im.name = name
+    return im
+
+
+def kit_material(name):
+    col, tex, rep, rough, metal, phys = MATS[name]
+    m = bpy.data.materials.new("M_X_" + name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    im = image(tex) if tex else None
+    if im:
+        ti = nt.nodes.new("ShaderNodeTexImage")
+        ti.image = im
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[7].default_value = (*col, 1.0)
+        nt.links.new(ti.outputs["Color"], mix.inputs[6])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        nim = image(tex + "_normal")
+        if nim:
+            nim.colorspace_settings.name = "Non-Color"
+            tn = nt.nodes.new("ShaderNodeTexImage")
+            tn.image = nim
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.inputs["Strength"].default_value = 0.7
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    else:
+        bsdf.inputs["Base Color"].default_value = (*col, 1.0)
+    if name == "Glass":
+        bsdf.inputs["Alpha"].default_value = 0.35
+    m["phys"] = phys
+    m["repeat_m"] = rep
+    return m
+
+
+def static_objects():
+    data = np.load(os.path.join(WORK, "static_meshes.npz"))
+    mats = {}
+    coll = bpy.data.collections.new("STATIC")
+    bpy.context.scene.collection.children.link(coll)
+    objs = []
+    for name in data["__names__"]:
+        name = str(name)
+        mat = name.split("_", 3)[3]
+        if mat not in mats:
+            mats[mat] = kit_material(mat)
+        v = data[name + "|v"]
+        n = data[name + "|n"]
+        uv = data[name + "|uv"]
+        f = data[name + "|f"]
+        me = bpy.data.meshes.new(name)
+        me.vertices.add(len(v))
+        me.vertices.foreach_set("co", v.ravel())
+        me.loops.add(f.size)
+        me.loops.foreach_set("vertex_index", f.ravel())
+        me.polygons.add(len(f))
+        me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3, dtype=np.int32))
+        me.update(calc_edges=True)
+        layer = me.uv_layers.new(name="UVMap")
+        layer.data.foreach_set("uv", uv[f.ravel()].ravel())
+        me.normals_split_custom_set_from_vertices(n.tolist())
+        me.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
+        me.materials.append(mats[mat])
+        ob = bpy.data.objects.new(name, me)
+        coll.objects.link(ob)
+        objs.append(ob)
+    return objs
+
+
+def externalize(path, rel_dir):
+    """Rewrite a GLB so its images are external files `<rel_dir>/<image name>.png` (already on disk), dropping the
+    embedded copies."""
+    raw = open(path, "rb").read()
+    off = 12
+    chunks = {}
+    while off < len(raw):
+        n, t = struct.unpack_from("<II", raw, off)
+        chunks[t] = raw[off + 8:off + 8 + n]
+        off += 8 + n
+    j = json.loads(chunks[0x4E4F534A])
+    buf = chunks.get(0x004E4942, b"")
+    drop = set()
+    for im in j.get("images", []):
+        if "bufferView" in im:
+            drop.add(im.pop("bufferView"))
+            im.pop("mimeType", None)
+            im["uri"] = f"{rel_dir}/{im['name']}.png"
+    if drop:
+        new = bytearray()
+        views, remap = [], {}
+        for i, v in enumerate(j["bufferViews"]):
+            if i in drop:
+                continue
+            new.extend(b"\0" * ((-len(new)) % 4))
+            o = len(new)
+            new.extend(buf[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]])
+            remap[i] = len(views)
+            views.append(dict(v, buffer=0, byteOffset=o))
+        for a in j.get("accessors", []):
+            if "bufferView" in a:
+                a["bufferView"] = remap[a["bufferView"]]
+        j["bufferViews"] = views
+        j["buffers"] = [{"byteLength": len(new)}]
+        buf = bytes(new)
+    js = json.dumps(j, separators=(",", ":")).encode()
+    js += b" " * ((-len(js)) % 4)
+    buf += b"\0" * ((-len(buf)) % 4)
+    body = struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(buf), 0x004E4942) + buf
+    open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
+
+
+def export(objs):
+    out = os.path.join(GAME, "kit", "static.glb")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_yup=True,
+                              export_normals=True, export_tangents=False, export_extras=True,
+                              export_image_format="AUTO", export_materials="EXPORT")
+    externalize(out, "../textures")
+    print("wrote", out, os.path.getsize(out) // 1024, "KiB")
+
+
+# ------------------------------------------------------------------ terrain (renders only; the game builds its own)
+def terrain_object(step=2):
+    T = json.load(open(os.path.join(GAME, "terrain", "terrain.json"), encoding="utf-8"))
+    nx, ny = T["nx"], T["ny"]
+    x0, y0 = T["origin"]
+    enc = T["height"]
+    raw = np.fromfile(os.path.join(GAME, "terrain", "height.bin"), "<u2").reshape(ny, nx)
+    cover = np.fromfile(os.path.join(GAME, "terrain", "cover.bin"), "u1").reshape(ny - 1, nx - 1)
+    H = enc["offset_m"] + raw.astype(np.float64) * enc["scale_m"]
+    hole = raw == enc["hole"]
+    xs = np.arange(0, nx, step)
+    ys = np.arange(0, ny, step)
+    sx, sy = len(xs), len(ys)
+    Hs = H[np.ix_(ys, xs)]
+    Hs[hole[np.ix_(ys, xs)]] = -6.0
+    X, Y = np.meshgrid(x0 + xs * T["cell_m"], y0 + ys * T["cell_m"])
+    verts = np.column_stack([X.ravel(), Y.ravel(), Hs.ravel()])
+    # quads (j, i) -> two triangles split SW-NE, as the game
+    jj, ii = np.meshgrid(np.arange(sy - 1), np.arange(sx - 1), indexing="ij")
+    v00 = (jj * sx + ii).ravel()
+    v10 = v00 + 1
+    v01 = v00 + sx
+    v11 = v01 + 1
+    tris = np.concatenate([np.stack([v00, v10, v11], 1), np.stack([v00, v11, v01], 1)])
+    # class at each quad centre (from the 1 m cover), drop quads fully in holes
+    cq = cover[np.minimum(ys[:-1, None] + step // 2, ny - 2), np.minimum(xs[None, :-1] + step // 2, nx - 2)].ravel()
+    hq = (hole[np.ix_(ys[:-1], xs[:-1])] | hole[np.ix_(ys[:-1], xs[1:])] | hole[np.ix_(ys[1:], xs[:-1])]
+          | hole[np.ix_(ys[1:], xs[1:])]).ravel()
+    cq2 = np.concatenate([cq, cq])
+    keep = ~np.concatenate([hq, hq])
+    tris = tris[keep]
+    cq2 = cq2[keep]
+    classes = {c["id"]: c for c in T["classes"]}
+    fams = [f["id"] for f in T["families"]]
+    slot_keys = []
+    for f in T["families"]:
+        for row in ((False, True) if f["rows"] else (False,)):
+            slot_keys.append((f["id"], row))
+    slot_of = {k: i for i, k in enumerate(slot_keys)}
+    lut = np.zeros(256, int)
+    tint = np.ones((256, 3))
+    for c in range(256):
+        k = c & 0x1F
+        if k not in classes:
+            continue
+        fam = classes[k]["family"]
+        rows = next(f for f in T["families"] if f["id"] == fam)["rows"]
+        lut[c] = slot_of[(fam, bool(c & 0x80) and rows)]
+        tint[c] = classes[k]["tint"]
+    mi = lut[cq2]
+    # per-vertex tint: the class of the quad up-right of each vertex
+    cv = cover[np.minimum(ys, ny - 2)[:, None], np.minimum(xs, nx - 2)[None, :]].ravel()
+    vcol = np.column_stack([tint[cv], np.ones(len(cv))])
+    noise = 0.92 + 0.08 * np.sin(verts[:, 0] * 0.05 + np.cos(verts[:, 1] * 0.043) * 3.0)
+    vcol[:, :3] *= noise[:, None]
+    me = bpy.data.meshes.new("Terrain")
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set("co", verts.ravel())
+    me.loops.add(tris.size)
+    me.loops.foreach_set("vertex_index", tris.ravel())
+    me.polygons.add(len(tris))
+    me.polygons.foreach_set("loop_start", np.arange(0, tris.size, 3, dtype=np.int32))
+    me.update(calc_edges=True)
+    me.polygons.foreach_set("material_index", mi.astype(np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(tris), bool))
+    lv = tris.ravel()
+    xy = verts[lv, :2]
+    for nm, ang in (("UVxy", 0.0), ("UVrow", 60.0)):
+        a = math.radians(ang)
+        u = xy[:, 0] * math.cos(a) + xy[:, 1] * math.sin(a)
+        v = -xy[:, 0] * math.sin(a) + xy[:, 1] * math.cos(a)
+        layer = me.uv_layers.new(name=nm)
+        layer.data.foreach_set("uv", np.column_stack([u, v]).ravel())
+    layer = me.uv_layers.new(name="UVrowM")
+    a = math.radians(-60.0)
+    layer.data.foreach_set("uv", np.column_stack([xy[:, 0] * math.cos(a) + xy[:, 1] * math.sin(a),
+                                                  -xy[:, 0] * math.sin(a) + xy[:, 1] * math.cos(a)]).ravel())
+    ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    ca.data.foreach_set("color", vcol.astype(np.float32).ravel())
+    for fam, row in slot_keys:
+        f = next(q for q in T["families"] if q["id"] == fam)
+        me.materials.append(terrain_material(f, row))
+    ob = bpy.data.objects.new("Terrain", me)
+    bpy.context.scene.collection.objects.link(ob)
+    print("terrain", len(verts), "verts", len(tris), "tris")
+    return ob
+
+
+def terrain_material(f, row):
+    m = bpy.data.materials.new(f"M_T_{f['id']}{'_rowsM' if row else ''}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = f["roughness"]
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Col"
+    im = image(f["texture"])
+    if im:
+        uvn = nt.nodes.new("ShaderNodeUVMap")
+        uvn.uv_map = ("UVrowM" if row else "UVrow") if f["rows"] else "UVxy"
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (1.0 / f["repeat_m"], 1.0 / f["repeat_m"], 1.0)
+        nt.links.new(uvn.outputs["UV"], mp.inputs["Vector"])
+        ti = nt.nodes.new("ShaderNodeTexImage")
+        ti.image = im
+        nt.links.new(mp.outputs["Vector"], ti.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs[0].default_value = 1.0
+        nt.links.new(ti.outputs["Color"], mix.inputs[6])
+        nt.links.new(vc.outputs["Color"], mix.inputs[7])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        nim = image(f["texture"] + "_normal")
+        if nim:
+            nim.colorspace_settings.name = "Non-Color"
+            tn = nt.nodes.new("ShaderNodeTexImage")
+            tn.image = nim
+            nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nm.uv_map = uvn.uv_map
+            nm.inputs["Strength"].default_value = 0.8
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+    else:
+        fallback = dict(grass=(0.42, 0.52, 0.25), wheat=(0.78, 0.64, 0.3), maize=(0.36, 0.46, 0.18),
+                        plough=(0.36, 0.26, 0.18), forest=(0.26, 0.24, 0.16), soil=(0.46, 0.38, 0.28),
+                        rock=(0.42, 0.42, 0.4), pad=(0.5, 0.5, 0.48))[f["id"]]
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[6].default_value = (*fallback, 1.0)
+        nt.links.new(vc.outputs["Color"], mix.inputs[7])
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return m
+
+
+# ------------------------------------------------------------------ trees and Showhome v3 (renders)
+def tree_collections():
+    """One collection per variant and LOD: LOD0 = bark + the foliage-system leaf cards, LOD1, IMP."""
+    from build_tree_kit import ATLAS, HEDGE_CARDS, HEDGE_TINT, IMP_ATLAS, textured_material
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, "trees", "tree_kit.glb"))
+    mats = dict(bark=textured_material("M_TREE_AtlasR", ATLAS),
+                leaves=textured_material("M_TREE_LeavesR", HEDGE_CARDS, HEDGE_TINT),
+                imp=textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True))
+    colls = {}
+    root = bpy.data.collections.new("TREE_KIT")
+    bpy.context.scene.collection.children.link(root)
+    for ob in list(bpy.context.scene.objects):
+        if ob.type != "MESH":
+            continue
+        name = ob.name
+        for suffix, key, mat in (("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"), ("_LOD1", "_LOD1", "bark"),
+                                 ("_IMP", "_IMP", "imp")):
+            if name.endswith(suffix):
+                vid = name[: -len(suffix)]
+                break
+        else:
+            continue
+        ob.data.materials.clear()
+        ob.data.materials.append(mats[mat])
+        ca = ob.data.color_attributes
+        if "Col" not in ca and len(ca):
+            ca[0].name = "Col"                     # the glTF importer names COLOR_0 "Color"
+        c = colls.get(vid + key)
+        if c is None:
+            c = bpy.data.collections.new("K_" + vid + key)
+            root.children.link(c)
+            colls[vid + key] = c
+        for uc in list(ob.users_collection):
+            uc.objects.unlink(ob)
+        c.objects.link(ob)
+        ob.location = (0, 0, 0)
+    root.hide_render = True
+    bpy.context.view_layer.layer_collection.children["TREE_KIT"].exclude = True
+    return colls
+
+
+def tree_instances(colls):
+    V = json.load(open(os.path.join(GAME, "vegetation.json"), encoding="utf-8"))
+    coll = bpy.data.collections.new("TREES")
+    bpy.context.scene.collection.children.link(coll)
+    out = []
+    for vi, x, y, z, yaw, s, c in V["instances"]:
+        vid = V["variants"][vi]
+        e = bpy.data.objects.new("t", None)
+        e.instance_type = "COLLECTION"
+        e.instance_collection = colls[vid + "_LOD1"]
+        e.location = (x, y, z)
+        e.rotation_euler = (0, 0, math.radians(yaw))
+        e.scale = (s, s, s)
+        coll.objects.link(e)
+        out.append((e, vid, np.array([x, y, z])))
+    return out
+
+
+def set_lod(instances, colls, cam_pos, near=110.0):
+    for e, vid, p in instances:
+        d = np.linalg.norm(p - cam_pos)
+        e.instance_collection = colls[vid + ("_LOD0" if d < near else "_LOD1")]
+
+
+def showhome_v3():
+    """The real Showhome v3 in its slot, as the game loads it (showhome_full: core + extension kit scenes and their
+    props from the reference placements; TDM-only instances left out). Authored in the world frame."""
+    v3 = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
+    coll = bpy.data.collections.new("SHOWHOME_V3")
+    bpy.context.scene.collection.children.link(coll)
+    before = set(bpy.data.objects)
+    for glb in ("houses.glb", "ground.glb", os.path.join("extension", "extension.glb")):
+        path = os.path.join(v3, glb)
+        if os.path.exists(path):
+            bpy.ops.import_scene.gltf(filepath=path)
+    for ob in set(bpy.data.objects) - before:
+        if ob.name.startswith("EXT_FarField"):
+            bpy.data.objects.remove(ob)        # the standalone map's far-field ground; our terrain is the ground
+            continue
+        for uc in list(ob.users_collection):
+            uc.objects.unlink(ob)
+        coll.objects.link(ob)
+    catalog = {p["id"]: p for p in json.load(open(os.path.join(ROOT, "game", "assets", "props", "catalog.json"),
+                                                  encoding="utf-8"))["props"]}
+    rows = []
+    for f in ("placements.reference.json", os.path.join("extension", "placements.reference.json")):
+        path = os.path.join(v3, f)
+        if os.path.exists(path):
+            rows += json.load(open(path, encoding="utf-8"))["instances"]
+    kits = {}
+    lib = bpy.data.collections.new("V3_PROPS")
+    bpy.context.scene.collection.children.link(lib)
+    placed = 0
+    for row in rows:
+        if row.get("mode", "all") not in ("all", "extraction"):
+            continue
+        desc = catalog.get(row["prop_id"])
+        if not desc:
+            continue
+        if row["prop_id"] not in kits:
+            before = set(bpy.data.objects)
+            try:
+                bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "game", "assets", desc["glb"]))
+            except Exception as e:
+                print("prop failed", row["prop_id"], e)
+                kits[row["prop_id"]] = None
+                continue
+            c = bpy.data.collections.new("P_" + row["prop_id"])
+            lib.children.link(c)
+            for ob in set(bpy.data.objects) - before:
+                for uc in list(ob.users_collection):
+                    uc.objects.unlink(ob)
+                c.objects.link(ob)
+            kits[row["prop_id"]] = c
+        c = kits[row["prop_id"]]
+        if c is None:
+            continue
+        e = bpy.data.objects.new("p", None)
+        e.instance_type = "COLLECTION"
+        e.instance_collection = c
+        e.location = tuple(row["position"])
+        tilt = row.get("tilt_deg") or [0.0, 0.0]
+        e.rotation_euler = (math.radians(tilt[0]), math.radians(tilt[1]), math.radians(row.get("yaw_deg", 0.0)))
+        sc_ = row.get("scale", 1.0)
+        e.scale = (sc_, sc_, sc_)
+        coll.objects.link(e)
+        placed += 1
+    bpy.context.view_layer.layer_collection.children["V3_PROPS"].exclude = True
+    print("Showhome v3:", len(coll.objects), "objects,", placed, "props placed", flush=True)
+
+
+# ------------------------------------------------------------------ render
+VIEWS = {
+    # name: (eye (x, y, z above ground or absolute 'abs'), target (x, y, z above ground), lens mm)
+    "aerial": ((-260.0, -330.0, 560.0, "abs"), (640.0, 560.0, 0.0), 30),
+    "fields": ((120.0, 560.0, 1.7), (245.0, 385.0, 5.0), 30),
+    "river": ((661.0, 557.0, 1.25, "abs"), (626.0, 380.0, -3.2), 30),
+    "highway": ((1092.0, 596.0, 1.7), (1020.0, 705.0, 2.5), 32),
+    "forest": ((228.0, 905.0, 1.7), (300.0, 1010.0, 3.0), 26),
+    "overpass": ((901.0, 929.0, 4.2, "abs"), (1012.0, 716.0, 1.0), 30),
+    "road": ((150.0, 494.5, 1.7), (420.0, 528.0, 2.0), 32),
+    "showhome": ((258.0, 676.0, 1.7), (372.0, 664.0, 3.0), 26),
+    "showhome_air": ((560.0, 470.0, 120.0, "abs"), (390.0, 720.0, 0.0), 30),
+}
+
+
+def ground_z(x, y):
+    T = json.load(open(os.path.join(GAME, "terrain", "terrain.json"), encoding="utf-8"))
+    raw = np.fromfile(os.path.join(GAME, "terrain", "height.bin"), "<u2").reshape(T["ny"], T["nx"])
+    i = int(round(x - T["origin"][0]))
+    j = int(round(y - T["origin"][1]))
+    v = raw[j, i]
+    return T["height"]["offset_m"] + v * T["height"]["scale_m"] if v != T["height"]["hole"] else 0.0
+
+
+def setup_world(samples, res):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.transparent_max_bounces = 24
+    sc.cycles.max_bounces = 4
+    sc.render.resolution_x, sc.render.resolution_y = res
+    sc.render.image_settings.file_format = "JPEG"
+    sc.render.image_settings.quality = 88
+    sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Medium Low Contrast"
+    except TypeError:
+        pass
+    w = bpy.data.worlds.new("Sky")
+    w.use_nodes = True
+    nt = w.node_tree
+    bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
+    sky = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3", "sky", "sky_equirect.png")
+    if os.path.exists(sky):
+        te = nt.nodes.new("ShaderNodeTexEnvironment")
+        te.image = bpy.data.images.load(sky)
+        nt.links.new(te.outputs["Color"], bg.inputs["Color"])
+    else:
+        bg.inputs["Color"].default_value = (0.62, 0.74, 0.88, 1.0)
+    bg.inputs["Strength"].default_value = 0.8
+    sc.world = w
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 3.6
+    sun.angle = math.radians(2.0)
+    sun.color = (1.0, 0.88, 0.74)
+    so = bpy.data.objects.new("Sun", sun)
+    sc.collection.objects.link(so)
+    az, el = math.radians(188), math.radians(48)
+    d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+    so.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.data.clip_start = 0.1
+    cam.data.clip_end = 4000
+    return cam
+
+
+def render(views, samples, res):
+    objs = static_objects()
+    terrain_object(2)
+    showhome_v3()
+    colls = tree_collections()
+    inst = tree_instances(colls)
+    cam = setup_world(samples, res)
+    os.makedirs(RENDERS, exist_ok=True)
+    for name in views:
+        eye, tgt, lens = VIEWS[name]
+        ex, ey, ez = eye[:3]
+        if len(eye) == 3:
+            ez = ground_z(ex, ey) + ez
+        tz = ground_z(tgt[0], tgt[1]) + tgt[2]
+        cam.location = (ex, ey, ez)
+        cam.rotation_euler = (Vector((tgt[0], tgt[1], tz)) - Vector((ex, ey, ez))).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = lens
+        set_lod(inst, colls, np.array([ex, ey, ez]), near=0.0 if name == "aerial" else 120.0)
+        bpy.context.scene.render.filepath = os.path.join(RENDERS, f"extraction_{name}.jpg")
+        bpy.ops.render.render(write_still=True)
+        print("rendered", name, flush=True)
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if "--export" in ARGS:
+        objs = static_objects()
+        export(objs)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "..", "extraction_static.blend"))
+    if "--render" in ARGS:
+        i = ARGS.index("--render")
+        views = [a for a in ARGS[i + 1:] if not a.startswith("--") and a in VIEWS or a == "all"]
+        if not views or "all" in views:
+            views = list(VIEWS)
+        samples = int(ARGS[ARGS.index("--samples") + 1]) if "--samples" in ARGS else 40
+        res = (1600, 900)
+        if "--res" in ARGS:
+            k = ARGS.index("--res")
+            res = (int(ARGS[k + 1]), int(ARGS[k + 2]))
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        render(views, samples, res)
+
+
+if __name__ == "__main__":
+    main()

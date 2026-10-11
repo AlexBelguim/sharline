@@ -180,6 +180,26 @@ pub struct FiredShot {
     pub spread_deg: f32,
     /// The magazine slot it came from: its ammo decides the damage.
     pub ammo_slot: u8,
+    /// A shotgun's pellets and their cone (degrees), as the host fired them (round 5); 1 and 0 for a bullet.
+    pub pellets: u8,
+    pub cone_deg: f32,
+    /// The pellets (bit `i`; bit 0 for a bullet) already claimed: each lands once, on one player.
+    pub claimed: u16,
+}
+
+impl FiredShot {
+    /// A shot of one bullet, nothing claimed yet.
+    pub fn bullet(seq: u32, tick: u32, origin: Vec3, aim: Vec3, spread_deg: f32, ammo_slot: u8) -> Self {
+        Self { seq, tick, origin, aim, spread_deg, ammo_slot, pellets: 1, cone_deg: 0.0, claimed: 0 }
+    }
+}
+
+/// One pellet of a shotgun shot that hit the claim's victim (round 5): which one, the zone and where.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PelletHit {
+    pub pellet: u8,
+    pub zone: Zone,
+    pub point: Vec3,
 }
 
 /// What a client says one of its shots hit.
@@ -215,10 +235,69 @@ pub enum Reject {
     Blocked,
     /// Beyond the weapon's range.
     Range,
+    /// The shot (or this pellet of it) was claimed already: each lands once.
+    Duplicate,
+    /// No such pellet in the shot.
+    Pellet,
+}
+
+/// The claim's muzzle and direction against the host's copy of the shot: near where the host had the shooter, and
+/// within the shot's spread (plus a tolerance for recoil and input timing) of the host's copy of the aim. The
+/// direction (normalised) if they pass.
+fn check_shot(data: &GameData, shot: &FiredShot, claim: &HitClaim) -> Result<Vec3, Reject> {
+    let v = &data.combat.shot_validation;
+    if claim.origin.distance(shot.origin) > 0.75 {
+        return Err(Reject::Origin);
+    }
+    let dir = claim.dir.normalize_or_zero();
+    let max_angle = (shot.spread_deg + v.aim_tolerance_deg).to_radians();
+    if dir == Vec3::ZERO || dir.angle_between(shot.aim) > max_angle {
+        return Err(Reject::Aim);
+    }
+    Ok(dir)
+}
+
+/// A hit at `point` on `zone`, along the ray from `origin` along `dir`: on the ray, within range, inside the victim's
+/// inflated zone box at the rewound time, with nothing static in between.
+#[allow(clippy::too_many_arguments)]
+fn check_hit(
+    data: &GameData,
+    world: &CollisionWorld,
+    (origin, dir, view_tick): (Vec3, Vec3, f32),
+    zone: Zone,
+    point: Vec3,
+    victim: &PoseHistory,
+    server_tick: u32,
+    max_range_m: f32,
+) -> Verdict {
+    let v = &data.combat.shot_validation;
+    let hz = data.net.tick_hz;
+    let along = (point - origin).dot(dir);
+    let off_ray = (point - (origin + dir * along)).length();
+    if along <= 0.0 || off_ray > 0.1 {
+        return Verdict::Rejected(Reject::Ray);
+    }
+    if along > max_range_m {
+        return Verdict::Rejected(Reject::Range);
+    }
+    let max_rewind = v.max_rewind_s * hz as f32;
+    let view = view_tick.clamp(server_tick as f32 - max_rewind, server_tick as f32);
+    let Some(pose) = victim.sample(view) else {
+        return Verdict::Rejected(Reject::NoHistory);
+    };
+    let inflate = v.hitbox_inflate_m + v.hitbox_inflate_per_speed_s * victim.speed_at(view, hz);
+    if !zone_boxes(data, &pose).any(|b| b.zone == zone && b.contains(point, inflate)) {
+        return Verdict::Rejected(Reject::Hitbox);
+    }
+    if !world.line_of_sight(origin, point) {
+        return Verdict::Rejected(Reject::Blocked);
+    }
+    Verdict::Hit { zone, range_m: along }
 }
 
 /// Check a claim the way the design describes: rewind the victim (at most `max_rewind_s`), test the
-/// claimed point against the inflated zone box, and check line of sight through the static world.
+/// claimed point against the inflated zone box, and check line of sight through the static world. A shot already
+/// claimed is refused (each bullet lands once).
 #[allow(clippy::too_many_arguments)]
 pub fn validate_claim(
     data: &GameData,
@@ -229,37 +308,61 @@ pub fn validate_claim(
     server_tick: u32,
     max_range_m: f32,
 ) -> Verdict {
-    let v = &data.combat.shot_validation;
-    let hz = data.net.tick_hz;
-    if claim.origin.distance(shot.origin) > 0.75 {
-        return Verdict::Rejected(Reject::Origin);
+    if shot.claimed & 1 != 0 {
+        return Verdict::Rejected(Reject::Duplicate);
     }
-    let dir = claim.dir.normalize_or_zero();
-    let max_angle = (shot.spread_deg + v.aim_tolerance_deg).to_radians();
-    if dir == Vec3::ZERO || dir.angle_between(shot.aim) > max_angle {
-        return Verdict::Rejected(Reject::Aim);
-    }
-    let along = (claim.point - claim.origin).dot(dir);
-    let off_ray = (claim.point - (claim.origin + dir * along)).length();
-    if along <= 0.0 || off_ray > 0.1 {
-        return Verdict::Rejected(Reject::Ray);
-    }
-    if along > max_range_m {
-        return Verdict::Rejected(Reject::Range);
-    }
-    let max_rewind = v.max_rewind_s * hz as f32;
-    let view = claim.view_tick.clamp(server_tick as f32 - max_rewind, server_tick as f32);
-    let Some(pose) = victim.sample(view) else {
-        return Verdict::Rejected(Reject::NoHistory);
+    let dir = match check_shot(data, shot, claim) {
+        Ok(dir) => dir,
+        Err(why) => return Verdict::Rejected(why),
     };
-    let inflate = v.hitbox_inflate_m + v.hitbox_inflate_per_speed_s * victim.speed_at(view, hz);
-    if !zone_boxes(data, &pose).any(|b| b.zone == claim.zone && b.contains(claim.point, inflate)) {
-        return Verdict::Rejected(Reject::Hitbox);
-    }
-    if !world.line_of_sight(claim.origin, claim.point) {
-        return Verdict::Rejected(Reject::Blocked);
-    }
-    Verdict::Hit { zone: claim.zone, range_m: along }
+    let ray = (claim.origin, dir, claim.view_tick);
+    check_hit(data, world, ray, claim.zone, claim.point, victim, server_tick, max_range_m)
+}
+
+/// Check a shotgun claim pellet by pellet (round 5): the claim's direction is the shot's own (before the pellets'
+/// offsets) and is checked like a bullet's; then every pellet must fly exactly where the shot's seed puts it
+/// ([`crate::weapon::pellet_dir`] from that direction: the client cannot steer a pellet), be a pellet the shot has and
+/// not claimed before (in this claim or another), and hit its point like a bullet. One verdict per pellet, in order.
+#[allow(clippy::too_many_arguments)]
+pub fn validate_pellets(
+    data: &GameData,
+    world: &CollisionWorld,
+    shot: &FiredShot,
+    seed: u64,
+    claim: &HitClaim,
+    pellets: &[PelletHit],
+    victim: &PoseHistory,
+    server_tick: u32,
+    max_range_m: f32,
+) -> Vec<(u8, Verdict)> {
+    let base = check_shot(data, shot, claim);
+    let mut seen = shot.claimed;
+    pellets
+        .iter()
+        .map(|p| {
+            let bit = 1u16.checked_shl(p.pellet as u32).unwrap_or(0);
+            let verdict = match base {
+                Err(why) => Verdict::Rejected(why),
+                Ok(_) if p.pellet >= shot.pellets || bit == 0 => Verdict::Rejected(Reject::Pellet),
+                Ok(_) if seen & bit != 0 => Verdict::Rejected(Reject::Duplicate),
+                Ok(dir) => {
+                    seen |= bit;
+                    let pd = crate::weapon::pellet_dir(dir, shot.cone_deg, shot.pellets, seed, p.pellet);
+                    check_hit(
+                        data,
+                        world,
+                        (claim.origin, pd, claim.view_tick),
+                        p.zone,
+                        p.point,
+                        victim,
+                        server_tick,
+                        max_range_m,
+                    )
+                }
+            };
+            (p.pellet, verdict)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -311,8 +414,8 @@ mod tests {
         let mut p = stand(Vec3::ZERO);
         p.yaw = std::f32::consts::FRAC_PI_2;
         let arm = zone_boxes(&d, &p).find(|b| b.zone == Zone::Arms).unwrap();
-        // the arm offset (x = +/-0.29) is now along z
-        assert!(arm.center.x.abs() < 1e-4 && (arm.center.z.abs() - 0.29).abs() < 1e-4);
+        // the arm offset (x = +/-0.25, hugging Rain's shoulders: DESIGN_DELTAS 51) is now along z
+        assert!(arm.center.x.abs() < 1e-4 && (arm.center.z.abs() - 0.25).abs() < 1e-4);
     }
 
     #[test]
@@ -337,14 +440,7 @@ mod tests {
         for t in 0..=100 {
             h.push(t, stand(Vec3::new(5.0 - (100 - t) as f32 * 6.0 / hz, 0.0, -20.0)), keep);
         }
-        let shot = FiredShot {
-            seq: 1,
-            tick: 100,
-            origin: Vec3::new(0.0, 1.6, 0.0),
-            aim: Vec3::NEG_Z,
-            spread_deg: 0.5,
-            ammo_slot: 0,
-        };
+        let shot = FiredShot::bullet(1, 100, Vec3::new(0.0, 1.6, 0.0), Vec3::NEG_Z, 0.5, 0);
         (d, CollisionWorld::default(), h, shot)
     }
 
@@ -372,6 +468,72 @@ mod tests {
         let view_tick = 100.0 - 0.5 * d.net.tick_hz as f32;
         let claim = HitClaim { origin: shot.origin, dir, view_tick, zone: Zone::Torso, point: target };
         assert_eq!(validate_claim(&d, &w, &s, &claim, &h, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
+    }
+
+    /// Round 5, the shotgun: the host checks every pellet. Each must fly exactly where the shot's seed puts it from the
+    /// claimed direction (a client cannot steer a pellet onto the head), be one the shot has, and land once.
+    #[test]
+    fn pellet_claims_are_checked_pellet_by_pellet() {
+        use crate::weapon::{pellet_dir, shot_seed};
+        let d = GameData::embedded();
+        let w = CollisionWorld::default();
+        let mut h = PoseHistory::default();
+        let target = stand(Vec3::new(0.0, 0.0, -5.0));
+        for t in 0..=100 {
+            h.push(t, target, 120);
+        }
+        let origin = Vec3::new(0.0, 1.6, 0.0);
+        let torso = zone_center(&d, &target, Zone::Torso).unwrap();
+        let aim = (torso - origin).normalize();
+        let (count, cone) = (8u8, 3.4_f32);
+        let shot = FiredShot { pellets: count, cone_deg: cone, ..FiredShot::bullet(7, 100, origin, aim, 0.0, 0) };
+        let seed = shot_seed(42, 7);
+        let base = HitClaim { origin, dir: aim, view_tick: 100.0, zone: Zone::Torso, point: torso };
+        // Where the pellets really go: those that meet the body.
+        let hits: Vec<PelletHit> = (0..count)
+            .filter_map(|i| {
+                let dir = pellet_dir(aim, cone, count, seed, i);
+                raycast(&d, &target, origin, dir, 100.0).map(|(zone, t)| PelletHit {
+                    pellet: i,
+                    zone,
+                    point: origin + dir * t,
+                })
+            })
+            .collect();
+        assert!(hits.len() >= 6, "most pellets hit a body at 5 m: {}", hits.len());
+        let ok = |v: &[(u8, Verdict)]| v.iter().filter(|(_, x)| matches!(x, Verdict::Hit { .. })).count();
+        let all = validate_pellets(&d, &w, &shot, seed, &base, &hits, &h, 100, 60.0);
+        assert_eq!(ok(&all), hits.len(), "{all:?}");
+        // Steered: every pellet claimed on the head centre. Only one that really flew there could pass.
+        let head = zone_center(&d, &target, Zone::Head).unwrap();
+        let steered: Vec<PelletHit> =
+            (0..count).map(|i| PelletHit { pellet: i, zone: Zone::Head, point: head }).collect();
+        let v = validate_pellets(&d, &w, &shot, seed, &base, &steered, &h, 100, 60.0);
+        assert!(ok(&v) <= 1, "pellets cannot be steered: {v:?}");
+        assert!(v.iter().any(|(_, x)| *x == Verdict::Rejected(Reject::Ray)));
+        // A pellet twice in one claim, or one the shot does not have.
+        let twice = [hits[0], hits[0]];
+        let v = validate_pellets(&d, &w, &shot, seed, &base, &twice, &h, 100, 60.0);
+        assert_eq!(v[1].1, Verdict::Rejected(Reject::Duplicate));
+        let ninth = [PelletHit { pellet: 8, ..hits[0] }];
+        assert_eq!(
+            validate_pellets(&d, &w, &shot, seed, &base, &ninth, &h, 100, 60.0)[0].1,
+            Verdict::Rejected(Reject::Pellet)
+        );
+        // A pellet the host already took (another claim on this shot) lands no more.
+        let taken = FiredShot { claimed: 1 << hits[0].pellet, ..shot };
+        let v = validate_pellets(&d, &w, &taken, seed, &base, &hits, &h, 100, 60.0);
+        assert_eq!(v[0].1, Verdict::Rejected(Reject::Duplicate));
+        assert_eq!(ok(&v), hits.len() - 1);
+        // The wrong seed (another shot's pattern) puts the pellets elsewhere.
+        let v = validate_pellets(&d, &w, &shot, shot_seed(42, 8), &base, &hits, &h, 100, 60.0);
+        assert!(ok(&v) < hits.len(), "{v:?}");
+        // A bullet lands once too.
+        let mut s = FiredShot::bullet(1, 100, origin, aim, 0.0, 0);
+        let claim = HitClaim { origin, dir: aim, view_tick: 100.0, zone: Zone::Torso, point: torso };
+        assert!(matches!(validate_claim(&d, &w, &s, &claim, &h, 100, 60.0), Verdict::Hit { .. }));
+        s.claimed = 1;
+        assert_eq!(validate_claim(&d, &w, &s, &claim, &h, 100, 60.0), Verdict::Rejected(Reject::Duplicate));
     }
 
     #[test]

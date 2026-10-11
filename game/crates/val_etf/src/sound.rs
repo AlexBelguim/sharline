@@ -9,9 +9,15 @@
 //!   mag checks, fire mode, jumps, landings, slides, mantles, items) and the trigger after the tick
 //!   ([`TriggerTick`]: the dry click, once per trigger pull, [`DryFire`]); plus footsteps, the jetpack and
 //!   zipline loops and the equip sound from the movement and weapon state.
-//! - **Other players** (spatial at their position): the same sounds read from their replicated state as it
-//!   changes (shot counter, weapon action, fire mode, trigger, movement mode, item in use). A shot past the
-//!   sound's `far.beyond_m` plays the distant variant instead ([`by_distance`]).
+//! - **Other players** (spatial, where they are): the same sounds read from their replicated state as it
+//!   changes (shot counter, weapon action, fire mode, trigger, movement mode, item in use). A gunshot is heard
+//!   from the shooter's muzzle ([`muzzle_at`]). Far away its distant tail fades in as the shot itself fades out
+//!   ([`FarSound::weights`]). Their bullets crack where one passes your head, and their impacts are heard near
+//!   you, always under the shot itself ([`bullet_cues`]).
+//! - **Where a sound is** ([`spatial`]): every spatial sound is rendered to two ears here, not by Bevy's spatial
+//!   audio (it swaps left and right). Each ear gets its own level, delay and low-pass from the view camera's
+//!   facing: left and right, front and back (behind is duller), height, distance (a fall-off per sound class,
+//!   `falloff`, and air dulling far sounds) and walls between (occlusion rays through the level's collision).
 //! - **Footsteps** follow how fast a player actually moves on the ground ([`Footsteps`]), never the keys:
 //!   walking and crouching are silent, running is louder the faster it goes.
 //! - **Hits** you land and take ([`FeedbackSound`], from the host's `HitConfirm` and `DamageTaken`).
@@ -30,6 +36,8 @@
 //! magazine now and then, so the log shows shots, dry clicks, reloads and steps (`dry-fire-sprint`: the bot
 //! sprints and only taps the trigger).
 
+pub mod spatial;
+
 use crate::AppState;
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::render::ViewCamera;
@@ -40,31 +48,31 @@ use crate::shared::LocalPlayerEvents;
 use crate::ui_kit::{BTN_ALLY, BTN_PRIMARY, Disabled, Looks};
 use bevy::asset::LoadState;
 use bevy::audio::{
-    AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, DefaultSpatialScale, GlobalVolume, PlaybackMode,
-    PlaybackSettings, SpatialAudioSink, SpatialListener, SpatialScale, Volume,
+    AddAudioSource, AudioPlayer, AudioSink, AudioSinkPlayback, AudioSource, GlobalVolume, PlaybackMode,
+    PlaybackSettings, Volume,
 };
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
+use bevy::tasks::{AsyncComputeTaskPool, Task, block_on};
+use bevy::transform::TransformSystems;
 use bevy::window::PrimaryWindow;
 use lightyear::prelude::Controlled;
 use serde::Deserialize;
+use spatial::{Falloff, Listener, ListenerModel, Pcm, SpatialClip, VoiceCtl};
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::OnceLock;
+use std::f32::consts::FRAC_PI_2;
+use std::sync::{Arc, OnceLock};
 use vetf_net::{
-    DamageTaken, HitConfirm, HitKind, PlayerId, PlayerItems, PlayerLoadout, PlayerMove, PlayerWeapon, Vitals,
+    DamageTaken, HitConfirm, HitKind, PlayerId, PlayerItems, PlayerLoadout, PlayerLook, PlayerMove, PlayerWeapon,
+    Vitals,
 };
 use vetf_sim::Zone;
-use vetf_sim::data::FireMode;
+use vetf_sim::data::{FireMode, ShotSignature};
 use vetf_sim::input::Buttons;
 use vetf_sim::movement::MoveMode;
 use vetf_sim::movement::collision::{CollisionWorld, Look};
 use vetf_sim::player::PlayerEvents;
 use vetf_sim::weapon::{ADS_AIMED, ReloadKind, WeaponAction, WeaponEvents, WeaponState};
-
-/// Rodio's own spatial fall-off is 1/d², far too steep for a shooter; positions are scaled down this much so it
-/// never applies within a kilometre, and the fall-off comes from the data instead ([`attenuation`]). Panning
-/// is unaffected by the scale.
-const SPATIAL_SCALE: f32 = 0.001;
 
 pub struct SoundPlugin;
 
@@ -74,24 +82,27 @@ impl Plugin for SoundPlugin {
         for problem in data.problems() {
             warn!("sounds.ron: {problem}");
         }
-        app.insert_resource(SoundBank { data, handles: HashMap::new() })
-            .insert_resource(DefaultSpatialScale(SpatialScale::new(SPATIAL_SCALE)))
+        app.add_audio_source::<SpatialClip>()
+            .insert_resource(SoundBank { data, handles: HashMap::new() })
             .init_resource::<SoundMix>()
             .init_resource::<Ear>()
             .init_resource::<Voices>()
             .init_resource::<Delayed>()
+            .init_resource::<PcmCache>()
             .add_message::<FeedbackSound>()
             .add_message::<DryPull>()
             .add_systems(Startup, (load_sounds, setup_mix))
             .add_systems(
                 Update,
                 (
-                    (follow_listener, apply_mix),
-                    (player_sounds, feedback_sounds, ui_sounds, preview_volume, ambience, play_delayed),
-                    update_voices,
+                    (apply_mix, decode_sounds),
+                    (player_sounds, bullet_sounds, feedback_sounds, ui_sounds, preview_volume, ambience, play_delayed),
                 )
                     .chain(),
             )
+            // The listener is the camera as it is drawn this frame (moved in `Update`, the builder's free camera
+            // too), and every playing voice follows it before the audio thread next looks.
+            .add_systems(PostUpdate, (follow_listener, update_voices).chain().after(TransformSystems::Propagate))
             .add_systems(Update, demo_dry_fire.run_if(in_state(AppState::InGame)).run_if(demo_is_dry_fire));
     }
 }
@@ -114,14 +125,6 @@ fn one() -> f32 {
     1.0
 }
 
-fn default_ref_m() -> f32 {
-    2.0
-}
-
-fn default_max_m() -> f32 {
-    40.0
-}
-
 /// One sound id in `sounds.ron`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct SoundSpec {
@@ -134,23 +137,52 @@ pub struct SoundSpec {
     pub pitch: f32,
     #[serde(default)]
     pub pitch_jitter: f32,
+    /// Heard from where it happens (other players, grenades), fading with distance as this class does
+    /// (`SoundData::falloff`). Empty: never spatial (your own sounds, hits, the announcer, menus).
     #[serde(default)]
-    pub spatial: bool,
-    #[serde(default = "default_ref_m")]
-    pub ref_distance_m: f32,
-    #[serde(default = "default_max_m")]
-    pub max_distance_m: f32,
+    pub class: String,
     #[serde(default)]
     pub looped: bool,
     #[serde(default)]
     pub far: Option<FarSound>,
 }
 
-/// Past `beyond_m` the `sound` id plays instead (a gunshot's distant crack).
+impl SoundSpec {
+    pub fn spatial(&self) -> bool {
+        !self.class.is_empty()
+    }
+}
+
+/// A distant layer (a gunshot's tail: dull, echoing). From `from_m` the `sound` fades in as this one fades out,
+/// at equal power, until only it plays from `full_m`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FarSound {
     pub sound: String,
-    pub beyond_m: f32,
+    pub from_m: f32,
+    pub full_m: f32,
+}
+
+impl FarSound {
+    /// The (near, far) layers' gains at `d` metres.
+    pub fn weights(&self, d: f32) -> (f32, f32) {
+        let t = ((d - self.from_m) / (self.full_m - self.from_m).max(1e-3)).clamp(0.0, 1.0);
+        let a = t * t * (3.0 - 2.0 * t) * FRAC_PI_2;
+        (a.cos(), a.sin())
+    }
+}
+
+/// Other players' bullets near you ([`bullet_cues`]).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BulletSounds {
+    /// The supersonic crack where a bullet passes within `crack_radius_m` of your head.
+    pub crack: String,
+    pub crack_radius_m: f32,
+    /// A bullet stopping on the level near you.
+    pub impact: String,
+    /// A crack or an impact plays at least this much under the shot it came from (dB), unless it is within
+    /// `next_to_you_m` of you.
+    pub below_shot_db: f32,
+    pub next_to_you_m: f32,
 }
 
 /// The sounds of one gun.
@@ -165,6 +197,39 @@ pub struct WeaponSounds {
     /// The bolt is also worked after a reload from empty (the round has to be chambered).
     #[serde(default)]
     pub bolt_after_empty_reload: bool,
+    /// A pump-action's pump (round 5, the Bison), worked as the gun's `pump.delay_s` (weapons.ron) after each shot:
+    /// the same moment the simulation works it, so the sound and the pump in the hands agree.
+    #[serde(default)]
+    pub pump: Option<String>,
+    /// A shell going into a tube (round 5): one per shell of a shell-by-shell reload.
+    #[serde(default)]
+    pub shell: Option<String>,
+    /// The charging handle, worked after a reload from empty (round 5: the Hornet, the Heron).
+    #[serde(default)]
+    pub charge: Option<String>,
+    /// Its shot through a suppressor (round 5): a sound of its own in the `suppressed` class, which carries half as
+    /// far as a gunshot and has no distant tail.
+    #[serde(default)]
+    pub suppressed: Option<String>,
+    /// The shot's volume from the gun's parts (a T3 compensator's louder shot): never in the data, set by
+    /// [`WeaponSounds::worn`].
+    #[serde(skip, default = "unit")]
+    pub loudness: f32,
+}
+
+fn unit() -> f32 {
+    1.0
+}
+
+impl WeaponSounds {
+    /// The gun's sounds as its parts make them (round 5, [`ShotSignature`]): behind a suppressor the suppressed shot
+    /// (the loud one if the gun has none, at the parts' loudness), otherwise the shot at the parts' loudness.
+    pub fn worn(&self, sig: ShotSignature) -> WeaponSounds {
+        match (&self.suppressed, sig.suppressed) {
+            (Some(quiet), true) => WeaponSounds { shot: quiet.clone(), loudness: 1.0, ..self.clone() },
+            _ => WeaponSounds { loudness: sig.loudness, ..self.clone() },
+        }
+    }
 }
 
 /// Footstep sounds per surface, and how fast and loud steps come at a ground speed.
@@ -223,7 +288,14 @@ pub struct SoundData {
     /// The shield tink of your own arc under the damage sound, this much quieter than the shooter hears it.
     pub own_shield_hit_volume: f32,
     pub ui: UiSounds,
-    pub ear_gap_m: f32,
+    /// How each spatial sound class fades with distance (a sound names its class in `class`).
+    pub falloff: BTreeMap<String, Falloff>,
+    /// How you hear direction, distance and walls.
+    pub listener: ListenerModel,
+    pub bullets: BulletSounds,
+    /// Another player's gunshot is heard from their muzzle: this far from their eye in their view (right, up,
+    /// back; ahead is negative).
+    pub muzzle_offset_m: [f32; 3],
     pub low_mag_cue: LowMagCue,
 }
 
@@ -278,11 +350,27 @@ impl SoundData {
         for w in self.weapons.values().chain([&self.default_weapon]) {
             ids.push(&w.shot);
             ids.extend(w.bolt.as_deref());
+            ids.extend(w.pump.as_deref());
+            ids.extend(w.shell.as_deref());
+            ids.extend(w.charge.as_deref());
+            ids.extend(w.suppressed.as_deref());
         }
         ids.extend(self.ambience.values().map(String::as_str));
         ids.extend(self.sounds.values().filter_map(|s| s.far.as_ref().map(|f| f.sound.as_str())));
         ids.extend(self.ui.previews.iter().flatten().map(String::as_str));
+        ids.extend([self.bullets.crack.as_str(), &self.bullets.impact]);
         ids
+    }
+
+    /// How a sound fades with distance; `None` when it is not spatial (or its class is missing).
+    pub fn falloff_of(&self, s: &SoundSpec) -> Option<Falloff> {
+        self.falloff.get(&s.class).copied()
+    }
+
+    /// A spatial sound's level at `d` metres before the mix: its volume and its class's fall-off (0 for an unknown
+    /// or non-spatial sound, or past its range).
+    pub fn level_at(&self, id: &str, d: f32) -> f32 {
+        self.sounds.get(id).and_then(|s| Some(s.volume * self.falloff_of(s)?.gain(d))).unwrap_or(0.0)
     }
 
     /// What is wrong with the data: ids referred to but not defined, sounds without files, bad ranges.
@@ -293,17 +381,33 @@ impl SoundData {
                 out.push(format!("no sound \"{id}\""));
             }
         }
+        for (name, f) in &self.falloff {
+            if let Some(p) = f.problem() {
+                out.push(format!("falloff \"{name}\": {p}"));
+            }
+        }
         for (id, s) in &self.sounds {
             if s.files.is_empty() {
                 out.push(format!("\"{id}\" has no files"));
             }
-            if s.spatial && s.max_distance_m <= s.ref_distance_m {
-                out.push(format!("\"{id}\": max_distance_m must be past ref_distance_m"));
+            if s.spatial() && !self.falloff.contains_key(&s.class) {
+                out.push(format!("\"{id}\": no falloff class \"{}\"", s.class));
             }
-            if let Some(far) = &s.far
-                && self.sounds.get(&far.sound).is_some_and(|f| f.far.is_some())
-            {
-                out.push(format!("\"{id}\": its far sound \"{}\" has a far sound itself", far.sound));
+            if let Some(far) = &s.far {
+                if self.sounds.get(&far.sound).is_some_and(|f| f.far.is_some()) {
+                    out.push(format!("\"{id}\": its far sound \"{}\" has a far sound itself", far.sound));
+                }
+                if !s.spatial() || self.sounds.get(&far.sound).is_some_and(|f| !f.spatial()) {
+                    out.push(format!("\"{id}\" and its far sound \"{}\" are both spatial", far.sound));
+                }
+                if far.full_m <= far.from_m {
+                    out.push(format!("\"{id}\": far.full_m must be past far.from_m"));
+                }
+            }
+        }
+        for id in [&self.bullets.crack, &self.bullets.impact] {
+            if self.sounds.get(id).is_some_and(|s| !s.spatial()) {
+                out.push(format!("\"{id}\" is heard where the bullet is: give it a class"));
             }
         }
         if let (Some(low), Some(dry)) = (self.sounds.get(cue::LOW_MAG), self.sounds.get(cue::DRY_FIRE))
@@ -556,20 +660,58 @@ impl DryFire {
     }
 }
 
-/// Which sound plays for `id` heard from `distance` metres: past the sound's `far.beyond_m`, its far variant.
-pub fn by_distance<'a>(data: &'a SoundData, id: &'a str, distance: Option<f32>) -> &'a str {
-    match (data.sounds.get(id).and_then(|s| s.far.as_ref()), distance) {
-        (Some(far), Some(d)) if d > far.beyond_m && data.sounds.contains_key(&far.sound) => &far.sound,
-        _ => id,
-    }
+/// Where another player's gunshot is heard from: their muzzle, `offset` (right, up, back) from their eye in their
+/// view.
+pub fn muzzle_at(eye: Vec3, yaw: f32, pitch: f32, offset: [f32; 3]) -> Vec3 {
+    eye + vetf_sim::input::view_rotation(yaw, pitch) * Vec3::from(offset)
 }
 
-/// The gain on a far variant that keeps the hand-over smooth: at `beyond_m` the distant crack is as loud as
-/// the near shot there, so a heavy rifle stays louder far away than an SMG.
-pub fn handover_gain(near: &SoundSpec, far: &SoundSpec, beyond_m: f32) -> f32 {
-    let n = near.volume * attenuation(beyond_m, near.ref_distance_m, near.max_distance_m);
-    let f = far.volume * attenuation(beyond_m, far.ref_distance_m, far.max_distance_m);
-    if f > 0.0 { n / f } else { 1.0 }
+/// Another player's bullet as this machine saw it: from the muzzle to where it stopped, on the level (`impact`)
+/// or on a body. A joined client gets them from the host's shot effects (`client::receive_feedback`); the host
+/// from its own shot loop (`server`). Your own bullets are never in here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeardBullet {
+    pub shooter: u64,
+    pub from: Vec3,
+    pub to: Vec3,
+    pub impact: bool,
+}
+
+/// A bullet sound to play: the id, where, and its play volume.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BulletCue<'a> {
+    pub id: &'a str,
+    pub at: Vec3,
+    pub volume: f32,
+}
+
+/// What another player's bullet sounds like at `ear`, whose gunshot is `shot` (a sound id). A supersonic crack
+/// plays where it passed within `crack_radius_m` of your head; not for one that stopped short of you or ended
+/// in a body by your head (it hit you: the damage sound says so). Its impact plays where it stopped on the level
+/// near you. Neither is ever louder than `below_shot_db` under the gunshot itself as you hear it, unless it is
+/// within `next_to_you_m`, so the shot, not the bullet, tells where the shooter is.
+pub fn bullet_cues<'a>(data: &'a SoundData, ear: Vec3, b: &HeardBullet, shot: &str) -> Vec<BulletCue<'a>> {
+    let s = &data.bullets;
+    let shot_level = data.level_at(shot, ear.distance(b.from));
+    let capped = |id: &str, d: f32| {
+        let own = data.level_at(id, d);
+        if d <= s.next_to_you_m || own <= 0.0 {
+            1.0
+        } else {
+            (shot_level * spatial::db(-s.below_shot_db) / own).min(1.0)
+        }
+    };
+    let mut out = Vec::new();
+    let (near, dist, t) = spatial::nearest_on_line(b.from, b.to, ear);
+    let hit_you = !b.impact && b.to.distance(ear) <= s.crack_radius_m;
+    if dist <= s.crack_radius_m && t < 0.999 && !hit_you {
+        out.push(BulletCue { id: &s.crack, at: near, volume: capped(&s.crack, dist) });
+    }
+    let d = ear.distance(b.to);
+    if b.impact && data.level_at(&s.impact, d) > 0.0 {
+        out.push(BulletCue { id: &s.impact, at: b.to, volume: capped(&s.impact, d) });
+    }
+    out
 }
 
 /// How many of `new_shots` shots heard in one frame play (the rest would only stack up on the same instant).
@@ -581,18 +723,6 @@ pub fn heard_shots(new_shots: u32, cap: u32) -> u32 {
 /// The shield tink's pitch for the tier (1..=4) of the arc that was hit.
 pub fn shield_pitch(table: &[f32; 4], tier: u8) -> f32 {
     table[(tier.clamp(1, 4) - 1) as usize]
-}
-
-/// Distance fall-off: full volume up to `reference`, silent from `max`, quadratic between.
-pub fn attenuation(d: f32, reference: f32, max: f32) -> f32 {
-    if d <= reference {
-        return 1.0;
-    }
-    if d >= max || max <= reference {
-        return 0.0;
-    }
-    let t = 1.0 - (d - reference) / (max - reference);
-    t * t
 }
 
 /// A 0..100 slider as a gain: (v / 100)², roughly even steps in loudness.
@@ -720,6 +850,8 @@ impl ActionKind {
 fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str> {
     match (was, now) {
         (a, b) if a == b => vec![],
+        // A tube has no magazine to pull: each shell going in is its own sound (`WeaponSounds::shell`).
+        (_, ActionKind::Reloading(ReloadKind::Shell)) => vec![],
         (_, ActionKind::Reloading(_)) => vec![cue::MAG_OUT],
         (_, ActionKind::MagChecking) => vec![cue::MAG_CHECK],
         (ActionKind::Reloading(kind), ActionKind::Ready) => reload_done_cues(kind, ws),
@@ -727,14 +859,20 @@ fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str>
     }
 }
 
-/// A reload finishing: the magazine seated, then the bolt worked when the gun ran empty and needs it.
+/// A reload finishing: the magazine seated, then the bolt worked (or the charging handle) when the gun ran empty
+/// and needs it. A tube's shells were heard one by one: nothing more.
 fn reload_done_cues(kind: ReloadKind, ws: &WeaponSounds) -> Vec<&str> {
+    if kind == ReloadKind::Shell {
+        return vec![];
+    }
     let mut out = vec![cue::MAG_IN];
-    if kind == ReloadKind::Empty
-        && ws.bolt_after_empty_reload
-        && let Some(bolt) = &ws.bolt
-    {
-        out.push(bolt);
+    if kind == ReloadKind::Empty {
+        if ws.bolt_after_empty_reload
+            && let Some(bolt) = &ws.bolt
+        {
+            out.push(bolt);
+        }
+        out.extend(ws.charge.as_deref());
     }
     out
 }
@@ -785,10 +923,31 @@ impl SoundMix {
     }
 }
 
-/// Where the listener (the view camera) is, once there is one.
+/// Where the listener (the view camera) is and which way it faces, once there is one.
 #[derive(Resource, Default)]
 pub struct Ear {
-    pub pos: Option<Vec3>,
+    pub listener: Option<Listener>,
+}
+
+/// The decoded files of the spatial sounds, by asset: a spatial sound plays through its two ears
+/// ([`SpatialClip`]) once its file is here. Files are decoded off the main thread as they load
+/// ([`decode_sounds`]); until then a spatial sound plays centred, at its distance's volume.
+#[derive(Resource, Default)]
+pub struct PcmCache {
+    pcm: HashMap<AssetId<AudioSource>, Arc<Pcm>>,
+    asked: HashSet<AssetId<AudioSource>>,
+    tasks: Vec<(AssetId<AudioSource>, Task<Option<Pcm>>)>,
+}
+
+impl PcmCache {
+    pub fn get(&self, id: AssetId<AudioSource>) -> Option<Arc<Pcm>> {
+        self.pcm.get(&id).cloned()
+    }
+
+    #[cfg(test)]
+    pub fn insert(&mut self, id: AssetId<AudioSource>, pcm: Pcm) {
+        self.pcm.insert(id, Arc::new(pcm));
+    }
 }
 
 /// Random numbers and the last variation per id.
@@ -832,16 +991,27 @@ impl Voices {
 pub struct Voice {
     pub id: String,
     category: Category,
-    /// The data's volume times the play's.
+    /// The data's volume times the play's (and its layer's share, for a gunshot and its distant tail).
     gain: f32,
-    /// Heard from its position: (full volume within, silent from), metres.
-    range: Option<(f32, f32)>,
+    /// Heard from where it is (its `Transform`).
+    pub placed: Option<Placed>,
     /// Kept at this player's feet plus a height (loops on other players).
     follow: Option<(Entity, f32)>,
     /// The volume last given to the sink.
     applied: f32,
     looped: bool,
     age: f32,
+}
+
+/// A spatial voice: how it fades with distance, and once its file is decoded, its two ears.
+#[derive(Debug)]
+pub struct Placed {
+    pub falloff: Falloff,
+    /// `None` until its file is decoded: then it plays centred, at its distance's volume.
+    pub ears: Option<Arc<VoiceCtl>>,
+    /// How much the level blocks it (0..1), and how long since the last look.
+    pub occlusion: f32,
+    since_look: f32,
 }
 
 /// A sound to play: the id and where.
@@ -886,11 +1056,19 @@ pub struct Sfx<'w, 's> {
     ear: Res<'w, Ear>,
     voices: ResMut<'w, Voices>,
     server: Res<'w, AssetServer>,
+    pcm: Res<'w, PcmCache>,
+    clips: ResMut<'w, Assets<SpatialClip>>,
+    level: Option<Res<'w, CurrentLevel>>,
 }
 
 impl<'w, 's> Sfx<'w, 's> {
     pub fn data(&self) -> &SoundData {
         &self.bank.data
+    }
+
+    /// The view camera as last drawn.
+    pub fn listener(&self) -> Option<Listener> {
+        self.ear.listener
     }
 
     pub fn mix(&self) -> &SoundMix {
@@ -913,30 +1091,40 @@ impl<'w, 's> Sfx<'w, 's> {
         }
     }
 
-    /// Play a sound: a random variation with the data's volume and pitch jitter. Heard from `at` when the sound
-    /// is spatial (fading with distance, the far variant past its range); `None` when it is too far to hear,
-    /// unknown, or its file did not load.
+    /// Play a sound: a random variation with the data's volume and pitch jitter. A spatial sound is heard from
+    /// `at`: its two ears from the listener's facing, its class's fall-off, the walls between. Far away, a
+    /// gunshot's distant tail takes over from it ([`FarSound::weights`]). `None` when it is too far to hear,
+    /// unknown, or its file did not load. A sound with a far layer returns the near layer's voice, else the tail's.
     pub fn play(&mut self, p: Play) -> Option<Entity> {
-        let data = &self.bank.data;
-        let Some(near) = data.sounds.get(p.id) else {
+        let Some(spec) = self.bank.data.sounds.get(p.id) else {
             if self.voices.warned.insert(p.id.to_string()) {
                 warn!("no sound \"{}\" in sounds.ron", p.id);
             }
             return None;
         };
-        let distance = match (near.spatial, p.at, self.ear.pos) {
-            (true, Some(at), Some(ear)) => Some(ear.distance(at)),
+        let layers = match (spec.spatial(), &spec.far, p.at, self.ear.listener) {
+            (true, Some(far), Some(at), Some(l)) => Some((far.sound.clone(), far.weights(l.pos.distance(at)))),
             _ => None,
         };
-        let id = by_distance(data, p.id, distance);
-        let spec = data.sounds.get(id).unwrap_or(near);
-        let handover = match &near.far {
-            Some(far) if id != p.id => handover_gain(near, spec, far.beyond_m),
-            _ => 1.0,
+        let Some((tail, (near_share, tail_share))) = layers else {
+            return self.voice(p.id, p, 1.0);
         };
-        let distance = distance.filter(|_| spec.spatial);
-        let range = distance.map(|_| (spec.ref_distance_m, spec.max_distance_m));
-        let att = distance.map_or(1.0, |d| attenuation(d, spec.ref_distance_m, spec.max_distance_m));
+        let tail = if tail_share > 0.02 { self.voice(&tail, p, tail_share) } else { None };
+        let near = if near_share > 0.02 { self.voice(p.id, p, near_share) } else { None };
+        near.or(tail)
+    }
+
+    /// One voice of `id`: `p` at `share` of its volume (a layer of a gunshot and its tail).
+    fn voice(&mut self, id: &str, p: Play, share: f32) -> Option<Entity> {
+        let data = &self.bank.data;
+        let spec = data.sounds.get(id)?;
+        // Spatial when the sound is, it happens somewhere (not as your own) and there is a listener.
+        let placed = match (data.falloff_of(spec), p.at, self.ear.listener) {
+            (Some(f), Some(at), Some(l)) => Some((f, at, l)),
+            _ => None,
+        };
+        let distance = placed.map(|(_, at, l)| l.pos.distance(at));
+        let att = placed.map_or(1.0, |(f, at, l)| f.gain(l.pos.distance(at)));
         if att <= 0.0 {
             return None;
         }
@@ -952,13 +1140,28 @@ impl<'w, 's> Sfx<'w, 's> {
         }
         self.voices.last.insert(id.to_string(), i);
         let (category, looped) = (spec.category, spec.looped);
-        let gain = spec.volume * p.volume * handover;
+        let gain = spec.volume * p.volume * share;
         let speed = (spec.pitch * p.pitch * (1.0 + spec.pitch_jitter * self.voices.signed())).max(0.05);
         let volume = gain * self.mix.category(category) * att;
+        // Its two ears (once its file is decoded), with the walls between it and the listener.
+        let model = data.listener;
+        let rendered = placed.and_then(|(_, at, l)| {
+            let pcm = self.pcm.get(handle.id())?;
+            let occlusion = self.level.as_ref().map_or(0.0, |lv| model.occlusion.of(&lv.world, l.pos, at));
+            Some((pcm, occlusion, Arc::new(VoiceCtl::new(&model.hear(&l, at, occlusion)))))
+        });
         let file = spec.files.get(i).map_or("?", String::as_str);
         let msg = format!(
-            "sound: {id} ({file}) vol {volume:.2} pitch {speed:.2}{}{}",
+            "sound: {id} ({file}) vol {volume:.2} pitch {speed:.2}{}{}{}",
             distance.map_or(String::new(), |d| format!(" at {d:.1} m")),
+            match (&rendered, placed) {
+                (Some((_, occ, ctl)), _) => {
+                    let e = ctl.get();
+                    format!(" (ears {:.2}/{:.2}, walls {occ:.2})", e.gain[0], e.gain[1])
+                }
+                (None, Some(_)) => " (centred: not decoded yet)".to_string(),
+                _ => String::new(),
+            },
             if self.mix.muted { " (muted)" } else { "" },
         );
         if self.mix.log {
@@ -967,29 +1170,36 @@ impl<'w, 's> Sfx<'w, 's> {
             debug!("{msg}");
         }
         let settings = PlaybackSettings {
-            mode: if looped { PlaybackMode::Loop } else { PlaybackMode::Despawn },
+            // A rendered loop loops by itself (`SpatialClip`).
+            mode: if looped && rendered.is_none() { PlaybackMode::Loop } else { PlaybackMode::Despawn },
             volume: Volume::Linear(volume),
             speed,
             muted: self.mix.muted,
-            spatial: range.is_some(),
             ..PlaybackSettings::ONCE
         };
         let voice = Voice {
             id: id.to_string(),
             category,
             gain,
-            range,
+            placed: placed.map(|(falloff, ..)| Placed {
+                falloff,
+                ears: rendered.as_ref().map(|r| r.2.clone()),
+                occlusion: rendered.as_ref().map_or(0.0, |r| r.1),
+                since_look: 0.0,
+            }),
             follow: p.follow,
             applied: volume * self.mix.master,
             looped,
             age: 0.0,
         };
-        let mut e = self.commands.spawn((
-            AudioPlayer(handle),
-            settings,
-            Transform::from_translation(p.at.unwrap_or_default()),
-            voice,
-        ));
+        let at = Transform::from_translation(p.at.unwrap_or_default());
+        let mut e = match rendered {
+            Some((pcm, _, ctl)) => {
+                let clip = self.clips.add(SpatialClip { pcm, ctl, looped });
+                self.commands.spawn((AudioPlayer(clip), settings, at, voice))
+            }
+            None => self.commands.spawn((AudioPlayer(handle), settings, at, voice)),
+        };
         if category != Category::Interface {
             e.insert(DespawnOnExit(AppState::InGame));
         }
@@ -1024,17 +1234,43 @@ fn setup_mix(cli: Res<Cli>, mut mix: ResMut<SoundMix>) {
     }
 }
 
-/// The view camera is the listener: it gets the ears, and [`Ear`] follows it.
-fn follow_listener(
-    bank: Res<SoundBank>,
-    cameras: Query<(Entity, &GlobalTransform, Has<SpatialListener>), With<ViewCamera>>,
-    mut ear: ResMut<Ear>,
-    mut commands: Commands,
-) {
-    let cam = cameras.iter().next();
-    ear.pos = cam.map(|(_, t, _)| t.translation());
-    if let Some((e, _, false)) = cam {
-        commands.entity(e).insert(SpatialListener::new(bank.data.ear_gap_m));
+/// The view camera is the listener: [`Ear`] follows it as it is drawn this frame (your view, the death cam, the
+/// builder's free camera).
+fn follow_listener(cameras: Query<&GlobalTransform, With<ViewCamera>>, mut ear: ResMut<Ear>) {
+    ear.listener = cameras.iter().next().map(Listener::of);
+}
+
+/// Decode the spatial sounds' files off the main thread as they load ([`PcmCache`]).
+fn decode_sounds(bank: Res<SoundBank>, sources: Res<Assets<AudioSource>>, mut cache: ResMut<PcmCache>) {
+    let cache = &mut *cache;
+    let mut i = 0;
+    while i < cache.tasks.len() {
+        if !cache.tasks[i].1.is_finished() {
+            i += 1;
+            continue;
+        }
+        let (id, task) = cache.tasks.swap_remove(i);
+        match block_on(task) {
+            Some(pcm) => {
+                cache.pcm.insert(id, Arc::new(pcm));
+            }
+            None => warn!("a spatial sound's file did not decode ({id:?}): it plays centred"),
+        }
+    }
+    for (name, handles) in &bank.handles {
+        if !bank.data.sounds.get(name).is_some_and(SoundSpec::spatial) {
+            continue;
+        }
+        for h in handles {
+            let id = h.id();
+            if cache.asked.contains(&id) {
+                continue;
+            }
+            let Some(src) = sources.get(id) else { continue };
+            cache.asked.insert(id);
+            let src = src.clone();
+            cache.tasks.push((id, AsyncComputeTaskPool::get().spawn(async move { Pcm::decode(&src) })));
+        }
     }
 }
 
@@ -1071,19 +1307,23 @@ fn apply_mix(
 }
 
 /// Keep every playing sound at the mix (sliders and the focus move it at once: Bevy applies [`GlobalVolume`]
-/// only when a sound starts), at its distance, and at the player it follows; drop loops whose player left
+/// only when a sound starts), at the player it follows, and at its distance and direction from the listener as
+/// either moves or turns (the walls between looked at again every `recheck_s`); drop loops whose player left
 /// and sounds that never started.
 fn update_voices(
     time: Res<Time>,
     mix: Res<SoundMix>,
     ear: Res<Ear>,
+    bank: Res<SoundBank>,
+    level: Option<Res<CurrentLevel>>,
     players: Query<&PlayerMove>,
-    mut voices: Query<(Entity, &mut Voice, &mut Transform, Option<&mut AudioSink>, Option<&mut SpatialAudioSink>)>,
+    mut voices: Query<(Entity, &mut Voice, &mut Transform, Option<&mut AudioSink>)>,
     mut warned: Local<bool>,
     mut commands: Commands,
 ) {
     let dt = time.delta_secs();
-    for (e, mut v, mut t, sink, spatial) in &mut voices {
+    let model = bank.data.listener;
+    for (e, mut v, mut t, sink) in &mut voices {
         v.age += dt;
         if let Some((player, height)) = v.follow {
             let Ok(mv) = players.get(player) else {
@@ -1092,7 +1332,7 @@ fn update_voices(
             };
             t.translation = mv.0.pos + Vec3::Y * height;
         }
-        if sink.is_none() && spatial.is_none() {
+        let Some(mut sink) = sink else {
             // Still loading, or no audio device: give up on a one-shot that never started.
             if !v.looped && v.age > 5.0 {
                 if !std::mem::replace(&mut *warned, true) {
@@ -1101,9 +1341,22 @@ fn update_voices(
                 commands.entity(e).try_despawn();
             }
             continue;
-        }
-        let att = match (v.range, ear.pos) {
-            (Some((reference, max)), Some(ear)) => attenuation(ear.distance(t.translation), reference, max),
+        };
+        let att = match (v.placed.as_mut(), ear.listener) {
+            (Some(p), Some(l)) => {
+                let att = p.falloff.gain(l.pos.distance(t.translation));
+                // (Out of earshot, no rays: it is silent anyway.)
+                if let Some(ctl) = p.ears.as_ref().filter(|_| att > 0.0) {
+                    p.since_look += dt;
+                    if p.since_look >= model.occlusion.recheck_s {
+                        p.since_look = 0.0;
+                        p.occlusion =
+                            level.as_ref().map_or(0.0, |lv| model.occlusion.of(&lv.world, l.pos, t.translation));
+                    }
+                    ctl.set(&model.hear(&l, t.translation, p.occlusion));
+                }
+                att
+            }
             _ => 1.0,
         };
         let volume = v.gain * mix.category(v.category) * att * mix.master;
@@ -1111,11 +1364,7 @@ fn update_voices(
             continue;
         }
         v.applied = volume;
-        if let Some(mut s) = sink {
-            s.set_volume(Volume::Linear(volume));
-        } else if let Some(mut s) = spatial {
-            s.set_volume(Volume::Linear(volume));
-        }
+        sink.set_volume(Volume::Linear(volume));
     }
 }
 
@@ -1127,6 +1376,7 @@ struct Later {
     id: String,
     at: Option<Vec3>,
     follow: Option<(Entity, f32)>,
+    volume: f32,
 }
 
 #[derive(Resource, Default)]
@@ -1134,7 +1384,11 @@ struct Delayed(Vec<Later>);
 
 impl Delayed {
     fn push(&mut self, left_s: f32, id: &str, at: Option<Vec3>, follow: Option<(Entity, f32)>) {
-        self.0.push(Later { left_s, id: id.to_string(), at, follow });
+        self.push_at(left_s, id, at, follow, 1.0);
+    }
+
+    fn push_at(&mut self, left_s: f32, id: &str, at: Option<Vec3>, follow: Option<(Entity, f32)>, volume: f32) {
+        self.0.push(Later { left_s, id: id.to_string(), at, follow, volume });
     }
 }
 
@@ -1151,7 +1405,7 @@ fn play_delayed(time: Res<Time>, mut delayed: ResMut<Delayed>, mut sfx: Sfx) {
     });
     for l in due {
         // A followed player who left takes the sound with them (`update_voices`).
-        sfx.play(Play::new(&l.id).at(l.at).follow(l.follow));
+        sfx.play(Play::new(&l.id).at(l.at).follow(l.follow).volume(l.volume));
     }
 }
 
@@ -1177,6 +1431,8 @@ struct Heard {
     items_left: u32,
     /// UGL grenades left (another player's shot is heard when it drops).
     ugl_left: u8,
+    /// Rounds in the gun's magazine or tube (another player's shell going in is heard when it rises).
+    tube: u16,
     jet: Option<Entity>,
     zip: Option<Entity>,
     slide: Option<Entity>,
@@ -1200,6 +1456,7 @@ impl Heard {
         self.using = items.is_some_and(|i| i.0.using.is_some());
         self.items_left = items_left(items);
         self.ugl_left = items.map_or(0, |i| i.0.gl.ugl);
+        self.tube = w.0.mag();
     }
 
     fn loops(&mut self) -> [&mut Option<Entity>; 4] {
@@ -1230,6 +1487,7 @@ fn player_sounds(
         &PlayerLoadout,
         Option<&PlayerItems>,
         Option<&Vitals>,
+        Option<&PlayerLook>,
         Has<Controlled>,
         Option<&mut Heard>,
     )>,
@@ -1237,7 +1495,7 @@ fn player_sounds(
     let dt = time.delta_secs();
     let local_events: Vec<LocalPlayerEvents> = events.read().copied().collect();
     let first = sfx.data().footsteps.first_step_phase;
-    for (entity, id, mv, w, lo, items, vitals, local, heard) in &mut players {
+    for (entity, id, mv, w, lo, items, vitals, look, local, heard) in &mut players {
         let Some(mut heard) = heard else {
             let mut h = Heard::default();
             h.snapshot(mv, w, items, first);
@@ -1265,7 +1523,8 @@ fn player_sounds(
         let body = (!local).then_some(m.pos + Vec3::Y * 1.0);
         let follow = (!local).then_some((entity, 1.0));
         let spec = lo.0.weapon.spec(&data);
-        let ws = sfx.data().weapon(&spec.id).clone();
+        // As the gun's parts make it: a suppressor's quiet shot, a T3 compensator's louder one.
+        let ws = sfx.data().weapon(&spec.id).worn(lo.0.weapon.signature(&data));
 
         // Footsteps: from the speed over the ground, whatever keys made it.
         let speed = Vec2::new(m.vel.x, m.vel.z).length();
@@ -1289,7 +1548,8 @@ fn player_sounds(
                 }
             }
             for ev in local_events.iter().filter(|e| e.player == id.0) {
-                if local_one_shots(&mut sfx, h, &ev.events, ev.trigger, w, lo, &ws, &mut delayed) {
+                let pump_s = spec.pump.map(|p| p.delay_s);
+                if local_one_shots(&mut sfx, h, &ev.events, ev.trigger, w, lo, (&ws, pump_s), &mut delayed) {
                     // The gun twitches with each dry click (`render::dry_fire`).
                     dry_pulls.write(DryPull { player: entity });
                 }
@@ -1319,9 +1579,19 @@ fn player_sounds(
             let tick_hz = data.net.tick_hz;
             let gap =
                 vetf_sim::weapon::fire_interval_ticks(spec, tick_hz, w.0.ads >= ADS_AIMED) as f32 / tick_hz as f32;
-            let eye = Some(m.eye_pos());
+            // Heard from their muzzle, where they are drawn (their interpolated move and look).
+            let (yaw, pitch) = look.map_or((0.0, 0.0), |l| (l.yaw, l.pitch));
+            let muzzle = Some(muzzle_at(m.eye_pos(), yaw, pitch, sfx.data().muzzle_offset_m));
+            let pump_s = spec.pump.map(|p| p.delay_s);
             for k in 0..n {
-                shot(&mut sfx, &ws, eye, follow, k as f32 * gap, &mut delayed);
+                shot(&mut sfx, &ws, muzzle, follow, k as f32 * gap, pump_s, &mut delayed);
+            }
+            // Their tube took a shell (a shell-by-shell reload).
+            let tube = w.0.mag();
+            if let Some(shell) =
+                ws.shell.as_deref().filter(|_| tube > h.tube && h.action == ActionKind::Reloading(ReloadKind::Shell))
+            {
+                sfx.play(Play::new(shell).at(body));
             }
             let using = items.is_some_and(|i| i.0.using.is_some());
             let busy = using || m.mode == MoveMode::Mantle;
@@ -1342,7 +1612,7 @@ fn player_sounds(
             // Their UGL fired: a grenade fewer.
             let ugl = items.map_or(0, |i| i.0.gl.ugl);
             if ugl < h.ugl_left {
-                sfx.play(Play::new(cue::UGL_LAUNCH).at(eye));
+                sfx.play(Play::new(cue::UGL_LAUNCH).at(muzzle));
             }
             h.ugl_left = ugl;
         }
@@ -1377,25 +1647,33 @@ fn player_sounds(
         h.shot_seq = w.0.shot_seq;
         h.action = action;
         h.fire_mode = Some(w.0.fire_mode);
+        h.tube = w.0.mag();
     }
 }
 
-/// A gunshot of this weapon `after_s` from now, and its bolt being worked after it.
+/// A gunshot of this weapon `after_s` from now, and its bolt or pump being worked after it (the pump `pump_s` after
+/// the shot: the gun's `pump.delay_s`). The shot stays where it was fired (`at`, the muzzle); the bolt and the pump
+/// follow the shooter.
+#[allow(clippy::too_many_arguments)]
 fn shot(
     sfx: &mut Sfx,
     ws: &WeaponSounds,
     at: Option<Vec3>,
     follow: Option<(Entity, f32)>,
     after_s: f32,
+    pump_s: Option<f32>,
     delayed: &mut Delayed,
 ) {
     if after_s > 0.0 {
-        delayed.push(after_s, &ws.shot, at, follow);
+        delayed.push_at(after_s, &ws.shot, at, None, ws.loudness);
     } else {
-        sfx.play(Play::new(&ws.shot).at(at));
+        sfx.play(Play::new(&ws.shot).at(at).volume(ws.loudness));
     }
     if let Some(bolt) = &ws.bolt {
         delayed.push(after_s + ws.bolt_delay_s, bolt, at, follow);
+    }
+    if let (Some(pump), Some(delay)) = (&ws.pump, pump_s) {
+        delayed.push(after_s + delay, pump, at, follow);
     }
 }
 
@@ -1409,7 +1687,7 @@ fn local_one_shots(
     trigger: TriggerTick,
     w: &PlayerWeapon,
     lo: &PlayerLoadout,
-    ws: &WeaponSounds,
+    (ws, pump_s): (&WeaponSounds, Option<f32>),
     delayed: &mut Delayed,
 ) -> bool {
     // In the order the tick does them: a reload ends, then the fire mode, a new reload or mag check, the shot.
@@ -1427,7 +1705,7 @@ fn local_one_shots(
         (wev.fire_mode_changed, cue::FIRE_MODE),
         // The laser's switch: the same small click as the selector.
         (wev.laser_toggled, cue::FIRE_MODE),
-        (wev.reload_started.is_some(), cue::MAG_OUT),
+        (wev.reload_started.is_some_and(|k| k != ReloadKind::Shell), cue::MAG_OUT),
         (wev.mag_check_started, cue::MAG_CHECK),
         (ev.movement.jumped, cue::JUMP),
         (ev.movement.landed, cue::LAND),
@@ -1437,8 +1715,11 @@ fn local_one_shots(
             sfx.play(Play::new(id));
         }
     }
+    if let (true, Some(shell)) = (wev.shell_loaded, &ws.shell) {
+        sfx.play(Play::new(shell));
+    }
     if let Some(fired) = wev.shot {
-        shot(sfx, ws, None, None, 0.0, delayed);
+        shot(sfx, ws, None, None, 0.0, pump_s, delayed);
         let slot = fired.ammo_slot as usize;
         if sfx.mix().low_mag_cue && slot < h.low_mag_start.len() {
             let jitter = sfx.data().low_mag_cue;
@@ -1472,6 +1753,33 @@ fn local_one_shots(
         sfx.stop(e);
     }
     dry
+}
+
+// ---------------------------------------------------------------------------------------------- bullets
+
+/// Other players' bullets near you: the crack of one passing your head and the impacts around you
+/// ([`bullet_cues`]), never louder than the gunshot they came from unless they are right by you.
+fn bullet_sounds(
+    mut sfx: Sfx,
+    data: Res<Data>,
+    feedback: Option<ResMut<crate::client::Feedback>>,
+    players: Query<(&PlayerId, &PlayerLoadout)>,
+) {
+    let Some(mut feedback) = feedback else { return };
+    if feedback.heard_bullets.is_empty() {
+        return;
+    }
+    let bullets = std::mem::take(&mut feedback.heard_bullets);
+    let Some(l) = sfx.listener() else { return };
+    for b in bullets {
+        let gun = players.iter().find(|(p, _)| p.0 == b.shooter).map(|(_, lo)| lo.0.weapon.spec(&data).id.clone());
+        let shot = sfx.data().weapon(gun.as_deref().unwrap_or_default()).shot.clone();
+        let cues: Vec<(String, Vec3, f32)> =
+            bullet_cues(sfx.data(), l.pos, &b, &shot).into_iter().map(|c| (c.id.to_string(), c.at, c.volume)).collect();
+        for (id, at, volume) in cues {
+            sfx.play(Play::new(&id).at(Some(at)).volume(volume));
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------- hits
@@ -1711,9 +2019,11 @@ fn demo_dry_fire(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use spatial::Ears;
     use vetf_sim::GameData;
     use vetf_sim::data::AmmoChoice;
     use vetf_sim::input::InputFrame;
+    use vetf_sim::level::Level;
     use vetf_sim::movement::collision::{Brush, BrushKind};
     use vetf_sim::weapon::{MagEstimate, WeaponEnv, WeaponLoadout};
 
@@ -1806,14 +2116,24 @@ mod tests {
         for id in [cue::JETPACK, cue::ZIPLINE, "ambient/showhome_loop", "ambient/range_loop"] {
             assert!(d.sounds[id].looped, "{id} loops");
         }
-        for id in [cue::HIT_FLESH, cue::KILL, cue::DAMAGE_TAKEN, cue::UI_CLICK, cue::LOW_MAG] {
-            assert!(!d.sounds[id].spatial, "{id}");
+        for id in [cue::HIT_FLESH, cue::KILL, cue::DAMAGE_TAKEN, cue::UI_CLICK, cue::LOW_MAG, cue::ANNOUNCER_ASSIST] {
+            assert!(!d.sounds[id].spatial(), "{id}");
         }
         for gun in d.weapons.values() {
             let s = &d.sounds[&gun.shot];
-            assert!(s.spatial && s.far.as_ref().is_some_and(|f| f.sound == "weapons/shot_distant"), "{}", gun.shot);
+            assert!(s.spatial() && s.far.is_some(), "{} is heard from the shooter and has a distant layer", gun.shot);
         }
-        assert!(d.sounds[cue::DRY_FIRE].spatial, "other players' dry clicks are heard nearby");
+        // a rifle's distant layer is its own tail (made from its own shot: make_distant_tails.py)
+        for gun in ["mako", "warden", "skink", "hornet", "heron", "bison"] {
+            let far = d.sounds[&format!("weapons/{gun}_shot")].far.clone().unwrap();
+            assert_eq!(far.sound, format!("weapons/{gun}_tail"));
+            let (shot, tail) = (&d.sounds[&format!("weapons/{gun}_shot")], &d.sounds[&far.sound]);
+            assert_eq!((tail.class.as_str(), tail.files.len()), (shot.class.as_str(), shot.files.len()), "{gun}");
+        }
+        assert!(d.sounds[cue::DRY_FIRE].spatial(), "other players' dry clicks are heard nearby");
+        for id in [&d.bullets.crack, &d.bullets.impact] {
+            assert!(d.sounds[id].spatial(), "{id}");
+        }
     }
 
     /// A sound file decoded (lewton, the decoder Bevy's audio plays OGG Vorbis with): mono samples in -1..1 and
@@ -1850,15 +2170,20 @@ mod tests {
     /// (user: "when it is done you should be able to shoot again so should be as long as the time between
     /// bullets"): delay + length = the simulation's cycle (weapons.ron bolt_cycle_s, in whole ticks) within a few
     /// ms, at the sound's pitch and with no pitch jitter to stretch it. Its last loud click (the bolt locking) is
-    /// at the very end, so "ready" is heard on the tick the next shot can go.
+    /// at the very end, so "ready" is heard on the tick the next shot can go. A pump (round 5, the Bison) is worked
+    /// at the simulation's own `pump.delay_s` and is over by the time the next shot can go (a quick rack).
     #[test]
     fn the_bolt_sound_ends_as_the_gun_can_fire_again() {
         let (d, g) = (data(), game());
         let mut bolt_guns = 0;
         for (id, ws) in &d.weapons {
-            let Some(bolt) = &ws.bolt else { continue };
-            bolt_guns += 1;
             let spec = g.weapon(id).unwrap_or_else(|| panic!("{id} is a gun"));
+            let (bolt, bolt_delay_s, pump) = match (&ws.bolt, &ws.pump) {
+                (Some(bolt), _) => (bolt, ws.bolt_delay_s, false),
+                (None, Some(pump)) => (pump, spec.pump.expect("a pump sound on a pump gun").delay_s, true),
+                (None, None) => continue,
+            };
+            bolt_guns += 1;
             let hz = g.net.tick_hz as f32;
             let cycle = vetf_sim::weapon::fire_interval_ticks(spec, g.net.tick_hz, false) as f32 / hz;
             assert_eq!(
@@ -1869,7 +2194,7 @@ mod tests {
             let s = &d.sounds[bolt];
             assert_eq!(s.pitch_jitter, 0.0, "{bolt}: a jitter would stretch it off the cycle");
             assert!(!s.looped);
-            assert!(ws.bolt_delay_s > 0.0 && ws.bolt_delay_s < cycle, "{id}: the bolt is worked inside the cycle");
+            assert!(bolt_delay_s > 0.0 && bolt_delay_s < cycle, "{id}: the bolt is worked inside the cycle");
             for f in &s.files {
                 let (x, rate, samples) = decode_with_length(f);
                 assert!(
@@ -1878,11 +2203,12 @@ mod tests {
                 );
                 let x = &x[..samples];
                 let len = samples as f32 / rate / s.pitch;
-                let end = ws.bolt_delay_s + len;
-                assert!(
-                    (end - cycle).abs() <= 0.005,
-                    "{id}: {f} ends {end:.3} s after the shot, the cycle is {cycle} s"
-                );
+                let end = bolt_delay_s + len;
+                let fits = if pump { end <= cycle + 0.005 } else { (end - cycle).abs() <= 0.005 };
+                assert!(fits, "{id}: {f} ends {end:.3} s after the shot, the cycle is {cycle} s");
+                if pump {
+                    continue;
+                }
                 // The lock click: the last 5 ms window within 12 dB of the loudest is in the last 0.1 s.
                 let w = (rate * 0.005) as usize;
                 let levels: Vec<f32> = x.chunks(w).map(rms_db).collect();
@@ -1892,7 +2218,7 @@ mod tests {
                 assert!(len - at <= 0.1, "{f}: the last click is {:.3} s before the end", len - at);
             }
         }
-        assert!(bolt_guns > 0, "the Warden works its bolt");
+        assert!(bolt_guns > 1, "the Warden works its bolt, the Bison its pump");
     }
 
     /// The loudest 30 ms of a sound (dBFS RMS) as it plays, at its data volume.
@@ -1916,7 +2242,7 @@ mod tests {
     fn the_dry_click_is_loud_and_crisp() {
         let d = data();
         let dry = &d.sounds[cue::DRY_FIRE];
-        assert!(dry.max_distance_m >= 8.0, "others hear it nearby");
+        assert!(d.falloff_of(dry).unwrap().max_m >= 8.0, "others hear it nearby");
         for f in &dry.files {
             let (x, rate) = decode(f);
             let len = x.len() as f32 / rate;
@@ -1946,7 +2272,9 @@ mod tests {
         d.weapons.get_mut("ar7_mako").unwrap().shot = "weapons/laser".into();
         d.sounds.get_mut(cue::HEAL).unwrap().files.clear();
         d.sounds.get_mut("weapons/shot_distant").unwrap().far =
-            Some(FarSound { sound: "weapons/mako_shot".into(), beyond_m: 10.0 });
+            Some(FarSound { sound: "weapons/mako_shot".into(), from_m: 10.0, full_m: 20.0 });
+        d.sounds.get_mut(cue::SLIDE).unwrap().class = "skating".into();
+        d.falloff.get_mut("step").unwrap().max_m = 1.0;
         // real dry clicks dropped in without the low-mag cue following
         d.sounds.get_mut(cue::DRY_FIRE).unwrap().files = vec!["weapons/dry_fire_1.ogg".into()];
         d.low_mag_cue.to_frac = 1.5;
@@ -1957,6 +2285,8 @@ mod tests {
         assert!(p.iter().any(|s| s.contains("weapons/laser")), "{p:?}");
         assert!(p.iter().any(|s| s.contains("items/heal") && s.contains("no files")), "{p:?}");
         assert!(p.iter().any(|s| s.contains("has a far sound itself")), "far sounds never chain: {p:?}");
+        assert!(p.iter().any(|s| s.contains("no falloff class \"skating\"")), "{p:?}");
+        assert!(p.iter().any(|s| s.contains("falloff \"step\"")), "{p:?}");
         assert!(ron::from_str::<SoundData>("(sounds: {})").is_err(), "a partial file falls back to the built-in");
     }
 
@@ -2347,32 +2677,43 @@ mod tests {
         assert_eq!(ticks[0], ((1.0 - f.first_step_phase) / jog * 60.0).ceil() as usize - 1);
     }
 
+    /// A gunshot far away fades into its own distant tail: only the shot up close, both across the crossfade
+    /// (at equal power), only the tail far away. The tail is as loud as the shot (no jump in level) and duller,
+    /// and far away the SMG is still the lightest gun.
     #[test]
-    fn far_shots_play_the_distant_crack() {
+    fn far_shots_fade_into_their_tail() {
         let d = data();
-        let beyond = d.sounds["weapons/mako_shot"].far.as_ref().unwrap().beyond_m;
-        assert_eq!(by_distance(d, "weapons/mako_shot", None), "weapons/mako_shot", "your own shot");
-        assert_eq!(by_distance(d, "weapons/mako_shot", Some(5.0)), "weapons/mako_shot");
-        assert_eq!(by_distance(d, "weapons/mako_shot", Some(beyond)), "weapons/mako_shot");
-        assert_eq!(by_distance(d, "weapons/mako_shot", Some(beyond + 1.0)), "weapons/shot_distant");
-        assert_eq!(by_distance(d, "weapons/warden_shot", Some(300.0)), "weapons/shot_distant");
-        assert_eq!(by_distance(d, cue::DRY_FIRE, Some(300.0)), cue::DRY_FIRE, "no far variant");
-        // a near gunshot at its hand-over distance is still well audible, and the distant crack takes over at
-        // the same loudness (no jump), the Warden's louder than the Skink's
-        let far = &d.sounds["weapons/shot_distant"];
-        let level =
-            |s: &SoundSpec, gain: f32, m: f32| gain * s.volume * attenuation(m, s.ref_distance_m, s.max_distance_m);
-        let mut at_100 = Vec::new();
-        for gun in ["weapons/skink_shot", "weapons/mako_shot", "weapons/warden_shot"] {
-            let near = &d.sounds[gun];
-            let beyond = near.far.as_ref().unwrap().beyond_m;
-            let g = handover_gain(near, far, beyond);
-            assert!(level(near, 1.0, beyond) > 0.1, "{gun}");
-            assert!((level(near, 1.0, beyond) - level(far, g, beyond)).abs() < 1e-4, "{gun}: a smooth hand-over");
-            assert!(level(far, g, 200.0) < level(far, g, beyond) && level(far, g, far.max_distance_m) == 0.0);
-            at_100.push(level(far, g, 100.0));
+        let mut far_levels = Vec::new();
+        let guns = ["skink", "mako", "warden", "hornet", "heron", "bison"].map(|g| format!("weapons/{g}_shot"));
+        for gun in guns.iter().map(String::as_str) {
+            let far = d.sounds[gun].far.clone().unwrap();
+            assert!(20.0 <= far.from_m && far.from_m < far.full_m && far.full_m <= 200.0, "{gun}: {far:?}");
+            assert_eq!(far.weights(5.0), (1.0, 0.0), "{gun} up close: the shot alone");
+            assert_eq!(far.weights(far.from_m), (1.0, 0.0));
+            let (near, tail) = far.weights(far.full_m);
+            assert!(near.abs() < 1e-6 && (tail - 1.0).abs() < 1e-6, "{gun} far away: the tail alone");
+            for m in (0..400).map(|i| i as f32) {
+                let (a, b) = far.weights(m);
+                assert!((a * a + b * b - 1.0).abs() < 1e-4, "{gun}: equal power at {m} m");
+            }
+            let (a, b) = far.weights((far.from_m + far.full_m) / 2.0);
+            assert!(a > 0.5 && b > 0.5, "{gun}: both in the middle");
+            // the files: as loud as the shot, and duller
+            let (shot, tail) = (played_level_db(gun), played_level_db(&far.sound));
+            assert!((shot - tail).abs() < 1.5, "{gun}: shot {shot:.1} dB, tail {tail:.1} dB");
+            // highs: the first difference's level against the sound's own
+            let highs = |id: &str| {
+                let (x, _) = decode(&d.sounds[id].files[0]);
+                let hp: Vec<f32> = x.windows(2).map(|w| w[1] - w[0]).collect();
+                rms_db(&hp) - rms_db(&x)
+            };
+            assert!(highs(&far.sound) < highs(gun) - 6.0, "{gun}: the tail has lost its highs");
+            far_levels.push(tail + spatial::to_db(d.falloff_of(&d.sounds[&far.sound]).unwrap().gain(150.0)));
         }
-        assert!(at_100.windows(2).all(|w| w[0] < w[1]), "SMG < rifle < bolt rifle far away: {at_100:?}");
+        // the SMGs (the Skink, the Hornet) are lighter far away than the rifles (the Mako, the Warden)
+        for smg in [0, 3] {
+            assert!(far_levels[smg] < far_levels[1] && far_levels[smg] < far_levels[2], "far away: {far_levels:?}");
+        }
         // several shots of another player in one frame: a few play, a counter reset plays none
         let cap = d.max_heard_shots_per_frame;
         assert_eq!(heard_shots(0, cap), 0);
@@ -2396,6 +2737,42 @@ mod tests {
         assert_eq!(action_cues(A::Ready, A::MagChecking, mako), [cue::MAG_CHECK]);
         assert_eq!(action_cues(A::MagChecking, A::Ready, mako), Vec::<&str>::new());
         assert_eq!(action_cues(A::Equipping, A::Ready, mako), Vec::<&str>::new());
+        // Round 5: the Hornet works its charging handle after a reload from empty; the Bison's tube was heard shell
+        // by shell, so its reload ends with nothing more.
+        let (hornet, bison) = (d.weapon("hx9_hornet"), d.weapon("bk12_bison"));
+        assert_eq!(action_cues(empty, A::Ready, hornet), [cue::MAG_IN, "weapons/hornet_charge"]);
+        assert_eq!(action_cues(tac, A::Ready, hornet), [cue::MAG_IN]);
+        assert!(reload_done_cues(ReloadKind::Shell, bison).is_empty());
+    }
+
+    /// Round 5, the suppressor: every gun a suppressor fits has its own quiet shot, in a class heard at half a
+    /// gunshot's distance with no distant tail, well under the loud shot; the gun's parts pick it (`worn`). A T3
+    /// compensator plays the loud shot louder; a gun with neither plays it as it is.
+    #[test]
+    fn a_suppressor_makes_a_quiet_shot_heard_half_as_far() {
+        let (d, g) = (data(), game());
+        let gunshot = d.falloff_of(&d.sounds["weapons/mako_shot"]).unwrap();
+        let mut guns = 0;
+        for a in g.attachments.attachments.iter().filter(|a| a.suppressor) {
+            for gun in &a.fits {
+                guns += 1;
+                let ws = d.weapon(gun);
+                let quiet = ws.suppressed.as_deref().unwrap_or_else(|| panic!("{gun}: a suppressed shot"));
+                let s = &d.sounds[quiet];
+                assert!(s.spatial() && s.far.is_none(), "{quiet}: heard from the shooter, no distant tail");
+                let f = d.falloff_of(s).unwrap();
+                assert!(f.max_m <= gunshot.max_m * 0.5 + 1e-3, "{quiet}: heard half as far ({} m)", f.max_m);
+                let (q, l) = (played_level_db(quiet), played_level_db(&ws.shot));
+                assert!(q < l - 8.0, "{gun}: suppressed {q:.1} dB, the shot {l:.1} dB");
+                let worn = ws.worn(ShotSignature::of([a]));
+                assert_eq!((worn.shot.as_str(), worn.loudness), (quiet, 1.0), "{gun}");
+            }
+        }
+        assert!(guns >= 5, "every gun takes a suppressor");
+        let mako = d.weapon("ar7_mako");
+        let loud = mako.worn(ShotSignature::of([g.attachment("comp_556_t3").unwrap()]));
+        assert!(loud.shot == mako.shot && loud.loudness > 1.0, "{loud:?}");
+        assert_eq!(mako.worn(ShotSignature::default()), *mako);
     }
 
     #[test]
@@ -2427,12 +2804,7 @@ mod tests {
         assert_eq!(master_gain(&a, false), 0.0, "muted in the background");
         a.play_in_background = true;
         assert!((master_gain(&a, false) - 0.64).abs() < 1e-6);
-        // distance
-        assert_eq!(attenuation(1.0, 2.0, 40.0), 1.0);
-        assert_eq!(attenuation(40.0, 2.0, 40.0), 0.0);
-        assert!((attenuation(21.0, 2.0, 40.0) - 0.25).abs() < 1e-6, "half way out is a quarter");
-        let fall: Vec<f32> = (0..50).map(|d| attenuation(d as f32, 2.0, 40.0)).collect();
-        assert!(fall.windows(2).all(|w| w[1] <= w[0]));
+        // (distance: `spatial::tests::the_distance_curves_per_class`)
         // the sliders in the tab's order, and which one moved
         let s = sliders(&a);
         assert_eq!(s, [80.0, 50.0, a.movement, a.abilities, a.hits, 0.0, a.music]);
@@ -2505,8 +2877,15 @@ mod tests {
 
     #[test]
     fn hits_kills_and_their_settings() {
-        let hit =
-            |kind, zone, shield_broke| HitConfirm { victim: 1, zone, kind, shield_broke, seq: 0, point: Vec3::ZERO };
+        let hit = |kind, zone, shield_broke| HitConfirm {
+            victim: 1,
+            zone,
+            kind,
+            shield_broke,
+            seq: 0,
+            point: Vec3::ZERO,
+            pellets: 1,
+        };
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Torso, false), true, true), [cue::HIT_FLESH]);
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Head, false), true, true), [cue::HIT_HEAD]);
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Head, false), true, false), [cue::HIT_FLESH], "HEADSHOT off");
@@ -2551,8 +2930,9 @@ mod tests {
                 assert!(!low_mag(cap - 1, cap, start) || cap < 4, "{}: not from the first shot", gun.id);
                 onsets.insert(onset);
             }
-            // (a magazine too small for the range to span a round, the Warden's five, only cues the last shot)
-            if (jitter.from_frac * cap as f32).ceil() < (jitter.to_frac * cap as f32).ceil() {
+            // (a magazine too small for the range to span a round, the Warden's five, only cues the last shot; the
+            // Heron's ten spans exactly one, 1 to 2 rounds left, so it always starts with one left)
+            if (jitter.from_frac * cap as f32 + 1e-3).ceil() < (jitter.to_frac * cap as f32).ceil() {
                 assert!(onsets.len() >= 2, "{} ({cap} rounds): the cue starts at {onsets:?}", gun.id);
             }
         }
@@ -2560,6 +2940,192 @@ mod tests {
         let starts: std::collections::BTreeSet<u16> =
             (0..=10).map(|i| (0..30).rev().find(|r| low_mag(*r, 30, jitter.start(i as f32 / 10.0))).unwrap()).collect();
         assert!(starts.len() >= 3, "{starts:?}");
+    }
+
+    /// Another player's bullet cracks only where it passes within its radius of your head: not further out, not
+    /// one that stopped short of you, not one that hit you. Its impact plays near you. Neither is ever louder than
+    /// `below_shot_db` under the gunshot as you hear it, unless it is right next to you.
+    #[test]
+    fn the_near_miss_crack_plays_only_within_its_radius() {
+        let d = data();
+        let s = &d.bullets;
+        let ear = Vec3::new(0.0, 1.6, 0.0);
+        let shot = "weapons/mako_shot";
+        // a bullet flying along +Z, `side` metres to your right, from 60 m ahead to `end_z`
+        let bullet = |side: f32, end_z: f32, impact: bool| HeardBullet {
+            shooter: 7,
+            from: Vec3::new(side, 1.6, -60.0),
+            to: Vec3::new(side, 1.6, end_z),
+            impact,
+        };
+        let ids = |b: HeardBullet| bullet_cues(d, ear, &b, shot).iter().map(|c| c.id).collect::<Vec<_>>();
+        assert!(s.crack_radius_m >= 1.5 && s.crack_radius_m <= 3.0, "about 2 m");
+        // past your head and on into a wall far behind you: the crack only (the impact is too far to hear)
+        let past = bullet_cues(d, ear, &bullet(1.0, 40.0, true), shot);
+        assert_eq!(past.iter().map(|c| c.id).collect::<Vec<_>>(), [s.crack.as_str()]);
+        assert!(past[0].at.distance(Vec3::new(1.0, 1.6, 0.0)) < 1e-3, "where it passed you: {:?}", past[0].at);
+        assert_eq!(ids(bullet(s.crack_radius_m - 0.1, 40.0, true)), [s.crack.as_str()], "just inside");
+        assert!(ids(bullet(s.crack_radius_m + 0.5, 40.0, true)).is_empty(), "just outside: nothing");
+        assert!(ids(bullet(-1.0, 40.0, false)).contains(&s.crack.as_str()), "on your left, into a body behind you");
+        // stopped short in the wall 3 m ahead of you: its impact, no crack
+        assert_eq!(ids(bullet(0.5, -3.0, true)), [s.impact.as_str()]);
+        // it hit you: the damage sound says so, no crack
+        assert!(
+            ids(HeardBullet { shooter: 7, from: Vec3::new(0.0, 1.6, -60.0), to: ear - Vec3::Y * 0.4, impact: false })
+                .is_empty()
+        );
+        // never over the shot, unless right next to you; and far shots get capped (it does something)
+        let mut capped = 0;
+        for shooter in [10.0, 30.0, 60.0, 120.0, 250.0] {
+            for (side, end_z) in [(0.5, 0.3), (0.8, -1.0), (1.5, 0.0), (3.0, -2.0), (6.0, 0.0), (12.0, -4.0)] {
+                let b = HeardBullet {
+                    shooter: 7,
+                    from: Vec3::new(0.0, 1.6, -shooter),
+                    to: Vec3::new(side, 1.6, end_z),
+                    impact: true,
+                };
+                let heard_shot = d.level_at(shot, ear.distance(b.from));
+                for c in bullet_cues(d, ear, &b, shot) {
+                    let at = ear.distance(c.at);
+                    let level = d.level_at(c.id, at) * c.volume;
+                    assert!(c.volume <= 1.0 && c.volume > 0.0, "{c:?}");
+                    if at > s.next_to_you_m {
+                        let under = spatial::to_db(heard_shot) - spatial::to_db(level);
+                        assert!(
+                            under >= s.below_shot_db - 1e-3,
+                            "{} at {at:.1} m, shooter {shooter} m: {under:.1}",
+                            c.id
+                        );
+                    }
+                    capped += (c.volume < 1.0) as u32;
+                }
+            }
+        }
+        assert!(capped > 0, "a bullet from far away is turned down under its shot");
+    }
+
+    /// The App that plays other players' sounds (`player_sounds`), with every sound one decoded file and a
+    /// listener at the origin facing -Z, in a level with a wall.
+    fn sound_app(level: Level) -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<AudioSource>()
+            .init_asset::<SpatialClip>()
+            .add_message::<LocalPlayerEvents>()
+            .add_message::<DryPull>()
+            .insert_resource(Data(Arc::new(game().clone())))
+            .insert_resource(CurrentLevel(Arc::new(level)))
+            .init_resource::<SoundMix>()
+            .init_resource::<Voices>()
+            .init_resource::<Delayed>()
+            .insert_resource(Ear { listener: Some(Listener { pos: Vec3::new(0.0, 1.6, 0.0), rot: Quat::IDENTITY }) })
+            .add_systems(Update, player_sounds);
+        let file =
+            app.world_mut().resource_mut::<Assets<AudioSource>>().add(AudioSource { bytes: Arc::from([0u8; 4]) });
+        let mut pcm = PcmCache::default();
+        let mut click = vec![0.0; 4800];
+        click[10] = 1.0;
+        pcm.insert(file.id(), Pcm { samples: click.into(), rate: 48_000 });
+        let handles = data().sounds.keys().map(|id| (id.clone(), vec![file.clone()])).collect();
+        app.insert_resource(pcm).insert_resource(SoundBank { data: data().clone(), handles });
+        app
+    }
+
+    /// Spawn another player at `feet`, looking along `yaw`, with the default loadout.
+    fn spawn_other(app: &mut App, id: u64, feet: Vec3, yaw: f32) -> Entity {
+        let lo = vetf_sim::player::Loadout::default_for(game(), vetf_sim::data::Mode::Tdm);
+        let w = WeaponState::new(game(), &lo.weapon);
+        let mv = vetf_sim::movement::MoveState::spawn(feet, 0.0);
+        let look = PlayerLook { yaw, pitch: 0.0 };
+        app.world_mut().spawn((PlayerId(id), PlayerMove(mv), look, PlayerWeapon(w), PlayerLoadout(lo))).id()
+    }
+
+    /// The gunshot voices playing: (voice, where).
+    fn gunshots(app: &mut App, shot: &str) -> Vec<(Option<Ears>, Option<f32>, Vec3, bool)> {
+        let mut q = app.world_mut().query::<(&Voice, &Transform, Has<AudioPlayer<SpatialClip>>)>();
+        q.iter(app.world())
+            .filter(|(v, ..)| v.id == shot)
+            .map(|(v, t, rendered)| {
+                let p = v.placed.as_ref();
+                (p.and_then(|p| p.ears.as_ref().map(|e| e.get())), p.map(|p| p.occlusion), t.translation, rendered)
+            })
+            .collect()
+    }
+
+    /// Another player's shot (their replicated shot counter moving) plays a spatial gunshot at their muzzle,
+    /// rendered to two ears: a shooter on your left is heard on your left, first by the left ear. One behind a
+    /// wall is heard through it: quieter and duller.
+    #[test]
+    fn remote_shots_play_a_spatial_gunshot_at_the_shooter() {
+        use vetf_sim::movement::collision::{Brush, BrushKind};
+        let mut level = Level::default();
+        // a wall 10 m to the right of the listener, between it and the second shooter
+        level.world.push(Brush::cuboid(Vec3::new(10.0, 0.0, -20.0), Vec3::new(10.5, 5.0, 20.0), BrushKind::Solid));
+        let mut app = sound_app(level);
+        // 30 m to the left and a little ahead, facing the listener (+X: yaw -90 degrees)
+        let left = spawn_other(&mut app, 7, Vec3::new(-30.0, 0.0, -5.0), -FRAC_PI_2);
+        let walled = spawn_other(&mut app, 8, Vec3::new(30.0, 0.0, -5.0), FRAC_PI_2);
+        app.update();
+        app.update();
+        let shot = data().weapon(&data_default_gun()).shot.clone();
+        assert!(gunshots(&mut app, &shot).is_empty(), "no shot yet");
+        app.world_mut().get_mut::<PlayerWeapon>(left).unwrap().0.shot_seq += 1;
+        app.update();
+        let heard = gunshots(&mut app, &shot);
+        assert_eq!(heard.len(), 1, "one shot, one gunshot: {heard:?}");
+        let (ears, occlusion, at, rendered) = heard[0];
+        let mv = app.world().get::<PlayerMove>(left).unwrap().0;
+        let muzzle = muzzle_at(mv.eye_pos(), -FRAC_PI_2, 0.0, data().muzzle_offset_m);
+        assert!(at.distance(muzzle) < 1e-4, "at the muzzle {muzzle}, not {at}");
+        assert!(at.distance(mv.eye_pos()) > 0.5, "the muzzle is ahead of the eye");
+        assert!(rendered, "rendered to two ears");
+        let ears = ears.expect("ears");
+        assert!(ears.gain[0] > 2.0 * ears.gain[1], "on the left: {ears:?}");
+        assert!(ears.delay_s[1] > 0.0004 && ears.delay_s[0] == 0.0, "the left ear first: {ears:?}");
+        assert_eq!(occlusion, Some(0.0), "in the open");
+        // the one behind the wall
+        app.world_mut().get_mut::<PlayerWeapon>(walled).unwrap().0.shot_seq += 1;
+        app.update();
+        let heard = gunshots(&mut app, &shot);
+        let (ears, occlusion, ..) = *heard.iter().find(|h| h.2.x > 0.0).expect("the second gunshot");
+        let ears = ears.unwrap();
+        assert_eq!(occlusion, Some(1.0), "through the wall");
+        assert!(ears.gain[1] > ears.gain[0], "on the right: {ears:?}");
+        assert!(ears.cutoff_hz[1] <= data().listener.occlusion.hz + 1.0, "duller: {ears:?}");
+    }
+
+    /// The default loadout's gun.
+    fn data_default_gun() -> String {
+        vetf_sim::player::Loadout::default_for(game(), vetf_sim::data::Mode::Tdm).weapon.spec(game()).id.clone()
+    }
+
+    /// The listener is the view camera, wherever it is drawn this frame: it moves and turns with it (the
+    /// builder's free camera too), and a sound on the camera's right is heard on the right.
+    #[test]
+    fn the_listener_follows_the_view_camera() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::transform::TransformPlugin))
+            .init_resource::<Ear>()
+            .add_systems(PostUpdate, follow_listener.after(TransformSystems::Propagate));
+        app.update();
+        assert!(app.world().resource::<Ear>().listener.is_none(), "no camera yet");
+        let cam = app.world_mut().spawn((ViewCamera, Transform::from_xyz(1.0, 2.0, 3.0))).id();
+        app.update();
+        let l = app.world().resource::<Ear>().listener.expect("the camera");
+        assert!(l.pos.distance(Vec3::new(1.0, 2.0, 3.0)) < 1e-5 && l.rot.angle_between(Quat::IDENTITY) < 1e-5);
+        // flown somewhere else and turned to face +X: the listener is there on the same frame
+        let flown = Transform::from_xyz(-40.0, 12.0, 7.0).looking_to(Vec3::X, Vec3::Y);
+        *app.world_mut().get_mut::<Transform>(cam).unwrap() = flown;
+        app.update();
+        let l = app.world().resource::<Ear>().listener.unwrap();
+        assert!(l.pos.distance(flown.translation) < 1e-5);
+        let model = data().listener;
+        let right_of_camera = flown.translation + flown.right() * 10.0;
+        assert!(model.hear(&l, right_of_camera, 0.0).gain[1] > model.hear(&l, right_of_camera, 0.0).gain[0]);
+        let ahead = model.hear(&l, flown.translation + Vec3::X * 10.0, 0.0);
+        assert!((ahead.gain[0] - ahead.gain[1]).abs() < 1e-4 && ahead.cutoff_hz[0] > 19_000.0, "{ahead:?}");
+        let behind = model.hear(&l, flown.translation - Vec3::X * 10.0, 0.0);
+        assert!(behind.cutoff_hz[0] < ahead.cutoff_hz[0], "behind it, duller");
     }
 
     #[test]

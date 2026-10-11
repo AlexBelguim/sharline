@@ -158,6 +158,16 @@ fn check(file: &str, game: Value) {
         eprintln!("design/ not found next to game/: skipping {file}");
         return;
     };
+    check_against(file, design, game);
+}
+
+/// Round 5 guns (design/systems/ROUND5_GUNS.md, DESIGN_DELTAS.md section 50): the front shield is gone, and the
+/// brace, angled and stub grips became the shared T3, T2 and T1 rail grips (new ids, new numbers).
+fn retired_round_5(id: &str) -> bool {
+    matches!(id, "shield_front" | "grip_vertical" | "grip_angled" | "grip_stub")
+}
+
+fn check_against(file: &str, design: Value, game: Value) {
     let mut errors = Vec::new();
     compare(file, &design, &game, &mut errors);
     assert!(errors.is_empty(), "game/assets/data drifted from design/systems/data:\n  {}", errors.join("\n  "));
@@ -238,10 +248,13 @@ fn movement_matches_design() {
 #[test]
 fn attachments_match_design() {
     let d = GameData::embedded();
-    let Some(design) = load_design("attachments_stats.slice.json") else { return };
+    let Some(mut design) = load_design("attachments_stats.slice.json") else { return };
+    if let Some(list) = design["attachments"].as_array_mut() {
+        list.retain(|a| !a["id"].as_str().is_some_and(retired_round_5));
+    }
     let mut game = to_value(&d.attachments);
     game["attachments"] = by_design_ids(&design, "attachments", game["attachments"].clone());
-    check("attachments_stats.slice.json", game);
+    check_against("attachments_stats.slice.json", design, game);
 }
 
 #[test]

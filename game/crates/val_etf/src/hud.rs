@@ -1091,9 +1091,17 @@ fn update_action(
         Some((label, Some(hand.charge_fraction(&data.throwables.throw, hz)), kit::TEXT_HI))
     } else {
         match w.0.action {
+            // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
+            WeaponAction::Reloading { left, kind: ReloadKind::Shell, .. } if !v.health.dead => {
+                let (open, shell) = spec.tube.map_or((0.0, 0.5), |t| (t.open_s, t.shell_s));
+                let m = lo.0.weapon.mods.reload;
+                let one = secs_to_ticks(shell * m, hz).max(1);
+                let total = if left > one { secs_to_ticks((open + shell) * m, hz).max(1) } else { one };
+                Some(("LOADING SHELLS  /  FIRE TO STOP".into(), Some(progress(left, total)), kit::TEXT_HI))
+            }
             WeaponAction::Reloading { left, kind, slot } if !v.health.dead => {
                 let s = match kind {
-                    ReloadKind::Tactical => spec.reload_tactical_s,
+                    ReloadKind::Tactical | ReloadKind::Shell => spec.reload_tactical_s,
                     ReloadKind::Empty => spec.reload_empty_s,
                 } * lo.0.weapon.mods.reload;
                 let total = secs_to_ticks(s, hz).max(1);
@@ -1110,6 +1118,7 @@ fn update_action(
                     FireMode::Auto => "AUTO",
                     FireMode::Semi => "SEMI",
                     FireMode::Bolt => "BOLT",
+                    FireMode::Pump => "PUMP",
                 };
                 Some((mode.into(), None, kit::TEXT_HI))
             }
@@ -1910,8 +1919,10 @@ mod tests {
         let (x, y) = sway_px(2.0, 1.0, vfov);
         assert!(x > 0.0 && y < 0.0, "right and up: ({x}, {y})");
         assert!((x - spread_px(2.0, vfov)).abs() < 1e-3 && (-y - spread_px(1.0, vfov)).abs() < 1e-3);
-        // The live Warden crosshair sits where its hip shot leaves.
-        let d = vetf_sim::GameData::embedded();
+        // A gun with a hip sway in its data (none ships one now): the crosshair sits where its hip shot leaves.
+        let mut d = vetf_sim::GameData::embedded();
+        let w = d.weapons.weapons.iter_mut().find(|w| w.id == "vk50_warden").unwrap();
+        w.hip_sway = Some(vetf_sim::data::HipSwaySpec { amp_yaw_deg: 2.0, amp_pitch_deg: 1.0, period_s: 2.4 });
         let lo = vetf_sim::weapon::WeaponLoadout::resolve(&d, "vk50_warden", &[], &[]).unwrap();
         let mut w = vetf_sim::weapon::WeaponState::new(&d, &lo);
         w.sway_tick = 30;
