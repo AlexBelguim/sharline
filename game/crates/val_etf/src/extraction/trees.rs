@@ -77,6 +77,31 @@ pub(crate) fn ranges(e0: f32, e1: f32, fade: &Fade, first: usize) -> [Visibility
     [fade.range(0.0, e0), fade.range(start(1, e0), e1), fade.range(start(2, e1), f32::INFINITY)]
 }
 
+/// One of the meshes a plant spawns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Bark0,
+    Leaves0,
+    Bark1,
+    Leaves1,
+    Impostor,
+}
+
+/// The meshes a plant spawns, by the first LOD it has (`first`: 0 in and near the play area, 1 or 2 in the backdrop,
+/// see [`ranges`]) and whether its variant has leaves: every LOD from `first` on, LOD1 always with its own leaves
+/// (the kit split them off LOD1's bark into `<id>_LOD1_LEAVES`), and the impostor.
+fn plant_parts(first: usize, leafy: bool) -> impl Iterator<Item = Part> {
+    [
+        (first == 0, Part::Bark0),
+        (first == 0 && leafy, Part::Leaves0),
+        (first <= 1, Part::Bark1),
+        (first <= 1 && leafy, Part::Leaves1),
+        (true, Part::Impostor),
+    ]
+    .into_iter()
+    .filter_map(|(on, part)| on.then_some(part))
+}
+
 type PlantBundle = (Mesh3d, MeshMaterial3d<StandardMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
 type LeafBundle = (Mesh3d, MeshMaterial3d<FoliageMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
 
@@ -195,36 +220,31 @@ pub(crate) fn spawn_trees(
             .with_rotation(Quat::from_rotation_y(p.yaw_deg.to_radians()))
             .with_scale(Vec3::splat(p.scale));
         let m = &kits[p.variant as usize];
-        if first == 0 {
-            near.push((
-                Mesh3d(m.bark.clone()),
-                MeshMaterial3d(bark.clone()),
-                at,
-                r0.clone(),
-                DespawnOnExit(AppState::InGame),
-            ));
-            if let Some(l) = &m.leaves {
-                leaf.push((Mesh3d(l.clone()), MeshMaterial3d(leaves.clone()), at, r0, DespawnOnExit(AppState::InGame)));
+        let leafy = m.leaves.is_some() && m.lod1_leaves.is_some();
+        let gone = || DespawnOnExit(AppState::InGame);
+        for part in plant_parts(first, leafy) {
+            match (part, &m.leaves, &m.lod1_leaves) {
+                (Part::Bark0, ..) => {
+                    near.push((Mesh3d(m.bark.clone()), MeshMaterial3d(bark.clone()), at, r0.clone(), gone()))
+                }
+                (Part::Leaves0, Some(l), _) => {
+                    leaf.push((Mesh3d(l.clone()), MeshMaterial3d(leaves.clone()), at, r0.clone(), gone()))
+                }
+                (Part::Bark1, ..) => {
+                    near.push((Mesh3d(m.lod1.clone()), MeshMaterial3d(bark.clone()), at, r1.clone(), gone()))
+                }
+                (Part::Leaves1, _, Some(l)) => {
+                    leaf.push((Mesh3d(l.clone()), MeshMaterial3d(leaves.clone()), at, r1.clone(), gone()))
+                }
+                (Part::Impostor, ..) => far.push((
+                    (Mesh3d(m.imp.clone()), MeshMaterial3d(impostor.clone()), at, r2.clone(), gone()),
+                    NotShadowCaster,
+                )),
+                _ => {}
             }
-            tris[0] += v.lod0_tris as u64;
         }
-        if first <= 1 {
-            near.push((
-                Mesh3d(m.lod1.clone()),
-                MeshMaterial3d(bark.clone()),
-                at,
-                r1.clone(),
-                DespawnOnExit(AppState::InGame),
-            ));
-            if let Some(l) = &m.lod1_leaves {
-                leaf.push((Mesh3d(l.clone()), MeshMaterial3d(leaves.clone()), at, r1, DespawnOnExit(AppState::InGame)));
-            }
-            tris[1] += v.lod1_tris as u64;
-        }
-        far.push((
-            (Mesh3d(m.imp.clone()), MeshMaterial3d(impostor.clone()), at, r2, DespawnOnExit(AppState::InGame)),
-            NotShadowCaster,
-        ));
+        tris[0] += if first == 0 { v.lod0_tris as u64 } else { 0 };
+        tris[1] += if first <= 1 { v.lod1_tris as u64 } else { 0 };
         tris[2] += v.imp_tris as u64;
     }
     info!(
@@ -261,6 +281,49 @@ mod tests {
         assert_eq!(ranges(40.0, 140.0, &fade, 2)[2].start_margin, 0.0..0.0);
         assert_eq!(outside([0.0, 0.0, 1300.0, 1100.0], 650.0, 500.0), 0.0);
         assert!((outside([0.0, 0.0, 1300.0, 1100.0], -30.0, 1140.0) - 50.0).abs() < 1e-4);
+    }
+
+    /// Every plant draws its LOD1 with its leaves and ends in the impostor, backdrop plants included (renders of the
+    /// split kit showed bare LOD1 trees: the game must never).
+    #[test]
+    fn every_plant_draws_lod1_with_its_leaves_and_the_impostor() {
+        use Part::*;
+        let parts = |first, leafy| plant_parts(first, leafy).collect::<Vec<_>>();
+        assert_eq!(parts(0, true), [Bark0, Leaves0, Bark1, Leaves1, Impostor], "in the play area");
+        assert_eq!(parts(1, true), [Bark1, Leaves1, Impostor], "a backdrop plant past the bounds");
+        assert_eq!(parts(2, true), [Impostor], "far out in the backdrop");
+        assert_eq!(parts(0, false), [Bark0, Bark1, Impostor], "a bare snag");
+    }
+
+    /// The exported kit has every mesh the spawner asks for: per variant `_LOD0`, `_LOD1` and `_IMP`, and
+    /// `_LEAVES` and `_LOD1_LEAVES` when it has leaves (else the spawner waits for them forever).
+    #[test]
+    fn the_tree_kit_has_every_mesh_the_spawner_asks_for() {
+        use std::io::Read;
+        let dir = crate::config::assets_root().join("maps/extraction/trees");
+        let mut f = std::fs::File::open(dir.join("tree_kit.glb")).unwrap();
+        let mut head = [0u8; 20];
+        f.read_exact(&mut head).unwrap();
+        if &head[..4] != b"glTF" {
+            eprintln!("tree_kit.glb is not fetched (a Git LFS pointer): skipped");
+            return;
+        }
+        let len = u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize;
+        let mut json = vec![0u8; len];
+        f.read_exact(&mut json).unwrap();
+        let gltf: serde_json::Value = serde_json::from_slice(&json).unwrap();
+        let meshes: Vec<&str> = gltf["meshes"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).collect();
+        let species: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("species.json")).unwrap()).unwrap();
+        for v in species["variants"].as_array().unwrap() {
+            let id = v["id"].as_str().unwrap();
+            let leafy = v["leaves_tris"].as_u64().unwrap() > 0;
+            assert_eq!(v["lod1_leaves_tris"].as_u64().unwrap() > 0, leafy, "{id}: LOD1 has leaves iff LOD0 has");
+            let leaves: &[&str] = if leafy { &["_LEAVES", "_LOD1_LEAVES"] } else { &[] };
+            for suffix in ["_LOD0", "_LOD1", "_IMP"].iter().chain(leaves) {
+                assert!(meshes.contains(&format!("{id}{suffix}").as_str()), "{id}{suffix} is missing from the kit");
+            }
+        }
     }
 
     /// With the LODs matched, the crossfades are short (the user saw the old wide ones as a "weird animation"

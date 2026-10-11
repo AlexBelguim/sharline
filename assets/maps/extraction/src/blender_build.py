@@ -411,27 +411,38 @@ def terrain_material(f, row):
 
 
 # ------------------------------------------------------------------ trees and Showhome v3 (renders)
+# the tree kit's mesh name suffixes: (suffix, LOD collection, material), longest match first
+TREE_PARTS = (("_LOD1_LEAVES", "_LOD1", "leaves"), ("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"),
+              ("_LOD1", "_LOD1", "bark"), ("_IMP", "_IMP", "imp"))
+
+
+def tree_part(name):
+    """(variant id, LOD collection key, material) of a tree kit mesh, or None."""
+    for suffix, key, mat in TREE_PARTS:
+        if name.endswith(suffix):
+            return name[: -len(suffix)], key, mat
+    return None
+
+
 def tree_collections():
-    """One collection per variant and LOD: LOD0 = bark + the foliage-system leaf cards, LOD1, IMP."""
-    from build_tree_kit import ATLAS, HEDGE_CARDS, HEDGE_TINT, IMP_ATLAS, textured_material
+    """One collection per variant and LOD: LOD0 = bark + leaf cards, LOD1 = bark + its own leaf cards, IMP. The leaves
+    use the game's tree leaf sheet. (`_LOD1_LEAVES` is matched before `_LEAVES`: when the kit split LOD1's leaves off,
+    they landed in a stray collection and every LOD1 tree in the renders stood bare.)"""
+    from build_tree_kit import ATLAS, IMP_ATLAS, IMP_NORMALS, TREE_LEAVES, normal_mapped, textured_material
     bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, "trees", "tree_kit.glb"))
     mats = dict(bark=textured_material("M_TREE_AtlasR", ATLAS),
-                leaves=textured_material("M_TREE_LeavesR", HEDGE_CARDS, HEDGE_TINT),
-                imp=textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True))
+                leaves=textured_material("M_TREE_LeavesR", TREE_LEAVES),
+                imp=normal_mapped(textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True), IMP_NORMALS))
     colls = {}
     root = bpy.data.collections.new("TREE_KIT")
     bpy.context.scene.collection.children.link(root)
     for ob in list(bpy.context.scene.objects):
         if ob.type != "MESH":
             continue
-        name = ob.name
-        for suffix, key, mat in (("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"), ("_LOD1", "_LOD1", "bark"),
-                                 ("_IMP", "_IMP", "imp")):
-            if name.endswith(suffix):
-                vid = name[: -len(suffix)]
-                break
-        else:
+        part = tree_part(ob.name)
+        if part is None:
             continue
+        vid, key, mat = part
         ob.data.materials.clear()
         ob.data.materials.append(mats[mat])
         ca = ob.data.color_attributes
