@@ -1,0 +1,22 @@
+{
+  "id": "scaffold_bundle",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/scaffold_bundle/scaffold_bundle.glb",
+  "lod1": "props/worksite/scaffold_bundle/scaffold_bundle_lod1.glb",
+  "collision": "props/worksite/scaffold_bundle/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.0,
+    1.100000023841858,
+    0.6200000047683716
+  ],
+  "triangles": 1024,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

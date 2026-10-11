@@ -25,7 +25,11 @@ OWN_PROPS = ['site_fence_bay', 'site_fence_bay_rubber', 'site_fence_bay_tarp', '
              'trampoline_round', 'wheelie_bin_lidded', 'wheelie_bin_lidded_tipped', 'suitcase_roller', 'suitcase_roller_open', 'compost_bin_cone',
              'loose_construction_pipes', 'loose_timber_boards', 'printed_block_offcuts', 'scaffold_bay_netted',
              'scaffold_bay_low', 'site_office', 'site_office_stairs', 'portable_toilet', 'organic_planter_bench',
-             'car_boot_open', 'excavator', 'site_dumper', 'mixer_truck', 'telehandler']
+             'car_boot_open', 'excavator', 'site_dumper', 'mixer_truck', 'telehandler', 'ticket_machine', 'wire_trolley',
+             'wire_trolley_tipped', 'extinguisher_cabinet', 'burn_drum', 'site_container', 'site_container_rust',
+             'rebar_rack', 'rebar_cage', 'scaffold_bundle', 'rock_cluster', 'rubble_cluster', 'pit_ladder',
+             'dewatering_pump', 'kit_tree_oak_b', 'kit_tree_apple', 'kit_tree_birch_b', 'kit_tree_hawthorn',
+             'kit_tree_hazel', 'kit_tree_beech']
 
 
 def main():

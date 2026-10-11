@@ -1,0 +1,1 @@
+Tree from the terrain agent's tree kit (assets/maps/extraction/src/build_tree_kit.py), wrapped as a Showhome v3 catalog prop by extension/build_kit_trees.py: LOD0 bark + leaf cards, the kit LOD1, the kit's own trunk and canopy collision. Rebuild when the kit changes.

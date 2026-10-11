@@ -282,6 +282,186 @@
         "height": "ext_rubber_height.png"
       }
     },
+    "ext_sealed_concrete": {
+      "repeat_m": 8.0,
+      "height_range_m": 0.0015,
+      "roughness": 0.42,
+      "metalness": 0.0,
+      "target_linear": [
+        0.3,
+        0.3,
+        0.29
+      ],
+      "use": "Smooth sealed garage concrete: broad trowel tone, fine aggregate, sheen variation, oil drips and scuffs",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_sealed_concrete.png",
+        "normal": "ext_sealed_concrete_normal.png",
+        "orm": "ext_sealed_concrete_orm.png",
+        "height": "ext_sealed_concrete_height.png"
+      }
+    },
+    "ext_sealed_lane": {
+      "repeat_m": 8.0,
+      "height_range_m": 0.002,
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "target_linear": [
+        0.24,
+        0.24,
+        0.235
+      ],
+      "use": "Garage driving lane (U across 8 m from the lane edge, V along it): four polished dark wheel paths, tread scuffs, an oil drip line between them",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_sealed_lane.png",
+        "normal": "ext_sealed_lane_normal.png",
+        "orm": "ext_sealed_lane_orm.png",
+        "height": "ext_sealed_lane_height.png"
+      }
+    },
+    "ext_ramp_ribbed": {
+      "repeat_m": 1.2,
+      "height_range_m": 0.012,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.26,
+        0.255,
+        0.245
+      ],
+      "use": "Vehicle ramp concrete: transverse grooves every 120 mm (along U; V runs up the slope), dirt packed in the grooves, two smoother wheel paths",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_ramp_ribbed.png",
+        "normal": "ext_ramp_ribbed_normal.png",
+        "orm": "ext_ramp_ribbed_orm.png",
+        "height": "ext_ramp_ribbed_height.png"
+      }
+    },
+    "ext_corrugated": {
+      "repeat_m": 1.2,
+      "height_range_m": 0.03,
+      "roughness": 0.55,
+      "metalness": 0.0,
+      "target_linear": [
+        0.25,
+        0.25,
+        0.24
+      ],
+      "use": "Corrugated container steel, ribs every 0.3 m along U (V up), worn paint with rust bleeding from the rib edges and scrapes; tint per container colour",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_corrugated.png",
+        "normal": "ext_corrugated_normal.png",
+        "orm": "ext_corrugated_orm.png",
+        "height": "ext_corrugated_height.png"
+      }
+    },
+    "ext_clay_wet": {
+      "repeat_m": 3.0,
+      "height_range_m": 0.02,
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "target_linear": [
+        0.2,
+        0.12,
+        0.07
+      ],
+      "use": "Wet excavated clay: smooth orange-brown faces cut by the bucket teeth (parallel scrapes), shrinkage cracks where it dried, darker wet seams",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_clay_wet.png",
+        "normal": "ext_clay_wet_normal.png",
+        "orm": "ext_clay_wet_orm.png",
+        "height": "ext_clay_wet_height.png"
+      }
+    },
+    "ext_rubble": {
+      "repeat_m": 2.0,
+      "height_range_m": 0.06,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.22,
+        0.2,
+        0.18
+      ],
+      "use": "Spoil rubble: broken concrete and brick lumps of every size packed in dirt, each lump its own height and tilt",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_rubble.png",
+        "normal": "ext_rubble_normal.png",
+        "orm": "ext_rubble_orm.png",
+        "height": "ext_rubble_height.png"
+      }
+    },
+    "ext_wall_streaks": {
+      "repeat_m": 2.0,
+      "height_range_m": 0.002,
+      "roughness": 0.7,
+      "metalness": 0.0,
+      "target_linear": [
+        0.1,
+        0.09,
+        0.08
+      ],
+      "use": "Alpha-masked water streaks and efflorescence running down from a ceiling joint (V up, top = ceiling)",
+      "size": 1024,
+      "alpha": true,
+      "maps": {
+        "albedo": "ext_wall_streaks.png",
+        "normal": "ext_wall_streaks_normal.png",
+        "orm": "ext_wall_streaks_orm.png",
+        "height": "ext_wall_streaks_height.png"
+      }
+    },
+    "ext_digits": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.001,
+      "roughness": 0.7,
+      "metalness": 0.0,
+      "target_linear": [
+        0.75,
+        0.74,
+        0.7
+      ],
+      "use": "Alpha-masked stencil-painted digits 0-9 (4 x 4 atlas, row-major from the top-left), arrow in cell 10",
+      "size": 1024,
+      "alpha": true,
+      "maps": {
+        "albedo": "ext_digits.png",
+        "normal": "ext_digits_normal.png",
+        "orm": "ext_digits_orm.png",
+        "height": "ext_digits_height.png"
+      }
+    },
+    "ext_grate": {
+      "repeat_m": 0.6,
+      "height_range_m": 0.02,
+      "roughness": 0.55,
+      "metalness": 0.0,
+      "target_linear": [
+        0.05,
+        0.05,
+        0.052
+      ],
+      "use": "Cast steel drain grate, 30 mm pitch, deep dark slots",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_grate.png",
+        "normal": "ext_grate_normal.png",
+        "orm": "ext_grate_orm.png",
+        "height": "ext_grate_height.png"
+      }
+    },
     "ext_debris_net": {
       "repeat_m": 1.0,
       "height_range_m": 0.004,
