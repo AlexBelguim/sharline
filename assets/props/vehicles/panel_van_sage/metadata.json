@@ -1,0 +1,24 @@
+{
+  "id": "panel_van_sage",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "colour_variant"
+  ],
+  "glb": "props/vehicles/panel_van_sage/panel_van_sage.glb",
+  "lod1": "props/vehicles/panel_van_sage/panel_van_sage_lod1.glb",
+  "collision": "props/vehicles/panel_van_sage/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of panel_van (recolour.py); colour variant of panel_van (recolour.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.726017475128174,
+    4.799316883087158,
+    2.4251370429992676
+  ],
+  "triangles": 13000,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "variant_of": "panel_van"
+}

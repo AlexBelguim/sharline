@@ -12476,6 +12476,288 @@
       "collision_volumes": 4,
       "loot_slots": [],
       "variant_of": "suv_car"
+    },
+    {
+      "id": "sedan_car",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3"
+      ],
+      "glb": "props/vehicles/sedan_car/sedan_car.glb",
+      "lod1": "props/vehicles/sedan_car/sedan_car_lod1.glb",
+      "collision": "props/vehicles/sedan_car/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "sedan_car_slate",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_slate/sedan_car_slate.glb",
+      "lod1": "props/vehicles/sedan_car_slate/sedan_car_slate_lod1.glb",
+      "collision": "props/vehicles/sedan_car_slate/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
+    },
+    {
+      "id": "sedan_car_sage",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_sage/sedan_car_sage.glb",
+      "lod1": "props/vehicles/sedan_car_sage/sedan_car_sage_lod1.glb",
+      "collision": "props/vehicles/sedan_car_sage/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
+    },
+    {
+      "id": "sedan_car_graphite",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_graphite/sedan_car_graphite.glb",
+      "lod1": "props/vehicles/sedan_car_graphite/sedan_car_graphite_lod1.glb",
+      "collision": "props/vehicles/sedan_car_graphite/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
+    },
+    {
+      "id": "pickup_truck",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3"
+      ],
+      "glb": "props/vehicles/pickup_truck/pickup_truck.glb",
+      "lod1": "props/vehicles/pickup_truck/pickup_truck_lod1.glb",
+      "collision": "props/vehicles/pickup_truck/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3642361164093018,
+        5.298742771148682,
+        1.86235511302948
+      ],
+      "triangles": 12999,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "pickup_truck_sage",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/pickup_truck_sage/pickup_truck_sage.glb",
+      "lod1": "props/vehicles/pickup_truck_sage/pickup_truck_sage_lod1.glb",
+      "collision": "props/vehicles/pickup_truck_sage/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of pickup_truck (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3642361164093018,
+        5.298742771148682,
+        1.86235511302948
+      ],
+      "triangles": 12999,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "pickup_truck"
+    },
+    {
+      "id": "pickup_truck_slate",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/pickup_truck_slate/pickup_truck_slate.glb",
+      "lod1": "props/vehicles/pickup_truck_slate/pickup_truck_slate_lod1.glb",
+      "collision": "props/vehicles/pickup_truck_slate/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of pickup_truck (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3642361164093018,
+        5.298742771148682,
+        1.86235511302948
+      ],
+      "triangles": 12999,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "pickup_truck"
+    },
+    {
+      "id": "pickup_truck_cream",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/pickup_truck_cream/pickup_truck_cream.glb",
+      "lod1": "props/vehicles/pickup_truck_cream/pickup_truck_cream_lod1.glb",
+      "collision": "props/vehicles/pickup_truck_cream/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of pickup_truck (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3642361164093018,
+        5.298742771148682,
+        1.86235511302948
+      ],
+      "triangles": 12999,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "pickup_truck"
+    },
+    {
+      "id": "panel_van",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3"
+      ],
+      "glb": "props/vehicles/panel_van/panel_van.glb",
+      "lod1": "props/vehicles/panel_van/panel_van_lod1.glb",
+      "collision": "props/vehicles/panel_van/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of panel_van (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.726017475128174,
+        4.799316883087158,
+        2.4251370429992676
+      ],
+      "triangles": 13000,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "panel_van_sage",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/panel_van_sage/panel_van_sage.glb",
+      "lod1": "props/vehicles/panel_van_sage/panel_van_sage_lod1.glb",
+      "collision": "props/vehicles/panel_van_sage/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of panel_van (recolour.py); colour variant of panel_van (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.726017475128174,
+        4.799316883087158,
+        2.4251370429992676
+      ],
+      "triangles": 13000,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "panel_van"
+    },
+    {
+      "id": "panel_van_clay",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/panel_van_clay/panel_van_clay.glb",
+      "lod1": "props/vehicles/panel_van_clay/panel_van_clay_lod1.glb",
+      "collision": "props/vehicles/panel_van_clay/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of panel_van (recolour.py); colour variant of panel_van (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.726017475128174,
+        4.799316883087158,
+        2.4251370429992676
+      ],
+      "triangles": 13000,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "panel_van"
+    },
+    {
+      "id": "panel_van_cream",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/panel_van_cream/panel_van_cream.glb",
+      "lod1": "props/vehicles/panel_van_cream/panel_van_cream_lod1.glb",
+      "collision": "props/vehicles/panel_van_cream/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of panel_van (recolour.py); colour variant of panel_van (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.726017475128174,
+        4.799316883087158,
+        2.4251370429992676
+      ],
+      "triangles": 13000,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "variant_of": "panel_van"
     }
   ]
 }

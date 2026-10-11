@@ -1,0 +1,9 @@
+{
+ "_doc": "sedan_car colour variants (recolour.py). Body = the cream paint (warm hue 0.09-0.17, saturation 0.1-0.3); the clay sills and mirror caps (hue under 0.08, saturated), glass, graphite trim, light bar and tyres are outside the mask. The cream aero wheel covers share the body colour, so they follow it.",
+ "body": {"hue": [0.08, 0.18], "sat_min": 0.055, "sat_soft": 0.015, "sat_max": 0.3, "val": [0.4, 0.97], "fill_neutral": {"dilate": 8, "sat_max": 0.09, "val": [0.5, 0.95]}},
+ "variants": {
+  "sedan_car_slate": {"body": [96, 116, 136]},
+  "sedan_car_sage": {"body": [104, 122, 100]},
+  "sedan_car_graphite": {"body": [78, 80, 84]}
+ }
+}
