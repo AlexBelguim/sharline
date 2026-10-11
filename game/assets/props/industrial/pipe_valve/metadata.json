@@ -1,0 +1,24 @@
+{
+  "id": "pipe_valve",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "treatment_plant",
+    "extraction"
+  ],
+  "glb": "props/industrial/pipe_valve/pipe_valve.glb",
+  "lod1": "props/industrial/pipe_valve/pipe_valve_lod1.glb",
+  "collision": "props/industrial/pipe_valve/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): gate valve with a handwheel",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.9900000095367432,
+    0.6899999976158142,
+    2.0999999046325684
+  ],
+  "triangles": 1292,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

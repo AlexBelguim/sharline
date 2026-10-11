@@ -3067,6 +3067,203 @@ def build_drinks_fridge():
     door(parts, (x0, y1, 0), [col], ajar=12, n=0, left=True)
 
 
+# ============================================================================================== batch 9: treatment plant
+def plant_mats():
+    station_mats()
+    addmat("rail_yellow", "RailYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.55)
+    addmat("pipe_silver", "PipeSilver", "metal_heavy", "truck_paint_white", (.62, .64, .64), rough=.35, metal=.5)
+    addmat("cabinet_grey", "CabinetGrey", "sheet_metal", "truck_paint_white", (.58, .60, .58), rough=.5)
+    addmat("palisade_green", "PalisadeGreen", "metal_heavy", "truck_paint_white", (.20, .30, .22), rough=.55)
+    addmat("breaker", "Breaker", "plastic", None, (.75, .74, .70), rough=.5)
+
+
+def rail_post(x, y, H=1.1):
+    box("Post_Plate", (x - .07, y - .07, 0), (x + .07, y + .07, .012), "galv", .003)
+    for dx, dy in ((-.045, -.045), (.045, .045)):
+        cyl("Plate_Bolt", .01, .02, (x + dx, y + dy, .02), "steel", "Z", 6)
+    tube("Rail_Post", (x, y, .012), (x, y, H), .024, "galv", 8)
+    cyl("Post_Cap", .03, .02, (x, y, H + .01), "rail_yellow", "Z", 8)
+    colbox("Rail_Post", (x - .03, y - .03, 0), (x + .03, y + .03, H), "metal_heavy")
+
+
+def rail_run(a, b, H=1.1):
+    """Rails between two post positions a and b (x, y): a yellow top rail, a knee rail and a yellow toe board."""
+    a, b = Vector((a[0], a[1], 0)), Vector((b[0], b[1], 0))
+    tube("Top_Rail", tuple(a + Vector((0, 0, H))), tuple(b + Vector((0, 0, H))), .024, "rail_yellow", 8)
+    tube("Knee_Rail", tuple(a + Vector((0, 0, .55))), tuple(b + Vector((0, 0, .55))), .02, "galv", 8)
+    d = (b - a)
+    L = d.length
+    ang = math.degrees(math.atan2(d.y, d.x))
+    c = (a + b) / 2
+    obox("Toe_Board", (L, .012, .1), at((c.x, c.y, .062), ang), "rail_yellow", .002)
+    C.col_mesh("Railing", RB.box_corners((L, .06, H), at((c.x, c.y, H / 2), ang)), BOX_FACES, "metal_heavy").parent = RB.R
+
+
+def build_railing_2m():
+    """A 2 m galvanised handrail section (new): one post on a bolted base plate at its -X end (the next section
+    supplies the other), a yellow top rail, a knee rail and a yellow toe board; a rust run on the post. Tiles along
+    X every 2 m."""
+    plant_mats()
+    rail_post(-1.0, 0)
+    rail_run((-1.0, 0), (1.0, 0))
+    streak(-1.0, .9, .4, .012, -.025, "rust")
+
+
+def build_railing_corner():
+    """A railing corner (new): a corner post with 1 m runs along +X and +Y, ready to meet railing_2m sections."""
+    plant_mats()
+    rail_post(0, 0)
+    rail_run((0, 0), (1.0, 0))
+    rail_run((0, 0), (0, 1.0))
+
+
+def flange(x, y, z, r, axis="X", mat="pipe_silver"):
+    cyl("Flange", r + .06, .05, (x, y, z), mat, axis, 16, .006)
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        if axis == "X":
+            cyl("Flange_Bolt", .014, .09, (x, y + (r + .035) * math.cos(a), z + (r + .035) * math.sin(a)), "steel", "X", 6)
+        else:
+            cyl("Flange_Bolt", .014, .09, (x + (r + .035) * math.cos(a), y + (r + .035) * math.sin(a), z), "steel", "Z", 6)
+
+
+def pipe_saddle(x, zc, r):
+    """A steel stand with a U-saddle under a pipe at x (pipe along X, centre height zc)."""
+    box("Saddle_Base", (x - .2, -.3, 0), (x + .2, .3, .02), "galv", .004)
+    for y in (-.2, .2):
+        box("Saddle_Leg", (x - .04, y - .04, .02), (x + .04, y + .04, zc - r - .02), "galv", .004)
+    box("Saddle_Beam", (x - .05, -.28, zc - r - .07), (x + .05, .28, zc - r), "galv", .004)
+    sweep("Saddle_U", [(x, (r + .02) * math.cos(math.pi * k / 8 + math.pi), zc + (r + .02) * math.sin(math.pi * k / 8 + math.pi))
+                       for k in range(9)], .012, "steel", 5)
+    colbox("Saddle", (x - .2, -.3, 0), (x + .2, .3, zc - r), "metal_heavy")
+
+
+def build_pipe_run_6m():
+    """A 6 m run of 0.5 m process pipe (new): silver steel with a flanged joint in the middle and flanges at both ends,
+    on two saddle stands, centre height 0.8 m; rust weeping from the joint."""
+    plant_mats()
+    r, zc, L = .25, .8, 6.0
+    cyl("Pipe", r, L, (0, 0, zc), "pipe_silver", "X", 20)
+    for x in (-L / 2 + .03, 0, L / 2 - .03):
+        flange(x, 0, zc, r)
+    for x in (-1.8, 1.8):
+        pipe_saddle(x, zc, r)
+    streak(.05, zc - .1, .45, .025, -r - .005, "rust")
+    axis_prism_col("Pipe", (0, 0, zc), r + .03, L / 2, "X", "metal_heavy", 10)
+
+
+def build_pipe_elbow():
+    """A 90 degree elbow (new): the pipe comes in along -X at 0.8 m, turns down and drops into a concrete plinth;
+    flanges at the joint and the plinth."""
+    plant_mats()
+    r, zc = .25, .8
+    R = .5
+    pts = [(-.6, 0, zc)] + [(R * math.sin(math.pi / 2 * k / 8) - 0, 0, zc - R + R * math.cos(math.pi / 2 * k / 8)) for k in range(9)] + [(R, 0, .2)]
+    pts = [(p[0] - .1, p[1], p[2]) for p in pts]
+    sweep("Elbow", pts, r, "pipe_silver", 20)
+    flange(-.67, 0, zc, r)
+    box("Plinth", (R - .1 - .5, -.5, 0), (R - .1 + .5, .5, .2), "concrete", .02, col="concrete")
+    flange(R - .1, 0, .24, r, axis="Z")
+    axis_prism_col("Elbow_Run", (-.35, 0, zc), r + .03, .35, "X", "metal_heavy", 10)
+    RB.ngon_prism_col("Elbow_Drop", R - .1, 0, r + .03, .2, zc - .1, "metal_heavy", 10)
+
+
+def build_pipe_valve():
+    """A flanged gate valve on its stand (new): a heavy body between two flanges, a bonnet and a rising stem with a
+    handwheel on top, a lock chain; centre height 0.8 m to match pipe_run_6m."""
+    plant_mats()
+    r, zc = .25, .8
+    cyl("Valve_Neck", r, .9, (0, 0, zc), "pipe_silver", "X", 20)
+    for x in (-.45, .45):
+        flange(x, 0, zc, r)
+    box("Valve_Body", (-.25, -.33, zc - .32), (.25, .33, zc + .35), "graphite", .04)
+    box("Bonnet", (-.14, -.14, zc + .35), (.14, .14, zc + .7), "graphite", .02)
+    cyl("Stem", .03, .6, (0, 0, zc + 1.0), "steel", "Z", 8)
+    sweep("Handwheel", [(.32 * math.cos(2 * math.pi * k / 20), .32 * math.sin(2 * math.pi * k / 20), zc + .95) for k in range(20)],
+          .025, "jerry_red", 6, closed=True, caps=False)
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        tube("Wheel_Spoke", (0, 0, zc + .95), (.31 * math.cos(a), .31 * math.sin(a), zc + .95), .015, "jerry_red", 6)
+    cyl("Wheel_Hub", .05, .06, (0, 0, zc + .95), "jerry_red", "Z", 10)
+    sweep("Lock_Chain", [(.3, 0, zc + .94), (.32, -.05, zc + .6), (.2, -.3, zc + .4)], .008, "steel", 4)
+    box("Lock", (.17, -.34, zc + .32), (.23, -.3, zc + .4), "steel", .006)
+    for x in (-.18, .18):
+        box("Stand_Leg", (x - .05, -.05, 0), (x + .05, .05, zc - .31), "galv", .004)
+    box("Stand_Base", (-.45, -.2, 0), (.45, .2, .03), "galv", .004)
+    colbox("Valve", (-.5, -.35, 0), (.5, .35, zc + .75), "metal_heavy")
+    RB.ngon_prism_col("Wheel", 0, 0, .34, zc + .75, zc + 1.0, "metal_heavy", 8)
+
+
+def build_control_cabinet():
+    """An outdoor electrical control cabinet (electrical_box, lootable): light grey steel on a concrete plinth with a
+    sloped rain hood, side vents, a blank yellow warning triangle, its door ajar on the left hinge (OPEN_DOOR_0) on
+    rows of breakers, cable trunking and a terminal block; LOOT_SLOT_0 on the floor, LOOT_SLOT_1 on the shelf."""
+    plant_mats()
+    W, D, H = .8, .4, 1.5
+    hw, hd = W / 2, D / 2
+    zp = .25
+    box("Plinth", (-hw - .05, -hd - .05, 0), (hw + .05, hd + .05, zp), "concrete", .02, col="concrete")
+    t = .015
+    z0, z1 = zp, zp + H
+    box("Side", (-hw, -hd, z0), (-hw + t, hd, z1), "cabinet_grey", .004)
+    box("Side", (hw - t, -hd, z0), (hw, hd, z1), "cabinet_grey", .004)
+    box("Back", (-hw + t, hd - t, z0), (hw - t, hd, z1), "cabinet_grey", .003)
+    box("Floor", (-hw + t, -hd, z0), (hw - t, hd - t, z0 + t), "cabinet_grey", .003)
+    box("Top", (-hw + t, -hd, z1 - t), (hw - t, hd - t, z1), "cabinet_grey", .003)
+    obox("Hood", (W + .1, D + .12, .03), at((0, 0, z1 + .04), 0, -6), "cabinet_grey", .006)
+    for sx in (-1, 1):
+        for k in range(4):
+            z = z0 + .25 + k * .05
+            xa, xb = sorted((sx * (hw - .002), sx * (hw + .002)))
+            box("Side_Vent", (xa, -.1, z), (xb, .1, z + .02), "graphite", .0)
+    box("Mount_Plate", (-hw + t + .02, hd - t - .01, z0 + .1), (hw - t - .02, hd - t, z1 - .1), "board_paper", .0)
+    for k in range(3):
+        z = z0 + .5 + k * .3
+        box("Din_Rail", (-hw + .08, hd - t - .03, z), (hw - .08, hd - t - .01, z + .035), "steel", .0)
+        for j in range(9):
+            x = -hw + .1 + j * .066
+            box("Breaker", (x, hd - t - .1, z - .03), (x + .055, hd - t - .03, z + .065), "breaker", .004)
+    box("Trunking", (-hw + .03, hd - t - .07, z0 + .1), (-hw + .08, hd - t - .01, z1 - .1), "graphite", .004)
+    box("Shelf", (-hw + t, -hd + .04, z0 + .32), (hw - t, hd - t - .12, z0 + .335), "cabinet_grey", .0)
+    sweep("Cable_Loop", [(-hw + .06, hd - .1, z0 + .2), (-.1, -.05, z0 + .05), (.15, .0, z0 + .2), (.25, hd - .1, z0 + .45)], .012, "cable", 6)
+    colbox("Body", (-hw, -hd + .02, z0), (hw, hd, z1 + .06), "sheet_metal")
+    parts = [box("Door", (-hw + .003, -hd - .02, z0 + .005), (hw - .003, -hd, z1 - .005), "cabinet_grey", .006),
+             box("Door_Handle", (hw - .07, -hd - .045, z0 + .7), (hw - .05, -hd - .02, z0 + .86), "steel", .004),
+             prism("Warning", [(-.1, z0 + 1.1), (.1, z0 + 1.1), (0, z0 + 1.28)], "Y", -hd - .023, -hd - .02, "rail_yellow")]
+    col = colbox("Door", (-hw, -hd - .045, z0), (hw, -hd, z1), "sheet_metal")
+    door(parts, (-hw + .003, -hd, 0), [col], ajar=12, n=0, left=True)
+    slot((0, -.05, z0 + t + .01), 0)
+    slot((.1, -.05, z0 + .34), 1)
+
+
+def build_palisade_fence_panel():
+    """A 2.4 m steel palisade fence bay (new; plant, self-storage, substation): an I-section post on a concrete
+    footing at its -X end, two angle rails and nineteen W-section pales with triple-pointed tops in faded green; one
+    pale bent outward. Tiles along X every 2.75 m."""
+    plant_mats()
+    L, H = 2.75, 2.4
+    x0 = -L / 2
+    box("Footing", (x0 - .2, -.2, 0), (x0 + .2, .2, .05), "concrete", .02)
+    box("Post_Web", (x0 - .01, -.045, 0), (x0 + .01, .045, H + .045), "palisade_green", .002)
+    for y in (-.05, .05):
+        box("Post_Flange", (x0 - .05, y - .006, 0), (x0 + .05, y + .006, H + .05), "palisade_green", .002)
+    colbox("Post", (x0 - .05, -.056, 0), (x0 + .05, .056, H + .05), "metal_heavy")
+    for z in (.4, H - .4):
+        box("Rail", (x0 + .05, .056, z - .025), (-x0, .1, z + .025), "palisade_green", .003)
+        box("Rail_Lip", (x0 + .05, .06, z + .026), (-x0, .096, z + .034), "palisade_green", .0)
+    n = 19
+    for k in range(n):
+        x = x0 + .13 + k * (L - .2) / n
+        pts = [(x - .033, 0), (x + .033, 0), (x + .033, H - .1), (x + .022, H - .06), (x + .011, H - .1), (x, H), (x - .011, H - .1),
+               (x - .022, H - .06), (x - .033, H - .1)]
+        if k == 13:
+            m = Matrix.Translation((x, .108, 1.2)) @ Matrix.Rotation(math.radians(5), 4, "Y") @ Matrix.Translation((-x, -.108, -1.2))
+            prism("Pale", pts, "Y", .1178, .1338, "palisade_green", mtx=m)
+            continue
+        prism("Pale", pts, "Y", .1008, .1168, "palisade_green")
+    colbox("Pales", (x0 + .05, .05, 0), (-x0, .12, H), "metal_heavy")
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -3155,6 +3352,15 @@ SPECS = {
                      "till counter, cash drawer out"),
     "drinks_fridge": ("containers", build_drinks_fridge, "fridge", "large", ("gas_station", "shop"),
                       "upright drinks fridge, door ajar"),
+    "railing_2m": ("fences", build_railing_2m, None, None, ("treatment_plant",), "2 m galvanised handrail"),
+    "railing_corner": ("fences", build_railing_corner, None, None, ("treatment_plant",), "handrail corner"),
+    "pipe_run_6m": ("industrial", build_pipe_run_6m, None, None, ("treatment_plant",), "6 m process pipe on saddles"),
+    "pipe_elbow": ("industrial", build_pipe_elbow, None, None, ("treatment_plant",), "pipe elbow into the ground"),
+    "pipe_valve": ("industrial", build_pipe_valve, None, None, ("treatment_plant",), "gate valve with a handwheel"),
+    "control_cabinet": ("containers", build_control_cabinet, "electrical_box", "medium", ("treatment_plant", "industrial"),
+                        "outdoor control cabinet, door ajar"),
+    "palisade_fence_panel": ("fences", build_palisade_fence_panel, None, None, ("treatment_plant", "self_storage"),
+                             "2.4 m steel palisade bay"),
 }
 
 

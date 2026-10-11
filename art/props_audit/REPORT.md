@@ -312,6 +312,12 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - Lootable: shop_counter (the till's cash drawer, new type `cash_register`) and drinks_fridge (door ajar, new type
     `fridge`). 03_LOOT_CONTAINERS names both as examples of extra types.
 
+- **Batch 9, treatment plant (7 props):**
+  - `fences`: railing_2m and railing_corner (tile every 2 m), and palisade_fence_panel (2.4 m, tiles every 2.75 m; also
+    for the self-storage and substation fences).
+  - `industrial`: pipe_run_6m, pipe_elbow and pipe_valve, all at a 0.8 m centre height, so they join flange to flange.
+  - Lootable: control_cabinet (`electrical_box`, its door ajar on breakers).
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

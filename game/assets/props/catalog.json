@@ -11472,6 +11472,193 @@
         "LOOT_SLOT_1",
         "LOOT_SLOT_2"
       ]
+    },
+    {
+      "id": "railing_2m",
+      "category": "fences",
+      "tags": [
+        "fences",
+        "showhome_v3",
+        "treatment_plant",
+        "extraction"
+      ],
+      "glb": "props/fences/railing_2m/railing_2m.glb",
+      "lod1": "props/fences/railing_2m/railing_2m_lod1.glb",
+      "collision": "props/fences/railing_2m/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 2 m galvanised handrail",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.070000171661377,
+        0.14000000059604645,
+        1.1240001916885376
+      ],
+      "triangles": 256,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "railing_corner",
+      "category": "fences",
+      "tags": [
+        "fences",
+        "showhome_v3",
+        "treatment_plant",
+        "extraction"
+      ],
+      "glb": "props/fences/railing_corner/railing_corner.glb",
+      "lod1": "props/fences/railing_corner/railing_corner_lod1.glb",
+      "collision": "props/fences/railing_corner/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): handrail corner",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.0700000524520874,
+        1.0700000524520874,
+        1.124000072479248
+      ],
+      "triangles": 340,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "pipe_run_6m",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "treatment_plant",
+        "extraction"
+      ],
+      "glb": "props/industrial/pipe_run_6m/pipe_run_6m.glb",
+      "lod1": "props/industrial/pipe_run_6m/pipe_run_6m_lod1.glb",
+      "collision": "props/industrial/pipe_run_6m/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 6 m process pipe on saddles",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.03000020980835,
+        0.6200000047683716,
+        1.1100000143051147
+      ],
+      "triangles": 1468,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "pipe_elbow",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "treatment_plant",
+        "extraction"
+      ],
+      "glb": "props/industrial/pipe_elbow/pipe_elbow.glb",
+      "lod1": "props/industrial/pipe_elbow/pipe_elbow_lod1.glb",
+      "collision": "props/industrial/pipe_elbow/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pipe elbow into the ground",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.6150000095367432,
+        1.0,
+        1.1100000143051147
+      ],
+      "triangles": 1048,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "pipe_valve",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "treatment_plant",
+        "extraction"
+      ],
+      "glb": "props/industrial/pipe_valve/pipe_valve.glb",
+      "lod1": "props/industrial/pipe_valve/pipe_valve_lod1.glb",
+      "collision": "props/industrial/pipe_valve/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): gate valve with a handwheel",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.9900000095367432,
+        0.6899999976158142,
+        2.0999999046325684
+      ],
+      "triangles": 1292,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "control_cabinet",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "electrical_box",
+        "treatment_plant",
+        "industrial",
+        "extraction"
+      ],
+      "glb": "props/containers/control_cabinet/control_cabinet.glb",
+      "lod1": "props/containers/control_cabinet/control_cabinet_lod1.glb",
+      "collision": "props/containers/control_cabinet/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): outdoor control cabinet, door ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.8999999761581421,
+        0.6686149835586548,
+        1.831468105316162
+      ],
+      "triangles": 1836,
+      "collision_volumes": 3,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "palisade_fence_panel",
+      "category": "fences",
+      "tags": [
+        "fences",
+        "showhome_v3",
+        "treatment_plant",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/fences/palisade_fence_panel/palisade_fence_panel.glb",
+      "lod1": "props/fences/palisade_fence_panel/palisade_fence_panel_lod1.glb",
+      "collision": "props/fences/palisade_fence_panel/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 2.4 m steel palisade bay",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.950000047683716,
+        0.4000000059604645,
+        2.450000047683716
+      ],
+      "triangles": 896,
+      "collision_volumes": 2,
+      "loot_slots": []
     }
   ]
 }
