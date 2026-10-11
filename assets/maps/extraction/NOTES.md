@@ -53,18 +53,39 @@ step 5 rewrites it, so copy edits back first.
 
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
-Eleven variants grown from species habits: oak (two, one with a dead limb), a dead oak snag, Lombardy poplar,
-birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn and hazel. Each has
-LOD0 (bark + leaf cards, 1.6-5.9k triangles), LOD1 (0.6-2.3k) and a 12-triangle impostor (three crossed quads,
-ambient-lit capture in `tree_impostors.png`).
+Eleven variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
+poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn and hazel.
+LOD0 is bark plus leaf cards (3.6-23.7k triangles; the oaks are the heaviest), LOD1 0.3-3.4k, the impostor 12.
 
-The near leaf cards use **the game's foliage system**: they are built with its hedge-card conventions (card size,
-tilt, normals bent from the clump volume, AO by depth and underside, value and hue jitter, sway weight in vertex
-alpha), UV'd into its own hedge-card sheet and drawn with its hedge `FoliageMaterial`, so trees and hedges share
-leaves, lighting and wind. The live foliage builder itself grows one box-shaped shell per volume, on the main thread,
-open at the bottom, which cannot serve thousands of floating crowns; the cards are therefore baked per variant
-and instanced. LOD1 and impostors use the tree atlas (`tree_atlas.png`: bark strips plus a copy of the hedge
-cards).
+**Branches: space colonization** (Runions et al. 2007). Attraction points fill the species' crown envelope (a
+lobed dome for the oak, a column for the poplar, an oval for the birch, flat tiers at the whorls for the pine, a
+dome or a vase for the shrubs), thinned by a lumpy field so the crown grows in masses with gaps. Branch nodes grow
+toward their points, one segment a step, bent by the species' tropism (the birch's tips droop, the poplar sweeps
+up, the pine's branches stay flat). The oak grows its scaffold first (a few far points: 4-6 heavy limbs leaving a
+short bole at different heights), then the twigs. Radii follow the pipe rule (r^2.4 of a branch = the sum over
+its children, a little more each segment so limbs taper), scaled so the trunk has the species' radius, with a root
+flare: oak 0.8-1.0 m across, pine 0.5 m, poplar 0.5 m, birch 0.25-0.3 m.
+
+**Leaves: the hedge's own algorithm.** Leaf puffs sit on the outer twigs (the last 1.3-2.2 m before each tip; none
+on the inner underside of a tree's crown, so its limbs show from below). On the union of those puffs the builder
+grows a hedge shell the way `foliage.rs` `hedge_shell` grows one on a box: cards spread evenly at a density per
+m2 (15-18 on trees, 20 on shrubs; the hedges use 12-20), 0.18-0.44 m (the hedges' 0.32-0.6 m, a little smaller),
+framed up the surface with a random roll and tilt (a sixth tilted much more), poked a little in or out; the cards
+buried inside a neighbouring puff are dropped, so only the canopy's outer surface carries them, plus few deep
+inside the crown. Corner normals are bent out of the mass (crown and puff) with a little of the card and a small
+sphere; AO is a gradient by depth into the puff union and into the crown (never black), darker undersides, value
+and hue jitter; vertex alpha is the sway weight. No clump cores near (they read as dark balls from below); LOD1
+has small leaf-coloured cores under its bigger, fewer cards. The near leaves are drawn with the foliage system's
+hedge `FoliageMaterial` (its sheet, light wrap, translucency and wind), so trees, shrubs and hedges share one leaf
+look. `renders/tree_kit_hedge_compare.jpg` puts them next to a hedge built by a Python port of the game's hedge
+builder.
+
+**Impostors**: three crossed double-faced quads; the game culls the back face (`Mask(0.5)`, back-face culling, no
+specular). Each quad shows its own view of LOD0 (three captures per variant in an 8 x 8 atlas of 256 px cells,
+`tree_impostors.png`). The capture is unlit (albedo x the cards' AO x the crown's own occlusion), so the game
+lights the far trees as it lights the near ones; pinholes in the alpha are closed and every transparent pixel's
+colour is filled (push-pull), because the game's mip chain averages colour without weighting by alpha. Face
+normals are mostly up, so the three planes light alike.
 
 Collision per tree (made by the simulation from `trees/species.json`): an octagonal trunk (wood, solid) and an
 octagonal canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume.
@@ -87,9 +108,9 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
 - Static kit: 415 meshes merged per 128 m chunk and material, 71.7k triangles.
-- Trees: 11,304 plants as 40,068 entities (bark, leaves, LOD1, impostor) but 44 (mesh, material) pairs, so Bevy
-  draws them as about 44 instanced batches (plus shadows). Tree triangles drawn: about 0.4M from the map centre,
-  about 1.1M in the North Woods (all directions).
+- Trees: 11,304 plants as 39,277 entities (bark, leaves, LOD1, impostor) but 44 (mesh, material) pairs, so Bevy
+  draws them as about 44 instanced batches (plus shadows). Tree triangles drawn: about 0.41M from the map centre,
+  about 1.30M in the North Woods (all directions; LOD0 to 40 m, LOD1 to 140 m, a third of it in view).
 - Collision: the height field (1.97M samples, 3.9 MB), 2,135 kit volumes, the Showhome v3 volumes, a trunk and a
   canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
