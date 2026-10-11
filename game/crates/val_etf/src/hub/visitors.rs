@@ -11,11 +11,11 @@
 //!   not collide. Stations open the match's own screens (`player::use_station_in_lobby`): the pilot console the lobby
 //!   (START MATCH is the host's; guests READY), comms FRIENDS, the log HISTORY, the locker the Loadout, the bunk
 //!   Settings; ESC opens the lobby. The pilot seat is `host_only`.
-//! - **One player per sit spot:** the host gives a seat to the first who claims it ([`granted_seat`]); a spot someone
-//!   holds shows no F prompt ([`TakenSeats`]), and a player who sat down at the same moment as someone the host
-//!   seated first stands up again.
+//! - **One player per sit spot, one shooter on the practice lane:** the host gives a seat or the lane's gun to the
+//!   first who claims it ([`granted`]); a spot or gun someone holds shows no F prompt ([`TakenStations`]), and a player
+//!   who took it at the same moment as someone the host served first gives it up again.
 //! - **Netcode, on the lobby's own connection:** each client sends its [`ShipPoseUpdate`] (feet, facing, seat) at
-//!   `visitors.send_hz` on the unreliable [`PoseChannel`]; the host puts it on that player as [`ShipPose`], replicated
+//!   `visitors.send_hz` on the unreliable [`PoseChannel`] (and whether it holds the lane's gun); the host puts it on that player as [`ShipPose`], replicated
 //!   to everyone; each client eases the others' bodies toward it.
 //! - **Drawn:** Rain (a capsule without her model) playing one clip of hers at a time ([`visitor_clip`]): standing,
 //!   walking, sprinting, and at a sit spot her crouch (rain.glb has no sit clip yet) a little in front of the seat.
@@ -46,7 +46,7 @@ use std::time::Duration;
 use vetf_net::{MatchPhase, MatchState, PlayerId, PlayerInfo, PoseChannel, ShipPose, ShipPoseUpdate};
 
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<TakenSeats>()
+    app.init_resource::<TakenStations>()
         .add_systems(Update, take_seats.in_set(super::HubSet::Scene).after(super::ShipEdges))
         .add_systems(
             Update,
@@ -78,12 +78,12 @@ pub fn my_pose(player: &HubPlayer) -> ShipPose {
         HubView::Seated(s) => u8::try_from(s).ok(),
         HubView::Walking => None,
     };
-    ShipPose { pos: player.mv.pos, yaw: player.yaw, seat }
+    ShipPose { pos: player.mv.pos, yaw: player.yaw, seat, gun: player.gun }
 }
 
-/// The host keeps one player per sit spot: `me` gets the seat it claims unless another player holds it (`held`:
-/// player and seat).
-pub fn granted_seat<T: PartialEq>(claim: Option<u8>, me: &T, held: &[(T, u8)]) -> Option<u8> {
+/// The host keeps one player per sit spot (and one on the lane's gun): `me` gets the spot it claims unless another
+/// player holds it (`held`: player and spot).
+pub fn granted<T: PartialEq, S: PartialEq>(claim: Option<S>, me: &T, held: &[(T, S)]) -> Option<S> {
     claim.filter(|s| !held.iter().any(|(who, h)| who != me && h == s))
 }
 
@@ -120,11 +120,25 @@ pub fn body_target(pose: &ShipPose, hub: &HubData, sockets: &ShipSockets) -> (Ve
     }
 }
 
-/// Sit spots other players hold in the lobby's ship (station indices): no F prompt there.
+/// Stations other players hold in the lobby's ship (indices into `hub.ron` `stations`): sit spots, and the practice
+/// gun's station while someone else holds the gun. No F prompt there.
 #[derive(Resource, Debug, Default, Clone, PartialEq)]
-pub struct TakenSeats(pub Vec<usize>);
+pub struct TakenStations(pub Vec<usize>);
 
-/// The seats the others hold, from their poses; if the host seated someone else where we sit, we stand up.
+/// The stations the others hold, from their poses: their seats, and the gun's while one holds it.
+pub fn taken_stations<'a>(hub: &HubData, others: impl Iterator<Item = &'a ShipPose>) -> Vec<usize> {
+    let gun = hub.stations.iter().position(|s| s.gun);
+    let mut out: Vec<usize> = Vec::new();
+    for p in others {
+        out.extend(p.seat.map(usize::from));
+        out.extend(gun.filter(|_| p.gun));
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// The stations the others hold; if the host gave someone else our seat or the gun, we stand up or put it back.
 fn take_seats(
     view: Res<ShipView>,
     hub: Res<HubData>,
@@ -132,21 +146,22 @@ fn take_seats(
     level: Res<ShipLevel>,
     others: Query<&ShipPose, (With<PlayerId>, Without<Controlled>)>,
     player: Option<ResMut<HubPlayer>>,
-    mut taken: ResMut<TakenSeats>,
+    mut taken: ResMut<TakenStations>,
 ) {
-    let mut seats: Vec<usize> =
-        if view.lobby { others.iter().filter_map(|p| p.seat.map(usize::from)).collect() } else { Vec::new() };
-    seats.sort_unstable();
-    seats.dedup();
-    if taken.0 != seats {
-        taken.0 = seats;
+    let now = if view.lobby { taken_stations(&hub, others.iter()) } else { Vec::new() };
+    if taken.0 != now {
+        taken.0 = now;
     }
-    if let Some(mut p) = player
-        && let HubView::Seated(s) = p.view
+    let Some(mut p) = player else { return };
+    if let HubView::Seated(s) = p.view
         && taken.0.contains(&s)
     {
         let yaw = super::player::seat_look_yaw(&hub, &sockets, &p, s);
         super::player::stand_up(&hub, &sockets, &level.0, &mut p, s, yaw);
+    }
+    let gun = hub.stations.iter().position(|s| s.gun);
+    if p.gun && gun.is_some_and(|g| taken.0.contains(&g)) {
+        p.gun = false;
     }
 }
 
@@ -171,8 +186,8 @@ fn send_pose(
     }
 }
 
-/// The host: each player's newest pose on their player, for everyone (in the lobby only). A seat someone else holds
-/// is not given.
+/// The host: each player's newest pose on their player, for everyone (in the lobby only). A seat, or the lane's gun,
+/// someone else holds is not given.
 fn receive_poses(
     mut links: Query<(Entity, &mut MessageReceiver<ShipPoseUpdate>), With<ClientOf>>,
     players: Query<(Entity, &crate::server::ServerPlayer, Option<&ShipPose>)>,
@@ -182,15 +197,22 @@ fn receive_poses(
     let lobby = matches.iter().any(|m| m.phase == MatchPhase::Lobby);
     let mut held: Vec<(Entity, u8)> =
         players.iter().filter_map(|(e, _, p)| p.and_then(|p| p.seat).map(|s| (e, s))).collect();
+    let mut gun: Vec<(Entity, ())> =
+        players.iter().filter(|(.., p)| p.is_some_and(|p| p.gun)).map(|(e, ..)| (e, ())).collect();
     for (link, mut rx) in &mut links {
         let Some(ShipPoseUpdate(mut pose)) = rx.receive().last() else { continue };
         if !lobby || !pose.pos.is_finite() || !pose.yaw.is_finite() {
             continue;
         }
         if let Some((player, ..)) = players.iter().find(|(_, p, _)| p.link == link) {
-            pose.seat = granted_seat(pose.seat, &player, &held);
+            pose.seat = granted(pose.seat, &player, &held);
             held.retain(|(e, _)| *e != player);
             held.extend(pose.seat.map(|s| (player, s)));
+            pose.gun = granted(pose.gun.then_some(()), &player, &gun).is_some();
+            gun.retain(|(e, _)| *e != player);
+            if pose.gun {
+                gun.push((player, ()));
+            }
             commands.entity(player).insert(pose);
         }
     }
@@ -223,7 +245,7 @@ fn place_bots(
     bots.sort_by_key(|(_, id, _)| *id);
     for ((e, _, old), pad) in bots.iter().zip(bot_pads(&guest_pads, bots.len(), pads.len())) {
         let at = pads[pad];
-        let pose = ShipPose { pos: Vec3::new(at.pos.x, 0.0, at.pos.z), yaw: at.yaw(), seat: None };
+        let pose = ShipPose { pos: Vec3::new(at.pos.x, 0.0, at.pos.z), yaw: at.yaw(), seat: None, gun: false };
         if *old != Some(&pose) {
             commands.entity(*e).insert(pose);
         }
@@ -232,8 +254,8 @@ fn place_bots(
 
 /// A visitor drawn in the ship: its player's entity, its tag, how fast it moves, whether it sits.
 #[derive(Component)]
-struct VisitorBody {
-    player: Entity,
+pub(super) struct VisitorBody {
+    pub(super) player: Entity,
     tag: Entity,
     speed: f32,
     seated: bool,
@@ -522,17 +544,37 @@ mod tests {
         p.view = HubView::Walking;
         p.mv = MoveState::spawn(Vec3::new(1.0, 0.0, -9.0), 0.0);
         p.yaw = 1.5;
-        assert_eq!(my_pose(&p), ShipPose { pos: Vec3::new(1.0, 0.0, -9.0), yaw: 1.5, seat: None });
+        assert_eq!(my_pose(&p), ShipPose { pos: Vec3::new(1.0, 0.0, -9.0), yaw: 1.5, seat: None, gun: false });
+        p.gun = true;
+        assert!(my_pose(&p).gun, "holding the lane's gun");
     }
 
-    /// One player per sit spot: the first claim holds; a player keeps its own seat; a free seat is given.
+    /// One player per sit spot: the first claim holds; a player keeps its own seat; a free seat is given. The lane's
+    /// gun the same way.
     #[test]
     fn the_host_seats_one_player_per_spot() {
         let held = [(1, 6u8), (2, 7)];
-        assert_eq!(granted_seat(Some(6), &3, &held), None, "someone sits there");
-        assert_eq!(granted_seat(Some(6), &1, &held), Some(6), "still sitting there");
-        assert_eq!(granted_seat(Some(8), &3, &held), Some(8));
-        assert_eq!(granted_seat(None, &3, &held), None);
+        assert_eq!(granted(Some(6), &3, &held), None, "someone sits there");
+        assert_eq!(granted(Some(6), &1, &held), Some(6), "still sitting there");
+        assert_eq!(granted(Some(8), &3, &held), Some(8));
+        assert_eq!(granted(None, &3, &held), None);
+        assert_eq!(granted(Some(()), &3, &[(1, ())]), None, "one shooter at a time");
+        assert_eq!(granted(Some(()), &1, &[(1, ())]), Some(()));
+    }
+
+    /// The stations the others hold: their seats, and the gun's while one of them holds it.
+    #[test]
+    fn the_others_hold_seats_and_the_gun() {
+        let hub = HubData::embedded();
+        let gun = hub.station("range").unwrap();
+        let sofa = hub.station("sofa_1").unwrap() as u8;
+        let a = ShipPose { seat: Some(sofa), ..default() };
+        let b = ShipPose { gun: true, ..default() };
+        assert_eq!(taken_stations(&hub, [a, a].iter()), vec![sofa as usize]);
+        let mut both = vec![sofa as usize, gun];
+        both.sort_unstable();
+        assert_eq!(taken_stations(&hub, [a, b].iter()), both);
+        assert!(taken_stations(&hub, [ShipPose::default()].iter()).is_empty());
     }
 
     /// A body eases toward its pose and snaps across a jump (a teleport, a sit).
@@ -550,7 +592,7 @@ mod tests {
         let sockets = Greybox::embedded().sockets();
         let sofa = hub.station("sofa_1").unwrap();
         let seat = sockets.station("sofa_1").unwrap();
-        let pose = ShipPose { pos: Vec3::new(9.0, 0.0, 9.0), yaw: 0.3, seat: Some(sofa as u8) };
+        let pose = ShipPose { pos: Vec3::new(9.0, 0.0, 9.0), yaw: 0.3, seat: Some(sofa as u8), gun: false };
         let (at, yaw, seated) = body_target(&pose, &hub, &sockets);
         assert!(seated);
         assert!((yaw - seat.yaw()).abs() < 1e-5);

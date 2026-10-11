@@ -19,6 +19,7 @@ pub struct HubData {
     pub sky: SkySpec,
     pub drop_pod: PodSpec,
     pub hatch: HatchSpec,
+    pub practice: PracticeSpec,
     pub visitors: VisitorSpec,
 }
 
@@ -101,6 +102,9 @@ pub struct StationSpec {
     /// (the art's sofa and stool cameras are third-person idle views that need a seated body).
     #[serde(default)]
     pub seat_eye: bool,
+    /// The practice lane's gun: F picks it up from `GUN_practice` (where F aims) and puts it back.
+    #[serde(default)]
+    pub gun: bool,
 }
 
 /// The art's ship (`ship_interior.glb`).
@@ -117,6 +121,7 @@ impl StationSpec {
     pub fn usage(&self) -> StationUse {
         match self.tab {
             Some(tab) => StationUse::Console(tab),
+            None if self.gun => StationUse::Gun,
             None => StationUse::Sit,
         }
     }
@@ -303,6 +308,30 @@ pub struct HatchSpec {
     /// `sounds.ron` ids: as the grate opens, and at the bottom.
     pub hiss_sound: String,
     pub land_sound: String,
+}
+
+/// The practice lane in the hold (`practice.rs`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PracticeSpec {
+    /// The gun on the table (`weapons.ron`), its attachments (empty: the gun's defaults) and magazines (refilled
+    /// when the last runs dry: it is practice).
+    pub weapon: String,
+    pub attachments: Vec<String>,
+    pub mags: usize,
+    /// Walking this far off the lane (the table's gun rest to the target, on the deck) puts the gun back.
+    pub leave_lane_m: f32,
+    /// The board's face (`TARGET_range`): a disc this wide. Each shot that lands marks it, the newest `max_marks`
+    /// kept.
+    pub board_radius_m: f32,
+    pub mark_m: f32,
+    pub max_marks: usize,
+    /// On the table the gun lies on its side (turned `rest_roll_deg` about its barrel), `rest_lift_m` over the rest
+    /// point; a player holding it carries it at `carry_m` (right, up, ahead of the feet) for the others.
+    pub rest_roll_deg: f32,
+    pub rest_lift_m: f32,
+    pub carry_m: (f32, f32, f32),
+    /// The aim dot while it is held from the hip (pixels across).
+    pub dot_px: f32,
 }
 
 /// Friends in the host's ship during the lobby (LAYOUT.md section 4b, `visitors.rs`).

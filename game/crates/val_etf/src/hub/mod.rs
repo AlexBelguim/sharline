@@ -12,6 +12,7 @@
 //! - [`maps`]: the map registry PLAY reads (`data/maps.ron` and `data/maps_*.ron`).
 //! - [`hatch`]: the climb down the belly hatch into the pod as a launch begins.
 //! - [`pod`]: the drop-pod launch that hides the map load.
+//! - [`practice`]: the practice lane in the hold: the gun on the table, the board it marks.
 //! - [`visitors`]: friends in the host's ship during the lobby: their replicated poses, drawn walking.
 //! - [`data`]: `data/hub.ron`, every number of the hub.
 
@@ -23,6 +24,7 @@ pub mod launch;
 pub mod maps;
 pub mod player;
 pub mod pod;
+pub mod practice;
 pub mod route;
 pub mod screens;
 pub mod ship;
@@ -180,6 +182,7 @@ impl Plugin for HubPlugin {
         player::plugin(app);
         pod::plugin(app);
         hatch::plugin(app);
+        practice::plugin(app);
         launch::plugin(app);
         visitors::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());

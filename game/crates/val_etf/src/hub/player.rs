@@ -70,6 +70,8 @@ pub struct HubPlayer {
     pub idle_s: f32,
     /// The station F reaches now.
     pub aimed: Option<usize>,
+    /// She holds the practice lane's gun (`practice.rs`).
+    pub gun: bool,
 }
 
 impl HubPlayer {
@@ -84,6 +86,7 @@ impl HubPlayer {
             head: Vec2::ZERO,
             idle_s: 0.0,
             aimed: None,
+            gun: false,
         }
     }
 }
@@ -189,6 +192,11 @@ pub fn use_station_in_lobby(
     free: bool,
 ) {
     let Some(st) = hub.stations.get(i) else { return };
+    if st.gun {
+        // One shooter at a time: a gun someone else holds is not on the table.
+        player.gun = !player.gun && free;
+        return;
+    }
     if st.sit && free && (host || !st.host_only) {
         player.view = HubView::Seated(i);
         player.head = Vec2::ZERO;
@@ -222,14 +230,18 @@ fn seat_view(hub: &HubData, sockets: &ShipSockets, station: usize) -> Option<Soc
     sockets.cam(&st.id)
 }
 
-/// The station points F can reach: (station index, where F aims at it). A sit spot another player holds (`taken`)
-/// shows no prompt, unless it also opens a screen (the bunk: Settings, without sitting).
+/// The station points F can reach: (station index, where F aims at it: the practice gun's rest for the gun). A sit
+/// spot or the gun another player holds (`taken`) shows no prompt, unless it also opens a screen (the bunk: Settings,
+/// without sitting).
 fn station_points(hub: &HubData, sockets: &ShipSockets, taken: &[usize]) -> Vec<(usize, Vec3)> {
     hub.stations
         .iter()
         .enumerate()
         .filter(|(i, s)| s.tab.is_some() || !taken.contains(i))
-        .filter_map(|(i, s)| sockets.station(&s.id).map(|p| (i, p.aim_point())))
+        .filter_map(|(i, s)| {
+            let rest = if s.gun { sockets.get(super::practice::GUN_REST) } else { None };
+            rest.or_else(|| sockets.station(&s.id)).map(|p| (i, p.aim_point()))
+        })
         .collect()
 }
 
@@ -289,8 +301,10 @@ pub fn use_station(hub: &HubData, i: usize, player: &mut HubPlayer, console: &mu
         player.view = HubView::Seated(i);
         player.head = Vec2::ZERO;
     }
-    if let StationUse::Console(tab) = st.usage() {
-        console.open_at_station(i, tab);
+    match st.usage() {
+        StationUse::Console(tab) => console.open_at_station(i, tab),
+        StationUse::Gun => player.gun = !player.gun,
+        StationUse::Sit => {}
     }
 }
 
@@ -315,7 +329,7 @@ fn control(
     (view, session, taken, climb): (
         Res<ShipView>,
         Res<Session>,
-        Res<super::visitors::TakenSeats>,
+        Res<super::visitors::TakenStations>,
         Option<Res<super::hatch::HatchClimb>>,
     ),
 ) {
@@ -752,6 +766,7 @@ fn interact_prompt(
     keys: Query<&Children, With<PromptKey>>,
     mut key_texts: Query<&mut Text, Without<PromptLabel>>,
 ) {
+    let holding = player.as_ref().is_some_and(|p| p.gun);
     let aimed = player.and_then(|p| p.aimed).and_then(|i| hub.stations.get(i));
     for mut v in &mut prompts {
         let want = if aimed.is_some() { Visibility::Inherited } else { Visibility::Hidden };
@@ -760,9 +775,11 @@ fn interact_prompt(
         }
     }
     let Some(st) = aimed else { return };
-    let label = match st.tab {
-        Some(tab) => format!("{} · {}", st.label, tab.label()).to_uppercase(),
-        None => format!("{} · Sit", st.label).to_uppercase(),
+    let label = match st.usage() {
+        StationUse::Console(tab) => format!("{} · {}", st.label, tab.label()).to_uppercase(),
+        StationUse::Gun if holding => format!("{} · Put back", st.label).to_uppercase(),
+        StationUse::Gun => format!("{} · Pick up", st.label).to_uppercase(),
+        StationUse::Sit => format!("{} · Sit", st.label).to_uppercase(),
     };
     for mut t in &mut labels {
         if t.0 != label {
