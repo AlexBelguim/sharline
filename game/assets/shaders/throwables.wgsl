@@ -259,8 +259,8 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
         let fluff = fbm2(np);
         let r = length(q);
         let edge = r + (fluff - 0.5) * fx.smoke2.w;
-        let body = (1.0 - smoothstep(0.2, 0.95, edge)) * (1.0 - smoothstep(0.8, 1.0, r));
-        let dens = body * (0.7 + 0.3 * fluff);
+        let body = (1.0 - smoothstep(0.45, 0.95, edge)) * (1.0 - smoothstep(0.8, 1.0, r));
+        let dens = body * (0.75 + 0.25 * fluff);
         // Lit as a ball: lighter toward the sun, darker on its far side (self-shadow), underneath and at its rim.
         let right = view.world_from_view[0].xyz;
         let up = view.world_from_view[1].xyz;

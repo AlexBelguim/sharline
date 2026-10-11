@@ -1,6 +1,7 @@
 // The look of smoke grenades and molotovs (val_etf/src/render/throw_fx.rs, assets/shaders/throwables.wgsl). Visual
 // only: sizes, times, sight and damage are gameplay numbers in throwables.ron. Built the way the hedges are
-// (foliage.rs): soft painted cards filling the volume, one mesh per cloud or fire, lit with light wrap. Groups of
+// (foliage.rs): soft cards filling the volume (smoke puffs drawn in the shader, flames painted in an atlas), one
+// mesh per cloud or fire, lit with light wrap. Groups of
 // four follow the VIDEO quality preset [LOW, MEDIUM, HIGH, ULTRA]; every preset hides what is behind a cloud
 // alike (fewer, bigger puffs on LOW). Lengths are metres, colours linear RGB.
 (
@@ -9,16 +10,16 @@
         // (throwables.ron: radius_m across at the ground, height_m tall), from the ground it sits on up (playtest
         // round 4: "smaller orbs", "down on the ground, not an orb floating above it"): many small puffs, most of
         // them low (base_bias: the share of the height to this power), so it is thickest at its base.
-        cards: (140, 180, 220, 260),
+        cards: (150, 190, 230, 270),
         // Puff edge length at full size with `cards[HIGH]` cards, smallest and largest (other presets scale the
         // size so the cloud stays as covered).
-        card_size: (1.1, 1.9),
+        card_size: (1.2, 2.1),
         // The puff centres fill this share of the dome (the rim puffs reach past it by half a card).
         fill: 0.9,
         base_bias: 1.8,
         // Puffs at the dome's top and at its rim are this much thinner than at its base: a ragged silhouette.
-        top_thin: 0.45,
-        rim_thin: 0.55,
+        top_thin: 0.3,
+        rim_thin: 0.45,
         // A new cloud's puffs start at this share of their size and grow with the cloud.
         min_card_scale: 0.35,
         // The puffs' colour (a natural smoke grey-white), per-puff brightness jitter, and the darkening toward the

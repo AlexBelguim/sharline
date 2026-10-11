@@ -605,15 +605,22 @@ pub fn smoke_cards(
     let scale = (look.cards[SIZE_PRESET] as f32 / n as f32).sqrt();
     let (rad, top) = (sim.radius_m, sim.height_m);
     let mut rng = SplitMix::from_parts(&[seed, 0x534d_4f4b]);
+    // Places from a Halton sequence (shifted by a random offset per cloud): spread evenly through the dome, no
+    // clumps and no holes, on every preset alike.
+    let shift: [f32; 3] = std::array::from_fn(|_| rng.next_f32());
     let mut out = Cards::default();
-    for _ in 0..n {
+    for i in 0..n {
         let r: [f32; 8] = std::array::from_fn(|_| rng.next_f32());
+        let even = |k: usize, base: u32| (halton(i as u32 + 1, base) + shift[k]).fract();
         // Its height share in the dome (more low ones), then a place on the dome's slice at that height.
-        let yf = r[0].powf(look.base_bias.max(0.1)) * look.fill;
+        let yf = even(0, 2).powf(look.base_bias.max(0.1)) * look.fill;
         let slice = (1.0 - yf * yf).max(0.0).sqrt();
-        let across = r[1].sqrt() * slice * look.fill;
-        let a = r[2] * TAU;
-        let size = (look.card_size.0 + (look.card_size.1 - look.card_size.0) * r[3]) * scale;
+        let share = even(1, 3).sqrt();
+        let across = share * slice * look.fill;
+        let a = even(2, 5) * TAU;
+        // Smaller toward the top and the rim: the silhouette is many small lumps, the base a few big ones.
+        let small = 1.0 - 0.25 * (yf / look.fill.max(1e-3)).max(share);
+        let size = (look.card_size.0 + (look.card_size.1 - look.card_size.0) * r[3]) * scale * small;
         let xz = Vec2::new(a.cos(), a.sin()) * across * rad;
         let under = ground(xz).clamp(-sim.skirt_m.max(0.0), top * 0.25);
         // Resting on the ground under it at the least.
@@ -633,6 +640,17 @@ pub fn smoke_cards(
         out.push(p, normal, cell, r[6] < 0.5, corners, [sun, shade, under, r[7]]);
     }
     out
+}
+
+/// The `i`th point (from 1) of the Halton sequence in `base` (0..1).
+fn halton(mut i: u32, base: u32) -> f32 {
+    let (mut f, mut r) = (1.0, 0.0);
+    while i > 0 {
+        f /= base as f32;
+        r += f * (i % base) as f32;
+        i /= base;
+    }
+    r
 }
 
 /// The ground under `xz` (mesh space around `base`) as a height over `base`: the level's surface (brushes and
