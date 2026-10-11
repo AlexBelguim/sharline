@@ -48,6 +48,7 @@ Y = 3.5                        # the yard level
 PROPS = []                     # catalog props placed by build() (placements instances)
 SPOTS = []                     # loot spots added by build()
 ROW_FOUND = {}                 # every row unit as built: {id: (state, face, centre s)}
+LOCKED_DOORS = {}              # the locked units' moving doors: {unit id: node, key, s, w, z0, top}
 
 
 def owns(x, y):
@@ -177,10 +178,18 @@ def curtain(F, s0, s1, z_b, z_t, cell, rng, back=False, mat="SCurtain"):
         F.vquad("SSheet", s0, s1, CURT_T + 0.012, z_b, z_t, uv, out=False)
 
 
-def door(F, sc, w, state, rng, plate=True, name="st_door", z0=None, h=DOOR_H):
+def door_node(uid):
+    """The kit node of a locked unit's roll-up door (the game raises it): `DOOR-<unit id>` (no underscores, which
+    split the kit's node names)."""
+    return "DOOR-" + uid.replace("_", "-")
+
+
+def door(F, sc, w, state, rng, plate=True, name="st_door", z0=None, h=DOOR_H, uid=None):
     """A roll-up door centred at s = sc, w wide and h tall from z0 (default the yard), at its plan state: curtain,
     guides, bottom rail, handle, lock. Collision of closed curtains is merged by the caller; a half-up curtain
-    collides here."""
+    collides here. A locked unit's door (`uid` given) moves in the game (F with its key raises it, DESIGN_DELTAS 76):
+    its curtain, rail, handle and lock are a node of their own, and its collision is its own volume under that node
+    with the door's motion and its lock's key."""
     z0 = Y if z0 is None else z0
     s0, s1 = sc - w / 2, sc + w / 2
     top = z0 + h
@@ -188,9 +197,13 @@ def door(F, sc, w, state, rng, plate=True, name="st_door", z0=None, h=DOOR_H):
     cell = int(rng.integers(0, 4))
     if state == "looted" and rng.random() < 0.5:
         z_b = top - 0.4                         # kicked in: the curtain hangs buckled below the lintel
+    grp = door_node(uid) if state == "locked" and uid else None
+    g.B.group = grp
     curtain(F, s0, s1, z_b, top, cell, rng, back=state in ("half", "up", "looted"))
+    g.B.group = None
     for sa in (s0 - 0.035, s1 - 0.005):         # guides
         F.box("PGalv", sa, sa + 0.04, CURT_T - 0.03, CURT_T + 0.05, z0, top, collide=False)
+    g.B.group = grp
     F.box("PGalv", s0 + 0.01, s1 - 0.01, CURT_T - 0.03, CURT_T + 0.025, z_b, z_b + 0.07, collide=False)
     F.box("PWinFrame", sc - 0.16, sc + 0.16, CURT_T - 0.045, CURT_T - 0.03, z_b + 0.08, z_b + 0.12, collide=False)
     p = F.pt(sc + 0.35, CURT_T - 0.05)
@@ -204,6 +217,13 @@ def door(F, sc, w, state, rng, plate=True, name="st_door", z0=None, h=DOOR_H):
         else:
             q = F.pt(sc + 0.35, CURT_T - 0.08)
             palette("yellow", (*q, z_b - 0.03), (0.05, 0.025, 0.06))            # a padlock
+    g.B.group = None
+    if grp:                                     # the locked door's own collision: it rises with the curtain
+        F.box("SCurtain", s0, s1, CURT_T - 0.02, CURT_T + 0.03, z0, top, name=f"st_door_{uid}", visual=False,
+              phys="sheet_metal")
+        vol = g.C.vols[-1]
+        vol.update(parent=grp, door="lift", door_key=f"storage_{uid}", lock=f"key_storage_{uid.lower()}")
+        LOCKED_DOORS[uid] = dict(node=grp, key=vol["lock"], s=sc, w=w, z0=z0, top=top)
     if state == "half":
         F.box("SCurtain", s0, s1, CURT_T - 0.02, CURT_T + 0.03, z_b, top, name=name + "_half", visual=False,
               phys="sheet_metal")
@@ -260,12 +280,17 @@ def row(rid, x0, breeze, rng):
         for k, s in bl + [(None, None)]:
             state = st.get(k, "end")
             if state in ("closed", "locked"):
-                door(F, s, DOOR_W, state, rng, name=f"st_{rid}{fk}{k:02d}")
+                uid = f"{rid}{fk}{k:02d}"
+                if state == "locked" and run:    # a locked door moves: it leaves the run (door() gives it its own)
+                    F.box("SCurtain", run[0] - DOOR_W / 2, run[-1] + DOOR_W / 2, CURT_T - 0.02, CURT_T + 0.03, Y,
+                          Y + DOOR_H, name=f"st_{rid}{fk}_curtains", visual=False, phys="sheet_metal")
+                    run = []
+                door(F, s, DOOR_W, state, rng, name=f"st_{rid}{fk}{k:02d}", uid=uid if state == "locked" else None)
                 if state == "closed":
                     interior_void(F, s - PITCH / 2, s + PITCH / 2)
+                    run.append(s)
                 else:
                     unit_lining(F, s - PITCH / 2, s + PITCH / 2, SPINE, rng, lamp=False, name=f"st_{rid}{fk}{k:02d}")
-                run.append(s)
                 continue
             if run:
                 F.box("SCurtain", run[0] - DOOR_W / 2, run[-1] + DOOR_W / 2, CURT_T - 0.02, CURT_T + 0.03, Y,
@@ -308,8 +333,8 @@ def row(rid, x0, breeze, rng):
         F.box("SRender", x0 + PIER_T[0], sc - 2.3, *PIER_T, Y, Y + DOOR_H, name=f"st_{rid}{fk}_pier")
         F.box("SRender", sc + 2.3, x1 - PIER_T[0], *PIER_T, Y, Y + DOOR_H, name=f"st_{rid}{fk}_pier")
         F.box("SRender", x0 + PIER_T[0], x1 - PIER_T[0], *PIER_T, Y + DOOR_H, Y + LINTEL, name=f"st_{rid}{fk}_lintel")
-        door(F, sc, 4.6, u["state"], rng, name=f"st_{rid}{fk}")
-        if u["state"] in ("closed", "locked"):
+        door(F, sc, 4.6, u["state"], rng, name=f"st_{rid}{fk}", uid=f"{rid}{fk}00" if u["state"] == "locked" else None)
+        if u["state"] == "closed":
             F.box("SCurtain", sc - 2.3, sc + 2.3, CURT_T - 0.02, CURT_T + 0.03, Y, Y + DOOR_H,
                   name=f"st_{rid}{fk}_curtain", visual=False, phys="sheet_metal")
         if u["state"] in ("half", "up", "looted"):
@@ -561,8 +586,8 @@ def unit_row(F, centres, w, h, z0, pitch, depth, rng, floor, col, name, plate=Tr
     runs, cur = [], []
     for k, s in enumerate(centres):
         st, uid = block_unit_state(floor, col, s, pitch)
-        door(F, s, w, st, rng, plate=plate, name=f"{name}_{k}", z0=z0, h=h)
-        if st in ("closed", "locked"):
+        door(F, s, w, st, rng, plate=plate, name=f"{name}_{k}", z0=z0, h=h, uid=uid if st == "locked" else None)
+        if st == "closed":                      # a locked door moves: door() gives it its own collision
             if cur and abs(s - cur[-1] - pitch) > 0.01:
                 runs.append(cur)
                 cur = []
@@ -1906,10 +1931,12 @@ def build(module):
     SPOTS.clear()
     BLOCK_FOUND.clear()
     ROW_FOUND.clear()
+    LOCKED_DOORS.clear()
     Y = float(g.T.z(1145.0, 826.0))
 
     def tris():
-        return sum(sum(len(f) for f in e["f"]) for e in g.B.b.values())
+        parts = list(g.B.b.values()) + list(g.B.groups.values())
+        return sum(sum(len(f) for f in e["f"]) for e in parts)
     t0, c0 = tris(), len(g.C.vols)
     for k, r in enumerate(RW["rows"]):
         row(r["id"], r["x0"], r["breezeway"], np.random.default_rng(1100 + k))
@@ -1924,4 +1951,5 @@ def build(module):
     furnish(np.random.default_rng(1209))
     cover(np.random.default_rng(1210))
     g.REPORT["storage"] = dict(yard_z=round(Y, 3), props=len(PROPS), spots=len(SPOTS), kit_triangles=tris() - t0,
-                               collision_volumes=len(g.C.vols) - c0)
+                               collision_volumes=len(g.C.vols) - c0,
+                               locked_doors={u: d["node"] for u, d in sorted(LOCKED_DOORS.items())})
