@@ -5,7 +5,7 @@
   "volumes": [
     {
       "name": "COL_Post",
-      "phys": "wood_thin",
+      "phys": "wood_thick",
       "kind": "solid",
       "walkable": true,
       "planes": [
@@ -105,7 +105,7 @@
     },
     {
       "name": "COL_Post.001",
-      "phys": "wood_thin",
+      "phys": "wood_thick",
       "kind": "solid",
       "walkable": true,
       "planes": [
@@ -328,10 +328,10 @@
           0.015
         ],
         [
-          1.0,
+          0.9999999,
           0.0,
           0.0,
-          0.875
+          0.8749999
         ],
         [
           0.0,
@@ -340,10 +340,10 @@
           0.015
         ],
         [
-          -1.0,
+          -0.9999999,
           0.0,
           0.0,
-          0.875
+          0.8749999
         ]
       ],
       "aabb": {

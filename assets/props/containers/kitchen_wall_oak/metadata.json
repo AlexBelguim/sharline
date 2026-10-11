@@ -1,0 +1,57 @@
+{
+  "id": "kitchen_wall_oak",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "kitchen_cabinet"
+  ],
+  "glb": "props/containers/kitchen_wall_oak/kitchen_wall_oak.glb",
+  "lod1": "props/containers/kitchen_wall_oak/kitchen_wall_oak_lod1.glb",
+  "collision": "props/containers/kitchen_wall_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -13,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0,
+        "style": "shaker"
+      }
+    },
+    {
+      "name": "OPEN_DOOR_1",
+      "properties": {
+        "axis": "Z",
+        "ajar": 11.5,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": 0,
+        "max_deg": 100,
+        "closed_rotation_deg": 0,
+        "style": "shaker"
+      }
+    }
+  ],
+  "size_m": [
+    0.9155187010765076,
+    0.46626168489456177,
+    0.7200000286102295
+  ],
+  "triangles": 2648,
+  "collision_volumes": 8,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1"
+  ],
+  "furniture_set": "oak",
+  "mount": "wall",
+  "mount_z_m": 1.45,
+  "design": "2-door wall unit, 0.9 m"
+}

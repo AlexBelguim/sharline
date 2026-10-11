@@ -1,0 +1,22 @@
+{
+  "id": "dining_chair",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/dining_chair/dining_chair.glb",
+  "lod1": "props/clutter/dining_chair/dining_chair_lod1.glb",
+  "collision": "props/clutter/dining_chair/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.4399999976158142,
+    0.4499802589416504,
+    0.9017759561538696
+  ],
+  "triangles": 468,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

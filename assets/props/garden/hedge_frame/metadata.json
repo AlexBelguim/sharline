@@ -8,15 +8,15 @@
   "glb": "props/garden/hedge_frame/hedge_frame.glb",
   "lod1": "props/garden/hedge_frame/hedge_frame_lod1.glb",
   "collision": "props/garden/hedge_frame/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): hedge frame",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    4.159999847412109,
-    0.1599999964237213,
-    2.9099998474121094
+    4.170000076293945,
+    0.17000000178813934,
+    2.9100000858306885
   ],
-  "triangles": 220,
-  "collision_volumes": 5,
+  "triangles": 704,
+  "collision_volumes": 9,
   "loot_slots": []
 }

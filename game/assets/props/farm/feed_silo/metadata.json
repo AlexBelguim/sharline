@@ -1,0 +1,23 @@
+{
+  "id": "feed_silo",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/farm/feed_silo/feed_silo.glb",
+  "lod1": "props/farm/feed_silo/feed_silo_lod1.glb",
+  "collision": "props/farm/feed_silo/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): feed hopper silo on legs",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.710000038146973,
+    3.2397079467773438,
+    8.100000381469727
+  ],
+  "triangles": 3222,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

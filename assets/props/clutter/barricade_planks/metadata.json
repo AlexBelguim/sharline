@@ -1,0 +1,22 @@
+{
+  "id": "barricade_planks",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/barricade_planks/barricade_planks.glb",
+  "lod1": "props/clutter/barricade_planks/barricade_planks_lod1.glb",
+  "collision": "props/clutter/barricade_planks/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.305680513381958,
+    0.08900000154972076,
+    2.1017959117889404
+  ],
+  "triangles": 1416,
+  "collision_volumes": 10,
+  "loot_slots": []
+}

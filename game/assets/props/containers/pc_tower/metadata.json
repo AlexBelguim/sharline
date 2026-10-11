@@ -1,0 +1,41 @@
+{
+  "id": "pc_tower",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "pc_case",
+    "office",
+    "electronics",
+    "extraction"
+  ],
+  "glb": "props/containers/pc_tower/pc_tower.glb",
+  "lod1": "props/containers/pc_tower/pc_tower_lod1.glb",
+  "collision": "props/containers/pc_tower/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): PC tower with its side panel ajar",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -13,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
+  ],
+  "size_m": [
+    0.44700002670288086,
+    0.2969503104686737,
+    0.4520000219345093
+  ],
+  "triangles": 848,
+  "collision_volumes": 2,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ]
+}

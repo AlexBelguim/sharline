@@ -1,0 +1,71 @@
+{
+  "id": "wardrobe_oak",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "dresser"
+  ],
+  "glb": "props/containers/wardrobe_oak/wardrobe_oak.glb",
+  "lod1": "props/containers/wardrobe_oak/wardrobe_oak_lod1.glb",
+  "collision": "props/containers/wardrobe_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -11.5,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0,
+        "style": "shaker"
+      }
+    },
+    {
+      "name": "OPEN_DOOR_1",
+      "properties": {
+        "axis": "Z",
+        "ajar": 13,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": 0,
+        "max_deg": 100,
+        "closed_rotation_deg": 0,
+        "style": "shaker"
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.04,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.43999999999999995,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    1.2699999809265137,
+    0.7909786701202393,
+    2.0199999809265137
+  ],
+  "triangles": 2712,
+  "collision_volumes": 11,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1",
+    "LOOT_SLOT_2"
+  ],
+  "furniture_set": "oak",
+  "design": "oak wardrobe with cream shaker doors, a cornice and a drawer"
+}

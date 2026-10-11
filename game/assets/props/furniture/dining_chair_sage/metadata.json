@@ -1,0 +1,24 @@
+{
+  "id": "dining_chair_sage",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/dining_chair_sage/dining_chair_sage.glb",
+  "lod1": "props/furniture/dining_chair_sage/dining_chair_sage_lod1.glb",
+  "collision": "props/furniture/dining_chair_sage/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.4399999976158142,
+    0.45487821102142334,
+    0.8226965069770813
+  ],
+  "triangles": 896,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "ash chair with a sage-grey seat and a curved back rail"
+}

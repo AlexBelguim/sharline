@@ -15,21 +15,21 @@
       "name": "OPEN_DOOR_Shed",
       "properties": {
         "axis": "Z",
-        "ajar": 12,
+        "ajar": -12,
         "pose": "open",
         "pose_unit": "degrees",
-        "min_deg": 0,
-        "max_deg": 110,
+        "min_deg": -105,
+        "max_deg": 0,
         "closed_rotation_deg": 0
       }
     }
   ],
   "size_m": [
-    3.0,
-    3.6600000858306885,
-    2.6530001163482666
+    3.2139999866485596,
+    4.59061861038208,
+    2.907589912414551
   ],
-  "triangles": 1096,
-  "collision_volumes": 13,
+  "triangles": 6020,
+  "collision_volumes": 16,
   "loot_slots": []
 }

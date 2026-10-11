@@ -1,0 +1,26 @@
+{
+  "id": "raised_bed_steel",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/raised_bed_steel/raised_bed_steel.glb",
+  "lod1": "props/garden/raised_bed_steel/raised_bed_steel_lod1.glb",
+  "collision": "props/garden/raised_bed_steel/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): corten raised bed",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0299999713897705,
+    1.0299999713897705,
+    1.425752878189087
+  ],
+  "triangles": 954,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_bed0",
+    "FOL_bush_bed1"
+  ]
+}

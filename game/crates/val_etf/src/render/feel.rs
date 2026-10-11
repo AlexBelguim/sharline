@@ -16,9 +16,27 @@ pub struct FeelData {
     pub default_shot: ShotFeel,
     pub gun: GunFeel,
     pub tracers: TracerFeel,
+    pub muzzle_flash: MuzzleFlashFeel,
+    /// The thermal sight's picture (round 5, `render::thermal`).
+    pub thermal: super::thermal::ThermalFeel,
     pub laser: LaserFeel,
     pub hits: HitFeel,
     pub halo: HaloFeel,
+}
+
+/// Every shot's muzzle flash (round 5, `render::muzzle_flash`), scaled by the gun's parts (`ShotSignature::flash`).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct MuzzleFlashFeel {
+    pub life_s: f32,
+    /// Its size at the flash's start (metres across, for a plain muzzle).
+    pub size_m: f32,
+    /// Its colour: linear RGB, above 1 to glow.
+    pub color: [f32; 3],
+    /// The short light it casts (lumens, metres).
+    pub light_lm: f32,
+    pub light_range_m: f32,
+    /// Another player's flash sits this far along their shot from their eye.
+    pub ahead_m: f32,
 }
 
 /// The head's bob at one gait.
@@ -287,6 +305,8 @@ pub struct HitFeel {
     pub gap_px: f32,
     pub head_scale: f32,
     pub kill_scale: f32,
+    /// Larger by this per landed pellet past the first (a shotgun shot's one marker).
+    pub pellet_scale: f32,
     pub ring_px: f32,
     pub ring_border_px: f32,
     pub remember_s: f32,

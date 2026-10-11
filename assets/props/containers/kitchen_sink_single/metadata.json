@@ -1,0 +1,41 @@
+{
+  "id": "kitchen_sink_single",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "kitchen_cabinet"
+  ],
+  "glb": "props/containers/kitchen_sink_single/kitchen_sink_single.glb",
+  "lod1": "props/containers/kitchen_sink_single/kitchen_sink_single_lod1.glb",
+  "collision": "props/containers/kitchen_sink_single/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -12,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0,
+        "style": "slab"
+      }
+    }
+  ],
+  "size_m": [
+    0.6086034774780273,
+    0.7748008966445923,
+    1.25166916847229
+  ],
+  "triangles": 2468,
+  "collision_volumes": 15,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ],
+  "furniture_set": "sage",
+  "design": "single sink unit, 0.6 m: one bowl, swan-neck tap, trap inside"
+}

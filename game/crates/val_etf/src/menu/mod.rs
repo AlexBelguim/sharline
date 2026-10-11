@@ -1,5 +1,6 @@
 //! The main menu (mockups 04 and 04b, `design/ui/mockups/_src/pages/main_menu.html`): the agent backdrop, the
-//! SHARD/LINE wordmark, the left nav (PLAY with HOST GAME / JOIN GAME, GUN RANGE, SETTINGS, QUIT; no LOADOUT for
+//! SHARD/LINE wordmark, the left nav (PLAY with HOST GAME / JOIN GAME, GUN RANGE, FRIENDS and HISTORY (COMMS,
+//! `social`), SETTINGS, QUIT; no LOADOUT for
 //! now, DIRECTION_LOG 17: players pick their loadout in the lobby and from the ESC menu),
 //! the PLAY flyout on the right of the nav (`host.rs`, `join.rs`), the player card, the agent tag, the key
 //! hints and the version / network line.
@@ -17,7 +18,7 @@ use crate::AppState;
 use crate::config::{Cli, Data};
 use crate::loadout::{ActiveLoadout, summary};
 use crate::net::{HostSettings, NetRequest, Session};
-use crate::screens::{EscPress, EscSystems, Screen, Screens, SettingsTab};
+use crate::screens::{CommsTab, EscPress, EscSystems, Screen, Screens, SettingsTab};
 use crate::ui_kit::*;
 use crate::user_config::{PlayerProfile, RecentServers};
 use bevy::input_focus::{FocusCause, InputFocus};
@@ -104,13 +105,25 @@ pub(crate) enum NavItem {
     Host,
     Join,
     GunRange,
+    /// COMMS on FRIENDS (`social`).
+    Friends,
+    /// COMMS on HISTORY.
+    History,
     Settings,
     Quit,
 }
 
 impl NavItem {
-    pub const ORDER: [NavItem; 6] =
-        [NavItem::Play, NavItem::Host, NavItem::Join, NavItem::GunRange, NavItem::Settings, NavItem::Quit];
+    pub const ORDER: [NavItem; 8] = [
+        NavItem::Play,
+        NavItem::Host,
+        NavItem::Join,
+        NavItem::GunRange,
+        NavItem::Friends,
+        NavItem::History,
+        NavItem::Settings,
+        NavItem::Quit,
+    ];
 
     /// The next (or previous) row, wrapping.
     pub fn step(self, delta: i32) -> NavItem {
@@ -543,6 +556,9 @@ fn nav(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
             });
             // The range is a listen server too: friends can join it (the mockup's OFFLINE is wrong here).
             n.spawn(top("Gun range", "Friends can join", NavItem::GunRange));
+            // COMMS: friends (who is online, requests: `social` keeps the label) and match history.
+            n.spawn((top("Friends", "F7", NavItem::Friends), crate::social::FriendsNavRow));
+            n.spawn(top("History", "Your matches", NavItem::History));
             // No LOADOUT for now (DIRECTION_LOG 17): the lobby's LOADOUT and the ESC menu open it.
             n.spawn(top("Settings", "", NavItem::Settings));
             n.spawn(Node { height: px(18), ..default() });
@@ -932,6 +948,14 @@ fn nav_actions(
             MenuAction::Nav(NavItem::GunRange) => {
                 state.focus = Focus::Nav(NavItem::GunRange);
                 requests.write(NetRequest::Host { map: "range".into(), lobby: false });
+            }
+            MenuAction::Nav(NavItem::Friends) => {
+                state.focus = Focus::Nav(NavItem::Friends);
+                screens.push(Screen::Comms(CommsTab::Friends));
+            }
+            MenuAction::Nav(NavItem::History) => {
+                state.focus = Focus::Nav(NavItem::History);
+                screens.push(Screen::Comms(CommsTab::History));
             }
             MenuAction::Nav(NavItem::Settings) => {
                 state.focus = Focus::Nav(NavItem::Settings);

@@ -1,0 +1,22 @@
+{
+  "id": "debris_pile",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/debris_pile/debris_pile.glb",
+  "lod1": "props/worksite/debris_pile/debris_pile_lod1.glb",
+  "collision": "props/worksite/debris_pile/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.9700000286102295,
+    2.38071346282959,
+    0.731843113899231
+  ],
+  "triangles": 238,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

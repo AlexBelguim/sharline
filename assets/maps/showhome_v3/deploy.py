@@ -111,6 +111,8 @@ def main():
     shutil.copy2(sky/'PROMPT.md',sd/'PROMPT.md')
     manifest=dict(map_id='showhome_v3',phase=1,frame='design world metres, Bevy=(x,z,-y)',tdm_scene_offset_bevy=[-330,0,620],kit_scenes=['houses.glb','ground.glb'],collision='collision.json',foliage='foliage.json',placements='placements.ron',catalog='props/catalog.json',runtime_integration='pending game build-mode and penetration loader',props=[r['id'] for r in chosen],sun={'azimuth_deg':188,'elevation_deg':54,'linear_rgb':[1,.84,.66]},fog={'start_m':80,'end_m':420,'srgb':[.66,.76,.86]})
     extension=HERE/'extension';extension_dest=DEST/'extension'
+    previous=json.loads((DEST/'map_manifest.json').read_text(encoding='utf8')) if (DEST/'map_manifest.json').exists() else {}
+    if '--core-only' in sys.argv and 'extension' in previous:manifest['extension']=previous['extension']   # keep the staged extension
     if '--core-only' not in sys.argv and (extension/'extension.glb').exists():
         assert json.loads((extension/'QA.json').read_text(encoding='utf8'))['passed'],'Extension QA must pass before deploy'
         stage_glb(extension/'extension.glb',extension_dest/'extension.glb')

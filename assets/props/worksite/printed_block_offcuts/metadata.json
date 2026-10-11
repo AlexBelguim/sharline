@@ -1,0 +1,22 @@
+{
+  "id": "printed_block_offcuts",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/printed_block_offcuts/printed_block_offcuts.glb",
+  "lod1": "props/worksite/printed_block_offcuts/printed_block_offcuts_lod1.glb",
+  "collision": "props/worksite/printed_block_offcuts/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.289375901222229,
+    1.1166820526123047,
+    0.4838849604129791
+  ],
+  "triangles": 96,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

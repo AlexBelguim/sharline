@@ -1,0 +1,24 @@
+{
+  "id": "hay_bale_round",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/farm/hay_bale_round/hay_bale_round.glb",
+  "lod1": "props/farm/hay_bale_round/hay_bale_round_lod1.glb",
+  "collision": "props/farm/hay_bale_round/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): round hay bale",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.5188769102096558,
+    1.4400370121002197,
+    1.4576603174209595
+  ],
+  "triangles": 1316,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

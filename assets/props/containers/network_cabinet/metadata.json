@@ -1,0 +1,42 @@
+{
+  "id": "network_cabinet",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "electrical_box",
+    "office",
+    "electronics",
+    "extraction"
+  ],
+  "glb": "props/containers/network_cabinet/network_cabinet.glb",
+  "lod1": "props/containers/network_cabinet/network_cabinet_lod1.glb",
+  "collision": "props/containers/network_cabinet/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall-hung network cabinet",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -12,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
+  ],
+  "size_m": [
+    0.606900691986084,
+    0.6110849976539612,
+    0.6420000195503235
+  ],
+  "triangles": 1224,
+  "collision_volumes": 2,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ],
+  "mount": "wall"
+}

@@ -18,6 +18,7 @@ mod config;
 mod death;
 mod demo_mode;
 mod esc_menu;
+mod extraction;
 mod first_run;
 mod foliage;
 mod hud;
@@ -41,12 +42,14 @@ mod shared;
 mod showhome_ground;
 mod showhome_kit;
 mod showhome_v3;
+mod social;
 mod sound;
 mod streaks;
 mod throwables;
 mod ui_kit;
 mod user_config;
 mod video;
+mod view_distance;
 mod weapon_models;
 
 use bevy::prelude::*;
@@ -152,6 +155,9 @@ fn main() -> AppExit {
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
     app.add_plugins(build_editor::BuildEditorPlugin);
+    // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
+    // follows a scope's zoom, per-map fog (every map).
+    app.add_plugins((extraction::ExtractionPlugin, view_distance::ViewDistancePlugin));
     // Hub screens over the menu or the match.
     app.add_plugins((
         screens::ScreensPlugin,
@@ -163,6 +169,8 @@ fn main() -> AppExit {
         sound::SoundPlugin,
         impacts::ImpactsPlugin,
     ));
+    // Friends, the player profile and match history (COMMS, F7).
+    app.add_plugins(social::SocialPlugin);
     app.add_systems(Update, place_window);
     // Frame statistics for measuring changes; nothing of it is added unless VETF_PERF=1 (perf_probe.rs).
     app.add_plugins(perf_probe::PerfProbePlugin);

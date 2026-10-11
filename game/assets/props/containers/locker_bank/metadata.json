@@ -1,0 +1,69 @@
+{
+  "id": "locker_bank",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "site_locker",
+    "office",
+    "extraction"
+  ],
+  "glb": "props/containers/locker_bank/locker_bank.glb",
+  "lod1": "props/containers/locker_bank/locker_bank_lod1.glb",
+  "collision": "props/containers/locker_bank/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three steel lockers",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -11,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    },
+    {
+      "name": "OPEN_DOOR_1",
+      "properties": {
+        "axis": "Z",
+        "ajar": -14,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    },
+    {
+      "name": "OPEN_DOOR_2",
+      "properties": {
+        "axis": "Z",
+        "ajar": -10,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
+  ],
+  "size_m": [
+    0.9599999785423279,
+    0.5855045914649963,
+    1.820000171661377
+  ],
+  "triangles": 2272,
+  "collision_volumes": 12,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1",
+    "LOOT_SLOT_2",
+    "LOOT_SLOT_3",
+    "LOOT_SLOT_4",
+    "LOOT_SLOT_5"
+  ]
+}

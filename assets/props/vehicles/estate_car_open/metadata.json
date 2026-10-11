@@ -1,0 +1,23 @@
+{
+  "id": "estate_car_open",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "abandoned"
+  ],
+  "glb": "props/vehicles/estate_car_open/estate_car_open.glb",
+  "lod1": "props/vehicles/estate_car_open/estate_car_open_lod1.glb",
+  "collision": "props/vehicles/estate_car_open/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.671164035797119,
+    4.501955986022949,
+    2.0532758235931396
+  ],
+  "triangles": 12000,
+  "collision_volumes": 9,
+  "loot_slots": []
+}

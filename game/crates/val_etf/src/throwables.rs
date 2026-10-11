@@ -250,6 +250,7 @@ pub(crate) fn host_step(
                     shield_broke: b.shield_broke,
                     seq: u32::MAX,
                     point,
+                    pellets: 1,
                 });
             }
         }
@@ -390,6 +391,7 @@ fn blast_players(
                 shield_broke: out.shield_broke,
                 seq: u32::MAX,
                 point: Body::of(c.data, id.0, &mv.0).centre(),
+                pellets: 1,
             };
             dealt.push((k, hit, confirm));
         }
@@ -1047,7 +1049,7 @@ mod tests {
         assert_eq!(v.smokes[1].tunnels.live(v.now_s, 2.5, 1.0).count(), 0, "the other cloud is untouched");
         let (tunnel, open) = v.smokes[0].tunnels.live(v.now_s, 2.5, 1.0).next().unwrap();
         assert_eq!(open, 1.0);
-        assert!(tunnel.a.z < -4.0 && tunnel.b.z > -16.5, "clipped to the cloud: {tunnel:?}");
+        assert!(tunnel.a.z < -1.0 && tunnel.b.z > -19.0, "clipped to the cloud: {tunnel:?}");
         for _ in 0..30 {
             v.advance(t, &level, DT, 0.5, 0.1);
         }

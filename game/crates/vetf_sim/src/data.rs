@@ -53,6 +53,8 @@ pub enum WeaponClass {
     AssaultRifle,
     HeavyAssault,
     Shotgun,
+    /// A semi-automatic marksman rifle (round 5: the DM-4 Heron).
+    Dmr,
     BoltSniper,
     /// A grenade launcher (the LAUNCHERS variant's GL-6).
     Launcher,
@@ -72,6 +74,33 @@ pub enum FireMode {
     Auto,
     Semi,
     Bolt,
+    /// A pump-action: one pull, one shot, then the pump (`WeaponSpec::pump`) inside the cycle (`bolt_cycle_s`).
+    Pump,
+}
+
+/// A shotgun's pellets (round 5): `count` pellets a shot, in a cone of `cone_deg` (half-angle) around the shot's
+/// direction, laid out deterministically from the shot's seed ([`crate::weapon::pellet_dir`]). The damage numbers
+/// are per pellet.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PelletSpec {
+    pub count: u8,
+    pub cone_deg: f32,
+}
+
+/// A pump-action's cycle: the pump is worked `delay_s` after the shot (the event its sound and animation follow);
+/// the next shot waits for the whole cycle (`bolt_cycle_s`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PumpSpec {
+    pub delay_s: f32,
+}
+
+/// A tube magazine loaded shell by shell (round 5): a reload opens the gate (`open_s`), then loads a shell every
+/// `shell_s` from the pouches until the tube is full, the pouches are empty, or the trigger is pulled (the shot
+/// goes off at once if a shell is in).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TubeSpec {
+    pub open_s: f32,
+    pub shell_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -114,6 +143,15 @@ pub struct WeaponSpec {
     pub recoil: RecoilSpec,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ScopeSpec>,
+    /// A shotgun's pellets (round 5); none: one bullet a shot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pellets: Option<PelletSpec>,
+    /// A pump-action's pump (round 5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pump: Option<PumpSpec>,
+    /// A tube magazine loaded shell by shell (round 5); none: magazines swap whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tube: Option<TubeSpec>,
     /// Out of the game for now (DIRECTION_LOG: the SMG is removed for now): no loadout screen, preset, bot or
     /// default offers it and the host refuses it, but its tuning stays so it can come back by clearing this.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -123,6 +161,9 @@ pub struct WeaponSpec {
 fn is_false(b: &bool) -> bool {
     !*b
 }
+
+/// Most pellets a shot can fire (the host's claim keeps one bit per pellet).
+pub const MAX_PELLETS: u8 = 16;
 
 fn one() -> f32 {
     1.0
@@ -205,6 +246,10 @@ pub struct AmmoTierSpec {
     pub bleed: Option<BleedSpec>,
     /// Points against the deathmatch loadout budget, paid once for the loadout's one ammo type.
     pub gear_cost: u32,
+    /// A shotgun round's pellets, in place of the gun's (a slug: one); none: the gun's.
+    pub pellets: Option<u8>,
+    /// Stretches the gun's falloff ranges (a slug carries its damage further); 1: as the gun's.
+    pub range_mult: f32,
 }
 
 impl Default for AmmoTierSpec {
@@ -217,6 +262,8 @@ impl Default for AmmoTierSpec {
             bypass_chance: 0.0,
             bleed: None,
             gear_cost: 0,
+            pellets: None,
+            range_mult: 1.0,
         }
     }
 }
@@ -248,6 +295,10 @@ pub struct AmmoSpec {
     pub bleed: Option<BleedSpec>,
     pub gear_cost: u32,
     pub player_loadout: bool,
+    /// Pellets a shot of this round fires, in place of the gun's (a slug: one).
+    pub pellets: Option<u8>,
+    /// Falloff ranges stretched by this (a slug: further).
+    pub range_mult: f32,
 }
 
 impl AmmoSpec {
@@ -305,6 +356,8 @@ impl AmmoFile {
             bleed: tier.bleed,
             gear_cost: tier.gear_cost,
             player_loadout: ty.player_loadout,
+            pellets: tier.pellets,
+            range_mult: tier.range_mult,
         })
     }
 }
@@ -660,7 +713,9 @@ pub enum AttachmentCategory {
     Mag,
     Under,
     Side,
-    Shield,
+    /// The muzzle (round 5): suppressors, compensators and the shotgun's chokes. It took the front shield's slot
+    /// (the shield is gone: "it makes no sense").
+    Muzzle,
 }
 
 impl AttachmentCategory {
@@ -671,7 +726,7 @@ impl AttachmentCategory {
         AttachmentCategory::Mag,
         AttachmentCategory::Under,
         AttachmentCategory::Side,
-        AttachmentCategory::Shield,
+        AttachmentCategory::Muzzle,
     ];
 
     pub fn label(self) -> &'static str {
@@ -681,7 +736,7 @@ impl AttachmentCategory {
             AttachmentCategory::Mag => "MAG",
             AttachmentCategory::Under => "UNDER",
             AttachmentCategory::Side => "SIDE",
-            AttachmentCategory::Shield => "SHIELD",
+            AttachmentCategory::Muzzle => "MUZZLE",
         }
     }
 }
@@ -723,6 +778,10 @@ pub struct AttachmentsFile {
     /// Categories a loadout may leave empty (the Loadout screen offers NONE); the others always hold a part.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub optional: Vec<AttachmentCategory>,
+    /// Old ids that now name another part (round 5: the brace, angled and stub grips became the shared T3, T2 and
+    /// T1 rail grips): a saved loadout or preset with an old id opens with the new part.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub renamed: BTreeMap<String, String>,
 }
 
 impl AttachmentsFile {
@@ -751,6 +810,8 @@ pub struct Modifiers {
     pub reload: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sprint_to_fire: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cone: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -791,6 +852,22 @@ pub struct AttachmentSpec {
     /// `grenade.ugl` of them per life. Its stats are the part's weight.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub launcher: bool,
+    /// The gear tier (round 5): 1 a small step, 2 a clear one, 3 a dramatic one. A tiered part costs
+    /// `rules.ron` `deathmatch_loadout.tier_points` in team deathmatch and free-for-all.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<u8>,
+    /// A suppressor (round 5): no muzzle flash, a quieter shot heard over a shorter range (`sounds.ron` per gun
+    /// `suppressed`), a dimmer tracer (`tracer`). It never hides the hit sound or the kill feed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub suppressor: bool,
+    /// How the shot shows to everyone, as multipliers (none: 1): the muzzle flash's size (a suppressor's is 0, a heavy
+    /// compensator's bigger), the tracer's brightness and the shot's loudness. Visual and audio only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flash: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracer: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loudness: Option<f32>,
     // Not `#[serde(flatten)]`: RON cannot deserialise flattened structs reliably.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ads_time: Option<f32>,
@@ -808,6 +885,9 @@ pub struct AttachmentSpec {
     pub reload: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sprint_to_fire: Option<f32>,
+    /// A shotgun's pellet cone (the chokes): a multiplier on the gun's `pellets.cone_deg`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cone: Option<f32>,
 }
 
 /// Something an attachment does that is not a stat multiplier: display copy for the Loadout screen.
@@ -854,7 +934,49 @@ impl AttachmentSpec {
             hip_spread: self.hip_spread,
             reload: self.reload,
             sprint_to_fire: self.sprint_to_fire,
+            cone: self.cone,
         }
+    }
+
+    /// How a shot through this part shows and sounds (see [`ShotSignature`]).
+    pub fn signature(&self) -> ShotSignature {
+        ShotSignature {
+            suppressed: self.suppressor,
+            flash: if self.suppressor { 0.0 } else { self.flash.unwrap_or(1.0) },
+            tracer: self.tracer.unwrap_or(1.0),
+            loudness: self.loudness.unwrap_or(1.0),
+        }
+    }
+}
+
+/// How a gun's shots show and sound to everyone, from its parts (round 5): a suppressor hides the flash, quiets the
+/// shot and dims the tracer; a heavy compensator flashes bigger and is louder. Visual and audio only.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShotSignature {
+    pub suppressed: bool,
+    /// The muzzle flash's size (0: none).
+    pub flash: f32,
+    /// The tracer's brightness.
+    pub tracer: f32,
+    /// The shot's volume.
+    pub loudness: f32,
+}
+
+impl Default for ShotSignature {
+    fn default() -> Self {
+        Self { suppressed: false, flash: 1.0, tracer: 1.0, loudness: 1.0 }
+    }
+}
+
+impl ShotSignature {
+    /// The signature of a gun with these parts: every part's multipliers; any suppressor suppresses.
+    pub fn of<'a>(parts: impl IntoIterator<Item = &'a AttachmentSpec>) -> Self {
+        parts.into_iter().map(AttachmentSpec::signature).fold(Self::default(), |a, b| ShotSignature {
+            suppressed: a.suppressed || b.suppressed,
+            flash: a.flash * b.flash,
+            tracer: a.tracer * b.tracer,
+            loudness: a.loudness * b.loudness,
+        })
     }
 }
 
@@ -869,6 +991,8 @@ pub struct ModifierTotals {
     pub hip_spread: f32,
     pub reload: f32,
     pub sprint_to_fire: f32,
+    /// A shotgun's pellet cone (the chokes).
+    pub cone: f32,
 }
 
 impl Default for ModifierTotals {
@@ -882,6 +1006,7 @@ impl Default for ModifierTotals {
             hip_spread: 1.0,
             reload: 1.0,
             sprint_to_fire: 1.0,
+            cone: 1.0,
         }
     }
 }
@@ -899,6 +1024,7 @@ impl ModifierTotals {
             t.hip_spread *= m.hip_spread.unwrap_or(1.0);
             t.reload *= m.reload.unwrap_or(1.0);
             t.sprint_to_fire *= m.sprint_to_fire.unwrap_or(1.0);
+            t.cone *= m.cone.unwrap_or(1.0);
         }
         t
     }
@@ -1279,6 +1405,12 @@ pub struct DeathmatchLoadout {
     /// Points of an optic (an attachment id of category `optic`); one left out costs nothing.
     #[serde(default)]
     pub optic_points: BTreeMap<String, u32>,
+    /// Points of a tiered part (round 5: stocks, grips, compensators) by its tier: `tier_points[0]` for T1, and on.
+    #[serde(default)]
+    pub tier_points: Vec<u32>,
+    /// Points of any other part by id (a suppressor); a part named here pays this instead of its tier's points.
+    #[serde(default)]
+    pub part_points: BTreeMap<String, u32>,
 }
 
 /// One armor tier of the deathmatch loadout.
@@ -1333,13 +1465,20 @@ impl DeathmatchLoadout {
         self.optic_points.get(optic).copied().unwrap_or(0)
     }
 
-    /// Points of part `id` in slot `cat`: a magazine type or an optic may have a price, every other part is
-    /// free.
-    pub fn part_points(&self, cat: AttachmentCategory, id: &str) -> u32 {
-        match cat {
-            AttachmentCategory::Mag => self.mag_points(id),
-            AttachmentCategory::Optic => self.optic_points(id),
-            _ => 0,
+    /// Points of a tier (1-based; 0 or past the list: free).
+    pub fn tier_points(&self, tier: u8) -> u32 {
+        (tier as usize).checked_sub(1).and_then(|i| self.tier_points.get(i)).copied().unwrap_or(0)
+    }
+
+    /// Points of a part: a magazine type (`mag_points`) or an optic (`optic_points`) by id; any other part its own
+    /// price (`part_points`), else its tier's (`tier_points`), else nothing.
+    pub fn part_points(&self, part: &AttachmentSpec) -> u32 {
+        match part.cat {
+            AttachmentCategory::Mag => self.mag_points(&part.id),
+            AttachmentCategory::Optic => self.optic_points(&part.id),
+            _ => {
+                self.part_points.get(&part.id).copied().unwrap_or_else(|| part.tier.map_or(0, |t| self.tier_points(t)))
+            }
         }
     }
 }
@@ -1461,6 +1600,42 @@ pub struct VariantLoadout {
     pub attachments: Vec<String>,
     /// false: NO HALO (no armor).
     pub halo: bool,
+    /// The slots each player picks for themselves on the Loadout screen (SKYSHOT: the optic); everything else is
+    /// the variant's. Empty: no Loadout screen in this variant.
+    #[serde(default)]
+    pub choose: Vec<AttachmentCategory>,
+}
+
+impl VariantLoadout {
+    /// The variant's parts with a player's picks in the slots it lets them choose: a picked part counts only when it
+    /// exists, fits the variant's gun and sits in one of `choose`'s slots (the host's check); anything else is the
+    /// variant's own.
+    pub fn attachments_with(&self, data: &GameData, picked: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = self.attachments.clone();
+        for a in picked.iter().filter_map(|id| data.attachment(id)) {
+            if !self.choose.contains(&a.cat) || !a.fits.contains(&self.weapon) {
+                continue;
+            }
+            out.retain(|id| data.attachment(id).is_none_or(|o| o.cat != a.cat));
+            out.push(a.id.clone());
+        }
+        out
+    }
+}
+
+impl VariantRules {
+    /// The Loadout screen opens in this variant: it has no loadout of its own, or its own lets players choose
+    /// some parts (SKYSHOT's optic).
+    pub fn loadout_screen(&self) -> bool {
+        self.fixed_loadout.as_ref().is_none_or(|l| !l.choose.is_empty())
+    }
+}
+
+impl RulesFile {
+    /// The Loadout screen opens in a match of variant `v` (see [`VariantRules::loadout_screen`]).
+    pub fn loadout_screen(&self, v: Variant) -> bool {
+        self.variant(v).is_none_or(VariantRules::loadout_screen)
+    }
 }
 
 /// The match settings the host edits in a deathmatch lobby, beside the score limit and MAX PLAYERS (which the
@@ -1864,6 +2039,24 @@ impl GameData {
             if self.ammo.resolve(w.cls, AmmoChoice::STANDARD).is_none() {
                 return bad(format!("{}: no ammo class entry for {:?}", w.id, w.cls));
             }
+            // Round 5: pellets, the pump and the tube.
+            if w.pellets
+                .is_some_and(|p| !(1..=MAX_PELLETS).contains(&p.count) || !(p.cone_deg > 0.0 && p.cone_deg < 30.0))
+            {
+                return bad(format!("{}: 1 to {MAX_PELLETS} pellets in a cone of 0-30 deg", w.id));
+            }
+            let pump_mode = w.fire_modes.contains(&FireMode::Pump);
+            let pump_ok = match (w.pump, w.bolt_cycle_s) {
+                (Some(p), Some(cycle)) => pump_mode && p.delay_s > 0.0 && p.delay_s < cycle,
+                (Some(_), None) => false,
+                (None, _) => !pump_mode,
+            };
+            if !pump_ok {
+                return bad(format!("{}: a pump fires in pump mode and is worked inside its cycle", w.id));
+            }
+            if w.tube.is_some_and(|t| !(t.shell_s > 0.0 && t.open_s >= 0.0)) {
+                return bad(format!("{}: a tube loads a shell in more than 0 s", w.id));
+            }
             match self.attachment(&w.mag_default) {
                 Some(m) if m.cat == AttachmentCategory::Mag && m.capacity.is_some() => {}
                 _ => {
@@ -1900,6 +2093,29 @@ impl GameData {
             {
                 return bad(format!("{}: zoom_default needs a variable zoom range around it", a.id));
             }
+            // Round 5: tiers 1-3; suppressors and chokes are muzzle parts; the signature multipliers are sane.
+            if a.tier.is_some_and(|t| !(1..=3).contains(&t)) {
+                return bad(format!("{}: a tier is 1, 2 or 3", a.id));
+            }
+            if (a.suppressor || a.cone.is_some()) && a.cat != AttachmentCategory::Muzzle {
+                return bad(format!("{}: suppressors and chokes are muzzle parts", a.id));
+            }
+            let sig = [a.flash, a.tracer, a.loudness, a.cone];
+            if sig.iter().flatten().any(|m| !(m.is_finite() && *m >= 0.0 && *m <= 4.0)) {
+                return bad(format!("{}: flash, tracer, loudness and cone are multipliers within 0..4", a.id));
+            }
+            if let Some(w) = a.fits.iter().chain(&a.default_for).find(|w| self.weapon(w).is_none()) {
+                return bad(format!("{}: fits an unknown weapon {w}", a.id));
+            }
+            if a.default_for.iter().any(|w| !a.fits.contains(w)) {
+                return bad(format!("{}: a gun's default part must fit it", a.id));
+            }
+        }
+        for (old, new) in &self.attachments.renamed {
+            let live = self.attachments.attachments.iter().any(|a| &a.id == old);
+            if live || !self.attachments.attachments.iter().any(|a| &a.id == new) {
+                return bad(format!("attachments renamed: {old} -> {new} must lead from a retired id to a part"));
+            }
         }
         for wc in [WeightClass::None, WeightClass::Light, WeightClass::Medium, WeightClass::Heavy] {
             if !self.armor.weight_effects.contains_key(&wc) {
@@ -1933,7 +2149,9 @@ impl GameData {
                     && tier.flesh_mult > 0.0
                     && tier.spill_mult > 0.0
                     && (0.0..=1.0).contains(&tier.bypass_chance)
-                    && tier.bleed.is_none_or(|b| b.hp_per_s >= 0.0 && b.residual_hp_per_s <= b.hp_per_s);
+                    && tier.bleed.is_none_or(|b| b.hp_per_s >= 0.0 && b.residual_hp_per_s <= b.hp_per_s)
+                    && tier.range_mult > 0.0
+                    && tier.pellets.is_none_or(|p| (1..=MAX_PELLETS).contains(&p));
                 if !ok {
                     return bad(format!("ammo type {kind:?}: invalid tier {tier:?}"));
                 }
@@ -1986,6 +2204,13 @@ impl GameData {
                 {
                     return bad(format!("variant {v:?}: {a} does not fit {}", gun.id));
                 }
+                // A slot players choose has something to choose from.
+                let parts = |c: &AttachmentCategory| {
+                    self.attachments.attachments.iter().filter(|a| a.cat == *c && a.fits.contains(&gun.id)).count()
+                };
+                if let Some(c) = l.choose.iter().find(|c| parts(c) < 2) {
+                    return bad(format!("variant {v:?}: players choose {c:?}, but {} has no choice there", gun.id));
+                }
             }
         }
         let kit = &self.rules.deathmatch_loadout;
@@ -2020,6 +2245,27 @@ impl GameData {
             if !a.default_for.is_empty() {
                 return bad(format!("deathmatch optic_points: {id} is a gun's default optic and stays free"));
             }
+        }
+        for id in kit.part_points.keys() {
+            let Some(a) =
+                self.attachment(id).filter(|a| !matches!(a.cat, AttachmentCategory::Mag | AttachmentCategory::Optic))
+            else {
+                return bad(format!(
+                    "deathmatch part_points: {id} is no part (magazines and optics have their own lists)"
+                ));
+            };
+            if a.tier.is_some() {
+                return bad(format!("deathmatch part_points: {id} is tiered and pays its tier's points"));
+            }
+        }
+        if kit.tier_points.windows(2).any(|w| w[1] < w[0]) {
+            return bad("deathmatch tier_points: a higher tier never costs less".into());
+        }
+        // Every gun's default parts are free: every loadout starts with them.
+        if let Some(a) =
+            self.attachments.attachments.iter().find(|a| !a.default_for.is_empty() && kit.part_points(a) > 0)
+        {
+            return bad(format!("{}: a gun's default part stays free", a.id));
         }
         for mode in Mode::ALL {
             let kit = self.items.kits.get(mode);
@@ -2149,7 +2395,9 @@ impl GameData {
         self.ammo.resolve(weapon.cls, choice)
     }
 
+    /// A part by id; an old id that now names another part (`attachments.ron` `renamed`) gives that part.
     pub fn attachment(&self, id: &str) -> Option<&AttachmentSpec> {
+        let id = self.attachments.renamed.get(id).map_or(id, String::as_str);
         self.attachments.attachments.iter().find(|a| a.id == id)
     }
 
@@ -2168,9 +2416,24 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 4);
+        assert_eq!(d.weapons.weapons.len(), 7);
         assert!(d.weapon("ar7_mako").is_some());
+        // Round 5: the HX-9 Hornet SMG and the DM-4 Heron marksman rifle.
+        assert_eq!(d.weapon("hx9_hornet").map(|w| (w.cls, w.hidden)), Some((WeaponClass::Smg, false)));
+        assert_eq!(
+            d.weapon("dm4_heron").map(|w| (w.cls, &w.fire_modes[..])),
+            Some((WeaponClass::Dmr, &[FireMode::Semi][..]))
+        );
         assert_eq!(d.weapon("sk9_skink").map(|w| w.cls), Some(WeaponClass::Smg));
+        // ... and the BK-12 Bison pump shotgun: eight pellets, a pump, a tube loaded shell by shell.
+        let bison = d.weapon("bk12_bison").expect("the Bison");
+        assert_eq!(
+            (bison.cls, &bison.fire_modes[..], bison.hidden),
+            (WeaponClass::Shotgun, &[FireMode::Pump][..], false)
+        );
+        assert_eq!(bison.pellets.map(|p| p.count), Some(8));
+        assert!(bison.pump.is_some() && bison.tube.is_some() && bison.bolt_cycle_s.is_some());
+        assert!(d.weapons.weapons.iter().filter(|w| w.id != bison.id).all(|w| w.pellets.is_none() && w.tube.is_none()));
         // The LAUNCHERS gun: a grenade launcher no loadout offers.
         let gl = d.weapon("gl6_bullfrog").expect("the GL-6");
         assert_eq!((gl.cls, gl.ballistics, gl.hidden), (WeaponClass::Launcher, Ballistics::Grenade, true));
@@ -2210,15 +2473,50 @@ mod tests {
     #[test]
     fn attachment_modifiers_multiply() {
         let d = GameData::embedded();
-        let t = ModifierTotals::combine([
-            d.attachment("mako_stock_precision").unwrap(),
-            d.attachment("grip_vertical").unwrap(),
-        ]);
-        assert!((t.recoil_v - 0.6).abs() < 1e-6);
-        assert!((t.recoil_h - 0.55).abs() < 1e-6);
+        let t =
+            ModifierTotals::combine([d.attachment("mako_stock_precision").unwrap(), d.attachment("grip_t2").unwrap()]);
+        assert!((t.recoil_v - 0.55).abs() < 1e-6);
+        assert!((t.recoil_h - 0.76).abs() < 1e-6);
         assert!((t.ads_time - 1.1 * 1.03).abs() < 1e-6);
-        assert!((t.sway - 0.8 * 0.95).abs() < 1e-6);
-        assert_eq!(t.hip_spread, 1.0);
+        assert!((t.sway - 0.8 * 0.97).abs() < 1e-6);
+        assert_eq!((t.hip_spread, t.cone), (1.0, 1.0));
+        // a compensator lowers both axes, and stacks with the stock and the grip
+        let t =
+            ModifierTotals::combine(["stock_tube_t3", "grip_t3", "comp_556_t3"].map(|id| d.attachment(id).unwrap()));
+        assert!((t.recoil_v - 0.5 * 0.8).abs() < 1e-6 && (t.recoil_h - 0.5 * 0.8).abs() < 1e-6);
+        assert!(t.hip_spread < 0.8, "a T3 build is tighter on the move: {}", t.hip_spread);
+    }
+
+    /// Round 5: a full T3 Mako (T3 stock, grip and compensator) sprays 35-45 % of the plain pattern on both axes,
+    /// near a laser at mid range (about -55 to -65 %, ROUND5_GUNS.md), and every tier is a bigger step than the one
+    /// below, paid for in aim time, move speed or sway.
+    #[test]
+    fn t3_is_dramatic_and_every_tier_has_a_weight() {
+        let d = GameData::embedded();
+        let a = |id: &str| d.attachment(id).unwrap_or_else(|| panic!("{id}"));
+        let full = ModifierTotals::combine(["stock_tube_t3", "grip_t3", "comp_556_t3"].map(a));
+        for (axis, v) in [("climb", full.recoil_v), ("sweep", full.recoil_h)] {
+            assert!((0.35..=0.45).contains(&v), "a full T3 Mako keeps {v} of the {axis}");
+        }
+        for family in [["stock_tube_t1", "stock_tube_t2", "stock_tube_t3"], ["grip_t1", "grip_t2", "grip_t3"]] {
+            let [t1, t2, t3] = family.map(|id| {
+                let p = a(id);
+                p.recoil_v.or(p.recoil_h).unwrap()
+            });
+            assert!(t1 < 1.0 && t2 < t1 && t3 < t2, "{family:?}: {t1} {t2} {t3}");
+            assert!((t1 - t2) < (t2 - t3), "{family:?}: T3 is the dramatic step");
+        }
+        let comps = ["comp_556_t1", "comp_556_t2", "comp_556_t3"].map(|id| a(id).recoil_v.unwrap());
+        assert!(comps[0] < 1.0 && comps[1] < comps[0] && comps[2] < comps[1], "{comps:?}");
+        for p in &d.attachments.attachments {
+            let lowers = p.recoil_v.is_some_and(|v| v < 1.0) || p.recoil_h.is_some_and(|h| h < 1.0);
+            if lowers && p.tier.unwrap_or(1) > 1 {
+                let weight = p.ads_time.is_some_and(|x| x > 1.0)
+                    || p.move_mult.is_some_and(|x| x < 1.0)
+                    || p.sway.is_some_and(|x| x > 1.0);
+                assert!(weight, "{}: a T2 or T3 bonus has a weight", p.id);
+            }
+        }
     }
 
     /// Playtest round 3 (DIRECTION_LOG 18): stocks lower only the vertical recoil (the climb), front grips only the
@@ -2236,7 +2534,7 @@ mod tests {
                     assert_eq!(a.recoil_v, None, "{}: the default stock is the plain pattern", a.id);
                 } else {
                     let v = a.recoil_v.unwrap_or_else(|| panic!("{}: a stock lowers the climb", a.id));
-                    assert!(v > 0.5 && v < 1.0, "{}: {v}", a.id);
+                    assert!((0.45..1.0).contains(&v), "{}: {v}", a.id);
                     amounts.push(v);
                     stocks += 1;
                 }
@@ -2245,7 +2543,7 @@ mod tests {
                 assert_eq!(a.recoil_v, None, "{}: an under-rail part never touches the climb", a.id);
                 if a.id.starts_with("grip_") {
                     let h = a.recoil_h.unwrap_or_else(|| panic!("{}: a front grip lowers the sweep", a.id));
-                    assert!(h > 0.5 && h < 1.0, "{}: {h}", a.id);
+                    assert!((0.45..1.0).contains(&h), "{}: {h}", a.id);
                     assert!(!a.display_name().contains("VERTICAL"), "{}: its name promised vertical recoil", a.id);
                     amounts.push(10.0 + h);
                     grips += 1;
@@ -2256,7 +2554,10 @@ mod tests {
             amounts.dedup();
             assert_eq!(amounts.len(), n, "{}: every stock and every grip has its own amount", w.id);
         }
-        assert_eq!((stocks, grips), (3, 3), "the Mako's precision and light stocks, the Warden's folding, three grips");
+        // Per gun: the Mako's tube T1-T3, light and precision, the Warden's folding, the Hornet's tube T1-T3, the
+        // Heron's cheek riser, the Bison's tube T1-T3; the three rail grips on the Mako, the Hornet, the Heron and the
+        // Bison.
+        assert_eq!((stocks, grips), (13, 12), "stocks and grips per gun");
         // Item B: other parts may RAISE recoil. The laser adds a little sweep, the thermal optic a little climb; a
         // part that raises either is never a stock or a grip, and the drum and the UGL stay recoil-neutral.
         let a = |id: &str| d.attachment(id).unwrap();
@@ -2266,7 +2567,11 @@ mod tests {
             let raises = p.recoil_v.is_some_and(|v| v > 1.0) || p.recoil_h.is_some_and(|h| h > 1.0);
             let role = p.cat == AttachmentCategory::Stock || p.id.starts_with("grip_");
             assert!(!(raises && role), "{}: a stock or a grip never raises recoil", p.id);
-            assert!(p.recoil_v.into_iter().chain(p.recoil_h).all(|r| r > 0.5 && r < 1.2), "{}: small steps", p.id);
+            assert!(
+                p.recoil_v.into_iter().chain(p.recoil_h).all(|r| (0.45..1.2).contains(&r)),
+                "{}: small steps",
+                p.id
+            );
         }
         for id in ["mag_drum60", "ugl_launcher"] {
             assert_eq!((a(id).recoil_v, a(id).recoil_h), (None, None), "{id}");
@@ -2276,7 +2581,7 @@ mod tests {
         bad.attachments.attachments.iter_mut().find(|a| a.id == "mako_stock_light").unwrap().recoil_h = Some(0.9);
         assert!(bad.validate().is_err(), "a stock on the sweep");
         let mut bad = GameData::embedded();
-        bad.attachments.attachments.iter_mut().find(|a| a.id == "grip_angled").unwrap().recoil_v = Some(0.9);
+        bad.attachments.attachments.iter_mut().find(|a| a.id == "grip_t2").unwrap().recoil_v = Some(0.9);
         assert!(bad.validate().is_err(), "a grip on the climb");
     }
 
@@ -2414,7 +2719,12 @@ mod tests {
         assert!(skink.hidden);
         assert!(d.offered_weapon("sk9_skink").is_none());
         let offered: Vec<(usize, &str)> = d.offered_weapons().map(|(i, w)| (i, w.id.as_str())).collect();
-        assert_eq!(offered, [(0, "ar7_mako"), (1, "vk50_warden")], "indices of the full list");
+        // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
+        assert_eq!(
+            offered,
+            [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron"), (6, "bk12_bison")],
+            "indices of the full list"
+        );
         assert_eq!(d.offered_weapon_or_default("sk9_skink"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("nope"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("vk50_warden"), "vk50_warden");
@@ -2446,6 +2756,9 @@ mod tests {
         assert!(broken(&|k| _ = k.mag_points.insert("optic_holo".into(), 1)), "not a magazine");
         assert!(broken(&|k| _ = k.optic_points.insert("mag_45".into(), 1)), "not an optic");
         assert!(broken(&|k| _ = k.optic_points.insert("optic_holo".into(), 1)), "a gun's default optic");
+        assert!(broken(&|k| _ = k.part_points.insert("mag_45".into(), 1)), "a magazine in part_points");
+        assert!(broken(&|k| _ = k.part_points.insert("grip_t2".into(), 3)), "a tiered part pays its tier");
+        assert!(broken(&|k| _ = k.part_points.insert("mako_stock_standard".into(), 1)), "a gun's default part");
     }
 
     /// Item 8d: the Warden's sniper scope zooms 6x-12x and the new 1-3x variable optic (an extra, dearer choice
@@ -2460,16 +2773,22 @@ mod tests {
         assert_eq!((sniper.zoom_range(), sniper.start_zoom()), (Some((6.0, 12.0)), 6.0));
         assert_eq!(var.cat, AttachmentCategory::Optic);
         assert_eq!((var.zoom_range(), var.start_zoom()), (Some((1.0, 3.0)), 1.0));
-        assert_eq!(var.fits, fixed.fits, "the 1-3x fits the same guns as the 3x");
+        // The 1-3x fits the guns the 3x fits, and the Hornet too (round 5: the SMG takes no fixed 3x).
+        let mut fits = fixed.fits.clone();
+        fits.push("hx9_hornet".into());
+        fits.sort();
+        let mut var_fits = var.fits.clone();
+        var_fits.sort();
+        assert_eq!(var_fits, fits, "the 1-3x fits the 3x's guns and the Hornet");
         assert!(var.default_for.is_empty(), "an extra pick, never a gun's default");
         assert!(!var.display_name().is_empty() && !var.blurb.is_empty());
         assert_eq!(fixed.zoom, Some(Zoom::Fixed(3.0)), "the fixed 3x stays");
         assert_eq!(fixed.zoom_range(), None);
         let k = &d.rules.deathmatch_loadout;
         assert_eq!((k.optic_points("optic_1_3x"), k.optic_points("optic_3x")), (1, 0), "dearer than the 3x");
-        assert_eq!(k.part_points(AttachmentCategory::Optic, "optic_1_3x"), 1);
-        assert_eq!(k.part_points(AttachmentCategory::Mag, "mag_drum60"), 2);
-        assert_eq!(k.part_points(AttachmentCategory::Stock, "optic_1_3x"), 0);
+        assert_eq!(k.part_points(var), 1);
+        assert_eq!(k.part_points(a("mag_drum60")), 2);
+        assert_eq!(k.part_points(a("mako_stock_standard")), 0);
         // clamping
         assert_eq!(Zoom::Variable([6.0, 12.0]).clamp(20.0), 12.0);
         assert_eq!(Zoom::Variable([6.0, 12.0]).clamp(2.0), 6.0);
@@ -2533,6 +2852,30 @@ mod tests {
         assert_eq!(k.tier_for(t(0, 0, 3, 2)), 1, "no head or torso arc");
         assert_eq!(k.mag_points("mag_30"), 0);
         assert_eq!(k.mag_points("mag_drum60"), 2);
+    }
+
+    /// SKYSHOT lets each player choose the Warden's optic and nothing else (user: "flying scoutsman should allow you
+    /// to choose a visor"); LAUNCHERS has no choice and so no Loadout screen; Standard keeps the full one.
+    #[test]
+    fn skyshot_players_choose_the_optic_only() {
+        let d = GameData::embedded();
+        let sky = d.rules.variant(Variant::Skyshot).and_then(|r| r.fixed_loadout.as_ref()).unwrap();
+        assert_eq!(sky.choose, [AttachmentCategory::Optic]);
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(sky.attachments_with(&d, &[]), ids(&["optic_sniper"]), "the 6-12x until they pick");
+        assert_eq!(sky.attachments_with(&d, &ids(&["optic_3x"])), ids(&["optic_3x"]));
+        // Only the optic: a stock, a magazine, a suppressor or a part of another gun stay the variant's.
+        let picked = ids(&["warden_stock_folding", "mag_8", "supp_338", "optic_thermal"]);
+        assert_eq!(sky.attachments_with(&d, &picked), ids(&["optic_thermal"]));
+        assert_eq!(sky.attachments_with(&d, &ids(&["optic_holo", "nope"])), ids(&["optic_holo"]));
+        assert_eq!(sky.attachments_with(&d, &ids(&["comp_556_t3"])), ids(&["optic_sniper"]), "not a Warden part");
+        assert!(d.rules.loadout_screen(Variant::Standard) && d.rules.loadout_screen(Variant::Skyshot));
+        assert!(!d.rules.loadout_screen(Variant::Launchers), "LAUNCHERS has nothing to choose");
+        // The data check: a chosen slot must offer a choice.
+        let mut bad = d.clone();
+        let l = bad.rules.variants.get_mut(&Variant::Launchers).unwrap().fixed_loadout.as_mut().unwrap();
+        l.choose = vec![AttachmentCategory::Stock];
+        assert!(bad.validate().is_err(), "the GL-6 has one stock at most");
     }
 
     /// Spread tuning can never make moving as accurate as standing still, a faster state tighter than a slower one,

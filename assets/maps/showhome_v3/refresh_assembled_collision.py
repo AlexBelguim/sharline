@@ -29,6 +29,26 @@ PLACE = json.loads((HERE / "placements.generated.json").read_text())
 LAYOUT = json.loads((HERE / "layout.json").read_text())
 
 
+def hull(vs):
+    """Same exact hull as build_core.hull: merge points under 1.8 mm, dissolve coplanar triangles."""
+    bm = bmesh.new()
+    for p in vs:
+        bm.verts.new(p)
+    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.0018)
+    res = bmesh.ops.convex_hull(bm, input=list(bm.verts), use_existing_faces=False)
+    for g in res["geom_interior"] + res["geom_unused"]:
+        if isinstance(g, bmesh.types.BMVert) and g.is_valid:
+            bm.verts.remove(g)
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.002, edges=list(bm.edges))
+    for x in [x for x in bm.verts if not x.link_faces]:
+        bm.verts.remove(x)
+    bm.verts.index_update()
+    v = [tuple(x.co) for x in bm.verts]
+    f = [tuple(x.index for x in p.verts) for p in bm.faces]
+    bm.free()
+    return v, f
+
+
 def open_deltas(pid):
     """World-delta per OPEN part that closes a non-lootable container, measured on the imported prop GLB."""
     C.bc.reset_scene()
@@ -69,15 +89,12 @@ def main():
         for r in json.loads((ROOT / "assets" / CAT[row["prop_id"]]["collision"]).read_text())["volumes"]:
             delta = deltas.get(r["parent"], Matrix.Identity(4))
             vs = [tuple(T @ delta @ Vector(v)) for v in r["vertices"]]
-            bm = bmesh.new()
-            verts = [bm.verts.new(v) for v in vs]
-            bmesh.ops.convex_hull(bm, input=verts, use_existing_faces=False)
-            bm.verts.index_update()
-            v = [tuple(x.co) for x in bm.verts]
-            f = [tuple(x.index for x in p.verts) for p in bm.faces]
-            bm.free()
+            v, f = hull(vs)
             co = C.col_mesh(row["id"] + "__" + r["name"], v, f, r["phys"], r["kind"], r["walkable"])
             co["instance_id"] = row["id"]
+            ev, ep = C.instance_exact(r, row["position"], row["yaw_deg"], row["scale"],
+                                      [list(x) for x in delta] if r["parent"] in deltas else None)
+            co["exact"] = json.dumps(dict(v=ev, p=ep))
             C.parent_keep(co, maproot)
     rows = C.collision_rows([o for o in bpy.context.scene.objects if o.name.startswith("COL_")])
     doc["volumes"] = fixed + rows

@@ -1,0 +1,22 @@
+{
+  "id": "trampoline",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/trampoline/trampoline.glb",
+  "lod1": "props/garden/trampoline/trampoline_lod1.glb",
+  "collision": "props/garden/trampoline/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.240000009536743,
+    3.240000009536743,
+    2.5569071769714355
+  ],
+  "triangles": 3250,
+  "collision_volumes": 13,
+  "loot_slots": []
+}

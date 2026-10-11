@@ -47,6 +47,16 @@ pub enum JoinAccess {
     JoinCode,
     LanOnly,
     DirectIp,
+    /// An internet session only friends get into: they join from their Friends list (the presence endpoint
+    /// tells the host's bridge their session key first, `social`); the invite itself lets nobody else in.
+    FriendsOnly,
+}
+
+impl JoinAccess {
+    /// Hosted over Iroh (an internet invite, open or friends only).
+    pub fn internet(self) -> bool {
+        matches!(self, JoinAccess::JoinCode | JoinAccess::FriendsOnly)
+    }
 }
 
 /// The HOST GAME panel's settings, kept across menu visits and used by [`NetRequest::Host`] (and so by the
@@ -210,6 +220,9 @@ pub enum Role {
 pub struct Session {
     pub role: Role,
     internet: Option<Bridge>,
+    /// The session key we joined with, when a friend's host was told it (`NetRequest::JoinFriend`): a rejoin at
+    /// the host's tick rate must come back with the same key, or a friends-only host turns it away.
+    join_key: Option<iroh::SecretKey>,
     pub server: Option<Entity>,
     pub client: Option<Entity>,
     /// Shown in the lobby / scoreboard so friends can join.
@@ -238,6 +251,12 @@ pub enum NetRequest {
     },
     Join {
         address: String,
+    },
+    /// Join a friend's game (Friends > JOIN, or an accepted invite): `address` came from their presence endpoint,
+    /// which was told our session `key` (a friends-only host lets that key in).
+    JoinFriend {
+        address: String,
+        key: [u8; 32],
     },
     /// The host runs at `tick_hz`, not at our rate: join the same game again at its rate (`TickRate`).
     Rejoin {
@@ -286,17 +305,20 @@ fn prediction_manager(data: &GameData) -> PredictionManager {
     manager
 }
 
-/// Connect to `address` at the data's tick rate (the netcode id carries it: `vetf_net::client_id`).
+/// Connect to `address` at the data's tick rate (the netcode id carries it: `vetf_net::client_id`), over an
+/// invite with the session `key` a friend's host was told (else a fresh one).
 fn start_join(
     address: &str,
+    key: Option<iroh::SecretKey>,
     tick_hz: u32,
     data: &GameData,
     session: &mut Session,
     commands: &mut Commands,
 ) -> Result<(), String> {
     let internet_id = iroh_transport::parse_invite(address);
+    session.join_key = key.clone();
     let server_addr = if let Some(id) = internet_id {
-        match Bridge::join(id) {
+        match Bridge::join_as(id, key) {
             Ok((bridge, addr)) => {
                 session.internet = Some(bridge);
                 Some(addr)
@@ -473,6 +495,7 @@ fn handle_requests(
     host: Res<HostSettings>,
     replicated: Query<Entity, Or<(With<Replicate>, With<lightyear::prelude::client::Remote>)>>,
     mut closing: ResMut<Closing>,
+    gate: Option<Res<crate::social::FriendsGate>>,
 ) {
     for req in requests.read() {
         match req {
@@ -498,8 +521,11 @@ fn handle_requests(
                 let mode = crate::server::mode_for_map(map, host.mode);
                 let max_players = hosted_players(&data, mode, host.max_players);
                 session.internet_error = None;
-                if host.access == JoinAccess::JoinCode {
-                    match Bridge::host(port, netcode_max_clients(max_players)) {
+                if host.access.internet() {
+                    // Friends only: a fresh, empty gate; the presence endpoint adds each friend who asks to join.
+                    let gate = (host.access == JoinAccess::FriendsOnly)
+                        .then(|| gate.as_ref().map(|g| g.fresh()).unwrap_or_default());
+                    match Bridge::host_gated(port, netcode_max_clients(max_players), gate) {
                         Ok(bridge) => session.internet = Some(bridge),
                         Err(e) => {
                             session.status = Some(format!("Cannot start internet hosting: {e}"));
@@ -550,7 +576,7 @@ fn handle_requests(
                 session.lan_addr = lan;
                 // An invite host gets its SL1 invite from the Iroh worker in a few seconds; Direct IP and
                 // LAN-only hosts are joined at ip:port (see `invite::JoinInfo`).
-                session.join_code = if host.access == JoinAccess::JoinCode { None } else { lan.map(|a| a.to_string()) };
+                session.join_code = if host.access.internet() { None } else { lan.map(|a| a.to_string()) };
                 session.status = None;
                 session.host_error = false;
                 session.lobby_name = Some(host.lobby_name_for(&session.local_name));
@@ -563,14 +589,19 @@ fn handle_requests(
                 crate::server::spawn_match(&mut commands, &data, map, mode, lobby_name, max_players, *lobby, rates);
                 next.set(AppState::Connecting);
             }
-            NetRequest::Join { address } => {
+            NetRequest::Join { .. } | NetRequest::JoinFriend { .. } => {
                 if session.role != Role::Offline {
                     continue;
                 }
                 session.host_error = false;
+                let (address, key) = match req {
+                    NetRequest::JoinFriend { address, key } => (address, Some(iroh::SecretKey::from_bytes(key))),
+                    NetRequest::Join { address } => (address, None),
+                    _ => continue,
+                };
                 // At the rate we last played at (the default, or the last host's): a host at another rate
                 // tells us its rate and we join again at it (`follow_host_tick_rate`).
-                match start_join(address, data.net.tick_hz, &data, &mut session, &mut commands) {
+                match start_join(address, key, data.net.tick_hz, &data, &mut session, &mut commands) {
                     Ok(()) => next.set(AppState::Connecting),
                     Err(e) => session.status = Some(e),
                 }
@@ -580,11 +611,12 @@ fn handle_requests(
                     continue;
                 }
                 let Some(address) = session.join_code.clone() else { continue };
+                let key = session.join_key.clone();
                 close_client(&mut session, &mut commands, &mut closing, &replicated);
                 let hz = *tick_hz;
                 commands.queue(move |world: &mut World| apply_tick_rate(world, hz));
                 // Still connecting: the screen says why it takes a moment longer.
-                match start_join(&address, hz, &data, &mut session, &mut commands) {
+                match start_join(&address, key, hz, &data, &mut session, &mut commands) {
                     Ok(()) => session.status = Some(format!("The host plays at {hz} Hz: joining at {hz} Hz...")),
                     Err(e) => {
                         session.status = Some(e);
@@ -622,6 +654,7 @@ fn handle_requests(
                 commands.remove_resource::<crate::server::Seats>();
                 session.role = Role::Offline;
                 session.join_code = None;
+                session.join_key = None;
                 session.lobby_name = None;
                 session.status = reason.clone();
                 session.host_error = false;
@@ -788,7 +821,13 @@ fn poll_internet(mut session: ResMut<Session>, mut requests: MessageWriter<NetRe
                     session.internet_error = Some(error);
                     session.internet = None;
                 } else {
-                    requests.write(NetRequest::Leave { reason: Some(error) });
+                    let reason = if iroh_transport::is_friends_only_refusal(&error) {
+                        "This game is friends only: the host must add you as a friend, then join from FRIENDS."
+                            .to_string()
+                    } else {
+                        error
+                    };
+                    requests.write(NetRequest::Leave { reason: Some(reason) });
                 }
                 break;
             }

@@ -5,9 +5,12 @@
 //! light wrap, and a fire is the same with flame and ember cards plus a little light. The cards and their motion
 //! live in `assets/shaders/throwables.wgsl` (a StandardMaterial extension like the hedges'):
 //!
-//! - **Smoke** puffs face the camera, grow with the cloud (up and out from the ground it sits on, the same
-//!   ellipsoid the simulation hides sight with), drift and roll slowly, and thin out with it. Small puffs, many of
-//!   them, each painted darker toward its rim. They are
+//! - **Smoke** is a low dome on the ground (playtest round 4: "down on the ground, not an orb floating above it"),
+//!   the same dome the simulation hides sight with: it creeps out along the ground, then rises a little, thickest
+//!   at its base, each puff keeping to the ground under its own place (a slope, a dip) and fading out where it
+//!   meets it. The puffs are drawn procedurally in the shader ("fluffy"): a soft falloff broken by noise that turns
+//!   and breathes slowly, no hard edge, lighter on the sun's side and darker underneath, at the rim and on the far
+//!   side of a thick middle; rim and top puffs are thinner, so the silhouette is ragged. They are
 //!   lit per corner (wrap, light through the smoke toward the sun, the ambient), with a sun visibility per puff
 //!   baked here against the level, so a cloud in a house's shadow is in shadow. Puffs right at the camera vanish,
 //!   so standing in a cloud fills the screen with the puffs ahead and the GPU work stays bounded (a fixed number
@@ -49,6 +52,7 @@ use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use vetf_net::PlayerId;
 use vetf_sim::level::Team;
+use vetf_sim::movement::collision::CollisionWorld;
 use vetf_sim::rng::SplitMix;
 use vetf_sim::throwable::{MolotovSpec, SmokeSpec, TUNNELS, ThrowId, ThrowKind};
 
@@ -112,8 +116,24 @@ pub struct SmokeLook {
     pub near_fade: (f32, f32),
     pub soft_depth_m: f32,
     pub resort_deg: f32,
-    /// How dark a puff's rim is against its middle (1: no rim): painted into the atlas.
+    /// How dark a puff's rim is against its middle (1: no rim): the shader's puffs, and the atlas's.
     pub rim_dark: f32,
+    /// Puff heights over the dome: the share of height to the power of this (above 1: more puffs low, a thick base).
+    pub base_bias: f32,
+    /// Puffs are this much thinner at the dome's top and at its rim (0: as thick as the base's middle).
+    pub top_thin: f32,
+    pub rim_thin: f32,
+    /// The shader's puff: the noise's frequency over a puff (it turns at `spin`), how much it breaks the puff's
+    /// round edge, the self-shadow on a puff's far side from the sun, and how dark its underside is.
+    pub noise_scale: f32,
+    pub edge_noise: f32,
+    pub self_shadow: f32,
+    pub under_shade: f32,
+    /// Each puff fades out over this height above the ground under it: no hard line where it meets the ground,
+    /// with or without a depth prepass.
+    pub ground_fade_m: f32,
+    /// A team's (or the neutral) tint goes this far toward `tint`, a natural smoke grey-white.
+    pub desaturate: f32,
     pub tunnel: TunnelLook,
 }
 
@@ -288,6 +308,10 @@ pub struct FxUniform {
     pub ambient: Vec4,
     pub fade: Vec4,
     pub tunnel: Vec4,
+    /// Smoke: x the dome's rise (0..1), y the ground fade (m), z the noise's frequency, w its turning (rad/s).
+    pub smoke: Vec4,
+    /// Smoke: x the rim's darkness, y the self-shadow, z the underside's shade, w the edge's noise.
+    pub smoke2: Vec4,
     pub tunnel_a: [Vec4; TUNNELS],
     pub tunnel_b: [Vec4; TUNNELS],
 }
@@ -340,6 +364,9 @@ pub fn smoke_uniform(
         ambient: (light.ambient * look.ambient).extend(0.0),
         fade: Vec4::new(look.near_fade.0, look.near_fade.1, look.soft_depth_m, 0.0),
         tunnel: Vec4::new(look.tunnel.radius_m, look.tunnel.soft_m, 0.0, 0.0),
+        // The dome rises with its growth unless the caller says otherwise (a cloud rises slower than it spreads).
+        smoke: Vec4::new(growth, look.ground_fade_m, look.noise_scale, look.spin),
+        smoke2: Vec4::new(look.rim_dark, look.self_shadow, look.under_shade, look.edge_noise),
         ..default()
     };
     let n = tunnels.len().min(TUNNELS);
@@ -558,44 +585,84 @@ pub fn back_to_front(centres: &[Vec3], eye: Vec3) -> Vec<usize> {
     order
 }
 
-/// The puffs of one cloud at full size, from the ground point it sits on (mesh space: the ground at y 0):
-/// `look.cards[q]` puffs filling the ellipsoid whose centre is `height_m` up (none below the ground), each with its
-/// outward normal, a shade (darker toward the bottom and the core, jittered) and its sun visibility (`sunlit(p)`).
-/// The shader grows the cloud from that ground point, as [`vetf_sim::throwable::Smoke`] does.
-pub fn smoke_cards(look: &SmokeLook, sim: &SmokeSpec, q: usize, seed: u64, sunlit: impl Fn(Vec3) -> bool) -> Cards {
+/// The puffs of one cloud at full size, from the ground point it sits on (mesh space: that ground at y 0): a low
+/// dome `radius_m` across at the ground and `height_m` tall, the very one [`vetf_sim::throwable::Smoke::clip`]
+/// hides sight with. `look.cards[q]` puffs fill it, more of them low (`base_bias`: thick at the base), each over the
+/// ground under its own place (`ground(xz)`: that ground's height over the base, kept within the dome's skirt below
+/// and a quarter of its height above) and resting on it. Per puff: its outward normal, whose length is its opacity
+/// (thinner at the top and the rim, so the silhouette is ragged), a shade (darker toward the bottom and the core,
+/// jittered), its sun visibility (`sunlit(p)`), and in COLOR b the ground under it. The shader spreads the dome out
+/// from the base and raises it, as the simulation does.
+pub fn smoke_cards(
+    look: &SmokeLook,
+    sim: &SmokeSpec,
+    q: usize,
+    seed: u64,
+    sunlit: impl Fn(Vec3) -> bool,
+    ground: impl Fn(Vec2) -> f32,
+) -> Cards {
     let n = look.cards[q.min(3)].max(1);
     let scale = (look.cards[SIZE_PRESET] as f32 / n as f32).sqrt();
-    let radii = Vec3::new(sim.radius_m, sim.height_m, sim.radius_m);
+    let (rad, top) = (sim.radius_m, sim.height_m);
     let mut rng = SplitMix::from_parts(&[seed, 0x534d_4f4b]);
+    // Places from a Halton sequence (shifted by a random offset per cloud): spread evenly through the dome, no
+    // clumps and no holes, on every preset alike.
+    let shift: [f32; 3] = std::array::from_fn(|_| rng.next_f32());
     let mut out = Cards::default();
-    for _ in 0..n {
+    for i in 0..n {
         let r: [f32; 8] = std::array::from_fn(|_| rng.next_f32());
-        // A point in the unit ball, spread evenly through the volume.
-        let dir = {
-            let z = r[0] * 2.0 - 1.0;
-            let a = r[1] * TAU;
-            let s = (1.0 - z * z).max(0.0).sqrt();
-            Vec3::new(s * a.cos(), z, s * a.sin())
-        };
-        let unit = dir * r[2].cbrt() * look.fill;
-        let size = (look.card_size.0 + (look.card_size.1 - look.card_size.0) * r[3]) * scale;
-        let mid = Vec3::Y * sim.height_m;
-        let mut p = mid + unit * radii;
-        // Never below the ground it sits on: the lowest puffs rest on it.
-        p.y = p.y.max(size * 0.3);
-        let normal = ((p - mid) / (radii * radii)).try_normalize().unwrap_or(Vec3::Y);
-        let height = p.y / (2.0 * sim.height_m);
-        let core = ((p - mid) / radii).length();
-        let shade = (look.ao_bottom + (1.0 - look.ao_bottom) * smoothstep(0.0, 0.85, height))
-            * (look.ao_core + (1.0 - look.ao_core) * smoothstep(0.2, 0.9, core))
+        let even = |k: usize, base: u32| (halton(i as u32 + 1, base) + shift[k]).fract();
+        // Its height share in the dome (more low ones), then a place on the dome's slice at that height.
+        let yf = even(0, 2).powf(look.base_bias.max(0.1)) * look.fill;
+        let slice = (1.0 - yf * yf).max(0.0).sqrt();
+        let share = even(1, 3).sqrt();
+        let across = share * slice * look.fill;
+        let a = even(2, 5) * TAU;
+        // Smaller toward the top and the rim: the silhouette is many small lumps, the base a few big ones.
+        let small = 1.0 - 0.25 * (yf / look.fill.max(1e-3)).max(share);
+        let size = (look.card_size.0 + (look.card_size.1 - look.card_size.0) * r[3]) * scale * small;
+        let xz = Vec2::new(a.cos(), a.sin()) * across * rad;
+        let under = ground(xz).clamp(-sim.skirt_m.max(0.0), top * 0.25);
+        // Resting on the ground under it at the least.
+        let p = Vec3::new(xz.x, under + (yf * top).max(size * 0.3), xz.y);
+        let rel = Vec3::new(xz.x / rad, yf, xz.y / rad);
+        let rim = (across / slice.max(1e-3)).clamp(0.0, 1.0);
+        let opacity =
+            ((1.0 - look.top_thin * yf) * (1.0 - look.rim_thin * smoothstep(0.55, 1.0, rim))).clamp(0.05, 1.0);
+        let normal = (rel + Vec3::Y * 0.15).try_normalize().unwrap_or(Vec3::Y) * opacity;
+        let shade = (look.ao_bottom + (1.0 - look.ao_bottom) * smoothstep(0.0, 0.8, yf))
+            * (look.ao_core + (1.0 - look.ao_core) * smoothstep(0.1, 0.9, rel.length()))
             * (1.0 + (r[4] * 2.0 - 1.0) * look.value_jitter);
         let sun = if sunlit(p) { 1.0 } else { look.sun_shade };
         let cell = PUFF_CELLS.start + (r[5] * PUFF_CELLS.len() as f32) as u32 % PUFF_CELLS.len() as u32;
         let h = size * 0.5;
         let corners = [Vec2::new(-h, -h), Vec2::new(h, -h), Vec2::new(h, h), Vec2::new(-h, h)];
-        out.push(p, normal, cell, r[6] < 0.5, corners, [sun, shade, 0.0, r[7]]);
+        out.push(p, normal, cell, r[6] < 0.5, corners, [sun, shade, under, r[7]]);
     }
     out
+}
+
+/// The `i`th point (from 1) of the Halton sequence in `base` (0..1).
+fn halton(mut i: u32, base: u32) -> f32 {
+    let (mut f, mut r) = (1.0, 0.0);
+    while i > 0 {
+        f /= base as f32;
+        r += f * (i % base) as f32;
+        i /= base;
+    }
+    r
+}
+
+/// The ground under `xz` (mesh space around `base`) as a height over `base`: the level's surface (brushes and
+/// height-field terrain alike) found by a ray down from `up` over the base to `down` under it. `Some(0.0)` when the
+/// ray starts inside something (a wall: keep the base's height), `None` when there is nothing there.
+pub fn ground_under(world: &CollisionWorld, base: Vec3, xz: Vec2, up: f32, down: f32) -> Option<f32> {
+    let from = base + Vec3::new(xz.x, up, xz.y);
+    match world.raycast(from, Vec3::NEG_Y, up + down) {
+        Some((d, _)) if d < 1e-3 => Some(0.0),
+        Some((d, _)) => Some(up - d),
+        None => None,
+    }
 }
 
 /// A blast's fireball at full size, around its centre: flame tongues whose feet fill a ball (the lower half
@@ -649,14 +716,16 @@ pub fn blast_fire_uniform(look: &BlastLook, age_s: f32) -> FxUniform {
 /// and colour, in a ball of `smoke_radius_m` sitting on the ground.
 pub fn blast_smoke_specs(look: &BlastLook, smoke: &SmokeLook, sim: &SmokeSpec) -> (SmokeLook, SmokeSpec) {
     let r = look.smoke_radius_m;
+    // A blast may be in the air (a round on a wall): no fade toward a ground under it.
     let l = SmokeLook {
         cards: look.smoke_cards,
         card_size: look.smoke_card_size,
         tint: look.smoke_tint,
         opacity: look.smoke_opacity,
+        ground_fade_m: 0.0,
         ..smoke.clone()
     };
-    let s = SmokeSpec { radius_m: r, height_m: r * 0.8, lift_m: r * 0.5, ..*sim };
+    let s = SmokeSpec { radius_m: r, height_m: r * 1.2, lift_m: r * 0.5, skirt_m: 0.0, ..*sim };
     (l, s)
 }
 
@@ -675,7 +744,10 @@ fn disc_point(i: usize, n: usize, r: f32, turn: f32, jitter: (f32, f32)) -> Vec3
 /// The flames, embers and burning ground of one fire at full spread, around its ground point: the ground patch
 /// (flat glowing blobs) covers the whole burning disc to its edge; flames stand evenly over it, the edge as well as
 /// the middle (their foot at the ground, a little lower and cooler toward the edge); embers start among them.
-pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64) -> Cards {
+/// Every card sits on the ground under its own place (`under(xz)`: that ground's height over the fire's ground
+/// point), so a fire on a slope lies on it instead of floating over its low side.
+pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64, under: impl Fn(Vec2) -> f32) -> Cards {
+    let on_ground = |p: Vec3| p + Vec3::Y * under(Vec2::new(p.x, p.z));
     let flames = look.flames[q.min(3)].max(1);
     let scale = (look.flames[SIZE_PRESET] as f32 / flames as f32).sqrt();
     let mut rng = SplitMix::from_parts(&[seed, 0x4649_5245]);
@@ -694,7 +766,7 @@ pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64) -> Ca
         let corners = [Vec2::new(-h, -h), Vec2::new(h, -h), Vec2::new(h, h), Vec2::new(-h, h)];
         let cell = PUFF_CELLS.start + (n[0] * PUFF_CELLS.len() as f32) as u32 % PUFF_CELLS.len() as u32;
         let heat = 1.0 - 0.35 * p.length() / r.max(1e-3);
-        out.push(p, Vec3::Y, cell, n[1] < 0.5, corners, [heat, 1.0, 2.0, n[2]]);
+        out.push(on_ground(p), Vec3::Y, cell, n[1] < 0.5, corners, [heat, 1.0, 2.0, n[2]]);
     };
     for k in 0..ring {
         let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
@@ -719,7 +791,7 @@ pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64) -> Ca
             [Vec2::new(-w * 0.5, 0.0), Vec2::new(w * 0.5, 0.0), Vec2::new(w * 0.5, h), Vec2::new(-w * 0.5, h)];
         let heat = 1.0 - (1.0 - look.edge_height) * edge;
         let cell = FLAME_CELLS.start + (n[3] * FLAME_CELLS.len() as f32) as u32 % FLAME_CELLS.len() as u32;
-        out.push(p, Vec3::Y, cell, n[4] < 0.5, corners, [heat, 1.0, 0.0, n[5]]);
+        out.push(on_ground(p), Vec3::Y, cell, n[4] < 0.5, corners, [heat, 1.0, 0.0, n[5]]);
     }
     for _ in 0..look.embers[q.min(3)] {
         let r: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
@@ -728,7 +800,7 @@ pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64) -> Ca
         let p = Vec3::new(a.cos() * d, 0.1, a.sin() * d);
         let corners = [Vec2::new(-0.5, -0.5), Vec2::new(0.5, -0.5), Vec2::new(0.5, 0.5), Vec2::new(-0.5, 0.5)];
         let cell = EMBER_CELLS.start + (r[2] * 2.0) as u32 % 2;
-        out.push(p, Vec3::Y, cell, false, corners, [1.0, 1.0, 1.0, r[3]]);
+        out.push(on_ground(p), Vec3::Y, cell, false, corners, [1.0, 1.0, 1.0, r[3]]);
     }
     out
 }
@@ -867,6 +939,7 @@ fn sync_clouds(
     mut clouds: Query<(Entity, &mut CloudFx)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
+    (thermal, feel): (Option<Res<super::thermal::ThermalView>>, Option<Res<super::feel::FeelData>>),
 ) {
     let (Some(level), Some(assets)) = (level, assets) else { return };
     let sim = &data.throwables.smoke;
@@ -885,7 +958,7 @@ fn sync_clouds(
     for s in &view.smokes {
         // The mesh sits on the cloud's ground point; its middle (full size) is the sorting reference.
         let base = s.smoke.at;
-        let centre = base + Vec3::Y * sim.height_m;
+        let centre = base + Vec3::Y * sim.height_m * 0.5;
         let age_s = (s.smoke.age as f32 + blend) * dt;
         let tunnels: Vec<(Vec3, Vec3, f32)> = s
             .tunnels
@@ -894,14 +967,23 @@ fn sync_clouds(
             .collect();
         let mut params =
             smoke_uniform(look, s.smoke.growth(sim, dt), s.smoke.density(sim, dt), age_s, &light, &tunnels);
-        params.tint = smoke_team_tint(
+        // It spreads first and rises slower (the simulation's dome).
+        params.smoke.x = s.smoke.rise(sim, dt);
+        let team = smoke_team_tint(
             s.team,
             s.smoke.id.owner,
             me.iter().next().map(|id| id.0),
             settings.as_deref(),
             rgb(look.tint),
-        )
-        .extend(params.tint.w);
+        );
+        // A team's colour, toned toward a natural smoke grey-white.
+        params.tint = team.lerp(rgb(look.tint), look.desaturate.clamp(0.0, 1.0)).extend(params.tint.w);
+        // Through the thermal sight the heat reads through a cloud: it shows thinner (only the picture).
+        if let (Some(t), Some(f)) = (&thermal, &feel)
+            && t.on
+        {
+            params.tint.w *= f.thermal.smoke_opacity;
+        }
         match clouds.iter_mut().find(|(_, c)| c.id == s.smoke.id) {
             Some((_, mut c)) => {
                 if let Some(mut m) = materials.get_mut(&c.material) {
@@ -921,7 +1003,10 @@ fn sync_clouds(
                 let world = &level.world;
                 let to_sun = light.to_sun;
                 let sunlit = |p: Vec3| to_sun.is_none_or(|d| world.raycast(base + p, d, 80.0).is_none());
-                let cards = smoke_cards(look, sim, preset_index(settings.as_deref()), seed, sunlit);
+                // Each puff keeps to the ground under its place (terrain included); over a drop, down its skirt.
+                let up = sim.height_m * 0.5 + 0.5;
+                let ground = |xz: Vec2| ground_under(world, base, xz, up, sim.skirt_m).unwrap_or(-sim.skirt_m);
+                let cards = smoke_cards(look, sim, preset_index(settings.as_deref()), seed, sunlit, ground);
                 let centres = cards.centres.clone();
                 let indices = card_indices(back_to_front(&centres, eye - base));
                 let mesh = meshes.add(cards.into_mesh(indices));
@@ -965,6 +1050,7 @@ fn sync_fires(
     data: Res<Data>,
     fx: Res<ThrowFxData>,
     view: Res<ThrowView>,
+    level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
     assets: Option<Res<FxAssets>>,
     fires: Query<(Entity, &FireFx)>,
@@ -999,7 +1085,15 @@ fn sync_fires(
             }
             None => {
                 let seed = v.fire.id.owner ^ ((v.fire.id.seq as u64) << 48);
-                let cards = fire_cards(look, sim, preset_index(settings.as_deref()), seed);
+                // The flames and the burning ground follow the ground under them (a slope, terrain).
+                let at = v.fire.at;
+                let under = |xz: Vec2| {
+                    level
+                        .as_ref()
+                        .and_then(|l| ground_under(&l.world, at, xz, 0.8, 0.8))
+                        .map_or(0.0, |h| h.clamp(-0.6, 0.6))
+                };
+                let cards = fire_cards(look, sim, preset_index(settings.as_deref()), seed, under);
                 let indices = card_indices(0..cards.count());
                 let mesh = meshes.add(cards.into_mesh(indices));
                 let material = materials.add(ThrowFxMaterial {
@@ -1233,7 +1327,7 @@ fn sync_blasts(
                     base: base_material(AlphaMode::Add),
                     extension: ThrowFxExt { params: fire, atlas: assets.atlas.clone() },
                 });
-                let puffs = smoke_cards(&smoke_look, &smoke_sim, q, seed, |_| true);
+                let puffs = smoke_cards(&smoke_look, &smoke_sim, q, seed, |_| true, |_| 0.0);
                 let order = back_to_front(&puffs.centres, eye - v.at);
                 let smoke_mesh = meshes.add(puffs.into_mesh(card_indices(order)));
                 let smoke_material = materials.add(ThrowFxMaterial {
@@ -1325,9 +1419,9 @@ mod tests {
         assert_eq!(ron::from_str::<ThrowFxData>(&on_disk).unwrap(), d);
         for q in 0..4 {
             assert!(d.smoke.cards[q] > 0 && d.fire.flames[q] > 0);
-            // Bounded GPU work: at most 200 puffs, small enough that they cover no more than the old big ones did
-            // (104 puffs up to 3.6 m on ULTRA).
-            assert!(d.smoke.cards[q] <= 200, "bounded GPU work: {} puffs", d.smoke.cards[q]);
+            // Bounded GPU work: at most 280 puffs (the dome is twice the old cloud's volume), small enough that
+            // together they cover no more than the old big ones did (104 puffs up to 3.6 m on ULTRA).
+            assert!(d.smoke.cards[q] <= 280, "bounded GPU work: {} puffs", d.smoke.cards[q]);
             let size = d.smoke.card_size.1 * (d.smoke.cards[SIZE_PRESET] as f32 / d.smoke.cards[q] as f32).sqrt();
             assert!(d.smoke.cards[q] as f32 * size * size <= 104.0 * 3.6 * 3.6, "{q}: {size} m puffs");
             if q > 0 {
@@ -1335,65 +1429,120 @@ mod tests {
             }
         }
         assert!(d.smoke.near_fade.0 < d.smoke.near_fade.1);
+        // The procedural puff (playtest round 4: "fluffy"): a soft ground contact, a desaturated team tint, a
+        // thick base, a ragged top and rim, lit as a ball.
+        let s = &d.smoke;
+        assert!(s.ground_fade_m > 0.1 && s.ground_fade_m < 1.0, "soft, but no gap under the cloud");
+        assert!((0.2..=0.8).contains(&s.desaturate) && s.base_bias > 1.0);
+        assert!((0.0..1.0).contains(&s.top_thin) && (0.0..1.0).contains(&s.rim_thin));
+        assert!(s.noise_scale > 0.5 && s.edge_noise > 0.0 && s.edge_noise < 1.0);
+        assert!((0.0..1.0).contains(&s.self_shadow) && (0.3..=1.0).contains(&s.under_shade));
+        assert!((0.5..=1.0).contains(&s.rim_dark), "a soft rim, not a dark outline");
         let t = &d.smoke.tunnel;
         assert!(t.refill_s <= t.life_s && t.life_s <= 4.0, "a couple of seconds, then it refills");
         assert!(t.radius_m > 0.2 && t.radius_m < 1.5);
     }
 
-    /// The puffs fill the cloud: inside its radii (plus half a card at the rim), none under the ground, about as
-    /// many as the preset says; fewer puffs on LOW are bigger so the cloud stays as covered. Deterministic.
+    /// The puffs fill the cloud's dome: inside it (half an ellipsoid on the ground, `radius_m` across and
+    /// `height_m` tall), none under the ground, about as many as the preset says; fewer puffs on LOW are bigger so
+    /// the cloud stays as covered. Deterministic. Thick at the base: most puffs low, and the thickest (their normal's
+    /// length is their opacity) low in the middle; thinner at the top and the rim (a ragged silhouette).
     #[test]
     fn puffs_fill_the_cloud() {
         let (fx, g) = data();
         let sim = &g.throwables.smoke;
-        let all = smoke_cards(&fx.smoke, sim, 2, 7, |_| true);
+        let flat = |_: Vec2| 0.0;
+        let all = smoke_cards(&fx.smoke, sim, 2, 7, |_| true, flat);
         assert_eq!(all.count(), fx.smoke.cards[2]);
         assert_eq!(all.positions.len(), all.count() * 4);
         for c in &all.centres {
-            let e = Vec3::new(c.x / sim.radius_m, (c.y - sim.height_m) / sim.height_m, c.z / sim.radius_m).length();
-            assert!(e <= 1.0 + 1e-4, "inside the cloud: {c}");
-            assert!(c.y >= 0.0, "above its ground: {c}");
+            let e = Vec3::new(c.x / sim.radius_m, c.y / sim.height_m, c.z / sim.radius_m).length();
+            assert!(e <= 1.0 + 1e-4, "inside the dome: {c}");
+            assert!(c.y > 0.0, "above its ground: {c}");
         }
         let covered = |cards: &Cards| cards.uv1.iter().step_by(4).map(|o| (o[0] * 2.0).powi(2)).sum::<f32>();
-        let low = smoke_cards(&fx.smoke, sim, 0, 7, |_| true);
+        let low = smoke_cards(&fx.smoke, sim, 0, 7, |_| true, flat);
         assert!(low.count() < all.count());
         let ratio = covered(&low) / covered(&all);
         assert!((0.75..1.33).contains(&ratio), "LOW covers about as much: {ratio}");
-        assert_eq!(smoke_cards(&fx.smoke, sim, 2, 7, |_| true).positions, all.positions, "deterministic");
+        assert_eq!(smoke_cards(&fx.smoke, sim, 2, 7, |_| true, flat).positions, all.positions, "deterministic");
         // Shaded puffs carry the sun share.
-        let shaded = smoke_cards(&fx.smoke, sim, 2, 7, |_| false);
+        let shaded = smoke_cards(&fx.smoke, sim, 2, 7, |_| false, flat);
         assert!(shaded.colors.iter().all(|c| (c[0] - fx.smoke.sun_shade).abs() < 1e-6));
         // Darker at the bottom than at the top, on average.
-        let avg = |f: &dyn Fn(f32) -> bool| {
-            let v: Vec<f32> =
-                all.colors.iter().zip(&all.positions).filter(|(_, p)| f(p[1])).map(|(c, _)| c[1]).collect();
+        let avg = |f: &dyn Fn(f32) -> bool, k: usize| {
+            let v: Vec<f32> = all
+                .colors
+                .iter()
+                .zip(&all.normals)
+                .zip(&all.positions)
+                .filter(|(_, p)| f(p[1]))
+                .map(|((c, n), _)| if k < 4 { c[k] } else { Vec3::from(*n).length() })
+                .collect();
             v.iter().sum::<f32>() / v.len().max(1) as f32
         };
-        assert!(avg(&|y| y < 1.0) < avg(&|y| y > 3.0));
+        let h = sim.height_m;
+        assert!(avg(&|y| y < 1.0, 1) < avg(&|y| y > h * 0.55, 1), "darker low");
+        // Thick at the base.
+        let below = all.centres.iter().filter(|c| c.y < h * 0.5).count();
+        assert!(below as f32 > all.count() as f32 * 0.65, "most puffs low: {below} of {}", all.count());
+        assert!(avg(&|y| y < 1.0, 4) > avg(&|y| y > h * 0.55, 4) + 0.15, "thinner at the top");
+        let opacity = |c: &Vec3| all.normals[all.centres.iter().position(|d| d == c).unwrap() * 4];
+        let (rim, mid): (Vec<&Vec3>, Vec<&Vec3>) =
+            all.centres.iter().filter(|c| c.y < 1.0).partition(|c| Vec2::new(c.x, c.z).length() > sim.radius_m * 0.75);
+        let mean = |v: &[&Vec3]| v.iter().map(|c| Vec3::from(opacity(c)).length()).sum::<f32>() / v.len().max(1) as f32;
+        assert!(!rim.is_empty() && mean(&rim) < mean(&mid) - 0.1, "thinner at the rim: {} {}", mean(&rim), mean(&mid));
     }
 
-    /// Playtest round 4 ("the smoke doesn't seem to be on the ground and should have smaller orbs"): the cloud sits
-    /// on its ground point (its lowest puffs rest on it) and its puffs fill the very ellipsoid the simulation hides
-    /// sight with (`vetf_sim::throwable::Smoke::clip` at full size: the same centre and radii), so what hides you is
-    /// what you see. Many small puffs, smaller than the old 2.2 to 3.6 m ones.
+    /// Playtest round 4 ("down on the ground, not an orb floating above it"): each puff keeps to the ground under its
+    /// own place (a slope, a dip): it rests on that ground, carries it to the shader (COLOR b) for its soft fade there,
+    /// and the ground is kept within the dome's skirt below the base (over a drop) and a quarter of its height above.
+    #[test]
+    fn the_puffs_follow_the_ground_under_them() {
+        let (fx, g) = data();
+        let sim = &g.throwables.smoke;
+        let slope = |xz: Vec2| 0.12 * xz.x - 0.05 * xz.y;
+        let on = smoke_cards(&fx.smoke, sim, 2, 4, |_| true, slope);
+        let flat = smoke_cards(&fx.smoke, sim, 2, 4, |_| true, |_| 0.0);
+        for (i, (c, f)) in on.centres.iter().zip(&flat.centres).enumerate() {
+            let under = slope(Vec2::new(c.x, c.z)).clamp(-sim.skirt_m, sim.height_m * 0.25);
+            assert!((c.y - f.y - under).abs() < 1e-4, "{c} keeps its height over the ground under it");
+            assert_eq!(on.colors[i * 4][2], under);
+            let half = on.uv1[i * 4 + 2][0];
+            assert!(c.y - under >= half * 0.6 - 1e-4, "rests on it: {c}");
+            assert!(c.y - under <= sim.height_m, "{c}");
+        }
+        // A drop: the puffs go down the skirt and no further.
+        let cliff = smoke_cards(&fx.smoke, sim, 2, 4, |_| true, |xz: Vec2| if xz.x > 2.0 { -9.0 } else { 0.0 });
+        assert!(cliff.colors.iter().all(|c| c[2] >= -sim.skirt_m));
+        assert!(cliff.colors.iter().any(|c| c[2] == -sim.skirt_m));
+    }
+
+    /// Playtest round 4 ("down on the ground, not an orb floating above it"): the cloud is a low dome on its ground
+    /// point, its lowest puffs resting on it and its widest part at the ground (puffs within a metre of it reach out
+    /// to its rim); its puffs fill the very dome the simulation hides sight with (`vetf_sim::throwable::Smoke::clip`
+    /// at full size), so what hides you is what you see, and a line just over the ground past the outermost low puffs
+    /// is hidden too. Many small puffs, smaller than the old 2.2 to 3.6 m ones.
     #[test]
     fn the_cloud_sits_on_the_ground_and_matches_its_sight_blocking() {
         let (fx, g) = data();
         let sim = &g.throwables.smoke;
-        let all = smoke_cards(&fx.smoke, sim, 2, 9, |_| true);
+        let all = smoke_cards(&fx.smoke, sim, 2, 9, |_| true, |_| 0.0);
         let lowest = all.centres.iter().map(|c| c.y).fold(f32::MAX, f32::min);
         assert!(lowest <= fx.smoke.card_size.1 * 0.5, "the lowest puffs rest on the ground: {lowest}");
         assert!(fx.smoke.card_size.1 < 2.2 && fx.smoke.cards[2] > 88, "smaller orbs, more of them");
+        let reach = all.centres.iter().filter(|c| c.y < 1.0).map(|c| Vec2::new(c.x, c.z).length()).fold(0.0, f32::max);
+        assert!(reach > sim.radius_m * 0.8, "widest at the ground: {reach}");
         // The simulation's cloud at full size, on the same ground point.
         let base = Vec3::new(3.0, 1.0, -4.0);
         let smoke = vetf_sim::throwable::Smoke {
             id: vetf_sim::throwable::ThrowId { owner: 1, seq: 1 },
             at: base,
-            age: (sim.grow_s * 120.0) as u32 + 1,
+            age: (sim.rise_s.max(sim.grow_s) * 120.0) as u32 + 1,
         };
         let dt = 1.0 / 120.0;
         let centre = smoke.centre(sim, dt);
-        assert!((centre - (base + Vec3::Y * sim.height_m)).length() < 1e-3, "{centre}");
+        assert!((centre - (base + Vec3::Y * sim.height_m * 0.5)).length() < 1e-3, "{centre}");
         for c in &all.centres {
             // A line through each puff's middle crosses the simulation's cloud.
             let p = base + *c;
@@ -1402,17 +1551,26 @@ mod tests {
                 "{c} outside the sight cloud"
             );
         }
-        // Young, it is small and still on the ground.
-        let young = vetf_sim::throwable::Smoke { age: 10, ..smoke };
+        let ground_line = (base + Vec3::new(-20.0, 0.3, reach), base + Vec3::new(20.0, 0.3, reach));
+        assert!(smoke.clip(sim, dt, ground_line.0, ground_line.1, 1.0).is_some(), "the low rim hides too");
+        // Young, it is a low blanket: spread out before it rises.
+        let young = vetf_sim::throwable::Smoke { age: (sim.grow_s * 60.0) as u32, ..smoke };
         let c = young.centre(sim, dt);
-        assert!(c.y - base.y < sim.height_m * 0.5, "it grows up from the ground: {c}");
+        assert!(c.y - base.y < sim.height_m * 0.4, "it starts low on the ground: {c}");
+        assert!(young.rise(sim, dt) < young.growth(sim, dt));
     }
 
     #[test]
     fn flames_stand_on_the_fire_and_embers_rise_from_it() {
         let (fx, g) = data();
         let sim = &g.throwables.molotov;
-        let c = fire_cards(&fx.fire, sim, 2, 3);
+        let c = fire_cards(&fx.fire, sim, 2, 3, |_| 0.0);
+        // On a slope every card keeps to the ground under its place (not floating over the low side).
+        let slope = |xz: Vec2| 0.2 * xz.x;
+        let on = fire_cards(&fx.fire, sim, 2, 3, slope);
+        for (a, b) in on.centres.iter().zip(&c.centres) {
+            assert!((a.y - b.y - slope(Vec2::new(b.x, b.z))).abs() < 1e-4, "{a} vs {b}");
+        }
         let grounds = c.colors.iter().step_by(4).filter(|k| k[2] > 1.5).count();
         assert!(grounds >= fx.fire.ground_cards[2], "{grounds}");
         assert_eq!(c.count(), fx.fire.flames[2] + fx.fire.embers[2] + grounds);
@@ -1492,8 +1650,9 @@ mod tests {
         let (look, sim) = blast_smoke_specs(b, &fx.smoke, &g.throwables.smoke);
         assert_eq!((look.cards, look.tint), (b.smoke_cards, b.smoke_tint));
         assert!(sim.radius_m < g.throwables.smoke.radius_m && sim.lift_m > 0.0);
-        let puffs = smoke_cards(&look, &sim, 2, 5, |_| true);
+        let puffs = smoke_cards(&look, &sim, 2, 5, |_| true, |_| 0.0);
         assert!(puffs.centres.iter().all(|p| p.y >= -sim.lift_m), "never under the ground");
+        assert_eq!(look.ground_fade_m, 0.0, "a blast in the air has no ground to fade toward");
         // A round flies nose first; at rest it lies on its side.
         let nose = grenade_rotation(true, Vec3::new(0.0, 0.0, -40.0), false, 0.0) * Vec3::Y;
         assert!((nose - Vec3::NEG_Z).length() < 1e-4, "{nose}");
@@ -1524,6 +1683,10 @@ mod tests {
         assert_eq!(u.sun_dir, Vec4::new(0.0, 1.0, 0.0, 1.0));
         let none = smoke_uniform(&fx.smoke, 1.0, 1.0, 3.0, &SceneLight::default(), &[]);
         assert_eq!((none.fade.w, none.sun_dir.w), (0.0, 0.0));
+        // The procedural puff's lanes.
+        let s = &fx.smoke;
+        assert_eq!(u.smoke, Vec4::new(0.5, s.ground_fade_m, s.noise_scale, s.spin));
+        assert_eq!(u.smoke2, Vec4::new(s.rim_dark, s.self_shadow, s.under_shade, s.edge_noise));
     }
 
     /// The atlas has a soft puff in every puff cell, a flame in every flame cell (open at the top, solid at the

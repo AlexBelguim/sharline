@@ -1,0 +1,24 @@
+{
+  "id": "sofa_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/sofa_oak/sofa_oak.glb",
+  "lod1": "props/furniture/sofa_oak/sofa_oak_lod1.glb",
+  "collision": "props/furniture/sofa_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.2350001335144043,
+    1.022127389907837,
+    0.8975886702537537
+  ],
+  "triangles": 2208,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "clay three-seater, oak bun feet, throw and cushions"
+}

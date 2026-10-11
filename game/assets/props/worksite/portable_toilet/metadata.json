@@ -16,7 +16,7 @@
       "properties": {
         "part": "plastic",
         "axis": "Z",
-        "ajar": -4,
+        "ajar": 0,
         "pose": "ajar",
         "pose_unit": "degrees",
         "min_deg": -100,
@@ -27,7 +27,7 @@
   ],
   "size_m": [
     1.2200000286102295,
-    1.397162675857544,
+    1.3264999389648438,
     2.359999895095825
   ],
   "triangles": 748,

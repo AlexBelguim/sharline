@@ -18,6 +18,10 @@
     // A longer reach draws more of the map into the shadow maps and spreads their texels thinner.
     sun_shadows: (max_distance_m: (150.0, 150.0, 150.0), first_cascade_far_m: (10.0, 10.0, 10.0)),
     maps: {
+        // The extraction map (1.3 x 1.1 km): long outdoor sight lines, no interiors yet.
+        "extraction": (
+            sun_shadows: Some((max_distance_m: (200.0, 260.0, 320.0), first_cascade_far_m: (12.0, 14.0, 16.0))),
+        ),
         // ShowhomeFull: the basement parking under the extension (extension/parking_report.json).
         "showhome_full": (
             // Each SHADOWS level has to cover the whole 152 m garage, so its far end does not light up in full sun
@@ -43,10 +47,11 @@
                         (name: "open foundation (building 3)", min: (397.0, 838.0, -4.0), max: (423.0, 892.0, 2.0)),
                         (name: "vehicle ramp", min: (443.85, 847.0, -4.0), max: (450.15, 873.0, 2.0)),
                     ],
-                    // Inside, this fraction of the outdoor ambient: 0.15 x 900 = 135 cd/m². The work lamps are
-                    // still few and weak (the lamp pass is pending on the asset side); once they are brighter,
-                    // about 0.12 is the target (the look-dev proposal used 110 cd/m²).
-                    ambient: 0.15,
+                    // Inside, this fraction of the outdoor ambient: 0.12 x 900 = 108 cd/m² (the look-dev proposal
+                    // used 110). The lamp pass is in: 44 work lamps on the column grid along the lanes, 300 W each
+                    // with an exported 24 m range (extension/parking_report.json `temporary_work_lights`). No AO is
+                    // baked into the extension yet, so this is the only darkening of the covered space.
+                    ambient: 0.12,
                     // The ambient light's colour inside (sRGB): a neutral, slightly warm bounce off concrete under
                     // warm work lamps, instead of the outdoor sky-blue.
                     ambient_srgb: Some((0.96, 0.94, 0.90)),

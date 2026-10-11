@@ -138,9 +138,15 @@
         // weight_effects) for these points.
         no_halo_points: 0,
         // Each gun's standard magazine (mag_30, mag_5, skink_mag_40) is free.
-        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2},
+        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1},
         // Optics are free except the variable 1-3x (item 8d: the extra, dearer one next to the free fixed 3x).
         optic_points: {"optic_1_3x": 1},
+        // Round 5 (design/systems/ROUND5_GUNS.md): tiered parts (stocks, rail grips, compensators) cost their tier's
+        // points, T1 / T2 / T3. A full T3 build (stock, grip and compensator) is 6: it fits with NO HALO and AP II, or
+        // T2 armour and standard ammo, but never with T4 armour (5) and the best ammo.
+        tier_points: [0, 1, 2],
+        // Untiered parts with a price: a suppressor (no flash, a quiet shot heard half as far, a dim tracer).
+        part_points: {"supp_556": 1, "supp_338": 1, "supp_9mm": 1, "supp_12g": 1},
     ),
     // What each mode switches on (user direction, see game/DESIGN_DELTAS.md). Team deathmatch is the
     // gunplay and netcode test bed: per-region shields and health, but no bleeding and no broken-limb
@@ -192,7 +198,9 @@
             air_accel_mult: 2.0,
             jetpack: false,
             fall_damage: false,
-            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false)),
+            // The user ("flying scoutsman should allow you to choose a visor, and that's all in the loadout"): each
+            // player picks the Warden's optic on the Loadout screen; the 6-12x until they do. Nothing else changes.
+            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false, choose: [optic])),
             one_shot_kill: true,
             throwables: (smoke: 0, molotov: 0),
         ),

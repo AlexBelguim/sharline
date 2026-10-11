@@ -1,0 +1,23 @@
+{
+  "id": "play_tower",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/play_tower/play_tower.glb",
+  "lod1": "props/garden/play_tower/play_tower_lod1.glb",
+  "collision": "props/garden/play_tower/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): play tower with slide and net",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.612260341644287,
+    3.7903990745544434,
+    2.9200000762939453
+  ],
+  "triangles": 2128,
+  "collision_volumes": 14,
+  "loot_slots": []
+}

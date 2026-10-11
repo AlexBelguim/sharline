@@ -356,7 +356,7 @@ fn spawn_row(
                     // Team deathmatch and free-for-all: every part's points (FREE muted; a magazine type has
                     // its price), red when picking it would go over the total.
                     if let (RowKind::Part(id), Pop::Slot(cat)) = (&row.kind, pop)
-                        && let Some(pts) = draft.part_points(cat, id.as_deref())
+                        && let Some(pts) = draft.part_points(v.data, id.as_deref())
                     {
                         let with = draft.gear_with(v.data, |x| x.set_part(cat, id.as_deref(), v.data));
                         let over = !row.equipped && pushes_over(v.ctx.budget, draft.gear(v.data).total(), with.total());
@@ -489,7 +489,8 @@ pub fn view_icon(cat: AttachmentCategory) -> Icon {
         AttachmentCategory::Mag => Icon::MagSlot,
         AttachmentCategory::Under => Icon::Under,
         AttachmentCategory::Side => Icon::Side,
-        AttachmentCategory::Shield => Icon::GunShield,
+        // No muzzle glyph in icons.svg yet (art request: `i-muzzle`); the side rail's stands in.
+        AttachmentCategory::Muzzle => Icon::Side,
     }
 }
 
@@ -515,7 +516,7 @@ mod tests {
         let d = GameData::embedded();
         let ui = LoadoutUiData::embedded();
         let mut dr = draft(&d);
-        dr.set_part(AttachmentCategory::Under, Some("grip_angled"), &d);
+        dr.set_part(AttachmentCategory::Under, Some("grip_t2"), &d);
         let r = rows(&dr, Pop::Slot(AttachmentCategory::Under), &d, &ui);
         let ids: Vec<Option<&str>> = r
             .iter()
@@ -524,8 +525,18 @@ mod tests {
                 _ => Some("?"),
             })
             .collect();
-        assert_eq!(ids, [None, Some("grip_vertical"), Some("grip_angled"), Some("grip_stub"), Some("ugl_launcher")]);
+        assert_eq!(ids, [None, Some("grip_t1"), Some("grip_t2"), Some("grip_t3"), Some("ugl_launcher")]);
         assert_eq!(r.iter().position(|r| r.equipped), Some(2));
+        // the muzzle list (round 5): NONE, then the suppressor and the compensators
+        let r = rows(&dr, Pop::Slot(AttachmentCategory::Muzzle), &d, &ui);
+        let ids: Vec<Option<&str>> = r
+            .iter()
+            .map(|r| match &r.kind {
+                RowKind::Part(p) => p.as_deref(),
+                _ => Some("?"),
+            })
+            .collect();
+        assert_eq!(ids, [None, Some("supp_556"), Some("comp_556_t1"), Some("comp_556_t2"), Some("comp_556_t3")]);
         // the optic list has no NONE row (a required slot)
         assert!(rows(&dr, Pop::Slot(AttachmentCategory::Optic), &d, &ui).iter().all(|r| r.kind != RowKind::Part(None)));
         // picking NONE empties the slot; hovering a row previews it
@@ -595,7 +606,7 @@ mod tests {
         let mut shown = 0;
         for cat in AttachmentCategory::ALL {
             if parts_for(&d, &dr.weapon, cat).is_empty() {
-                continue; // no popover: the card shows a dash (the Warden takes no gun shield)
+                continue; // no popover: the card shows a dash
             }
             let rows = rows(&dr, Pop::Slot(cat), &d, &ui);
             if cat == AttachmentCategory::Optic {
@@ -614,7 +625,11 @@ mod tests {
                 shown += 1;
             }
         }
-        assert_eq!(shown, 7 + 2 + 2 + 2 + 3, "optics, stocks, mags, NONE + bipod, NONE + laser + flashlight");
+        assert_eq!(
+            shown,
+            7 + 2 + 2 + 2 + 3 + 2,
+            "optics, stocks, mags, NONE + bipod, NONE + laser + flashlight, NONE + suppressor"
+        );
         let under = AttachmentCategory::Under;
         let bipod = d.attachment("bipod");
         let (lines, tags, vs) = part_copy(bipod, &stats(under, None), &stats(under, None), &stats(under, bipod), false);

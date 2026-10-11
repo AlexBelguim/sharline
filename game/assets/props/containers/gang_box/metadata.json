@@ -9,7 +9,7 @@
   "glb": "props/containers/gang_box/gang_box.glb",
   "lod1": "props/containers/gang_box/gang_box_lod1.glb",
   "collision": "props/containers/gang_box/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): worksite job box",
   "licence": "project original",
   "openable_parts": [
     {
@@ -26,12 +26,12 @@
     }
   ],
   "size_m": [
-    1.2200000286102295,
-    0.6729624271392822,
-    0.8098414540290833
+    1.309999942779541,
+    0.7083005309104919,
+    0.8492482304573059
   ],
-  "triangles": 616,
-  "collision_volumes": 6,
+  "triangles": 1508,
+  "collision_volumes": 8,
   "loot_slots": [
     "LOOT_SLOT_0"
   ]

@@ -1,0 +1,22 @@
+{
+  "id": "wheelbarrow_tipped",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/wheelbarrow_tipped/wheelbarrow_tipped.glb",
+  "lod1": "props/worksite/wheelbarrow_tipped/wheelbarrow_tipped_lod1.glb",
+  "collision": "props/worksite/wheelbarrow_tipped/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.694521188735962,
+    1.9666616916656494,
+    0.9817473888397217
+  ],
+  "triangles": 448,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

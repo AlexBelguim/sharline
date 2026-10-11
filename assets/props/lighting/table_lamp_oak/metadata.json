@@ -1,0 +1,44 @@
+{
+  "id": "table_lamp_oak",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/table_lamp_oak/table_lamp_oak.glb",
+  "lod1": "props/lighting/table_lamp_oak/table_lamp_oak_lod1.glb",
+  "collision": "props/lighting/table_lamp_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.3479999899864197,
+    0.3479999899864197,
+    0.5799999833106995
+  ],
+  "triangles": 908,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "table lamp (oak)",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        0.0,
+        0.44
+      ],
+      "source_watts": 25.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 4.5,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

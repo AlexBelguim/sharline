@@ -1,0 +1,22 @@
+{
+  "id": "tv_unit",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/tv_unit/tv_unit.glb",
+  "lod1": "props/clutter/tv_unit/tv_unit_lod1.glb",
+  "collision": "props/clutter/tv_unit/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.600000023841858,
+    0.46000000834465027,
+    0.8755272030830383
+  ],
+  "triangles": 1140,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

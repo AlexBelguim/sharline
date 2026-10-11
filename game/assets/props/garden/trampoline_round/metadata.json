@@ -1,0 +1,22 @@
+{
+  "id": "trampoline_round",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/trampoline_round/trampoline_round.glb",
+  "lod1": "props/garden/trampoline_round/trampoline_round_lod1.glb",
+  "collision": "props/garden/trampoline_round/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.511958122253418,
+    3.5,
+    0.8059580326080322
+  ],
+  "triangles": 600,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

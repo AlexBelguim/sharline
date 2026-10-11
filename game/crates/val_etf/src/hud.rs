@@ -1091,9 +1091,17 @@ fn update_action(
         Some((label, Some(hand.charge_fraction(&data.throwables.throw, hz)), kit::TEXT_HI))
     } else {
         match w.0.action {
+            // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
+            WeaponAction::Reloading { left, kind: ReloadKind::Shell, .. } if !v.health.dead => {
+                let (open, shell) = spec.tube.map_or((0.0, 0.5), |t| (t.open_s, t.shell_s));
+                let m = lo.0.weapon.mods.reload;
+                let one = secs_to_ticks(shell * m, hz).max(1);
+                let total = if left > one { secs_to_ticks((open + shell) * m, hz).max(1) } else { one };
+                Some(("LOADING SHELLS  /  FIRE TO STOP".into(), Some(progress(left, total)), kit::TEXT_HI))
+            }
             WeaponAction::Reloading { left, kind, slot } if !v.health.dead => {
                 let s = match kind {
-                    ReloadKind::Tactical => spec.reload_tactical_s,
+                    ReloadKind::Tactical | ReloadKind::Shell => spec.reload_tactical_s,
                     ReloadKind::Empty => spec.reload_empty_s,
                 } * lo.0.weapon.mods.reload;
                 let total = secs_to_ticks(s, hz).max(1);
@@ -1110,6 +1118,7 @@ fn update_action(
                     FireMode::Auto => "AUTO",
                     FireMode::Semi => "SEMI",
                     FireMode::Bolt => "BOLT",
+                    FireMode::Pump => "PUMP",
                 };
                 Some((mode.into(), None, kit::TEXT_HI))
             }

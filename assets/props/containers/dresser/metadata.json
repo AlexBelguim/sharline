@@ -9,17 +9,17 @@
   "glb": "props/containers/dresser/dresser.glb",
   "lod1": "props/containers/dresser/dresser_lod1.glb",
   "collision": "props/containers/dresser/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
   "licence": "project original",
   "openable_parts": [
     {
       "name": "OPEN_DRAWER_0",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.036,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.356,
+        "travel_m": 0.36800000000000005,
         "closed_location": [
           0.0,
           0.0,
@@ -31,10 +31,10 @@
       "name": "OPEN_DRAWER_1",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.034,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.356,
+        "travel_m": 0.36800000000000005,
         "closed_location": [
           0.0,
           0.0,
@@ -46,10 +46,10 @@
       "name": "OPEN_DRAWER_2",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.038,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.356,
+        "travel_m": 0.36800000000000005,
         "closed_location": [
           0.0,
           0.0,
@@ -59,15 +59,17 @@
     }
   ],
   "size_m": [
-    1.25,
-    0.5989999771118164,
-    1.0
+    1.2799999713897705,
+    0.5959999561309814,
+    1.5258299112319946
   ],
-  "triangles": 1452,
-  "collision_volumes": 24,
+  "triangles": 1396,
+  "collision_volumes": 13,
   "loot_slots": [
     "LOOT_SLOT_0",
     "LOOT_SLOT_1",
     "LOOT_SLOT_2"
-  ]
+  ],
+  "furniture_set": "sage",
+  "design": "sage three-drawer dresser on ash legs, a standing mirror and a toppled bottle"
 }

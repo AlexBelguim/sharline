@@ -48,10 +48,15 @@ fn follow_default_port(
     }
 }
 
-/// WHO CAN JOIN's segments, in order: an internet invite (Iroh), LAN only and direct IP (both plain UDP
-/// at ip:port, no Iroh). LAN ONLY has no discovery list yet; friends type the LAN address.
-const ACCESS: [(JoinAccess, &str); 3] =
-    [(JoinAccess::JoinCode, "Join code"), (JoinAccess::LanOnly, "LAN only"), (JoinAccess::DirectIp, "Direct IP")];
+/// WHO CAN JOIN's segments, in order: an internet invite (Iroh), friends only (an internet session only friends
+/// get into, from their Friends list), LAN only and direct IP (both plain UDP at ip:port, no Iroh). LAN ONLY has
+/// no discovery list yet; friends type the LAN address.
+const ACCESS: [(JoinAccess, &str); 4] = [
+    (JoinAccess::JoinCode, "Join code"),
+    (JoinAccess::FriendsOnly, "Friends only"),
+    (JoinAccess::LanOnly, "LAN only"),
+    (JoinAccess::DirectIp, "Direct IP"),
+];
 
 fn access_enabled(_: JoinAccess) -> bool {
     true
@@ -59,10 +64,11 @@ fn access_enabled(_: JoinAccess) -> bool {
 
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
-const MAPS: [(&str, &str); 4] = [
+const MAPS: [(&str, &str); 5] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),
+    ("extraction", "EXTRACTION (WIP)"),
     ("range", "Gun range"),
 ];
 
@@ -969,9 +975,10 @@ mod tests {
         assert_eq!(step(HostItem::Mode, 1), HostItem::Access);
         assert_eq!(step(HostItem::Name, -1), HostItem::Create);
         assert_eq!(step(HostItem::Create, 1), HostItem::Name);
-        assert_eq!(step_access(0, 1), 1, "LAN ONLY hosts without an internet invite");
-        assert_eq!(step_access(2, -1), 1);
-        assert_eq!(step_access(2, 1), 2, "no wrap");
+        assert_eq!(step_access(0, 1), 1, "FRIENDS ONLY: an internet session only friends get into");
+        assert_eq!(step_access(1, 1), 2, "LAN ONLY hosts without an internet invite");
+        assert_eq!(step_access(3, -1), 2);
+        assert_eq!(step_access(3, 1), 3, "no wrap");
         assert_eq!(step_access(0, -1), 0);
     }
 

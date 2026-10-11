@@ -94,12 +94,18 @@ def build():
         (-4.25,-7,0),(-3.05,-7,0),(-3.05,-2.2,2.8),(-4.25,-2.2,2.8)]
     co=C.col_mesh('Stair_WalkRamp',vs,FACES,'metal_heavy',walkable=True,parent=root)
     co['proxy']='closed smoothing slab, exact 4.8 m run and 2.8 m rise'
-    for x in (-4.275,-3.025):
-        for i in (0,4,8,12,16):
+    # Handrails meet the walkway's rails exactly: the outer rail runs straight into the turn pocket's rail line
+    # (x -4.30), the inner rail eases up over its last 0.6 m to the walkway rail height at the shared corner post.
+    slope=lambda y:(y+7)/4.8*2.8
+    for x,last in ((-4.30,16),(-3.00,12)):
+        for i in range(0,last+1,4):
             y=-7+i*GOING; z=i*RISE
             rail('Stair_RailPost',(x,y,max(0,z-.06)),(x,y,z+1.05),root,.05)
-        for h in (.52,1.05):
-            rail('Stair_FlightRail',(x,-7,h),(x,-2.2,2.8+h),root,.05)
+    for h in (.52,1.05):
+        rail('Stair_FlightRail',(-4.30,-7,h),(-4.30,-2.2,2.8+h),root,.05)
+        rail('Stair_FlightRail',(-3.00,-7,h),(-3.00,-3.33,slope(-3.33)+h),root,.05)
+        rail('Stair_RailEase',(-3.00,-3.33,slope(-3.33)+h),(-3.00,-2.725,2.8+h),root,.05)
+    for x in (-4.275,-3.025):
         beam('Stair_ToeRail',(x,-6.90,.09),(x,-2.20,2.83),.008,.09,'skin',root)
     # Notch over the last 0.5 m of the flight prevents a plate covering treads.
     # The west turn pocket extends to -0.98 beside the office, keeping 1.22 m
@@ -123,7 +129,7 @@ def build():
     beam('Landing_UnderBrace',(-3.13,-2.62,.30),(.52,-2.62,2.55),.035,.035,'frame',root)
     # Open stair mouth, open front-door connection, and a protected turn pocket.
     edges=[((-3.00,-2.725),(.625,-2.725)),((.625,-2.725),(.625,-1.225)),
-           ((-4.425,-2.2),(-4.425,-.955)),((-4.425,-.955),(-3.025,-.955)),
+           ((-4.30,-2.2),(-4.30,-.955)),((-4.30,-.955),(-3.025,-.955)),
            ((-3.025,-.955),(-3.025,-1.30))]
     posts=set()
     for n,(a,b) in enumerate(edges):

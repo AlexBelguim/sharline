@@ -257,3 +257,36 @@
       - the rose bushes and frames the user liked on the original Showhome;
       - the loot boxes (ammo, weapon, tool chests) at this bar;
       - vehicles: normal cars, a pickup, a semi, and a cement mixer.
+22. **Friends, a custom launcher, and a spaceship hub (2026-10-11).**
+    - **Friends in game:** a permanent player ID, friend codes, adding players from recent matches, online/in-lobby/
+      in-match status, and one-click Join and Invite (no more pasted invite links). Reachable from the menu, the ESC
+      menu and the lobby. A local **profile** stands in for "register" (no passwords or server for now). **Match
+      history** is saved per player.
+    - **Custom launcher (a separate small app), peer to peer:**
+      - The user has the **publisher** version: build, version, sign and push a release from their PC.
+      - Friends have the **player** version: it pulls updates from the user or from any friend whose launcher is
+        open, then starts the game.
+      - Every release is signed with the user's private key, which never leaves the user's PC. Launchers refuse unsigned
+        builds.
+    - **The hub becomes a spaceship** (the old agent-select hub no longer fits, now that every player is Rain):
+      - a cockpit looking out at a big Earth-like planet with moons (Earth-like, icy, desert) in a twin-sun system;
+      - Rain "visits a planet" for each mode or map;
+      - a resting space now, with room kept for the hideout later (workbench, farms).
+      Concept art comes first.
+23. **The ship hub (2026-10-11).**
+    - **Style A, "lived-in explorer":** warm wood, fabric and plants over metal, in the game palette. No mix with
+      the other directions.
+    - **Menus are stations in the ship**, with no flat overlay. The user: "a bit like Helldivers 2" (the
+      interaction pattern only; nothing copied). You walk the ship and interact with a station:
+      - sit in the pilot seat for the flight console and star map (play: planet, mode, lobby);
+      - the comms console for friends;
+      - the ship's log for match history;
+      - the locker for loadout.
+      Players can walk to the stations but are never forced to. **ESC anywhere opens the same console menu** you get
+      in the pilot seat, with a navbar between its sections (PLAY, LOADOUT, FRIENDS, HISTORY, SETTINGS, QUIT).
+      A station opens that console on its own tab. There is one console UI with two ways in, and no separate flat overlay.
+      **The game opens looking out of the cockpit window** (first person at the canopy, the planet in view).
+    - **Sky:** a big white main sun with a small orange companion. An invented Earth-like planet (not real Earth)
+      and moons: Earth-like, ice, desert.
+    - **Gun range:** the full range is on its own moon. The cargo hold keeps one improvised target lane between
+      the crates.

@@ -3,7 +3,8 @@
 //!
 //! A bot is a player the host simulates like its own: no client, no network link, no separate process (the
 //! `--bot` option, which drives a joining client, is something else). It takes a seat (in team deathmatch on
-//! the team with fewer players), plays `rules.ron`'s default loadout, spawns, dies and respawns like anyone
+//! the team with fewer players), plays `rules.ron`'s default loadout with `bots.ron`'s gun for it (the guns in turn,
+//! each engaging only within its own range: the Bison close in), spawns, dies and respawns like anyone
 //! (it presses RESPAWN as soon as it may), and shows in the lobby, the kill feed, the scoreboard and the death
 //! screen. Its brain (`vetf_sim::bot`) stands it still and shoots at an enemy's head it can see; its shots go
 //! through `server::simulate_authoritative` and, as a claim the host makes for it, through the same shot check
@@ -210,6 +211,18 @@ fn cli_bots(
     }
 }
 
+/// Bot number `n`'s loadout (round 5): the default loadout with `bots.ron`'s gun for it, on that gun's default
+/// parts. None when `guns` names none (the default loadout).
+pub(crate) fn bot_choice(data: &vetf_sim::GameData, t: &BotTuning, n: u32) -> Option<LoadoutChoice> {
+    let gun = t.gun(n)?;
+    let mut c = crate::server::default_choice(data);
+    if c.weapon != gun.weapon {
+        c.weapon = gun.weapon.clone();
+        c.attachments.clear();
+    }
+    Some(c)
+}
+
 /// Add and remove bots as asked: a new bot gets a free seat (else the request is dropped), the lowest free
 /// number, in team deathmatch the team with fewer players, and spawns like a joining player.
 pub(crate) fn apply_bot_requests(
@@ -258,7 +271,9 @@ pub(crate) fn apply_bot_requests(
                 // Its own entity stands in for the link it does not have: claims are filed under it, and the
                 // messages a player's link would get (hit confirms, its death recap) find no sender and are
                 // dropped.
-                let sp = ServerPlayer::new(e, PeerId::Entity(id));
+                let mut sp = ServerPlayer::new(e, PeerId::Entity(id));
+                // Its gun (`bots.ron` `guns`, in turn), worn from its first spawn and at every respawn.
+                sp.choice = bot_choice(&data, &tuning.0, n);
                 commands.entity(e).insert((
                     new_player(&data, m.mode, id, PlayerInfo { name, team, bot: true }, spawn, sp),
                     Bot { n, added, brain: BotBrain::new(spawn.yaw, 0.0, id), fresh: true },
@@ -339,6 +354,15 @@ pub(crate) fn drive_bots(
             bot.brain.on_shot(t, &shot);
         }
         let eye = mv.0.eye_pos();
+        // It engages no further than its gun's range (`bots.ron` `guns`: the Bison only close in).
+        let engage = t.engage_m(&loadout.0.weapon.spec(&data).id);
+        let close;
+        let t = if engage < t.range_m {
+            close = BotTuning { range_m: engage, ..t.clone() };
+            &close
+        } else {
+            t
+        };
         let enemies =
             heads.iter().filter(|(e, team, _)| *e != id.0 && hostile(info.team, *team)).map(|(e, _, h)| (*e, *h));
         // Smoke hides heads from bots as walls do.

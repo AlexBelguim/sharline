@@ -1,0 +1,24 @@
+{
+  "id": "kids_bed",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/kids_bed/kids_bed.glb",
+  "lod1": "props/furniture/kids_bed/kids_bed_lod1.glb",
+  "collision": "props/furniture/kids_bed/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.846880316734314,
+    1.5299999713897705,
+    1.6200000047683716
+  ],
+  "triangles": 2376,
+  "collision_volumes": 13,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "kids' house-frame bed with a guard rail and a teddy"
+}

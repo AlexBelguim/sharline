@@ -1,0 +1,41 @@
+{
+  "id": "key_cabinet",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "filing_cabinet",
+    "office",
+    "extraction"
+  ],
+  "glb": "props/containers/key_cabinet/key_cabinet.glb",
+  "lod1": "props/containers/key_cabinet/key_cabinet_lod1.glb",
+  "collision": "props/containers/key_cabinet/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall key cabinet",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_0",
+      "properties": {
+        "axis": "Z",
+        "ajar": -13,
+        "pose": "ajar",
+        "pose_unit": "degrees",
+        "min_deg": -100,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
+  ],
+  "size_m": [
+    0.38249900937080383,
+    0.18406899273395538,
+    0.46000000834465027
+  ],
+  "triangles": 1220,
+  "collision_volumes": 2,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ],
+  "mount": "wall"
+}

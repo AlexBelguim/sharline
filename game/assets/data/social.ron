@@ -1,0 +1,52 @@
+// Friends, presence and match history (DIRECTION_LOG 22; src/social/). Loaded at start-up from here, else the copy
+// compiled into the game.
+//
+// Units: seconds, counts.
+(
+    presence: (
+        // An online friend's game is asked how they are doing this often.
+        online_poll_s: 20.0,
+        // A friend who does not answer is asked again after this long, then twice as long each time (`backoff`), up
+        // to `offline_poll_max_s`: an offline friend costs one small request every few minutes.
+        offline_poll_min_s: 30.0,
+        offline_poll_max_s: 300.0,
+        backoff: 2.0,
+        // Each wait is stretched or shrunk by up to this share, so friends' games do not ask in lockstep.
+        jitter: 0.2,
+        // While the Friends panel is open, friends are asked again at most this often (opening it asks at once).
+        panel_poll_s: 8.0,
+        // A request that gets no answer in this time counts as "not reachable".
+        request_timeout_s: 12.0,
+    ),
+    friends: (
+        // At most this many friends (each one is asked about now and then).
+        max_friends: 100,
+        // Friend requests waiting for an answer, kept at most (the oldest go first).
+        max_incoming: 30,
+        max_outgoing: 30,
+    ),
+    invites: (
+        // An invite you got stays answerable this long.
+        ttl_s: 120.0,
+        // INVITE on the same friend again only after this long.
+        cooldown_s: 10.0,
+    ),
+    toasts: (
+        // A toast (friend request, invite, news) shows this long; requests and invites stay in FRIENDS (F7).
+        show_s: 8.0,
+        // Toasts on screen at once (the newest on top).
+        max_shown: 3,
+    ),
+    join: (
+        // JOIN on a friend whose internet invite is still being prepared asks again after this long, this many
+        // times.
+        retry_s: 2.0,
+        tries: 12,
+    ),
+    history: (
+        // Matches kept in history.ron (the oldest go first).
+        max_records: 200,
+        // Rows per page in HISTORY.
+        page_size: 12,
+    ),
+)
