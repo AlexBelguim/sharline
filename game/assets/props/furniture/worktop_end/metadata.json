@@ -1,0 +1,24 @@
+{
+  "id": "worktop_end",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/worktop_end/worktop_end.glb",
+  "lod1": "props/furniture/worktop_end/worktop_end_lod1.glb",
+  "collision": "props/furniture/worktop_end/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.02500000037252903,
+    0.6200000047683716,
+    0.8999999761581421
+  ],
+  "triangles": 88,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "run end: 25 mm end panel under a worktop return"
+}

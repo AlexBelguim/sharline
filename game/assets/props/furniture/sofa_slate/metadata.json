@@ -1,0 +1,24 @@
+{
+  "id": "sofa_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/sofa_slate/sofa_slate.glb",
+  "lod1": "props/furniture/sofa_slate/sofa_slate_lod1.glb",
+  "collision": "props/furniture/sofa_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0999999046325684,
+    1.0893607139587402,
+    0.8168298006057739
+  ],
+  "triangles": 2040,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "cognac leather sofa on a steel sled base, one cushion slashed"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "extractor_hood_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/extractor_hood_oak/extractor_hood_oak.glb",
+  "lod1": "props/furniture/extractor_hood_oak/extractor_hood_oak_lod1.glb",
+  "collision": "props/furniture/extractor_hood_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7400000095367432,
+    0.5699999928474426,
+    1.055999994277954
+  ],
+  "triangles": 416,
+  "collision_volumes": 3,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "mount": "wall",
+  "mount_z_m": 1.55,
+  "design": "cooker hood for a 0.6 m hob, chimney to a 2.6 m ceiling"
+}

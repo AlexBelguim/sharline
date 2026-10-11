@@ -1,0 +1,24 @@
+{
+  "id": "dining_chair_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/dining_chair_slate/dining_chair_slate.glb",
+  "lod1": "props/furniture/dining_chair_slate/dining_chair_slate_lod1.glb",
+  "collision": "props/furniture/dining_chair_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.41999998688697815,
+    0.4156036078929901,
+    0.800000011920929
+  ],
+  "triangles": 940,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "black square-tube chair, cognac leather seat and back sling"
+}

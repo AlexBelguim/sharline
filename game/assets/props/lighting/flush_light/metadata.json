@@ -1,0 +1,45 @@
+{
+  "id": "flush_light",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/flush_light/flush_light.glb",
+  "lod1": "props/lighting/flush_light/flush_light_lod1.glb",
+  "collision": "props/lighting/flush_light/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.3440000116825104,
+    0.3440000116825104,
+    0.09600000083446503
+  ],
+  "triangles": 392,
+  "collision_volumes": 1,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "mount": "ceiling",
+  "design": "round flush ceiling light, opal dome",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        0.0,
+        -0.12
+      ],
+      "source_watts": 50.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 7.0,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

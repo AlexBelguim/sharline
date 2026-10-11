@@ -1,0 +1,75 @@
+{
+  "id": "kitchen_drawer_slate",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "kitchen_cabinet"
+  ],
+  "glb": "props/containers/kitchen_drawer_slate/kitchen_drawer_slate.glb",
+  "lod1": "props/containers/kitchen_drawer_slate/kitchen_drawer_slate_lod1.glb",
+  "collision": "props/containers/kitchen_drawer_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.05,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.44079999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_1",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.035,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.44079999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "OPEN_DRAWER_2",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.042,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.44079999999999997,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    0.6000000238418579,
+    0.6690000295639038,
+    0.9014999866485596
+  ],
+  "triangles": 1192,
+  "collision_volumes": 10,
+  "loot_slots": [
+    "LOOT_SLOT_0",
+    "LOOT_SLOT_1",
+    "LOOT_SLOT_2"
+  ],
+  "furniture_set": "slate",
+  "design": "3-drawer floor unit, 0.6 m, a towel over the open top drawer"
+}

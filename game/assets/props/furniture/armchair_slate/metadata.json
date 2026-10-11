@@ -1,0 +1,24 @@
+{
+  "id": "armchair_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/armchair_slate/armchair_slate.glb",
+  "lod1": "props/furniture/armchair_slate/armchair_slate_lod1.glb",
+  "collision": "props/furniture/armchair_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7324379682540894,
+    0.8458682298660278,
+    0.7956476807594299
+  ],
+  "triangles": 1144,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "steel tube sling chair in cognac leather"
+}

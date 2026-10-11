@@ -12,45 +12,49 @@
       "glb": "props/containers/kitchen_base/kitchen_base.glb",
       "lod1": "props/containers/kitchen_base/kitchen_base_lod1.glb",
       "collision": "props/containers/kitchen_base/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": -12,
+            "ajar": -11.5,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -100,
             "max_deg": 0,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         },
         {
           "name": "OPEN_DOOR_1",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": 13.5,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": 0,
             "max_deg": 100,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         }
       ],
       "size_m": [
-        0.904395580291748,
-        0.7383172512054443,
-        0.8999999761581421
+        0.9180735349655151,
+        0.7248242497444153,
+        0.9800000190734863
       ],
-      "triangles": 1012,
-      "collision_volumes": 13,
+      "triangles": 1632,
+      "collision_volumes": 10,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1"
-      ]
+      ],
+      "furniture_set": "sage",
+      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
     },
     {
       "id": "kitchen_wall",
@@ -63,45 +67,51 @@
       "glb": "props/containers/kitchen_wall/kitchen_wall.glb",
       "lod1": "props/containers/kitchen_wall/kitchen_wall_lod1.glb",
       "collision": "props/containers/kitchen_wall/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": -12,
+            "ajar": -13,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -100,
             "max_deg": 0,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         },
         {
           "name": "OPEN_DOOR_1",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": 11.5,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": 0,
             "max_deg": 100,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         }
       ],
       "size_m": [
-        0.904395580291748,
-        0.4783172011375427,
+        0.9176403284072876,
+        0.46113350987434387,
         0.75
       ],
-      "triangles": 836,
-      "collision_volumes": 9,
+      "triangles": 2160,
+      "collision_volumes": 8,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1"
-      ]
+      ],
+      "furniture_set": "sage",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "2-door wall unit, 0.9 m"
     },
     {
       "id": "kitchen_drawer",
@@ -114,17 +124,17 @@
       "glb": "props/containers/kitchen_drawer/kitchen_drawer.glb",
       "lod1": "props/containers/kitchen_drawer/kitchen_drawer_lod1.glb",
       "collision": "props/containers/kitchen_drawer/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DRAWER_0",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.05,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.43599999999999994,
+            "travel_m": 0.44079999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -136,10 +146,10 @@
           "name": "OPEN_DRAWER_1",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.035,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.43599999999999994,
+            "travel_m": 0.44079999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -151,10 +161,10 @@
           "name": "OPEN_DRAWER_2",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.042,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.43599999999999994,
+            "travel_m": 0.44079999999999997,
             "closed_location": [
               0.0,
               0.0,
@@ -165,16 +175,18 @@
       ],
       "size_m": [
         0.6000000238418579,
-        0.6990000009536743,
-        0.8999999761581421
+        0.671999990940094,
+        0.9014999866485596
       ],
-      "triangles": 1452,
-      "collision_volumes": 24,
+      "triangles": 1192,
+      "collision_volumes": 10,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1",
         "LOOT_SLOT_2"
-      ]
+      ],
+      "furniture_set": "sage",
+      "design": "3-drawer floor unit, 0.6 m, a towel over the open top drawer"
     },
     {
       "id": "dresser",
@@ -187,17 +199,17 @@
       "glb": "props/containers/dresser/dresser.glb",
       "lod1": "props/containers/dresser/dresser_lod1.glb",
       "collision": "props/containers/dresser/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DRAWER_0",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.036,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.356,
+            "travel_m": 0.36800000000000005,
             "closed_location": [
               0.0,
               0.0,
@@ -209,10 +221,10 @@
           "name": "OPEN_DRAWER_1",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.034,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.356,
+            "travel_m": 0.36800000000000005,
             "closed_location": [
               0.0,
               0.0,
@@ -224,10 +236,10 @@
           "name": "OPEN_DRAWER_2",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.038,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.356,
+            "travel_m": 0.36800000000000005,
             "closed_location": [
               0.0,
               0.0,
@@ -237,17 +249,19 @@
         }
       ],
       "size_m": [
-        1.25,
-        0.5989999771118164,
-        1.0
+        1.2799999713897705,
+        0.5959999561309814,
+        1.5258299112319946
       ],
-      "triangles": 1452,
-      "collision_volumes": 24,
+      "triangles": 1396,
+      "collision_volumes": 13,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1",
         "LOOT_SLOT_2"
-      ]
+      ],
+      "furniture_set": "sage",
+      "design": "sage three-drawer dresser on ash legs, a standing mirror and a toppled bottle"
     },
     {
       "id": "nightstand",
@@ -260,17 +274,17 @@
       "glb": "props/containers/nightstand/nightstand.glb",
       "lod1": "props/containers/nightstand/nightstand_lod1.glb",
       "collision": "props/containers/nightstand/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DRAWER_0",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.042,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.27599999999999997,
+            "travel_m": 0.28800000000000003,
             "closed_location": [
               0.0,
               0.0,
@@ -282,10 +296,10 @@
           "name": "OPEN_DRAWER_1",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.044,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.27599999999999997,
+            "travel_m": 0.28800000000000003,
             "closed_location": [
               0.0,
               0.0,
@@ -297,10 +311,10 @@
           "name": "OPEN_DRAWER_2",
           "properties": {
             "axis": "-Y",
-            "ajar": 0.04,
+            "ajar": 0.045,
             "pose": "ajar",
             "pose_unit": "metres",
-            "travel_m": 0.27599999999999997,
+            "travel_m": 0.28800000000000003,
             "closed_location": [
               0.0,
               0.0,
@@ -310,17 +324,19 @@
         }
       ],
       "size_m": [
-        0.5,
-        0.49900001287460327,
-        0.550000011920929
+        0.5299999713897705,
+        0.503000020980835,
+        0.6600000262260437
       ],
-      "triangles": 1452,
-      "collision_volumes": 24,
+      "triangles": 1236,
+      "collision_volumes": 12,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1",
         "LOOT_SLOT_2"
-      ]
+      ],
+      "furniture_set": "sage",
+      "design": "sage three-drawer nightstand on ash legs"
     },
     {
       "id": "wardrobe",
@@ -333,45 +349,49 @@
       "glb": "props/containers/wardrobe/wardrobe.glb",
       "lod1": "props/containers/wardrobe/wardrobe_lod1.glb",
       "collision": "props/containers/wardrobe/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_DOOR_0",
           "properties": {
             "axis": "Z",
-            "ajar": -12,
+            "ajar": -11.5,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -100,
             "max_deg": 0,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         },
         {
           "name": "OPEN_DOOR_1",
           "properties": {
             "axis": "Z",
-            "ajar": 12,
+            "ajar": 13,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": 0,
             "max_deg": 100,
-            "closed_rotation_deg": 0
+            "closed_rotation_deg": 0,
+            "style": "slab"
           }
         }
       ],
       "size_m": [
-        1.404395580291748,
-        0.7902951240539551,
+        1.4180645942687988,
+        0.8083456754684448,
         2.049999952316284
       ],
-      "triangles": 1012,
-      "collision_volumes": 13,
+      "triangles": 1816,
+      "collision_volumes": 9,
       "loot_slots": [
         "LOOT_SLOT_0",
         "LOOT_SLOT_1"
-      ]
+      ],
+      "furniture_set": "sage",
+      "design": "sage two-door wardrobe, rail of clothes, hat shelf"
     },
     {
       "id": "garage_cabinet",
@@ -1114,17 +1134,19 @@
       "glb": "props/furniture/bookcase/bookcase.glb",
       "lod1": "props/furniture/bookcase/bookcase_lod1.glb",
       "collision": "props/furniture/bookcase/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
         1.2999999523162842,
         0.36000001430511475,
-        1.9000000953674316
+        1.899999976158142
       ],
-      "triangles": 3608,
-      "collision_volumes": 14,
-      "loot_slots": []
+      "triangles": 1900,
+      "collision_volumes": 9,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "ash bookcase, sage back, books leaning and toppled"
     },
     {
       "id": "dining_table",
@@ -1136,17 +1158,19 @@
       "glb": "props/furniture/dining_table/dining_table.glb",
       "lod1": "props/furniture/dining_table/dining_table_lod1.glb",
       "collision": "props/furniture/dining_table/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
         1.7999999523162842,
         0.8999999761581421,
-        0.7924999594688416
+        1.0975422859191895
       ],
-      "triangles": 396,
-      "collision_volumes": 9,
-      "loot_slots": []
+      "triangles": 1112,
+      "collision_volumes": 6,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "pale ash table on splayed legs, 1.8 x 0.9 m"
     },
     {
       "id": "bed",
@@ -1158,17 +1182,19 @@
       "glb": "props/furniture/bed/bed.glb",
       "lod1": "props/furniture/bed/bed_lod1.glb",
       "collision": "props/furniture/bed/collision.json",
-      "source": "original procedural v3",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        1.7400000095367432,
+        1.659999966621399,
         2.1100001335144043,
-        0.9099999666213989
+        1.0499999523162842
       ],
-      "triangles": 440,
-      "collision_volumes": 7,
-      "loot_slots": []
+      "triangles": 3532,
+      "collision_volumes": 6,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "double bed: ash frame, sage channel headboard, unmade"
     },
     {
       "id": "utility_pole",
@@ -3165,6 +3191,3346 @@
       "collision_volumes": 0,
       "loot_slots": [],
       "legacy_root": "PROP_Zipline_Cable"
+    },
+    {
+      "id": "kitchen_corner",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_corner/kitchen_corner.glb",
+      "lod1": "props/containers/kitchen_corner/kitchen_corner_lod1.glb",
+      "collision": "props/containers/kitchen_corner/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.0,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -95,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "L"
+          }
+        }
+      ],
+      "size_m": [
+        0.9659871459007263,
+        0.9588413834571838,
+        0.972000002861023
+      ],
+      "triangles": 1180,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "L corner floor unit, 0.9 x 0.9 m (back-right corner; rotate +90 for back-left)"
+    },
+    {
+      "id": "kitchen_base_1door",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_1door/kitchen_base_1door.glb",
+      "lod1": "props/containers/kitchen_base_1door/kitchen_base_1door_lod1.glb",
+      "collision": "props/containers/kitchen_base_1door/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6090384721755981,
+        0.7497891187667847,
+        0.9080725908279419
+      ],
+      "triangles": 724,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "1-door floor unit, 0.6 m, its plinth knocked loose"
+    },
+    {
+      "id": "kitchen_sink",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink/kitchen_sink.glb",
+      "lod1": "props/containers/kitchen_sink/kitchen_sink_lod1.glb",
+      "collision": "props/containers/kitchen_sink/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.9163347482681274,
+        0.7137181162834167,
+        1.2416691780090332
+      ],
+      "triangles": 3020,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+    },
+    {
+      "id": "kitchen_hob",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_hob/kitchen_hob.glb",
+      "lod1": "props/containers/kitchen_hob/kitchen_hob_lod1.glb",
+      "collision": "props/containers/kitchen_hob/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.7476298213005066,
+        1.1878615617752075
+      ],
+      "triangles": 3424,
+      "collision_volumes": 11,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "hob and oven unit, 0.6 m: ceramic cooktop, drop-down oven door, storage drawer"
+    },
+    {
+      "id": "kitchen_wall_1door",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_1door/kitchen_wall_1door.glb",
+      "lod1": "props/containers/kitchen_wall_1door/kitchen_wall_1door_lod1.glb",
+      "collision": "props/containers/kitchen_wall_1door/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6086034774780273,
+        0.48480087518692017,
+        0.75
+      ],
+      "triangles": 1668,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "1-door wall unit, 0.6 m"
+    },
+    {
+      "id": "kitchen_tall",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_tall/kitchen_tall.glb",
+      "lod1": "props/containers/kitchen_tall/kitchen_tall_lod1.glb",
+      "collision": "props/containers/kitchen_tall/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6099057197570801,
+        0.7597243189811707,
+        2.200000047683716
+      ],
+      "triangles": 2256,
+      "collision_volumes": 13,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "sage",
+      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+    },
+    {
+      "id": "fridge_freezer",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/fridge_freezer/fridge_freezer.glb",
+      "lod1": "props/containers/fridge_freezer/fridge_freezer_lod1.glb",
+      "collision": "props/containers/fridge_freezer/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6199133396148682,
+        0.8182770609855652,
+        1.850000023841858
+      ],
+      "triangles": 3080,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "sage",
+      "design": "freestanding fridge-freezer, 0.6 x 1.85 m"
+    },
+    {
+      "id": "extractor_hood",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/extractor_hood/extractor_hood.glb",
+      "lod1": "props/furniture/extractor_hood/extractor_hood_lod1.glb",
+      "collision": "props/furniture/extractor_hood/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6000000238418579,
+        0.5019999742507935,
+        1.055999994277954
+      ],
+      "triangles": 384,
+      "collision_volumes": 3,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "mount": "wall",
+      "mount_z_m": 1.55,
+      "design": "cooker hood for a 0.6 m hob, chimney to a 2.6 m ceiling"
+    },
+    {
+      "id": "worktop_end",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/worktop_end/worktop_end.glb",
+      "lod1": "props/furniture/worktop_end/worktop_end_lod1.glb",
+      "collision": "props/furniture/worktop_end/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.02500000037252903,
+        0.6200000047683716,
+        0.8999999761581421
+      ],
+      "triangles": 88,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "run end: 25 mm end panel under a worktop return"
+    },
+    {
+      "id": "kitchen_base_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_oak/kitchen_base_oak.glb",
+      "lod1": "props/containers/kitchen_base_oak/kitchen_base_oak_lod1.glb",
+      "collision": "props/containers/kitchen_base_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 13.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.9159094095230103,
+        0.7199623584747314,
+        0.9800000190734863
+      ],
+      "triangles": 2120,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+    },
+    {
+      "id": "kitchen_base_1door_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_1door_oak/kitchen_base_1door_oak.glb",
+      "lod1": "props/containers/kitchen_base_1door_oak/kitchen_base_1door_oak_lod1.glb",
+      "collision": "props/containers/kitchen_base_1door_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.6079562306404114,
+        0.7449076175689697,
+        0.9080725908279419
+      ],
+      "triangles": 968,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "1-door floor unit, 0.6 m, its plinth knocked loose"
+    },
+    {
+      "id": "kitchen_drawer_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_drawer_oak/kitchen_drawer_oak.glb",
+      "lod1": "props/containers/kitchen_drawer_oak/kitchen_drawer_oak_lod1.glb",
+      "collision": "props/containers/kitchen_drawer_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.05,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.042,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.6700000166893005,
+        0.9014999866485596
+      ],
+      "triangles": 1852,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "oak",
+      "design": "3-drawer floor unit, 0.6 m, a towel over the open top drawer"
+    },
+    {
+      "id": "kitchen_sink_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink_oak/kitchen_sink_oak.glb",
+      "lod1": "props/containers/kitchen_sink_oak/kitchen_sink_oak_lod1.glb",
+      "collision": "props/containers/kitchen_sink_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.914341151714325,
+        0.7088273763656616,
+        1.2496691942214966
+      ],
+      "triangles": 3508,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+    },
+    {
+      "id": "kitchen_hob_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_hob_oak/kitchen_hob_oak.glb",
+      "lod1": "props/containers/kitchen_hob_oak/kitchen_hob_oak_lod1.glb",
+      "collision": "props/containers/kitchen_hob_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.7455507516860962,
+        1.0829999446868896
+      ],
+      "triangles": 4724,
+      "collision_volumes": 12,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "hob and oven unit, 0.6 m: gas range cooktop, drop-down oven door, storage drawer"
+    },
+    {
+      "id": "kitchen_corner_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_corner_oak/kitchen_corner_oak.glb",
+      "lod1": "props/containers/kitchen_corner_oak/kitchen_corner_oak_lod1.glb",
+      "collision": "props/containers/kitchen_corner_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.0,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -95,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "L"
+          }
+        }
+      ],
+      "size_m": [
+        0.9659871459007263,
+        0.9588413834571838,
+        0.972000002861023
+      ],
+      "triangles": 1600,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "L corner floor unit, 0.9 x 0.9 m (back-right corner; rotate +90 for back-left)"
+    },
+    {
+      "id": "kitchen_wall_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_oak/kitchen_wall_oak.glb",
+      "lod1": "props/containers/kitchen_wall_oak/kitchen_wall_oak_lod1.glb",
+      "collision": "props/containers/kitchen_wall_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.9155187010765076,
+        0.45626166462898254,
+        0.75
+      ],
+      "triangles": 2648,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "2-door wall unit, 0.9 m"
+    },
+    {
+      "id": "kitchen_wall_1door_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_1door_oak/kitchen_wall_1door_oak.glb",
+      "lod1": "props/containers/kitchen_wall_1door_oak/kitchen_wall_1door_oak_lod1.glb",
+      "collision": "props/containers/kitchen_wall_1door_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.6075639724731445,
+        0.4799101650714874,
+        0.75
+      ],
+      "triangles": 1912,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "1-door wall unit, 0.6 m"
+    },
+    {
+      "id": "kitchen_tall_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_tall_oak/kitchen_tall_oak.glb",
+      "lod1": "props/containers/kitchen_tall_oak/kitchen_tall_oak_lod1.glb",
+      "collision": "props/containers/kitchen_tall_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        }
+      ],
+      "size_m": [
+        0.6087385416030884,
+        0.7548624873161316,
+        2.200000047683716
+      ],
+      "triangles": 2744,
+      "collision_volumes": 13,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "oak",
+      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+    },
+    {
+      "id": "fridge_freezer_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/fridge_freezer_oak/fridge_freezer_oak.glb",
+      "lod1": "props/containers/fridge_freezer_oak/fridge_freezer_oak_lod1.glb",
+      "collision": "props/containers/fridge_freezer_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6201212406158447,
+        0.8192552328109741,
+        1.850000023841858
+      ],
+      "triangles": 3080,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "oak",
+      "design": "freestanding fridge-freezer, 0.6 x 1.85 m, rounded retro clay"
+    },
+    {
+      "id": "extractor_hood_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/extractor_hood_oak/extractor_hood_oak.glb",
+      "lod1": "props/furniture/extractor_hood_oak/extractor_hood_oak_lod1.glb",
+      "collision": "props/furniture/extractor_hood_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7400000095367432,
+        0.5699999928474426,
+        1.055999994277954
+      ],
+      "triangles": 416,
+      "collision_volumes": 3,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "mount": "wall",
+      "mount_z_m": 1.55,
+      "design": "cooker hood for a 0.6 m hob, chimney to a 2.6 m ceiling"
+    },
+    {
+      "id": "worktop_end_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/worktop_end_oak/worktop_end_oak.glb",
+      "lod1": "props/furniture/worktop_end_oak/worktop_end_oak_lod1.glb",
+      "collision": "props/furniture/worktop_end_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.02500000037252903,
+        0.6200000047683716,
+        0.8999999761581421
+      ],
+      "triangles": 88,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "run end: 25 mm end panel under a worktop return"
+    },
+    {
+      "id": "kitchen_base_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_slate/kitchen_base_slate.glb",
+      "lod1": "props/containers/kitchen_base_slate/kitchen_base_slate_lod1.glb",
+      "collision": "props/containers/kitchen_base_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 13.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.916775107383728,
+        0.7219071388244629,
+        0.9800000190734863
+      ],
+      "triangles": 1632,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "2-door floor unit, 0.9 m, worktop at 0.90 m"
+    },
+    {
+      "id": "kitchen_base_1door_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_base_1door_slate/kitchen_base_1door_slate.glb",
+      "lod1": "props/containers/kitchen_base_1door_slate/kitchen_base_1door_slate_lod1.glb",
+      "collision": "props/containers/kitchen_base_1door_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.608389139175415,
+        0.7468602657318115,
+        0.9080725908279419
+      ],
+      "triangles": 724,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "1-door floor unit, 0.6 m, its plinth knocked loose"
+    },
+    {
+      "id": "kitchen_drawer_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_drawer_slate/kitchen_drawer_slate.glb",
+      "lod1": "props/containers/kitchen_drawer_slate/kitchen_drawer_slate_lod1.glb",
+      "collision": "props/containers/kitchen_drawer_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.05,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.042,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.6000000238418579,
+        0.6690000295639038,
+        0.9014999866485596
+      ],
+      "triangles": 1192,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "slate",
+      "design": "3-drawer floor unit, 0.6 m, a towel over the open top drawer"
+    },
+    {
+      "id": "kitchen_sink_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_sink_slate/kitchen_sink_slate.glb",
+      "lod1": "props/containers/kitchen_sink_slate/kitchen_sink_slate_lod1.glb",
+      "collision": "props/containers/kitchen_sink_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.9151386022567749,
+        0.7107836604118347,
+        1.2416691780090332
+      ],
+      "triangles": 3020,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "sink unit, 0.9 m: bowl, drainer, swan-neck tap, trap inside, plates left in the bowl"
+    },
+    {
+      "id": "kitchen_hob_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_hob_slate/kitchen_hob_slate.glb",
+      "lod1": "props/containers/kitchen_hob_slate/kitchen_hob_slate_lod1.glb",
+      "collision": "props/containers/kitchen_hob_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "X",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 90,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.44079999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.7025789022445679,
+        0.743471622467041,
+        1.0000782012939453
+      ],
+      "triangles": 4376,
+      "collision_volumes": 11,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "hob and oven unit, 0.6 m: gas pro cooktop, drop-down oven door, storage drawer"
+    },
+    {
+      "id": "kitchen_corner_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_corner_slate/kitchen_corner_slate.glb",
+      "lod1": "props/containers/kitchen_corner_slate/kitchen_corner_slate_lod1.glb",
+      "collision": "props/containers/kitchen_corner_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12.0,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -95,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "L"
+          }
+        }
+      ],
+      "size_m": [
+        0.9659871459007263,
+        0.9588413834571838,
+        0.972000002861023
+      ],
+      "triangles": 1180,
+      "collision_volumes": 16,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "L corner floor unit, 0.9 x 0.9 m (back-right corner; rotate +90 for back-left)"
+    },
+    {
+      "id": "kitchen_wall_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_slate/kitchen_wall_slate.glb",
+      "lod1": "props/containers/kitchen_wall_slate/kitchen_wall_slate_lod1.glb",
+      "collision": "props/containers/kitchen_wall_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        }
+      ],
+      "size_m": [
+        0.9163673520088196,
+        0.45821040868759155,
+        0.75
+      ],
+      "triangles": 2448,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "2-door wall unit, 0.9 m, black-framed glass doors"
+    },
+    {
+      "id": "kitchen_wall_1door_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_wall_1door_slate/kitchen_wall_1door_slate.glb",
+      "lod1": "props/containers/kitchen_wall_1door_slate/kitchen_wall_1door_slate_lod1.glb",
+      "collision": "props/containers/kitchen_wall_1door_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "glass"
+          }
+        }
+      ],
+      "size_m": [
+        0.6079797744750977,
+        0.4818664789199829,
+        0.75
+      ],
+      "triangles": 1812,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "mount": "wall",
+      "mount_z_m": 1.45,
+      "design": "1-door wall unit, 0.6 m, black-framed glass door"
+    },
+    {
+      "id": "kitchen_tall_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/kitchen_tall_slate/kitchen_tall_slate.glb",
+      "lod1": "props/containers/kitchen_tall_slate/kitchen_tall_slate_lod1.glb",
+      "collision": "props/containers/kitchen_tall_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6092053651809692,
+        0.7568072080612183,
+        2.200000047683716
+      ],
+      "triangles": 2256,
+      "collision_volumes": 13,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "slate",
+      "design": "tall larder unit, 0.6 x 2.2 m, two doors, stocked shelves"
+    },
+    {
+      "id": "fridge_freezer_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "kitchen_cabinet"
+      ],
+      "glb": "props/containers/fridge_freezer_slate/fridge_freezer_slate.glb",
+      "lod1": "props/containers/fridge_freezer_slate/fridge_freezer_slate_lod1.glb",
+      "collision": "props/containers/fridge_freezer_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6199133396148682,
+        0.8182770609855652,
+        1.850000023841858
+      ],
+      "triangles": 3080,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "freestanding fridge-freezer, 0.6 x 1.85 m"
+    },
+    {
+      "id": "extractor_hood_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/extractor_hood_slate/extractor_hood_slate.glb",
+      "lod1": "props/furniture/extractor_hood_slate/extractor_hood_slate_lod1.glb",
+      "collision": "props/furniture/extractor_hood_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6079999804496765,
+        0.5040000081062317,
+        1.055999994277954
+      ],
+      "triangles": 372,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "mount": "wall",
+      "mount_z_m": 1.55,
+      "design": "cooker hood for a 0.6 m hob, chimney to a 2.6 m ceiling"
+    },
+    {
+      "id": "worktop_end_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/worktop_end_slate/worktop_end_slate.glb",
+      "lod1": "props/furniture/worktop_end_slate/worktop_end_slate_lod1.glb",
+      "collision": "props/furniture/worktop_end_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.02500000037252903,
+        0.6200000047683716,
+        0.8999999761581421
+      ],
+      "triangles": 88,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "run end: 25 mm end panel under a worktop return"
+    },
+    {
+      "id": "dining_chair_sage",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/dining_chair_sage/dining_chair_sage.glb",
+      "lod1": "props/furniture/dining_chair_sage/dining_chair_sage_lod1.glb",
+      "collision": "props/furniture/dining_chair_sage/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.4399999976158142,
+        0.45487821102142334,
+        0.8226965069770813
+      ],
+      "triangles": 896,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "ash chair with a sage-grey seat and a curved back rail"
+    },
+    {
+      "id": "dining_table_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/dining_table_oak/dining_table_oak.glb",
+      "lod1": "props/furniture/dining_table_oak/dining_table_oak_lod1.glb",
+      "collision": "props/furniture/dining_table_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7999999523162842,
+        0.9100000262260437,
+        0.8970000147819519
+      ],
+      "triangles": 1872,
+      "collision_volumes": 7,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "farmhouse table: oak top with breadboard ends on a cream turned-leg base, 1.8 x 0.9 m"
+    },
+    {
+      "id": "dining_table_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/dining_table_slate/dining_table_slate.glb",
+      "lod1": "props/furniture/dining_table_slate/dining_table_slate_lod1.glb",
+      "collision": "props/furniture/dining_table_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0,
+        0.8999999761581421,
+        1.059999942779541
+      ],
+      "triangles": 1164,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "walnut top on black steel U-frames, 2.0 x 0.9 m"
+    },
+    {
+      "id": "dining_chair_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/dining_chair_slate/dining_chair_slate.glb",
+      "lod1": "props/furniture/dining_chair_slate/dining_chair_slate_lod1.glb",
+      "collision": "props/furniture/dining_chair_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.41999998688697815,
+        0.4156036078929901,
+        0.800000011920929
+      ],
+      "triangles": 940,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "black square-tube chair, cognac leather seat and back sling"
+    },
+    {
+      "id": "rug",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/rug/rug.glb",
+      "lod1": "props/furniture/rug/rug_lod1.glb",
+      "collision": "props/furniture/rug/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7692999839782715,
+        1.4000108242034912,
+        0.018600061535835266
+      ],
+      "triangles": 2828,
+      "collision_volumes": 0,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "2.0 x 1.4 m rug, one corner folded"
+    },
+    {
+      "id": "media_unit",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/media_unit/media_unit.glb",
+      "lod1": "props/furniture/media_unit/media_unit_lod1.glb",
+      "collision": "props/furniture/media_unit/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.6200000047683716,
+        0.4620000123977661,
+        1.1799999475479126
+      ],
+      "triangles": 1268,
+      "collision_volumes": 7,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "sage media unit on ash legs, open middle shelf, cracked flat TV"
+    },
+    {
+      "id": "sofa_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/sofa_oak/sofa_oak.glb",
+      "lod1": "props/furniture/sofa_oak/sofa_oak_lod1.glb",
+      "collision": "props/furniture/sofa_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.2350001335144043,
+        1.022127389907837,
+        0.8975886702537537
+      ],
+      "triangles": 2208,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "clay three-seater, oak bun feet, throw and cushions"
+    },
+    {
+      "id": "armchair_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/armchair_oak/armchair_oak.glb",
+      "lod1": "props/furniture/armchair_oak/armchair_oak_lod1.glb",
+      "collision": "props/furniture/armchair_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7749999761581421,
+        0.8405547142028809,
+        0.8350754976272583
+      ],
+      "triangles": 1024,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "exposed oak frame armchair with cushions"
+    },
+    {
+      "id": "rug_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/rug_oak/rug_oak.glb",
+      "lod1": "props/furniture/rug_oak/rug_oak_lod1.glb",
+      "collision": "props/furniture/rug_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7692999839782715,
+        1.4000245332717896,
+        0.018600061535835266
+      ],
+      "triangles": 2828,
+      "collision_volumes": 0,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "2.0 x 1.4 m kilim-style rug"
+    },
+    {
+      "id": "sofa_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/sofa_slate/sofa_slate.glb",
+      "lod1": "props/furniture/sofa_slate/sofa_slate_lod1.glb",
+      "collision": "props/furniture/sofa_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0999999046325684,
+        1.0893607139587402,
+        0.8168298006057739
+      ],
+      "triangles": 2040,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "cognac leather sofa on a steel sled base, one cushion slashed"
+    },
+    {
+      "id": "armchair_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/armchair_slate/armchair_slate.glb",
+      "lod1": "props/furniture/armchair_slate/armchair_slate_lod1.glb",
+      "collision": "props/furniture/armchair_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7324379682540894,
+        0.8458682298660278,
+        0.7956476807594299
+      ],
+      "triangles": 1144,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "steel tube sling chair in cognac leather"
+    },
+    {
+      "id": "rug_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/rug_slate/rug_slate.glb",
+      "lod1": "props/furniture/rug_slate/rug_slate_lod1.glb",
+      "collision": "props/furniture/rug_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.9693000316619873,
+        1.6000351905822754,
+        0.018600070849061012
+      ],
+      "triangles": 2828,
+      "collision_volumes": 0,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "2.2 x 1.6 m striped rug"
+    },
+    {
+      "id": "media_unit_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/media_unit_slate/media_unit_slate.glb",
+      "lod1": "props/furniture/media_unit_slate/media_unit_slate_lod1.glb",
+      "collision": "props/furniture/media_unit_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.8200000524520874,
+        0.49000000953674316,
+        1.2580000162124634
+      ],
+      "triangles": 3516,
+      "collision_volumes": 8,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "walnut fluted media unit on a steel frame, cracked flat TV, toppled speaker"
+    },
+    {
+      "id": "bed_single",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bed_single/bed_single.glb",
+      "lod1": "props/furniture/bed_single/bed_single_lod1.glb",
+      "collision": "props/furniture/bed_single/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.0594520568847656,
+        2.1100001335144043,
+        1.0499999523162842
+      ],
+      "triangles": 2108,
+      "collision_volumes": 6,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "single bed, made"
+    },
+    {
+      "id": "kids_bed",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/kids_bed/kids_bed.glb",
+      "lod1": "props/furniture/kids_bed/kids_bed_lod1.glb",
+      "collision": "props/furniture/kids_bed/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.846880316734314,
+        1.5299999713897705,
+        1.6200000047683716
+      ],
+      "triangles": 2376,
+      "collision_volumes": 13,
+      "loot_slots": [],
+      "furniture_set": "sage",
+      "design": "kids' house-frame bed with a guard rail and a teddy"
+    },
+    {
+      "id": "bed_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bed_oak/bed_oak.glb",
+      "lod1": "props/furniture/bed_oak/bed_oak_lod1.glb",
+      "collision": "props/furniture/bed_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.6700000762939453,
+        2.1700000762939453,
+        1.065000057220459
+      ],
+      "triangles": 4704,
+      "collision_volumes": 10,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "oak double bed with slatted ends, made, a knitted throw"
+    },
+    {
+      "id": "bed_single_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bed_single_oak/bed_single_oak.glb",
+      "lod1": "props/furniture/bed_single_oak/bed_single_oak_lod1.glb",
+      "collision": "props/furniture/bed_single_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.0700000524520874,
+        2.1700000762939453,
+        1.065000057220459
+      ],
+      "triangles": 2864,
+      "collision_volumes": 10,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "oak single bed, unmade"
+    },
+    {
+      "id": "bunk_bed_oak",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bunk_bed_oak/bunk_bed_oak.glb",
+      "lod1": "props/furniture/bunk_bed_oak/bunk_bed_oak_lod1.glb",
+      "collision": "props/furniture/bunk_bed_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.059999942779541,
+        2.1600003242492676,
+        1.6749999523162842
+      ],
+      "triangles": 3696,
+      "collision_volumes": 20,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "oak bunk bed, ladder rungs at the foot"
+    },
+    {
+      "id": "wardrobe_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/wardrobe_oak/wardrobe_oak.glb",
+      "lod1": "props/containers/wardrobe_oak/wardrobe_oak_lod1.glb",
+      "collision": "props/containers/wardrobe_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "shaker"
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.43999999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        1.2699999809265137,
+        0.7909786701202393,
+        2.0199999809265137
+      ],
+      "triangles": 2712,
+      "collision_volumes": 11,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ],
+      "furniture_set": "oak",
+      "design": "oak wardrobe with cream shaker doors, a cornice and a drawer"
+    },
+    {
+      "id": "dresser_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/dresser_oak/dresser_oak.glb",
+      "lod1": "props/containers/dresser_oak/dresser_oak_lod1.glb",
+      "collision": "props/containers/dresser_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.35200000000000004,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.35200000000000004,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.35200000000000004,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_3",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.036,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.35200000000000004,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        1.0299999713897705,
+        0.5981320738792419,
+        1.0479999780654907
+      ],
+      "triangles": 2792,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3"
+      ],
+      "furniture_set": "oak",
+      "design": "oak chest: two small and two long drawers on bun feet"
+    },
+    {
+      "id": "nightstand_oak",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/nightstand_oak/nightstand_oak.glb",
+      "lod1": "props/containers/nightstand_oak/nightstand_oak_lod1.glb",
+      "collision": "props/containers/nightstand_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.037,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.28800000000000003,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.47999998927116394,
+        0.49300000071525574,
+        0.6950000524520874
+      ],
+      "triangles": 1088,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "furniture_set": "oak",
+      "design": "oak nightstand: a drawer over an open shelf"
+    },
+    {
+      "id": "bed_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bed_slate/bed_slate.glb",
+      "lod1": "props/furniture/bed_slate/bed_slate_lod1.glb",
+      "collision": "props/furniture/bed_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7200000286102295,
+        2.1100001335144043,
+        1.149999976158142
+      ],
+      "triangles": 2800,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "walnut platform bed, cognac leather channel headboard, unmade"
+    },
+    {
+      "id": "bed_single_slate",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bed_single_slate/bed_single_slate.glb",
+      "lod1": "props/furniture/bed_single_slate/bed_single_slate_lod1.glb",
+      "collision": "props/furniture/bed_single_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.059457778930664,
+        2.0920000076293945,
+        0.949999988079071
+      ],
+      "triangles": 2464,
+      "collision_volumes": 10,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "black steel tube single bed"
+    },
+    {
+      "id": "wardrobe_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/wardrobe_slate/wardrobe_slate.glb",
+      "lod1": "props/containers/wardrobe_slate/wardrobe_slate_lod1.glb",
+      "collision": "props/containers/wardrobe_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -11.5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        1.2200000286102295,
+        0.8108505010604858,
+        2.125
+      ],
+      "triangles": 1868,
+      "collision_volumes": 12,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "slate",
+      "design": "slate wardrobe on black steel legs, long black bars"
+    },
+    {
+      "id": "dresser_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/dresser_slate/dresser_slate.glb",
+      "lod1": "props/containers/dresser_slate/dresser_slate_lod1.glb",
+      "collision": "props/containers/dresser_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.036,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.3360000000000001,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.047,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.3360000000000001,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.034,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.3360000000000001,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_3",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.043,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.3360000000000001,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        1.2300000190734863,
+        0.562000036239624,
+        1.100000023841858
+      ],
+      "triangles": 2028,
+      "collision_volumes": 15,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3"
+      ],
+      "furniture_set": "slate",
+      "design": "walnut four-drawer chest on a black steel frame with a low shelf"
+    },
+    {
+      "id": "nightstand_slate",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "dresser"
+      ],
+      "glb": "props/containers/nightstand_slate/nightstand_slate.glb",
+      "lod1": "props/containers/nightstand_slate/nightstand_slate_lod1.glb",
+      "collision": "props/containers/nightstand_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.039,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.272,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.47999998927116394,
+        0.4739999771118164,
+        0.6299999952316284
+      ],
+      "triangles": 1128,
+      "collision_volumes": 11,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "furniture_set": "slate",
+      "design": "walnut drawer on a black steel frame with a low shelf"
+    },
+    {
+      "id": "toilet",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/toilet/toilet.glb",
+      "lod1": "props/furniture/toilet/toilet_lod1.glb",
+      "collision": "props/furniture/toilet/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.42422452569007874,
+        0.7367516756057739,
+        0.9021314382553101
+      ],
+      "triangles": 1356,
+      "collision_volumes": 3,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "close-coupled toilet, lid up"
+    },
+    {
+      "id": "vanity_basin",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "medical"
+      ],
+      "glb": "props/containers/vanity_basin/vanity_basin.glb",
+      "lod1": "props/containers/vanity_basin/vanity_basin_lod1.glb",
+      "collision": "props/containers/vanity_basin/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": 11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 100,
+            "closed_rotation_deg": 0,
+            "style": "slab"
+          }
+        }
+      ],
+      "size_m": [
+        0.6200000047683716,
+        0.552531361579895,
+        1.212134838104248
+      ],
+      "triangles": 1448,
+      "collision_volumes": 11,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "furniture_set": "shared",
+      "design": "cream vanity with an ash top and a vessel basin"
+    },
+    {
+      "id": "bath",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/bath/bath.glb",
+      "lod1": "props/furniture/bath/bath_lod1.glb",
+      "collision": "props/furniture/bath/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.75600004196167,
+        0.8489854335784912,
+        1.9500000476837158
+      ],
+      "triangles": 1756,
+      "collision_volumes": 10,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "built-in bath in a tiled alcove, glass screen, riser shower"
+    },
+    {
+      "id": "shower",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3"
+      ],
+      "glb": "props/furniture/shower/shower.glb",
+      "lod1": "props/furniture/shower/shower_lod1.glb",
+      "collision": "props/furniture/shower/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.9259999394416809,
+        0.9259999394416809,
+        2.0
+      ],
+      "triangles": 1280,
+      "collision_volumes": 9,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "0.9 m shower cubicle, tiled walls, door left open"
+    },
+    {
+      "id": "pendant_dome",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/pendant_dome/pendant_dome.glb",
+      "lod1": "props/lighting/pendant_dome/pendant_dome_lod1.glb",
+      "collision": "props/lighting/pendant_dome/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.42399999499320984,
+        0.42399999499320984,
+        0.6399999856948853
+      ],
+      "triangles": 1312,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "ceiling",
+      "design": "dome pendant (sage), shade bottom 0.64 m below the ceiling",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.55
+          ],
+          "source_watts": 45.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 7.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "wall_sconce",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/wall_sconce/wall_sconce.glb",
+      "lod1": "props/lighting/wall_sconce/wall_sconce_lod1.glb",
+      "collision": "props/lighting/wall_sconce/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.12399999797344208,
+        0.22200000286102295,
+        0.1899999976158142
+      ],
+      "triangles": 744,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "wall",
+      "mount_z_m": 1.65,
+      "design": "up-and-down wall sconce (sage)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            -0.16,
+            0.12
+          ],
+          "source_watts": 20.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 5.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "floor_lamp",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/floor_lamp/floor_lamp.glb",
+      "lod1": "props/lighting/floor_lamp/floor_lamp_lod1.glb",
+      "collision": "props/lighting/floor_lamp/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.4519999921321869,
+        0.4519999921321869,
+        1.5199999809265137
+      ],
+      "triangles": 944,
+      "collision_volumes": 3,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "floor lamp with a drum shade (sage)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            1.46
+          ],
+          "source_watts": 30.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 6.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "table_lamp",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/table_lamp/table_lamp.glb",
+      "lod1": "props/lighting/table_lamp/table_lamp_lod1.glb",
+      "collision": "props/lighting/table_lamp/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3479999899864197,
+        0.3479999899864197,
+        0.5799999833106995
+      ],
+      "triangles": 908,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "table lamp (sage)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            0.44
+          ],
+          "source_watts": 18.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 4.5,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "pendant_dome_oak",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/pendant_dome_oak/pendant_dome_oak.glb",
+      "lod1": "props/lighting/pendant_dome_oak/pendant_dome_oak_lod1.glb",
+      "collision": "props/lighting/pendant_dome_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.42399999499320984,
+        0.42399999499320984,
+        0.6399999856948853
+      ],
+      "triangles": 1312,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "mount": "ceiling",
+      "design": "dome pendant (oak), shade bottom 0.64 m below the ceiling",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.55
+          ],
+          "source_watts": 45.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 7.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "wall_sconce_oak",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/wall_sconce_oak/wall_sconce_oak.glb",
+      "lod1": "props/lighting/wall_sconce_oak/wall_sconce_oak_lod1.glb",
+      "collision": "props/lighting/wall_sconce_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.12399999797344208,
+        0.22200000286102295,
+        0.1899999976158142
+      ],
+      "triangles": 744,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "mount": "wall",
+      "mount_z_m": 1.65,
+      "design": "up-and-down wall sconce (oak)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            -0.16,
+            0.12
+          ],
+          "source_watts": 20.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 5.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "floor_lamp_oak",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/floor_lamp_oak/floor_lamp_oak.glb",
+      "lod1": "props/lighting/floor_lamp_oak/floor_lamp_oak_lod1.glb",
+      "collision": "props/lighting/floor_lamp_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.48877501487731934,
+        0.49383729696273804,
+        1.525410532951355
+      ],
+      "triangles": 904,
+      "collision_volumes": 5,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "floor lamp with a drum shade (oak), oak tripod",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            1.46
+          ],
+          "source_watts": 30.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 6.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "table_lamp_oak",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/table_lamp_oak/table_lamp_oak.glb",
+      "lod1": "props/lighting/table_lamp_oak/table_lamp_oak_lod1.glb",
+      "collision": "props/lighting/table_lamp_oak/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3479999899864197,
+        0.3479999899864197,
+        0.5799999833106995
+      ],
+      "triangles": 908,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "oak",
+      "design": "table lamp (oak)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            0.44
+          ],
+          "source_watts": 18.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 4.5,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "pendant_dome_slate",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/pendant_dome_slate/pendant_dome_slate.glb",
+      "lod1": "props/lighting/pendant_dome_slate/pendant_dome_slate_lod1.glb",
+      "collision": "props/lighting/pendant_dome_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.42399999499320984,
+        0.42399999499320984,
+        0.6399999856948853
+      ],
+      "triangles": 1312,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "mount": "ceiling",
+      "design": "dome pendant (slate), shade bottom 0.64 m below the ceiling",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.55
+          ],
+          "source_watts": 45.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 7.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "wall_sconce_slate",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/wall_sconce_slate/wall_sconce_slate.glb",
+      "lod1": "props/lighting/wall_sconce_slate/wall_sconce_slate_lod1.glb",
+      "collision": "props/lighting/wall_sconce_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.12399999797344208,
+        0.22200000286102295,
+        0.1899999976158142
+      ],
+      "triangles": 744,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "mount": "wall",
+      "mount_z_m": 1.65,
+      "design": "up-and-down wall sconce (slate)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            -0.16,
+            0.12
+          ],
+          "source_watts": 20.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 5.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "floor_lamp_slate",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/floor_lamp_slate/floor_lamp_slate.glb",
+      "lod1": "props/lighting/floor_lamp_slate/floor_lamp_slate_lod1.glb",
+      "collision": "props/lighting/floor_lamp_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.4519999921321869,
+        0.4519999921321869,
+        1.5199999809265137
+      ],
+      "triangles": 944,
+      "collision_volumes": 3,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "floor lamp with a drum shade (slate)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            1.46
+          ],
+          "source_watts": 30.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 6.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "table_lamp_slate",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/table_lamp_slate/table_lamp_slate.glb",
+      "lod1": "props/lighting/table_lamp_slate/table_lamp_slate_lod1.glb",
+      "collision": "props/lighting/table_lamp_slate/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3479999899864197,
+        0.3479999899864197,
+        0.5799999833106995
+      ],
+      "triangles": 756,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "slate",
+      "design": "table lamp (slate)",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            0.44
+          ],
+          "source_watts": 18.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 4.5,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "pendant_cage",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/pendant_cage/pendant_cage.glb",
+      "lod1": "props/lighting/pendant_cage/pendant_cage_lod1.glb",
+      "collision": "props/lighting/pendant_cage/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.17599999904632568,
+        0.17599999904632568,
+        0.6123901605606079
+      ],
+      "triangles": 1180,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "ceiling",
+      "design": "black cage pendant, exposed bulb",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "source_watts": 40.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 6.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "flush_light",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/flush_light/flush_light.glb",
+      "lod1": "props/lighting/flush_light/flush_light_lod1.glb",
+      "collision": "props/lighting/flush_light/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3440000116825104,
+        0.3440000116825104,
+        0.09600000083446503
+      ],
+      "triangles": 392,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "ceiling",
+      "design": "round flush ceiling light, opal dome",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.12
+          ],
+          "source_watts": 50.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 7.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "desk_lamp",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/desk_lamp/desk_lamp.glb",
+      "lod1": "props/lighting/desk_lamp/desk_lamp_lod1.glb",
+      "collision": "props/lighting/desk_lamp/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.17000000178813934,
+        0.5736121535301208,
+        0.4350000023841858
+      ],
+      "triangles": 688,
+      "collision_volumes": 4,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "design": "articulated desk lamp, clay",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            -0.4,
+            0.3334
+          ],
+          "source_watts": 12.0,
+          "color": [
+            1.0,
+            0.8,
+            0.58
+          ],
+          "range_m": 3.5,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "wall_lantern",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/wall_lantern/wall_lantern.glb",
+      "lod1": "props/lighting/wall_lantern/wall_lantern_lod1.glb",
+      "collision": "props/lighting/wall_lantern/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.19601382315158844,
+        0.22800691425800323,
+        0.3499999940395355
+      ],
+      "triangles": 680,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "wall",
+      "mount_z_m": 1.75,
+      "design": "outdoor wall lantern, frosted panes",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            -0.13,
+            0.12
+          ],
+          "source_watts": 30.0,
+          "color": [
+            1.0,
+            0.84,
+            0.64
+          ],
+          "range_m": 8.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
+    },
+    {
+      "id": "led_panel",
+      "category": "lighting",
+      "tags": [
+        "lighting",
+        "showhome_v3"
+      ],
+      "glb": "props/lighting/led_panel/led_panel.glb",
+      "lod1": "props/lighting/led_panel/led_panel_lod1.glb",
+      "collision": "props/lighting/led_panel/collision.json",
+      "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2000000476837158,
+        0.31199997663497925,
+        0.04800000041723251
+      ],
+      "triangles": 264,
+      "collision_volumes": 1,
+      "loot_slots": [],
+      "furniture_set": "shared",
+      "mount": "ceiling",
+      "design": "1.2 x 0.3 m garage LED panel",
+      "lights": [
+        {
+          "name": "LIGHT_0",
+          "type": "point",
+          "position": [
+            0.0,
+            0.0,
+            -0.12
+          ],
+          "source_watts": 110.0,
+          "color": [
+            1.0,
+            0.92,
+            0.8
+          ],
+          "range_m": 10.0,
+          "shadows": false,
+          "export": "KHR_lights_punctual"
+        }
+      ]
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
