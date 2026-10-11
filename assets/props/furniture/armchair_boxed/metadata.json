@@ -3,21 +3,20 @@
   "category": "furniture",
   "tags": [
     "furniture",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/furniture/armchair_boxed/armchair_boxed.glb",
   "lod1": "props/furniture/armchair_boxed/armchair_boxed_lod1.glb",
   "collision": "props/furniture/armchair_boxed/collision.json",
-  "source": "original assets/maps/showhome procedural Armchair",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Armchair block",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    1.2000000476837158,
-    1.2000000476837158,
-    0.8009999990463257
+    0.994964063167572,
+    0.8799999952316284,
+    0.8929129838943481
   ],
-  "triangles": 880,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_Armchair"
+  "triangles": 860,
+  "collision_volumes": 4,
+  "loot_slots": []
 }

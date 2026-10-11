@@ -84,6 +84,11 @@ LEGACY = {
     'Workbench': ('workbench', 'furniture', 'wood_thick'),
     'Zipline_Cable': ('zipline_cable', 'utilities', None),
 }
+# Rebuilt as real library props on 2026-10-11 (prop audit REBUILD list): assets/props/rebuilds/build_rebuilds.py builds
+# them now, so this import skips them and does not overwrite them with the old blocks.
+REBUILT = {'parcel_hub', 'shed_clay', 'shed_sage', 'kitchen_island', 'workbench', 'chest_of_drawers', 'garage_shelving',
+           'model_table', 'armchair_boxed', 'bin_store', 'rain_tank', 'shuttle_stop', 'picket_fence_1m',
+           'picket_fence_2m', 'picket_run_5m', 'picket_run_10m'}
 # A brush look overrides the prop's default phys where it says what it is.
 LOOK_PHYS = {'Metal': 'metal_heavy', 'Vehicle': 'sheet_metal', 'Hedge': 'foliage_dense', 'Fence': 'wood_thin',
              'Floor': 'concrete', 'Roof': None, 'Wall': None, 'Prop': None}
@@ -209,6 +214,9 @@ def main():
         PROPS_GLB = Path(sys.argv[sys.argv.index('--source') + 1]).resolve()
     for old, (pid, category, phys) in LEGACY.items():
         if only and old not in only and pid not in only:
+            continue
+        if pid in REBUILT:
+            print('SKIP_REBUILT', pid, '(assets/props/rebuilds/build_rebuilds.py)', flush=True)
             continue
         build(old, pid, category, phys)
     p = ROOT / 'assets/props/catalog.json'

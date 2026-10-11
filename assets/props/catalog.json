@@ -723,28 +723,28 @@
       "glb": "props/containers/backpack/backpack.glb",
       "lod1": "props/containers/backpack/backpack_lod1.glb",
       "collision": "props/containers/backpack/collision.json",
-      "source": "original procedural v3",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (backpack, Krea2 seed pick in _trellis/inputs), rebuilt 2026-10-11; lid cut and lined procedurally, assets/props/containers/backpack/build_backpack.py",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_LID_Flap",
           "properties": {
             "axis": "X",
-            "ajar": -28,
+            "ajar": -30,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": -120,
+            "min_deg": -100,
             "max_deg": 0,
             "closed_rotation_deg": 0
           }
         }
       ],
       "size_m": [
-        0.3400000035762787,
-        0.2814745604991913,
-        0.5827629566192627
+        0.3358915448188782,
+        0.386200487613678,
+        0.5914623737335205
       ],
-      "triangles": 1124,
+      "triangles": 1480,
       "collision_volumes": 5,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -761,28 +761,28 @@
       "glb": "props/containers/duffel_bag/duffel_bag.glb",
       "lod1": "props/containers/duffel_bag/duffel_bag_lod1.glb",
       "collision": "props/containers/duffel_bag/collision.json",
-      "source": "original procedural v3",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (duffel, Krea2 seed pick in _trellis/inputs), rebuilt 2026-10-11; lid cut and lined procedurally, assets/props/containers/duffel_bag/build_duffel_bag.py",
       "licence": "project original",
       "openable_parts": [
         {
           "name": "OPEN_LID_Flap",
           "properties": {
             "axis": "X",
-            "ajar": -28,
+            "ajar": -25,
             "pose": "ajar",
             "pose_unit": "degrees",
-            "min_deg": -120,
+            "min_deg": -100,
             "max_deg": 0,
             "closed_rotation_deg": 0
           }
         }
       ],
       "size_m": [
-        0.7860000133514404,
-        0.3400000035762787,
-        0.4583956003189087
+        0.6786994338035583,
+        0.47282543778419495,
+        0.4312061667442322
       ],
-      "triangles": 1080,
+      "triangles": 1482,
       "collision_volumes": 5,
       "loot_slots": [
         "LOOT_SLOT_0"
@@ -1886,46 +1886,44 @@
       "category": "furniture",
       "tags": [
         "furniture",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/furniture/armchair_boxed/armchair_boxed.glb",
       "lod1": "props/furniture/armchair_boxed/armchair_boxed_lod1.glb",
       "collision": "props/furniture/armchair_boxed/collision.json",
-      "source": "original assets/maps/showhome procedural Armchair",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Armchair block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        1.2000000476837158,
-        1.2000000476837158,
-        0.8009999990463257
+        0.994964063167572,
+        0.8799999952316284,
+        0.8929129838943481
       ],
-      "triangles": 880,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Armchair"
+      "triangles": 860,
+      "collision_volumes": 4,
+      "loot_slots": []
     },
     {
       "id": "bin_store",
       "category": "utilities",
       "tags": [
         "utilities",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/utilities/bin_store/bin_store.glb",
       "lod1": "props/utilities/bin_store/bin_store_lod1.glb",
       "collision": "props/utilities/bin_store/collision.json",
-      "source": "original assets/maps/showhome procedural BinStore",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural BinStore block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        3.0159997940063477,
-        6.0,
-        2.200000047683716
+        2.450000286102295,
+        1.6523103713989258,
+        2.0702786445617676
       ],
-      "triangles": 388,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_BinStore"
+      "triangles": 4296,
+      "collision_volumes": 39,
+      "loot_slots": []
     },
     {
       "id": "box_small",
@@ -2182,26 +2180,92 @@
     },
     {
       "id": "chest_of_drawers",
-      "category": "furniture",
+      "category": "containers",
       "tags": [
-        "furniture",
-        "showhome_legacy"
+        "containers",
+        "showhome_v3",
+        "dresser"
       ],
-      "glb": "props/furniture/chest_of_drawers/chest_of_drawers.glb",
-      "lod1": "props/furniture/chest_of_drawers/chest_of_drawers_lod1.glb",
-      "collision": "props/furniture/chest_of_drawers/collision.json",
-      "source": "original assets/maps/showhome procedural Dresser",
+      "glb": "props/containers/chest_of_drawers/chest_of_drawers.glb",
+      "lod1": "props/containers/chest_of_drawers/chest_of_drawers_lod1.glb",
+      "collision": "props/containers/chest_of_drawers/collision.json",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Dresser block",
       "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        0.6150000095367432,
-        2.0,
-        1.2000000476837158
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33999999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33999999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33999999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_3",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.33999999999999997,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
       ],
-      "triangles": 652,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Dresser"
+      "size_m": [
+        0.9300000071525574,
+        0.5860000252723694,
+        1.1600000858306885
+      ],
+      "triangles": 2248,
+      "collision_volumes": 25,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3"
+      ]
     },
     {
       "id": "picket_gate_1m",
@@ -2231,46 +2295,44 @@
       "category": "fences",
       "tags": [
         "fences",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/fences/picket_fence_1m/picket_fence_1m.glb",
       "lod1": "props/fences/picket_fence_1m/picket_fence_1m_lod1.glb",
       "collision": "props/fences/picket_fence_1m/collision.json",
-      "source": "original assets/maps/showhome procedural Fence_Picket_1m",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Fence_Picket_1m block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.30000001192092896,
-        1.0,
-        1.2000000476837158
+        1.0160000324249268,
+        0.0860000029206276,
+        1.2279999256134033
       ],
-      "triangles": 1020,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Fence_Picket_1m"
+      "triangles": 656,
+      "collision_volumes": 11,
+      "loot_slots": []
     },
     {
       "id": "picket_fence_2m",
       "category": "fences",
       "tags": [
         "fences",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/fences/picket_fence_2m/picket_fence_2m.glb",
       "lod1": "props/fences/picket_fence_2m/picket_fence_2m_lod1.glb",
       "collision": "props/fences/picket_fence_2m/collision.json",
-      "source": "original assets/maps/showhome procedural Fence_Picket_2m",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Fence_Picket_2m block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.30000001192092896,
-        2.0,
-        1.2000000476837158
+        2.0160000324249268,
+        0.0860000029206276,
+        1.2279999256134033
       ],
-      "triangles": 1916,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Fence_Picket_2m"
+      "triangles": 1048,
+      "collision_volumes": 18,
+      "loot_slots": []
     },
     {
       "id": "picket_post",
@@ -2300,46 +2362,44 @@
       "category": "fences",
       "tags": [
         "fences",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/fences/picket_run_5m/picket_run_5m.glb",
       "lod1": "props/fences/picket_run_5m/picket_run_5m_lod1.glb",
       "collision": "props/fences/picket_run_5m/collision.json",
-      "source": "original assets/maps/showhome procedural Fence_Run_N",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Fence_Run_N block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.30000001192092896,
-        5.0,
-        1.2000000476837158
+        5.015999794006348,
+        0.11599999666213989,
+        1.2879998683929443
       ],
-      "triangles": 4644,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Fence_Run_N"
+      "triangles": 2456,
+      "collision_volumes": 43,
+      "loot_slots": []
     },
     {
       "id": "picket_run_10m",
       "category": "fences",
       "tags": [
         "fences",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/fences/picket_run_10m/picket_run_10m.glb",
       "lod1": "props/fences/picket_run_10m/picket_run_10m_lod1.glb",
       "collision": "props/fences/picket_run_10m/collision.json",
-      "source": "original assets/maps/showhome procedural Fence_Run_S",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Fence_Run_S block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.30000001192092896,
-        10.600000381469727,
-        1.2000000476837158
+        10.61600112915039,
+        0.11599999666213989,
+        1.2879998683929443
       ],
-      "triangles": 9744,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Fence_Run_S"
+      "triangles": 5336,
+      "collision_volumes": 94,
+      "loot_slots": []
     },
     {
       "id": "greenhouse_clay",
@@ -2506,46 +2566,44 @@
       "category": "furniture",
       "tags": [
         "furniture",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/furniture/kitchen_island/kitchen_island.glb",
       "lod1": "props/furniture/kitchen_island/kitchen_island_lod1.glb",
       "collision": "props/furniture/kitchen_island/collision.json",
-      "source": "original assets/maps/showhome procedural KitchenIsland",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural KitchenIsland block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        2.0139999389648438,
-        2.5,
+        2.4800000190734863,
+        1.0,
         1.0
       ],
-      "triangles": 324,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_KitchenIsland"
+      "triangles": 2684,
+      "collision_volumes": 2,
+      "loot_slots": []
     },
     {
       "id": "model_table",
       "category": "furniture",
       "tags": [
         "furniture",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/furniture/model_table/model_table.glb",
       "lod1": "props/furniture/model_table/model_table_lod1.glb",
       "collision": "props/furniture/model_table/collision.json",
-      "source": "original assets/maps/showhome procedural ModelTable",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural ModelTable block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        4.0,
-        2.0,
-        1.0099999904632568
+        3.4000000953674316,
+        1.7000000476837158,
+        1.3700000047683716
       ],
-      "triangles": 316,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_ModelTable"
+      "triangles": 1900,
+      "collision_volumes": 10,
+      "loot_slots": []
     },
     {
       "id": "outdoor_kitchen",
@@ -2598,23 +2656,35 @@
       "category": "buildings",
       "tags": [
         "buildings",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/buildings/parcel_hub/parcel_hub.glb",
       "lod1": "props/buildings/parcel_hub/parcel_hub_lod1.glb",
       "collision": "props/buildings/parcel_hub/collision.json",
-      "source": "original assets/maps/showhome procedural ParcelHub",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural ParcelHub block",
       "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        4.0,
-        5.0,
-        3.0
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_Hub",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "open",
+            "pose_unit": "degrees",
+            "min_deg": -90,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
       ],
-      "triangles": 3536,
-      "collision_volumes": 2,
-      "loot_slots": [],
-      "legacy_root": "PROP_ParcelHub"
+      "size_m": [
+        5.270292282104492,
+        6.46999979019165,
+        3.5199999809265137
+      ],
+      "triangles": 5920,
+      "collision_volumes": 32,
+      "loot_slots": []
     },
     {
       "id": "parcel_lockers",
@@ -2736,23 +2806,22 @@
       "category": "utilities",
       "tags": [
         "utilities",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/utilities/rain_tank/rain_tank.glb",
       "lod1": "props/utilities/rain_tank/rain_tank_lod1.glb",
       "collision": "props/utilities/rain_tank/collision.json",
-      "source": "original assets/maps/showhome procedural RainTank",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural RainTank block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        3.2139999866485596,
-        3.2209999561309814,
-        2.808000087738037
+        2.9000000953674316,
+        3.001072883605957,
+        2.7750000953674316
       ],
-      "triangles": 808,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_RainTank"
+      "triangles": 3308,
+      "collision_volumes": 6,
+      "loot_slots": []
     },
     {
       "id": "rebar_bundle_6m",
@@ -2851,92 +2920,114 @@
       "category": "buildings",
       "tags": [
         "buildings",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/buildings/shed_clay/shed_clay.glb",
       "lod1": "props/buildings/shed_clay/shed_clay_lod1.glb",
       "collision": "props/buildings/shed_clay/collision.json",
-      "source": "original assets/maps/showhome procedural Shed_Clay",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Shed_Clay block",
       "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        4.0,
-        4.0,
-        2.5999999046325684
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_Shed",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "open",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 110,
+            "closed_rotation_deg": 0
+          }
+        }
       ],
-      "triangles": 500,
-      "collision_volumes": 2,
-      "loot_slots": [],
-      "legacy_root": "PROP_Shed_Clay"
+      "size_m": [
+        3.640000104904175,
+        3.5199999809265137,
+        2.8050003051757812
+      ],
+      "triangles": 2652,
+      "collision_volumes": 21,
+      "loot_slots": []
     },
     {
       "id": "shed_sage",
       "category": "buildings",
       "tags": [
         "buildings",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/buildings/shed_sage/shed_sage.glb",
       "lod1": "props/buildings/shed_sage/shed_sage_lod1.glb",
       "collision": "props/buildings/shed_sage/collision.json",
-      "source": "original assets/maps/showhome procedural Shed_Sage",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Shed_Sage block",
       "licence": "project original",
-      "openable_parts": [],
-      "size_m": [
-        4.0,
-        4.0,
-        2.5999999046325684
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_Shed",
+          "properties": {
+            "axis": "Z",
+            "ajar": 12,
+            "pose": "open",
+            "pose_unit": "degrees",
+            "min_deg": 0,
+            "max_deg": 110,
+            "closed_rotation_deg": 0
+          }
+        }
       ],
-      "triangles": 500,
-      "collision_volumes": 2,
-      "loot_slots": [],
-      "legacy_root": "PROP_Shed_Sage"
+      "size_m": [
+        3.640000104904175,
+        3.5199999809265137,
+        2.8050003051757812
+      ],
+      "triangles": 2652,
+      "collision_volumes": 21,
+      "loot_slots": []
     },
     {
       "id": "garage_shelving",
       "category": "furniture",
       "tags": [
         "furniture",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/furniture/garage_shelving/garage_shelving.glb",
       "lod1": "props/furniture/garage_shelving/garage_shelving_lod1.glb",
       "collision": "props/furniture/garage_shelving/collision.json",
-      "source": "original assets/maps/showhome procedural Shelving",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Shelving block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        4.010000228881836,
-        0.5640000104904175,
-        2.200000047683716
+        3.6599998474121094,
+        1.0033817291259766,
+        2.291675567626953
       ],
-      "triangles": 2744,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Shelving"
+      "triangles": 4664,
+      "collision_volumes": 53,
+      "loot_slots": []
     },
     {
       "id": "shuttle_stop",
       "category": "utilities",
       "tags": [
         "utilities",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/utilities/shuttle_stop/shuttle_stop.glb",
       "lod1": "props/utilities/shuttle_stop/shuttle_stop_lod1.glb",
       "collision": "props/utilities/shuttle_stop/collision.json",
-      "source": "original assets/maps/showhome procedural ShuttleStop",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural ShuttleStop block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        4.0,
-        2.0160000324249268,
-        2.5999999046325684
+        4.340000152587891,
+        2.0,
+        2.690000057220459
       ],
-      "triangles": 276,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_ShuttleStop"
+      "triangles": 1868,
+      "collision_volumes": 20,
+      "loot_slots": []
     },
     {
       "id": "studio_clay",
@@ -3035,23 +3126,22 @@
       "category": "furniture",
       "tags": [
         "furniture",
-        "showhome_legacy"
+        "showhome_v3"
       ],
       "glb": "props/furniture/workbench/workbench.glb",
       "lod1": "props/furniture/workbench/workbench_lod1.glb",
       "collision": "props/furniture/workbench/collision.json",
-      "source": "original assets/maps/showhome procedural Workbench",
+      "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Workbench block",
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        0.7139999866485596,
-        4.0,
-        1.0
+        2.4000000953674316,
+        0.8899999856948853,
+        1.9500000476837158
       ],
-      "triangles": 324,
-      "collision_volumes": 1,
-      "loot_slots": [],
-      "legacy_root": "PROP_Workbench"
+      "triangles": 3336,
+      "collision_volumes": 12,
+      "loot_slots": []
     },
     {
       "id": "zipline_cable",

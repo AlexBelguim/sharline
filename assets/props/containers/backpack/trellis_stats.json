@@ -1,0 +1,18 @@
+{
+  "id": "backpack",
+  "full": "backpack_full.glb",
+  "input": "assets/props/containers/_trellis/inputs/PICK_backpack.png",
+  "yaw": 0.0,
+  "fit": [
+    2,
+    0.5
+  ],
+  "z_cut": 0.4,
+  "size_m": [
+    0.3358915448188782,
+    0.386200487613678,
+    0.5914623737335205
+  ],
+  "triangles": 1480,
+  "ajar_deg": 30
+}

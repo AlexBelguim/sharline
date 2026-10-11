@@ -15,8 +15,8 @@
  "parcel_hub": {
   "verdict": "REBUILD",
   "problems": "a 4 x 5 x 3 m printed box with a flat roof; from the front and back it shows no door, window or counter, so it reads as a crate",
-  "action": "",
-  "left": "rebuild: door and service hatch on -Y, parcel-locker wall, canopy, roof edge"
+  "action": "rebuilt: a walk-in printed-concrete kiosk. -Y front: door left open (OPEN_DOOR_Hub, structural), service hatch with a counter and a half-raised shutter, canopy on two posts; roof coping and a roof unit; a 6 x 5 parcel-locker wall on +X with three lockers hanging open; parcels inside; walls with real openings as collision",
+  "left": "front now -Y, pivot on the base centre (unplaced)"
  },
  "sales_office": {
   "verdict": "FIX",
@@ -27,14 +27,14 @@
  "shed_clay": {
   "verdict": "REBUILD",
   "problems": "500-triangle dark box with a flat cap: no visible door, no gable, no trim; the v3 `shed` is the better model",
-  "action": "",
-  "left": "retire in favour of `shed`, or rebuild on its design in clay"
+  "action": "rebuilt on the v3 shed design in clay: 3.4 x 3.2 m weathered clay board walls between cream corner trims, door casing and battens, side window, gable vent, lichen shingle roof on two seated slabs with ridge cap and fascia, closed gables, inset door left open (OPEN_DOOR_Shed), shelf with cartons and a tipped bucket inside",
+  "left": "interior dressing is only seen through the door (HIDDEN-prone)"
  },
  "shed_sage": {
   "verdict": "REBUILD",
   "problems": "same as shed_clay",
-  "action": "",
-  "left": "as shed_clay"
+  "action": "rebuilt on the v3 shed design in sage (as shed_clay, sage boards and a clay door)",
+  "left": ""
  },
  "studio_clay": {
   "verdict": "FIX",
@@ -99,8 +99,8 @@
  "backpack": {
   "verdict": "REBUILD",
   "problems": "reads as a bin with a lid, not a backpack (an oval tube); floated 2 cm above the ground; the rectangular flap poked through the oval opening; the grab handles crossed the flap's swing",
-  "action": "functional fixes meanwhile: base on the ground, oval flap hinged on the rim and half open (28 deg), rim binding, back grab loop, shoulder straps, front pocket",
-  "left": "new shape: rounded pack body, top lid with buckled straps, padded back, side pockets. Soft bags suit a TRELLIS base (the 2026-10-09 duffel test) with the same OPEN_LID / LOOT_SLOT / COL_ parts"
+  "action": "rebuilt from a TRELLIS.2 base (original Krea2 concept, voxel remesh, collapse, CPU rebake): a soft top-loading pack in faded olive canvas with a sand lid and bottom, a front pocket and buckled lid straps. The lid is cut off along a plane and hinged on its back edge as OPEN_LID_Flap (axis X, 30 deg open, fully open -100); a sand binding and a dark lined cavity with LOOT_SLOT_0 on its floor; the shoulder straps stay on the body; COL_Bag_End, COL_Bag_Side and COL_Flap under the old names",
+  "left": "placeholder grade (DIRECTION_LOG 19). The audit's nearest-face inside test reads the strap and lid junction as a 17 mm overlap; a ray-parity check of the same poses gives at most 3 mm (fully open)"
  },
  "dresser": {
   "verdict": "FIX",
@@ -111,8 +111,8 @@
  "duffel_bag": {
   "verdict": "REBUILD",
   "problems": "reads as a pot with a lid, not a duffel (an upright oval tub); floated 2 cm; flap through the rim; handles in the flap's swing",
-  "action": "functional fixes meanwhile: base on the ground, oval flap on the rim, end grab loops, end panels",
-  "left": "a lying barrel bag with a half-open zip mouth; assets/props/duffel_procedural is the better base"
+  "action": "rebuilt from a TRELLIS.2 base (as backpack): a lying barrel duffel in faded navy canvas with sand end panels and a carry handle on each long side; its zipped top panel is cut off and hinged on its back edge as OPEN_LID_Flap (25 deg open: the zip half open, fully open -100); a dark lined cavity with LOOT_SLOT_0; COL_Bag_End, COL_Bag_Side and COL_Flap under the old names",
+  "left": "placeholder grade; 0.4% back faces where the cut meets the handle roots"
  },
  "gang_box": {
   "verdict": "FIX",
@@ -189,14 +189,14 @@
  "picket_fence_1m": {
   "verdict": "REBUILD",
   "problems": "a 0.3 m solid slab with pickets on both faces (DIRECTION_LOG 18: fences are open and thin); 16% z-fighting where the core met the end posts",
-  "action": "z-fight fixed (core ends inside the posts)",
-  "left": "replace with picket_panel-style open fences"
+  "action": "rebuilt open and thin in the picket_panel style: posts with caps, two rails, 65 x 20 mm pointed pickets in front of the rails; along X with the front at -Y (it ran along Y); collision per post, rail and picket (wood_thin, so bullets pass with a loss); 1.0 m overall",
+  "left": ""
  },
  "picket_fence_2m": {
   "verdict": "REBUILD",
   "problems": "as picket_fence_1m (9% z-fight)",
-  "action": "z-fight fixed",
-  "left": "as picket_fence_1m"
+  "action": "rebuilt open and thin in the picket_panel style: posts with caps, two rails, 65 x 20 mm pointed pickets in front of the rails; along X with the front at -Y (it ran along Y); collision per post, rail and picket (wood_thin, so bullets pass with a loss); 2.0 m overall",
+  "left": ""
  },
  "picket_gate_1m": {
   "verdict": "FIX",
@@ -225,14 +225,14 @@
  "picket_run_10m": {
   "verdict": "REBUILD",
   "problems": "as picket_fence_1m (solid 0.3 m slab), 2% z-fight",
-  "action": "z-fight fixed",
-  "left": "as picket_fence_1m"
+  "action": "rebuilt open and thin in the picket_panel style: posts with caps, two rails, 65 x 20 mm pointed pickets in front of the rails; along X with the front at -Y (it ran along Y); collision per post, rail and picket (wood_thin, so bullets pass with a loss); 10.6 m, five bays, a gate post at +X, two pickets missing and one hanging",
+  "left": ""
  },
  "picket_run_5m": {
   "verdict": "REBUILD",
   "problems": "as picket_fence_1m, 4% z-fight",
-  "action": "z-fight fixed",
-  "left": "as picket_fence_1m"
+  "action": "rebuilt open and thin in the picket_panel style: posts with caps, two rails, 65 x 20 mm pointed pickets in front of the rails; along X with the front at -Y (it ran along Y); collision per post, rail and picket (wood_thin, so bullets pass with a loss); 5.0 m, two bays, a 100 mm gate post at -X, one picket missing",
+  "left": ""
  },
  "privacy_gate": {
   "verdict": "FIX",
@@ -261,8 +261,8 @@
  "armchair_boxed": {
   "verdict": "REBUILD",
   "problems": "a 1.2 m block upholstered on the outside with a carton filling the seat (old brush filler); reads as a crate",
-  "action": "",
-  "left": "replace with armchair or a moving-day variant of the new sofa"
+  "action": "rebuilt as the box-arm armchair variant: square upholstered arms, thick seat cushion, tilted back cushion and a pillow, low tapered legs, faded terracotta fabric, a throw over one arm",
+  "left": ""
  },
  "bed": {
   "verdict": "FIX",
@@ -279,8 +279,8 @@
  "chest_of_drawers": {
   "verdict": "REBUILD",
   "problems": "a solid block with drawer lines painted on its +X face (front not -Y), nothing opens, not lootable",
-  "action": "",
-  "left": "replace with `dresser` (lootable, real drawers) or rebuild with the cabinet() builder"
+  "action": "rebuilt and lootable like the dresser: 0.9 x 0.48 x 1.16 m sage carcass on feet with a timber top, four graduated drawers hung on the carcass sides (OPEN_DRAWER_0-3 out 3-4.5 cm, LOOT_SLOT_0-3), two knobs each; container 'dresser'. Category moved from furniture to containers (props/containers/chest_of_drawers) so build mode closes it as decor",
+  "left": ""
  },
  "dining_table": {
   "verdict": "FIX",
@@ -291,20 +291,20 @@
  "garage_shelving": {
   "verdict": "REBUILD",
   "problems": "a 4 m solid block with cartons as flat panels on its face; no shelf depth",
-  "action": "",
-  "left": "real shelves with depth and boxes with volume"
+  "action": "rebuilt: three-bay boltless steel shelving (3.6 x 0.5 x 2.0 m), five levels of beams and timber decks, end bracing; stocked with cartons (some open), storage tubs and paint tins; one carton slid off and lies open on the floor",
+  "left": ""
  },
  "kitchen_island": {
   "verdict": "REBUILD",
   "problems": "a white solid block with a worktop; door insets only on +/-X, no plinth, no handles",
-  "action": "",
-  "left": "rebuild with the cabinet() builder (drawers and doors on both long sides)"
+  "action": "rebuilt in the cabinet style: 2.4 x 0.9 m sage unit on a recessed dark plinth, cream end panels, stone worktop; drawer stacks and two doors on the -Y front, four doors on the +Y back, bar pulls; a bowl, a fallen mug, a chopping board and a bottle left on top; decor (closed)",
+  "left": "HIDDEN flag: the dark core behind the fronts (it makes the 4 mm reveals read)"
  },
  "model_table": {
   "verdict": "REBUILD",
   "problems": "a solid plinth with a flat green lid and two white squares; reads as a box",
-  "action": "",
-  "left": "display table with legs or a skirt and a raised site model"
+  "action": "rebuilt: 3.4 x 1.7 m display table (cream top, graphite skirt, six legs) with a raised estate model: lawn board, roads and drives, two rows of small show homes, trees and a toy crane; two houses knocked over; a blank label plate",
+  "left": ""
  },
  "sofa": {
   "verdict": "REBUILD",
@@ -315,8 +315,8 @@
  "workbench": {
   "verdict": "REBUILD",
   "problems": "a 4 m anthracite block with a timber top; doors on +X only, no legs, no vice or tools",
-  "action": "",
-  "left": "bench frame with legs, shelf, vice, pegboard back"
+  "action": "rebuilt: 2.4 m timber-top bench on a graphite steel frame with rails and a lower shelf, a pegboard back with hammer, wrenches, saw, screwdrivers and a tin shelf, a bench vice on the front-left corner, a toolbox and cartons on the shelf",
+  "left": "audit size range now allows the pegboard (to 2.1 m)"
  },
  "arbour": {
   "verdict": "OK",
@@ -447,8 +447,8 @@
  "bin_store": {
   "verdict": "REBUILD",
   "problems": "a 3 x 6 m dark timber box: no doors, lids or slats; reads as a crate",
-  "action": "",
-  "left": "slatted enclosure with hinged lids and bins inside"
+  "action": "rebuilt: 2.45 x 0.92 x 1.3 m slatted timber store with three wheelie bins inside; slatted back, ends and dividers; three slatted doors on strap hinges (shut, ajar, hanging open) and three board lids on the back rail (the middle one propped open on a stay); a rubbish bag in front",
+  "left": "static doors and lids (utilities, not a container)"
  },
  "charger_island": {
   "verdict": "FIX",
@@ -471,14 +471,14 @@
  "rain_tank": {
   "verdict": "REBUILD",
   "problems": "a 3.2 m sage cube with groove lines; does not read as a tank",
-  "action": "",
-  "left": "round or rounded tank with ribs, lid, outlet and gauge"
+  "action": "rebuilt: a round ribbed sage poly tank (2.3 m across) on a concrete pad, domed top with a screw lid, inlet strainer and downpipe stub, outlet pipe with valve and tap, sight gauge with a float, overflow pipe; 16-sided convex collision with a domed top",
+  "left": ""
  },
  "shuttle_stop": {
   "verdict": "REBUILD",
   "problems": "a closed white box with a dark roof; a stop needs an open front, a bench and glass side panels",
-  "action": "",
-  "left": "open shelter: posts, roof, glass sides, bench, blank timetable frame"
+  "action": "rebuilt as an open 4 x 1.6 m shelter: graphite posts, flat roof with a sage fascia and a light strip, glazed back (the middle pane broken out, shards left) and glazed -X end, a blank timetable panel at +X, a three-slat bench on cantilever brackets, a litter bin, leaflets and a can on a mossy paved pad",
+  "left": ""
  },
  "utility_pole": {
   "verdict": "FIX",
