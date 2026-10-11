@@ -19,7 +19,8 @@
 //! - reload and a hit flinch are upper-body layers over whatever the legs do (a mask group for the hips and legs).
 //!
 //! The halo rides the body's `<P>_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
-//! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]); her right
+//! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]; a robot's
+//! broad chest pushes it out to the shoulder plate by its frame's `gun_offset`, [`gun_offset`]); her right
 //! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
 //! fit every gun, stock and grip. A gun without a stock sits in her right hand. While the gun is lowered (sprint,
 //! reload) it follows her hand instead, and during a reload her left hand plays the reload. Her ponytail, hair strand
@@ -635,6 +636,16 @@ pub fn gun_lock(hand: Quat, pitch: f32, lock: f32) -> Quat {
     Quat::IDENTITY.slerp(Quat::from_rotation_arc(ahead.normalize(), look), lock.clamp(0.0, 1.0))
 }
 
+/// Where the third-person gun sits for a player's body, added to the shoulder pocket and to the right hand's place
+/// while the gun is lowered (the gun's axes: +X right, +Y up, +Z back): the frame's `gun_offset` (`frames.ron`) when
+/// the body is the frame's own model, zero when it stands in with Rain (whose pocket fits her) or there is no game
+/// data.
+pub fn gun_offset(game: Option<&GameData>, loadout: Option<&PlayerLoadout>, worn: &RainBody) -> Vec3 {
+    let Some(game) = game else { return Vec3::ZERO };
+    let frame = game.frame(loadout.map_or("", |l| l.0.frame.as_str()));
+    if frame.model == worn.model { v3(frame.gun_offset) } else { Vec3::ZERO }
+}
+
 /// Where a gun's grip goes so its stock's `butt` (in the gun's frame; `root` is that frame's place under the held
 /// gun) rests at her shoulder pocket: the shoulder joint plus `pocket` in the gun's axes, the gun turned `rot`.
 pub fn seat(shoulder: Vec3, rot: Quat, root: Affine3A, butt: Vec3, pocket: Vec3) -> Vec3 {
@@ -1098,8 +1109,9 @@ fn drive_rain(
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn pose_rain(
     data: Res<PlayerAnimData>,
-    players: Query<(&PlayerLook, &Children), With<PlayerVisual>>,
-    bodies: Query<(&ChildOf, &RainRig, &AnimState)>,
+    game: Option<Res<Data>>,
+    players: Query<(&PlayerLook, Option<&PlayerLoadout>, &Children), With<PlayerVisual>>,
+    bodies: Query<(&ChildOf, &RainRig, &AnimState, &RainBody)>,
     halos: Query<(), With<Body>>,
     guns: Query<(), With<HeldGun>>,
     tree: Query<&Children>,
@@ -1108,8 +1120,8 @@ fn pose_rain(
     mut transforms: Query<&mut Transform>,
 ) {
     let aim = &data.aim;
-    for (child_of, rig, state) in &bodies {
-        let Ok((look, children)) = players.get(child_of.parent()) else { continue };
+    for (child_of, rig, state, worn) in &bodies {
+        let Ok((look, loadout, children)) = players.get(child_of.parent()) else { continue };
         if state.dead_s.is_some() {
             continue; // the death clip as it is; her gun and halo are hidden (`drive_rain`)
         }
@@ -1193,11 +1205,15 @@ fn pose_rain(
         let (limb_r, limb_l) =
             (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
         let mut pos = hand_pos;
-        // A stock: its butt at her right shoulder, slid back if her left hand cannot reach the support grip.
+        let offset = gun_offset(game.as_deref().map(|d| d.0.as_ref()), loadout, worn);
+        // Whether the right hand follows a lowered gun moved off it (a robot's offset).
+        let mut follows = false;
+        // A stock: its butt at her right shoulder (out on a robot's shoulder plate), slid back if her left hand cannot
+        // reach the support grip.
         if let (Some((_, root, g)), Some(r)) = (measured, limb_r)
             && let Some(butt) = g.butt
         {
-            let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket));
+            let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket) + offset);
             if let (Some(l), Some(limb)) = (support, limb_l) {
                 let grip = (Affine3A::from_rotation_translation(rot, at) * root * l).translation;
                 let over = Vec3::from(grip).distance(limb.shoulder) - limb.reach() * hold.reach;
@@ -1205,7 +1221,10 @@ fn pose_rain(
                     at += rot * Vec3::Z * over.min(hold.max_slide_m);
                 }
             }
-            pos = at.lerp(hand_pos, state.lowered);
+            // Lowered (sprint, reload) it follows her right hand, moved by the same offset so a robot's stock stays
+            // out of its chest; the hand then follows the gun.
+            pos = at.lerp(hand_pos + rot * offset, state.lowered);
+            follows = offset != Vec3::ZERO;
         }
         if let Ok(mut t) = transforms.get_mut(gun) {
             t.translation = pos;
@@ -1218,7 +1237,8 @@ fn pose_rain(
         };
         let frame = Affine3A::from_rotation_translation(rot, pos) * root;
         // The right hand on the grip (the gun's origin), the left on its support socket; elbows down.
-        let (w_r, w_l) = (1.0 - state.lowered, 1.0 - state.reload_share(&data));
+        let w_r = if follows { 1.0 } else { 1.0 - state.lowered };
+        let w_l = 1.0 - state.reload_share(&data);
         let pole_r = r.elbow + Vec3::new(0.1, -0.3, 0.0);
         reach(&mut transforms, base_r, &right, frame * grip_place(grip_r), pole_r, w_r, None);
         reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w_l, None);
@@ -1235,7 +1255,9 @@ fn pose_rain(
 
 #[cfg(test)]
 mod tests {
+    use super::super::rain_ik::{butt_of, kind_of};
     use super::*;
+    use crate::weapon_models::{GunKey, ModelData};
 
     fn data() -> &'static PlayerAnimData {
         PlayerAnimData::embedded()
@@ -1662,6 +1684,66 @@ mod tests {
         }
     }
 
+    /// A robot frame's `gun_offset` moves the gun off Rain's seat: shouldered, the butt sits at the pocket plus the
+    /// offset; lowered (sprint, reload) the gun leaves the hand's place by the offset and the right hand follows it
+    /// onto the grip. Rain's own frame, or a robot frame whose body fell back to Rain, gets no offset.
+    #[test]
+    fn a_robot_frame_moves_the_gun_by_its_offset() {
+        use bevy::ecs::system::RunSystemOnce;
+        let game = GameData::embedded();
+        let rearview = game.frame("rearview");
+        let offset = v3(rearview.gun_offset);
+        assert!(offset.x > 0.1 && offset.y < 0.0, "out to the right and down: {offset}");
+        assert_eq!(v3(game.frame("standard").gun_offset), Vec3::ZERO, "Rain keeps her pocket");
+        let loadout = |frame: &str| {
+            PlayerLoadout(vetf_sim::player::Loadout::default_for(&game, vetf_net::MatchMode::Tdm).with_frame(frame))
+        };
+        let worn = |model: &str| RainBody { model: model.into() };
+        assert_eq!(gun_offset(Some(&game), Some(&loadout("rearview")), &worn(&rearview.model)), offset);
+        assert_eq!(gun_offset(Some(&game), Some(&loadout("rearview")), &worn(FALLBACK_MODEL)), Vec3::ZERO, "on Rain");
+        assert_eq!(gun_offset(None, Some(&loadout("rearview")), &worn(&rearview.model)), Vec3::ZERO, "no data");
+        // (the gun's place and turn, the right hand's socket, where the grip wants it) for a frame, lowered or not
+        let held = |frame: &str, body: &str, lowered: f32| {
+            let mut world = World::new();
+            world.insert_resource(data().clone());
+            world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+            let (_, gun, scene, rig) = rig_world(&mut world, 0.1, 0.0);
+            let grips = GunGrips {
+                left: Some(Transform::from_xyz(0.0, -0.02, 0.12)),
+                butt: Some(Vec3::new(0.0, 0.01, -0.28)),
+                right_kind: "rifle".into(),
+                support_kind: "handguard".into(),
+                ..default()
+            };
+            let root = world.spawn((grips, Transform::from_rotation(face_ahead()), ChildOf(gun))).id();
+            let player = world.get::<ChildOf>(scene).unwrap().parent();
+            world.entity_mut(player).insert(loadout(frame));
+            world.entity_mut(scene).insert(worn(body)).get_mut::<AnimState>().unwrap().lowered = lowered;
+            world.run_system_once(pose_rain).unwrap();
+            let g = *world.get::<Transform>(gun).unwrap();
+            let hand = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand[..]].concat()).translation;
+            let grip = (model(&world, &[gun, root]) * grip_place(data().hands.grip("rifle", true))).translation;
+            (g, Vec3::from(hand), Vec3::from(grip))
+        };
+        for lowered in [0.0, 1.0] {
+            let (rain, ..) = held("standard", FALLBACK_MODEL, lowered);
+            let (robot, hand, grip) = held("rearview", &rearview.model, lowered);
+            assert!(robot.rotation.abs_diff_eq(rain.rotation, 1e-5), "lowered {lowered}: the same turn");
+            // By the offset (shouldered, plus a different slide back along the bore: the left hand's reach changed).
+            let rest = robot.translation - rain.translation - robot.rotation * offset;
+            let slid = rest.dot(robot.rotation * Vec3::Z);
+            assert!(rest.abs_diff_eq(robot.rotation * Vec3::Z * slid, 1e-4), "lowered {lowered}: off by {rest}");
+            assert!(if lowered > 0.0 { slid.abs() < 1e-4 } else { slid.abs() <= data().hold.max_slide_m }, "{slid}");
+            assert!(
+                hand.distance(grip) < 2e-3,
+                "lowered {lowered}: the right hand on the grip ({})",
+                hand.distance(grip)
+            );
+            let (fallback, ..) = held("rearview", FALLBACK_MODEL, lowered);
+            assert!(fallback.translation.abs_diff_eq(rain.translation, 1e-5), "lowered {lowered}: Rain stands in");
+        }
+    }
+
     /// The seat puts the butt at the pocket.
     #[test]
     fn the_seat_puts_the_butt_at_the_pocket() {
@@ -1755,6 +1837,23 @@ mod tests {
         m
     }
 
+    /// Each node's transform in the first frame of the GLB's Idle clip (the hold every clip lays over its arms).
+    fn idle_nodes(json: &serde_json::Value, bin: &[u8]) -> Vec<Transform> {
+        let mut trs = rest_nodes(json);
+        let idle = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == "Idle").unwrap();
+        for c in idle["channels"].as_array().unwrap() {
+            let node = c["target"]["node"].as_u64().unwrap() as usize;
+            let out = idle["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
+            match c["target"]["path"].as_str().unwrap() {
+                "translation" => trs[node].translation = Vec3::from_slice(&first(json, bin, out, 3)),
+                "rotation" => trs[node].rotation = Quat::from_slice(&first(json, bin, out, 4)).normalize(),
+                "scale" => trs[node].scale = Vec3::from_slice(&first(json, bin, out, 3)),
+                _ => {}
+            }
+        }
+        trs
+    }
+
     /// The whole pipeline, for every body: in the exported Idle clip's first frame, the gun in the right-hand socket
     /// (turned like the scene) points ahead, and its grip is in front of the chest on the body's right, so the axis
     /// convention, the hold and the export agree (the robots' shoulders are wider than Rain's: their grip sits further
@@ -1763,19 +1862,7 @@ mod tests {
     fn the_exported_idle_holds_the_gun_ahead() {
         for (id, file) in bodies() {
             let Some((json, bin)) = glb_at(&file) else { continue };
-            let mut trs = rest_nodes(&json);
-            let idle = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == "Idle").unwrap();
-            for c in idle["channels"].as_array().unwrap() {
-                let node = c["target"]["node"].as_u64().unwrap() as usize;
-                let out =
-                    idle["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
-                match c["target"]["path"].as_str().unwrap() {
-                    "translation" => trs[node].translation = Vec3::from_slice(&first(&json, &bin, out, 3)),
-                    "rotation" => trs[node].rotation = Quat::from_slice(&first(&json, &bin, out, 4)).normalize(),
-                    "scale" => trs[node].scale = Vec3::from_slice(&first(&json, &bin, out, 3)),
-                    _ => {}
-                }
-            }
+            let trs = idle_nodes(&json, &bin);
             let path = [RIG_ROOT, "root", "pelvis", "spine_01", "spine_02", "spine_03"]
                 .into_iter()
                 .chain(HAND_R)
@@ -1848,13 +1935,14 @@ mod tests {
         assert_eq!(frame_model(&GameData::embedded(), None), model_of(&frames.default), "no loadout: the default's");
     }
 
-    /// An accessor's values (`n` per element), as f32: floats, or unsigned bytes and shorts (joint indices).
+    /// An accessor's values (`n` per element), as f32: floats, or unsigned bytes, shorts and ints (joint and vertex
+    /// indices).
     fn accessor(json: &serde_json::Value, bin: &[u8], index: usize, n: usize) -> Vec<Vec<f32>> {
         let a = &json["accessors"][index];
         let view = &json["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
         let kind = a["componentType"].as_u64().unwrap();
         let size = match kind {
-            5126 => 4,
+            5126 | 5125 => 4,
             5123 => 2,
             5121 => 1,
             k => panic!("component type {k}"),
@@ -1868,6 +1956,7 @@ mod tests {
                         let o = at + i * stride + k * size;
                         match kind {
                             5126 => f32::from_le_bytes(bin[o..o + 4].try_into().unwrap()),
+                            5125 => u32::from_le_bytes(bin[o..o + 4].try_into().unwrap()) as f32,
                             5123 => u16::from_le_bytes(bin[o..o + 2].try_into().unwrap()) as f32,
                             _ => bin[o] as f32,
                         }
@@ -1915,6 +2004,351 @@ mod tests {
         let plain = heads(0);
         let outside = head.iter().filter(|p| !plain.iter().any(|b| b.contains(**p, 0.02))).count();
         assert!(outside > head.len() / 10, "the standard head misses the bar's ends ({outside} points)");
+    }
+
+    /// Each node's place from its GLB scene's root (glTF axes) and how many nodes are above it.
+    fn places(json: &serde_json::Value) -> Vec<(Affine3A, usize)> {
+        let trs = rest_nodes(json);
+        let nodes = json["nodes"].as_array().unwrap();
+        let mut out = vec![(Affine3A::IDENTITY, 0); nodes.len()];
+        let index = |v: &serde_json::Value| v.as_u64().unwrap() as usize;
+        let mut stack: Vec<(usize, Affine3A, usize)> = json["scenes"][0]["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| (index(i), trs[index(i)].compute_affine(), 0))
+            .collect();
+        while let Some((i, m, d)) = stack.pop() {
+            out[i] = (m, d);
+            for c in nodes[i]["children"].as_array().into_iter().flatten() {
+                stack.push((index(c), m * trs[index(c)].compute_affine(), d + 1));
+            }
+        }
+        out
+    }
+
+    /// The corners of a node's mesh bounds (its primitives' POSITION min and max), in its own frame.
+    fn mesh_corners(json: &serde_json::Value, node: usize) -> Vec<Vec3> {
+        let Some(mesh) = json["nodes"][node]["mesh"].as_u64() else { return Vec::new() };
+        let mut out = Vec::new();
+        for prim in json["meshes"][mesh as usize]["primitives"].as_array().unwrap() {
+            let a = &json["accessors"][prim["attributes"]["POSITION"].as_u64().unwrap() as usize];
+            let v = |k: &str| {
+                Vec3::from_slice(
+                    &a[k].as_array().unwrap().iter().map(|x| x.as_f64().unwrap() as f32).collect::<Vec<_>>(),
+                )
+            };
+            let (lo, hi) = (v("min"), v("max"));
+            out.extend((0..8).map(|k| Vec3::select(BVec3::new(k & 1 == 1, k & 2 == 2, k & 4 == 4), hi, lo)));
+        }
+        out
+    }
+
+    /// A gun as the game assembles it (its base, each part's scene under its socket) and measures it
+    /// (`rain_ik::measure_guns`): its grips, and the corners of its stock's meshes, in the gun root's
+    /// frame. None when a file is not there (or is an unfetched Git LFS pointer).
+    fn assembled_gun(key: &GunKey) -> Option<(GunGrips, Vec<Vec3>)> {
+        let models = ModelData::embedded();
+        let hands = &data().hands;
+        let row = &models.guns[key.gun];
+        let (base, _) = glb_at(&row.base)?;
+        // (name, place in the root's frame, depth, mesh corners there, on the stock, a butt pad)
+        let mut nodes: Vec<(String, Affine3A, usize, Vec<Vec3>, bool, bool)> = Vec::new();
+        let name = |j: &serde_json::Value, i: usize| j["nodes"][i]["name"].as_str().unwrap_or("").to_string();
+        for (i, (m, d)) in places(&base).into_iter().enumerate() {
+            let corners = mesh_corners(&base, i).into_iter().map(|c| m.transform_point3(c)).collect();
+            nodes.push((name(&base, i), m, d, corners, false, false));
+        }
+        for &p in &key.parts {
+            let part = &models.parts[p];
+            let socket = format!("{}_SOCKET_{}", row.prefix, part.socket);
+            let Some((_, at, depth, ..)) = nodes.iter().find(|n| n.0 == socket).cloned() else { continue };
+            let (json, _) = glb_at(&part.file)?;
+            for (i, (m, d)) in places(&json).into_iter().enumerate() {
+                let m = at * m;
+                let mut pad = false;
+                let mut up = Some(i);
+                while let Some(k) = up {
+                    pad |= name(&json, k).contains("ButtPad");
+                    up = parent_of(&json, k);
+                }
+                let corners = mesh_corners(&json, i).into_iter().map(|c| m.transform_point3(c)).collect();
+                nodes.push((name(&json, i), m, depth + 1 + d, corners, part.socket == "Stock", pad));
+            }
+        }
+        let stock: Vec<Vec3> = nodes.iter().filter(|n| n.4).flat_map(|n| n.3.iter().copied()).collect();
+        let pads: Vec<Vec3> = nodes.iter().filter(|n| n.4 && n.5).flat_map(|n| n.3.iter().copied()).collect();
+        let left = nodes.iter().filter(|n| n.0.ends_with("_SOCKET_LeftHand")).max_by_key(|n| n.2);
+        let prefix = nodes.iter().find_map(|n| n.0.strip_suffix("_Root").map(str::to_string)).unwrap_or_default();
+        let grips = GunGrips {
+            left: left.map(|n| {
+                let (_, r, t) = n.1.to_scale_rotation_translation();
+                Transform::from_translation(t).with_rotation(r)
+            }),
+            left_node: None,
+            butt: butt_of(if pads.is_empty() { &stock } else { &pads }),
+            mag: nodes.iter().find(|n| n.0.ends_with("_SOCKET_Mag")).map(|n| Vec3::from(n.1.translation)),
+            right_kind: kind_of(&hands.right, &hands.default_right, &prefix).to_string(),
+            support_kind: kind_of(&hands.support, &hands.default_support, left.map_or("", |n| n.0.as_str()))
+                .to_string(),
+        };
+        Some((grips, stock))
+    }
+
+    /// A body (`model`, from its GLB) in a world, in the first frame of its Idle clip, under a player of `frame` who
+    /// looks level and holds a gun measured as `grips`: (the GLB's nodes as entities, the gun's root).
+    fn body_world(
+        world: &mut World,
+        (json, bin): (&serde_json::Value, &[u8]),
+        game: &GameData,
+        (model, frame): (&str, &str),
+        grips: GunGrips,
+    ) -> (Vec<Entity>, Entity) {
+        let loadout = vetf_sim::player::Loadout::default_for(game, vetf_net::MatchMode::Tdm).with_frame(frame);
+        let player = world
+            .spawn((Transform::default(), PlayerVisual, PlayerLook { yaw: 0.0, pitch: 0.0 }, PlayerLoadout(loadout)))
+            .id();
+        let gun = world
+            .spawn((Transform::default(), HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 }, ChildOf(player)))
+            .id();
+        let root = world.spawn((Transform::from_rotation(face_ahead()), grips, ChildOf(gun))).id();
+        let scene = world.spawn((Transform::from_rotation(face_ahead()), ChildOf(player))).id();
+        let trs = idle_nodes(json, bin);
+        let nodes: Vec<Entity> = trs.iter().map(|t| world.spawn(*t).id()).collect();
+        for (i, n) in json["nodes"].as_array().unwrap().iter().enumerate() {
+            for c in n["children"].as_array().into_iter().flatten() {
+                world.entity_mut(nodes[c.as_u64().unwrap() as usize]).insert(ChildOf(nodes[i]));
+            }
+        }
+        for i in json["scenes"][0]["nodes"].as_array().unwrap() {
+            world.entity_mut(nodes[i.as_u64().unwrap() as usize]).insert(ChildOf(scene));
+        }
+        let at = |key: &str| nodes[node_index(json, key)];
+        let rig = RainRig {
+            player: at(RIG_ROOT),
+            base: [scene, at(RIG_ROOT), at("root")],
+            spine: SPINE.map(&at),
+            hand: [at(HAND_R[0]), at(HAND_R[1]), at(HAND_R[2]), at(HAND_R[3]), at(SOCKET_HAND_R)],
+            hand_l: [at(HAND_L[0]), at(HAND_L[1]), at(HAND_L[2]), at(HAND_L[3]), at(SOCKET_HAND_L)],
+            fingers: None,
+            rolls: [None, None],
+            halo: at(SOCKET_HALO),
+            lods: LODS.map(&at),
+            far: false,
+            graph: true,
+        };
+        world.entity_mut(scene).insert((RainBody { model: model.into() }, AnimState::default(), rig));
+        (nodes, root)
+    }
+
+    /// A node's place in the world (its transforms up to the top).
+    fn placed(world: &World, e: Entity) -> Affine3A {
+        let (mut m, mut at) = (Affine3A::IDENTITY, Some(e));
+        while let Some(x) = at {
+            m = world.get::<Transform>(x).unwrap().compute_affine() * m;
+            at = world.get::<ChildOf>(x).map(ChildOf::parent);
+        }
+        m
+    }
+
+    /// The closed shells of a posed body's chest, waist and shoulders (LOD0's triangles on spine_02, spine_03 and the
+    /// clavicles, skinned by the world's node places), one triangle list each: each rigid part is a closed shell of
+    /// its own (its vertices welded by position).
+    fn torso_shells(world: &World, json: &serde_json::Value, bin: &[u8], nodes: &[Entity]) -> Vec<Vec<[Vec3; 3]>> {
+        let joints: Vec<usize> =
+            json["skins"][0]["joints"].as_array().unwrap().iter().map(|j| j.as_u64().unwrap() as usize).collect();
+        let ibm = accessor(json, bin, json["skins"][0]["inverseBindMatrices"].as_u64().unwrap() as usize, 16);
+        let skin: Vec<Affine3A> = joints
+            .iter()
+            .zip(&ibm)
+            .map(|(&j, m)| placed(world, nodes[j]) * Affine3A::from_mat4(Mat4::from_cols_slice(m)))
+            .collect();
+        let torso: Vec<f32> = joints
+            .iter()
+            .enumerate()
+            .filter(|(_, j)| {
+                ["spine_02", "spine_03", "clavicle_r", "clavicle_l"]
+                    .contains(&json["nodes"][**j]["name"].as_str().unwrap())
+            })
+            .map(|(k, _)| k as f32)
+            .collect();
+        let mesh = json["meshes"].as_array().unwrap().iter().find(|m| rig_key(m["name"].as_str().unwrap()) == LODS[0]);
+        let prim = &mesh.expect("LOD0")["primitives"][0];
+        let at = |k: &str| prim["attributes"][k].as_u64().unwrap() as usize;
+        let pos = accessor(json, bin, at("POSITION"), 3);
+        let jnt = accessor(json, bin, at("JOINTS_0"), 4);
+        let wgt = accessor(json, bin, at("WEIGHTS_0"), 4);
+        let posed: Vec<Vec3> = (0..pos.len())
+            .map(|i| {
+                let p = Vec3::from_slice(&pos[i]);
+                (0..4).map(|k| skin[jnt[i][k] as usize].transform_point3(p) * wgt[i][k]).sum()
+            })
+            .collect();
+        let tris: Vec<[usize; 3]> = accessor(json, bin, prim["indices"].as_u64().unwrap() as usize, 1)
+            .chunks(3)
+            .map(|t| [t[0][0] as usize, t[1][0] as usize, t[2][0] as usize])
+            .filter(|t| torso.contains(&jnt[t[0]][0]))
+            .collect();
+        // Welded by position, then joined through their triangles.
+        let mut weld: HashMap<[i32; 3], usize> = HashMap::new();
+        let key = |p: Vec3| (p * 1e4).round().as_ivec3().to_array();
+        let mut parent: Vec<usize> = (0..posed.len()).collect();
+        fn find(parent: &mut [usize], mut a: usize) -> usize {
+            while parent[a] != a {
+                parent[a] = parent[parent[a]];
+                a = parent[a];
+            }
+            a
+        }
+        for t in &tris {
+            for &v in t {
+                let w = *weld.entry(key(posed[v])).or_insert(v);
+                let (a, b) = (find(&mut parent, v), find(&mut parent, w));
+                parent[a] = b;
+            }
+            for &v in &t[1..] {
+                let (a, b) = (find(&mut parent, t[0]), find(&mut parent, v));
+                parent[a] = b;
+            }
+        }
+        let mut shells: HashMap<usize, Vec<[Vec3; 3]>> = HashMap::new();
+        for t in &tris {
+            shells.entry(find(&mut parent, t[0])).or_default().push(t.map(|v| posed[v]));
+        }
+        shells.into_values().collect()
+    }
+
+    /// Whether `p` is inside a closed shell: a ray from it crosses the shell an odd number of times.
+    fn inside_shell(shell: &[[Vec3; 3]], p: Vec3) -> bool {
+        let d = Vec3::new(0.31, 0.79, 0.53).normalize();
+        let crossings = shell
+            .iter()
+            .filter(|[a, b, c]| {
+                let (e1, e2) = (*b - *a, *c - *a);
+                let h = d.cross(e2);
+                let det = e1.dot(h);
+                if det.abs() < 1e-12 {
+                    return false;
+                }
+                let s = p - *a;
+                let u = s.dot(h) / det;
+                let q = s.cross(e1);
+                let v = d.dot(q) / det;
+                u >= 0.0 && v >= 0.0 && u + v <= 1.0 && e2.dot(q) / det > 1e-7
+            })
+            .count();
+        crossings % 2 == 1
+    }
+
+    /// The user's review of WORKFRAME (C3, "the stock is inside the frame"): in the aim pose (the Idle clip's first
+    /// frame, looking level, after `pose_rain` seats the gun with the frame's `gun_offset` and puts the hands on it),
+    /// no point of any stock's bounds (5 mm in from its faces) is inside a shell of the robot's chest, waist or
+    /// shoulders, for every gun with a stock (the Mako with its UGL too); the right hand holds the grip and the left
+    /// reaches the support. With Rain's pocket and no offset (a frame that wears Rain, on the robot), the Mako's stock
+    /// sinks into the chest: the check sees what the review saw.
+    /// Every gun with a stock as the game shows it with no attachments chosen (its default magazine and stock), and
+    /// the Mako with its UGL: (name, grips, the stock's mesh corners). Empty when the gun models are not all there.
+    fn stocked_guns(game: &GameData) -> Vec<(String, GunGrips, Vec<Vec3>)> {
+        let models = ModelData::embedded();
+        let mut keys: Vec<(String, GunKey)> = models
+            .guns
+            .iter()
+            .filter_map(|g| Some((g.prefix.clone(), models.key_for(game, &g.weapon, &[])?)))
+            .collect();
+        keys.push(("MAKO+UGL".into(), models.key_for(game, "ar7_mako", &["ugl_launcher".into()]).unwrap()));
+        let guns: Vec<(String, GunGrips, Vec<Vec3>)> = keys
+            .iter()
+            .filter_map(|(name, key)| assembled_gun(key).map(|(g, s)| (name.clone(), g, s)))
+            .filter(|(_, g, _)| g.butt.is_some())
+            .collect();
+        if guns.len() < 5 {
+            eprintln!("the gun models are not all there ({}); skipped", guns.len());
+            return Vec::new();
+        }
+        guns
+    }
+
+    /// A player of `frame` wearing `model` (its GLB) holds a gun in the aim pose (`pose_rain` on the Idle clip's first
+    /// frame, looking level): how many points of the stock's bounds (a 3 x 3 x 9 grid, 5 mm in from its faces) are
+    /// inside a torso shell, and how far the right and left hands' sockets are from their grips (m).
+    fn seated(
+        game: &GameData,
+        (json, bin): (&serde_json::Value, &[u8]),
+        (model, frame): (&str, &str),
+        grips: &GunGrips,
+        stock: &[Vec3],
+    ) -> (usize, f32, f32) {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut world = World::new();
+        world.insert_resource(data().clone());
+        world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+        let (nodes, root) = body_world(&mut world, (json, bin), game, (model, frame), grips.clone());
+        world.run_system_once(pose_rain).unwrap();
+        let shells: Vec<(Vec3, Vec3, Vec<[Vec3; 3]>)> = torso_shells(&world, json, bin, &nodes)
+            .into_iter()
+            .map(|s| {
+                let (lo, hi) = s.iter().flatten().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+                (lo, hi, s)
+            })
+            .collect();
+        let held = placed(&world, root);
+        let (lo, hi) = stock.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), c| (lo.min(*c), hi.max(*c)));
+        let (lo, hi) = (lo + 0.005, hi - 0.005);
+        let inside = grid(3, 3, 9)
+            .filter(|&(i, j, k)| {
+                let p =
+                    held.transform_point3(lo + (hi - lo) * Vec3::new(i as f32 / 2.0, j as f32 / 2.0, k as f32 / 8.0));
+                let within = |(lo, hi, _): &&(Vec3, Vec3, _)| p.cmpge(*lo).all() && p.cmple(*hi).all();
+                shells.iter().filter(within).any(|(_, _, s)| inside_shell(s, p))
+            })
+            .count();
+        let hands = &data().hands;
+        let at = |key: &str| Vec3::from(placed(&world, nodes[node_index(json, key)]).translation);
+        let grip_r = (held * grip_place(hands.grip(&grips.right_kind, true))).translation;
+        let left = grips.left.unwrap().compute_affine();
+        let grip_l = (held * left * grip_place(hands.grip(&grips.support_kind, false))).translation;
+        (inside, at(SOCKET_HAND_R).distance(grip_r.into()), at(SOCKET_HAND_L).distance(grip_l.into()))
+    }
+
+    /// The user's review of WORKFRAME (C3, "the stock is inside the frame"): in the aim pose (the Idle clip's first
+    /// frame, looking level, after `pose_rain` seats the gun with the frame's `gun_offset` and puts the hands on it),
+    /// no point of any stock's bounds (5 mm in from its faces) is inside a shell of the robot's chest, waist or
+    /// shoulders, for every gun with a stock (the Mako with its UGL too); the right hand holds the grip and the left
+    /// reaches the support. With Rain's pocket and no offset (a frame that wears Rain, on the robot), the Mako's stock
+    /// sinks into the chest: the check sees what the review saw.
+    #[test]
+    fn robot_frames_hold_their_stocks_outside_the_chest() {
+        let game = GameData::embedded();
+        let guns = stocked_guns(&game);
+        if guns.is_empty() {
+            return;
+        }
+        let mut checked = 0;
+        for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL) {
+            let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
+            let mut bad = Vec::new();
+            for (name, grips, stock) in &guns {
+                let (inside, miss_r, miss_l) = seated(&game, (&json, &bin), (&f.model, &f.id), grips, stock);
+                eprintln!("{} {name}: stock points inside {inside}, misses right {miss_r:.3} left {miss_l:.3}", f.id);
+                if inside > 0 || miss_r >= 0.01 || miss_l >= 0.04 {
+                    bad.push(format!(
+                        "{name}: {inside} stock points inside, the hands miss by {miss_r:.3}/{miss_l:.3} m"
+                    ));
+                }
+            }
+            assert!(bad.is_empty(), "{} ({}): {bad:#?}", f.id, f.model);
+            let rain = game.frames.frames.iter().find(|r| r.model == FALLBACK_MODEL).unwrap();
+            let (name, grips, stock) = &guns[0];
+            let (inside, ..) = seated(&game, (&json, &bin), (&f.model, &rain.id), grips, stock);
+            assert!(inside > 0, "{}: with Rain's pocket {name}'s stock should sink into the chest", f.model);
+            checked += 1;
+        }
+        eprintln!("{checked} robot frames checked");
+    }
+
+    /// Every (i, j, k) below (ni, nj, nk).
+    fn grid(ni: usize, nj: usize, nk: usize) -> impl Iterator<Item = (usize, usize, usize)> {
+        (0..ni).flat_map(move |i| (0..nj).flat_map(move |j| (0..nk).map(move |k| (i, j, k))))
     }
 
     /// Every body a frame wears (and Rain) is there, or the frame falls back to Rain; each that is there has every

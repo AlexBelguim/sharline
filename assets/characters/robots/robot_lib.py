@@ -1242,5 +1242,5 @@ def args():
     p.add_argument("--samples", type=int, default=24, help="bake samples")
     p.add_argument("--no-render", action="store_true")
     p.add_argument("--no-export", action="store_true")
-    p.add_argument("--views", default="turnaround,hero,poses")
+    p.add_argument("--views", default="turnaround", help="turnaround (the gun renders: render_hold.py)")
     return p.parse_args(argv)
