@@ -226,6 +226,9 @@ pub struct FiredShot {
     /// The weapon slot of the gun that fired it (weapon slots round): its damage and ammo are that gun's, whatever is
     /// in hand when the claim comes in.
     pub slot: crate::weapon::WeaponSlot,
+    /// What its bullets bring to a wall (DESIGN_DELTAS 69): the host re-traces a claim through the level with it.
+    #[serde(default)]
+    pub round: crate::penetration::Round,
 }
 
 impl FiredShot {
@@ -242,7 +245,13 @@ impl FiredShot {
             cone_deg: 0.0,
             claimed: 0,
             slot: crate::weapon::WeaponSlot::Primary,
+            round: crate::penetration::Round::NONE,
         }
+    }
+
+    /// With the round its bullets fire (their power through walls).
+    pub fn with_round(self, round: crate::penetration::Round) -> Self {
+        Self { round, ..self }
     }
 }
 
@@ -267,7 +276,14 @@ pub struct HitClaim {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Verdict {
-    Hit { zone: Zone, range_m: f32 },
+    /// It landed: on `zone` at `range_m`, through `walls` surfaces that left `wall_mult` of its damage (DESIGN_DELTAS
+    /// 69; 0 and 1 in the open), as the host's own re-trace found them.
+    Hit {
+        zone: Zone,
+        range_m: f32,
+        wall_mult: f32,
+        walls: u8,
+    },
     Rejected(Reject),
 }
 
@@ -283,7 +299,7 @@ pub enum Reject {
     NoHistory,
     /// The point is not inside the (inflated) zone hitbox at the rewound time.
     Hitbox,
-    /// Static geometry blocks the line from the muzzle to the point.
+    /// The level stops the bullet before the point: something it cannot pass (concrete, too thick, a fourth surface).
     Blocked,
     /// Beyond the weapon's range.
     Range,
@@ -310,12 +326,14 @@ fn check_shot(data: &GameData, shot: &FiredShot, claim: &HitClaim) -> Result<Vec
 }
 
 /// A hit at `point` on `zone`, along the ray from `origin` along `dir`: on the ray, within range, inside the victim's
-/// inflated zone box at the rewound time, with nothing static in between.
+/// inflated zone box at the rewound time, and reached by the bullet: the host re-traces it through the level with the
+/// shot's round, the same rules as the client's (bullet penetration), and keeps what the walls on the way left of it.
 #[allow(clippy::too_many_arguments)]
 fn check_hit(
     data: &GameData,
     world: &CollisionWorld,
     (origin, dir, view_tick): (Vec3, Vec3, f32),
+    round: crate::penetration::Round,
     zone: Zone,
     point: Vec3,
     victim: &PoseHistory,
@@ -341,15 +359,16 @@ fn check_hit(
     if !zone_boxes(data, &pose).any(|b| b.zone == zone && b.contains(point, inflate)) {
         return Verdict::Rejected(Reject::Hitbox);
     }
-    if !world.line_of_sight(origin, point) {
+    let flight = data.penetration.trace(world, origin, dir, along, round);
+    if !flight.alive_at(along - data.penetration.claim_slack_m) {
         return Verdict::Rejected(Reject::Blocked);
     }
-    Verdict::Hit { zone, range_m: along }
+    Verdict::Hit { zone, range_m: along, wall_mult: flight.damage, walls: flight.through.len() as u8 }
 }
 
 /// Check a claim the way the design describes: rewind the victim (at most `max_rewind_s`), test the
-/// claimed point against the inflated zone box, and check line of sight through the static world. A shot already
-/// claimed is refused (each bullet lands once).
+/// claimed point against the inflated zone box, and re-trace the bullet through the level (it may pass what its round
+/// can pay for: bullet penetration). A shot already claimed is refused (each bullet lands once).
 #[allow(clippy::too_many_arguments)]
 pub fn validate_claim(
     data: &GameData,
@@ -368,7 +387,7 @@ pub fn validate_claim(
         Err(why) => return Verdict::Rejected(why),
     };
     let ray = (claim.origin, dir, claim.view_tick);
-    check_hit(data, world, ray, claim.zone, claim.point, victim, server_tick, max_range_m)
+    check_hit(data, world, ray, shot.round, claim.zone, claim.point, victim, server_tick, max_range_m)
 }
 
 /// Check a shotgun claim pellet by pellet (round 5): the claim's direction is the shot's own (before the pellets'
@@ -404,6 +423,7 @@ pub fn validate_pellets(
                         data,
                         world,
                         (claim.origin, pd, claim.view_tick),
+                        shot.round,
                         p.zone,
                         p.point,
                         victim,
@@ -586,6 +606,121 @@ mod tests {
         assert!(matches!(validate_claim(&d, &w, &s, &claim, &h, 100, 60.0), Verdict::Hit { .. }));
         s.claimed = 1;
         assert_eq!(validate_claim(&d, &w, &s, &claim, &h, 100, 60.0), Verdict::Rejected(Reject::Duplicate));
+    }
+
+    /// Bullet penetration (DESIGN_DELTAS 69): the host re-traces a claim through the level with the shot's own round and
+    /// the same rules as the client. A hit through an interior wall a 5.56 can pass is accepted with the wall's damage
+    /// share; the same claim through a concrete wall, or with a round that cannot pass the wall, is refused.
+    #[test]
+    fn a_claim_through_a_wall_is_re_traced_with_the_shots_round() {
+        use crate::data::{AmmoChoice, AmmoKind};
+        use crate::penetration::Phys;
+        let (d, _, h, shot) = claim_setup();
+        let target = Vec3::new(5.0, 1.15, -20.0);
+        let dir = (target - shot.origin).normalize();
+        let rifle = d.penetration.round("ar7_mako", AmmoChoice::STANDARD);
+        let s = FiredShot { aim: dir, ..shot }.with_round(rifle);
+        let claim = HitClaim { origin: shot.origin, dir, view_tick: 100.0, zone: Zone::Torso, point: target };
+        let wall = |phys: Phys, t: f32| {
+            let mut w = CollisionWorld::default();
+            w.push(
+                Brush::cuboid(Vec3::new(-10.0, 0.0, -10.0 - t), Vec3::new(10.0, 3.0, -10.0), BrushKind::Solid)
+                    .with_phys(phys),
+            );
+            w
+        };
+        let drywall = wall(Phys::Drywall, 0.12);
+        match validate_claim(&d, &drywall, &s, &claim, &h, 100, 300.0) {
+            Verdict::Hit { zone: Zone::Torso, wall_mult, walls: 1, .. } => {
+                assert!(wall_mult > 0.55 && wall_mult < 0.65, "{wall_mult}")
+            }
+            v => panic!("a valid claim through drywall: {v:?}"),
+        }
+        // AP keeps more of it.
+        let ap = s.with_round(d.penetration.round("ar7_mako", AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 3 }));
+        let Verdict::Hit { wall_mult: ap_mult, .. } = validate_claim(&d, &drywall, &ap, &claim, &h, 100, 300.0) else {
+            panic!("AP passes too")
+        };
+        assert!(ap_mult > 0.75, "{ap_mult}");
+        // Forged: the same claim through concrete, or through the drywall with a round that cannot pass it.
+        let concrete = wall(Phys::Concrete, 0.12);
+        assert_eq!(validate_claim(&d, &concrete, &s, &claim, &h, 100, 300.0), Verdict::Rejected(Reject::Blocked));
+        let weak = s.with_round(d.penetration.round("bk12_bison", AmmoChoice::STANDARD));
+        assert_eq!(validate_claim(&d, &drywall, &weak, &claim, &h, 100, 300.0), Verdict::Rejected(Reject::Blocked));
+        assert_eq!(
+            validate_claim(&d, &wall(Phys::Drywall, 1.0), &s, &claim, &h, 100, 300.0),
+            Verdict::Rejected(Reject::Blocked),
+            "a metre of plasterboard is too much"
+        );
+        // In the open nothing changes: the whole damage, no walls.
+        let open = CollisionWorld::default();
+        assert!(matches!(
+            validate_claim(&d, &open, &s, &claim, &h, 100, 300.0),
+            Verdict::Hit { wall_mult: 1.0, walls: 0, .. }
+        ));
+    }
+
+    /// The Bison's pellets are re-traced one by one: behind a fence board (pellets pass it) and a drywall panel (they do
+    /// not), the pellets through the board land with the board's share and those into the drywall are refused, in the
+    /// same claim. A slug goes through both.
+    #[test]
+    fn pellets_are_re_traced_through_walls_one_by_one() {
+        use crate::data::{AmmoChoice, AmmoKind};
+        use crate::penetration::Phys;
+        use crate::weapon::{pellet_dir, shot_seed};
+        let d = GameData::embedded();
+        let mut h = PoseHistory::default();
+        let target = stand(Vec3::new(0.0, 0.0, -5.0));
+        for t in 0..=100 {
+            h.push(t, target, 120);
+        }
+        let origin = Vec3::new(0.0, 1.6, 0.0);
+        let torso = zone_center(&d, &target, Zone::Torso).unwrap();
+        let aim = (torso - origin).normalize();
+        let (count, cone) = (8u8, 2.6_f32);
+        let pellets = d.penetration.round("bk12_bison", AmmoChoice::STANDARD);
+        let shot = FiredShot { pellets: count, cone_deg: cone, ..FiredShot::bullet(7, 100, origin, aim, 0.0, 0) }
+            .with_round(pellets);
+        let seed = shot_seed(42, 7);
+        // At 3 m: a 2 cm board on the right half (x > 0), 12 cm of drywall on the left.
+        let mut w = CollisionWorld::default();
+        let at = |x0: f32, x1: f32, t: f32, phys: Phys| {
+            Brush::cuboid(Vec3::new(x0, 0.0, -3.0 - t), Vec3::new(x1, 3.0, -3.0), BrushKind::Solid).with_phys(phys)
+        };
+        w.push(at(0.0, 2.0, 0.02, Phys::WoodThin));
+        w.push(at(-2.0, 0.0, 0.12, Phys::Drywall));
+        let hits: Vec<PelletHit> = (0..count)
+            .filter_map(|i| {
+                let dir = pellet_dir(aim, cone, count, seed, i);
+                raycast(&d, &target, origin, dir, 100.0).map(|(zone, t)| PelletHit {
+                    pellet: i,
+                    zone,
+                    point: origin + dir * t,
+                })
+            })
+            .collect();
+        let base = HitClaim { origin, dir: aim, view_tick: 100.0, zone: Zone::Torso, point: torso };
+        let verdicts = validate_pellets(&d, &w, &shot, seed, &base, &hits, &h, 100, 60.0);
+        let (mut board, mut refused) = (0, 0);
+        for (hit, (_, v)) in hits.iter().zip(&verdicts) {
+            let right = pellet_dir(aim, cone, count, seed, hit.pellet).x > 0.0;
+            match v {
+                Verdict::Hit { wall_mult, walls: 1, .. } if right => {
+                    assert!((wall_mult - 0.85).abs() < 1e-3);
+                    board += 1;
+                }
+                Verdict::Rejected(Reject::Blocked) if !right => refused += 1,
+                v => panic!("pellet {} ({}) got {v:?}", hit.pellet, if right { "board" } else { "drywall" }),
+            }
+        }
+        assert!(board >= 2 && refused >= 2, "both halves are in the pattern: {board} through, {refused} refused");
+        // A slug (one projectile, straight along the shot) goes through the drywall.
+        let slug = d.penetration.round("bk12_bison", AmmoChoice { kind: AmmoKind::Slug, tier: 1 });
+        let left = hits.iter().find(|p| pellet_dir(aim, cone, count, seed, p.pellet).x < 0.0).unwrap();
+        let dir = (left.point - origin).normalize();
+        let s = FiredShot::bullet(8, 100, origin, dir, 0.0, 0).with_round(slug);
+        let claim = HitClaim { origin, dir, view_tick: 100.0, zone: left.zone, point: left.point };
+        assert!(matches!(validate_claim(&d, &w, &s, &claim, &h, 100, 60.0), Verdict::Hit { walls: 1, .. }));
     }
 
     #[test]

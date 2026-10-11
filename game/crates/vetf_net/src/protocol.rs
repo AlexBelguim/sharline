@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 28;
+pub const PROTOCOL_VERSION: u64 = 29;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -539,6 +539,8 @@ pub struct KillFeed {
     pub assists: Vec<u64>,
     /// What killed them.
     pub cause: DeathCause,
+    /// The killing shot came through a wall (bullet penetration, DESIGN_DELTAS 69): the line's THROUGH WALL tag.
+    pub through: bool,
 }
 
 impl KillFeed {
@@ -838,17 +840,40 @@ mod tests {
             zone: Some(Zone::Head),
             assists: vec![3, 9],
             cause: DeathCause::Shot,
+            through: true,
         });
-        roundtrip(&KillFeed { killer: None, victim: 2, zone: None, assists: vec![], cause: DeathCause::OutOfBounds });
+        roundtrip(&KillFeed {
+            killer: None,
+            victim: 2,
+            zone: None,
+            assists: vec![],
+            cause: DeathCause::OutOfBounds,
+            through: false,
+        });
         roundtrip(&KillFeed {
             killer: None,
             victim: 2,
             zone: Some(Zone::Legs),
             assists: vec![4],
             cause: DeathCause::Fall,
+            through: false,
         });
-        roundtrip(&KillFeed { killer: Some(5), victim: 2, zone: None, assists: vec![], cause: DeathCause::Bleed });
-        roundtrip(&KillFeed { killer: None, victim: 2, zone: None, assists: vec![6], cause: DeathCause::Fire });
+        roundtrip(&KillFeed {
+            killer: Some(5),
+            victim: 2,
+            zone: None,
+            assists: vec![],
+            cause: DeathCause::Bleed,
+            through: false,
+        });
+        roundtrip(&KillFeed {
+            killer: None,
+            victim: 2,
+            zone: None,
+            assists: vec![6],
+            cause: DeathCause::Fire,
+            through: false,
+        });
         roundtrip(&Score { kills: 7, deaths: 2, assists: 4, streak: 5 });
         roundtrip(&StreakNews::Reached { player: 3, kills: 5 });
         roundtrip(&StreakNews::Ended { player: 3, by: Some(9), kills: 7, cause: DeathCause::Shot });
@@ -1103,8 +1128,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 28,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 28"
+            PROTOCOL_VERSION, 29,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29"
         );
     }
 
@@ -1180,12 +1205,20 @@ mod tests {
     /// The ASSIST popup goes to the helpers only: never the killer, the victim or anyone who did not help.
     #[test]
     fn only_helpers_get_the_assist_popup() {
-        let k = KillFeed { killer: Some(1), victim: 2, zone: None, assists: vec![3, 4], cause: DeathCause::Shot };
+        let k = KillFeed {
+            killer: Some(1),
+            victim: 2,
+            zone: None,
+            assists: vec![3, 4],
+            cause: DeathCause::Shot,
+            through: false,
+        };
         assert!(k.assisted_by(3) && k.assisted_by(4));
         assert!(!k.assisted_by(1), "the killer gets the kill, not an assist");
         assert!(!k.assisted_by(2), "nor the victim");
         assert!(!k.assisted_by(5), "nothing for a player who did not help");
-        let fall = KillFeed { killer: None, victim: 2, zone: None, assists: vec![3], cause: DeathCause::Fall };
+        let fall =
+            KillFeed { killer: None, victim: 2, zone: None, assists: vec![3], cause: DeathCause::Fall, through: false };
         assert!(fall.assisted_by(3) && !fall.assisted_by(5));
     }
 
@@ -1298,6 +1331,7 @@ mod tests {
             zone: Some(Zone::Torso),
             assists: vec![],
             cause: DeathCause::Blast,
+            through: false,
         });
         let ugl = InputFrame { buttons: Buttons(Buttons::UGL), ..Default::default() };
         assert_eq!(PlayerInput::from_frame(&ugl).frame(), ugl, "the UGL key rides in the buttons");
@@ -1428,8 +1462,14 @@ mod tests {
         let launch =
             Launch { kind: ThrowKind::Knife, seq: 9, origin: Vec3::ONE, vel: Vec3::NEG_Z * 26.0, ..Default::default() };
         roundtrip(&ThrowNews::Thrown { id, launch });
-        let kill =
-            KillFeed { killer: Some(3), victim: 4, zone: Some(Zone::Head), assists: vec![], cause: DeathCause::Knife };
+        let kill = KillFeed {
+            killer: Some(3),
+            victim: 4,
+            zone: Some(Zone::Head),
+            assists: vec![],
+            cause: DeathCause::Knife,
+            through: false,
+        };
         roundtrip(&kill);
         assert_eq!(DeathCause::Knife.label(), "KNIFE");
         assert!(DeathCause::Knife.is_environmental(), "the feed names it");

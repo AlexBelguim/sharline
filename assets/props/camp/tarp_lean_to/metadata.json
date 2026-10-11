@@ -1,0 +1,23 @@
+{
+  "id": "tarp_lean_to",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/tarp_lean_to/tarp_lean_to.glb",
+  "lod1": "props/camp/tarp_lean_to/tarp_lean_to_lod1.glb",
+  "collision": "props/camp/tarp_lean_to/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tarp lean-to against a wall",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.240000009536743,
+    2.809999942779541,
+    1.8399999141693115
+  ],
+  "triangles": 1604,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

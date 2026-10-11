@@ -1376,6 +1376,10 @@ pub struct RulesFile {
     pub variants: BTreeMap<Variant, VariantRules>,
     /// Which weapon slots each mode carries, and the extra guns' magazines (weapon slots round).
     pub weapon_slots: WeaponSlotRules,
+    /// Which modes have the minimap and what it may show: teammates, extracts, spawn areas, enemy gunfire pings
+    /// (see [`crate::minimap`]).
+    #[serde(default)]
+    pub minimap: crate::minimap::MinimapRules,
 }
 
 /// The weapon slots a mode lets a loadout fill besides the PRIMARY.
@@ -2001,6 +2005,8 @@ pub struct GameData {
     pub throwables: crate::throwable::ThrowablesFile,
     /// F to interact: reach, pick-ups and doors (`interact.ron`, see [`crate::interact`]).
     pub interact: crate::interact::InteractFile,
+    /// Bullet penetration by material (`penetration.ron`, see [`crate::penetration`]).
+    pub penetration: crate::penetration::PenetrationFile,
     /// The bodies players pick, with their passives and ultimates (`frames.ron`, see [`crate::frame`]).
     pub frames: crate::frame::FramesFile,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
@@ -2011,7 +2017,7 @@ pub struct GameData {
     pub standard_movement: Option<Box<MovementSpec>>,
 }
 
-const FILES: [&str; 14] = [
+const FILES: [&str; 15] = [
     "weapons.ron",
     "ammo.ron",
     "recoil_patterns.ron",
@@ -2025,6 +2031,7 @@ const FILES: [&str; 14] = [
     "items.ron",
     "throwables.ron",
     "interact.ron",
+    "penetration.ron",
     "frames.ron",
 ];
 
@@ -2034,7 +2041,7 @@ macro_rules! embedded {
     };
 }
 
-const EMBEDDED: [(&str, &str); 14] = [
+const EMBEDDED: [(&str, &str); 15] = [
     embedded!("weapons.ron"),
     embedded!("ammo.ron"),
     embedded!("recoil_patterns.ron"),
@@ -2048,6 +2055,7 @@ const EMBEDDED: [(&str, &str); 14] = [
     embedded!("items.ron"),
     embedded!("throwables.ron"),
     embedded!("interact.ron"),
+    embedded!("penetration.ron"),
     embedded!("frames.ron"),
 ];
 
@@ -2098,7 +2106,8 @@ impl GameData {
             items: parse(FILES[10], &texts[10])?,
             throwables: parse(FILES[11], &texts[11])?,
             interact: parse(FILES[12], &texts[12])?,
-            frames: parse(FILES[13], &texts[13])?,
+            penetration: parse(FILES[13], &texts[13])?,
+            frames: parse(FILES[14], &texts[14])?,
             fingerprint,
             variant: Variant::Standard,
             standard_movement: None,
@@ -2202,6 +2211,9 @@ impl GameData {
                     return bad(format!("{}: mag_default {} is not a magazine", w.id, w.mag_default));
                 }
             }
+        }
+        if let Some(problem) = self.penetration.problem(&self.weapons, &self.ammo) {
+            return bad(problem);
         }
         for p in self.recoil_patterns.values() {
             if p.kicks.is_empty() || p.loop_from_index >= p.kicks.len() {
@@ -2324,6 +2336,9 @@ impl GameData {
             return bad(format!("default loadout: unknown armor {}", l.armor));
         }
         if let Some(p) = self.rules.streaks.problem() {
+            return bad(p);
+        }
+        if let Some(p) = self.rules.minimap.problem() {
             return bad(p);
         }
         if let Some(p) = self.rules.lobby_settings.problem(&[("tdm", &self.rules.tdm), ("ffa", &self.rules.ffa)]) {
@@ -2577,6 +2592,12 @@ impl GameData {
     /// Resolve an ammo choice for a weapon (None if that gun cannot load it).
     pub fn ammo_for(&self, weapon: &WeaponSpec, choice: AmmoChoice) -> Option<AmmoSpec> {
         self.ammo.resolve(weapon.cls, choice)
+    }
+
+    /// What a gun's bullet brings to a wall with this ammo (`penetration.ron`): its calibre's power, scaled by the
+    /// ammo's tier.
+    pub fn round(&self, weapon: &WeaponSpec, ammo: &AmmoSpec) -> crate::penetration::Round {
+        self.penetration.round(&weapon.id, ammo.choice)
     }
 
     /// A part by id; an old id that now names another part (`attachments.ron` `renamed`) gives that part.

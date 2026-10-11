@@ -1,0 +1,341 @@
+//! `hub.ron`: every number of the ship hub (boot view, walking, stations, the sky, the drop-pod launch). Colours are
+//! sRGB hex (`0xRRGGBB`).
+
+use super::route::{ConsoleTab, StationUse};
+use bevy::prelude::*;
+use serde::Deserialize;
+
+const EMBEDDED: &str = include_str!("../../../../assets/data/hub.ron");
+
+#[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
+pub struct HubData {
+    pub boot: BootSpec,
+    pub camera: CameraSpec,
+    pub walk: WalkSpec,
+    pub console: ConsoleSpec,
+    pub stations: Vec<StationSpec>,
+    pub ambient: AmbientSpec,
+    pub sky: SkySpec,
+    pub drop_pod: PodSpec,
+    pub visitors: VisitorSpec,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BootSpec {
+    /// The seat the game opens in (its view is the `BOOT_CAM` socket while the console is closed).
+    pub station: String,
+    /// The faint ESC hint fades in after this many seconds without input (0 = never shown).
+    pub esc_hint_delay_s: f32,
+    pub esc_hint_fade_s: f32,
+    /// Its opacity once in.
+    pub esc_hint_alpha: f32,
+    /// Seated, the mouse turns the head this far each side and up or down (degrees).
+    pub seat_look_yaw_deg: f32,
+    pub seat_look_pitch_deg: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CameraSpec {
+    /// Vertical field of view in the ship (degrees).
+    pub fov_deg: f32,
+    pub near_m: f32,
+    /// The camera eases between framings (boot view, a station, walking) over this long.
+    pub blend_s: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct WalkSpec {
+    /// Rain walks the ship with the match's character controller at these speeds (no jump, slide or jetpack).
+    pub jog_mps: f32,
+    pub sprint_mps: f32,
+    /// Fixed steps of the controller per second.
+    pub tick_hz: f32,
+    /// Standing up from a seat, the view rises to the standing eye over this long.
+    pub stand_up_s: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ConsoleSpec {
+    /// ESC away from a station: the console opens over the first-person view, dimmed this much (0..1).
+    pub dim_alpha: f32,
+    /// At the locker the panel takes this share of the width (right side), so Rain shows on the mirror pad.
+    pub locker_panel_width: f32,
+}
+
+/// A station: its sockets are `STATION_<id>` (the interact point F aims at) and `CAM_<id>` (the camera while it is
+/// in use).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StationSpec {
+    pub id: String,
+    /// The F prompt: "F  Flight console".
+    pub label: String,
+    /// The console tab it opens (None: a seat only).
+    #[serde(default)]
+    pub tab: Option<ConsoleTab>,
+    /// Rain sits here (the camera holds `CAM_<id>` until she moves).
+    #[serde(default)]
+    pub sit: bool,
+    /// The camera pulls out to third person on the mirror pad (the locker).
+    #[serde(default)]
+    pub third_person: bool,
+    /// When friends visit, only the host sits here (the pilot seat; a guest gets the console read-only).
+    #[serde(default)]
+    pub host_only: bool,
+}
+
+impl StationSpec {
+    pub fn usage(&self) -> StationUse {
+        match self.tab {
+            Some(tab) => StationUse::Console(tab),
+            None => StationUse::Sit,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct AmbientSpec {
+    pub color: u32,
+    pub brightness: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SkySpec {
+    /// Bodies are drawn this far from the sky camera (metres; it only turns, never moves).
+    pub distance_m: f32,
+    pub bodies: Vec<SkyBodySpec>,
+    pub suns: Vec<SunSpec>,
+    pub stars: StarSpec,
+}
+
+/// A direction seen from the cockpit: yaw from the nose (+ to starboard, Rain's right), pitch (+ up), degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct SkyDir {
+    pub yaw_deg: f32,
+    pub pitch_deg: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SkyBodySpec {
+    /// A body of `maps.ron`.
+    pub body: String,
+    pub dir: SkyDir,
+    /// How wide it looks (degrees).
+    pub diameter_deg: f32,
+    /// It turns this fast about its axis (degrees per second).
+    pub spin_deg_s: f32,
+    pub look: BodyLook,
+}
+
+/// The planet shader's parameters (`shaders/hub_sky.wgsl`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BodyLook {
+    pub surface: Surface,
+    pub seed: f32,
+    /// Ocean (or base ground) deep and shallow, land low and high, and the accent (beaches, ice cracks, crater rims).
+    pub deep: u32,
+    pub shallow: u32,
+    pub land: u32,
+    pub land2: u32,
+    pub accent: u32,
+    /// Share of the surface under water (oceans) or under the second colour (moons), 0..1.
+    pub sea_level: f32,
+    /// Continent / feature size: higher is smaller.
+    pub scale: f32,
+    pub cloud: u32,
+    /// 0 = no clouds.
+    pub cloud_cover: f32,
+    /// Clouds drift over the ground this fast (radians per second).
+    pub cloud_speed: f32,
+    /// Ice caps from this latitude (0..1 of the way to the pole; 1 = none).
+    pub ice_caps: f32,
+    /// Cracks (ice), craters (rock, desert): 0..1.
+    pub detail: f32,
+    /// The atmosphere's colour at the rim, and how strong (0 = none: no glow shell either).
+    pub rim: u32,
+    pub rim_strength: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Surface {
+    /// Oceans, continents, clouds and ice caps.
+    Earthlike,
+    /// Shallow seas and island chains.
+    Ocean,
+    /// Ice plates, blue cracks, a few craters.
+    Ice,
+    /// Dunes, a canyon band and craters.
+    Desert,
+    /// Slate mesas in terraces and craters.
+    Rock,
+}
+
+impl Surface {
+    /// The shader's surface number.
+    pub fn index(self) -> f32 {
+        match self {
+            Surface::Earthlike => 0.0,
+            Surface::Ocean => 1.0,
+            Surface::Ice => 2.0,
+            Surface::Desert => 3.0,
+            Surface::Rock => 4.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SunSpec {
+    pub dir: SkyDir,
+    pub diameter_deg: f32,
+    pub color: u32,
+    /// The glow around the disc, in disc radii.
+    pub glow: f32,
+    /// Its light in the ship (lux) and whether it casts shadows (only the big white sun does).
+    pub illuminance: f32,
+    pub shadows: bool,
+    /// Shadow reach (m) and cascades, for the one that casts them.
+    #[serde(default)]
+    pub shadow_distance_m: f32,
+    #[serde(default)]
+    pub cascades: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StarSpec {
+    /// Star cells across the sky (more = more, smaller stars) and the share of cells that hold a star.
+    pub density: f32,
+    pub coverage: f32,
+    pub brightness: f32,
+    /// A faint band of the galaxy: its colour and strength.
+    pub band: u32,
+    pub band_strength: f32,
+}
+
+/// The drop-pod launch that hides the map load (LAYOUT.md section 6).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PodSpec {
+    /// The shot plays at least this long, even when the map is in at once.
+    pub min_s: f32,
+    /// It opens from black over this long.
+    pub fade_in_s: f32,
+    /// The target body grows from this to this angular size (degrees) over the fall.
+    pub start_diameter_deg: f32,
+    pub end_diameter_deg: f32,
+    /// The fall reaches the clouds after this long; from then on cloud layers stream past (and loop while loading).
+    pub clouds_at_s: f32,
+    /// Cloud layers in flight at once, how far apart (m) and how fast the pod falls through them (m/s).
+    pub cloud_layers: u32,
+    pub cloud_spacing_m: f32,
+    pub fall_mps: f32,
+    /// The progress mark shows once the shot has run this long and the map is still loading.
+    pub progress_after_s: f32,
+    /// The view cuts to the match with a fade this long.
+    pub fade_out_s: f32,
+    /// Past this the shot stops waiting (the match shows however far it got).
+    pub give_up_s: f32,
+}
+
+/// Friends in your lobby walking your ship (LAYOUT.md section 4b): not built yet, the plan's numbers.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct VisitorSpec {
+    /// Guest pads: `SPAWN_PAD_1` .. `SPAWN_PAD_<pads>`.
+    pub pads: usize,
+    /// Guests past the pads (the 16-player raids) take them again in a second wave this much later.
+    pub second_wave_s: f32,
+    /// Position updates of walking guests (Hz).
+    pub send_hz: f32,
+}
+
+impl HubData {
+    pub fn embedded() -> Self {
+        ron::from_str(EMBEDDED).expect("the built-in hub.ron is valid")
+    }
+
+    /// `game/assets/data/hub.ron`, or the built-in copy.
+    pub fn load() -> Self {
+        let path = crate::config::assets_root().join("data").join("hub.ron");
+        match std::fs::read_to_string(&path).map(|t| ron::from_str::<HubData>(&t)) {
+            Ok(Ok(d)) => d,
+            Ok(Err(e)) => {
+                error!("{} is invalid ({e}); using the built-in copy", path.display());
+                Self::embedded()
+            }
+            Err(_) => Self::embedded(),
+        }
+    }
+
+    pub fn station(&self, id: &str) -> Option<usize> {
+        self.stations.iter().position(|s| s.id == id)
+    }
+}
+
+/// `0xRRGGBB` (sRGB) to a colour.
+pub fn srgb(hex: u32) -> Color {
+    Color::srgb_u8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
+}
+
+/// `0xRRGGBB` to linear RGB for a shader uniform.
+pub fn linear(hex: u32) -> Vec3 {
+    let c = srgb(hex).to_linear();
+    Vec3::new(c.red, c.green, c.blue)
+}
+
+/// A sky direction to a Bevy direction in the ship's frame (the nose looks down +Z, starboard is -X).
+pub fn sky_dir(d: SkyDir) -> Vec3 {
+    let (yaw, pitch) = (d.yaw_deg.to_radians(), d.pitch_deg.to_radians());
+    let forward = Vec3::Z;
+    let starboard = Vec3::NEG_X;
+    (forward * yaw.cos() * pitch.cos() + starboard * yaw.sin() * pitch.cos() + Vec3::Y * pitch.sin()).normalize()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hub_ron_parses_and_matches_the_built_in_copy() {
+        let d = HubData::embedded();
+        assert_eq!(HubData::load(), d, "the disk copy is the built-in one");
+        assert!(d.camera.blend_s > 0.0 && d.walk.tick_hz >= 30.0);
+        assert!(d.drop_pod.min_s >= 3.0 && d.drop_pod.min_s <= 4.0, "a 3-4 s shot (DIRECTION_LOG 23)");
+        assert_eq!(d.boot.esc_hint_delay_s, 8.0, "LAYOUT.md: the hint after 8 s idle");
+    }
+
+    /// The stations open the tabs LAYOUT.md section 3 gives them.
+    #[test]
+    fn stations_route_to_their_tabs() {
+        let d = HubData::embedded();
+        let usage = |id: &str| d.stations[d.station(id).unwrap_or_else(|| panic!("station {id}"))].usage();
+        assert_eq!(usage("pilot"), StationUse::Console(ConsoleTab::Play));
+        assert_eq!(usage("comms"), StationUse::Console(ConsoleTab::Friends));
+        assert_eq!(usage("log"), StationUse::Console(ConsoleTab::History));
+        assert_eq!(usage("locker"), StationUse::Console(ConsoleTab::Loadout));
+        assert_eq!(usage("bunk"), StationUse::Console(ConsoleTab::Settings));
+        assert_eq!(usage("sofa"), StationUse::Sit);
+        assert_eq!(usage("copilot"), StationUse::Sit);
+        let pilot = &d.stations[d.station("pilot").unwrap()];
+        assert!(pilot.sit && pilot.host_only, "the pilot seat is sat in, and the host's");
+        assert!(d.stations[d.station("locker").unwrap()].third_person);
+    }
+
+    /// Only the big white sun casts shadows (LAYOUT.md section 7).
+    #[test]
+    fn one_shadowed_sun() {
+        let d = HubData::embedded();
+        assert_eq!(d.sky.suns.len(), 2);
+        assert_eq!(d.sky.suns.iter().filter(|s| s.shadows).count(), 1);
+        assert!(
+            d.sky.suns[0].shadows
+                && d.sky.suns[0].cascades == 2
+                && d.sky.suns[0].diameter_deg > d.sky.suns[1].diameter_deg
+        );
+    }
+
+    #[test]
+    fn sky_directions_follow_the_ship() {
+        let ahead = sky_dir(SkyDir { yaw_deg: 0.0, pitch_deg: 0.0 });
+        assert!(ahead.abs_diff_eq(Vec3::Z, 1e-6), "the nose looks down +Z");
+        assert!(sky_dir(SkyDir { yaw_deg: 90.0, pitch_deg: 0.0 }).abs_diff_eq(Vec3::NEG_X, 1e-6), "starboard");
+        assert!(sky_dir(SkyDir { yaw_deg: 0.0, pitch_deg: 90.0 }).abs_diff_eq(Vec3::Y, 1e-6));
+        assert_eq!(srgb(0xFF8000).to_srgba().to_u8_array(), [255, 128, 0, 255]);
+    }
+}

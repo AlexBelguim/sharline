@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 2;
+pub const SETTINGS_VERSION: u32 = 3;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -330,6 +330,9 @@ section!(HudSettings from defaults.hud {
     safe_area: f32,
     ultrawide: Ultrawide,
     health_numbers: HealthNumbers,
+    /// The HUD minimap (where the mode has one). Its full map on the Map key stays either way.
+    show_minimap: bool,
+    /// Player-centred and turning with the view, or north up.
     minimap: Minimap,
     damage_numbers: bool,
     kill_feed: KillFeed,
@@ -771,6 +774,9 @@ impl Settings {
         if self.version < 2 {
             self.migrate_v2(defaults);
         }
+        if self.version < 3 {
+            self.migrate_v3(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
     }
@@ -794,6 +800,14 @@ impl Settings {
             if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == a) {
                 self.keybinds = before;
             }
+        }
+    }
+
+    /// Version 3 (the minimap): MINIMAP's default moves from NORTH UP to ROTATE. The row was disabled until now, so
+    /// NORTH UP in a file is the old default, never a choice.
+    fn migrate_v3(&mut self, d: &Settings) {
+        if self.hud.minimap == Minimap::NorthUp {
+            self.hud.minimap = d.hud.minimap;
         }
     }
 

@@ -84,11 +84,11 @@ const RIGHT: &[Row] = &[
     ),
     Row::Act("Next · previous weapon", &[Action::WeaponNext, Action::WeaponPrev], "—"),
     Row::Act("Weapon wheel · tap: last · hold: pick", &[Action::WeaponWheel], "Y / △ hold"),
-    Row::Group("ABILITIES"),
+    // One group for abilities and items, so the table keeps its card's height with the ultimate's own row.
+    Row::Group("ABILITIES · ITEMS & HEALTH"),
     Row::Act("Ability 1 · Signature", &[Action::Ability1, Action::Signature], "LB · RB"),
     // The frame's ultimate (frames.ron; a frame without one ignores the key).
     Row::Act("Ultimate (your frame's)", &[Action::Ultimate], "LB + RB"),
-    Row::Group("ITEMS & HEALTH"),
     Row::Act("Heal · item radial (toggle)", &[Action::Heal], "D-pad ← hold"),
     Row::Act("Throwable wheel · tap: throw the last · hold: pick", &[Action::ThrowWheel], "RB hold"),
     Row::Act("Smoke grenade (take in hand)", &[Action::ThrowSmoke], "—"),
@@ -97,6 +97,7 @@ const RIGHT: &[Row] = &[
     Row::Act("Knife (take in hand · LMB throw · RMB slash)", &[Action::ThrowKnife], "—"),
     Row::Group("INTERFACE"),
     Row::Act("Scoreboard + join code (hold)", &[Action::Scoreboard], "View hold"),
+    Row::Act("Full map (toggle)", &[Action::Map], "View tap"),
     Row::Act("Ping / mark", &[Action::Ping], "R3 hold"),
     Row::Act("Team chat · all chat", &[Action::Chat], "—"),
     Row::Act("Change loadout (when dead)", &[Action::ChangeLoadout], "Y / △"),

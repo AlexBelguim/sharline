@@ -649,7 +649,7 @@ fn bison_shot(d: &GameData, ammo: &AmmoSpec, cone_mult: f32, range: f32) -> (f32
         let landed: Vec<PelletLanded> = dirs
             .iter()
             .filter_map(|dir| hitbox::raycast(d, &target, eye, *dir, 200.0))
-            .map(|(zone, range_m)| PelletLanded { zone, range_m, bypass_roll: NEVER })
+            .map(|(zone, range_m)| PelletLanded::open(zone, range_m, NEVER))
             .collect();
         let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
         let r = resolve_pellets(w, ammo, &landed, &d.weapons.spill_to_torso, &bare, &mut halo, &mut hp);

@@ -12,6 +12,8 @@
 pub(crate) mod copy;
 mod field;
 mod host;
+#[cfg(test)]
+pub(crate) use host::MAPS;
 mod join;
 
 use crate::AppState;
@@ -256,7 +258,7 @@ pub(crate) enum MenuAction {
 // ---------------------------------------------------------------------------------------------- markers
 
 #[derive(Component)]
-struct MenuRoot;
+pub(crate) struct MenuRoot;
 
 /// A clickable element and what it does.
 #[derive(Component, Debug, Clone, Copy)]

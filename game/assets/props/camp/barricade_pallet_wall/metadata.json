@@ -1,0 +1,25 @@
+{
+  "id": "barricade_pallet_wall",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "barricade",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/camp/barricade_pallet_wall/barricade_pallet_wall.glb",
+  "lod1": "props/camp/barricade_pallet_wall/barricade_pallet_wall_lod1.glb",
+  "collision": "props/camp/barricade_pallet_wall/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pallet wall",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.6999998092651367,
+    0.6719750761985779,
+    2.5
+  ],
+  "triangles": 2460,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

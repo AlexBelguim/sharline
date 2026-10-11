@@ -84,6 +84,9 @@ pub struct DoorPiece {
     pub vertices: Vec<Vec3>,
     pub kind: BrushKind,
     pub look: Look,
+    /// What it is made of (bullet penetration); `None`: what its look says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phys: Option<crate::penetration::Phys>,
 }
 
 /// A door of the level: its pieces, the vertical hinge through `pivot`, and its swing (degrees about +Y, the prop's
@@ -151,7 +154,7 @@ impl DoorSpec {
                         }
                     }
                 }
-                Brush { planes, min, max, kind: piece.kind, look: piece.look, ramp: None }
+                Brush { planes, min, max, kind: piece.kind, look: piece.look, ramp: None, phys: piece.phys }
             })
             .collect()
     }

@@ -101,6 +101,7 @@ pub enum Tg {
     ReduceFlashing,
     /// REARVIEW's rear-view mirror (HUD).
     RearView,
+    ShowMinimap,
 }
 
 /// What a text field edits.
@@ -447,6 +448,7 @@ pub fn get_toggle(s: &Settings, t: Tg) -> bool {
         Tg::PlayInBg => s.audio.play_in_background,
         Tg::ReduceFlashing => s.hud.reduce_flashing,
         Tg::RearView => s.hud.rear_view,
+        Tg::ShowMinimap => s.hud.show_minimap,
     }
 }
 
@@ -474,6 +476,7 @@ pub fn set_toggle(s: &mut Settings, t: Tg, on: bool) {
         Tg::PlayInBg => s.audio.play_in_background = on,
         Tg::ReduceFlashing => s.hud.reduce_flashing = on,
         Tg::RearView => s.hud.rear_view = on,
+        Tg::ShowMinimap => s.hud.show_minimap = on,
     }
 }
 

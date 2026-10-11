@@ -1,0 +1,24 @@
+{
+  "id": "cooking_pot_rack",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "light",
+    "extraction"
+  ],
+  "glb": "props/camp/cooking_pot_rack/cooking_pot_rack.glb",
+  "lod1": "props/camp/cooking_pot_rack/cooking_pot_rack_lod1.glb",
+  "collision": "props/camp/cooking_pot_rack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fire pit with a cooking tripod",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.3204461336135864,
+    1.346287488937378,
+    1.5913196802139282
+  ],
+  "triangles": 884,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

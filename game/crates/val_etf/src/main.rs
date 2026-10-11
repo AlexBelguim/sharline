@@ -22,6 +22,9 @@ mod extraction;
 mod first_run;
 mod foliage;
 mod frames;
+// The console's routing and the map registry's helpers are wired up in the hub's next step.
+#[allow(dead_code)]
+mod hub;
 mod hud;
 mod impacts;
 mod interact;
@@ -31,6 +34,7 @@ mod loadout;
 mod lobby;
 mod map_materials;
 mod menu;
+mod minimap;
 mod net;
 mod perf_probe;
 mod radial;
@@ -175,6 +179,10 @@ fn main() -> AppExit {
         sound::SoundPlugin,
         impacts::ImpactsPlugin,
     ));
+    // The menu is Rain's ship: the hub scene, the sky, walking, stations, the drop-pod launch (`hub`).
+    app.add_plugins(hub::HubPlugin);
+    // The minimap (top left of the HUD) and the full map on the Map key.
+    app.add_plugins(minimap::MinimapPlugin);
     // Friends, the player profile and match history (COMMS, F7).
     app.add_plugins(social::SocialPlugin);
     app.add_systems(Update, place_window);

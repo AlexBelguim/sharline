@@ -189,6 +189,26 @@
         sidearm_mags: 3,
         primary2_mags: 4,
     ),
+    // The minimap (user: "would like a minimap in the HUD, can be stylized"; DESIGN_DELTAS.md, the minimap section):
+    // what it may show per mode. The extraction map always plays by `extraction` (whatever mode it is hosted in).
+    // - minimap: the HUD minimap and the full map on M. host_setting: the host may switch it off for the match (a
+    //   lobby row, on by default; the extraction mode's lobby does not exist yet).
+    // - Enemies never show, except as a short red ping when one fires an unsuppressed gun within ping_radius_m of
+    //   you (for ping_s seconds; a suppressor hides it). Off in the range (no enemies) and in extraction (sound is
+    //   the information there).
+    // - teammates: arrows in the ally colour. extracts: the map's extracts. spawn_zones: team deathmatch's spawn
+    //   areas, yours and theirs. bounty: a free-for-all streaker's bounty (already shown through walls).
+    // Looks, zoom and sizes are in minimap.ron.
+    minimap: (
+        tdm: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 50, ping_s: 2.0,
+              teammates: true, extracts: false, spawn_zones: true, bounty: true),
+        ffa: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 50, ping_s: 2.0,
+              teammates: true, extracts: false, spawn_zones: false, bounty: true),
+        range: (minimap: true, host_setting: false, gunfire_pings: false, ping_radius_m: 50, ping_s: 2.0,
+                teammates: true, extracts: false, spawn_zones: false, bounty: false),
+        extraction: (minimap: true, host_setting: true, gunfire_pings: false, ping_radius_m: 50, ping_s: 2.0,
+                     teammates: true, extracts: true, spawn_zones: false, bounty: false),
+    ),
     // The match settings the host edits in a team deathmatch or free-for-all lobby (item C): each stepper's
     // range and step, in the stepper's units. A lobby opens with its mode's values above (tdm / ffa), and a mode
     // switch goes back to the new mode's. MAX PLAYERS steps within the mode's max_players and HOST GAME's slots

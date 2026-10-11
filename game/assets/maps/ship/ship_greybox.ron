@@ -1,0 +1,179 @@
+// Rain's ship, greybox (art/briefs/ship_hub/LAYOUT.md v3, section 2 and its diagram layout/ship_layout.png). The
+// game walks this until the art's maps/ship/ship_interior.glb exists; then the glb is drawn, its named nodes replace
+// the sockets below, and the walls, floors and furniture here stay the collision (invisible).
+//
+// FRAME (the layout diagram's, metres): x from the canopy glass toward the tail, y from the centreline with +y =
+// starboard (Rain's right facing the nose), z up from the deck. In Bevy: (-y, z, -x), so the nose looks down +Z. In
+// Blender the same point is (-y, x, z): origin on the centreline at the canopy glass, deck level, nose toward -Y
+// (art/STYLE_GUIDE.md), so the glb and this file share one frame.
+//
+// SOCKET CONTRACT (empties in ship_interior.glb, same names as below; position and facing read from the world
+// transform; an empty looks along its Blender -Y, the project's forward, which is +Z in glTF and Bevy):
+//   BOOT_CAM           the boot view: Rain's eye in the pilot seat (about 1.15 m up), looking out of the canopy.
+//   STATION_<id>       a station's interact point, its screen or seat: F aims at it within 2.2 m (interact.ron).
+//                      ids: pilot, copilot, comms, log, locker, bunk, sofa (hub.ron), and practice (the hold's lane).
+//   CAM_<id>           the camera while that station is in use (the console open on it, or sitting).
+//   PAD_mirror         where Rain stands for the locker's third-person view, facing CAM_locker.
+//   SPAWN_PAD_1..8     guest pads in the aisle between the bays (visiting friends, a later step).
+//   HATCH_drop_pod     the belly hatch: guests board here, the drop pod leaves from here.
+// Colours are sRGB hex. Furniture with `collide: false` is drawn only (seats you sit in, trims overhead).
+(
+    wall_thickness: 0.14,
+    // Screens glow this bright (emissive nits) at `glow: 1.0`.
+    glow_nits: 300.0,
+    door_height: 2.2,
+    rooms: [
+        (id: "cockpit", rect: (0.0, -3.6, 6.0, 3.6), height: 2.8, floor: 0x9FB394, wall: 0xE6D8BC, open_roof: true),
+        (id: "aisle", rect: (6.0, -1.0, 22.0, 1.0), height: 2.8, floor: 0xCDBB98, wall: 0xEDE3CF),
+        (id: "lounge", rect: (6.0, -5.0, 12.0, -1.0), height: 2.8, floor: 0xB9805F, wall: 0xE8CFB8),
+        (id: "galley", rect: (6.0, 1.0, 10.0, 5.0), height: 2.8, floor: 0xCDB58A, wall: 0xEADCC0),
+        (id: "bunk", rect: (10.0, 1.0, 14.0, 5.0), height: 2.8, floor: 0xB39570, wall: 0xE9DABD),
+        (id: "head", rect: (14.0, 1.0, 16.0, 5.0), height: 2.8, floor: 0xC5CBC3, wall: 0xDCE1D8),
+        (id: "locker", rect: (12.0, -5.0, 16.0, -1.0), height: 2.8, floor: 0x97AB8C, wall: 0xDAE2D0),
+        (id: "workbench_bay", rect: (16.0, -5.0, 22.0, -1.0), height: 2.8, floor: 0x8E8E8A, wall: 0xC6C6C0),
+        (id: "hydroponics_bay", rect: (16.0, 1.0, 22.0, 5.0), height: 2.8, floor: 0x8E8E8A, wall: 0xC6C6C0),
+        (id: "hold", rect: (22.0, -5.0, 32.0, 5.0), height: 5.0, floor: 0x857D70, wall: 0xB6AC9A),
+    ],
+    // The cockpit's roof: glass over the front (the bubble canopy), panels behind it.
+    roofs: [(rect: (3.4, -3.6, 6.0, 3.6), z: 2.8, color: 0xE6D8BC)],
+    // Walk-through gaps cut out of the walls on the line x = at (axis X) or y = at (axis Y). Every door off the aisle
+    // is an open archway; the head and the reserved bays stay closed (no gap).
+    openings: [
+        (axis: X, at: 6.0, from: -1.0, to: 1.0),
+        (axis: X, at: 22.0, from: -1.0, to: 1.0),
+        (axis: Y, at: -1.0, from: 7.0, to: 8.4),
+        (axis: Y, at: 1.0, from: 7.0, to: 8.4),
+        (axis: Y, at: 1.0, from: 11.0, to: 12.2),
+        (axis: Y, at: -1.0, from: 12.6, to: 13.8),
+    ],
+    // Wall stretches that are glass (the canopy wraps about 180 degrees round the pilot seat): solid, not drawn.
+    glass: [
+        (axis: X, at: 0.0, from: -3.6, to: 3.6),
+        (axis: Y, at: -3.6, from: 0.0, to: 3.0),
+        (axis: Y, at: 3.6, from: 0.0, to: 3.0),
+    ],
+    // Holes in the drawn wall (the collision stays): the lounge's long porthole, a small one over the bunk.
+    windows: [
+        (axis: Y, at: -5.0, from: 6.6, to: 11.4, bottom: 0.5, top: 1.65),
+        (axis: Y, at: 5.0, from: 10.6, to: 11.8, bottom: 1.2, top: 1.75),
+    ],
+    solids: [
+        // Cockpit: the dash under the canopy, the flight console and its screen, side consoles, seats, frame.
+        (id: "dash", min: (0.0, -3.6, 0.0), max: (0.35, 3.6, 0.62), color: 0x7A5230),
+        (id: "flight_console", min: (0.55, -1.7, 0.0), max: (1.45, 1.7, 0.78), color: 0x9A6638),
+        (id: "flight_screen", min: (1.02, -0.78, 0.78), max: (1.18, 0.78, 1.06), color: 0x2C3A44, glow: 0.6),
+        (id: "side_console_port", min: (0.35, -3.5, 0.0), max: (1.7, -2.3, 0.9), color: 0x5E6773),
+        (id: "side_console_starboard", min: (0.35, 2.3, 0.0), max: (1.7, 3.5, 0.9), color: 0x5E6773),
+        (id: "pilot_seat", min: (2.1, -0.36, 0.0), max: (2.7, 0.36, 0.5), color: 0x6E5A48, collide: false),
+        (id: "pilot_seat_back", min: (2.62, -0.36, 0.5), max: (2.78, 0.36, 1.3), color: 0x6E5A48, collide: false),
+        (id: "copilot_seat", min: (2.9, 1.55, 0.0), max: (3.5, 2.25, 0.5), color: 0x6E5A48, collide: false),
+        (id: "copilot_seat_back", min: (3.42, 1.55, 0.5), max: (3.58, 2.25, 1.25), color: 0x6E5A48, collide: false),
+        (id: "canopy_post_port", min: (0.0, -2.0, 0.6), max: (0.12, -1.85, 2.8), color: 0x8A5A32, collide: false),
+        (id: "canopy_post_starboard", min: (0.0, 1.85, 0.6), max: (0.12, 2.0, 2.8), color: 0x8A5A32, collide: false),
+        (id: "canopy_spine", min: (0.0, -0.08, 2.72), max: (3.4, 0.08, 2.8), color: 0x8A5A32, collide: false),
+        (id: "canopy_hoop", min: (1.66, -3.6, 2.72), max: (1.76, 3.6, 2.8), color: 0x8A5A32, collide: false),
+        (id: "canopy_edge_port", min: (0.0, -3.6, 2.7), max: (3.4, -3.42, 2.8), color: 0x8A5A32, collide: false),
+        (id: "canopy_edge_starboard", min: (0.0, 3.42, 2.7), max: (3.4, 3.6, 2.8), color: 0x8A5A32, collide: false),
+        (id: "sill_port", min: (0.0, -3.6, 0.0), max: (3.0, -3.42, 0.7), color: 0x7A5230),
+        (id: "sill_starboard", min: (0.0, 3.42, 0.0), max: (3.0, 3.6, 0.7), color: 0x7A5230),
+        // Comms console (starboard) and the ship's log (port), with the keepsake shelf beside the log.
+        (id: "comms_desk", min: (3.8, 3.0, 0.0), max: (5.0, 3.6, 0.86), color: 0x9A6638),
+        (id: "comms_screen", min: (3.86, 3.4, 0.96), max: (4.94, 3.56, 1.74), color: 0x23414A, glow: 0.8),
+        (id: "log_desk", min: (3.8, -3.6, 0.0), max: (5.0, -3.0, 0.86), color: 0x9A6638),
+        (id: "log_screen", min: (3.86, -3.56, 0.96), max: (4.94, -3.4, 1.74), color: 0x3A3248, glow: 0.8),
+        (id: "keepsake_shelf", min: (5.1, -3.6, 1.24), max: (5.9, -3.3, 1.3), color: 0x8A5A32, collide: false),
+        (id: "keepsake_a", min: (5.2, -3.55, 1.3), max: (5.36, -3.4, 1.46), color: 0xC86E4E, collide: false),
+        (id: "keepsake_b", min: (5.58, -3.56, 1.3), max: (5.7, -3.44, 1.52), color: 0x7A4DE0, collide: false),
+        // Lounge: the sofa bench under the porthole, a low table, a plant.
+        (id: "sofa", min: (6.6, -4.86, 0.0), max: (11.4, -4.0, 0.45), color: 0x8FA382, collide: false),
+        (id: "sofa_back", min: (6.6, -4.98, 0.45), max: (11.4, -4.74, 0.5), color: 0x8FA382),
+        (id: "lounge_table", min: (8.5, -3.1, 0.0), max: (9.5, -2.1, 0.45), color: 0x9A6638),
+        (id: "plant_lounge", min: (6.25, -1.65, 0.0), max: (6.7, -1.2, 1.05), color: 0x4E7A38),
+        // Galley: counter, cupboards, the fold-down table and two stools.
+        (id: "counter", min: (6.3, 4.1, 0.0), max: (9.7, 4.86, 0.92), color: 0xB58050),
+        (id: "cupboards", min: (6.3, 4.5, 1.6), max: (9.7, 4.86, 2.3), color: 0xEFE3CC, collide: false),
+        (id: "galley_table", min: (7.6, 2.2, 0.0), max: (8.6, 2.9, 0.75), color: 0x9A6638),
+        (id: "stool_a", min: (7.75, 1.6, 0.0), max: (8.1, 1.95, 0.6), color: 0xC86E4E),
+        (id: "stool_b", min: (8.2, 1.6, 0.0), max: (8.55, 1.95, 0.6), color: 0xC86E4E),
+        // Bunk: frame, mattress, blanket, the settings screen beside the reading light.
+        (id: "bunk_frame", min: (10.3, 3.0, 0.0), max: (12.5, 4.86, 0.55), color: 0x8A5A32),
+        (id: "mattress", min: (10.35, 3.05, 0.55), max: (12.45, 4.82, 0.7), color: 0xEFE6D2, collide: false),
+        (id: "blanket", min: (11.2, 3.05, 0.7), max: (12.45, 4.82, 0.76), color: 0xC86E4E, collide: false),
+        (id: "bunk_screen", min: (12.95, 4.86, 0.95), max: (13.65, 4.95, 1.42), color: 0x2C3A44, glow: 0.7),
+        // Closed doors: the head, the two reserved bays (hideout later).
+        (id: "head_door", min: (14.4, 0.9, 0.0), max: (15.4, 1.1, 2.1), color: 0x7C6A58, collide: false),
+        (id: "bay_door_port", min: (18.4, -1.1, 0.0), max: (19.6, -0.9, 2.1), color: 0x6E7680, collide: false),
+        (id: "bay_door_starboard", min: (18.4, 0.9, 0.0), max: (19.6, 1.1, 2.1), color: 0x6E7680, collide: false),
+        // Locker: the gear locker, the mirror on the bay wall.
+        (id: "locker", min: (12.5, -4.92, 0.0), max: (15.5, -4.3, 2.05), color: 0x6F7F6C),
+        (id: "mirror", min: (15.88, -3.3, 0.3), max: (15.95, -1.3, 2.2), color: 0xD6E2E8, collide: false, glow: 0.15),
+        // Cargo hold: crates strapped along both walls, the practice lane's folding table, target and sandbags.
+        (id: "crates_1", min: (23.0, 1.4, 0.0), max: (25.6, 3.4, 1.8), color: 0xC8A878),
+        (id: "crates_2", min: (26.0, 1.4, 0.0), max: (28.2, 3.4, 1.4), color: 0xB89868),
+        (id: "crates_3", min: (28.6, 1.4, 0.0), max: (31.6, 3.4, 2.2), color: 0xC8A878),
+        (id: "crates_4", min: (23.0, -4.9, 0.0), max: (25.6, -2.5, 2.0), color: 0xB89868),
+        (id: "crates_5", min: (26.0, -4.9, 0.0), max: (28.6, -2.5, 1.6), color: 0xC8A878),
+        (id: "crates_6", min: (29.0, -4.9, 0.0), max: (31.6, -2.5, 2.4), color: 0xB89868),
+        (id: "case_a", min: (24.6, -2.3, 0.0), max: (25.8, -1.4, 0.7), color: 0x5E6773),
+        (id: "case_b", min: (27.4, -2.3, 0.0), max: (28.8, -1.4, 0.8), color: 0x5E6773),
+        (id: "folding_table", min: (23.1, -0.7, 0.0), max: (23.7, 0.7, 0.76), color: 0x5E6773),
+        (id: "target", min: (31.0, -0.5, 0.45), max: (31.12, 0.5, 1.65), color: 0xEFE9DC),
+        (id: "sandbags", min: (31.35, -0.9, 0.0), max: (31.85, 0.9, 1.0), color: 0x8B7B5A),
+    ],
+    // Floor markers (drawn only): the mirror pad, the belly hatch, the eight guest pads.
+    discs: [
+        (at: (15.2, -2.2), radius: 0.5, color: 0xEFE6D2),
+        (at: (22.0, 0.0), radius: 0.75, color: 0x5E6773),
+        (at: (17.0, -0.5), radius: 0.3, color: 0x9FB394),
+        (at: (18.3, -0.5), radius: 0.3, color: 0x9FB394),
+        (at: (19.6, -0.5), radius: 0.3, color: 0x9FB394),
+        (at: (20.9, -0.5), radius: 0.3, color: 0x9FB394),
+        (at: (17.0, 0.5), radius: 0.3, color: 0x9FB394),
+        (at: (18.3, 0.5), radius: 0.3, color: 0x9FB394),
+        (at: (19.6, 0.5), radius: 0.3, color: 0x9FB394),
+        (at: (20.9, 0.5), radius: 0.3, color: 0x9FB394),
+    ],
+    // Unshadowed warm fill, one or two per room (LAYOUT.md section 7: at most 4 shadowed lights in the ship; none
+    // here). The reserved bays stay dark.
+    lights: [
+        (at: (3.6, 0.0, 2.5), color: 0xFFE4BE, lumens: 180000.0, range: 7.0),
+        (at: (9.0, 0.0, 2.6), color: 0xFFE4BE, lumens: 160000.0, range: 6.0),
+        (at: (15.0, 0.0, 2.6), color: 0xFFE4BE, lumens: 160000.0, range: 6.0),
+        (at: (20.0, 0.0, 2.6), color: 0xFFDDB0, lumens: 140000.0, range: 6.0),
+        (at: (9.0, -3.0, 2.5), color: 0xFFD7A8, lumens: 200000.0, range: 6.0),
+        (at: (8.0, 3.0, 2.5), color: 0xFFE8C8, lumens: 200000.0, range: 6.0),
+        (at: (12.4, 3.6, 1.6), color: 0xFFC890, lumens: 90000.0, range: 4.0),
+        (at: (14.0, -3.0, 2.5), color: 0xFFE8C8, lumens: 200000.0, range: 6.0),
+        (at: (25.5, 0.0, 4.6), color: 0xFFE1B4, lumens: 420000.0, range: 10.0),
+        (at: (29.5, 0.0, 4.6), color: 0xFFE1B4, lumens: 420000.0, range: 10.0),
+    ],
+    sockets: [
+        (name: "BOOT_CAM", at: (2.25, 0.0, 1.15), look_at: (0.0, 0.0, 1.35)),
+        (name: "STATION_pilot", at: (1.12, 0.0, 0.94), look_at: (2.25, 0.0, 1.15)),
+        (name: "CAM_pilot", at: (2.25, 0.0, 1.15), look_at: (1.05, 0.0, 0.55)),
+        (name: "STATION_copilot", at: (3.2, 1.9, 0.6), look_at: (2.0, 1.9, 0.6)),
+        (name: "CAM_copilot", at: (3.05, 1.9, 1.15), look_at: (0.0, 1.1, 1.55)),
+        (name: "STATION_comms", at: (4.4, 3.4, 1.35), look_at: (4.4, 2.2, 1.35)),
+        (name: "CAM_comms", at: (4.4, 2.2, 1.6), look_at: (4.4, 3.5, 1.35)),
+        (name: "STATION_log", at: (4.4, -3.4, 1.35), look_at: (4.4, -2.2, 1.35)),
+        (name: "CAM_log", at: (4.4, -2.2, 1.6), look_at: (4.4, -3.5, 1.35)),
+        (name: "STATION_locker", at: (14.0, -4.3, 1.3), look_at: (14.0, -3.0, 1.3)),
+        (name: "CAM_locker", at: (12.9, -1.4, 1.45), look_at: (14.9, -2.9, 1.1)),
+        (name: "PAD_mirror", at: (15.2, -2.2, 0.0), look_at: (12.9, -1.4, 0.0)),
+        (name: "STATION_bunk", at: (13.3, 4.86, 1.18), look_at: (13.3, 3.6, 1.18)),
+        (name: "CAM_bunk", at: (12.2, 3.2, 1.05), look_at: (13.3, 4.9, 1.18)),
+        (name: "STATION_sofa", at: (9.0, -4.4, 0.45), look_at: (9.0, -3.0, 0.45)),
+        (name: "CAM_sofa", at: (9.0, -4.35, 1.05), look_at: (9.0, -6.0, 0.2)),
+        (name: "STATION_practice", at: (23.4, 0.0, 0.8), look_at: (22.4, 0.0, 0.8)),
+        (name: "CAM_practice", at: (23.9, 0.0, 1.6), look_at: (31.06, 0.0, 1.05)),
+        (name: "SPAWN_PAD_1", at: (17.0, -0.5, 0.0), look_at: (16.0, -0.5, 0.0)),
+        (name: "SPAWN_PAD_2", at: (17.0, 0.5, 0.0), look_at: (16.0, 0.5, 0.0)),
+        (name: "SPAWN_PAD_3", at: (18.3, -0.5, 0.0), look_at: (17.3, -0.5, 0.0)),
+        (name: "SPAWN_PAD_4", at: (18.3, 0.5, 0.0), look_at: (17.3, 0.5, 0.0)),
+        (name: "SPAWN_PAD_5", at: (19.6, -0.5, 0.0), look_at: (18.6, -0.5, 0.0)),
+        (name: "SPAWN_PAD_6", at: (19.6, 0.5, 0.0), look_at: (18.6, 0.5, 0.0)),
+        (name: "SPAWN_PAD_7", at: (20.9, -0.5, 0.0), look_at: (19.9, -0.5, 0.0)),
+        (name: "SPAWN_PAD_8", at: (20.9, 0.5, 0.0), look_at: (19.9, 0.5, 0.0)),
+        (name: "HATCH_drop_pod", at: (22.0, 0.0, 0.0), look_at: (21.0, 0.0, 0.0)),
+    ],
+)

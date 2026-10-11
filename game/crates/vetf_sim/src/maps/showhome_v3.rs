@@ -8,7 +8,7 @@ use crate::build_mode::foliage::{FoliageExport, export_foliage};
 use crate::build_mode::{BuildError, FoliageVolume, Placements, PlayerClip, PropCatalog};
 use crate::interact::{DoorPiece, DoorSpec};
 use crate::level::{Level, SpawnPoint, Team};
-use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look, Plane, SKIN};
+use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look, Phys, Plane, SKIN};
 use glam::Vec3;
 use serde::Deserialize;
 use std::{
@@ -271,6 +271,7 @@ fn doors_of(
                     vertices: v.vertices.iter().map(|x| Vec3::new(x[0] as f32, x[1] as f32, x[2] as f32)).collect(),
                     kind: b.kind,
                     look: b.look,
+                    phys: b.phys,
                 }
             })
             .collect();
@@ -356,6 +357,7 @@ pub fn brush(volume: &ConvexVolume) -> Brush {
         kind,
         look: look_for_phys(&volume.phys),
         ramp: None,
+        phys: Phys::from_id(&volume.phys),
     };
     // Axial bevels prevent swept-box false contacts at corners of rotated hulls.
     // They supplement the actual convex planes; they never substitute an AABB.
@@ -376,7 +378,14 @@ pub fn brush(volume: &ConvexVolume) -> Brush {
     result
 }
 
-fn safe_spawn(world: &CollisionWorld, origin: [f64; 3], position: [f64; 3], team: Team) -> Option<SpawnPoint> {
+/// A spawn at a design-frame marker: on walkable, near-flat ground within 0.3 m above or 0.6 m below it, with room
+/// for a standing player; `None` otherwise. Its yaw faces the far side (A east, B west) until the caller sets one.
+pub(crate) fn safe_spawn(
+    world: &CollisionWorld,
+    origin: [f64; 3],
+    position: [f64; 3],
+    team: Team,
+) -> Option<SpawnPoint> {
     let base = Vec3::from_array(design_to_bevy(position, origin).map(|v| v as f32));
     let ground = world.trace_box(base + Vec3::Y * 0.3, base - Vec3::Y * 0.6, Vec3::ZERO);
     if !ground.hit() || ground.start_solid || !ground.walkable || ground.normal.y < 0.97 {
@@ -525,6 +534,57 @@ mod tests {
             assert!(north >= 660. && north - south >= 38., "spawns must cover both homes and the upper garden");
         }
     }
+    /// Bullet penetration on the real map (DESIGN_DELTAS 69): the volumes carry their authored materials, and a
+    /// standard 5.56 shot straight through the middle of an interior (drywall) wall goes through, while one into a
+    /// house's outer wall (printed concrete) or a car stops at its face.
+    #[test]
+    fn interior_walls_let_a_rifle_through_and_outer_walls_and_cars_stop_it() {
+        let d = crate::GameData::embedded();
+        let rifle = d.penetration.round("ar7_mako", crate::data::AmmoChoice::STANDARD);
+        let p = load(&assets()).unwrap();
+        let brushes = &p.level.world.brushes;
+        assert!(brushes.iter().any(|b| b.phys == Some(Phys::Drywall)));
+        let authored = brushes.iter().filter(|b| b.kind != BrushKind::PlayerClip);
+        assert!(authored.clone().all(|b| b.phys.is_some()), "every authored volume names its material");
+        // Through the middle of a wall along its thin horizontal axis, from 1 m off its face.
+        let shot_through = |b: &Brush| {
+            let size = b.max - b.min;
+            let thin = if size.x < size.z { Vec3::X } else { Vec3::Z };
+            let centre = (b.min + b.max) * 0.5;
+            let from = centre - thin * (size.dot(thin) * 0.5 + 1.0);
+            let reach = size.dot(thin) + 2.0;
+            d.penetration.trace(&p.level.world, from, thin, reach, rifle)
+        };
+        let walls = |phys: Phys, thin: f32| {
+            brushes
+                .iter()
+                .filter(move |b| b.phys == Some(phys) && b.planes.len() == 6)
+                .filter(|b| {
+                    let size = b.max - b.min;
+                    size.y > 2.0 && size.x.min(size.z) < thin && size.x.max(size.z) > 1.0
+                })
+                .collect::<Vec<_>>()
+        };
+        let interior = walls(Phys::Drywall, 0.2);
+        assert!(interior.len() >= 10, "{}", interior.len());
+        let passed = interior.iter().filter(|b| shot_through(b).stop.is_none()).count();
+        assert!(
+            passed * 10 >= interior.len() * 8,
+            "most interior walls let it through: {passed} of {}",
+            interior.len()
+        );
+        // The show homes are 3D-printed: their outer walls are concrete.
+        let outer = walls(Phys::Concrete, 0.5);
+        assert!(outer.len() >= 10, "{}", outer.len());
+        for b in outer {
+            assert!(shot_through(b).stop.is_some(), "an outer wall stops it");
+        }
+        let car = p.volumes.iter().find(|v| v.name.contains("Vehicle_Lower")).expect("a parked car");
+        let centre = Vec3::from_array(std::array::from_fn(|k| ((car.aabb.min[k] + car.aabb.max[k]) * 0.5) as f32));
+        let tr = d.penetration.trace(&p.level.world, centre - Vec3::X * 4.0, Vec3::X, 8.0, rifle);
+        assert!(tr.stop.is_some() && tr.end < 4.0, "a car stops it: {tr:?}");
+    }
+
     #[test]
     fn nonwalkable_authored_surface_stays_solid_but_not_standing_ground() {
         let mut world = CollisionWorld::default();
