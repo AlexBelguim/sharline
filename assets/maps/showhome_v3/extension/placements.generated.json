@@ -10495,6 +10495,81 @@
       "mode": "extraction"
     },
     {
+      "id": "ext_see_saw_0",
+      "prop_id": "see_saw",
+      "position": [
+        425.5,
+        713.4,
+        0
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_roundabout_0",
+      "prop_id": "roundabout",
+      "position": [
+        421.0,
+        704.6,
+        0
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_spring_rider_0",
+      "prop_id": "spring_rider",
+      "position": [
+        430.3,
+        704.4,
+        0
+      ],
+      "yaw_deg": 200,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_spring_rider_car_0",
+      "prop_id": "spring_rider_car",
+      "position": [
+        430.3,
+        713.6,
+        0
+      ],
+      "yaw_deg": 160,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sandpit_0",
+      "prop_id": "sandpit",
+      "position": [
+        414.8,
+        716.4,
+        0
+      ],
+      "yaw_deg": 8,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
       "id": "ext_garden_bench_2",
       "prop_id": "garden_bench",
       "position": [

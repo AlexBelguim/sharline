@@ -384,7 +384,11 @@ def park_features(root, FOL):
 
 
 def park_placements():
-    return [('playground_set', 425.5, 709.0, 0, 0, False), ('garden_bench', 416.0, 725.2, 0, 0, False),
+    # The props library's playground pieces round out the bark bed (12 x 12 m) and a sandpit on the lawn.
+    return [('playground_set', 425.5, 709.0, 0, 0, False), ('see_saw', 425.5, 713.4, 0, 0, False),
+            ('roundabout', 421.0, 704.6, 0, 0, False), ('spring_rider', 430.3, 704.4, 0, 200, False),
+            ('spring_rider_car', 430.3, 713.6, 0, 160, False), ('sandpit', 414.8, 716.4, 0, 8, False),
+            ('garden_bench', 416.0, 725.2, 0, 0, False),
             ('garden_bench', 422.0, 725.2, 0, 0, False), ('garden_bench', 428.0, 725.2, 0, 0, False),
             ('garden_bench', 437.4, 706.0, 0, -90, False), ('garden_bench', 420.0, 701.4, 0, 180, False),
             ('wheelie_bin_lidded_tipped', 418.9, 698.0, 0, 70, False), ('box_small', 434.2, 715.0, 0, 20, False),
