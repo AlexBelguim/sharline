@@ -10,6 +10,26 @@ the aisle cover, the ladders, the loot spots and the perches. It also prints the
 lines and the viewshed shares quoted below. Design metres: x east, y north, z up from the storage yard (the
 terrain pad at z 3.5). Phase B builds from `plan.json`, as the plant did.
 
+## The user's answers (2026-10-11)
+
+**Yes to all twelve recommendations** (the questions are at the end of this file). So:
+1. The layout as planned: five rows with breezeways through R2 and R4, the two-storey block at 18 x 56 m with its
+   walkway, external and internal stairs and the covered loading bay, the office and the vehicle canopy at the gate.
+2. Fixed door states now (up, half up at 1.35 m, ajar, closed); interactive roll-up doors later, with item 3.
+3. Locked L4 units open later by a key (one random unit key a raid in the office's key cabinet, rare keys elsewhere)
+   or a loud crowbar. Until the game has a roll-up door mover and key items, they are built shut with their loot
+   spots marked `locked`.
+4. Four locked units.
+5. Two gates (the rear gate on the north fence) and three breaches; jetpackers hop the fence.
+6. The cover as planned (99 pieces, 23 vehicles); swap up to eight vehicles for skips and pallets if the frame
+   budget pushes back.
+7. Walkable row roofs with low cover only, ladders at both ends, no parapets.
+8. Ask the props agent for a camper van, a cage trolley and a pallet truck; stand-ins until then.
+9. Interior light as at the plant (emissive fixtures, an `interiors.ron` entry after a walk-through).
+10. Roll-up curtains and the block's partitions are sheet metal (wallbangs); the row walls and spine are concrete.
+11. The abandoned story as planned.
+12. The concept's colours: teal doors and fascia on beige, the green palisade.
+
 Sources:
 - `design/maps/extraction/LAYOUT.md`: "Self-storage — L3 (locked units L4)", K8, the Forest Track and O1, the NE
   woods path, the S4 and S5 spawns, question 7;
