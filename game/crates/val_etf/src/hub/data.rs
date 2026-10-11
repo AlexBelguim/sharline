@@ -18,6 +18,8 @@ pub struct HubData {
     pub ambient: AmbientSpec,
     pub sky: SkySpec,
     pub drop_pod: PodSpec,
+    pub hatch: HatchSpec,
+    pub practice: PracticeSpec,
     pub visitors: VisitorSpec,
 }
 
@@ -100,6 +102,9 @@ pub struct StationSpec {
     /// (the art's sofa and stool cameras are third-person idle views that need a seated body).
     #[serde(default)]
     pub seat_eye: bool,
+    /// The practice lane's gun: F picks it up from `GUN_practice` (where F aims) and puts it back.
+    #[serde(default)]
+    pub gun: bool,
 }
 
 /// The art's ship (`ship_interior.glb`).
@@ -116,6 +121,7 @@ impl StationSpec {
     pub fn usage(&self) -> StationUse {
         match self.tab {
             Some(tab) => StationUse::Console(tab),
+            None if self.gun => StationUse::Gun,
             None => StationUse::Sit,
         }
     }
@@ -279,6 +285,55 @@ pub struct PodSpec {
     pub give_up_s: f32,
 }
 
+/// The climb down the belly hatch before a launch (`hatch.rs`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HatchSpec {
+    /// The view fades to black over `fade_s`, cuts to above the hatch while the grate swings open (`open_s`), goes
+    /// `drop_m` down the well over `climb_s`, and fades out over the last `fade_s`.
+    pub fade_s: f32,
+    pub open_s: f32,
+    pub climb_s: f32,
+    /// The eye starts this high over the deck, `back_m` behind the hatch's centre (against its facing), looking
+    /// down by `pitch_top_deg`, and ends `drop_m` lower looking down by `pitch_bottom_deg`.
+    pub eye_m: f32,
+    pub drop_m: f32,
+    pub back_m: f32,
+    pub pitch_top_deg: f32,
+    pub pitch_bottom_deg: f32,
+    /// The grate's node in the art's ship (its origin on the hinge): it turns `cover_open_deg` about `cover_axis`
+    /// (Bevy, its parent's space).
+    pub cover: String,
+    pub cover_axis: (f32, f32, f32),
+    pub cover_open_deg: f32,
+    /// `sounds.ron` ids: as the grate opens, and at the bottom.
+    pub hiss_sound: String,
+    pub land_sound: String,
+}
+
+/// The practice lane in the hold (`practice.rs`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PracticeSpec {
+    /// The gun on the table (`weapons.ron`), its attachments (empty: the gun's defaults) and magazines (refilled
+    /// when the last runs dry: it is practice).
+    pub weapon: String,
+    pub attachments: Vec<String>,
+    pub mags: usize,
+    /// Walking this far off the lane (the table's gun rest to the target, on the deck) puts the gun back.
+    pub leave_lane_m: f32,
+    /// The board's face (`TARGET_range`): a disc this wide. Each shot that lands marks it, the newest `max_marks`
+    /// kept.
+    pub board_radius_m: f32,
+    pub mark_m: f32,
+    pub max_marks: usize,
+    /// On the table the gun lies on its side (turned `rest_roll_deg` about its barrel), `rest_lift_m` over the rest
+    /// point; a player holding it carries it at `carry_m` (right, up, ahead of the feet) for the others.
+    pub rest_roll_deg: f32,
+    pub rest_lift_m: f32,
+    pub carry_m: (f32, f32, f32),
+    /// The aim dot while it is held from the hip (pixels across).
+    pub dot_px: f32,
+}
+
 /// Friends in the host's ship during the lobby (LAYOUT.md section 4b, `visitors.rs`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct VisitorSpec {
@@ -289,6 +344,14 @@ pub struct VisitorSpec {
     /// Each player sends its pose this often (Hz); the others' bodies ease toward it at this rate (per second).
     pub send_hz: f32,
     pub follow_rate: f32,
+    /// Seated, a visitor is drawn crouched (rain.glb has no sit clip yet) this far in front of the seat's point.
+    pub seated_forward_m: f32,
+    /// A visitor walks above this speed and sprints above `sprint_anim_mps` (m/s); her loops play at their own speeds.
+    pub move_anim_mps: f32,
+    pub sprint_anim_mps: f32,
+    /// The callsign tag: this high over the feet, shown within `tag_max_m` while nothing of the ship is in between.
+    pub tag_height_m: f32,
+    pub tag_max_m: f32,
 }
 
 impl HubData {

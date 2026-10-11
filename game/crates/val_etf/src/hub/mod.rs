@@ -10,17 +10,21 @@
 //!   between framings, the ESC hint and the F prompt.
 //! - [`route`]: the console's routing (ESC anywhere, F at a station). The console itself is the menu (`menu`).
 //! - [`maps`]: the map registry PLAY reads (`data/maps.ron` and `data/maps_*.ron`).
+//! - [`hatch`]: the climb down the belly hatch into the pod as a launch begins.
 //! - [`pod`]: the drop-pod launch that hides the map load.
+//! - [`practice`]: the practice lane in the hold: the gun on the table, the board it marks.
 //! - [`visitors`]: friends in the host's ship during the lobby: their replicated poses, drawn walking.
 //! - [`data`]: `data/hub.ron`, every number of the hub.
 
 pub mod art;
 pub mod data;
 pub mod greybox;
+pub mod hatch;
 pub mod launch;
 pub mod maps;
 pub mod player;
 pub mod pod;
+pub mod practice;
 pub mod route;
 pub mod screens;
 pub mod ship;
@@ -50,10 +54,13 @@ pub enum ShipEdge {
     Hidden { was_lobby: bool },
 }
 
-/// What the ship view should be: shown in the menu and in a match's lobby.
-pub fn ship_view_for(state: AppState, in_lobby: bool) -> ShipView {
+/// What the ship view should be: shown in the menu and in a match's lobby. A host creating a lobby keeps its own
+/// ship on screen while its server starts (`hosting`), so CREATE LOBBY goes from the menu's ship to the lobby's with
+/// no connecting screen between.
+pub fn ship_view_for(state: AppState, in_lobby: bool, hosting: bool) -> ShipView {
     let lobby = state == AppState::InGame && in_lobby;
-    ShipView { shown: state == AppState::MainMenu || lobby, lobby }
+    let creating = state == AppState::Connecting && in_lobby && hosting;
+    ShipView { shown: state == AppState::MainMenu || lobby || creating, lobby }
 }
 
 /// The edges from one view to the next: a change of showing hides the old ship before the new one shows.
@@ -76,14 +83,41 @@ pub fn ship_shown(view: Res<ShipView>) -> bool {
     view.shown
 }
 
+#[allow(clippy::too_many_arguments)]
 fn follow_ship_view(
     state: Res<State<AppState>>,
+    session: Res<crate::net::Session>,
+    cli: Res<crate::config::Cli>,
+    (hub, time): (Res<data::HubData>, Res<Time>),
     matches: Query<&MatchState>,
+    climb: Option<ResMut<hatch::HatchClimb>>,
     mut view: ResMut<ShipView>,
     mut edges: MessageWriter<ShipEdge>,
+    mut commands: Commands,
 ) {
+    use crate::net::Role;
     let in_lobby = matches.iter().any(|m| m.phase == MatchPhase::Lobby);
-    let want = ship_view_for(*state.get(), in_lobby);
+    let hosting = session.role == Role::Host;
+    let want = ship_view_for(*state.get(), in_lobby, hosting);
+    // Leaving the ship for a launch: Rain climbs down the hatch first, the ship held on screen until she is down.
+    match climb {
+        Some(mut c) => {
+            c.t += time.delta_secs();
+            if !want.shown && !hatch::climb_frame(&hub.hatch, c.t).done {
+                return;
+            }
+            commands.remove_resource::<hatch::HatchClimb>();
+        }
+        None => {
+            let leaving = view.shown && !want.shown;
+            let launch =
+                pod::launches(*state.get(), view.lobby, in_lobby) && !cli.automated() && session.role != Role::Offline;
+            if leaving && launch && hatch::climbs(view.lobby, hosting) {
+                commands.insert_resource(hatch::HatchClimb::default());
+                return;
+            }
+        }
+    }
     for e in ship_edges(*view, want) {
         edges.write(e);
     }
@@ -136,6 +170,10 @@ impl Plugin for HubPlugin {
             .add_message::<ShipEdge>()
             .configure_sets(Update, (HubSet::Scene, HubSet::Input, HubSet::Camera, HubSet::Ui).chain())
             .add_systems(Update, follow_ship_view.in_set(HubSet::Scene).before(ShipEdges))
+            .add_systems(
+                Update,
+                hide_connecting.in_set(HubSet::Scene).after(ShipEdges).run_if(in_state(AppState::Connecting)),
+            )
             .configure_sets(Update, ShipEdges.in_set(HubSet::Scene))
             // After the menu's keyboard (ESC opens or closes the console there) and before the screens draw.
             .configure_sets(Update, HubSet::Input.after(crate::screens::EscSystems::Base));
@@ -143,9 +181,22 @@ impl Plugin for HubPlugin {
         ship::plugin(app);
         player::plugin(app);
         pod::plugin(app);
+        hatch::plugin(app);
+        practice::plugin(app);
         launch::plugin(app);
         visitors::plugin(app);
         app.add_systems(OnExit(AppState::MainMenu), |mut console: ResMut<route::ConsoleState>| console.close());
+    }
+}
+
+/// While the ship stays on screen through the connection (a host creating its lobby), the connecting screen stays
+/// hidden under it.
+fn hide_connecting(view: Res<ShipView>, mut roots: Query<(&DespawnOnExit<AppState>, &mut Visibility), With<Node>>) {
+    let want = if view.shown { Visibility::Hidden } else { Visibility::Inherited };
+    for (scope, mut vis) in &mut roots {
+        if scope.0 == AppState::Connecting {
+            vis.set_if_neq(want);
+        }
     }
 }
 
@@ -161,23 +212,31 @@ pub struct ShipScene;
 mod tests {
     use super::*;
 
-    /// The ship shows in the menu and in a match's lobby; menu to lobby (a join, a CREATE LOBBY) goes through the
-    /// connecting screen, and a lobby back to the menu (LEAVE) is a new showing.
+    /// The ship shows in the menu and in a match's lobby; menu to lobby goes through the connecting screen for a join
+    /// but not for the host's CREATE LOBBY (its ship stays), and a lobby back to the menu (LEAVE) is a new showing.
     #[test]
     fn the_ship_shows_in_the_menu_and_the_lobby() {
-        let menu = ship_view_for(AppState::MainMenu, false);
-        let lobby = ship_view_for(AppState::InGame, true);
-        let live = ship_view_for(AppState::InGame, false);
-        let connecting = ship_view_for(AppState::Connecting, true);
+        let menu = ship_view_for(AppState::MainMenu, false, false);
+        let lobby = ship_view_for(AppState::InGame, true, false);
+        let live = ship_view_for(AppState::InGame, false, true);
+        let connecting = ship_view_for(AppState::Connecting, true, false);
         assert_eq!((menu.shown, menu.lobby), (true, false));
         assert_eq!((lobby.shown, lobby.lobby), (true, true));
         assert!(!live.shown && !connecting.shown);
         assert_eq!(ship_edges(menu, connecting), [ShipEdge::Hidden { was_lobby: false }]);
         assert_eq!(ship_edges(connecting, lobby), [ShipEdge::Shown { lobby: true }]);
+        // CREATE LOBBY: the menu's ship stays through the connection, then the lobby's shows in its place.
+        let creating = ship_view_for(AppState::Connecting, true, true);
+        assert_eq!(creating, menu, "no connecting screen");
+        assert!(!ship_view_for(AppState::Connecting, false, true).shown, "hosting a match (no lobby) launches");
+        assert_eq!(
+            ship_edges(creating, ship_view_for(AppState::InGame, true, true)),
+            [ShipEdge::Hidden { was_lobby: false }, ShipEdge::Shown { lobby: true }]
+        );
         assert_eq!(ship_edges(lobby, live), [ShipEdge::Hidden { was_lobby: true }], "START: the launch");
         assert_eq!(ship_edges(live, lobby), [ShipEdge::Shown { lobby: true }], "the match ends: back in the ship");
         assert_eq!(
-            ship_edges(lobby, ship_view_for(AppState::MainMenu, false)),
+            ship_edges(lobby, ship_view_for(AppState::MainMenu, false, false)),
             [ShipEdge::Hidden { was_lobby: true }, ShipEdge::Shown { lobby: false }],
             "LEAVE: back to your own ship"
         );

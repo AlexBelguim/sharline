@@ -312,6 +312,10 @@
         "throw/gas_release": (
             files: ["throw/gas_release.ogg"], category: Weapons, volume: 0.7, pitch_jitter: 0.05, class: "throwable",
         ),
+        // ------------------------------------------------------------------ the ship hub
+        // The belly hatch opening as Rain climbs down into her pod (hub.ron `hatch`). A placeholder: a copy of the gas
+        // canister's pop and hiss (throw/gas_release.ogg), played a little lower.
+        "hub/hatch_hiss": (files: ["hub/hatch_hiss.ogg"], category: Movement, volume: 0.6, pitch: 0.85),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),

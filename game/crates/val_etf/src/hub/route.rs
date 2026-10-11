@@ -59,6 +59,8 @@ pub enum StationUse {
     Console(ConsoleTab),
     /// Sit and look (the sofa, the co-pilot seat).
     Sit,
+    /// Pick up the practice lane's gun, or put it back.
+    Gun,
 }
 
 /// The console's state. `station` is the station whose framing the camera holds while it is open (an index into

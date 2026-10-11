@@ -70,6 +70,8 @@ pub struct HubPlayer {
     pub idle_s: f32,
     /// The station F reaches now.
     pub aimed: Option<usize>,
+    /// She holds the practice lane's gun (`practice.rs`).
+    pub gun: bool,
 }
 
 impl HubPlayer {
@@ -84,6 +86,7 @@ impl HubPlayer {
             head: Vec2::ZERO,
             idle_s: 0.0,
             aimed: None,
+            gun: false,
         }
     }
 }
@@ -122,12 +125,15 @@ fn enter_ship(
     players: Query<(&vetf_net::PlayerId, &vetf_net::PlayerInfo, Has<lightyear::prelude::Controlled>)>,
     mut blend: ResMut<CameraBlend>,
 ) {
-    let Some(lobby) = edges.read().find_map(|e| match e {
+    let read: Vec<ShipEdge> = edges.read().copied().collect();
+    let Some(lobby) = read.iter().find_map(|e| match e {
         ShipEdge::Shown { lobby } => Some(*lobby),
         ShipEdge::Hidden { .. } => None,
     }) else {
         return;
     };
+    // One showing straight after another (CREATE LOBBY, LEAVE): the camera moves on from where it was.
+    let reshow = read.iter().any(|e| matches!(e, ShipEdge::Hidden { .. }));
     let boot = hub.station(&hub.boot.station).unwrap_or(0);
     let mut player = HubPlayer::seated(boot);
     if lobby && session.role != Role::Host {
@@ -149,7 +155,9 @@ fn enter_ship(
     }
     commands.insert_resource(player);
     commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
-    *blend = CameraBlend::default();
+    if !reshow {
+        *blend = CameraBlend::default();
+    }
 }
 
 /// The ship goes: the pointer is the match's again.
@@ -173,11 +181,23 @@ pub fn lobby_screen(tab: super::route::ConsoleTab) -> Option<Screen> {
     }
 }
 
-/// F at a station in a lobby: its screen, and its seat (the pilot seat is the host's: a guest gets the lobby without
-/// sitting).
-pub fn use_station_in_lobby(hub: &HubData, i: usize, player: &mut HubPlayer, screens: &mut Screens, host: bool) {
+/// F at a station in a lobby: its screen, and its seat while it is `free` (the pilot seat is the host's: a guest gets
+/// the lobby without sitting; one player per sit spot).
+pub fn use_station_in_lobby(
+    hub: &HubData,
+    i: usize,
+    player: &mut HubPlayer,
+    screens: &mut Screens,
+    host: bool,
+    free: bool,
+) {
     let Some(st) = hub.stations.get(i) else { return };
-    if st.sit && (host || !st.host_only) {
+    if st.gun {
+        // One shooter at a time: a gun someone else holds is not on the table.
+        player.gun = !player.gun && free;
+        return;
+    }
+    if st.sit && free && (host || !st.host_only) {
         player.view = HubView::Seated(i);
         player.head = Vec2::ZERO;
     }
@@ -210,9 +230,38 @@ fn seat_view(hub: &HubData, sockets: &ShipSockets, station: usize) -> Option<Soc
     sockets.cam(&st.id)
 }
 
-/// The station points F can reach: (station index, where F aims at it).
-fn station_points(hub: &HubData, sockets: &ShipSockets) -> Vec<(usize, Vec3)> {
-    hub.stations.iter().enumerate().filter_map(|(i, s)| sockets.station(&s.id).map(|p| (i, p.aim_point()))).collect()
+/// The station points F can reach: (station index, where F aims at it: the practice gun's rest for the gun). A sit
+/// spot or the gun another player holds (`taken`) shows no prompt, unless it also opens a screen (the bunk: Settings,
+/// without sitting).
+fn station_points(hub: &HubData, sockets: &ShipSockets, taken: &[usize]) -> Vec<(usize, Vec3)> {
+    hub.stations
+        .iter()
+        .enumerate()
+        .filter(|(i, s)| s.tab.is_some() || !taken.contains(i))
+        .filter_map(|(i, s)| {
+            let rest = if s.gun { sockets.get(super::practice::GUN_REST) } else { None };
+            rest.or_else(|| sockets.station(&s.id)).map(|p| (i, p.aim_point()))
+        })
+        .collect()
+}
+
+/// Rain stands up from seat `i`: by the seat (a spot a standing body fits), facing `yaw`.
+pub fn stand_up(hub: &HubData, sockets: &ShipSockets, level: &Level, player: &mut HubPlayer, i: usize, yaw: f32) {
+    let view = seat_view(hub, sockets, i);
+    let seat = hub.stations.get(i).and_then(|st| sockets.station(&st.id)).or(view);
+    let feet = seat.map_or(Vec3::ZERO, |s| stand_spot(level, s.pos, s.forward));
+    player.mv = MoveState::spawn(feet, 0.0);
+    player.prev = feet;
+    player.acc = 0.0;
+    player.yaw = yaw;
+    player.pitch = 0.0;
+    player.head = Vec2::ZERO;
+    player.view = HubView::Walking;
+}
+
+/// The facing Rain stands up with from seat `i`: as she looked from it.
+pub fn seat_look_yaw(hub: &HubData, sockets: &ShipSockets, player: &HubPlayer, i: usize) -> f32 {
+    seat_view(hub, sockets, i).map_or(0.0, |v| v.yaw()) + player.head.x
 }
 
 /// F in the ship: the station nearest across the deck within reach and within the aim cone of where she faces
@@ -252,8 +301,10 @@ pub fn use_station(hub: &HubData, i: usize, player: &mut HubPlayer, console: &mu
         player.view = HubView::Seated(i);
         player.head = Vec2::ZERO;
     }
-    if let StationUse::Console(tab) = st.usage() {
-        console.open_at_station(i, tab);
+    match st.usage() {
+        StationUse::Console(tab) => console.open_at_station(i, tab),
+        StationUse::Gun => player.gun = !player.gun,
+        StationUse::Sit => {}
     }
 }
 
@@ -275,12 +326,17 @@ fn control(
     mut cursor: ResMut<HubCursor>,
     player: Option<ResMut<HubPlayer>>,
     (mouse, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
-    (view, session): (Res<ShipView>, Res<Session>),
+    (view, session, taken, climb): (
+        Res<ShipView>,
+        Res<Session>,
+        Res<super::visitors::TakenStations>,
+        Option<Res<super::hatch::HatchClimb>>,
+    ),
 ) {
     let host = session.role == Role::Host;
     let (Some(mut player), Some(level), Some(walk)) = (player, level, walk) else { return };
     let dt = time.delta_secs();
-    let blocked = console.open || !screens.is_empty();
+    let blocked = console.open || !screens.is_empty() || climb.is_some();
     if cursor.0 == blocked {
         cursor.0 = !blocked;
     }
@@ -308,16 +364,8 @@ fn control(
             player.aimed = None;
             if wish != Vec2::ZERO {
                 // Stand up by the seat, facing as she looked.
-                let view = seat_view(&hub, &sockets, i);
-                let seat = hub.stations.get(i).and_then(|st| sockets.station(&st.id)).or(view);
-                let feet = seat.map_or(Vec3::ZERO, |s| stand_spot(&level.0, s.pos, s.forward));
-                player.mv = MoveState::spawn(feet, 0.0);
-                player.prev = feet;
-                player.acc = 0.0;
-                player.yaw = view.map_or(0.0, |v| v.yaw()) + player.head.x;
-                player.pitch = 0.0;
-                player.head = Vec2::ZERO;
-                player.view = HubView::Walking;
+                let yaw = seat_look_yaw(&hub, &sockets, &player, i);
+                stand_up(&hub, &sockets, &level.0, &mut player, i, yaw);
             } else if interact && hub.stations.get(i).is_some_and(|st| st.tab.is_some()) {
                 // F looking at the seat's console (the flight console): the same as ESC (in a lobby: the lobby).
                 let tab = hub.stations[i].tab.unwrap_or_default();
@@ -349,10 +397,12 @@ fn control(
             let eye = player.mv.eye_pos();
             let look = frame.view_dir();
             let reach = &data.interact;
-            player.aimed = aimed_on_deck(eye, look, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
+            let points = station_points(&hub, &sockets, &taken.0);
+            player.aimed = aimed_on_deck(eye, look, &points, reach.reach_m, reach.aim_cone_deg);
             if interact && let Some(i) = player.aimed {
                 if view.lobby {
-                    use_station_in_lobby(&hub, i, &mut player, &mut screens, host);
+                    let free = !taken.0.contains(&i);
+                    use_station_in_lobby(&hub, i, &mut player, &mut screens, host, free);
                 } else {
                     use_station(&hub, i, &mut player, &mut console);
                 }
@@ -377,6 +427,8 @@ pub struct CameraBlend {
     t: f32,
     /// This move is a fade through black (too far to fly).
     fade: bool,
+    /// The view last drawn and its field of view: a move starts there (also across a new showing's new camera).
+    last: Option<(Transform, f32)>,
 }
 
 /// The camera's move `t` seconds in: how far toward the target (0..1) and how black the view is (0..1). A move
@@ -449,25 +501,45 @@ fn place_camera(
     mut cams: Query<(&mut Transform, &mut Projection), (With<ShipCamera>, Without<SkyCamera>)>,
     mut skies: Query<(&mut Transform, &mut Projection), (With<SkyCamera>, Without<ShipCamera>)>,
     mut fades: Query<&mut BackgroundColor, With<ScreenFade>>,
+    climb: Option<Res<super::hatch::HatchClimb>>,
 ) {
     let Some(player) = player else { return };
     let Ok((mut cam, mut projection)) = cams.single_mut() else { return };
     let Projection::Perspective(lens) = &mut *projection else { return };
+    // Climbing down the hatch: the view holds while it fades, then goes down the well (`hatch.rs`).
+    let (climb_view, climb_black) =
+        climb.as_deref().map_or((None, 0.0), |c| super::hatch::climb_camera(&hub, &sockets, c));
+    if let Some(view) = climb_view {
+        let fov = hub.camera.fov_deg.to_radians();
+        *cam = view;
+        lens.fov = fov;
+        for mut bg in &mut fades {
+            bg.0 = Color::BLACK.with_alpha(climb_black);
+        }
+        for (mut sky, mut p) in &mut skies {
+            sky.rotation = view.rotation;
+            if let Projection::Perspective(s) = &mut *p {
+                s.fov = fov;
+            }
+        }
+        return;
+    }
     let (key, target, fov) = camera_target(&hub, &sockets, &screens, &console, &player, lens.aspect_ratio);
     let fov = fov.map_or(hub.camera.fov_deg.to_radians(), |f| f.vertical_rad(lens.aspect_ratio));
     if blend.key != Some(key) {
         // The first framing is a cut; every later change eases from wherever the camera is (or fades, if far).
         let first = blend.key.is_none();
-        blend.fade = !first && cam.translation.distance(target.translation) > hub.camera.fade_travel_m;
-        blend.from = if first { target } else { *cam };
-        blend.from_fov = if first { fov } else { lens.fov };
+        let (was, was_fov) = blend.last.unwrap_or((*cam, lens.fov));
+        blend.fade = !first && was.translation.distance(target.translation) > hub.camera.fade_travel_m;
+        blend.from = if first { target } else { was };
+        blend.from_fov = if first { fov } else { was_fov };
         blend.key = Some(key);
         blend.t = if first { f32::MAX } else { 0.0 };
     }
     blend.t = (blend.t + time.delta_secs()).min(1e6);
     let (k, black) = camera_move(blend.t, hub.camera.blend_s, blend.fade, hub.camera.fade_s);
     for mut bg in &mut fades {
-        let want = Color::BLACK.with_alpha(black);
+        let want = Color::BLACK.with_alpha(black.max(climb_black));
         if bg.0 != want {
             bg.0 = want;
         }
@@ -484,6 +556,7 @@ fn place_camera(
     if (lens.fov - next_fov).abs() > 1e-5 {
         lens.fov = next_fov;
     }
+    blend.last = Some((next, next_fov));
     for (mut sky, mut p) in &mut skies {
         sky.rotation = next.rotation;
         if let Projection::Perspective(s) = &mut *p
@@ -693,6 +766,7 @@ fn interact_prompt(
     keys: Query<&Children, With<PromptKey>>,
     mut key_texts: Query<&mut Text, Without<PromptLabel>>,
 ) {
+    let holding = player.as_ref().is_some_and(|p| p.gun);
     let aimed = player.and_then(|p| p.aimed).and_then(|i| hub.stations.get(i));
     for mut v in &mut prompts {
         let want = if aimed.is_some() { Visibility::Inherited } else { Visibility::Hidden };
@@ -701,9 +775,11 @@ fn interact_prompt(
         }
     }
     let Some(st) = aimed else { return };
-    let label = match st.tab {
-        Some(tab) => format!("{} · {}", st.label, tab.label()).to_uppercase(),
-        None => format!("{} · Sit", st.label).to_uppercase(),
+    let label = match st.usage() {
+        StationUse::Console(tab) => format!("{} · {}", st.label, tab.label()).to_uppercase(),
+        StationUse::Gun if holding => format!("{} · Put back", st.label).to_uppercase(),
+        StationUse::Gun => format!("{} · Pick up", st.label).to_uppercase(),
+        StationUse::Sit => format!("{} · Sit", st.label).to_uppercase(),
     };
     for mut t in &mut labels {
         if t.0 != label {
@@ -858,21 +934,53 @@ mod tests {
         let mut p = HubPlayer::seated(0);
         p.view = HubView::Walking;
         let pilot = hub.station("pilot_seat").unwrap();
-        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, false);
+        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, false, true);
         assert_eq!((p.view, screens.top()), (HubView::Walking, Some(Screen::Lobby)), "a guest stands; the lobby opens");
         screens.clear();
-        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, true);
+        use_station_in_lobby(&hub, pilot, &mut p, &mut screens, true, true);
         assert_eq!(p.view, HubView::Seated(pilot), "the host sits");
         screens.clear();
         p.view = HubView::Walking;
-        use_station_in_lobby(&hub, hub.station("comms").unwrap(), &mut p, &mut screens, false);
+        use_station_in_lobby(&hub, hub.station("comms").unwrap(), &mut p, &mut screens, false, true);
         assert_eq!(screens.top(), Some(Screen::Comms(CommsTab::Friends)));
         assert_eq!(lobby_screen(crate::hub::route::ConsoleTab::Loadout), Some(Screen::Loadout));
         assert_eq!(lobby_screen(crate::hub::route::ConsoleTab::Quit), None);
         let sofa = hub.station("sofa_1").unwrap();
         screens.clear();
-        use_station_in_lobby(&hub, sofa, &mut p, &mut screens, false);
+        use_station_in_lobby(&hub, sofa, &mut p, &mut screens, false, false);
+        assert_eq!(p.view, HubView::Walking, "someone else is on that sofa spot");
+        use_station_in_lobby(&hub, sofa, &mut p, &mut screens, false, true);
         assert_eq!((p.view, screens.top()), (HubView::Seated(sofa), None), "anyone sits on the sofa");
+        let bunk = hub.station("bunk").unwrap();
+        p.view = HubView::Walking;
+        use_station_in_lobby(&hub, bunk, &mut p, &mut screens, false, false);
+        assert_eq!((p.view, screens.top()), (HubView::Walking, Some(Screen::Settings(SettingsTab::Gameplay))));
+    }
+
+    /// One player per sit spot: a sofa someone holds shows no prompt; the bunk still opens Settings.
+    #[test]
+    fn a_taken_sit_spot_shows_no_prompt() {
+        let (hub, sockets) = setup();
+        let sofa = hub.station("sofa_1").unwrap();
+        let bunk = hub.station("bunk").unwrap();
+        let all = station_points(&hub, &sockets, &[]);
+        let taken = station_points(&hub, &sockets, &[sofa, bunk]);
+        assert!(all.iter().any(|(i, _)| *i == sofa) && !taken.iter().any(|(i, _)| *i == sofa));
+        assert!(taken.iter().any(|(i, _)| *i == bunk), "the bunk opens Settings even when someone sits there");
+        assert_eq!(all.len(), taken.len() + 1);
+    }
+
+    /// Standing up from a seat puts her feet by it, walking, facing as asked.
+    #[test]
+    fn standing_up_leaves_the_seat() {
+        let (hub, sockets) = setup();
+        let level = Greybox::embedded().level();
+        let sofa = hub.station("sofa_1").unwrap();
+        let mut p = HubPlayer::seated(sofa);
+        stand_up(&hub, &sockets, &level, &mut p, sofa, 1.0);
+        let seat = sockets.station("sofa_1").unwrap().pos;
+        assert_eq!((p.view, p.yaw), (HubView::Walking, 1.0));
+        assert!(Vec3::new(seat.x, 0.0, seat.z).distance(p.mv.pos) < 1.6, "{} by {seat}", p.mv.pos);
     }
 
     /// The controller walks the ship at the hub's speed, not the match's jog.

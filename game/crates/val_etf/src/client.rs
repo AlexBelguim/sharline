@@ -474,8 +474,8 @@ fn gather_input(
         let deg = rad_per_count(m.cm_per_360, m.dpi).to_degrees();
         info!("look: {} cm/360 at {} DPI = {deg:.4} deg per count", m.cm_per_360, m.dpi);
     }
-    // The lobby in the host's ship: the hub walks Rain there; the match takes nothing.
-    let in_ship = ship.is_some_and(|s| s.lobby);
+    // The ship on screen (the lobby in the host's ship, or the hatch climb before a launch): the hub has the input.
+    let in_ship = ship.is_some_and(|s| s.shown);
     if control.paused || !screens.is_empty() || editing || in_ship {
         control.movement = Vec2::ZERO;
         control.held = 0;

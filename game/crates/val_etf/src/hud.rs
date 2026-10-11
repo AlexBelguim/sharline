@@ -75,12 +75,15 @@ impl Plugin for HudPlugin {
 #[derive(Component)]
 struct HudCenter;
 
-/// The HUD hides while a hub screen is open over the match (the ESC menu, Settings, the lobby).
+/// The HUD hides while a hub screen is open over the match (the ESC menu, Settings, the lobby), and while the ship is
+/// on screen instead of the match (its lobby, the hatch climb before the launch).
 fn hide_under_screens(
     screens: Res<crate::screens::Screens>,
+    ship: Option<Res<crate::hub::ShipView>>,
     mut root: Query<&mut Visibility, Or<(With<HudRoot>, With<HudCenter>)>>,
 ) {
-    let want = if screens.is_empty() { Visibility::Inherited } else { Visibility::Hidden };
+    let shown = screens.is_empty() && !ship.is_some_and(|s| s.shown);
+    let want = if shown { Visibility::Inherited } else { Visibility::Hidden };
     for mut v in &mut root {
         v.set_if_neq(want);
     }
