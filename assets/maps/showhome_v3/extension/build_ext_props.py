@@ -578,55 +578,6 @@ def ticket_machine(root):
     add('Ticket_Door', (-.25, -.2, .2), (.25, -.19, .6), 'steel', root, col=False, bevel=.006)
 
 
-def shopping_trolley(root, tipped=False):
-    """Wire shopping trolley: tapered basket of rods on a castored chassis, plastic handle grip."""
-    parts = []
-    top = [(-.28, -.45), (.28, -.45), (.28, .45), (-.28, .45)]
-    bot = [(-.22, -.33), (.22, -.33), (.22, .4), (-.22, .4)]
-    zt, zb = .98, .5
-    for i in range(4):
-        a, b = top[i], top[(i + 1) % 4]
-        parts.append(tube('Trolley_Rim', (a[0], a[1], zt), (b[0], b[1], zt), .009, 'galv', root))
-        a, b = bot[i], bot[(i + 1) % 4]
-        parts.append(tube('Trolley_Base', (a[0], a[1], zb), (b[0], b[1], zb), .008, 'galv', root))
-        parts.append(tube('Trolley_Post', (bot[i][0], bot[i][1], zb), (top[i][0], top[i][1], zt), .008, 'galv', root))
-    for k in range(1, 9):
-        t = k / 9
-        for side in (0, 1):
-            xb, xt = (bot[0][0], top[0][0]) if side == 0 else (bot[1][0], top[1][0])
-            yb = bot[0][1] + (bot[3][1] - bot[0][1]) * t
-            yt = top[0][1] + (top[3][1] - top[0][1]) * t
-            parts.append(tube('Trolley_Wire', (xb, yb, zb), (xt, yt, zt), .004, 'galv', root, sides=5))
-    for k in range(1, 6):
-        t = k / 6
-        xb = bot[0][0] + (bot[1][0] - bot[0][0]) * t
-        xt = top[0][0] + (top[1][0] - top[0][0]) * t
-        parts.append(tube('Trolley_FrontWire', (xb, bot[0][1], zb), (xt, top[0][1], zt), .004, 'galv', root, sides=5))
-        parts.append(tube('Trolley_FloorWire', (xb, bot[0][1], zb), (xb, bot[3][1], zb), .004, 'galv', root, sides=5))
-    for z in (.66, .82):
-        f = (z - zb) / (zt - zb)
-        for i in range(4):
-            a = [bot[i][q] + (top[i][q] - bot[i][q]) * f for q in (0, 1)]
-            b = [bot[(i + 1) % 4][q] + (top[(i + 1) % 4][q] - bot[(i + 1) % 4][q]) * f for q in (0, 1)]
-            parts.append(tube('Trolley_Ring', (a[0], a[1], z), (b[0], b[1], z), .005, 'galv', root, sides=5))
-    for x in (-.25, .25):
-        parts.append(tube('Trolley_Chassis', (x * .8, -.38, .13), (x, .52, .13), .013, 'galv', root))
-        parts.append(tube('Trolley_Upright', (x, .52, .13), (x * 1.08, .5, 1.02), .013, 'galv', root))
-    parts.append(tube('Trolley_Handle', (-.3, .52, 1.04), (.3, .52, 1.04), .016, 'grey_plastic', root))
-    for x, y in ((-.2, -.36), (.2, -.36), (-.25, .48), (.25, .48)):
-        parts.append(tube('Trolley_Fork', (x, y, .13), (x, y, .07), .006, 'galv', root, sides=5))
-        parts.append(wheel('Trolley_Caster', (x, y, .045), .045, .03, root, axis='X'))
-    if tipped:
-        T = Matrix.Translation((0, 0, .3)) @ Matrix.Rotation(math.radians(84), 4, 'Y')
-        for ob in list(root.children):
-            if ob.type == 'MESH' and not ob.name.startswith('COL_'):
-                ob.data.transform(T)
-                ob.data.update()
-        C.col_box('Trolley', (-.12, -.5, 0), (.98, .55, .62), 'sheet_metal', parent=root, walkable=False)
-    else:
-        C.col_box('Trolley', (-.3, -.47, .05), (.3, .55, 1.0), 'sheet_metal', parent=root, walkable=False)
-
-
 def extinguisher_cabinet(root):
     """Wall or column mounted extinguisher cabinet (back at y 0, front -Y): red box, glazed door, extinguisher."""
     red = E.plain('ExtinguisherRed', 'sheet_metal', (.42, .03, .025), .45)
@@ -646,30 +597,6 @@ def extinguisher_cabinet(root):
     can.parent = root
     E.box('Ext_ExtinguisherValve', (-.02, -.14, 1.55), (.06, -.1, 1.6), P['dark'], root)
     C.col_box('Ext_Cabinet', (-.2, -.25, .9), (.2, 0, 1.65), 'sheet_metal', parent=root, walkable=False)
-
-
-def fire_barrel(root):
-    """Steel drum burning rubbish: punched air holes, glowing coals and charred wood showing over the rim."""
-    rust = E.plain('BarrelRust', 'metal_heavy', (.09, .045, .025), .75, .3)
-    glow = E.plain('BarrelEmbers', 'plastic', (.9, .3, .05), .6)
-    pn = next(n for n in glow.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-    pn.inputs['Emission Color'].default_value = (1, .35, .06, 1)
-    pn.inputs['Emission Strength'].default_value = 6
-    drum = C.bc.lathe('Barrel_Drum', [(0, 0), (.29, 0), (.29, .03), (.3, .05), (.29, .3), (.3, .31), (.29, .58),
-                                      (.3, .6), (.29, .62), (.29, .86), (.28, .88), (.27, .88), (.27, .86), (.27, .02),
-                                      (0, .02)], loc=(0, 0, 0), steps=20, mat=rust)
-    C.apply(drum)
-    drum.parent = root
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        E.box('Barrel_Hole', (math.cos(a) * .292 - .03, math.sin(a) * .292 - .03, .18), (math.cos(a) * .292 + .03, math.sin(a) * .292 + .03, .26),
-              glow, root)
-    E.box('Barrel_Coals', (-.24, -.24, .7), (.24, .24, .78), glow, root)
-    for k in range(4):
-        a = math.radians(30 + 50 * k)
-        E.tube('Barrel_Charred', (math.cos(a) * .2, math.sin(a) * .2, .72), (math.cos(a + 2.4) * .16, math.sin(a + 2.4) * .16, .98),
-               .025, P['bbq'], root, sides=6)
-    C.col_box('Barrel', (-.3, -.3, 0), (.3, .3, .88), 'metal_heavy', parent=root, walkable=False)
 
 
 def site_container(root, tint=(.32, .62, .4)):
@@ -860,10 +787,7 @@ PROPS = {
     'rebar_cage': ('worksite', rebar_cage),
     'scaffold_bundle': ('worksite', scaffold_bundle),
     'ticket_machine': ('street', ticket_machine),
-    'wire_trolley': ('clutter', lambda r: shopping_trolley(r, False)),
-    'wire_trolley_tipped': ('clutter', lambda r: shopping_trolley(r, True)),
     'extinguisher_cabinet': ('utilities', extinguisher_cabinet),
-    'burn_drum': ('clutter', fire_barrel),
     'loose_construction_pipes': ('worksite', loose_pipes),
     'loose_timber_boards': ('worksite', loose_boards),
     'printed_block_offcuts': ('worksite', block_offcuts),
