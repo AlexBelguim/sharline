@@ -6,12 +6,18 @@ Run:
 Outputs (this folder): bison.blend, bison_base.glb/.fbx, bison_base_lod1.glb, BISON_tube_6/_8.glb/.fbx (the
 magazine tubes), sockets.json, tri_counts.json, textures/; game copies in game/assets/models/weapons/bison/.
 
-Design (original): a tall graphite receiver with a full top rail, a perforated heat shield over the barrel, a sand
-pump that rides the magazine tube on two action bars, a barrel band near the muzzle that carries the side rails, a
-loading port with a hinged gate under the receiver, and a tube-stock adapter on the bore axis (shared tube stocks).
+Design (original; revision 2 after the user's "the shotgun has no top receiver"): a long, heavy pump gun.
+  - A tall olive UPPER receiver (the bolt, the big ejection port, the top rail) sits on a separate charcoal LOWER
+    (the trigger group, the loading port and its gate, the tube seat), so the receiver body clearly rides above the
+    trigger group.
+  - The upper's tang sweeps down into a solid olive WRIST that wraps the stock tube: a heavy, continuous stock join
+    (the shared tube stocks slide on the tube behind it).
+  - A long gunmetal barrel with a raised sighting rib, a bead, a perforated heat shield and a barrel band (side rails).
+  - A chunky grooved walnut pump on the magazine tube (action bars to the bolt), a walnut pistol grip.
 The magazine is the tube itself (the swappable Mag part): its origin is the receiver face on the tube axis and it
 carries one node per shell with min_rounds, seen through a slot window between the pump and the barrel band.
-Axes: muzzle -Y, Z up, origin = pistol-grip hand position, bore z 0.055, tube axis z 0.015.
+Axes: muzzle -Y, Z up, origin = pistol-grip hand position, bore z 0.064, magazine tube axis z 0.022,
+stock tube axis z 0.044 (a 20 mm drop: the Stock socket sits below the bore line).
 Shooter's RIGHT = -X (ejection port), LEFT = +X (action release).
 Pump: BISON_Pump slides +Y by stroke_m; the Under and LeftHand sockets are its CHILDREN, so a grip rides it.
 """
@@ -28,18 +34,22 @@ from r5lib import L, bc, bpy  # noqa: E402
 PREFIX = "BISON"
 OUT = HERE
 TEXOUT = os.path.join(OUT, "textures")
-BZ = 0.055                     # bore
-TZ = 0.015                     # magazine tube axis
+BZ = 0.064                     # bore
+TZ = 0.022                     # magazine tube axis
 TUBE_RO, TUBE_RI = 0.0135, 0.0118
-RCV_FRONT, RCV_TOP, RCV_HW = -0.175, 0.088, 0.0195
-STOCK_SOCKET = (0.0, 0.215, BZ)
+RCV_FRONT, RCV_REAR = -0.195, 0.052
+UP_BOT, RCV_TOP, RCV_HW = 0.026, 0.100, 0.0205
+LO_BOT, LO_HW = -0.012, 0.0195
+WRIST_END = 0.118
+STOCK_TZ = 0.044               # stock tube axis: a 20 mm drop below the bore (the classic shotgun drop)
+STOCK_SOCKET = (0.0, WRIST_END + R.TUBE_MIN, STOCK_TZ)
 MAG_SOCKET = (0.0, RCV_FRONT, TZ)
-MUZZLE_Y = -0.620
-PUMP = (-0.428, -0.268)        # pump at rest
-PUMP_STROKE = 0.085
+MUZZLE_Y = -0.692
+PUMP = (-0.480, -0.310)        # pump at rest
+PUMP_STROKE = 0.090
 SHELL_PITCH, SHELL_R, SHELL_L = 0.062, 0.0106, 0.060
 SHELL0 = RCV_FRONT - 0.005     # rear face of shell 0
-BAND = (-0.612, -0.584)        # barrel band (side rails)
+BAND = (-0.660, -0.632)        # barrel band (side rails)
 GATE_OPEN = 32.0
 
 bc.reset_scene()
@@ -52,148 +62,179 @@ def log(*a):
     print("[bison]", *a, flush=True)
 
 
+def xs(sx, inner, outer=0.05):
+    """x range for a side cutter on side sx (+1 / -1) from |x| = inner outward."""
+    return (inner, outer) if sx > 0 else (-outer, -inner)
+
+
 # ================================================================================================= base
-def build_receiver():
-    side = [(RCV_FRONT, -0.006), (RCV_FRONT, 0.082), (RCV_FRONT + 0.006, RCV_TOP), (0.036, RCV_TOP),
-            (0.060, 0.078), (0.060, 0.032), (0.046, 0.006), (0.030, 0.0), (-0.060, 0.0), (-0.066, -0.006)]
-    # section: a narrow rail spine on top, full-width flanks, a 1.7 mm belt step at the loading-port level
-    sec = R.sym([(0.0112, RCV_TOP + 0.01), (0.0112, RCV_TOP), (RCV_HW, RCV_TOP - 0.0085), (RCV_HW, 0.034),
-                 (RCV_HW - 0.0017, 0.0315), (RCV_HW - 0.0017, 0.002), (RCV_HW - 0.0045, -0.010)])
-    rc = R.two_view("BISON_Receiver", side, sec, M("graphite"), BASE)
+def build_upper():
+    side = [(RCV_FRONT, UP_BOT), (RCV_FRONT, RCV_TOP - 0.008), (RCV_FRONT + 0.008, RCV_TOP), (0.022, RCV_TOP),
+            (RCV_REAR, 0.088), (RCV_REAR, UP_BOT)]
+    sec = R.sym([(0.0118, RCV_TOP + 0.01), (0.0118, RCV_TOP), (RCV_HW, RCV_TOP - 0.0085), (RCV_HW, UP_BOT - 0.02)])
+    up = R.two_view("BISON_Receiver", side, sec, M("olive"), BASE)
     cuts = []
-    # ejection port (-X), deep so the bolt reads inside
-    port = L.round_poly([(-0.126, 0.049), (-0.054, 0.049), (-0.054, 0.077), (-0.126, 0.077)], 0.003, 2)
-    cuts.append(R.P("_port", port, -0.04, -0.004, M("dark")))
-    # loading port underneath
-    cuts.append(L.box("_load", -0.0125, 0.0125, -0.150, -0.068, -0.03, 0.030, mat=M("dark")))
-    # trigger slot
-    cuts.append(L.box("_tslot", -0.0045, 0.0045, -0.052, -0.028, -0.01, 0.012, mat=M("dark")))
-    # +X (player side) recessed flank panel above the belt
-    pan = [(-0.160, 0.040), (-0.030, 0.040), (-0.018, 0.052), (-0.018, 0.070), (-0.148, 0.070), (-0.160, 0.058)]
-    cuts.append(R.P("_pan", pan, RCV_HW - 0.0009, 0.04, M("graphite")))
-    # rear sweep line
+    # big ejection port (-X), deep so the bolt reads inside
+    port = L.round_poly([(-0.152, 0.050), (-0.062, 0.050), (-0.062, 0.086), (-0.152, 0.086)], 0.004, 2)
+    cuts.append(R.P("_port", port, *xs(-1, 0.004), M("dark")))
+    # +X (player side): a sculpted flank panel and a belt groove along both sides
+    pan = [(-0.180, 0.050), (-0.040, 0.050), (-0.026, 0.062), (-0.026, 0.086), (-0.166, 0.086), (-0.180, 0.074)]
+    cuts.append(R.P("_pan", pan, *xs(1, RCV_HW - 0.0010), M("olive")))
     for sx in (1, -1):
-        g = [(0.024, 0.008), (0.027, 0.008), (0.045, 0.082), (0.042, 0.082)]
-        cuts.append(R.P("_pl", g, RCV_HW - 0.0007 if sx > 0 else -0.04, 0.04 if sx > 0 else -(RCV_HW - 0.0007),
-                        M("dark")))
-    L.boolean(rc, cuts)
-    R.finish(rc, bevel=0.0016, segs=1, angle=30, smooth_angle=32)
-    return rc
+        cuts.append(R.P("_belt", [(RCV_FRONT - 0.01, 0.0405), (RCV_REAR + 0.01, 0.0405), (RCV_REAR + 0.01, 0.0425),
+                                  (RCV_FRONT - 0.01, 0.0425)], *xs(sx, RCV_HW - 0.0008), M("dark")))
+    L.boolean(up, cuts)
+    R.finish(up, bevel=0.0018, segs=1, angle=30, smooth_angle=32)
+    return up
+
+
+def build_lower():
+    side = [(RCV_FRONT, LO_BOT), (RCV_FRONT, UP_BOT + 0.003), (RCV_REAR, UP_BOT + 0.003), (RCV_REAR, 0.010),
+            (0.036, -0.002), (-0.064, -0.002), (-0.070, LO_BOT)]
+    lo = R.two_view("BISON_Lower", side, R.crect(LO_HW, -0.1, 0.1, c_bot=0.004), M("charcoal"), BASE)
+    cuts = [L.box("_load", -0.0128, 0.0128, -0.168, -0.082, -0.03, UP_BOT + 0.002, mat=M("dark")),
+            L.box("_tslot", -0.0045, 0.0045, -0.054, -0.030, -0.01, 0.012, mat=M("dark"))]
+    # loading-port bevel (a flared mouth)
+    cuts.append(L.loft("_mouth", [(LO_BOT - 0.001, [(-0.0160, -0.172), (0.0160, -0.172), (0.0160, -0.078),
+                                                   (-0.0160, -0.078)]),
+                                  (LO_BOT + 0.004, [(-0.0128, -0.168), (0.0128, -0.168), (0.0128, -0.082),
+                                                    (-0.0128, -0.082)])], "Z", mat=M("dark")))
+    L.boolean(lo, cuts)
+    R.finish(lo, bevel=0.0016, segs=1, angle=30, smooth_angle=32)
+    return lo
+
+
+def build_wrist():
+    """The solid stock join: the upper's tang sweeps down into a collar round the stock tube."""
+    side = [(RCV_REAR - 0.004, UP_BOT + 0.003), (RCV_REAR - 0.004, 0.088), (0.072, 0.080),
+            (WRIST_END, STOCK_TZ + 0.0175), (WRIST_END, STOCK_TZ - 0.0190), (0.084, STOCK_TZ - 0.023),
+            (RCV_REAR + 0.006, 0.006), (RCV_REAR - 0.004, 0.008)]
+    w = R.two_view("BISON_Wrist", side, R.crect(0.0195, -0.1, 0.2, c_top=0.0065, c_bot=0.0050), M("olive"), BASE)
+    sw = [(0.060, 0.050), (0.100, 0.040), (0.100, 0.042), (0.060, 0.052)]
+    L.boolean(w, [R.P("_sw", sw, *xs(1, 0.0185), M("dark")), R.P("_sw", sw, *xs(-1, 0.0185), M("dark"))])
+    R.finish(w, bevel=0.0020, segs=2, angle=30, smooth_angle=34)
+    return w
 
 
 def build_guard():
-    side = [(-0.070, 0.000), (-0.062, 0.000), (-0.062, -0.022), (-0.022, -0.022), (-0.016, -0.010),
-            (-0.014, 0.000), (-0.006, 0.000), (-0.008, -0.020), (-0.017, -0.032), (-0.066, -0.032),
-            (-0.070, -0.026)]
-    g = R.P("BISON_TriggerGuard", side, -0.0068, 0.0068, M("graphite"), BASE)
-    sb = R.cyl_x("_safety", 0.0032, -0.0095, 0.0095, cy=-0.056, cz=-0.006, segs=10, mat=M("gunmetal"))
+    side = [(-0.074, -0.002), (-0.064, -0.002), (-0.064, -0.024), (-0.022, -0.024), (-0.016, -0.010),
+            (-0.014, -0.002), (-0.006, -0.002), (-0.008, -0.022), (-0.017, -0.034), (-0.068, -0.034),
+            (-0.074, -0.028)]
+    g = R.P("BISON_TriggerGuard", side, -0.0070, 0.0070, M("charcoal"), BASE)
+    sb = R.cyl_x("_safety", 0.0032, -0.0098, 0.0098, cy=-0.058, cz=-0.008, segs=10, mat=M("gunmetal"))
     g = R.union([g, sb], "BISON_TriggerGuard")
     R.finish(g, bevel=0.0012, segs=1)
     return g
 
 
 def build_grip():
-    side = [(-0.024, 0.000), (-0.017, -0.030), (-0.020, -0.046), (-0.012, -0.060), (-0.004, -0.094),
-            (-0.008, -0.106), (0.038, -0.112), (0.036, -0.100), (0.028, -0.052), (0.026, -0.012),
-            (0.034, 0.002), (0.040, 0.010), (0.022, 0.012), (-0.012, 0.010)]
-    g = R.two_view("BISON_Grip", side, R.crect(0.0150, -0.2, 0.2), M("sand"), BASE)
-    pan = [(-0.004, -0.020), (0.020, -0.020), (0.022, -0.084), (0.004, -0.090), (-0.002, -0.060)]
-    L.boolean(g, [R.P("_st", pan, 0.0142, 0.03, M("sand_stipple")), R.P("_st", pan, -0.03, -0.0142,
-                                                                          M("sand_stipple"))])
-    R.finish(g, bevel=0.0036, segs=2, angle=28, smooth_angle=35)
-    return g
+    side = [(-0.024, 0.000), (-0.017, -0.030), (-0.021, -0.046), (-0.012, -0.062), (-0.004, -0.096),
+            (-0.008, -0.108), (0.040, -0.114), (0.038, -0.102), (0.030, -0.054), (0.028, -0.012),
+            (0.038, 0.004), (0.046, 0.010), (0.022, 0.012), (-0.012, 0.010)]
+    g = R.two_view("BISON_Grip", side, R.crect(0.0158, -0.2, 0.2), M("wood"), BASE)
+    pan = [(-0.004, -0.022), (0.022, -0.022), (0.024, -0.084), (0.004, -0.090), (-0.002, -0.062)]
+    L.boolean(g, [R.P("_st", pan, *xs(1, 0.0150), M("dark_stipple")),
+                  R.P("_st", pan, *xs(-1, 0.0150), M("dark_stipple"))])
+    R.finish(g, bevel=0.0038, segs=2, angle=28, smooth_angle=35)
+    cap = R.two_view("BISON_GripCap", [(-0.009, -0.106), (0.040, -0.112), (0.041, -0.120), (-0.010, -0.114)],
+                     R.crect(0.0162, -0.2, 0.2, c_bot=0.003), M("charcoal"), BASE)
+    R.finish(cap, bevel=0.0012, segs=1)
+    return [g, cap]
 
 
 def build_trigger():
-    side = [(-0.0465, 0.006), (-0.0380, 0.006), (-0.0355, -0.006), (-0.0370, -0.018), (-0.0425, -0.022),
-            (-0.0440, -0.013), (-0.0455, -0.004)]
+    side = [(-0.0465, 0.004), (-0.0380, 0.004), (-0.0355, -0.008), (-0.0370, -0.020), (-0.0425, -0.024),
+            (-0.0440, -0.015), (-0.0455, -0.006)]
     t = R.P("BISON_Trigger", side, -0.003, 0.003, M("gunmetal"), BASE)
     R.finish(t, bevel=0.0006, segs=1)
-    L.set_origin(t, (0.0, -0.042, 0.008))
+    L.set_origin(t, (0.0, -0.042, 0.006))
     t["pull_deg"] = 12.0
     t["motion"] = "rotate about local X (glTF X) by pull_deg while FIRE is held"
     return t
 
 
 def build_barrel():
-    b = R.cyl_y("BISON_Barrel", 0.0115, -0.612, RCV_FRONT + 0.004, cz=BZ, segs=24, mat=M("gunmetal"), col=BASE)
-    collar = R.lathe("_collar", [(0, 0), (0.0122, 0), (0.0130, 0.0008), (0.0130, 0.0072), (0.0122, 0.0080),
-                                 (0, 0.0080)], MUZZLE_Y + 0.008, -1, cz=BZ, steps=24, mat=M("gunmetal"))
-    b = R.union([b, collar], "BISON_Barrel")
-    L.boolean(b, R.cyl_y("_bore", 0.0092, MUZZLE_Y - 0.01, MUZZLE_Y + 0.03, cz=BZ, segs=24, mat=M("dark")))
+    b = R.cyl_y("BISON_Barrel", 0.0122, MUZZLE_Y + 0.010, RCV_FRONT + 0.004, cz=BZ, segs=24, mat=M("gunmetal"),
+                col=BASE)
+    collar = R.lathe("_collar", [(0, 0), (0.0128, 0), (0.0136, 0.0008), (0.0136, 0.0092), (0.0128, 0.0100),
+                                 (0, 0.0100)], MUZZLE_Y + 0.010, -1, cz=BZ, steps=24, mat=M("gunmetal"))
+    # raised sighting rib along the top, a bead near the muzzle
+    rib = R.S("_rib", [(-0.0034, BZ + 0.0100), (0.0034, BZ + 0.0100), (0.0034, BZ + 0.0168), (0.0026, BZ + 0.0176),
+                       (-0.0026, BZ + 0.0176), (-0.0034, BZ + 0.0168)], MUZZLE_Y + 0.012, -0.392, M("gunmetal"))
+    bead = R.cyl_z("_bead", 0.0021, BZ + 0.0170, BZ + 0.0205, cx=0.0, cy=MUZZLE_Y + 0.016, segs=10,
+                   mat=M("brass_trim"))
+    b = R.union([b, collar, rib, bead], "BISON_Barrel")
+    L.boolean(b, R.cyl_y("_bore", 0.0094, MUZZLE_Y - 0.01, MUZZLE_Y + 0.03, cz=BZ, segs=24, mat=M("dark")))
     R.finish(b, bevel=0.0005, segs=1, angle=40, smooth_angle=40)
-    # perforated heat shield over the top of the barrel
+    # perforated heat shield over the top of the barrel, rear half
     n = 14
     a0, a1 = math.radians(-20), math.radians(200)
-    outer = [(0.0170 * math.cos(a0 + (a1 - a0) * k / n), BZ + 0.0170 * math.sin(a0 + (a1 - a0) * k / n))
+    outer = [(0.0182 * math.cos(a0 + (a1 - a0) * k / n), BZ + 0.0182 * math.sin(a0 + (a1 - a0) * k / n))
              for k in range(n + 1)]
-    inner = [(0.0128 * math.cos(a1 - (a1 - a0) * k / n), BZ + 0.0128 * math.sin(a1 - (a1 - a0) * k / n))
+    inner = [(0.0136 * math.cos(a1 - (a1 - a0) * k / n), BZ + 0.0136 * math.sin(a1 - (a1 - a0) * k / n))
              for k in range(n + 1)]
-    hs = R.S("BISON_HeatShield", outer + inner, -0.335, RCV_FRONT - 0.002, M("graphite"), BASE)
+    hs = R.S("BISON_HeatShield", outer + inner, -0.398, RCV_FRONT - 0.002, M("charcoal"), BASE)
     holes = []
-    for k in range(5):
-        yc = -0.310 + k * 0.0265
-        sl = [(x, y) for (y, x) in L.stadium_pts(0.016, 0.0065, segs=6, cx=yc, cy=0.0)]
+    for k in range(7):
+        yc = -0.374 + k * 0.0265
+        sl = [(x, y) for (y, x) in L.stadium_pts(0.016, 0.0068, segs=6, cx=yc, cy=0.0)]
         for ang in (40, 90, 140):
-            c = R.T("_hole", sl, BZ + 0.010, BZ + 0.025, M("dark"))
+            c = R.T("_hole", sl, BZ + 0.010, BZ + 0.026, M("dark"))
             L.rotate(c, "Y", 90 - ang, pivot=(0, 0, BZ))      # radial slot at `ang` round the bore
             holes.append(c)
     L.boolean(hs, holes)
     R.finish(hs, bevel=0.0006, segs=1, angle=35)
     # barrel band with side rails
-    band_sec = L.round_poly([(-0.0172, TZ - 0.0150), (0.0172, TZ - 0.0150), (0.0172, BZ + 0.0060),
-                             (0.0120, BZ + 0.0150), (-0.0120, BZ + 0.0150), (-0.0172, BZ + 0.0060)], 0.004, 2)
-    band = R.S("BISON_Band", band_sec, BAND[0], BAND[1], M("graphite"), BASE)
+    band_sec = L.round_poly([(-0.0175, TZ - 0.0155), (0.0175, TZ - 0.0155), (0.0175, BZ + 0.0060),
+                             (0.0125, BZ + 0.0160), (-0.0125, BZ + 0.0160), (-0.0175, BZ + 0.0060)], 0.004, 2)
+    band = R.S("BISON_Band", band_sec, BAND[0], BAND[1], M("charcoal"), BASE)
     R.finish(band, bevel=0.0012, segs=1)
     rz = (BZ + TZ) / 2
-    sr, sc = R.rail("BISON_RailSide_R", BAND[0] + 0.002, BAND[1] - 0.002, (-0.0172, 0, rz), "-X", M("graphite"),
+    sr, sc = R.rail("BISON_RailSide_R", BAND[0] + 0.002, BAND[1] - 0.002, (-0.0175, 0, rz), "-X", M("charcoal"),
                     BASE)
-    sl_, _ = R.rail("BISON_RailSide_L", BAND[0] + 0.002, BAND[1] - 0.002, (0.0172, 0, rz), "+X", M("graphite"),
+    sl_, _ = R.rail("BISON_RailSide_L", BAND[0] + 0.002, BAND[1] - 0.002, (0.0175, 0, rz), "+X", M("charcoal"),
                     BASE)
     return [b, hs, band, sr, sl_], sc, rz
 
 
 def build_rails():
-    top, tc = R.rail("BISON_RailTop", -0.166, 0.032, (0, 0, RCV_TOP), "+Z", M("graphite"), BASE)
+    top, tc = R.rail("BISON_RailTop", RCV_FRONT + 0.010, 0.016, (0, 0, RCV_TOP), "+Z", M("charcoal"), BASE)
     return top, tc
 
 
-def build_rear():
-    blk = R.two_view("BISON_StockAdapter",
-                     [(0.056, 0.032), (0.076, 0.032), (0.084, 0.040), (0.084, 0.070), (0.076, 0.078),
-                      (0.056, 0.078)], R.crect(0.0195, 0.0, 0.2, c_top=0.005, c_bot=0.005), M("graphite"), BASE)
-    R.finish(blk, bevel=0.0014, segs=1)
-    tube = R.cyl_y("BISON_Tube", R.TUBE_R, 0.083, STOCK_SOCKET[1] - 0.004, cz=BZ, segs=24, mat=M("graphite"),
-                   col=BASE)
+def build_tube_stock():
+    tube = R.cyl_y("BISON_Tube", R.TUBE_R, WRIST_END - 0.004, STOCK_SOCKET[1] - 0.004, cz=STOCK_TZ, segs=24,
+                   mat=M("charcoal"), col=BASE)
     cap = R.lathe("_cap", [(0, 0), (R.TUBE_R - 0.0008, 0), (R.TUBE_R, 0.0008), (R.TUBE_R, 0.004), (0, 0.004)],
-                  STOCK_SOCKET[1] - 0.004, 1, cz=BZ, steps=24, mat=M("graphite"))
+                  STOCK_SOCKET[1] - 0.004, 1, cz=STOCK_TZ, steps=24, mat=M("charcoal"))
     tube = R.union([tube, cap], "BISON_Tube")
     R.finish(tube, bevel=0.0005, segs=1, angle=40, smooth_angle=40)
-    nut = R.lathe("BISON_TubeNut", [(0, 0), (0.0195, 0), (0.0195, 0.007), (0, 0.007)], 0.084, 1, cz=BZ, steps=8,
-                  mat=M("gunmetal"), col=BASE)
+    nut = R.lathe("BISON_TubeNut", [(0, 0), (0.0198, 0), (0.0198, 0.006), (0, 0.006)], WRIST_END - 0.001, 1,
+                  cz=STOCK_TZ,
+                  steps=8, mat=M("gunmetal"), col=BASE)
     R.finish(nut, bevel=0.0008, segs=1)
-    return [blk, tube, nut]
+    return [tube, nut]
 
 
 def build_pump():
     y0, y1 = PUMP
-    side = [(y0 - 0.004, TZ - 0.024), (y0 + 0.004, TZ - 0.024), (y0 + 0.012, TZ - 0.0215), (y1 - 0.010, TZ - 0.0215),
-            (y1, TZ - 0.0195), (y1, TZ + 0.0175), (y1 - 0.006, TZ + 0.0225), (y0 + 0.008, TZ + 0.0225),
-            (y0 - 0.004, TZ + 0.0255), (y0 - 0.006, TZ + 0.020)]
-    sec = L.round_poly([(-0.0215, TZ - 0.030), (0.0215, TZ - 0.030), (0.0215, TZ + 0.012), (0.0120, TZ + 0.026),
-                        (-0.0120, TZ + 0.026), (-0.0215, TZ + 0.012)], 0.004, 2)
-    pm = R.two_view("BISON_Pump", side, sec, M("sand"), BASE)
+    side = [(y0 - 0.004, TZ - 0.026), (y0 + 0.006, TZ - 0.028), (y1 - 0.012, TZ - 0.028), (y1, TZ - 0.024),
+            (y1, TZ + 0.0175), (y1 - 0.006, TZ + 0.0235), (y0 + 0.010, TZ + 0.0235), (y0 - 0.002, TZ + 0.0280),
+            (y0 - 0.008, TZ + 0.022)]
+    sec = L.round_poly([(-0.0240, TZ - 0.034), (0.0240, TZ - 0.034), (0.0240, TZ + 0.012), (0.0130, TZ + 0.028),
+                        (-0.0130, TZ + 0.028), (-0.0240, TZ + 0.012)], 0.005, 2)
+    pm = R.two_view("BISON_Pump", side, sec, M("wood"), BASE)
     cuts = [R.cyl_y("_bore", TUBE_RO + 0.0004, y0 - 0.02, y1 + 0.02, cz=TZ, segs=24, mat=M("dark"))]
-    # grip ribs (both sides)
-    for k in range(7):
-        yc = y0 + 0.030 + k * 0.016
-        g = [(yc - 0.0025, TZ - 0.012), (yc + 0.0025, TZ - 0.012), (yc + 0.0025, TZ + 0.012),
-             (yc - 0.0025, TZ + 0.012)]
-        cuts.append(R.P("_rib", g, 0.0198, 0.04, M("sand_stipple")))
-        cuts.append(R.P("_rib", g, -0.04, -0.0198, M("sand_stipple")))
+    # deep horizontal grooves (both sides): the classic grooved pump
+    for k in range(4):
+        zc = TZ - 0.018 + k * 0.0095
+        g = [(y0 + 0.020, zc - 0.0016), (y1 - 0.016, zc - 0.0016), (y1 - 0.016, zc + 0.0016),
+             (y0 + 0.020, zc + 0.0016)]
+        cuts.append(R.P("_gr", g, *xs(1, 0.0215), M("dark")))
+        cuts.append(R.P("_gr", g, *xs(-1, 0.0215), M("dark")))
     L.boolean(pm, cuts)
-    R.finish(pm, bevel=0.0020, segs=2, angle=30, smooth_angle=35)
-    rail, uc = R.rail("BISON_RailPump", -0.386, -0.326, (0, 0, TZ - 0.0215), "-Z", M("graphite"), BASE)
+    R.finish(pm, bevel=0.0022, segs=2, angle=30, smooth_angle=35)
+    rail, uc = R.rail("BISON_RailPump", -0.425, -0.365, (0, 0, TZ - 0.028), "-Z", M("charcoal"), BASE)
     bars = []
     for sx in (1, -1):
         bars.append(L.box("_bar", sx * 0.0098 - 0.0016, sx * 0.0098 + 0.0016, y1 - 0.004, RCV_FRONT - 0.010,
@@ -209,21 +250,22 @@ def build_pump():
 
 
 def build_bolt():
-    b = L.box("BISON_Bolt", -0.0120, 0.0, -0.124, -0.040, 0.0505, 0.0755, mat=M("gunmetal"))
-    L.boolean(b, [L.box("_ext", -0.020, -0.0102, -0.123, -0.112, 0.058, 0.068, mat=M("gunmetal")),
-                  L.box("_grv", -0.020, -0.0105, -0.100, -0.060, 0.0618, 0.0642, mat=M("dark"))])
+    b = L.box("BISON_Bolt", -0.0128, 0.0, -0.150, -0.048, 0.0515, 0.0845, mat=M("gunmetal"))
+    L.boolean(b, [L.box("_ext", -0.022, -0.0110, -0.149, -0.136, 0.062, 0.073, mat=M("gunmetal")),
+                  L.box("_grv", -0.022, -0.0112, -0.126, -0.070, 0.0665, 0.0690, mat=M("dark"))])
     R.finish(b, bevel=0.0006, segs=1)
-    L.set_origin(b, (-0.012, -0.082, 0.063))
+    L.set_origin(b, (-0.0128, -0.099, 0.068))
     b["travel_m"] = PUMP_STROKE
     b["motion"] = "translate +Y (glTF -Z) by travel_m together with BISON_Pump (open on the pump's back stroke)"
     return b
 
 
 def build_gate():
-    g = L.box("BISON_LoadingGate", -0.0112, 0.0112, -0.146, -0.074, -0.0040, -0.0012, mat=M("gunmetal"))
-    L.boolean(g, L.box("_lip", -0.006, 0.006, -0.080, -0.072, -0.008, 0.0, mat=M("gunmetal")), )
+    g = L.box("BISON_LoadingGate", -0.0115, 0.0115, -0.164, -0.088, LO_BOT + 0.0035, LO_BOT + 0.0063,
+              mat=M("gunmetal"))
+    L.boolean(g, L.box("_lip", -0.006, 0.006, -0.094, -0.086, LO_BOT - 0.001, LO_BOT + 0.007, mat=M("gunmetal")))
     R.finish(g, bevel=0.0005, segs=1)
-    L.set_origin(g, (0.0, -0.146, -0.0026))
+    L.set_origin(g, (0.0, -0.164, LO_BOT + 0.0049))
     g["open_deg"] = GATE_OPEN
     g["motion"] = ("rotate about local X (glTF X) so the rear edge swings UP into the receiver by open_deg while a "
                    "shell is pushed in, then spring back")
@@ -232,15 +274,22 @@ def build_gate():
 
 def build_smalls():
     out = []
-    ar = R.P("BISON_ActionRelease", [(-0.070, -0.002), (-0.056, -0.002), (-0.054, 0.006), (-0.066, 0.008)],
-             RCV_HW - 0.004, RCV_HW + 0.0004, M("gunmetal"), BASE)
+    ar = R.P("BISON_ActionRelease", [(-0.074, 0.000), (-0.058, 0.000), (-0.056, 0.008), (-0.070, 0.010)],
+             LO_HW - 0.003, LO_HW + 0.0012, M("gunmetal"), BASE)
     R.finish(ar, bevel=0.0005, segs=1)
     out.append(ar)
+    ts = L.box("BISON_TangSafety", -0.0050, 0.0050, 0.026, 0.040, 0.0905, 0.0985, mat=M("gunmetal"), col=BASE)
+    R.finish(ts, bevel=0.0007, segs=1)
+    out.append(ts)
     pins = []
-    for (yy, zz) in ((-0.030, 0.008), (0.040, 0.020), (-0.160, 0.018)):
+    for (yy, zz) in ((-0.030, 0.008), (0.040, 0.016), (-0.180, 0.012)):
         for sx in (1, -1):
-            pins.append(R.cyl_x("_pin", 0.0026, sx * (RCV_HW - 0.0040), sx * (RCV_HW - 0.0010), cy=yy, cz=zz,
-                                segs=10, mat=M("gunmetal")))
+            pins.append(R.cyl_x("_pin", 0.0026, *(sorted([sx * (LO_HW - 0.0030), sx * (LO_HW + 0.0006)])), cy=yy,
+                                cz=zz, segs=10, mat=M("gunmetal")))
+    for (yy, zz) in ((-0.176, 0.034), (0.034, 0.034)):
+        for sx in (1, -1):
+            pins.append(R.cyl_x("_pin", 0.0026, *(sorted([sx * (RCV_HW - 0.0030), sx * (RCV_HW + 0.0006)])), cy=yy,
+                                cz=zz, segs=10, mat=M("gunmetal")))
     pn = L.join(pins, "BISON_Pins")
     R.flat(pn)
     out.append(pn)
@@ -266,11 +315,9 @@ def build_tube(key, n, col):
     t = R.ring_y(f"BISON_{key}", TUBE_RO, TUBE_RI, y_end, RCV_FRONT + 0.004, cz=TZ, segs=24, mat=M("gunmetal"),
                  col=col)
     cap = R.lathe("_cap", [(0, 0), (0.0150, 0), (0.0156, 0.0010), (0.0156, 0.0105), (0.0140, 0.0140), (0, 0.0140)],
-                  cap_y[0] + 0.0005, -1, cz=TZ, steps=24, mat=M("graphite"))
-    # follower plug just behind the cap (closes the tube visually)
+                  cap_y[0] + 0.0005, -1, cz=TZ, steps=24, mat=M("olive"))
     plug = R.cyl_y("_plug", TUBE_RI + 0.0002, y_end + 0.006, y_end - 0.001, cz=TZ, segs=24, mat=M("dark"))
     t = R.union([t, cap, plug], f"BISON_{key}")
-    # shell windows (both sides): between the pump at rest and the band, and ahead of the band on long tubes
     wins = [(PUMP[0] - 0.008, min(BAND[1] - 0.006, y_end + 0.010))]
     if y_end < BAND[0] - 0.02:
         wins.append((BAND[0] - 0.006, y_end + 0.010))
@@ -310,12 +357,12 @@ def build_tube(key, n, col):
 # ================================================================================================= main
 def main():
     root = L.empty("BISON_Root", (0, 0, 0), BASE, 0.05, "ARROWS")
-    base = [build_receiver(), build_guard(), build_grip(), build_trigger()]
+    base = [build_upper(), build_lower(), build_wrist(), build_guard()] + build_grip() + [build_trigger()]
     bar_objs, sc, rz = build_barrel()
     base += bar_objs
     top, tc = build_rails()
     base.append(top)
-    base += build_rear()
+    base += build_tube_stock()
     pump, pump_kids, uc = build_pump()
     base.append(pump)
     base += pump_kids
@@ -327,16 +374,16 @@ def main():
         R.parent(o, root)
     for k in pump_kids:
         R.parent(k, pump)
-    us = R.nearest(uc, -0.356)
+    us = R.nearest(uc, -0.395)
     sockets = {
-        "BISON_SOCKET_Optic": (0.0, R.nearest(tc, -0.062), RCV_TOP + R.RAIL_H),
+        "BISON_SOCKET_Optic": (0.0, R.nearest(tc, -0.070), RCV_TOP + R.RAIL_H),
         "BISON_SOCKET_Stock": STOCK_SOCKET,
         "BISON_SOCKET_Mag": MAG_SOCKET,
-        "BISON_SOCKET_Under": (0.0, us, TZ - 0.0215 - R.RAIL_H),
-        "BISON_SOCKET_Side_R": (-(0.0172 + R.RAIL_H), sum(sc) / len(sc), rz),
-        "BISON_SOCKET_Side_L": (0.0172 + R.RAIL_H, sum(sc) / len(sc), rz),
+        "BISON_SOCKET_Under": (0.0, us, TZ - 0.028 - R.RAIL_H),
+        "BISON_SOCKET_Side_R": (-(0.0175 + R.RAIL_H), sum(sc) / len(sc), rz),
+        "BISON_SOCKET_Side_L": (0.0175 + R.RAIL_H, sum(sc) / len(sc), rz),
         "BISON_SOCKET_Muzzle": (0.0, MUZZLE_Y, BZ),
-        "BISON_SOCKET_LeftHand": (0.0, us, TZ - 0.0215 - R.RAIL_H),
+        "BISON_SOCKET_LeftHand": (0.0, us, TZ - 0.028 - R.RAIL_H),
     }
     socks = []
     for nm, loc in sockets.items():

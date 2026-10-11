@@ -473,4 +473,5 @@ def main():
               "aimed with an optic; knife held / melee")
 
 
-main()
+if __name__ == "__main__":
+    main()

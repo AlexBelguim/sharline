@@ -1,18 +1,18 @@
 {
   "groups": {
-    "base": 3686,
-    "mag_20": 1196,
-    "mag_30": 1672,
-    "default_total": 4882,
-    "base_lod1": 1866
+    "base": 4222,
+    "mag_20": 1204,
+    "mag_30": 1664,
+    "default_total": 5426,
+    "base_lod1": 2136
   },
   "objects": {
-    "WREN_Slide": 1294,
+    "WREN_Slide": 1276,
     "WREN_Barrel": 570,
-    "WREN_TriggerGuard": 132,
-    "WREN_Grip": 682,
+    "WREN_TriggerGuard": 324,
+    "WREN_Grip": 800,
     "WREN_Trigger": 52,
-    "WREN_Frame": 164,
+    "WREN_Frame": 408,
     "WREN_RailSide_R": 212,
     "WREN_RailSide_L": 212,
     "WREN_Sights": 136,
