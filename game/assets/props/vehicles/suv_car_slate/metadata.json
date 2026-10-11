@@ -1,0 +1,24 @@
+{
+  "id": "suv_car_slate",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "colour_variant"
+  ],
+  "glb": "props/vehicles/suv_car_slate/suv_car_slate.glb",
+  "lod1": "props/vehicles/suv_car_slate/suv_car_slate_lod1.glb",
+  "collision": "props/vehicles/suv_car_slate/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of suv_car (recolour.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.3131346702575684,
+    4.399393558502197,
+    1.8438771963119507
+  ],
+  "triangles": 11999,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "variant_of": "suv_car"
+}

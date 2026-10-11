@@ -1,0 +1,24 @@
+{
+  "id": "rolloff_skip_green",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "container_park",
+    "extraction"
+  ],
+  "glb": "props/junk/rolloff_skip_green/rolloff_skip_green.glb",
+  "lod1": "props/junk/rolloff_skip_green/rolloff_skip_green_lod1.glb",
+  "collision": "props/junk/rolloff_skip_green/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of green waste",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.181591510772705,
+    2.678156852722168,
+    2.7899999618530273
+  ],
+  "triangles": 1484,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

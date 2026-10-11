@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::data::{AttachmentCategory, Core};
-use vetf_sim::weapon::MAX_MAGS;
+use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 
 /// The canonical element of an action (the card, not its hotspot): the focus ring frames it.
 #[derive(Component)]
@@ -34,10 +34,19 @@ pub struct Columns {
 
 /// The focusable items of each column, as rows of items, in the order the page shows them.
 pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) -> Columns {
-    let tabs: Vec<Act> = data.offered_weapons().map(|(i, _)| Act::Weapon(i)).collect();
+    // The weapon slots (left of the tabs, where the mode carries more than the PRIMARY), the edited slot's guns,
+    // and NONE for PRIMARY 2 or the SIDEARM.
+    let mut tabs: Vec<Act> = draft.edit_slots().into_iter().map(Act::EditSlot).collect();
+    if tabs.len() < 2 {
+        tabs.clear();
+    }
+    tabs.extend(data.offered_for(draft.editing_kind()).map(|(i, _)| Act::Weapon(i)));
+    if draft.editing != WeaponSlot::Primary {
+        tabs.push(Act::NoGun);
+    }
     let slots: Vec<Act> = AttachmentCategory::ALL
         .iter()
-        .filter(|c| !parts_for(data, &draft.weapon, **c).is_empty())
+        .filter(|c| !parts_for(data, draft.gun(), **c).is_empty())
         .map(|c| Act::Slot(*c))
         .collect();
     // The last row of the last column: BACK and CONFIRM (Enter on CONFIRM is a click: off while the loadout
@@ -197,13 +206,17 @@ mod tests {
         assert_eq!(cols.cols[2][1], vec![Act::Tier(1), Act::Tier(2)], "legs cap at T2");
         assert_eq!(cols.cols[1][2].len(), 5, "four mags and the + ADD MAG slot");
         let start = step(&cols, None, Move::Right);
-        assert_eq!(start, Some(Act::Weapon(0)));
+        assert_eq!(start, Some(Act::EditSlot(WeaponSlot::Primary)), "the weapon slots start the gun's row");
+        let guns = [Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)];
+        let edit = WeaponSlot::ALL.map(Act::EditSlot);
         assert_eq!(
             cols.cols[1][0],
-            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
-            "the Mako, the Warden, the Hornet, the Heron and the Bison: no Skink"
+            [&edit[..], &guns[..]].concat(),
+            "the Mako, the Warden, the Hornet, the Heron, the Bison"
         );
-        assert_eq!(step(&cols, start, Move::Right), Some(Act::Weapon(1)));
+        assert_eq!(step(&cols, start, Move::Right), Some(edit[1]));
+        assert_eq!(step(&cols, Some(edit[2]), Move::Right), Some(guns[0]), "the slots, then their guns");
+        assert_eq!(step(&cols, Some(guns[0]), Move::Right), Some(Act::Weapon(1)));
         assert_eq!(step(&cols, start, Move::Down), Some(Act::Slot(AttachmentCategory::Optic)));
         assert_eq!(step(&cols, Some(Act::Mag(4)), Move::Down), Some(Act::Mag(4)), "the last row stays");
         assert_eq!(step(&cols, start, Move::NextColumn), Some(Act::Core(Core::Bulwark)));
@@ -232,8 +245,16 @@ mod tests {
         assert_eq!(cols.cols[0].len(), 2, "weapon tabs and attachment slots: no magazine row");
         assert_eq!(
             cols.cols[0][0],
-            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
-            "no Skink tab in a deathmatch either"
+            vec![
+                Act::EditSlot(WeaponSlot::Primary),
+                Act::EditSlot(WeaponSlot::Sidearm),
+                Act::Weapon(0),
+                Act::Weapon(1),
+                Act::Weapon(4),
+                Act::Weapon(5),
+                Act::Weapon(6)
+            ],
+            "PRIMARY and SIDEARM (no PRIMARY 2 in a deathmatch), then the guns: no Skink tab in a deathmatch either"
         );
         assert!(cols.cols.iter().flatten().flatten().all(|a| !matches!(a, Act::MagType(_))));
         let slots = &cols.cols[0][1];
@@ -243,7 +264,7 @@ mod tests {
         assert_eq!(rows[0], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO first, then T1-T4");
         assert_eq!(rows[1][0], Act::Ammo(AmmoChoice::STANDARD));
         let start = step(&cols, None, Move::Down);
-        assert_eq!(start, Some(Act::Weapon(0)), "focus starts on the gun");
+        assert_eq!(start, Some(Act::EditSlot(WeaponSlot::Primary)), "focus starts on the gun's slot");
         let optic = Some(Act::Slot(AttachmentCategory::Optic));
         assert_eq!(step(&cols, start, Move::Down), optic, "down from the gun to its parts");
         assert_eq!(step(&cols, optic, Move::Down), optic, "the parts are the column's last row");
@@ -258,11 +279,32 @@ mod tests {
         let ammo = step(&cols, Some(Act::Armor(1)), Move::Down);
         assert_eq!(ammo, Some(Act::Ammo(AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 1 })), "same position");
         assert_eq!(step(&cols, ammo, Move::Up), Some(Act::Armor(1)));
-        assert_eq!(step(&cols, ammo, Move::PrevColumn), Some(Act::Weapon(0)));
+        assert_eq!(step(&cols, ammo, Move::PrevColumn), start);
         // under the ammo: BACK and CONFIRM, so the keyboard can finish
         assert_eq!(rows[2], [Act::Back, Act::Confirm]);
         assert_eq!(step(&cols, ammo, Move::Down), Some(Act::Confirm), "from the second ammo card");
         assert_eq!(step(&cols, Some(Act::Ammo(AmmoChoice::STANDARD)), Move::Down), Some(Act::Back));
         assert_eq!(step(&cols, Some(Act::Confirm), Move::Up), Some(ammo.unwrap()));
+    }
+
+    /// Editing the SIDEARM: its row is the slots, the two sidearms and NONE; its cards are the pistol's parts.
+    #[test]
+    fn the_sidearm_row_has_the_pistols_and_none() {
+        let d = GameData::embedded();
+        let ui = LoadoutUiData::embedded();
+        let c = crate::config::loadout_choice(&crate::loadout::tests::plain_cli(), &d);
+        let kit = d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned();
+        let mut draft = Draft::from_choice(&c, &BTreeMap::new(), &d, kit);
+        assert!(draft.set_editing(WeaponSlot::Sidearm));
+        let cols = columns(&draft, &d, &ui, Zone::Torso);
+        let gun = |id: &str| Act::Weapon(d.weapon_index(id).unwrap());
+        let edit = [Act::EditSlot(WeaponSlot::Primary), Act::EditSlot(WeaponSlot::Sidearm)];
+        assert_eq!(cols.cols[0][0], [&edit[..], &[gun("hc50_mastiff"), gun("fp57_wren"), Act::NoGun]].concat());
+        let parts = &cols.cols[0][1];
+        assert!(
+            parts.contains(&Act::Slot(AttachmentCategory::Mag))
+                && parts.contains(&Act::Slot(AttachmentCategory::Optic))
+        );
+        assert!(!parts.contains(&Act::Slot(AttachmentCategory::Stock)), "a pistol has no stock");
     }
 }

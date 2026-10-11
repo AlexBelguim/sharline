@@ -1,0 +1,23 @@
+{
+  "id": "hunting_stand",
+  "category": "forest",
+  "tags": [
+    "forest",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/forest/hunting_stand/hunting_stand.glb",
+  "lod1": "props/forest/hunting_stand/hunting_stand_lod1.glb",
+  "collision": "props/forest/hunting_stand/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hunter's high seat",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.7390995025634766,
+    3.432620048522949,
+    5.308859825134277
+  ],
+  "triangles": 2196,
+  "collision_volumes": 11,
+  "loot_slots": []
+}

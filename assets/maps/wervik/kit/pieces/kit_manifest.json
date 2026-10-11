@@ -1,0 +1,2456 @@
+{
+ "version": 1,
+ "grid": {
+  "module_m": 0.675,
+  "course_m": 0.075,
+  "wall_t": 0.3,
+  "gf_h": 3.3,
+  "uf_h": 3.0,
+  "plinth": 0.45,
+  "window": [
+   1.05,
+   2.025
+  ],
+  "sill_gf": 0.9,
+  "sill_uf": 0.75,
+  "door": [
+   1.05,
+   2.775
+  ],
+  "carriage": [
+   2.4,
+   2.925
+  ],
+  "house_depth": 9.0,
+  "bays": {
+   "1w": 2.025,
+   "2w": 4.05,
+   "3w": 6.075,
+   "door": 2.025,
+   "carriage": 3.375,
+   "1g": 0.675,
+   "2g": 1.35
+  }
+ },
+ "frames": "walls/gables/roofs/cornices/corners: origin bottom-left of the outer face seen from the street (front -Y); inserts: opening bottom centre on the outer wall plane; street pieces: base centre",
+ "pieces": {
+  "wall_gf_1w": {
+   "category": "walls",
+   "size_m": [
+    2.025,
+    0.3,
+    3.3
+   ],
+   "triangles": 144,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 4,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_gf_1w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "modules": 3,
+    "openings": [
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_gf_1w.glb"
+  },
+  "wall_uf_1w": {
+   "category": "walls",
+   "size_m": [
+    2.025,
+    0.3,
+    3.0
+   ],
+   "triangles": 118,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 4,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_uf_1w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "uf",
+    "modules": 3,
+    "openings": [
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_uf_1w.glb"
+  },
+  "wall_gf_2w": {
+   "category": "walls",
+   "size_m": [
+    4.05,
+    0.3,
+    3.3
+   ],
+   "triangles": 256,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 7,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_gf_2w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_gf_2w_opening_1",
+     "location": [
+      3.0375,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "modules": 6,
+    "openings": [
+     "win",
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_gf_2w.glb"
+  },
+  "wall_uf_2w": {
+   "category": "walls",
+   "size_m": [
+    4.05,
+    0.3,
+    3.0
+   ],
+   "triangles": 230,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 7,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_uf_2w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_uf_2w_opening_1",
+     "location": [
+      3.0375,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "uf",
+    "modules": 6,
+    "openings": [
+     "win",
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_uf_2w.glb"
+  },
+  "wall_gf_3w": {
+   "category": "walls",
+   "size_m": [
+    6.075,
+    0.3,
+    3.3
+   ],
+   "triangles": 368,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 10,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_gf_3w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_gf_3w_opening_1",
+     "location": [
+      3.0375,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_gf_3w_opening_2",
+     "location": [
+      5.0625,
+      0.0,
+      0.9
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "modules": 9,
+    "openings": [
+     "win",
+     "win",
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_gf_3w.glb"
+  },
+  "wall_uf_3w": {
+   "category": "walls",
+   "size_m": [
+    6.075,
+    0.3,
+    3.0
+   ],
+   "triangles": 342,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 10,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_uf_3w_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_uf_3w_opening_1",
+     "location": [
+      3.0375,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_wall_uf_3w_opening_2",
+     "location": [
+      5.0625,
+      0.0,
+      0.75
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    }
+   ],
+   "meta": {
+    "floor": "uf",
+    "modules": 9,
+    "openings": [
+     "win",
+     "win",
+     "win"
+    ]
+   },
+   "glb": "pieces/wall_uf_3w.glb"
+  },
+  "wall_gf_door": {
+   "category": "walls",
+   "size_m": [
+    2.025,
+    0.3,
+    3.3
+   ],
+   "triangles": 182,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick",
+    "concrete"
+   ],
+   "collision_volumes": 5,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_gf_door_opening_0",
+     "location": [
+      1.0125,
+      0.0,
+      0.15
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "door",
+      "width": 1.05,
+      "height": 2.775
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "modules": 3,
+    "openings": [
+     "door"
+    ]
+   },
+   "glb": "pieces/wall_gf_door.glb"
+  },
+  "wall_gf_carriage": {
+   "category": "walls",
+   "size_m": [
+    3.375,
+    0.3,
+    3.3
+   ],
+   "triangles": 226,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 3,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_wall_gf_carriage_opening_0",
+     "location": [
+      1.6875,
+      0.0,
+      0.0
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "kind": "carriage",
+      "width": 2.4,
+      "height": 2.925
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "modules": 5,
+    "openings": [
+     "carriage"
+    ]
+   },
+   "glb": "pieces/wall_gf_carriage.glb"
+  },
+  "wall_gf_blank_1g": {
+   "category": "walls",
+   "size_m": [
+    0.675,
+    0.3,
+    3.3
+   ],
+   "triangles": 32,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "floor": "gf",
+    "modules": 1,
+    "openings": []
+   },
+   "glb": "pieces/wall_gf_blank_1g.glb"
+  },
+  "wall_uf_blank_1g": {
+   "category": "walls",
+   "size_m": [
+    0.675,
+    0.3,
+    3.0
+   ],
+   "triangles": 6,
+   "materials": [
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "floor": "uf",
+    "modules": 1,
+    "openings": []
+   },
+   "glb": "pieces/wall_uf_blank_1g.glb"
+  },
+  "wall_gf_blank_2g": {
+   "category": "walls",
+   "size_m": [
+    1.35,
+    0.3,
+    3.3
+   ],
+   "triangles": 32,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "floor": "gf",
+    "modules": 2,
+    "openings": []
+   },
+   "glb": "pieces/wall_gf_blank_2g.glb"
+  },
+  "wall_uf_blank_2g": {
+   "category": "walls",
+   "size_m": [
+    1.35,
+    0.3,
+    3.0
+   ],
+   "triangles": 6,
+   "materials": [
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "floor": "uf",
+    "modules": 2,
+    "openings": []
+   },
+   "glb": "pieces/wall_uf_blank_2g.glb"
+  },
+  "plinth_course": {
+   "category": "walls",
+   "size_m": [
+    0.675,
+    0.36,
+    0.45
+   ],
+   "triangles": 24,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "concrete"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/plinth_course.glb"
+  },
+  "win_sash": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 752,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass"
+   ],
+   "phys": [
+    "glass"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "sash",
+    "state": "glass"
+   },
+   "glb": "pieces/win_sash.glb"
+  },
+  "win_sash_broken": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 788,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Shard"
+   ],
+   "phys": [
+    "glass"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "sash",
+    "state": "broken"
+   },
+   "glb": "pieces/win_sash_broken.glb"
+  },
+  "win_casement": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 752,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass"
+   ],
+   "phys": [
+    "glass"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "casement",
+    "state": "glass"
+   },
+   "glb": "pieces/win_casement.glb"
+  },
+  "win_casement_broken": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 708,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Shard"
+   ],
+   "phys": [
+    "glass"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "casement",
+    "state": "broken"
+   },
+   "glb": "pieces/win_casement_broken.glb"
+  },
+  "win_sash_curtain": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 848,
+   "materials": [
+    "M_WV_Curtain",
+    "M_WV_Dark",
+    "M_WV_Frame",
+    "M_WV_Glass"
+   ],
+   "phys": [
+    "glass"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "sash",
+    "state": "glass"
+   },
+   "glb": "pieces/win_sash_curtain.glb"
+  },
+  "win_boarded": {
+   "category": "windows",
+   "size_m": [
+    1.05,
+    0.2,
+    2.025
+   ],
+   "triangles": 892,
+   "materials": [
+    "M_WV_Boards",
+    "M_WV_Frame",
+    "M_WV_Shard"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.025
+    ],
+    "insert": "sash",
+    "state": "boarded"
+   },
+   "glb": "pieces/win_boarded.glb"
+  },
+  "door_front": {
+   "category": "doors",
+   "size_m": [
+    1.05,
+    0.2,
+    2.775
+   ],
+   "triangles": 1240,
+   "materials": [
+    "M_WV_Brass",
+    "M_WV_Door",
+    "M_WV_Frame",
+    "M_WV_Glass"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.775
+    ],
+    "state": "glass"
+   },
+   "glb": "pieces/door_front.glb"
+  },
+  "door_front_red": {
+   "category": "doors",
+   "size_m": [
+    1.05,
+    0.2,
+    2.775
+   ],
+   "triangles": 1240,
+   "materials": [
+    "M_WV_Brass",
+    "M_WV_DoorRed",
+    "M_WV_Frame",
+    "M_WV_Glass"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.775
+    ],
+    "state": "glass"
+   },
+   "glb": "pieces/door_front_red.glb"
+  },
+  "door_front_ajar": {
+   "category": "doors",
+   "size_m": [
+    1.05,
+    0.2,
+    2.775
+   ],
+   "triangles": 1252,
+   "materials": [
+    "M_WV_Brass",
+    "M_WV_DoorRed",
+    "M_WV_Frame",
+    "M_WV_Shard"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.775
+    ],
+    "state": "ajar"
+   },
+   "glb": "pieces/door_front_ajar.glb"
+  },
+  "door_front_boarded": {
+   "category": "doors",
+   "size_m": [
+    1.05,
+    0.2,
+    2.775
+   ],
+   "triangles": 1472,
+   "materials": [
+    "M_WV_Boards",
+    "M_WV_Brass",
+    "M_WV_Door",
+    "M_WV_Frame",
+    "M_WV_Shard"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     1.05,
+     2.775
+    ],
+    "state": "boarded"
+   },
+   "glb": "pieces/door_front_boarded.glb"
+  },
+  "door_carriage": {
+   "category": "doors",
+   "size_m": [
+    2.4,
+    0.2,
+    2.925
+   ],
+   "triangles": 928,
+   "materials": [
+    "M_WV_Dark",
+    "M_WV_Frame",
+    "M_WV_Iron",
+    "M_WV_Shop"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     2.4,
+     2.925
+    ]
+   },
+   "glb": "pieces/door_carriage.glb"
+  },
+  "door_shutter": {
+   "category": "doors",
+   "size_m": [
+    2.4,
+    0.2,
+    2.925
+   ],
+   "triangles": 188,
+   "materials": [
+    "M_WV_Iron",
+    "M_WV_Shutter"
+   ],
+   "phys": [
+    "sheet_metal"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     2.4,
+     2.925
+    ]
+   },
+   "glb": "pieces/door_shutter.glb"
+  },
+  "door_shutter_half": {
+   "category": "doors",
+   "size_m": [
+    2.4,
+    0.2,
+    2.925
+   ],
+   "triangles": 188,
+   "materials": [
+    "M_WV_Iron",
+    "M_WV_Shutter"
+   ],
+   "phys": [
+    "sheet_metal"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "opening": [
+     2.4,
+     2.925
+    ],
+    "slide_only_gap_m": 1.1
+   },
+   "glb": "pieces/door_shutter_half.glb"
+  },
+  "shop_front_4": {
+   "category": "shop",
+   "size_m": [
+    4.05,
+    0.3,
+    3.3
+   ],
+   "triangles": 2380,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brass",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Shelf",
+    "M_WV_Shop",
+    "M_WV_TileFloor"
+   ],
+   "phys": [
+    "glass",
+    "wood_thick",
+    "wood_thin"
+   ],
+   "collision_volumes": 10,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_shop_front_4_sign_panel",
+     "location": [
+      2.025,
+      -0.175,
+      2.965
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "width": 3.21,
+      "height": 0.27,
+      "note": "blank sign field for a made-up name"
+     }
+    }
+   ],
+   "meta": {
+    "state": "glass",
+    "fascia_sign_blank": true
+   },
+   "glb": "pieces/shop_front_4.glb"
+  },
+  "shop_front_6": {
+   "category": "shop",
+   "size_m": [
+    6.075,
+    0.3,
+    3.3
+   ],
+   "triangles": 2736,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brass",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Shelf",
+    "M_WV_Shop",
+    "M_WV_TileFloor"
+   ],
+   "phys": [
+    "glass",
+    "wood_thick",
+    "wood_thin"
+   ],
+   "collision_volumes": 13,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_shop_front_6_sign_panel",
+     "location": [
+      3.0375,
+      -0.175,
+      2.965
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "width": 5.235,
+      "height": 0.27,
+      "note": "blank sign field for a made-up name"
+     }
+    }
+   ],
+   "meta": {
+    "state": "glass",
+    "fascia_sign_blank": true
+   },
+   "glb": "pieces/shop_front_6.glb"
+  },
+  "shop_front_4_broken": {
+   "category": "shop",
+   "size_m": [
+    4.05,
+    0.3,
+    3.3
+   ],
+   "triangles": 2380,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brass",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Shard",
+    "M_WV_Shelf",
+    "M_WV_Shop",
+    "M_WV_TileFloor"
+   ],
+   "phys": [
+    "glass",
+    "wood_thick",
+    "wood_thin"
+   ],
+   "collision_volumes": 9,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_shop_front_4_broken_sign_panel",
+     "location": [
+      2.025,
+      -0.175,
+      2.965
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "width": 3.21,
+      "height": 0.27,
+      "note": "blank sign field for a made-up name"
+     }
+    }
+   ],
+   "meta": {
+    "state": "broken",
+    "fascia_sign_blank": true
+   },
+   "glb": "pieces/shop_front_4_broken.glb"
+  },
+  "shop_front_6_shuttered": {
+   "category": "shop",
+   "size_m": [
+    6.075,
+    0.3,
+    3.3
+   ],
+   "triangles": 3300,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brass",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Iron",
+    "M_WV_Shelf",
+    "M_WV_Shop",
+    "M_WV_Shutter",
+    "M_WV_TileFloor"
+   ],
+   "phys": [
+    "glass",
+    "sheet_metal",
+    "wood_thick",
+    "wood_thin"
+   ],
+   "collision_volumes": 16,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_shop_front_6_shuttered_sign_panel",
+     "location": [
+      3.0375,
+      -0.175,
+      2.965
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "width": 5.235,
+      "height": 0.27,
+      "note": "blank sign field for a made-up name"
+     }
+    }
+   ],
+   "meta": {
+    "state": "shuttered",
+    "fascia_sign_blank": true
+   },
+   "glb": "pieces/shop_front_6_shuttered.glb"
+  },
+  "shop_awning_4": {
+   "category": "shop",
+   "size_m": [
+    4.05,
+    1.7,
+    0.8
+   ],
+   "triangles": 624,
+   "materials": [
+    "M_WV_Canvas",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "fabric"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "torn": false
+   },
+   "glb": "pieces/shop_awning_4.glb"
+  },
+  "shop_awning_4_torn": {
+   "category": "shop",
+   "size_m": [
+    4.05,
+    1.7,
+    0.8
+   ],
+   "triangles": 574,
+   "materials": [
+    "M_WV_Canvas",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "fabric"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "torn": true
+   },
+   "glb": "pieces/shop_awning_4_torn.glb"
+  },
+  "shop_awning_6": {
+   "category": "shop",
+   "size_m": [
+    6.075,
+    1.7,
+    0.8
+   ],
+   "triangles": 840,
+   "materials": [
+    "M_WV_Canvas",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "fabric"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "torn": false
+   },
+   "glb": "pieces/shop_awning_6.glb"
+  },
+  "shop_awning_6_torn": {
+   "category": "shop",
+   "size_m": [
+    6.075,
+    1.7,
+    0.8
+   ],
+   "triangles": 760,
+   "materials": [
+    "M_WV_Canvas",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "fabric"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "torn": true
+   },
+   "glb": "pieces/shop_awning_6_torn.glb"
+  },
+  "shop_sign_projecting": {
+   "category": "shop",
+   "size_m": [
+    0.12,
+    0.9,
+    0.9
+   ],
+   "triangles": 384,
+   "materials": [
+    "M_WV_DoorRed",
+    "M_WV_Frame",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_shop_sign_projecting_sign_panel",
+     "location": [
+      0.0,
+      -0.5,
+      -0.36
+     ],
+     "yaw_deg": 0.0,
+     "props": {
+      "width": 0.56,
+      "height": 0.5,
+      "note": "blank both sides"
+     }
+    }
+   ],
+   "meta": {},
+   "glb": "pieces/shop_sign_projecting.glb"
+  },
+  "gable_pitched_4": {
+   "category": "gables",
+   "size_m": [
+    4.05,
+    0.3,
+    2.325
+   ],
+   "triangles": 596,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {
+    "style": "pitched",
+    "top_line": [
+     [
+      0,
+      0.3
+     ],
+     [
+      2.025,
+      2.325
+     ],
+     [
+      4.05,
+      0.3
+     ]
+    ]
+   },
+   "glb": "pieces/gable_pitched_4.glb"
+  },
+  "gable_stepped_4": {
+   "category": "gables",
+   "size_m": [
+    4.05,
+    0.3,
+    2.325
+   ],
+   "triangles": 702,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Iron",
+    "M_WV_Shop"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 5,
+   "sockets": [],
+   "meta": {
+    "style": "stepped",
+    "top_line": [
+     [
+      0,
+      0.975
+     ],
+     [
+      0.675,
+      0.975
+     ],
+     [
+      0.675,
+      1.65
+     ],
+     [
+      1.35,
+      1.65
+     ],
+     [
+      1.35,
+      2.325
+     ],
+     [
+      2.7,
+      2.325
+     ],
+     [
+      2.7,
+      1.65
+     ],
+     [
+      3.375,
+      1.65
+     ],
+     [
+      3.375,
+      0.975
+     ],
+     [
+      4.05,
+      0.975
+     ]
+    ]
+   },
+   "glb": "pieces/gable_stepped_4.glb"
+  },
+  "gable_spout_4": {
+   "category": "gables",
+   "size_m": [
+    4.05,
+    0.3,
+    3.169
+   ],
+   "triangles": 1548,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 18,
+   "sockets": [],
+   "meta": {
+    "style": "spout",
+    "top_line": [
+     [
+      0,
+      0.3
+     ],
+     [
+      0.2963,
+      0.3292
+     ],
+     [
+      0.5812,
+      0.4156
+     ],
+     [
+      0.8438,
+      0.556
+     ],
+     [
+      1.0739,
+      0.7448
+     ],
+     [
+      1.2628,
+      0.975
+     ],
+     [
+      1.4031,
+      1.2375
+     ],
+     [
+      1.4896,
+      1.5225
+     ],
+     [
+      1.5188,
+      1.8188
+     ],
+     [
+      1.5188,
+      2.7188
+     ],
+     [
+      2.025,
+      3.1688
+     ],
+     [
+      2.5313,
+      2.7188
+     ],
+     [
+      2.5313,
+      1.8188
+     ],
+     [
+      2.5604,
+      1.5225
+     ],
+     [
+      2.6469,
+      1.2375
+     ],
+     [
+      2.7872,
+      0.975
+     ],
+     [
+      2.9761,
+      0.7448
+     ],
+     [
+      3.2062,
+      0.556
+     ],
+     [
+      3.4688,
+      0.4156
+     ],
+     [
+      3.7537,
+      0.3292
+     ],
+     [
+      4.05,
+      0.3
+     ]
+    ]
+   },
+   "glb": "pieces/gable_spout_4.glb"
+  },
+  "gable_pitched_6": {
+   "category": "gables",
+   "size_m": [
+    6.075,
+    0.3,
+    3.337
+   ],
+   "triangles": 596,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {
+    "style": "pitched",
+    "top_line": [
+     [
+      0,
+      0.3
+     ],
+     [
+      3.0375,
+      3.3375
+     ],
+     [
+      6.075,
+      0.3
+     ]
+    ]
+   },
+   "glb": "pieces/gable_pitched_6.glb"
+  },
+  "gable_stepped_6": {
+   "category": "gables",
+   "size_m": [
+    6.075,
+    0.3,
+    3.675
+   ],
+   "triangles": 918,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Iron",
+    "M_WV_Shop"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 9,
+   "sockets": [],
+   "meta": {
+    "style": "stepped",
+    "top_line": [
+     [
+      0,
+      0.975
+     ],
+     [
+      0.675,
+      0.975
+     ],
+     [
+      0.675,
+      1.65
+     ],
+     [
+      1.35,
+      1.65
+     ],
+     [
+      1.35,
+      2.325
+     ],
+     [
+      2.025,
+      2.325
+     ],
+     [
+      2.025,
+      3.0
+     ],
+     [
+      2.7,
+      3.0
+     ],
+     [
+      2.7,
+      3.675
+     ],
+     [
+      3.375,
+      3.675
+     ],
+     [
+      3.375,
+      3.0
+     ],
+     [
+      4.05,
+      3.0
+     ],
+     [
+      4.05,
+      2.325
+     ],
+     [
+      4.725,
+      2.325
+     ],
+     [
+      4.725,
+      1.65
+     ],
+     [
+      5.4,
+      1.65
+     ],
+     [
+      5.4,
+      0.975
+     ],
+     [
+      6.075,
+      0.975
+     ]
+    ]
+   },
+   "glb": "pieces/gable_stepped_6.glb"
+  },
+  "gable_spout_6": {
+   "category": "gables",
+   "size_m": [
+    6.075,
+    0.3,
+    4.312
+   ],
+   "triangles": 1548,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 18,
+   "sockets": [],
+   "meta": {
+    "style": "spout",
+    "top_line": [
+     [
+      0,
+      0.3
+     ],
+     [
+      0.4609,
+      0.3454
+     ],
+     [
+      0.9041,
+      0.4798
+     ],
+     [
+      1.3125,
+      0.6982
+     ],
+     [
+      1.6705,
+      0.992
+     ],
+     [
+      1.9643,
+      1.35
+     ],
+     [
+      2.1827,
+      1.7584
+     ],
+     [
+      2.3171,
+      2.2016
+     ],
+     [
+      2.3625,
+      2.6625
+     ],
+     [
+      2.3625,
+      3.8625
+     ],
+     [
+      3.0375,
+      4.3125
+     ],
+     [
+      3.7125,
+      3.8625
+     ],
+     [
+      3.7125,
+      2.6625
+     ],
+     [
+      3.7579,
+      2.2016
+     ],
+     [
+      3.8923,
+      1.7584
+     ],
+     [
+      4.1107,
+      1.35
+     ],
+     [
+      4.4045,
+      0.992
+     ],
+     [
+      4.7625,
+      0.6982
+     ],
+     [
+      5.1709,
+      0.4798
+     ],
+     [
+      5.6141,
+      0.3454
+     ],
+     [
+      6.075,
+      0.3
+     ]
+    ]
+   },
+   "glb": "pieces/gable_spout_6.glb"
+  },
+  "roof_eaves_4": {
+   "category": "roofs",
+   "size_m": [
+    4.05,
+    9.7,
+    4.8
+   ],
+   "triangles": 328,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "ridge": "parallel"
+   },
+   "glb": "pieces/roof_eaves_4.glb"
+  },
+  "roof_eaves_6": {
+   "category": "roofs",
+   "size_m": [
+    6.075,
+    9.7,
+    4.8
+   ],
+   "triangles": 468,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "ridge": "parallel"
+   },
+   "glb": "pieces/roof_eaves_6.glb"
+  },
+  "roof_gablefront_4": {
+   "category": "roofs",
+   "size_m": [
+    4.05,
+    9.0,
+    2.025
+   ],
+   "triangles": 692,
+   "materials": [
+    "M_WV_Brick",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {
+    "ridge": "perpendicular"
+   },
+   "glb": "pieces/roof_gablefront_4.glb"
+  },
+  "roof_gablefront_6": {
+   "category": "roofs",
+   "size_m": [
+    6.075,
+    9.0,
+    3.0375
+   ],
+   "triangles": 692,
+   "materials": [
+    "M_WV_Brick",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {
+    "ridge": "perpendicular"
+   },
+   "glb": "pieces/roof_gablefront_6.glb"
+  },
+  "cornice_4": {
+   "category": "details",
+   "size_m": [
+    4.05,
+    0.75,
+    0.6
+   ],
+   "triangles": 232,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "wood_thick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/cornice_4.glb"
+  },
+  "cornice_6": {
+   "category": "details",
+   "size_m": [
+    6.075,
+    0.75,
+    0.6
+   ],
+   "triangles": 304,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "wood_thick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/cornice_6.glb"
+  },
+  "eaves_4": {
+   "category": "details",
+   "size_m": [
+    4.05,
+    0.5,
+    0.3
+   ],
+   "triangles": 572,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Iron",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/eaves_4.glb"
+  },
+  "eaves_6": {
+   "category": "details",
+   "size_m": [
+    6.075,
+    0.5,
+    0.3
+   ],
+   "triangles": 836,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Interior",
+    "M_WV_Iron",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/eaves_6.glb"
+  },
+  "string_course": {
+   "category": "details",
+   "size_m": [
+    0.675,
+    0.35,
+    0.15
+   ],
+   "triangles": 16,
+   "materials": [
+    "M_WV_Bluestone"
+   ],
+   "phys": [],
+   "collision_volumes": 0,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/string_course.glb"
+  },
+  "dormer_pitched": {
+   "category": "details",
+   "size_m": [
+    1.35,
+    2.2,
+    2.1
+   ],
+   "triangles": 312,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "roof": "pitched"
+   },
+   "glb": "pieces/dormer_pitched.glb"
+  },
+  "dormer_flat": {
+   "category": "details",
+   "size_m": [
+    1.35,
+    2.2,
+    2.1
+   ],
+   "triangles": 316,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "roof": "flat"
+   },
+   "glb": "pieces/dormer_flat.glb"
+  },
+  "dormer_pitched_broken": {
+   "category": "details",
+   "size_m": [
+    1.35,
+    2.2,
+    2.1
+   ],
+   "triangles": 312,
+   "materials": [
+    "M_WV_Frame",
+    "M_WV_Glass",
+    "M_WV_Interior",
+    "M_WV_Ridge",
+    "M_WV_Roof",
+    "M_WV_Shard",
+    "M_WV_Zinc"
+   ],
+   "phys": [
+    "cladding"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "roof": "pitched"
+   },
+   "glb": "pieces/dormer_pitched_broken.glb"
+  },
+  "chimney_stack": {
+   "category": "details",
+   "size_m": [
+    0.9,
+    0.5,
+    2.3
+   ],
+   "triangles": 380,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Terracotta"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/chimney_stack.glb"
+  },
+  "downpipe_3m": {
+   "category": "details",
+   "size_m": [
+    0.12,
+    0.12,
+    3.0
+   ],
+   "triangles": 132,
+   "materials": [
+    "M_WV_Iron",
+    "M_WV_Zinc"
+   ],
+   "phys": [],
+   "collision_volumes": 0,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/downpipe_3m.glb"
+  },
+  "downpipe_hopper": {
+   "category": "details",
+   "size_m": [
+    0.36,
+    0.4,
+    0.5
+   ],
+   "triangles": 100,
+   "materials": [
+    "M_WV_Zinc"
+   ],
+   "phys": [],
+   "collision_volumes": 0,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/downpipe_hopper.glb"
+  },
+  "downpipe_shoe": {
+   "category": "details",
+   "size_m": [
+    0.12,
+    0.3,
+    0.3
+   ],
+   "triangles": 72,
+   "materials": [
+    "M_WV_Zinc"
+   ],
+   "phys": [],
+   "collision_volumes": 0,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/downpipe_shoe.glb"
+  },
+  "corner_gf": {
+   "category": "corners",
+   "size_m": [
+    0.675,
+    0.675,
+    3.3
+   ],
+   "triangles": 760,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 2,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_corner_gf_side_start",
+     "location": [
+      0.675,
+      0.675,
+      0.0
+     ],
+     "yaw_deg": 90.0,
+     "props": {
+      "note": "first side-facade piece origin (yaw +90)"
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "chamfer": false
+   },
+   "glb": "pieces/corner_gf.glb"
+  },
+  "corner_uf": {
+   "category": "corners",
+   "size_m": [
+    0.675,
+    0.675,
+    3.0
+   ],
+   "triangles": 676,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 2,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_corner_uf_side_start",
+     "location": [
+      0.675,
+      0.675,
+      0.0
+     ],
+     "yaw_deg": 90.0,
+     "props": {
+      "note": "first side-facade piece origin (yaw +90)"
+     }
+    }
+   ],
+   "meta": {
+    "floor": "uf",
+    "chamfer": false
+   },
+   "glb": "pieces/corner_uf.glb"
+  },
+  "corner_chamfer_gf": {
+   "category": "corners",
+   "size_m": [
+    0.9546,
+    0.9546,
+    3.3
+   ],
+   "triangles": 194,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_BrickLow",
+    "M_WV_Interior",
+    "M_WV_Plinth"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 4,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_corner_chamfer_gf_opening_0",
+     "location": [
+      0.4773,
+      0.4773,
+      0.15
+     ],
+     "yaw_deg": 45.0,
+     "props": {
+      "kind": "door",
+      "width": 1.05,
+      "height": 2.775
+     }
+    },
+    {
+     "name": "WVK_SOCKET_corner_chamfer_gf_side_start",
+     "location": [
+      0.9546,
+      0.9546,
+      0.0
+     ],
+     "yaw_deg": 90.0,
+     "props": {
+      "note": "first side-facade piece origin (yaw +90)"
+     }
+    }
+   ],
+   "meta": {
+    "floor": "gf",
+    "chamfer": true
+   },
+   "glb": "pieces/corner_chamfer_gf.glb"
+  },
+  "corner_chamfer_uf": {
+   "category": "corners",
+   "size_m": [
+    0.9546,
+    0.9546,
+    3.0
+   ],
+   "triangles": 118,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Brick",
+    "M_WV_Interior"
+   ],
+   "phys": [
+    "brick"
+   ],
+   "collision_volumes": 4,
+   "sockets": [
+    {
+     "name": "WVK_SOCKET_corner_chamfer_uf_opening_0",
+     "location": [
+      0.4773,
+      0.4773,
+      0.75
+     ],
+     "yaw_deg": 45.0,
+     "props": {
+      "kind": "win",
+      "width": 1.05,
+      "height": 2.025
+     }
+    },
+    {
+     "name": "WVK_SOCKET_corner_chamfer_uf_side_start",
+     "location": [
+      0.9546,
+      0.9546,
+      0.0
+     ],
+     "yaw_deg": 90.0,
+     "props": {
+      "note": "first side-facade piece origin (yaw +90)"
+     }
+    }
+   ],
+   "meta": {
+    "floor": "uf",
+    "chamfer": true
+   },
+   "glb": "pieces/corner_chamfer_uf.glb"
+  },
+  "lamp_post": {
+   "category": "street",
+   "size_m": [
+    0.6,
+    0.6,
+    4.3
+   ],
+   "triangles": 744,
+   "materials": [
+    "M_WV_Iron",
+    "M_WV_LampGlass"
+   ],
+   "phys": [
+    "metal_heavy"
+   ],
+   "collision_volumes": 3,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/lamp_post.glb"
+  },
+  "lamp_wall": {
+   "category": "street",
+   "size_m": [
+    0.3,
+    0.7,
+    0.9
+   ],
+   "triangles": 316,
+   "materials": [
+    "M_WV_Iron",
+    "M_WV_LampGlass"
+   ],
+   "phys": [
+    "metal_heavy"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/lamp_wall.glb"
+  },
+  "bollard_iron": {
+   "category": "street",
+   "size_m": [
+    0.22,
+    0.22,
+    0.95
+   ],
+   "triangles": 276,
+   "materials": [
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "metal_heavy"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/bollard_iron.glb"
+  },
+  "bollard_stone": {
+   "category": "street",
+   "size_m": [
+    0.3,
+    0.3,
+    0.6
+   ],
+   "triangles": 60,
+   "materials": [
+    "M_WV_Concrete"
+   ],
+   "phys": [
+    "concrete"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/bollard_stone.glb"
+  },
+  "bench": {
+   "category": "street",
+   "size_m": [
+    1.8,
+    0.7,
+    0.85
+   ],
+   "triangles": 352,
+   "materials": [
+    "M_WV_BenchWood",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "wood_thin"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/bench.glb"
+  },
+  "planter": {
+   "category": "street",
+   "size_m": [
+    1.0,
+    1.0,
+    0.6
+   ],
+   "triangles": 232,
+   "materials": [
+    "M_WV_Concrete",
+    "M_WV_Soil"
+   ],
+   "phys": [
+    "concrete"
+   ],
+   "collision_volumes": 1,
+   "sockets": [],
+   "meta": {
+    "foliage": {
+     "name": "FOL_bush_planter",
+     "foliage": "bush",
+     "density": 1.2,
+     "tint": "olive",
+     "lo": [
+      -0.42,
+      -0.42,
+      0.5
+     ],
+     "hi": [
+      0.42,
+      0.42,
+      1.3
+     ]
+    }
+   },
+   "glb": "pieces/planter.glb"
+  },
+  "bike_rack": {
+   "category": "street",
+   "size_m": [
+    2.0,
+    0.1,
+    0.8
+   ],
+   "triangles": 620,
+   "materials": [
+    "M_WV_Galv"
+   ],
+   "phys": [
+    "metal_heavy"
+   ],
+   "collision_volumes": 3,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/bike_rack.glb"
+  },
+  "iron_fence_2m": {
+   "category": "street",
+   "size_m": [
+    2.0,
+    0.3,
+    1.55
+   ],
+   "triangles": 1056,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "concrete",
+    "metal_heavy"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/iron_fence_2m.glb"
+  },
+  "iron_fence_post": {
+   "category": "street",
+   "size_m": [
+    0.4,
+    0.4,
+    1.9
+   ],
+   "triangles": 164,
+   "materials": [
+    "M_WV_Bluestone",
+    "M_WV_Iron"
+   ],
+   "phys": [
+    "concrete",
+    "metal_heavy"
+   ],
+   "collision_volumes": 2,
+   "sockets": [],
+   "meta": {},
+   "glb": "pieces/iron_fence_post.glb"
+  }
+ }
+}

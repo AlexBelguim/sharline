@@ -1,0 +1,44 @@
+{
+  "id": "shop_counter",
+  "category": "containers",
+  "tags": [
+    "containers",
+    "showhome_v3",
+    "cash_register",
+    "gas_station",
+    "shop",
+    "extraction"
+  ],
+  "glb": "props/containers/shop_counter/shop_counter.glb",
+  "lod1": "props/containers/shop_counter/shop_counter_lod1.glb",
+  "collision": "props/containers/shop_counter/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): till counter, cash drawer out",
+  "licence": "project original",
+  "openable_parts": [
+    {
+      "name": "OPEN_DRAWER_0",
+      "properties": {
+        "axis": "-Y",
+        "ajar": 0.04,
+        "pose": "ajar",
+        "pose_unit": "metres",
+        "travel_m": 0.3,
+        "closed_location": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "size_m": [
+    1.8600000143051147,
+    0.7599999904632568,
+    1.3606512546539307
+  ],
+  "triangles": 808,
+  "collision_volumes": 6,
+  "loot_slots": [
+    "LOOT_SLOT_0"
+  ]
+}

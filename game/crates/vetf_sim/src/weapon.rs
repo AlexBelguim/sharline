@@ -291,6 +291,59 @@ pub enum WeaponAction {
     MagChecking {
         left: u16,
     },
+    /// Putting the gun away for the one in weapon slot `to` (weapon slots, DIRECTION_LOG 22 round): when `left` runs
+    /// out, the player's step swaps the guns ([`WeaponState::draw`]) and the new one is drawn (`Equipping`).
+    Holstering {
+        left: u16,
+        to: WeaponSlot,
+    },
+}
+
+// ---------------------------------------------------------------------------------------------- weapon slots
+
+/// A weapon slot: PRIMARY, PRIMARY 2 (the extraction mode's second main gun; a mode rule elsewhere) and the SIDEARM.
+/// The number keys 1/2/3 pick them in this order (user: "in the extraction shooter you can have 2 main weapons").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize)]
+pub enum WeaponSlot {
+    #[default]
+    Primary,
+    Primary2,
+    Sidearm,
+}
+
+impl WeaponSlot {
+    pub const ALL: [WeaponSlot; 3] = [WeaponSlot::Primary, WeaponSlot::Primary2, WeaponSlot::Sidearm];
+
+    /// Its number key and its code in [`InputFrame::slot`] (1, 2, 3).
+    pub fn number(self) -> u8 {
+        self as u8 + 1
+    }
+
+    /// The slot of a number key or an input code (1..=3), if any.
+    pub fn from_number(n: u8) -> Option<WeaponSlot> {
+        Self::ALL.get((n as usize).checked_sub(1)?).copied()
+    }
+
+    /// The HUD's and the wheel's word for it.
+    pub fn label(self) -> &'static str {
+        match self {
+            WeaponSlot::Primary => "PRIMARY",
+            WeaponSlot::Primary2 => "PRIMARY 2",
+            WeaponSlot::Sidearm => "SIDEARM",
+        }
+    }
+}
+
+/// What a gun put away keeps until it is drawn again: its rounds (per magazine, so ammo and the mag check stay per
+/// gun), the magazine in it, its fire mode and its laser. Everything else (the bolt, the bloom, the aim) starts fresh
+/// when it comes out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StowedGun {
+    pub slot: WeaponSlot,
+    pub rounds: Vec<u16>,
+    pub loaded: u8,
+    pub fire_mode: FireMode,
+    pub laser_on: bool,
 }
 
 /// The result card a mag check leaves on the HUD for a few seconds: an estimate, and which magazine
@@ -339,6 +392,16 @@ pub struct WeaponState {
     /// and the shooter's prediction put a hip shot in the same place.
     #[serde(default)]
     pub sway_tick: u32,
+    /// The weapon slot of the gun in hand (its [`crate::player::Loadout::held`] gun). Replicated, so everyone draws
+    /// the gun a player holds.
+    #[serde(default)]
+    pub slot: WeaponSlot,
+    /// The slot held before the last swap: a tap of the weapon wheel swaps back to it.
+    #[serde(default)]
+    pub last_slot: WeaponSlot,
+    /// The other guns' state while they are put away (a slot drawn for the first time this life starts full).
+    #[serde(default)]
+    pub stowed: Vec<StowedGun>,
 }
 
 /// Movement facts the weapon needs this tick.
@@ -371,6 +434,8 @@ pub struct Shot {
     /// The hip sway at the shot (degrees, yaw right +, pitch up +): the shot leaves this far off the view.
     pub sway_yaw_deg: f32,
     pub sway_pitch_deg: f32,
+    /// The weapon slot of the gun that fired it (its damage, ammo, look and sound are that gun's).
+    pub slot: WeaponSlot,
 }
 
 impl Shot {
@@ -394,6 +459,12 @@ pub struct WeaponEvents {
     pub pumped: bool,
     /// A shell went into the tube (round 5: a shell-by-shell reload).
     pub shell_loaded: bool,
+    /// The gun started going away for the one in this slot (weapon slots).
+    pub holster_started: Option<WeaponSlot>,
+    /// The gun is put away: the player's step swaps in the one in this slot now ([`WeaponState::draw`]).
+    pub holstered: Option<WeaponSlot>,
+    /// The gun of this slot came out (the swap happened; it is being drawn).
+    pub drawn: Option<WeaponSlot>,
 }
 
 impl WeaponState {
@@ -433,7 +504,87 @@ impl WeaponState {
             card: None,
             laser_on: true,
             sway_tick: 0,
+            slot: WeaponSlot::Primary,
+            last_slot: WeaponSlot::Primary,
+            stowed: Vec::new(),
         }
+    }
+
+    /// Start putting the gun away for the one in slot `to` (the player's step checks that the loadout carries it).
+    /// It takes the held gun's `holster_s`; the new gun then comes out in its `equip_s` ([`Self::draw`]). A pick
+    /// while one is going away only changes where it goes; picking the held gun's slot then brings it back up (as
+    /// long as it had been going away). Aiming, a reload, a mag check and a waiting trigger pull stop. Returns
+    /// whether anything changed.
+    pub fn request_switch(&mut self, data: &GameData, held: &WeaponLoadout, to: WeaponSlot) -> bool {
+        let hz = data.net.tick_hz;
+        let holster = secs_to_ticks(held.spec(data).holster_s, hz).max(1);
+        if let WeaponAction::Holstering { left, to: going } = &mut self.action {
+            if to == self.slot {
+                // Changed our mind: the gun comes back up as far as it went down.
+                self.action = WeaponAction::Equipping { left: holster.saturating_sub(*left).max(1) };
+            } else {
+                *going = to;
+            }
+            return true;
+        }
+        if to == self.slot {
+            return false;
+        }
+        self.action = WeaponAction::Holstering { left: holster, to };
+        self.ads = 0.0;
+        self.fire_queued = false;
+        self.card = None;
+        true
+    }
+
+    /// Swap in the gun of slot `to` (its loadout `gun`), once the one in hand is put away: the held gun's rounds,
+    /// magazine, fire mode and laser are stowed with its slot, the new one's come back (full magazines the first time
+    /// this life), and it is drawn in its `equip_s`. The shot counter (it names shot claims), the trigger's last state
+    /// and the sway clock carry on.
+    pub fn draw(&mut self, data: &GameData, gun: &WeaponLoadout, to: WeaponSlot) {
+        let away = StowedGun {
+            slot: self.slot,
+            rounds: std::mem::take(&mut self.rounds),
+            loaded: self.loaded,
+            fire_mode: self.fire_mode,
+            laser_on: self.laser_on,
+        };
+        let mut stowed = std::mem::take(&mut self.stowed);
+        stowed.retain(|s| s.slot != away.slot);
+        let back = stowed.iter().position(|s| s.slot == to).map(|i| stowed.remove(i));
+        stowed.push(away);
+        stowed.sort_by_key(|s| s.slot);
+        let fresh = WeaponState::new(data, gun);
+        let last = self.slot;
+        *self = WeaponState {
+            shot_seq: self.shot_seq,
+            prev_buttons: self.prev_buttons,
+            sway_tick: self.sway_tick,
+            slot: to,
+            last_slot: last,
+            stowed,
+            ..fresh
+        };
+        if let Some(b) = back {
+            let n = gun.mags.len();
+            self.rounds = b.rounds;
+            self.rounds.resize(n, gun.mag_capacity);
+            self.loaded = b.loaded.min(n.saturating_sub(1) as u8);
+            if gun.spec(data).fire_modes.contains(&b.fire_mode) {
+                self.fire_mode = b.fire_mode;
+            }
+            self.laser_on = b.laser_on;
+        }
+    }
+
+    /// A put-away gun's rounds by magazine (`None`: not drawn yet this life, so full).
+    pub fn stowed(&self, slot: WeaponSlot) -> Option<&StowedGun> {
+        self.stowed.iter().find(|s| s.slot == slot)
+    }
+
+    /// Going away or coming out after a swap (the viewmodel lowers it, nothing fires).
+    pub fn swapping(&self) -> bool {
+        matches!(self.action, WeaponAction::Holstering { .. })
     }
 
     pub fn is_ready(&self) -> bool {
@@ -567,6 +718,13 @@ impl WeaponState {
                 *left = left.saturating_sub(1);
                 if *left == 0 {
                     self.action = WeaponAction::Ready;
+                }
+            }
+            // The player's step swaps the guns when it is away (it holds the whole loadout).
+            WeaponAction::Holstering { left, to } => {
+                *left = left.saturating_sub(1);
+                if *left == 0 {
+                    ev.holstered = Some(*to);
                 }
             }
             // Handled above.
@@ -729,6 +887,7 @@ impl WeaponState {
             kick_yaw,
             sway_yaw_deg,
             sway_pitch_deg,
+            slot: self.slot,
         });
         ev
     }

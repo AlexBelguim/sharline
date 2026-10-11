@@ -106,6 +106,37 @@
                 (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.075), move_s: 0.05),
             ],
         ),
+        // The sidearms (weapon slots round; assets/weapons/round5/NOTES.md "Sidearms"): held lower and closer than the
+        // rifles, aimed down their low iron sights (the eye 0.30 m behind the optic plate and 7.2 mm over it) or a
+        // pistol dot on the slide plate (the Optic socket rides the slide). No stock: Rain's left hand cups the right
+        // at the LeftHand socket. `cycle`: the slide runs back on each shot for `hold_s` and stays back on an empty
+        // magazine; `cocked`: the Mastiff's hammer, back 55 deg until a shot drops it for `hold_s`. View poses are the
+        // art's proposals until tuned in game.
+        (
+            weapon: "hc50_mastiff",
+            prefix: "MASTIFF",
+            base: "models/weapons/mastiff/mastiff_base.glb",
+            hip: (pos: (0.12, -0.165, -0.36), yaw: 3.0, pitch: 1.0, roll: -3.0),
+            no_optic_eye: (height: 0.0072, behind: 0.30),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+                (node: "Slide", when: cycle, slide: (0.0, 0.0, -0.060), move_s: 0.03, hold_s: 0.05),
+                (node: "Hammer", when: cocked, axis: (1.0, 0.0, 0.0), turn_deg: -55.0, move_s: 0.03, hold_s: 0.06),
+            ],
+        ),
+        (
+            weapon: "fp57_wren",
+            prefix: "WREN",
+            base: "models/weapons/wren/wren_base.glb",
+            hip: (pos: (0.12, -0.165, -0.36), yaw: 3.0, pitch: 1.0, roll: -3.0),
+            no_optic_eye: (height: 0.0072, behind: 0.30),
+            hand: (0.2, 1.28, -0.24),
+            moving: [
+                (node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 8.0, move_s: 0.03),
+                (node: "Slide", when: cycle, slide: (0.0, 0.0, -0.042), move_s: 0.025, hold_s: 0.035),
+            ],
+        ),
     ],
     // `id` is the gameplay id (attachments.ron). `scope`: a magnified optic seen through the scope view when
     // aimed (its eyepiece is a lens, not a window); `prism`, `rifle` or `thermal` picks its picture.
@@ -129,6 +160,8 @@
         (id: "optic_thermal", file: "models/weapons/optics/ATT_optic_thermal.glb", socket: "Optic", scope: Some(thermal)),
         // The Heron's 4x DMR scope (round 5).
         (id: "optic_4x", file: "models/weapons/optics/ATT_optic_4x.glb", socket: "Optic", scope: Some(rifle)),
+        // The sidearms' pistol dot (on the slide plate).
+        (id: "optic_pistol_dot", file: "models/weapons/optics/ATT_optic_pistol_dot.glb", socket: "Optic"),
         // stocks
         (id: "mako_stock_standard", file: "models/weapons/mako/MAKO_stock_standard.glb", socket: "Stock"),
         (id: "mako_stock_precision", file: "models/weapons/mako/MAKO_stock_precision.glb", socket: "Stock"),
@@ -158,6 +191,11 @@
         // The Bison's tube is its magazine part: one shell node per round in the window (the front ones go first).
         (id: "bison_tube_6", file: "models/weapons/bison/BISON_tube_6.glb", socket: "Mag"),
         (id: "bison_tube_8", file: "models/weapons/bison/BISON_tube_8.glb", socket: "Mag"),
+        // The sidearms' magazines (raked with their grips).
+        (id: "mastiff_mag_7", file: "models/weapons/mastiff/MASTIFF_mag_7.glb", socket: "Mag"),
+        (id: "mastiff_mag_9", file: "models/weapons/mastiff/MASTIFF_mag_9.glb", socket: "Mag"),
+        (id: "wren_mag_20", file: "models/weapons/wren/WREN_mag_20.glb", socket: "Mag"),
+        (id: "wren_mag_30", file: "models/weapons/wren/WREN_mag_30.glb", socket: "Mag"),
         // under-rail: the shared rail grips T1-T3 (round 5; T1 stamped steel, T2 clean polymer, T3 machined).
         (id: "grip_t1", file: "models/weapons/tactical/ATT_grip_t1.glb", socket: "Under"),
         (id: "grip_t2", file: "models/weapons/tactical/ATT_grip_t2.glb", socket: "Under"),
@@ -175,6 +213,8 @@
         (id: "supp_9mm", file: "models/weapons/muzzle/ATT_supp_9mm.glb", socket: "Muzzle"),
         (id: "supp_12g", file: "models/weapons/muzzle/ATT_supp_12g.glb", socket: "Muzzle"),
         (id: "supp_338", file: "models/weapons/muzzle/ATT_supp_338.glb", socket: "Muzzle"),
+        (id: "supp_50", file: "models/weapons/muzzle/ATT_supp_50.glb", socket: "Muzzle"),
+        (id: "supp_57", file: "models/weapons/muzzle/ATT_supp_57.glb", socket: "Muzzle"),
         (id: "comp_556_t1", file: "models/weapons/muzzle/ATT_comp_556_t1.glb", socket: "Muzzle"),
         (id: "comp_556_t2", file: "models/weapons/muzzle/ATT_comp_556_t2.glb", socket: "Muzzle"),
         (id: "comp_556_t3", file: "models/weapons/muzzle/ATT_comp_556_t3.glb", socket: "Muzzle"),

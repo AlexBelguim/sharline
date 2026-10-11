@@ -287,6 +287,10 @@ class Tree:
         d = unit(np.asarray(direction, float))
         p = np.asarray(start, float)
         i = parent
+        if parent == -1:
+            # a trunk or stem starts 0.6 m below the ground, so it sinks into any slope instead of standing on it
+            i = self.node(p - [0.0, 0.0, 0.6], -1)
+            i = self.node(p, i)
         for k in range(max(1, int(round(length / step)))):
             d = unit(d + self.rng.normal(0, wobble, 3) + (bend if bend is not None else 0.0))
             p = p + d * step
@@ -495,7 +499,7 @@ class Tree:
             a = k * 2 * math.pi / stems + r.uniform(-0.4, 0.4)
             el = math.radians(r.uniform(8, 22) if fan else r.uniform(20, 42))
             d = (math.cos(a) * math.sin(el), math.sin(a) * math.sin(el), math.cos(el))
-            s = self.node((math.cos(a) * 0.08, math.sin(a) * 0.08, 0.0), -1)
+            s = self.node((math.cos(a) * 0.08, math.sin(a) * 0.08, -0.3), -1)
             tip = self.chain(self.pos[s], d, H * (0.35 if fan else 0.22), 0.25, s, 0.05)
             self.active[tip] = True
         rx = W * 0.5
@@ -618,7 +622,8 @@ class Tree:
                 break
             i = max(kids[i], key=lambda c: rad[c])
         if not self.shrub:
-            rad = np.where(trunk, rad * (1.0 + 0.45 * np.exp(-z / 0.45)), rad)       # root flare
+            flare = v.get("flare", 0.45)
+            rad = np.where(trunk, rad * (1.0 + flare * np.exp(-np.maximum(z, 0.0) / 0.45)), rad)   # root flare
         self.rad = rad
         self.to_tip = to_tip
         self.trunk = trunk
@@ -648,8 +653,8 @@ class Tree:
             self.puff_r = size[:, None] * shape[None] * r.uniform(0.85, 1.15, (m, 3))
 
     def buttresses(self):
-        """Buttress roots of an old tree (`buttress` = how many): fins from the trunk's foot out and down into the
-        ground, flattened by their own taper."""
+        """The root flare of an old tree (`buttress` = how many lobes): short swellings from the trunk's foot that
+        sink into the ground within a metre or so of the bark (no surface roots)."""
         k = int(self.v.get("buttress", 0))
         if k == 0:
             return []
@@ -659,10 +664,9 @@ class Tree:
         for i in range(k):
             a = i * 2 * math.pi / k + rng.uniform(-0.35, 0.35)
             d = np.array([math.cos(a), math.sin(a), 0.0])
-            reach = r0 * rng.uniform(2.6, 3.6)
-            pts = [d * r0 * 0.4 + [0, 0, 1.1], d * r0 * 1.05 + [0, 0, 0.55], d * (r0 + reach * 0.45) + [0, 0, 0.2],
-                   d * (r0 + reach) + [0, 0, -0.15]]
-            out.append((pts, [r0 * 0.42, r0 * 0.36, r0 * 0.2, r0 * 0.07]))
+            reach = r0 * rng.uniform(0.55, 0.85)
+            pts = [d * r0 * 0.35 + [0, 0, 0.85], d * r0 * 0.95 + [0, 0, 0.3], d * (r0 + reach) + [0, 0, -0.35]]
+            out.append((pts, [r0 * 0.4, r0 * 0.32, r0 * 0.14]))
         return out
 
     def trunk_segments(self, top_z):
@@ -689,7 +693,7 @@ class Tree:
             r = float(np.interp(zs, bz, self.rad[bole]).max())
             c = np.array([np.interp(zs, bz, self.pos[bole, 0]).mean(), np.interp(zs, bz, self.pos[bole, 1]).mean()])
             if z0 == 0.0 and self.v.get("buttress"):
-                r *= 1.35                       # the buttresses' solid core at the foot
+                r *= 1.25                       # the root flare's lobes at the foot
             segs.append([round(z0, 2), round(float(z1), 2), round(r, 3), round(float(c[0]), 3),
                          round(float(c[1]), 3)])
         return segs

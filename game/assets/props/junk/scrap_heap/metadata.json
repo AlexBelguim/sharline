@@ -1,0 +1,23 @@
+{
+  "id": "scrap_heap",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/junk/scrap_heap/scrap_heap.glb",
+  "lod1": "props/junk/scrap_heap/scrap_heap_lod1.glb",
+  "collision": "props/junk/scrap_heap/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): heap of scrap metal",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.739713191986084,
+    2.3222999572753906,
+    1.8326046466827393
+  ],
+  "triangles": 2252,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

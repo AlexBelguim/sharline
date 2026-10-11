@@ -1,0 +1,11 @@
+{
+ "_doc": "suv_car colour variants (recolour.py). Body = the sage paint (hue 0.22-0.42, low saturation); roof = the cream roof and mirror caps. sRGB targets from the v3 palette (sage, clay, slate, cream) plus a faded muted red; the light bar, glass, graphite cladding and tyres are outside both masks.",
+ "body": {"hue": [0.22, 0.42], "sat_min": 0.09, "val": [0.18, 0.75]},
+ "roof": {"hue": [0.04, 0.22], "sat_min": 0.02, "sat_soft": 0.008, "sat_max": 0.17, "val": [0.6, 0.93]},
+ "variants": {
+  "suv_car_clay": {"body": [166, 100, 76]},
+  "suv_car_slate": {"body": [88, 108, 128]},
+  "suv_car_cream": {"body": [219, 214, 200], "roof": [94, 110, 91]},
+  "suv_car_red": {"body": [150, 82, 74]}
+ }
+}

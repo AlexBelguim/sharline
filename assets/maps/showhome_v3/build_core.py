@@ -280,7 +280,12 @@ def foliage(root,name,lo,hi,typ='hedge',tint='sage_hedge',density=1):
     co=C.col_box('Foliage_'+name,lo,hi,mat['phys']);C.parent_keep(co,root)
     FOL.append(dict(name=ob.name,foliage=typ,density=density,tint=tint,aabb={'min':list(lo),'max':list(hi)}))
 def boundaries(root):
+    global ROOT_OBJ;ROOT_OBJ=root
     height=L.get('outer_hedge_height_m',6)
+    # plants in the vegetable garden's greenhouse (foliage system, thin: players brush through): overgrown left bed,
+    # a clump between the grow bag and the right staging
+    for k,(lo,hi) in enumerate((((334.35,650.25,.03),(338.55,651.1,1.0)),((336.05,651.9,.03),(337.15,652.8,.8)))):
+        foliage(root,'greenhouse_bed_%d'%k,lo,hi,'bush',tint='sage_hedge',density=1.3)
     # Every boundary hedge overlaps its neighbours by a full hedge width, so the game's rounded hedge shells
     # never leave a notch or see-through gap at a joint.
     foliage(root,'west',(330.35,620.55,0),(331.65,671.0,height))
@@ -288,15 +293,8 @@ def boundaries(root):
     foliage(root,'south_back',(330.35,620.55,0),(409.65,621.85,height))
     foliage(root,'roadside_west',(330.35,669.7,0),(364.15,671.0,height))
     foliage(root,'roadside_east',(375.85,669.7,0),(409.65,671.0,height))
-    foliage(root,'marked_west_frame',(346.35,632.25,0),(350.35,633.45,2.75))
-    for gname,g in GARDENS.items():
-        if 'framed_hedge_x' in g:
-            x=g['framed_hedge_x'];foliage(root,'framed_'+gname,(x-.6,646.8,0),(x+.6,655.2,2.75))
-    # rose bushes (the user's favourites from the original Showhome): small box hedges the game dresses with its
-    # leaf-and-rose cards; starter() adds the rose_blooms_bush flowers on each
-    for gname,g in GARDENS.items():
-        for k,(x,y) in enumerate(g.get('rose_bushes',[])):
-            foliage(root,'rose_%s_%d'%(gname,k),(x-.6,y-.6,0),(x+.6,y+.6,1.1),'hedge',density=1.2)
+    # rose bushes, the rose hedge frames, the rose arch and the arbour are the props agent's rose props (main
+    # cdbc088), placed in starter(); they carry their own leaves and collision, so no FOL boxes go with them
     # rose arbours: the prop is the timber frame, lattice and blooms; the climbing leaves are a FOL hedge on each
     # lattice side (prop-local x = +-1.1, 0.4 x 1.3 x 2.3 m), rotated with the arbour's yaw (multiples of 90 only)
     for gname,g in GARDENS.items():
@@ -393,7 +391,8 @@ def road_details(root):
                     v=ob.data.vertices[ob.data.loops[li].vertex_index].co;ob.data.uv_layers[0].data[li].uv=((v.x-x)/size[0]+.5,(v.y-y)/size[1]+.5)
     # utility wires between the poles, one span snapped and hanging
     wire=C.material('UtilityWire','sheet_metal',None,(.025,.03,.035),rough=.7,metal=.5)
-    for i,(a,b) in enumerate([((365.25,631,6.4),(374.75,631,6.4)),((365.25,662,6.4),(374.75,662,6.4)),((365.25,631,6.4),(365.25,662,6.4)),((374.75,631,6.4),(374.75,662,6.4))]):
+    y0,y1=POLE_Y
+    for i,(a,b) in enumerate([((365.25,y0,6.4),(374.75,y0,6.4)),((365.25,y1,6.4),(374.75,y1,6.4)),((365.25,y0,6.4),(365.25,y1,6.4)),((374.75,y0,6.4),(374.75,y1,6.4))]):
         a,b=Vector(a),Vector(b);pts=[]
         if i==1:
             for j in range(13):t=j/12;pts.append(a+Vector((t*3.2,0,-t*t*5.6)))
@@ -461,7 +460,7 @@ def dressing_decals():
         for x in (366.62,373.38):decal('g_weeds',(x,y+R.uniform(-1,1),.006),R.uniform(.7,1.1),R.uniform(0,360),.8)
     for x in range(296,446,5):decal('g_weeds',(x+R.uniform(-1,1),ROAD0+.12,.006),R.uniform(.7,1.2),R.uniform(0,360),.75)
     # oil under the cars, tyre marks on the drive, cracks, puddles, mud at the aprons, soot round the burnt car
-    for x,y in ((368.6,633.4),(370.3,638.8),(387.5,676.4),(370.0,627.2)):decal('oil_stain',(x,y,.004),R.uniform(1.2,1.8),R.uniform(0,360),.9)
+    for x,y,z in ((368.6,633.4,.004),(370.3,638.8,.004),(387.5,676.4,.004),(370.0,LOCKUP_Y+.4,.054)):decal('oil_stain',(x,y,z),R.uniform(1.2,1.8),R.uniform(0,360),.9)
     for x,y,yaw in ((369.0,650.0,4),(371.5,660.0,-3),(370.2,640.0,8),(358.0,677.5,85)):decal('tyre_marks',(x,y,.004),3.0,yaw,.7)
     for x,y in ((368.0,647.0),(372.0,664.5),(345.0,676.0),(402.0,678.5),(365.4,650.0)):decal('crack',(x,y,.005),R.uniform(1.4,2.2),R.uniform(0,360),.85)
     for x,y in ((372.4,631.5),(367.6,668.6),(399.0,679.6)):decal('puddle',(x,y,.004),R.uniform(1.6,2.4),R.uniform(0,360),.9)
@@ -476,6 +475,31 @@ def dressing_decals():
     # rust streaks under the garage shutter guides (on the wall faces)
     for x,y in ((360.66,658.2),(360.66,662.3)):decal('rust_streak',(x,y,1.4),1.0,0,.6,(1,0,0))
     for x,y in ((379.34,658.2),(379.34,662.3)):decal('rust_streak',(x,y,1.4),1.0,0,.6,(-1,0,0))
+# lock-up garages at the end of the drive (3.3 m wide, 5.6 m deep, door to the north) and the utility pole rows
+LOCKUP_Y=622.12+2.8
+LOCKUPS=((366.7,'lockup_garage_closed'),(370.0,'lockup_garage_open'),(373.3,'lockup_garage_half'))
+POLE_Y=(634.6,662.0)
+ZF_HOUSE=.03     # house and attached-garage floor top
+def fence_run_y(a,b,x,pid='privacy_panel'):
+    n=max(1,round((b-a)/2))
+    while (b-a)/n>2.5:n+=1
+    while n>1 and (b-a)/n<1.6:n-=1
+    length=(b-a)/n
+    for k in range(n):place(pid,(x,a+(k+.5)*length,0),90,scale=length/2)
+def side_closures():
+    """The side of each house, between its gable (or its garage) and the boundary hedge, is closed off a little and
+    differently per house (user playtest note 2026-10-11). Each line stands 0.25 m behind the drive facade plane."""
+    # SW: dark close-boarded fence with a side gate swung open into the garden, the bins outside it
+    fence_run_y(622.12,630.85,360.4);place('privacy_gate',(360.4,631.85,0),-90)
+    place('wheelie_bin',(361.1,628.9,0),face=(1,0));place('wheelie_bin',(361.1,629.75,0),face=(1,0))
+    # NW: a timber bin store against the garage, a picket gate standing open, a hedge to the boundary
+    place('bin_store',(361.28,664.3,0),face=(1,0));place('garden_gate',(360.4,666.6,0),-90)
+    foliage(ROOT_OBJ,'side_nw',(360.0,667.6,0),(360.8,669.75,1.6),'hedge',density=1.1)
+    # SE: a bin store against the gable corner, a low hedge with a gap
+    place('bin_store',(378.72,631.6,0),face=(-1,0))
+    foliage(ROOT_OBJ,'side_se',(379.2,622.0,0),(380.0,628.9,1.4),'hedge',density=1.1)
+    # NE: picket fence and a gate by the garage
+    place('garden_gate',(379.6,664.05,0),90);fence_run_y(665.05,669.6,379.6,'picket_panel')
 def starter():
     # The removal truck and its spilled load stay the centrepiece of the drive (truck position unchanged).
     truck_yaw=188;angle=math.radians(truck_yaw);cx=370+1.2*math.sin(angle);cy=648.85-1.2*math.cos(angle)
@@ -497,11 +521,13 @@ def starter():
     for g in GARDENS.values():
         for p in g['props']:place(p['id'],p['position'],p.get('yaw',0),face=p.get('face'))
     place('wheelie_bin',(391.1,664.3,0),face=(1,0));place('wheelie_bin',(391.1,665.3,0),face=(1,0))
-    # roses: blooms on every rose bush, on the framed rose hedges, and along the front low hedges near the doors
+    # roses: the rose bushes in three sizes, rose hedge frames, a trellis of roses on two garden fences, and blooms
+    # along the front low hedges near the doors
     R=random.Random(23)
     for g in GARDENS.values():
-        for x,y in g.get('rose_bushes',[]):place('rose_blooms_bush',(x,y,0),R.uniform(0,360))
-        for x,y,yaw in g.get('rose_frames',[]):place('rose_blooms_frame',(x,y,0),yaw)
+        for x,y in g.get('rose_bushes',[]):place(R.choice(('rose_bush','rose_bush','rose_bush_large','rose_bush_small')),(x,y,0),R.uniform(0,360))
+        for x,y,yaw in g.get('rose_frames',[]):place('hedge_frame_roses',(x,y,0),yaw)
+    place('trellis_panel_roses',(344.0,644.45,0),180);place('trellis_panel_roses',(393.6,632.4,0),0)
     for fx,ys in ((363.4,(636.0,651.8)),(376.6,(638.6,653.6))):
         for y in ys:place('rose_blooms_low',(fx,y,0),90)
     # front gardens: pots by the doors, a kid's bike dropped on the lawn, a bag left on a path
@@ -510,22 +536,21 @@ def starter():
     # dark timber dividers between the south and north gardens, each with one open gate (no path to it)
     for a,gx,b in ((331.65,337.6,350.2),(389.8,402.4,408.35)):   # ends 15 cm short of the seam downpipes
         fence_run(a,gx-1,645,pid='privacy_panel');fence_run(gx+1,b,645,pid='privacy_panel');place('privacy_gate',(gx,645,0),0)
-    for gname,g in GARDENS.items():
-        if 'framed_hedge_x' in g:
-            for y in (649,653):place('hedge_frame',(g['framed_hedge_x'],y,0),90)
-    for x in (367.1,372.9):
-        place('rear_garage',(x,626.9,0),180)
-    place('city_car',(367.1,626.6,0),180)
-    for x,yaw in ((355.5,-90),(384.5,90)):place('city_car',(x,659.9,0),yaw)
+    # lock-up garages backed onto the south boundary (backs at y 622.12, just inside the clip): one closed, one open
+    # with a car parked nose-in, one half-open with boxes inside (user playtest note 2026-10-11)
+    for x,pid in LOCKUPS:place(pid,(x,LOCKUP_Y,0),180)
+    place('city_car',(370.0,LOCKUP_Y+.2,.05),0)
+    for pid,x,y,yaw in (('box_large',373.9,623.6,8),('box_medium',372.7,623.9,-15),('box_small',373.6,624.5,40)):place(pid,(x,y,.05),yaw)
+    for x,yaw in ((355.5,-90),(384.5,90)):place('city_car',(x,659.9,ZF_HOUSE),yaw)
+    side_closures()
     front_garden_fences()
     for x in (365.25,374.75):
-        for y in (631,662):place('utility_pole',(x,y,0))
+        for y in POLE_Y:place('utility_pole',(x,y,0))
     # house furniture comes from the rebuilt houses (placed to suit the new rooms, never against a window)
-    for f in HR['furniture']:place(f['prop_id'],f['position'],f['yaw_deg'],lootable=f['lootable'],locked=f['prop_id'].startswith('kitchen_'))
+    for f in HR['furniture']:place(f['prop_id'],f['position'],f['yaw_deg'],lootable=f['lootable'],locked=f['prop_id'].startswith('kitchen_') or 'kitchen_slot' in f)
     for x,y in ((351.0,659.9),(389.0,659.9)):place('garage_cabinet',(x,y,0),90 if x<370 else -90,lootable=True)
     place('heat_pump',(349.35,647.4,0),face=(-1,0));place('heat_pump',(390.65,643.7,0),face=(1,0))
     fence_run(389.65,397.65,632.85,pid='privacy_panel')
-    place('hedge_frame',(348.35,632.85,0))
     dressing_decals()
 
 def ron(data):

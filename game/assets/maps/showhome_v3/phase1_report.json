@@ -2,13 +2,13 @@
   "houses": {
     "design": "2026-10-11 rebuild: one home design on a 1.2 m facade module, party wall halves per home, real GF living room + kitchen-diner, hall stair to a gallery landing",
     "triangles": {
-      "sage_south": 42092,
-      "sage_north": 42682,
-      "clay_south": 42330,
-      "clay_north": 42822
+      "sage_south": 40852,
+      "sage_north": 41442,
+      "clay_south": 41090,
+      "clay_north": 41582
     },
-    "total_triangles": 169926,
-    "collision_volumes": 508,
+    "total_triangles": 164966,
+    "collision_volumes": 476,
     "openings": [
       {
         "home": "sage_south",
@@ -1094,14 +1094,267 @@
     "furniture": [
       {
         "home": "sage_south",
-        "prop_id": "kitchen_drawer",
+        "prop_id": "kitchen_base_1door",
         "position": [
-          352.47,
+          350.95,
           644.55,
           0.03
         ],
         "yaw_deg": 0.0,
-        "lootable": true
+        "lootable": false,
+        "kitchen_slot": "party_0"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_base_narrow",
+        "position": [
+          351.4,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_1"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          351.85,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_2"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          352.45,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true,
+        "kitchen_slot": "party_3"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_hob",
+        "position": [
+          353.05,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_4"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          353.65,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_5"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          354.25,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_6"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "fridge_freezer",
+        "position": [
+          354.85,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_7"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          350.95,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_0"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_narrow",
+        "position": [
+          351.4,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_1"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          351.85,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_2"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          352.45,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_3"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "extractor_hood",
+        "position": [
+          353.05,
+          644.85,
+          1.58
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_4"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          353.65,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_5"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          354.25,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_6"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          350.95,
+          643.9,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_0"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "dishwasher",
+        "position": [
+          350.95,
+          643.3,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_1"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          350.95,
+          642.7,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_2"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_sink_single",
+        "position": [
+          350.95,
+          642.1,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_3"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          350.95,
+          641.5,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_4"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          350.95,
+          640.9,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_5"
+      },
+      {
+        "home": "sage_south",
+        "prop_id": "worktop_end",
+        "position": [
+          350.95,
+          640.591,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_6"
       },
       {
         "home": "sage_south",
@@ -1457,14 +1710,267 @@
       },
       {
         "home": "sage_north",
-        "prop_id": "kitchen_drawer",
+        "prop_id": "kitchen_base_1door_oak",
         "position": [
-          352.47,
+          350.95,
           645.45,
           0.03
         ],
         "yaw_deg": 180.0,
-        "lootable": true
+        "lootable": false,
+        "kitchen_slot": "party_0"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_base_narrow_oak",
+        "position": [
+          351.4,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_1"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_base_1door_oak",
+        "position": [
+          351.85,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_2"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_drawer_oak",
+        "position": [
+          352.45,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true,
+        "kitchen_slot": "party_3"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_hob_oak",
+        "position": [
+          353.05,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_4"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_drawer_oak",
+        "position": [
+          353.65,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_5"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_base_1door_oak",
+        "position": [
+          354.25,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_6"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "fridge_freezer_oak",
+        "position": [
+          354.85,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_7"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_1door_oak",
+        "position": [
+          350.95,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_0"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_narrow_oak",
+        "position": [
+          351.4,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_1"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_1door_oak",
+        "position": [
+          351.85,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_2"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_1door_oak",
+        "position": [
+          352.45,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_3"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "extractor_hood_oak",
+        "position": [
+          353.05,
+          645.15,
+          1.58
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_4"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_1door_oak",
+        "position": [
+          353.65,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_5"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_wall_1door_oak",
+        "position": [
+          354.25,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_6"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_base_1door_oak",
+        "position": [
+          350.95,
+          646.1,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_0"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "dishwasher_oak",
+        "position": [
+          350.95,
+          646.7,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_1"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_drawer_oak",
+        "position": [
+          350.95,
+          647.3,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_2"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_sink_single_oak",
+        "position": [
+          350.95,
+          647.9,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_3"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_base_1door_oak",
+        "position": [
+          350.95,
+          648.4999,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_4"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "kitchen_drawer_oak",
+        "position": [
+          350.95,
+          649.1,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_5"
+      },
+      {
+        "home": "sage_north",
+        "prop_id": "worktop_end_oak",
+        "position": [
+          350.95,
+          649.4089,
+          0.03
+        ],
+        "yaw_deg": 90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_6"
       },
       {
         "home": "sage_north",
@@ -1831,14 +2337,267 @@
       },
       {
         "home": "clay_south",
-        "prop_id": "kitchen_drawer",
+        "prop_id": "kitchen_base_1door_slate",
         "position": [
-          387.53,
+          389.05,
           644.55,
           0.03
         ],
         "yaw_deg": 0.0,
-        "lootable": true
+        "lootable": false,
+        "kitchen_slot": "party_0"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_base_narrow_slate",
+        "position": [
+          388.6,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_1"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_base_1door_slate",
+        "position": [
+          388.15,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_2"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_drawer_slate",
+        "position": [
+          387.55,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": true,
+        "kitchen_slot": "party_3"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_hob_slate",
+        "position": [
+          386.95,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_4"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_drawer_slate",
+        "position": [
+          386.35,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_5"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_base_1door_slate",
+        "position": [
+          385.75,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_6"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "fridge_freezer_slate",
+        "position": [
+          385.15,
+          644.55,
+          0.03
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_7"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_1door_slate",
+        "position": [
+          389.05,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_0"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_narrow_slate",
+        "position": [
+          388.6,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_1"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_1door_slate",
+        "position": [
+          388.15,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_2"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_1door_slate",
+        "position": [
+          387.55,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_3"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "extractor_hood_slate",
+        "position": [
+          386.95,
+          644.85,
+          1.58
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_4"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_1door_slate",
+        "position": [
+          386.35,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_5"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_wall_1door_slate",
+        "position": [
+          385.75,
+          644.85,
+          1.48
+        ],
+        "yaw_deg": 0.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_6"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_base_1door_slate",
+        "position": [
+          389.05,
+          643.9,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_0"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "dishwasher_slate",
+        "position": [
+          389.05,
+          643.3,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_1"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_drawer_slate",
+        "position": [
+          389.05,
+          642.7,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_2"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_sink_single_slate",
+        "position": [
+          389.05,
+          642.1,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_3"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_base_1door_slate",
+        "position": [
+          389.05,
+          641.5,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_4"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "kitchen_drawer_slate",
+        "position": [
+          389.05,
+          640.9,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_5"
+      },
+      {
+        "home": "clay_south",
+        "prop_id": "worktop_end_slate",
+        "position": [
+          389.05,
+          640.591,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_6"
       },
       {
         "home": "clay_south",
@@ -2194,14 +2953,267 @@
       },
       {
         "home": "clay_north",
-        "prop_id": "kitchen_drawer",
+        "prop_id": "kitchen_base_1door",
         "position": [
-          387.53,
+          389.05,
           645.45,
           0.03
         ],
         "yaw_deg": 180.0,
-        "lootable": true
+        "lootable": false,
+        "kitchen_slot": "party_0"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_base_narrow",
+        "position": [
+          388.6,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_1"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          388.15,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_2"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          387.55,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": true,
+        "kitchen_slot": "party_3"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_hob",
+        "position": [
+          386.95,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_4"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          386.35,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_5"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          385.75,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_6"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "fridge_freezer",
+        "position": [
+          385.15,
+          645.45,
+          0.03
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_7"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          389.05,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_0"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_narrow",
+        "position": [
+          388.6,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_1"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          388.15,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_2"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          387.55,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_3"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "extractor_hood",
+        "position": [
+          386.95,
+          645.15,
+          1.58
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_4"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          386.35,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_5"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_wall_1door",
+        "position": [
+          385.75,
+          645.15,
+          1.48
+        ],
+        "yaw_deg": 180.0,
+        "lootable": false,
+        "kitchen_slot": "party_wall_6"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          389.05,
+          646.1,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_0"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "dishwasher",
+        "position": [
+          389.05,
+          646.7,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_1"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          389.05,
+          647.3,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_2"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_sink_single",
+        "position": [
+          389.05,
+          647.9,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_3"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_base_1door",
+        "position": [
+          389.05,
+          648.4999,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_4"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "kitchen_drawer",
+        "position": [
+          389.05,
+          649.1,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_5"
+      },
+      {
+        "home": "clay_north",
+        "prop_id": "worktop_end",
+        "position": [
+          389.05,
+          649.4089,
+          0.03
+        ],
+        "yaw_deg": -90.0,
+        "lootable": false,
+        "kitchen_slot": "garden_6"
       },
       {
         "home": "clay_north",
@@ -2610,14 +3622,7 @@
       "tall": {
         "height_m": 2.17
       },
-      "props": {
-        "drawers_loot": {
-          "prop_id": "kitchen_drawer",
-          "lootable": true,
-          "keeps_worktop": true,
-          "note": "the loot unit: 0.60 x 0.60 x 0.90 three-drawer base, drawers ajar 4 cm when lootable; its top hides under the baked worktop"
-        }
-      },
+      "props": {},
       "slots_note": "position = bottom centre of the module at half its depth from the wall; yaw = its front direction (front = -Y at yaw 0)",
       "slots": [
         {
@@ -2626,8 +3631,8 @@
           "index": 0,
           "type": "corner_blind",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             350.95,
             644.55,
@@ -2639,12 +3644,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_base_narrow",
           "position": [
-            351.26,
+            351.4,
             644.55,
             0.03
           ],
@@ -2654,12 +3659,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 2,
-          "type": "base_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
-            351.42,
+            351.85,
             644.55,
             0.03
           ],
@@ -2669,12 +3674,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 3,
-          "type": "base_door",
+          "type": "drawers_loot",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
-            351.87,
+            352.45,
             644.55,
             0.03
           ],
@@ -2684,12 +3689,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 4,
-          "type": "drawers_loot",
+          "type": "hob",
           "width_m": 0.6,
           "baked": false,
-          "prop_id": "kitchen_drawer",
+          "prop_id": "kitchen_hob",
           "position": [
-            352.47,
+            353.05,
             644.55,
             0.03
           ],
@@ -2699,12 +3704,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 5,
-          "type": "hob",
+          "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
-            353.07,
+            353.65,
             644.55,
             0.03
           ],
@@ -2714,12 +3719,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 6,
-          "type": "base_drawers",
+          "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
-            353.67,
+            354.25,
             644.55,
             0.03
           ],
@@ -2729,27 +3734,12 @@
           "home": "sage_south",
           "run": "party",
           "index": 7,
-          "type": "base_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            354.27,
-            644.55,
-            0.03
-          ],
-          "yaw_deg": 0.0
-        },
-        {
-          "home": "sage_south",
-          "run": "party",
-          "index": 8,
           "type": "tall_fridge",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "fridge_freezer",
           "position": [
-            354.87,
+            354.85,
             644.55,
             0.03
           ],
@@ -2761,8 +3751,8 @@
           "index": 0,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
             350.95,
             644.68,
@@ -2774,12 +3764,12 @@
           "home": "sage_south",
           "run": "party_wall",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_wall_narrow",
           "position": [
-            351.26,
+            351.4,
             644.68,
             1.48
           ],
@@ -2789,12 +3779,12 @@
           "home": "sage_south",
           "run": "party_wall",
           "index": 2,
-          "type": "wall_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            351.42,
+            351.85,
             644.68,
             1.48
           ],
@@ -2806,10 +3796,10 @@
           "index": 3,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            351.87,
+            352.45,
             644.68,
             1.48
           ],
@@ -2819,12 +3809,12 @@
           "home": "sage_south",
           "run": "party_wall",
           "index": 4,
-          "type": "wall_door",
+          "type": "hood",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "extractor_hood",
           "position": [
-            352.47,
+            353.05,
             644.68,
             1.48
           ],
@@ -2834,12 +3824,12 @@
           "home": "sage_south",
           "run": "party_wall",
           "index": 5,
-          "type": "hood",
+          "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            353.07,
+            353.65,
             644.68,
             1.48
           ],
@@ -2851,25 +3841,10 @@
           "index": 6,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            353.67,
-            644.68,
-            1.48
-          ],
-          "yaw_deg": 0.0
-        },
-        {
-          "home": "sage_south",
-          "run": "party_wall",
-          "index": 7,
-          "type": "wall_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            354.27,
+            354.25,
             644.68,
             1.48
           ],
@@ -2881,11 +3856,11 @@
           "index": 0,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             350.95,
-            643.95,
+            643.9,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2896,11 +3871,11 @@
           "index": 1,
           "type": "dishwasher",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "dishwasher",
           "position": [
             350.95,
-            643.35,
+            643.3,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2911,11 +3886,11 @@
           "index": 2,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
             350.95,
-            642.75,
+            642.7,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2926,11 +3901,11 @@
           "index": 3,
           "type": "sink",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_sink_single",
           "position": [
             350.95,
-            642.15,
+            642.1,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2941,11 +3916,11 @@
           "index": 4,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             350.95,
-            641.55,
+            641.5,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2956,11 +3931,11 @@
           "index": 5,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
             350.95,
-            640.95,
+            640.9,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2971,11 +3946,11 @@
           "index": 6,
           "type": "end_panel",
           "width_m": 0.018,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "worktop_end",
           "position": [
             350.95,
-            640.641,
+            640.591,
             0.03
           ],
           "yaw_deg": 90.0
@@ -2986,8 +3961,8 @@
           "index": 0,
           "type": "corner_blind",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_oak",
           "position": [
             350.95,
             645.45,
@@ -2999,12 +3974,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_base_narrow_oak",
           "position": [
-            351.26,
+            351.4,
             645.45,
             0.03
           ],
@@ -3014,12 +3989,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 2,
-          "type": "base_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_oak",
           "position": [
-            351.42,
+            351.85,
             645.45,
             0.03
           ],
@@ -3029,12 +4004,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 3,
-          "type": "base_door",
+          "type": "drawers_loot",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_oak",
           "position": [
-            351.87,
+            352.45,
             645.45,
             0.03
           ],
@@ -3044,12 +4019,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 4,
-          "type": "drawers_loot",
+          "type": "hob",
           "width_m": 0.6,
           "baked": false,
-          "prop_id": "kitchen_drawer",
+          "prop_id": "kitchen_hob_oak",
           "position": [
-            352.47,
+            353.05,
             645.45,
             0.03
           ],
@@ -3059,12 +4034,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 5,
-          "type": "hob",
+          "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_oak",
           "position": [
-            353.07,
+            353.65,
             645.45,
             0.03
           ],
@@ -3074,12 +4049,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 6,
-          "type": "base_drawers",
+          "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_oak",
           "position": [
-            353.67,
+            354.25,
             645.45,
             0.03
           ],
@@ -3089,27 +4064,12 @@
           "home": "sage_north",
           "run": "party",
           "index": 7,
-          "type": "base_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            354.27,
-            645.45,
-            0.03
-          ],
-          "yaw_deg": 180.0
-        },
-        {
-          "home": "sage_north",
-          "run": "party",
-          "index": 8,
           "type": "tall_fridge",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "fridge_freezer_oak",
           "position": [
-            354.87,
+            354.85,
             645.45,
             0.03
           ],
@@ -3121,8 +4081,8 @@
           "index": 0,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_oak",
           "position": [
             350.95,
             645.3199,
@@ -3134,12 +4094,12 @@
           "home": "sage_north",
           "run": "party_wall",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_wall_narrow_oak",
           "position": [
-            351.26,
+            351.4,
             645.3199,
             1.48
           ],
@@ -3149,12 +4109,12 @@
           "home": "sage_north",
           "run": "party_wall",
           "index": 2,
-          "type": "wall_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_oak",
           "position": [
-            351.42,
+            351.85,
             645.3199,
             1.48
           ],
@@ -3166,10 +4126,10 @@
           "index": 3,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_oak",
           "position": [
-            351.87,
+            352.45,
             645.3199,
             1.48
           ],
@@ -3179,12 +4139,12 @@
           "home": "sage_north",
           "run": "party_wall",
           "index": 4,
-          "type": "wall_door",
+          "type": "hood",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "extractor_hood_oak",
           "position": [
-            352.47,
+            353.05,
             645.3199,
             1.48
           ],
@@ -3194,12 +4154,12 @@
           "home": "sage_north",
           "run": "party_wall",
           "index": 5,
-          "type": "hood",
+          "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_oak",
           "position": [
-            353.07,
+            353.65,
             645.3199,
             1.48
           ],
@@ -3211,25 +4171,10 @@
           "index": 6,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_oak",
           "position": [
-            353.67,
-            645.3199,
-            1.48
-          ],
-          "yaw_deg": 180.0
-        },
-        {
-          "home": "sage_north",
-          "run": "party_wall",
-          "index": 7,
-          "type": "wall_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            354.27,
+            354.25,
             645.3199,
             1.48
           ],
@@ -3241,11 +4186,11 @@
           "index": 0,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_oak",
           "position": [
             350.95,
-            646.05,
+            646.1,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3256,11 +4201,11 @@
           "index": 1,
           "type": "dishwasher",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "dishwasher_oak",
           "position": [
             350.95,
-            646.65,
+            646.7,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3271,11 +4216,11 @@
           "index": 2,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_oak",
           "position": [
             350.95,
-            647.2499,
+            647.3,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3286,11 +4231,11 @@
           "index": 3,
           "type": "sink",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_sink_single_oak",
           "position": [
             350.95,
-            647.85,
+            647.9,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3301,11 +4246,11 @@
           "index": 4,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_oak",
           "position": [
             350.95,
-            648.45,
+            648.4999,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3316,11 +4261,11 @@
           "index": 5,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_oak",
           "position": [
             350.95,
-            649.05,
+            649.1,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3331,11 +4276,11 @@
           "index": 6,
           "type": "end_panel",
           "width_m": 0.018,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "worktop_end_oak",
           "position": [
             350.95,
-            649.3589,
+            649.4089,
             0.03
           ],
           "yaw_deg": 90.0
@@ -3346,8 +4291,8 @@
           "index": 0,
           "type": "corner_blind",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_slate",
           "position": [
             389.05,
             644.55,
@@ -3359,12 +4304,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_base_narrow_slate",
           "position": [
-            388.74,
+            388.6,
             644.55,
             0.03
           ],
@@ -3374,12 +4319,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 2,
-          "type": "base_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_slate",
           "position": [
-            388.58,
+            388.15,
             644.55,
             0.03
           ],
@@ -3389,12 +4334,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 3,
-          "type": "base_door",
+          "type": "drawers_loot",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_slate",
           "position": [
-            388.13,
+            387.55,
             644.55,
             0.03
           ],
@@ -3404,12 +4349,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 4,
-          "type": "drawers_loot",
+          "type": "hob",
           "width_m": 0.6,
           "baked": false,
-          "prop_id": "kitchen_drawer",
+          "prop_id": "kitchen_hob_slate",
           "position": [
-            387.53,
+            386.95,
             644.55,
             0.03
           ],
@@ -3419,12 +4364,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 5,
-          "type": "hob",
+          "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_slate",
           "position": [
-            386.93,
+            386.35,
             644.55,
             0.03
           ],
@@ -3434,12 +4379,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 6,
-          "type": "base_drawers",
+          "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_slate",
           "position": [
-            386.33,
+            385.75,
             644.55,
             0.03
           ],
@@ -3449,27 +4394,12 @@
           "home": "clay_south",
           "run": "party",
           "index": 7,
-          "type": "base_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            385.73,
-            644.55,
-            0.03
-          ],
-          "yaw_deg": 0.0
-        },
-        {
-          "home": "clay_south",
-          "run": "party",
-          "index": 8,
           "type": "tall_fridge",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "fridge_freezer_slate",
           "position": [
-            385.13,
+            385.15,
             644.55,
             0.03
           ],
@@ -3481,8 +4411,8 @@
           "index": 0,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_slate",
           "position": [
             389.05,
             644.68,
@@ -3494,12 +4424,12 @@
           "home": "clay_south",
           "run": "party_wall",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_wall_narrow_slate",
           "position": [
-            388.74,
+            388.6,
             644.68,
             1.48
           ],
@@ -3509,12 +4439,12 @@
           "home": "clay_south",
           "run": "party_wall",
           "index": 2,
-          "type": "wall_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_slate",
           "position": [
-            388.58,
+            388.15,
             644.68,
             1.48
           ],
@@ -3526,10 +4456,10 @@
           "index": 3,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_slate",
           "position": [
-            388.13,
+            387.55,
             644.68,
             1.48
           ],
@@ -3539,12 +4469,12 @@
           "home": "clay_south",
           "run": "party_wall",
           "index": 4,
-          "type": "wall_door",
+          "type": "hood",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "extractor_hood_slate",
           "position": [
-            387.53,
+            386.95,
             644.68,
             1.48
           ],
@@ -3554,12 +4484,12 @@
           "home": "clay_south",
           "run": "party_wall",
           "index": 5,
-          "type": "hood",
+          "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_slate",
           "position": [
-            386.93,
+            386.35,
             644.68,
             1.48
           ],
@@ -3571,25 +4501,10 @@
           "index": 6,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door_slate",
           "position": [
-            386.33,
-            644.68,
-            1.48
-          ],
-          "yaw_deg": 0.0
-        },
-        {
-          "home": "clay_south",
-          "run": "party_wall",
-          "index": 7,
-          "type": "wall_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            385.73,
+            385.75,
             644.68,
             1.48
           ],
@@ -3601,11 +4516,11 @@
           "index": 0,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_slate",
           "position": [
             389.05,
-            643.95,
+            643.9,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3616,11 +4531,11 @@
           "index": 1,
           "type": "dishwasher",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "dishwasher_slate",
           "position": [
             389.05,
-            643.35,
+            643.3,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3631,11 +4546,11 @@
           "index": 2,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_slate",
           "position": [
             389.05,
-            642.75,
+            642.7,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3646,11 +4561,11 @@
           "index": 3,
           "type": "sink",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_sink_single_slate",
           "position": [
             389.05,
-            642.15,
+            642.1,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3661,11 +4576,11 @@
           "index": 4,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door_slate",
           "position": [
             389.05,
-            641.55,
+            641.5,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3676,11 +4591,11 @@
           "index": 5,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer_slate",
           "position": [
             389.05,
-            640.95,
+            640.9,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3691,11 +4606,11 @@
           "index": 6,
           "type": "end_panel",
           "width_m": 0.018,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "worktop_end_slate",
           "position": [
             389.05,
-            640.641,
+            640.591,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3706,8 +4621,8 @@
           "index": 0,
           "type": "corner_blind",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             389.05,
             645.45,
@@ -3719,12 +4634,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_base_narrow",
           "position": [
-            388.74,
+            388.6,
             645.45,
             0.03
           ],
@@ -3734,12 +4649,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 2,
-          "type": "base_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "base_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
-            388.58,
+            388.15,
             645.45,
             0.03
           ],
@@ -3749,12 +4664,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 3,
-          "type": "base_door",
+          "type": "drawers_loot",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
-            388.13,
+            387.55,
             645.45,
             0.03
           ],
@@ -3764,12 +4679,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 4,
-          "type": "drawers_loot",
+          "type": "hob",
           "width_m": 0.6,
           "baked": false,
-          "prop_id": "kitchen_drawer",
+          "prop_id": "kitchen_hob",
           "position": [
-            387.53,
+            386.95,
             645.45,
             0.03
           ],
@@ -3779,12 +4694,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 5,
-          "type": "hob",
+          "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
-            386.93,
+            386.35,
             645.45,
             0.03
           ],
@@ -3794,12 +4709,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 6,
-          "type": "base_drawers",
+          "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
-            386.33,
+            385.75,
             645.45,
             0.03
           ],
@@ -3809,27 +4724,12 @@
           "home": "clay_north",
           "run": "party",
           "index": 7,
-          "type": "base_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            385.73,
-            645.45,
-            0.03
-          ],
-          "yaw_deg": 180.0
-        },
-        {
-          "home": "clay_north",
-          "run": "party",
-          "index": 8,
           "type": "tall_fridge",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "fridge_freezer",
           "position": [
-            385.13,
+            385.15,
             645.45,
             0.03
           ],
@@ -3841,8 +4741,8 @@
           "index": 0,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
             389.05,
             645.3199,
@@ -3854,12 +4754,12 @@
           "home": "clay_north",
           "run": "party_wall",
           "index": 1,
-          "type": "filler",
-          "width_m": 0.02,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_narrow",
+          "width_m": 0.3,
+          "baked": false,
+          "prop_id": "kitchen_wall_narrow",
           "position": [
-            388.74,
+            388.6,
             645.3199,
             1.48
           ],
@@ -3869,12 +4769,12 @@
           "home": "clay_north",
           "run": "party_wall",
           "index": 2,
-          "type": "wall_narrow",
-          "width_m": 0.3,
-          "baked": true,
-          "prop_id": null,
+          "type": "wall_door",
+          "width_m": 0.6,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            388.58,
+            388.15,
             645.3199,
             1.48
           ],
@@ -3886,10 +4786,10 @@
           "index": 3,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            388.13,
+            387.55,
             645.3199,
             1.48
           ],
@@ -3899,12 +4799,12 @@
           "home": "clay_north",
           "run": "party_wall",
           "index": 4,
-          "type": "wall_door",
+          "type": "hood",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "extractor_hood",
           "position": [
-            387.53,
+            386.95,
             645.3199,
             1.48
           ],
@@ -3914,12 +4814,12 @@
           "home": "clay_north",
           "run": "party_wall",
           "index": 5,
-          "type": "hood",
+          "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            386.93,
+            386.35,
             645.3199,
             1.48
           ],
@@ -3931,25 +4831,10 @@
           "index": 6,
           "type": "wall_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_wall_1door",
           "position": [
-            386.33,
-            645.3199,
-            1.48
-          ],
-          "yaw_deg": 180.0
-        },
-        {
-          "home": "clay_north",
-          "run": "party_wall",
-          "index": 7,
-          "type": "wall_door",
-          "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
-          "position": [
-            385.73,
+            385.75,
             645.3199,
             1.48
           ],
@@ -3961,11 +4846,11 @@
           "index": 0,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             389.05,
-            646.05,
+            646.1,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3976,11 +4861,11 @@
           "index": 1,
           "type": "dishwasher",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "dishwasher",
           "position": [
             389.05,
-            646.65,
+            646.7,
             0.03
           ],
           "yaw_deg": -90.0
@@ -3991,11 +4876,11 @@
           "index": 2,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
             389.05,
-            647.2499,
+            647.3,
             0.03
           ],
           "yaw_deg": -90.0
@@ -4006,11 +4891,11 @@
           "index": 3,
           "type": "sink",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_sink_single",
           "position": [
             389.05,
-            647.85,
+            647.9,
             0.03
           ],
           "yaw_deg": -90.0
@@ -4021,11 +4906,11 @@
           "index": 4,
           "type": "base_door",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_base_1door",
           "position": [
             389.05,
-            648.45,
+            648.4999,
             0.03
           ],
           "yaw_deg": -90.0
@@ -4036,11 +4921,11 @@
           "index": 5,
           "type": "base_drawers",
           "width_m": 0.6,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "kitchen_drawer",
           "position": [
             389.05,
-            649.05,
+            649.1,
             0.03
           ],
           "yaw_deg": -90.0
@@ -4051,11 +4936,11 @@
           "index": 6,
           "type": "end_panel",
           "width_m": 0.018,
-          "baked": true,
-          "prop_id": null,
+          "baked": false,
+          "prop_id": "worktop_end",
           "position": [
             389.05,
-            649.3589,
+            649.4089,
             0.03
           ],
           "yaw_deg": -90.0
@@ -4139,9 +5024,9 @@
       "glass": 122,
       "metal_heavy": 4,
       "plastic": 8,
-      "sheet_metal": 50,
+      "sheet_metal": 42,
       "wood_thick": 10,
-      "wood_thin": 36
+      "wood_thin": 12
     },
     "thinnest_volumes": [
       {
@@ -4196,13 +5081,13 @@
       }
     ]
   },
-  "fixed_collision_volumes": 1071,
-  "assembled_collision_volumes": 3778,
-  "prop_instances": 308,
+  "fixed_collision_volumes": 1022,
+  "assembled_collision_volumes": 4461,
+  "prop_instances": 402,
   "decals": 169,
   "missing_props": [],
-  "ground_triangles": 189828,
-  "foliage_volumes": 32,
+  "ground_triangles": 189080,
+  "foliage_volumes": 15,
   "kerb_steps": 407,
   "edge_rules": {
     "road-pavement": "chamfered kerb only",

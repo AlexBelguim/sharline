@@ -1,0 +1,24 @@
+{
+  "id": "isolator_switch",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "substation",
+    "extraction"
+  ],
+  "glb": "props/industrial/isolator_switch/isolator_switch.glb",
+  "lod1": "props/industrial/isolator_switch/isolator_switch_lod1.glb",
+  "collision": "props/industrial/isolator_switch/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three-phase disconnector",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.1999998092651367,
+    1.2000000476837158,
+    4.671230316162109
+  ],
+  "triangles": 6320,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

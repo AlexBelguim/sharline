@@ -12,6 +12,7 @@ use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset};
 use vetf_sim::gear::HaloChoice;
 use vetf_sim::hitbox::{HitClaim, PelletHit};
 use vetf_sim::input::{Buttons, InputFrame};
+use vetf_sim::interact::{DoorState, GroundItem};
 use vetf_sim::items::ItemState;
 use vetf_sim::level::Team;
 use vetf_sim::movement::MoveState;
@@ -20,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 26;
+pub const PROTOCOL_VERSION: u64 = 27;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -138,6 +139,19 @@ pub struct PlayerNet {
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 pub struct PlayerAgent(pub Option<String>);
 
+/// A thing lying in the world to pick up (weapon slots round: a thrown knife), as the host has it. One replicated
+/// entity each; it goes when someone takes it (F, or walking over it) or it ages out.
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct WorldPickup(pub GroundItem);
+
+/// One of the level's doors (`Level::doors[index]`), as the host runs it: where it is and where it is going. One
+/// replicated entity each; every client poses the door's collision and its drawn leaf from it.
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct LevelDoor {
+    pub index: u16,
+    pub state: DoorState,
+}
+
 pub use vetf_sim::data::Mode as MatchMode;
 pub use vetf_sim::data::{MatchSetting, MatchSettings};
 pub use vetf_sim::weapon::MagCheckMode;
@@ -251,6 +265,10 @@ pub struct PlayerInput {
     /// Heal ring pick: kit slot 1..=8 and region 1..=4 (0 = none / whole body).
     pub use_item: u8,
     pub use_zone: u8,
+    /// Weapon slot pick (1/2/3, the wheel, the weapon wheel): 1..=3, or 0.
+    pub slot: u8,
+    /// Throwable pick on a wheel (kind + 1, with the quick-throw flag), or 0.
+    pub throw_pick: u8,
 }
 
 impl MapEntities for PlayerInput {
@@ -267,6 +285,8 @@ impl PlayerInput {
             reload_slot: self.reload_slot,
             use_item: self.use_item,
             use_zone: self.use_zone,
+            slot: self.slot,
+            throw_pick: self.throw_pick,
         }
     }
 
@@ -280,6 +300,8 @@ impl PlayerInput {
             reload_slot: f.reload_slot,
             use_item: f.use_item,
             use_zone: f.use_zone,
+            slot: f.slot,
+            throw_pick: f.throw_pick,
         }
     }
 }
@@ -303,6 +325,35 @@ pub struct LoadoutChoice {
     /// Agent id, picked in the gun range (cosmetic for now: agents have no abilities in this build). Team
     /// deathmatch and free-for-all have no agent pick: the host deals agents ([`PlayerAgent`]).
     pub agent: String,
+    /// A second main gun (PRIMARY 2, weapon slots round), where the mode allows one (`rules.ron` `weapon_slots`).
+    #[serde(default)]
+    pub primary2: Option<GunChoice>,
+    /// The SIDEARM (`None`: none). A loadout saved before sidearms gets the default one.
+    #[serde(default = "default_sidearm")]
+    pub sidearm: Option<GunChoice>,
+}
+
+/// An extra gun of a loadout (PRIMARY 2, the SIDEARM): which, and its parts (categories left out take its defaults).
+/// Its magazines are the mode's count for the slot, with the loadout's ammo where the gun can load it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+pub struct GunChoice {
+    pub weapon: String,
+    #[serde(default)]
+    pub attachments: Vec<String>,
+}
+
+impl GunChoice {
+    pub fn new(weapon: &str) -> Self {
+        Self { weapon: weapon.into(), attachments: Vec::new() }
+    }
+}
+
+/// The sidearm a new loadout carries (`rules.ron` `default_loadout.sidearm`; a test keeps the two the same).
+pub const DEFAULT_SIDEARM: &str = "fp57_wren";
+
+/// The sidearm of a loadout saved before sidearms: the default one.
+pub fn default_sidearm() -> Option<GunChoice> {
+    Some(GunChoice::new(DEFAULT_SIDEARM))
 }
 
 impl LoadoutChoice {
@@ -327,9 +378,27 @@ impl LoadoutChoice {
         }
     }
 
-    /// This loadout as `mode` takes it (see [`LoadoutChoice::shaped`]).
+    /// This loadout as `mode` takes it (see [`LoadoutChoice::shaped`]), with only the weapon slots the mode carries
+    /// (`rules.ron` `weapon_slots`: team deathmatch and free-for-all no PRIMARY 2).
     pub fn for_mode(&self, data: &vetf_sim::GameData, mode: MatchMode) -> LoadoutChoice {
-        self.shaped(data.rules.fixed_loadout(mode))
+        let mut c = self.shaped(data.rules.fixed_loadout(mode));
+        let slots = data.rules.weapon_slots.get(mode);
+        if !slots.primary2 {
+            c.primary2 = None;
+        }
+        if !slots.sidearm {
+            c.sidearm = None;
+        }
+        c
+    }
+
+    /// The extra gun of `slot` (PRIMARY 2 or the SIDEARM; `None` for the PRIMARY, which is `weapon`).
+    pub fn arm(&self, slot: vetf_sim::weapon::WeaponSlot) -> Option<&GunChoice> {
+        match slot {
+            vetf_sim::weapon::WeaponSlot::Primary => None,
+            vetf_sim::weapon::WeaponSlot::Primary2 => self.primary2.as_ref(),
+            vetf_sim::weapon::WeaponSlot::Sidearm => self.sidearm.as_ref(),
+        }
     }
 }
 
@@ -425,6 +494,8 @@ pub enum DeathCause {
     Fire,
     /// A 40 mm grenade's blast (the shooter keeps the kill of an enemy; their own or a teammate's is nobody's).
     Blast,
+    /// A thrown knife or a knife slash (weapon slots round): the thrower's kill of an enemy.
+    Knife,
 }
 
 impl DeathCause {
@@ -442,6 +513,7 @@ impl DeathCause {
             DeathCause::OutOfBounds => "OUT OF BOUNDS",
             DeathCause::Fire => "FIRE",
             DeathCause::Blast => "GRENADE",
+            DeathCause::Knife => "KNIFE",
         }
     }
 }
@@ -505,6 +577,9 @@ pub enum ThrowNews {
     Doused { id: ThrowId },
     /// Every grenade, cloud and fire is gone (a new match).
     Clear,
+    /// A thrown knife met `victim` at `at` (its hit sound; it drops off and lies where it comes to rest: a
+    /// [`WorldPickup`]).
+    KnifeHit { id: ThrowId, victim: u64, at: Vec3 },
 }
 
 // ---------------------------------------------------------------------------------------------- channels
@@ -537,6 +612,9 @@ fn weapon_should_rollback(confirmed: &PlayerWeapon, predicted: &PlayerWeapon) ->
         || a.fire_queued != b.fire_queued
         || a.laser_on != b.laser_on
         || a.sway_tick != b.sway_tick
+        || a.slot != b.slot
+        || a.last_slot != b.last_slot
+        || a.stowed != b.stowed
         || (a.ads - b.ads).abs() > 0.05
         || (a.bloom_deg - b.bloom_deg).abs() > 0.05
 }
@@ -589,6 +667,8 @@ impl Plugin for ProtocolPlugin {
         app.component::<PlayerAgent>().replicate();
         app.component::<MatchState>().replicate();
         app.component::<PlayerKey>().replicate();
+        app.component::<WorldPickup>().replicate();
+        app.component::<LevelDoor>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -729,6 +809,8 @@ mod tests {
             attachments: vec!["optic_holo".into()],
             halo: HaloChoice::from_preset(d.armor.preset("arm_mender_scout").unwrap()),
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         roundtrip(&Hello { name: "KESTREL_YOU".into(), loadout: choice.clone(), data_fingerprint: d.fingerprint });
         roundtrip(&LoadoutUpdate { loadout: choice });
@@ -945,6 +1027,8 @@ mod tests {
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into(), "laser".into()],
             halo: HaloChoice { core: Core::Phase, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
             agent: "solace".into(),
+            primary2: None,
+            sidearm: None,
         };
         roundtrip(&LoadoutUpdate { loadout: choice.clone() });
         let bytes = roundtrip(&choice);
@@ -971,6 +1055,8 @@ mod tests {
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
             halo: HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 3, torso: 1, arms: 0, legs: 2 } },
             agent: "solace".into(),
+            primary2: None,
+            sidearm: None,
         };
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let kit = d.rules.fixed_loadout(mode).unwrap();
@@ -996,8 +1082,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 26,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26"
+            PROTOCOL_VERSION, 27,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27"
         );
     }
 
@@ -1080,14 +1166,14 @@ mod tests {
         use vetf_sim::throwable::{ThrowHand, ThrowKit, Windup};
         let d = GameData::embedded();
         let loadout = Loadout::default_for(&d, MatchMode::Tdm);
-        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0 });
+        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2 });
         roundtrip(&PlayerLoadout(loadout.clone()));
         let mut items = ItemState::for_loadout(&loadout);
         items.throw.selected = Some(ThrowKind::Smoke);
         items.throw.charge_ticks = 30;
         roundtrip(&PlayerItems(items.clone()));
         items.throw = ThrowHand {
-            left: ThrowKit { smoke: 0, molotov: 1, grenade: 0 },
+            left: ThrowKit { smoke: 0, molotov: 1, grenade: 0, knife: 0 },
             windup: Some(Windup { kind: ThrowKind::Smoke, left: 7, style: Default::default(), charge: 12345 }),
             recover: 3,
             seq: 65535,
@@ -1169,7 +1255,7 @@ mod tests {
         assert_eq!(PlayerInput::from_frame(&ugl).frame(), ugl, "the UGL key rides in the buttons");
         // The streak's hand grenade: in the hand's kit, and its key.
         let mut items = ItemState::for_loadout(&loadout);
-        items.throw.left = vetf_sim::throwable::ThrowKit { smoke: 1, molotov: 0, grenade: 2 };
+        items.throw.left = vetf_sim::throwable::ThrowKit { smoke: 1, molotov: 0, grenade: 2, knife: 0 };
         roundtrip(&PlayerItems(items));
         let all = Buttons::UGL | Buttons::THROW_GRENADE | Buttons::THROW_SMOKE;
         let keys = InputFrame { buttons: Buttons(all), ..Default::default() };
@@ -1231,8 +1317,111 @@ mod tests {
             reload_slot: 3,
             use_item: 2,
             use_zone: 4,
+            slot: 3,
+            throw_pick: 4 | vetf_sim::input::THROW_QUICK,
         };
         assert_eq!(PlayerInput::from_frame(&f).frame(), f);
+        roundtrip(&PlayerInput::from_frame(&f));
+    }
+
+    /// Weapon slots, the knife and F to interact on the wire (protocol 26): a loadout with a second main gun and a
+    /// sidearm, a weapon state mid-swap with a gun put away, the hand with knives and a slash, the loadout choice's extra
+    /// guns, a pick-up, a door, the knife's news and a knife kill in the feed.
+    #[test]
+    fn weapon_slots_knives_and_doors_roundtrip() {
+        use vetf_sim::interact::{DoorState, GroundItem, PickupKind};
+        use vetf_sim::weapon::{StowedGun, WeaponAction, WeaponSlot};
+        let d = GameData::embedded();
+        let mut loadout = Loadout::default_for(&d, MatchMode::Range);
+        loadout.primary2 = vetf_sim::player::extra_gun(&d, "vk50_warden", &[], &[AmmoChoice::STANDARD], 4);
+        assert!(loadout.sidearm.is_some() && loadout.primary2.is_some());
+        roundtrip(&PlayerLoadout(loadout.clone()));
+        let mut ws = WeaponState::new(&d, &loadout.weapon);
+        ws.action = WeaponAction::Holstering { left: 9, to: WeaponSlot::Sidearm };
+        ws.slot = WeaponSlot::Primary2;
+        ws.last_slot = WeaponSlot::Primary;
+        ws.stowed = vec![StowedGun {
+            slot: WeaponSlot::Primary,
+            rounds: vec![30, 12, 0],
+            loaded: 1,
+            fire_mode: vetf_sim::data::FireMode::Semi,
+            laser_on: false,
+        }];
+        roundtrip(&PlayerWeapon(ws.clone()));
+        let mut items = ItemState::for_loadout(&loadout);
+        items.throw.left.knife = 2;
+        items.throw.selected = Some(ThrowKind::Knife);
+        items.throw.slash = 11;
+        roundtrip(&PlayerItems(items));
+        let choice = LoadoutChoice {
+            weapon: "ar7_mako".into(),
+            mags: vec![AmmoChoice::STANDARD],
+            attachments: vec![],
+            halo: HaloChoice::default(),
+            agent: "kestrel".into(),
+            primary2: Some(GunChoice { weapon: "vk50_warden".into(), attachments: vec!["optic_sniper".into()] }),
+            sidearm: Some(GunChoice { weapon: "hc50_mastiff".into(), attachments: vec!["supp_50".into()] }),
+        };
+        roundtrip(&LoadoutUpdate { loadout: choice.clone() });
+        roundtrip(&LoadoutUpdate { loadout: LoadoutChoice { sidearm: None, primary2: None, ..choice.clone() } });
+        roundtrip(&Hello { name: "WREN".into(), loadout: choice, data_fingerprint: 7 });
+        roundtrip(&WorldPickup(GroundItem {
+            id: 42,
+            kind: PickupKind::Knife,
+            pos: Vec3::new(3.0, 0.0, -4.5),
+            yaw: 1.25,
+            age_s: 7.5,
+        }));
+        roundtrip(&LevelDoor { index: 3, state: DoorState { angle_deg: -48.5, target_deg: -110.0 } });
+        let id = ThrowId { owner: 0x5eed_0003, seq: 9 };
+        roundtrip(&ThrowNews::KnifeHit { id, victim: 77, at: Vec3::new(1.0, 1.5, -6.0) });
+        roundtrip(&ThrowNews::Burst { id, kind: ThrowKind::Knife, at: Vec3::new(1.0, 0.0, -6.5), team: None });
+        let launch =
+            Launch { kind: ThrowKind::Knife, seq: 9, origin: Vec3::ONE, vel: Vec3::NEG_Z * 26.0, ..Default::default() };
+        roundtrip(&ThrowNews::Thrown { id, launch });
+        let kill =
+            KillFeed { killer: Some(3), victim: 4, zone: Some(Zone::Head), assists: vec![], cause: DeathCause::Knife };
+        roundtrip(&kill);
+        assert_eq!(DeathCause::Knife.label(), "KNIFE");
+        assert!(DeathCause::Knife.is_environmental(), "the feed names it");
+        // A swap, a gun put away and the last slot roll the prediction back.
+        let base = WeaponState::new(&d, &loadout.weapon);
+        let differs = |f: fn(&mut WeaponState)| {
+            let mut other = base.clone();
+            f(&mut other);
+            weapon_should_rollback(&PlayerWeapon(base.clone()), &PlayerWeapon(other))
+        };
+        assert!(differs(|w| w.slot = WeaponSlot::Sidearm));
+        assert!(differs(|w| w.last_slot = WeaponSlot::Sidearm));
+        assert!(differs(|w| w.stowed.push(StowedGun {
+            slot: WeaponSlot::Sidearm,
+            rounds: vec![1],
+            loaded: 0,
+            fire_mode: vetf_sim::data::FireMode::Semi,
+            laser_on: true,
+        })));
+        assert!(differs(|w| w.action = WeaponAction::Holstering { left: 3, to: WeaponSlot::Sidearm }));
+    }
+
+    /// A loadout saved before sidearms (no `sidearm` field) opens with the default one, which is `rules.ron`'s; an
+    /// explicit NONE stays none. A mode without a slot drops its gun.
+    #[test]
+    fn old_loadouts_get_the_default_sidearm_and_modes_keep_their_slots() {
+        let d = GameData::embedded();
+        assert_eq!(d.rules.default_loadout.sidearm.as_deref(), Some(DEFAULT_SIDEARM));
+        let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
+                   halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
+        let c: LoadoutChoice = ron::from_str(old).unwrap();
+        assert_eq!(c.sidearm, default_sidearm());
+        assert_eq!(c.primary2, None);
+        let none = LoadoutChoice { sidearm: None, ..c.clone() };
+        let text = ron::to_string(&none).unwrap();
+        assert_eq!(ron::from_str::<LoadoutChoice>(&text).unwrap().sidearm, None, "NONE is kept");
+        let both = LoadoutChoice { primary2: Some(GunChoice::new("vk50_warden")), ..c.clone() };
+        let tdm = both.for_mode(&d, MatchMode::Tdm);
+        assert_eq!((tdm.primary2, tdm.sidearm.is_some()), (None, true), "team deathmatch: no second main gun");
+        let range = both.for_mode(&d, MatchMode::Range);
+        assert!(range.primary2.is_some() && range.sidearm.is_some(), "the range carries both");
     }
 
     /// Which weapon fields send the predicting client back to the host's state: everything that decides when the

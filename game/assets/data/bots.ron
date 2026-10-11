@@ -29,11 +29,15 @@
     // The guns bots carry in turn (round 5): BOT 1 the first, BOT 2 the second, and so on, each on its default parts
     // and the default loadout's halo and ammo (a variant's own gun, SKYSHOT or LAUNCHERS, still wins). Each shoots
     // only at heads within its `range_m` (never past `range_m` above): the Bison close in, the Hornet at SMG range.
+    // A bot carries the default loadout's sidearm (the FP-57 Wren) unless its gun names one (`sidearm`): it draws it
+    // when its main gun runs dry in a fight and engages with it no further than `sidearm_range_m`, then goes back to
+    // the main gun to reload once the fight is over (weapon slots round).
     guns: [
         (weapon: "ar7_mako", range_m: 60.0),
-        (weapon: "bk12_bison", range_m: 12.0),
+        (weapon: "bk12_bison", range_m: 12.0, sidearm: Some("hc50_mastiff")),
         (weapon: "hx9_hornet", range_m: 30.0),
         (weapon: "dm4_heron", range_m: 60.0),
-        (weapon: "vk50_warden", range_m: 60.0),
+        (weapon: "vk50_warden", range_m: 60.0, sidearm: Some("hc50_mastiff")),
     ],
+    sidearm_range_m: 25.0,
 )

@@ -1,0 +1,24 @@
+{
+  "id": "foresters_hut",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "forest",
+    "extraction"
+  ],
+  "glb": "props/buildings/foresters_hut/foresters_hut.glb",
+  "lod1": "props/buildings/foresters_hut/foresters_hut_lod1.glb",
+  "collision": "props/buildings/foresters_hut/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): forester's log cabin, enterable",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.900000095367432,
+    6.2807393074035645,
+    5.032199382781982
+  ],
+  "triangles": 5076,
+  "collision_volumes": 21,
+  "loot_slots": []
+}

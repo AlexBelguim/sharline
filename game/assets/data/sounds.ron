@@ -117,6 +117,26 @@
             files: ["weapons/supp_556_shot_1.ogg", "weapons/supp_556_shot_2.ogg"], category: Weapons, volume: 0.1,
             pitch_jitter: 0.04, class: "suppressed",
         ),
+        // The sidearms (weapon slots round): the art agent's H3 shots at their in-game balance (NOTES.md). No distant
+        // tails of their own yet (tools/make_distant_tails.py mastiff wren): far away they fade into the generic crack.
+        "weapons/mastiff_shot": (
+            files: ["weapons/mastiff_shot_1.ogg", "weapons/mastiff_shot_2.ogg", "weapons/mastiff_shot_3.ogg"],
+            category: Weapons, volume: 0.69, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/shot_distant", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/wren_shot": (
+            files: ["weapons/wren_shot_1.ogg", "weapons/wren_shot_2.ogg", "weapons/wren_shot_3.ogg"],
+            category: Weapons, volume: 0.30, pitch_jitter: 0.04, class: "gunshot",
+            far: Some((sound: "weapons/shot_distant", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/supp_50_shot": (
+            files: ["weapons/supp_50_shot_1.ogg", "weapons/supp_50_shot_2.ogg"], category: Weapons, volume: 0.12,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
+        "weapons/supp_57_shot": (
+            files: ["weapons/supp_57_shot_1.ogg", "weapons/supp_57_shot_2.ogg"], category: Weapons, volume: 0.07,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
         "weapons/supp_9mm_shot": (
             files: ["weapons/supp_9mm_shot_1.ogg", "weapons/supp_9mm_shot_2.ogg"], category: Weapons, volume: 0.08,
             pitch_jitter: 0.04, class: "suppressed",
@@ -270,6 +290,17 @@
             class: "blast",
             far: Some((sound: "weapons/shot_distant", from_m: 60.0, full_m: 160.0)),
         ),
+        // The throwing knife (weapon slots round; the art agent's H3 picks, assets/weapons/round5/NOTES.md). Your own
+        // throw and slash are not spatial (the slash plays the throw's whoosh, quieter, until a slash of its own comes);
+        // the hit on a player is heard where it lands.
+        "weapons/knife_throw": (
+            files: ["weapons/knife_throw_1.ogg", "weapons/knife_throw_2.ogg"], category: Weapons, volume: 0.5,
+            pitch_jitter: 0.06,
+        ),
+        "weapons/knife_hit": (
+            files: ["weapons/knife_hit_1.ogg", "weapons/knife_hit_2.ogg"], category: Weapons, volume: 0.8,
+            pitch_jitter: 0.06, class: "impact",
+        ),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),
@@ -306,6 +337,10 @@
             shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell_insert"),
             suppressed: Some("weapons/supp_12g_shot"),
         ),
+        // The sidearms (weapon slots round): the art agent's H3 shots (the Mastiff 3 dB(A) over the Mako, the Wren 2.5
+        // under) and a suppressed shot per calibre.
+        "hc50_mastiff": (shot: "weapons/mastiff_shot", suppressed: Some("weapons/supp_50_shot")),
+        "fp57_wren": (shot: "weapons/wren_shot", suppressed: Some("weapons/supp_57_shot")),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },
