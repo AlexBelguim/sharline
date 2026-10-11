@@ -207,6 +207,18 @@ impl SmoothedAds {
     pub fn record(&mut self, ads: f32) {
         (self.prev, self.curr) = (self.curr, ads);
     }
+
+    /// Where the blend is going: 1 while the gun comes up (or is up), 0 while it goes down (or is down), else
+    /// where it holds. The LOD follows the zoom it will end at (`view_distance`).
+    pub fn heading(&self) -> f32 {
+        if self.curr > self.prev || self.curr >= 1.0 {
+            1.0
+        } else if self.curr < self.prev || self.curr <= 0.0 {
+            0.0
+        } else {
+            self.curr
+        }
+    }
 }
 
 fn record_ads(me: Query<&PlayerWeapon, With<Controlled>>, mut ads: ResMut<SmoothedAds>) {
