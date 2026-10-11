@@ -1,0 +1,82 @@
+{
+ "frame": "sc2",
+ "prefix": "SC2",
+ "skeleton_edits": {
+  "clavicle": 0.065,
+  "upperarm": 0.035,
+  "lowerarm": 0.035
+ },
+ "lod0_tris": 31240,
+ "lod1_tris": 7998,
+ "tris_by_bone": {
+  "spine_03": 4956,
+  "calf_l": 4048,
+  "fingers": 3832,
+  "lowerarm_l": 3028,
+  "thigh_l": 2448,
+  "head": 2064,
+  "foot_l": 2024,
+  "clavicle_l": 1896,
+  "upperarm_l": 1596,
+  "hand_l": 1444,
+  "pelvis": 1320,
+  "spine_02": 892,
+  "ball_l": 488,
+  "spine_01": 484,
+  "lowerarm_twist_01_l": 456,
+  "neck_01": 264
+ },
+ "head_top_m": 1.72,
+ "bounds": [
+  [
+   -0.865,
+   -0.2,
+   0.0
+  ],
+  [
+   1.005,
+   0.136,
+   1.72
+  ]
+ ],
+ "sockets": {
+  "SC2_SOCKET_Back": [
+   0.0,
+   0.118,
+   1.32
+  ],
+  "SC2_SOCKET_Halo": [
+   0.0,
+   -0.02,
+   1.94
+  ],
+  "SC2_SOCKET_HandL": [
+   0.7289,
+   -0.0024,
+   1.2649
+  ],
+  "SC2_SOCKET_HandR": [
+   -0.7317,
+   -0.0229,
+   1.2747
+  ],
+  "SC2_SOCKET_HeadTop": [
+   0.0,
+   -0.02,
+   1.72
+  ],
+  "SC2_SOCKET_JawA": [
+   0.7661,
+   -0.007,
+   1.3182
+  ],
+  "SC2_SOCKET_JawB": [
+   0.7628,
+   -0.007,
+   1.2483
+  ]
+ },
+ "arms_tris": 10356,
+ "glb_mb": 6.53,
+ "arms_glb_mb": 3.0
+}

@@ -49,7 +49,7 @@ P = mod.PREFIX
 OFFSET = H.gun_offset(FID)
 AFTER_BLEND = bpy.data.filepath
 OUT = R.RENDERS
-TMP = R.HERE / "_work" / FID / "hold"
+TMP = Path(os.environ.get("VALETF_ROBOT_WORK") or (R.HERE / "_work")) / FID / "hold"
 TMP.mkdir(parents=True, exist_ok=True)
 VIEWS = A.views.split(",")
 BG = (0.13, 0.135, 0.15)
