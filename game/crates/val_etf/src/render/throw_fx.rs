@@ -1,7 +1,7 @@
 //! What smoke grenades and molotovs look like (item 10b; the game side is `throwables.rs`).
 //!
 //! The user asked for smoke that uses "the same system like the foliage": so a cloud is built the way a hedge is
-//! (`foliage.rs`), a cluster of soft painted cards filling the volume, merged into ONE mesh per cloud and lit with
+//! (`foliage.rs`), a cluster of soft cards filling the volume, merged into ONE mesh per cloud and lit with
 //! light wrap, and a fire is the same with flame and ember cards plus a little light. The cards and their motion
 //! live in `assets/shaders/throwables.wgsl` (a StandardMaterial extension like the hedges'):
 //!
@@ -11,11 +11,10 @@
 //!   meets it. The puffs are drawn procedurally in the shader ("fluffy"): a soft falloff broken by noise that turns
 //!   and breathes slowly, no hard edge, lighter on the sun's side and darker underneath, at the rim and on the far
 //!   side of a thick middle; rim and top puffs are thinner, so the silhouette is ragged. They are
-//!   lit per corner (wrap, light through the smoke toward the sun, the ambient), with a sun visibility per puff
-//!   baked here against the level, so a cloud in a house's shadow is in shadow. Puffs right at the camera vanish,
-//!   so standing in a cloud fills the screen with the puffs ahead and the GPU work stays bounded (a fixed number
-//!   of cards per cloud, no per-fragment lighting). The puffs are sorted back to front when the view of the cloud
-//!   turns.
+//!   lit per puff for the cloud (wrap, light through the smoke toward the sun, the ambient), with a sun visibility
+//!   per puff baked here against the level, so a cloud in a house's shadow is in shadow. Puffs right at the camera
+//!   vanish, so standing in a cloud fills the screen with the puffs ahead and the GPU work stays bounded (a fixed
+//!   number of cards per cloud). The puffs are sorted back to front when the view of the cloud turns.
 //! - **Bullet tunnels**: every shot this client sees through a cloud is kept in the cloud's small ring of recent
 //!   lines (`vetf_sim::throwable::Tunnels`); the fragment stage fades the puffs near those lines, so a see-through
 //!   tube opens along the bullet's path and fills back in.
@@ -30,7 +29,7 @@
 //!   warm point light (no shadows) flickers with it.
 //! - **Grenades** in flight: a tumbling canister or bottle (the molotov's rag glows); a 40 mm round flies nose
 //!   first with a faint glowing base, so its arc reads.
-//! - **Blasts** (40 mm grenades): the same painted cards, short-lived. A fireball of flame tongues in a ball that
+//! - **Blasts** (40 mm grenades): the same cards, short-lived. A fireball of flame tongues in a ball that
 //!   flashes out and burns off in under half a second with sparks, a small dark cloud of puffs that billows out and
 //!   thins away over a couple of seconds, and a bright point light that dies with the fire.
 //!
