@@ -200,6 +200,32 @@ def shot_distant(i):
     return norm(fade(x, 0.0, 0.1), -8)
 
 
+def bullet_crack(i):
+    # A supersonic bullet passing close by: the sharp snap of its shock wave (an N-wave, half a millisecond), then
+    # a short airy whip as it goes.
+    total = 0.16
+    n = n_of(total)
+    snap = np.zeros(n)
+    w = n_of(0.00045 + 0.0001 * i)
+    snap[:w] = np.linspace(1.0, -1.0, w)
+    snap = highpass(snap, 600)
+    snap /= np.max(np.abs(snap)) + 1e-9
+    whip = band(noise(total, 700 + i), 1800, 8000) * env(n, 0.001, 0.022)
+    whip /= np.max(np.abs(whip)) + 1e-9
+    x = snap + 0.35 * whip + 0.12 * at(total, 0.004, highpass(lowpass(snap, 4000), 300))
+    return norm(fade(x, 0.0, 0.03), -4)
+
+
+def bullet_impact(i):
+    # A bullet hitting the level near you: a dry tick, a dull knock and a few chips falling.
+    total = 0.24
+    tick = burst(total, 800 + i, 2500, 9000, 0.0002, 0.004)
+    knock = thump(150 + 30 * i, total, 0.03)
+    chips = at(total, 0.035 + 0.01 * i, rattle(0.18, 810 + i, 70, 2500, 7000, 0.05))
+    x = tick + 0.22 * knock + 0.3 * chips
+    return norm(fade(x, 0.0, 0.03), -6)
+
+
 def dry_fire():
     x = at(0.12, 0.0, click(0.03, 3200, 500, decay=0.003)) + 0.6 * at(0.12, 0.018, click(0.03, 2100, 501))
     return norm(fade(x), -12)
@@ -545,6 +571,9 @@ def sounds():
         s[f"weapons/skink_shot_{i}"] = shot_skink(i)
     for i in range(1, 3):
         s[f"weapons/shot_distant_{i}"] = shot_distant(i)
+        s[f"combat/bullet_crack_{i}"] = bullet_crack(i)
+    for i in range(1, 4):
+        s[f"combat/bullet_impact_{i}"] = bullet_impact(i)
     s["weapons/dry_fire"] = dry_fire()
     s["weapons/mag_out"] = mag_out()
     s["weapons/mag_in"] = mag_in()
