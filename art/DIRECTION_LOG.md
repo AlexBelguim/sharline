@@ -360,3 +360,10 @@
       - **Names:** **English only**, like the extraction map.
       - **Defaults:** real north; the French bank visible but out of bounds apart from the Border Post; a TDM/FFA arena
         around the town hall and the Vrijdagmarkt later.
+      - **Boundary (user, after the redraw):** the real town at **1:1 with no cuts** (1.55 km², 2.4 km long). The old
+        cemetery (Komenstraat) is out. The edge runs from the top of the new Parkbegraafplaats along Hansbekestraat and
+        the through roads (Komenstraat, the Lege Kruise roundabout, Duivenstraat, Steenakker, Molenstraat) to the
+        station, then along the railway. The chapel block on Steenakker's north side stays in. The 6-7 minute far-end
+        extract runs stand for the first playtest; if they are too long, move the extracts in before cutting town.
+      - **Phase B starts with the centre:** the three squares, the church, the town hall and the bridge with the Border
+        Post, as a playable slice, then outward.
