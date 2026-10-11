@@ -4,7 +4,8 @@ rem It builds the launcher (cargo build --release -p vetf_launcher), copies it t
 rem %LOCALAPPDATA%\SHARDLINE\publisher and starts that copy, so the launcher's own
 rem BUILD and PUBLISH and "Build friend launcher" can rebuild target\release while it runs.
 setlocal
-cd /d "%~dp0"
+rem The Cargo workspace is the game folder next to this file.
+cd /d "%~dp0game"
 
 echo Building the launcher...
 cargo build --release -p vetf_launcher

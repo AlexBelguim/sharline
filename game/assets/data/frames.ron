@@ -40,7 +40,9 @@
             model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            hitbox: "standard",
+            // The trade-off for the mirror (user): the head box covers the whole 0.44 m hammerhead bar, a bigger
+            // headshot target than the standard head (hitboxes.ron `hammerhead`).
+            hitbox: "hammerhead",
             // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
             // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
             // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
@@ -70,7 +72,7 @@
                 kind: Placeholder,
                 charge: (full: 100.0, per_s: 0.5, per_damage: 0.2, per_kill: 15.0, duration_s: 0.0, keep_on_death: true),
             )),
-            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming).",
+            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming). Trade-off: a wider head to hit.",
         ),
         (
             id: "hover",

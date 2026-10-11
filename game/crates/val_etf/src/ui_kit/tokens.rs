@@ -202,6 +202,18 @@ pub const BONE: Color = hex(0xC4BFB5);
 pub const SAND: Color = hex(0xA29076);
 pub const IVORY: Color = hex(0xDAD6CB);
 pub const TEAL: Color = hex(0x00DACE);
+/// Night hangar (DIRECTION_LOG 29): the optic teal a little brighter (hover), deeper (pressed), its glass (a
+/// picked segment's fill), its light ink, and the cards' slate glass.
+pub const TEAL_HI: Color = hex(0x45F2E4);
+pub const TEAL_DEEP: Color = hex(0x00AFA6);
+pub const TEAL_GLASS: Color = hexa(0x00DACE, 0.16);
+pub const TEAL_INK: Color = hex(0x9FFFF4);
+pub const CARD_GLASS: Color = hexa(0x10161B, 0.92);
+pub const CARD_GLASS_HI: Color = hexa(0x16202A, 0.95);
+/// A cut panel's slate glass and stroke.
+pub const HANGAR_PANEL: Color = hexa(0x0E1318, 0.86);
+pub const HANGAR_PANEL_HI: Color = hexa(0x121A21, 0.90);
+pub const HANGAR_STROKE: Color = white(0.11);
 pub const CORAL: Color = hex(0xFF8C7A);
 pub const ICE: Color = hex(0xB3EDFF);
 // halo tiers (index 0 = unlit)

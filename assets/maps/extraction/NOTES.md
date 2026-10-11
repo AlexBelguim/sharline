@@ -35,9 +35,14 @@ step 5 rewrites it, so copy edits back first.
 - **Land cover:** wheat, maize, ploughed, fallow and pasture fields, meadow parcels, forest floor, riprap, yards,
   verges; eight terrain materials with per-class tints. Textures: Krea2 (maize, ploughed; meadow and forest floor
   de-mirrored) and procedural (wheat rows, riprap), plus road surfaces from the Showhome v2 library.
-- **Roads:** every road, track and path of the layout, plus two links joining Showhome v3's public street to the
-  front street and the West Gate road. Asphalt, gravel and dirt ribbons on the terrain, kerbs and pavements on the
-  streets, dashed and edge markings on the Old Road, lane markings, median and barriers on the highway.
+- **Roads:** every road, track and path of the layout. Asphalt, gravel, dirt and paved ribbons on the terrain, kerbs
+  and pavements on the streets, dashed and edge markings on the Old Road, lane markings, median and barriers on the
+  highway. Round the Showhome the estate's V2 layout (art/briefs/extraction_fill/PLAN.md 5.4, DIRECTION_LOG 26; in
+  `design/maps/extraction/src/layout_data.py`): one kerbed link from Showhome v3's public street's east end down to
+  the Old Road by the bus stop, the old West Gate road as a paved footpath to the chapel crossroads lined with
+  street trees, a footpath along the south row's fronts; the old ring (the front street, the map build's two street
+  links, the stubs, the site track, the back road, the verge path) and three greybox vehicles are gone, and X2's
+  mixer truck waits at the street's west end. The new homes are the Showhome v3 session's.
 - **Crossings:** Road Bridge (13 m deck, parapets, piers, two wrecks), Dirt Bridge (timber deck, rails, old
   piers), the Weir (sill, 8 piers, 7 gates, railed catwalk), the Overpass, the U1 box tunnel (walls, deck slab,
   centre pillars), the dike sluice and gate bridge, the sluice-house jetty, the X6 culvert headwall.

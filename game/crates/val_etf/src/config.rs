@@ -71,8 +71,8 @@ pub fn level_by_name(name: &str) -> Level {
             .expect("Showhome v3 authored preview is available")
             .level;
     }
-    if crate::showhome_v3::is_wervik(name) {
-        return vetf_sim::maps::wervik::load(assets_root()).expect("WERVIK (TEST) is deployed").level;
+    if let Some(m) = vetf_sim::maps::wervik::by_name(name) {
+        return m.load(assets_root()).unwrap_or_else(|e| panic!("{} is deployed: {e}", m.title)).level;
     }
     vetf_sim::maps::by_name(name).unwrap_or_else(|| {
         warn!("unknown map {name}; using Showhome");

@@ -165,7 +165,8 @@ Heights are in metres above the local ground. Every POI keeps its v0.1 size and 
     excavator.
   - **Plots and pits:** foundation slabs with rebar, three excavation pits 2 m deep with ramps, and soil heaps
     3 m high.
-  - **The cement mixer truck** at the West Gate. It is extract X2.
+  - **The cement mixer truck** at the public street's west end, by the worksite's west fence (moved there by the
+    estate's V2 layout, DIRECTION_LOG 26). It is extract X2.
 - **Composition (the user's pick):** the show homes sit **in front of** the construction site. They line the front
   street, and the worksite starts directly behind their back gardens, with no gap
   (`art/briefs/showhome_v3_handoff/concept_worksite/COMPOSITION_showhome_in_front_of_site.png`).
@@ -182,7 +183,8 @@ Heights are in metres above the local ground. Every POI keeps its v0.1 size and 
   - lots of waist-to-head cover;
   - vertical play from the Shells and the container roofs;
   - the pits as hidden flanks;
-  - four ways in: the front street, the West Gate, the back road and the forest path from the north.
+  - four ways in: the estate link from the Old Road, the West Gate footpath, the worksite and the forest path from
+    the north.
 - **Zipline Z1** (a suggestion): from the Shells' roof down to the material yard.
 
 ### Highway (E-road with an overpass and an underpass) — L1–L2
@@ -410,8 +412,13 @@ Straight-line spacing: C1 ↔ C2 361 m, C2 ↔ C3 255 m. River length in the map
 
 ## 5. Routes and flow
 
-- **Main road, the Old Road (E–W).** It runs from the west edge past the chapel and the farm lane to Bridgehead
-  West at (598, 562), where the front street joins. Then:
+- **The Showhome surroundings, V2** (art/briefs/extraction_fill/PLAN.md 5.4, DIRECTION_LOG 26): the old ring round
+  the Showhome (the front street, the map build's street links, the central-street stub, the site track, the back
+  road, the verge path) is gone. One 154 m kerbed link runs from the v3 public street's east end down to the Old Road
+  by the bus stop (x ≈ 510); the old West Gate road is a tree-lined footpath to the chapel crossroads, and a footpath
+  runs along the new south row's fronts to the link. The new homes are the Showhome v3 session's (all closed).
+- **Main road, the Old Road (E–W).** It runs from the west edge past the chapel, the farm lane and the estate link
+  to Bridgehead West at (598, 562). Then:
   1. it crosses **C2**;
   2. it reaches the **K9 crossroads** (the container park gate to the north, the plant road to the south);
   3. it passes the stalled lorry (x ≈ 960) and the wrecked car;
@@ -421,12 +428,11 @@ Straight-line spacing: C1 ↔ C2 361 m, C2 ↔ C3 255 m. River length in the map
 
   West of the river it is a tree-lined road.
 - **Streets:**
-  - the front street (Showhome);
+  - the estate link (Showhome);
   - the container park access;
   - the plant road;
   - the storage road.
 - **Gravel tracks and field lanes:**
-  - the worksite's site road, site tracks and back road;
   - the **Forest Track**, from the worksite's north over **C1** and **O1** to the storage rear gate;
   - the farm lane;
   - the West Fields lane;
@@ -439,7 +445,7 @@ Straight-line spacing: C1 ↔ C2 361 m, C2 ↔ C3 255 m. River length in the map
   - farm to the dike;
   - farm to the South Woods and X6;
   - the West Fields path;
-  - the verge path;
+  - the estate's footpaths (the West Gate footpath to the chapel crossroads, the south row's path);
   - the embankment field;
   - the east field;
   - the dike paths east and west.
@@ -548,14 +554,14 @@ Read across the table:
 <!-- AUTO:spawns -->
 | Spawn | Side | Zone (design m) | → Showhome | → nearest POI | Extract set (time, crossings) |
 |---|---|---|---|---|---|
-| S1 West Fields | W | x 0..16, y 670..770 | 59 s | Forester's Hut 57 s | X2 44 s; X3 170 s via C3; X4 225 s via C2; X5 143 s via C1 |
-| S2 Dike West | W | x 320..430, y 0..16 | 102 s | Farm 60 s | X2 101 s; X3 116 s via C3; X4 173 s via C3; X5 191 s via C2 |
-| S3 North Woods | W | x 350..460, y 1084..1100 | 71 s | Forester's Hut 30 s | X2 78 s; X3 185 s via C3; X4 206 s via C1; X5 90 s via C1 |
-| S4 NE Woods | E | x 1090..1200, y 1084..1100 | 154 s (O1/C1) | Self-Storage 43 s | X1 190 s via O1/C1; X2 167 s via O1/C1; X3 192 s via deck; X6 246 s via O1/C2 |
-| S5 East Field | E | x 1284..1300, y 690..790 | 161 s (deck/C2) | Gas Station 23 s | X1 212 s via O1/C1; X2 176 s via deck/C2; X3 148 s via U1; X6 222 s via U1/C3 |
-| S6 Dike East | E | x 1030..1130, y 0..16 | 157 s (C3) | Substation 32 s | X1 238 s via C3; X2 166 s via C3; X3 56 s; X6 182 s via C3 |
-| S7 South-West Field | W (16 players only) | x 0..16, y 250..350 | 80 s | Farm 37 s | X2 67 s; X3 150 s via C3; X4 206 s via C3; X5 182 s via C1 |
-| S8 Riverside North | E (16 players only) | x 650..750, y 1084..1100 | 90 s (C1) | Container Park 78 s | X1 127 s via C1; X2 103 s via C1; X3 171 s; X6 199 s via C1 |
+| S1 West Fields | W | x 0..16, y 670..770 | 59 s | Forester's Hut 57 s | X2 45 s; X3 170 s via C3; X4 225 s via C2; X5 143 s via C1 |
+| S2 Dike West | W | x 320..430, y 0..16 | 102 s | Farm 60 s | X2 108 s; X3 116 s via C3; X4 173 s via C3; X5 191 s via C2 |
+| S3 North Woods | W | x 350..460, y 1084..1100 | 71 s | Forester's Hut 30 s | X2 69 s; X3 185 s via C3; X4 206 s via C1; X5 90 s via C1 |
+| S4 NE Woods | E | x 1090..1200, y 1084..1100 | 154 s (O1/C1) | Self-Storage 43 s | X1 190 s via O1/C1; X2 159 s via O1/C1; X3 192 s via deck; X6 246 s via O1/C2 |
+| S5 East Field | E | x 1284..1300, y 690..790 | 161 s (deck/C2) | Gas Station 23 s | X1 212 s via O1/C1; X2 175 s via deck/C2; X3 148 s via U1; X6 222 s via U1/C3 |
+| S6 Dike East | E | x 1030..1130, y 0..16 | 157 s (C3) | Substation 32 s | X1 238 s via C3; X2 169 s via C3; X3 56 s; X6 182 s via C3 |
+| S7 South-West Field | W (16 players only) | x 0..16, y 250..350 | 80 s | Farm 37 s | X2 75 s; X3 150 s via C3; X4 206 s via C3; X5 182 s via C1 |
+| S8 Riverside North | E (16 players only) | x 650..750, y 1084..1100 | 90 s (C1) | Container Park 78 s | X1 127 s via C1; X2 95 s via C1; X3 171 s; X6 199 s via C1 |
 <!-- /AUTO:spawns -->
 
 ### 12 or 16 players?
@@ -596,7 +602,7 @@ Read across the table:
 | Extract | Kind | Condition | For | Point (design m) | From Showhome |
 |---|---|---|---|---|---|
 | X1 Logging Track | always | always open: logging track into the West Woods at the west edge | east spawns | (8, 1005) r 10 | 81 s |
-| X2 Cement Truck | timed | opens at 20:00, one squad: the mixer truck at the West Gate leaves 60 s after the first squad boards (engine noise) | everyone | (264, 628) r 10 | 17 s |
+| X2 Cement Truck | timed | opens at 20:00, one squad: the mixer truck at the street's west end, by the worksite's west fence, leaves 60 s after the first squad boards (engine noise) | everyone | (286, 677) r 10 | 14 s |
 | X3 Sluice Boat | paid | pay, boat comes in 40 s: call post on the sluice-house jetty (east bank); price: open question 6 | everyone | (732, 22) r 10 | 121 s via C3 |
 | X4 Substation Gate | conditional | throw the kiosk breaker: the gate opens 60 s after the breaker is thrown, and an alarm sounds | west spawns | (1290, 185) r 10 | 166 s via C2 |
 | X5 Hard Shoulder | always | always open: hard shoulder in the highway cutting at the north edge, under the Overpass | west spawns | (825, 1079) r 10 | 103 s via C1 |
