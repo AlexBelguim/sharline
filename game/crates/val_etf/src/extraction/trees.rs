@@ -3,8 +3,8 @@
 //!
 //! Every variant has four meshes: LOD0 bark (trunk and limbs), LOD0 leaves (leaf cards built the way the
 //! foliage system builds a hedge's shell, UV'd into its hedge-card sheet), LOD1 (fewer, bigger cards, one atlas) and
-//! IMP (three crossed impostor quads). Near trees draw their leaves with the foliage system's own hedge material, so
-//! they share the hedges' atlas, light wrap, translucency and wind. Each plant spawns one entity per mesh it can ever
+//! IMP (three crossed impostor quads). Near trees draw their leaves with the foliage system's hedge material (its
+//! light wrap, translucency and wind) on their own per-species leaf sheet (`tree_leaves.png`). Each plant spawns one entity per mesh it can ever
 //! show, all sharing the kit's meshes and materials, so Bevy draws each (mesh, material) pair as one instanced batch;
 //! `VisibilityRange` switches between them by distance. Plants in the backdrop past the map's bounds skip the LODs no
 //! player can get near enough to see.
@@ -25,6 +25,9 @@ pub(crate) struct TreeKit {
     gltf: Option<Handle<Gltf>>,
     atlas: Option<Handle<Image>>,
     impostors: Option<Handle<Image>>,
+    /// The trees' own leaf cards (one set per species; the hedge sheet stays for hedges) and their normals.
+    leaves: Option<Handle<Image>>,
+    leaves_normal: Option<Handle<Image>>,
     map: Option<Arc<ExtractionMap>>,
     spawned: bool,
 }
@@ -35,10 +38,16 @@ impl TreeKit {
         self.gltf = Some(server.load(format!("maps/extraction/{}", map.manifest.tree_kit)));
         let atlas = super::load_image(server, "maps/extraction/textures/tree_atlas.png", true);
         let impostors = super::load_image(server, "maps/extraction/textures/tree_impostors.png", true);
+        let leaves = super::load_image(server, "maps/extraction/textures/tree_leaves.png", true);
+        let leaves_normal = super::load_image(server, "maps/extraction/textures/tree_leaves_normal.png", false);
         mips.want(&atlas, Some(0.5));
         mips.want(&impostors, Some(0.5));
+        mips.want(&leaves, Some(0.5));
+        mips.want(&leaves_normal, None);
         self.atlas = Some(atlas);
         self.impostors = Some(impostors);
+        self.leaves = Some(leaves);
+        self.leaves_normal = Some(leaves_normal);
         self.map = Some(map);
         self.spawned = false;
     }
@@ -80,6 +89,7 @@ pub(crate) fn spawn_trees(
     gltf_meshes: Res<Assets<GltfMesh>>,
     foliage: Option<Res<crate::foliage::FoliageAssets>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut foliage_materials: ResMut<Assets<FoliageMaterial>>,
     mut mips: ResMut<MipJobs>,
     view: Res<ViewDistanceData>,
 ) {
@@ -137,7 +147,14 @@ pub(crate) fn spawn_trees(
         ..default()
     });
     mips.materials.extend([bark.clone(), lod1.clone(), impostor.clone()]);
-    let leaves = foliage.hedge.clone();
+    // The near leaves: the foliage system's hedge material (light wrap, translucency, wind) on the trees' own
+    // per-species leaf sheet, painted in final colours.
+    let Some(mut leaf_material) = foliage_materials.get(&foliage.hedge).cloned() else { return };
+    leaf_material.base.base_color = Color::WHITE;
+    leaf_material.base.base_color_texture = kit.leaves.clone();
+    leaf_material.base.normal_map_texture = kit.leaves_normal.clone();
+    let leaves = foliage_materials.add(leaf_material);
+    mips.foliage.push(leaves.clone());
     let lod = &map.species.lod;
     let bounds = map.manifest.play_bounds_design;
     let mut near: Vec<PlantBundle> = Vec::with_capacity(map.plants.len() * 2);

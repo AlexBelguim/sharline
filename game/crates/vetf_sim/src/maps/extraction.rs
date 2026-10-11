@@ -153,6 +153,10 @@ pub struct Lods {
 pub struct TreeCollision {
     pub trunk_r: f32,
     pub trunk_h: f32,
+    /// The trunk where its bark is: `[z0, z1, r, x, y]` pieces up the bole (tree-local design metres: x east,
+    /// y north before the plant's yaw; r to the faces of an octagon). Empty: one `trunk_r` x `trunk_h` octagon.
+    #[serde(default)]
+    pub trunk: Vec<[f32; 5]>,
     pub canopy_r: f32,
     pub canopy_z: [f32; 2],
     pub canopy_phys: String,
@@ -172,6 +176,10 @@ pub struct TreeVariant {
     pub leaves_tris: u32,
     pub lod1_tris: u32,
     pub imp_tris: u32,
+    /// A cover tree (an old oak or beech, trunk 1.2-1.8 m across, placed at fight spots), for the AI and the
+    /// sight-line tools.
+    #[serde(default)]
+    pub cover: bool,
     pub collision: TreeCollision,
 }
 
@@ -371,13 +379,53 @@ fn octagon(x: f32, z: f32, r: f32, y0: f32, y1: f32, kind: BrushKind, look: Look
     Brush { planes, min: Vec3::new(x - r, y0, z - r), max: Vec3::new(x + r, y1, z + r), kind, look, ramp: None }
 }
 
+/// Where a tree-local design point `(lx, ly)` lands in Bevy (x, z) for plant `p` (turned by its yaw about Bevy
+/// +Y, as the game turns its meshes, and scaled).
+pub fn plant_local_to_bevy(p: &Plant, lx: f32, ly: f32) -> (f32, f32) {
+    // tree-local Bevy (x, z) = (lx, -ly); rotated by yaw about +Y: x' = x cos + z sin, z' = -x sin + z cos
+    let (s, c) = p.yaw_deg.to_radians().sin_cos();
+    let (bx, bz) = (lx * p.scale, -ly * p.scale);
+    (p.pos[0] + bx * c + bz * s, -p.pos[1] - bx * s + bz * c)
+}
+
+/// The octagons of a tree's trunk (solid wood: blocks bullets and players where the bark is), in Bevy space.
+pub fn trunk_brushes(v: &TreeVariant, p: &Plant) -> Vec<Brush> {
+    let c = &v.collision;
+    let base = p.pos[2];
+    if !c.trunk.is_empty() {
+        return c
+            .trunk
+            .iter()
+            .enumerate()
+            .map(|(k, &[z0, z1, r, lx, ly])| {
+                let (x, z) = plant_local_to_bevy(p, lx, ly);
+                // the foot reaches into the ground, so slopes leave no gap under it
+                let y0 = if k == 0 { base - 0.4 } else { base + z0 * p.scale };
+                octagon(x, z, (r * p.scale).max(0.08), y0, base + z1 * p.scale, BrushKind::Solid, Look::Floor)
+            })
+            .collect();
+    }
+    if c.trunk_r > 0.0 {
+        let r = (c.trunk_r * p.scale).max(0.08);
+        return vec![octagon(
+            p.pos[0],
+            -p.pos[1],
+            r,
+            base - 0.4,
+            base + c.trunk_h * p.scale,
+            BrushKind::Solid,
+            Look::Floor,
+        )];
+    }
+    Vec::new()
+}
+
 /// A tree's trunk (solid wood) and canopy (bullets and sight only), or a shrub's leaf volume.
 fn plant_brushes(v: &TreeVariant, p: &Plant, world: &mut CollisionWorld) {
     let c = &v.collision;
     let (x, z, base) = (p.pos[0], -p.pos[1], p.pos[2]);
-    if c.trunk_r > 0.0 {
-        let r = (c.trunk_r * p.scale).max(0.08);
-        world.push(octagon(x, z, r, base - 0.4, base + c.trunk_h * p.scale, BrushKind::Solid, Look::Floor));
+    for b in trunk_brushes(v, p) {
+        world.push(b);
     }
     let r = c.canopy_r * p.scale;
     let (lo, hi) = (base + c.canopy_z[0] * p.scale, base + c.canopy_z[1] * p.scale);

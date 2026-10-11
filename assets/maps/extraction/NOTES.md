@@ -53,9 +53,22 @@ step 5 rewrites it, so copy edits back first.
 
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
-Eleven variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
-poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn and hazel.
-LOD0 is bark plus leaf cards (3.6-23.7k triangles; the oaks are the heaviest), LOD1 0.3-3.4k, the impostor 12.
+Thirteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
+poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn, hazel, and
+two **cover trees**: a veteran oak and a beech. LOD0 is bark plus leaf cards (3.6-23.7k triangles; the cover trees
+38-43k, but there are only 149 of them), LOD1 0.3-6k, the impostor 12.
+
+**Leaves per species** (`src/paint_leaves.py` paints `tree_leaves.png`, 4 x 4 cells, with its normal map): lobed
+dark oak leaves, small yellow-green triangular birch leaves on hanging twigs, rounded poplar leaves with silvery
+undersides, pine needle tufts, apple leaves (one cell with apples and late blossom), small lobed hawthorn leaves
+with haws, round toothed hazel leaves; the beech borrows the apple's ovate leaves, darker. Same painted style as
+the hedge cards (a dark inner mass, lighter leaves on top, lit from the top left). Each variant picks its `cells`.
+The hedge sheet stays for hedges and bushes. The tree atlas's leaf quadrant (LOD1) is a copy of this sheet.
+
+**Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with buttress
+roots and a low first fork. `build_map_data.py` places 149 where fights happen (a few metres inside forest edges,
+about one per 40-80 m in the woods, hedgerow corners and ends, along the roads near the POIs; at least 35 m apart,
+clearing the plants within 7 m). `species.json` marks them `cover: true` for the AI and sight-line tools.
 
 **Branches: space colonization** (Runions et al. 2007). Attraction points fill the species' crown envelope (a
 lobed dome for the oak, a column for the poplar, an oval for the birch, flat tiers at the whorls for the pine, a
@@ -87,8 +100,11 @@ lights the far trees as it lights the near ones; pinholes in the alpha are close
 colour is filled (push-pull), because the game's mip chain averages colour without weighting by alpha. Face
 normals are mostly up, so the three planes light alike.
 
-Collision per tree (made by the simulation from `trees/species.json`): an octagonal trunk (wood, solid) and an
-octagonal canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume.
+Collision per tree (made by the simulation from `trees/species.json`): the trunk where its bark is, as octagonal
+pieces up the bole to the first big fork (`collision.trunk`: each as wide as the bark in it and centred on it, so a
+leaning trunk is followed; finer near the root flare; solid wood: stops bullets and players), and an octagonal
+canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume. A sim test
+shoots and walks into cover and ordinary trunks and checks both stop at the bark.
 
 ## Crop rows with the game's instanced grass
 
@@ -118,9 +134,10 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
 - Static kit: 415 meshes merged per 128 m chunk and material, 71.7k triangles.
-- Trees: 11,304 plants as 39,277 entities (bark, leaves, LOD1, impostor) but 44 (mesh, material) pairs, so Bevy
-  draws them as about 44 instanced batches (plus shadows). Tree triangles drawn: about 0.41M from the map centre,
-  about 1.30M in the North Woods (all directions; LOD0 to 40 m, LOD1 to 140 m, a third of it in view).
+- Trees: 11,165 plants (149 of them cover trees) as about 38,900 entities (bark, leaves, LOD1, impostor) but 52
+  (mesh, material) pairs, so Bevy draws them as about 52 instanced batches (plus shadows). Tree triangles drawn:
+  about 0.42M from the map centre, about 1.35M in the North Woods (all directions; LOD0 to 40 m, LOD1 to 140 m, a
+  third of it in view).
 - Collision: the height field (1.97M samples, 3.9 MB), 2,135 kit volumes, the Showhome v3 volumes, a trunk and a
   canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
