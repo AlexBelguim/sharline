@@ -1,0 +1,131 @@
+{
+ "1": {
+  "props": 38,
+  "unique_props": 17,
+  "prop_tris": 69303,
+  "proc_tris": 2500,
+  "tree_tris": 132775,
+  "total_lod0": 204578,
+  "draws": 36,
+  "textures": "beehive prop (request)"
+ },
+ "2": {
+  "props": 24,
+  "unique_props": 11,
+  "prop_tris": 54759,
+  "proc_tris": 14000,
+  "tree_tris": 0,
+  "total_lod0": 68759,
+  "draws": 28,
+  "textures": "none (plant families: PSteel, PRoofSheet, PConcrete, PYard)"
+ },
+ "3": {
+  "props": 17,
+  "unique_props": 11,
+  "prop_tris": 33219,
+  "proc_tris": 26000,
+  "tree_tris": 63732,
+  "total_lod0": 122951,
+  "draws": 30,
+  "textures": "brick farmhouse trims (from the farm's art pass)"
+ },
+ "4": {
+  "props": 32,
+  "unique_props": 20,
+  "prop_tris": 47506,
+  "proc_tris": 1500,
+  "tree_tris": 0,
+  "total_lod0": 49006,
+  "draws": 41,
+  "textures": "none"
+ },
+ "5": {
+  "props": 20,
+  "unique_props": 10,
+  "prop_tris": 40415,
+  "proc_tris": 14000,
+  "tree_tris": 0,
+  "total_lod0": 54415,
+  "draws": 24,
+  "textures": "polytunnel film (torn, alpha mask) 1k"
+ },
+ "6": {
+  "props": 11,
+  "unique_props": 8,
+  "prop_tris": 56594,
+  "proc_tris": 9000,
+  "tree_tris": 0,
+  "total_lod0": 65594,
+  "draws": 19,
+  "textures": "none (palisade from the plant)"
+ },
+ "7": {
+  "props": 18,
+  "unique_props": 12,
+  "prop_tris": 52127,
+  "proc_tris": 1000,
+  "tree_tris": 0,
+  "total_lod0": 53127,
+  "draws": 25,
+  "textures": "none (a clearing removes about 40 forest plants)"
+ },
+ "8": {
+  "props": 9,
+  "unique_props": 7,
+  "prop_tris": 30171,
+  "proc_tris": 2000,
+  "tree_tris": 0,
+  "total_lod0": 32171,
+  "draws": 16,
+  "textures": "none"
+ },
+ "M": {
+  "props": 22,
+  "unique_props": 9,
+  "prop_tris": 75915,
+  "proc_tris": 6000,
+  "tree_tris": 285140,
+  "total_lod0": 367055,
+  "draws": 20,
+  "textures": "pollard-willow tree variant (tree kit)"
+ },
+ "culdesac_A": {
+  "homes": 7,
+  "enterable": 3,
+  "home_tris": 240000,
+  "furniture_tris": 153000,
+  "car_tris": 72000,
+  "sales_tris": 33104,
+  "garden_tris": 34000,
+  "street_tris": 11872,
+  "ground_tris": 15000,
+  "total_lod0": 558976,
+  "draws": 100
+ },
+ "culdesac_B": {
+  "homes": 7,
+  "enterable": 3,
+  "home_tris": 240000,
+  "furniture_tris": 153000,
+  "car_tris": 84000,
+  "sales_tris": 33104,
+  "garden_tris": 34000,
+  "street_tris": 11872,
+  "ground_tris": 15000,
+  "total_lod0": 570976,
+  "draws": 100
+ },
+ "culdesac_C": {
+  "homes": 6,
+  "enterable": 3,
+  "home_tris": 228000,
+  "furniture_tris": 153000,
+  "car_tris": 60000,
+  "sales_tris": 33104,
+  "garden_tris": 34000,
+  "street_tris": 11872,
+  "ground_tris": 15000,
+  "total_lod0": 534976,
+  "draws": 100
+ }
+}
