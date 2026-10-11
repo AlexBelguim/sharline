@@ -1,1 +1,0 @@
-Original reusable prop for the Showhome v3 extension (worksite and residential row). Rebuild with extension/build_ext_props.py. Metres, Z-up, ground-centre pivot, front -Y. Extension painted texture families (extension/textures) and the v2 library; convex collision, UVs, phys extras and LOD1.
