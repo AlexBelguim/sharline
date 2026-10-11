@@ -36,6 +36,9 @@ One home design, authored in a home frame (u = garden facade 0 to driveway facad
 ## Ownership and files
 
 - kit/houses.glb and kit/ground.glb: fixed architecture/terrain, UVs, per-material meshes and physical material extras.
+  The soil pad round the core's hedges (x 290..450, y 600..671 outside the core) is its own mesh, `SH3_FarField_soil`
+  (build_core.py; `split_far_field.py` patches an existing GLB): the extraction map hides it like the extension's
+  `EXT_FarField_*` backdrop, so its terrain and the estate's gardens are the ground there (estate V2).
 - collision.json: fixed convex collision only, world design axes, inside dot(n,p)<=d.
 - kit/ground_steps.json: kerbs and decks included in collision.json; do not add them twice.
 - kit/foliage.json: volumes for the game's bushes/hedges; FOL meshes are preview silhouettes, not final leaves.
