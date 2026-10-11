@@ -3264,6 +3264,416 @@ def build_palisade_fence_panel():
     colbox("Pales", (x0 + .05, .05, 0), (-x0, .12, H), "metal_heavy")
 
 
+# ============================================================================================== batch 10: container park
+def park_mats():
+    plant_mats()
+    addmat("bank_green", "BankGreen", "plastic", "truck_paint_white", (.20, .34, .24), rough=.5)
+    addmat("bank_teal", "BankTeal", "sheet_metal", "truck_paint_white", (.20, .40, .42), rough=.5)
+    addmat("shard_green", "GlassShardGreen", "glass", None, (.20, .40, .25), rough=.15, alpha=.6)
+    addmat("rubble", "Rubble", "concrete", "concrete_smooth", (.70, .66, .60), rough=.95)
+    addmat("green_waste", "GreenWaste", "soil", "grass_lawn_dry", (.55, .62, .38), rough=.95)
+    addmat("cloth_red", "ClothRed", "fabric", None, (.45, .14, .12), rough=.9)
+    addmat("cloth_blue", "ClothBlue", "fabric", None, (.18, .26, .42), rough=.9)
+    addmat("crt_grey", "CrtGrey", "plastic", None, (.62, .60, .55), rough=.5)
+    addmat("hut_panel", "HutPanel", "cladding", "truck_paint_white", (.72, .70, .62), rough=.6)
+
+
+def rolloff_skip(colour, fill=None, seed=0):
+    """A 6 x 2.5 m roll-off skip (rim at 2.4 m): channel skids, a floor, walls with outside posts, a box top rail, a
+    sloped front with the hook frame, rear barn doors with locking bars; optionally filled to 1.6 m with `fill`."""
+    L, W, H = 6.0, 2.5, 2.4
+    hl, hw = L / 2, W / 2
+    t = .04
+    z0 = .25
+    for y in (-.6, .6):
+        box("Skid", (-hl, y - .08, 0), (hl, y + .08, z0), "graphite", .006)
+    cyl("Roller", .12, 2.0, (hl - .2, 0, .12), "steel", "Y", 12)
+    box("Floor", (-hl + .5, -hw + t, z0), (hl, hw - t, z0 + t), colour, .004)
+    colbox("Floor", (-hl + .5, -hw, 0), (hl, hw, z0 + t), "sheet_metal")
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hw, sy * (hw - t)))
+        prism("Side_Wall", [(-hl + .5, z0), (hl, z0), (hl, H), (-hl, H)], "Y", ya, yb, colour)
+        C.col_mesh("Side_Wall", [(x, ya, z) for x, z in ((-hl + .5, z0), (hl, z0), (hl, H), (-hl, H))] +
+                   [(x, yb, z) for x, z in ((-hl + .5, z0), (hl, z0), (hl, H), (-hl, H))], BOX_FACES, "sheet_metal").parent = RB.R
+        for k in range(6):
+            x = -hl + 1.0 + k * .95
+            yp = sy * (hw + .04)
+            box("Wall_Post", (x - .05, min(yp, sy * hw), z0), (x + .05, max(yp, sy * hw), H - .05), colour, .006)
+        tube("Top_Rail", (-hl + .2, sy * (hw + .02), H), (hl, sy * (hw + .02), H), .06, colour, 6)
+    # sloped front end (-X) and the hook frame
+    slope = math.atan2(.5, H - z0)
+    m = Matrix.Translation((-hl + .25 + t / 2, 0, (z0 + H) / 2)) @ Matrix.Rotation(-slope, 4, "Y")
+    obox("Front_Wall", (t, W - .02, math.hypot(.5, H - z0)), m, colour, .004, "sheet_metal")
+    for y in (-.4, .4):
+        bar("Hook_Frame", (-hl + .5, y, z0), (-hl - .05, y * .3, H + .35), .1, colour)
+    tube("Hook_Bar", (-hl - .05, -.15, H + .35), (-hl - .05, .15, H + .35), .04, "steel", 8)
+    # rear barn doors (+X)
+    for sy in (-1, 1):
+        box("Rear_Door", (hl, min(0, sy * hw), z0), (hl + t, max(0, sy * hw), H - .02), colour, .006)
+        for z in (z0 + .4, H - .4):
+            box("Door_Hinge", (hl, sy * hw - .03, z), (hl + .06, sy * hw + .03, z + .1), "steel", .004)
+        tube("Lock_Bar", (hl + .055, sy * .15, z0 + .1), (hl + .055, sy * .15, H - .1), .02, "steel", 6)
+    colbox("Rear_Door", (hl, -hw, z0), (hl + t, hw, H), "sheet_metal")
+    if fill:
+        fill(L, W, H, z0, hw, seed)
+
+
+def _fill_mound(mat, top, hw, L, seed):
+    blob("Fill", (.2, 0, top - .55), (L - 1.0, 2 * hw - .12, 1.1), mat, seed, floor=top - .56, rough=.06)
+    box("Fill_Base", (-L / 2 + .55, -hw + .045, .29), (L / 2 - .02, hw - .045, top - .55), mat, .0)
+    colbox("Fill", (-L / 2 + .7, -hw + .06, 0), (L / 2 - .1, hw - .06, top - .1), "soil")
+
+
+def fill_z(x, y, top, hw, L):
+    """The fill mound's surface height at (x, y) (the ellipsoid _fill_mound makes)."""
+    rx, ry, rz = (L - 1.0) / 2, hw - .06, .55
+    q = 1 - ((x - .2) / rx) ** 2 - (y / ry) ** 2
+    return top - .55 + rz * math.sqrt(max(q, 0.0))
+
+
+def fill_rubble(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 2.05
+    _fill_mound("rubble", top, hw, L, seed)
+    for k in range(14):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .4, hw - .4)
+        obox("Rubble_Chunk", (rng.uniform(.2, .5), rng.uniform(.15, .4), rng.uniform(.1, .25)),
+             at((x, y, fill_z(x, y, top, hw, L) - .02), rng.uniform(0, 180), rng.uniform(-25, 25), rng.uniform(-25, 25)),
+             rng.choice(("block_grey", "rubble", "concrete")), .02)
+    for k in range(3):
+        xa, ya, xb, yb = rng.uniform(-2, 0), rng.uniform(-.7, .7), rng.uniform(.5, 2.3), rng.uniform(-.7, .7)
+        tube("Rebar", (xa, ya, fill_z(xa, ya, top, hw, L) - .02), (xb, yb, fill_z(xb, yb, top, hw, L) + .2), .012, "rust", 5)
+
+
+def fill_wood(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 1.95
+    _fill_mound("wood", top, hw, L, seed)
+    for k in range(18):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .45, hw - .45)
+        obox("Plank", (rng.uniform(.8, 1.6), rng.uniform(.1, .2), .025),
+             at((x, y, fill_z(x, y, top, hw, L) - .005), rng.uniform(0, 180), rng.uniform(-10, 10), rng.uniform(-10, 10)),
+             rng.choice(("wood", "rawwood", "pine", "darkwood")), .004)
+    obox("Pallet_Broken", (1.2, .8, .14), at((-.8, .3, fill_z(-.8, .3, top, hw, L) - .02), 25, 0, 12), "wood", .006)
+
+
+def fill_green(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 2.1
+    _fill_mound("green_waste", top, hw, L, seed)
+    for k in range(10):
+        x, y = rng.uniform(-2.0, 2.2), rng.uniform(-hw + .4, hw - .4)
+        p = Vector((x, y, fill_z(x, y, top, hw, L) - .03))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(.0, .5))).normalized() * rng.uniform(.4, .9)
+        tube("Branch", tuple(p - d * .3), tuple(p + d), rng.uniform(.02, .05), "log_wood", 5)
+
+
+def fill_metal(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 1.95
+    _fill_mound("scrap_mound" if "scrap_mound" in BL.M else "rust", top, hw, L, seed)
+    for k in range(12):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .45, hw - .45)
+        obox("Scrap_Sheet", (rng.uniform(.5, 1.0), rng.uniform(.3, .6), .012),
+             at((x, y, fill_z(x, y, top, hw, L) - .01), rng.uniform(0, 180), rng.uniform(-20, 20), rng.uniform(-20, 20)),
+             rng.choice(("rust", "drum_rust", "steel", "drum_blue")), .003)
+    for k in range(6):
+        x, y = rng.uniform(-2, 2.2), rng.uniform(-.7, .7)
+        p = Vector((x, y, fill_z(x, y, top, hw, L)))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-.2, .3))).normalized() * rng.uniform(.4, .9)
+        tube("Scrap_Pipe", tuple(p - d), tuple(p + d), rng.uniform(.02, .05), rng.choice(("steel", "rust", "galv")), 6)
+    drum(at((1.5, -.3, fill_z(1.5, -.3, top, hw, L) + .1), 0, 0, 80) @ Matrix.Translation((0, 0, -.44)), "drum_rust", False)
+
+
+def build_rolloff_skip():
+    """An empty 6 m roll-off skip (new; the container park's deck ring): yellow, skids and rear rollers, ribbed walls,
+    a sloped front with its hook frame, rear barn doors with locking bars; rubble dust on the floor."""
+    park_mats()
+    rolloff_skip("skip_yellow")
+    lathe("Dust", [(0, .29), (1.0, .29), (.5, .33), (0, .34)], "rubble", 12).data.transform(Matrix.Translation((.5, 0, 0)))
+
+
+def build_rolloff_skip_rubble():
+    """The roll-off skip, rust-brown, filled with broken blocks, concrete chunks and rebar (new)."""
+    park_mats()
+    rolloff_skip("drum_rust", fill_rubble, 1)
+
+
+def build_rolloff_skip_wood():
+    """The roll-off skip, faded blue, filled with planks and a broken pallet (new)."""
+    park_mats()
+    rolloff_skip("drum_blue", fill_wood, 2)
+
+
+def build_rolloff_skip_green():
+    """The roll-off skip, green, filled with green waste, branches and leaves (new)."""
+    park_mats()
+    rolloff_skip("skip_green", fill_green, 3)
+
+
+def build_rolloff_skip_metal():
+    """The roll-off skip, slate grey, filled with scrap sheets, pipes and a drum (new)."""
+    park_mats()
+    addmat("scrap_mound", "ScrapMound", "metal_heavy", None, (.17, .11, .07), rough=.85)
+    rolloff_skip("st_slate", fill_metal, 4)
+
+
+def build_bottle_bank():
+    """A bottle bank igloo (new): a faded green dome with three round apertures and rubber flaps, a lifting knob on
+    top, glass shards scattered round its foot."""
+    park_mats()
+    prof = [(0, 0), (.75, 0), (.76, .05), (.74, .6), (.66, 1.0), (.5, 1.3), (.28, 1.5), (0, 1.56)]
+    lathe("Igloo", prof, "bank_green", 24)
+    for k in range(3):
+        a = math.radians(-90 + (k - 1) * 70)
+        x, y = .6 * math.cos(a), .6 * math.sin(a)
+        m = Matrix.Translation((x, y, 1.1)) @ Matrix.Rotation(a - math.pi / 2, 4, "Z") @ Matrix.Rotation(math.radians(30), 4, "X")
+        sweep("Aperture_Rim", [tuple(m @ Vector((.1 * math.cos(2 * math.pi * j / 12), 0, .1 * math.sin(2 * math.pi * j / 12))))
+                                for j in range(12)], .02, "rubber", 5, closed=True, caps=False)
+        ob = cyl("Aperture_Flap", .09, .01, (0, 0, 0), "rubber", "Y", 12)
+        ob.data.transform(m)
+    lathe("Lift_Knob", [(0, 1.54), (.06, 1.54), (.06, 1.68), (.14, 1.72), (.12, 1.76), (0, 1.77)], "steel", 12)
+    rng = random.Random(101)
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(.8, 1.1)
+        obox("Glass_Shard", (rng.uniform(.03, .07), rng.uniform(.02, .05), .004), at((r * math.cos(a), r * math.sin(a), .0025 + k * .0003),
+                                                                                      rng.uniform(0, 180)), "shard_green", .0)
+    for (r0, z0), (r1, z1) in zip(prof[1:-1], prof[2:]):
+        if z1 > z0:
+            RB.frustum_col("Igloo", 0, 0, r0, z0, max(r1, .05), z1, "plastic", 12)
+
+
+def build_textile_bank():
+    """A clothes bank (new): a teal steel cabinet with a sloped roof, a hopper chute hanging open at the front, a
+    padlocked service door at the back, clothes bags and a jumper spilled at its foot."""
+    park_mats()
+    W, D, H = 1.2, 1.0, 1.75
+    hw, hd = W / 2, D / 2
+    box("Body", (-hw, -hd, .08), (hw, hd, H), "bank_teal", .01, col="sheet_metal")
+    prism("Roof", [(-hd - .05, H), (hd + .05, H), (hd + .05, H + .1), (-hd - .05, H + .25)], "X", -hw - .05, hw + .05, "bank_teal")
+    for x in (-hw + .1, hw - .1):
+        box("Foot", (x - .06, -hd + .06, 0), (x + .06, hd - .06, .08), "graphite", .004)
+    box("Chute_Frame", (-.35, -hd - .02, 1.05), (.35, -hd, 1.5), "graphite", .004)
+    m = Matrix.Translation((0, -hd - .02, 1.1)) @ Matrix.Rotation(math.radians(55), 4, "X")
+    obox("Chute", (.66, .03, .4), m @ Matrix.Translation((0, 0, .2)), "bank_teal", .006)
+    obox("Chute_Handle", (.3, .04, .04), m @ Matrix.Translation((0, -.04, .38)), "steel", .006)
+    box("Service_Door", (-.4, hd, .3), (.4, hd + .015, 1.4), "bank_teal", .004)
+    box("Padlock", (.32, hd + .015, .8), (.38, hd + .04, .88), "steel", .004)
+    bin_bag((-.3, -.85, .14), (.5, .44, .28), "bag_grey", 103)
+    bin_bag((.35, -.9, .12), (.46, .4, .24), "bag_black", 104, split=True)
+    blob("Jumper", (-.05, -1.25, .03), (.5, .4, .07), "cloth_red", 105, rough=.15)
+    blob("Jumper", (.5, -1.3, .025), (.4, .35, .06), "cloth_blue", 106, rough=.15)
+
+
+def mesh_panel(x0, x1, z0, z1, y, pitch=.15, r=.006, axis="X"):
+    """A welded mesh panel of thin bars in a plane (along X at y, or along Y at x when axis is 'Y')."""
+    def P(u, z):
+        return (u, y, z) if axis == "X" else (y, u, z)
+    edges = []
+    u = x0
+    while u <= x1 + 1e-6:
+        edges.append((P(u, z0), P(u, z1)))
+        u += pitch
+    z = z0
+    while z <= z1 + 1e-6:
+        edges.append((P(x0, z), P(x1, z)))
+        z += pitch
+    R2.struts("Mesh", edges, r, "galv", 4)
+
+
+def build_hazmat_cage():
+    """The hazardous-waste cage by the gate (new): a galvanised frame with welded mesh sides and a roof, its gate
+    swung open; inside drums, gas bottles, paint tins and black bags."""
+    park_mats()
+    W, D, H = 2.0, 1.2, 2.0
+    hw, hd = W / 2, D / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - .03, sy * hd - .03, 0), (sx * hw + .03, sy * hd + .03, H), "galv", .004)
+    for z in (.05, H - .03):
+        for sy in (-1, 1):
+            box("Cage_Rail", (-hw, sy * hd - .02, z - .02), (hw, sy * hd + .02, z + .02), "galv", .003)
+        for sx in (-1, 1):
+            box("Cage_Rail", (sx * hw - .02, -hd, z - .02), (sx * hw + .02, hd, z + .02), "galv", .003)
+    mesh_panel(-hw, hw, .05, H - .03, hd)
+    mesh_panel(-hd, hd, .05, H - .03, -hw, axis="Y")
+    mesh_panel(-hd, hd, .05, H - .03, hw, axis="Y")
+    box("Roof", (-hw - .05, -hd - .05, H), (hw + .05, hd + .05, H + .03), "galv", .006)
+    # the gate (front, -Y), swung open 100 deg on its left post
+    gm = Matrix.Translation((-hw, -hd, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z")
+    edges = []
+    for k in range(int(W / .15) + 1):
+        u = min(k * .15, W - .02)
+        edges.append(((u, 0, .08), (u, 0, H - .06)))
+    for k in range(int((H - .14) / .15) + 1):
+        z = .08 + k * .15
+        edges.append(((0, 0, z), (W - .02, 0, z)))
+    edges = [(tuple(gm @ Vector(a)), tuple(gm @ Vector(b))) for a, b in edges]
+    R2.struts("Gate_Mesh", edges, .006, "galv", 4)
+    for z in (.3, H - .3):
+        cyl("Gate_Hinge", .02, .1, (-hw, -hd, z), "steel", "Z", 8)
+    obox("Gate_Frame", (W - .02, .03, .04), gm @ Matrix.Translation(((W - .02) / 2, 0, H - .06)), "galv", .004)
+    obox("Gate_Frame", (W - .02, .03, .04), gm @ Matrix.Translation(((W - .02) / 2, 0, .08)), "galv", .004)
+    obox("Gate_Frame", (.04, .03, H - .14), gm @ Matrix.Translation((W - .04, 0, H / 2)), "galv", .004)
+    C.col_mesh("Gate", RB.box_corners((W, .05, H), gm @ Matrix.Translation((W / 2, 0, H / 2))), BOX_FACES, "metal_heavy").parent = RB.R
+    # contents
+    drum(at((-.55, .2, 0), 10), "drum_blue")
+    drum(at((.05, .25, 0), 40), "jerry_red")
+    for k, (x, y) in enumerate(((.55, .3), (.7, .05), (.45, .05))):
+        lathe("Gas_Bottle", [(0, 0), (.13, 0), (.13, .7), (.08, .82), (.03, .85), (.03, .9), (0, .9)], ("st_ochre", "led_teal", "st_slate")[k],
+              12, centre=(x, y))
+    for k in range(4):
+        lathe("Paint_Tin", [(0, 0), (.09, 0), (.09, .2), (0, .2)], ("bone", "st_clay", "board_paper", "st_slate")[k], 10,
+              centre=(-.7 + k * .2, -.35))
+    bin_bag((.1, -.25, .15), (.5, .4, .3), "bag_black", 107)
+    colbox("Cage_Back", (-hw, hd - .03, 0), (hw, hd + .03, H), "metal_heavy")
+    colbox("Cage_End", (-hw - .03, -hd, 0), (-hw + .03, hd, H), "metal_heavy")
+    colbox("Cage_End", (hw - .03, -hd, 0), (hw + .03, hd, H), "metal_heavy")
+    colbox("Roof", (-hw - .05, -hd - .05, H), (hw + .05, hd + .05, H + .03), "metal_heavy")
+
+
+def crt_monitor(m):
+    obox("Crt_Front", (.4, .06, .34), m @ Matrix.Translation((0, 0, .17)), "crt_grey", .01)
+    obox("Crt_Screen", (.32, .004, .25), m @ Matrix.Translation((0, -.031, .18)), "screen", .0)
+    lathe("Crt_Back", [(.2, 0), (.08, .32), (0, .32)], "crt_grey", 4).data.transform(
+        m @ Matrix.Translation((0, .03, .17)) @ Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Rotation(math.radians(45), 4, "Z"))
+
+
+def build_ewaste_cage():
+    """A roll cage of e-waste (pc_case, lootable): mesh sides on castors stacked with old PC towers, CRT monitors and
+    keyboards, cables hanging out; its front gate ajar on the left hinge (OPEN_DOOR_0), LOOT_SLOT_0-1 on the shelves."""
+    park_mats()
+    W, D, H = .8, .7, 1.75
+    hw, hd = W / 2, D / 2
+    zb = .16
+    box("Base", (-hw, -hd, zb - .04), (hw, hd, zb), "galv", .004, col="metal_heavy")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("Castor", .06, .04, (sx * (hw - .08), sy * (hd - .08), .06), "tyre", "X", 10)
+            box("Castor_Fork", (sx * (hw - .08) - .03, sy * (hd - .08) - .01, .06), (sx * (hw - .08) + .03, sy * (hd - .08) + .01, zb - .04),
+                "steel", .0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - .015, sy * hd - .015, zb), (sx * hw + .015, sy * hd + .015, H), "galv", .003)
+    mesh_panel(-hw, hw, zb, H, hd)
+    mesh_panel(-hd, hd, zb, H, -hw, axis="Y")
+    mesh_panel(-hd, hd, zb, H, hw, axis="Y")
+    box("Shelf", (-hw + .015, -hd + .015, zb + .75), (hw - .015, hd - .015, zb + .77), "galv", .0)
+    colbox("Cage_Back", (-hw, hd - .02, zb), (hw, hd + .02, H), "metal_heavy")
+    for sx in (-1, 1):
+        colbox("Cage_Side", (sx * hw - .02, -hd, zb), (sx * hw + .02, hd, H), "metal_heavy")
+    colbox("Shelf", (-hw, -hd, zb + .75), (hw, hd, zb + .77), "metal_heavy")
+    # contents
+    for k, x in enumerate((-.25, -.02)):
+        box("Pc_Tower", (x - .09, -.2, zb), (x + .09, .22, zb + .42), "crt_grey" if k else "rack_black", .006)
+        box("Pc_Bay", (x - .07, -.205, zb + .32), (x + .07, -.2, zb + .37), "graphite", .0)
+    crt_monitor(at((.2, .05, zb), -15))
+    crt_monitor(at((-.15, .05, zb + .77), 10))
+    obox("Keyboard_Old", (.44, .15, .03), at((.15, -.1, zb + .785), 25), "crt_grey", .006)
+    sweep("Cable_Hang", [(.1, -.1, zb + .8), (.2, -hd + .05, zb + .7), (.25, -hd - .05, zb + .4)], .006, "cable", 5)
+    sweep("Cable_Hang", [(-.3, .1, zb + .4), (-.36, -hd + .02, zb + .3), (-.34, -hd - .06, zb + .1)], .006, "cable", 5)
+    slot((0, -.15, zb + .45), 0)
+    slot((.15, -.1, zb + .8), 1)
+    # the gate, hinged on the left front post
+    edges = []
+    gx0, gx1 = -hw + .02, hw - .02
+    for k in range(int((gx1 - gx0) / .15) + 1):
+        u = gx0 + k * .15
+        edges.append(((u, -hd, zb + .02), (u, -hd, H - .02)))
+    for k in range(int((H - zb) / .15) + 1):
+        z = zb + .02 + k * .15
+        edges.append(((gx0, -hd, z), (gx1, -hd, z)))
+    gate = R2.struts("Gate_Mesh", edges, .006, "galv", 4)
+    frame = [box("Gate_Frame", (gx0, -hd - .012, zb + .01), (gx1, -hd + .012, zb + .035), "galv", .0),
+             box("Gate_Frame", (gx0, -hd - .012, H - .035), (gx1, -hd + .012, H - .01), "galv", .0),
+             box("Gate_Frame", (gx1 - .025, -hd - .012, zb + .01), (gx1, -hd + .012, H - .01), "galv", .0),
+             box("Gate_Latch", (gx1 - .06, -hd - .04, H * .55), (gx1 - .02, -hd - .012, H * .55 + .05), "steel", .002)]
+    col = colbox("Gate", (gx0, -hd - .04, zb), (gx1, -hd + .012, H), "metal_heavy")
+    door([gate] + frame, (gx0, -hd, 0), [col], ajar=12, n=0, left=True)
+
+
+def build_guard_hut():
+    """The gate guard hut (new, a small building, enterable): a 2.4 x 2.0 m prefab cabin on a concrete base, cream
+    panels, a flat roof with an overhang, windows on three sides (one pane broken), a door standing open, a desk
+    shelf under the front window, a stool, a wall heater; collision walls, floor and roof."""
+    park_mats()
+    W, D, H = 2.4, 2.0, 2.5
+    hw, hd = W / 2, D / 2
+    t = .06
+    zf = .15
+    box("Base", (-hw - .05, -hd - .05, 0), (hw + .05, hd + .05, zf), "concrete", .02, col="concrete")
+    box("Floor", (-hw + t, -hd + t, zf), (hw - t, hd - t, zf + .02), "st_slate", .0)
+    # walls with openings: front (-Y) a window, the door on +X, windows on -X and the back
+    wz0, wz1 = zf + 1.0, zf + 2.0
+    door_y0, door_y1 = -.6, .25
+    walls = [
+        ("F", (-hw, -hd, zf), (hw, -hd + t, wz0)), ("F", (-hw, -hd, wz1), (hw, -hd + t, zf + H)),
+        ("F", (-hw, -hd, wz0), (-hw + .3, -hd + t, wz1)), ("F", (hw - .3, -hd, wz0), (hw, -hd + t, wz1)),
+        ("B", (-hw, hd - t, zf), (hw, hd, wz0)), ("B", (-hw, hd - t, wz1), (hw, hd, zf + H)),
+        ("B", (-hw, hd - t, wz0), (-.4, hd, wz1)), ("B", (.4, hd - t, wz0), (hw, hd, wz1)),
+        ("L", (-hw, -hd + t, zf), (-hw + t, hd - t, wz0)), ("L", (-hw, -hd + t, wz1), (-hw + t, hd - t, zf + H)),
+        ("L", (-hw, -hd + t, wz0), (-hw + t, -.4, wz1)), ("L", (-hw, .4, wz0), (-hw + t, hd - t, wz1)),
+        ("R", (hw - t, -hd + t, zf), (hw, door_y0, zf + H)), ("R", (hw - t, door_y1, zf), (hw, hd - t, zf + H)),
+        ("R", (hw - t, door_y0, zf + 2.05), (hw, door_y1, zf + H)),
+    ]
+    for _, lo, hi in walls:
+        box("Wall", lo, hi, "hut_panel", .004, col="cladding")
+    for x in (-hw + .6, 0, hw - .6):
+        box("Panel_Seam", (x - .004, -hd - .003, zf), (x + .004, -hd, zf + H), "graphite", .0)
+    # glazing: front pane broken
+    prism("Pane_Shard", [(-hw + .3, wz0), (0, wz0), (-.4, wz0 + .5), (-hw + .3, wz0 + .7)], "Y", -hd + .025, -hd + .035, "glass")
+    box("Pane", (.05, -hd + .025, wz0), (hw - .3, -hd + .035, wz1), "glass", .0)
+    box("Mullion", (0, -hd, wz0), (.05, -hd + t, wz1), "hut_panel", .002)
+    box("Pane", (-.4, hd - .035, wz0), (.4, hd - .025, wz1), "glass", .0)
+    box("Pane", (-hw + .025, -.4, wz0), (-hw + .035, .4, wz1), "glass", .0)
+    # roof
+    box("Roof", (-hw - .2, -hd - .2, zf + H), (hw + .2, hd + .2, zf + H + .12), "membrane", .01, col="cladding")
+    box("Fascia", (-hw - .2, -hd - .21, zf + H), (hw + .2, -hd - .19, zf + H + .14), "st_clay", .004)
+    # the door, standing open outward on its hinge at the +X wall
+    dm = Matrix.Translation((hw, door_y0, 0)) @ Matrix.Rotation(math.radians(-95), 4, "Z")
+    obox("Door", (.04, door_y1 - door_y0 - .02, 2.0), dm @ Matrix.Translation((.02, (door_y1 - door_y0) / 2, zf + 1.02)), "hut_panel", .006)
+    obox("Door_Handle", (.04, .03, .14), dm @ Matrix.Translation((.06, door_y1 - door_y0 - .12, zf + 1.0)), "steel", .004)
+    for z in (zf + .3, zf + 1.7):
+        cyl("Door_Hinge", .02, .12, (hw, door_y0, z), "steel", "Z", 8)
+    C.col_mesh("Door", RB.box_corners((.05, door_y1 - door_y0, 2.0), dm @ Matrix.Translation((.02, (door_y1 - door_y0) / 2, zf + 1.02))),
+               BOX_FACES, "cladding").parent = RB.R
+    # inside: desk shelf, stool, heater
+    box("Desk", (-hw + t, -hd + t, zf + .75), (hw - .35, -hd + .55, zf + .78), "laminate", .004)
+    for x in (-hw + .1, hw - .4):
+        box("Desk_Bracket", (x - .02, -hd + t, zf + .55), (x + .02, -hd + .5, zf + .75), "steel", .002)
+    papers(3, (-.6, -.85, .3, -.55), zf + .78, 108)
+    lathe("Stool", [(0, zf), (.18, zf), (.15, zf + .03), (.05, zf + .03), (.05, zf + .6), (.17, zf + .6), (.17, zf + .65), (0, zf + .65)],
+          "st_slate", 12, centre=(-.2, -.1))
+    box("Heater", (-hw + t, .3, zf + .2), (-hw + t + .1, .9, zf + .6), "bone", .01)
+
+
+def build_boom_barrier():
+    """A gate barrier (new): a slate housing on a plinth with its 5 m arm raised, the arm striped in faded cream and
+    clay; the rest post at the far end, its fork empty; a missing stripe segment."""
+    park_mats()
+    box("Plinth", (-.35, -.35, 0), (.35, .35, .12), "concrete", .02)
+    box("Housing", (-.22, -.22, .12), (.22, .22, 1.05), "st_slate", .02, col="sheet_metal")
+    box("Housing_Cap", (-.25, -.25, 1.05), (.25, .25, 1.1), "st_clay", .01)
+    cyl("Pivot_Hub", .12, .2, (0, -.31, .9), "steel", "Y", 14)
+    L = 5.0
+    ang = math.radians(80)
+    m = Matrix.Translation((0, -.32, .9)) @ Matrix.Rotation(-ang, 4, "Y")
+    n = 10
+    for k in range(n):
+        if k == 6:
+            continue
+        mat = "st_cream" if k % 2 else "st_clay"
+        obox("Arm_Segment", (L / n - .005, .08, .1), m @ Matrix.Translation((.2 + (k + .5) * L / n, 0, 0)), mat, .01)
+    obox("Arm_Core", (L + .2, .06, .08), m @ Matrix.Translation((.1 + L / 2, 0, 0)), "steel", .006)
+    obox("Counterweight", (.4, .14, .2), m @ Matrix.Translation((-.15, 0, 0)), "graphite", .02)
+    x_end = L + .5
+    box("Rest_Post", (x_end - .05, -.37, 0), (x_end + .05, -.27, .85), "st_slate", .006, col="sheet_metal")
+    for dy in (-.04, .04):
+        box("Rest_Fork", (x_end - .03, -.32 + dy - .01, .84), (x_end + .03, -.32 + dy + .01, .95), "steel", .002)
+    C.col_mesh("Arm", RB.box_corners((L + .2, .1, .12), m @ Matrix.Translation((.1 + L / 2, 0, 0))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -3361,6 +3771,18 @@ SPECS = {
                         "outdoor control cabinet, door ajar"),
     "palisade_fence_panel": ("fences", build_palisade_fence_panel, None, None, ("treatment_plant", "self_storage"),
                              "2.4 m steel palisade bay"),
+    "rolloff_skip": ("junk", build_rolloff_skip, None, None, ("container_park",), "6 m roll-off skip, empty"),
+    "rolloff_skip_rubble": ("junk", build_rolloff_skip_rubble, None, None, ("container_park",), "roll-off skip of rubble"),
+    "rolloff_skip_wood": ("junk", build_rolloff_skip_wood, None, None, ("container_park",), "roll-off skip of timber"),
+    "rolloff_skip_green": ("junk", build_rolloff_skip_green, None, None, ("container_park",), "roll-off skip of green waste"),
+    "rolloff_skip_metal": ("junk", build_rolloff_skip_metal, None, None, ("container_park",), "roll-off skip of scrap metal"),
+    "bottle_bank": ("utilities", build_bottle_bank, None, None, ("container_park", "street"), "bottle bank igloo"),
+    "textile_bank": ("utilities", build_textile_bank, None, None, ("container_park", "street"), "clothes bank"),
+    "hazmat_cage": ("industrial", build_hazmat_cage, None, None, ("container_park",), "hazardous-waste cage"),
+    "ewaste_cage": ("containers", build_ewaste_cage, "pc_case", "large", ("container_park", "electronics"),
+                    "roll cage of e-waste, gate ajar"),
+    "guard_hut": ("buildings", build_guard_hut, None, None, ("container_park",), "gate guard hut, enterable"),
+    "boom_barrier": ("utilities", build_boom_barrier, None, None, ("container_park", "street"), "raised gate barrier"),
 }
 
 

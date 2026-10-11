@@ -11777,6 +11777,291 @@
       "collision_volumes": 2,
       "loot_slots": [],
       "variant_of": "suv_car"
+    },
+    {
+      "id": "rolloff_skip",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/junk/rolloff_skip/rolloff_skip.glb",
+      "lod1": "props/junk/rolloff_skip/rolloff_skip_lod1.glb",
+      "collision": "props/junk/rolloff_skip/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 6 m roll-off skip, empty",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.181591510772705,
+        2.643923282623291,
+        2.7899999618530273
+      ],
+      "triangles": 1280,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "rolloff_skip_rubble",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/junk/rolloff_skip_rubble/rolloff_skip_rubble.glb",
+      "lod1": "props/junk/rolloff_skip_rubble/rolloff_skip_rubble_lod1.glb",
+      "collision": "props/junk/rolloff_skip_rubble/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of rubble",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.181591510772705,
+        2.643923282623291,
+        2.7899999618530273
+      ],
+      "triangles": 1988,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "rolloff_skip_wood",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/junk/rolloff_skip_wood/rolloff_skip_wood.glb",
+      "lod1": "props/junk/rolloff_skip_wood/rolloff_skip_wood_lod1.glb",
+      "collision": "props/junk/rolloff_skip_wood/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of timber",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.181591510772705,
+        2.695981502532959,
+        2.7899999618530273
+      ],
+      "triangles": 2160,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "rolloff_skip_green",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/junk/rolloff_skip_green/rolloff_skip_green.glb",
+      "lod1": "props/junk/rolloff_skip_green/rolloff_skip_green_lod1.glb",
+      "collision": "props/junk/rolloff_skip_green/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of green waste",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.181591510772705,
+        2.678156852722168,
+        2.7899999618530273
+      ],
+      "triangles": 1484,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "rolloff_skip_metal",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/junk/rolloff_skip_metal/rolloff_skip_metal.glb",
+      "lod1": "props/junk/rolloff_skip_metal/rolloff_skip_metal_lod1.glb",
+      "collision": "props/junk/rolloff_skip_metal/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of scrap metal",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.181591510772705,
+        2.6754989624023438,
+        2.7899999618530273
+      ],
+      "triangles": 2596,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "bottle_bank",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "container_park",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/bottle_bank/bottle_bank.glb",
+      "lod1": "props/utilities/bottle_bank/bottle_bank_lod1.glb",
+      "collision": "props/utilities/bottle_bank/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bottle bank igloo",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.94610595703125,
+        2.0113840103149414,
+        1.7699999809265137
+      ],
+      "triangles": 996,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "textile_bank",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "container_park",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/textile_bank/textile_bank.glb",
+      "lod1": "props/utilities/textile_bank/textile_bank_lod1.glb",
+      "collision": "props/utilities/textile_bank/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): clothes bank",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.3581905364990234,
+        2.02150559425354,
+        2.0
+      ],
+      "triangles": 980,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "hazmat_cage",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/industrial/hazmat_cage/hazmat_cage.glb",
+      "lod1": "props/industrial/hazmat_cage/hazmat_cage_lod1.glb",
+      "collision": "props/industrial/hazmat_cage/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hazardous-waste cage",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.407900810241699,
+        3.201829433441162,
+        2.0299997329711914
+      ],
+      "triangles": 3660,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "ewaste_cage",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "pc_case",
+        "container_park",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/containers/ewaste_cage/ewaste_cage.glb",
+      "lod1": "props/containers/ewaste_cage/ewaste_cage_lod1.glb",
+      "collision": "props/containers/ewaste_cage/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll cage of e-waste, gate ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.8299999237060547,
+        0.9516445398330688,
+        1.747063398361206
+      ],
+      "triangles": 1376,
+      "collision_volumes": 6,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "guard_hut",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "container_park",
+        "extraction"
+      ],
+      "glb": "props/buildings/guard_hut/guard_hut.glb",
+      "lod1": "props/buildings/guard_hut/guard_hut_lod1.glb",
+      "collision": "props/buildings/guard_hut/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): gate guard hut, enterable",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.4362807273864746,
+        2.4100000858306885,
+        2.7899999618530273
+      ],
+      "triangles": 1432,
+      "collision_volumes": 18,
+      "loot_slots": []
+    },
+    {
+      "id": "boom_barrier",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "container_park",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/boom_barrier/boom_barrier.glb",
+      "lod1": "props/utilities/boom_barrier/boom_barrier_lod1.glb",
+      "collision": "props/utilities/boom_barrier/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): raised gate barrier",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.900000095367432,
+        0.7599999904632568,
+        6.0269036293029785
+      ],
+      "triangles": 800,
+      "collision_volumes": 3,
+      "loot_slots": []
     }
   ]
 }

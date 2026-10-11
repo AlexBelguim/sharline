@@ -162,14 +162,14 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `rolloff_skip`, `rolloff_skip_rubble`, `rolloff_skip_wood`, `rolloff_skip_green`, `rolloff_skip_metal` | 6 x 2.5 m roll-off skip, empty and filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
-| `bottle_bank` | bottle bank (igloo) | gate area, roadsides | P2 | no | - |
-| `textile_bank` | clothes bank, its flap ajar | gate area | P2 | no | - |
-| `hazmat_cage` | mesh cage with drums and gas bottles, gate ajar | by the gate | P2 | no | - |
-| `ewaste_cage` | roll cage stacked with old PCs, monitors and TVs | e-waste shed (L3 pocket) | P1 | yes (L3), cage gate | - |
+| `rolloff_skip`, `rolloff_skip_rubble`, `rolloff_skip_wood`, `rolloff_skip_green`, `rolloff_skip_metal` | 6 x 2.5 m roll-off skip, empty and filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | done |
+| `bottle_bank` | bottle bank (igloo) | gate area, roadsides | P2 | no | done |
+| `textile_bank` | clothes bank, its flap ajar | gate area | P2 | no | done |
+| `hazmat_cage` | mesh cage with drums and gas bottles, gate ajar | by the gate | P2 | no | done |
+| `ewaste_cage` | roll cage stacked with old PCs, monitors and TVs | e-waste shed (L3 pocket) | P1 | yes (L3), cage gate | done |
 | `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | exists (core agent's `tv_old`): dropped here |
-| `guard_hut` | gate guard hut (2.4 x 2 m): a door, a window, a desk shelf, enterable | container park gate K9, plant gate | P2 | no | - |
-| `boom_barrier` | gate barrier arm, raised | container park, plant, storage | P2 | no | - |
+| `guard_hut` | gate guard hut (2.4 x 2 m): a door, a window, a desk shelf, enterable | container park gate K9, plant gate | P2 | no | done |
+| `boom_barrier` | gate barrier arm, raised | container park, plant, storage | P2 | no | done |
 
 ## Batch 11: substation (`industrial`)
 

@@ -1,0 +1,25 @@
+{
+  "id": "boom_barrier",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "container_park",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/boom_barrier/boom_barrier.glb",
+  "lod1": "props/utilities/boom_barrier/boom_barrier_lod1.glb",
+  "collision": "props/utilities/boom_barrier/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): raised gate barrier",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.900000095367432,
+    0.7599999904632568,
+    6.0269036293029785
+  ],
+  "triangles": 800,
+  "collision_volumes": 3,
+  "loot_slots": []
+}
