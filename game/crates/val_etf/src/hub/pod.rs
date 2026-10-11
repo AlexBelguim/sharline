@@ -1,8 +1,11 @@
 //! The drop-pod launch (LAYOUT.md section 6): there is no loading screen; the launch is the loading screen.
 //!
-//! Leaving the ship for a match (hosting, joining, the range) starts the shot: from inside the pod, looking down at
-//! the target body (the hosted map's, `maps.ron`; the big planet while a join does not know its map yet), which grows
-//! as the pod falls; then cloud layers stream past. It plays at least `hub.ron` `drop_pod.min_s`. While the map is
+//! Leaving the ship for a match (hosting, joining, the range) starts the shot. With the art (`launch.rs`) it opens
+//! outside: the ship holds over the target body (the hosted map's, `maps.ron`; the big planet while a join does not know
+//! its map yet), the art's timed cameras `CAM_launch_*` follow the pod along `POD_DROP_*` out of the belly, engines
+//! glowing, retro-thrusters firing; at `drop_pod.exterior_s` it cuts inside the pod (`CAM_pod_inside`) for the fall:
+//! the body grows through the nose window, then cloud layers stream past. Without the art the whole shot is the fall,
+//! looking down. It plays at least `hub.ron` `drop_pod.min_s`. While the map is
 //! still loading (the match not up yet, or its scenes still coming in), it keeps falling through clouds with a small
 //! progress mark; once both are done the view fades to the spawn. A failed join cuts straight back to the ship.
 //!
@@ -10,13 +13,15 @@
 //! match's first frames, the HUD and the lobby stay hidden under it. Scripted runs (`--screenshot`, `--demo-ui`,
 //! `--exit-after`) skip it.
 
-use super::data::{HubData, linear};
+use super::data::{HubData, linear, sky_dir, srgb};
+use super::launch::{LaunchArt, sample};
 use super::maps::MapRegistry;
 use super::sky::{SkyBlend, SkyKind, SkyMaterial, SkyMeshes, SkyUniform, body_uniform, radius_for};
 use crate::AppState;
 use crate::config::Cli;
 use crate::net::{HostSettings, Role, Session};
 use crate::ui_kit::*;
+use bevy::app::Propagate;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::RenderTarget;
 use bevy::camera::visibility::RenderLayers;
@@ -35,7 +40,32 @@ const BODY_DISTANCE: f32 = 500.0;
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnExit(AppState::MainMenu), start_pod)
-        .add_systems(Update, (follow_match_map, run_pod).chain().run_if(resource_exists::<Pod>));
+        .add_systems(Update, (follow_match_map, run_pod, tune_pod_lights).chain().run_if(resource_exists::<Pod>));
+}
+
+/// The pod's and the exterior's glTF lights come in as Blender watts: scaled like the interior's
+/// (`ship.glb_light_scale`).
+fn tune_pod_lights(
+    pod: Res<Pod>,
+    hub: Res<HubData>,
+    parents: Query<&ChildOf>,
+    mut points: Query<(Entity, &mut PointLight), Without<super::art::Tuned>>,
+    mut spots: Query<(Entity, &mut SpotLight), Without<super::art::Tuned>>,
+    mut commands: Commands,
+) {
+    let ours = |e: Entity| parents.iter_ancestors(e).any(|a| a == pod.root);
+    for (e, mut l) in &mut points {
+        if ours(e) {
+            l.intensity *= hub.ship.glb_light_scale;
+            commands.entity(e).insert(super::art::Tuned);
+        }
+    }
+    for (e, mut l) in &mut spots {
+        if ours(e) {
+            l.intensity *= hub.ship.glb_light_scale;
+            commands.entity(e).insert(super::art::Tuned);
+        }
+    }
 }
 
 /// The shot in flight.
@@ -51,7 +81,40 @@ pub struct Pod {
     overlay: Entity,
     planet: Entity,
     decks: Vec<(Entity, Handle<SkyMaterial>)>,
+    camera: Entity,
+    /// With the art: the exterior (full, LOD1), the pod, its thrusters' plumes.
+    art: Option<PodArt>,
 }
+
+#[derive(Debug, Clone)]
+struct PodArt {
+    exterior: Entity,
+    exterior_lod1: Entity,
+    pod: Entity,
+    plumes: Vec<Entity>,
+}
+
+/// Where the shot is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LaunchPhase {
+    /// Outside, at this time of the art's shot (its keys' `t_s`).
+    Exterior(f32),
+    /// Inside the pod, falling.
+    Inside,
+}
+
+/// The phase at `t`: outside for `exterior_s` (the art's `0..exterior_art_end_s`, played faster or slower to fit),
+/// then inside; without the art, inside from the start.
+pub fn launch_phase(spec: &super::data::PodSpec, t: f32, art: bool) -> LaunchPhase {
+    if art && t < spec.exterior_s {
+        LaunchPhase::Exterior(t / spec.exterior_s.max(1e-3) * spec.exterior_art_end_s)
+    } else {
+        LaunchPhase::Inside
+    }
+}
+
+#[derive(Component)]
+struct PodShade;
 
 #[derive(Component)]
 struct PodFade;
@@ -132,6 +195,8 @@ fn start_pod(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<SkyMaterial>>,
     existing: Option<Res<Pod>>,
+    art: Option<Res<LaunchArt>>,
+    mut std_materials: ResMut<Assets<StandardMaterial>>,
 ) {
     if cli.automated() || existing.is_some() || session.role == Role::Offline {
         return;
@@ -149,20 +214,108 @@ fn start_pod(
     image.texture_descriptor.usage =
         TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
     let image = images.add(image);
-    let root = commands.spawn((Name::new("Drop pod"), Transform::default(), Visibility::default())).id();
-    // Looking straight down through the pod's floor window, the view a little turned.
+    // Everything under the root is on the pod's layer, the art's scenes too once they spawn.
+    let root = commands
+        .spawn((Name::new("Drop pod"), Transform::default(), Visibility::default(), Propagate(layer.clone())))
+        .id();
+    // Without the art: looking straight down through the pod's floor window, the view a little turned.
     let camera = commands
         .spawn((
             Name::new("drop pod camera"),
             Camera3d::default(),
             Camera { order: -20, clear_color: ClearColorConfig::Custom(Color::srgb(0.01, 0.012, 0.03)), ..default() },
             RenderTarget::Image(image.into()),
-            Projection::from(PerspectiveProjection { fov: 70f32.to_radians(), near: 0.3, far: 3000.0, ..default() }),
+            Projection::from(PerspectiveProjection { fov: 70f32.to_radians(), near: 0.05, far: 3000.0, ..default() }),
             Transform::from_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2) * Quat::from_rotation_z(0.35)),
+            AmbientLight {
+                color: srgb(hub.ambient.color),
+                brightness: spec.ambient,
+                affects_lightmapped_meshes: false,
+            },
             layer.clone(),
             ChildOf(root),
         ))
         .id();
+    // The main sun lights the ship and the pod (unshadowed: a few seconds in the open).
+    if let Some(sun) = hub.sky.suns.first() {
+        commands.spawn((
+            DirectionalLight { color: srgb(sun.color), illuminance: sun.illuminance, ..default() },
+            Transform::default().looking_to(-sky_dir(sun.dir), Vec3::Y),
+            layer.clone(),
+            ChildOf(root),
+        ));
+    }
+    let art = art.map(|a| {
+        let mut glow = |c: Color, nits: f32| {
+            std_materials.add(StandardMaterial {
+                base_color: c,
+                emissive: c.to_linear() * nits,
+                unlit: true,
+                ..default()
+            })
+        };
+        let scene = |h: Handle<WorldAsset>, name: &str, commands: &mut Commands| {
+            commands
+                .spawn((
+                    Name::new(name.to_string()),
+                    WorldAssetRoot(h),
+                    Transform::default(),
+                    Visibility::Hidden,
+                    ChildOf(root),
+                ))
+                .id()
+        };
+        let exterior = scene(a.exterior.clone(), "ship exterior", &mut commands);
+        let exterior_lod1 = scene(a.exterior_lod1.clone(), "ship exterior lod1", &mut commands);
+        // The engines glow on the full ship (children of each LOD).
+        let engine_mat = glow(srgb(spec.engine_color), spec.glow_nits);
+        for parent in [exterior, exterior_lod1] {
+            for e in &a.engines {
+                commands.spawn((
+                    Mesh3d(m.sphere.clone()),
+                    MeshMaterial3d(engine_mat.clone()),
+                    Transform::from_translation(e.pos).looking_to(e.forward, e.up).with_scale(Vec3::new(
+                        spec.engine_glow_m,
+                        spec.engine_glow_m,
+                        spec.engine_glow_m * 0.35,
+                    )),
+                    NotShadowCaster,
+                    ChildOf(parent),
+                ));
+            }
+        }
+        let pod = commands
+            .spawn((
+                Name::new("drop pod"),
+                WorldAssetRoot(a.pod.clone()),
+                Transform::default(),
+                Visibility::Hidden,
+                ChildOf(root),
+            ))
+            .id();
+        let plume_mat = glow(srgb(spec.thruster_color), spec.glow_nits);
+        let plumes = a
+            .thrusters
+            .iter()
+            .map(|t| {
+                // A stretched glow out of each nozzle, along its plume.
+                let len = spec.thruster_plume_m;
+                commands
+                    .spawn((
+                        Mesh3d(m.sphere.clone()),
+                        MeshMaterial3d(plume_mat.clone()),
+                        Transform::from_translation(t.pos + t.forward * len * 0.5)
+                            .looking_to(t.forward, t.up)
+                            .with_scale(Vec3::new(0.12, 0.12, len * 0.5)),
+                        NotShadowCaster,
+                        Visibility::Hidden,
+                        ChildOf(pod),
+                    ))
+                    .id()
+            })
+            .collect();
+        PodArt { exterior, exterior_lod1, pod, plumes }
+    });
     // The stars and suns around, the body below.
     let mut sky = hub.clone();
     sky.sky.bodies.clear();
@@ -235,7 +388,7 @@ fn start_pod(
             bevy::ui::FocusPolicy::Block,
         ))
         .with_children(|o| {
-            o.spawn((full(), BackgroundGradient::from(shade), Pickable::IGNORE));
+            o.spawn((PodShade, full(), BackgroundGradient::from(shade), Pickable::IGNORE));
             o.spawn((
                 PodProgress,
                 Visibility::Hidden,
@@ -261,7 +414,18 @@ fn start_pod(
             o.spawn((PodFade, full(), BackgroundColor(Color::BLACK), Pickable::IGNORE));
         })
         .id();
-    commands.insert_resource(Pod { t: 0.0, body, body_known, leaving: None, root, overlay, planet, decks });
+    commands.insert_resource(Pod {
+        t: 0.0,
+        body,
+        body_known,
+        leaving: None,
+        root,
+        overlay,
+        planet,
+        decks,
+        camera,
+        art,
+    });
 }
 
 /// A join learns where it lands from the match: the target body follows the map (once, early in the shot).
@@ -324,12 +488,18 @@ fn run_pod(
     session: Res<Session>,
     scenes: Query<&WorldAssetRoot>,
     mut pod: ResMut<Pod>,
+    launch: Option<Res<LaunchArt>>,
     mut transforms: Query<&mut Transform>,
+    mut visibility: Query<&mut Visibility, (Without<PodProgress>, Without<PodShade>)>,
+    mut projections: Query<&mut Projection>,
     mut materials: ResMut<Assets<SkyMaterial>>,
-    mut fades: Query<&mut BackgroundColor, With<PodFade>>,
-    mut marks: Query<&mut Visibility, With<PodProgress>>,
-    mut fills: Query<&mut Node, With<PodProgressFill>>,
-    mut texts: Query<&mut Text, With<PodProgressText>>,
+    (mut fades, mut marks, mut shades, mut fills, mut texts): (
+        Query<&mut BackgroundColor, With<PodFade>>,
+        Query<&mut Visibility, (With<PodProgress>, Without<PodShade>)>,
+        Query<&mut Visibility, (With<PodShade>, Without<PodProgress>)>,
+        Query<&mut Node, With<PodProgressFill>>,
+        Query<&mut Text, With<PodProgressText>>,
+    ),
 ) {
     let spec = &hub.drop_pod;
     pod.t += time.delta_secs();
@@ -355,6 +525,65 @@ fn run_pod(
     if let Ok(mut tr) = transforms.get_mut(pod.planet) {
         tr.scale = Vec3::splat(radius_for(BODY_DISTANCE, f.diameter_deg.min(170.0)));
     }
+    // Outside (the art's cameras and the pod along its path), or inside the pod (its camera, the pod nose-down at the
+    // origin, the body below and the clouds rising).
+    let phase = launch_phase(spec, t, pod.art.is_some() && launch.is_some());
+    let mut show = |e: Entity, on: bool| {
+        if let Ok(mut v) = visibility.get_mut(e) {
+            let want = if on { Visibility::Inherited } else { Visibility::Hidden };
+            if *v != want {
+                *v = want;
+            }
+        }
+    };
+    let mut cam = None;
+    if let (Some(art), Some(launch)) = (pod.art.clone(), launch.as_deref()) {
+        match phase {
+            LaunchPhase::Exterior(ta) => {
+                let key = sample(&launch.cameras, ta);
+                let far = key.pos.length() > spec.lod1_beyond_m;
+                show(art.exterior, !far);
+                show(art.exterior_lod1, far);
+                show(art.pod, true);
+                for p in &art.plumes {
+                    show(*p, ta >= spec.thrusters_from_s);
+                }
+                let at = sample(&launch.pod_path, ta);
+                if let Ok(mut tr) = transforms.get_mut(art.pod) {
+                    *tr = Transform::from_translation(at.pos).with_rotation(at.rot);
+                }
+                cam = Some((Transform::from_translation(key.pos).with_rotation(key.rot), key.fov_deg));
+            }
+            LaunchPhase::Inside => {
+                show(art.exterior, false);
+                show(art.exterior_lod1, false);
+                show(art.pod, true);
+                for p in &art.plumes {
+                    show(*p, false);
+                }
+                let nose_down = launch.pod_path.last().map_or(Quat::IDENTITY, |k| k.rot);
+                let pod_tf = Transform::from_rotation(nose_down);
+                if let Ok(mut tr) = transforms.get_mut(art.pod) {
+                    *tr = pod_tf;
+                }
+                let m = launch.pod_camera;
+                let local = Transform::from_translation(m.pos).looking_to(m.forward, m.up);
+                cam = Some((pod_tf * local, launch.pod_camera_fov_deg));
+            }
+        }
+    }
+    if let Some((tf, fov)) = cam {
+        if let Ok(mut tr) = transforms.get_mut(pod.camera) {
+            *tr = tf;
+        }
+        if let Ok(mut p) = projections.get_mut(pod.camera)
+            && let Projection::Perspective(lens) = &mut *p
+        {
+            lens.fov = fov.to_radians();
+        }
+    }
+    // The round window's shade only inside the pod.
+    let inside = phase == LaunchPhase::Inside;
     for (i, (e, mat)) in pod.decks.iter().enumerate() {
         let (y, alpha) = deck_state(spec, i, t);
         if let Ok(mut tr) = transforms.get_mut(*e) {
@@ -366,6 +595,12 @@ fn run_pod(
     }
     for mut bg in &mut fades {
         bg.0 = Color::BLACK.with_alpha(f.black);
+    }
+    for mut v in &mut shades {
+        let want = if inside { Visibility::Inherited } else { Visibility::Hidden };
+        if *v != want {
+            *v = want;
+        }
     }
     for mut v in &mut marks {
         let want = if f.progress { Visibility::Inherited } else { Visibility::Hidden };
@@ -407,6 +642,26 @@ mod tests {
         let leaving = pod_frame(&spec, spec.min_s + spec.fade_out_s * 0.5, true, Some(spec.min_s));
         assert!(!leaving.progress && leaving.black > 0.4 && !leaving.done);
         assert!(pod_frame(&spec, spec.min_s + spec.fade_out_s, true, Some(spec.min_s)).done);
+    }
+
+    /// With the art the shot opens outside for `exterior_s` (the art's cameras played to `exterior_art_end_s`), then
+    /// cuts inside the pod before the clouds and well before the minimum ends; without it, it is all inside.
+    #[test]
+    fn the_launch_goes_from_outside_to_inside() {
+        let spec = HubData::embedded().drop_pod;
+        assert!(spec.exterior_s < spec.min_s - 1.0, "time inside the pod before it may leave");
+        assert!(spec.clouds_at_s >= spec.exterior_s, "the clouds come after the cut");
+        assert_eq!(launch_phase(&spec, 0.0, true), LaunchPhase::Exterior(0.0));
+        let LaunchPhase::Exterior(ta) = launch_phase(&spec, spec.exterior_s * 0.5, true) else { panic!() };
+        assert!((ta - spec.exterior_art_end_s * 0.5).abs() < 1e-4);
+        assert_eq!(launch_phase(&spec, spec.exterior_s, true), LaunchPhase::Inside);
+        assert_eq!(launch_phase(&spec, 0.0, false), LaunchPhase::Inside, "no art: the fall only");
+        let art = crate::hub::launch::parse_exterior(
+            &std::fs::read_to_string(crate::config::assets_root().join(crate::hub::launch::EXTERIOR_SOCKETS)).unwrap(),
+        )
+        .unwrap();
+        let last = art.0.last().unwrap().t;
+        assert!(spec.exterior_art_end_s <= last, "the cut comes within the art's cameras");
     }
 
     /// The cloud layers rise past the pod and come round again, and are hidden before the clouds.
