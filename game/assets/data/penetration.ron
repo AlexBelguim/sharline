@@ -25,7 +25,7 @@
     materials: {
         // Passes, almost no loss.
         glass: (surface: 1.0, per_m: 30.0, exit_mult: 0.95),
-        // Fence boards, doors, sheds, crates, furniture: passes ~10 cm, small loss.
+        // Fence boards, doors, sheds, crates, furniture: a 9 mm passes ~11 cm, a 5.56 ~19 cm, small loss.
         wood_thin: (surface: 1.5, per_m: 50.0, exit_mult: 0.85),
         // Posts, beams, sleepers: a 5.56 stops beyond ~15 cm.
         wood_thick: (surface: 3.0, per_m: 50.0, exit_mult: 0.7),
