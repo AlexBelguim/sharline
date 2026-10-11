@@ -18,13 +18,13 @@ FONT = "C:/Windows/Fonts/arial.ttf"
 FONT_B = "C:/Windows/Fonts/arialbd.ttf"
 
 # (image, x-range of the front 3/4 figure as fractions, design height m, floor offset m, caption)
-# floor offset: how far the figure's lowest drawn point sits above the floor (the hover frame's plume end).
+# floor offset: how far the figure's lowest kept point sits above the floor (0: feet or floor shadow).
 FRAMES = [
     ("raw/PA_turn_s13", (0.0, 0.36), 1.70, 0.0, "A android: visor slit"),
     ("raw/PF1_turn_s11", (0.0, 0.36), 1.70, 0.0, "F1 screen face"),
-    ("raw/PF2_turn_s13", (0.0, 0.36), 1.70, 0.0, "F2 lantern: bar face"),
+    ("raw/PF2_turn_s13", (0.0, 0.36), 1.70, 0.0, "F2 lantern: eye lights, fins"),
     ("raw/PR_turn_s11", (0.0, 0.36), 1.70, 0.0, "R rear-view: three optics, rear cam"),
-    ("raw/PHs_turn_s11", (0.0, 0.36), 1.35, 0.30, "H2 hover: compact, ~1.35 m"),
+    ("raw/PHs_turn_s11", (0.0, 0.36), 1.35, 0.0, "H2 hover: compact, ~1.35 m"),
     ("clean/PC_col_s11", (0.0, 0.25), 1.70, 0.0, "C3 work-frame: caged lamps"),
 ]
 PX_PER_M = 360
@@ -36,18 +36,22 @@ def cutout(spec, xr):
     W, H = img.size
     img = img.crop((int(xr[0] * W), 0, int(xr[1] * W), H))
     a = np.asarray(img).astype(np.float32)
-    L = a.mean(2)
-    bg = np.median(np.concatenate([L[:, :8], L[:, -8:]], 1), axis=1, keepdims=True)
-    dev = np.abs(L - bg)
-    fig = ndimage.binary_opening(dev > 16, iterations=2)
+    # background per row from the crop's left edge (the right edge can cut into the next view), compared in RGB
+    # (bone and sand differ from the grey in hue more than in brightness)
+    bg = np.median(a[:, :10], axis=1, keepdims=True)
+    dev = np.sqrt(((a - bg) ** 2).sum(2))
+    fig = ndimage.binary_opening(dev > 13, iterations=1)
+    fig = ndimage.binary_closing(fig, iterations=3)
+    holes, nh = ndimage.label(ndimage.binary_fill_holes(fig) & ~fig)   # fill only small holes, not the gaps
+    hs = ndimage.sum(holes > 0, holes, range(1, nh + 1))                # between an arm and the body
+    fig |= np.isin(holes, [i + 1 for i, h in enumerate(hs) if h < 300])
     lab, n = ndimage.label(fig)
-    if n:                                             # keep the biggest blob (the figure), drop specks
-        sizes = ndimage.sum(fig, lab, range(1, n + 1))
-        fig = lab == (1 + int(np.argmax(sizes)))
-        fig = ndimage.binary_closing(fig, iterations=6)
+    sizes = ndimage.sum(fig, lab, range(1, n + 1))
+    keep = [i + 1 for i, sz in enumerate(sizes) if sz > 0.02 * sizes.max()]   # body, plume, floor shadow
+    fig = np.isin(lab, keep)
     ys, xs = np.where(fig)
     box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-    alpha = np.clip((dev - 5) / 12, 0, 1) * ndimage.binary_dilation(fig, iterations=8)
+    alpha = ndimage.gaussian_filter(fig.astype(np.float32), 1.2)
     rgba = np.dstack([a, alpha * 255]).astype(np.uint8)
     return Image.fromarray(rgba, "RGBA").crop(box)
 

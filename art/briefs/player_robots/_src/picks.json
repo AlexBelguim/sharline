@@ -1,30 +1,40 @@
 {
   "sheets": [
-    {"out": "_P_frames", "folder": "painted",
+    {"out": "_P_frames", "width": 1800, "folder": "painted",
      "title": "Round 4, the frames in the game's painted style: signature colourways (turnarounds: front 3/4, side, back)",
      "rows": [
+       [["raw/PA_turn_s13", "A_android_turnaround_s13", "A android s13: bone + graphite + teal, visor-slit face"],
+        ["raw/PA_turn_s14", "A_android_turnaround_s14", "A s14 (s11/s12 drew digits on the plates: dropped)"]],
        [["raw/PF1_turn_s11", "F1_screenface_turnaround_s11", "F1 screen face s11: sand + coral, full screen face"],
         ["raw/PF1_turn_s12", "F1_screenface_turnaround_s12", "F1 s12"]],
        [["raw/PR_turn_s11", "R_rearview_turnaround_s11", "R rear-view s11: gunmetal + bone + teal, three-optic face, rear camera on the back"],
         ["raw/PR_turn_s12", "R_rearview_turnaround_s12", "R s12"]],
-       [["raw/PH_turn_s11", "H_hover_turnaround_s11", "H hover s11 (H2 body): single aperture-lens face"],
-        ["raw/PH_turn_s12", "H_hover_turnaround_s12", "H s12"]],
+       [["raw/PF2_turn_s13", "F2_lantern_turnaround_s13", "F2 lantern s13: charcoal + ivory + ice; drew eye lights, not the bar face"],
+        ["raw/PF2_turn_s14", "F2_lantern_turnaround_s14", "F2 s14 (the bar face reads on the head sheet)"]],
+       [["raw/PHs_turn_s11", "H2_hover_turnaround_s11", "H2 hover s11: the picked screen face, ivory + sand"],
+        ["raw/PHs_turn_s12", "H2_hover_turnaround_s12", "H2 s12"]],
+       [["raw/PH_turn_s11", "H2_hover_lens_turnaround_s11", "H2 hover with a single aperture-lens head instead, s11"],
+        ["raw/PH_turn_s12", "H2_hover_lens_turnaround_s12", "lens head s12"]],
        [["raw/PC_turn_s11", "C3_workframe_turnaround_s11", "C3 work-frame s11: slate + safety yellow, caged twin lamps"],
         ["clean/PC_turn_s12", "C3_workframe_turnaround_s12", "C3 s12 (its antenna painted out: the halo goes there)"]]
      ]},
-    {"out": "_P_colourways", "folder": "painted",
+    {"out": "_P_colourways", "width": 1800, "folder": "painted",
      "title": "Round 4 colourways: signature first, then three alternates in the game palette",
      "rows": [
-       [["raw/PF1_col_s11", "F1_colourways_s11", "F1 s11: sand/coral, bone/teal, olive/coral, charcoal/ice"],
-        ["raw/PF1_col_s12", "F1_colourways_s12", "F1 s12"]],
-       [["raw/PR_col_s11", "R_colourways_s11", "R s11: gunmetal/teal, charcoal/coral, bone/teal, sand/coral"],
-        ["raw/PR_col_s12", "R_colourways_s12", "R s12"]],
+       [["raw/PA_col_s13", "A_colourways_s13", "A s13: bone/teal, graphite/coral, sand/olive/teal, charcoal/ice"],
+        ["raw/PA_col_s14", "A_colourways_s14", "A s14"]],
+       [["clean/PF1_col_s11", "F1_colourways_s11", "F1 s11: sand/coral, bone/teal, olive/coral, charcoal/ice"],
+        ["clean/PF1_col_s12", "F1_colourways_s12", "F1 s12"]],
+       [["clean/PF2_col_s13", "F2_colourways_s13", "F2 s13: charcoal/ice, bone/teal, coral/charcoal, sand/teal"],
+        ["clean/PF2_col_s12", "F2_colourways_s12", "F2 s12 (eye lights plus a small mouth light)"]],
+       [["clean/PR_col_s11", "R_colourways_s11", "R s11: gunmetal/teal, charcoal/coral, bone/teal, sand/coral"],
+        ["clean/PR_col_s12", "R_colourways_s12", "R s12"]],
        [["raw/PH_col_s11", "H_colourways_s11", "H s11: ivory/coral, graphite/teal, sand/coral, charcoal/ice"],
         ["clean/PH_col_s12", "H_colourways_s12", "H s12"]],
        [["clean/PC_col_s11", "C3_colourways_s11", "C3 s11: slate/yellow, clay/graphite, bone/coral, charcoal/teal (antennas painted out)"],
         ["clean/PC_col_s12", "C3_colourways_s12", "C3 s12"]]
      ]},
-    {"out": "_P_skins", "folder": "painted",
+    {"out": "_P_skins", "width": 1800, "folder": "painted",
      "title": "Skins on F1: socketed props (head top, face, neck, back) plus texture swaps",
      "rows": [
        [["raw/SK1_s11", "F1_skins_A_s11", "s11: outlaw (cowboy hat, bandana), punk (mohawk crest, graffiti), hot rod (flames), roadworks (cone hat, hazard tape)"]],
@@ -32,8 +42,10 @@
        [["raw/SK1_s12", "F1_skins_A_s12", "SK1 s12"], ["raw/SK2_s12", "F1_skins_B_s12", "SK2 s12"]]
      ]},
     {"out": "_P_heads_upgrade", "folder": "painted",
-     "title": "Upgrade levels on A: plain frame (primer) -> painted -> upgraded trim and lights, same silhouette",
+     "title": "Swappable heads (the six face types) and the upgrade levels on A (plain frame -> upgraded, same silhouette)",
      "rows": [
+       [["raw/M2_heads_s11", "heads_face_types_s11", "s11: visor slit, screen, eye bar + mouth bar, three optics, aperture lens, caged lamps"],
+        ["raw/M2_heads_s12", "heads_face_types_s12", "s12 (the lantern's eye bar + mouth bar reads best here)"]],
        [["raw/M2_upgrade_s11", "A_upgrade_levels_s11", "s11: level 1 grey primer, level 2 painted, level 3 trim + teal lights"],
         ["raw/M2_upgrade_s12", "A_upgrade_levels_s12", "s12"]]
      ]},

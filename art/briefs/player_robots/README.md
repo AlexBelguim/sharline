@@ -26,10 +26,11 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 
 | Sheet | What |
 |---|---|
-| **`_P_frames.jpg`** | **Round 4, the current look:** each frame in the painted game style, in its signature colourway, as a turnaround (front 3/4, side, back). |
-| **`_P_colourways.jpg`** | Round 4: each frame in its signature colourway plus three alternates. |
+| **`_P_lineup.jpg`** | **The frame family now:** A, F1, F2, R, H2 and C3 side by side in the painted style, at their design heights (assembled from each frame's own turnaround). |
+| **`_P_frames.jpg`** | Round 4: each frame in the painted game style and its signature colourway, as a turnaround (front 3/4, side, back). |
+| **`_P_colourways.jpg`** | Round 4: A, F1, F2, R, H2 and C3, each in its signature colourway plus three alternates. |
 | **`_P_skins.jpg`** | Round 4: the skin sheet on F1 (8 skins: paint jobs plus socketed props). |
-| **`_P_heads_upgrade.jpg`** | Round 4: the six face types as swappable heads, and the upgrade levels (plain frame to upgraded frame). |
+| **`_P_heads_upgrade.jpg`** | Round 4: the six face types as swappable heads, and the upgrade levels on A (plain frame to upgraded frame). |
 | `_H_hover_hitbox.jpg` | The game's hitboxes over a legged frame and the first hover frame. |
 | `_F1_expressions.jpg` | F1's screen-face expressions (glyph eyes only). |
 | `_H2_hover.jpg` | Round 3: the hover frame rebuilt to fly (H2 picked, H3 teardrop) and the ball-roller fallback (H4). |
@@ -41,7 +42,8 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 | `_H_hover.jpg` | Round 2: H v1, **superseded** ("a normal one with its legs chopped off"). |
 | `_lineup_generated.jpg` | Round 2 lineups straight from the generator: mood only (cartoon heads, fins over the head, no rear camera). |
 
-Single images are in `A_android/`, `C_workframe/`, `frames/` and `painted/`, named `<frame>_<view>_s<seed>.jpg`.
+Single images are in `painted/` (round 4), `frames/` (rounds 2-3), `A_android/` and `C_workframe/` (rounds 1 and
+3), named `<frame>_<view>_s<seed>.jpg`.
 
 ## 2. Why robots are easier to make than humans
 
@@ -112,6 +114,8 @@ head above the head box), or move the head box up in data.
 - **Generated sheets are not exact model sheets.** Turnaround views agree closely but not perfectly; details like
   rear lenses or bar faces needed several rewrites. A modeller should take silhouettes and parts from them, not
   measurements.
+- **The painted finish is texture work.** Panels, trim, worn edges, stripes and chevrons are a base-colour atlas
+  per colourway on shared UVs plus a trim sheet, the way the guns are done; colourways and skins swap the atlas.
 
 ## 5. The frames
 
@@ -119,10 +123,20 @@ head above the head box), or move the head box up in data.
 |---|---|---|---|---|---|
 | **A android** | slim, athletic, legged | **visor slit** (one horizontal light strip) + a side sensor ring | bone-white, graphite trim, teal | graphite/coral, sand/olive/teal, charcoal/ice | the baseline frame; a short sprint overclock |
 | **F1 screen-face** | rounder, friendly, legged | **full screen** with glyph eyes (`_F1_expressions.jpg`) | sand, charcoal trim, coral | bone/teal, olive/coral, charcoal/ice | its face shows a team-visible ping or the direction of the last enemy it hit |
-| **F2 lantern** | friendly, legged, ear fins | **two bar screens** (an eye bar and a mouth bar) | charcoal and ivory, ice-blue | bone/teal, coral/charcoal, sand/teal | "audio meter": its bar face pulses with nearby footsteps; passive footstep pips on the HUD within ~15 m |
-| **R rear-view** | lean scout, legged | **three-optic cluster** | gunmetal, bone trim, teal | charcoal/coral, bone/teal, sand/coral | a rear-view mirror window in the HUD (the user's idea) |
-| **H2 hover** | egg core, tapered thruster, no legs, **compact** | **full screen** (the picked H2) or a **single aperture lens** (the round-4 painted sheets tried it; both heads fit) | ivory, sand trim, coral | graphite/teal, sand/coral, charcoal/ice | no footsteps (a hum instead), hovers over gaps, slow fall; less HP |
+| **F2 lantern** | friendly, legged, ear fins | **eye bar + mouth bar** (reads on the head sheet, s12; the F2 turnarounds kept drawing two eye lights) | charcoal and ivory, ice-blue | bone/teal, coral/charcoal, sand/teal | "audio meter": its bar face pulses with nearby footsteps; footstep pips on the HUD within ~15 m |
+| **R rear-view** | lean scout, legged | **three-optic cluster** | gunmetal, bone trim, teal | charcoal/coral, bone/teal, sand/coral | a rear-view mirror window in the HUD (the user's idea). The rear camera is a bold teal-ringed lens on the upper back |
+| **H2 hover** | egg core, tapered thruster, no legs, **compact** | **full screen** (as picked); a **single aperture lens** head also fits (`_P_frames.jpg`, last row) | ivory, sand trim, coral | graphite/teal, sand/coral, charcoal/ice | no footsteps (a hum instead), hovers over gaps, slow fall; less HP |
 | **C3 work-frame** | salvaged, legged, asymmetric lifting shoulder | **caged twin lamps** | slate, graphite trim, safety yellow | clay/graphite, bone/coral, charcoal/teal | carries more (extra loot capacity) and lifts heavy loot crates; slower |
+
+Notes on the picks:
+- **H2, gyro ring:** the round-3 hero **s12** (`frames/H2_hover_hero_s12.jpg`) shows the gyro ring at the nozzle best;
+  s11 has none. The painted round-4 sheets lean toward a fuller pod again; when building, keep round 3's taper.
+- **C3:** most seeds add a small antenna on the head. It is painted out (`_src/deantenna.py`) where the images are
+  used; build C3 without it. A short stub where it met the head may remain in a few images.
+- **The skins came out squatter** (bigger heads, shorter legs) than F1's own turnarounds. Build skins on F1's real
+  proportions; the sheet shows the props and paint, not the body.
+- **Fins and antennas over a head** also show on some head-sheet and colourway seeds; the rule is the same: nothing
+  rises above the top of the head except a skin prop under ~0.18 m.
 
 ### The hover frame's size (for HP tuning)
 Design target, not a measurement of the images: head top about **1.35 m**, thruster nozzle about 0.35 m off the
@@ -177,8 +191,10 @@ swaps, then R (only the rear camera pod is new), F1, C3, F2, then H2.
 4. **Upgrades:** should levelling change only finish and trim (same silhouette, fair hitboxes; `_P_heads_upgrade.jpg`)
    or may it add bulk?
 5. **Tall head props** (cone hat): raise the halo per prop, or cap head props at 0.18 m?
-6. **C3:** its caged twin-lamp head is close in spirit to other well-known robots with two round lamp eyes; keep it, or
-   try a single wide caged lamp bar?
+6. **C3:** two round lamp eyes side by side is a common robot trope (several famous robots have binocular eyes); keep
+   the caged pair, or try a single wide caged lamp bar to make it more its own?
+7. **F2's face:** the eye bar + mouth bar reads on the head sheet but not on the F2 bodies; keep chasing it, or let
+   F2 have plain eye lights and give the bar face to a later frame?
 
 ## 9. Prompts, seeds and settings
 - **Generator:** local ComfyUI, Krea2 Turbo (`krea2_turbo_fp8_scaled`, Qwen3-VL 4B text encoder, Qwen image VAE),
@@ -188,8 +204,12 @@ swaps, then R (only the rear camera pod is new), F1, C3, F2, then H2.
   seed give the same image). The prompt building blocks are in `_src/jobs.py` (round 1 `BODY_V1`, rounds 2-3
   `BODY` / `BODY_HOVER2` / `BODY_ROLLER`, round 4 `STYLE2`, `FRAMES`, `COLOURS`, `SKINS`, `M2`).
 - **Scripts (`_src/`):** `gpu_run.py` claims the shared GPU flag and runs `run_batch.py`; `make_sheets.py` builds
-  every JPG and contact sheet from `picks.json`; `dehalo.py` paints the halo out of round-1 images;
-  `hitbox_overlay.py` draws `_H_hover_hitbox.jpg`.
+  every JPG and contact sheet from `picks.json` (sources: `raw/` generator output, `nohalo/` after `dehalo.py`,
+  `clean/` after `deantenna.py`, all in the session scratch folder); `dehalo.py` paints the halo out of round-1
+  images; `deantenna.py` paints thin antennas out of the space above a head; `hitbox_overlay.py` draws
+  `_H_hover_hitbox.jpg`; `make_lineup.py` assembles `_P_lineup.jpg` from the frames' turnarounds.
+- **Re-rolls:** A's painted turnarounds s11/s12 drew digits on the plates (dropped; s13/s14 used after the style
+  text banned them); F2 s13/s14 retried the bar face; `PHs_*` is the H2 hover with its picked screen face.
 - **Prompt lessons:** the model draws a halo, antennas and digits unless told not to, and still adds a small
   antenna on some seeds; "number plates" become real digits (round-4 v2 style bans them); a camera "on the back of
   the head" never showed in a turnaround until it moved to the upper back; "no legs" in a turnaround can still give

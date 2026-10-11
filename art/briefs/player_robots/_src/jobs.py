@@ -7,6 +7,11 @@ space above the head empty instead. Direction B (cyborg, partial human face) was
 
 Round 2 (user feedback): variants A2 / C2, friendly screen-face frames (F1, F2) with an expression sheet, a hover
 frame (H), a rear-camera frame (R), lineups of gimmick frames (L), and the modularity sheets (M).
+Round 3: C3 / C4 replace C, R3 moves the rear camera to the upper back, the hover frame is rebuilt to fly (H2, H3)
+with a ball-roller fallback (H4). Round 4: the painted game style (STYLE2), a signature colourway and three
+alternates per frame (FRAMES, P*_turn / P*_col), F1 skins (SK1, SK2) and the head and upgrade sheets (M2).
+Not every job here ran (A2 and C2 were planned, then replaced by later requests); generated_log.jsonl lists
+what did.
 
 The user's mood references are NEVER named in a prompt. Prompts describe original shapes and steer away from their
 signatures: no monitor-box head with a glowing chest core, no single big round optic or round screen face, no tall
