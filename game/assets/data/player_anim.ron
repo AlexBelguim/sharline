@@ -97,4 +97,55 @@
         mag_drop_m: 0.1,
         reload: [(0.0, Hand), (0.15, Mag), (0.4, Pouch), (0.62, Mag), (0.8, Mag), (1.0, Hand)],
     ),
+    // How each hand holds what it holds (src/render/rain_ik.rs, first and third person alike). A gun's support
+    // socket (`*_SOCKET_LeftHand`, an attached grip's or launcher's before the gun's own, wherever the gun art puts
+    // it) gets the first `support` rule whose text is in the socket's name, else `default_support`; the grip's kind
+    // comes from the gun's prefix (`<P>_Root`) by the `right` rules, else `default_right`. A new gun or grip fits
+    // with a rule (or none: the defaults). Pistols (`pistol` grip, `pistol_cup` support) are ready for the sidearms.
+    hands: (
+        right: [(text: "MASTIFF", kind: "pistol"), (text: "WREN", kind: "pistol")],
+        default_right: "rifle",
+        support: [
+            (text: "grip_angled", kind: "angled"),
+            (text: "ATT_grip_", kind: "vertical"),
+            (text: "ugl", kind: "ugl"),
+            (text: "BISON_", kind: "pump"),
+            (text: "MASTIFF_", kind: "pistol_cup"),
+            (text: "WREN_", kind: "pistol_cup"),
+        ],
+        default_support: "handguard",
+        // A grip kind: its finger `pose`, and where the hand's socket sits from the gun's socket: `offset` (metres)
+        // then `turn` (degrees about X, then Y, then Z), in the socket's axes (+X the gun's left, +Y up, +Z ahead).
+        // The hand sockets: the right one in the web of the hand (pistol-grip angle), the left one on the palm
+        // (palm up, fingers across to the right): an offset of 0 puts the palm on the socket.
+        grips: {
+            "rifle": (pose: "rifle_grip", offset: (0.0, 0.0, 0.0), turn: (0.0, 0.0, 0.0)),
+            "pistol": (pose: "rifle_grip", offset: (0.0, 0.0, 0.0), turn: (0.0, 0.0, 0.0)),
+            "handguard": (pose: "under_wrap", offset: (0.0, -0.004, 0.0), turn: (0.0, 0.0, 0.0)),
+            "vertical": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
+            "angled": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (-35.0, 0.0, 90.0)),
+            "ugl": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
+            "pump": (pose: "pump_wrap", offset: (0.0, -0.004, 0.0), turn: (0.0, 0.0, 0.0)),
+            "pistol_cup": (pose: "pistol_cup", offset: (0.0, -0.02, 0.0), turn: (0.0, 0.0, 0.0)),
+        },
+        // The fingers: each finger's three joints (knuckle out) and the thumb's (`thumb`: the turn of its base
+        // toward the palm, then its three joints), in degrees of curl toward the palm; `cup` curls the palm's outer
+        // edge, `together` closes the fingers' spread (0 open as she stands, 1 side by side).
+        poses: {
+            "rifle_grip": (index: (12.0, 18.0, 8.0), middle: (75.0, 95.0, 50.0), ring: (80.0, 95.0, 50.0),
+                pinky: (85.0, 95.0, 45.0), thumb: (55.0, 15.0, 30.0, 20.0), cup: 10.0, together: 0.8),
+            "under_wrap": (index: (40.0, 50.0, 30.0), middle: (45.0, 55.0, 30.0), ring: (50.0, 60.0, 30.0),
+                pinky: (55.0, 60.0, 30.0), thumb: (20.0, 10.0, 15.0, 10.0), cup: 5.0, together: 0.6),
+            "vertical_wrap": (index: (70.0, 90.0, 45.0), middle: (75.0, 95.0, 50.0), ring: (80.0, 95.0, 45.0),
+                pinky: (85.0, 95.0, 40.0), thumb: (55.0, 20.0, 30.0, 20.0), cup: 10.0, together: 0.9),
+            "pump_wrap": (index: (55.0, 70.0, 40.0), middle: (60.0, 75.0, 40.0), ring: (65.0, 75.0, 40.0),
+                pinky: (70.0, 75.0, 35.0), thumb: (25.0, 10.0, 20.0, 15.0), cup: 8.0, together: 0.7),
+            "pistol_cup": (index: (60.0, 70.0, 40.0), middle: (60.0, 70.0, 40.0), ring: (60.0, 70.0, 40.0),
+                pinky: (60.0, 70.0, 40.0), thumb: (40.0, 10.0, 20.0, 10.0), cup: 10.0, together: 0.8),
+            "reload_grab": (index: (30.0, 40.0, 20.0), middle: (35.0, 45.0, 20.0), ring: (40.0, 45.0, 20.0),
+                pinky: (45.0, 45.0, 20.0), thumb: (30.0, 10.0, 15.0, 10.0), cup: 5.0, together: 0.5),
+        },
+        // The support hand's pose while a reload takes it off the gun.
+        reload_pose: "reload_grab",
+    ),
 )

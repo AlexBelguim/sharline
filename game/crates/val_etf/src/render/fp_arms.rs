@@ -12,7 +12,7 @@
 //! magnified optic, with the gun holstered away, dead or in the editor, they hide with it.
 
 use super::rain::{PlayerAnimData, model_file};
-use super::rain_ik::{ArmChain, GunGrips, arm_limb, reach};
+use super::rain_ik::{ArmChain, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -135,6 +135,8 @@ pub struct FpArms;
 pub struct FpRig {
     right: ArmChain,
     left: ArmChain,
+    /// Their fingers (right, left).
+    hands: [HandRig; 2],
     /// From the arms' root down to each clavicle (the upper arms' parents).
     above_r: Vec<Entity>,
     above_l: Vec<Entity>,
@@ -171,6 +173,7 @@ fn fp_arms_ready(
     tree: Query<&Children>,
     names: Query<&Name>,
     parents: Query<&ChildOf>,
+    transforms: Query<&Transform>,
     meshes: Query<(), With<MeshMaterial3d<StandardMaterial>>>,
 ) {
     let root = ready.entity;
@@ -201,11 +204,25 @@ fn fp_arms_ready(
         v.reverse();
         v
     };
+    let hand = |side: &str, socket: Entity| {
+        HandRig::new(side, socket, |n| found.get(n).copied(), |e| Some(local_to(e, root, &parents, &transforms)))
+            .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
+    };
     let (Some(right), Some(left)) = (chain("r"), chain("l")) else {
         warn!("rain_arms.glb lacks her arm bones or hand sockets");
         return;
     };
-    commands.entity(root).insert(FpRig { above_r: above(&right), above_l: above(&left), right, left });
+    let (Some(hand_r), Some(hand_l)) = (hand("r", right.socket), hand("l", left.socket)) else {
+        warn!("rain_arms.glb lacks her finger bones");
+        return;
+    };
+    commands.entity(root).insert(FpRig {
+        above_r: above(&right),
+        above_l: above(&left),
+        right,
+        left,
+        hands: [hand_r, hand_l],
+    });
 }
 
 // ---------------------------------------------------------------------------------------------- each frame
@@ -218,13 +235,14 @@ fn pose_fp_arms(
     me: Query<Option<&PlayerWeapon>, With<Controlled>>,
     viewmodel: Query<(&Transform, &Visibility, Option<&Children>), (With<Viewmodel>, Without<FpArms>)>,
     grips: Query<&GunGrips>,
+    parents: Query<&ChildOf>,
     mut arms: Query<(&FpRig, &mut Visibility, &mut Transform), (With<FpArms>, Without<Viewmodel>)>,
     mut transforms: Query<&mut Transform, (Without<FpArms>, Without<Viewmodel>)>,
     mut reload: Local<Option<f32>>,
 ) {
     let f = &data.first_person;
     let Some((vm, vm_vis, children)) = viewmodel.iter().next() else { return };
-    let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, *g)));
+    let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, g)));
     // A reload's length, taken when it starts.
     let left_s = me.iter().next().flatten().and_then(|w| match w.0.action {
         WeaponAction::Reloading { left, .. } => Some(left as f32 * game.tick_dt()),
@@ -246,8 +264,13 @@ fn pose_fp_arms(
         *root_t = Transform { translation: v3(f.body), rotation: face_ahead(), scale: Vec3::splat(f.scale) };
         let root_affine = root_t.compute_affine();
         let g = vm.compute_affine() * transforms.get(gun_root).map_or(Affine3A::IDENTITY, |t| t.compute_affine());
-        let support =
-            grip.left.map_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)), |l| l.compute_affine());
+        // Each hand's grip kind: its socket's place from the gun's socket, and its fingers.
+        let hands = &data.hands;
+        let (grip_r, grip_l) = (hands.grip(&grip.right_kind, true), hands.grip(&grip.support_kind, false));
+        let right_target = g * grip_place(grip_r);
+        let support = support_frame(grip, gun_root, &transforms, &parents)
+            .unwrap_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)))
+            * grip_place(grip_l);
         let left_target = match left_s {
             Some(l) => left_on_reload(&f.reload, 1.0 - l / total.max(1e-3), |at| match at {
                 LeftAt::Hand => g * support,
@@ -262,7 +285,7 @@ fn pose_fp_arms(
             None => g * support,
         };
         for (arm, above, target, shoulder, pole) in [
-            (&rig.right, &rig.above_r, g, v3(f.shoulder_r), v3(f.pole_r)),
+            (&rig.right, &rig.above_r, right_target, v3(f.shoulder_r), v3(f.pole_r)),
             (&rig.left, &rig.above_l, left_target, v3(f.shoulder_l), v3(f.pole_l)),
         ] {
             let parent = above[1..]
@@ -272,6 +295,13 @@ fn pose_fp_arms(
             let Some(limb) = arm_limb(&transforms, parent, arm, Some(shoulder)) else { continue };
             let s = shoulder_for(shoulder, target.translation.into(), limb.reach(), f.reach);
             reach(&mut transforms, parent, arm, target, s + pole, 1.0, Some(s));
+        }
+        // The fingers round what each hand holds (the left hand's reload pose while it is off the gun).
+        let left_pose = if left_s.is_some() { hands.reload_pose.as_str() } else { grip_l.pose.as_str() };
+        for (hand, pose) in rig.hands.iter().zip([grip_r.pose.as_str(), left_pose]) {
+            if let Some(p) = hands.pose(pose) {
+                hand.apply(&mut transforms, p, 1.0);
+            }
         }
     }
 }

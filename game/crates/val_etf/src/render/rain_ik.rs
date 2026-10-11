@@ -8,23 +8,109 @@
 //! the stock's butt is the rear face of whatever hangs on `*_SOCKET_Stock` (its `*ButtPad` mesh when it has one). A
 //! gun without a stock (a pistol) has no butt: it is held in the hand, not at the shoulder.
 
+use super::rain::PlayerAnimData;
 use super::{HeldGun, Viewmodel};
 use crate::weapon_models::Assembling;
 use bevy::camera::primitives::Aabb;
 use bevy::ecs::query::QueryFilter;
 use bevy::math::Affine3A;
 use bevy::prelude::*;
+use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// Where a gun wants hands, in its own frame (its root node, glTF weapon axes: the grip at the origin, the muzzle
-/// along +Z, up +Y, the gun's left +X).
-#[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
+/// along +Z, up +Y, the gun's left +X), and how each hand holds it.
+#[derive(Component, Debug, Clone, PartialEq, Default)]
 pub struct GunGrips {
-    /// The support hand's socket.
+    /// The support hand's socket, at rest.
     pub left: Option<Transform>,
+    /// Its node, followed while it moves (the Bison's pump rides on its pump).
+    pub left_node: Option<Entity>,
     /// The middle of the stock's butt (its rear face). None: no stock, held in the hand.
     pub butt: Option<Vec3>,
     /// The magazine socket.
     pub mag: Option<Vec3>,
+    /// The grip kinds (`player_anim.ron` `hands.grips`) of the right hand and of the support hand.
+    pub right_kind: String,
+    pub support_kind: String,
+}
+
+// ---------------------------------------------------------------------------------------------- hand data
+
+/// `player_anim.ron` `hands`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HandsData {
+    pub right: Vec<KindRule>,
+    pub default_right: String,
+    pub support: Vec<KindRule>,
+    pub default_support: String,
+    pub grips: BTreeMap<String, GripData>,
+    pub poses: BTreeMap<String, FingerPose>,
+    pub reload_pose: String,
+}
+
+/// A grip kind for names that contain `text`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct KindRule {
+    pub text: String,
+    pub kind: String,
+}
+
+/// How a hand holds one kind of grip: its finger pose, and its socket's place from the gun's socket.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GripData {
+    pub pose: String,
+    pub offset: (f32, f32, f32),
+    pub turn: (f32, f32, f32),
+}
+
+/// Finger curls in degrees (each finger's three joints from the knuckle out; the thumb's base turn toward the palm,
+/// then its three joints), the palm's cup, and how far the fingers close their spread (0..1).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct FingerPose {
+    pub index: (f32, f32, f32),
+    pub middle: (f32, f32, f32),
+    pub ring: (f32, f32, f32),
+    pub pinky: (f32, f32, f32),
+    pub thumb: (f32, f32, f32, f32),
+    pub cup: f32,
+    pub together: f32,
+}
+
+impl FingerPose {
+    /// A finger's (0 index .. 3 pinky) joint's (0..3) curl, radians.
+    fn curl(&self, finger: usize, joint: usize) -> f32 {
+        let f = [self.index, self.middle, self.ring, self.pinky][finger.min(3)];
+        [f.0, f.1, f.2][joint.min(2)].to_radians()
+    }
+}
+
+/// The first rule whose text is in `name`, else `default`.
+pub fn kind_of<'a>(rules: &'a [KindRule], default: &'a str, name: &str) -> &'a str {
+    rules.iter().find(|r| name.contains(&r.text)).map_or(default, |r| r.kind.as_str())
+}
+
+impl HandsData {
+    /// A grip kind's data, falling back to the default kinds.
+    pub fn grip(&self, kind: &str, right: bool) -> &GripData {
+        let fallback = if right { &self.default_right } else { &self.default_support };
+        self.grips.get(kind).or_else(|| self.grips.get(fallback)).expect("the default grips are in the data")
+    }
+
+    pub fn pose(&self, name: &str) -> Option<&FingerPose> {
+        self.poses.get(name)
+    }
+}
+
+/// Where a hand's socket goes from the gun socket it holds: `offset`, then `turn` (about X, then Y, then Z).
+pub fn grip_place(g: &GripData) -> Affine3A {
+    let (x, y, z) = g.turn;
+    Affine3A::from_rotation_translation(
+        Quat::from_rotation_x(x.to_radians())
+            * Quat::from_rotation_y(y.to_radians())
+            * Quat::from_rotation_z(z.to_radians()),
+        Vec3::new(g.offset.0, g.offset.1, g.offset.2),
+    )
 }
 
 /// The rear face's middle of boxes (`corners` of meshes in the gun's frame): the rearmost depth (-Z), the middle of
@@ -39,7 +125,7 @@ pub fn butt_of(corners: &[Vec3]) -> Option<Vec3> {
 }
 
 /// The product of the local transforms from just below `top` down to `node` (its frame in `top`'s).
-fn local_to(node: Entity, top: Entity, parents: &Query<&ChildOf>, transforms: &Query<&Transform>) -> Affine3A {
+pub fn local_to(node: Entity, top: Entity, parents: &Query<&ChildOf>, transforms: &Query<&Transform>) -> Affine3A {
     let mut m = Affine3A::IDENTITY;
     let mut at = node;
     while at != top {
@@ -58,9 +144,10 @@ fn depth(node: Entity, top: Entity, parents: &Query<&ChildOf>) -> usize {
 
 /// Measures each gun held by a player or in the viewmodel once it is assembled and its meshes have their bounds (a
 /// rebuilt gun is a new root, measured again).
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(super) fn measure_guns(
     mut commands: Commands,
+    data: Res<PlayerAnimData>,
     roots: Query<(Entity, &ChildOf), (With<WorldAssetRoot>, Without<GunGrips>, Without<Assembling>)>,
     holders: Query<(), Or<(With<HeldGun>, With<Viewmodel>)>>,
     tree: Query<&Children>,
@@ -69,14 +156,18 @@ pub(super) fn measure_guns(
     transforms: Query<&Transform>,
     meshes: Query<Option<&Aabb>, With<Mesh3d>>,
 ) {
+    let hands = &data.hands;
     for (root, child_of) in &roots {
         if !holders.contains(child_of.parent()) || tree.get(root).is_err() {
             continue;
         }
-        let (mut left, mut mag, mut stock) = (None::<(usize, Entity)>, None, None);
+        let (mut left, mut mag, mut stock, mut prefix) = (None::<(usize, Entity)>, None, None, None);
         for e in tree.iter_descendants(root) {
             let Ok(name) = names.get(e) else { continue };
             let n = name.as_str();
+            if let Some(p) = n.strip_suffix("_Root") {
+                prefix = prefix.or(Some(p));
+            }
             if n.ends_with("_SOCKET_LeftHand") {
                 let d = depth(e, root, &parents);
                 if left.is_none_or(|(best, _)| d > best) {
@@ -120,15 +211,166 @@ pub(super) fn measure_guns(
             }
             butt = butt_of(if pads.is_empty() { &all } else { &pads });
         }
+        let left_name = left.and_then(|(_, e)| names.get(e).ok()).map_or("", |n| n.as_str());
         let grips = GunGrips {
             left: left.map(|(_, e)| {
                 let (_, r, t) = local_to(e, root, &parents, &transforms).to_scale_rotation_translation();
                 Transform::from_translation(t).with_rotation(r)
             }),
+            left_node: left.map(|(_, e)| e),
             butt,
             mag: mag.map(|e| Vec3::from(local_to(e, root, &parents, &transforms).translation)),
+            right_kind: kind_of(&hands.right, &hands.default_right, prefix.unwrap_or("")).to_string(),
+            support_kind: kind_of(&hands.support, &hands.default_support, left_name).to_string(),
         };
         commands.entity(root).insert(grips);
+    }
+}
+
+/// The support socket's frame in the gun root's frame as it is now (it can ride a moving part, like the Bison's
+/// pump), else at rest, else None.
+pub fn support_frame<F: QueryFilter>(
+    grips: &GunGrips,
+    root: Entity,
+    transforms: &Query<&mut Transform, F>,
+    parents: &Query<&ChildOf>,
+) -> Option<Affine3A> {
+    let Some(node) = grips.left_node else { return grips.left.map(|t| t.compute_affine()) };
+    let mut m = Affine3A::IDENTITY;
+    let mut at = node;
+    while at != root {
+        m = transforms.get(at).map_or(Affine3A::IDENTITY, |t| t.compute_affine()) * m;
+        at = parents.get(at).ok()?.parent();
+    }
+    Some(m)
+}
+
+// ---------------------------------------------------------------------------------------------- fingers
+
+/// One finger bone and what posing it needs from the rest pose: its rest local turn, its curl hinge and the palm's
+/// normal in its own frame, the turn that closes its spread, and (the thumb's base) the turn toward the palm.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct FingerBone {
+    entity: Entity,
+    rest: Quat,
+    hinge: Vec3,
+    normal: Vec3,
+    spread: f32,
+    oppose: Vec3,
+    slot: Slot,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Slot {
+    /// A metacarpal, with its share of the cup.
+    Cup(f32),
+    Finger(usize, usize),
+    Thumb(usize),
+}
+
+/// One hand's fingers (the four fingers' metacarpals and joints, the thumb's three), posed by [`FingerPose`]s.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HandRig {
+    bones: Vec<FingerBone>,
+}
+
+const FINGERS: [&str; 4] = ["index", "middle", "ring", "pinky"];
+
+impl HandRig {
+    /// From the rest pose: `side` "r" or "l"; `find` a node by name; `frame` a node's rest frame in one common
+    /// frame. The palm's normal is the hand socket's: its X on the right hand, its Y on the left (`RAIN_SOCKET_Hand*`).
+    pub fn new(
+        side: &str,
+        socket: Entity,
+        find: impl Fn(&str) -> Option<Entity>,
+        frame: impl Fn(Entity) -> Option<Affine3A>,
+    ) -> Option<HandRig> {
+        let rot = |a: &Affine3A| a.to_scale_rotation_translation().1;
+        let pos = |e: Entity| frame(e).map(|a| Vec3::from(a.translation));
+        let s = rot(&frame(socket)?);
+        let n = (s * if side == "r" { Vec3::X } else { Vec3::Y }).normalize();
+        let hand = pos(find(&format!("hand_{side}"))?)?;
+        let mid1 = pos(find(&format!("middle_01_{side}"))?)?;
+        let along = (mid1 - hand).normalize();
+        let mut bones = Vec::new();
+        let mut push = |e: Entity, dir: Vec3, spread: f32, oppose: Vec3, slot: Slot| -> Option<()> {
+            let r = rot(&frame(e)?).inverse();
+            bones.push(FingerBone {
+                entity: e,
+                rest: Quat::IDENTITY,
+                hinge: (r * dir.cross(n).normalize_or(Vec3::X)).normalize(),
+                normal: (r * n).normalize(),
+                spread,
+                oppose: (r * oppose).normalize_or_zero(),
+                slot,
+            });
+            Some(())
+        };
+        let mid_dir = {
+            let m2 = pos(find(&format!("middle_02_{side}"))?)?;
+            m2 - mid1
+        };
+        for (k, f) in FINGERS.iter().enumerate() {
+            let meta = find(&format!("{f}_metacarpal_{side}"))?;
+            let j: Vec<Entity> = (1..=3).map(|i| find(&format!("{f}_0{i}_{side}"))).collect::<Option<_>>()?;
+            let heads: Vec<Vec3> = j.iter().map(|e| pos(*e)).collect::<Option<_>>()?;
+            push(meta, heads[0] - pos(meta)?, 0.0, Vec3::ZERO, Slot::Cup([0.0, 0.3, 0.7, 1.0][k]))?;
+            let d1 = heads[1] - heads[0];
+            // the signed turn about the palm's normal that lines this finger up with the middle one
+            let (a, b) = ((d1 - n * d1.dot(n)).normalize_or_zero(), (mid_dir - n * mid_dir.dot(n)).normalize_or_zero());
+            let spread = a.cross(b).dot(n).atan2(a.dot(b));
+            push(j[0], d1, spread, Vec3::ZERO, Slot::Finger(k, 0))?;
+            push(j[1], heads[2] - heads[1], 0.0, Vec3::ZERO, Slot::Finger(k, 1))?;
+            push(j[2], heads[2] - heads[1], 0.0, Vec3::ZERO, Slot::Finger(k, 2))?;
+        }
+        let t: Vec<Entity> = (1..=3).map(|i| find(&format!("thumb_0{i}_{side}"))).collect::<Option<_>>()?;
+        let th: Vec<Vec3> = t.iter().map(|e| pos(*e)).collect::<Option<_>>()?;
+        let t1 = th[1] - th[0];
+        let flat = t1 - along * t1.dot(along);
+        let oppose = along * flat.cross(n).dot(along).signum();
+        push(t[0], t1, 0.0, oppose, Slot::Thumb(0))?;
+        push(t[1], th[2] - th[1], 0.0, Vec3::ZERO, Slot::Thumb(1))?;
+        push(t[2], th[2] - th[1], 0.0, Vec3::ZERO, Slot::Thumb(2))?;
+        Some(HandRig { bones })
+    }
+
+    /// Records each bone's rest local turn (`local` gives it).
+    pub fn with_rest(mut self, local: impl Fn(Entity) -> Option<Quat>) -> HandRig {
+        for b in &mut self.bones {
+            b.rest = local(b.entity).unwrap_or(Quat::IDENTITY);
+        }
+        self
+    }
+
+    /// Each bone's local turn in `pose`.
+    fn posed(&self, b: &FingerBone, p: &FingerPose) -> Quat {
+        let turn = match b.slot {
+            Slot::Cup(share) => Quat::from_axis_angle(b.hinge, p.cup.to_radians() * share),
+            Slot::Finger(f, j) => {
+                let close =
+                    if j == 0 { Quat::from_axis_angle(b.normal, b.spread * p.together) } else { Quat::IDENTITY };
+                close * Quat::from_axis_angle(b.hinge, p.curl(f, j))
+            }
+            Slot::Thumb(0) => {
+                Quat::from_axis_angle(b.oppose, p.thumb.0.to_radians())
+                    * Quat::from_axis_angle(b.hinge, p.thumb.1.to_radians())
+            }
+            Slot::Thumb(j) => Quat::from_axis_angle(b.hinge, if j == 1 { p.thumb.2 } else { p.thumb.3 }.to_radians()),
+        };
+        (b.rest * turn).normalize()
+    }
+
+    /// Poses the fingers `weight` of the way from how they are now.
+    pub fn apply<F: QueryFilter>(&self, transforms: &mut Query<&mut Transform, F>, pose: &FingerPose, weight: f32) {
+        let w = weight.clamp(0.0, 1.0);
+        if w <= 0.0 {
+            return;
+        }
+        for b in &self.bones {
+            if let Ok(mut t) = transforms.get_mut(b.entity) {
+                t.rotation = t.rotation.slerp(self.posed(b, pose), w);
+            }
+        }
     }
 }
 
@@ -225,7 +467,9 @@ pub fn reach<F: QueryFilter>(
     let ml = mu * l.compute_affine();
     let mh = ml * h.compute_affine();
     let limb = Limb { shoulder: mu.translation.into(), elbow: ml.translation.into(), wrist: mh.translation.into() };
-    let want_hand = target * s.compute_affine().inverse();
+    // The socket's offset from the hand at the arm's scale (the first-person arms are scaled), so it lands exactly.
+    let scale = mh.to_scale_rotation_translation().0;
+    let want_hand = target * Affine3A::from_rotation_translation(s.rotation, s.translation * scale).inverse();
     let (elbow, wrist) = limb.solve(want_hand.translation.into(), pole);
     let turn_u = Quat::from_rotation_arc(
         (limb.elbow - limb.shoulder).normalize_or_zero(),
@@ -362,14 +606,227 @@ mod tests {
         };
         let rifle = gun(&mut world, true);
         let pistol = gun(&mut world, false);
+        world.insert_resource(PlayerAnimData::embedded().clone());
         world.run_system_once(measure_guns).unwrap();
         world.flush();
-        let r = *world.get::<GunGrips>(rifle).unwrap();
+        let r = world.get::<GunGrips>(rifle).unwrap().clone();
+        assert_eq!((r.right_kind.as_str(), r.support_kind.as_str()), ("rifle", "vertical"), "by the grip's name");
         let left = r.left.unwrap().translation;
         assert!(left.abs_diff_eq(Vec3::new(0.0, -0.06, 0.32), 1e-6), "the foregrip's: {left}");
         assert!(r.mag.unwrap().abs_diff_eq(Vec3::new(0.0, 0.01, 0.15), 1e-6));
         let butt = r.butt.unwrap();
         assert!(butt.abs_diff_eq(Vec3::new(0.0, 0.01, -0.28), 1e-5), "the pad's rear face: {butt}");
         assert_eq!(world.get::<GunGrips>(pistol).unwrap().butt, None);
+    }
+
+    /// A GLB's nodes (name, local transform, children), None for an unfetched Git LFS pointer.
+    fn glb_nodes(rel: &str) -> Option<Vec<(String, Transform, Vec<usize>)>> {
+        let path = crate::config::assets_root().join(rel);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if super::super::rain::is_lfs_pointer(&bytes) {
+            eprintln!("{} is a Git LFS pointer; skipped", path.display());
+            return None;
+        }
+        assert_eq!(&bytes[0..4], b"glTF", "{rel}");
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
+        let f = |n: &serde_json::Value, key: &str, d: &[f32]| -> Vec<f32> {
+            n.get(key)
+                .and_then(|v| v.as_array())
+                .map_or(d.to_vec(), |a| a.iter().map(|v| v.as_f64().unwrap_or(0.0) as f32).collect())
+        };
+        let nodes = json["nodes"].as_array()?;
+        Some(
+            nodes
+                .iter()
+                .map(|n| {
+                    let (t, r, s) = (
+                        f(n, "translation", &[0.0; 3]),
+                        f(n, "rotation", &[0.0, 0.0, 0.0, 1.0]),
+                        f(n, "scale", &[1.0; 3]),
+                    );
+                    let children = n["children"]
+                        .as_array()
+                        .map_or(Vec::new(), |c| c.iter().filter_map(|i| i.as_u64()).map(|i| i as usize).collect());
+                    let place = Transform {
+                        translation: Vec3::new(t[0], t[1], t[2]),
+                        rotation: Quat::from_xyzw(r[0], r[1], r[2], r[3]),
+                        scale: Vec3::new(s[0], s[1], s[2]),
+                    };
+                    (n["name"].as_str().unwrap_or_default().to_string(), place, children)
+                })
+                .collect(),
+        )
+    }
+
+    /// Spawns a GLB's node tree under `parent` (as a scene puts it in the world); its nodes by name.
+    fn spawn_nodes(
+        world: &mut World,
+        nodes: &[(String, Transform, Vec<usize>)],
+        parent: Entity,
+    ) -> std::collections::HashMap<String, Entity> {
+        let children: std::collections::HashSet<usize> = nodes.iter().flat_map(|n| n.2.iter().copied()).collect();
+        let mut stack: Vec<(usize, Entity)> =
+            (0..nodes.len()).filter(|i| !children.contains(i)).map(|i| (i, parent)).collect();
+        let mut out = std::collections::HashMap::new();
+        while let Some((i, parent)) = stack.pop() {
+            let (name, place, kids) = &nodes[i];
+            let e = world.spawn((Name::new(name.clone()), *place, ChildOf(parent))).id();
+            out.insert(name.clone(), e);
+            stack.extend(kids.iter().map(|&c| (c, e)));
+        }
+        out
+    }
+
+    /// The hand data is whole: every grip kind's pose is there, every rule's kind and the default kinds are grips
+    /// (the pistols' too, for the guns still to come), and the curls are hand-like.
+    #[test]
+    fn the_hand_data_is_whole() {
+        let hands = &PlayerAnimData::embedded().hands;
+        for (kind, g) in &hands.grips {
+            assert!(hands.pose(&g.pose).is_some(), "{kind}: no pose {}", g.pose);
+            assert!(Vec3::new(g.offset.0, g.offset.1, g.offset.2).length() < 0.05, "{kind}: offset is a nudge");
+        }
+        let rules = hands.right.iter().chain(&hands.support).map(|r| r.kind.as_str());
+        for kind in rules.chain([hands.default_right.as_str(), hands.default_support.as_str(), "pistol", "pistol_cup"])
+        {
+            assert!(hands.grips.contains_key(kind), "no grip {kind}");
+        }
+        assert!(hands.pose(&hands.reload_pose).is_some());
+        for (name, p) in &hands.poses {
+            for f in 0..4 {
+                for j in 0..3 {
+                    assert!((-0.2..=2.2).contains(&p.curl(f, j)), "{name}: finger {f} joint {j}");
+                }
+            }
+            assert!((0.0..=1.0).contains(&p.together) && (0.0..=30.0).contains(&p.cup), "{name}");
+        }
+    }
+
+    /// Every modelled gun, bare and with each underbarrel part that fits it, assembled from its GLBs as the game puts
+    /// it together (a part's scene under its socket node) and measured: each hand has a grip kind in the data, the
+    /// support hand's socket is the deepest LeftHand (a foregrip's or the launcher's before the gun's own; the
+    /// Bison's rides its pump), and its target is under the bore, ahead of the grip and behind the muzzle.
+    #[test]
+    fn every_gun_and_grip_has_hands_on_its_sockets() {
+        let anim = PlayerAnimData::embedded();
+        let hands = &anim.hands;
+        let models = crate::weapon_models::ModelData::embedded();
+        let game = vetf_sim::GameData::embedded();
+        let mut checked = 0;
+        for gun in &models.guns {
+            let Some(base) = glb_nodes(&gun.base) else { continue };
+            let fits = |p: &&crate::weapon_models::PartRow| {
+                p.socket == "Under" && game.attachment(&p.id).is_some_and(|a| a.fits.contains(&gun.weapon))
+            };
+            for part in std::iter::once(None).chain(models.parts.iter().filter(fits).map(Some)) {
+                let label = format!("{} + {}", gun.weapon, part.map_or("nothing", |p| p.id.as_str()));
+                let mut world = World::new();
+                let held =
+                    world.spawn((HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 }, Transform::default())).id();
+                let root = world.spawn((WorldAssetRoot(Handle::default()), Transform::default(), ChildOf(held))).id();
+                let nodes = spawn_nodes(&mut world, &base, root);
+                let mut part_left = None;
+                if let Some(p) = part {
+                    let Some(part_nodes) = glb_nodes(&p.file) else { continue };
+                    let socket = nodes[&format!("{}_SOCKET_Under", gun.prefix)];
+                    let on = spawn_nodes(&mut world, &part_nodes, socket);
+                    part_left = on.keys().find(|n| n.ends_with("_SOCKET_LeftHand")).cloned();
+                    if p.id.starts_with("grip_") || p.id.starts_with("ugl") {
+                        assert!(part_left.is_some(), "{label}: the part has a LeftHand socket");
+                    }
+                }
+                world.insert_resource(anim.clone());
+                world.run_system_once(measure_guns).unwrap();
+                world.flush();
+                let g = world.get::<GunGrips>(root).unwrap_or_else(|| panic!("{label}: measured")).clone();
+                for (kind, right) in [(&g.right_kind, true), (&g.support_kind, false)] {
+                    assert!(hands.grips.contains_key(kind.as_str()), "{label}: no grip {kind}");
+                    assert!(hands.pose(&hands.grip(kind, right).pose).is_some(), "{label}: {kind}'s pose");
+                }
+                assert_eq!(g.right_kind, "rifle", "{label}");
+                let want_kind = match part.map(|p| p.id.as_str()) {
+                    Some(id) if id.starts_with("grip_") => "vertical",
+                    Some(id) if id.starts_with("ugl") => "ugl",
+                    _ if gun.prefix == "BISON" => "pump",
+                    _ => "handguard",
+                };
+                assert_eq!(g.support_kind, want_kind, "{label}");
+                let left = g.left_node.unwrap_or_else(|| panic!("{label}: a support socket"));
+                let name = world.get::<Name>(left).unwrap().as_str().to_string();
+                assert_eq!(name, part_left.unwrap_or(format!("{}_SOCKET_LeftHand", gun.prefix)), "{label}");
+                if gun.prefix == "BISON" {
+                    let pump = nodes["BISON_Pump"];
+                    let rides =
+                        world.run_system_once(move |p: Query<&ChildOf>| p.iter_ancestors(left).any(|a| a == pump));
+                    assert!(rides.unwrap(), "{label}: the support rides the pump");
+                }
+                let muzzle = nodes[&format!("{}_SOCKET_Muzzle", gun.prefix)];
+                let frame = world
+                    .run_system_once(move |t: Query<&mut Transform>, p: Query<&ChildOf>| {
+                        support_frame(&g, root, &t, &p)
+                    })
+                    .unwrap();
+                let muzzle = world
+                    .run_system_once(move |p: Query<&ChildOf>, t: Query<&Transform>| local_to(muzzle, root, &p, &t))
+                    .unwrap()
+                    .translation;
+                let frame = frame.unwrap_or_else(|| panic!("{label}: the support socket resolves"));
+                let target = (frame * grip_place(hands.grip(want_kind, false))).translation;
+                assert!(target.y < muzzle.y && target.x.abs() < 0.06, "{label}: under the bore: {target}");
+                assert!(target.z > 0.08 && target.z < muzzle.z, "{label}: ahead of the grip: {target}");
+                checked += 1;
+            }
+        }
+        eprintln!("{checked} guns and grips checked");
+    }
+
+    /// On her real arms (`rain_arms.glb`), each hand's fingers posed round a grip close toward the palm (the side
+    /// its socket's normal points to), the thumb too.
+    #[test]
+    fn her_fingers_close_toward_the_palm() {
+        let anim = PlayerAnimData::embedded();
+        let Some(nodes) = glb_nodes(&anim.first_person.model) else { return };
+        let mut world = World::new();
+        let root = world.spawn(Transform::default()).id();
+        let found = spawn_nodes(&mut world, &nodes, root);
+        for (side, socket, pose) in
+            [("r", "RAIN_SOCKET_HandR", "rifle_grip"), ("l", "RAIN_SOCKET_HandL", "vertical_wrap")]
+        {
+            let socket = found[socket];
+            let tips: Vec<Entity> = ["index", "middle", "ring", "pinky", "thumb"]
+                .iter()
+                .map(|f| found[&format!("{f}_03_{side}")])
+                .collect();
+            let p = *anim.hands.pose(pose).unwrap();
+            let f2 = found.clone();
+            let (before, after, normal) = world
+                .run_system_once(move |mut t: Query<&mut Transform>, p_: Query<&ChildOf>| {
+                    let frame = |e: Entity, t: &Query<&mut Transform>| {
+                        let mut m = Affine3A::IDENTITY;
+                        let mut at = e;
+                        while at != root {
+                            m = t.get(at).map_or(Affine3A::IDENTITY, |t| t.compute_affine()) * m;
+                            at = p_.get(at).unwrap().parent();
+                        }
+                        m
+                    };
+                    let rig = HandRig::new(side, socket, |n| f2.get(n).copied(), |e| Some(frame(e, &t)))
+                        .unwrap()
+                        .with_rest(|e| t.get(e).ok().map(|t| t.rotation));
+                    let normal = rot(&frame(socket, &t)) * if side == "r" { Vec3::X } else { Vec3::Y };
+                    let at = |t: &Query<&mut Transform>| -> Vec<Vec3> {
+                        tips.iter().map(|e| Vec3::from(frame(*e, t).translation)).collect()
+                    };
+                    let before = at(&t);
+                    rig.apply(&mut t, &p, 1.0);
+                    (before, at(&t), normal)
+                })
+                .unwrap();
+            for (k, (b, a)) in before.iter().zip(&after).enumerate() {
+                let toward = (*a - *b).dot(normal);
+                assert!(toward > 0.004, "{side} finger {k}: {toward} toward the palm");
+            }
+        }
     }
 }

@@ -23,7 +23,7 @@
 //! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
 use super::friend_foe::{BodyLook, BodyMaterial};
-use super::rain_ik::{ArmChain, GunGrips, arm_limb, reach};
+use super::rain_ik::{ArmChain, GunGrips, HandRig, HandsData, arm_limb, grip_place, local_to, reach, support_frame};
 use super::rain_springs::{SpringData, Springs, swing_rain};
 use super::{Body, HALO_Y, HeldGun, PlayerVisual, ViewCamera};
 use crate::AppState;
@@ -91,6 +91,7 @@ pub struct PlayerAnimData {
     pub hold: HoldData,
     pub springs: SpringData,
     pub first_person: super::fp_arms::FpArmsData,
+    pub hands: HandsData,
 }
 
 /// How a gun sits in her hands (third person).
@@ -737,6 +738,8 @@ pub struct RainRig {
     hand: [Entity; 5],
     /// [`HAND_L`] then the support socket.
     hand_l: [Entity; 5],
+    /// Her fingers (right, left), posed round what each hand holds.
+    fingers: Option<[HandRig; 2]>,
     halo: Entity,
     lods: [Entity; 2],
     far: bool,
@@ -806,7 +809,13 @@ fn rain_ready(
         lods: [lods[0], lods[1]],
         far: false,
         graph: false,
+        fingers: None,
     };
+    let hand = |side: &str, socket: Entity| {
+        HandRig::new(side, socket, get, |e| Some(local_to(e, body, &parents, &transforms)))
+            .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
+    };
+    rig.fingers = hand("r", socket).zip(hand("l", socket_l)).map(|(r, l)| [r, l]);
     commands.entity(lods[1]).insert(Visibility::Hidden);
     if let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) {
         commands.entity(player).insert(AnimationGraphHandle(graph.handle.clone()));
@@ -935,6 +944,7 @@ fn pose_rain(
     guns: Query<(), With<HeldGun>>,
     tree: Query<&Children>,
     grips: Query<&GunGrips>,
+    parents: Query<&ChildOf>,
     mut transforms: Query<&mut Transform>,
 ) {
     let aim = &data.aim;
@@ -990,8 +1000,17 @@ fn pose_rain(
         let rot = along.slerp(hand_rot, state.lowered) * turns;
         // Its root (the gun's frame under the held gun) with where it wants hands, once measured.
         let measured = tree.get(gun).ok().into_iter().flatten().find_map(|r| {
-            let g = *grips.get(*r).ok()?;
-            Some((transforms.get(*r).ok()?.compute_affine(), g))
+            let g = grips.get(*r).ok()?;
+            Some((*r, transforms.get(*r).ok()?.compute_affine(), g))
+        });
+        let hands = &data.hands;
+        // Each hand's grip kind: its socket's place from the gun's socket, and its fingers.
+        let kinds = measured.map(|(_, _, g)| (hands.grip(&g.right_kind, true), hands.grip(&g.support_kind, false)));
+        // The support socket (where it is now: it can ride a pump) and the left hand's socket on it.
+        let support = measured.map(|(e, _, g)| {
+            support_frame(g, e, &transforms, &parents)
+                .unwrap_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)))
+                * kinds.map_or(Affine3A::IDENTITY, |k| grip_place(k.1))
         });
         let hold = &data.hold;
         // The upper arms' parents (the clavicles) in her frame.
@@ -1003,13 +1022,13 @@ fn pose_rain(
             (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
         let mut pos = hand_pos;
         // A stock: its butt at her right shoulder, slid back if her left hand cannot reach the support grip.
-        if let (Some((root, g)), Some(r)) = (measured, limb_r)
+        if let (Some((_, root, g)), Some(r)) = (measured, limb_r)
             && let Some(butt) = g.butt
         {
             let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket));
-            if let (Some(l), Some(limb)) = (g.left, limb_l) {
-                let grip = (Affine3A::from_rotation_translation(rot, at) * root).transform_point3(l.translation);
-                let over = grip.distance(limb.shoulder) - limb.reach() * hold.reach;
+            if let (Some(l), Some(limb)) = (support, limb_l) {
+                let grip = (Affine3A::from_rotation_translation(rot, at) * root * l).translation;
+                let over = Vec3::from(grip).distance(limb.shoulder) - limb.reach() * hold.reach;
                 if over > 0.0 {
                     at += rot * Vec3::Z * over.min(hold.max_slide_m);
                 }
@@ -1020,14 +1039,25 @@ fn pose_rain(
             t.translation = pos;
             t.rotation = rot;
         }
-        let (Some((root, g)), Some(r), Some(l)) = (measured, limb_r, limb_l) else { continue };
+        let (Some((_, root, _)), Some((grip_r, grip_l)), Some(support), Some(r), Some(l)) =
+            (measured, kinds, support, limb_r, limb_l)
+        else {
+            continue;
+        };
         let frame = Affine3A::from_rotation_translation(rot, pos) * root;
         // The right hand on the grip (the gun's origin), the left on its support socket; elbows down.
-        reach(&mut transforms, base_r, &right, frame, r.elbow + Vec3::new(0.1, -0.3, 0.0), 1.0 - state.lowered, None);
-        let support =
-            g.left.map_or_else(|| Affine3A::from_translation(v3(hold.pistol_support)), |t| t.compute_affine());
-        let w = 1.0 - state.reload_share(&data);
-        reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w, None);
+        let (w_r, w_l) = (1.0 - state.lowered, 1.0 - state.reload_share(&data));
+        let pole_r = r.elbow + Vec3::new(0.1, -0.3, 0.0);
+        reach(&mut transforms, base_r, &right, frame * grip_place(grip_r), pole_r, w_r, None);
+        reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w_l, None);
+        // Her fingers round the grip and the support.
+        if let Some(fingers) = &rig.fingers {
+            for (hand, (pose, w)) in fingers.iter().zip([(&grip_r.pose, w_r), (&grip_l.pose, w_l)]) {
+                if let Some(p) = hands.pose(pose) {
+                    hand.apply(&mut transforms, p, w);
+                }
+            }
+        }
     }
 }
 
@@ -1361,8 +1391,18 @@ mod tests {
         }
         let halo = at(Some(spine[5]), Transform::from_xyz(0.0, 0.25, 0.0));
         let lods = [at(Some(rig), Transform::default()), at(Some(rig), Transform::default())];
-        let r =
-            RainRig { player: rig, base: [scene, rig, root], spine, hand, hand_l, halo, lods, far: false, graph: true };
+        let r = RainRig {
+            player: rig,
+            base: [scene, rig, root],
+            spine,
+            hand,
+            hand_l,
+            halo,
+            lods,
+            far: false,
+            graph: true,
+            fingers: None,
+        };
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
         world.entity_mut(gun).insert(HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 });
@@ -1422,6 +1462,9 @@ mod tests {
                 left: Some(Transform::from_xyz(0.0, -0.02, support)),
                 butt: Some(butt),
                 mag: Some(Vec3::new(0.0, 0.0, 0.15)),
+                right_kind: "rifle".into(),
+                support_kind: "handguard".into(),
+                ..default()
             };
             let root = world.spawn((grips, Transform::from_rotation(face_ahead()), ChildOf(gun))).id();
             world.run_system_once(pose_rain).unwrap();
@@ -1441,7 +1484,9 @@ mod tests {
                 "{support}: right on the grip"
             );
             let hand_l = model(&world, &[&rig.base[..], &rig.spine[..4], &rig.hand_l[..]].concat());
-            let want = held.transform_point3(Vec3::new(0.0, -0.02, support));
+            let place = grip_place(data().hands.grip("handguard", false));
+            let want =
+                Vec3::from((held * Affine3A::from_translation(Vec3::new(0.0, -0.02, support)) * place).translation);
             assert!(Vec3::from(hand_l.translation).distance(want) < 2e-3, "{support}: left on the support");
         }
     }
