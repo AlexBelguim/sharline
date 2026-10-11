@@ -6,8 +6,10 @@
 //! - the terrain: a [`Heightfield`] (1 m grid, u16 heights), solid below its surface;
 //! - `collision.json`: convex volumes for the crossings, the underpass, the highway furniture, the POI greyboxes,
 //!   hedgerows, hay, pylons, fences and the river clips (the CollisionDocument format of the build mode);
-//! - the Showhome v3 core and extension collision, read from their own folder (the Showhome area is that kit's
-//!   footprint, flattened to its level; the extraction kit draws it as a greybox until the real kit drops in);
+//! - the real Showhome v3 (core + extension, `showhome_full` with its placements, props and foliage), loaded by
+//!   its own loader ([`crate::maps::showhome_v3`]) straight from its folder, in the world frame: the Showhome area of
+//!   the terrain is that kit's footprint, flattened to its level, with holes over its basement and pits. Updates to
+//!   the kit show up here without copying anything;
 //! - tree trunks (solid) and canopies (bullets and sight only), made from `vegetation.json` and the tree kit's
 //!   `trees/species.json`;
 //! - the editable markers in `placements.ron`: spawns (FFA pool), extracts and the map's bounds (player clips).
@@ -17,7 +19,7 @@
 use crate::build_mode::collision::{CollisionDocument, design_to_bevy};
 use crate::build_mode::{BuildError, Placements};
 use crate::level::{Level, SpawnPoint};
-use crate::maps::showhome_v3::brush;
+use crate::maps::showhome_v3::{self, CorePreview, brush};
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Heightfield, Look, Plane, SKIN, TerrainRef};
 use glam::Vec3;
 use serde::Deserialize;
@@ -57,8 +59,9 @@ pub struct Manifest {
     pub terrain: String,
     pub kit_scenes: Vec<String>,
     pub collision: String,
+    /// The Showhome v3 variant dropped into the Showhome slot (`showhome_full`), if any.
     #[serde(default)]
-    pub showhome_v3_collision: Vec<String>,
+    pub showhome_v3: Option<String>,
     pub vegetation: String,
     pub tree_kit: String,
     pub species: String,
@@ -124,6 +127,9 @@ pub struct TerrainHeader {
     pub height: HeightFile,
     pub cover: CoverFile,
     pub playable: [f32; 4],
+    /// The Showhome v3 area flattened to the kit's ground level (design rect x0, y0, x1, y1).
+    #[serde(default)]
+    pub showhome_flat: [f32; 4],
     pub water: Water,
     pub dike_crest: f32,
     pub families: Vec<Family>,
@@ -170,6 +176,9 @@ pub struct TreeVariant {
     pub height: f32,
     pub impostor_size: f32,
     pub lod0_tris: u32,
+    /// Of `lod0_tris`, the leaf cards (`<id>_LEAVES`; 0 for a bare snag).
+    #[serde(default)]
+    pub leaves_tris: u32,
     pub lod1_tris: u32,
     pub imp_tris: u32,
     pub collision: TreeCollision,
@@ -210,7 +219,10 @@ pub struct ExtractionMap {
     pub species: Species,
     pub plants: Vec<Plant>,
     pub placements: Placements,
-    /// Counts for the load log: (terrain-free brushes from files, tree brushes).
+    /// The Showhome v3 kit in its slot, in the world frame (origin 0): what the game draws there (kit scenes,
+    /// props, foliage), and whose collision is part of [`Self::level`].
+    pub showhome: Option<CorePreview>,
+    /// Counts for the load log: (brushes from the kit files and Showhome v3, tree brushes).
     pub brush_counts: (usize, usize),
 }
 
@@ -246,7 +258,7 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
             header.ny
         )));
     }
-    let samples: Vec<u16> = raw.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+    let samples: Vec<u16> = raw.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).collect();
     if header.height.hole != crate::movement::terrain::HOLE_U16 {
         return Err(BuildError::Invalid(format!(
             "terrain holes must be marked {}",
@@ -271,12 +283,29 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
     let mut world = CollisionWorld::default();
     world.terrain = Some(TerrainRef(terrain.clone()));
 
-    let mut volumes = CollisionDocument::load(&folder.join(&manifest.collision))?.in_bevy([0.0; 3])?;
-    for path in &manifest.showhome_v3_collision {
-        volumes.extend(CollisionDocument::load(&assets_root.join(path))?.in_bevy([0.0; 3])?);
-    }
+    let volumes = CollisionDocument::load(&folder.join(&manifest.collision))?.in_bevy([0.0; 3])?;
     for v in &volumes {
         world.push(brush(v));
+    }
+    let showhome = match &manifest.showhome_v3 {
+        Some(variant) => Some(showhome_in_world(assets_root, variant)?),
+        None => None,
+    };
+    if let Some(sh) = &showhome {
+        for v in &sh.volumes {
+            world.push(brush(v));
+        }
+        // Its own bounds (the campus walls of the standalone map) and TDM-only clips stay out of this map.
+        for clip in sh
+            .placements
+            .player_clips
+            .iter()
+            .filter(|c| (c.mode == "all" || c.mode == "extraction") && !c.id.starts_with("full_bounds_"))
+        {
+            let a = Vec3::from_array(design_to_bevy(clip.min, sh.placements.origin).map(|v| v as f32));
+            let b = Vec3::from_array(design_to_bevy(clip.max, sh.placements.origin).map(|v| v as f32));
+            world.push(Brush::cuboid(a.min(b), a.max(b), BrushKind::PlayerClip));
+        }
     }
     let file_brushes = world.brushes.len();
 
@@ -325,8 +354,17 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
         species,
         plants,
         placements,
+        showhome,
         brush_counts: (file_brushes, tree_brushes),
     })
+}
+
+/// Loads a Showhome v3 variant with its own loader, then again with its placements moved to the world origin, so
+/// its collision, props and foliage come out in this map's frame (its kit scenes are authored in that frame).
+fn showhome_in_world(assets_root: &Path, variant: &str) -> Result<CorePreview, BuildError> {
+    let mut placements = showhome_v3::load_with_placements(assets_root, variant, None)?.placements;
+    placements.origin = [0.0; 3];
+    showhome_v3::load_with_placements(assets_root, variant, Some(&placements))
 }
 
 /// A regular octagonal prism (faces on the axes and the diagonals), centred on Bevy (x, z), radius `r` to its faces.

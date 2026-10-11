@@ -30,6 +30,33 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
     assert!(w.terrain.is_some() && w.indexed(), "terrain and the grid broad phase");
     let (files, trees) = m.brush_counts;
     assert!(files > 4000, "greybox, crossings, fences, clips and the Showhome v3 kit: {files}");
+    // the real Showhome v3 sits in its slot, in the world frame
+    let sh = m.showhome.as_ref().expect("Showhome v3 is in the map");
+    assert_eq!(sh.origin, [0.0; 3]);
+    assert!(sh.volumes.len() > 3000 && sh.placements.instances.len() > 100 && sh.kit_scenes.len() == 3);
+    let (lo, hi) = sh.volumes.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
+        let a = Vec3::from_array(v.aabb.min.map(|x| x as f32));
+        let b = Vec3::from_array(v.aabb.max.map(|x| x as f32));
+        (lo.min(a), hi.max(b))
+    });
+    assert!(lo.x > 270.0 && hi.x < 520.0 && -hi.z > 590.0 && -lo.z < 930.0, "Showhome v3 at world {lo}..{hi}");
+    // Its public street (y 673-681) opens onto the map at both ends, and neither the TDM entrance barriers and clips
+    // (mode tdm) nor the standalone map's campus walls are in this map: a player walks off the street at both ends
+    // and into the driveway.
+    let half = Vec3::new(0.32, 0.9, 0.32);
+    for (from, to) in
+        [((300.0, 677.0), (275.0, 677.0)), ((440.0, 677.0), (465.0, 677.0)), ((370.0, 677.0), (370.0, 666.0))]
+    {
+        let t = w.trace_box(b(from.0, from.1, 0.95), b(to.0, to.1, 0.95), half);
+        assert!(!t.hit(), "walled off between {from:?} and {to:?} at {} ({})", t.end, t.normal);
+    }
+    let clips_in_showhome = w
+        .brushes
+        .iter()
+        .filter(|b| b.kind == BrushKind::PlayerClip)
+        .filter(|b| b.max.x > 285.0 && b.min.x < 490.0 && -b.min.z > 595.0 && -b.max.z < 915.0)
+        .count();
+    assert_eq!(clips_in_showhome, 0, "no invisible walls in the Showhome slot");
     assert!(trees > 6000, "trunks and canopies: {trees}");
     assert!(m.plants.len() > 8000 && m.plants.iter().filter(|p| p.collide).count() > 3000);
     let (lo, hi) = m.terrain.height_range();

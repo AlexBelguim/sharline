@@ -74,7 +74,7 @@ impl Heightfield {
         mut heights: Vec<f32>,
         hole: impl Fn(usize) -> bool,
     ) -> Result<Self, String> {
-        if nx < 2 || ny < 2 || !(cell > 0.0) || !cell.is_finite() {
+        if nx < 2 || ny < 2 || cell.is_nan() || cell <= 0.0 || !cell.is_finite() {
             return Err(format!(
                 "height field needs at least 2 x 2 samples and a positive cell, got {nx} x {ny}, {cell}"
             ));

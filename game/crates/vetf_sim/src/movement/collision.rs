@@ -233,6 +233,20 @@ impl CollisionWorld {
         !t.hit() || t.fraction >= 0.999
     }
 
+    /// Whether `p` lies strictly inside the AABB of a brush `keep` accepts. Uses the grid on large maps (the
+    /// foliage builder asks this for every leaf card).
+    pub fn any_aabb_contains(&self, p: Vec3, keep: impl Fn(&Brush) -> bool) -> bool {
+        let hit = |b: &Brush| keep(b) && p.cmpgt(b.min).all() && p.cmplt(b.max).all();
+        match self.grid(Vec3::ZERO) {
+            Some(grid) => {
+                let mut found = false;
+                grid.visit(p, p, &mut found, |_| 1.0, |i, found| *found |= hit(&self.brushes[i]));
+                found
+            }
+            None => self.brushes.iter().any(hit),
+        }
+    }
+
     /// True when a box (`half` extents) centred at `c` is not inside anything that blocks players.
     pub fn box_free(&self, c: Vec3, half: Vec3) -> bool {
         !self.trace_box(c, c, half).start_solid
