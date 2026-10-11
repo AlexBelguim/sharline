@@ -1,0 +1,244 @@
+{
+ "schema": 1,
+ "frame": "pod-local metres: origin = the docking point (the ship's POD_DOCK), axis along Y, nose -Y, top +Z; glTF/Bevy = (x, z, -y). Every socket node's Bevy Transform::forward() (-Z) is forward_bevy and its +Y is up.",
+ "sockets": [
+  {
+   "name": "THRUSTER_0",
+   "kind": "thruster",
+   "room": "pod",
+   "position_design": [
+    -0.36,
+    1.55,
+    -1.26
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    -0.36,
+    -1.26,
+    -1.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "retro-thruster nozzle exit; the plume points along the pod's +Y"
+  },
+  {
+   "name": "THRUSTER_1",
+   "kind": "thruster",
+   "room": "pod",
+   "position_design": [
+    -0.36,
+    1.55,
+    -0.54
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    -0.36,
+    -0.54,
+    -1.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "retro-thruster nozzle exit; the plume points along the pod's +Y"
+  },
+  {
+   "name": "THRUSTER_2",
+   "kind": "thruster",
+   "room": "pod",
+   "position_design": [
+    0.36,
+    1.55,
+    -1.26
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    0.36,
+    -1.26,
+    -1.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "retro-thruster nozzle exit; the plume points along the pod's +Y"
+  },
+  {
+   "name": "THRUSTER_3",
+   "kind": "thruster",
+   "room": "pod",
+   "position_design": [
+    0.36,
+    1.55,
+    -0.54
+   ],
+   "forward_design": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    0.36,
+    -0.54,
+    -1.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "retro-thruster nozzle exit; the plume points along the pod's +Y"
+  },
+  {
+   "name": "SEAT_pod",
+   "kind": "seat",
+   "room": "pod",
+   "position_design": [
+    0.0,
+    0.55,
+    -1.02
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "up_design": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "position_bevy": [
+    0.0,
+    -1.02,
+    -0.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "up_bevy": [
+    0.0,
+    1.0,
+    -0.0
+   ],
+   "note": "Rain sits here facing the nose window"
+  },
+  {
+   "name": "CAM_pod_inside",
+   "kind": "camera",
+   "room": "pod",
+   "position_design": [
+    0.0,
+    0.55,
+    -0.32
+   ],
+   "forward_design": [
+    0.0,
+    -0.9567,
+    -0.2912
+   ],
+   "up_design": [
+    0.0,
+    -0.2912,
+    0.9567
+   ],
+   "position_bevy": [
+    0.0,
+    -0.32,
+    -0.55
+   ],
+   "forward_bevy": [
+    0.0,
+    -0.2912,
+    0.9567
+   ],
+   "up_bevy": [
+    0.0,
+    0.9567,
+    0.2912
+   ],
+   "fov_v_deg": 70.0,
+   "note": "first person in the pod: the nose window ahead (the body rushes up through it as the pod falls)"
+  }
+ ],
+ "lights": [
+  {
+   "name": "LIGHT_pod_cabin",
+   "room": "pod",
+   "type": "point",
+   "position_design": [
+    0,
+    -0.1,
+    -0.35
+   ],
+   "watts": 14,
+   "range_m": 2.4,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  }
+ ]
+}

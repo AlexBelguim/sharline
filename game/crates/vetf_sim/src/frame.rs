@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------------------------- data
 
+/// The baseline frame's id: no passive, no ultimate. Test bots wear it.
+pub const STANDARD: &str = "standard";
+
 /// `frames.ron`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FramesFile {
@@ -408,6 +411,79 @@ impl AbilityState {
         self.active_s = c.duration_s;
         self.fired = self.fired.wrapping_add(1);
         true
+    }
+}
+
+/// What the host knows of one player's life each tick: the death recap's totals for this life, and whether they live.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct LifeTotals {
+    /// The life's number (it counts up at each respawn).
+    pub life: u32,
+    /// Damage dealt to enemies this life (halo and health).
+    pub dealt: f32,
+    /// Kills this life.
+    pub kills: u32,
+    pub alive: bool,
+}
+
+/// The host's bookkeeping for one player's ultimate: the exact state, and what it last saw of their life, so each
+/// tick charges by what changed since. A new frame starts empty.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UltimateTracker {
+    pub state: AbilityState,
+    frame: String,
+    life: Option<u32>,
+    dealt: f32,
+    kills: u32,
+    alive: bool,
+}
+
+impl UltimateTracker {
+    /// One host tick of `dt` s on frame `frame` (`charging`: a live match).
+    pub fn step(&mut self, frame: &FrameSpec, t: LifeTotals, charging: bool, dt: f32) {
+        if self.frame != frame.id {
+            self.state = AbilityState::default();
+            self.frame = frame.id.clone();
+        }
+        if self.life != Some(t.life) {
+            self.life = Some(t.life);
+            self.dealt = 0.0;
+            self.kills = 0;
+        }
+        let dealt = if t.dealt.is_finite() { (t.dealt - self.dealt).max(0.0) } else { 0.0 };
+        let kills = t.kills.saturating_sub(self.kills);
+        self.dealt = self.dealt.max(t.dealt);
+        self.kills = self.kills.max(t.kills);
+        let died = self.alive && !t.alive;
+        self.alive = t.alive;
+        let Some(ult) = &frame.ultimate else {
+            self.state = AbilityState::default();
+            return;
+        };
+        let c = &ult.charge;
+        if charging {
+            self.state.dealt(c, dealt);
+            self.state.killed(c, kills);
+        }
+        if died {
+            self.state.died(c);
+        }
+        self.state.tick(c, t.alive, charging, dt);
+    }
+
+    /// The Ultimate key on frame `frame`: its kind if it fired (full and not running).
+    pub fn fire(&mut self, frame: &FrameSpec) -> Option<UltimateKind> {
+        let u = frame.ultimate.as_ref()?;
+        self.state.fire(&u.charge).then_some(u.kind)
+    }
+
+    /// What every client sees on frame `frame`: whole charge points and the running time in tenths of a second, so the
+    /// replicated copy changes a few times a second instead of every tick. Full shows exactly full (ready).
+    pub fn published(&self, frame: &FrameSpec) -> AbilityState {
+        let s = self.state;
+        let full = frame.ultimate.map(|u| u.charge.full).filter(|f| s.charge >= *f);
+        let charge = full.unwrap_or(s.charge.floor());
+        AbilityState { charge, active_s: (s.active_s * 10.0).ceil() / 10.0, fired: s.fired }
     }
 }
 

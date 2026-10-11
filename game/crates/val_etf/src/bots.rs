@@ -216,6 +216,8 @@ fn cli_bots(
 pub(crate) fn bot_choice(data: &vetf_sim::GameData, t: &BotTuning, n: u32) -> Option<LoadoutChoice> {
     let gun = t.gun(n)?;
     let mut c = crate::server::default_choice(data);
+    // Bots wear the baseline frame (no passive, no ultimate).
+    c.frame = data.frames.offered_or_default(vetf_sim::frame::STANDARD).into();
     if c.weapon != gun.weapon {
         c.weapon = gun.weapon.clone();
         c.attachments.clear();
@@ -377,7 +379,7 @@ pub(crate) fn drive_bots(
         };
         let enemies =
             heads.iter().filter(|(e, team, _)| *e != id.0 && hostile(info.team, *team)).map(|(e, _, h)| (*e, *h));
-        // Smoke hides heads from bots as walls do.
+        // Smoke hides heads from bots as walls do; an EMP stun scrambles their targeting (they see nobody).
         let veiled = |a, b| throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b));
         // The enemy it is on, it keeps shooting through cover its bullets go through (bullet penetration).
         let round = data.round(gun.spec(&data), gun.ammo(weapon.0.loaded));
@@ -386,14 +388,38 @@ pub(crate) fn drive_bots(
             len > 0.0 && data.penetration.trace(&level.world, a, (b - a) / len, len, round).alive_at(len)
         };
         let current = bot.brain.target;
-        let seen =
-            if armed { pick_target_through(t, &level.world, veiled, eye, enemies, current, through) } else { None };
+        let seen = if armed && !v.wounds.jammed() {
+            pick_target_through(t, &level.world, veiled, eye, enemies, current, through)
+        } else {
+            None
+        };
         // With a grenade launcher (LAUNCHERS) it lobs: the arc onto the target's feet.
         let lob = (gun.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
             .then(|| Lob::of(&data.throwables.grenade));
         let sidearm = loadout.0.sidearm.is_some();
         ctl.frame = bot.brain.think_armed(t, eye, seen, &weapon.0, lob, sidearm, dt);
+        // In gas it walks out (the nearest way out of the cloud), still turning and shooting as it goes.
+        let mid = mv.0.pos + Vec3::Y * crate::throwables::GAS_BODY_Y_M;
+        if let Some(out) = throws.as_ref().and_then(|w| gas_way_out(&w.world, &data.throwables, dt, mid)) {
+            ctl.frame.movement = view_move(ctl.frame.yaw, out);
+        }
     }
+}
+
+/// The way out of the gas for a body whose middle is at `p`, if it is in gas (across, unit).
+pub fn gas_way_out(
+    world: &vetf_sim::throwable::ThrowWorld,
+    data: &vetf_sim::throwable::ThrowablesFile,
+    dt: f32,
+    p: Vec3,
+) -> Option<Vec3> {
+    world.gas_at(data, dt, p).and_then(|g| g.way_out(&data.gas, dt, p))
+}
+
+/// The movement input (x strafe right, y forward) that walks along `dir` (across) for a view turned to `yaw`.
+pub fn view_move(yaw: f32, dir: Vec3) -> Vec2 {
+    let (forward, right) = vetf_sim::input::yaw_basis(yaw);
+    Vec2::new(dir.dot(right), dir.dot(forward)).clamp_length_max(1.0)
 }
 
 #[cfg(test)]

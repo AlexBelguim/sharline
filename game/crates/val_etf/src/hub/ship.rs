@@ -1,17 +1,16 @@
 //! The ship scene: spawned when the menu opens (`AppState::MainMenu`), gone when a match starts.
 //!
-//! - The interior is the art's `maps/ship/ship_interior.glb` when it exists (and is not an unfetched LFS pointer);
-//!   its named nodes replace the greybox's sockets once it is in the world. Otherwise the greybox
-//!   (`ship_greybox.ron`) is drawn: flat-coloured boxes of LAYOUT.md's rooms. The greybox is the collision either
-//!   way.
-//! - Light: the big white sun (the only shadow-casting light, 2 cascades over about 40 m), the orange companion
-//!   (unshadowed), the greybox's warm unshadowed room lights (unless the glb brings its own), and the camera's
-//!   ambient.
+//! - The interior is the art's `maps/ship/ship_interior.glb` (`art.rs`: with its sockets and collision) when it is
+//!   there; otherwise the greybox (`ship_greybox.ron`) is drawn: flat-coloured boxes of LAYOUT.md's rooms.
+//! - Light: the big white sun (the only shadow-casting directional light, 2 cascades over about 40 m), the orange
+//!   companion (unshadowed), the room lights (the glb's 24, tuned by `tune_glb_lights`, or the greybox's), and the
+//!   camera's ambient.
 //! - Two cameras: the sky camera (sky layer only, drawn first, turning with the view) and the ship camera over it.
 //!   The menus' 2D camera sleeps while the ship is up (the ship camera draws the UI).
 
+use super::art::{SHIP_GLB, ShipSource, Tuned, named};
 use super::data::{HubData, linear, sky_dir, srgb};
-use super::greybox::{Greybox, ShipSockets, Socket, box_to_bevy, is_socket_name, to_bevy};
+use super::greybox::{Greybox, ShipSockets, box_to_bevy, to_bevy};
 use super::sky::{SKY_LAYER, SkyMaterial, SkyMeshes, spawn_sky};
 use super::{HubSet, ShipGreybox};
 use crate::AppState;
@@ -20,14 +19,12 @@ use bevy::light::{CascadeShadowConfigBuilder, NotShadowCaster};
 use bevy::prelude::*;
 use std::collections::HashMap;
 
-pub const SHIP_GLB: &str = "maps/ship/ship_interior.glb";
-
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(AppState::MainMenu), spawn_ship)
         .add_systems(OnExit(AppState::MainMenu), wake_menu_camera)
         .add_systems(
             Update,
-            (sleep_menu_camera, read_glb_sockets).in_set(HubSet::Scene).run_if(in_state(AppState::MainMenu)),
+            (sleep_menu_camera, tune_glb_lights).in_set(HubSet::Scene).run_if(in_state(AppState::MainMenu)),
         );
 }
 
@@ -35,11 +32,9 @@ pub(super) fn plugin(app: &mut App) {
 #[derive(Component)]
 pub struct ShipRoot;
 
-/// The art's interior scene, while it is loading its sockets.
+/// The art's interior scene.
 #[derive(Component)]
-struct ShipGlb {
-    read: bool,
-}
+struct ShipGlb;
 
 /// The camera the ship is seen through (first person, the stations' framings, the boot view).
 #[derive(Component)]
@@ -49,23 +44,18 @@ pub struct ShipCamera;
 #[derive(Component)]
 pub struct SkyCamera;
 
-/// The greybox's room lights (dropped when the glb brings lights of its own).
-#[derive(Component)]
-struct GreyboxLight;
-
 fn spawn_ship(
     mut commands: Commands,
     hub: Res<HubData>,
     greybox: Res<ShipGreybox>,
+    source: Res<ShipSource>,
+    sockets: Res<ShipSockets>,
     server: Res<AssetServer>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut sky_materials: ResMut<Assets<SkyMaterial>>,
-    mut sockets: ResMut<ShipSockets>,
 ) {
     let g = &greybox.0;
-    // Start from the greybox's sockets each visit; the glb's replace them once it is in.
-    *sockets = g.sockets();
     let root = commands
         .spawn((
             Name::new("Ship"),
@@ -75,24 +65,21 @@ fn spawn_ship(
             DespawnOnExit(AppState::MainMenu),
         ))
         .id();
-    let glb_path = crate::config::assets_root().join(SHIP_GLB);
-    let has_glb = glb_path.is_file() && crate::render::rain::model_file(&glb_path).is_ok();
-    if has_glb {
-        info!("ship: drawing {SHIP_GLB} (the greybox stays the collision)");
+    if source.glb {
         commands.spawn((
             Name::new("ship interior"),
-            ShipGlb { read: false },
+            ShipGlb,
             WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(SHIP_GLB))),
             Transform::default(),
             Visibility::default(),
             ChildOf(root),
         ));
     } else {
+        warn!("ship: the art's ship is not there; drawing the greybox");
         spawn_greybox(&mut commands, g, &mut meshes, &mut materials, root);
     }
-    for l in &g.lights {
+    for l in g.lights.iter().filter(|_| !source.glb) {
         commands.spawn((
-            GreyboxLight,
             PointLight {
                 color: srgb(l.color),
                 intensity: l.lumens,
@@ -262,44 +249,47 @@ fn wake_menu_camera(mut cams: Query<&mut Camera, With<crate::render::MenuCamera>
     }
 }
 
-/// Once the glb's scene is in the world (its transforms propagated), its named nodes replace the greybox's sockets;
-/// if it brings lights of its own, the greybox's room lights go.
-fn read_glb_sockets(
-    mut glbs: Query<(Entity, &mut ShipGlb)>,
-    tree: Query<&Children>,
-    nodes: Query<(&Name, &GlobalTransform)>,
-    lights: Query<(), Or<(With<PointLight>, With<SpotLight>)>>,
-    greybox_lights: Query<Entity, With<GreyboxLight>>,
-    mut sockets: ResMut<ShipSockets>,
+/// The glb's lights as they spawn: scaled to Bevy's exposure (`hub.ron` `ship.glb_light_scale`), shadows on for the
+/// two `sockets.json` marks, and the reserved bays' lights off while their doors are shut (`ship.dark_lights`).
+#[allow(clippy::type_complexity)]
+fn tune_glb_lights(
+    hub: Res<HubData>,
+    source: Res<ShipSource>,
+    glbs: Query<(), With<ShipGlb>>,
+    parents: Query<&ChildOf>,
+    names: Query<&Name>,
+    mut points: Query<(Entity, &mut PointLight), Without<Tuned>>,
+    mut spots: Query<(Entity, &mut SpotLight), Without<Tuned>>,
     mut commands: Commands,
 ) {
-    for (root, mut glb) in &mut glbs {
-        if glb.read {
+    if glbs.is_empty() {
+        return;
+    }
+    let scale = hub.ship.glb_light_scale;
+    let in_ship = |e: Entity| parents.iter_ancestors(e).any(|a| glbs.contains(a));
+    let node = |e: Entity| parents.get(e).ok().and_then(|p| names.get(p.parent()).ok());
+    for (e, mut l) in &mut points {
+        if !in_ship(e) {
             continue;
         }
-        let mut found = Vec::new();
-        let mut any = false;
-        let mut own_lights = false;
-        for e in tree.iter_descendants(root) {
-            any = true;
-            own_lights |= lights.contains(e);
-            if let Ok((name, t)) = nodes.get(e)
-                && is_socket_name(name.as_str())
-            {
-                found.push((name.as_str().to_string(), Socket::from_world(t)));
-            }
-        }
-        // Not in yet, or not propagated yet (every world transform still at the origin).
-        if !any || found.iter().all(|(_, s)| s.pos == Vec3::ZERO) && !found.is_empty() {
+        commands.entity(e).insert(Tuned);
+        if named(names.get(e).ok(), node(e), &hub.ship.dark_lights) {
+            commands.entity(e).remove::<PointLight>();
             continue;
         }
-        glb.read = true;
-        let n = sockets.apply_glb(found);
-        info!("ship: {n} sockets from {SHIP_GLB}");
-        if own_lights {
-            for l in &greybox_lights {
-                commands.entity(l).despawn();
-            }
+        l.intensity *= scale;
+        l.shadow_maps_enabled = named(names.get(e).ok(), node(e), &source.shadowed);
+    }
+    for (e, mut l) in &mut spots {
+        if !in_ship(e) {
+            continue;
         }
+        commands.entity(e).insert(Tuned);
+        if named(names.get(e).ok(), node(e), &hub.ship.dark_lights) {
+            commands.entity(e).remove::<SpotLight>();
+            continue;
+        }
+        l.intensity *= scale;
+        l.shadow_maps_enabled = named(names.get(e).ok(), node(e), &source.shadowed);
     }
 }

@@ -384,7 +384,7 @@ fn toggle_editor(
     }
     if s.session.is_none() || s.map != p.0.level.name {
         s.map = p.0.level.name.clone();
-        s.path = editor_path(crate::config::assets_root(), &s.map);
+        s.path = editor_file(&s.map);
         let (mut doc, hash) = match load_editor_document(&s.path, &p.0.placements) {
             Ok(v) => v,
             Err(e) => {
@@ -1142,9 +1142,27 @@ fn refresh_world(mut commands: Commands, mut s: ResMut<EditorState>, a: Res<Edit
         let revision = s.version;
         s.pending = Some((
             revision,
-            AsyncComputeTaskPool::get()
-                .spawn(async move { load_with_placements(&root, &map, Some(&doc)).map_err(|e| e.to_string()) }),
+            AsyncComputeTaskPool::get().spawn(async move { reload_map(&root, &map, &doc).map_err(|e| e.to_string()) }),
         ));
+    }
+}
+
+/// The build-mode document of an authored map: Showhome v3's variants, or WERVIK (TEST)'s own.
+fn editor_file(map: &str) -> std::path::PathBuf {
+    let root = crate::config::assets_root();
+    if crate::showhome_v3::is_wervik(map) { vetf_sim::maps::wervik::editor_path(root) } else { editor_path(root, map) }
+}
+
+/// The map rebuilt around an edited document (exact collision, props, spawns), off the main thread.
+fn reload_map(
+    root: &std::path::Path,
+    map: &str,
+    doc: &vetf_sim::build_mode::Placements,
+) -> Result<CorePreview, vetf_sim::build_mode::BuildError> {
+    if crate::showhome_v3::is_wervik(map) {
+        vetf_sim::maps::wervik::load_with_placements(root, Some(doc))
+    } else {
+        load_with_placements(root, map, Some(doc))
     }
 }
 

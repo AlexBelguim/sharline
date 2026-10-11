@@ -279,16 +279,20 @@ python assets/maps/wervik/kit/_src/render_sheets.py style <v3 render> <v3 famili
 
 `_src/validation.json` records size, PNG16 height, seam ratios and normal length per family.
 
-## Game integration (not done here: assets only)
+## Game integration
 
-- **Kit depth (parallax).** The game's kit depth loader reads only the Showhome v2 manifest
-  (`showhome_kit.rs` `KitDepthState`, `include_str!` of `assets/maps/showhome/textures/v2/manifest.json`). The Wervik
-  materials carry `height_source` / `white_is_high` extras exactly like v3, and `textures/manifest.json` has the same
-  `repeat_m` / `height_range_m` / `metalness` keys; the loader needs to read this manifest too (or a merged one) and
-  resolve `maps/wervik/...` height paths. Families are prefixed `wv_` so names never collide.
-- **Ground arrays.** Road families are 1024 x 1024 with PNG16 heights, so they pack into the ground texture arrays
-  unchanged; `pack_ground_arrays.py` needs a Wervik variant (or a GROUND_EXTRA list) that reads this manifest.
-- **Deploy.** A Wervik `deploy.py` (like `showhome_v3/deploy.py`) should copy GLBs and textures into
-  `game/assets/maps/wervik/` and rewrite `height_source` paths.
-- **Map build.** The town layout, street network, collision export of the assembled map and placements are the next
-  job; the kit pieces are ready for build mode as library instances (each has its own GLB and collision).
+Done for WERVIK (TEST) (`../test_map/build_test_map.py`, `../deploy.py`; the game side in `vetf_sim::maps::wervik`):
+
+- **Kit depth (parallax).** `showhome_kit.rs` `KitDepthState` compiles in both texture manifests: Showhome v2's and
+  this kit's (`game/assets/maps/wervik/textures/manifest.json`, copied by the deploy). The deploy rewrites every
+  `height_source` to `maps/wervik/textures/<family>_height.png` and copies the heights there.
+- **Ground arrays.** `_src/pack_ground_arrays.py --overlays` packs the 13 road families (not the decal atlas) plus the
+  five Showhome v2 overlay layers the ground shader blends over any base (worn dirt, gravel, weedy verge, sand, mud)
+  and the macro mask, heights bit-exact, into `game/assets/maps/wervik/ground_arrays/`. `showhome_ground.rs` loads
+  this set on a Wervik map and Showhome's elsewhere. The deploy marks the road materials in `ground.glb` with the
+  `showhome_ground_blend` contract and drops their textures.
+- **Deploy.** `../deploy.py` copies the map's GLBs and the family PNGs they use into `game/assets/maps/wervik/`,
+  with the collision, placements, layout report, thumbnail and `map_manifest.json`.
+- **Map build.** `../test_map/build_test_map.py` assembles a made-up street block (houses, ground, street furniture),
+  exports `houses.glb` / `ground.glb` joined per material and tile, the assembled collision (every piece's `COL_`
+  volumes in the world, ground slabs, house clips, open-shop ceilings, bounds) and the catalog props and spawns.

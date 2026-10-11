@@ -1,8 +1,8 @@
 //! The ship hub (DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3): the menu is Rain's ship.
 //!
-//! - [`ship`]: the scene while the menu is up (`AppState::MainMenu`): the art's `maps/ship/ship_interior.glb` or the
-//!   [`greybox`] (`maps/ship/ship_greybox.ron`, also the collision and the sockets), the suns and room lights, the
-//!   ship and sky cameras.
+//! - [`ship`]: the scene while the menu is up (`AppState::MainMenu`): the art's ship ([`art`]:
+//!   `maps/ship/ship_interior.glb`, its `sockets.json` and `collision.json`) or, while that is missing, the
+//!   [`greybox`] (`maps/ship/ship_greybox.ron`); the suns and room lights, the ship and sky cameras.
 //! - [`sky`]: the planet, the moons, the twin suns and the stars, as shader spheres on the sky layer.
 //! - [`player`]: the boot view in the pilot seat, walking (the match's controller), F at the stations, the camera
 //!   between framings, the ESC hint and the F prompt.
@@ -12,6 +12,7 @@
 //! - [`visitors`]: the plan for friends walking your ship (not built yet).
 //! - [`data`]: `data/hub.ron`, every number of the hub.
 
+pub mod art;
 pub mod data;
 pub mod greybox;
 pub mod maps;
@@ -38,10 +39,17 @@ pub struct HubPlugin;
 
 impl Plugin for HubPlugin {
     fn build(&self, app: &mut App) {
+        // The art's ship when it is there (the glb, its sockets and its collision), else the greybox.
         let greybox = greybox::Greybox::load();
+        let (sockets, source, level) = match art::load(crate::config::assets_root()) {
+            Some((sockets, shadowed, level)) => (sockets, art::ShipSource { glb: true, shadowed }, level),
+            None => (greybox.sockets(), art::ShipSource { glb: false, shadowed: Vec::new() }, greybox.level()),
+        };
         app.insert_resource(data::HubData::load())
             .insert_resource(maps::MapRegistry::load())
-            .insert_resource(greybox.sockets())
+            .insert_resource(sockets)
+            .insert_resource(source)
+            .insert_resource(player::ShipLevel(std::sync::Arc::new(level)))
             .insert_resource(ShipGreybox(greybox))
             .init_resource::<route::ConsoleState>()
             .configure_sets(Update, (HubSet::Scene, HubSet::Input, HubSet::Camera, HubSet::Ui).chain())
@@ -59,7 +67,6 @@ impl Plugin for HubPlugin {
 #[derive(Resource, Debug, Clone)]
 pub struct ShipGreybox(pub greybox::Greybox);
 
-#[allow(dead_code)] // the console (menu) uses it next
 /// The seat whose console ESC frames (Rain sits at a station with a tab: the pilot seat), if any.
 pub fn esc_seat(hub: &data::HubData, player: Option<&player::HubPlayer>) -> Option<usize> {
     match player?.view {

@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 28;
+pub const PROTOCOL_VERSION: u64 = 30;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -138,6 +138,12 @@ pub struct PlayerNet {
 /// it is kept until the match ends; `None` in the lobby. The gun range: the one picked on the Loadout screen.
 #[derive(Component, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 pub struct PlayerAgent(pub Option<String>);
+
+/// The player's ultimate (frames, `vetf_sim::frame`): its charge, whether it runs, how often it fired. The host
+/// charges it (time alive, damage dealt, kills) and fires it ([`UltimateRequest`]); everyone sees it (the HUD meter).
+/// Every player has one; a frame without an ultimate keeps it empty.
+#[derive(Component, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+pub struct PlayerAbility(pub vetf_sim::frame::AbilityState);
 
 /// A thing lying in the world to pick up (weapon slots round: a thrown knife), as the host has it. One replicated
 /// entity each; it goes when someone takes it (F, or walking over it) or it ages out.
@@ -331,6 +337,10 @@ pub struct LoadoutChoice {
     /// The SIDEARM (`None`: none). A loadout saved before sidearms gets the default one.
     #[serde(default = "default_sidearm")]
     pub sidearm: Option<GunChoice>,
+    /// The frame: the body, with its passive and ultimate (`frames.ron` id; DIRECTION_LOG 24). Empty: the default
+    /// frame (a loadout saved before frames). The host refuses an unknown or hidden one.
+    #[serde(default)]
+    pub frame: String,
 }
 
 /// An extra gun of a loadout (PRIMARY 2, the SIDEARM): which, and its parts (categories left out take its defaults).
@@ -496,6 +506,8 @@ pub enum DeathCause {
     Blast,
     /// A thrown knife or a knife slash (weapon slots round): the thrower's kill of an enemy.
     Knife,
+    /// Corrosive gas (throwables round): the thrower's kill of an enemy in it, like fire.
+    Gas,
 }
 
 impl DeathCause {
@@ -514,6 +526,7 @@ impl DeathCause {
             DeathCause::Fire => "FIRE",
             DeathCause::Blast => "GRENADE",
             DeathCause::Knife => "KNIFE",
+            DeathCause::Gas => "GAS",
         }
     }
 }
@@ -555,6 +568,11 @@ pub enum StreakNews {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RespawnRequest;
 
+/// Client -> host: fire my ultimate (the Ultimate key, X by default). The host fires it if this life's frame has one
+/// and it is fully charged ([`PlayerAbility`]); otherwise nothing happens.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UltimateRequest;
+
 /// Host -> everyone but the shooter: draw a tracer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShotFx {
@@ -569,7 +587,7 @@ pub struct ShotFx {
 /// grenades itself from the launch (the same deterministic arc as the host's; the thrower's own is in the air
 /// already, predicted) and keeps the areas from the bursts, until they end on their own clocks or the host puts
 /// one out.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum ThrowNews {
     /// A grenade left `id.owner`'s hand.
     Thrown { id: ThrowId, launch: Launch },
@@ -582,6 +600,9 @@ pub enum ThrowNews {
     /// A thrown knife met `victim` at `at` (its hit sound; it drops off and lies where it comes to rest: a
     /// [`WorldPickup`]).
     KnifeHit { id: ThrowId, victim: u64, at: Vec3 },
+    /// A corrosive gas canister popped at `at` (throwables round): the cells its gas fills, as the host filled them
+    /// with the level and its doors as they were then, so every client has the same gas.
+    Gas { id: ThrowId, at: Vec3, team: Option<Team>, cells: vetf_sim::gas::GasCells },
 }
 
 // ---------------------------------------------------------------------------------------------- channels
@@ -667,6 +688,7 @@ impl Plugin for ProtocolPlugin {
         app.component::<Score>().replicate();
         app.component::<PlayerNet>().replicate();
         app.component::<PlayerAgent>().replicate();
+        app.component::<PlayerAbility>().replicate();
         app.component::<MatchState>().replicate();
         app.component::<PlayerKey>().replicate();
         app.component::<WorldPickup>().replicate();
@@ -691,6 +713,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<LobbyAction>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShotClaim>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<RespawnRequest>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<UltimateRequest>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<TickRate>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<HitConfirm>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<DamageTaken>().add_direction(NetworkDirection::ServerToClient);
@@ -813,6 +836,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: "rearview".into(),
         };
         roundtrip(&Hello { name: "KESTREL_YOU".into(), loadout: choice.clone(), data_fingerprint: d.fingerprint });
         roundtrip(&LoadoutUpdate { loadout: choice });
@@ -1054,6 +1078,7 @@ mod tests {
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         roundtrip(&LoadoutUpdate { loadout: choice.clone() });
         let bytes = roundtrip(&choice);
@@ -1082,6 +1107,7 @@ mod tests {
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
+            frame: "rearview".into(),
         };
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
             let kit = d.rules.fixed_loadout(mode).unwrap();
@@ -1091,6 +1117,7 @@ mod tests {
             assert_eq!(s.halo, HaloChoice::of_tier(kit, 3), "{mode:?}: head 3 makes T3, on the one core");
             assert_eq!(s.halo.core, Core::Mender);
             assert_eq!((&s.weapon, &s.attachments), (&rich.weapon, &rich.attachments), "the gun stays free");
+            assert_eq!(s.frame, rich.frame, "{mode:?}: the frame is the player's own pick");
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
             roundtrip(&LoadoutUpdate { loadout: s });
         }
@@ -1107,9 +1134,82 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 28,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28"
+            PROTOCOL_VERSION, 30,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30"
         );
+    }
+
+    /// The EMP and the corrosive gas (throwables round): their kinds and counts, the stun on a player's wounds, the
+    /// gas's cells (a room's worth is small: runs along x) and its kill feed cause all round-trip.
+    #[test]
+    fn the_emp_and_the_gas_roundtrip() {
+        use vetf_sim::gas::{GasCells, cell_centre, flood_fill};
+        use vetf_sim::movement::collision::{Brush, BrushKind, CollisionWorld};
+        use vetf_sim::throwable::ThrowKit;
+        let d = vetf_sim::GameData::embedded();
+        let kit = ThrowKit { emp: 2, gas: 1, ..Default::default() };
+        roundtrip(&kit);
+        for kind in [ThrowKind::Emp, ThrowKind::Gas] {
+            roundtrip(&kind);
+        }
+        let wounds = Wounds { emp_s: 3.5, emp_power: 0.75, ..Default::default() };
+        roundtrip(&wounds);
+        // A 6 x 5 x 2.5 m room with an open doorway: the gas's message stays small.
+        let mut w = CollisionWorld::default();
+        let mut solid = |min: Vec3, max: Vec3| w.push(Brush::cuboid(min, max, BrushKind::Solid));
+        solid(Vec3::new(-30.0, -1.0, -30.0), Vec3::new(30.0, 0.0, 30.0));
+        solid(Vec3::new(-3.2, 0.0, -2.7), Vec3::new(-3.0, 2.5, 2.7));
+        solid(Vec3::new(3.0, 0.0, -2.7), Vec3::new(3.2, 2.5, -0.5));
+        solid(Vec3::new(3.0, 0.0, 0.5), Vec3::new(3.2, 2.5, 2.7));
+        solid(Vec3::new(-3.2, 0.0, -2.7), Vec3::new(3.2, 2.5, -2.5));
+        solid(Vec3::new(-3.2, 0.0, 2.5), Vec3::new(3.2, 2.5, 2.7));
+        solid(Vec3::new(-3.2, 2.5, -2.7), Vec3::new(3.2, 2.7, 2.7));
+        let at = Vec3::new(-1.0, 0.0, 0.0);
+        let filled = flood_fill(&d.throwables.gas, &w, at);
+        assert!(filled.iter().any(|c| cell_centre(at, d.throwables.gas.cell_m, *c).x > 3.2), "out of the doorway");
+        let cells = GasCells::encode(&filled);
+        let id = ThrowId { owner: 5, seq: 3 };
+        let bytes = roundtrip(&ThrowNews::Gas { id, at, team: Some(Team::A), cells: cells.clone() });
+        assert!(bytes.len() < 4 * filled.len(), "{} bytes for {} cells", bytes.len(), filled.len());
+        assert_eq!(cells.decode(), filled);
+        roundtrip(&ThrowNews::Burst { id, kind: ThrowKind::Emp, at, team: None });
+        let kill = KillFeed {
+            killer: Some(3),
+            victim: 4,
+            zone: Some(Zone::Torso),
+            assists: vec![],
+            cause: DeathCause::Gas,
+            through: false,
+        };
+        roundtrip(&kill);
+        assert_eq!(DeathCause::Gas.label(), "GAS");
+    }
+
+    /// Frames (DIRECTION_LOG 24): the picked frame rides in the loadout choice and the life's loadout, the ultimate's
+    /// state on every player, and the Ultimate key's request survive the wire. A loadout saved before frames opens on
+    /// the default frame (an empty id).
+    #[test]
+    fn frames_roundtrip() {
+        use vetf_sim::frame::AbilityState;
+        let d = GameData::embedded();
+        let loadout = Loadout::default_for(&d, MatchMode::Tdm).with_frame("rearview");
+        roundtrip(&PlayerLoadout(loadout.clone()));
+        let bytes = postcard::to_allocvec(&PlayerLoadout(loadout)).unwrap();
+        let back: PlayerLoadout = postcard::from_bytes(&bytes).unwrap();
+        assert_eq!(back.0.frame, "rearview");
+        roundtrip(&PlayerAbility::default());
+        roundtrip(&PlayerAbility(AbilityState { charge: 62.5, active_s: 1.25, fired: 3 }));
+        assert_eq!(roundtrip(&UltimateRequest).len(), 0, "a unit message: no payload");
+        let old = "(weapon: \"ar7_mako\", mags: [(kind: Standard, tier: 1)], attachments: [], \
+                   halo: (core: Mender, tiers: (head: 2, torso: 2, arms: 0, legs: 0)), agent: \"kestrel\")";
+        let c: LoadoutChoice = ron::from_str(old).unwrap();
+        assert_eq!(c.frame, "", "a loadout from before frames: the default frame");
+        assert_eq!(d.frame(&c.frame).id, "standard");
+        let picked = LoadoutChoice { frame: "rearview".into(), ..c };
+        roundtrip(&LoadoutUpdate { loadout: picked.clone() });
+        let text = ron::to_string(&picked).unwrap();
+        assert_eq!(ron::from_str::<LoadoutChoice>(&text).unwrap().frame, "rearview", "a saved preset keeps it");
+        assert_eq!(picked.for_mode(&d, MatchMode::Tdm).frame, "rearview", "every mode keeps the pick");
     }
 
     /// Friends (DIRECTION_LOG 22): a client tells the host its profile key, and every player's key rides on their
@@ -1199,14 +1299,14 @@ mod tests {
         use vetf_sim::throwable::{ThrowHand, ThrowKit, Windup};
         let d = GameData::embedded();
         let loadout = Loadout::default_for(&d, MatchMode::Tdm);
-        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2 });
+        assert_eq!(loadout.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2, emp: 5, gas: 5 });
         roundtrip(&PlayerLoadout(loadout.clone()));
         let mut items = ItemState::for_loadout(&loadout);
         items.throw.selected = Some(ThrowKind::Smoke);
         items.throw.charge_ticks = 30;
         roundtrip(&PlayerItems(items.clone()));
         items.throw = ThrowHand {
-            left: ThrowKit { smoke: 0, molotov: 1, grenade: 0, knife: 0 },
+            left: ThrowKit { smoke: 0, molotov: 1, grenade: 0, knife: 0, ..Default::default() },
             windup: Some(Windup { kind: ThrowKind::Smoke, left: 7, style: Default::default(), charge: 12345 }),
             recover: 3,
             seq: 65535,
@@ -1289,7 +1389,8 @@ mod tests {
         assert_eq!(PlayerInput::from_frame(&ugl).frame(), ugl, "the UGL key rides in the buttons");
         // The streak's hand grenade: in the hand's kit, and its key.
         let mut items = ItemState::for_loadout(&loadout);
-        items.throw.left = vetf_sim::throwable::ThrowKit { smoke: 1, molotov: 0, grenade: 2, knife: 0 };
+        items.throw.left =
+            vetf_sim::throwable::ThrowKit { smoke: 1, molotov: 0, grenade: 2, knife: 0, ..Default::default() };
         roundtrip(&PlayerItems(items));
         let all = Buttons::UGL | Buttons::THROW_GRENADE | Buttons::THROW_SMOKE;
         let keys = InputFrame { buttons: Buttons(all), ..Default::default() };
@@ -1395,6 +1496,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: Some(GunChoice { weapon: "vk50_warden".into(), attachments: vec!["optic_sniper".into()] }),
             sidearm: Some(GunChoice { weapon: "hc50_mastiff".into(), attachments: vec!["supp_50".into()] }),
+            frame: "standard".into(),
         };
         roundtrip(&LoadoutUpdate { loadout: choice.clone() });
         roundtrip(&LoadoutUpdate { loadout: LoadoutChoice { sidearm: None, primary2: None, ..choice.clone() } });

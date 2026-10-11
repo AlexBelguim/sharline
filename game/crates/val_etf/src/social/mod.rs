@@ -45,6 +45,7 @@ use vetf_net::{MatchPhase, MatchState, PlayerId, PlayerInfo, PlayerKey, ProfileH
 use wire::{Activity, Me, NoJoin, Notice, Request, Response, Room};
 
 pub use ui::FriendsNavRow;
+pub(crate) use ui::spawn_panel;
 
 pub struct SocialPlugin;
 

@@ -508,6 +508,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         // The gun range's draft: its magazines have their own ammo.
         Draft::from_choice(&c, &BTreeMap::new(), d, None)
