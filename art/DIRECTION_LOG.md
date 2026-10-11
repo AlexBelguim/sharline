@@ -309,6 +309,8 @@
     - **Halo:** the halo stays as the armour indicator for now. Bolt-on plates would need modelling per frame.
       Concept art leaves the halo out; the game adds it.
     - **Chosen designs so far:**
+      - **kept as designed: A (android), F1 (friendly screen face), H2 (hover) and C3 (work-frame);**
+      - **F2 and R get new body plans,** because they looked too similar to the others;
       - the hover frame is H2: an egg core with a tapered thruster;
       - the work-frame is C3: slate with safety yellow and a caged twin-lamp head;
       - the rear-view frame (R) keeps a big teal-ringed rear camera on the upper back.
