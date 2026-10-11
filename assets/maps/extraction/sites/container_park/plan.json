@@ -504,19 +504,19 @@
   {
    "where": "SKIP",
    "at": "N4",
-   "what": "inside the wood skip: backpack",
+   "what": "inside the rubble skip: backpack",
    "tier": "L2"
   },
   {
    "where": "SKIP",
    "at": "N8",
-   "what": "inside the metal skip: toolbox",
+   "what": "inside the green-waste skip: toolbox",
    "tier": "L1"
   },
   {
    "where": "SKIP",
    "at": "W2",
-   "what": "inside the rubble skip: ammo_box",
+   "what": "inside the metal skip: ammo_box",
    "tier": "L2"
   },
   {

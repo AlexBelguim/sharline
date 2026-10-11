@@ -196,7 +196,7 @@ def decal_cell(kind, n, seed):
         rim = inside - (smooth(e + 0.02, e + 0.03, xx) * smooth(1 - e - 0.02, 1 - e - 0.03, xx) *
                         smooth(e + 0.02, e + 0.03, yy) * smooth(1 - e - 0.02, 1 - e - 0.03, yy))
         speck = fbm((n, n), (4, 2), (1.0, 0.5), seed + 6)
-        col = np.array([0.17, 0.17, 0.18]) * (0.9 + 0.15 * speck[..., None] + 0.1 * noise[..., None])
+        col = np.array([0.30, 0.30, 0.31]) * (0.9 + 0.15 * speck[..., None] + 0.1 * noise[..., None])
         col = col * (1 - 0.6 * np.clip(rim, 0, 1)[..., None])
         rgba[..., :3] = col
         rgba[..., 3] = inside

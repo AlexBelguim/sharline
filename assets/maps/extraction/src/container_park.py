@@ -674,6 +674,15 @@ def dress(rng):
     prop("jerry_cans", 888.6, 627.8, Y, yaw=90.0)
     prop("tyre_stack", 889.0, 645.0, Y, yaw=90.0)
     prop("scrap_heap", 866.0, 618.2, Y, yaw=20.0)
+    for x, y, front in ((842.0, 652.3, (0, -1)), (866.0, 652.3, (0, -1)), (881.5, 652.3, (0, -1)),
+                        (823.5, 645.5, (1, 0)), (890.5, 638.5, (-1, 0)), (830.0, 616.5, (0, 1)),
+                        (888.0, 616.5, (0, 1))):
+        prop("garage_shelving", x, y, Y, front=front)
+    for x, y in ((824.6, 630.5), (847.5, 651.6), (886.0, 619.0)):
+        prop("box_stack", x, y, Y, yaw=rng.uniform(-15, 15))
+    prop("drum_cluster", 880.0, 617.6, Y, yaw=0.0)
+    for x, y in ((862.6, 651.8), (863.2, 651.6), (889.5, 622.6)):
+        prop("gas_bottle", x, y, Y, yaw=rng.uniform(0, 360))
     prop("wood_crate", 845.0, 618.6, Y, yaw=10.0)
     prop("pallet_empty", 840.0, 619.0, Y, yaw=0.0)
     # the courtyard: small skips, junk, a light tower
