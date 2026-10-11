@@ -5,7 +5,7 @@
   "capsule_radius_m": 0.32,
   "capsule_height_m": 1.8,
   "route_samples": 603,
-  "fixed_and_instance_volumes": 13313,
+  "fixed_and_instance_volumes": 13726,
   "stacks": [
     {
       "instance": "ext_site_office_stairs_0",
@@ -3054,7 +3054,7 @@
     }
   ],
   "inputs_sha256": {
-    "collision.json": "294f88229e565608c766b70694c9d67a4241697c11e742ac3a71ccf7a449770e",
-    "placements.generated.json": "9e48644cd4f37e40525ec7a42ae737d83f674e7f44c26e8fd90b213fb9f750b2"
+    "collision.json": "eed2bb7d973792015fb25ad27003649d2af450ee3bebaa568a7608cb794430ca",
+    "placements.generated.json": "d458d1a4c91c66e242ffaf33ba655858b9dea17ffe0c1f54d9d6d714f5b515cb"
   }
 }

@@ -202,12 +202,14 @@ def build_homes(root, M):
             mw = src_ob.matrix_world.copy()
             ob.parent = None
             ob.matrix_world = T @ mw
-            C.apply(ob)
+            if ob.type == 'MESH':
+                C.apply(ob)
+            # The source houses' room lights (core light pass) come along as they are, like the core's homes.
             C.parent_keep(ob, root)
             ob['home'] = hid
             ob['part'] = 'home_' + hid
             cloned.append(ob)
-        visuals = [o for o in cloned if not o.name.startswith('COL_')]
+        visuals = [o for o in cloned if not o.name.startswith('COL_') and o.type == 'MESH']
         cols = [o for o in cloned if o.name.startswith('COL_')]
         finish = finish_party_wall(root, hid, sid, centre, visuals, cols, M)
         bounds = C.bc.world_bounds(visuals)
@@ -240,6 +242,45 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
     rows = C.collision_rows(cols)
     span = (HOUSE_Y - 5.15, HOUSE_Y + 5.15)
     openings = wall_openings(rows, 'x', gable_plane, span)
+    party_lo, party_hi = party_plane - WALL / 2, party_plane + WALL / 2
+    # The core builds each home's half of a shared party wall (0.15 m). Standing alone, that half is thickened
+    # outward to a full outer wall (its printed outer face moves out, the ends and tops stretch with it), so the
+    # mirrored gable facade, reveals and collision sit on it exactly as on the real gable.
+    thickened = 0.0
+    halves = [r for r in rows if r['name'].endswith('_PartyWall')]
+    if halves:
+        lo, hi = halves[0]['aabb']['min'], halves[0]['aabb']['max']
+        t = hi[0] - lo[0]
+        if t < WALL - .05:
+            outer = hi[0] if g < 0 else lo[0]
+            for ob in visuals:
+                if '_Shell_printed' not in ob.name:
+                    continue
+                for v in ob.data.vertices:
+                    if abs(v.co.x - outer) < .004 and abs(v.co.y - HOUSE_Y) < 5.3:
+                        v.co.x += -g * (WALL - t)
+                ob.data.update()
+            thickened = round(WALL - t, 3)
+    kitchen = []
+    for ob in visuals:
+        if 'Kitchen_' not in ob.name:
+            continue
+        lo, hi = C.bc.world_bounds([ob])
+        if min(abs(lo[0] - party_plane), abs(hi[0] - party_plane)) < 1.0:
+            kitchen.append((lo, hi))
+    # The core's furnished rooms come first: a mirrored window that would open behind the kitchen run or behind
+    # any of the core's furniture standing at the party wall (taller than the sill, within 0.9 m) stays closed.
+    catalog = {r['id']: r for r in json.loads((KIT.parents[2] / 'props' / 'catalog.json').read_text(encoding='utf8'))['props']}
+    for r in furniture_rows():
+        if r['home'] != hid or r['prop_id'] not in catalog:
+            continue
+        lo, hi = footprint(catalog, r['prop_id'], r['position'], r['yaw_deg'])
+        near = min(abs(lo[0] - party_plane), abs(hi[0] - party_plane))
+        if near < .9 + WALL / 2:
+            kitchen.append((lo, hi))
+    boarded = [o for o in openings
+               if any(lo[1] < o[2] - .05 and hi[1] > o[0] + .05 and lo[2] < o[3] and hi[2] > o[1] + .02
+                      for lo, hi in kitchen)]
     # 2. Party-side faces that the mirrored facade replaces: the flat panel backing and the plain gable prism.
     removed = 0
     for ob in visuals:
@@ -272,10 +313,22 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
         new['part'] = 'home_' + hid
         new['source'] = 'mirrored from the same house gable end'
         mirrored.append(new.name)
-    # 4. Cut the openings through the party wall's own faces (outer printed face, core, inner plaster).
-    party_lo, party_hi = party_plane - WALL / 2, party_plane + WALL / 2
+    # 4. Cut the openings through the party wall's own faces (outer printed face, core, inner plaster); the ones
+    # behind the fitted kitchen stay solid and get a weathered board over the mirrored frame outside.
     cut = 0
-    party_openings = [[o[0], o[1], o[2], o[3]] for o in openings]
+    party_openings = [[o[0], o[1], o[2], o[3]] for o in openings if o not in boarded]
+    board_mat = E.tm('BoardedWindow', 'wood_thin', 'ext_wood_weathered', (.95, .9, .85))
+    out_x = cx - g * (HALF + .09)
+    for k, o in enumerate(boarded):
+        a, b = sorted((out_x, out_x - g * .03))
+        ob = E.box('EXT_' + hid + '_BoardedWindow_%d' % k, (a, o[0] - .08, o[1] - .08), (b, o[2] + .08, o[3] + .08),
+                   board_mat, root, bevel=.006)
+        ob['home'] = hid
+        ob['part'] = 'home_' + hid
+        co = E.hull_collision('EXT_' + hid + '_PartyWall_Fill%d' % k,
+                              [(x, y, z) for x in (party_lo, party_hi) for y in (o[0], o[2]) for z in (o[1], o[3])],
+                              'concrete', root, walkable=False)
+        co['home'] = hid
     for ob in visuals:
         for o in party_openings:
             cut += _cut_opening(ob, party_lo, party_hi, (o[0], o[1], o[2], o[3]))
@@ -304,12 +357,20 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
             bpy.data.objects.remove(ob, do_unlink=True)
             visuals.remove(ob)
     closed = [o for o in cols if 'ExposedGable' in o.name]
+    loft = [o for o in cols if o.name.endswith('_PartyGable_Loft')]
+    if loft and not closed:
+        # The core's loft gable half stays as the collision behind the mirrored gable cladding.
+        r = C.collision_rows([loft[0]])[0]
+        gable = dict(collision=loft[0].name, visual='mirrored gable cladding',
+                     thickness_m=round(r['aabb']['max'][0] - r['aabb']['min'][0], 3))
     if closed:
         r = C.collision_rows([closed[0]])[0]
         verts = [tuple(mirror @ Vector(v)) for v in r['vertices']]
         co = E.hull_collision('EXT_' + hid + '_ClosedGable', verts, 'cladding', root, walkable=False)
         gable = dict(collision=co.name, visual='mirrored gable cladding', thickness_m=.30, vertices=verts)
     return dict(openings=[dict(rect_yz=o, plane_x=round(party_plane, 3)) for o in party_openings],
+                boarded_behind_kitchen=[dict(rect_yz=o, plane_x=round(party_plane, 3)) for o in boarded],
+                thickened_outward_m=thickened,
                 mirrored_objects=mirrored, replaced_backing_faces=removed, cut_faces=cut, gable=gable)
 
 
@@ -410,52 +471,21 @@ def tree(root, name, x, y, species, seed, bark, FOL, scale=1.0, tint='sage_tree'
 
 
 # ------------------------------------------------------------------------------------------------ gardens
-def local(hid_index, dx, dy):
-    """House-local offset to design XY. The middle (clay) house is the west house mirrored in X."""
-    cx = HOME_SPECS[hid_index][2][0]
-    mirror = HOME_SPECS[hid_index][1].startswith('clay')
-    return (cx - dx if mirror else cx + dx, 700 + dy)
-
-
-def local_yaw(hid_index, yaw):
-    return -yaw if HOME_SPECS[hid_index][1].startswith('clay') else yaw
-
-
-# Interior furniture for the sage orientation (the clay house mirrors it). (prop, dx, dy, z, yaw, lootable)
-# Checked against the real openings by validate_furniture: nothing tall stands in front of a window or a door.
-FURNITURE = [
-    # Kitchen run on the back wall, between the garden window (dx -3.9..-1.5) and the garden door (dx 3.95..5.05).
-    ('kitchen_base', -.65, 1.53, 0, 0, True), ('kitchen_base', .25, 1.53, 0, 0, False),
-    ('kitchen_drawer', 1.0, 1.53, 0, 0, True), ('kitchen_base', 1.75, 1.53, 0, 0, False),
-    ('kitchen_wall', -.65, 1.66, 1.55, 0, False), ('kitchen_wall', .25, 1.66, 1.55, 0, True),
-    ('kitchen_wall', 1.75, 1.66, 1.55, 0, False),
-    ('dining_table', 3.0, -2.6, 0, 0, False),
-    # Living area: books and a dresser on solid wall stretches, the sofa free-standing facing the gable window.
-    ('bookcase', -4.95, 1.72, 0, 0, False), ('dresser', -4.95, -7.55, 0, 180, True),
-    ('sofa', -2.4, -4.4, 0, 90, False), ('armchair', -3.6, -1.9, 0, 135, False),
-    # Upper floor: west bedroom, east bedroom.
-    ('bed', -4.79, -2.8, 3.2, 90, False), ('nightstand', -5.6, -4.25, 3.2, 90, True),
-    ('nightstand', -5.6, -1.35, 3.2, 90, False), ('wardrobe', -.5, -3.8, 3.2, -90, True),
-    ('bed', 4.79, -2.8, 3.2, -90, False), ('dresser', 2.6, 1.5, 3.2, 0, True),
-]
-# Abandoned clutter inside (prop, dx, dy, z, yaw, lootable).
-CLUTTER = [
-    [('box_medium_open', -1.2, -6.4, 0, 20, False), ('box_small', -.8, -7.1, 0, -15, False),
-     ('backpack', -4.6, -2.2, 0, 70, True), ('duffel_bag', -4.4, -2.6, 3.2 + .76, 10, True)],
-    [('box_stack', -4.7, -4.1, 0, 8, False), ('box_medium_open', 2.4, -.6, 0, -30, False),
-     ('duffel_bag', 4.2, -5.6, 3.2, 40, True)],
-    [('box_medium', -1.3, -6.6, 0, 5, False), ('box_small', -1.0, -6.0, 0, 30, False),
-     ('backpack', 3.4, -1.0, 3.2, -60, True), ('box_medium_open', -4.0, -5.4, 3.2, 12, False)],
-]
-
-
 def furniture_rows():
+    """The core's furnished rooms for each source home (kit/houses_report.json 'furniture', world frame of the
+    source house), moved with the same transform as the cloned house; still checked against the clone's openings."""
+    report = json.loads((KIT / 'houses_report.json').read_text())
     rows = []
-    for i in range(3):
-        for pid, dx, dy, z, yaw, loot in FURNITURE + CLUTTER[i]:
-            x, y = local(i, dx, dy)
-            rows.append(dict(prop_id=pid, position=[round(x, 3), round(y, 3), z], yaw_deg=local_yaw(i, yaw) % 360,
-                             lootable=loot, home=HOME_SPECS[i][0]))
+    for hid, sid, centre, old in HOME_SPECS:
+        yaw = 90 if sid.startswith('clay') else -90
+        T = Matrix.Translation(Vector(centre)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Translation(-Vector(old))
+        for f in report['furniture']:
+            if f['home'] != sid:
+                continue
+            p = T @ Vector(f['position'])
+            rows.append(dict(prop_id=f['prop_id'], position=[round(p.x, 3), round(p.y, 3), round(f['position'][2], 3)],
+                             yaw_deg=round((f['yaw_deg'] + yaw) % 360, 3), lootable=bool(f.get('lootable')), home=hid,
+                             core=True))
     return rows
 
 
@@ -478,7 +508,11 @@ def validate_furniture(rows, catalog, collision, homes):
             continue
         lo, hi = footprint(catalog, r['prop_id'], r['position'], r['yaw_deg'])
         hid = r['home']
-        for v in collision:
+        # The core's own furnished rooms are trusted against its walls; only the openings the clone adds in the
+        # former party wall (which the core's rooms never had) are checked for them.
+        core = r.get('core', False)
+        party = {round(o['plane_x'], 2) for o in by_home[hid].get('party_wall', {}).get('openings', [])}
+        for v in ([] if core else collision):
             if not v['name'].startswith(('COL_EXT_' + hid + '_COL_', 'COL_EXT_' + hid + '_PartyWall')):
                 continue
             if 'GROUND' in v['name'] or 'SLAB' in v['name'] or 'CEILING' in v['name'] or 'ROOF' in v['name']:
@@ -488,6 +522,8 @@ def validate_furniture(rows, catalog, collision, homes):
                 problems.append(dict(prop=r['prop_id'], home=hid, position=r['position'], blocked_by=v['name']))
         for o in by_home[hid]['all_openings']:
             axis, plane, u0, z0, u1, z1, kind = o['axis'], o['plane'], o['u0'], o['z0'], o['u1'], o['z1'], o['kind']
+            if core and not (axis == 'x' and round(plane, 2) in party):
+                continue
             k = 0 if axis == 'x' else 1
             u = 1 - k
             near = min(abs(lo[k] - plane), abs(hi[k] - plane), 0 if lo[k] <= plane <= hi[k] else 9)
