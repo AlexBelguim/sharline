@@ -574,32 +574,32 @@ def garden_placements():
     """Movable garden life, boundaries and belongings: (prop, x, y, z, yaw, lootable[, scale])."""
     rows = [
         # West plot
-        ('bbq_kettle', 338.8, 704.6, 0, 20, False), ('patio_table', 343.6, 704.4, 0, 0, False),
-        ('patio_chair', 342.6, 703.5, 0, 60, False), ('patio_chair', 344.6, 705.2, 0, -125, False),
-        ('patio_chair_tipped', 342.9, 705.6, 0, 35, False), ('washing_line', 341.0, 714.5, 0, 10, False),
-        ('paddling_pool', 346.6, 711.4, 0, 0, False), ('shed', 334.5, 724.15, 0, 90, False),
+        ('bbq_kettle_grill', 338.8, 704.6, 0, 20, False), ('patio_set_parasol', 343.6, 704.4, 0, 0, False),
+        ('patio_chair_slatted', 342.6, 703.5, 0, 60, False), ('patio_chair_slatted', 344.6, 705.2, 0, -125, False),
+        ('patio_chair_slatted_tipped', 342.9, 705.6, 0, 35, False), ('washing_line', 341.0, 714.5, 0, 10, False),
+        ('paddling_pool_ring', 346.6, 711.4, 0, 0, False), ('shed', 334.5, 724.15, 0, 90, False),
         ('raised_planter', 350.6, 720.4, 0, 0, False), ('raised_planter', 350.6, 723.7, 0, 0, False),
-        ('compost_bin', 354.8, 725.4, 0, 0, False), ('wheelie_bin', 350.95, 700.4, 0, 90, False),
-        ('wheelie_bin', 350.95, 701.3, 0, 90, False), ('wheelie_bin_tipped', 354.3, 687.0, 0, 200, False),
+        ('compost_bin_cone', 354.8, 725.4, 0, 0, False), ('wheelie_bin_lidded', 350.95, 700.4, 0, 90, False),
+        ('wheelie_bin_lidded', 350.95, 701.3, 0, 90, False), ('wheelie_bin_lidded_tipped', 354.3, 687.0, 0, 200, False),
         ('city_car', 353.6, 697.2, 0, 180, False), ('garden_gate', 347.1, 727.6, 0, 0, False),
         ('box_medium_open', 336.9, 703.6, 0, 25, False), ('toolbox', 333.6, 721.4, 0, 70, True),
         # Middle plot
         ('hot_tub', 367.4, 704.8, .3, 0, False), ('pergola', 366.5, 716.0, 0, 0, False),
         ('dining_table', 366.5, 716.0, 0, 0, False), ('greenhouse', 377.6, 722.2, 0, 0, False),
         ('garden_bench', 371.0, 724.6, 0, 165, False), ('armchair', 375.4, 709.4, 0, 150, False),
-        ('city_car', 379.4, 700.5, 0, 0, False), ('wheelie_bin', 377.1, 690.6, 0, -90, False),
-        ('wheelie_bin_tipped', 361.2, 702.8, 0, 120, False), ('privacy_gate', 370.0, 727.7, 0, 0, False),
+        ('city_car', 379.4, 700.5, 0, 0, False), ('wheelie_bin_lidded', 377.1, 690.6, 0, -90, False),
+        ('wheelie_bin_lidded_tipped', 361.2, 702.8, 0, 120, False), ('privacy_gate', 370.0, 727.7, 0, 0, False),
         ('box_large', 362.6, 698.8, 0, 15, False), ('duffel_bag', 363.0, 700.6, 0, 80, True),
         # East plot
-        ('trampoline', 390.6, 717.2, 0, 0, False), ('outdoor_kitchen', 390.5, 707.6, 0, 180, False),
+        ('trampoline_round', 390.6, 717.2, 0, 0, False), ('outdoor_kitchen', 390.5, 707.6, 0, 180, False),
         ('garden_bench', 403.0, 725.7, 0, 180, False), ('raised_green_bed', 396.2, 720.8, 0, 0, False),
-        ('patio_table', 397.6, 705.2, 0, 0, False), ('patio_chair', 396.6, 704.6, 0, 70, False),
-        ('patio_chair', 398.6, 705.9, 0, -100, False), ('garden_gate', 396.0, 727.6, 0, 0, False),
-        ('car_boot_open', 405.6, 697.4, 0, 180, False), ('suitcase_open', 404.6, 692.2, 0, 15, True),
-        ('suitcase', 406.9, 692.6, 0, -10, False), ('box_stack', 403.1, 693.6, 0, 8, False),
-        ('backpack', 407.5, 694.6, 0, 70, True), ('wheelie_bin', 402.9, 700.6, 0, -90, False),
+        ('patio_set_parasol', 397.6, 705.2, 0, 0, False), ('patio_chair_slatted', 396.6, 704.6, 0, 70, False),
+        ('patio_chair_slatted', 398.6, 705.9, 0, -100, False), ('garden_gate', 396.0, 727.6, 0, 0, False),
+        ('car_boot_open', 405.6, 697.4, 0, 180, False), ('suitcase_roller_open', 404.6, 692.2, 0, 15, True),
+        ('suitcase_roller', 406.9, 692.6, 0, -10, False), ('box_stack', 403.1, 693.6, 0, 8, False),
+        ('backpack', 407.5, 694.6, 0, 70, True), ('wheelie_bin_lidded', 402.9, 700.6, 0, -90, False),
         # Back lane: a bin left out and some boxes by the middle gate.
-        ('wheelie_bin_tipped', 366.0, 731.0, 0, 30, False), ('box_medium', 372.4, 729.4, 0, 12, False),
+        ('wheelie_bin_lidded_tipped', 366.0, 731.0, 0, 30, False), ('box_medium', 372.4, 729.4, 0, 12, False),
     ]
     # Front boundary pickets (west and east plots) with gates on the paths; the middle plot has a low brick wall.
     for x0, x1 in ((331.9, 340.0), (342.0, 351.9), (383.4, 392.0), (394.0, 403.9)):

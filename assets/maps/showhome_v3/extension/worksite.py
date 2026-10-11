@@ -107,7 +107,7 @@ def basement_dressing(bays):
         if i % 4 == 2:
             rows.append(('car_boot_open', x, y, z, yaw, False))
             back = -1 if b['block'] % 2 == 0 else 1
-            rows.append(('suitcase_open', x + rng.uniform(-.5, .5), y + back * 2.9, z, rng.uniform(0, 360), True))
+            rows.append(('suitcase_roller_open', x + rng.uniform(-.5, .5), y + back * 2.9, z, rng.uniform(0, 360), True))
             rows.append(('box_medium_open', x + rng.uniform(.6, 1.0), y + back * 3.3, z, rng.uniform(0, 360), False))
         elif i % 4 != 3:
             rows.append(('city_car', x, y, z, yaw, False))
@@ -116,7 +116,7 @@ def basement_dressing(bays):
     rows += [('water_barrier', 384.0, 827.0, z, 90, False), ('water_barrier', 384.0, 829.1, z, 92, False),
              ('debris_pile', 352.5, 846.0, z, 40, False), ('debris_pile', 430.0, 760.5, z, 10, False),
              ('box_stack', 340.8, 790.0, z, 0, False), ('box_large', 341.0, 792.0, z, 25, False),
-             ('wheelie_bin_tipped', 433.0, 852.0, z, 60, False), ('wheelbarrow_tipped', 390.0, 864.0, z, 120, False),
+             ('wheelie_bin_lidded_tipped', 433.0, 852.0, z, 60, False), ('wheelbarrow_tipped', 390.0, 864.0, z, 120, False),
              ('backpack', 386.4, 812.0, z, 30, True), ('duffel_bag', 352.0, 836.0, z, 70, True)]
     return rows
 

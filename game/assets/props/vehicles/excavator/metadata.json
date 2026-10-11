@@ -1,0 +1,23 @@
+{
+  "id": "excavator",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "trellis_placeholder"
+  ],
+  "glb": "props/vehicles/excavator/excavator.glb",
+  "lod1": "props/vehicles/excavator/excavator_lod1.glb",
+  "collision": "props/vehicles/excavator/collision.json",
+  "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.4982972145080566,
+    5.593843460083008,
+    4.209051132202148
+  ],
+  "triangles": 15999,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

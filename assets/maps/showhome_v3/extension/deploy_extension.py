@@ -21,8 +21,8 @@ DEST = D.DEST / 'extension'
 OWN_PROPS = ['site_fence_bay', 'site_fence_bay_rubber', 'site_fence_bay_tarp', 'site_fence_bay_tarp_torn',
              'site_fence_foot', 'site_fence_panel_down', 'brick_pallet', 'brick_pallet_used', 'mortar_tub', 'wheelbarrow',
              'wheelbarrow_tipped', 'cement_mixer', 'formwork_stack', 'site_generator', 'light_tower', 'debris_pile',
-             'bbq_kettle', 'patio_table', 'patio_chair', 'patio_chair_tipped', 'washing_line', 'paddling_pool',
-             'trampoline', 'wheelie_bin', 'wheelie_bin_tipped', 'suitcase', 'suitcase_open', 'compost_bin',
+             'bbq_kettle_grill', 'patio_set_parasol', 'patio_chair_slatted', 'patio_chair_slatted_tipped', 'washing_line', 'paddling_pool_ring',
+             'trampoline_round', 'wheelie_bin_lidded', 'wheelie_bin_lidded_tipped', 'suitcase_roller', 'suitcase_roller_open', 'compost_bin_cone',
              'loose_construction_pipes', 'loose_timber_boards', 'printed_block_offcuts', 'scaffold_bay_netted',
              'scaffold_bay_low', 'site_office', 'site_office_stairs', 'portable_toilet', 'organic_planter_bench',
              'car_boot_open', 'excavator', 'site_dumper', 'mixer_truck', 'telehandler']

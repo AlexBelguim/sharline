@@ -1,0 +1,22 @@
+{
+  "id": "site_fence_bay_rubber",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/site_fence_bay_rubber/site_fence_bay_rubber.glb",
+  "lod1": "props/worksite/site_fence_bay_rubber/site_fence_bay_rubber_lod1.glb",
+  "collision": "props/worksite/site_fence_bay_rubber/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.879401683807373,
+    0.25999999046325684,
+    2.059999942779541
+  ],
+  "triangles": 616,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

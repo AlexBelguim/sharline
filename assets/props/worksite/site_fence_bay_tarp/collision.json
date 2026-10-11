@@ -404,10 +404,10 @@
       "parent": "PROP_site_fence_bay_tarp"
     },
     {
-      "name": "COL_Fence_PlayerClip",
-      "phys": "sheet_metal",
-      "kind": "player_clip",
-      "walkable": true,
+      "name": "COL_Fence_Mesh",
+      "phys": "fabric",
+      "kind": "solid",
+      "walkable": false,
       "planes": [
         [
           0.0,

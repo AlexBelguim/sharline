@@ -174,12 +174,13 @@ def fence_panel(root, tarp=None, lean=0.0):
         for ob in parts:
             ob.data.transform(T)
             ob.data.update()
-    # Collision: legs and rails stop bullets a little; one thin clip keeps players out of the mesh.
+    # Collision: legs and rails, and one thin solid sheet in the mesh plane (fabric: the lightest material, for
+    # when bullets penetrate) that keeps players out. No player clip: the maps keep invisible walls out.
     for x in (-PANEL_HALF, PANEL_HALF):
         C.col_box('Fence_Leg', (x - .021, -.021, .02), (x + .021, .021, z1 + .02), 'sheet_metal', parent=root)
     for z in (z0, z1):
         C.col_box('Fence_Rail', (-PANEL_HALF, -.019, z - .019), (PANEL_HALF, .019, z + .019), 'sheet_metal', parent=root)
-    E.col_oriented('Fence_PlayerClip', (0, 0, 1.08), (2 * PANEL_HALF, .02, 1.84), 0, 'sheet_metal', root, kind='player_clip')
+    E.col_oriented('Fence_Mesh', (0, 0, 1.08), (2 * PANEL_HALF, .02, 1.84), 0, 'fabric', root, walkable=False)
     if tarp:
         E.col_oriented('Fence_TarpCol', (0, -.03, 1.12 if tarp == 'full' else 1.45), (2 * PANEL_HALF - .1, .012, 1.7 if tarp == 'full' else 1.0), 0, 'fabric', root)
     return parts
@@ -580,18 +581,18 @@ PROPS = {
     'site_generator': ('worksite', site_generator),
     'light_tower': ('worksite', light_tower),
     'debris_pile': ('worksite', debris_pile),
-    'bbq_kettle': ('garden', bbq_kettle),
-    'patio_table': ('garden', lambda r: patio_table(r, True)),
-    'patio_chair': ('garden', lambda r: patio_chair(r, False)),
-    'patio_chair_tipped': ('garden', lambda r: patio_chair(r, True)),
+    'bbq_kettle_grill': ('garden', bbq_kettle),
+    'patio_set_parasol': ('garden', lambda r: patio_table(r, True)),
+    'patio_chair_slatted': ('garden', lambda r: patio_chair(r, False)),
+    'patio_chair_slatted_tipped': ('garden', lambda r: patio_chair(r, True)),
     'washing_line': ('garden', washing_line),
-    'paddling_pool': ('garden', paddling_pool),
-    'trampoline': ('garden', trampoline),
-    'wheelie_bin': ('garden', lambda r: wheelie_bin(r, False)),
-    'wheelie_bin_tipped': ('garden', lambda r: wheelie_bin(r, True)),
-    'suitcase': ('clutter', lambda r: suitcase(r, False)),
-    'suitcase_open': ('clutter', lambda r: suitcase(r, True)),
-    'compost_bin': ('garden', compost_bin),
+    'paddling_pool_ring': ('garden', paddling_pool),
+    'trampoline_round': ('garden', trampoline),
+    'wheelie_bin_lidded': ('garden', lambda r: wheelie_bin(r, False)),
+    'wheelie_bin_lidded_tipped': ('garden', lambda r: wheelie_bin(r, True)),
+    'suitcase_roller': ('clutter', lambda r: suitcase(r, False)),
+    'suitcase_roller_open': ('clutter', lambda r: suitcase(r, True)),
+    'compost_bin_cone': ('garden', compost_bin),
 }
 NOTES = ('Original reusable prop for the Showhome v3 extension (worksite and residential row). Rebuild with '
          'extension/build_ext_props.py. Metres, Z-up, ground-centre pivot, front -Y. Extension painted texture '

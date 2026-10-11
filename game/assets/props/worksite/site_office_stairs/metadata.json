@@ -12,12 +12,12 @@
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    5.100000381469727,
+    5.099999904632568,
     6.150000095367432,
     3.903120756149292
   ],
-  "triangles": 5460,
-  "collision_volumes": 75,
+  "triangles": 5504,
+  "collision_volumes": 76,
   "loot_slots": [],
   "mount": "site_office",
   "pivot": "lower office ground-centre mounting datum",

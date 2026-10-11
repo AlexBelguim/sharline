@@ -387,8 +387,8 @@ def park_placements():
     return [('playground_set', 425.5, 709.0, 0, 0, False), ('garden_bench', 416.0, 725.2, 0, 0, False),
             ('garden_bench', 422.0, 725.2, 0, 0, False), ('garden_bench', 428.0, 725.2, 0, 0, False),
             ('garden_bench', 437.4, 706.0, 0, -90, False), ('garden_bench', 420.0, 701.4, 0, 180, False),
-            ('wheelie_bin_tipped', 418.9, 698.0, 0, 70, False), ('box_small', 434.2, 715.0, 0, 20, False),
-            ('compost_bin', 432.4, 701.0, 0, 0, False), ('shuttle_stop', 437.8, 687.3, 0, 0, False)]
+            ('wheelie_bin_lidded_tipped', 418.9, 698.0, 0, 70, False), ('box_small', 434.2, 715.0, 0, 20, False),
+            ('compost_bin_cone', 432.4, 701.0, 0, 0, False), ('shuttle_stop', 437.8, 687.3, 0, 0, False)]
 
 
 PARK_TREES = [('park_lime_w', 412.6, 704.2, 'broad', 11, .95), ('park_lime_e', 439.6, 713.6, 'broad', 12, 1.0),
