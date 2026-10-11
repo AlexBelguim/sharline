@@ -1497,6 +1497,11 @@ pub(crate) fn simulate_authoritative(
                 feedback.tracers.push((s.origin, end, 0.0, false, s.sig.tracer));
                 if i == 0 {
                     feedback.flashes.push(MuzzleFlash::of_other(s.origin, end, s.sig.flash));
+                    feedback.gunfire.push(vetf_sim::minimap::Gunshot {
+                        shooter: s.id,
+                        at: s.origin,
+                        suppressed: s.sig.suppressed,
+                    });
                 }
                 feedback.bullet_paths.push((s.origin, end));
                 // In and out of every surface it went through, and where it stopped.

@@ -181,6 +181,9 @@ pub struct Feedback {
     pub bullet_paths: Vec<(Vec3, Vec3)>,
     /// Other players' new bullets; `sound` cracks the ones passing your head and plays their impacts near you.
     pub heard_bullets: Vec<crate::sound::HeardBullet>,
+    /// Other players' new shots (who, from where, suppressed or not); `minimap` pings an enemy's unsuppressed
+    /// shot close by.
+    pub gunfire: Vec<vetf_sim::minimap::Gunshot>,
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -1155,6 +1158,11 @@ fn receive_feedback(
                     w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
                 });
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
+            feedback.gunfire.push(vetf_sim::minimap::Gunshot {
+                shooter: s.shooter,
+                at: s.origin,
+                suppressed: sig.suppressed,
+            });
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
                 feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
