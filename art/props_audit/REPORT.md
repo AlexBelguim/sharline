@@ -303,6 +303,15 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   cable_drum and tarped_stack. brick_pallet is dropped: the worksite agent already made `brick_pallet` and
   `brick_pallet_used`.
 
+- **Batch 8, gas station (11 props, tag `gas_station`):**
+  - `utilities`: fuel_pump, pump_island (hard cover), price_pylon (the 12 m landmark), air_water_stand, and the canopy
+    kit. The kit is canopy_column plus three 8 x 10 m deck modules with a walkable top at 5 m: canopy_bay (inner),
+    canopy_bay_edge (fascia on one side) and canopy_bay_corner (fascia on two). The layout's 32 x 20 m canopy is 4 x 2
+    modules. The modules sit on the columns, so the audit calls them floating when they are on their own.
+  - `furniture`: shop_shelf.
+  - Lootable: shop_counter (the till's cash drawer, new type `cash_register`) and drinks_fridge (door ajar, new type
+    `fridge`). 03_LOOT_CONTAINERS names both as examples of extra types.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
