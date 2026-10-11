@@ -881,7 +881,7 @@ def damp_overlay(r, rng, seed):
     salt = np.clip(tide * .9 + .4 * sstep(1.0, 2.0, noise(seed + 22, 3)) * sstep(edge - .1, edge + .05, z)
                    * sstep(edge + .25, edge, z), 0, 1) * keep
     a = mix(a, lin((226, 224, 214)), .6 * salt)
-    alg = sstep(.75, .45, z + .1 * noise(seed + 23, 10)) * sstep(-.6, 1.0, noise(seed + 24, 25))
+    alg = sstep(.7, .48, z + .12 * noise(seed + 23, 14)) * sstep(.1, 1.2, noise(seed + 24, 30)) * keep
     a = mix(a, a * rel(raw('algae')) * np.array([.6, .82, .5]), .65 * alg)
     erode = wet * r['joint']
     h = r['h'] - .12 * erode * (.5 + .5 * sstep(-.5, 1, noise(seed + 25, 2)))
@@ -911,8 +911,8 @@ def painted_brick(rng, seed, paint_srgb, peel=.0, chalk=.0):
     paint = lin(paint_srgb) * (1 + .5 * (lw - 1))
     paint = mix(paint, paint * np.array([.9, .9, .88]), .35 * r['joint'])
     region = noise(seed + 7, 70)
-    fl = .6 * noise(seed + 4, aniso=(10, 22)) + .35 * noise(seed + 5, 6) + .2 * noise(seed + 6, 2)
-    flake = sstep(1.55 - 1.2 * peel, 1.6 - 1.2 * peel, fl + .5 * region)
+    fl = .7 * noise(seed + 4, aniso=(16, 30)) + .3 * noise(seed + 5, 9) + .12 * noise(seed + 6, 3)
+    flake = sstep(1.45 - 1.25 * peel, 1.5 - 1.25 * peel, fl + .7 * region)
     thin = sstep(.6, 1.6, noise(seed + 8, 30) + .4 * region) * (1 - flake) * (.35 + .6 * peel)
     a = mix(paint, r['alb'], .45 * thin)
     a = mix(a, r['alb'] * .92, flake)
@@ -989,7 +989,7 @@ def render_spalled(rng, seed):
     r = render_core(rng, seed, (222, 208, 182))
     b = brick_wall(rng, seed + 5, 'stretcher', BRICK_RED, 'brick_red')
     balb, bh, bj = half(b['alb']), half(b['h']), half(b['joint'])
-    spall_n = .7 * noise(seed + 6, 40) + .4 * noise(seed + 7, 12) + .2 * noise(seed + 8, 3)
+    spall_n = .8 * noise(seed + 6, 60) + .35 * noise(seed + 7, 16) + .12 * noise(seed + 8, 4)
     spall = sstep(1.05, 1.12, spall_n + .3 * noise(seed + 9, 120))
     rim = np.clip(blur(spall, 2.5) - spall, 0, 1) * 2.5
     a = mix(r['alb'], balb * .9, spall)
@@ -1011,7 +1011,7 @@ def stone_plinth(rng, seed):
     L = rows_layout(rep, .45, rows, .008, list(rng.uniform(0, rep, 4)))
     ch = chips(L, rng, 40, (.01, .03))
     face = face_from_inner(L['inner'] - .01 * ch, .006)
-    base, G, _ = paint_units(L, rng, raw('plinth_stone'), [(150, 146, 132), (162, 154, 136), (140, 138, 128),
+    base, G, _ = paint_units(L, rng, raw('plinth_stone'), [(150, 146, 132), (156, 150, 134), (144, 141, 130),
                                                           (170, 160, 140), (132, 132, 126)], None, .04, .55, 1.2)
     margin = sstep(.03, .02, np.maximum(L['inner'], 0)) * face
     tool = .5 + .5 * np.sin(2 * np.pi * ((X + Y * .6) / S * rep / .006))
@@ -1039,8 +1039,8 @@ def bluestone(rng, seed):
     lines = np.sin(2 * np.pi * (X / S * 1.0 / .004 + 1.5 * noise(seed + 1, aniso=(120, 30))))
     lines *= .5 + .5 * sstep(-.6, 1.2, noise(seed + 2, aniso=(20, 50)))
     base *= (1 + .04 * lines)[..., None]
-    pale = sstep(.3, 1.6, noise(seed + 3, 60))
-    base = mix(base, lin((148, 152, 156)) * lum(rel(b))[..., None], .45 * pale)
+    pale = sstep(.3, 1.8, noise(seed + 3, 80))
+    base = mix(base, lin((128, 134, 140)) * lum(rel(b))[..., None], .3 * pale)
     fos = np.zeros((S, S), np.float32)
     for _ in range(140):
         stamp(fos, rng.uniform(0, S), rng.uniform(0, S), 3, 3, disc_fn(rng.uniform(.6, 1.6)))
@@ -1399,7 +1399,16 @@ def slate_moss(rng, seed):
     crown = np.clip(blur(moss, 3) * 1.6 - .3, 0, 1)
     mc = mix(lin((44, 62, 30)), lin((134, 152, 62)), np.clip(crown + .2 * noise(seed + 8, 1.4), 0, 1))
     mc *= (1 + .5 * (lum(rel(raw('roof_moss'))) - 1))[..., None]
-    lich = sstep(1.5, 2.0, noise(seed + 9, 2.5) + .7 * noise(seed + 10, 14)) * (1 - moss)
+    lich = np.zeros((S, S), np.float32)
+    nl = noise(seed + 9, 2.5)
+    for _ in range(18):
+        cx, cy = rng.uniform(0, S, 2)
+        for _k in range(rng.integers(3, 8)):
+            R = rng.uniform(2, 6)
+            IY, IX, DY, DX = window(cx + rng.normal(0, 14), cy + rng.normal(0, 8), R * 1.5, R * 1.5)
+            v = 1 - np.sqrt(DX * DX + DY * DY) / R + .5 * nl[IY, IX]
+            lich[IY, IX] = np.maximum(lich[IY, IX], sstep(0, .25, v))
+    lich *= (1 - moss)
     a = mix(r['alb'], lin((196, 198, 184)), .65 * lich)
     missing = np.isin(L['id'], [23, 57]).astype(np.float32)
     batten = (np.abs(((Y / S * 2.0) % .2) / .2 - .3) < .12).astype(np.float32)
@@ -1446,7 +1455,7 @@ def zinc(rng, seed):
 def iron_painted(rng, seed):
     p = rel(raw('shutter_paint', kuwa=2))
     base = lin((36, 48, 42)) * (1 + .25 * (lum(p)[..., None] - 1))
-    chip = sstep(1.3, 1.45, .7 * noise(seed + 1, 6) + .4 * noise(seed + 2, 2) + .3 * noise(seed + 3, 30))
+    chip = sstep(1.55, 1.7, .75 * noise(seed + 1, 10) + .25 * noise(seed + 2, 3) + .4 * noise(seed + 3, 40))
     rust = lin((118, 64, 36)) * (1 + .4 * (rel(raw('rust')) - 1))
     base = mix(base, rust, chip)
     runs = streaks(seed + 4, .9) * .6
@@ -1627,6 +1636,24 @@ def write_manifest():
     print('manifest:', len(doc['materials']), 'families', flush=True)
 
 
+def readme_table():
+    """Rewrite the families table in ../README.md between its markers."""
+    path = HERE.parent / 'README.md'
+    if not path.exists() or not (OUT / 'manifest.json').exists():
+        return
+    man = json.loads((OUT / 'manifest.json').read_text(encoding='utf-8'))['materials']
+    rows = ['| Family | Group | Use | Repeat m | Relief mm | phys |', '|---|---|---|---:|---:|---|']
+    for n, e in man.items():
+        rows.append(f"| `{n}` | {e['group']}{' (V strip)' if e.get('tiling') == 'u_only' else ''} | {e['use']} | "
+                    f"{e['repeat_m']:g} | {e['height_range_m'] * 1000:g} | {e['phys']} |")
+    text = path.read_text(encoding='utf-8')
+    a, b = '<!-- families:begin (written by _src/build_materials.py) -->', '<!-- families:end -->'
+    nl = chr(10)
+    text = text[:text.index(a) + len(a)] + nl + nl.join(rows) + nl + text[text.index(b):]
+    with open(path, 'w', encoding='utf-8', newline=nl) as f:
+        f.write(text)
+
+
 def main():
     names = [a for a in sys.argv[1:] if a in FAM] or list(FAM)
     if '--sheet' in sys.argv:
@@ -1639,6 +1666,8 @@ def main():
             build(n)
         validate(names)
     write_manifest()
+    if os.environ.get('WV_OUT_DIR') is None:
+        readme_table()
 
 
 if __name__ == '__main__':

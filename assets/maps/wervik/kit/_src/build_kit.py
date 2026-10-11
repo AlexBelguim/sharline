@@ -63,7 +63,8 @@ def lineup_positions(built):
 
 def thumb(root, path, res=360):
     """3/4 view of one piece, orthographic, framed on its world bounds (lineup stays in place)."""
-    objs = [o for o in [root] + list(root.children_recursive) if o.type == 'MESH' and not o.name.startswith('COL_')]
+    objs = [o for o in [root] + list(root.children_recursive)
+            if o.type == 'MESH' and not o.name.startswith('COL_') and not o.name.startswith('FOL_')]
     lo = Vector((1e9, 1e9, 1e9))
     hi = Vector((-1e9, -1e9, -1e9))
     for o in objs:
@@ -85,6 +86,23 @@ def thumb(root, path, res=360):
         o.hide_render = o.type == 'MESH' and (o.name.startswith('COL_') or o not in objs) and o.name != 'WVK_Floor'
     sc.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+
+
+def readme_pieces(pieces):
+    path = K.KIT / 'README.md'
+    if not path.exists():
+        return
+    rows = ['| Piece | Category | Size x/y/z m | Triangles | COL volumes | phys |', '|---|---|---|---:|---:|---|']
+    for n, e in pieces.items():
+        sx, sy, sz = e['size_m']
+        rows.append(f"| `{n}` | {e['category']} | {sx:g} / {sy:g} / {sz:g} | {e['triangles']} | "
+                    f"{e['collision_volumes']} | {', '.join(e['phys'])} |")
+    text = path.read_text(encoding='utf-8')
+    a, b = '<!-- pieces:begin (written by _src/build_kit.py) -->', '<!-- pieces:end -->'
+    nl = chr(10)
+    text = text[:text.index(a) + len(a)] + nl + nl.join(rows) + nl + text[text.index(b):]
+    with open(path, 'w', encoding='utf-8', newline=nl) as f:
+        f.write(text)
 
 
 def main():
@@ -154,6 +172,7 @@ def main():
         pm.update(built)
         man['pieces'] = {k: pm[k] for k in PIECES if k in pm}
         (OUT / 'kit_manifest.json').write_text(json.dumps(man, indent=1) + '\n', encoding='utf-8')
+        readme_pieces(man['pieces'])
     pos = lineup_positions(built)
     for n, (x, y) in pos.items():
         roots[n].location = (x, y, 0)

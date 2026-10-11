@@ -585,10 +585,16 @@ _PIX = {}
 
 
 def _pixel_key(path):
-    from PIL import Image
-    with Image.open(path) as im:
-        import hashlib
-        return hashlib.sha256(str(im.size).encode() + im.convert('RGBA').tobytes()).hexdigest()
+    """Pixel identity of a PNG (Blender has no PIL): file bytes first, decoded pixels as the fallback key."""
+    import hashlib
+    import numpy as np
+    img = bpy.data.images.load(str(path))
+    try:
+        arr = np.empty(len(img.pixels), np.float32)
+        img.pixels.foreach_get(arr)
+        return hashlib.sha256(str(tuple(img.size)).encode() + np.round(arr * 255).astype(np.uint8).tobytes()).hexdigest()
+    finally:
+        bpy.data.images.remove(img)
 
 
 def texture_index():
@@ -602,7 +608,15 @@ def export_piece(root, path, tmp_dir):
     """GLB of the root's meshes and sockets (never COL_). Images are written by the exporter, then pointed back at
     the family PNGs in kit/textures (same pixels), so no texture is duplicated."""
     objs = [root] + [o for o in root.children_recursive if not o.name.startswith('COL_')]
-    C.export_glb(path, objs, lighting='RAW')
+    C.audit_visuals([o for o in objs if o.type == 'MESH' and not o.name.startswith('COL_')])
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in objs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format='GLB', use_selection=True, export_apply=True,
+                              export_yup=True, export_normals=True, export_tangents=True, export_extras=True,
+                              export_lights=False, export_image_format='AUTO',
+                              export_import_convert_lighting_mode='RAW')
     j, buf = glb_read(path)
     if j.get('images'):
         import os
@@ -615,7 +629,10 @@ def export_piece(root, path, tmp_dir):
             p = (Path(path).parent / im['uri']).resolve()
             key = _pixel_key(p)
             if key in idx:
-                im['uri'] = os.path.relpath(idx[key], Path(path).parent).replace('\\', '/')
+                try:
+                    im['uri'] = os.path.relpath(idx[key], Path(path).parent).replace('\\', '/')
+                except ValueError:  # dry runs: textures on another drive
+                    im['uri'] = Path(idx[key]).as_posix()
         j2, buf2 = glb_read(path)
         j2['images'] = j['images']
         glb_save(path, j2, buf2)

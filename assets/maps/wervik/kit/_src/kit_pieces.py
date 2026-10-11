@@ -1151,8 +1151,8 @@ def bollard_iron():
 @piece('bollard_stone', 'street')
 def bollard_stone():
     P = Piece('bollard_stone', 'street', size=(.3, .3, .6))
-    P.box('concrete', (-.15, -.15, 0), (.15, .15, .5), c=.02)
-    P.lathe('concrete', [(.15, .5), (.13, .56), (.06, .6), (.001, .61)], (0, 0, 0), 4)
+    P.box('concrete', (-.15, -.15, 0), (.15, .15, .48), c=.02)
+    P.prism('concrete', [(-.15, .48), (.15, .48), (.15, .52), (0, .6), (-.15, .52)], -.15, .15)
     P.col_box('Bollard', (-.15, -.15, 0), (.15, .15, .6), 'concrete')
     return P
 
