@@ -1468,7 +1468,7 @@ fn demo_hud_fx(
 /// A kill feed line's texts, left to right: the lead name, the helper part and the cause, the middle word,
 /// the victim and the tag. Empty parts take no room.
 /// - a kill: "KILLER", "+ HELPER +N" (the top helper by damage, and how many more), "" (or "+ BLEED"), ">",
-///   "VICTIM", "HEADSHOT" (or "")
+///   "VICTIM", "HEADSHOT", "THROUGH WALL" or both (or "")
 /// - a death no player caused, after a fight: "HELPER", "+N", "+ FALL" (the top helper leads)
 /// - with nobody to credit: "FALL" (or "--" for a suicide), "", ""
 /// - a kill streak ([`StreakLine`]): "WREN:" "3 STREAK", "WREN" "is on a" "5 STREAK", "ORCA" "ended" "WREN's"
@@ -1540,9 +1540,12 @@ pub fn feed_text(e: &FeedEntry) -> FeedText {
     t.mid = ">".into();
     t.victim = e.victim.clone();
     t.victim_name = Some(e.victim.clone());
-    if e.headshot {
-        t.tag = "HEADSHOT".into();
-    }
+    // The tags: a head hit, and a shot through a wall (bullet penetration, DESIGN_DELTAS 69).
+    let tags: Vec<&str> = [(e.headshot, "HEADSHOT"), (e.through, "THROUGH WALL")]
+        .into_iter()
+        .filter_map(|(on, tag)| on.then_some(tag))
+        .collect();
+    t.tag = tags.join(" ");
     t
 }
 
@@ -1814,9 +1817,20 @@ mod tests {
             cause,
             victim: "MOTH".into(),
             headshot: false,
+            through: false,
             left_s: 1.0,
             streak: None,
         }
+    }
+
+    /// A kill through a wall says so; with a head hit, both tags.
+    #[test]
+    fn a_kill_through_a_wall_is_tagged() {
+        let through = FeedEntry { through: true, ..entry(Some("WREN"), &[], DeathCause::Shot) };
+        assert_eq!(feed_text(&through).line(), "WREN > MOTH THROUGH WALL");
+        let both = FeedEntry { headshot: true, ..through };
+        assert_eq!(feed_text(&both).tag, "HEADSHOT THROUGH WALL");
+        assert_eq!(feed_text(&entry(Some("WREN"), &[], DeathCause::Shot)).tag, "");
     }
 
     fn line(killer: Option<&str>, helpers: &[&str], cause: DeathCause) -> String {
