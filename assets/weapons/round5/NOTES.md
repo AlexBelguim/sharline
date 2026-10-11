@@ -126,6 +126,42 @@ tier), `round5_parts.png` (suppressors, chokes, optics, every magazine, Heron st
 parts on the Mako and the Warden), `round5_sidearms.png` (pistols bare and kitted, knife held / flight / ground),
 `round5_viewmodel.png` (hip, aimed bare, aimed with an optic at the game's 68° view-model FOV; knife poses).
 
+## Suggested `weapon_models.ron` rows (the code agent owns the file; glTF axes: Blender +Y = glTF −Z)
+```ron
+(weapon: "hx9_hornet", prefix: "HORNET", base: "models/weapons/hornet/hornet_base.glb",
+    hip: (pos: (0.16, -0.205, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0), no_optic_eye: (height: 0.07, behind: 0.16),
+    hand: (0.2, 1.28, -0.24),
+    moving: [(node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+             (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.030), move_s: 0.05),
+             (node: "ChargingHandle", when: hold_open, slide: (0.0, 0.0, -0.060), move_s: 0.05)]),
+(weapon: "bk12_bison", prefix: "BISON", base: "models/weapons/bison/bison_base.glb",
+    hip: (pos: (0.16, -0.205, -0.32), yaw: 4.0, pitch: 2.0, roll: -5.0), no_optic_eye: (height: 0.07, behind: 0.16),
+    hand: (0.2, 1.28, -0.24),
+    moving: [(node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04)]),
+    // new motions for the code: Pump + Bolt slide (0, 0, -0.085) and back per pump; LoadingGate turns +32 deg about
+    // (1, 0, 0) per inserted shell
+(weapon: "dm4_heron", prefix: "HERON", base: "models/weapons/heron/heron_base.glb",
+    hip: (pos: (0.16, -0.215, -0.30), yaw: 2.5, pitch: 1.5, roll: -5.0), no_optic_eye: (height: 0.07, behind: 0.16),
+    hand: (0.2, 1.28, -0.22),
+    moving: [(node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 10.0, move_s: 0.04),
+             (node: "Bolt", when: hold_open, slide: (0.0, 0.0, -0.075), move_s: 0.05)]),
+(weapon: "hc50_mastiff", prefix: "MASTIFF", base: "models/weapons/mastiff/mastiff_base.glb",
+    hip: (pos: (0.12, -0.165, -0.36), yaw: 3.0, pitch: 1.0, roll: -3.0), no_optic_eye: (height: 0.0072, behind: 0.30),
+    hand: (0.2, 1.28, -0.24),
+    moving: [(node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 12.0, move_s: 0.04),
+             (node: "Slide", when: hold_open, slide: (0.0, 0.0, -0.055), move_s: 0.05)]),
+    // Hammer: cocked = -55 deg about (1, 0, 0), falls to 0 on the shot
+(weapon: "fp57_wren", prefix: "WREN", base: "models/weapons/wren/wren_base.glb",
+    hip: (pos: (0.12, -0.165, -0.36), yaw: 3.0, pitch: 1.0, roll: -3.0), no_optic_eye: (height: 0.0072, behind: 0.30),
+    hand: (0.2, 1.28, -0.24),
+    moving: [(node: "Trigger", when: trigger, axis: (1.0, 0.0, 0.0), turn_deg: 8.0, move_s: 0.03),
+             (node: "Slide", when: hold_open, slide: (0.0, 0.0, -0.042), move_s: 0.04)]),
+```
+Parts: `(id: "<id>", file: "models/weapons/<group>/ATT_<id>.glb", socket: "<Socket>")` with the groups and sockets in
+the attachment table; the per-gun magazines and stocks live in the gun's folder (`models/weapons/hornet/HORNET_mag_30.glb`,
+`models/weapons/heron/HERON_stock_std.glb`, ...); `optic_4x` takes `scope: Some(rifle)`. The pistols' no-optic eye
+sits 0.30 m behind the optic plate, 7.2 mm over it (the iron sights' line).
+
 ## Known limitations
 - The Mako's flash hider (`MAKO_FlashHider`) and the Warden's brake (`WARDEN_Brake`, `WARDEN_BrakeCollar`) are part
   of their base models, and their Muzzle sockets are the device faces, so a suppressor or compensator mounts in front
