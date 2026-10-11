@@ -19,18 +19,23 @@
 //! - **Bullet tunnels**: every shot this client sees through a cloud is kept in the cloud's small ring of recent
 //!   lines (`vetf_sim::throwable::Tunnels`); the fragment stage fades the puffs near those lines, so a see-through
 //!   tube opens along the bullet's path and fills back in.
-//! - **Fire**: a patch of glowing burning ground covering the whole damage area to its edge, flame tongues spread
-//!   evenly over it (the edge as well as the middle) that stand up and flicker, embers rising, all additive and
-//!   unlit; a point light (no shadows) flickers over it. Flames shrink away as it burns out or when smoke puts it
-//!   out.
+//! - **Fire** (playtest: "the flames look kind of bad still"): stylized painted fire. Flame tongues spread evenly
+//!   over the whole damage area, tall in the middle and low, licking at the edge, each drawn in the shader as a
+//!   teardrop whose noise climbs it (sway, licks breaking off its tip) in crisp painted bands from a white-yellow
+//!   core through yellow and orange to a deep red rim; they flare up, settle and die down over the burn
+//!   ([`fire_intensity`]) and flicker. Embers rise, some riding the wind; thin dark smoke wisps rise and drift. The
+//!   ground under it is scorched: a ragged char with glowing cracks and embers that spreads with the fire, cools
+//!   after it and stays a while as a burnt mark ([`ScorchFx`]). Every card keeps to the ground under its own place
+//!   ([`fire_ground`]: the very range whose feet burn), so on a slope, a step or a ledge what burns is what shows. A
+//!   warm point light (no shadows) flickers with it.
 //! - **Grenades** in flight: a tumbling canister or bottle (the molotov's rag glows); a 40 mm round flies nose
 //!   first with a faint glowing base, so its arc reads.
 //! - **Blasts** (40 mm grenades): the same painted cards, short-lived. A fireball of flame tongues in a ball that
 //!   flashes out and burns off in under half a second with sparks, a small dark cloud of puffs that billows out and
 //!   thins away over a couple of seconds, and a bright point light that dies with the fire.
 //!
-//! The card atlas (puffs, flames, embers) is painted procedurally at start-up ([`build_atlas`]): soft lumpy puffs
-//! with a lit top, flame tongues and ember dots. Every look number is in `assets/data/throwable_fx.ron`.
+//! Every card is drawn procedurally in the shader (no texture). Every look number is in
+//! `assets/data/throwable_fx.ron`.
 
 use super::ViewCamera;
 use crate::AppState;
@@ -40,19 +45,18 @@ use crate::throwables::ThrowView;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::Exposure;
 use bevy::camera::visibility::NoFrustumCulling;
-use bevy::image::{ImageSampler, ImageSamplerDescriptor};
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
 use bevy::prelude::*;
-use bevy::render::render_resource::{AsBindGroup, Extent3d, ShaderType, TextureDimension, TextureFormat};
+use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 use lightyear::prelude::Controlled;
 use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use vetf_net::PlayerId;
 use vetf_sim::level::Team;
-use vetf_sim::movement::collision::CollisionWorld;
+use vetf_sim::movement::collision::{Brush, CollisionWorld};
 use vetf_sim::rng::SplitMix;
 use vetf_sim::throwable::{MolotovSpec, SmokeSpec, TUNNELS, ThrowId, ThrowKind};
 
@@ -73,12 +77,6 @@ impl Plugin for ThrowFxPlugin {
 }
 
 const SHADER: &str = "shaders/throwables.wgsl";
-/// The atlas: 4 x 4 cells of CELL px. Cells 0-7 smoke puffs, 8-13 flames, 14-15 embers.
-const CELLS: u32 = 4;
-const CELL: usize = 128;
-const PUFF_CELLS: std::ops::Range<u32> = 0..8;
-const FLAME_CELLS: std::ops::Range<u32> = 8..14;
-const EMBER_CELLS: std::ops::Range<u32> = 14..16;
 /// The preset whose card count the data's card sizes are for (HIGH).
 const SIZE_PRESET: usize = 2;
 
@@ -116,7 +114,7 @@ pub struct SmokeLook {
     pub near_fade: (f32, f32),
     pub soft_depth_m: f32,
     pub resort_deg: f32,
-    /// How dark a puff's rim is against its middle (1: no rim): the shader's puffs, and the atlas's.
+    /// How dark a puff's rim is against its middle (1: no rim).
     pub rim_dark: f32,
     /// Puff heights over the dome: the share of height to the power of this (above 1: more puffs low, a thick base).
     pub base_bias: f32,
@@ -148,32 +146,76 @@ pub struct TunnelLook {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FireLook {
+    /// Flame tongues per VIDEO preset, spread evenly over the whole burning disc.
     pub flames: [usize; 4],
-    pub embers: [usize; 4],
+    /// Flame width (smallest, largest; with `flames[HIGH]`) and height over width. A flame at the fire's edge is
+    /// `edge_height` of a middle one's height (and heat), a middle one `middle_width` times as wide.
     pub flame_size: (f32, f32),
     pub flame_aspect: f32,
+    pub edge_height: f32,
+    pub middle_width: f32,
+    /// Flicker (a share of the height) and its rate (Hz, smallest and largest).
     pub flicker: f32,
     pub flicker_hz: (f32, f32),
+    /// The painted bands, hottest to coolest: `core_tint` (low in a flame's middle), `tint`, an orange between it
+    /// and `edge_tint`, the rim (`edge_alpha` opaque); all times `glow`.
+    pub core_tint: (f32, f32, f32),
     pub tint: (f32, f32, f32),
+    pub edge_tint: (f32, f32, f32),
+    pub edge_alpha: f32,
     pub glow: f32,
+    /// The licks: the noise climbs a flame at `lick_speed` (flame heights a second) and breaks its upper part this
+    /// much (`lick`).
+    pub lick_speed: f32,
+    pub lick: f32,
+    /// The burn ([`fire_intensity`]): the flames flare up to `flare` times their size (peaking at a third of
+    /// `flare_s`), settle by `flare_s`, sag to `sag` until `die_s` before the end, then die down to `die_size`. They
+    /// fade out over the last `fade_s`, and as fast once smoke puts them out.
+    pub flare: f32,
+    pub flare_s: f32,
+    pub sag: f32,
+    pub die_s: f32,
+    pub die_size: f32,
+    pub fade_s: f32,
+    /// Embers per preset: they rise `ember_rise_m` over `ember_rise_s` and burn out; `drifters` of them (a share)
+    /// ride the wind farther and longer.
+    pub embers: [usize; 4],
     pub ember_tint: (f32, f32, f32),
     pub ember_glow: f32,
     pub ember_size: f32,
     pub ember_rise_m: f32,
     pub ember_rise_s: f32,
-    pub fade_s: f32,
+    pub drifters: f32,
+    /// The wind the embers and the smoke drift with, and the flames lean into (m/s along the level's x and z).
+    pub wind: (f32, f32),
+    /// Smoke wisps per preset (the smoke's puff, small and dark): size (smallest, largest), colour, opacity; each
+    /// rises `wisp_rise_m` over `wisp_rise_s` from just over the flames, growing by `wisp_grow`, and thins out.
+    pub wisps: [usize; 4],
+    pub wisp_size: (f32, f32),
+    pub wisp_tint: (f32, f32, f32),
+    pub wisp_opacity: f32,
+    pub wisp_rise_m: f32,
+    pub wisp_rise_s: f32,
+    pub wisp_grow: f32,
+    /// A warm point light over the flames (no shadows): colour, lumens at full size, range and flicker share.
     pub light_color: (f32, f32, f32),
     pub light_lumens: f32,
     pub light_range_m: f32,
     pub light_flicker: f32,
-    /// A flame at the fire's edge is this share of one in the middle's height (and its heat).
-    pub edge_height: f32,
-    /// The burning ground: flat glowing blobs per VIDEO preset, their size (smallest, largest) and colour times
-    /// glow, filling the whole burning disc to its edge.
+    /// The scorch: cards per preset lying on the ground under the whole burning disc, their size (smallest,
+    /// largest; with `ground_cards[HIGH]`): a char of `char_tint` (`char_opacity`) with cracks and embers glowing
+    /// `ground_tint` times `ground_glow` while it burns. After the fire the glow cools over `cool_s` and the burnt
+    /// mark stays `scorch_hold_s`, then fades over `scorch_fade_s`; at most `scorch_max` marks at once.
     pub ground_cards: [usize; 4],
     pub ground_size: (f32, f32),
     pub ground_tint: (f32, f32, f32),
     pub ground_glow: f32,
+    pub char_tint: (f32, f32, f32),
+    pub char_opacity: f32,
+    pub cool_s: f32,
+    pub scorch_hold_s: f32,
+    pub scorch_fade_s: f32,
+    pub scorch_max: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -206,7 +248,7 @@ pub struct BlastLook {
     /// It reaches full size in `grow_s` and burns away to nothing by `burn_s`.
     pub grow_s: f32,
     pub burn_s: f32,
-    /// Unlit, additive: tint times glow; the sparks the same.
+    /// Painted like a molotov's flames (its core and rim colours) with this tint times glow; the sparks the same.
     pub tint: (f32, f32, f32),
     pub glow: f32,
     pub ember_tint: (f32, f32, f32),
@@ -312,6 +354,8 @@ pub struct FxUniform {
     pub smoke: Vec4,
     /// Smoke: x the rim's darkness, y the self-shadow, z the underside's shade, w the edge's noise.
     pub smoke2: Vec4,
+    /// Fire: rgb the smoke wisps' colour, w how fast the licks climb.
+    pub tint3: Vec4,
     pub tunnel_a: [Vec4; TUNNELS],
     pub tunnel_b: [Vec4; TUNNELS],
 }
@@ -320,9 +364,6 @@ pub struct FxUniform {
 pub struct ThrowFxExt {
     #[uniform(100)]
     pub params: FxUniform,
-    #[texture(101)]
-    #[sampler(102)]
-    pub atlas: Handle<Image>,
 }
 
 impl MaterialExtension for ThrowFxExt {
@@ -396,50 +437,52 @@ pub fn smoke_team_tint(
     Vec3::from_slice(&color.to_linear().to_f32_array()[..3])
 }
 
-/// A fire's uniform: spread (0..1), burn-out alpha, age; the burning ground's colour and glow ride in `ambient`.
-pub fn fire_uniform(look: &FireLook, spread: f32, alpha: f32, age_s: f32) -> FxUniform {
+/// A fire's uniform (the shader's fire lanes): its spread (0..1), burn-out alpha and age, the flames' size
+/// ([`fire_intensity`]) and how hot the scorch glows (`heat`, 0..1).
+pub fn fire_uniform(look: &FireLook, spread: f32, alpha: f32, age_s: f32, size: f32, heat: f32) -> FxUniform {
     FxUniform {
         state: Vec4::new(1.0, spread, alpha, age_s),
         motion: Vec4::new(look.flicker, look.flicker_hz.0, look.flicker_hz.1, look.ember_size),
         shape: Vec4::new(look.ember_rise_m, look.ember_rise_s, look.glow, look.ember_glow),
-        tint: rgb(look.tint).extend(1.0),
-        tint2: rgb(look.ember_tint).extend(1.0),
+        tint: rgb(look.tint).extend(look.edge_alpha),
+        tint2: rgb(look.ember_tint).extend(look.drifters),
+        sun_dir: rgb(look.core_tint).extend(0.0),
+        sun: rgb(look.edge_tint).extend(look.lick),
         ambient: rgb(look.ground_tint).extend(look.ground_glow),
+        tunnel: rgb(look.char_tint).extend(look.char_opacity),
+        smoke: Vec4::new(size, look.wind.0, look.wind.1, heat),
+        smoke2: Vec4::new(look.wisp_rise_m, look.wisp_rise_s, look.wisp_grow, look.wisp_opacity),
+        tint3: rgb(look.wisp_tint).extend(look.lick_speed),
         ..default()
     }
 }
 
-// ---------------------------------------------------------------------------------------------- the atlas
-
-fn hash(x: i32, y: i32, seed: u32) -> f32 {
-    let mut h = SplitMix::from_parts(&[x as u32 as u64, y as u32 as u64, seed as u64]);
-    h.next_f32()
+/// How big the flames are `age_s` into the burn (1: as the data's sizes): they flare up from a third of their
+/// size to `flare` (at a third of `flare_s`), settle back to 1 by `flare_s`, sag slowly to `sag` until `die_s`
+/// before the end and die down to `die_size` at it. The light follows.
+pub fn fire_intensity(look: &FireLook, sim: &MolotovSpec, age_s: f32) -> f32 {
+    let peak = (look.flare_s / 3.0).max(1e-3);
+    let up = if age_s < peak {
+        0.35 + (look.flare - 0.35) * ease_out(age_s / peak)
+    } else {
+        look.flare + (1.0 - look.flare) * smoothstep(peak, look.flare_s.max(peak + 1e-3), age_s)
+    };
+    let die_at = (sim.burn_s - look.die_s).max(0.0);
+    let late = if age_s < die_at {
+        1.0 + (look.sag - 1.0) * smoothstep(look.flare_s, die_at.max(look.flare_s + 1e-3), age_s)
+    } else {
+        look.sag + (look.die_size - look.sag) * smoothstep(die_at, sim.burn_s.max(die_at + 1e-3), age_s)
+    };
+    up * late
 }
 
-/// Smooth value noise in 0..1.
-fn value_noise(p: Vec2, seed: u32) -> f32 {
-    let i = p.floor();
-    let f = p - i;
-    let u = f * f * (Vec2::splat(3.0) - 2.0 * f);
-    let (x, y) = (i.x as i32, i.y as i32);
-    let a = hash(x, y, seed);
-    let b = hash(x + 1, y, seed);
-    let c = hash(x, y + 1, seed);
-    let d = hash(x + 1, y + 1, seed);
-    let top = a + (b - a) * u.x;
-    let bottom = c + (d - c) * u.x;
-    top + (bottom - top) * u.y
-}
-
-fn fbm(p: Vec2, seed: u32) -> f32 {
-    let (mut sum, mut amp, mut freq, mut norm) = (0.0, 0.5, 1.0, 0.0);
-    for o in 0..4 {
-        sum += value_noise(p * freq, seed.wrapping_add(o * 101)) * amp;
-        norm += amp;
-        amp *= 0.5;
-        freq *= 2.0;
-    }
-    sum / norm
+/// A burnt mark `since_s` after its fire went out: (the share of its glow left, its opacity). The glow cools over
+/// `cool_s`; the mark stays `scorch_hold_s`, then fades over `scorch_fade_s`.
+pub fn scorch_after(look: &FireLook, since_s: f32) -> (f32, f32) {
+    let heat = (1.0 - since_s / look.cool_s.max(1e-3)).clamp(0.0, 1.0);
+    let hold = look.scorch_hold_s.max(0.0);
+    let alpha = 1.0 - smoothstep(hold, hold + look.scorch_fade_s.max(1e-3), since_s);
+    (heat * heat, alpha)
 }
 
 fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
@@ -447,78 +490,20 @@ fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// One texel of a smoke puff at `p` (0..1 in its cell, y down): a lumpy cluster of soft blobs with broken edges,
-/// lighter toward its top in a few soft painted steps. (rgb value, alpha)
-fn puff_texel(p: Vec2, blobs: &[(Vec2, f32)], seed: u32, rim: f32) -> (f32, f32) {
-    let field: f32 = blobs.iter().map(|(c, r)| (-(p - *c).length_squared() / (r * r)).exp()).sum();
-    let n = fbm(p * 5.0, seed);
-    let d = field + (n - 0.5) * 0.7;
-    let edge = (p.x.min(1.0 - p.x).min(p.y).min(1.0 - p.y) / 0.08).clamp(0.0, 1.0);
-    let alpha = smoothstep(0.3, 0.95, d) * edge;
-    // Lit from above: brighter at the top and where the puff is thick; posterised a little, like a painting.
-    let lit = (field * 0.45 + (1.0 - p.y) * 0.55 + (n - 0.5) * 0.25).clamp(0.0, 1.0);
-    let steps = (lit * 4.0).round() / 4.0;
-    // Darker toward its rim (a soft painted edge, not a flat disc): `rim` of the value at the thin edge.
-    let inside = smoothstep(0.35, 1.35, d);
-    let value = (0.68 + 0.32 * (lit * 0.5 + steps * 0.5)) * (rim + (1.0 - rim) * inside);
-    (value, alpha)
-}
-
-/// One texel of a flame tongue at `p` (y down): a flickering teardrop, hottest at its core and foot. (heat, alpha)
-fn flame_texel(p: Vec2, seed: u32) -> (f32, f32) {
-    let x = (p.x - 0.5) * 2.0;
-    let y = 1.0 - p.y;
-    let warp = (fbm(Vec2::new(y * 3.0, seed as f32 * 0.37), seed) - 0.5) * 0.7 * y;
-    let width = 0.85 * (1.0 - y).max(0.0).powf(0.75) * (0.55 + 0.45 * smoothstep(0.0, 0.25, y));
-    let inside = 1.0 - (x - warp).abs() / width.max(1e-3);
-    let n = fbm(Vec2::new(p.x * 6.0, p.y * 4.0 + seed as f32), seed.wrapping_add(7));
-    let alpha = smoothstep(0.0, 0.4, inside + (n - 0.5) * 0.35) * smoothstep(1.0, 0.82, y) * smoothstep(0.0, 0.06, y);
-    let heat = (inside * 1.1 - y * 0.55 + 0.25).clamp(0.0, 1.0);
-    (heat, alpha)
-}
-
-/// The card atlas: `CELLS` x `CELLS` cells of `CELL` px, RGBA8 (linear). Puff cells carry their painted value in
-/// rgb (`rim`: how dark toward their edge), flame and ember cells their heat.
-pub fn build_atlas(rim: f32) -> (Vec<u8>, usize) {
-    let size = CELL * CELLS as usize;
-    let mut out = vec![0u8; size * size * 4];
-    for cell in 0..CELLS * CELLS {
-        let (cx, cy) = ((cell % CELLS) as usize * CELL, (cell / CELLS) as usize * CELL);
-        let mut rng = SplitMix::from_parts(&[cell as u64, 0x5300_4b45]);
-        let blobs: Vec<(Vec2, f32)> = (0..7)
-            .map(|k| {
-                let a = rng.next_f32() * TAU;
-                let r = rng.next_f32().sqrt() * if k == 0 { 0.0 } else { 0.2 };
-                (Vec2::new(0.5 + a.cos() * r, 0.52 + a.sin() * r * 0.8), 0.13 + rng.next_f32() * 0.1)
-            })
-            .collect();
-        for y in 0..CELL {
-            for x in 0..CELL {
-                let p = Vec2::new((x as f32 + 0.5) / CELL as f32, (y as f32 + 0.5) / CELL as f32);
-                let (v, a) = if PUFF_CELLS.contains(&cell) {
-                    puff_texel(p, &blobs, cell, rim)
-                } else if FLAME_CELLS.contains(&cell) {
-                    flame_texel(p, cell)
-                } else {
-                    let d = (p - Vec2::splat(0.5)).length() / 0.5;
-                    let a = (1.0 - d).clamp(0.0, 1.0).powi(2);
-                    (1.0, a)
-                };
-                let i = ((cy + y) * size + cx + x) * 4;
-                let byte = |f: f32| (f.clamp(0.0, 1.0) * 255.0).round() as u8;
-                out[i..i + 4].copy_from_slice(&[byte(v), byte(v), byte(v), byte(a)]);
-            }
-        }
+/// -1, 0 or 1 by the sign of `v` (0 stays 0: a flame's foot).
+fn unit(v: f32) -> f32 {
+    if v > 0.0 {
+        1.0
+    } else if v < 0.0 {
+        -1.0
+    } else {
+        0.0
     }
-    (out, size)
 }
 
-/// The UV rectangle of atlas cell `i` (top-left, size), inset half a texel's worth so mips do not bleed.
-fn cell_uv(i: u32) -> (Vec2, Vec2) {
-    let size = Vec2::splat(1.0 / CELLS as f32);
-    let corner = Vec2::new((i % CELLS) as f32, (i / CELLS) as f32) * size;
-    let inset = size * 0.01;
-    (corner + inset, size - inset * 2.0)
+/// The four corners (bottom-left, bottom-right, top-right, top-left) of a square card `h` from its middle.
+fn square(h: f32) -> [Vec2; 4] {
+    [Vec2::new(-h, -h), Vec2::new(h, -h), Vec2::new(h, h), Vec2::new(-h, h)]
 }
 
 // ---------------------------------------------------------------------------------------------- the cards
@@ -540,12 +525,10 @@ impl Cards {
         self.centres.len()
     }
 
-    /// Four corners (bottom-left, bottom-right, top-right, top-left as `offsets`) of one card.
-    fn push(&mut self, centre: Vec3, normal: Vec3, cell: u32, flip: bool, offsets: [Vec2; 4], color: [f32; 4]) {
-        let (uv0, size) = cell_uv(cell);
-        let (l, r) = if flip { (uv0.x + size.x, uv0.x) } else { (uv0.x, uv0.x + size.x) };
-        let (top, bottom) = (uv0.y, uv0.y + size.y);
-        let uvs = [[l, bottom], [r, bottom], [r, top], [l, top]];
+    /// Four corners (bottom-left, bottom-right, top-right, top-left as `offsets`) of one card. UV_0 carries each
+    /// corner's unit offset (-1..1; a flame's foot 0), UV_1 its offset in metres.
+    fn push(&mut self, centre: Vec3, normal: Vec3, offsets: [Vec2; 4], color: [f32; 4]) {
+        let uvs = offsets.map(|o| [unit(o.x), unit(o.y)]);
         self.centres.push(centre);
         for (o, uv) in offsets.iter().zip(uvs) {
             self.positions.push(centre.to_array());
@@ -634,10 +617,7 @@ pub fn smoke_cards(
             * (look.ao_core + (1.0 - look.ao_core) * smoothstep(0.1, 0.9, rel.length()))
             * (1.0 + (r[4] * 2.0 - 1.0) * look.value_jitter);
         let sun = if sunlit(p) { 1.0 } else { look.sun_shade };
-        let cell = PUFF_CELLS.start + (r[5] * PUFF_CELLS.len() as f32) as u32 % PUFF_CELLS.len() as u32;
-        let h = size * 0.5;
-        let corners = [Vec2::new(-h, -h), Vec2::new(h, -h), Vec2::new(h, h), Vec2::new(-h, h)];
-        out.push(p, normal, cell, r[6] < 0.5, corners, [sun, shade, under, r[7]]);
+        out.push(p, normal, square(size * 0.5), [sun, shade, under, r[7]]);
     }
     out
 }
@@ -685,29 +665,31 @@ pub fn blast_cards(look: &BlastLook, q: usize, seed: u64) -> Cards {
         let h = w * look.flame_aspect * (1.0 - 0.4 * d);
         let corners =
             [Vec2::new(-w * 0.5, 0.0), Vec2::new(w * 0.5, 0.0), Vec2::new(w * 0.5, h), Vec2::new(-w * 0.5, h)];
-        let cell = FLAME_CELLS.start + (n[4] * FLAME_CELLS.len() as f32) as u32 % FLAME_CELLS.len() as u32;
-        out.push(p, Vec3::Y, cell, n[5] < 0.5, corners, [1.0 - 0.5 * d, 1.0, 0.0, n[6]]);
+        out.push(p, Vec3::Y, corners, [1.0 - 0.5 * d, 1.0, 0.0, n[6]]);
     }
     for _ in 0..look.embers[q.min(3)] {
         let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
         let a = n[0] * TAU;
         let d = n[1].sqrt() * r * 0.8;
         let p = Vec3::new(a.cos() * d, 0.1 + n[2] * r * 0.4, a.sin() * d);
-        let corners = [Vec2::new(-0.5, -0.5), Vec2::new(0.5, -0.5), Vec2::new(0.5, 0.5), Vec2::new(-0.5, 0.5)];
-        let cell = EMBER_CELLS.start + (n[2] * 2.0) as u32 % 2;
-        out.push(p, Vec3::Y, cell, false, corners, [1.0, 1.0, 1.0, n[3]]);
+        out.push(p, Vec3::Y, square(0.5), [1.0, 1.0, 1.0, n[3]]);
     }
     out
 }
 
-/// A blast's fireball uniform at `age_s` (the fire lanes of the shader).
-pub fn blast_fire_uniform(look: &BlastLook, age_s: f32) -> FxUniform {
+/// A blast's fireball uniform at `age_s` (the fire lanes of the shader): painted like a molotov's flames (`fire`:
+/// its core and rim colours, its licks) in the blast's own tint, at full size.
+pub fn blast_fire_uniform(look: &BlastLook, fire: &FireLook, age_s: f32) -> FxUniform {
     FxUniform {
         state: Vec4::new(1.0, look.fire_growth(age_s), look.fire_alpha(age_s), age_s),
         motion: Vec4::new(look.flicker, look.flicker_hz.0, look.flicker_hz.1, look.ember_size),
         shape: Vec4::new(look.ember_rise_m, look.ember_rise_s, look.glow, look.ember_glow),
-        tint: rgb(look.tint).extend(1.0),
-        tint2: rgb(look.ember_tint).extend(1.0),
+        tint: rgb(look.tint).extend(fire.edge_alpha),
+        tint2: rgb(look.ember_tint).extend(0.0),
+        sun_dir: rgb(fire.core_tint).extend(0.0),
+        sun: rgb(fire.edge_tint).extend(fire.lick),
+        smoke: Vec4::new(1.0, 0.0, 0.0, 0.0),
+        tint3: Vec4::new(0.0, 0.0, 0.0, fire.lick_speed),
         ..default()
     }
 }
@@ -741,76 +723,120 @@ fn disc_point(i: usize, n: usize, r: f32, turn: f32, jitter: (f32, f32)) -> Vec3
     Vec3::new(a.cos() * d, 0.0, a.sin() * d)
 }
 
-/// The flames, embers and burning ground of one fire at full spread, around its ground point: the ground patch
-/// (flat glowing blobs) covers the whole burning disc to its edge; flames stand evenly over it, the edge as well as
-/// the middle (their foot at the ground, a little lower and cooler toward the edge); embers start among them.
+/// One fire's cards at full spread: `flames` (flame tongues, embers and smoke wisps, one mesh sorted back to front)
+/// and `scorch` (the burnt, glowing ground under them, its own mesh drawn first and kept after the fire).
+#[derive(Default, Debug, Clone)]
+pub struct FireCards {
+    pub flames: Cards,
+    pub scorch: Cards,
+}
+
+/// The flames, embers, smoke wisps and scorch of one fire at full spread, around its ground point. The scorch
+/// covers the whole burning disc to its edge (a ring of cards just inside it and the rest spread evenly), each card
+/// tilted with the ground under it. Flames stand evenly over the disc, the edge as well as the middle: tall and wide
+/// in the middle, low at the edge (`edge_height`), their foot on the ground; embers and wisps start among them.
 /// Every card sits on the ground under its own place (`under(xz)`: that ground's height over the fire's ground
-/// point), so a fire on a slope lies on it instead of floating over its low side.
-pub fn fire_cards(look: &FireLook, sim: &MolotovSpec, q: usize, seed: u64, under: impl Fn(Vec2) -> f32) -> Cards {
-    let on_ground = |p: Vec3| p + Vec3::Y * under(Vec2::new(p.x, p.z));
-    let flames = look.flames[q.min(3)].max(1);
-    let scale = (look.flames[SIZE_PRESET] as f32 / flames as f32).sqrt();
+/// point, [`fire_ground`]); where there is none (a drop, inside a wall) nothing burns, on screen or for feet.
+pub fn fire_cards(
+    look: &FireLook,
+    sim: &MolotovSpec,
+    q: usize,
+    seed: u64,
+    under: impl Fn(Vec2) -> Option<f32>,
+) -> FireCards {
+    let q = q.min(3);
+    let at = |p: Vec3| under(Vec2::new(p.x, p.z)).map(|h| p + Vec3::Y * h);
     let mut rng = SplitMix::from_parts(&[seed, 0x4649_5245]);
-    let mut out = Cards::default();
+    let mut out = FireCards::default();
     let r = sim.radius_m;
-    // The burning ground first (drawn under the flames): a ring of blobs just inside the edge, overlapping, so the
-    // glow reaches the edge all round, and the rest spread evenly over the inside.
-    let grounds = look.ground_cards[q.min(3)];
+    // The scorch.
+    let grounds = look.ground_cards[q];
     let gscale = (look.ground_cards[SIZE_PRESET] as f32 / grounds.max(1) as f32).sqrt();
     let edge_size = look.ground_size.0 * gscale;
-    let ring_r = (r - edge_size * 0.25).max(0.0);
+    let ring_r = (r - edge_size * 0.3).max(0.0);
     let ring = ((TAU * ring_r) / (edge_size * 0.5).max(0.05)).ceil() as usize;
     let turn = rng.next_f32() * TAU;
-    let ground = |p: Vec3, size: f32, n: [f32; 3], out: &mut Cards| {
-        let h = size * 0.5;
-        let corners = [Vec2::new(-h, -h), Vec2::new(h, -h), Vec2::new(h, h), Vec2::new(-h, h)];
-        let cell = PUFF_CELLS.start + (n[0] * PUFF_CELLS.len() as f32) as u32 % PUFF_CELLS.len() as u32;
-        let heat = 1.0 - 0.35 * p.length() / r.max(1e-3);
-        out.push(on_ground(p), Vec3::Y, cell, n[1] < 0.5, corners, [heat, 1.0, 2.0, n[2]]);
+    let mut scorch = |p: Vec3, size: f32, n: [f32; 2]| {
+        let Some(c) = at(p) else { return };
+        // Tilted with the ground under it (flat where a neighbour has none).
+        let e = 0.4;
+        let h = |d: Vec2| under(Vec2::new(p.x, p.z) + d);
+        let normal = match (h(Vec2::X * e), h(-Vec2::X * e), h(Vec2::Y * e), h(-Vec2::Y * e)) {
+            (Some(xp), Some(xn), Some(zp), Some(zn)) => {
+                Vec3::new((xn - xp) / (2.0 * e), 1.0, (zn - zp) / (2.0 * e)).normalize()
+            }
+            _ => Vec3::Y,
+        };
+        let heat = (1.0 - 0.35 * p.length() / r.max(1e-3)) * (0.8 + 0.2 * n[0]);
+        out.scorch.push(c, normal, square(size * 0.5), [heat, 1.0, 2.0, n[1]]);
     };
     for k in 0..ring {
-        let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
+        let n: [f32; 3] = std::array::from_fn(|_| rng.next_f32());
         let a = turn + k as f32 / ring as f32 * TAU;
-        let p = Vec3::new(a.cos(), 0.0, a.sin()) * ring_r;
-        ground(p, edge_size * (1.0 + 0.2 * n[0]), [n[1], n[2], n[3]], &mut out);
+        scorch(Vec3::new(a.cos(), 0.0, a.sin()) * ring_r, edge_size * (1.0 + 0.2 * n[0]), [n[1], n[2]]);
     }
     for i in 0..grounds {
-        let n: [f32; 6] = std::array::from_fn(|_| rng.next_f32());
+        let n: [f32; 5] = std::array::from_fn(|_| rng.next_f32());
         let size = (look.ground_size.0 + (look.ground_size.1 - look.ground_size.0) * n[0]) * gscale;
         let p = disc_point(i, grounds, (r - size * 0.5).max(0.0), turn, (0.5 + (n[1] - 0.5) * 0.3, n[2]));
-        ground(p, size, [n[3], n[4], n[5]], &mut out);
+        scorch(p, size, [n[3], n[4]]);
     }
+    // The flames.
+    let flames = look.flames[q].max(1);
+    let scale = (look.flames[SIZE_PRESET] as f32 / flames as f32).sqrt();
     let turn = rng.next_f32() * TAU;
     for i in 0..flames {
-        let n: [f32; 6] = std::array::from_fn(|_| rng.next_f32());
-        let p = disc_point(i, flames, r * 0.97, turn, (n[0], n[1]));
+        let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
+        let p = disc_point(i, flames, r * 0.95, turn, (n[0], n[1]));
         let edge = p.length() / r.max(1e-3);
-        let w = (look.flame_size.0 + (look.flame_size.1 - look.flame_size.0) * n[2]) * scale;
-        let h = w * look.flame_aspect * (1.0 - (1.0 - look.edge_height) * edge);
+        let tall = 1.0 - (1.0 - look.edge_height) * edge.powf(1.5);
+        let wide = look.middle_width + (1.0 - look.middle_width) * edge;
+        let w = (look.flame_size.0 + (look.flame_size.1 - look.flame_size.0) * n[2]) * scale * wide;
+        let h = w * look.flame_aspect * tall;
+        let Some(foot) = at(p) else { continue };
         let corners =
             [Vec2::new(-w * 0.5, 0.0), Vec2::new(w * 0.5, 0.0), Vec2::new(w * 0.5, h), Vec2::new(-w * 0.5, h)];
-        let heat = 1.0 - (1.0 - look.edge_height) * edge;
-        let cell = FLAME_CELLS.start + (n[3] * FLAME_CELLS.len() as f32) as u32 % FLAME_CELLS.len() as u32;
-        out.push(on_ground(p), Vec3::Y, cell, n[4] < 0.5, corners, [heat, 1.0, 0.0, n[5]]);
+        out.flames.push(foot, Vec3::Y, corners, [tall, 1.0, 0.0, n[3]]);
     }
-    for _ in 0..look.embers[q.min(3)] {
-        let r: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
-        let d = r[0].sqrt() * sim.radius_m * 0.8;
-        let a = r[1] * TAU;
-        let p = Vec3::new(a.cos() * d, 0.1, a.sin() * d);
-        let corners = [Vec2::new(-0.5, -0.5), Vec2::new(0.5, -0.5), Vec2::new(0.5, 0.5), Vec2::new(-0.5, 0.5)];
-        let cell = EMBER_CELLS.start + (r[2] * 2.0) as u32 % 2;
-        out.push(on_ground(p), Vec3::Y, cell, false, corners, [1.0, 1.0, 1.0, r[3]]);
+    for _ in 0..look.embers[q] {
+        let n: [f32; 3] = std::array::from_fn(|_| rng.next_f32());
+        let (d, a) = (n[0].sqrt() * r * 0.85, n[1] * TAU);
+        let Some(c) = at(Vec3::new(a.cos() * d, 0.0, a.sin() * d)) else { continue };
+        out.flames.push(c + Vec3::Y * 0.1, Vec3::Y, square(0.5), [1.0, 1.0, 1.0, n[2]]);
+    }
+    for _ in 0..look.wisps[q] {
+        let n: [f32; 4] = std::array::from_fn(|_| rng.next_f32());
+        let (d, a) = (n[0].sqrt() * r * 0.6, n[1] * TAU);
+        let size = look.wisp_size.0 + (look.wisp_size.1 - look.wisp_size.0) * n[2];
+        let Some(c) = at(Vec3::new(a.cos() * d, 0.0, a.sin() * d)) else { continue };
+        out.flames.push(c, Vec3::Y, square(size * 0.5), [1.0, 1.0, 3.0, n[3]]);
     }
     out
 }
 
+/// The ground a fire burns on under `xz` (around its ground point `at`), as a height over `at`: the level's surface
+/// found by a ray down from `height_m` over it to `follow_m` under it, the very range in which feet burn
+/// ([`vetf_sim::throwable::Fire::burns`]). None where there is no ground in that range (a drop) or the ray starts
+/// inside something (a wall).
+pub fn fire_ground(world: &CollisionWorld, at: Vec3, xz: Vec2, sim: &MolotovSpec) -> Option<f32> {
+    let up = sim.height_m;
+    let from = at + Vec3::new(xz.x, up, xz.y);
+    let buried = world.any_aabb_contains(from, Brush::blocks_bullets)
+        || world.terrain.as_ref().and_then(|t| t.0.height_at(from)).is_some_and(|h| h > from.y);
+    if buried {
+        return None;
+    }
+    match world.raycast(from, Vec3::NEG_Y, up + sim.follow_m) {
+        Some((d, _)) if d > 1e-3 => Some(up - d),
+        _ => None,
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- systems
 
-/// The atlas and the grenades' meshes and materials.
+/// The grenades' meshes and materials.
 #[derive(Resource)]
 struct FxAssets {
-    atlas: Handle<Image>,
     can: Handle<Mesh>,
     bottle: Handle<Mesh>,
     rag: Handle<Mesh>,
@@ -825,22 +851,9 @@ struct FxAssets {
 fn setup_assets(
     mut commands: Commands,
     fx: Res<ThrowFxData>,
-    mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let (base, size) = build_atlas(fx.smoke.rim_dark);
-    let (data, levels) = crate::map_materials::mip_chain(base, size, size, false);
-    let mut image = Image::new_fill(
-        Extent3d { width: size as u32, height: size as u32, depth_or_array_layers: 1 },
-        TextureDimension::D2,
-        &[0, 0, 0, 0],
-        TextureFormat::Rgba8Unorm,
-        RenderAssetUsages::RENDER_WORLD,
-    );
-    image.data = Some(data);
-    image.texture_descriptor.mip_level_count = levels;
-    image.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
     let g = &fx.grenade;
     let solid = |c: (f32, f32, f32), rough: f32| StandardMaterial {
         base_color: Color::linear_rgb(c.0, c.1, c.2),
@@ -850,7 +863,6 @@ fn setup_assets(
     let glow = Color::linear_rgb(1.0, 0.5, 0.15);
     let (rc, amber) = (g.round_color, Color::linear_rgb(1.0, 0.62, 0.25));
     commands.insert_resource(FxAssets {
-        atlas: images.add(image),
         can: meshes.add(Cylinder::new(0.035, 0.13)),
         bottle: meshes.add(Cylinder::new(0.037, 0.2)),
         rag: meshes.add(Sphere::new(0.03).mesh().ico(1).expect("a small ico sphere")),
@@ -903,12 +915,28 @@ struct CloudFx {
     sorted_for: Vec3,
 }
 
-/// A fire on screen, and its light.
+/// A fire on screen, its light and its scorch.
 #[derive(Component)]
 struct FireFx {
     id: ThrowId,
     material: Handle<ThrowFxMaterial>,
+    mesh: Handle<Mesh>,
+    centres: Vec<Vec3>,
+    /// The direction (mesh space) the cards were last sorted for.
+    sorted_for: Vec3,
     light: Entity,
+    scorch: Entity,
+}
+
+/// The scorched ground under a fire: it glows while the fire burns, then cools into a burnt mark that stays a while.
+#[derive(Component)]
+pub struct ScorchFx {
+    material: Handle<ThrowFxMaterial>,
+    /// Its fire's spread and the glow's heat, last seen while it burned.
+    spread: f32,
+    heat: f32,
+    /// When its fire went out (`Time::elapsed_secs`).
+    out_at: Option<f32>,
 }
 
 /// A grenade in flight on screen.
@@ -932,7 +960,6 @@ fn sync_clouds(
     level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
     me: Query<&PlayerId, With<Controlled>>,
-    assets: Option<Res<FxAssets>>,
     suns: Query<(&DirectionalLight, &GlobalTransform)>,
     ambient: Option<Res<GlobalAmbientLight>>,
     camera: Query<(&GlobalTransform, Option<&Exposure>), With<ViewCamera>>,
@@ -941,7 +968,7 @@ fn sync_clouds(
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
     (thermal, feel): (Option<Res<super::thermal::ThermalView>>, Option<Res<super::feel::FeelData>>),
 ) {
-    let (Some(level), Some(assets)) = (level, assets) else { return };
+    let Some(level) = level else { return };
     let sim = &data.throwables.smoke;
     let dt = data.tick_dt();
     let look = &fx.smoke;
@@ -1010,10 +1037,8 @@ fn sync_clouds(
                 let centres = cards.centres.clone();
                 let indices = card_indices(back_to_front(&centres, eye - base));
                 let mesh = meshes.add(cards.into_mesh(indices));
-                let material = materials.add(ThrowFxMaterial {
-                    base: base_material(AlphaMode::Blend),
-                    extension: ThrowFxExt { params, atlas: assets.atlas.clone() },
-                });
+                let material = materials
+                    .add(ThrowFxMaterial { base: base_material(AlphaMode::Blend), extension: ThrowFxExt { params } });
                 commands.spawn((
                     Name::new("Smoke cloud"),
                     CloudFx {
@@ -1052,19 +1077,25 @@ fn sync_fires(
     view: Res<ThrowView>,
     level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
-    assets: Option<Res<FxAssets>>,
-    fires: Query<(Entity, &FireFx)>,
+    time: Res<Time>,
+    camera: Query<&GlobalTransform, With<ViewCamera>>,
+    mut fires: Query<(Entity, &mut FireFx)>,
+    mut scorches: Query<(Entity, &mut ScorchFx)>,
     mut lights: Query<&mut PointLight>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
 ) {
-    let Some(assets) = assets else { return };
     let sim = &data.throwables.molotov;
     let dt = data.tick_dt();
     let look = &fx.fire;
+    let now = time.elapsed_secs();
+    let eye = camera.iter().next().map_or(Vec3::ZERO, |t| t.translation());
     for (e, f) in &fires {
         if !view.fires.iter().any(|v| v.fire.id == f.id) {
             commands.entity(e).despawn();
+            if let Ok((_, mut s)) = scorches.get_mut(f.scorch) {
+                s.out_at.get_or_insert(now);
+            }
         }
     }
     let blend = view.blend(dt);
@@ -1072,48 +1103,83 @@ fn sync_fires(
         let age_s = (v.fire.age as f32 + blend) * dt;
         let spread = (v.fire.radius(sim, dt) / sim.radius_m.max(1e-3)).clamp(0.0, 1.0);
         let alpha = fire_alpha(look, sim, age_s, v.doused_s);
-        let params = fire_uniform(look, spread, alpha, age_s);
-        let flicker = 1.0 + look.light_flicker * ((age_s * 13.0).sin() * 0.6 + (age_s * 31.0).sin() * 0.4);
-        match fires.iter().find(|(_, f)| f.id == v.fire.id) {
-            Some((_, f)) => {
+        let size = fire_intensity(look, sim, age_s);
+        let heat = size.min(1.0);
+        let params = fire_uniform(look, spread, alpha, age_s, size, heat);
+        let flicker = 1.0
+            + look.light_flicker
+                * (0.5 * (age_s * 11.0).sin() + 0.3 * (age_s * 23.0 + 1.3).sin() + 0.2 * (age_s * 37.0 + 2.1).sin());
+        let lumens = look.light_lumens * alpha * size * spread.max(0.3) * flicker;
+        let at = v.fire.at;
+        match fires.iter_mut().find(|(_, f)| f.id == v.fire.id) {
+            Some((_, mut f)) => {
                 if let Some(mut m) = materials.get_mut(&f.material) {
                     m.extension.params = params;
                 }
                 if let Ok(mut l) = lights.get_mut(f.light) {
-                    l.intensity = look.light_lumens * alpha * spread.max(0.3) * flicker;
+                    l.intensity = lumens;
+                }
+                if let Ok((_, mut s)) = scorches.get_mut(f.scorch) {
+                    (s.spread, s.heat) = (spread, heat);
+                }
+                // Back to front again once the view of the fire has turned far enough.
+                let dir = (eye - at).normalize_or_zero();
+                if dir.angle_between(f.sorted_for) > fx.smoke.resort_deg.to_radians()
+                    && let Some(mut mesh) = meshes.get_mut(&f.mesh)
+                {
+                    mesh.insert_indices(Indices::U32(card_indices(back_to_front(&f.centres, eye - at))));
+                    f.sorted_for = dir;
                 }
             }
             None => {
                 let seed = v.fire.id.owner ^ ((v.fire.id.seq as u64) << 48);
-                // The flames and the burning ground follow the ground under them (a slope, terrain).
-                let at = v.fire.at;
-                let under = |xz: Vec2| {
-                    level
-                        .as_ref()
-                        .and_then(|l| ground_under(&l.world, at, xz, 0.8, 0.8))
-                        .map_or(0.0, |h| h.clamp(-0.6, 0.6))
+                // Every card keeps to the ground under it (a slope, a step, a ledge; terrain too), as far as feet
+                // burn; no level: flat.
+                let under = |xz: Vec2| match level.as_ref() {
+                    Some(l) => fire_ground(&l.world, at, xz, sim),
+                    None => Some(0.0),
                 };
                 let cards = fire_cards(look, sim, preset_index(settings.as_deref()), seed, under);
-                let indices = card_indices(0..cards.count());
-                let mesh = meshes.add(cards.into_mesh(indices));
+                let centres = cards.flames.centres.clone();
+                let mesh = meshes.add(cards.flames.into_mesh(card_indices(back_to_front(&centres, eye - at))));
                 let material = materials.add(ThrowFxMaterial {
-                    base: base_material(AlphaMode::Add),
-                    extension: ThrowFxExt { params, atlas: assets.atlas.clone() },
+                    base: base_material(AlphaMode::Premultiplied),
+                    extension: ThrowFxExt { params },
                 });
-                let c = look.light_color;
-                let fire = commands
+                // The scorch draws before the flames (sorted as a metre farther; it lies under them).
+                let n = cards.scorch.count();
+                let scorch_mesh = meshes.add(cards.scorch.into_mesh(card_indices(0..n)));
+                let scorch_material = materials.add(ThrowFxMaterial {
+                    base: StandardMaterial { depth_bias: -1.0, ..base_material(AlphaMode::Premultiplied) },
+                    extension: ThrowFxExt { params },
+                });
+                let scorch = commands
                     .spawn((
-                        Name::new("Fire"),
-                        Mesh3d(mesh),
-                        MeshMaterial3d(material.clone()),
-                        Transform::from_translation(v.fire.at),
+                        Name::new("Scorch"),
+                        ScorchFx { material: scorch_material.clone(), spread, heat, out_at: None },
+                        Mesh3d(scorch_mesh),
+                        MeshMaterial3d(scorch_material),
+                        Transform::from_translation(at),
                         NotShadowCaster,
                         NotShadowReceiver,
                         NoFrustumCulling,
                         DespawnOnExit(AppState::InGame),
                     ))
                     .id();
-                // A little light over the flames (no shadows).
+                let c = look.light_color;
+                let fire = commands
+                    .spawn((
+                        Name::new("Fire"),
+                        Mesh3d(mesh.clone()),
+                        MeshMaterial3d(material.clone()),
+                        Transform::from_translation(at),
+                        NotShadowCaster,
+                        NotShadowReceiver,
+                        NoFrustumCulling,
+                        DespawnOnExit(AppState::InGame),
+                    ))
+                    .id();
+                // A warm light over the flames (no shadows).
                 let light = commands
                     .spawn((
                         PointLight {
@@ -1128,8 +1194,39 @@ fn sync_fires(
                         ChildOf(fire),
                     ))
                     .id();
-                commands.entity(fire).insert(FireFx { id: v.fire.id, material, light });
+                let sorted_for = (eye - at).normalize_or_zero();
+                commands.entity(fire).insert(FireFx {
+                    id: v.fire.id,
+                    material,
+                    mesh,
+                    centres,
+                    sorted_for,
+                    light,
+                    scorch,
+                });
             }
+        }
+    }
+    // The scorches: glowing while their fire burns, then cooling into a burnt mark that fades away; the oldest
+    // marks go first past `scorch_max`.
+    let mut marks: Vec<(Entity, f32)> = Vec::new();
+    for (e, s) in &scorches {
+        let since = s.out_at.map_or(0.0, |t| now - t);
+        let (cool, alpha) = if s.out_at.is_some() { scorch_after(look, since) } else { (1.0, 1.0) };
+        if alpha <= 0.0 {
+            commands.entity(e).despawn();
+            continue;
+        }
+        marks.push((e, if s.out_at.is_some() { since } else { -1.0 }));
+        if let Some(mut m) = materials.get_mut(&s.material) {
+            m.extension.params = fire_uniform(look, s.spread, alpha, now, 0.0, s.heat * cool);
+        }
+    }
+    marks.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let extra = marks.len().saturating_sub(look.scorch_max.max(1));
+    for (e, since) in marks.into_iter().take(extra) {
+        if since >= 0.0 {
+            commands.entity(e).despawn();
         }
     }
 }
@@ -1277,7 +1374,6 @@ fn sync_blasts(
     fx: Res<ThrowFxData>,
     view: Res<ThrowView>,
     settings: Option<Res<Settings>>,
-    assets: Option<Res<FxAssets>>,
     suns: Query<(&DirectionalLight, &GlobalTransform)>,
     ambient: Option<Res<GlobalAmbientLight>>,
     camera: Query<(&GlobalTransform, Option<&Exposure>), With<ViewCamera>>,
@@ -1286,7 +1382,6 @@ fn sync_blasts(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ThrowFxMaterial>>,
 ) {
-    let Some(assets) = assets else { return };
     let look = &fx.blast;
     let (smoke_look, smoke_sim) = blast_smoke_specs(look, &fx.smoke, &data.throwables.smoke);
     for (e, b) in &blasts {
@@ -1301,7 +1396,7 @@ fn sync_blasts(
     let light = scene_light(&suns, ambient.as_deref(), exposure);
     for v in view.blasts.iter().filter(|v| v.age_s < look.life_s()) {
         let age = v.age_s;
-        let fire = blast_fire_uniform(look, age);
+        let fire = blast_fire_uniform(look, &fx.fire, age);
         let (growth, density) = look.smoke(age);
         let mut smoke = smoke_uniform(&smoke_look, growth, density, age, &light, &[]);
         smoke.tint = rgb(look.smoke_tint).extend(look.smoke_opacity);
@@ -1324,15 +1419,15 @@ fn sync_blasts(
                 let n = fire_cards.count();
                 let fire_mesh = meshes.add(fire_cards.into_mesh(card_indices(0..n)));
                 let fire_material = materials.add(ThrowFxMaterial {
-                    base: base_material(AlphaMode::Add),
-                    extension: ThrowFxExt { params: fire, atlas: assets.atlas.clone() },
+                    base: base_material(AlphaMode::Premultiplied),
+                    extension: ThrowFxExt { params: fire },
                 });
                 let puffs = smoke_cards(&smoke_look, &smoke_sim, q, seed, |_| true, |_| 0.0);
                 let order = back_to_front(&puffs.centres, eye - v.at);
                 let smoke_mesh = meshes.add(puffs.into_mesh(card_indices(order)));
                 let smoke_material = materials.add(ThrowFxMaterial {
                     base: base_material(AlphaMode::Blend),
-                    extension: ThrowFxExt { params: smoke, atlas: assets.atlas.clone() },
+                    extension: ThrowFxExt { params: smoke },
                 });
                 let c = look.light_color;
                 let root = commands
@@ -1560,61 +1655,179 @@ mod tests {
         assert!(young.rise(sim, dt) < young.growth(sim, dt));
     }
 
+    /// The fire's cards (playtest round 4: "doesn't cover the full area visually that it damages"; then "the flames
+    /// look kind of bad still"): flame tongues stand evenly over the whole burning disc to its edge, their foot on
+    /// the ground, tall in the middle and low at the edge; embers and smoke wisps among them; the scorch covers every
+    /// point of the disc. On a slope every card keeps to the ground under its place, the scorch tilted with it.
     #[test]
     fn flames_stand_on_the_fire_and_embers_rise_from_it() {
         let (fx, g) = data();
         let sim = &g.throwables.molotov;
-        let c = fire_cards(&fx.fire, sim, 2, 3, |_| 0.0);
-        // On a slope every card keeps to the ground under its place (not floating over the low side).
-        let slope = |xz: Vec2| 0.2 * xz.x;
-        let on = fire_cards(&fx.fire, sim, 2, 3, slope);
-        for (a, b) in on.centres.iter().zip(&c.centres) {
-            assert!((a.y - b.y - slope(Vec2::new(b.x, b.z))).abs() < 1e-4, "{a} vs {b}");
-        }
-        let grounds = c.colors.iter().step_by(4).filter(|k| k[2] > 1.5).count();
-        assert!(grounds >= fx.fire.ground_cards[2], "{grounds}");
-        assert_eq!(c.count(), fx.fire.flames[2] + fx.fire.embers[2] + grounds);
-        for (i, p) in c.centres.iter().enumerate() {
-            assert!(Vec2::new(p.x, p.z).length() <= sim.radius_m, "{p}");
-            let ember = c.colors[i * 4][2] > 0.5;
-            if !ember {
-                // A flame's foot is on the ground: its lower corners at height 0.
-                assert_eq!(c.uv1[i * 4][1], 0.0);
-                assert!(c.uv1[i * 4 + 2][1] > 0.3, "it stands up");
+        let look = &fx.fire;
+        let c = fire_cards(look, sim, 2, 3, |_| Some(0.0));
+        let kind = |cards: &Cards, i: usize| cards.colors[i * 4][2];
+        let count = |k: f32| (0..c.flames.count()).filter(|i| kind(&c.flames, *i) == k).count();
+        assert_eq!((count(0.0), count(1.0), count(3.0)), (look.flames[2], look.embers[2], look.wisps[2]));
+        assert_eq!(c.flames.count(), look.flames[2] + look.embers[2] + look.wisps[2]);
+        assert!(c.scorch.count() >= look.ground_cards[2]);
+        assert!((0..c.scorch.count()).all(|i| kind(&c.scorch, i) == 2.0));
+        let r = sim.radius_m;
+        let mut flames = Vec::new();
+        for (i, p) in c.flames.centres.iter().enumerate() {
+            assert!(Vec2::new(p.x, p.z).length() <= r, "{p}");
+            if kind(&c.flames, i) == 0.0 {
+                // A flame's foot is on the ground: its lower corners at height 0; its UV 0 at the foot, 1 at the tip.
+                assert_eq!(p.y, 0.0);
+                assert_eq!(c.flames.uv1[i * 4][1], 0.0);
+                assert!(c.flames.uv1[i * 4 + 2][1] > 0.3, "it stands up");
+                assert_eq!((c.flames.uv0[i * 4][1], c.flames.uv0[i * 4 + 2][1]), (0.0, 1.0));
+                flames.push((*p, c.flames.uv1[i * 4 + 2][1]));
             }
         }
-        // Playtest round 4 ("doesn't cover the full area visually that it damages"): the flames reach the edge of
-        // the burning disc and spread evenly over it (about half of them in its outer half by area), and the burning
-        // ground covers every point of it.
-        let r = sim.radius_m;
-        let flames: Vec<Vec3> =
-            c.centres.iter().enumerate().filter(|(i, _)| c.colors[i * 4][2] < 0.5).map(|(_, p)| *p).collect();
-        assert_eq!(flames.len(), fx.fire.flames[2]);
-        let far = flames.iter().map(|p| p.length()).fold(0.0, f32::max);
+        // To the edge of the burning disc and evenly over it (about half in its outer half by area).
+        let far = flames.iter().map(|(p, _)| p.length()).fold(0.0, f32::max);
         assert!(far >= r * 0.9, "to the edge: {far} of {r}");
-        let outer = flames.iter().filter(|p| p.length() > r / 2f32.sqrt()).count() as f32 / flames.len() as f32;
+        let outer = flames.iter().filter(|(p, _)| p.length() > r / 2f32.sqrt()).count() as f32 / flames.len() as f32;
         assert!((0.4..=0.6).contains(&outer), "evenly: {outer} in the outer half");
-        let ground: Vec<(Vec3, f32)> = c
-            .centres
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| c.colors[i * 4][2] > 1.5)
-            .map(|(i, p)| (*p, c.uv1[i * 4 + 2][0]))
-            .collect();
-        assert_eq!(ground.len(), grounds);
+        // Tall in the middle, low and licking at the edge.
+        let mean = |inner: bool| {
+            let v: Vec<f32> = flames.iter().filter(|(p, _)| (p.length() < r * 0.4) == inner).map(|(_, h)| *h).collect();
+            v.iter().sum::<f32>() / v.len().max(1) as f32
+        };
+        assert!(mean(true) > mean(false) * 1.3, "taller in the middle: {} vs {}", mean(true), mean(false));
+        // The scorch covers every point of the disc.
+        let ground: Vec<(Vec3, f32)> =
+            (0..c.scorch.count()).map(|i| (c.scorch.centres[i], c.scorch.uv1[i * 4 + 2][0])).collect();
         for i in -10..=10 {
             for j in -10..=10 {
                 let q = Vec3::new(i as f32, 0.0, j as f32) * (r / 10.0);
-                if q.length() > r {
-                    continue;
+                if q.length() <= r {
+                    assert!(ground.iter().any(|(p, h)| (q - *p).length() <= *h * 0.8), "the scorch misses {q}");
                 }
-                assert!(ground.iter().any(|(p, h)| (q - *p).length() <= *h * 0.8), "the burning ground misses {q}");
             }
         }
+        // On a slope.
+        let on = fire_cards(look, sim, 2, 3, |xz: Vec2| Some(0.2 * xz.x));
+        let pairs =
+            on.flames.centres.iter().zip(&c.flames.centres).chain(on.scorch.centres.iter().zip(&c.scorch.centres));
+        for (a, b) in pairs {
+            assert!((a.y - b.y - 0.2 * b.x).abs() < 1e-4, "{a} vs {b}");
+        }
+        let tilt = Vec3::new(-0.2, 1.0, 0.0).normalize();
+        assert!(on.scorch.normals.iter().all(|n| (Vec3::from(*n) - tilt).length() < 1e-3), "the scorch lies on it");
         // Burn-out: full while burning, fading at the end and once doused.
-        assert_eq!(fire_alpha(&fx.fire, sim, 1.0, None), 1.0);
-        assert!(fire_alpha(&fx.fire, sim, sim.burn_s - fx.fire.fade_s * 0.5, None) < 0.6);
-        assert_eq!(fire_alpha(&fx.fire, sim, 1.0, Some(fx.fire.fade_s)), 0.0);
+        assert_eq!(fire_alpha(look, sim, 1.0, None), 1.0);
+        assert!(fire_alpha(look, sim, sim.burn_s - look.fade_s * 0.5, None) < 0.6);
+        assert_eq!(fire_alpha(look, sim, 1.0, Some(look.fade_s)), 0.0);
+    }
+
+    /// The damage area is what you see: fire shows exactly on ground where feet burn (`Fire::burns`: within the
+    /// radius, from `follow_m` below the burst point to `height_m` above it). Off a drop past `follow_m`, or up a wall
+    /// past `height_m`, there is no fire on screen and no burning; down a step within `follow_m` and on a low ledge
+    /// there are both, on that ground. `fire_ground` finds it in the level.
+    #[test]
+    fn what_burns_is_what_shows() {
+        use vetf_sim::movement::collision::BrushKind;
+        use vetf_sim::throwable::Fire;
+        let (fx, g) = data();
+        let sim = &g.throwables.molotov;
+        let dt = g.tick_dt();
+        let r = sim.radius_m;
+        // The fire burst at the origin (the trace stops a hair over a surface): x > 1 m drops 2 m away, z > 1 m is a 0.9 m ledge, z < -1 m a step 0.4 m down
+        // (within follow_m), and a 3 m wall stands at x < -2 m.
+        let mut world = CollisionWorld::default();
+        let mut solid = |min: Vec3, max: Vec3| world.push(Brush::cuboid(min, max, BrushKind::Solid));
+        solid(Vec3::new(-9.0, -3.0, -9.0), Vec3::new(9.0, -2.0, 9.0));
+        solid(Vec3::new(-9.0, -2.0, -9.0), Vec3::new(1.0, -0.4, 9.0));
+        solid(Vec3::new(-9.0, -0.4, -1.0), Vec3::new(1.0, 0.0, 9.0));
+        solid(Vec3::new(-9.0, 0.0, 1.0), Vec3::new(1.0, 0.9, 9.0));
+        solid(Vec3::new(-9.0, 0.0, -9.0), Vec3::new(-2.0, 3.0, 9.0));
+        let truth = |xz: Vec2| -> Option<f32> {
+            if xz.x < -2.0 {
+                None
+            } else if xz.x > 1.0 {
+                Some(-2.0)
+            } else if xz.y > 1.0 {
+                Some(0.9)
+            } else if xz.y < -1.0 {
+                Some(-0.4)
+            } else {
+                Some(0.0)
+            }
+        };
+        let fire = Fire { id: ThrowId { owner: 1, seq: 1 }, at: Vec3::ZERO, age: (sim.spread_s / dt) as u32 + 2 };
+        for i in -12..=12 {
+            for j in -12..=12 {
+                let xz = Vec2::new(i as f32, j as f32) * 0.25 + Vec2::splat(0.01);
+                let found = fire_ground(&world, Vec3::ZERO, xz, sim);
+                match truth(xz) {
+                    Some(h) if (-sim.follow_m..=sim.height_m).contains(&h) => {
+                        let h2 = found.expect("ground in range");
+                        assert!((h2 - h).abs() < 1e-2, "{xz}: {h2} vs {h}");
+                        let inside = xz.length() <= r;
+                        assert_eq!(fire.burns(sim, dt, Vec3::new(xz.x, h, xz.y)), inside, "{xz}: feet on it burn");
+                    }
+                    Some(h) => {
+                        assert_eq!(found, None, "{xz}: too far down ({h})");
+                        assert!(!fire.burns(sim, dt, Vec3::new(xz.x, h, xz.y)), "{xz}: feet down there do not burn");
+                    }
+                    None => assert_eq!(found, None, "{xz}: inside the wall"),
+                }
+            }
+        }
+        // The cards: only where feet burn, on that ground.
+        let c = fire_cards(&fx.fire, sim, 2, 8, |xz| fire_ground(&world, Vec3::ZERO, xz, sim));
+        for (i, p) in c.flames.centres.iter().enumerate() {
+            let xz = Vec2::new(p.x, p.z);
+            let h = truth(xz).unwrap();
+            let lift = if c.flames.colors[i * 4][2] == 1.0 { 0.1 } else { 0.0 };
+            assert!((p.y - lift - h).abs() < 1e-2, "{p} on its ground {h}");
+            assert!(fire.burns(sim, dt, Vec3::new(p.x, h, p.z)), "{p} shows fire where feet burn");
+        }
+        for p in &c.scorch.centres {
+            assert!(fire.burns(sim, dt, *p), "{p}: scorch where feet burn");
+        }
+        let shown = |f: &dyn Fn(&Vec3) -> bool| c.flames.centres.iter().any(f);
+        assert!(shown(&|p| p.z > 1.2 && (p.y - 0.9).abs() < 1e-2), "flames on the low ledge");
+        assert!(shown(&|p| p.z < -1.2 && (p.y + 0.4).abs() < 1e-2), "flames down the step");
+        assert!(!shown(&|p| p.x > 1.0 || p.x < -2.0), "none off the drop or in the wall");
+    }
+
+    /// The burn's size curve: the flames flare up past their size early, settle back to it, sag a little and die
+    /// down at the end; the scorch's glow cools after the fire and the burnt mark stays a while, then fades.
+    #[test]
+    fn the_flames_flare_up_settle_and_die_down() {
+        let (fx, g) = data();
+        let (look, sim) = (&fx.fire, &g.throwables.molotov);
+        let at = |t: f32| fire_intensity(look, sim, t);
+        assert!(at(0.0) < 0.5, "it catches small: {}", at(0.0));
+        let peak = (0..30).map(|k| at(k as f32 * look.flare_s / 30.0)).fold(0.0, f32::max);
+        assert!(peak > 1.2 && (peak - look.flare).abs() < 0.05, "it flares up: {peak}");
+        assert!((at(look.flare_s) - 1.0).abs() < 0.02, "settled: {}", at(look.flare_s));
+        let late = sim.burn_s - look.die_s;
+        assert!((at(late) - look.sag).abs() < 0.02 && look.sag < 1.0, "sagged: {}", at(late));
+        assert!((at(sim.burn_s) - look.die_size).abs() < 0.02, "died down: {}", at(sim.burn_s));
+        for k in 1..100 {
+            let t = k as f32 * sim.burn_s / 100.0;
+            if t > look.flare_s {
+                assert!(at(t) <= at(t - sim.burn_s / 100.0) + 1e-4, "never grows again after it settles: {t}");
+            }
+        }
+        // The scorch.
+        assert_eq!(scorch_after(look, 0.0), (1.0, 1.0));
+        let (cool, a) = scorch_after(look, look.cool_s * 0.5);
+        assert!(cool > 0.0 && cool < 1.0 && a == 1.0);
+        assert_eq!(scorch_after(look, look.cool_s), (0.0, 1.0), "cold, still there");
+        assert_eq!(scorch_after(look, look.scorch_hold_s).1, 1.0);
+        assert_eq!(scorch_after(look, look.scorch_hold_s + look.scorch_fade_s).1, 0.0, "gone");
+        assert!(look.cool_s < look.scorch_hold_s && look.scorch_max >= 2);
+        // The uniform's fire lanes.
+        let u = fire_uniform(look, 0.5, 0.8, 2.0, 1.1, 0.7);
+        assert_eq!((u.state, u.smoke), (Vec4::new(1.0, 0.5, 0.8, 2.0), Vec4::new(1.1, look.wind.0, look.wind.1, 0.7)));
+        assert_eq!(u.sun_dir.truncate(), rgb(look.core_tint));
+        assert_eq!(u.sun, rgb(look.edge_tint).extend(look.lick));
+        assert_eq!(u.tint3, rgb(look.wisp_tint).extend(look.lick_speed));
+        assert_eq!(u.tunnel, rgb(look.char_tint).extend(look.char_opacity));
     }
 
     /// A 40 mm blast flashes out at once and burns away within its burn time, its smoke billows out and thins away,
@@ -1634,7 +1847,7 @@ mod tests {
         let (grown, thick) = b.smoke(b.smoke_grow_s);
         assert_eq!((grown, thick), (1.0, 1.0));
         assert_eq!(b.smoke(b.life_s()).1, 0.0, "thinned away");
-        let u = blast_fire_uniform(b, 0.1);
+        let u = blast_fire_uniform(b, &fx.fire, 0.1);
         assert_eq!(u.state.x, 1.0, "the fire lanes of the shader");
         for q in 0..4 {
             let c = blast_cards(b, q, 11);
@@ -1687,55 +1900,6 @@ mod tests {
         let s = &fx.smoke;
         assert_eq!(u.smoke, Vec4::new(0.5, s.ground_fade_m, s.noise_scale, s.spin));
         assert_eq!(u.smoke2, Vec4::new(s.rim_dark, s.self_shadow, s.under_shade, s.edge_noise));
-    }
-
-    /// The atlas has a soft puff in every puff cell, a flame in every flame cell (open at the top, solid at the
-    /// foot), and stays clear at the cells' borders (no bleeding between cards).
-    #[test]
-    fn the_atlas_paints_puffs_flames_and_embers() {
-        let (atlas, size) = build_atlas(0.6);
-        assert_eq!(atlas.len(), size * size * 4);
-        let alpha = |cell: u32, x: usize, y: usize| {
-            let (cx, cy) = ((cell % CELLS) as usize * CELL, (cell / CELLS) as usize * CELL);
-            atlas[((cy + y) * size + cx + x) * 4 + 3]
-        };
-        for cell in 0..CELLS * CELLS {
-            let cover = (0..CELL)
-                .flat_map(|y| (0..CELL).map(move |x| (x, y)))
-                .filter(|(x, y)| alpha(cell, *x, *y) > 128)
-                .count();
-            let share = cover as f32 / (CELL * CELL) as f32;
-            assert!(share > 0.05 && share < 0.8, "cell {cell}: {share}");
-            for i in 0..CELL {
-                assert!(alpha(cell, i, 0) < 8 && alpha(cell, 0, i) < 8, "cell {cell} border");
-            }
-        }
-        for cell in FLAME_CELLS {
-            assert!(alpha(cell, CELL / 2, CELL * 9 / 10) > alpha(cell, CELL / 2, CELL / 10), "flame {cell}");
-        }
-        // Playtest round 4 ("darker at the edge of the particles"): a puff's painted value is lower at its thin rim
-        // than in its thick middle.
-        let value = |cell: u32, x: usize, y: usize| {
-            let (cx, cy) = ((cell % CELLS) as usize * CELL, (cell / CELLS) as usize * CELL);
-            atlas[((cy + y) * size + cx + x) * 4]
-        };
-        for cell in PUFF_CELLS {
-            let texels: Vec<(u8, u8)> = (0..CELL)
-                .flat_map(|y| (0..CELL).map(move |x| (x, y)))
-                .map(|(x, y)| (alpha(cell, x, y), value(cell, x, y)))
-                .collect();
-            let mean = |lo: u8, hi: u8| {
-                let v: Vec<f32> =
-                    texels.iter().filter(|(a, _)| (lo..=hi).contains(a)).map(|(_, v)| *v as f32).collect();
-                v.iter().sum::<f32>() / v.len().max(1) as f32
-            };
-            assert!(
-                mean(20, 110) < mean(240, 255) * 0.9,
-                "puff {cell}: rim {} middle {}",
-                mean(20, 110),
-                mean(240, 255)
-            );
-        }
     }
 
     /// The shader compiles and validates (naga, as Bevy builds it), its vertex and fragment entry points both,

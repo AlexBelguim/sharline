@@ -1,25 +1,31 @@
 // Smoke clouds and molotov fires (val_etf/src/render/throw_fx.rs): the hedges' card approach (foliage.wgsl) for
 // volumes. One mesh per cloud or fire, a StandardMaterial extension whose own vertex and fragment stages replace
-// the PBR ones (alpha blended smoke, additive fire; neither is in a prepass or casts a shadow).
+// the PBR ones (alpha blended smoke; premultiplied fire, so painted flames can both cover and glow; neither is in a
+// prepass or casts a shadow). Everything is drawn procedurally here: no texture.
 //
 // Smoke: a low dome of puff cards facing the camera, on the ground (playtest round 4: "down on the ground, not an
 // orb floating above it", "fluffy"). The vertex stage spreads the dome out along the ground and raises it (slower),
 // keeps each puff on the ground under its place (the CPU's ground height per puff; a plane through the base while
 // it spreads), drifts the puffs and lights each one for the cloud (light wrap on the dome's normal, light through
 // the smoke toward the sun, a sun visibility per puff baked on the CPU against the level). The fragment stage draws
-// the puff itself, procedurally (no painted disc): a soft round falloff broken by a little value-noise fbm that turns
-// and drifts slowly, lit as a ball (its sun side lighter, its far side and its underside darker, a slightly darker
-// rim); then it cuts the bullet tunnels and fades the puff out toward the ground under it (and, with a depth prepass,
-// where it meets any surface). Puffs right at the camera vanish (no card in the face; GPU work bounded).
+// the puff itself (`puff`): a soft round falloff broken by a little value-noise fbm that turns and drifts slowly,
+// lit as a ball (its sun side lighter, its far side and its underside darker, a slightly darker rim); then it cuts
+// the bullet tunnels and fades the puff out toward the ground under it (and, with a depth prepass, where it meets
+// any surface). Puffs right at the camera vanish (no card in the face; GPU work bounded).
 //
-// Fire: a patch of burning ground (flat glowing blobs lying on it, covering the whole burning disc), flame cards
-// standing up from it and turning to the camera, flickering, and small ember sparks rising and fading. Unlit and
-// additive, like the streak aura's embers.
+// Fire ("the flames look kind of bad still"): stylized painted fire. Flame tongues stand on the ground under their
+// place and turn to the camera; each is a teardrop whose noise climbs it, swaying it and breaking its tip into licks,
+// painted in crisp bands from a white-yellow core (low in its middle) through yellow and orange to a deep red rim.
+// They flare up, settle and die down with the burn (the CPU's size curve) and flicker. Embers rise and burn out,
+// some riding the wind; thin dark smoke wisps (the smoke's puff, small and dark) rise and drift. The scorch lies on
+// the ground (tilted with it): a ragged char with glowing cracks and embers while it burns, cooling into a burnt
+// mark after (its own mesh, drawn before the flames).
 //
-// Vertex data: POSITION the card's centre (mesh space, the full-size cloud or fire), NORMAL its outward normal,
-// UV_0 the atlas, UV_1 the corner's offset from the centre in metres (flames: from the foot), COLOR r = sun
-// visibility (smoke) or heat (fire), g = shade, b = the ground under the puff over the base (smoke) or 0 flame,
-// 1 ember, 2 burning ground (fire), a = a random phase. A smoke puff's NORMAL is scaled by its opacity.
+// Vertex data: POSITION the card's centre (mesh space, the full-size cloud or fire; a flame's foot), NORMAL its
+// outward normal (smoke: scaled by its opacity; scorch: the ground's normal), UV_0 the corner's unit offset (-1..1;
+// a flame's 0 at the foot, 1 at the tip), UV_1 the corner's offset in metres, COLOR r = sun visibility (smoke) or
+// heat (fire), g = shade, b = the ground under the puff over the base (smoke) or the fire card's kind (0 flame,
+// 1 ember, 2 scorch, 3 smoke wisp), a = a random phase.
 
 #import bevy_pbr::{
     mesh_functions,
@@ -40,41 +46,43 @@ const TUNNELS: u32 = 8u;
 
 struct ThrowFx {
     // x: kind (0 smoke, 1 fire), y: growth (smoke size / fire spread, 0..1), z: alpha (smoke density, the fire's
-    // burn-out), w: the area's age (s)
+    // burn-out, the scorch's fade), w: the area's age (s)
     state: vec4<f32>,
-    // smoke: x young puff scale, y drift (m), z swirl (rad/s), w puff roll (rad/s)
+    // smoke: x young puff scale, y drift (m), z swirl (rad/s), w unused
     // fire: x flicker (share of the height), y flicker rate low (Hz), z high (Hz), w ember size (m)
     motion: vec4<f32>,
     // smoke: x wrap, y translucency, z translucency power, w spread while thinning
     // fire: x ember rise (m), y ember rise time (s), z flame glow, w ember glow
     shape: vec4<f32>,
-    // rgb: the puffs' albedo / the flames' tint; a: the puffs' opacity
+    // smoke: rgb the puffs' albedo, a their opacity; fire: rgb the flames' yellow, a their red rim's opacity
     tint: vec4<f32>,
-    // rgb: the embers' tint
+    // fire: rgb the embers' colour, a the share of drifters
     tint2: vec4<f32>,
-    // xyz: toward the sun; w: 1 with a sun
+    // smoke: xyz toward the sun, w 1 with a sun; fire: rgb the flames' core
     sun_dir: vec4<f32>,
-    // rgb: the sun's diffuse light (exposed, over PI)
+    // smoke: rgb the sun's diffuse light (exposed, over PI); fire: rgb the flames' red rim, a how much licks break them
     sun: vec4<f32>,
-    // smoke: rgb the ambient light (exposed); fire: rgb the burning ground's colour, w its glow
+    // smoke: rgb the ambient light (exposed); fire: rgb the scorch's glow colour, w its glow
     ambient: vec4<f32>,
     // x, y: puffs fade out from y to x metres from the camera (and vanish closer); z: soft depth (m);
     // w: live bullet tunnels
     fade: vec4<f32>,
-    // x: tunnel radius (m), y: its soft edge (m)
+    // smoke: x tunnel radius (m), y its soft edge (m); fire: rgb the char's colour, a its opacity
     tunnel: vec4<f32>,
     // smoke: x the dome's rise (0..1), y the ground fade (m), z the puff noise's frequency, w its turning (rad/s)
+    // fire: x the flames' size (the burn's curve), y, z the wind (m/s, x and z), w the scorch's heat (0..1)
     smoke: vec4<f32>,
     // smoke: x the rim's darkness, y the self-shadow, z the underside's shade, w the edge's noise
+    // fire: x a wisp's rise (m), y its rise time (s), z how much it grows, w its opacity
     smoke2: vec4<f32>,
+    // fire: rgb the wisps' colour, a how fast the licks climb (flame heights per second)
+    tint3: vec4<f32>,
     // a bullet line through the cloud: xyz its ends, w (of a) how open it is
     tunnel_a: array<vec4<f32>, 8>,
     tunnel_b: array<vec4<f32>, 8>,
 }
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> fx: ThrowFx;
-@group(#{MATERIAL_BIND_GROUP}) @binding(101) var atlas_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(102) var atlas_sampler: sampler;
 
 fn rotate2(p: vec2<f32>, a: f32) -> vec2<f32> {
     let s = sin(a);
@@ -113,6 +121,17 @@ fn fbm2(p: vec2<f32>) -> f32 {
     return sum / 0.875;
 }
 
+// A soft puff at `q` (-1..1 over its card): x its fluff noise, y its density, z its noise-broken edge distance.
+fn puff(q: vec2<f32>, phase: f32, t: f32, scale: f32, spin: f32, edge_noise: f32) -> vec3<f32> {
+    let turn = phase * TAU + t * spin * (phase * 2.0 - 1.0);
+    let np = rotate2(q, turn) * scale + vec2<f32>(phase * 37.0 + t * 0.05, phase * 91.0 - t * 0.03);
+    let fluff = fbm2(np);
+    let r = length(q);
+    let edge = r + (fluff - 0.5) * edge_noise;
+    let body = (1.0 - smoothstep(0.45, 0.95, edge)) * (1.0 - smoothstep(0.8, 1.0, r));
+    return vec3<f32>(fluff, body * (0.75 + 0.25 * fluff), edge);
+}
+
 @vertex
 fn vertex(vertex: Vertex) -> VertexOutput {
     var out: VertexOutput;
@@ -129,7 +148,6 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     var world: vec3<f32>;
     var color: vec4<f32>;
-    var uv = vertex.uv;
     var uv_b = vertex.uv_b;
     var nrm = vec3<f32>(0.0, 1.0, 0.0);
     if fx.state.x < 0.5 {
@@ -168,59 +186,71 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         let back = pow(saturate(dot(-v, L)), fx.shape.z) * fx.shape.y;
         let lit = data.r * fx.sun_dir.w;
         color = vec4<f32>(diffuse * lit, data.g, back * lit, fx.tint.a * alpha * near * opacity);
-        // The fragment stage's puff: its corner (-1..1, screen aligned), its phase and the ground under it (world
-        // height), its middle's height and its half size.
-        uv = sign(corner);
+        // The fragment stage's puff: its phase and the ground under it (world height), its middle's height and its
+        // half size.
         uv_b = vec2<f32>(phase, origin.y + ground_here);
         nrm = vec3<f32>(centre.y, max(half * size, 1e-3), 0.0);
     } else {
         // ------------------------------------------------------------------ fire
         // Every card sits on the ground under its place (its height over the fire's ground point, at full spread).
-        let local = vertex.position * vec3<f32>(growth, growth, growth);
-        if data.b < 0.5 {
-            // A flame: stands up from the ground and turns to the camera about the vertical, flickering.
+        let kind = data.b;
+        let size = fx.smoke.x;
+        let wind = vec3<f32>(fx.smoke.y, 0.0, fx.smoke.z);
+        let foot = (world_from_local * vec4<f32>(vertex.position * growth, 1.0)).xyz;
+        uv_b = vec2<f32>(phase, kind);
+        if kind < 0.5 {
+            // A flame tongue: stands up from the ground and turns to the camera about the vertical; its height
+            // follows the burn (flare up, settle, die down) and flickers, and it leans a little with the wind.
             let hz = mix(fx.motion.y, fx.motion.z, phase);
-            let flicker = 1.0 + fx.motion.x * sin(t * hz * TAU + phase * 13.0);
-            let height = alpha * flicker * mix(0.35, 1.0, growth);
-            let foot = (world_from_local * vec4<f32>(local, 1.0)).xyz;
+            let flicker = 1.0 + fx.motion.x
+                * (0.65 * sin(t * hz * TAU + phase * 13.0) + 0.35 * sin(t * hz * 2.7 * TAU + phase * 5.0));
+            let height = alpha * flicker * size * mix(0.35, 1.0, growth);
             let to_cam = cam - foot;
             let right = normalize(vec3<f32>(to_cam.z, 0.0, -to_cam.x) + vec3<f32>(1e-4, 0.0, 0.0));
             let rise = corner.y * height;
-            let sway = sin(t * 2.3 + phase * 7.0) * 0.12 * rise;
-            world = foot + right * (corner.x * mix(0.6, 1.0, alpha) + sway) + vec3<f32>(0.0, rise, 0.0);
-            let heat = data.r;
-            color = vec4<f32>(fx.tint.rgb * fx.shape.z * (0.65 + 0.35 * heat), alpha);
-        } else if data.b < 1.5 {
-            // An ember: rises from the flames and burns out.
-            let up = fract(t / max(fx.shape.y, 0.05) + phase);
-            let rising = local + vec3<f32>(sin(up * 5.0 + phase * 9.0) * 0.15, up * fx.shape.x, cos(up * 4.0 + phase * 7.0) * 0.15);
-            let centre = (world_from_local * vec4<f32>(rising, 1.0)).xyz;
-            let size = fx.motion.w * (1.0 - up) * alpha;
-            world = centre + (cam_right * corner.x + cam_up * corner.y) * size;
-            color = vec4<f32>(fx.tint2.rgb * fx.shape.w, alpha * (1.0 - up));
+            let width = mix(0.7, 1.0, alpha) * mix(0.85, 1.1, saturate(size));
+            world = foot + right * corner.x * width + vec3<f32>(0.0, rise, 0.0) + wind * 0.05 * rise * rise;
+            color = vec4<f32>(data.r, alpha, size, 1.0);
+        } else if kind < 1.5 {
+            // An ember: rises from the flames, wobbling, and burns out; drifters ride the wind farther and longer.
+            let drifter = select(0.0, 1.0, fract(phase * 7.13) < fx.tint2.w);
+            let life = max(fx.shape.y, 0.05) * (1.0 + drifter * 1.2);
+            let u = fract(t / life + phase);
+            let age = u * life;
+            let wob = vec3<f32>(sin(age * 5.0 + phase * 9.0), 0.0, cos(age * 4.0 + phase * 7.0)) * 0.12 * (1.0 + u);
+            let up = vec3<f32>(0.0, u * fx.shape.x * (1.0 + drifter * 0.5), 0.0);
+            let centre = foot + up + wind * age * (0.35 + drifter * 0.9) + wob;
+            let s = fx.motion.w * (1.0 - u * 0.6) * alpha * mix(0.5, 1.0, saturate(size));
+            world = centre + (cam_right * corner.x + cam_up * corner.y) * s * 2.0;
+            let fade = (1.0 - u) * smoothstep(0.0, 0.08, u);
+            color = vec4<f32>(fx.tint2.rgb * fx.shape.w * fade * alpha, 0.0);
+        } else if kind < 2.5 {
+            // The scorch: a card lying on the ground under it (NORMAL: the ground's), spreading with the fire.
+            let n = normalize(vertex.normal + vec3<f32>(0.0, 1e-4, 0.0));
+            let t1 = normalize(vec3<f32>(n.y, -n.x, 0.0));
+            let t2 = cross(t1, n);
+            let o = rotate2(corner, phase * TAU) * mix(0.4, 1.0, growth);
+            world = foot + t1 * o.x + t2 * o.y + n * 0.03;
+            color = vec4<f32>(data.r, 0.0, 0.0, 1.0);
         } else {
-            // Burning ground: a glowing blob lying flat on the ground (a little above it), turning slowly, growing
-            // with the spread and pulsing gently; it covers the whole burning disc.
-            let foot = (world_from_local * vec4<f32>(local, 1.0)).xyz;
-            let a = phase * TAU + t * 0.15;
-            let s = sin(a);
-            let c = cos(a);
-            let o = vec2<f32>(corner.x * c - corner.y * s, corner.x * s + corner.y * c) * mix(0.4, 1.0, growth);
-            world = foot + vec3<f32>(o.x, 0.04, o.y);
-            let pulse = 0.85 + 0.15 * sin(t * 2.7 + phase * 11.0);
-            color = vec4<f32>(fx.ambient.rgb * fx.ambient.w * (0.6 + 0.4 * data.r) * pulse, alpha);
+            // A smoke wisp: a small dark puff rising from the flames, growing, drifting with the wind, thinning out.
+            let life = max(fx.smoke2.y, 0.1);
+            let u = fract(t / life + phase);
+            let age = u * life;
+            let wob = vec3<f32>(sin(age * 1.3 + phase * 6.0), 0.0, cos(age * 1.1 + phase * 4.0)) * 0.25 * u;
+            let centre = foot + vec3<f32>(0.0, 0.5 * saturate(size) + u * fx.smoke2.x, 0.0) + wind * age * 0.8 + wob;
+            let s = mix(0.6, 1.0 + fx.smoke2.z, u);
+            world = centre + (cam_right * corner.x + cam_up * corner.y) * s;
+            let a = fx.smoke2.w * smoothstep(0.0, 0.2, u) * (1.0 - u) * alpha * saturate(size);
+            color = vec4<f32>(fx.tint3.rgb, a);
         }
     }
 
     out.world_position = vec4<f32>(world, 1.0);
     out.position = position_world_to_clip(world);
-    if fx.state.x < 0.5 {
-        out.world_normal = nrm;
-    } else {
-        out.world_normal = normalize(cam - world);
-    }
+    out.world_normal = nrm;
 #ifdef VERTEX_UVS_A
-    out.uv = uv;
+    out.uv = vertex.uv;
 #endif
 #ifdef VERTEX_UVS_B
     out.uv_b = uv_b;
@@ -241,26 +271,67 @@ fn segment_distance(p: vec3<f32>, a: vec3<f32>, b: vec3<f32>) -> f32 {
     return distance(p, a + ab * s);
 }
 
+// A painted flame tongue at `q` (x -1..1 across, y 0 at its foot to 1 at its tip): (premultiplied colour, alpha).
+fn flame(q: vec2<f32>, phase: f32, t: f32, heat: f32) -> vec4<f32> {
+    let y = saturate(q.y);
+    let climb = t * fx.tint3.a;
+    // The noise climbs the flame: it sways it (more toward the tip) and breaks the tip into licks.
+    let n1 = fbm2(vec2<f32>(q.x * 1.4 + phase * 17.0, y * 1.6 - climb + phase * 5.0));
+    let n2 = noise2(vec2<f32>(q.x * 3.2 + phase * 31.0, y * 3.4 - climb * 1.7));
+    let x = q.x + (n1 - 0.5) * 1.2 * y + sin(t * 1.9 + phase * 9.0 + y * 3.0) * 0.1 * y;
+    // A teardrop: round at the foot, pinched to a tip.
+    let w = pow(max(1.0 - y, 0.0), 0.7) * (0.8 + 0.2 * smoothstep(0.0, 0.25, y));
+    let body = 1.0 - abs(x) / max(w, 1e-3);
+    let f = body - (n2 - 0.35) * fx.sun.a * y - y * y * 0.3;
+    // Hotter low and in the middle of a flame, and in the middle of the fire (heat).
+    let v = f * (1.15 - 0.6 * y) * mix(0.7, 1.0, heat);
+    // Painted bands with crisp edges: red rim, orange, yellow, white-yellow core.
+    let e = 0.03;
+    let orange = mix(fx.tint.rgb, fx.sun.rgb, 0.5);
+    var c = fx.sun.rgb;
+    c = mix(c, orange, smoothstep(0.16, 0.16 + e, v));
+    c = mix(c, fx.tint.rgb, smoothstep(0.34, 0.34 + e, v));
+    c = mix(c, fx.sun_dir.rgb, smoothstep(0.56, 0.56 + e, v));
+    let solid = mix(fx.tint.a, 1.0, smoothstep(0.16, 0.16 + e, v));
+    let a = smoothstep(0.0, e, f) * smoothstep(0.0, 0.06, 1.0 - y) * solid;
+    return vec4<f32>(c * fx.shape.z * a, a);
+}
+
+// The scorch at `q` (-1..1 over its card): a ragged char, glowing cracks and embers while it is hot.
+// (premultiplied colour, alpha)
+fn scorch(q: vec2<f32>, phase: f32, t: f32, heat: f32) -> vec4<f32> {
+    let r = length(q);
+    let rq = rotate2(q, phase * TAU);
+    let n = fbm2(rq * 2.0 + vec2<f32>(phase * 13.0, phase * 29.0));
+    let edge = r + (n - 0.5) * 0.5;
+    let mark = (1.0 - smoothstep(0.5, 0.92, edge)) * (1.0 - smoothstep(0.85, 1.0, r));
+    let cracks = fbm2(rq * 3.5 + vec2<f32>(phase * 7.0, 3.0));
+    let line = 1.0 - smoothstep(0.0, 0.06, abs(cracks - 0.5));
+    let spots = smoothstep(0.66, 0.8, noise2(rq * 7.0 + vec2<f32>(phase * 3.0, t * 0.35)));
+    let pulse = 0.75 + 0.25 * sin(t * 2.3 + phase * 11.0 + cracks * 6.0);
+    let hot = fx.smoke.w * heat;
+    let glow = (line * 0.9 + spots * 0.7 + 0.25 * (1.0 - smoothstep(0.0, 0.7, edge))) * hot * pulse * mark;
+    let fade = fx.state.z;
+    let a = mark * fx.tunnel.a * fade;
+    return vec4<f32>(fx.tunnel.rgb * a + fx.ambient.rgb * fx.ambient.a * glow * fade, a);
+}
+
 @fragment
 fn fragment(in: VertexOutput) -> FragmentOutput {
     var out: FragmentOutput;
-    // Sampled for every card (uniform control flow); the smoke's puffs do not use it.
-    let tex = textureSample(atlas_texture, atlas_sampler, in.uv);
     let smoke = fx.state.x < 0.5;
+    let t = fx.state.w;
+    let q = in.uv;
     var rgb: vec3<f32>;
-    var a = tex.a * in.color.a;
+    var a: f32;
     if smoke {
         // The puff: a soft round falloff, its edge broken by noise that turns (each puff its own way) and drifts.
-        let q = in.uv;
         let phase = in.uv_b.x;
-        let t = fx.state.w;
-        let turn = phase * TAU + t * fx.smoke.w * (phase * 2.0 - 1.0);
-        let np = rotate2(q, turn) * fx.smoke.z + vec2<f32>(phase * 37.0 + t * 0.05, phase * 91.0 - t * 0.03);
-        let fluff = fbm2(np);
+        let p = puff(q, phase, t, fx.smoke.z, fx.smoke.w, fx.smoke2.w);
+        let fluff = p.x;
+        let dens = p.y;
+        let edge = p.z;
         let r = length(q);
-        let edge = r + (fluff - 0.5) * fx.smoke2.w;
-        let body = (1.0 - smoothstep(0.45, 0.95, edge)) * (1.0 - smoothstep(0.8, 1.0, r));
-        let dens = body * (0.75 + 0.25 * fluff);
         // Lit as a ball: lighter toward the sun, darker on its far side (self-shadow), underneath and at its rim.
         let right = view.world_from_view[0].xyz;
         let up = view.world_from_view[1].xyz;
@@ -284,17 +355,33 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
         }
         // Bullet tunnels: puffs near a recent bullet line fade away, a clear tube along it.
         let n = min(u32(fx.fade.w), TUNNELS);
-        let p = in.world_position.xyz;
+        let p_world = in.world_position.xyz;
         for (var i = 0u; i < n; i = i + 1u) {
             let ta = fx.tunnel_a[i];
-            let d = segment_distance(p, ta.xyz, fx.tunnel_b[i].xyz);
+            let d = segment_distance(p_world, ta.xyz, fx.tunnel_b[i].xyz);
             let clear = 1.0 - smoothstep(fx.tunnel.x - fx.tunnel.y, fx.tunnel.x + fx.tunnel.y, d);
             a *= 1.0 - clear * ta.w;
         }
     } else {
-        // Hot cores go yellow-white.
-        let heat = tex.r;
-        rgb = in.color.rgb * mix(vec3<f32>(1.0), vec3<f32>(1.6, 1.5, 1.2), heat * heat) * heat;
+        // Premultiplied: rgb may glow past alpha (alpha 0: purely added light).
+        let phase = in.uv_b.x;
+        let kind = in.uv_b.y;
+        var c: vec4<f32>;
+        if kind < 0.5 {
+            c = flame(q, phase, t, in.color.r);
+            c *= in.color.g;
+        } else if kind < 1.5 {
+            let g = 1.0 - smoothstep(0.15, 1.0, length(q));
+            c = vec4<f32>(in.color.rgb * g * g, 0.0);
+        } else if kind < 2.5 {
+            c = scorch(q, phase, t, in.color.r);
+        } else {
+            let p = puff(q, phase, t, 2.0, 0.3, 0.5);
+            let pa = in.color.a * p.y;
+            c = vec4<f32>(in.color.rgb * pa, pa);
+        }
+        rgb = c.rgb;
+        a = c.a;
     }
 #ifdef DEPTH_PREPASS
 #ifndef MULTISAMPLED
@@ -302,11 +389,15 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
     if fx.fade.z > 0.0 {
         let scene_z = depth_ndc_to_view_z(prepass_depth(in.position, 0u));
         let card_z = depth_ndc_to_view_z(in.position.z);
-        a *= saturate((card_z - scene_z) / fx.fade.z);
+        let k = saturate((card_z - scene_z) / fx.fade.z);
+        a *= k;
+        if !smoke {
+            rgb *= k;
+        }
     }
 #endif
 #endif
-    if a < 0.003 {
+    if max(a, select(max(rgb.r, max(rgb.g, rgb.b)), 0.0, smoke)) < 0.003 {
         discard;
     }
     var pbr_input = pbr_types::pbr_input_new();
@@ -315,7 +406,7 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
     if smoke {
         pbr_input.material.flags = pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
     } else {
-        pbr_input.material.flags = pbr_types::STANDARD_MATERIAL_FLAGS_ALPHA_MODE_ADD;
+        pbr_input.material.flags = 0u;
     }
     out.color = main_pass_post_lighting_processing(pbr_input, vec4<f32>(rgb, a));
     return out;

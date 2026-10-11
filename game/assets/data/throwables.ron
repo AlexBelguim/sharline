@@ -80,6 +80,9 @@
         // Anyone whose feet are in it (the thrower and teammates too) burns, from feet height up to height_m
         // above the flames' ground.
         height_m: 1.2,
+        // The fire follows the ground down to follow_m below where it burst (a slope, a step down): the flames show
+        // there and feet there burn; lower ground (a drop) neither. Upward it reaches height_m (a low ledge).
+        follow_m: 0.6,
         // Burn damage: dps in pulses every pulse_s on `zone`, through the usual rules (a broken limb spills into
         // the torso). Like a bullet, the zone's halo arc takes each pulse while it holds (shield_soak 1: all of it;
         // the pulse that empties it carries the rest on), then health takes every pulse (playtest round 4: "it only
