@@ -72,7 +72,8 @@ Showhome v3 core, street and extension): `proposals.py` checks this.
 ### Zone 1: Bridgehead East (x 690..796, y 548..712): a bridge checkpoint and an apiary orchard (L1-L2)
 
 - **Why:** the east end of C2 is on every Showhome <-> container park / plant rotation and holds the map's worst
-  cover gap on a busy route (46 m at 692, 596; the layout's own cover check found the same spot). Players leaving the
+  cover gap on a busy route (up to 46 m from cover; the layout's own cover check put its worst point, 45 m, at
+  692, 596). Players leaving the
   bridge eastward have the plant woods on their right and nothing on their left.
 - **Pick:** an abandoned **evacuation checkpoint** on the Old Road 10-90 m east of the bridge: a staggered chicane of
   concrete and water barriers, a queue of four abandoned vehicles heading for the bridge (pickup, panel van, burnt
@@ -126,7 +127,7 @@ Showhome v3 core, street and extension): `proposals.py` checks this.
   and a pickup. S1 reaches it in 20 s.
 - **Alternative:** a hunter's stand line along the West Woods edge (three high seats, feeders, a stash).
 
-### Zone 6: SE Strip (x 750..1010, y 24..140): Line Junction and the dike sandbags (L2)
+### Zone 6: SE Strip (x 800..1010, y 24..140): Line Junction and the dike sandbags (L2)
 
 - **Why:** substation -> sluice is the longest exposed run on the map (81 m in one go along the dike); S6 -> plant
   has 68 m; plant -> X3 crosses the strip too.
@@ -400,4 +401,18 @@ Reply "yes to all" to take every recommendation.
 
 ## 9. Concept art
 
-See `concepts/` (added in the next step).
+Krea2 Turbo through local ComfyUI (`src/gen_concepts.py`, prompts in `concepts/_prompts.json`; the same style suffix
+and light as the plant's and the self-storage's sets). One pick per subject out of two seeds; the candidates are not
+committed. These set the mood and the materials, not the layout: the plan's coordinates rule.
+
+![concept sheet](concepts/_sheet.jpg)
+
+| Image | Shows | Take from it |
+|---|---|---|
+| `concepts/culdesac_street.jpg` | Option B's turning circle: a printed-concrete semi in sage and cedar with boarded windows, the sales cabin with tattered flags, the cranes and the apartment skeleton behind | the street reads as one estate; the planted island; picket fronts with hedges; bins and parked cars as cover |
+| `concepts/bridge_checkpoint.jpg` | Zone 1 from the bridge: the barrier chicane, the queue of abandoned vehicles, the guard hut and boom, the triage shelter, sandbags; the orchard with hives behind a hedge to the north, the woods to the south, the container park ramp beyond | barriers at crouch height and vehicles at standing height; the orchard as a soft screen |
+| `concepts/line_farm.jpg` | Zone 2: the half-roofed barn, the three-bay silage clamp, feed silos, the pickup and trailer, the pylons overhead, maize, the highway embankment with lorries | the clamp's three lanes; the barn's bare purlins as the perch |
+| `concepts/embankment_camp.jpg` | Zone 4: the tarped cattle shelter, tents and lean-tos, the car-door and pallet barricades, the scrap watchtower, fire barrels, string lights, a car on blocks, the embankment with its fence and a lorry above | the camp's palette (blue and green tarps on rust); the tower as a small landmark |
+
+The houses in the street concept are drawn in brick at the frame edges: the build uses the v3 kit's printed
+concrete everywhere.
