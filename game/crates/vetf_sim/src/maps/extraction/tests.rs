@@ -35,9 +35,9 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
     let sh = m.showhome.as_ref().expect("Showhome v3 is in the map");
     assert_eq!(sh.origin, [0.0; 3]);
     assert!(sh.volumes.len() > 3000 && sh.placements.instances.len() > 100 && sh.kit_scenes.len() == 3);
-    // (the map's own catalog props ride along with the kit's: the plant's, the container park's and the storage
-    // site's stand elsewhere)
-    let site_prop = |n: &str| ["plant_", "cp_", "storage_"].iter().any(|p| n.starts_with(p));
+    // (the map's own catalog props ride along with the kit's: the plant's, the container park's, the storage
+    // site's and the fill's stand elsewhere)
+    let site_prop = |n: &str| ["plant_", "cp_", "storage_", "fill_"].iter().any(|p| n.starts_with(p));
     let kit = sh.volumes.iter().filter(|v| !site_prop(&v.name));
     let (lo, hi) = kit.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
         let a = Vec3::from_array(v.aabb.min.map(|x| x as f32));
@@ -154,7 +154,8 @@ fn spawn_and_extract_markers_match_the_layout() {
     }
     let ids: Vec<&str> = m.placements.extracts.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["X1", "X2", "X3", "X4", "X5", "X6"]);
-    let layout = [(8.0, 1005.0), (264.0, 628.0), (732.0, 22.0), (1290.0, 185.0), (825.5, 1078.8), (125.0, 10.0)];
+    // (X2 waits at the Showhome street's west end since the estate's V2 layout, DIRECTION_LOG 26)
+    let layout = [(8.0, 1005.0), (286.0, 677.0), (732.0, 22.0), (1290.0, 185.0), (825.5, 1078.8), (125.0, 10.0)];
     for (e, (x, y)) in m.placements.extracts.iter().zip(layout) {
         let d = ((e.position[0] - x).powi(2) + (e.position[1] - y).powi(2)).sqrt();
         // X3's layout point is in the river; its marker stands at the end of the sluice-house jetty instead
@@ -432,4 +433,88 @@ fn the_container_park_plays_as_planned() {
         "{} spots ({l3} L3), {containers} containers",
         spots.len()
     );
+}
+
+/// The extraction fill, round 1 (art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26): the bridge checkpoint keeps
+/// the container deck's scoped lane to the Road Bridge open; Line Farm's burnt barn has a perch on its half roof and
+/// its silage clamp makes three lanes; Dike Farm's farmhouse is enterable downstairs and closed upstairs; the new
+/// ditches are cut and the new hedge-banks stand; the new places carry L1-L2 loot only.
+#[test]
+fn the_fill_plays_as_planned() {
+    let m = map();
+    let w = &m.level.world;
+    let player = Vec3::new(0.32, 0.9, 0.32);
+    let small = Vec3::new(0.2, 0.2, 0.2);
+    let down = |x: f32, y: f32, from: f32, to: f32| {
+        let t = w.trace_box(b(x, y, from), b(x, y, to), Vec3::new(0.2, 0.05, 0.2));
+        (t.hit(), t.end.y)
+    };
+
+    // zone 1: the scoped lane from the container deck to the bridge's east end stays open past the checkpoint and
+    // the orchard; the checkpoint hut stands by the road
+    let from = b(814.5, 657.0, ground(857.0, 634.0) + 2.5 + 1.6);
+    let to = b(676.0, 569.6, ground(692.0, 566.0) + 1.6); // an eye on the bridge deck (at the bank tops)
+    let lane = to - from;
+    let hit = w.raycast(from, lane.normalize(), lane.length() - 0.5);
+    assert!(hit.is_none(), "the scoped lane to the bridge: blocked at {:?} of {} m", hit, lane.length());
+    let gh = ground(700.6, 575.2);
+    assert!(w.trace_box(b(700.6, 571.0, gh + 1.0), b(700.6, 580.0, gh + 1.0), small).hit(), "the checkpoint hut");
+
+    // zone 2, Line Farm: the barn's north half is roofed, a perch 5-7.2 m above the yard; its south half is open
+    let yard = ground(1036.0, 426.0);
+    let (hit, z) = down(1015.0, 420.5, yard + 15.0, yard - 2.0);
+    assert!(hit && z - yard > 5.0 && z - yard < 7.4, "the barn's half roof: {}", z - yard);
+    let (hit, z) = down(1027.0, 409.0, yard + 15.0, yard - 2.0);
+    assert!(hit && z - yard < 0.6, "open to the sky over its south half: {}", z - yard);
+    // the clamp's walls stand between the bays (2.4 m: a mantle clears them), its middle lane runs end to end
+    assert!(w.trace_box(b(1046.5, 417.0, yard + 1.0), b(1056.0, 417.0, yard + 1.0), player).hit(), "a clamp wall");
+    let (hit, z) = down(1051.0, 417.0, yard + 6.0, yard - 1.0);
+    assert!(hit && (z - (yard + 2.4)).abs() < 0.25, "the clamp wall's top: {}", z - yard);
+    assert!(!w.trace_box(b(1057.5, 400.0, yard + 1.0), b(1057.5, 434.0, yard + 1.0), player).hit(), "the middle lane");
+
+    // zone 3, Dike Farm: in at the farmhouse's front door, under the ground floor's ceiling; the upstairs is closed
+    let farm = ground(380.0, 90.0);
+    assert!(!w.trace_box(b(362.75, 66.0, farm + 1.05), b(362.75, 74.5, farm + 1.05), player).hit(), "the front door");
+    let t = w.trace_box(b(366.0, 75.0, farm + 1.1), b(366.0, 75.0, farm + 5.0), player);
+    assert!(t.hit() && (t.end.y - (farm + 2.1)).abs() < 0.15, "the ceiling at 3 m: {}", t.end.y - farm);
+    assert!(w.trace_box(b(355.5, 68.8, farm + 4.1), b(355.5, 72.0, farm + 4.1), small).hit(), "a boarded window");
+    assert!(!w.trace_box(b(380.0, 94.0, farm + 1.0), b(392.0, 94.0, farm + 1.0), player).hit(), "into the barn");
+
+    // the mid-field cover pass: the new ditches are cut about a metre, the new hedge-banks stand (bar their gaps)
+    for (x, y, nx, ny) in [(765.0, 92.0, 1.0, 0.0), (1024.0, 337.0, 0.63, 0.78), (1210.0, 744.0, 0.0, 1.0)] {
+        let side = 0.5 * (ground(x + nx * 5.0, y + ny * 5.0) + ground(x - nx * 5.0, y - ny * 5.0));
+        assert!(ground(x, y) < side - 0.6, "a ditch at ({x}, {y}): {} below its banks", side - ground(x, y));
+    }
+    let banks =
+        [((836.0, 798.0), (858.0, 772.0)), ((926.0, 172.0), (950.0, 150.0)), ((1030.0, 460.0), (1056.0, 496.0))];
+    for (a, c) in banks {
+        let (a, c) = (Vec2::new(a.0, a.1), Vec2::new(c.0, c.1));
+        let d = (c - a).normalize();
+        let n = Vec2::new(-d.y, d.x);
+        let blocked = (1..10)
+            .filter(|k| {
+                let p = a + (c - a) * (*k as f32 / 10.0);
+                let (p0, p1) = (p - n * 3.0, p + n * 3.0);
+                let z = ground(p.x, p.y) + 1.0;
+                w.trace_box(b(p0.x, p0.y, z), b(p1.x, p1.y, z), small).hit()
+            })
+            .count();
+        assert!(blocked >= 6, "the hedge-bank from {a} to {c}: {blocked} of 9 crossings blocked");
+    }
+
+    // the Showhome estate's V2 layout: X2's mixer truck waits beside the public street's west end, its extract on it
+    let gt = ground(283.0, 684.6);
+    assert!(w.trace_box(b(283.0, 690.0, gt + 1.0), b(283.0, 679.0, gt + 1.0), small).hit(), "X2's mixer truck");
+    let x2 = &m.placements.extracts[1];
+    assert!((x2.position[0] - 286.0).abs() < 1.0 && (x2.position[1] - 677.0).abs() < 1.0, "X2 at the truck");
+
+    // loot: L1-L2 only, every spot in a container the placements carry
+    let sh = m.showhome.as_ref().unwrap();
+    let spots: Vec<_> = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("fill_loot")).collect();
+    assert!(spots.len() >= 18, "{} fill loot spots", spots.len());
+    assert!(spots.iter().all(|l| matches!(l.tier.as_deref(), Some("L1") | Some("L2"))), "L1-L2 only");
+    for l in &spots {
+        let c = l.container_id.as_deref().expect("a container");
+        assert!(sh.placements.instances.iter().any(|i| i.id == c && i.lootable), "{} has its container {c}", l.id);
+    }
 }

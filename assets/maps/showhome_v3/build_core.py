@@ -156,7 +156,7 @@ def upgrade_ground_textures():
         if new in ARRAYS:t=GROUND_TEX[k];GROUND_TEX[k]=(new,t[1],rep,t[3])
 upgrade_ground_textures()
 def ground(root):
-    acc={k:([],[],[]) for k in GROUND_TEX}
+    acc={k:([],[],[]) for k in list(GROUND_TEX)+['soil_far']}
     xs=set(330+i*.5 for i in range(161));ys=set(620+i*.5 for i in range(int(L['size'][1]*2)+1))
     xs.update((290,295,300,305,310,315,320,325,420,425,430,435,440,445,450));ys.update((600,605,610,615,NORTH))
     for a in (331.65,350.35,360.65,364.15,366.5,373.5,375.85,379.35,389.65,408.35):xs.update(a+k*.25 for k in range(-4,5))
@@ -170,12 +170,16 @@ def ground(root):
         for y0,y1 in zip(ys,ys[1:]):
             k=kind((x0+x1)/2,(y0+y1)/2)
             if k is None:continue
-            v,f,cs=acc[k];base=len(v);z=.008 if not k.startswith('asphalt') else 0
+            # The far-field pad outside the core is its own mesh: the extraction map hides it (split_far_field.py).
+            far=k=='soil' and not inside((x0+x1)/2,(y0+y1)/2,(330,620,410,671))
+            v,f,cs=acc['soil_far' if far else k];base=len(v);z=.008 if not k.startswith('asphalt') else 0
             q=[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)];v.extend(q);f.append(tuple(base+i for i in range(4)));cs.extend(masks(x,y,k) for x,y,z in q)
-    for k,(v,f,cs) in acc.items():
+    for key,(v,f,cs) in acc.items():
         if not f:continue
-        t,name,rep,cls=GROUND_TEX[k];m=C.material(k,PHYS[k],t);m.name=name;m['repeat']=[rep,rep]
-        ob=C.mesh('SH3_Ground_'+k,v,f,m);uv=ob.data.uv_layers[0]
+        k='soil' if key=='soil_far' else key
+        t,name,rep,cls=GROUND_TEX[k];m=bpy.data.materials.get(name)
+        if m is None:m=C.material(k,PHYS[k],t);m.name=name;m['repeat']=[rep,rep]
+        ob=C.mesh('SH3_FarField_soil' if key=='soil_far' else 'SH3_Ground_'+k,v,f,m);uv=ob.data.uv_layers[0]
         ca=ob.data.color_attributes.new(name='Col',type='FLOAT_COLOR',domain='CORNER')
         for p in ob.data.polygons:
             for li in p.loop_indices:

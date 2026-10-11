@@ -143,6 +143,9 @@ pub struct Cli {
     /// `--camera x,y,z,tx,ty,tz`: a fixed view camera at (x, y, z) looking at (tx, ty, tz), Bevy world
     /// coordinates, for map screenshots.
     pub camera: Option<(Vec3, Vec3)>,
+    /// `--hub`: the 3D ship hub is the menu for this run, whatever `hub.ron` `enabled` says (DIRECTION_LOG 27: it is
+    /// off by default; the old 2D menu is the menu).
+    pub hub: bool,
 }
 
 /// No options: what a plain `val_etf` run gets (tests build on it with `Cli { .., ..Cli::default() }`, so a
@@ -176,6 +179,7 @@ impl Default for Cli {
             attach: None,
             monitor: None,
             camera: None,
+            hub: false,
         }
     }
 }
@@ -220,6 +224,7 @@ impl Cli {
                 "--demo-ui" => cli.demo_ui = Some(val()),
                 "--esc-at" => cli.esc_at = val().split(',').filter_map(|t| t.trim().parse().ok()).collect(),
                 "--allow-input" => cli.allow_input = true,
+                "--hub" => cli.hub = true,
                 "--weapon" => cli.weapon = Some(val()),
                 "--ammo" => cli.ammo = Some(val()),
                 "--mags" => cli.mags = Some(val()),
@@ -242,11 +247,12 @@ impl Cli {
                          \x20       [--armor PRESET] [--attach A,B]\n\
                          \x20       [--demo-ui reload|heal|heal-region|hud|board|menu-join|menu-join-ip|menu-host|\n\
                          \x20                  loadout|loadout-ammo|loadout-attach|ads|inspect|inspect-left]\n\
-                         \x20       [--esc-at S,S,..] [--allow-input]\n\
+                         \x20       [--esc-at S,S,..] [--allow-input] [--hub]\n\
                          \n\
                          --bots N (host) adds N test bots once the game is up (ADD BOT in the lobby does the same):\n\
                          \x20 they stand still and shoot at your head when they see you (game/assets/data/bots.ron).\n\
                          --name overrides the name saved from the main menu (EDIT NAME) for this run.\n\
+                         --hub makes the 3D ship hub the menu for this run (hub.ron `enabled`; off by default).\n\
                          --port sets the HOST GAME port (default: net.ron, 47820).\n\
                          --monitor N opens the window on monitor N (0 = leftmost). Automated runs (--exit-after,\n\
                          \x20 --screenshot, --demo-ui) open on the first non-primary monitor by default\n\

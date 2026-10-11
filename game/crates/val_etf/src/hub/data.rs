@@ -9,6 +9,10 @@ const EMBEDDED: &str = include_str!("../../../../assets/data/hub.ron");
 
 #[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
 pub struct HubData {
+    /// The 3D ship hub is the menu (DIRECTION_LOG 27: off for now, the old 2D menu is; `--hub` turns it on for a
+    /// run). Off, nothing of the ship loads: no scene, sky, walking, stations, lobby ship, hatch climb or drop pod.
+    #[serde(default)]
+    pub enabled: bool,
     pub boot: BootSpec,
     pub camera: CameraSpec,
     pub walk: WalkSpec,

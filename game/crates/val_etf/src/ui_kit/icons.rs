@@ -201,11 +201,22 @@ pub enum Art {
     HudStreet,
     /// 1280x720 Mako render: the Loadout preview until a 3D viewport exists.
     MakoDark,
+    /// 1920x1080 Night hangar backdrop of the main menu (DIRECTION_LOG 29), and the same blurred and darker for
+    /// full pages over it (HOST GAME, the loading screen).
+    MenuHangar,
+    HangarBlur,
 }
 
 impl Art {
-    pub const ALL: [Art; 5] =
-        [Art::MenuKestrel, Art::KestrelPortrait, Art::SolacePortrait, Art::HudStreet, Art::MakoDark];
+    pub const ALL: [Art; 7] = [
+        Art::MenuKestrel,
+        Art::KestrelPortrait,
+        Art::SolacePortrait,
+        Art::HudStreet,
+        Art::MakoDark,
+        Art::MenuHangar,
+        Art::HangarBlur,
+    ];
 
     pub fn file(self) -> &'static str {
         match self {
@@ -214,6 +225,8 @@ impl Art {
             Art::SolacePortrait => "solace_portrait.jpg",
             Art::HudStreet => "hud_street.jpg",
             Art::MakoDark => "mako_dark.jpg",
+            Art::MenuHangar => "menu_hangar.jpg",
+            Art::HangarBlur => "hangar_blur.jpg",
         }
     }
 }

@@ -908,6 +908,61 @@
     ],
     "canopy_phys": "foliage_thin"
    }
+  },
+  {
+   "id": "willow_pollard",
+   "species": "willow",
+   "shrub": false,
+   "cover": false,
+   "height": 7.42,
+   "impostor_size": 7.72,
+   "lod0_tris": 9039,
+   "leaves_tris": 4468,
+   "lod1_tris": 1158,
+   "lod1_leaves_tris": 906,
+   "imp_tris": 12,
+   "puffs": 113,
+   "nodes": 628,
+   "collision": {
+    "trunk_r": 0.374,
+    "trunk_h": 3.5,
+    "trunk": [
+     [
+      0.0,
+      0.35,
+      0.475,
+      -0.055,
+      -0.011
+     ],
+     [
+      0.35,
+      0.9,
+      0.403,
+      -0.153,
+      -0.007
+     ],
+     [
+      0.9,
+      1.8,
+      0.334,
+      -0.372,
+      0.066
+     ],
+     [
+      1.8,
+      2.88,
+      0.296,
+      -0.569,
+      0.148
+     ]
+    ],
+    "canopy_r": 2.29,
+    "canopy_z": [
+     2.79,
+     7.05
+    ],
+    "canopy_phys": "foliage_thin"
+   }
   }
  ]
 }

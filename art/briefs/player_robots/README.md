@@ -29,6 +29,12 @@ prompt describes original shapes, and seeds that drifted toward them were reject
   change", so round 5 gives each its own body plan (section 5): **F2 two-tone charcoal and pale ice blue** (the only
   blue frame) and **R olive drab** (the only green one), so colour separates them too.
 
+## Built so far
+- **R6** (REARVIEW's body) and **C3** (WORKFRAME's body), 2026-10-11: rigid parts on Rain's skeleton, painted maps
+  baked in Blender. Build and numbers: `assets/characters/robots/NOTES.md`; game files `game/assets/characters/r6/`
+  and `c3/`; renders in `models/` (`*_vs_concept.jpg` puts each next to its concept at the concept's three views).
+  Both have longer clavicles than Rain so the arms hang from under the shoulder armour as drawn.
+
 ## 1. Sheets (all JPG, under 1 MB)
 
 | Sheet | What |

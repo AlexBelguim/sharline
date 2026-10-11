@@ -5,7 +5,9 @@
 //
 // Fields of a frame:
 // - id: the stable key a loadout saves and the host checks; name: what the loadout shows.
-// - model: the body it wears. Every frame is Rain (`rain`) until the robot models exist.
+// - model: the body it wears: `characters/<model>/<model>.glb` (third person, with its own clips) and
+//   `characters/<model>/<model>_arms.glb` (first person). A model whose file is missing or fails to load falls back to
+//   Rain (`rain`). The robots are built in `assets/characters/robots/` (REARVIEW's R6, WORKFRAME's C3).
 // - hp_mult: every zone's max HP times this (armor.ron zone_hp). move_speed_mult: walk, jog, sprint and crouch speed
 //   times this.
 // - hitbox: the hitbox profile (hitboxes.ron: `standard`, or one of its `profiles`).
@@ -34,10 +36,13 @@
         (
             id: "rearview",
             name: "REARVIEW",
-            model: "rain",
+            // R6, the V-frame: huge shoulders, a hammerhead sensor bar, the teal-ringed rear camera on its back.
+            model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
-            hitbox: "standard",
+            // The trade-off for the mirror (user): the head box covers the whole 0.44 m hammerhead bar, a bigger
+            // headshot target than the standard head (hitboxes.ron `hammerhead`).
+            hitbox: "hammerhead",
             // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
             // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
             // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
@@ -67,7 +72,7 @@
                 kind: Placeholder,
                 charge: (full: 100.0, per_s: 0.5, per_damage: 0.2, per_kill: 15.0, duration_s: 0.0, keep_on_death: true),
             )),
-            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming).",
+            description: "A camera facing back. Passive: a rear-view mirror at the top of the HUD (not while aiming). Trade-off: a wider head to hit.",
         ),
         (
             id: "hover",
@@ -82,6 +87,19 @@
             description: "Built to hover: a smaller body with less HP. No passive or ultimate yet.",
             // Out of the loadout until the hover robot is modelled (it would wear Rain with a smaller hitbox).
             hidden: true,
+        ),
+        (
+            id: "workframe",
+            name: "WORKFRAME",
+            // C3: a salvaged work robot in slate and safety yellow with caged twin lamp eyes. STANDARD's numbers for
+            // now; its passive and ultimate come later.
+            model: "c3",
+            hp_mult: 1.0,
+            move_speed_mult: 1.0,
+            hitbox: "standard",
+            passive: None,
+            ultimate: None,
+            description: "A salvaged work frame. No passive, no ultimate yet.",
         ),
     ],
 )

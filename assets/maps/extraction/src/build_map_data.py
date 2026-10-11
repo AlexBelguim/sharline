@@ -31,10 +31,16 @@ import container_park  # noqa: E402  (the container park: procedural architectur
 import storage  # noqa: E402  (the self-storage site: procedural architecture, sites/self_storage/PLAN.md)
 import storage_mats  # noqa: E402  (its kit materials, shared with blender_build.py)
 # --- end storage ---
+# --- fill (the extraction fill: art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26) ---
+import fill  # noqa: E402  (zones 1-8 and the mid-field cover pass: procedural architecture and dressing)
+import fill_layout  # noqa: E402  (its ditches, hedge-banks, yards and pond, added to the layout)
+import fill_mats  # noqa: E402  (its kit materials, shared with blender_build.py)
+# --- end fill ---
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
 
 L = json.load(open(os.path.join(HERE, "..", "data", "layout_build.json"), encoding="utf-8"))
+L = fill_layout.extend(L)                  # --- fill: its ditches, hedge-banks and yards (terrain.py does the same)
 SPECIES = json.load(open(os.path.join(GAME, "trees", "species.json"), encoding="utf-8"))
 WORK = os.path.join(HERE, "..", "_work")
 T = Terrain()
@@ -52,15 +58,10 @@ V3_DIR = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
 # Showhome v3's own ground (its kit draws it): the core's homes and gardens, its public street with pavements, the
 # extension campus. Roads and greybox stop at these; the street links below join the public street's ends.
 V3_RECTS = [(330.0, 620.0, 410.0, 671.0), (290.0, 671.0, 450.0, 685.0), (310.0, 685.0, 483.0, 908.0)]
-# Our additions to the layout's roads: the v3 public street (y 673-681) has open ends at x 290 and x 450; these
-# links join them to the layout's front street and the West Gate road (the front street then runs on to the Old
-# Road at Bridgehead West).
-STREET_LINKS = [
-    dict(id="SH_LINK_W", name="Showhome public street, west link", kind="street",
-         pts=[(289.9, 677.0), (266.0, 677.0), (254.0, 668.0), (252.0, 640.0), (252.0, 612.0)]),
-    dict(id="SH_LINK_E", name="Showhome public street, east link", kind="street",
-         pts=[(450.1, 677.0), (476.0, 677.0), (489.0, 664.0), (490.0, 630.0), (482.0, 612.0), (472.0, 610.0)]),
-]
+# Our additions to the layout's roads. The two street links that joined the v3 public street's ends to the old front
+# street made a ring round the Showhome that served no door; the estate's V2 layout (DIRECTION_LOG 26) replaced the
+# ring with one link in the layout itself (ESTATE_LINK, from the street's east end to the Old Road), so none remain.
+STREET_LINKS = []
 FLAT = TJ["showhome_flat"]
 
 # ------------------------------------------------------------------ materials of the static kit
@@ -141,6 +142,7 @@ MATERIALS = {
 # --- storage (self-storage, phase B) ---
 MATERIALS.update(storage_mats.MATS)
 # --- end storage ---
+MATERIALS.update(fill_mats.MATS)           # --- fill
 
 
 def mat_uv_scale(mat):
@@ -303,7 +305,7 @@ def all_roads():
 
 
 def roads():
-    surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt")
+    surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt", paving="Paving")
     count = 0
     for r in all_roads():
         P, s = resample(r["line"], 2.0)
@@ -822,6 +824,8 @@ def pois():
     for k, s in enumerate(L["structures"]):
         if s.get("poi") == "SHOWHOME":
             continue
+        if "rect" in s and fill_layout.replaced(s["rect"]):
+            continue                                  # --- fill: fill.py rebuilds it (the beehives, the field barn)
         if "rect" in s:
             r = s["rect"]
             cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
@@ -898,6 +902,7 @@ def pois():
     # --- storage (self-storage, phase B) ---
     storage.build(sys.modules[__name__])
     # --- end storage ---
+    fill.build(sys.modules[__name__])               # --- fill
     poi_extras()
 
 
@@ -1044,6 +1049,8 @@ def hay():
         if storage.owns(x, y):
             continue
         # --- end storage ---
+        if fill_layout.cleared(x, y, 2.0) or any(math.hypot(x - hx, y - hy) < 0.5 for hx, hy in fill_layout.HAY_MOVED):
+            continue                                  # --- fill: its footprints, and the stacks it moved
         yaw = rng.uniform(0, math.pi)
         z = T.z(x, y)
         emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4), yaw, name=f"hay_{k}")
@@ -1331,6 +1338,8 @@ class Exclusion:
             if "rect" in st:
                 x0, y0, x1, y1 = st["rect"]
                 keep &= ~((P[:, 0] > x0 - 3) & (P[:, 0] < x1 + 3) & (P[:, 1] > y0 - 3) & (P[:, 1] < y1 + 3))
+        for x0, y0, x1, y1 in fill_layout.CLEAR.values():  # --- fill: its footprints
+            keep &= ~((P[:, 0] > x0 - 2) & (P[:, 0] < x1 + 2) & (P[:, 1] > y0 - 2) & (P[:, 1] < y1 + 2))
         keep &= in_grid(P[:, 0], P[:, 1], 3.0)
         return keep
 
@@ -1469,6 +1478,10 @@ def vegetation():
     sol = sol[ex.ok(sol, 2.0)][:28]
     add("oak_a", sol, rng.uniform(0.9, 1.25, len(sol)), True)
     cover_trees(inst, rng, ex)
+    # --- fill: the orchards and the pollard willows (after the cover trees, which clear round themselves)
+    frng = np.random.default_rng(78)
+    for vid, x, y, s_, c in fill.trees():
+        inst.append((VI[vid], x, y, float(frng.uniform(0, 360)), s_, c))
     # heights, collision flags (backdrop past the bounds: no collision)
     arr = np.asarray([(v, x, y, yw, s_, c) for v, x, y, yw, s_, c in inst], float)
     z = T.z(arr[:, 1], arr[:, 2]) - 0.08
@@ -1601,6 +1614,11 @@ def placements():
     st_dress = storage.dressing()
     spots, props = spots + st_spots, props + st_props + st_dress
     # --- end storage ---
+    # --- fill: its containers, dressing and loot spots (stand-ins carry a TODO_PROP note) ---
+    fi_spots, fi_props = fill.loot()
+    fi_dress = fill.dressing()
+    spots, props = spots + fi_spots, props + fi_props + fi_dress
+    # --- end fill ---
     lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
@@ -1610,9 +1628,10 @@ def placements():
             extra += f'tilt_deg: Some(({pr["tilt_deg"][0]:.1f}, {pr["tilt_deg"][1]:.1f})), '
         if pr.get("scale", 1.0) != 1.0:
             extra += f'scale: {pr["scale"]:.3f}, '
+        todo = f'  // TODO_PROP: {pr["todo"]} (a stand-in until the catalog has it)' if pr.get("todo") else ""
         lines.append(f'        (id: "{pr["id"]}", prop_id: "{pr["prop_id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), '
                      f'yaw_deg: {pr["yaw_deg"]:.1f}, {extra}lootable: {str(pr.get("lootable", True)).lower()}, '
-                     f'locked: {str(pr.get("locked", False)).lower()}, mode: "extraction"),')
+                     f'locked: {str(pr.get("locked", False)).lower()}, mode: "extraction"),{todo}')
     # the same props for the review renders (blender_build.py places them with the Showhome v3 props)
     with open(os.path.join(WORK, "map_props.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(dict(instances=[dict(id=pr["id"], prop_id=pr["prop_id"], position=pr["position"],
@@ -1634,6 +1653,9 @@ def placements():
     REPORT["plant_loot"]["spots"] -= len(st_spots)
     REPORT["storage_loot"] = dict(spots=len(st_spots), containers=len(st_props), dressing=len(st_dress))
     # --- end storage ---
+    REPORT["plant_loot"]["spots"] -= len(fi_spots)  # --- fill
+    REPORT["fill_loot"] = dict(spots=len(fi_spots), containers=len(fi_props), dressing=len(fi_dress),
+                               stand_ins=sum(1 for pr in props if pr.get("todo")))
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

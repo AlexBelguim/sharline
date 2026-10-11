@@ -7,12 +7,15 @@
 // The whole palette and type scale of the mockups are here, used or not yet.
 #![allow(dead_code)]
 
+mod cut;
 mod icons;
 mod look;
 mod text;
 mod tokens;
 mod widgets;
 
+#[allow(unused_imports)]
+pub use cut::*;
 #[allow(unused_imports)]
 pub use icons::*;
 #[allow(unused_imports)]
@@ -37,6 +40,7 @@ impl Plugin for UiKitPlugin {
             // After every system that sets text colours this frame (looks, screens).
             .add_systems(PostUpdate, text::thicken_dark_ink.before(bevy::ui::UiSystems::Prepare));
         look::plugin(app);
+        cut::plugin(app);
         widgets::plugin(app);
     }
 

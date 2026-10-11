@@ -1,25 +1,54 @@
-//! HOST GAME's settings on the ship console's PLAY tab (the side panel; mockup 04b's fields): lobby name, who can
-//! join, max players, tick rate and snapshot rate (with the upload they cost), port and password. The map and the
-//! mode are PLAY's star map, map cards and mode picker (`play.rs`), which also hold CREATE LOBBY. The values live in
-//! [`HostSettings`] (kept across menu visits; the gun range hosts with them too).
+//! PLAY > HOST GAME (mockup 04b): lobby name, the map (cards with their thumbnails), the mode (the map's own: team
+//! deathmatch, free-for-all, SKYSHOT, LAUNCHERS; the range only RANGE), who can join, max players (the mode's cap and
+//! the map's), tick rate and snapshot rate (with the upload they cost), port and password, then CREATE LOBBY, which
+//! opens the lobby on the map. The maps and modes are the map registry's (`data/maps.ron` and every `maps_*.ron`,
+//! `hub::maps`), so a new map needs no UI code; a map whose `requires` file is missing shows INCOMING and cannot be
+//! picked. The values live in [`HostSettings`] (kept across menu visits; the gun range hosts with them too, always as
+//! the range).
 
 use super::field::{self, Field, FieldEditor, FieldId, FieldSpec};
-use super::{Ctx, Focus, FocusRing, FocusTarget, HostItem, MenuState, Sub, copy, ring};
+use super::{Click, Ctx, Focus, FocusRing, FocusTarget, HostItem, MenuAction, MenuState, Sub, copy, ring};
 use crate::AppState;
-use crate::net::{HostSettings, JoinAccess, Session, default_lobby_name, max_players_cap_for, parse_host_port};
+use crate::hub::console::play::PendingVariant;
+use crate::hub::maps::{MapRegistry, MapSpec, ModeSpec};
+use crate::net::{
+    HostSettings, JoinAccess, NetRequest, Session, default_lobby_name, max_players_cap_for, parse_host_port,
+};
 use crate::screens::Screens;
 use crate::ui_kit::*;
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use vetf_net::MatchMode;
+use vetf_sim::data::Variant;
 
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(
+    app.add_systems(Startup, init_host_mode).add_systems(
         Update,
-        (follow_default_port, settings_from_widgets, follow_mode, follow_rates, visuals)
+        (follow_default_port, settings_from_widgets, follow_map, follow_mode, rebuild_modes, follow_rates, visuals)
             .chain()
             .run_if(in_state(AppState::MainMenu)),
     );
+}
+
+/// HOST GAME's mode: one of the registry's mode ids (`tdm`, `ffa`, `skyshot`, `launchers`, `range`), always one of
+/// the picked map's own. Kept across menu visits; [`HostSettings::mode`] is its match mode.
+#[derive(Resource, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct HostMode(pub String);
+
+fn init_host_mode(mut commands: Commands, reg: Res<MapRegistry>, mut host: ResMut<HostSettings>) {
+    // A map that cannot be hosted (unknown, or INCOMING) gives way to the first that can.
+    if !reg.available(&host.map)
+        && let Some(m) = reg.maps.iter().find(|m| reg.available(&m.id))
+    {
+        host.map.clone_from(&m.id);
+    }
+    let mode = mode_on_map(&reg, &host.map, "", host.mode).map_or_else(|| "tdm".to_string(), |m| m.id.clone());
+    if let Some(spec) = reg.mode(&mode)
+        && host.mode != spec.mode
+    {
+        host.mode = spec.mode;
+    }
+    commands.insert_resource(HostMode(mode));
 }
 
 /// SETTINGS > GAMEPLAY > DEFAULT HOST PORT is HOST GAME's port (and the gun range's), unless `--port` set one
@@ -60,9 +89,155 @@ fn access_enabled(_: JoinAccess) -> bool {
     true
 }
 
+/// The map's card index (its place in the registry).
+fn map_index(reg: &MapRegistry, map: &str) -> usize {
+    reg.maps.iter().position(|m| m.id.eq_ignore_ascii_case(map)).unwrap_or(0)
+}
+
+/// The modes HOST GAME offers on `map`: the map's own, in its order.
+pub(crate) fn map_modes<'a>(reg: &'a MapRegistry, map: &str) -> Vec<&'a ModeSpec> {
+    reg.map(map).map(|m| reg.modes_for(m)).unwrap_or_default()
+}
+
+/// The mode to keep on `map`: `current` if the map has it, else its plain mode of the same match mode (`fallback`),
+/// else its first.
+pub(crate) fn mode_on_map<'a>(
+    reg: &'a MapRegistry,
+    map: &str,
+    current: &str,
+    fallback: MatchMode,
+) -> Option<&'a ModeSpec> {
+    let modes = map_modes(reg, map);
+    modes
+        .iter()
+        .find(|m| m.id.eq_ignore_ascii_case(current))
+        .or_else(|| modes.iter().find(|m| m.mode == fallback && m.variant == Variant::Standard))
+        .or(modes.first())
+        .copied()
+}
+
+/// MODE's segment index of `mode` on `map`.
+fn mode_index(reg: &MapRegistry, map: &str, mode: &str) -> usize {
+    map_modes(reg, map).iter().position(|m| m.id.eq_ignore_ascii_case(mode)).unwrap_or(0)
+}
+
+/// MAX PLAYERS' cap: the mode's (`rules.ron`) and the map's own (`maps.ron`).
+pub(crate) fn cap_for(data: &vetf_sim::GameData, reg: &MapRegistry, host: &HostSettings) -> u32 {
+    reg.map(&host.map).map_or_else(|| max_players_cap_for(data, host.mode), |m| reg.max_players(data, m, host.mode))
+}
+
+/// ←/→ on the map cards: the next map that can be hosted that way (INCOMING ones are skipped), no wrap.
+pub(crate) fn step_map(reg: &MapRegistry, current: usize, delta: i32) -> usize {
+    let n = reg.maps.len() as i32;
+    let mut i = current as i32;
+    loop {
+        i += delta.signum();
+        if i < 0 || i >= n {
+            return current;
+        }
+        if reg.available(&reg.maps[i as usize].id) {
+            return i as usize;
+        }
+    }
+}
+
+/// MAP: the cards (the registry's maps), the picked one's index.
+#[derive(Component)]
+pub(super) struct MapToggle;
+
+/// MODE's segments were built for this map (they are rebuilt when another is picked).
+#[derive(Component)]
+pub(super) struct ModeRowFor(String);
+
+/// A map card's size: the card and its 16:9 thumbnail.
+const CARD_W: f32 = 108.0;
+const THUMB_W: f32 = 100.0;
+
+/// A card's looks: lit when picked.
+const CARD_LOOKS: Looks =
+    Looks::new(Look::new(W04, STROKE, TEXT_MID), Look::new(W07, STROKE_HI, TEXT_HI), Look::new(W10, TEXT_HI, TEXT_HI));
+
+/// One map card: its thumbnail (INCOMING over it while its files are not there), its tag, its name.
+fn map_card(t: &mut ChildSpawnerCommands, ctx: &Ctx, i: usize, m: &MapSpec, picked: bool) {
+    let fonts = ctx.fonts;
+    let available = ctx.reg.available(&m.id);
+    let mut card = t.spawn((
+        Button,
+        Node {
+            width: px(CARD_W),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(px(4)),
+            row_gap: px(4),
+            border: UiRect::all(px(1)),
+            ..default()
+        },
+        BackgroundColor(CARD_LOOKS.idle.bg),
+        BorderColor::all(CARD_LOOKS.idle.border),
+        CARD_LOOKS,
+        Active(picked),
+        SegOption(i),
+        FocusTarget(Focus::Host(HostItem::Map)),
+    ));
+    if !available {
+        card.insert(Disabled);
+    }
+    card.with_children(|c| {
+        c.spawn((
+            ImageNode::new(ctx.server.load(m.thumbnail.clone())),
+            Node {
+                width: px(THUMB_W),
+                height: px(THUMB_W * 9.0 / 16.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(K45),
+        ))
+        .with_children(|img| {
+            if !available {
+                img.spawn((
+                    Node { padding: UiRect::axes(px(6), px(2)), ..default() },
+                    BackgroundColor(black(0.7)),
+                    children![fonts.micro("Incoming")],
+                ));
+            } else if let Some(tag) = &m.tag {
+                img.spawn((
+                    Node { padding: UiRect::axes(px(4), px(1)), ..abs(Some(3.0), None, Some(3.0), None) },
+                    BackgroundColor(black(0.6)),
+                    children![fonts.micro(tag.clone())],
+                ));
+            }
+        });
+        c.spawn((fonts.role(TextRole::Toggle, m.name.clone()), Ink));
+    });
+}
+
+/// MODE's segments for `map`: its own modes.
+fn mode_segments(t: &mut ChildSpawnerCommands, fonts: &UiFonts, reg: &MapRegistry, map: &str, picked: &str) {
+    for (i, m) in map_modes(reg, map).iter().enumerate() {
+        let mut seg = t.spawn((
+            segment(fonts, &m.name, TOGGLE, 34.0, false),
+            SegOption(i),
+            FocusTarget(Focus::Host(HostItem::Mode)),
+        ));
+        if m.id.eq_ignore_ascii_case(picked) {
+            seg.insert(Active(true));
+        }
+    }
+}
+
 /// Keyboard order (the disabled password is skipped).
-pub(super) const ORDER: [HostItem; 6] =
-    [HostItem::Name, HostItem::Access, HostItem::MaxPlayers, HostItem::TickRate, HostItem::Snapshots, HostItem::Port];
+pub(super) const ORDER: [HostItem; 9] = [
+    HostItem::Name,
+    HostItem::Map,
+    HostItem::Mode,
+    HostItem::Access,
+    HostItem::MaxPlayers,
+    HostItem::TickRate,
+    HostItem::Snapshots,
+    HostItem::Port,
+    HostItem::Create,
+];
 
 pub(super) fn step(item: HostItem, delta: i32) -> HostItem {
     let i = ORDER.iter().position(|h| *h == item).unwrap_or(0) as i32;
@@ -79,9 +254,17 @@ pub(super) fn step_access(current: usize, delta: i32) -> usize {
 #[derive(Component)]
 pub(super) struct AccessToggle;
 
+/// MODE: team deathmatch or free-for-all.
+#[derive(Component)]
+pub(super) struct ModeToggle;
+
 /// MAX PLAYERS' help (follows the mode).
 #[derive(Component)]
 pub(super) struct MaxHelp;
+
+/// CREATE LOBBY's help (follows the mode).
+#[derive(Component)]
+pub(super) struct CreateHelp;
 
 #[derive(Component)]
 pub(super) struct MaxStepper;
@@ -162,32 +345,86 @@ fn input_box(width: Option<f32>) -> impl Bundle {
     )
 }
 
-/// One labelled row of the panel: the label over its control.
-fn row(p: &mut ChildSpawnerCommands, fonts: &UiFonts, label: &str, control: impl FnOnce(&mut ChildSpawnerCommands)) {
-    p.spawn(Node { flex_direction: FlexDirection::Column, ..default() }).with_children(|r| {
-        r.spawn(fonts.lbl(label));
-        control(r);
+/// HOST GAME, its own full screen over the main menu (user, 2026-10-10: "can you make the host model its own
+/// screen"; it was a 620 px modal). The page lives in the menu's tree so the menu's keyboard focus, fields and
+/// Esc keep driving it: a top bar with BACK [ESC], the settings in one wide panel, and CREATE LOBBY in the bottom
+/// bar. `MenuState.open` with `sub == Host` shows it (`nav_visuals`).
+pub(super) fn spawn_page(
+    r: &mut ChildSpawnerCommands,
+    ctx: &Ctx,
+    host: &HostSettings,
+    session: &Session,
+    state: &MenuState,
+) {
+    let fonts = ctx.fonts;
+    r.spawn(page_background(40.0, 20.0, [(0x141B25, 0.0), (0x090C11, 60.0), (0x06080B, 100.0)]));
+    // Top bar: the title and BACK [ESC] (the same close as Esc).
+    r.spawn(top_bar(84.0, 24.0)).with_children(|t| {
+        t.spawn(fonts.role(TextRole::ScreenTitle, "Host game"));
+        t.spawn(spacer());
+        t.spawn((button_with_key(fonts, "Back", "Esc", BtnKind::Normal, BtnSize::M), Click(MenuAction::CloseModal)));
+    });
+    // The settings, centred under the bar; the page scrolls nothing, the panel fits 1080 p.
+    r.spawn(Node { justify_content: JustifyContent::Center, ..abs(Some(0.0), Some(0.0), Some(112.0), Some(112.0)) })
+        .with_children(|c| spawn_form(c, ctx, host, session, state));
+    // Bottom bar: why it could not host (if it failed), and CREATE LOBBY on the right.
+    r.spawn(bottom_bar(88.0)).with_children(|b| {
+        b.spawn((
+            HostError,
+            fonts.role_color(TextRole::Help, "", BAD),
+            Node { display: Display::None, max_width: px(640), ..default() },
+        ));
+        b.spawn(spacer());
+        b.spawn((
+            button(fonts, "Create lobby", BtnKind::Primary, BtnSize::L),
+            CreateBtn,
+            Click(MenuAction::CreateLobby),
+            FocusTarget(Focus::Host(HostItem::Create)),
+            FocusRing(Focus::Host(HostItem::Create)),
+            ring(),
+        ));
     });
 }
 
-/// HOST GAME's settings in the console's PLAY side panel (`Flyout(Sub::Host)`; JOIN shares the panel). The menu's
-/// keyboard focus, fields and toggles drive it as before; the map, the mode and CREATE LOBBY are PLAY's (`play.rs`).
-pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings, session: &Session) {
+fn spawn_form(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSettings, session: &Session, state: &MenuState) {
     let fonts = ctx.fonts;
     let data = ctx.data;
-    let cap = max_players_cap_for(data, host.mode);
+    let reg = ctx.reg;
+    let cap = cap_for(data, reg, host);
+    let mode = ctx.mode;
     let access = ACCESS.iter().position(|(a, _)| *a == host.access).unwrap_or(0);
+    let _ = state;
     r.spawn((
         super::Flyout(Sub::Host),
-        Node { flex_direction: FlexDirection::Column, row_gap: px(14), ..default() },
+        panel_of(
+            PanelKind::Base,
+            Node {
+                width: px(1040),
+                max_width: percent(94),
+                height: Val::Auto,
+                align_self: AlignSelf::FlexStart,
+                flex_direction: FlexDirection::Column,
+                padding: UiRect { left: px(40), right: px(40), top: px(30), bottom: px(30) },
+                ..default()
+            },
+        ),
         bevy::ui::FocusPolicy::Block,
     ))
     .with_children(|p| {
         p.spawn(fonts.role(TextRole::Help, copy::HOST_INTRO));
-        row(p, fonts, "Lobby name", |r| {
+        p.spawn(Node {
+            display: Display::Grid,
+            grid_template_columns: vec![GridTrack::px(230.0), GridTrack::flex(1.0)],
+            row_gap: px(16),
+            align_items: AlignItems::Center,
+            margin: UiRect::top(px(22)),
+            ..default()
+        })
+        .with_children(|g| {
+            g.spawn(fonts.lbl("Lobby name"));
             let default_name = default_lobby_name(&session.local_name);
             field::spawn_field(
-                r,
+                g,
                 fonts,
                 FieldSpec {
                     id: FieldId::LobbyName,
@@ -200,49 +437,83 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                     initial: if host.lobby_name.is_empty() { default_name } else { host.lobby_name.clone() },
                     display: None,
                 },
-                (input_box(None), Interaction::None, FocusTarget(Focus::Host(HostItem::Name))),
+                input_box(None),
                 |_| {},
             );
-        });
-        row(p, fonts, "Who can join", |col| {
-            col.spawn((
-                AccessToggle,
-                SegValue(access),
-                FocusRing(Focus::Host(HostItem::Access)),
+
+            // MAP: the registry's maps as cards (they wrap to a second row past six).
+            g.spawn((fonts.lbl("Map"), Node { align_self: AlignSelf::Start, margin: UiRect::top(px(8)), ..default() }));
+            g.spawn((
+                MapToggle,
+                SegValue(map_index(reg, &host.map)),
+                FocusRing(Focus::Host(HostItem::Map)),
                 ring(),
-                Node { height: px(36), margin: UiRect::top(px(8)), border: UiRect::all(px(1)), ..default() },
-                BorderColor::all(STROKE_HI),
+                Node {
+                    flex_wrap: FlexWrap::Wrap,
+                    column_gap: px(8),
+                    row_gap: px(8),
+                    align_self: AlignSelf::Start,
+                    ..default()
+                },
             ))
             .with_children(|t| {
-                for (i, (a, label)) in ACCESS.iter().enumerate() {
-                    let mut seg = t.spawn((
-                        segment(fonts, label, TOGGLE, 34.0, true),
-                        SegOption(i),
-                        FocusTarget(Focus::Host(HostItem::Access)),
-                    ));
-                    if i == access {
-                        seg.insert(Active(true));
-                    }
-                    if !access_enabled(*a) {
-                        seg.insert(Disabled);
-                    }
+                for (i, m) in reg.maps.iter().enumerate() {
+                    map_card(t, ctx, i, m, m.id.eq_ignore_ascii_case(&host.map));
                 }
             });
-            // Two lines tall for every option, so switching never moves the rows below.
-            col.spawn((
-                AccessHelp,
-                fonts.role(TextRole::Help, copy::access_help(host.access, host.port)),
-                Node { margin: UiRect::top(px(6)), min_height: px(37.7), ..default() },
+
+            // MODE: the map's own modes (SKYSHOT and LAUNCHERS open the lobby on their variant).
+            g.spawn(fonts.lbl("Mode"));
+            g.spawn((
+                ModeToggle,
+                ModeRowFor(host.map.clone()),
+                SegValue(mode_index(reg, &host.map, &mode.0)),
+                FocusRing(Focus::Host(HostItem::Mode)),
+                ring(),
+                Node { height: px(36), border: UiRect::all(px(1)), align_self: AlignSelf::Start, ..default() },
+                BorderColor::all(STROKE_HI),
+            ))
+            .with_children(|t| mode_segments(t, fonts, reg, &host.map, &mode.0));
+
+            // The label stays centred on the toggle (as in the mockup); the explanation hangs below it.
+            g.spawn((
+                fonts.lbl("Who can join"),
+                Node { align_self: AlignSelf::Start, margin: UiRect::top(px(10)), ..default() },
             ));
-        });
-        row(p, fonts, "Max players", |r| {
-            r.spawn(Node {
-                column_gap: px(10),
-                margin: UiRect::top(px(8)),
-                align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|row| {
+            g.spawn(Node { flex_direction: FlexDirection::Column, ..default() }).with_children(|col| {
+                col.spawn((
+                    AccessToggle,
+                    SegValue(access),
+                    FocusRing(Focus::Host(HostItem::Access)),
+                    ring(),
+                    Node { height: px(36), border: UiRect::all(px(1)), ..default() },
+                    BorderColor::all(STROKE_HI),
+                ))
+                .with_children(|t| {
+                    for (i, (a, label)) in ACCESS.iter().enumerate() {
+                        let mut seg = t.spawn((
+                            segment(fonts, label, TOGGLE, 34.0, false),
+                            SegOption(i),
+                            FocusTarget(Focus::Host(HostItem::Access)),
+                        ));
+                        if i == access {
+                            seg.insert(Active(true));
+                        }
+                        if !access_enabled(*a) {
+                            seg.insert(Disabled);
+                        }
+                    }
+                });
+                // Two lines tall for every option, so switching never moves the rows below.
+                col.spawn((
+                    AccessHelp,
+                    fonts.role(TextRole::Help, copy::access_help(host.access, host.port)),
+                    Node { margin: UiRect::top(px(6)), min_height: px(37.7), ..default() },
+                ));
+            });
+
+            g.spawn(fonts.lbl("Max players"));
+            g.spawn(Node { column_gap: px(10), align_items: AlignItems::Center, ..default() }).with_children(|row| {
                 let (value, step) = max_stepper(host.mode, host.max_players, cap);
                 row.spawn((
                     stepper(fonts, value as i32, 2, cap as i32, step),
@@ -250,60 +521,59 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                     FocusRing(Focus::Host(HostItem::MaxPlayers)),
                     ring(),
                 ));
-                row.spawn((MaxHelp, fonts.role(TextRole::Help, max_help(data, host.mode))));
+                row.spawn((MaxHelp, fonts.role(TextRole::Help, max_help(data, host.mode, cap))));
             });
-        });
-        // TICK RATE and SNAPSHOT RATE, each with what it means; SNAPSHOT RATE's help is the upload it costs.
-        let rates = [
-            (HostItem::TickRate, "Tick rate", &data.net.tick_rates, host.tick_hz),
-            (HostItem::Snapshots, "Snapshots", &data.net.snapshot_rates, host.snapshot_hz_in_play(data)),
-        ];
-        for (item, label, options, value) in rates {
-            row(p, fonts, label, |col| {
-                let mut toggle = col.spawn((
-                    SegValue(rate_index(options, value)),
-                    FocusRing(Focus::Host(item)),
-                    ring(),
-                    Node {
-                        height: px(36),
-                        margin: UiRect::top(px(8)),
-                        border: UiRect::all(px(1)),
-                        align_self: AlignSelf::Start,
-                        ..default()
-                    },
-                    BorderColor::all(STROKE_HI),
+
+            // TICK RATE and SNAPSHOT RATE, each with what it means; SNAPSHOT RATE's help is the upload it costs.
+            let rates = [
+                (HostItem::TickRate, "Tick rate", &data.net.tick_rates, host.tick_hz),
+                (HostItem::Snapshots, "Snapshots", &data.net.snapshot_rates, host.snapshot_hz_in_play(data)),
+            ];
+            for (item, label, options, value) in rates {
+                g.spawn((
+                    fonts.lbl(label),
+                    Node { align_self: AlignSelf::Start, margin: UiRect::top(px(10)), ..default() },
                 ));
-                if item == HostItem::TickRate {
-                    toggle.insert(TickToggle);
-                } else {
-                    toggle.insert(SnapshotToggle);
-                }
-                toggle.with_children(|t| {
-                    for (i, hz) in options.iter().enumerate() {
-                        let mut seg = t.spawn((
-                            segment(fonts, &copy::hz_label(*hz), TOGGLE, 34.0, false),
-                            SegOption(i),
-                            FocusTarget(Focus::Host(item)),
-                        ));
-                        if *hz == value {
-                            seg.insert(Active(true));
+                g.spawn(Node { flex_direction: FlexDirection::Column, ..default() }).with_children(|col| {
+                    let mut toggle = col.spawn((
+                        SegValue(rate_index(options, value)),
+                        FocusRing(Focus::Host(item)),
+                        ring(),
+                        Node { height: px(36), border: UiRect::all(px(1)), align_self: AlignSelf::Start, ..default() },
+                        BorderColor::all(STROKE_HI),
+                    ));
+                    if item == HostItem::TickRate {
+                        toggle.insert(TickToggle);
+                    } else {
+                        toggle.insert(SnapshotToggle);
+                    }
+                    toggle.with_children(|t| {
+                        for (i, hz) in options.iter().enumerate() {
+                            let mut seg = t.spawn((
+                                segment(fonts, &copy::hz_label(*hz), TOGGLE, 34.0, false),
+                                SegOption(i),
+                                FocusTarget(Focus::Host(item)),
+                            ));
+                            if *hz == value {
+                                seg.insert(Active(true));
+                            }
+                            if item == HostItem::Snapshots && *hz > host.tick_hz {
+                                seg.insert(Disabled);
+                            }
                         }
-                        if item == HostItem::Snapshots && *hz > host.tick_hz {
-                            seg.insert(Disabled);
-                        }
+                    });
+                    let below = Node { margin: UiRect::top(px(6)), ..default() };
+                    if item == HostItem::TickRate {
+                        col.spawn((fonts.role(TextRole::Help, copy::TICK_RATE_HELP), below));
+                    } else {
+                        let (text, color) = snapshot_help_text(data, host);
+                        col.spawn((SnapshotHelp, fonts.role_color(TextRole::Help, text, color), below));
                     }
                 });
-                let below = Node { margin: UiRect::top(px(6)), ..default() };
-                if item == HostItem::TickRate {
-                    col.spawn((fonts.role(TextRole::Help, copy::TICK_RATE_HELP), below));
-                } else {
-                    let (text, color) = snapshot_help_text(data, host);
-                    col.spawn((SnapshotHelp, fonts.role_color(TextRole::Help, text, color), below));
-                }
-            });
-        }
-        row(p, fonts, "Port", |r| {
-            r.spawn(Node { column_gap: px(10), align_items: AlignItems::Center, ..default() }).with_children(|row| {
+            }
+
+            g.spawn(fonts.lbl("Port"));
+            g.spawn(Node { column_gap: px(10), align_items: AlignItems::Center, ..default() }).with_children(|row| {
                 field::spawn_field(
                     row,
                     fonts,
@@ -318,19 +588,15 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                         initial: host.port.to_string(),
                         display: None,
                     },
-                    (input_box(Some(136.0)), Interaction::None, FocusTarget(Focus::Host(HostItem::Port))),
+                    input_box(Some(136.0)),
                     |_| {},
                 );
-                row.spawn((
-                    PortHelp,
-                    fonts.role(TextRole::Help, copy::PORT_HELP),
-                    Node { margin: UiRect::top(px(8)), ..default() },
-                ));
+                row.spawn((PortHelp, fonts.role(TextRole::Help, copy::PORT_HELP)));
             });
-        });
-        // Not in the protocol yet: shown, disabled.
-        row(p, fonts, "Password", |r| {
-            r.spawn((
+
+            // Not in the protocol yet: shown, disabled.
+            g.spawn(fonts.lbl("Password"));
+            g.spawn((
                 Node {
                     height: px(44),
                     margin: UiRect::top(px(8)),
@@ -348,6 +614,12 @@ pub(super) fn spawn_panel(r: &mut ChildSpawnerCommands, ctx: &Ctx, host: &HostSe
                 )],
             ));
         });
+        // What CREATE LOBBY (in the bottom bar) will start.
+        p.spawn((
+            CreateHelp,
+            fonts.role(TextRole::Help, create_help_for(data, reg, &host.map, &mode.0)),
+            Node { margin: UiRect::top(px(22)), ..default() },
+        ));
     });
 }
 
@@ -364,28 +636,103 @@ fn wanted_players(mode: MatchMode, wanted: u32, shown: u32, cap: u32) -> u32 {
     if shown == max_stepper(mode, wanted, cap).0 { wanted } else { shown }
 }
 
-fn max_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
-    let cap = max_players_cap_for(data, mode);
+fn max_help(data: &vetf_sim::GameData, mode: MatchMode, cap: u32) -> String {
     match mode {
         MatchMode::Ffa => copy::ffa_max_players_help(cap),
         _ => copy::max_players_help(cap, data.rules.tdm.max_players),
     }
 }
 
-/// A new mode (PLAY's mode picker) re-limits MAX PLAYERS (free-for-all seats fewer, by ones) and rewrites its help.
+fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
+    match mode {
+        MatchMode::Ffa => copy::ffa_create_help(data.rules.ffa.score_limit),
+        _ => copy::create_help(data.rules.tdm.score_limit),
+    }
+}
+
+/// What CREATE LOBBY starts: the range, a variant's own line, or the mode's rules.
+fn create_help_for(data: &vetf_sim::GameData, reg: &MapRegistry, map: &str, mode: &str) -> String {
+    match reg.mode(mode) {
+        _ if map.eq_ignore_ascii_case("range") => "Gun range · practice and targets.".into(),
+        Some(m) if m.mode == MatchMode::Range => "Gun range · practice and targets.".into(),
+        Some(m) if m.variant != Variant::Standard && !m.blurb.is_empty() => m.blurb.clone(),
+        Some(m) => create_help(data, m.mode),
+        None => create_help(data, MatchMode::Tdm),
+    }
+}
+
+/// The picked map's card lights, the mode stays one of the map's own (its match mode is HOST GAME's mode), and
+/// CREATE LOBBY's help follows.
+fn follow_map(
+    mut host: ResMut<HostSettings>,
+    mut mode: ResMut<HostMode>,
+    data: Res<crate::config::Data>,
+    reg: Res<MapRegistry>,
+    mut maps: Query<&mut SegValue, With<MapToggle>>,
+    mut help: Query<&mut Text, With<CreateHelp>>,
+) {
+    for mut value in &mut maps {
+        let next = map_index(&reg, &host.map);
+        if value.0 != next {
+            value.0 = next;
+        }
+    }
+    if let Some(spec) = mode_on_map(&reg, &host.map, &mode.0, host.mode) {
+        if !mode.0.eq_ignore_ascii_case(&spec.id) {
+            mode.0.clone_from(&spec.id);
+        }
+        if host.mode != spec.mode {
+            host.mode = spec.mode;
+        }
+    }
+    let text = create_help_for(&data, &reg, &host.map, &mode.0);
+    for mut current in &mut help {
+        if current.0 != text {
+            current.0.clone_from(&text);
+        }
+    }
+}
+
+/// MODE's segments are the map's own: rebuilt when another map is picked.
+fn rebuild_modes(
+    host: Res<HostSettings>,
+    mode: Res<HostMode>,
+    reg: Res<MapRegistry>,
+    fonts: Res<UiFonts>,
+    mut rows: Query<(Entity, &mut ModeRowFor, &mut SegValue), With<ModeToggle>>,
+    mut commands: Commands,
+) {
+    for (e, mut built, mut value) in &mut rows {
+        if built.0 == host.map {
+            continue;
+        }
+        built.0.clone_from(&host.map);
+        value.0 = mode_index(&reg, &host.map, &mode.0);
+        commands.entity(e).despawn_children();
+        let (map, picked) = (host.map.clone(), mode.0.clone());
+        commands.entity(e).with_children(|t| mode_segments(t, &fonts, &reg, &map, &picked));
+    }
+}
+
+/// A new MODE re-limits MAX PLAYERS (free-for-all seats fewer, by ones) and rewrites the help lines.
+#[allow(clippy::type_complexity)]
 fn follow_mode(
     host: Res<HostSettings>,
+    mode: Res<HostMode>,
     data: Res<crate::config::Data>,
-    mut last: Local<Option<MatchMode>>,
+    reg: Res<MapRegistry>,
+    mut last: Local<Option<(MatchMode, String, String)>>,
     mut steppers: Query<&mut StepperValue, With<MaxStepper>>,
-    mut texts: Query<&mut Text, With<MaxHelp>>,
+    mut toggles: Query<&mut SegValue, With<ModeToggle>>,
+    mut texts: ParamSet<(Query<&mut Text, With<MaxHelp>>, Query<&mut Text, With<CreateHelp>>)>,
 ) {
-    if *last == Some(host.mode) {
+    let now = (host.mode, host.map.clone(), mode.0.clone());
+    if last.as_ref() == Some(&now) {
         return;
     }
     let first = last.is_none();
-    *last = Some(host.mode);
-    let cap = max_players_cap_for(&data, host.mode);
+    *last = Some(now);
+    let cap = cap_for(&data, &reg, &host);
     for mut s in &mut steppers {
         // From the wanted value, not the one shown: TDM 10 -> FFA 8 -> TDM shows 10 again.
         let (value, step) = max_stepper(host.mode, host.max_players, cap);
@@ -394,13 +741,24 @@ fn follow_mode(
             *s = want;
         }
     }
+    for mut t in &mut toggles {
+        let i = mode_index(&reg, &host.map, &mode.0);
+        if t.0 != i {
+            t.0 = i;
+        }
+    }
     if first {
         return;
     }
-    let max = max_help(&data, host.mode);
-    for mut t in &mut texts {
+    let (max, create) = (max_help(&data, host.mode, cap), create_help_for(&data, &reg, &host.map, &mode.0));
+    for mut t in &mut texts.p0() {
         if t.0 != max {
             t.0.clone_from(&max);
+        }
+    }
+    for mut t in &mut texts.p1() {
+        if t.0 != create {
+            t.0.clone_from(&create);
         }
     }
 }
@@ -463,18 +821,47 @@ fn wanted_snapshots(data: &vetf_sim::GameData, tick_hz: u32, wanted: u32, shown:
     if shown == data.net.snapshot_hz_for(tick_hz, wanted) { wanted } else { shown }
 }
 
-/// ←/→ on WHO CAN JOIN, TICK RATE and SNAPSHOTS; ←/→ and -/+ on MAX PLAYERS.
+/// CREATE LOBBY: host the map in the chosen mode; it opens in the lobby (on SKYSHOT's or LAUNCHERS' variant), or
+/// straight into the range.
+pub(super) fn actions(
+    mut actions: MessageReader<MenuAction>,
+    mut host: ResMut<HostSettings>,
+    mode: Res<HostMode>,
+    reg: Res<MapRegistry>,
+    mut pending: ResMut<PendingVariant>,
+    create: Query<Has<Disabled>, With<CreateBtn>>,
+    mut requests: MessageWriter<NetRequest>,
+) {
+    for action in actions.read() {
+        if *action != MenuAction::CreateLobby || create.iter().any(|disabled| disabled) || !reg.available(&host.map) {
+            continue;
+        }
+        let Some(spec) = mode_on_map(&reg, &host.map, &mode.0, host.mode) else { continue };
+        if host.mode != spec.mode {
+            host.mode = spec.mode;
+        }
+        pending.0 = (spec.variant != Variant::Standard).then_some(spec.variant);
+        requests.write(NetRequest::Host { map: host.map.clone(), lobby: spec.lobby });
+    }
+}
+
+/// ←/→ on MODE, WHO CAN JOIN, TICK RATE and SNAPSHOTS; ←/→ and -/+ on MAX PLAYERS.
 #[allow(clippy::type_complexity)]
 pub(super) fn keys(
     keys: Res<ButtonInput<KeyCode>>,
     mut state: ResMut<MenuState>,
     screens: Res<Screens>,
-    host: Res<HostSettings>,
+    (host, reg): (Res<HostSettings>, Res<MapRegistry>),
     data: Res<crate::config::Data>,
-    mut toggles: Query<&mut SegValue, (With<AccessToggle>, Without<TickToggle>, Without<SnapshotToggle>)>,
+    mut toggles: Query<&mut SegValue, (With<AccessToggle>, Without<ModeToggle>, Without<MapToggle>)>,
+    mut modes: Query<&mut SegValue, (With<ModeToggle>, Without<AccessToggle>, Without<MapToggle>)>,
+    mut maps: Query<
+        &mut SegValue,
+        (With<MapToggle>, Without<ModeToggle>, Without<AccessToggle>, Without<TickToggle>, Without<SnapshotToggle>),
+    >,
     mut rates: ParamSet<(
-        Query<&mut SegValue, (With<TickToggle>, Without<AccessToggle>)>,
-        Query<&mut SegValue, (With<SnapshotToggle>, Without<AccessToggle>)>,
+        Query<&mut SegValue, (With<TickToggle>, Without<ModeToggle>, Without<AccessToggle>, Without<MapToggle>)>,
+        Query<&mut SegValue, (With<SnapshotToggle>, Without<ModeToggle>, Without<AccessToggle>, Without<MapToggle>)>,
     )>,
     mut steppers: Query<(Entity, &mut StepperValue), With<MaxStepper>>,
     step_buttons: Query<(&Interaction, &ChildOf), (Changed<Interaction>, With<StepperButton>)>,
@@ -496,6 +883,25 @@ pub(super) fn keys(
     }
     let delta = if more { 1 } else { -1 };
     match state.focus {
+        Focus::Host(HostItem::Map) if !keys.any_just_pressed([KeyCode::Minus, KeyCode::Equal]) => {
+            for mut v in &mut maps {
+                let next = step_map(&reg, v.0, delta);
+                if v.0 != next {
+                    v.0 = next;
+                }
+            }
+            state.focus_visible = true;
+        }
+        Focus::Host(HostItem::Mode) if !keys.any_just_pressed([KeyCode::Minus, KeyCode::Equal]) => {
+            let n = map_modes(&reg, &host.map).len().max(1);
+            for mut v in &mut modes {
+                let next = (v.0 as i32 + delta).clamp(0, n as i32 - 1) as usize;
+                if v.0 != next {
+                    v.0 = next;
+                }
+            }
+            state.focus_visible = true;
+        }
         Focus::Host(HostItem::Access) if !keys.any_just_pressed([KeyCode::Minus, KeyCode::Equal]) => {
             for mut v in &mut toggles {
                 let next = step_access(v.0, delta);
@@ -542,10 +948,13 @@ pub(super) fn keys(
 #[allow(clippy::too_many_arguments)]
 fn settings_from_widgets(
     mut host: ResMut<HostSettings>,
+    (mut mode, reg): (ResMut<HostMode>, Res<MapRegistry>),
     data: Res<crate::config::Data>,
     mut session: ResMut<Session>,
     fields: Query<&Field>,
     toggles: Query<&SegValue, (With<AccessToggle>, Changed<SegValue>)>,
+    modes: Query<&SegValue, (With<ModeToggle>, Changed<SegValue>)>,
+    maps: Query<&SegValue, (With<MapToggle>, Changed<SegValue>)>,
     steppers: Query<&StepperValue, (With<MaxStepper>, Changed<StepperValue>)>,
     ticks: Query<&SegValue, (With<TickToggle>, Changed<SegValue>)>,
     snapshots: Query<&SegValue, (With<SnapshotToggle>, Changed<SegValue>)>,
@@ -587,8 +996,28 @@ fn settings_from_widgets(
             host.access = access;
         }
     }
+    // The map first: a new map rebuilds MODE (its segments then are the new map's).
+    let mut new_map = false;
+    for v in &maps {
+        let Some(map) = reg.maps.get(v.0).filter(|m| reg.available(&m.id)) else { continue };
+        if host.map != map.id {
+            host.map.clone_from(&map.id);
+            session.host_error = false;
+            session.status = None;
+            new_map = true;
+        }
+    }
+    for v in modes.iter().filter(|_| !new_map) {
+        let Some(spec) = map_modes(&reg, &host.map).get(v.0).copied() else { continue };
+        if !mode.0.eq_ignore_ascii_case(&spec.id) {
+            mode.0.clone_from(&spec.id);
+        }
+        if host.mode != spec.mode {
+            host.mode = spec.mode;
+        }
+    }
     for s in &steppers {
-        let cap = max_players_cap_for(&data, host.mode);
+        let cap = cap_for(&data, &reg, &host);
         let n = wanted_players(host.mode, host.max_players, s.value.max(2) as u32, cap);
         if host.max_players != n {
             host.max_players = n;
@@ -625,11 +1054,12 @@ fn settings_from_widgets(
 fn visuals(
     session: Res<Session>,
     host: Res<HostSettings>,
+    reg: Res<MapRegistry>,
     mut fields: Query<(&Field, &mut BorderColor)>,
     steppers: Query<(&StepperValue, &Children), (With<MaxStepper>, Changed<StepperValue>)>,
     cells: Query<&Children>,
     step_buttons: Query<(Entity, &StepperButton, Has<Disabled>)>,
-    create: Query<(Entity, Has<Disabled>, Has<super::play::Unavailable>), With<CreateBtn>>,
+    create: Query<(Entity, Has<Disabled>), With<CreateBtn>>,
     mut texts: ParamSet<(
         Query<&mut Text, With<StepperText>>,
         Query<(&mut Text, &mut TextColor), With<PortHelp>>,
@@ -650,10 +1080,10 @@ fn visuals(
             *border = want;
         }
     }
-    for (e, disabled, unavailable) in &create {
-        let ok = port_ok && !unavailable;
-        if disabled == ok {
-            if ok {
+    let can = port_ok && reg.available(&host.map);
+    for (e, disabled) in &create {
+        if disabled == can {
+            if can {
                 commands.entity(e).remove::<Disabled>();
             } else {
                 commands.entity(e).insert(Disabled);
@@ -712,9 +1142,11 @@ mod tests {
 
     #[test]
     fn host_focus_wraps_and_lan_only_is_skipped() {
-        assert_eq!(step(HostItem::Name, 1), HostItem::Access);
-        assert_eq!(step(HostItem::Name, -1), HostItem::Port);
-        assert_eq!(step(HostItem::Port, 1), HostItem::Name);
+        assert_eq!(step(HostItem::Name, 1), HostItem::Map);
+        assert_eq!(step(HostItem::Map, 1), HostItem::Mode);
+        assert_eq!(step(HostItem::Mode, 1), HostItem::Access);
+        assert_eq!(step(HostItem::Name, -1), HostItem::Create);
+        assert_eq!(step(HostItem::Create, 1), HostItem::Name);
         assert_eq!(step_access(0, 1), 1, "FRIENDS ONLY: an internet session only friends get into");
         assert_eq!(step_access(1, 1), 2, "LAN ONLY hosts without an internet invite");
         assert_eq!(step_access(3, -1), 2);
@@ -722,49 +1154,139 @@ mod tests {
         assert_eq!(step_access(0, -1), 0);
     }
 
-    /// PLAY's mode picker sets HOST GAME's mode: MAX PLAYERS follows it (free-for-all seats 8), keeping the 10 wanted.
-    #[test]
-    fn the_mode_picked_on_play_re_limits_max_players() {
+    /// A test app running HOST GAME's widget systems (not the ones that need fonts), on the built-in registry.
+    fn host_app() -> App {
         let d = vetf_sim::GameData::embedded();
         let mut app = App::new();
         app.add_plugins(MinimalPlugins);
         app.insert_resource(HostSettings::new(&d, None));
         app.insert_resource(crate::config::Data(std::sync::Arc::new(d)));
+        app.insert_resource(MapRegistry::embedded());
         app.init_resource::<Session>();
         app.init_resource::<MenuState>();
         app.init_resource::<Screens>();
+        app.init_resource::<PendingVariant>();
         app.init_resource::<ButtonInput<KeyCode>>();
-        app.add_systems(Update, (keys, settings_from_widgets, follow_mode).chain());
-        let stepper = app.world_mut().spawn((MaxStepper, StepperValue { value: 10, min: 2, max: 10, step: 2 })).id();
-        app.update();
-        assert_eq!(app.world().resource::<HostSettings>().max_players, 10);
-        app.world_mut().resource_mut::<HostSettings>().mode = MatchMode::Ffa;
-        app.update();
-        app.update();
-        let shown = *app.world().get::<StepperValue>(stepper).unwrap();
-        assert_eq!((shown.value, shown.max, shown.step), (8, 8, 1));
-        assert_eq!(app.world().resource::<HostSettings>().max_players, 10, "only shown clamped");
+        app.add_message::<MenuAction>();
+        app.add_message::<NetRequest>();
+        app.add_systems(Startup, init_host_mode);
+        app.add_systems(Update, (keys, settings_from_widgets, follow_map, follow_mode, actions).chain());
+        app
     }
 
-    /// WERVIK (TEST) is in the map registry (`data/maps_wervik.ron` fills `maps.ron`'s `wervik` slot): TDM and FFA,
-    /// 10 players, its card on disk, hostable once staged; PLAY offers it under the same id, and every name of it
-    /// loads the map.
+    fn reg() -> MapRegistry {
+        MapRegistry::embedded()
+    }
+
+    /// HOST GAME's maps are the registry's: a card per map in its order, with its name; a map whose files are
+    /// missing is INCOMING and ←/→ skip it.
     #[test]
-    fn host_game_offers_wervik_as_the_registry_lists_it() {
-        let registry = crate::hub::maps::MapRegistry::load();
-        assert!(registry.problems().is_empty(), "{:?}", registry.problems());
-        let m = registry.map("wervik").expect("wervik is registered");
-        assert_eq!((m.name.as_str(), m.body.as_str(), m.max_players), ("WERVIK (TEST)", "planet", 10));
-        assert_eq!(m.modes, ["tdm", "ffa"]);
-        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
-        assert!(registry.available("wervik"), "the staged map is there");
-        assert!(vetf_sim::maps::wervik::is_wervik(&m.id));
-        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik")).count(), 1, "one card");
-        assert_eq!(crate::server::mode_for_map("wervik", MatchMode::Ffa), MatchMode::Ffa);
-        for name in ["wervik", "WERVIK_TEST"] {
-            assert_eq!(crate::showhome_v3::map_title(name), "WERVIK (TEST)");
+    fn host_game_lists_the_registry_maps() {
+        let reg = reg();
+        let ids: Vec<&str> = reg.maps.iter().map(|m| m.id.as_str()).collect();
+        for id in ["showhome", "showhome_v3", "showhome_full", "extraction", "range"] {
+            assert!(ids.contains(&id), "{id} is a card");
         }
-        assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
+        assert_eq!(map_index(&reg, "showhome_v3"), ids.iter().position(|i| *i == "showhome_v3").unwrap());
+        let from = map_index(&reg, "showhome");
+        let next = step_map(&reg, from, 1);
+        assert!(next != from && reg.available(&reg.maps[next].id), "the next map that can be hosted");
+        assert_eq!(step_map(&reg, reg.maps.len() - 1, 1), reg.maps.len() - 1, "no wrap");
+        // An INCOMING map (its `requires` missing) is skipped.
+        let file: crate::hub::maps::MapsFile = ron::from_str(
+            "(bodies: [(id: \"p\", name: \"P\", orbit: 0.0, angle_deg: 0.0, size: 1.0, color: 0, color2: 0)],
+              modes: [(id: \"tdm\", name: \"T\", short: \"T\", mode: Tdm, lobby: true)],
+              maps: [
+                (id: \"a\", name: \"A\", body: \"p\", thumbnail: \"x.jpg\", modes: [\"tdm\"], max_players: 10),
+                (id: \"b\", name: \"B\", body: \"p\", thumbnail: \"x.jpg\", modes: [\"tdm\"], max_players: 10,
+                 requires: Some(\"nowhere\")),
+                (id: \"c\", name: \"C\", body: \"p\", thumbnail: \"x.jpg\", modes: [\"tdm\"], max_players: 10),
+              ])",
+        )
+        .unwrap();
+        let small = MapRegistry::from_files([file], |p| p != "nowhere");
+        assert!(!small.available("b"), "INCOMING");
+        assert_eq!(step_map(&small, 0, 1), 2, "B is skipped");
+        assert_eq!(step_map(&small, 2, -1), 0);
+    }
+
+    /// MODE offers the map's own modes: Showhome has SKYSHOT and LAUNCHERS, the range only RANGE; a mode the new map
+    /// lacks falls back to its plain mode of the same match mode, else its first.
+    #[test]
+    fn mode_follows_the_maps_own_modes() {
+        let reg = reg();
+        let ids = |map: &str| map_modes(&reg, map).iter().map(|m| m.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids("showhome"), ["tdm", "ffa", "skyshot", "launchers"]);
+        assert_eq!(ids("range"), ["range"]);
+        assert_eq!(ids("extraction"), ["tdm", "ffa"]);
+        assert_eq!(mode_on_map(&reg, "extraction", "skyshot", MatchMode::Tdm).unwrap().id, "tdm");
+        assert_eq!(mode_on_map(&reg, "extraction", "ffa", MatchMode::Ffa).unwrap().id, "ffa");
+        assert_eq!(mode_on_map(&reg, "range", "tdm", MatchMode::Tdm).unwrap().id, "range");
+        assert_eq!(mode_on_map(&reg, "showhome", "launchers", MatchMode::Tdm).unwrap().id, "launchers");
+        assert_eq!(mode_index(&reg, "showhome", "skyshot"), 2);
+        let d = vetf_sim::GameData::embedded();
+        assert!(create_help_for(&d, &reg, "showhome_v3", "tdm").contains("Team Deathmatch"));
+        assert!(create_help_for(&d, &reg, "range", "range").starts_with("Gun range"));
+        let sky = reg.mode("skyshot").unwrap();
+        assert_eq!(create_help_for(&d, &reg, "showhome", "skyshot"), sky.blurb, "a variant's own line");
+    }
+
+    /// MAX PLAYERS' cap is the mode's and the map's own.
+    #[test]
+    fn max_players_follow_the_map_too() {
+        let reg = reg();
+        let d = vetf_sim::GameData::embedded();
+        let mut h = HostSettings::new(&d, None);
+        h.mode = MatchMode::Tdm;
+        h.map = "showhome".into();
+        assert_eq!(cap_for(&d, &reg, &h), 10);
+        h.mode = MatchMode::Ffa;
+        assert_eq!(cap_for(&d, &reg, &h), max_players_cap_for(&d, MatchMode::Ffa).min(10));
+        h.map = "extraction".into();
+        h.mode = MatchMode::Tdm;
+        let m = reg.map("extraction").unwrap();
+        assert_eq!(cap_for(&d, &reg, &h), m.max_players.min(max_players_cap_for(&d, MatchMode::Tdm)).max(2));
+    }
+
+    /// The widgets carry the picks into HOST GAME: a map card, then SKYSHOT; a map without SKYSHOT falls back to team
+    /// deathmatch; CREATE LOBBY hosts the map in a lobby on SKYSHOT's variant, the range straight in.
+    #[test]
+    fn the_picks_carry_into_host_settings_and_create_lobby() {
+        let mut app = host_app();
+        app.update();
+        let reg = reg();
+        let map = app.world_mut().spawn((MapToggle, SegValue(map_index(&reg, "showhome_v3")))).id();
+        let mode = app.world_mut().spawn((ModeToggle, SegValue(0))).id();
+        app.update();
+        assert_eq!(app.world().resource::<HostSettings>().map, "showhome_v3");
+        app.world_mut().get_mut::<SegValue>(mode).unwrap().0 = mode_index(&reg, "showhome_v3", "skyshot");
+        app.update();
+        assert_eq!(app.world().resource::<HostMode>().0, "skyshot");
+        assert_eq!(app.world().resource::<HostSettings>().mode, MatchMode::Tdm);
+        app.world_mut().write_message(MenuAction::CreateLobby);
+        app.update();
+        let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
+        assert!(
+            sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: true } if map == "showhome_v3")),
+            "{sent:?}"
+        );
+        assert_eq!(app.world().resource::<PendingVariant>().0, Some(Variant::Skyshot));
+        // Extraction has no SKYSHOT: team deathmatch.
+        app.world_mut().get_mut::<SegValue>(map).unwrap().0 = map_index(&reg, "extraction");
+        app.update();
+        app.update();
+        assert_eq!(app.world().resource::<HostSettings>().map, "extraction");
+        assert_eq!(app.world().resource::<HostMode>().0, "tdm");
+        // The range: RANGE only, and no lobby.
+        app.world_mut().get_mut::<SegValue>(map).unwrap().0 = map_index(&reg, "range");
+        app.update();
+        app.update();
+        assert_eq!(app.world().resource::<HostMode>().0, "range");
+        assert_eq!(app.world().resource::<HostSettings>().mode, MatchMode::Range);
+        app.world_mut().write_message(MenuAction::CreateLobby);
+        app.update();
+        let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
+        assert!(sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: false } if map == "range")), "{sent:?}");
     }
 
     /// WERVIK TOWN (the real centre, phase B) is in the registry too: its own card on the planet (maps_wervik.ron
@@ -821,8 +1343,8 @@ mod tests {
         assert_eq!(max_stepper(MatchMode::Ffa, 5, ffa), (5, 1), "odd is fine without teams");
         assert_eq!(max_stepper(MatchMode::Tdm, 5, tdm), (4, 2), "teams of equal size");
         assert_eq!(max_stepper(MatchMode::Tdm, 0, tdm), (2, 2));
-        assert!(copy::ffa_create_help(d.rules.ffa.score_limit).contains("first to 25 kills"));
-        assert!(max_help(&d, MatchMode::Ffa).starts_with("2–8"));
+        assert!(create_help(&d, MatchMode::Ffa).contains("first to 25 kills"));
+        assert!(max_help(&d, MatchMode::Ffa, ffa).starts_with("2–8"));
     }
 
     /// A look at free-for-all does not shrink a 5 v 5: MODE's clamp is only shown, the wanted 10 stays and

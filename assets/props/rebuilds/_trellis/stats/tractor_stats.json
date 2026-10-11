@@ -1,0 +1,115 @@
+{
+ "id": "tractor",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/b17/tractor_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "z2.85",
+ "target_tris": 14000,
+ "yaw_applied_deg": 0.0,
+ "scale": 4.056886575664925,
+ "size_m": [
+  2.531,
+  4.05,
+  2.85
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0164,
+  0.0171,
+  0.0235,
+  0.0231
+ ],
+ "tyre_contact_shift_m": -0.0201,
+ "tyre_contact_z_m": 0.0,
+ "full_tris": 688409,
+ "hidden_of_proxy": [
+  93516,
+  119999
+ ],
+ "budget_tris": 13998,
+ "collision_mode": "bands",
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-ad01ce1dfd264fa9b/assets/props/rebuilds/_trellis/hulls/tractor.json",
+ "hulls": [
+  {
+   "name": "Tractor_Front",
+   "points": 2669,
+   "bounds": [
+    [
+     -1.114,
+     -2.023,
+     0.0
+    ],
+    [
+     1.115,
+     -0.5,
+     1.942
+    ]
+   ]
+  },
+  {
+   "name": "Tractor_Rear",
+   "points": 5843,
+   "bounds": [
+    [
+     -1.264,
+     -0.498,
+     0.001
+    ],
+    [
+     1.266,
+     2.023,
+     1.799
+    ]
+   ]
+  },
+  {
+   "name": "Tractor_Cab",
+   "points": 634,
+   "bounds": [
+    [
+     -0.869,
+     -0.54,
+     1.753
+    ],
+    [
+     0.862,
+     1.118,
+     2.834
+    ]
+   ]
+  }
+ ],
+ "hull_dropped_vertices": {
+  "Tractor_Front": 0,
+  "Tractor_Rear": 1,
+  "Tractor_Cab": 0
+ },
+ "hull_aabb_shrink_m": {
+  "Tractor_Front": 0.09,
+  "Tractor_Rear": 0.014,
+  "Tractor_Cab": 0.055
+ },
+ "catalog": {
+  "id": "tractor",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3",
+   "farm",
+   "extraction"
+  ],
+  "glb": "props/vehicles/tractor/tractor.glb",
+  "lod1": "props/vehicles/tractor/tractor_lod1.glb",
+  "collision": "props/vehicles/tractor/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_tractor_s11.png), 2026-10-11 extraction fill (batch 17), a placeholder like the vehicle set",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   2.53000545501709,
+   4.046260356903076,
+   2.853755235671997
+  ],
+  "triangles": 13998,
+  "collision_volumes": 3,
+  "loot_slots": []
+ }
+}

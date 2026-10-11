@@ -367,3 +367,36 @@
         extract runs stand for the first playtest; if they are too long, move the extracts in before cutting town.
       - **Phase B starts with the centre:** the three squares, the church, the town hall and the bridge with the Border
         Post, as a playable slice, then outward.
+
+27. **The 3D ship hub is on hold; the old 2D menus come back (2026-10-11, night).** After playtesting, the user said: "the
+    hub menu's dont work and the skybox should be from the art, also the vibe doenst really fit the robot astetics can
+    we disable the 3d hub right now and just fix the screens the olds ones i think still look better".
+    - The 3D hub is switched off by default (`hub.ron` `enabled: false`), and its code stays behind the switch.
+    - The old 2D menu screens are the default again: main menu, HOST GAME, JOIN, lobby, loading, loadout, settings,
+      comms. They keep the newer pieces: maps from the registry, the FRAME row, friends and history.
+    - **If the hub comes back:** its sky should come from the concept art (a painted skybox), not the procedural
+      shader, and its look should be rethought to fit the robot players.
+
+28. **A redesign of the 2D menus (2026-10-11, night).** The user: "we should update the hub right withthe new theme and
+    styling, frame selection in loadout and new better design", and "like with tumbnaisl for the map etc".
+    - The 2D menus get a new theme that fits the robot look.
+    - HOST GAME gets visual map cards with thumbnails, and the same kind of cards for modes and frames.
+    - LOADOUT gets a proper frame picker that shows the robot bodies.
+    - Mockups come first; the user picks a direction before anything is built.
+
+29. **Loadout as an inventory, gun presets, lore and scrap robots (2026-10-11, night).**
+    - **Loadout:** "should be like not that much be abut the selection like this", with two reference screenshots of
+      extraction-shooter inventory screens. They are mood only and are not to be copied. The loadout becomes a gear
+      and inventory screen: equipment slots, a backpack grid, quick use, a safe pocket and the stash. It needs "a way
+      to go to the gun edits and ways to save gun pressets". It is designed first, then built.
+    - **Lore** (`design/LORE.md`):
+      - The player is a mind from a far more advanced civilisation, working robot frames through a link from the ship.
+        The first planet is at about 2060-level technology.
+      - On death the link beams the mind back up. The link's bandwidth carries the mind plus a few items, which
+        explains the safe pocket.
+      - The ship gets an uplink antenna and a frame constructor machine.
+    - **Free runs:** a copy of the mind (it doesn't know it's a copy, and its memories are partly erased) runs a
+      salvaged scrap robot. Whether the robot comes back whole, in part or not at all is still open (the proposal is in
+      part, as frame parts).
+    - **Scrap robots:** "design a few of these scrap robots, should like really rusty and maybe half broken mabye some
+      lsot a leg or arm that have some gameplay gimick".

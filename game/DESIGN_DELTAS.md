@@ -2371,7 +2371,33 @@ Follows 75. Code: `src/hub/` (`visitors.rs`, `practice.rs`, `hatch.rs`, `player.
   the lane, the board, a clear lane on the greybox), `hub::hatch` (the climb's timing, its view, who climbs, its
   sounds), `hub` (CREATE LOBBY keeps the ship), `vetf_net` (the lane's shooter on the wire; protocol 33).
 
-## 78. WERVIK TOWN, round 1: the real centre at 1:1, playable (2026-10-12)
+## 78. The 3D ship hub is switched off; the old 2D menus are the menu again, with everything newer (2026-10-11)
+DIRECTION_LOG 27. Code: `src/menu/` (the 2D menu), `src/hub/` (the hub, behind the switch), `src/main.rs`.
+- **The switch:** `hub.ron` `enabled: false` (the default), `--hub` turns it on for a run (`hub::enabled`). Off, none of
+  the hub's plugins are added: no ship scene, sky, walking, stations, in-world screens, lobby ship (friends walking it,
+  bots on its pads), practice lane, hatch climb or drop pod. The hub's code stays, compiled and tested; its console
+  moved to `hub/console/` (its own plugin, added only with the hub on). Its protocol messages stay (protocol 33).
+- **The old 2D menu** (`menu/`, from before the hub, ac438ec0): the main menu with its look and nav (PLAY with HOST
+  GAME and JOIN GAME, GUN RANGE, FRIENDS and HISTORY (COMMS), SETTINGS, QUIT), the JOIN GAME modal with its errors,
+  the old lobby over the map, the CONNECTING screen. After a match: back to it; ESC in a match is the match's menu.
+  LOADOUT opens from the lobby and the ESC menu, as before (DIRECTION_LOG 17).
+- **What it keeps of the newer work:**
+  - HOST GAME reads the map registry (`data/maps.ron` and every `maps_*.ron`): one card per map with its thumbnail and
+    tag, in the registry's order (WERVIK (TEST) and any later map appear with no UI code); a map whose `requires` file
+    is missing shows INCOMING and cannot be picked (←/→ skip it). MODE offers the map's own modes (team deathmatch,
+    free-for-all, SKYSHOT, LAUNCHERS; the range only RANGE); SKYSHOT and LAUNCHERS open the lobby on their variant.
+    MAX PLAYERS is capped by the mode and the map. WHO CAN JOIN keeps FRIENDS ONLY; TICK RATE and SNAPSHOTS stay.
+  - A plain loading screen in place of the drop pod (`menu/loading.rs`): LOADING, the map's name, what the connection
+    says and a progress mark, from leaving the menu until the match is up and its scenes are in.
+  - Unchanged and reachable as before: the lobby's settings (MAG CHECK, the variants, rates) and bots; LOADOUT's FRAME
+    row and the grenade wheel (EMP, gas); SETTINGS' minimap rows, REAR-VIEW MIRROR, HUD scale and safe area, the Map
+    and Ultimate keys; COMMS (friends, requests, presence, invite and join, profile, history); the first-launch
+    callsign prompt.
+- Pinned by: `menu` (the nav's flows: HOST, JOIN, the range, COMMS, SETTINGS, QUIT; the hub is off unless asked for),
+  `menu::host` (the registry's maps, INCOMING skipped, the map's own modes, per-map caps, the picks into HOST GAME and
+  CREATE LOBBY on SKYSHOT, the range straight in), `menu::loading` (its fade, the map's name); the hub's own tests.
+
+## 79. WERVIK TOWN, round 1: the real centre at 1:1, playable (2026-10-12)
 
 Phase B of the full Wervik map starts with the centre (DIRECTION_LOG 26): **WERVIK TOWN (WIP)**, map id
 `wervik_town`, TDM and FFA, on the planet in PLAY. It is the real town at 1:1 with real north, from the open data in

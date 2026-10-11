@@ -17,12 +17,12 @@
   "offset_m": -32.0,
   "scale_m": 0.001,
   "hole": 65535,
-  "sha256": "d9f06c8f5a8f5397decf39ddfb7d18645e38574c024074f595877daa6307ed3e"
+  "sha256": "6735d95b5f154d197e2afaf934f310852992558d3b758b1a6725db30c873edd9"
  },
  "cover": {
   "file": "cover.bin",
   "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
-  "sha256": "e01e05a84b52246675b9b75b58c6d12bd9d3dc8cbc34047352ffe82644e35865"
+  "sha256": "c5c351d0365c1f7d890b0d178d0d848b52ba52b2c961fa1185846150f19a8500"
  },
  "playable": [
   0.0,
@@ -360,6 +360,6 @@
  "stats": {
   "min_z": -5.3,
   "max_z": 12.265,
-  "holes": 18560
+  "holes": 18242
  }
 }

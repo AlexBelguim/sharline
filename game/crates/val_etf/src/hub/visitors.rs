@@ -31,7 +31,8 @@ use super::player::{HubPlayer, HubView, ShipLevel};
 use super::ship::ShipCamera;
 use super::{SHIP_LAYER, ShipScene, ShipView};
 use crate::AppState;
-use crate::render::rain::{Clip, LODS, PlayerAnimData, RIG_ROOT, RainModel};
+use crate::config::Data;
+use crate::render::rain::{BodyModels, Clip, LODS, PlayerAnimData, RIG_ROOT, frame_model, rig_key};
 use crate::screens::{ScreenRoot, Screens};
 use crate::ui_kit::*;
 use bevy::animation::transition::AnimationTransitions;
@@ -43,7 +44,7 @@ use lightyear::prelude::client::Client;
 use lightyear::prelude::server::ClientOf;
 use lightyear::prelude::{Controlled, MessageReceiver, MessageSender};
 use std::time::Duration;
-use vetf_net::{MatchPhase, MatchState, PlayerId, PlayerInfo, PoseChannel, ShipPose, ShipPoseUpdate};
+use vetf_net::{MatchPhase, MatchState, PlayerId, PlayerInfo, PlayerLoadout, PoseChannel, ShipPose, ShipPoseUpdate};
 
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<TakenStations>()
@@ -261,9 +262,11 @@ pub(super) struct VisitorBody {
     seated: bool,
 }
 
-/// Rain's scene under a visitor: her animation player once her scene is in, and the clip it plays.
+/// The body under a visitor (their frame's, else Rain): the model, its animation player once its scene is in, and
+/// the clip it plays.
 #[derive(Component, Default)]
 struct VisitorRig {
+    model: String,
     anim: Option<Entity>,
     graph: bool,
     clip: Option<Clip>,
@@ -281,9 +284,10 @@ fn draw_visitors(
     hub: Res<HubData>,
     sockets: Res<ShipSockets>,
     fonts: Res<UiFonts>,
-    others: Query<(Entity, &ShipPose, &PlayerInfo), (With<PlayerId>, Without<Controlled>)>,
+    others: Query<(Entity, &ShipPose, &PlayerInfo, Option<&PlayerLoadout>), (With<PlayerId>, Without<Controlled>)>,
     mut bodies: Query<(Entity, &mut VisitorBody, &mut Transform)>,
-    model: Option<Res<RainModel>>,
+    models: Option<Res<BodyModels>>,
+    game: Res<Data>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut commands: Commands,
@@ -297,7 +301,7 @@ fn draw_visitors(
     }
     let dt = time.delta_secs();
     for (e, mut body, mut t) in &mut bodies {
-        let Ok((_, pose, _)) = others.get(body.player) else {
+        let Ok((_, pose, ..)) = others.get(body.player) else {
             commands.entity(e).try_despawn();
             commands.entity(body.tag).try_despawn();
             continue;
@@ -312,7 +316,7 @@ fn draw_visitors(
         body.speed += (now - body.speed) * (1.0 - (-10.0 * dt).exp());
         body.seated = seated;
     }
-    for (player, pose, info) in &others {
+    for (player, pose, info, loadout) in &others {
         if bodies.iter().any(|(_, b, _)| b.player == player) {
             continue;
         }
@@ -328,12 +332,12 @@ fn draw_visitors(
                 Propagate(RenderLayers::layer(SHIP_LAYER)),
             ))
             .id();
-        match model.as_deref().filter(|m| m.usable()) {
-            // Her scene faces -Z under the body (the sim's yaw 0), like every other body.
-            Some(m) => {
+        match models.as_deref().and_then(|m| m.get(frame_model(&game, loadout))) {
+            // The frame's body (else Rain's) faces -Z under the body (the sim's yaw 0), like every other body.
+            Some((id, m)) => {
                 commands
                     .spawn((
-                        VisitorRig::default(),
+                        VisitorRig { model: id.to_string(), ..default() },
                         WorldAssetRoot(m.scene()),
                         Transform::from_rotation(crate::weapon_models::face_ahead()),
                         Visibility::default(),
@@ -392,7 +396,7 @@ fn rig_ready(
     let root = ready.entity;
     let Ok(mut rig) = rigs.get_mut(root) else { return };
     for e in tree.iter_descendants(root) {
-        match names.get(e).map(|n| n.as_str()) {
+        match names.get(e).map(|n| rig_key(n.as_str())) {
             Ok(RIG_ROOT) => rig.anim = Some(e),
             Ok(n) if n == LODS[1] => {
                 commands.entity(e).insert(Visibility::Hidden);
@@ -407,17 +411,18 @@ fn rig_ready(
 fn animate_visitors(
     hub: Res<HubData>,
     anim_data: Res<PlayerAnimData>,
-    model: Option<Res<RainModel>>,
+    models: Option<Res<BodyModels>>,
     bodies: Query<&VisitorBody>,
     mut rigs: Query<(&mut VisitorRig, &ChildOf)>,
     mut players: Query<(&mut AnimationPlayer, Option<&mut AnimationTransitions>)>,
     mut commands: Commands,
 ) {
-    let Some(model) = model else { return };
+    let Some(models) = models else { return };
     for (mut rig, child_of) in &mut rigs {
         let (Some(anim), Ok(body)) = (rig.anim, bodies.get(child_of.parent())) else { continue };
         let (clip, rate) = visitor_clip(body.seated, body.speed, &hub.visitors, &anim_data);
-        let Some((graph, node)) = model.clip(clip) else { continue };
+        // The clip from the visitor's own body (its clips target its own rig).
+        let Some((graph, node)) = models.get(&rig.model).and_then(|(_, m)| m.clip(clip)) else { continue };
         if !rig.graph {
             commands.entity(anim).insert((AnimationGraphHandle(graph), AnimationTransitions::new()));
             rig.graph = true;

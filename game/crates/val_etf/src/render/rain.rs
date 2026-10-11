@@ -1,6 +1,10 @@
-//! Everyone else's body: Blender Studio's Rain (CC BY 4.0, her looks unedited) moved by Quaternius's Universal
-//! Animation Library clips (CC0) retargeted onto her skeleton (`assets/characters/rain/`, the GLB in
-//! `characters/rain/rain.glb`). Bots and other players alike; our own body never shows.
+//! Everyone else's body: the robot their frame wears (`frames.ron` `model`: REARVIEW's R6, WORKFRAME's C3, built
+//! in `assets/characters/robots/` as rigid parts on her skeleton), else Blender Studio's Rain (CC BY 4.0, her looks
+//! unedited), moved by Quaternius's Universal Animation Library clips (CC0) retargeted onto that skeleton
+//! (`assets/characters/rain/`). Each body's GLB (`characters/<model>/<model>.glb`, Rain's `characters/rain/rain.glb`)
+//! carries its own clips, so each body plays its own graph ([`BodyModels`]); a frame whose model is missing or fails
+//! to load wears Rain, and a player whose frame changes gets the new body. Bots and other players alike; our own
+//! body never shows.
 //!
 //! The clip comes from state that is already replicated: the movement (mode, stance, speed and direction against the
 //! look's yaw, sprint, slide, air, jetpack, zipline, mantle), the look, the vitals (death, a hit) and the weapon (a
@@ -14,7 +18,7 @@
 //!   where she looks (`pose_rain`, after the animation and before transforms propagate);
 //! - reload and a hit flinch are upper-body layers over whatever the legs do (a mask group for the hips and legs).
 //!
-//! The halo rides `RAIN_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
+//! The halo rides the body's `<P>_SOCKET_Halo` (its position; it stays level). The held gun points along the look, its stock's
 //! butt against her right shoulder (each gun and stock measured from its own nodes, [`super::rain_ik`]); her right
 //! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
 //! fit every gun, stock and grip. A gun without a stock sits in her right hand. While the gun is lowered (sprint,
@@ -45,9 +49,9 @@ use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 use std::sync::OnceLock;
 use vetf_net::*;
-use vetf_sim::Zone;
 use vetf_sim::movement::{MoveMode, Stance};
 use vetf_sim::weapon::WeaponAction;
+use vetf_sim::{GameData, Zone};
 
 pub struct RainPlugin;
 
@@ -57,7 +61,13 @@ impl Plugin for RainPlugin {
             .add_systems(Startup, load_rain)
             .add_plugins(super::fp_arms::FpArmsPlugin)
             .add_systems(Update, (build_rain_graph, super::rain_ik::measure_guns))
-            .add_systems(Update, drive_rain.after(super::update_player_visuals).run_if(in_state(AppState::InGame)))
+            .add_systems(
+                Update,
+                (swap_bodies, drive_rain)
+                    .chain()
+                    .after(super::update_player_visuals)
+                    .run_if(in_state(AppState::InGame)),
+            )
             .add_systems(
                 PostUpdate,
                 (pose_rain, swing_rain).chain().after(AnimationSystems).before(TransformSystems::Propagate),
@@ -249,16 +259,48 @@ impl Clip {
     }
 }
 
-/// The node names in her GLB: the animation root, the chain down to the head, and the sockets.
-pub const RIG_ROOT: &str = "RAIN_Rig";
+/// The node names in a body's GLB: the animation root, the chain down to the head, and the sockets. The rig, its
+/// sockets and LODs carry the model's prefix (`RAIN_Rig`, `R6_SOCKET_Halo`, `C3_LOD0`) and are found by these
+/// suffixes ([`rig_key`]); the bones (UE5 mannequin names) are the same in every body.
+pub const RIG_ROOT: &str = "_Rig";
 pub const SPINE: [&str; 6] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"];
 pub const HAND_R: [&str; 4] = ["clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"];
-pub const SOCKET_HALO: &str = "RAIN_SOCKET_Halo";
-pub const SOCKET_HAND_R: &str = "RAIN_SOCKET_HandR";
+/// Above the head top (raised per head prop); the halo rides it, level.
+pub const SOCKET_HALO: &str = "_SOCKET_Halo";
+pub const SOCKET_HAND_R: &str = "_SOCKET_HandR";
 pub const HAND_L: [&str; 4] = ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l"];
 /// The support hand's palm on a handguard (weapon axes like the grip's).
-pub const SOCKET_HAND_L: &str = "RAIN_SOCKET_HandL";
-pub const LODS: [&str; 2] = ["RAIN_LOD0", "RAIN_LOD1"];
+pub const SOCKET_HAND_L: &str = "_SOCKET_HandL";
+pub const LODS: [&str; 2] = ["_LOD0", "_LOD1"];
+
+/// The key a body's node is found by: the suffix of its rig, socket and LOD nodes (`R6_SOCKET_Halo` is
+/// [`SOCKET_HALO`]), any other node's (a bone's) own name.
+pub fn rig_key(name: &str) -> &str {
+    [RIG_ROOT, SOCKET_HALO, SOCKET_HAND_R, SOCKET_HAND_L, LODS[0], LODS[1]]
+        .into_iter()
+        .find(|k| name.len() > k.len() && name.ends_with(k))
+        .unwrap_or(name)
+}
+
+/// The body every frame falls back to when its own model is missing or does not load: Rain.
+pub const FALLBACK_MODEL: &str = "rain";
+
+/// A body model's files under `game/assets/`: `characters/<id>/<id>.glb` (the body, its clips and sockets) and its
+/// first-person arms `characters/<id>/<id>_arms.glb`. Rain's come from `player_anim.ron` instead.
+pub fn model_files(id: &str) -> (String, String) {
+    (format!("characters/{id}/{id}.glb"), format!("characters/{id}/{id}_arms.glb"))
+}
+
+/// The model a frame wearing `id` is drawn with: its own if it can be (`usable`), else Rain, else none (capsules).
+pub fn pick_model(id: &str, usable: impl Fn(&str) -> bool) -> Option<&str> {
+    if usable(id) {
+        Some(id)
+    } else if usable(FALLBACK_MODEL) {
+        Some(FALLBACK_MODEL)
+    } else {
+        None
+    }
+}
 /// Bones the upper-body layers leave to the legs' clip.
 pub const LOWER_BODY: [&str; 16] = [
     "root",
@@ -613,13 +655,30 @@ fn chain<'a>(transforms: &Query<&mut Transform>, entities: impl IntoIterator<Ite
 
 // ---------------------------------------------------------------------------------------------- loading
 
-/// Her GLB, its scene, and the animation graph once it has loaded.
-#[derive(Resource)]
+/// One body's GLB (Rain or a robot frame's), its scene, and its animation graph once it has loaded.
 pub struct RainModel {
+    /// Under `game/assets/`.
+    path: String,
     gltf: Handle<Gltf>,
     scene: Handle<WorldAsset>,
     graph: Option<RainGraph>,
     failed: bool,
+}
+
+/// Every body a frame wears (`frames.ron` `model`), each with its own clips and graph, and Rain (`player_anim.ron`
+/// `model`), whom a frame falls back to while its own model is missing or failed to load.
+#[derive(Resource, Default)]
+pub struct BodyModels {
+    models: HashMap<String, RainModel>,
+}
+
+impl BodyModels {
+    /// The body a frame wearing `id` is drawn with ([`pick_model`]): its id and model.
+    pub fn get(&self, id: &str) -> Option<(&str, &RainModel)> {
+        let usable = |k: &str| self.models.get(k).is_some_and(RainModel::usable);
+        let id = pick_model(id, usable)?;
+        self.models.get_key_value(id).map(|(k, m)| (k.as_str(), m))
+    }
 }
 
 #[derive(Clone)]
@@ -665,74 +724,116 @@ pub(crate) fn model_file(path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-fn load_rain(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
-    match model_file(&assets_root().join(&data.model)) {
-        Ok(()) => commands.insert_resource(RainModel {
-            gltf: server.load(data.model.clone()),
-            scene: server.load(GltfAssetLabel::Scene(0).from_asset(data.model.clone())),
-            graph: None,
-            failed: false,
-        }),
-        Err(e) => warn!("{e}; players stay capsules"),
+/// The bodies to load: Rain (`player_anim.ron` `model`) and every model `frames.ron` names, each once, with its file.
+pub fn body_files(data: &PlayerAnimData, frames: &vetf_sim::frame::FramesFile) -> Vec<(String, String)> {
+    let mut out = vec![(FALLBACK_MODEL.to_string(), data.model.clone())];
+    for f in &frames.frames {
+        if !out.iter().any(|(id, _)| *id == f.model) {
+            out.push((f.model.clone(), model_files(&f.model).0));
+        }
     }
+    out
 }
 
-/// Once her GLB is in: one blend of every clip (the upper-body layers masked off the hips and legs).
+/// Loads every body a frame wears (and Rain). A missing file or an unfetched Git LFS pointer is left out: frames
+/// wearing it wear Rain ([`BodyModels::get`]).
+fn load_rain(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>, game: Option<Res<Data>>) {
+    let frames = game.map(|g| g.frames.clone()).unwrap_or_else(|| GameData::embedded().frames.clone());
+    let mut models = HashMap::new();
+    for (id, path) in body_files(&data, &frames) {
+        match model_file(&assets_root().join(&path)) {
+            Ok(()) => {
+                let model = RainModel {
+                    gltf: server.load(path.clone()),
+                    scene: server.load(GltfAssetLabel::Scene(0).from_asset(path.clone())),
+                    path,
+                    graph: None,
+                    failed: false,
+                };
+                models.insert(id, model);
+            }
+            Err(e) if id == FALLBACK_MODEL => warn!("{e}; frames without their own body stay capsules"),
+            Err(e) => warn!("{e}; frames wearing `{id}` wear Rain"),
+        }
+    }
+    commands.insert_resource(BodyModels { models });
+}
+
+/// Once a body's GLB is in: one blend of every clip (the upper-body layers masked off the hips and legs).
 fn build_rain_graph(
-    model: Option<ResMut<RainModel>>,
+    models: Option<ResMut<BodyModels>>,
     server: Res<AssetServer>,
     gltfs: Res<Assets<Gltf>>,
     nodes: Res<Assets<GltfNode>>,
     clips: Res<Assets<AnimationClip>>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
 ) {
-    let Some(mut model) = model else { return };
-    if model.graph.is_some() || model.failed {
-        return;
-    }
-    if server.load_state(&model.gltf).is_failed() {
-        warn!("characters/rain/rain.glb did not load: players stay capsules");
-        model.failed = true;
-        return;
-    }
-    let Some(gltf) = gltfs.get(&model.gltf) else { return };
-    let mut parents = HashMap::new();
-    for h in &gltf.nodes {
-        let Some(node) = nodes.get(h) else { return };
-        for c in &node.children {
-            if let Some(child) = nodes.get(c) {
-                parents.insert(child.name.clone(), node.name.clone());
+    let Some(mut models) = models else { return };
+    for (id, model) in models.models.iter_mut() {
+        if model.graph.is_some() || model.failed {
+            continue;
+        }
+        if server.load_state(&model.gltf).is_failed() {
+            warn!("{} did not load: frames wearing `{id}` wear Rain", model.path);
+            model.failed = true;
+            continue;
+        }
+        let Some(gltf) = gltfs.get(&model.gltf) else { continue };
+        let mut parents = HashMap::new();
+        let mut complete = true;
+        for h in &gltf.nodes {
+            let Some(node) = nodes.get(h) else {
+                complete = false;
+                break;
+            };
+            for c in &node.children {
+                if let Some(child) = nodes.get(c) {
+                    parents.insert(child.name.clone(), node.name.clone());
+                }
             }
         }
+        if !complete {
+            continue;
+        }
+        let mut graph = AnimationGraph::new();
+        let root = graph.root;
+        let mut indices = [root; N];
+        let mut durations = [1.0; N];
+        let mut ready = true;
+        for c in Clip::ALL {
+            let Some(clip) = gltf.named_animations.get(c.name()) else {
+                warn!("{} has no clip {}: frames wearing `{id}` wear Rain", model.path, c.name());
+                model.failed = true;
+                ready = false;
+                break;
+            };
+            let Some(asset) = clips.get(clip) else {
+                ready = false;
+                break;
+            };
+            durations[c.i()] = asset.duration();
+            let mask = if c.upper_body() { 1 << LOWER_GROUP } else { 0 };
+            indices[c.i()] = graph.add_clip_with_mask(clip.clone(), mask, 1.0, root);
+        }
+        if !ready {
+            continue;
+        }
+        for bone in LOWER_BODY {
+            let path = node_path(&parents, bone);
+            graph.add_target_to_mask_group(AnimationTargetId::from_iter(path.iter()), LOWER_GROUP);
+        }
+        model.graph = Some(RainGraph { handle: graphs.add(graph), nodes: indices, durations });
+        info!("the `{id}` body's animation graph is ready ({} clips)", N);
     }
-    let mut graph = AnimationGraph::new();
-    let root = graph.root;
-    let mut indices = [root; N];
-    let mut durations = [1.0; N];
-    for c in Clip::ALL {
-        let Some(clip) = gltf.named_animations.get(c.name()) else {
-            warn!("rain.glb has no clip {}: players stay capsules", c.name());
-            model.failed = true;
-            return;
-        };
-        let Some(asset) = clips.get(clip) else { return };
-        durations[c.i()] = asset.duration();
-        let mask = if c.upper_body() { 1 << LOWER_GROUP } else { 0 };
-        indices[c.i()] = graph.add_clip_with_mask(clip.clone(), mask, 1.0, root);
-    }
-    for bone in LOWER_BODY {
-        let path = node_path(&parents, bone);
-        graph.add_target_to_mask_group(AnimationTargetId::from_iter(path.iter()), LOWER_GROUP);
-    }
-    model.graph = Some(RainGraph { handle: graphs.add(graph), nodes: indices, durations });
-    info!("Rain's animation graph is ready ({} clips)", N);
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
 
-/// Her scene under a player (the scene's root: turned to face -Z like the guns).
+/// A body's scene under a player (the scene's root: turned to face -Z like the guns), with the model it is.
 #[derive(Component)]
-pub struct RainBody;
+pub struct RainBody {
+    pub model: String,
+}
 
 /// Her rig, found once her scene is in the world.
 #[derive(Component, Debug, Clone)]
@@ -757,17 +858,47 @@ pub struct RainRig {
     graph: bool,
 }
 
-/// Spawns her under a player: [`rain_ready`] finds her rig and dresses her in the player's own material.
-pub fn spawn_rain(parent: &mut ChildSpawnerCommands, model: &RainModel) {
+/// Spawns the body a frame wearing `id` is drawn with ([`BodyModels::get`]: its own, else Rain) under a player:
+/// [`rain_ready`] finds its rig and dresses it in the player's own material. False: no body can be drawn.
+pub fn spawn_rain(parent: &mut ChildSpawnerCommands, models: &BodyModels, id: &str) -> bool {
+    let Some((id, model)) = models.get(id) else { return false };
     parent
         .spawn((
-            RainBody,
+            RainBody { model: id.to_string() },
             AnimState::default(),
             WorldAssetRoot(model.scene()),
             Transform::from_rotation(face_ahead()),
             Visibility::default(),
         ))
         .observe(rain_ready);
+    true
+}
+
+/// The body model a player's frame wears (`frames.ron` `model`; an unknown or empty frame is the default frame's).
+pub fn frame_model<'a>(game: &'a GameData, loadout: Option<&PlayerLoadout>) -> &'a str {
+    game.frame(loadout.map_or("", |l| l.0.frame.as_str())).model.as_str()
+}
+
+/// A player whose frame now wears another body (a new loadout, or its model failed to load and Rain stands in)
+/// gets that body: the old one goes, the new one is dressed and rigged like the first ([`rain_ready`]).
+fn swap_bodies(
+    mut commands: Commands,
+    game: Res<Data>,
+    models: Option<Res<BodyModels>>,
+    players: Query<(Entity, Option<&PlayerLoadout>, &Children), With<PlayerVisual>>,
+    bodies: Query<&RainBody>,
+) {
+    let Some(models) = models else { return };
+    for (player, loadout, children) in &players {
+        let Some((body, worn)) = children.iter().find_map(|c| bodies.get(c).ok().map(|b| (c, b))) else { continue };
+        let Some((want, _)) = models.get(frame_model(&game, loadout)) else { continue };
+        if worn.model != want {
+            commands.entity(body).despawn();
+            commands.entity(player).with_children(|p| {
+                spawn_rain(p, &models, want);
+            });
+        }
+    }
 }
 
 /// Her scene is in: the rig's nodes, the graph on the player node, and her material swapped for the player's own
@@ -784,15 +915,18 @@ fn rain_ready(
     looks: Query<&BodyLook>,
     standard: Res<Assets<StandardMaterial>>,
     mut bodies: ResMut<Assets<BodyMaterial>>,
-    model: Option<Res<RainModel>>,
+    models: Option<Res<BodyModels>>,
+    worn: Query<&RainBody>,
     data: Res<PlayerAnimData>,
 ) {
     let body = ready.entity;
+    let model = worn.get(body).ok().and_then(|b| models.as_deref()?.get(&b.model).map(|(_, m)| m));
+    let file = model.map_or("a body's GLB", |m| m.path.as_str());
     let mut found: HashMap<&str, Entity> = HashMap::new();
     let mut materials = Vec::new();
     for e in tree.iter_descendants(body) {
         if let Ok(name) = names.get(e) {
-            found.insert(name.as_str(), e);
+            found.insert(rig_key(name.as_str()), e);
         }
         if let Ok(m) = meshes.get(e) {
             materials.push((e, m.0.clone()));
@@ -803,11 +937,11 @@ fn rain_ready(
     let (Some(player), Some(root), Some(spine), Some(hand), Some(socket), Some(halo), Some(lods)) =
         (get(RIG_ROOT), get("root"), all(&SPINE), all(&HAND_R), get(SOCKET_HAND_R), get(SOCKET_HALO), all(&LODS))
     else {
-        warn!("rain.glb lacks part of her rig (the bones, sockets or LODs the game uses)");
+        warn!("{file} lacks part of the rig (the bones, sockets or LODs the game uses)");
         return;
     };
     let (Some(hl), Some(socket_l)) = (all(&HAND_L), get(SOCKET_HAND_L)) else {
-        warn!("rain.glb lacks her left arm or its socket");
+        warn!("{file} lacks the left arm or its socket");
         return;
     };
     let mut rig = RainRig {
@@ -841,7 +975,7 @@ fn rain_ready(
         );
     }
     commands.entity(lods[1]).insert(Visibility::Hidden);
-    if let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) {
+    if let Some(graph) = model.and_then(|m| m.graph.as_ref()) {
         commands.entity(player).insert(AnimationGraphHandle(graph.handle.clone()));
         rig.graph = true;
     }
@@ -876,21 +1010,23 @@ fn drive_rain(
     time: Res<Time>,
     data: Res<PlayerAnimData>,
     game: Res<Data>,
-    model: Option<Res<RainModel>>,
+    models: Option<Res<BodyModels>>,
     camera: Query<&Transform, With<ViewCamera>>,
     players: Query<
         (&PlayerMove, &PlayerLook, &Vitals, Option<&PlayerWeapon>, &Children, Has<Controlled>),
         With<PlayerVisual>,
     >,
-    mut bodies: Query<(&ChildOf, &mut AnimState, &mut RainRig)>,
+    mut bodies: Query<(&ChildOf, &mut AnimState, &mut RainRig, &RainBody)>,
     mut anim: Query<&mut AnimationPlayer>,
     mut vis: Query<&mut Visibility>,
     parts: Query<(), Or<(With<Body>, With<HeldGun>)>>,
 ) {
-    let Some(graph) = model.as_ref().and_then(|m| m.graph.as_ref()) else { return };
+    let Some(models) = models else { return };
     let cam = camera.iter().next().map(|t| t.translation);
     let tick = game.tick_dt();
-    for (child_of, mut state, mut rig) in &mut bodies {
+    for (child_of, mut state, mut rig, worn) in &mut bodies {
+        // Each body plays its own model's graph (its clips target its own rig).
+        let Some(graph) = models.get(&worn.model).and_then(|(_, m)| m.graph.as_ref()) else { continue };
         let Ok((mv, look, vitals, weapon, children, mine)) = players.get(child_of.parent()) else { continue };
         if !rig.graph {
             commands.entity(rig.player).insert(AnimationGraphHandle(graph.handle.clone()));
@@ -1443,7 +1579,7 @@ mod tests {
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
         world.entity_mut(gun).insert(HeldGun { look: None, hand: Vec3::ZERO, inspect: 0.0 });
-        world.entity_mut(scene).insert((RainBody, AnimState::default(), r.clone()));
+        world.entity_mut(scene).insert((RainBody { model: FALLBACK_MODEL.into() }, AnimState::default(), r.clone()));
         (body, gun, scene, r)
     }
 
@@ -1537,15 +1673,23 @@ mod tests {
         assert!(placed.transform_point3(butt).abs_diff_eq(shoulder + rot * pocket, 1e-5));
     }
 
-    /// The GLB's JSON and binary chunks (None for an unfetched Git LFS pointer).
-    fn glb() -> Option<(serde_json::Value, Vec<u8>)> {
-        let path = assets_root().join(&data().model);
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    /// Every body file the game loads ([`body_files`]: Rain and each frame's model).
+    fn bodies() -> Vec<(String, String)> {
+        body_files(data(), &GameData::embedded().frames)
+    }
+
+    /// A GLB's JSON and binary chunks (None for an unfetched Git LFS pointer, or a file that is not there).
+    fn glb_at(rel: &str) -> Option<(serde_json::Value, Vec<u8>)> {
+        let path = assets_root().join(rel);
+        let Ok(bytes) = std::fs::read(&path) else {
+            eprintln!("{} is not there; skipped", path.display());
+            return None;
+        };
         if is_lfs_pointer(&bytes) {
             eprintln!("{} is a Git LFS pointer; skipped", path.display());
             return None;
         }
-        assert_eq!(&bytes[0..4], b"glTF");
+        assert_eq!(&bytes[0..4], b"glTF", "{rel}");
         let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
         let json = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
         let bin = bytes[20 + len + 8..].to_vec();
@@ -1561,15 +1705,11 @@ mod tests {
         (0..n).map(|i| f32::from_le_bytes(bin[at + 4 * i..at + 4 * i + 4].try_into().unwrap())).collect()
     }
 
-    /// The whole pipeline: in the exported Idle clip's first frame, the gun in her right-hand socket (turned like
-    /// the scene) points ahead, and its grip is in front of her chest on her right, so the axis convention, the hold
-    /// and the export agree.
-    #[test]
-    fn the_exported_idle_holds_the_gun_ahead() {
-        let Some((json, bin)) = glb() else { return };
-        let nodes = json["nodes"].as_array().unwrap();
-        let index = |n: &str| nodes.iter().position(|x| x["name"] == n).unwrap_or_else(|| panic!("node {n}"));
-        let mut trs: Vec<Transform> = nodes
+    /// Each node's rest transform (from the GLB's nodes).
+    fn rest_nodes(json: &serde_json::Value) -> Vec<Transform> {
+        json["nodes"]
+            .as_array()
+            .unwrap()
             .iter()
             .map(|n| {
                 let v = |k: &str, d: &[f32]| -> Vec<f32> {
@@ -1583,27 +1723,73 @@ mod tests {
                     scale: Vec3::new(s[0], s[1], s[2]),
                 }
             })
-            .collect();
-        let idle = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == "Idle").unwrap();
-        for c in idle["channels"].as_array().unwrap() {
-            let node = c["target"]["node"].as_u64().unwrap() as usize;
-            let out = idle["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
-            match c["target"]["path"].as_str().unwrap() {
-                "translation" => trs[node].translation = Vec3::from_slice(&first(&json, &bin, out, 3)),
-                "rotation" => trs[node].rotation = Quat::from_slice(&first(&json, &bin, out, 4)).normalize(),
-                "scale" => trs[node].scale = Vec3::from_slice(&first(&json, &bin, out, 3)),
-                _ => {}
-            }
+            .collect()
+    }
+
+    /// The index of the node found by `key` ([`rig_key`]: a socket's or the rig's suffix, a bone's name).
+    fn node_index(json: &serde_json::Value, key: &str) -> usize {
+        let nodes = json["nodes"].as_array().unwrap();
+        nodes
+            .iter()
+            .position(|x| x["name"].as_str().is_some_and(|n| rig_key(n) == key))
+            .unwrap_or_else(|| panic!("node {key}"))
+    }
+
+    /// The node's parent index, from the children lists.
+    fn parent_of(json: &serde_json::Value, i: usize) -> Option<usize> {
+        json["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|n| n["children"].as_array().is_some_and(|c| c.iter().any(|x| x.as_u64() == Some(i as u64))))
+    }
+
+    /// A node's place in the scene at rest (glTF axes: +Y up).
+    fn rest_world(json: &serde_json::Value, trs: &[Transform], key: &str) -> Affine3A {
+        let mut at = Some(node_index(json, key));
+        let mut m = Affine3A::IDENTITY;
+        while let Some(i) = at {
+            m = trs[i].compute_affine() * m;
+            at = parent_of(json, i);
         }
-        let path = [RIG_ROOT, "root", "pelvis", "spine_01", "spine_02", "spine_03"]
-            .into_iter()
-            .chain(HAND_R)
-            .chain([SOCKET_HAND_R]);
-        let socket = path.fold(Affine3A::from_quat(face_ahead()), |acc, n| acc * trs[index(n)].compute_affine());
-        let (_, rot, grip) = socket.to_scale_rotation_translation();
-        let ahead = gun_in_socket(rot) * Vec3::NEG_Z;
-        assert!(ahead.angle_between(Vec3::NEG_Z) < 12f32.to_radians(), "the gun points {ahead}");
-        assert!(grip.z < -0.08 && (1.0..1.4).contains(&grip.y) && (-0.05..0.25).contains(&grip.x), "grip at {grip}");
+        m
+    }
+
+    /// The whole pipeline, for every body: in the exported Idle clip's first frame, the gun in the right-hand socket
+    /// (turned like the scene) points ahead, and its grip is in front of the chest on the body's right, so the axis
+    /// convention, the hold and the export agree (the robots' shoulders are wider than Rain's: their grip sits further
+    /// out).
+    #[test]
+    fn the_exported_idle_holds_the_gun_ahead() {
+        for (id, file) in bodies() {
+            let Some((json, bin)) = glb_at(&file) else { continue };
+            let mut trs = rest_nodes(&json);
+            let idle = json["animations"].as_array().unwrap().iter().find(|a| a["name"] == "Idle").unwrap();
+            for c in idle["channels"].as_array().unwrap() {
+                let node = c["target"]["node"].as_u64().unwrap() as usize;
+                let out =
+                    idle["samplers"][c["sampler"].as_u64().unwrap() as usize]["output"].as_u64().unwrap() as usize;
+                match c["target"]["path"].as_str().unwrap() {
+                    "translation" => trs[node].translation = Vec3::from_slice(&first(&json, &bin, out, 3)),
+                    "rotation" => trs[node].rotation = Quat::from_slice(&first(&json, &bin, out, 4)).normalize(),
+                    "scale" => trs[node].scale = Vec3::from_slice(&first(&json, &bin, out, 3)),
+                    _ => {}
+                }
+            }
+            let path = [RIG_ROOT, "root", "pelvis", "spine_01", "spine_02", "spine_03"]
+                .into_iter()
+                .chain(HAND_R)
+                .chain([SOCKET_HAND_R]);
+            let socket =
+                path.fold(Affine3A::from_quat(face_ahead()), |acc, n| acc * trs[node_index(&json, n)].compute_affine());
+            let (_, rot, grip) = socket.to_scale_rotation_translation();
+            let ahead = gun_in_socket(rot) * Vec3::NEG_Z;
+            assert!(ahead.angle_between(Vec3::NEG_Z) < 12f32.to_radians(), "{id}: the gun points {ahead}");
+            assert!(
+                grip.z < -0.08 && (1.0..1.4).contains(&grip.y) && (-0.05..0.4).contains(&grip.x),
+                "{id}: grip at {grip}"
+            );
+        }
     }
 
     /// The mask group's targets are the GLB's node paths: from the scene's top down to each bone.
@@ -1619,42 +1805,194 @@ mod tests {
         assert!(!is_lfs_pointer(b"glTF\x02\x00\x00\x00"));
     }
 
-    /// The exported GLB has every clip, bone and socket the game uses, with UE5 mannequin bone names (skipped where
-    /// the file is an unfetched Git LFS pointer).
+    /// A body's rig, sockets and LODs are found by their suffix whatever the model's prefix; bones keep their names.
     #[test]
-    fn the_glb_has_the_clips_bones_and_sockets() {
-        let Some((json, _)) = glb() else { return };
-        let names = |key: &str| -> Vec<String> {
-            json[key].as_array().unwrap().iter().filter_map(|n| n["name"].as_str().map(str::to_string)).collect()
+    fn rig_nodes_are_found_by_their_suffix() {
+        for (name, key) in [
+            ("RAIN_Rig", RIG_ROOT),
+            ("R6_Rig", RIG_ROOT),
+            ("C3_SOCKET_Halo", SOCKET_HALO),
+            ("RAIN_SOCKET_HandR", SOCKET_HAND_R),
+            ("R6_SOCKET_HandL", SOCKET_HAND_L),
+            ("C3_LOD0", LODS[0]),
+            ("R6_LOD1", LODS[1]),
+            ("hand_r", "hand_r"),
+            ("upperarm_twist_01_l", "upperarm_twist_01_l"),
+            ("R6_SOCKET_RearCam", "R6_SOCKET_RearCam"),
+        ] {
+            assert_eq!(rig_key(name), key, "{name}");
+        }
+        assert_eq!(rig_key(RIG_ROOT), RIG_ROOT, "a bare suffix is a name of its own");
+    }
+
+    /// A frame wears its own model when it can be drawn, else Rain, else nothing (capsules); the files follow the
+    /// model's id, and every model loads once, Rain first.
+    #[test]
+    fn a_frame_wears_its_model_or_falls_back_to_rain() {
+        let all = |_: &str| true;
+        assert_eq!(pick_model("r6", all), Some("r6"));
+        let only_rain = |k: &str| k == FALLBACK_MODEL;
+        assert_eq!(pick_model("r6", only_rain), Some(FALLBACK_MODEL), "a missing robot: Rain");
+        assert_eq!(pick_model("", only_rain), Some(FALLBACK_MODEL));
+        assert_eq!(pick_model("r6", |_| false), None, "not even Rain: capsules");
+        assert_eq!(model_files("c3"), ("characters/c3/c3.glb".to_string(), "characters/c3/c3_arms.glb".to_string()));
+        assert_eq!(model_files(FALLBACK_MODEL).0, data().model, "Rain's own file follows the same rule");
+        let files = bodies();
+        assert_eq!(files[0], (FALLBACK_MODEL.to_string(), data().model.clone()), "Rain first: the fallback");
+        let frames = &GameData::embedded().frames;
+        for f in &frames.frames {
+            assert_eq!(files.iter().filter(|(id, _)| *id == f.model).count(), 1, "{}: its model once", f.id);
+        }
+        let model_of = |id: &str| frames.get(id).unwrap().model.as_str();
+        assert_eq!((model_of("rearview"), model_of("workframe")), ("r6", "c3"));
+        assert_eq!(frame_model(&GameData::embedded(), None), model_of(&frames.default), "no loadout: the default's");
+    }
+
+    /// An accessor's values (`n` per element), as f32: floats, or unsigned bytes and shorts (joint indices).
+    fn accessor(json: &serde_json::Value, bin: &[u8], index: usize, n: usize) -> Vec<Vec<f32>> {
+        let a = &json["accessors"][index];
+        let view = &json["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+        let kind = a["componentType"].as_u64().unwrap();
+        let size = match kind {
+            5126 => 4,
+            5123 => 2,
+            5121 => 1,
+            k => panic!("component type {k}"),
         };
-        let anims = names("animations");
-        for c in Clip::ALL {
-            assert!(anims.iter().any(|a| a == c.name()), "clip {} in {anims:?}", c.name());
+        let stride = view["byteStride"].as_u64().map_or(size * n, |s| s as usize);
+        let at = view["byteOffset"].as_u64().unwrap_or(0) as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
+        (0..a["count"].as_u64().unwrap() as usize)
+            .map(|i| {
+                (0..n)
+                    .map(|k| {
+                        let o = at + i * stride + k * size;
+                        match kind {
+                            5126 => f32::from_le_bytes(bin[o..o + 4].try_into().unwrap()),
+                            5123 => u16::from_le_bytes(bin[o..o + 2].try_into().unwrap()) as f32,
+                            _ => bin[o] as f32,
+                        }
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// The points of a body's LOD0 that ride its `head` bone, at rest, in the player's axes (the scene turned to face
+    /// -Z like every body: +Y up, the model's front ahead).
+    fn head_points(json: &serde_json::Value, bin: &[u8]) -> Vec<Vec3> {
+        let nodes = json["nodes"].as_array().unwrap();
+        let joints = json["skins"][0]["joints"].as_array().unwrap();
+        let head = joints.iter().position(|j| nodes[j.as_u64().unwrap() as usize]["name"] == "head").unwrap() as f32;
+        let mesh = json["meshes"].as_array().unwrap().iter().find(|m| rig_key(m["name"].as_str().unwrap()) == LODS[0]);
+        let prim = &mesh.expect("LOD0")["primitives"][0]["attributes"];
+        let pos = accessor(json, bin, prim["POSITION"].as_u64().unwrap() as usize, 3);
+        let jnt = accessor(json, bin, prim["JOINTS_0"].as_u64().unwrap() as usize, 4);
+        let turn = face_ahead();
+        pos.iter().zip(&jnt).filter(|(_, j)| j[0] == head).map(|(p, _)| turn * Vec3::new(p[0], p[1], p[2])).collect()
+    }
+
+    /// REARVIEW's head boxes (`hitboxes.ron` `hammerhead`, the user's trade-off for its mirror) hold the whole head of
+    /// the R6 it wears at rest, the hammerhead bar's ends too, which the standard head box misses.
+    #[test]
+    fn rearviews_head_boxes_hold_r6s_head() {
+        use vetf_sim::hitbox::{Pose, zone_boxes};
+        let game = GameData::embedded();
+        let model = &game.frame("rearview").model;
+        let Some((json, bin)) = glb_at(&model_files(model).0) else { return };
+        let head = head_points(&json, &bin);
+        assert!(head.len() > 200, "{} points", head.len());
+        let (lo, hi) = head.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p.x), hi.max(p.x)));
+        assert!(hi - lo > 0.42, "the hammerhead is {} m wide", hi - lo);
+        let heads = |body: u8| {
+            zone_boxes(&game, &Pose::new(Vec3::ZERO, 0.0, Stance::Stand).with_body(body))
+                .filter(|b| b.zone == Zone::Head)
+                .collect::<Vec<_>>()
+        };
+        let wide = heads(game.body_of("rearview"));
+        for p in &head {
+            assert!(wide.iter().any(|b| b.contains(*p, 0.02)), "{p} outside REARVIEW's head boxes");
         }
-        let nodes = names("nodes");
-        let ue5 = [
-            "root",
-            "spine_01",
-            "neck_01",
-            "clavicle_l",
-            "upperarm_r",
-            "lowerarm_l",
-            "hand_r",
-            "thigh_l",
-            "calf_r",
-            "foot_l",
-            "ball_r",
-            "index_01_l",
-            "thumb_03_r",
-        ];
-        for n in SPINE.iter().chain(&HAND_R).chain(&LOWER_BODY).chain(&LODS).chain(&ue5).copied().chain([
-            RIG_ROOT,
-            SOCKET_HALO,
-            SOCKET_HAND_R,
-            SOCKET_HAND_L,
-        ]) {
-            assert!(nodes.iter().any(|x| x == n), "node {n}");
+        let plain = heads(0);
+        let outside = head.iter().filter(|p| !plain.iter().any(|b| b.contains(**p, 0.02))).count();
+        assert!(outside > head.len() / 10, "the standard head misses the bar's ends ({outside} points)");
+    }
+
+    /// Every body a frame wears (and Rain) is there, or the frame falls back to Rain; each that is there has every
+    /// clip, Rain's whole skeleton (the bone names the animation, IK, hand poses and springs use), the rig, both
+    /// LODs on one skin, the hand sockets, and the halo socket a little over the head top (skipped where the file is
+    /// an unfetched Git LFS pointer).
+    #[test]
+    fn every_body_has_the_clips_bones_and_sockets() {
+        let rain = glb_at(&data().model).map(|(j, _)| j);
+        let joints = |json: &serde_json::Value| -> Vec<String> {
+            let nodes = json["nodes"].as_array().unwrap();
+            let mut v: Vec<String> = json["skins"][0]["joints"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|j| nodes[j.as_u64().unwrap() as usize]["name"].as_str().unwrap().to_string())
+                .collect();
+            v.sort();
+            v
+        };
+        for (id, file) in bodies() {
+            if !assets_root().join(&file).exists() {
+                assert_ne!(id, FALLBACK_MODEL, "Rain is the fallback: she must be there");
+                assert_eq!(pick_model(&id, |k| k == FALLBACK_MODEL), Some(FALLBACK_MODEL));
+                continue;
+            }
+            let Some((json, _)) = glb_at(&file) else { continue };
+            let names = |key: &str| -> Vec<String> {
+                json[key].as_array().unwrap().iter().filter_map(|n| n["name"].as_str().map(str::to_string)).collect()
+            };
+            let anims = names("animations");
+            for c in Clip::ALL {
+                assert!(anims.iter().any(|a| a == c.name()), "{id}: clip {} in {anims:?}", c.name());
+            }
+            let nodes: Vec<String> = names("nodes").iter().map(|n| rig_key(n).to_string()).collect();
+            let ue5 = [
+                "root",
+                "spine_01",
+                "neck_01",
+                "clavicle_l",
+                "upperarm_r",
+                "lowerarm_l",
+                "lowerarm_twist_01_r",
+                "hand_r",
+                "thigh_l",
+                "calf_r",
+                "foot_l",
+                "ball_r",
+                "index_metacarpal_l",
+                "index_01_l",
+                "pinky_03_r",
+                "thumb_03_r",
+            ];
+            let springs = data().springs.chains.iter().flat_map(|c| c.bones.iter().map(String::as_str));
+            for n in
+                SPINE.iter().chain(&HAND_R).chain(&HAND_L).chain(&LOWER_BODY).chain(&LODS).chain(&ue5).copied().chain([
+                    RIG_ROOT,
+                    SOCKET_HALO,
+                    SOCKET_HAND_R,
+                    SOCKET_HAND_L,
+                ])
+            {
+                assert!(nodes.iter().any(|x| x == n), "{id}: node {n}");
+            }
+            for n in springs {
+                assert!(nodes.iter().any(|x| x == n), "{id}: spring bone {n}");
+            }
+            assert_eq!(json["skins"].as_array().unwrap().len(), 1, "{id}: one skeleton for both LODs");
+            if let Some(rain) = &rain {
+                assert_eq!(joints(&json), joints(rain), "{id}: Rain's skeleton, bone for bone");
+            }
+            // The halo socket: over the head top (it sits 0.22 m above it), centred over the head, at the body's
+            // 1.70 m height.
+            let trs = rest_nodes(&json);
+            let halo = Vec3::from(rest_world(&json, &trs, SOCKET_HALO).translation);
+            let head = Vec3::from(rest_world(&json, &trs, "head").translation);
+            assert!((1.85..2.0).contains(&halo.y), "{id}: the halo socket at {halo}");
+            assert!(halo.y - head.y > 0.35 && halo.x.abs() < 0.02, "{id}: over the head ({head}): {halo}");
         }
-        assert_eq!(json["skins"].as_array().unwrap().len(), 1, "one skeleton for both LODs");
     }
 }

@@ -1,0 +1,168 @@
+{
+ "id": "caravan",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/b17/caravan_level.glb",
+ "yaw_deg": 0.0,
+ "fit": "z2.6",
+ "target_tris": 13000,
+ "yaw_applied_deg": 0.0,
+ "scale": 5.268391648319861,
+ "size_m": [
+  2.375,
+  5.278,
+  2.6
+ ],
+ "welded": 5704,
+ "tyre_contact_corners_m": [
+  0.2543,
+  0.2542,
+  0.0024,
+  0.0024
+ ],
+ "tyre_contact_z_m": 0.0,
+ "full_tris": 697915,
+ "hidden_of_proxy": [
+  97129,
+  119999
+ ],
+ "budget_tris": 13000,
+ "collision_mode": "bands",
+ "collision_spec": "F:/git/val etf/.claude/worktrees/agent-ad01ce1dfd264fa9b/assets/props/rebuilds/_trellis/hulls/caravan.json",
+ "hulls": [
+  {
+   "name": "Caravan_Body_Low_Front",
+   "points": 1662,
+   "bounds": [
+    [
+     -1.187,
+     -1.645,
+     0.201
+    ],
+    [
+     1.187,
+     0.549,
+     1.297
+    ]
+   ]
+  },
+  {
+   "name": "Caravan_Body_Low_Rear",
+   "points": 2825,
+   "bounds": [
+    [
+     -1.188,
+     0.501,
+     0.2
+    ],
+    [
+     1.187,
+     2.639,
+     1.297
+    ]
+   ]
+  },
+  {
+   "name": "Caravan_Body_High_Front",
+   "points": 661,
+   "bounds": [
+    [
+     -1.157,
+     -1.434,
+     1.25
+    ],
+    [
+     1.157,
+     0.539,
+     2.53
+    ]
+   ]
+  },
+  {
+   "name": "Caravan_Body_High_Rear",
+   "points": 834,
+   "bounds": [
+    [
+     -1.123,
+     0.502,
+     1.25
+    ],
+    [
+     1.124,
+     2.634,
+     2.6
+    ]
+   ]
+  },
+  {
+   "name": "Caravan_Running_Gear",
+   "points": 1500,
+   "bounds": [
+    [
+     -1.187,
+     0.101,
+     0.0
+    ],
+    [
+     1.187,
+     1.742,
+     0.3
+    ]
+   ]
+  },
+  {
+   "name": "Caravan_Drawbar",
+   "points": 1198,
+   "bounds": [
+    [
+     -0.48,
+     -2.638,
+     0.0
+    ],
+    [
+     0.477,
+     -1.401,
+     1.04
+    ]
+   ]
+  }
+ ],
+ "hull_dropped_vertices": {
+  "Caravan_Body_Low_Front": 0,
+  "Caravan_Body_Low_Rear": 1,
+  "Caravan_Body_High_Front": 0,
+  "Caravan_Body_High_Rear": 1,
+  "Caravan_Running_Gear": 0,
+  "Caravan_Drawbar": 0
+ },
+ "hull_aabb_shrink_m": {
+  "Caravan_Body_Low_Front": 0.029,
+  "Caravan_Body_Low_Rear": 0.005,
+  "Caravan_Body_High_Front": 0.025,
+  "Caravan_Body_High_Rear": 0.007,
+  "Caravan_Running_Gear": 0.001,
+  "Caravan_Drawbar": 0.001
+ },
+ "catalog": {
+  "id": "caravan",
+  "category": "vehicles",
+  "tags": [
+   "vehicles",
+   "showhome_v3",
+   "camp",
+   "extraction"
+  ],
+  "glb": "props/vehicles/caravan/caravan.glb",
+  "lod1": "props/vehicles/caravan/caravan_lod1.glb",
+  "collision": "props/vehicles/caravan/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_caravan_s37.png), 2026-10-11 extraction fill (batch 17), a placeholder like the vehicle set; underside levelled on the main wheels (ground_fix.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+   2.3752593994140625,
+   5.277401924133301,
+   2.599931001663208
+  ],
+  "triangles": 13000,
+  "collision_volumes": 6,
+  "loot_slots": []
+ }
+}

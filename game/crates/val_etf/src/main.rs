@@ -131,6 +131,8 @@ fn main() -> AppExit {
             unfocused_mode: bevy::winit::UpdateMode::Continuous,
         });
     }
+    // DIRECTION_LOG 27: the 3D ship hub is on hold. The old 2D menu is the menu unless `hub.ron` `enabled` or `--hub`.
+    let hub_on = hub::enabled(&cli);
     app.insert_resource(cli);
     app.init_state::<AppState>();
     app.add_plugins((
@@ -143,7 +145,6 @@ fn main() -> AppExit {
         hud::HudPlugin,
         radial::RadialPlugin,
         ui_kit::UiKitPlugin,
-        menu::MenuPlugin,
         map_materials::MapMaterialsPlugin,
         scoreboard::ScoreboardPlugin,
         lobby::LobbyPlugin,
@@ -177,8 +178,13 @@ fn main() -> AppExit {
         sound::SoundPlugin,
         impacts::ImpactsPlugin,
     ));
-    // The menu is Rain's ship: the hub scene, the sky, walking, stations, the drop-pod launch (`hub`).
-    app.add_plugins(hub::HubPlugin);
+    if hub_on {
+        // The menu is Rain's ship: the console, the hub scene, the sky, walking, stations, the drop-pod launch (`hub`).
+        app.add_plugins((hub::console::ConsolePlugin, hub::HubPlugin));
+    } else {
+        // The 2D main menu, HOST GAME and JOIN GAME (`menu`); nothing of the ship loads.
+        app.add_plugins(menu::MenuPlugin);
+    }
     // The minimap (top left of the HUD) and the full map on the Map key.
     app.add_plugins(minimap::MinimapPlugin);
     // Friends, the player profile and match history (COMMS, F7).
