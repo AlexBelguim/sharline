@@ -13,7 +13,7 @@
   "mirror_x": 370,
   "outer_hedge_height_m": 6,
   "side_garden_end_y": 671,
-  "outer_boundary": "Continuous6m side/back hedges; six TDM concrete barriers align with the roadside hedge returns. The public street remains open beyond this closure.",
+  "outer_boundary": "Continuous 6 m side/back hedges overlapping at every joint; TDM play stops at the player clips on their inner face. The public street remains open beyond the closure.",
   "houses": [
     {
       "id": "sage_south",
@@ -164,16 +164,6 @@
     678
   ],
   "roadside_garden_extension_m": 5,
-  "tdm_barrier_runs": [
-    {
-      "id": "four_home_entrance",
-      "axis": "X",
-      "y": 670.35,
-      "x0": 364.15,
-      "x1": 375.85,
-      "stable_id_start": 52
-    }
-  ],
   "marked_blue_car": {
     "position": [
       370.27835,
@@ -627,11 +617,12 @@
     "west": 364.15,
     "east": 375.85
   },
-  "tdm_clip_north_y": 670.35,
+  "tdm_clip_north_y": 669.6,
   "tdm_play_bounds_design": [
-    330,
-    620,
-    410,
-    670.35
-  ]
+    331.85,
+    622.05,
+    408.15,
+    669.5
+  ],
+  "tdm_boundary": "2026-10-11 user note: four 60 m invisible player clips just inside the hedge line (west x331.65-331.85, east x408.15-408.35, south y621.85-622.05, north y669.5-669.7 across the roadside hedges and the drive mouth); no ceiling; the six concrete entrance barriers are gone. Clips stop players only (bullets, grenades, smokes, molotovs and 40 mm rounds pass)."
 }

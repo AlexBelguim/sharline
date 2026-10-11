@@ -1,0 +1,22 @@
+{
+  "id": "toy_set",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/toy_set/toy_set.glb",
+  "lod1": "props/garden/toy_set/toy_set_lod1.glb",
+  "collision": "props/garden/toy_set/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.8213428258895874,
+    0.6376283168792725,
+    0.24247118830680847
+  ],
+  "triangles": 1032,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

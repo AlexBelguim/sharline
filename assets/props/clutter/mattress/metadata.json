@@ -1,0 +1,22 @@
+{
+  "id": "mattress",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/mattress/mattress.glb",
+  "lod1": "props/clutter/mattress/mattress_lod1.glb",
+  "collision": "props/clutter/mattress/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.369999885559082,
+    1.906000018119812,
+    0.3793197572231293
+  ],
+  "triangles": 992,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

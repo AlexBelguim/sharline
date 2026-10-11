@@ -1,0 +1,22 @@
+{
+  "id": "barricade_furniture",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/barricade_furniture/barricade_furniture.glb",
+  "lod1": "props/clutter/barricade_furniture/barricade_furniture_lod1.glb",
+  "collision": "props/clutter/barricade_furniture/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.5,
+    1.4919655323028564,
+    1.3218879699707031
+  ],
+  "triangles": 1360,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

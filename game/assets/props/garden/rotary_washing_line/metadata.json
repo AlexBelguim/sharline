@@ -1,0 +1,22 @@
+{
+  "id": "rotary_washing_line",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/rotary_washing_line/rotary_washing_line.glb",
+  "lod1": "props/garden/rotary_washing_line/rotary_washing_line_lod1.glb",
+  "collision": "props/garden/rotary_washing_line/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.9086169004440308,
+    2.2374072074890137,
+    1.7799999713897705
+  ],
+  "triangles": 1440,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

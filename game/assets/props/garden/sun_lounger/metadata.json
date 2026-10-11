@@ -1,0 +1,22 @@
+{
+  "id": "sun_lounger",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/sun_lounger/sun_lounger.glb",
+  "lod1": "props/garden/sun_lounger/sun_lounger_lod1.glb",
+  "collision": "props/garden/sun_lounger/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7250000238418579,
+    1.7300000190734863,
+    0.884552001953125
+  ],
+  "triangles": 488,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

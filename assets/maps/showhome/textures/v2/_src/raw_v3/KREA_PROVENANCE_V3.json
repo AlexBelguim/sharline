@@ -1,0 +1,122 @@
+{
+  "decking": {
+    "seed": 330101,
+    "prompt": "Uniform close-up of weathered garden decking timber, one continuous wide wooden surface with no gaps and no planks edges, sun-bleached silver grey wood with warm grey brown undertones, long straight wood grain lines running vertically from top to bottom, soft darker damp blotches, a few faint brown leaf shaped stains, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/decking.png"
+  },
+  "fence": {
+    "seed": 330111,
+    "prompt": "Uniform close-up of rough sawn fence timber with a faded honey orange wood stain, one continuous wide wooden surface with no gaps and no planks edges, uneven sun-faded streaks of pale tan and deeper amber, long straight wood grain running vertically from top to bottom, faint rough saw marks across the grain, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/fence.png"
+  },
+  "cedar": {
+    "seed": 330121,
+    "prompt": "Uniform close-up of western red cedar wood, one continuous wide wooden surface with no gaps and no planks edges, rich warm colour ranging from orange tan to deep red brown with streaks of silvery grey weathering, fine straight wood grain running vertically from top to bottom, a few small dark knots, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/cedar.png"
+  },
+  "shiplap": {
+    "seed": 330131,
+    "prompt": "Uniform close-up of old painted timber, one continuous wide wooden surface with no gaps and no planks edges, muted sage green grey paint worn and flaking in places to reveal weathered grey brown bare wood, wood grain running vertically from top to bottom, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/shiplap.png"
+  },
+  "sleeper": {
+    "seed": 330141,
+    "prompt": "Uniform close-up of an old dark brown railway sleeper, rough sawn heavy timber, one continuous wide wooden surface with no gaps and no planks edges, deep drying cracks and checks running vertically along the grain, rough fibrous wood grain running vertically from top to bottom, darker tarry stains, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/sleeper.png"
+  },
+  "whitepaint": {
+    "seed": 330151,
+    "prompt": "Uniform close-up of old white painted timber, one continuous wide wooden surface with no gaps and no planks edges, chalky off-white paint cracked along the grain and flaking off in small patches revealing grey weathered wood, wood grain running vertically from top to bottom, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/whitepaint.png"
+  },
+  "oak": {
+    "seed": 330161,
+    "prompt": "Uniform close-up of a worn oak floorboard surface, one continuous wide wooden surface with no gaps and no planks edges, warm honey brown oak with flowing wood grain running vertically from top to bottom, worn dull varnish, faint light scratches, a light film of dust, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/oak.png"
+  },
+  "asphalt": {
+    "seed": 330201,
+    "prompt": "Uniform close-up of old road asphalt, faded blue violet grey, visible stylized aggregate chips in light grey and dark charcoal, subtle darker oil stain blotches, slightly polished worn smooth areas, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/asphalt.png"
+  },
+  "moss": {
+    "seed": 330211,
+    "prompt": "Uniform close-up of a dense mat of soft green moss with tiny clover and small weed leaves, fresh green and olive tones with a few yellow green highlights, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/moss.png"
+  },
+  "concrete": {
+    "seed": 330221,
+    "prompt": "Uniform close-up of a weathered cream concrete wall, soft dusty patches, faint grey vertical rain streaks running down, patches of a slight green algae tint, faint hairline stains, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/concrete.png"
+  },
+  "plaster": {
+    "seed": 330231,
+    "prompt": "Uniform close-up of an old interior wall painted in off-white emulsion, faint yellow brown water stains with soft tide marks, light grey scuffs, very slight small mould spots, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/plaster.png"
+  },
+  "glaze": {
+    "seed": 330241,
+    "prompt": "Uniform close-up of one large smooth off-white glazed ceramic surface with soft grey grime smudges and a faint dirty wash, one continuous surface with no lines, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "output": "raw_v3/glaze.png"
+  }
+}

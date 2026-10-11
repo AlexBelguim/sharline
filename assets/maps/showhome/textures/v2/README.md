@@ -73,3 +73,25 @@ Every row has `.png`, `_normal.png`, `_orm.png` and `_height.png`. Compatibility
 Seed/prompt/reference provenance is `_src/KREA_PROVENANCE.json`. The repository helper uses its required Krea2 identity-edit adapter for `--ref`; no LoRAs are loaded for text-to-image. Reference raws are filtered to broad colour and mean-normalized; image structure is never used as geometry.
 
 `manifest.json` is the machine-readable mapping contract. `validation.json` records dimensions, linear mean errors, seam ratios, height encoding and normal unit-length errors. Texture data and wrap tests cannot alone certify in-game parallax response; the separate game session implements height blending and sampler colour spaces.
+
+<!-- v3-families:begin (written by _src/build_v3_families.py) -->
+## v3 families (abandoned, characterful)
+
+Thirteen extra families for Showhome v3: six wood families that differ in colour, board size and wear (decking, fence, cedar cladding, painted shed shiplap, rough sleeper timber, worn white paint) plus aged asphalt, weedy paving (identical joints to `paving_slabs`), an abandoned roof and weathered printed concrete (both reuse the exact height and normal of `roof_shingle_dark` / `printed_concrete_layers`), stained interior plaster, a worn oak floor and grimy floor squares. Same map conventions as above; board gaps, joints, fixings and checks are exact procedural structure; Krea2 Turbo raws (`_src/raw_v3/`, seeds and prompts in `_src/raw_v3/KREA_PROVENANCE_V3.json`) give the painted colour, each board sampling a strip from inside one painted plank. Order: run `build_v2.py` first (it rewrites `manifest.json` and this README), then `python assets/maps/showhome/textures/v2/_src/build_v3_families.py` (add `--gen-raws` first only if raws are missing), which merges these entries into both `manifest.json` copies (assets and game) and rewrites this section; `--sheet` renders the Blender preview `_preview/v3_families_sheet.png`; per-family wraps are `_preview/v3_families_wrap_<name>.png`.
+
+| Name | Use | Repeat m | Height range m |
+|---|---|---:|---:|
+| `wood_decking_weathered` | Weathered garden decking: 145 mm boards along V, 6 mm gaps, faint ribs, screws on 3 joists per repeat; U across boards | 1.45 | 0–0.0120 |
+| `wood_fence_boards` | Vertical sawn fence boards: 150 mm along V (boards vertical), 4 mm gaps, faded honey stain, two replacement boards, nails on two rails | 1.5 | 0–0.0080 |
+| `wood_cladding_cedar` | Vertical cedar facade cladding: 120 mm boards along V, 10 mm crisp shadow gaps, alternate faces proud, silvering; house wood element | 2.4 | 0–0.0100 |
+| `wood_shed_shiplap` | Horizontal painted shiplap: courses run along U, 150 mm courses stacked along V, lap channel at each course top, sage paint flaking to bare wood | 1.2 | 0–0.0100 |
+| `wood_rough_sleeper` | Rough sawn heavy timber (sleepers, pergola posts and beams, raised planters): one continuous face, grain and deep drying checks along V | 1 | 0–0.0120 |
+| `wood_painted_white_worn` | White painted timber (pickets, trims): paint cracked along the grain and flaking to grey wood; grain along V | 1 | 0–0.0040 |
+| `asphalt_aged` | Aged road asphalt: stylized aggregate, tar-sealed crack lines, oil blotches, worn polish; calm over a road | 6 | 0–0.0060 |
+| `paving_slabs_weedy` | 600 mm paving, exactly the paving_slabs joints (10 mm deep): weeds and moss in the joints, cracked slabs, leaf stains, dirt | 2.4 | 0–0.0120 |
+| `roof_shingle_abandoned` | Half-bond shingles 500 x 250 mm, V up the slope (exact roof_shingle_dark height and normal): moss along the butts, lichen, slipped shingles, leaves | 2 | 0–0.0100 |
+| `printed_concrete_weathered` | Printed beads 40 mm, 32 per repeat (exact printed_concrete_layers height and normal): dust, faint rain streaks, slight algae, hairline stains; calm for big walls | 1.28 | 0–0.0090 |
+| `plaster_interior_stained` | Interior emulsion wall, near-neutral off-white (tinted per room): water stains, scuffs, pale picture marks, slight mould; V up | 2 | 0–0.0006 |
+| `floor_oak_worn` | Interior oak floor: 14 boards (~143 mm) along V, staggered butt joints, worn finish, scratches, dust, a water-damaged cupped patch | 2 | 0–0.0030 |
+| `tile_floor_grimy` | 300 mm ceramic floor squares (kitchen, bathroom): 5 mm dirty grout, grime at the joints, two cracked units and a chipped corner | 1.2 | 0–0.0040 |
+<!-- v3-families:end -->

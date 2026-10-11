@@ -7,7 +7,8 @@ WORK=${WORK:-/tmp/veh}
 BLENDER="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 mkdir -p "$WORK/inputs"
 # 1. Krea2 Turbo, no LoRA, 1024x1024, the trellis2 test's style suffix, front three-quarter view (two seeds each).
-python assets/props/vehicles/_trellis/gen_inputs.py --seeds 11,23 --out-dir "$WORK/inputs"
+python assets/props/vehicles/_trellis/gen_inputs.py --only city_car,moving_truck,kerb_pod --seeds 11,23 \
+  --out-dir "$WORK/inputs"
 # 2. TRELLIS.2 full template quality except the upsample stage: 1024 instead of 1536 (1536 ran ComfyUI out of
 #    VRAM while the game and another TRELLIS user shared the GPU), 2048 texture atlas, 700k faces, seed 42.
 for pick in city_car_s11:city_car moving_truck_s11:moving_truck kerb_pod_s23:kerb_pod; do
@@ -44,3 +45,41 @@ BAKE_RES=4096 VEH_CPU_BAKE=1 "$BLENDER" -b --factory-startup -P assets/props/veh
   moving_truck "$WORK/truck_f11_full.glb" 0 y10.52 15000 --offset-y=1.258 --catalog
 python assets/maps/showhome_v3/deploy_props.py --ids moving_truck
 "$BLENDER" -b --factory-startup -P assets/maps/showhome_v3/refresh_assembled_collision.py
+
+# 6. 2026-10-11, the abandoned cars (DIRECTION_LOG 19: "cars left with open boots and doors"; TRELLIS placeholders
+#    per DIRECTION_LOG 11). New ids, appended to the catalog with the "abandoned" tag. Krea2 as in step 1 but from a
+#    REAR three-quarter view, so the open boot reads. Picks: city_car_open s11, estate_car_open s11,
+#    city_car_open_b s11, burnt_car s5. burnt_car took three prompt rounds (seeds 11,23 / 31,47 / 5,61): Krea2 always
+#    draws tyres, so process_vehicle presses them onto the rims instead (VEH_DEFLATE below).
+python assets/props/vehicles/_trellis/gen_inputs.py --only city_car_open,estate_car_open,city_car_open_b --seeds 11,23 \
+  --out-dir "$WORK/inputs_open"
+python assets/props/vehicles/_trellis/gen_inputs.py --only burnt_car --seeds 5,61 --out-dir "$WORK/inputs_open"
+#    TRELLIS.2 at upsample 1536 (the game was not running; one job at a time under the gpu_busy flag), 2048 atlas.
+#    TRELLIS mirrors an open door to both sides: the hatchback, the estate and the microcar have both doors open.
+for pick in city_car_open_s11:city_car_open estate_car_open_s11:estate_car_open burnt_car_s5:burnt_car \
+            city_car_open_b_s11:city_car_open_b; do
+  python tools/trellis_gen.py --image "$WORK/inputs_open/${pick%%:*}.png" --out "$WORK/${pick##*:}_full.glb" \
+    --seed 42 --faces 700000 --tex 2048 --upsample 1536
+done
+#    All four come out front -Y (yaw 0), 12k triangles. Explicit hulls (hulls/<id>.json, prop metres after placing)
+#    keep the open boot, the raised hatch / tailgate and the open doors out of the body hulls: the boot gets a floor,
+#    side walls (and a roof on the estate), the lid and each door a thin hull of its own. The burnt shell's empty
+#    window band has no hull, so it can be seen and shot through.
+P=assets/props/vehicles/_trellis/process_vehicle.py
+H=assets/props/vehicles/_trellis/hulls
+export VEH_TAGS=abandoned
+export VEH_NOTE="TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11"
+VEH_HULLS=$H/city_car_open.json "$BLENDER" -b --factory-startup -P $P -- \
+  city_car_open "$WORK/city_car_open_full.glb" 0 y3.9 12000 --catalog
+VEH_HULLS=$H/estate_car_open.json "$BLENDER" -b --factory-startup -P $P -- \
+  estate_car_open "$WORK/estate_car_open_full.glb" 0 y4.5 12000 --catalog
+#    burnt_car: fit by width (4.0 m long); the tyre band around each axle (y -1.26 / 1.122, radius 0.30, |x| > 0.62)
+#    is pressed from the 0.20 m rim outward to 30 %, and the shell drops 7 cm onto the rims.
+VEH_HULLS=$H/burnt_car.json VEH_DEFLATE="-1.26,1.122,0.30,0.62,0.20,0.3" "$BLENDER" -b --factory-startup -P $P -- \
+  burnt_car "$WORK/burnt_car_full.glb" 0 x1.8 12000 --catalog
+#    city_car_open_b: its +X door opens wider than the mirrored -X one, so the body is re-centred on X (+0.171 m).
+VEH_HULLS=$H/city_car_open_b.json VEH_XSHIFT=0.171 "$BLENDER" -b --factory-startup -P $P -- \
+  city_car_open_b "$WORK/city_car_open_b_full.glb" 0 y3.0 12000 --catalog
+unset VEH_TAGS VEH_NOTE
+#    Review sheet: assets/props/vehicles/_trellis/abandoned_cars_sheet.png. Not staged into the game here: deploy with
+#    deploy_props.py --ids city_car_open,estate_car_open,burnt_car,city_car_open_b when they are placed.
