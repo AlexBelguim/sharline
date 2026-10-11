@@ -64,6 +64,11 @@ them for the shared tree kit means replacing that one function; the lists stay.
 - No player clips in the extension: the site fence keeps players out with a thin solid sheet in the mesh plane
   (phys `fabric`), so the extraction map's Showhome slot has no invisible walls.
 
+- Interiors are the core's own: `residential.furniture_rows()` reads the furnished rooms from
+  `kit/houses_report.json` and moves them with each clone, and the room lights come along. The core builds each home's
+  half of a party wall (0.15 m); a standalone clone thickens it outward to 0.30 m before the gable facade is mirrored
+  onto it. A mirrored window that would open behind the core's kitchen run or furniture stays closed (solid wall,
+  weathered board outside), so no piece of the core's rooms is dropped.
 - The houses are cloned from the core's `kit/houses.blend` at build time. When the core session changes the houses
   (interiors, facades), rebuild the extension: the party-wall finish reads the gable wall's own collision to find its
   openings, and the furniture check rejects (and reports) anything that would stand in a new wall or window.

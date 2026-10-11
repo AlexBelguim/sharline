@@ -256,7 +256,7 @@ pub(crate) enum MenuAction {
 // ---------------------------------------------------------------------------------------------- markers
 
 #[derive(Component)]
-struct MenuRoot;
+pub(crate) struct MenuRoot;
 
 /// A clickable element and what it does.
 #[derive(Component, Debug, Clone, Copy)]

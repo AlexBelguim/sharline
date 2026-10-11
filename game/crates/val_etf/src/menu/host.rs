@@ -64,13 +64,13 @@ fn access_enabled(_: JoinAccess) -> bool {
 
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
-/// MAP's segments, in order (their entries in the map registry, `data/maps.ron`).
+/// MAP's segments, in order.
 const MAPS: [(&str, &str); 6] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),
     ("extraction", "EXTRACTION (WIP)"),
-    ("wervik_test", "WERVIK (TEST)"),
+    ("wervik", "WERVIK (TEST)"),
     ("range", "Gun range"),
 ];
 
@@ -1017,21 +1017,26 @@ mod tests {
         );
     }
 
-    /// HOST GAME's maps are the registry's (`data/maps.ron`), in its order and with its titles; WERVIK (TEST) is
-    /// one, and plays team deathmatch and free-for-all.
+    /// WERVIK (TEST) is in the map registry (`data/maps_wervik.ron` fills `maps.ron`'s `wervik` slot): TDM and FFA,
+    /// 10 players, its card on disk, hostable once staged; HOST GAME offers it under the same id, and every name of it
+    /// loads the map.
     #[test]
-    fn host_game_lists_the_registry_maps_with_wervik() {
-        use vetf_sim::maps::registry::{MapMode, MapRegistry};
-        let registry = MapRegistry::embedded();
-        let listed = MAPS.iter().map(|(id, title)| (id.to_string(), title.to_string())).collect::<Vec<_>>();
-        let registered = registry.maps.iter().map(|m| (m.id.clone(), m.title.clone())).collect::<Vec<_>>();
-        assert_eq!(listed, registered);
-        let i = map_index("wervik_test");
-        assert_eq!(MAPS[i], ("wervik_test", "WERVIK (TEST)"));
-        assert_eq!(registry.get("wervik_test").unwrap().modes, vec![MapMode::Tdm, MapMode::Ffa]);
-        assert_eq!(crate::server::mode_for_map("wervik_test", MatchMode::Ffa), MatchMode::Ffa);
-        assert_eq!(crate::showhome_v3::map_title("WERVIK_TEST"), "WERVIK (TEST)");
-        assert_eq!(copy::mode_map_label("wervik_test", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
+    fn host_game_offers_wervik_as_the_registry_lists_it() {
+        let registry = crate::hub::maps::MapRegistry::load();
+        assert!(registry.problems().is_empty(), "{:?}", registry.problems());
+        let m = registry.map("wervik").expect("wervik is registered");
+        assert_eq!((m.name.as_str(), m.body.as_str(), m.max_players), ("WERVIK (TEST)", "planet", 10));
+        assert_eq!(m.modes, ["tdm", "ffa"]);
+        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
+        assert!(registry.available("wervik"), "the staged map is there");
+        assert!(vetf_sim::maps::wervik::is_wervik(&m.id));
+        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik")).count(), 1, "one card");
+        assert_eq!(MAPS[map_index("wervik")], ("wervik", m.name.as_str()));
+        assert_eq!(crate::server::mode_for_map("wervik", MatchMode::Ffa), MatchMode::Ffa);
+        for name in ["wervik", "WERVIK_TEST"] {
+            assert_eq!(crate::showhome_v3::map_title(name), "WERVIK (TEST)");
+        }
+        assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
     }
 
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as

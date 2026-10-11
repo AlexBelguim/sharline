@@ -1,0 +1,24 @@
+{
+  "id": "generator_camp",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "power",
+    "extraction"
+  ],
+  "glb": "props/camp/generator_camp/generator_camp.glb",
+  "lod1": "props/camp/generator_camp/generator_camp_lod1.glb",
+  "collision": "props/camp/generator_camp/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): small portable generator",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.535177230834961,
+    0.7500100135803223,
+    0.5213564038276672
+  ],
+  "triangles": 1096,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

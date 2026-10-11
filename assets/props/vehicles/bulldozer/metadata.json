@@ -1,0 +1,22 @@
+{
+  "id": "bulldozer",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3"
+  ],
+  "glb": "props/vehicles/bulldozer/bulldozer.glb",
+  "lod1": "props/vehicles/bulldozer/bulldozer_lod1.glb",
+  "collision": "props/vehicles/bulldozer/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of bulldozer (recolour.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.072115659713745,
+    6.201753616333008,
+    2.8816277980804443
+  ],
+  "triangles": 15000,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

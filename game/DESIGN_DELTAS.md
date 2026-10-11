@@ -1772,3 +1772,138 @@ forearms were thin and the skin flat. Visual only; nothing new on the wire.
     - `a_rolled_arm_hinges_its_elbow_and_shares_the_twist`;
     - `the_wrist_twist_goes_on_past_half_a_turn`;
   - `render/fp_arms.rs`: `the_arms_have_their_own_maps`.
+
+## 69. Bullet penetration by material (2026-10-11)
+User (DIRECTION_LOG 18 and 21): glass, fences and thin bushes let bullets through; interior drywall too, with a big
+damage loss; walls, concrete, house outer walls and vehicles stay solid; AP loses less; guns stay hitscan. The material
+ids are `art/briefs/MAP_MATERIALS_SPEC.md`'s. Numbers: `assets/data/penetration.ron` (that spec names the file
+`materials.ron`; it is `penetration.ron` here). Rules in `vetf_sim::penetration`.
+- **Materials.** Every collision brush has a `phys` material:
+  - Showhome v3 volumes, props and doors carry their authored one;
+  - extraction trees: trunks `wood_thick`, canopies their `canopy_phys`;
+  - maps built in code fall back to their look: glass, hedges, fences, water and metal are what they look like, and
+    everything else stops bullets as before.
+- **Each material** has a cost to break its surface (`surface`), a cost per metre inside it (`per_m`) and the share of
+  the damage it lets through (`exit_mult`, plus `loss_per_m`).
+
+  | material | standard 5.56 gets through | damage kept |
+  | --- | --- | --- |
+  | glass, fabric | anything | 95 %, 97 % |
+  | wood_thin (fence boards, doors, sheds) | about 19 cm (a 9 mm about 11 cm) | 85 % |
+  | wood_thick (posts, beams) | about 15 cm | 70 % |
+  | sheet_metal | about 1.5 cm (a car's cabin is a thick volume: it stops) | 75 % |
+  | drywall (interior walls) | one 12 cm wall at any angle, not two | 60 % |
+  | foliage_thin / foliage_dense | about 70 cm / 33 cm of leaves | 95 % / 85 %, less per metre |
+  | plastic, water | about 8 cm, about 55 cm | 90 %, 60 % |
+  | concrete, brick, cladding, metal_heavy, the ground (soil, grass, gravel, sand, asphalt, paving) | never, any round | - |
+
+  The show homes' outer walls are printed concrete, so they stop everything.
+- **Rounds.** A bullet's power is its calibre's times its ammo tier's `power_mult`:
+  - calibres: .338 20, .50 14, 5.56 11, 5.7 9, 9 mm 7, 12 gauge pellet 3.5;
+  - the guns: the Warden .338, the Mastiff .50, the Mako and the Heron 5.56, the Wren 5.7, the Hornet and the Skink
+    9 mm, the Bison 12 gauge; the GL-6 fires grenades, not bullets;
+  - ammo: AP I / II / III x1.3 / 1.5 / 1.7 power, and each surface takes 80 / 65 / 50 % of its usual damage loss;
+    RIP x0.6 power, x1.3 loss; Shrapnel x0.5, x1.5; Slug I / II x2.5 / 2.8 power, x0.8 / 0.75 loss.
+  - So interior drywall stops pellets but not a slug, the 9 mm passes one wall straight on, AP 5.56 or the .338 two.
+- **The trace.** A shot flies on while it can pay. The thickness is measured along the ray, entry to exit, so a
+  slanted shot pays more. Volumes that touch or overlap along the ray (within `join_gap_m`, 1 cm) are one surface,
+  and where pieces overlap the hardest one counts. The bullet stops:
+  - at a stopping material (at its face);
+  - inside a material where its power runs out;
+  - at the 4th surface: a bullet crosses at most `max_surfaces` 3 (the brief's number; the art spec says two).
+
+  The damage multiplies by each surface's share. The halo is not a surface and keeps its own rules.
+- **Network.**
+  - The shooter's client traces each bullet and each Bison pellet with its round, and claims a body anywhere before
+    the bullet stopped.
+  - Each fired shot keeps its round on the host (`FiredShot::round`). The host re-traces every claim, pellet by
+    pellet, with the same rules and collision up to the claimed point. Through what the round can pay for, the claim
+    lands with the walls' share of the damage (`Verdict::Hit` `wall_mult`, `walls`; `PelletLanded::wall_mult`).
+    Against concrete or too much material it is refused (`Reject::Blocked`).
+  - `claim_slack_m` (5 cm) absorbs float noise between the two traces. Lag compensation is unchanged.
+  - Bots' shots are claimed the same way.
+  - Claims are unchanged on the wire. The kill feed line gains `through` (protocol 28).
+- **Feedback.**
+  - Tracers continue through what the shot passed.
+  - Every client draws an entry and an exit hole for each surface a shot went through, from the shot's two ends
+    alone (`PenetrationFile::marks`, `client::shot_marks`), plus the usual hole where it stopped. The exit hole is an
+    ordinary impact on the far face, so it throws the surface's debris puff there.
+  - Hit markers are unchanged.
+  - A kill by a shot that came through a wall is tagged THROUGH WALL in the kill feed (HEADSHOT THROUGH WALL with a
+    head hit).
+- **Bots.** The enemy a bot is on stays its target behind cover its bullets go through, so it keeps shooting through
+  an interior wall or a fence. It never does through concrete, and never picks up a new target through a wall
+  (`bot::pick_target_through`).
+- Pinned by:
+  - `vetf_sim::penetration::tests`: every material passes or stops with its share; AP and the calibres; the thickness
+    along the ray; the 3-surface cap; joined pieces and the hardest material; a shorter trace for a body inside a
+    bush; the look fallback; marks; indexed worlds and doors trace the same; the table's loading and checks;
+  - `maps::showhome_v3::tests::interior_walls_let_a_rifle_through_and_outer_walls_and_cars_stop_it` (the real map);
+  - `hitbox::tests::a_claim_through_a_wall_is_re_traced_with_the_shots_round` (a forged claim through concrete is
+    refused) and `pellets_are_re_traced_through_walls_one_by_one` (the Bison);
+  - `combat::tests::a_hit_through_a_wall_does_the_share_the_wall_left`;
+  - `server::shot_tests::a_bots_shot_through_an_interior_wall_is_claimed_and_lands_with_the_walls_share`;
+  - `bot::tests::a_bot_keeps_shooting_its_target_through_thin_cover`;
+  - `hud::tests::a_kill_through_a_wall_is_tagged`, the protocol roundtrips.
+- **Not yet:**
+  - see-through holes in glass and thin materials;
+  - exit holes on doors (decals find faces on static brushes only);
+  - a distinct exit-hole decal (it uses the surface's normal hole);
+  - wallbang sounds;
+  - the extraction mode's own numbers.
+- **Design follow-up (local session):** add the penetration table to `design/systems`, and drop "a bullet crosses at
+  most two volumes" from `MAP_MATERIALS_SPEC.md` or move this cap back to 2.
+
+## 70. WERVIK (TEST): a made-up town street from the Wervik kit, playable in TDM and FFA (2026-10-11)
+
+The Wervik town kit (`assets/maps/wervik/kit/`) is in the game, with a first test map on it: **WERVIK (TEST)**,
+map id `wervik` (`wervik_test` works too), team deathmatch and free-for-all, up to 10 players. It is an invented
+street block assembled only from the kit, not real Wervik geography: no OSM or other downloaded data.
+
+- **The block** (`assets/maps/wervik/test_map/build_test_map.py`, Blender headless, about 40 s; deterministic):
+  - The main street runs east-west on the demo's cross-section: footpaths, granite kerbs (the carriageway is 0.12 m
+    lower), gutters, patched and worn asphalt, a cobbled parking strip with parked SUVs, painted markings and a zebra
+    crossing.
+  - Terraces line both sides (red, yellow, painted, sooty and rendered skins; stepped, spout and pitched gables;
+    cornices; boarded and broken windows).
+  - A side street cuts each row. Back lanes run behind both rows with bins, skips and wrecks. A car park opens the
+    south row near the east end.
+  - The market square is the north-east corner: border-banded slabs, fan setts, a railed lost monument, lamps,
+    benches, planters, bollards.
+  - Closing terraces shut the west end, the east end and the square, so no street ends in the void.
+  - About 119 x 67 m of play space (about 138 x 85 m with the closing terraces); 97 houses, 641k triangles, 3530
+    collision volumes, 55 catalog props.
+- **Two open shops.** The corner shops on the side street and on the square have a shop front whose door hangs open
+  (the kit's broken state, without its built-in counter and wall shelving), and a second shop front on the side street
+  or the square, so neither is a dead end. Inside: a `shop_counter`, `shop_shelf` gondolas and a `drinks_fridge`. A
+  ceiling slab closes the ground floor. Each has an interior light volume (`interiors.ron`).
+- **Every other house is shut.** A player clip fills it from its brick face to its back wall and up to the map's
+  ceiling (18 m). Bullets still stop at the brick, glass, doors and boards of the kit's collision.
+- **Spawns.** Team A has six at the west end, team B six in the square. FFA uses all twelve.
+- **Collision** (`collision.json`, the build mode's convex-volume format) is every kit piece's `COL_` volumes placed in
+  the world: brick walls with real openings, glass, door leaves, shop fronts, street iron. Added to it: ground slabs
+  (the kerb step), the house clips, the shops' ceilings, the map bounds and the ceiling. Catalog props bring their own.
+  Traces use the grid broad phase.
+- **Game support for the kit's materials:**
+  - The kit depth (`showhome_kit.rs`) compiles in both texture manifests: Showhome v2's and the Wervik kit's.
+  - The Wervik road families are packed into their own ground arrays (`pack_ground_arrays.py --overlays`: 13 road
+    families, the five overlay layers the shader blends, the macro mask; heights bit-exact). `showhome_ground.rs`
+    loads the set of the current map.
+  - `assets/maps/wervik/deploy.py` stages the GLBs, the family textures they use, the heights, arrays, collision,
+    placements, layout report and thumbnail into `game/assets/maps/wervik/`.
+- **Map registry.** The map is the ship hub's registry entry `wervik` (its slot on the planet): `data/maps_wervik.ron`,
+  read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
+  `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
+  staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Pinned by:
+  - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
+    bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and
+    ceiling hold; both shops are walkable through two entrances and have a ceiling and furniture; every other house
+    is shut;
+  - `showhome_kit.rs`: the kit depth reads both manifests and every deployed Wervik height resolves;
+  - `showhome_ground.rs`: the Wervik arrays hold the road families and the overlays, and every ground-blend material
+    resolves in them;
+  - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
+    HOST GAME offers it, and every name of it loads WERVIK (TEST);
+  - `render/interior.rs`: the shops are interiors.

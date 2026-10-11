@@ -260,8 +260,11 @@ def build_props():
     only=set(sys.argv[sys.argv.index('--only-props')+1].split(',')) if '--only-props' in sys.argv else None
     XP.build(only,'--skip-props' in sys.argv)
     path=PROPS/'catalog.json';data=json.loads(path.read_text(encoding='utf8'));new={r['id']:r for r in LIB.CATALOG}
-    data['props']=[r for r in data['props'] if r['id'] not in new]+list(new.values());C.write(path,data)
-    C.write(HERE/'library_manifest.json',dict(props=data['props'],texture_storage='shared external images in maps/showhome_v3/textures; no repeated embedded images'))
+    if new:
+        data['props']=[r for r in data['props'] if r['id'] not in new]+list(new.values());C.write(path,data)
+        # The library manifest only takes the rows of props built here (other agents own the rest of it).
+        mpath=HERE/'library_manifest.json';manifest=json.loads(mpath.read_text(encoding='utf8'))
+        manifest['props']=[r for r in manifest['props'] if r['id'] not in new]+list(new.values());C.write(mpath,manifest)
     return {r['id']:r for r in data['props']}
 
 def inrect(x,y,r):return r[0]-1e-6<=x<=r[2]+1e-6 and r[1]-1e-6<=y<=r[3]+1e-6

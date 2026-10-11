@@ -1,0 +1,23 @@
+{
+  "id": "crate_table",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/crate_table/crate_table.glb",
+  "lod1": "props/camp/crate_table/crate_table_lod1.glb",
+  "collision": "props/camp/crate_table/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): crate table with stools",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0,
+    2.077648162841797,
+    1.002000093460083
+  ],
+  "triangles": 836,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

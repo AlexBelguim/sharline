@@ -1,0 +1,24 @@
+{
+  "id": "shopping_trolley",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "camp",
+    "extraction"
+  ],
+  "glb": "props/junk/shopping_trolley/shopping_trolley.glb",
+  "lod1": "props/junk/shopping_trolley/shopping_trolley_lod1.glb",
+  "collision": "props/junk/shopping_trolley/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): shopping trolley",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6000000238418579,
+    1.037500023841858,
+    1.0198081731796265
+  ],
+  "triangles": 1004,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

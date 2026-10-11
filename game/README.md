@@ -178,8 +178,8 @@ folder).
   joiners; asset-hash enforcement is pending. Reference placements are read fresh each session and user RONs
   remain untouched. The construction campus is excluded from this preview.
 - `--host wervik` opens WERVIK (TEST), a made-up street block from the Wervik town kit (TDM or `--mode ffa`;
-  `game/assets/maps/wervik/`, staged by `assets/maps/wervik/deploy.py`). Every map HOST GAME offers is listed in
-  `assets/data/maps.ron`.
+  `game/assets/maps/wervik/`, staged by `assets/maps/wervik/deploy.py`; `wervik_test` works too). Its card in the
+  map registry is `assets/data/maps_wervik.ron`.
 - `--demo-ui settings-gameplay|settings-mouse|settings-keybinds|settings-video|settings-audio|settings-hud` opens
   that Settings tab from the main menu. `--demo-ui esc|esc-stop|esc-restart` opens the ESC menu or one of its
   confirms over a hosted match. `ads` holds aim down sights (`sprint` / `sprint-ads` hold sprint, and aim, for a

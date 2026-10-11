@@ -297,3 +297,29 @@
     - **Friends in your lobby appear in your ship, walking around.** A 3-4 s drop-pod launch starts each match
       and hides the map load.
     - **Vehicles:** the everyday car is the compact 2060s EV crossover (reference B), with body-colour variants.
+24. **Robot player frames (2026-10-11).** Human player models were too hard to model, so players become **fully
+    mechanical robots** (no cyborgs). The body is rigid parts on the same skeleton, so the current animations still work.
+    - **Look:** screen faces with simple glyph expressions are welcome, and some frames should look friendly. A hover
+      frame with no legs is being explored. It is built to hover from the start (not a legless humanoid), may be smaller
+      than the other frames, and is balanced with **less HP** instead of a matching hitbox. It moves like everyone else
+      and is as loud as footsteps.
+    - **Frames instead of agents:** you pick a body, and each frame has its own passive and ultimate. Frames are not
+      fixed role classes. New ones are added whenever there is a good idea for a gimmick. The first idea is a frame
+      with a rear-facing camera that gives a rear-view-mirror view.
+    - **Halo:** the halo stays as the armour indicator for now. Bolt-on plates would need modelling per frame.
+      Concept art leaves the halo out; the game adds it.
+    - **Chosen designs so far:**
+      - **kept as designed: A (android), F1 (friendly screen face), H2 (hover) and C3 (work-frame);**
+      - **F2 and R get new body plans,** because they looked too similar to the others;
+      - the hover frame is H2: an egg core with a tapered thruster;
+      - the work-frame is C3: slate with safety yellow and a caged twin-lamp head;
+      - the rear-view frame (R) keeps a big teal-ringed rear camera on the upper back.
+      Concepts are in `art/briefs/player_robots/`.
+    - **Build rules (user, 2026-10-11):**
+      - Legged frames are about **1.70 m**, matching today's hitboxes.
+      - **Five-finger rigid hands**, on the same finger bones and grip poses.
+      - **Upgrades may add bulk** visually, but hitboxes stay the same per frame.
+      - **Head props can be any height; the halo is raised per prop** so it sits above the hat.
+      - The rigid robots are built on Rain's existing skeleton, starting with frame A (android) as the base.
+    - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
+      from other games and films are mood only.

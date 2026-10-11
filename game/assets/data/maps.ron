@@ -1,65 +1,98 @@
-// The map registry: every map HOST GAME can open, with what a map card shows (vetf_sim::maps::registry).
+// What PLAY offers on the ship console (game/DESIGN_DELTAS.md "the ship hub"): the bodies of the star map, the game
+// modes, and the maps. Game modes are places (art/briefs/ship_hub/LAYOUT.md section 5): each map lies on a body, and
+// the console's mode picker only shows the modes its map lists. New maps and modes need no UI code: add them here.
 //
-// - `id`: the map name on the wire and in `--host <id>` (any case).
-// - `title`: the card's name.
-// - `thumbnail`: the card's picture, a path under game/assets (None: the card shows its title only).
-// - `modes`: the modes it plays: `tdm`, `ffa`, `range` (the gun range plays only itself).
-// - `max_players`: the most players it is laid out for. A mode's own cap in rules.ron still applies (FFA: 8).
-// - `blurb`: one line for the card.
-// - `wip`: a test or work-in-progress map.
+// Additive: every `maps_*.ron` next to this file is read after it (sorted by name) and adds its bodies, modes and
+// maps; an entry with an id already listed replaces it. A map integration can ship its own `maps_<name>.ron`.
 //
-// Adding a map is one entry here plus its loader (game/crates/vetf_sim/src/maps/); the order is the menu order.
+// - bodies: the star map's (orbit 0 = the centre, then rings outward; angle in degrees, 0 = right, counter-clockwise;
+//   size relative to the planet; two sRGB colours for its icon). Their sky look is hub.ron's.
+// - modes: `mode` is the match's (Tdm, Ffa, Range), `variant` the deathmatch variant the lobby starts on (Standard,
+//   Skyshot, Launchers; the host can still change it there), `lobby`: CREATE LOBBY (true) or straight in (the range).
+// - maps: `id` is what the host loads (config / showhome_v3 / extraction), `body` one of the bodies, `thumbnail` a
+//   picture under game/assets, `modes` mode ids, `max_players` the map's own cap (the mode's cap still applies), `tag`
+//   a small label on the card, `requires` an asset path that must exist before the map can be hosted (until then the
+//   card shows, marked INCOMING).
 (
+    bodies: [
+        (
+            id: "planet", name: "The big planet",
+            blurb: "Temperate countryside under the clouds. Extraction raids land here.",
+            orbit: 0.0, angle_deg: 0.0, size: 1.0, color: 0x2A72B0, color2: 0x5E9A3A,
+        ),
+        (
+            id: "ocean_moon", name: "Ocean moon",
+            blurb: "A young colony of 3D-printed homes on shallow seas. Team deathmatch and free-for-all.",
+            orbit: 1.0, angle_deg: 150.0, size: 0.34, color: 0x5CC4C0, color2: 0x5A8C34,
+        ),
+        (
+            id: "range_moon", name: "Range moon",
+            blurb: "Slate mesas and dust. The full gun range: lanes, the aim lab, the course and the recoil lab.",
+            orbit: 1.0, angle_deg: 215.0, size: 0.28, color: 0x8A9088, color2: 0x5C625C,
+        ),
+        (
+            id: "ice_moon", name: "Ice moon",
+            blurb: "Kept for a future team map.",
+            orbit: 2.0, angle_deg: 95.0, size: 0.38, color: 0xDDE9F2, color2: 0x7CCBE6,
+        ),
+        (
+            id: "desert_moon", name: "Desert moon",
+            blurb: "Kept for a future team or free-for-all map.",
+            orbit: 2.0, angle_deg: 20.0, size: 0.42, color: 0xE0A660, color2: 0xB0623A,
+        ),
+    ],
+    modes: [
+        (
+            id: "tdm", name: "Team deathmatch", short: "TDM", mode: Tdm, variant: Standard, lobby: true,
+            blurb: "Two teams. First to the score limit, or most kills when the clock runs out.",
+        ),
+        (
+            id: "ffa", name: "Free-for-all", short: "FFA", mode: Ffa, variant: Standard, lobby: true,
+            blurb: "Everyone for themselves. Most kills wins.",
+        ),
+        (
+            id: "skyshot", name: "Skyshot", short: "SKYSHOT", mode: Tdm, variant: Skyshot, lobby: true,
+            blurb: "Low gravity, the Warden only, one shot kills. Opens as team deathmatch; free-for-all in the lobby.",
+        ),
+        (
+            id: "launchers", name: "Launchers", short: "LAUNCHERS", mode: Tdm, variant: Launchers, lobby: true,
+            blurb: "Grenade launchers only, no jetpack, faster on foot. Opens as team deathmatch.",
+        ),
+        (
+            id: "range", name: "Gun range", short: "RANGE", mode: Range, variant: Standard, lobby: false,
+            blurb: "Free practice with full rules. No lobby: you land at once, and friends can join.",
+        ),
+    ],
     maps: [
         (
-            id: "showhome",
-            title: "Showhome",
-            thumbnail: None,
-            modes: [tdm, ffa],
-            max_players: 10,
-            blurb: "The original Showhome: two show homes and a building site.",
+            id: "extraction", name: "Extraction", body: "planet", thumbnail: "ui/maps/extraction.jpg",
+            modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"),
+            blurb: "Rivers, woods and farms. The raid itself is not in yet: team deathmatch or free-for-all on it.",
         ),
         (
-            id: "showhome_v3",
-            title: "Showhome v3 Core",
-            thumbnail: None,
-            modes: [tdm, ffa],
-            max_players: 10,
-            blurb: "The rebuilt Showhome core: houses, gardens and the street.",
+            id: "wervik", name: "Wervik (test)", body: "planet", thumbnail: "ui/maps/wervik.jpg",
+            modes: ["tdm", "ffa"], max_players: 10, tag: Some("TEST"), requires: Some("maps/wervik"),
+            blurb: "A town: terraced houses, a corner shop and a market square.",
         ),
         (
-            id: "showhome_full",
-            title: "ShowhomeFull",
-            thumbnail: None,
-            modes: [tdm, ffa],
-            max_players: 10,
-            blurb: "Showhome v3 with its campus, basement parking and far field.",
+            id: "showhome", name: "Showhome", body: "ocean_moon", thumbnail: "ui/maps/showhome.jpg",
+            modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
+            blurb: "The original half-built suburb.",
         ),
         (
-            id: "extraction",
-            title: "EXTRACTION (WIP)",
-            thumbnail: None,
-            modes: [tdm, ffa],
-            max_players: 10,
-            blurb: "The whole extraction map, greybox pass.",
-            wip: true,
+            id: "showhome_v3", name: "Showhome v3", body: "ocean_moon", thumbnail: "ui/maps/showhome_v3.jpg",
+            modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
+            blurb: "The rebuilt suburb's core: new homes, gardens and the worksite.",
         ),
         (
-            id: "wervik_test",
-            title: "WERVIK (TEST)",
-            thumbnail: Some("maps/wervik/thumbnail.png"),
-            modes: [tdm, ffa],
-            max_players: 10,
-            blurb: "A made-up Flemish street block from the Wervik town kit: terraces, a market square, two open shops.",
-            wip: true,
+            id: "showhome_full", name: "Showhome v3 full", body: "ocean_moon", thumbnail: "ui/maps/showhome_full.jpg",
+            modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
+            blurb: "The whole rebuilt suburb, out to the fields.",
         ),
         (
-            id: "range",
-            title: "Gun range",
-            thumbnail: None,
-            modes: [range],
-            max_players: 10,
-            blurb: "Practice and targets.",
+            id: "range", name: "Gun range", body: "range_moon", thumbnail: "ui/maps/range.jpg",
+            modes: ["range"], max_players: 10,
+            blurb: "The Yard: eight lanes, the aim lab, the movement course and the recoil lab.",
         ),
     ],
 )

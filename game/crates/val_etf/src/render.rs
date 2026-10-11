@@ -127,7 +127,7 @@ pub fn vfov_of(projection: &Projection) -> f32 {
 
 /// UI-only camera for the menus.
 #[derive(Component)]
-struct MenuCamera;
+pub(crate) struct MenuCamera;
 
 /// The first-person camera.
 #[derive(Component)]

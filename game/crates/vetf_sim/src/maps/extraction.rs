@@ -20,7 +20,7 @@ use crate::build_mode::collision::{CollisionDocument, design_to_bevy};
 use crate::build_mode::{BuildError, Placements};
 use crate::level::{Level, SpawnPoint};
 use crate::maps::showhome_v3::{self, CorePreview, brush};
-use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Heightfield, Look, Plane, SKIN, TerrainRef};
+use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Heightfield, Look, Phys, Plane, SKIN, TerrainRef};
 use glam::Vec3;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -382,7 +382,15 @@ fn octagon(x: f32, z: f32, r: f32, y0: f32, y1: f32, kind: BrushKind, look: Look
     }
     planes.push(Plane { normal: Vec3::Y, dist: y1 });
     planes.push(Plane { normal: Vec3::NEG_Y, dist: -y0 });
-    Brush { planes, min: Vec3::new(x - r, y0, z - r), max: Vec3::new(x + r, y1, z + r), kind, look, ramp: None }
+    Brush {
+        planes,
+        min: Vec3::new(x - r, y0, z - r),
+        max: Vec3::new(x + r, y1, z + r),
+        kind,
+        look,
+        ramp: None,
+        phys: None,
+    }
 }
 
 /// Where a tree-local design point `(lx, ly)` lands in Bevy (x, z) for plant `p` (turned by its yaw about Bevy
@@ -408,20 +416,16 @@ pub fn trunk_brushes(v: &TreeVariant, p: &Plant) -> Vec<Brush> {
                 // the foot reaches into the ground, so slopes leave no gap under it
                 let y0 = if k == 0 { base - 0.4 } else { base + z0 * p.scale };
                 octagon(x, z, (r * p.scale).max(0.08), y0, base + z1 * p.scale, BrushKind::Solid, Look::Floor)
+                    .with_phys(Phys::WoodThick)
             })
             .collect();
     }
     if c.trunk_r > 0.0 {
         let r = (c.trunk_r * p.scale).max(0.08);
-        return vec![octagon(
-            p.pos[0],
-            -p.pos[1],
-            r,
-            base - 0.4,
-            base + c.trunk_h * p.scale,
-            BrushKind::Solid,
-            Look::Floor,
-        )];
+        return vec![
+            octagon(p.pos[0], -p.pos[1], r, base - 0.4, base + c.trunk_h * p.scale, BrushKind::Solid, Look::Floor)
+                .with_phys(Phys::WoodThick),
+        ];
     }
     Vec::new()
 }
@@ -436,7 +440,8 @@ fn plant_brushes(v: &TreeVariant, p: &Plant, world: &mut CollisionWorld) {
     let r = c.canopy_r * p.scale;
     let (lo, hi) = (base + c.canopy_z[0] * p.scale, base + c.canopy_z[1] * p.scale);
     if r > 0.05 && hi - lo > 0.05 {
-        world.push(octagon(x, z, r, lo, hi, BrushKind::BulletOnly, Look::Hedge));
+        let phys = Phys::from_id(&c.canopy_phys).unwrap_or(Phys::FoliageThin);
+        world.push(octagon(x, z, r, lo, hi, BrushKind::BulletOnly, Look::Hedge).with_phys(phys));
     }
 }
 

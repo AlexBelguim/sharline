@@ -224,6 +224,22 @@ pub fn range_targets() -> Vec<RangeTarget> {
     long.chain(lanes).collect()
 }
 
+/// The range's named areas for the minimap's labels (name, Bevy position): the Ready Room, the Range Deck and the
+/// Recoil Lab, the long field's 100 / 200 / 300 m lines, the Aim Lab and the movement course.
+pub fn range_areas() -> Vec<(&'static str, Vec3)> {
+    let c = |r: Rect| design((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0, 0.0);
+    vec![
+        ("READY ROOM", c(READY_ROOM)),
+        ("RANGE DECK", c(DECK)),
+        ("RECOIL LAB", c(RECOIL_LAB)),
+        ("100 M", design(0.0, 100.0, 0.0)),
+        ("200 M", design(0.0, 200.0, 0.0)),
+        ("300 M", design(0.0, 300.0, 0.0)),
+        ("AIM LAB", c(AIM_HALL)),
+        ("MOVEMENT COURSE", design(62.0, -16.0, 0.0)),
+    ]
+}
+
 /// Rect of `w` x `d` centred on (x, y).
 fn centred(x: f32, y: f32, w: f32, d: f32) -> Rect {
     Rect::new(x - w / 2.0, y - d / 2.0, x + w / 2.0, y + d / 2.0)

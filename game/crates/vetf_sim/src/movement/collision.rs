@@ -10,6 +10,7 @@
 
 use super::broadphase::BrushGrid;
 pub use super::terrain::{Heightfield, TerrainRef};
+pub use crate::penetration::Phys;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -79,6 +80,10 @@ pub struct Brush {
     pub look: Look,
     /// For ramps: the horizontal direction the top surface rises toward.
     pub ramp: Option<Vec3>,
+    /// What it is made of (bullet penetration): an authored volume's `phys`; `None` falls back to its look
+    /// ([`Phys::for_look`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phys: Option<Phys>,
 }
 
 impl Brush {
@@ -92,12 +97,54 @@ impl Brush {
             Plane { normal: Vec3::NEG_Z, dist: -min.z },
         ];
         let look = if kind == BrushKind::PlayerClip { Look::Invisible } else { Look::default() };
-        Self { planes, min, max, kind, look, ramp: None }
+        Self { planes, min, max, kind, look, ramp: None, phys: None }
     }
 
     pub fn with_look(mut self, look: Look) -> Self {
         self.look = look;
         self
+    }
+
+    pub fn with_phys(mut self, phys: Phys) -> Self {
+        self.phys = Some(phys);
+        self
+    }
+
+    /// Its physical material: the authored one, else what its look says.
+    pub fn material(&self) -> Phys {
+        self.phys.unwrap_or_else(|| Phys::for_look(self.look))
+    }
+
+    /// Where a ray from `origin` along `dir` (unit) is inside this brush: the distances where it enters and leaves
+    /// (negative when behind `origin`) and the normals of the faces it enters and leaves through. `None` if it misses.
+    pub fn ray_span(&self, origin: Vec3, dir: Vec3) -> Option<(f32, f32, Vec3, Vec3)> {
+        let (mut t0, mut t1) = (f32::NEG_INFINITY, f32::INFINITY);
+        let (mut n0, mut n1) = (Vec3::ZERO, Vec3::ZERO);
+        for p in &self.planes {
+            let denom = p.normal.dot(dir);
+            // Inside a plane: dot(normal, x) <= dist, so along the ray t * denom <= gap.
+            let gap = p.dist - p.normal.dot(origin);
+            if denom.abs() < 1e-9 {
+                if gap < 0.0 {
+                    return None;
+                }
+                continue;
+            }
+            let t = gap / denom;
+            if denom < 0.0 {
+                if t > t0 {
+                    t0 = t;
+                    n0 = p.normal;
+                }
+            } else if t < t1 {
+                t1 = t;
+                n1 = p.normal;
+            }
+            if t0 > t1 {
+                return None;
+            }
+        }
+        (t0.is_finite() && t1.is_finite()).then_some((t0, t1, n0, n1))
     }
 
     /// A ramp inside the box `min..max` that rises from `y = min.y` at the `low` edge to `max.y` at the
@@ -163,6 +210,17 @@ impl Trace {
     pub fn hit(&self) -> bool {
         self.fraction < 1.0
     }
+}
+
+/// One bullet-blocking volume a ray passes through ([`CollisionWorld::bullet_spans`]): where it enters and leaves
+/// (distances along the ray), the faces there, and what it is made of.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub enter: f32,
+    pub exit: f32,
+    pub enter_normal: Vec3,
+    pub exit_normal: Vec3,
+    pub phys: Phys,
 }
 
 /// The brushes of a map that move (its doors, `crate::interact`): few, checked by every trace next to the static ones,
@@ -252,6 +310,71 @@ impl CollisionWorld {
     pub fn line_of_sight(&self, a: Vec3, b: Vec3) -> bool {
         let t = self.trace_filtered(a, b, Vec3::ZERO, Brush::blocks_bullets);
         !t.hit() || t.fraction >= 0.999
+    }
+
+    /// Every bullet-blocking volume a ray from `origin` along `dir` (unit) passes through within `max`, sorted by
+    /// where it enters (bullet penetration, [`crate::penetration`]), and where the ray meets the terrain if it does
+    /// within `max` (the spans end there). A volume the ray starts inside is skipped, as [`Self::raycast`] skips it.
+    /// A span reaching past the end is cut there. `stops` names the materials no bullet passes: nothing past the
+    /// first of them is gathered.
+    pub fn bullet_spans(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max: f32,
+        stops: impl Fn(Phys) -> bool,
+    ) -> (Vec<Span>, Option<(f32, Vec3)>) {
+        let mut limit = max;
+        let mut ground = None;
+        if let Some(t) = &self.terrain {
+            let end = origin + dir * max;
+            let mut best = Trace { fraction: 1.0, end, normal: Vec3::ZERO, start_solid: false, walkable: true };
+            t.clip_trace(origin, end, Vec3::ZERO, &mut best);
+            if best.fraction < 1.0 {
+                limit = best.fraction * max;
+                ground = Some((limit, best.normal));
+            }
+        }
+        // (span, brush order for ties); `bound`: nothing entering past it can matter (the first stopper, the ground).
+        struct Found {
+            spans: Vec<(Span, usize)>,
+            bound: f32,
+        }
+        let mut found = Found { spans: Vec::new(), bound: limit };
+        let test = |i: usize, b: &Brush, found: &mut Found| {
+            if !b.blocks_bullets() {
+                return;
+            }
+            let Some((enter, exit, enter_normal, exit_normal)) = b.ray_span(origin, dir) else { return };
+            if enter < 0.0 || enter > found.bound || exit <= enter {
+                return;
+            }
+            let phys = b.material();
+            if stops(phys) {
+                found.bound = found.bound.min(enter);
+            }
+            found.spans.push((Span { enter, exit: exit.min(limit), enter_normal, exit_normal, phys }, i));
+        };
+        let end = origin + dir * limit;
+        match self.grid(Vec3::ZERO) {
+            Some(grid) => grid.visit(
+                origin,
+                end,
+                &mut found,
+                |f| if limit > 0.0 { f.bound / limit } else { 0.0 },
+                |i, found| test(i, &self.brushes[i], found),
+            ),
+            None => self.brushes.iter().enumerate().for_each(|(i, b)| test(i, b, &mut found)),
+        }
+        if let Ok(movers) = self.movers.0.read() {
+            let n = self.brushes.len();
+            movers.iter().enumerate().for_each(|(k, b)| test(n + k, b, &mut found));
+        }
+        let bound = found.bound;
+        let mut spans: Vec<(Span, usize)> =
+            found.spans.into_iter().filter(|(s, _)| s.enter <= bound && s.enter < limit).collect();
+        spans.sort_by(|a, b| a.0.enter.total_cmp(&b.0.enter).then(a.1.cmp(&b.1)));
+        (spans.into_iter().map(|(s, _)| s).collect(), ground)
     }
 
     /// Whether `p` lies strictly inside the AABB of a brush `keep` accepts. Uses the grid on large maps (the

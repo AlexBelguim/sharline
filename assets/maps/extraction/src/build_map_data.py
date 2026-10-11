@@ -26,6 +26,7 @@ from scipy.spatial import ConvexHull, cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plant  # noqa: E402  (the water treatment plant: procedural architecture, phase B)
+import container_park  # noqa: E402  (the container park: procedural architecture, phase B)
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
 
@@ -88,26 +89,50 @@ MATERIALS = {
     "Lawn": ((0.80, 0.90, 0.62), "grass_lawn", 2.0, 0.92, 0.0, "grass"),
     "Hedge": ((0.16, 0.26, 0.12), None, 1.0, 0.9, 0.0, "foliage_dense"),
     "Clad": ((0.60, 0.62, 0.50), "greybox_grid", 4.0, 0.85, 0.0, "cladding"),
-    # the water treatment plant (plant.py): Showhome v2/v3 texture families, tinted
-    "PConcrete": ((1.25, 1.3, 1.34), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    # the water treatment plant (plant.py): Showhome v2/v3 texture families and the plant's own (paint_plant.py).
+    # Colour factors stay at or below 1: glTF clamps them, so a brighter tint is baked into the texture instead.
+    "PConcrete": ((1.0, 1.0, 1.0), "plant_concrete", 2.0, 0.85, 0.0, "concrete"),
     "PConcreteDark": ((0.85, 0.88, 0.9), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
-    "PConcreteStain": ((1.08, 1.1, 1.06), "printed_concrete_weathered", 2.56, 0.85, 0.0, "concrete"),
+    "PConcreteStain": ((1.0, 1.0, 1.0), "plant_concrete_stain", 2.56, 0.85, 0.0, "concrete"),
     "PSlab": ((1.0, 1.0, 1.0), "foundation_slab", 2.4, 0.85, 0.0, "concrete"),
     "PBrick": ((1.0, 1.0, 1.0), "brick_red", 1.2, 0.85, 0.0, "brick"),
-    "PSteel": ((2.6, 2.6, 2.6), "metal_scaffold_tube", 1.0, 0.5, 0.6, "metal_heavy"),
+    "PSteel": ((1.0, 1.0, 1.0), "steel_painted", 1.0, 0.6, 0.3, "metal_heavy"),
     "PYellow": ((1.0, 1.0, 1.0), "metal_painted_yellow", 2.0, 0.55, 0.0, "metal_heavy"),
-    "PPanel": ((1.02, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
+    "PPanel": ((1.0, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
     "PPanelBlue": ((0.42, 0.55, 0.66), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
     "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
-    "PSheet": ((0.95, 1.0, 1.05), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
+    "PSheet": ((0.95, 0.97, 1.0), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
     "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
-    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
-    "PEgg": ((0.80, 0.82, 0.86), None, 1.0, 0.25, 0.9, "metal_heavy"),
-    "PAlgae": ((0.10, 0.17, 0.09), None, 1.0, 0.08, 0.0, "water"),
+    "PTile": ((0.5, 0.5, 0.48), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PEgg": ((1.0, 1.0, 1.0), "egg_plates", 1.0, 0.38, 0.55, "metal_heavy"),
+    "PAlgae": ((1.0, 1.0, 1.0), "water_scum", 8.0, 0.1, 0.0, "water"),
     "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
     "PWoodDesk": ((0.45, 0.33, 0.22), "greybox_grid", 4.0, 0.8, 0.0, "wood_thick"),
     "PPlastic": ((0.86, 0.86, 0.84), None, 1.0, 0.6, 0.0, "plastic"),
     "PSandbag": ((0.62, 0.55, 0.40), None, 1.0, 0.95, 0.0, "sand"),
+    # its art pass
+    "PGalv": ((1.0, 1.0, 1.0), "metal_scaffold_tube", 1.0, 0.45, 0.6, "metal_heavy"),
+    "PGrating": ((1.0, 1.0, 1.0), "steel_grating", 0.5, 0.55, 0.5, "metal_heavy"),
+    "PYard": ((1.0, 1.0, 1.0), "concrete_yard", 4.0, 0.85, 0.0, "concrete"),
+    "PAsphalt": ((1.0, 1.0, 1.0), "asphalt_aged", 4.0, 0.85, 0.0, "asphalt"),
+    "PGravel": ((1.0, 1.0, 1.0), "gravel", 2.0, 0.9, 0.0, "gravel"),
+    "PBoard": ((1.0, 1.0, 1.0), "wood_boards_stained", 1.2, 0.85, 0.0, "wood_thin"),
+    "PRoofSheet": ((0.48, 0.5, 0.53), "metal_corrugated_site", 2.0, 0.6, 0.3, "sheet_metal"),
+    "PWinFrame": ((0.20, 0.21, 0.22), None, 1.0, 0.5, 0.5, "metal_heavy"),
+    "PCeiling": ((1.0, 1.0, 1.0), "ceiling_tiles", 2.4, 0.9, 0.0, "drywall"),
+    "PConsole": ((1.0, 1.0, 1.0), "console_paint", 1.0, 0.55, 0.1, "metal_heavy"),
+    "PMimic": ((1.0, 1.0, 1.0), "mimic_panel", 1.0, 0.5, 0.0, "metal_heavy"),
+    "PSign": ((1.0, 1.0, 1.0), "plant_signs", 1.0, 0.5, 0.2, "sheet_metal"),
+    "PPalette": ((1.0, 1.0, 1.0), "plant_palette", 1.0, 0.6, 0.0, "plastic"),
+    "PScreen": ((0.03, 0.05, 0.05), None, 1.0, 0.15, 0.0, "glass"),
+    "PDecal": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.9, 0.0, "concrete"),
+    "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
+    "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
+    "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
+    # the container park (container_park.py)
+    "PMesh": ((1.0, 1.0, 1.0), "weld_mesh", 1.0, 0.5, 0.5, "metal_heavy"),
+    "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
+    "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
 
 
@@ -805,6 +830,8 @@ def pois():
         poi = poi_of(cx, cy)
         if poi == "PLANT":
             continue                                  # plant.py builds the water treatment plant
+        if poi == "CONTAINER" or container_park.owns(cx, cy):
+            continue                                  # container_park.py builds the recycling park and its gate
         st = s["style"]
         name = f"{(poi or 'field').lower()}_{st}_{k}"
         key = tuple(round(v, 0) for v in s.get("rect", (0, 0, 0, 0)))
@@ -856,6 +883,7 @@ def pois():
         n += 1
     REPORT["poi_structures"] = n
     plant.build(sys.modules[__name__])
+    container_park.build(sys.modules[__name__])
     poi_extras()
 
 
@@ -929,8 +957,6 @@ def poi_extras():
     pois_ = {p["id"]: p for p in L["pois"]}
     # perimeter fences with their gates
     plant = pois_["PLANT"]["poly"]
-    cp = rect_poly(pois_["CONTAINER"]["rect"])
-    fence("container_fence", cp, 2.0, gaps=[((857.0, 586.0), 10.0)])
     st = rect_poly(pois_["STORAGE"]["rect"])
     fence("storage_fence", st, 2.4, gaps=[((1145.0, 762.0), 9.0), ((1077.0, 880.0), 7.0)])
     sb = rect_poly(pois_["SUBSTATION"]["rect"])
@@ -1122,6 +1148,7 @@ def hedgerows():
             m = max(1, int(L_ / 45))
             for g in range(m):
                 gaps.append((L_ * (g + 0.5) / m + rng.uniform(-6, 6), 3.5))
+        gaps += container_park.hedge_gaps(a, d, L_)          # the park's gates through a hedge on its fence line
         HEDGE_GAPS.append((a, d, L_, gaps))
         # the hedge minus its gaps, in pieces of at most 8 m
         spans = [(0.0, L_)]
@@ -1554,13 +1581,27 @@ def placements():
                      f'mode: "all", locked: true),')
     # the water treatment plant's loot (L3 site): catalog containers placed as props, and the loot spots
     spots, props = plant.loot()
-    lines += ["    ],", "    // The water treatment plant's catalog containers (plant.py; sites/treatment_plant/PLAN.md).",
+    cp_spots, cp_props = container_park.loot()
+    spots += cp_spots
+    containers = len(props) + len(cp_props)
+    props = props + cp_props + plant.dressing() + container_park.dressing()
+    lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
         x, y, z = pr["position"]
+        extra = ""
+        if pr.get("tilt_deg"):
+            extra += f'tilt_deg: Some(({pr["tilt_deg"][0]:.1f}, {pr["tilt_deg"][1]:.1f})), '
+        if pr.get("scale", 1.0) != 1.0:
+            extra += f'scale: {pr["scale"]:.3f}, '
         lines.append(f'        (id: "{pr["id"]}", prop_id: "{pr["prop_id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), '
-                     f'yaw_deg: {pr["yaw_deg"]:.1f}, lootable: true, locked: {str(pr["locked"]).lower()}, '
-                     f'mode: "extraction"),')
+                     f'yaw_deg: {pr["yaw_deg"]:.1f}, {extra}lootable: {str(pr.get("lootable", True)).lower()}, '
+                     f'locked: {str(pr.get("locked", False)).lower()}, mode: "extraction"),')
+    # the same props for the review renders (blender_build.py places them with the Showhome v3 props)
+    with open(os.path.join(WORK, "map_props.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dict(instances=[dict(id=pr["id"], prop_id=pr["prop_id"], position=pr["position"],
+                                       yaw_deg=pr["yaw_deg"], tilt_deg=pr.get("tilt_deg"), scale=pr.get("scale", 1.0))
+                                  for pr in props]), f, indent=0)
     lines += ["    ],", "    // Its loot spots; a spot without a container waits for a prop not in the catalog yet (PLAN.md).",
               "    loot_spots: ["]
     for sp in spots:
@@ -1569,7 +1610,10 @@ def placements():
         lines.append(f'        (id: "{sp["id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), loot_table: "{sp["loot_table"]}", '
                      f'tier: Some("{sp["tier"]}"), container_id: {cont}, locked: {str(sp["locked"]).lower()}, '
                      f'mode: "extraction"),')
-    REPORT["plant_loot"] = dict(spots=len(spots), containers=len(props))
+    REPORT["plant_loot"] = dict(spots=len(spots) - len(cp_spots), containers=containers - len(cp_props),
+                                dressing=len(plant.dressing()))
+    REPORT["container_park_loot"] = dict(spots=len(cp_spots), containers=len(cp_props),
+                                         dressing=len(container_park.dressing()))
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

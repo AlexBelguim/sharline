@@ -1,0 +1,23 @@
+{
+  "id": "camp_sofa_wrecked",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/camp_sofa_wrecked/camp_sofa_wrecked.glb",
+  "lod1": "props/camp/camp_sofa_wrecked/camp_sofa_wrecked_lod1.glb",
+  "collision": "props/camp/camp_sofa_wrecked/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wrecked sofa on pallets",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.2414581775665283,
+    1.2000000476837158,
+    1.0273736715316772
+  ],
+  "triangles": 2400,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

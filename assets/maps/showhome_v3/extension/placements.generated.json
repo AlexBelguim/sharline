@@ -8080,29 +8080,44 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_base_18",
-      "prop_id": "kitchen_base",
+      "id": "ext_kitchen_base_1door_0",
+      "prop_id": "kitchen_base_1door",
       "position": [
-        343.35,
-        701.53,
-        0
+        349.55,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
-      "lootable": true,
+      "lootable": false,
       "locked": false,
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_base_19",
-      "prop_id": "kitchen_base",
+      "id": "ext_kitchen_base_narrow_0",
+      "prop_id": "kitchen_base_narrow",
       "position": [
-        344.25,
-        701.53,
-        0
+        349.55,
+        701.1,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_1",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        349.55,
+        700.65,
+        0.03
+      ],
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8113,11 +8128,11 @@
       "id": "ext_kitchen_drawer_0",
       "prop_id": "kitchen_drawer",
       "position": [
-        345.0,
-        701.53,
-        0
+        349.55,
+        700.05,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": true,
@@ -8125,314 +8140,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_base_20",
-      "prop_id": "kitchen_base",
+      "id": "ext_kitchen_hob_0",
+      "prop_id": "kitchen_hob",
       "position": [
-        345.75,
-        701.53,
-        0
+        349.55,
+        699.45,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_wall_0",
-      "prop_id": "kitchen_wall",
-      "position": [
-        343.35,
-        701.66,
-        1.55
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_wall_1",
-      "prop_id": "kitchen_wall",
-      "position": [
-        344.25,
-        701.66,
-        1.55
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_wall_2",
-      "prop_id": "kitchen_wall",
-      "position": [
-        345.75,
-        701.66,
-        1.55
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_dining_table_9",
-      "prop_id": "dining_table",
-      "position": [
-        347.0,
-        697.4,
-        0
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_bookcase_3",
-      "prop_id": "bookcase",
-      "position": [
-        339.05,
-        701.72,
-        0
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_dresser_0",
-      "prop_id": "dresser",
-      "position": [
-        339.05,
-        692.45,
-        0
-      ],
-      "yaw_deg": 180,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_sofa_9",
-      "prop_id": "sofa",
-      "position": [
-        341.6,
-        695.6,
-        0
-      ],
-      "yaw_deg": 90,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_armchair_0",
-      "prop_id": "armchair",
-      "position": [
-        340.4,
-        698.1,
-        0
-      ],
-      "yaw_deg": 135,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_bed_9",
-      "prop_id": "bed",
-      "position": [
-        339.21,
-        697.2,
-        3.2
-      ],
-      "yaw_deg": 90,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_nightstand_0",
-      "prop_id": "nightstand",
-      "position": [
-        338.4,
-        695.75,
-        3.2
-      ],
-      "yaw_deg": 90,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_nightstand_1",
-      "prop_id": "nightstand",
-      "position": [
-        338.4,
-        698.65,
-        3.2
-      ],
-      "yaw_deg": 90,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_wardrobe_3",
-      "prop_id": "wardrobe",
-      "position": [
-        343.5,
-        696.2,
-        3.2
-      ],
-      "yaw_deg": 270,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_bed_10",
-      "prop_id": "bed",
-      "position": [
-        348.79,
-        697.2,
-        3.2
-      ],
-      "yaw_deg": 270,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_dresser_1",
-      "prop_id": "dresser",
-      "position": [
-        346.6,
-        701.5,
-        3.2
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_box_medium_open_9",
-      "prop_id": "box_medium_open",
-      "position": [
-        342.8,
-        693.6,
-        0
-      ],
-      "yaw_deg": 20,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_box_small_0",
-      "prop_id": "box_small",
-      "position": [
-        343.2,
-        692.9,
-        0
-      ],
-      "yaw_deg": 345,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_backpack_3",
-      "prop_id": "backpack",
-      "position": [
-        339.4,
-        697.8,
-        0
-      ],
-      "yaw_deg": 70,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_duffel_bag_0",
-      "prop_id": "duffel_bag",
-      "position": [
-        339.6,
-        697.4,
-        3.96
-      ],
-      "yaw_deg": 10,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_21",
-      "prop_id": "kitchen_base",
-      "position": [
-        370.65,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_22",
-      "prop_id": "kitchen_base",
-      "position": [
-        369.75,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8443,26 +8158,11 @@
       "id": "ext_kitchen_drawer_1",
       "prop_id": "kitchen_drawer",
       "position": [
-        369.0,
-        701.53,
-        0
+        349.55,
+        698.85,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_23",
-      "prop_id": "kitchen_base",
-      "position": [
-        368.25,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8470,14 +8170,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_wall_3",
-      "prop_id": "kitchen_wall",
+      "id": "ext_kitchen_base_1door_2",
+      "prop_id": "kitchen_base_1door",
       "position": [
-        370.65,
-        701.66,
-        1.55
+        349.55,
+        698.25,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8485,29 +8185,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_wall_4",
-      "prop_id": "kitchen_wall",
+      "id": "ext_fridge_freezer_0",
+      "prop_id": "fridge_freezer",
       "position": [
-        369.75,
-        701.66,
-        1.55
+        349.55,
+        697.65,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_wall_5",
-      "prop_id": "kitchen_wall",
-      "position": [
-        368.25,
-        701.66,
-        1.55
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8515,14 +8200,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dining_table_10",
-      "prop_id": "dining_table",
+      "id": "ext_kitchen_wall_1door_0",
+      "prop_id": "kitchen_wall_1door",
       "position": [
-        367.0,
-        697.4,
-        0
+        349.85,
+        701.55,
+        1.48
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8530,14 +8215,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_bookcase_4",
-      "prop_id": "bookcase",
+      "id": "ext_kitchen_wall_narrow_0",
+      "prop_id": "kitchen_wall_narrow",
       "position": [
-        374.95,
-        701.72,
-        0
+        349.85,
+        701.1,
+        1.48
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8545,29 +8230,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dresser_2",
-      "prop_id": "dresser",
+      "id": "ext_kitchen_wall_1door_1",
+      "prop_id": "kitchen_wall_1door",
       "position": [
-        374.95,
-        692.45,
-        0
+        349.85,
+        700.65,
+        1.48
       ],
-      "yaw_deg": 180,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_sofa_10",
-      "prop_id": "sofa",
-      "position": [
-        372.4,
-        695.6,
-        0
-      ],
-      "yaw_deg": 270,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8575,14 +8245,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_armchair_1",
-      "prop_id": "armchair",
+      "id": "ext_kitchen_wall_1door_2",
+      "prop_id": "kitchen_wall_1door",
       "position": [
-        373.6,
-        698.1,
-        0
+        349.85,
+        700.05,
+        1.48
       ],
-      "yaw_deg": 225,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8590,14 +8260,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_bed_11",
-      "prop_id": "bed",
+      "id": "ext_extractor_hood_0",
+      "prop_id": "extractor_hood",
       "position": [
-        374.79,
-        697.2,
-        3.2
+        349.85,
+        699.45,
+        1.58
       ],
-      "yaw_deg": 270,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8605,29 +8275,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_nightstand_2",
-      "prop_id": "nightstand",
+      "id": "ext_kitchen_wall_1door_3",
+      "prop_id": "kitchen_wall_1door",
       "position": [
-        375.6,
-        695.75,
-        3.2
+        349.85,
+        698.85,
+        1.48
       ],
-      "yaw_deg": 270,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_nightstand_3",
-      "prop_id": "nightstand",
-      "position": [
-        375.6,
-        698.65,
-        3.2
-      ],
-      "yaw_deg": 270,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8635,29 +8290,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_wardrobe_4",
-      "prop_id": "wardrobe",
+      "id": "ext_kitchen_wall_1door_4",
+      "prop_id": "kitchen_wall_1door",
       "position": [
-        370.5,
-        696.2,
-        3.2
+        349.85,
+        698.25,
+        1.48
       ],
-      "yaw_deg": 90,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_bed_12",
-      "prop_id": "bed",
-      "position": [
-        365.21,
-        697.2,
-        3.2
-      ],
-      "yaw_deg": 90,
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8665,29 +8305,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dresser_3",
-      "prop_id": "dresser",
+      "id": "ext_kitchen_base_1door_3",
+      "prop_id": "kitchen_base_1door",
       "position": [
-        367.4,
-        701.5,
-        3.2
+        348.9,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_box_stack_3",
-      "prop_id": "box_stack",
-      "position": [
-        374.7,
-        695.9,
-        0
-      ],
-      "yaw_deg": 352,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8695,59 +8320,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_medium_open_10",
-      "prop_id": "box_medium_open",
+      "id": "ext_dishwasher_0",
+      "prop_id": "dishwasher",
       "position": [
-        367.6,
-        699.4,
-        0
+        348.3,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 30,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": false,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_duffel_bag_1",
-      "prop_id": "duffel_bag",
-      "position": [
-        365.8,
-        694.4,
-        3.2
-      ],
-      "yaw_deg": 320,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_24",
-      "prop_id": "kitchen_base",
-      "position": [
-        395.35,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_25",
-      "prop_id": "kitchen_base",
-      "position": [
-        396.25,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8758,26 +8338,11 @@
       "id": "ext_kitchen_drawer_2",
       "prop_id": "kitchen_drawer",
       "position": [
-        397.0,
-        701.53,
-        0
+        347.7,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_base_26",
-      "prop_id": "kitchen_base",
-      "position": [
-        397.75,
-        701.53,
-        0
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8785,14 +8350,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_wall_6",
-      "prop_id": "kitchen_wall",
+      "id": "ext_kitchen_sink_single_0",
+      "prop_id": "kitchen_sink_single",
       "position": [
-        395.35,
-        701.66,
-        1.55
+        347.1,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8800,29 +8365,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_kitchen_wall_7",
-      "prop_id": "kitchen_wall",
+      "id": "ext_kitchen_base_1door_4",
+      "prop_id": "kitchen_base_1door",
       "position": [
-        396.25,
-        701.66,
-        1.55
+        346.5,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_kitchen_wall_8",
-      "prop_id": "kitchen_wall",
-      "position": [
-        397.75,
-        701.66,
-        1.55
-      ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8830,14 +8380,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dining_table_11",
-      "prop_id": "dining_table",
+      "id": "ext_kitchen_drawer_3",
+      "prop_id": "kitchen_drawer",
       "position": [
-        399.0,
-        697.4,
-        0
+        345.9,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8845,14 +8395,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_bookcase_5",
-      "prop_id": "bookcase",
+      "id": "ext_worktop_end_0",
+      "prop_id": "worktop_end",
       "position": [
-        391.05,
-        701.72,
-        0
+        345.591,
+        701.55,
+        0.03
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8860,29 +8410,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dresser_4",
-      "prop_id": "dresser",
-      "position": [
-        391.05,
-        692.45,
-        0
-      ],
-      "yaw_deg": 180,
-      "scale": 1,
-      "color_variant": null,
-      "lootable": true,
-      "locked": false,
-      "mode": "extraction"
-    },
-    {
-      "id": "ext_sofa_11",
+      "id": "ext_sofa_9",
       "prop_id": "sofa",
       "position": [
-        393.6,
-        695.6,
-        0
+        342.45,
+        693.6,
+        0.03
       ],
-      "yaw_deg": 90,
+      "yaw_deg": 180.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8890,14 +8425,59 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_armchair_2",
+      "id": "ext_tv_unit_0",
+      "prop_id": "tv_unit",
+      "position": [
+        342.45,
+        696.9,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_coffee_table_0",
+      "prop_id": "coffee_table",
+      "position": [
+        342.45,
+        695.25,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bookcase_3",
+      "prop_id": "bookcase",
+      "position": [
+        346.4,
+        695.75,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_armchair_0",
       "prop_id": "armchair",
       "position": [
-        392.4,
-        698.1,
-        0
+        339.25,
+        693.55,
+        0.03
       ],
-      "yaw_deg": 135,
+      "yaw_deg": 135.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8905,14 +8485,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_bed_13",
-      "prop_id": "bed",
+      "id": "ext_armchair_1",
+      "prop_id": "armchair",
       "position": [
-        391.21,
-        697.2,
-        3.2
+        345.5,
+        694.25,
+        0.03
       ],
-      "yaw_deg": 90,
+      "yaw_deg": 225.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8920,14 +8500,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_nightstand_4",
-      "prop_id": "nightstand",
+      "id": "ext_chest_of_drawers_0",
+      "prop_id": "chest_of_drawers",
       "position": [
-        390.4,
-        695.75,
-        3.2
+        338.47,
+        692.7,
+        0.03
       ],
-      "yaw_deg": 90,
+      "yaw_deg": 90.0,
       "scale": 1,
       "color_variant": null,
       "lootable": true,
@@ -8935,14 +8515,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_nightstand_5",
-      "prop_id": "nightstand",
+      "id": "ext_dining_table_9",
+      "prop_id": "dining_table",
       "position": [
-        390.4,
-        698.65,
-        3.2
+        343.15,
+        699.55,
+        0.03
       ],
-      "yaw_deg": 90,
+      "yaw_deg": 90.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8950,14 +8530,134 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_wardrobe_5",
+      "id": "ext_dining_chair_0",
+      "prop_id": "dining_chair",
+      "position": [
+        343.15,
+        700.3,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_1",
+      "prop_id": "dining_chair",
+      "position": [
+        343.15,
+        698.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_2",
+      "prop_id": "dining_chair",
+      "position": [
+        342.0,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_3",
+      "prop_id": "dining_chair",
+      "position": [
+        344.3,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_island_0",
+      "prop_id": "kitchen_island",
+      "position": [
+        347.05,
+        699.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_9",
+      "prop_id": "bed",
+      "position": [
+        345.5,
+        695.15,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_0",
+      "prop_id": "nightstand",
+      "position": [
+        346.35,
+        696.3,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_1",
+      "prop_id": "nightstand",
+      "position": [
+        346.35,
+        694.0,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_3",
       "prop_id": "wardrobe",
       "position": [
-        395.5,
-        696.2,
+        342.45,
+        697.17,
         3.2
       ],
-      "yaw_deg": 270,
+      "yaw_deg": 0.0,
       "scale": 1,
       "color_variant": null,
       "lootable": true,
@@ -8965,14 +8665,14 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_bed_14",
-      "prop_id": "bed",
+      "id": "ext_dresser_0",
+      "prop_id": "dresser",
       "position": [
-        400.79,
-        697.2,
+        339.0,
+        692.55,
         3.2
       ],
-      "yaw_deg": 270,
+      "yaw_deg": 180.0,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -8980,14 +8680,29 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_dresser_5",
-      "prop_id": "dresser",
+      "id": "ext_bed_10",
+      "prop_id": "bed",
       "position": [
-        398.6,
-        701.5,
+        339.45,
+        700.0,
         3.2
       ],
-      "yaw_deg": 0,
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_4",
+      "prop_id": "wardrobe",
+      "position": [
+        343.6,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 270.0,
       "scale": 1,
       "color_variant": null,
       "lootable": true,
@@ -8995,14 +8710,134 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_medium_0",
-      "prop_id": "box_medium",
+      "id": "ext_bed_11",
+      "prop_id": "bed",
       "position": [
-        394.7,
-        693.4,
-        0
+        348.75,
+        700.55,
+        3.2
       ],
-      "yaw_deg": 5,
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dresser_1",
+      "prop_id": "dresser",
+      "position": [
+        344.35,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_medium_open_9",
+      "prop_id": "box_medium_open",
+      "position": [
+        344.953,
+        692.47,
+        0.03
+      ],
+      "yaw_deg": 192.406,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_large_0",
+      "prop_id": "box_large",
+      "position": [
+        338.943,
+        696.609,
+        0.03
+      ],
+      "yaw_deg": 14.417,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_small_0",
+      "prop_id": "box_small",
+      "position": [
+        339.763,
+        700.996,
+        0.03
+      ],
+      "yaw_deg": 10.755,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_holdall_0",
+      "prop_id": "holdall",
+      "position": [
+        346.953,
+        695.744,
+        0.03
+      ],
+      "yaw_deg": 353.237,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_suitcase_open_0",
+      "prop_id": "suitcase_open",
+      "position": [
+        339.905,
+        696.12,
+        3.2
+      ],
+      "yaw_deg": 112.081,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_laundry_basket_0",
+      "prop_id": "laundry_basket",
+      "position": [
+        342.316,
+        692.547,
+        3.2
+      ],
+      "yaw_deg": 170.187,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_mattress_0",
+      "prop_id": "mattress",
+      "position": [
+        342.52,
+        694.821,
+        3.2
+      ],
+      "yaw_deg": 341.08,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -9013,11 +8848,821 @@
       "id": "ext_box_small_1",
       "prop_id": "box_small",
       "position": [
-        395.0,
-        694.0,
-        0
+        346.903,
+        698.659,
+        3.2
       ],
-      "yaw_deg": 30,
+      "yaw_deg": 5.971,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_backpack_3",
+      "prop_id": "backpack",
+      "position": [
+        346.064,
+        699.487,
+        3.2
+      ],
+      "yaw_deg": 36.317,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_large_1",
+      "prop_id": "box_large",
+      "position": [
+        344.976,
+        699.446,
+        3.2
+      ],
+      "yaw_deg": 254.908,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_slate_0",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        364.45,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_narrow_slate_0",
+      "prop_id": "kitchen_base_narrow_slate",
+      "position": [
+        364.45,
+        701.1,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_slate_1",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        364.45,
+        700.65,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_slate_0",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        364.45,
+        700.05,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_hob_slate_0",
+      "prop_id": "kitchen_hob_slate",
+      "position": [
+        364.45,
+        699.45,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_slate_1",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        364.45,
+        698.85,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_slate_2",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        364.45,
+        698.25,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_fridge_freezer_slate_0",
+      "prop_id": "fridge_freezer_slate",
+      "position": [
+        364.45,
+        697.65,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_slate_0",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        364.15,
+        701.55,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_narrow_slate_0",
+      "prop_id": "kitchen_wall_narrow_slate",
+      "position": [
+        364.15,
+        701.1,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_slate_1",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        364.15,
+        700.65,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_slate_2",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        364.15,
+        700.05,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_extractor_hood_slate_0",
+      "prop_id": "extractor_hood_slate",
+      "position": [
+        364.15,
+        699.45,
+        1.58
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_slate_3",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        364.15,
+        698.85,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_slate_4",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        364.15,
+        698.25,
+        1.48
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_slate_3",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        365.1,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dishwasher_slate_0",
+      "prop_id": "dishwasher_slate",
+      "position": [
+        365.7,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_slate_2",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        366.3,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_sink_single_slate_0",
+      "prop_id": "kitchen_sink_single_slate",
+      "position": [
+        366.9,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_slate_4",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        367.5,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_slate_3",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        368.1,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_worktop_end_slate_0",
+      "prop_id": "worktop_end_slate",
+      "position": [
+        368.409,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sofa_10",
+      "prop_id": "sofa",
+      "position": [
+        371.55,
+        693.6,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_tv_unit_1",
+      "prop_id": "tv_unit",
+      "position": [
+        371.55,
+        696.9,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_coffee_table_1",
+      "prop_id": "coffee_table",
+      "position": [
+        371.55,
+        695.25,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bookcase_4",
+      "prop_id": "bookcase",
+      "position": [
+        367.6,
+        695.75,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_armchair_2",
+      "prop_id": "armchair",
+      "position": [
+        374.75,
+        693.55,
+        0.03
+      ],
+      "yaw_deg": 225.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_armchair_3",
+      "prop_id": "armchair",
+      "position": [
+        368.5,
+        694.25,
+        0.03
+      ],
+      "yaw_deg": 135.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_chest_of_drawers_1",
+      "prop_id": "chest_of_drawers",
+      "position": [
+        375.53,
+        692.7,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_table_10",
+      "prop_id": "dining_table",
+      "position": [
+        370.85,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_4",
+      "prop_id": "dining_chair",
+      "position": [
+        370.85,
+        700.3,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_5",
+      "prop_id": "dining_chair",
+      "position": [
+        370.85,
+        698.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_6",
+      "prop_id": "dining_chair",
+      "position": [
+        372.0,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_7",
+      "prop_id": "dining_chair",
+      "position": [
+        369.7,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_island_1",
+      "prop_id": "kitchen_island",
+      "position": [
+        366.95,
+        699.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_12",
+      "prop_id": "bed",
+      "position": [
+        368.5,
+        695.15,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_2",
+      "prop_id": "nightstand",
+      "position": [
+        367.65,
+        696.3,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_3",
+      "prop_id": "nightstand",
+      "position": [
+        367.65,
+        694.0,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_5",
+      "prop_id": "wardrobe",
+      "position": [
+        371.55,
+        697.17,
+        3.2
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dresser_2",
+      "prop_id": "dresser",
+      "position": [
+        375.0,
+        692.55,
+        3.2
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_13",
+      "prop_id": "bed",
+      "position": [
+        374.55,
+        700.0,
+        3.2
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_6",
+      "prop_id": "wardrobe",
+      "position": [
+        370.4,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_14",
+      "prop_id": "bed",
+      "position": [
+        365.25,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dresser_3",
+      "prop_id": "dresser",
+      "position": [
+        369.65,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_medium_open_10",
+      "prop_id": "box_medium_open",
+      "position": [
+        368.918,
+        692.552,
+        0.03
+      ],
+      "yaw_deg": 171.959,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_small_2",
+      "prop_id": "box_small",
+      "position": [
+        369.587,
+        692.693,
+        0.03
+      ],
+      "yaw_deg": 230.407,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_large_2",
+      "prop_id": "box_large",
+      "position": [
+        374.951,
+        696.54,
+        0.03
+      ],
+      "yaw_deg": 1.166,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_holdall_1",
+      "prop_id": "holdall",
+      "position": [
+        366.886,
+        695.936,
+        0.03
+      ],
+      "yaw_deg": 8.656,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_suitcase_open_1",
+      "prop_id": "suitcase_open",
+      "position": [
+        373.924,
+        696.055,
+        3.2
+      ],
+      "yaw_deg": 288.469,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_laundry_basket_1",
+      "prop_id": "laundry_basket",
+      "position": [
+        371.726,
+        692.736,
+        3.2
+      ],
+      "yaw_deg": 173.715,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_tv_old_0",
+      "prop_id": "tv_old",
+      "position": [
+        370.673,
+        699.36,
+        3.2
+      ],
+      "yaw_deg": 166.233,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_small_3",
+      "prop_id": "box_small",
+      "position": [
+        366.937,
+        698.526,
+        3.2
+      ],
+      "yaw_deg": 9.186,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -9028,11 +9673,686 @@
       "id": "ext_backpack_4",
       "prop_id": "backpack",
       "position": [
-        399.4,
-        699.0,
+        368.097,
+        699.661,
         3.2
       ],
-      "yaw_deg": 300,
+      "yaw_deg": 313.971,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_duffel_bag_0",
+      "prop_id": "duffel_bag",
+      "position": [
+        375.014,
+        693.532,
+        3.2
+      ],
+      "yaw_deg": 171.659,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_5",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        401.55,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_narrow_1",
+      "prop_id": "kitchen_base_narrow",
+      "position": [
+        401.55,
+        701.1,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_6",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        401.55,
+        700.65,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_4",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        401.55,
+        700.05,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_hob_1",
+      "prop_id": "kitchen_hob",
+      "position": [
+        401.55,
+        699.45,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_5",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        401.55,
+        698.85,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_7",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        401.55,
+        698.25,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_fridge_freezer_1",
+      "prop_id": "fridge_freezer",
+      "position": [
+        401.55,
+        697.65,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_5",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        401.85,
+        701.55,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_narrow_1",
+      "prop_id": "kitchen_wall_narrow",
+      "position": [
+        401.85,
+        701.1,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_6",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        401.85,
+        700.65,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_7",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        401.85,
+        700.05,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_extractor_hood_1",
+      "prop_id": "extractor_hood",
+      "position": [
+        401.85,
+        699.45,
+        1.58
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_8",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        401.85,
+        698.85,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_wall_1door_9",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        401.85,
+        698.25,
+        1.48
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_8",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        400.9,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dishwasher_1",
+      "prop_id": "dishwasher",
+      "position": [
+        400.3,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_6",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        399.7,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_sink_single_1",
+      "prop_id": "kitchen_sink_single",
+      "position": [
+        399.1,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_base_1door_9",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        398.5,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_drawer_7",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        397.9,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_worktop_end_1",
+      "prop_id": "worktop_end",
+      "position": [
+        397.591,
+        701.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sofa_11",
+      "prop_id": "sofa",
+      "position": [
+        394.45,
+        693.6,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_tv_unit_2",
+      "prop_id": "tv_unit",
+      "position": [
+        394.45,
+        696.9,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_coffee_table_2",
+      "prop_id": "coffee_table",
+      "position": [
+        394.45,
+        695.25,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bookcase_5",
+      "prop_id": "bookcase",
+      "position": [
+        398.4,
+        695.75,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_armchair_4",
+      "prop_id": "armchair",
+      "position": [
+        391.25,
+        693.55,
+        0.03
+      ],
+      "yaw_deg": 135.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_armchair_5",
+      "prop_id": "armchair",
+      "position": [
+        397.5,
+        694.25,
+        0.03
+      ],
+      "yaw_deg": 225.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_chest_of_drawers_2",
+      "prop_id": "chest_of_drawers",
+      "position": [
+        390.47,
+        692.7,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_table_11",
+      "prop_id": "dining_table",
+      "position": [
+        395.15,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_8",
+      "prop_id": "dining_chair",
+      "position": [
+        395.15,
+        700.3,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_9",
+      "prop_id": "dining_chair",
+      "position": [
+        395.15,
+        698.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_10",
+      "prop_id": "dining_chair",
+      "position": [
+        394.0,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dining_chair_11",
+      "prop_id": "dining_chair",
+      "position": [
+        396.3,
+        699.55,
+        0.03
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kitchen_island_2",
+      "prop_id": "kitchen_island",
+      "position": [
+        399.05,
+        699.8,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_15",
+      "prop_id": "bed",
+      "position": [
+        397.5,
+        695.15,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_4",
+      "prop_id": "nightstand",
+      "position": [
+        398.35,
+        696.3,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_nightstand_5",
+      "prop_id": "nightstand",
+      "position": [
+        398.35,
+        694.0,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_7",
+      "prop_id": "wardrobe",
+      "position": [
+        394.45,
+        697.17,
+        3.2
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dresser_4",
+      "prop_id": "dresser",
+      "position": [
+        391.0,
+        692.55,
+        3.2
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_16",
+      "prop_id": "bed",
+      "position": [
+        391.45,
+        700.0,
+        3.2
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wardrobe_8",
+      "prop_id": "wardrobe",
+      "position": [
+        395.6,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bed_17",
+      "prop_id": "bed",
+      "position": [
+        400.75,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_dresser_5",
+      "prop_id": "dresser",
+      "position": [
+        396.35,
+        700.55,
+        3.2
+      ],
+      "yaw_deg": 90.0,
       "scale": 1,
       "color_variant": null,
       "lootable": true,
@@ -9043,11 +10363,146 @@
       "id": "ext_box_medium_open_11",
       "prop_id": "box_medium_open",
       "position": [
-        392.0,
-        694.6,
+        396.953,
+        692.47,
+        0.03
+      ],
+      "yaw_deg": 192.406,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_large_3",
+      "prop_id": "box_large",
+      "position": [
+        390.943,
+        696.609,
+        0.03
+      ],
+      "yaw_deg": 14.417,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_small_4",
+      "prop_id": "box_small",
+      "position": [
+        391.763,
+        700.996,
+        0.03
+      ],
+      "yaw_deg": 10.755,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_holdall_2",
+      "prop_id": "holdall",
+      "position": [
+        398.953,
+        695.744,
+        0.03
+      ],
+      "yaw_deg": 353.237,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_suitcase_open_2",
+      "prop_id": "suitcase_open",
+      "position": [
+        391.905,
+        696.12,
         3.2
       ],
-      "yaw_deg": 12,
+      "yaw_deg": 112.081,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_laundry_basket_2",
+      "prop_id": "laundry_basket",
+      "position": [
+        394.316,
+        692.547,
+        3.2
+      ],
+      "yaw_deg": 170.187,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_mattress_1",
+      "prop_id": "mattress",
+      "position": [
+        394.52,
+        694.821,
+        3.2
+      ],
+      "yaw_deg": 341.08,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_small_5",
+      "prop_id": "box_small",
+      "position": [
+        398.903,
+        698.659,
+        3.2
+      ],
+      "yaw_deg": 5.971,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_backpack_5",
+      "prop_id": "backpack",
+      "position": [
+        398.064,
+        699.487,
+        3.2
+      ],
+      "yaw_deg": 36.317,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": true,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_box_large_4",
+      "prop_id": "box_large",
+      "position": [
+        396.976,
+        699.446,
+        3.2
+      ],
+      "yaw_deg": 254.908,
       "scale": 1,
       "color_variant": null,
       "lootable": false,
@@ -9400,7 +10855,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_armchair_3",
+      "id": "ext_armchair_6",
       "prop_id": "armchair",
       "position": [
         375.4,
@@ -9475,7 +10930,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_large_0",
+      "id": "ext_box_large_5",
       "prop_id": "box_large",
       "position": [
         362.6,
@@ -9490,7 +10945,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_duffel_bag_2",
+      "id": "ext_duffel_bag_1",
       "prop_id": "duffel_bag",
       "position": [
         363.0,
@@ -9670,7 +11125,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_stack_4",
+      "id": "ext_box_stack_3",
       "prop_id": "box_stack",
       "position": [
         403.1,
@@ -9685,7 +11140,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_backpack_5",
+      "id": "ext_backpack_6",
       "prop_id": "backpack",
       "position": [
         407.5,
@@ -9730,7 +11185,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_medium_1",
+      "id": "ext_box_medium_0",
       "prop_id": "box_medium",
       "position": [
         372.4,
@@ -10660,7 +12115,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_small_2",
+      "id": "ext_box_small_6",
       "prop_id": "box_small",
       "position": [
         434.2,
@@ -11725,7 +13180,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_stack_5",
+      "id": "ext_box_stack_4",
       "prop_id": "box_stack",
       "position": [
         340.8,
@@ -11740,7 +13195,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_box_large_1",
+      "id": "ext_box_large_6",
       "prop_id": "box_large",
       "position": [
         341.0,
@@ -11785,7 +13240,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_backpack_6",
+      "id": "ext_backpack_7",
       "prop_id": "backpack",
       "position": [
         386.4,
@@ -11800,7 +13255,7 @@
       "mode": "extraction"
     },
     {
-      "id": "ext_duffel_bag_3",
+      "id": "ext_duffel_bag_2",
       "prop_id": "duffel_bag",
       "position": [
         352.0,

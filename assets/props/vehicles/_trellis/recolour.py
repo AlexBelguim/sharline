@@ -99,6 +99,16 @@ def main():
     srgb = np.asarray(Image.open(src).convert("RGB"), dtype=np.float32)
     lin = to_lin(srgb)
     body = mask(srgb / 255.0, spec["body"])
+    if "fill_neutral" in spec["body"]:
+        # light, near-grey wear streaks inside the paint (the hue of a grey pixel means nothing): take the ones that
+        # lie within a few pixels of the paint mask, so separate grey islands (wheel covers, trim) stay out
+        fn = spec["body"]["fill_neutral"]
+        h, s, v = hsv(srgb / 255.0)
+        near = np.asarray(Image.fromarray((body > 0.5).astype(np.uint8) * 255).filter(
+            ImageFilter.MaxFilter(2 * fn.get("dilate", 6) + 1)), dtype=np.float32) / 255.0
+        lo, hi = fn.get("val", [0.5, 0.96])
+        grey = (s <= fn.get("sat_max", 0.08)) & (v >= lo) & (v <= hi)
+        body = np.maximum(body, near * grey)
     roof = mask(srgb / 255.0, spec["roof"]) if "roof" in spec else np.zeros_like(body)
     roof *= 1 - body
     dbg = np.stack([body, roof, np.zeros_like(body)], -1)

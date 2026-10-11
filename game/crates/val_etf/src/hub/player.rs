@@ -1,0 +1,613 @@
+//! Rain in her ship (LAYOUT.md sections 3 and 4):
+//!
+//! - **Boot:** the game opens with Rain in the pilot seat, looking out of the canopy (`BOOT_CAM`), no UI. The mouse
+//!   turns her head a little; after `hub.ron` `boot.esc_hint_delay_s` without input a faint ESC hint fades in.
+//! - **Walking:** a move key stands her up; she walks and sprints the ship with the match's character controller
+//!   (`vetf_sim::movement::step` against the greybox's collision, at `hub.ron` `walk` speeds; no jump, slide or
+//!   jetpack, no weapon).
+//! - **Stations:** F at a station (its `STATION_<id>` point within the match's F reach and aim cone, `interact.ron`)
+//!   opens the console on its tab, or sits (sofa, co-pilot). Sitting at the flight console puts her in the pilot seat.
+//! - **The camera** eases over `camera.blend_s` between the boot view, a station's `CAM_<id>` framing and her eye; the
+//!   sky camera turns with it.
+
+use super::data::HubData;
+use super::greybox::{ShipSockets, Socket};
+use super::route::{ConsoleState, StationUse, aimed_station, ease, esc_hint_alpha};
+use super::ship::{ShipCamera, SkyCamera};
+use super::{HubSet, ShipGreybox};
+use crate::AppState;
+use crate::client::BindDevices;
+use crate::config::{Cli, Data};
+use crate::screens::Screens;
+use crate::settings::{Action, Settings, rad_per_count};
+use crate::ui_kit::*;
+use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::prelude::*;
+use std::sync::Arc;
+use vetf_sim::GameData;
+use vetf_sim::input::{Buttons, InputFrame, MAX_PITCH};
+use vetf_sim::level::Level;
+use vetf_sim::movement::{MoveModifiers, MoveState};
+
+pub(super) fn plugin(app: &mut App) {
+    app.init_resource::<HubCursor>()
+        .init_resource::<CameraBlend>()
+        .add_systems(OnEnter(AppState::MainMenu), (enter_ship, spawn_overlays))
+        .add_systems(OnExit(AppState::MainMenu), |mut cursor: ResMut<HubCursor>| cursor.0 = false)
+        .add_systems(
+            Update,
+            (
+                // Until the console replaces the old main menu, the old menu keeps the pointer and the keys.
+                control.in_set(HubSet::Input).run_if(not(any_with_component::<crate::menu::MenuRoot>)),
+                (place_camera, mirror_rain).chain().in_set(HubSet::Camera),
+                (esc_hint, interact_prompt).in_set(HubSet::Ui),
+            )
+                .run_if(in_state(AppState::MainMenu)),
+        );
+}
+
+/// Where Rain is when the console is closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HubView {
+    /// In a seat station (an index into `hub.ron` `stations`): the boot view in the pilot seat.
+    Seated(usize),
+    Walking,
+}
+
+#[derive(Resource, Debug, Clone)]
+pub struct HubPlayer {
+    pub view: HubView,
+    /// The controller's state (her feet), and her feet a tick ago (the view is drawn between them).
+    pub mv: MoveState,
+    pub prev: Vec3,
+    acc: f32,
+    /// Walking: the look (the sim's: yaw 0 looks down -Z, turning left is positive; pitch up is positive).
+    pub yaw: f32,
+    pub pitch: f32,
+    /// Seated: the head turned from the seat's view (yaw, pitch).
+    pub head: Vec2,
+    /// Seconds without input (the ESC hint).
+    pub idle_s: f32,
+    /// The station F reaches now.
+    pub aimed: Option<usize>,
+}
+
+impl HubPlayer {
+    pub fn seated(station: usize) -> Self {
+        Self {
+            view: HubView::Seated(station),
+            mv: MoveState::spawn(Vec3::ZERO, 0.0),
+            prev: Vec3::ZERO,
+            acc: 0.0,
+            yaw: std::f32::consts::PI,
+            pitch: 0.0,
+            head: Vec2::ZERO,
+            idle_s: 0.0,
+            aimed: None,
+        }
+    }
+}
+
+/// The ship as a level for the controller (the greybox's collision).
+#[derive(Resource, Clone)]
+pub struct ShipLevel(pub Arc<Level>);
+
+/// The match's data with the ship's walk and sprint speeds.
+#[derive(Resource, Clone)]
+pub struct HubWalkData(pub Arc<GameData>);
+
+/// The hub wants the pointer locked (walking or seated with nothing open); `screens::apply_cursor` reads it.
+#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct HubCursor(pub bool);
+
+/// The data the controller steps with in the ship: the match's movement at the ship's speeds.
+pub fn walk_data(data: &GameData, hub: &HubData) -> GameData {
+    let mut d = data.clone();
+    d.movement.speed.jog = hub.walk.jog_mps;
+    d.movement.speed.sprint = hub.walk.sprint_mps;
+    d
+}
+
+fn enter_ship(
+    mut commands: Commands,
+    hub: Res<HubData>,
+    data: Res<Data>,
+    greybox: Res<ShipGreybox>,
+    mut console: ResMut<ConsoleState>,
+    mut blend: ResMut<CameraBlend>,
+) {
+    let boot = hub.station(&hub.boot.station).unwrap_or(0);
+    commands.insert_resource(HubPlayer::seated(boot));
+    commands.insert_resource(ShipLevel(Arc::new(greybox.0.level())));
+    commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
+    console.close();
+    *blend = CameraBlend::default();
+}
+
+/// The station's view while Rain sits there with the console closed: the boot view for the boot seat, else its
+/// `CAM_<id>`.
+fn seat_view(hub: &HubData, sockets: &ShipSockets, station: usize) -> Option<Socket> {
+    let st = hub.stations.get(station)?;
+    if st.id == hub.boot.station { sockets.get("BOOT_CAM").or(sockets.cam(&st.id)) } else { sockets.cam(&st.id) }
+}
+
+/// The station points F can reach: (station index, its `STATION_<id>`).
+fn station_points(hub: &HubData, sockets: &ShipSockets) -> Vec<(usize, Vec3)> {
+    hub.stations.iter().enumerate().filter_map(|(i, s)| sockets.station(&s.id).map(|p| (i, p.pos))).collect()
+}
+
+/// Use station `i`: the console on its tab, or a seat.
+pub fn use_station(hub: &HubData, i: usize, player: &mut HubPlayer, console: &mut ConsoleState) {
+    let Some(st) = hub.stations.get(i) else { return };
+    if st.sit {
+        player.view = HubView::Seated(i);
+        player.head = Vec2::ZERO;
+    }
+    if let StationUse::Console(tab) = st.usage() {
+        console.open_at_station(i, tab);
+    }
+}
+
+/// Mouse look, the move keys, F, and the controller's fixed steps.
+#[allow(clippy::too_many_arguments)]
+fn control(
+    mut devices: BindDevices,
+    motion: Res<AccumulatedMouseMotion>,
+    time: Res<Time>,
+    cli: Res<Cli>,
+    settings: Res<Settings>,
+    hub: Res<HubData>,
+    data: Res<Data>,
+    sockets: Res<ShipSockets>,
+    screens: Res<Screens>,
+    level: Option<Res<ShipLevel>>,
+    walk: Option<Res<HubWalkData>>,
+    mut console: ResMut<ConsoleState>,
+    mut cursor: ResMut<HubCursor>,
+    player: Option<ResMut<HubPlayer>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
+) {
+    let (Some(mut player), Some(level), Some(walk)) = (player, level, walk) else { return };
+    let dt = time.delta_secs();
+    let blocked = console.open || !screens.is_empty();
+    if cursor.0 == blocked {
+        cursor.0 = !blocked;
+    }
+    let input = devices.read();
+    let kb = &settings.keybinds;
+    let mouse_delta = if cli.ignores_desktop_input() || blocked { Vec2::ZERO } else { motion.delta };
+    let busy = mouse_delta != Vec2::ZERO || keys.get_pressed().next().is_some() || mouse.get_pressed().next().is_some();
+    player.idle_s = if busy || blocked { 0.0 } else { player.idle_s + dt };
+    if blocked {
+        player.aimed = None;
+        return;
+    }
+    let m = &settings.mouse;
+    let s = rad_per_count(m.cm_per_360, m.dpi);
+    let dy = if m.invert_y { -mouse_delta.y } else { mouse_delta.y };
+    let held = |a: Action| kb.pressed(a, &input);
+    let axis = |neg: Action, pos: Action| (held(pos) as i32 - held(neg) as i32) as f32;
+    let wish = Vec2::new(axis(Action::MoveLeft, Action::MoveRight), axis(Action::MoveBack, Action::MoveForward));
+    let interact = kb.just_pressed(Action::Interact, &input);
+    match player.view {
+        HubView::Seated(i) => {
+            let (yl, pl) = (hub.boot.seat_look_yaw_deg.to_radians(), hub.boot.seat_look_pitch_deg.to_radians());
+            player.head.x = (player.head.x - mouse_delta.x * s).clamp(-yl, yl);
+            player.head.y = (player.head.y - dy * s).clamp(-pl, pl);
+            player.aimed = None;
+            if wish != Vec2::ZERO {
+                // Stand up where the seat's view is, facing as she looked.
+                let view = seat_view(&hub, &sockets, i);
+                let feet = view.map_or(Vec3::ZERO, |v| Vec3::new(v.pos.x, 0.0, v.pos.z));
+                player.mv = MoveState::spawn(feet, 0.0);
+                player.prev = feet;
+                player.acc = 0.0;
+                player.yaw = view.map_or(0.0, |v| v.yaw()) + player.head.x;
+                player.pitch = 0.0;
+                player.head = Vec2::ZERO;
+                player.view = HubView::Walking;
+            } else if interact && hub.stations.get(i).is_some_and(|st| st.tab.is_some()) {
+                // F looking at the seat's console (the flight console): the same as ESC.
+                let tab = hub.stations[i].tab.unwrap_or_default();
+                console.open_at_station(i, tab);
+            }
+        }
+        HubView::Walking => {
+            player.yaw = (player.yaw - mouse_delta.x * s).rem_euclid(std::f32::consts::TAU);
+            player.pitch = (player.pitch - dy * s).clamp(-MAX_PITCH, MAX_PITCH);
+            let mut buttons = Buttons::default();
+            buttons.set(Buttons::SPRINT, held(Action::Sprint) && wish.y > 0.0);
+            let frame = InputFrame { movement: wish, yaw: player.yaw, pitch: player.pitch, buttons, ..default() };
+            let tick = 1.0 / hub.walk.tick_hz.max(1.0);
+            let mods = MoveModifiers::unarmored(&data);
+            player.acc = (player.acc + dt).min(0.25);
+            while player.acc >= tick {
+                player.acc -= tick;
+                player.prev = player.mv.pos;
+                let mut mv = player.mv;
+                vetf_sim::movement::step(&walk.0, &level.0, &mut mv, &frame, &mods, tick);
+                player.mv = mv;
+            }
+            let eye = player.mv.eye_pos();
+            let view = frame.view_dir();
+            let reach = &data.interact;
+            player.aimed = aimed_station(eye, view, &station_points(&hub, &sockets), reach.reach_m, reach.aim_cone_deg);
+            if interact && let Some(i) = player.aimed {
+                use_station(&hub, i, &mut player, &mut console);
+            }
+        }
+    }
+}
+
+/// The camera between framings: what it eases toward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CamKey {
+    Seat(usize),
+    Station(usize),
+    Walk,
+}
+
+#[derive(Resource, Debug, Default)]
+pub struct CameraBlend {
+    key: Option<CamKey>,
+    from: Transform,
+    t: f32,
+}
+
+/// Where the camera wants to be now.
+fn camera_target(
+    hub: &HubData,
+    sockets: &ShipSockets,
+    console: &ConsoleState,
+    player: &HubPlayer,
+) -> (CamKey, Transform) {
+    if console.open
+        && let Some(s) = console.station
+    {
+        let st = &hub.stations[s];
+        // The pilot seat's console view tilts down from the boot view.
+        if let Some(cam) = sockets.cam(&st.id) {
+            return (CamKey::Station(s), cam.transform());
+        }
+    }
+    match player.view {
+        HubView::Seated(s) => {
+            let base = seat_view(hub, sockets, s).map_or(Transform::from_xyz(0.0, 1.2, -2.0), |v| v.transform());
+            let head = Quat::from_euler(EulerRot::YXZ, player.head.x, player.head.y, 0.0);
+            (CamKey::Seat(s), base.with_rotation(base.rotation * head))
+        }
+        HubView::Walking => {
+            let tick = 1.0 / hub.walk.tick_hz.max(1.0);
+            let k = (player.acc / tick).clamp(0.0, 1.0);
+            let feet = player.prev.lerp(player.mv.pos, k);
+            let eye = feet + Vec3::Y * player.mv.eye;
+            let rot = Quat::from_rotation_y(player.yaw) * Quat::from_rotation_x(player.pitch);
+            (CamKey::Walk, Transform::from_translation(eye).with_rotation(rot))
+        }
+    }
+}
+
+fn place_camera(
+    time: Res<Time>,
+    hub: Res<HubData>,
+    sockets: Res<ShipSockets>,
+    console: Res<ConsoleState>,
+    player: Option<Res<HubPlayer>>,
+    mut blend: ResMut<CameraBlend>,
+    mut cams: Query<&mut Transform, (With<ShipCamera>, Without<SkyCamera>)>,
+    mut skies: Query<&mut Transform, (With<SkyCamera>, Without<ShipCamera>)>,
+) {
+    let Some(player) = player else { return };
+    let Ok(mut cam) = cams.single_mut() else { return };
+    let (key, target) = camera_target(&hub, &sockets, &console, &player);
+    if blend.key != Some(key) {
+        // The first framing is a cut; every later change eases from wherever the camera is.
+        let first = blend.key.is_none();
+        blend.from = if first { target } else { *cam };
+        blend.key = Some(key);
+        blend.t = if first { f32::MAX } else { 0.0 };
+    }
+    blend.t = (blend.t + time.delta_secs()).min(1e6);
+    let k = ease(blend.t, hub.camera.blend_s);
+    let next = Transform {
+        translation: blend.from.translation.lerp(target.translation, k),
+        rotation: blend.from.rotation.slerp(target.rotation, k),
+        scale: Vec3::ONE,
+    };
+    if *cam != next {
+        *cam = next;
+    }
+    for mut sky in &mut skies {
+        sky.rotation = next.rotation;
+    }
+}
+
+/// Rain on the mirror pad while the locker's console is open (third person).
+#[derive(Component)]
+struct MirrorRain;
+
+fn mirror_rain(
+    hub: Res<HubData>,
+    sockets: Res<ShipSockets>,
+    console: Res<ConsoleState>,
+    model: Option<Res<crate::render::rain::RainModel>>,
+    existing: Query<Entity, With<MirrorRain>>,
+    roots: Query<Entity, With<super::ship::ShipRoot>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut commands: Commands,
+) {
+    let want = console.open && console.station.and_then(|s| hub.stations.get(s)).is_some_and(|s| s.third_person);
+    match (want, existing.iter().next()) {
+        (false, Some(e)) => commands.entity(e).despawn(),
+        (true, None) => {
+            let (Some(pad), Ok(root)) = (sockets.get("PAD_mirror"), roots.single()) else { return };
+            let at = Transform::from_translation(pad.pos)
+                .looking_to(Vec3::new(pad.forward.x, 0.0, pad.forward.z).normalize_or(Vec3::Z), Vec3::Y);
+            let body =
+                commands.spawn((Name::new("mirror Rain"), MirrorRain, at, Visibility::default(), ChildOf(root))).id();
+            match model.filter(|m| m.usable()) {
+                // Her scene turned to face the pad's facing (-Z of the pad, like every other body).
+                Some(m) => {
+                    commands.spawn((
+                        WorldAssetRoot(m.scene()),
+                        Transform::from_rotation(crate::weapon_models::face_ahead()),
+                        Visibility::default(),
+                        ChildOf(body),
+                    ));
+                }
+                None => {
+                    commands.spawn((
+                        Mesh3d(meshes.add(Capsule3d::new(0.3, 1.1))),
+                        MeshMaterial3d(materials.add(StandardMaterial::from(Color::srgb(0.85, 0.8, 0.72)))),
+                        Transform::from_xyz(0.0, 0.85, 0.0),
+                        ChildOf(body),
+                    ));
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- overlays
+
+/// The faint ESC hint at the bottom edge.
+#[derive(Component)]
+struct EscHint;
+
+/// The F prompt under the crosshair's place.
+#[derive(Component)]
+struct Prompt;
+
+#[derive(Component)]
+struct PromptKey;
+
+#[derive(Component)]
+struct PromptLabel;
+
+/// The bits of an overlay whose opacity follows it: (text colour or border, full colour).
+#[derive(Component, Clone, Copy)]
+struct Fade(Color);
+
+fn spawn_overlays(mut commands: Commands, fonts: Res<UiFonts>) {
+    let cap = |text: &str| {
+        (
+            Node {
+                min_width: px(30),
+                height: px(26),
+                padding: UiRect::horizontal(px(8)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(3)),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            BorderColor::all(Color::NONE),
+            Fade(TEXT_HI),
+            children![(fonts.text(text.to_string(), Face::Display, 700, 14.0, Color::NONE, 0.08), Fade(TEXT_HI))],
+        )
+    };
+    commands.spawn((
+        EscHint,
+        DespawnOnExit(AppState::MainMenu),
+        Pickable::IGNORE,
+        Node {
+            column_gap: px(8),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..abs(Some(0.0), Some(0.0), None, Some(34.0))
+        },
+        children![
+            cap("Esc"),
+            (fonts.text("Ship console".to_string(), Face::Display, 600, 14.0, Color::NONE, 0.12), Fade(TEXT_MID)),
+        ],
+    ));
+    commands.spawn((
+        Prompt,
+        DespawnOnExit(AppState::MainMenu),
+        Pickable::IGNORE,
+        Visibility::Hidden,
+        Node {
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..abs(Some(0.0), Some(0.0), None, Some(300.0))
+        },
+        children![
+            (
+                PromptKey,
+                Node {
+                    min_width: px(30),
+                    height: px(28),
+                    padding: UiRect::horizontal(px(8)),
+                    border: UiRect::all(px(1)),
+                    border_radius: BorderRadius::all(px(3)),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                BorderColor::all(TEXT_HI),
+                BackgroundColor(black(0.45)),
+                children![fonts.text("F".to_string(), Face::Display, 700, 15.0, TEXT_HI, 0.08)],
+            ),
+            (PromptLabel, fonts.text(String::new(), Face::Display, 600, 18.0, TEXT_HI, 0.1)),
+        ],
+    ));
+}
+
+fn with_alpha(c: Color, a: f32) -> Color {
+    c.with_alpha(c.alpha() * a)
+}
+
+/// The ESC hint fades in after the idle delay (`hub.ron`, 0 = never) and out on any input or once the console opens.
+fn esc_hint(
+    hub: Res<HubData>,
+    player: Option<Res<HubPlayer>>,
+    console: Res<ConsoleState>,
+    screens: Res<Screens>,
+    hints: Query<Entity, With<EscHint>>,
+    tree: Query<&Children>,
+    mut texts: Query<(&mut TextColor, &Fade)>,
+    mut borders: Query<(&mut BorderColor, &Fade), Without<TextColor>>,
+    mut shown: Local<f32>,
+) {
+    let b = &hub.boot;
+    let want = if console.open || !screens.is_empty() {
+        0.0
+    } else {
+        player.map_or(0.0, |p| esc_hint_alpha(p.idle_s, b.esc_hint_delay_s, b.esc_hint_fade_s, b.esc_hint_alpha))
+    };
+    if (want - *shown).abs() < 1e-3 {
+        return;
+    }
+    *shown = want;
+    for root in &hints {
+        for e in tree.iter_descendants(root) {
+            if let Ok((mut c, f)) = texts.get_mut(e) {
+                c.0 = with_alpha(f.0, want);
+            }
+            if let Ok((mut c, f)) = borders.get_mut(e) {
+                *c = BorderColor::all(with_alpha(f.0, want * 0.6));
+            }
+        }
+    }
+}
+
+/// "F  Comms console" while F reaches a station; the key is the player's Interact binding.
+fn interact_prompt(
+    hub: Res<HubData>,
+    settings: Res<Settings>,
+    player: Option<Res<HubPlayer>>,
+    mut prompts: Query<&mut Visibility, With<Prompt>>,
+    mut labels: Query<&mut Text, With<PromptLabel>>,
+    keys: Query<&Children, With<PromptKey>>,
+    mut key_texts: Query<&mut Text, Without<PromptLabel>>,
+) {
+    let aimed = player.and_then(|p| p.aimed).and_then(|i| hub.stations.get(i));
+    for mut v in &mut prompts {
+        let want = if aimed.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+        if *v != want {
+            *v = want;
+        }
+    }
+    let Some(st) = aimed else { return };
+    let label = match st.tab {
+        Some(tab) => format!("{} · {}", st.label, tab.label()).to_uppercase(),
+        None => format!("{} · Sit", st.label).to_uppercase(),
+    };
+    for mut t in &mut labels {
+        if t.0 != label {
+            t.0.clone_from(&label);
+        }
+    }
+    let key = settings.keybinds.get(Action::Interact).iter().flatten().next().map_or("F".to_string(), |b| b.label());
+    for kids in &keys {
+        for k in kids.iter() {
+            if let Ok(mut t) = key_texts.get_mut(k)
+                && t.0 != key
+            {
+                t.0.clone_from(&key);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hub::greybox::Greybox;
+    use crate::hub::route::ConsoleTab;
+
+    fn setup() -> (HubData, ShipSockets) {
+        (HubData::embedded(), Greybox::embedded().sockets())
+    }
+
+    /// F at the flight console sits Rain in the pilot seat with the console on PLAY; F at the comms console opens
+    /// FRIENDS where she stands; the sofa only sits.
+    #[test]
+    fn stations_open_their_tab_or_sit() {
+        let (hub, _) = setup();
+        let mut console = ConsoleState::default();
+        let mut p = HubPlayer::seated(0);
+        p.view = HubView::Walking;
+        let pilot = hub.station("pilot").unwrap();
+        use_station(&hub, pilot, &mut p, &mut console);
+        assert_eq!((p.view, console.open, console.tab), (HubView::Seated(pilot), true, ConsoleTab::Play));
+        console.close();
+        p.view = HubView::Walking;
+        use_station(&hub, hub.station("comms").unwrap(), &mut p, &mut console);
+        assert_eq!((p.view, console.tab), (HubView::Walking, ConsoleTab::Friends), "she stays standing");
+        console.close();
+        let sofa = hub.station("sofa").unwrap();
+        use_station(&hub, sofa, &mut p, &mut console);
+        assert_eq!((p.view, console.open), (HubView::Seated(sofa), false));
+    }
+
+    /// The boot view is the pilot seat's; ESC from it frames the flight console (tilted down); walking, the camera
+    /// stays at her eye.
+    #[test]
+    fn the_camera_follows_the_console_and_the_seat() {
+        let (hub, sockets) = setup();
+        let pilot = hub.station(&hub.boot.station).unwrap();
+        let mut p = HubPlayer::seated(pilot);
+        let mut console = ConsoleState::default();
+        let (key, boot) = camera_target(&hub, &sockets, &console, &p);
+        assert_eq!(key, CamKey::Seat(pilot));
+        assert!(boot.forward().z > 0.9, "looking out of the canopy");
+        console.open_on_esc(Some(pilot));
+        let (key, tilt) = camera_target(&hub, &sockets, &console, &p);
+        assert_eq!(key, CamKey::Station(pilot));
+        assert!(tilt.forward().y < -0.3, "tilted onto the console");
+        console.close();
+        p.view = HubView::Walking;
+        p.mv = MoveState::spawn(Vec3::new(0.0, 0.0, -10.0), 0.0);
+        p.prev = p.mv.pos;
+        console.open_on_esc(None);
+        let (key, eye) = camera_target(&hub, &sockets, &console, &p);
+        assert_eq!(key, CamKey::Walk, "ESC away from a station: the console over her own view");
+        assert!((eye.translation.y - p.mv.eye).abs() < 1e-5);
+    }
+
+    /// The controller walks the ship at the hub's speed, not the match's jog.
+    #[test]
+    fn rain_walks_the_aisle_at_the_ship_speed() {
+        let hub = HubData::embedded();
+        let data = walk_data(&GameData::embedded(), &hub);
+        assert_eq!(data.movement.speed.jog, hub.walk.jog_mps);
+        let level = Greybox::embedded().level();
+        let start = crate::hub::greybox::to_bevy(8.0, 0.0, 0.0);
+        let mut mv = MoveState::spawn(start, 0.0);
+        let mods = MoveModifiers::unarmored(&data);
+        // Facing the tail (-Z is the sim's yaw 0), walking forward for two seconds.
+        let frame = InputFrame { movement: Vec2::Y, yaw: 0.0, ..default() };
+        let dt = 1.0 / hub.walk.tick_hz;
+        for _ in 0..(2.0 / dt) as usize {
+            vetf_sim::movement::step(&data, &level, &mut mv, &frame, &mods, dt);
+        }
+        let walked = start.distance(mv.pos);
+        assert!(walked > hub.walk.jog_mps * 1.6 && walked < hub.walk.jog_mps * 2.05, "{walked} m in 2 s");
+        assert!(mv.pos.y.abs() < 0.05, "on the deck");
+    }
+}

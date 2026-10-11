@@ -10135,6 +10135,7 @@ name = "vetf_sim"
 version = "0.1.0"
 dependencies = [
  "glam 0.32.1",
+ "png",
  "ron",
  "serde",
  "serde_json",

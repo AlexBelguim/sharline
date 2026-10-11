@@ -1,0 +1,600 @@
+{
+ "about": "The container park's phase-A plan (plan.py writes this file). Design metres: x east, y north, z up from the pad (+1.2 on the map). Phase B builds the site from it.",
+ "site": [
+  797.0,
+  586.0,
+  920.0,
+  680.0
+ ],
+ "pad": 1.2,
+ "deck": 2.5,
+ "clear": 2.15,
+ "ring_out": [
+  814.0,
+  607.0,
+  900.0,
+  662.0
+ ],
+ "ring_in": [
+  829.0,
+  622.0,
+  885.0,
+  647.0
+ ],
+ "structures": [
+  {
+   "id": "RING",
+   "name": "Drive-through ring deck",
+   "kind": "ring",
+   "at": [
+    [
+     814.0,
+     607.0,
+     900.0,
+     662.0
+    ],
+    [
+     829.0,
+     622.0,
+     885.0,
+     647.0
+    ]
+   ],
+   "h": 2.5,
+   "enter": true,
+   "use": "A 15 m wide concrete deck at +2.5 round an open courtyard, one way: up the south-west ramp, round, down the south-east ramp. Its outer 9 m stand on earth fill behind a retaining wall, against which the skips stand at ground level, rims level with the deck edge: from the deck you look down into them. Its inner 6 m stand on columns over a covered bay ring facing the courtyard (2.15 m clear). Railings on both edges (waist high: hop them), kerbs, painted arrows, two abandoned cars and concrete barriers as cover."
+  },
+  {
+   "id": "RAMP_W",
+   "name": "Up-ramp (south-west)",
+   "kind": "rect",
+   "at": [
+    814.0,
+    592.0,
+    829.0,
+    607.0
+   ],
+   "h": 2.5,
+   "enter": true,
+   "use": "15 m long, 9.5 degrees, from the south yard up to the deck. Railed, retaining walls."
+  },
+  {
+   "id": "RAMP_E",
+   "name": "Down-ramp (south-east)",
+   "kind": "rect",
+   "at": [
+    885.0,
+    592.0,
+    900.0,
+    607.0
+   ],
+   "h": 2.5,
+   "enter": true,
+   "use": "As the up-ramp, coming down to the south yard by the site office."
+  },
+  {
+   "id": "TUN",
+   "name": "Drive-through under the south deck",
+   "kind": "rect",
+   "at": [
+    852.0,
+    607.0,
+    862.0,
+    622.0
+   ],
+   "h": 2.15,
+   "enter": true,
+   "use": "A 10 m wide, 15 m long underpass from the south yard into the courtyard (the skip lorries' and staff's way in), lit, a low ceiling: the ground route into the pit."
+  },
+  {
+   "id": "BAYS",
+   "name": "Covered bays under the deck",
+   "kind": "bays",
+   "at": [
+    829.0,
+    622.0,
+    885.0,
+    647.0
+   ],
+   "h": 2.15,
+   "enter": true,
+   "use": "The inner 6 m of the deck on columns (6 m apart) all round the courtyard: a low covered ring (2.15 m clear) of bays with pallets, cages, bins, drums and the staff's stores. Close quarters, dark, facing the open pit."
+  },
+  {
+   "id": "EW",
+   "name": "E-waste shed (L3)",
+   "kind": "rect",
+   "at": [
+    843.0,
+    630.0,
+    871.0,
+    640.0
+   ],
+   "h": 4.5,
+   "enter": true,
+   "use": "The electronics pocket in the middle of the courtyard: a steel-framed shed with a mono-pitch sheet roof (4.0 to 4.5 m), three clad walls, open to the south. Racks and stacks of old PCs and TVs, pallets of cables, two locked-looking e-waste cages (the L3 loot), a forklift. Its roof is a jetpack perch in the pit, seen from the whole ring."
+  },
+  {
+   "id": "GHUT",
+   "name": "Guard hut",
+   "kind": "point",
+   "at": [
+    866.0,
+    591.5,
+    -90.0
+   ],
+   "h": 2.8,
+   "enter": true,
+   "use": "Catalog guard_hut inside the gate, east of the entry lane, its window on the barrier; a first-aid cabinet and a bag (L1-L2). Roof 2.8: a jet hop."
+  },
+  {
+   "id": "BOOM",
+   "name": "Boom barrier",
+   "kind": "point",
+   "at": [
+    861.4,
+    592.2,
+    180.0
+   ],
+   "h": 1.1,
+   "enter": false,
+   "use": "Catalog boom_barrier across the inbound lane, its arm snapped up; the sliding gate stands open."
+  },
+  {
+   "id": "HZ",
+   "name": "Hazardous-waste cage",
+   "kind": "point",
+   "at": [
+    874.0,
+    590.4,
+    0.0
+   ],
+   "h": 2.0,
+   "enter": true,
+   "use": "Catalog hazmat_cage by the gate: paint tins, gas bottles, batteries, oil drums; a metal crate (L2) inside. Its top (2.0) is mantle height: a low perch over the gate."
+  },
+  {
+   "id": "BANKS",
+   "name": "Bottle and textile banks",
+   "kind": "rect",
+   "at": [
+    831.0,
+    594.5,
+    849.0,
+    598.5
+   ],
+   "h": 2.0,
+   "enter": false,
+   "use": "Three bottle banks and two textile banks in a row along the south yard, between the up-ramp and the underpass: low cover in the yard, broken glass round them."
+  },
+  {
+   "id": "CMP",
+   "name": "Compactor",
+   "kind": "rect",
+   "at": [
+    900.3,
+    608.5,
+    908.0,
+    620.0
+   ],
+   "h": 3.2,
+   "enter": false,
+   "use": "A static compactor for household waste below the east deck edge: its hopper opens at deck level, the ram housing and the closed container stand on the ground; a hydraulic pack and a control cabinet (L2). Hard cover from the ground, a lip on the deck; its top is non-walkable."
+  },
+  {
+   "id": "OFF",
+   "name": "Site office",
+   "kind": "point",
+   "at": [
+    910.0,
+    600.0,
+    180.0
+   ],
+   "h": 2.8,
+   "enter": true,
+   "use": "Catalog site_office cabin in the south-east corner: the staff room, a filing cabinet and a toolbox (L2). Roof 2.8."
+  },
+  {
+   "id": "STAIR",
+   "name": "Courtyard stair",
+   "kind": "rect",
+   "at": [
+    882.4,
+    627.0,
+    884.8,
+    643.0
+   ],
+   "h": 2.5,
+   "enter": true,
+   "use": "A steel stair in the courtyard's north-east corner up to the east deck: the way out of the pit without a jetpack (the other is the underpass)."
+  }
+ ],
+ "skips": [
+  {
+   "id": "N1",
+   "at": [
+    821.49,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_wood"
+  },
+  {
+   "id": "N2",
+   "at": [
+    829.73,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip"
+  },
+  {
+   "id": "N3",
+   "at": [
+    837.97,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_green"
+  },
+  {
+   "id": "N4",
+   "at": [
+    846.21,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_rubble"
+  },
+  {
+   "id": "N5",
+   "at": [
+    854.45,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_metal"
+  },
+  {
+   "id": "N6",
+   "at": [
+    862.69,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_wood"
+  },
+  {
+   "id": "N7",
+   "at": [
+    870.93,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip"
+  },
+  {
+   "id": "N8",
+   "at": [
+    879.17,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_green"
+  },
+  {
+   "id": "N9",
+   "at": [
+    887.41,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_rubble"
+  },
+  {
+   "id": "N10",
+   "at": [
+    895.65,
+    663.47
+   ],
+   "yaw": 0.0,
+   "kind": "rolloff_skip_metal"
+  },
+  {
+   "id": "W1",
+   "at": [
+    812.53,
+    626.6
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip_green"
+  },
+  {
+   "id": "E1",
+   "at": [
+    901.47,
+    626.6
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip"
+  },
+  {
+   "id": "W2",
+   "at": [
+    812.53,
+    634.8000000000001
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip_metal"
+  },
+  {
+   "id": "E2",
+   "at": [
+    901.47,
+    634.8000000000001
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip_rubble"
+  },
+  {
+   "id": "W3",
+   "at": [
+    812.53,
+    643.0
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip"
+  },
+  {
+   "id": "E3",
+   "at": [
+    901.47,
+    643.0
+   ],
+   "yaw": 90.0,
+   "kind": "rolloff_skip_wood"
+  }
+ ],
+ "gates": [
+  {
+   "id": "K9",
+   "name": "Main gate",
+   "at": [
+    857.0,
+    586.0
+   ],
+   "w": 10.0,
+   "kind": "gate",
+   "note": "the access road from the Old Road crossroads (K9): the sliding gate open, the boom barrier, the guard hut"
+  },
+  {
+   "id": "GW",
+   "name": "West pedestrian gate",
+   "at": [
+    797.0,
+    668.0
+   ],
+   "w": 2.5,
+   "kind": "gate",
+   "note": "to the riverside footpath and the Road Bridge side"
+  },
+  {
+   "id": "GE",
+   "name": "East service gate",
+   "at": [
+    920.0,
+    642.0
+   ],
+   "w": 6.0,
+   "kind": "gate",
+   "note": "the skip lorries' way out to the embankment field track; chained, a leaf pushed in"
+  },
+  {
+   "id": "B1",
+   "name": "North breach",
+   "at": [
+    842.0,
+    680.0
+   ],
+   "w": 5.0,
+   "kind": "breach",
+   "note": "two fence panels flattened by a skip lorry backing into the service lane, from the meadow and the riverside woods"
+  }
+ ],
+ "loot": [
+  {
+   "where": "EW",
+   "at": [
+    847.5,
+    637.5
+   ],
+   "what": "e-waste cage A (ewaste_cage)",
+   "tier": "L3"
+  },
+  {
+   "where": "EW",
+   "at": [
+    866.5,
+    637.5
+   ],
+   "what": "e-waste cage B (ewaste_cage)",
+   "tier": "L3"
+  },
+  {
+   "where": "EW",
+   "at": [
+    856.0,
+    638.6
+   ],
+   "what": "PC tower in the stacks (pc_tower)",
+   "tier": "L2"
+  },
+  {
+   "where": "GHUT",
+   "at": [
+    866.6,
+    591.2
+   ],
+   "what": "guard hut: first-aid cabinet (first_aid_cabinet)",
+   "tier": "L1"
+  },
+  {
+   "where": "GHUT",
+   "at": [
+    865.4,
+    592.0
+   ],
+   "what": "guard hut: duffel_bag under the desk",
+   "tier": "L2"
+  },
+  {
+   "where": "HZ",
+   "at": [
+    874.0,
+    590.0
+   ],
+   "what": "hazardous-waste cage: metal_crate",
+   "tier": "L2"
+  },
+  {
+   "where": "OFF",
+   "at": [
+    910.6,
+    600.2
+   ],
+   "what": "site office: filing cabinet (filing_cabinet_2)",
+   "tier": "L2"
+  },
+  {
+   "where": "BAYS",
+   "at": [
+    840.0,
+    650.0
+   ],
+   "what": "north bay: gang_box",
+   "tier": "L2"
+  },
+  {
+   "where": "BAYS",
+   "at": [
+    826.0,
+    634.0
+   ],
+   "what": "west bay: toolbox",
+   "tier": "L1"
+  },
+  {
+   "where": "BAYS",
+   "at": [
+    888.0,
+    632.0
+   ],
+   "what": "east bay: garage_cabinet",
+   "tier": "L2"
+  },
+  {
+   "where": "BAYS",
+   "at": [
+    871.0,
+    619.0
+   ],
+   "what": "south bay (by the underpass): metal_crate",
+   "tier": "L2"
+  },
+  {
+   "where": "SKIP",
+   "at": "N4",
+   "what": "inside the rubble skip: backpack",
+   "tier": "L2"
+  },
+  {
+   "where": "SKIP",
+   "at": "N8",
+   "what": "inside the green-waste skip: toolbox",
+   "tier": "L1"
+  },
+  {
+   "where": "SKIP",
+   "at": "W2",
+   "what": "inside the metal skip: ammo_box",
+   "tier": "L2"
+  },
+  {
+   "where": "RING",
+   "at": [
+    872.0,
+    614.0
+   ],
+   "what": "the estate car on the south deck: duffel_bag in the boot",
+   "tier": "L2"
+  },
+  {
+   "where": "CMP",
+   "at": [
+    904.0,
+    621.0
+   ],
+   "what": "compactor control cabinet (control_cabinet)",
+   "tier": "L2"
+  },
+  {
+   "where": "BANKS",
+   "at": [
+    850.4,
+    596.4
+   ],
+   "what": "by the textile banks: backpack",
+   "tier": "L1"
+  }
+ ],
+ "perches": [
+  {
+   "name": "deck NW corner",
+   "at": [
+    816.5,
+    660.0
+   ],
+   "eye": 4.1
+  },
+  {
+   "name": "deck NE corner",
+   "at": [
+    897.5,
+    660.0
+   ],
+   "eye": 4.1
+  },
+  {
+   "name": "deck south edge",
+   "at": [
+    857.0,
+    608.0
+   ],
+   "eye": 4.1
+  },
+  {
+   "name": "e-waste shed roof",
+   "at": [
+    857.0,
+    634.0
+   ],
+   "eye": 5.9
+  },
+  {
+   "name": "guard hut roof",
+   "at": [
+    866.0,
+    591.5
+   ],
+   "eye": 4.4
+  },
+  {
+   "name": "site office roof",
+   "at": [
+    910.0,
+    600.0
+   ],
+   "eye": 4.4
+  }
+ ]
+}

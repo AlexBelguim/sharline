@@ -279,7 +279,8 @@ fn aim_hit(
         .iter()
         .filter(|(e, _, _, v, mine)| !v.health.dead && !skip(*e, *mine))
         .filter_map(|(_, mv, look, ..)| {
-            let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+            // The beam's dot (cosmetic): the standard body's boxes.
+            let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance);
             hitbox::raycast(data, &pose, eye, dir, max).map(|(_, t)| t)
         })
         .min_by(f32::total_cmp);
