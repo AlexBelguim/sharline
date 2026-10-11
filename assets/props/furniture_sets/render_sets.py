@@ -26,7 +26,9 @@ def arg(name, default=None):
 
 OUT = Path(arg("--out", str(ROOT / "art/props_audit/sets/_raw")))
 RES = int(arg("--res", "1600"))
-CAT = {r["id"]: r for r in json.loads((ROOT / "assets/props/catalog.json").read_text())["props"]}
+# the staged game copies (deploy_props.py), so props from other builders render as the game sees them
+ASSETS = ROOT / "game/assets"
+CAT = {r["id"]: r for r in json.loads((ASSETS / "props/catalog.json").read_text())["props"]}
 SUF = {"A": "", "B": "_oak", "C": "_slate"}
 
 
@@ -100,7 +102,7 @@ def place(pid, loc, yaw=0.0, tilt=None, light_scale=1.0):
     """Import a catalog prop's glb and put its root at loc, turned by yaw (degrees, about Z) and tilt (x, y deg)."""
     r = CAT[pid]
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(ROOT / "assets" / r["glb"]))
+    bpy.ops.import_scene.gltf(filepath=str(ASSETS / r["glb"]))
     new = [o for o in bpy.data.objects if o not in before]
     roots = [o for o in new if o.parent is None]
     holder = bpy.data.objects.new("HOLD_" + pid, None)
