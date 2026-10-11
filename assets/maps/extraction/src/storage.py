@@ -1769,10 +1769,12 @@ def place_piece(kind, x, y, rng):
             prop("concrete_pipe", x + dx, y + jy, Y, yaw=rng.normal(0, 3))
         return None
     if kind == "pallets":
-        pallet_stack(x, y + jy, rng.normal(0, 9), rng.choice([1.5, 1.65, 1.8, 1.95]), rng)
-        if rng.random() < 0.3:                          # a carton left on top
+        yaw = rng.normal(0, 9)
+        h = float(rng.choice([1.5, 1.65, 1.8, 1.95]))
+        pallet_stack(x, y + jy, yaw, h, rng)
+        if rng.random() < 0.3:                          # a carton left on top (the stack's top: 0.15 m a pallet)
             prop(rng.choice(["box_medium", "box_large", "box_medium_open"]), x + rng.normal(0, 0.2), y + jy,
-                 Y + 2.0, yaw=rng.uniform(0, 360))
+                 Y + 0.15 * round(h / 0.15), yaw=rng.uniform(0, 360))
         return None
     if kind == "boxes2":
         for k in range(2):
