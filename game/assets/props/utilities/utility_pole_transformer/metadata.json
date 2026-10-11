@@ -1,0 +1,22 @@
+{
+  "id": "utility_pole_transformer",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3"
+  ],
+  "glb": "props/utilities/utility_pole_transformer/utility_pole_transformer.glb",
+  "lod1": "props/utilities/utility_pole_transformer/utility_pole_transformer_lod1.glb",
+  "collision": "props/utilities/utility_pole_transformer/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): utility pole with a transformer",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.559999942779541,
+    2.82285737991333,
+    6.465000152587891
+  ],
+  "triangles": 2032,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

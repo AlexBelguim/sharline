@@ -1,0 +1,26 @@
+{
+  "id": "hedge_frame_roses",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "roses"
+  ],
+  "glb": "props/garden/hedge_frame_roses/hedge_frame_roses.glb",
+  "lod1": "props/garden/hedge_frame_roses/hedge_frame_roses_lod1.glb",
+  "collision": "props/garden/hedge_frame_roses/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): hedge frame with a rose hedge",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.170000076293945,
+    1.807726263999939,
+    2.9100000858306885
+  ],
+  "triangles": 3368,
+  "collision_volumes": 10,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_hedge_rose_hedge"
+  ]
+}

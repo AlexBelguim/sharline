@@ -1,0 +1,26 @@
+{
+  "id": "rose_bush_large",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "roses"
+  ],
+  "glb": "props/garden/rose_bush_large/rose_bush_large.glb",
+  "lod1": "props/garden/rose_bush_large/rose_bush_large_lod1.glb",
+  "collision": "props/garden/rose_bush_large/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): large rose bush",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.5386574268341064,
+    1.656097173690796,
+    1.5759872198104858
+  ],
+  "triangles": 2636,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_rose"
+  ]
+}

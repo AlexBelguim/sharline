@@ -1,0 +1,23 @@
+{
+  "id": "spring_rider_car",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/spring_rider_car/spring_rider_car.glb",
+  "lod1": "props/garden/spring_rider_car/spring_rider_car_lod1.glb",
+  "collision": "props/garden/spring_rider_car/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): spring rider car",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7547229528427124,
+    0.8718357682228088,
+    0.9490624666213989
+  ],
+  "triangles": 2856,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

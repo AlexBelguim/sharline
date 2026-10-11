@@ -1453,3 +1453,35 @@ block the heat read the way they block vision, and the code decides how smoke in
 - Pinned by `render::thermal` (`the_thermal_picture_needs_the_thermal_sight_fully_aimed`,
   `the_world_goes_cold_and_comes_back`, `players_glow_hot_and_get_their_own_look_back`) and the popover tag test.
 - **Not yet:** a hot barrel after firing, cooling bodies after death, a scope noise or a white-hot / black-hot toggle.
+
+## 60. A peer-to-peer launcher keeps friends' installs up to date (2026-10-11)
+User (DIRECTION_LOG 22): "a version to make builds and push them" for the user, and for friends "a version with
+update that pulls it from mine or any other with the launcher open". New crate `crates/vetf_launcher` (exe
+`shardline_launcher`, a small egui window); no game code changed. How to use it: `crates/vetf_launcher/README.md`.
+- **One exe, two modes:** publisher only where `%APPDATA%\SHARDLINE\launcher\release_key` exists (created by
+  Publish → Create release key; never in the repo, `.gitignore` blocks `release_key`). Start it from the repo with
+  `game\Launcher - publisher.cmd`. Friends get `dist\SHARDLINE-Launcher.zip` once (Build friend launcher); after
+  that the launcher updates the game and itself.
+- **Trust:** the release public key and the publisher's endpoint id are built in from
+  `crates/vetf_launcher/release/{release_pubkey,bootstrap_peers}` (written by the key step; commit them). A release
+  is a manifest (version, notes, git commit, every file's BLAKE3 hash and size, minimum launcher version, the
+  launcher exe) signed with ed25519. Launchers install only manifests that verify, check every file before the
+  switch, and refuse older releases unless the player rolls back. Other launchers can pass data on but cannot forge
+  a release.
+- **Network:** iroh 1.3 like Host and Join, on its own ALPN `shardline/launcher/1`: pings swap status and known
+  peers (peer exchange, plus a `peers.json` cache, so friends find each other while the publisher is offline);
+  manifests and files (by hash, from an offset) come from any open launcher with the release, several at once.
+- **Install:** `%LOCALAPPDATA%\SHARDLINE\versions\<version>\` = `SHARDLINE.exe` + `assets\` (the game finds
+  `assets` next to its exe; PLAY also sets `VETF_ASSETS` and the working folder). A version is assembled in a
+  staging folder and renamed into place; `current.json` switches atomically; the previous version stays for
+  rollback. Only changed hashes are downloaded and interrupted downloads resume. Releases leave out `_*` folders,
+  `test_props.ron`, `*.md` and source files, like `make_dist.cmd`, and refuse Git LFS pointer files.
+- **UI:** while updating, progress, size, a smoothed speed (about 4 s), ETA, seeds (launchers with the whole
+  release) and peers (launchers still downloading it); while sharing, upload speed and the session total; a
+  per-launcher list with progress and the speed to and from each; the same counters in one status line.
+- **Workspace:** the launcher is a member but not in `default-members`, so a bare `cargo build` / `cargo test`
+  builds the game as before; use `-p vetf_launcher` or `--workspace`.
+- Pinned by the crate's unit tests (signing and tampering, versions, delta, atomic switch, rollback, rate and ETA
+  maths) and `tests/swarm.rs` (three launcher cores on localhost: A pulls from the publisher with a resumed and a
+  delta download, the publisher goes offline, B installs from A; a peer with a corrupted file cannot get it
+  installed). An opt-in internet test runs with `-- --ignored`.

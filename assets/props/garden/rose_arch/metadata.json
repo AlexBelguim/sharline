@@ -1,0 +1,28 @@
+{
+  "id": "rose_arch",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "roses"
+  ],
+  "glb": "props/garden/rose_arch/rose_arch.glb",
+  "lod1": "props/garden/rose_arch/rose_arch_lod1.glb",
+  "collision": "props/garden/rose_arch/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): rose arch",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.808427095413208,
+    1.05190110206604,
+    2.3718209266662598
+  ],
+  "triangles": 2800,
+  "collision_volumes": 35,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_climber_rose_crown",
+    "FOL_climber_rose_low",
+    "FOL_climber_rose_side"
+  ]
+}
