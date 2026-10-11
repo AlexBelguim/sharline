@@ -1,0 +1,225 @@
+{
+ "study_area_km2": 1.834,
+ "axis_bearing_deg": 63.4,
+ "length_m": 2390,
+ "width_max_m": 1208,
+ "distances": {
+  "town_hall-church_tower": 208,
+  "town_hall-station": 458,
+  "town_hall-bridge_mid": 160,
+  "church_tower-bridge_mid": 169,
+  "town_hall-steenakker": 221,
+  "church_tower-tobacco_museum": 523,
+  "tobacco_museum-park_cemetery": 810,
+  "park_cemetery-station": 1823,
+  "museum_footbridge-balokkenbrug": 710,
+  "bridge_mid-museum_footbridge": 688,
+  "church_tower-balokkenbrug": 1244,
+  "church_tower-station": 640,
+  "church_tower-bird_hide": 1206,
+  "church_tower-marina": 376,
+  "church_tower-steenakker": 380,
+  "town_hall-tobacco_museum": 729
+ },
+ "buildings": {
+  "main": 1867,
+  "annex": 1050,
+  "other": 332
+ },
+ "main_heights": {
+  "eave_median": 3.2,
+  "ridge_median": 9.4,
+  "ridge_p90": 11.5,
+  "area_median": 99.9,
+  "n_ridge_over_15": 13
+ },
+ "tall": [
+  {
+   "h_max": 72.3,
+   "centroid": [
+    -140.4,
+    -88.8
+   ],
+   "name": "Sint-Medarduskerk",
+   "h_ridge": 26.6
+  },
+  {
+   "h_max": 26.5,
+   "centroid": [
+    -625.6,
+    -306.1
+   ],
+   "name": null,
+   "h_ridge": 19.8
+  },
+  {
+   "h_max": 23.7,
+   "centroid": [
+    26.8,
+    270.1
+   ],
+   "name": null,
+   "h_ridge": 16.7
+  },
+  {
+   "h_max": 19.3,
+   "centroid": [
+    -12.7,
+    101.1
+   ],
+   "name": null,
+   "h_ridge": 17.6
+  },
+  {
+   "h_max": 18.8,
+   "centroid": [
+    -13.4,
+    115.4
+   ],
+   "name": null,
+   "h_ridge": 18.1
+  },
+  {
+   "h_max": 18.6,
+   "centroid": [
+    -225.8,
+    -138.7
+   ],
+   "name": "WZC Het Pardoen",
+   "h_ridge": 18.2
+  },
+  {
+   "h_max": 18.6,
+   "centroid": [
+    207.3,
+    188.7
+   ],
+   "name": null,
+   "h_ridge": 17.8
+  },
+  {
+   "h_max": 18.5,
+   "centroid": [
+    -424.1,
+    -229.4
+   ],
+   "name": null,
+   "h_ridge": 18.4
+  },
+  {
+   "h_max": 18.2,
+   "centroid": [
+    -1710.9,
+    -347.4
+   ],
+   "name": null,
+   "h_ridge": 17.7
+  },
+  {
+   "h_max": 18.1,
+   "centroid": [
+    -33.6,
+    83.1
+   ],
+   "name": null,
+   "h_ridge": 17.7
+  },
+  {
+   "h_max": 17.7,
+   "centroid": [
+    -76.7,
+    199.6
+   ],
+   "name": null,
+   "h_ridge": 17.6
+  },
+  {
+   "h_max": 17.7,
+   "centroid": [
+    25.0,
+    -85.0
+   ],
+   "name": null,
+   "h_ridge": 17.5
+  },
+  {
+   "h_max": 17.5,
+   "centroid": [
+    -183.4,
+    -50.1
+   ],
+   "name": null,
+   "h_ridge": 16.8
+  },
+  {
+   "h_max": 17.4,
+   "centroid": [
+    -1560.6,
+    -65.6
+   ],
+   "name": null,
+   "h_ridge": 17.2
+  },
+  {
+   "h_max": 17.2,
+   "centroid": [
+    -1571.6,
+    -69.2
+   ],
+   "name": null,
+   "h_ridge": 17.2
+  },
+  {
+   "h_max": 17.1,
+   "centroid": [
+    66.0,
+    363.5
+   ],
+   "name": null,
+   "h_ridge": 16.2
+  },
+  {
+   "h_max": 17.1,
+   "centroid": [
+    -324.3,
+    -20.8
+   ],
+   "name": null,
+   "h_ridge": 15.2
+  },
+  {
+   "h_max": 16.9,
+   "centroid": [
+    -272.4,
+    60.7
+   ],
+   "name": null,
+   "h_ridge": 16.1
+  },
+  {
+   "h_max": 16.8,
+   "centroid": [
+    -210.6,
+    -57.2
+   ],
+   "name": null,
+   "h_ridge": 16.0
+  },
+  {
+   "h_max": 16.7,
+   "centroid": [
+    -99.7,
+    179.6
+   ],
+   "name": null,
+   "h_ridge": 15.3
+  }
+ ],
+ "river_widths": {
+  "at the road bridge": 48.5,
+  "at the museum footbridge": 54.5,
+  "at the Balokkenbrug": 56.5,
+  "by the Leiekaai (east)": 60.5,
+  "at the old-arm mouth": 54.5
+ }
+}

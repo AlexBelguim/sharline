@@ -65,6 +65,12 @@ class Terrain:
 class Buckets:
     def __init__(self):
         self.b = {}
+        # --- storage (self-storage, phase B: roll-up doors that move) ---
+        # While `group` is set, parts go to a node of their own, `<group>_+00_+00_<material>`, instead of their 128 m
+        # chunk: a part the game moves (a locked unit's roll-up door, DESIGN_DELTAS 76).
+        self.group = None
+        self.groups = {}
+        # --- end storage ---
 
     def add(self, mat, verts, faces, uvs, normals=None, key_xy=None):
         """Adds a mesh part (verts N x 3, faces M x 3 or 4 index lists, uvs N x 2) to its chunk / material bucket.
@@ -74,7 +80,10 @@ class Buckets:
         if key_xy is None:
             key_xy = verts[:, :2].mean(0)
         ck = (int(math.floor(key_xy[0] / CHUNK)), int(math.floor(key_xy[1] / CHUNK)))
-        e = self.b.setdefault((ck, mat), dict(v=[], n=[], uv=[], f=[], count=0))
+        if self.group:                                   # storage: a moving part's own node
+            e = self.groups.setdefault((self.group, mat), dict(v=[], n=[], uv=[], f=[], count=0))
+        else:
+            e = self.b.setdefault((ck, mat), dict(v=[], n=[], uv=[], f=[], count=0))
         tris = []
         for f in faces:
             for k in range(1, len(f) - 1):
@@ -102,8 +111,9 @@ class Buckets:
     def save(self, path):
         out = {}
         names = []
-        for (ck, mat), e in sorted(self.b.items()):
-            name = f"X_{ck[0]:+03d}_{ck[1]:+03d}_{mat}"
+        named = [(f"X_{ck[0]:+03d}_{ck[1]:+03d}_{mat}", e) for (ck, mat), e in sorted(self.b.items())]
+        named += [(f"{grp}_+00_+00_{mat}", e) for (grp, mat), e in sorted(self.groups.items())]   # storage
+        for name, e in named:
             names.append(name)
             out[name + "|v"] = np.concatenate(e["v"]).astype(np.float32)
             out[name + "|n"] = np.concatenate(e["n"]).astype(np.float32)
@@ -112,7 +122,7 @@ class Buckets:
         out["__names__"] = np.array(names)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         np.savez_compressed(path, **out)
-        tris = sum(len(np.concatenate(e["f"])) for e in self.b.values())
+        tris = sum(len(np.concatenate(e["f"])) for _, e in named)
         return len(names), tris
 
 

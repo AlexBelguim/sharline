@@ -321,5 +321,58 @@
       - **Upgrades may add bulk** visually, but hitboxes stay the same per frame.
       - **Head props can be any height; the halo is raised per prop** so it sits above the hat.
       - The rigid robots are built on Rain's existing skeleton, starting with frame A (android) as the base.
+    - **Picks (user, evening):** **F2 = F2a (stocky)** and **R = R6 (V-frame)**. Modelling starts with **R6 and C3**
+      (user: "start with r6 and c3"), not A. R6 is the REARVIEW frame's body; C3 gets a WORKFRAME frame.
     - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
       from other games and films are mood only.
+
+25. **Ship exterior and cutscenes; the showhome surroundings (2026-10-11, evening).**
+    - **Ship exterior:** keep it as built. The user: "its fine we can use the concept art and h3 to make the needed
+      cutscenes right no need for the outside to match the inside". Outside shots of the ship can be made as video from the
+      concept art with the local MiniMax H3 model (turbo LoRAs only), and they don't have to match the walkable interior.
+    - **Cul-de-sac:** none of options A, B or C. The user: "noneof them make sense to me should be the same kinda estates
+      like we have already right? and do we need that much road going one?". The area around the showhome should continue
+      the same kind of estate that's already there, with much less road.
+    - **The new homes there are all closed for now** (facades only; interiors later).
+
+26. **Extraction map fill and the full Wervik map: the user's answers (2026-10-11, evening).**
+    - **Extraction fill** (`art/briefs/extraction_fill/PLAN.md`):
+      - build **all eight zones**: 1 bridge checkpoint, 2 Line Farm, 3 Dike Farm, 4 embankment camp, 5 market garden,
+        6 switching station, 7 logging camp, 8 bus stop lay-by;
+      - build the **whole field cover pass** (M1-M13);
+      - the defaults stand: L1-L2 loot at the new spots, keep the one long scoped lane (container deck to the road
+        bridge), order the new props (beehives, tractor with bale trailer, wrapped bales, caravan, pollard willow), and only
+        three new high spots;
+      - **Showhome surroundings: V2, the south row** (user's pick from the redo, `estate_V2.jpg`). The estate continues
+        with 7 closed copies of the extension's street home in a compact row across the south, facing a footpath and a
+        green by the Old Road. One 154 m road link runs from the street's east end to the Old Road at the bus stop. The
+        ring road, its stubs and the black far-field pad go. The mixer truck X2 moves about 50 m to the street's west end,
+        and the old West Gate road becomes a tree-lined footpath.
+    - **Full Wervik** (`art/briefs/wervik_full/PLAN.md`):
+      - **Scale:** none of the offered options. The user: "corp the top the old cemetary and so should not be in it,
+        liek the top of the new could be the edge from there a good road too the trainstation". Crop the top: the old
+        cemetery is out, the edge runs along the top of the new one, and from there along a good road to the station.
+      - **Hot zone:** the three squares together (Sint-Maartensplein, Steenakker, Vrijdagmarkt) are "the market".
+      - **Bridge:** a Border Post extract at the French end only, with no invented lock walkway.
+      - **Church:** one interior stair up to a belfry at about 30 m, the only high nest, with no loot there.
+      - **Extracts:** always-open ones at the far ends; tune after playtests.
+      - **River:** no swimming; quay ladders about every 120 m.
+      - **Names:** **English only**, like the extraction map.
+      - **Defaults:** real north; the French bank visible but out of bounds apart from the Border Post; a TDM/FFA arena
+        around the town hall and the Vrijdagmarkt later.
+      - **Boundary (user, after the redraw):** the real town at **1:1 with no cuts** (1.55 km², 2.4 km long). The old
+        cemetery (Komenstraat) is out. The edge runs from the top of the new Parkbegraafplaats along Hansbekestraat and
+        the through roads (Komenstraat, the Lege Kruise roundabout, Duivenstraat, Steenakker, Molenstraat) to the
+        station, then along the railway. The chapel block on Steenakker's north side stays in. The 6-7 minute far-end
+        extract runs stand for the first playtest; if they are too long, move the extracts in before cutting town.
+      - **Phase B starts with the centre:** the three squares, the church, the town hall and the bridge with the Border
+        Post, as a playable slice, then outward.
+
+27. **The 3D ship hub is on hold; the old 2D menus come back (2026-10-11, night).** After playtesting, the user said: "the
+    hub menu's dont work and the skybox should be from the art, also the vibe doenst really fit the robot astetics can
+    we disable the 3d hub right now and just fix the screens the olds ones i think still look better".
+    - The 3D hub is switched off by default (`hub.ron` `enabled: false`), and its code stays behind the switch.
+    - The old 2D menu screens are the default again: main menu, HOST GAME, JOIN, lobby, loading, loadout, settings,
+      comms. They keep the newer pieces: maps from the registry, the FRAME row, friends and history.
+    - **If the hub comes back:** its sky should come from the concept art (a painted skybox), not the procedural
+      shader, and its look should be rethought to fit the robot players.

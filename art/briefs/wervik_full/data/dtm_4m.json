@@ -1,0 +1,11 @@
+{
+ "x0": -1850.0,
+ "x1": 560.0,
+ "y0": -980.0,
+ "y1": 560.0,
+ "m_per_px": 4,
+ "z_min_taw": 11.0,
+ "z_max_taw": 25.0,
+ "decode": "z_TAW = z_min + pixel/65535 * (z_max - z_min); row 0 = north edge (y1)",
+ "source": "DHMV II DTM 1 m (Digitaal Vlaanderen), bilinear resample to the local frame, every 4th sample"
+}

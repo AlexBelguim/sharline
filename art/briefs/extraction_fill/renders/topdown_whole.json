@@ -1,0 +1,15 @@
+{
+ "view": "whole",
+ "rect": [
+  -20.0,
+  -20.0,
+  1320.0,
+  1120.0
+ ],
+ "ppm": 2.0,
+ "size": [
+  2680,
+  2280
+ ],
+ "note": "design metres, x east, y north; pixel (0,0) = top-left = (x0, y1)"
+}

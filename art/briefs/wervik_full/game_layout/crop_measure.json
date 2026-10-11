@@ -1,0 +1,30 @@
+{
+ "play_area_km2": 1.547,
+ "study_area_km2": 1.834,
+ "cropped_km2": 0.288,
+ "length_m": 2390,
+ "width_median_m": 656,
+ "width_p10_m": 418,
+ "width_max_m": 998,
+ "players_per_km2_16": 10.3,
+ "buildings_in_play": {
+  "main": 1623,
+  "annex": 877,
+  "osm": 28
+ },
+ "main_buildings_in_play": 1651,
+ "edge_length_m": 2388,
+ "edge_roads": [
+  "Parkbegraafplaats (new cemetery), its top",
+  "Hansbekestraat",
+  "Barrierestraat",
+  "Komenstraat",
+  "Duivenstraat",
+  "Steenakker, behind the chapel block",
+  "Molenstraat"
+ ],
+ "with_band_A": {
+  "area_km2": 1.379,
+  "length_m": 2180
+ }
+}

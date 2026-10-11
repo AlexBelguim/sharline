@@ -1548,6 +1548,21 @@ mod tests {
             age_s: 7.5,
         }));
         roundtrip(&LevelDoor { index: 3, state: DoorState { angle_deg: -48.5, target_deg: -110.0 } });
+        // Keys and roll-up doors (DESIGN_DELTAS 76): a key lying on its container, a player holding two, a roll-up
+        // door half raised (its state in percent).
+        roundtrip(&WorldPickup(GroundItem {
+            id: 43,
+            kind: PickupKind::Key(3),
+            pos: Vec3::new(1123.6, 5.2, -768.7),
+            yaw: 0.5,
+            age_s: 600.0,
+        }));
+        let mut held = vetf_sim::items::ItemState::default();
+        held.give_key(0);
+        held.give_key(3);
+        roundtrip(&PlayerItems(held.clone()));
+        assert!(held.holds_key(3) && !held.holds_key(1));
+        roundtrip(&LevelDoor { index: 0, state: DoorState { angle_deg: 50.0, target_deg: 100.0 } });
         let id = ThrowId { owner: 0x5eed_0003, seq: 9 };
         roundtrip(&ThrowNews::KnifeHit { id, victim: 77, at: Vec3::new(1.0, 1.5, -6.0) });
         roundtrip(&ThrowNews::Burst { id, kind: ThrowKind::Knife, at: Vec3::new(1.0, 0.0, -6.5), team: None });
