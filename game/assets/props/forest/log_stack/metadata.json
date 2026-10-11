@@ -1,0 +1,23 @@
+{
+  "id": "log_stack",
+  "category": "forest",
+  "tags": [
+    "forest",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/forest/log_stack/log_stack.glb",
+  "lod1": "props/forest/log_stack/log_stack_lod1.glb",
+  "collision": "props/forest/log_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of felled logs",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.32367467880249,
+    2.3999156951904297,
+    1.5043456554412842
+  ],
+  "triangles": 1628,
+  "collision_volumes": 1,
+  "loot_slots": []
+}
