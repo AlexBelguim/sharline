@@ -10,36 +10,52 @@
         ["nohalo/A_back_s11", "back_s11", "back s11"], ["nohalo/A_back_s12", "back_s12", "back s12"]]
      ]},
     {"out": "_C_workframe", "folder": "C_workframe",
-     "title": "C, work-frame: chunky salvaged labour robot, olive and sand with chipped paint, safety-orange accent (halo painted out)",
+     "title": "C v1, work-frame (REJECTED: reads too close to a known hero-shooter robot; see _C2_workframe for the redesign)",
      "rows": [
        [["nohalo/C_turn_s11", "turnaround_s11", "turnaround s11: welder-shield head, amber lens"],
         ["nohalo/C_turn_s12", "turnaround_s12", "turnaround s12: orange visor, side antenna"]],
-       [["nohalo/C_turn_s13", "turnaround_s13", "turnaround s13 (extra seed): cleanest silhouette"],
+       [["nohalo/C_turn_s13", "turnaround_s13", "turnaround s13 (extra seed)"],
         ["nohalo/C_front34_s11", "front34_s11", "front 3/4 s11"], ["nohalo/C_front34_s12", "front34_s12", "front 3/4 s12"]],
        [["nohalo/C_side_s11", "side_s11", "side s11"], ["nohalo/C_side_s12", "side_s12", "side s12"],
         ["nohalo/C_back_s11", "back_s11", "back s11"], ["nohalo/C_back_s12", "back_s12", "back s12"]]
      ]},
     {"out": "_F_screenface", "folder": "frames",
-     "title": "Friendly screen-face frames: F1 pebble head (bone, glyph eyes)",
+     "title": "Friendly screen-face frames: F1 pebble head, F1b hooded (sand + coral), F2 lantern head with ear fins",
      "rows": [
        [["raw/F1_turn_s11", "F1_screenface_turnaround_s11", "F1 turnaround s11"],
         ["raw/F1_turn_s12", "F1_screenface_turnaround_s12", "F1 turnaround s12"]],
        [["raw/F1_hero_s11", "F1_screenface_hero_s11", "F1 hero s11: head tilt, wave, happy-arc eyes"],
-        ["raw/F1_hero_s12", "F1_screenface_hero_s12", "F1 hero s12"]]
+        ["raw/F1_hero_s12", "F1_screenface_hero_s12", "F1 hero s12"],
+        ["raw/F1b_hero_s11", "F1b_hooded_hero_s11", "F1b hero s11: sand + coral, hooded screen"],
+        ["raw/F1b_hero_s12", "F1b_hooded_hero_s12", "F1b hero s12"]],
+       [["raw/F1b_turn_s11", "F1b_hooded_turnaround_s11", "F1b turnaround s11"],
+        ["raw/F1b_turn_s12", "F1b_hooded_turnaround_s12", "F1b turnaround s12"]],
+       [["raw/F2_turn_s11", "F2_lantern_turnaround_s11", "F2 turnaround s11: lantern screen head, swept ear fin"],
+        ["raw/F2_turn_s12", "F2_lantern_turnaround_s12", "F2 turnaround s12"]],
+       [["raw/F2_hero_s11", "F2_lantern_hero_s11", "F2 hero s11"], ["raw/F2_hero_s12", "F2_lantern_hero_s12", "F2 hero s12"]]
      ]},
     {"out": "_R_rearview", "folder": "frames",
      "title": "R, rear-view frame: a second camera on the back of the head (the player's rear-view mirror)",
      "rows": [
-       [["raw/R_turn_s11", "R_rearview_turnaround_s11", "R turnaround s11 (rear lens too small to read from behind)"],
-        ["raw/R_turn_s12", "R_rearview_turnaround_s12", "R turnaround s12 (same)"]],
        [["raw/R_rear34_s11", "R_rearview_rear34_s11", "R back 3/4 s11: the rear lens reads"],
-        ["raw/R_rear34_s12", "R_rearview_rear34_s12", "R back 3/4 s12"]]
+        ["raw/R_rear34_s12", "R_rearview_rear34_s12", "R back 3/4 s12"]],
+       [["raw/R_turn_s11", "R_rearview_turnaround_s11", "R turnaround s11: no rear lens drawn from behind"],
+        ["raw/R2_turn_s11", "R2_rearview_turnaround_s11", "R2 turnaround s11 (bigger lens asked): still none"]]
      ]},
     {"out": "_H_hover", "folder": "frames",
-     "title": "H, hover frame: no legs, a lower-body pod at knee-to-hip height on a thruster ring",
+     "title": "H v1, hover frame (user: 'a normal one with its legs chopped off'; superseded by H2-H4)",
      "rows": [
-       [["raw/H_turn_s11", "H_hover_turnaround_s11", "H turnaround s11"],
-        ["raw/H_turn_s12", "H_hover_turnaround_s12", "H turnaround s12"]]
+       [["raw/H_turn_s11", "H_hover_v1_turnaround_s11", "H v1 turnaround s11"],
+        ["raw/H_turn_s12", "H_hover_v1_turnaround_s12", "H v1 turnaround s12"]],
+       [["raw/H_hero_s11", "H_hover_v1_hero_s11", "H v1 hero s11"], ["raw/H_hero_s12", "H_hover_v1_hero_s12", "H v1 hero s12"]]
+     ]},
+    {"out": "_lineup_generated", "folder": "frames",
+     "title": "Gimmick-frame lineups straight from the generator (mood only: big cartoon heads, fins over the head, rear camera missing)",
+     "rows": [
+       [["raw/L_front_s11", "lineup_front_s11", "front s11: rear-cam scout, hover, pebble screen, lantern screen"],
+        ["raw/L_front_s12", "lineup_front_s12", "front s12"]],
+       [["raw/L_back_s11", "lineup_back_s11", "'back' s11 (drawn from the front anyway)"],
+        ["raw/L_back_s12", "lineup_back_s12", "'back' s12"]]
      ]}
   ]
 }

@@ -48,6 +48,28 @@ BODY_HOVER = ("An original robot with no legs. From the waist up it is a humanoi
               "head is at the height of a normal adult's head. Nothing rises above the top of the head: no "
               "antennas, no crest, only empty space above it.")
 
+# Hover frames, round 3 (user: H "looks like a normal one with its legs chopped off"): built to hover from the ground
+# up. A core body with the arms on it, a lower body that tapers into a thruster, no hips, no leg stumps. The user
+# then freed its size: it may be smaller than the others and balances with less HP, not a matching hitbox.
+BODY_HOVER2 = ("An original robot built to hover, with no legs, no hips and no pelvis. Its body plan: one compact "
+               "rounded core body at chest height, the head on a short neck above it, and two humanoid arms mounted "
+               "on the sides of the core, made of rigid upper-arm shells, forearm shells and hands linked by compact "
+               "mechanical joints. Below the core the body tapers smoothly, clearly thinner than the core, down to "
+               "about knee height, where it ends in a downward thruster nozzle with a visible glowing exhaust plume "
+               "and a faint ring of distorted air beneath it, and a soft round shadow on the floor well below. Small "
+               "vectoring thruster nozzles sit on its back and shoulders. It leans slightly forward as it flies. "
+               "It is compact, clearly smaller than a person: the top of its head is at about an adult's chest "
+               "height. Nothing rises above the top of the head: no "
+               "antennas, no crest, only empty space above it.")
+# Fallback: a ball-roller (a torso balanced on one ball), in case a hover body does not read as a peer.
+BODY_ROLLER = ("An original robot that rolls on a single ball instead of legs, with no hips and no leg stumps. Its "
+               "body plan: a compact rounded torso core at chest height, the head on a short neck above it, and two "
+               "humanoid arms mounted on the sides of the core, made of rigid upper-arm shells, forearm shells and "
+               "hands linked by compact mechanical joints. Below the core a tapered fairing narrows down to a cup "
+               "that holds one big ball, as wide as a person's two knees, which rolls on the floor. It leans slightly "
+               "forward. The top of its head is at a normal adult's head height. Nothing rises above the top of the "
+               "head: no antennas, no crest, only empty space above it.")
+
 DIR = {
     # ---- round 1 (BODY_V1) ----
     "A": ("Design 'android': a slim, athletic, fully mechanical chassis. Smooth sculpted ivory-white polymer "
@@ -119,6 +141,46 @@ DIR = {
             "hood the face is a flat black display screen showing only two simple glowing coral-red glyph eyes "
             "shaped like happy upturned arcs. Small round speaker discs on the sides of the head. The chest is a "
             "plain smooth plate with no glowing core. Coral is the only accent colour."),
+    # R3 = the rear camera as a second face: R and R2 never drew a rear lens in the back view of a turnaround.
+    "R3": ("Design 'rear-view frame': a lean, alert, fully mechanical scout robot with smooth ivory-white shell "
+           "plates over dark graphite joints. Its head has two faces. The front face is a dark faceplate with two "
+           "small teal sensor lenses. The back of the head is a second face: a black display screen showing one big "
+           "glowing teal camera-iris glyph, with a protruding round lens pod ringed in bright teal sticking out "
+           "from its centre, looking straight backwards. In the view from behind, this back face with its teal "
+           "lens pod is the most visible detail of the whole robot. Teal is the only accent colour."),
+    # C3 / C4 replace C (round-1 C read too close to a known hero-shooter robot: chunky olive and sand with orange,
+    # a box head, thick squared shoulder shells). New palettes, new heads, new shoulder masses; still salvaged.
+    "C3": ("Design 'work-frame', slate variant: a lean but sturdy salvaged dock-worker robot, human height and "
+           "human proportions, built on an exposed dark graphite tube frame with bolted slate blue-grey painted "
+           "plates, chipped edges, scuffs and a few patched panels. Asymmetric shoulders: the right shoulder "
+           "carries a compact boxy hydraulic lifting housing with a short piston, the left shoulder is only a bare "
+           "round joint with a small cap plate. A flat chest plate with a rectangular cut-out showing the frame "
+           "behind it, a narrow waist, sturdy shins with toe caps. The head is a short, wide work-lamp housing, a "
+           "trapezoid with a protective wire cage over two round lamps that act as its eyes. Safety-yellow paint "
+           "on the lifting housing and the forearms is the only accent colour. No olive green, no orange."),
+    "C4": ("Design 'work-frame', clay variant: a stocky salvaged utility robot, human height and human "
+           "proportions, with clay-red terracotta painted plates over a dark graphite frame, faded and chipped "
+           "paint, scuffs and a few bare-metal patch plates. No separate shoulder pads: low sloped yoke plates "
+           "run from a high collar out over the shoulders, the collar guarding the neck. A tall rectangular chest "
+           "with a ribbed radiator panel, slim upper arms and heavier tool-like forearms, segmented shins. The head "
+           "is a small rounded bucket shape set low in the collar, with a vertical row of three small round sensor "
+           "lights down its face glowing warm white. Clay and graphite only, with warm white lights. No olive "
+           "green, no orange."),
+    # Round-3 hover frames (BODY_HOVER2) and the roller fallback (BODY_ROLLER).
+    "H2": ("Design 'hover frame', spinning-top variant: the core is a smooth egg-shaped orb of ivory-white shell "
+           "plates over dark graphite joints; below it the body narrows like a spinning top into a short cone and a "
+           "thruster ring glowing soft teal. A thin gyro stabiliser ring orbits around its waist where the orb meets "
+           "the cone. The head is rounded and friendly, its face a curved black screen showing two simple glowing "
+           "teal glyph eyes. Teal is the only accent colour."),
+    "H3": ("Design 'hover frame', teardrop variant: the whole body is a teardrop of bone-white and sand rounded "
+           "shell plates, broad and round at the shoulders and tapering to a long point that ends in a slim "
+           "thruster cone glowing coral, with three short swept stabiliser fins around the lower taper. The head is "
+           "a small rounded hood with one small oval coral optic lens behind a sliding shutter lid, curious and "
+           "friendly. Coral is the only accent colour."),
+    "H4": ("Design 'roller frame': warm sand and charcoal rounded shell plates over dark graphite joints; the ball "
+           "is dark graphite with a teal glowing seam, the fairing above it is sand-coloured. The head is rounded "
+           "and friendly, its face a curved black screen showing two simple glowing teal glyph eyes. Teal is the "
+           "only accent colour."),
     # H = hover frame (BODY_HOVER instead of BODY).
     "H": ("Design 'hover frame': ivory-white and sand rounded shell plates over dark graphite joints. The head is a "
           "smooth rounded shell whose face is a curved black display screen showing two simple glowing teal glyph "
@@ -147,6 +209,8 @@ VIEW = {
     "front34": ("Full-body front three-quarter view: the robot faces the viewer, turned about 30 degrees to its "
                 "right, standing in a relaxed A-pose with its arms angled about 45 degrees down and away from the "
                 f"body, feet shoulder-width apart, {FRAME}."),
+    "back": ("Full-body view from directly behind the robot, showing its back and the back of its head. It stands in "
+             f"a relaxed A-pose with its arms angled down and away from the body, {FRAME}."),
     # Hero shot for the friendly designs: expressive head tilt.
     "hero": ("Full-body front three-quarter view: the robot faces the viewer, standing relaxed with its head tilted "
              f"curiously to one side and one hand raised in a small friendly wave, {FRAME}."),
@@ -162,6 +226,13 @@ TURN = ("Character model turnaround sheet of one single robot design shown three
 TURN_HOVER = TURN.replace("full body in a relaxed A-pose", "full body, floating, in a relaxed A-pose").replace(
     "arms angled down and away from the body", "arms angled down and away from the body, the pod and thruster ring "
     "below it")
+
+TURN_FLY = ("Character model turnaround sheet of one single robot design shown three times side by side, evenly "
+            "spaced and the same size: on the left a front three-quarter view, in the middle an exact side profile "
+            "facing left, on the right a view from directly behind. Each figure is full body with its arms relaxed, "
+            "angled down and away from the core, the whole figure in frame from just above the head down to its "
+            "shadow on the floor, with clear empty space above the head. The design is identical in all three "
+            "views.")
 
 SHEET = ("Stylized 3D character design sheet for a modern hero shooter game: clean planar hard-surface shapes, "
          "generous chamfered bevels, painted slightly flat materials with soft colour gradients, grounded near-future "
@@ -199,10 +270,10 @@ MOD = {
                 "teal accents. First: a smooth rounded ivory head with a blank sculpted faceplate and a round teal "
                 "sensor ring on the side of the head. Second: a compact faceted ivory head with a dark recessed "
                 "faceplate holding three small round teal lenses in a triangle. Third: a wide rounded pebble head "
-                "whose face is a curved black display screen showing two simple teal glyph eyes. Fourth: a squarer "
-                "head with a deep overhanging brow plate shading a narrow dark sensor recess with a teal glint, and "
-                "a hinged jaw guard. Robot heads only: no human features, no mouths, nothing rising above the "
-                "heads."),
+                "whose face is a curved black display screen showing two simple teal glyph eyes. Fourth: a compact "
+                "rounded head with two small teal lenses in a dark faceplate and a big rounded camera housing "
+                "bulging out from the back of the skull, its big teal lens facing backwards. Robot heads only: no "
+                "human features, no mouths, nothing rising above the heads."),
     "M_colours": ("Lineup of the same slim android robot design shown four times side by side, identical shapes, "
                   "identical size and the same relaxed A-pose, full body in front view, empty space above each "
                   "head. Its body is built like a jointed artist's mannequin from separate rigid shells with compact "
@@ -236,15 +307,19 @@ def all_jobs():
         for v, view in VIEW_V1.items():
             jobs[f"{d}_{v}"] = dict(prompt=f"{view} {BODY_V1} {DIR[d]} {STYLE}", w=W_V, h=H_V)
         jobs[f"{d}_turn"] = dict(prompt=f"{TURN_V1} {BODY_V1} {DIR[d]} {STYLE}", w=W_T, h=H_T)
-    for d in ("A2", "C2", "F1", "F1b", "F2", "R", "R2"):
+    for d in ("A2", "C2", "C3", "C4", "F1", "F1b", "F2", "R", "R2", "R3"):
         jobs[f"{d}_turn"] = dict(prompt=f"{TURN} {BODY} {DIR[d]} {STYLE}", w=W_T, h=H_T)
-    for d in ("A2", "C2"):
+    for d in ("A2", "C2", "C3", "C4"):
         jobs[f"{d}_front34"] = dict(prompt=f"{VIEW['front34']} {BODY} {DIR[d]} {STYLE}", w=W_V, h=H_V)
+    jobs["R3_back"] = dict(prompt=f"{VIEW['back']} {BODY} {DIR['R3']} {STYLE}", w=W_V, h=H_V)
     for d in ("F1", "F1b", "F2"):
         jobs[f"{d}_hero"] = dict(prompt=f"{VIEW['hero']} {BODY} {DIR[d]} {STYLE}", w=W_V, h=H_V)
     jobs["R_rear34"] = dict(prompt=f"{VIEW['rear34']} {BODY} {DIR['R']} {STYLE}", w=W_V, h=H_V)
     jobs["H_turn"] = dict(prompt=f"{TURN_HOVER} {BODY_HOVER} {DIR['H']} {STYLE}", w=W_T, h=H_T)
     jobs["H_hero"] = dict(prompt=f"{VIEW['hero']} {BODY_HOVER} {DIR['H']} {STYLE}", w=W_V, h=H_V)
+    for d, body in (("H2", BODY_HOVER2), ("H3", BODY_HOVER2), ("H4", BODY_ROLLER)):
+        jobs[f"{d}_turn"] = dict(prompt=f"{TURN_FLY} {body} {DIR[d]} {STYLE}", w=W_T, h=H_T)
+        jobs[f"{d}_hero"] = dict(prompt=f"{VIEW['hero']} {body} {DIR[d]} {STYLE}", w=W_V, h=H_V)
     for k, text in MOD.items():
         jobs[k] = dict(prompt=f"{text} {SHEET}", w=W_T, h=H_T)
     return jobs
