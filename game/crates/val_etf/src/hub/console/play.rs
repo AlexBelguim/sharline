@@ -130,7 +130,7 @@ fn init_pick(mut commands: Commands, reg: Res<MapRegistry>, mut host: ResMut<Hos
     commands.insert_resource(pick);
 }
 
-fn apply_pending_variant(
+pub(crate) fn apply_pending_variant(
     mut pending: ResMut<PendingVariant>,
     session: Res<Session>,
     matches: Query<&MatchState>,

@@ -5,6 +5,10 @@
 //! the PLAY flyout on the right of the nav (`host.rs`, `join.rs`), the player card, the agent tag, the key
 //! hints and the version / network line.
 //!
+//! With the 3D hub off (DIRECTION_LOG 27, `hub.ron` `enabled`) this is the menu again, with everything newer that
+//! is not the ship's: HOST GAME's maps and modes from the map registry (`host.rs`), and a plain loading screen in place
+//! of the drop pod (`loading.rs`).
+//!
 //! HOST GAME and JOIN GAME open as a modal over the dimmed menu, only when picked (a click, or Enter / Right
 //! on the row); Esc, the CLOSE key cap or a click on the backdrop closes it. Focus has two zones, the nav
 //! and the open modal: Up / Down move in the nav, Tab / Up / Down move inside the modal. Text fields get the keyboard through Bevy's `InputFocus` (see `field.rs`).
@@ -13,9 +17,12 @@ pub(crate) mod copy;
 pub(crate) mod field;
 mod host;
 mod join;
+mod loading;
 
 use crate::AppState;
 use crate::config::{Cli, Data};
+use crate::hub::console::play::{PendingVariant, apply_pending_variant};
+use crate::hub::maps::MapRegistry;
 use crate::loadout::{ActiveLoadout, summary};
 use crate::net::{HostSettings, NetRequest, Session};
 use crate::screens::{CommsTab, EscPress, EscSystems, Screen, Screens, SettingsTab};
@@ -32,8 +39,16 @@ pub struct MenuPlugin;
 
 impl Plugin for MenuPlugin {
     fn build(&self, app: &mut App) {
+        // HOST GAME's maps and modes (`data/maps.ron` and `maps_*.ron`; also MAX PLAYERS' per-map cap when hosting).
+        if !app.world().contains_resource::<MapRegistry>() {
+            app.insert_resource(MapRegistry::load());
+        }
         app.init_resource::<MenuState>()
+            .init_resource::<PendingVariant>()
             .add_message::<MenuAction>()
+            // SKYSHOT and LAUNCHERS: the lobby opens on its variant.
+            .add_systems(OnEnter(AppState::MainMenu), |mut p: ResMut<PendingVariant>| p.0 = None)
+            .add_systems(Update, apply_pending_variant.run_if(in_state(AppState::InGame)))
             .add_systems(OnEnter(AppState::MainMenu), enter_menu)
             // The menu's fields go with it: do not leave the keyboard focused on a despawned field.
             .add_systems(OnExit(AppState::MainMenu), |mut input: ResMut<InputFocus>| input.clear())
@@ -45,7 +60,8 @@ impl Plugin for MenuPlugin {
                     spawn_menu
                         .run_if(not(any_with_component::<MenuRoot>))
                         .run_if(resource_exists::<UiImages>)
-                        .run_if(resource_exists::<ActiveLoadout>),
+                        .run_if(resource_exists::<ActiveLoadout>)
+                        .run_if(resource_exists::<host::HostMode>),
                     demo_ui,
                     follow_status,
                     follow_clicked_field,
@@ -63,6 +79,7 @@ impl Plugin for MenuPlugin {
         field::plugin(app);
         host::plugin(app);
         join::plugin(app);
+        loading::plugin(app);
     }
 }
 
@@ -375,8 +392,9 @@ fn spawn_menu(
     host: Res<HostSettings>,
     recent: Res<RecentServers>,
     state: Res<MenuState>,
+    (reg, server, mode): (Res<MapRegistry>, Res<AssetServer>, Res<host::HostMode>),
 ) {
-    let ctx = Ctx { fonts: &fonts, images: &images, data: &data };
+    let ctx = Ctx { fonts: &fonts, images: &images, data: &data, reg: &reg, server: &server, mode: &mode };
     commands
         .spawn((
             MenuRoot,
@@ -446,6 +464,10 @@ pub(crate) struct Ctx<'a> {
     pub fonts: &'a UiFonts,
     pub images: &'a UiImages,
     pub data: &'a Data,
+    /// HOST GAME's maps and modes, the thumbnails' loader, and HOST GAME's mode.
+    pub reg: &'a MapRegistry,
+    pub server: &'a AssetServer,
+    pub mode: &'a host::HostMode,
 }
 
 /// The agent art, full-bleed and centred like CSS `cover` at any aspect ratio.
@@ -1301,5 +1323,51 @@ mod tests {
         s.sub = Sub::Host;
         s.enter_flyout();
         assert_eq!(s.focused_field(), Some(FieldId::LobbyName));
+    }
+
+    /// The 2D menu's flows with the hub off: HOST GAME and JOIN GAME open their pages, GUN RANGE hosts the range
+    /// straight in, FRIENDS and HISTORY open COMMS, SETTINGS opens Settings, QUIT quits. (LOADOUT is the lobby's and
+    /// the ESC menu's, DIRECTION_LOG 17.)
+    #[test]
+    fn the_menus_flows() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins);
+        app.init_resource::<MenuState>();
+        app.init_resource::<Screens>();
+        app.init_resource::<Session>();
+        app.init_resource::<PlayerProfile>();
+        app.add_message::<MenuAction>();
+        app.add_message::<NetRequest>();
+        app.add_message::<AppExit>();
+        app.add_systems(Update, nav_actions);
+        let act = |app: &mut App, a: MenuAction| {
+            app.world_mut().write_message(a);
+            app.update();
+        };
+        act(&mut app, MenuAction::Nav(NavItem::Host));
+        let s = app.world().resource::<MenuState>();
+        assert!(s.open && s.sub == Sub::Host, "HOST GAME");
+        act(&mut app, MenuAction::Nav(NavItem::Join));
+        let s = app.world().resource::<MenuState>();
+        assert!(s.open && s.sub == Sub::Join, "JOIN GAME");
+        act(&mut app, MenuAction::Nav(NavItem::GunRange));
+        let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
+        assert!(sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: false } if map == "range")), "{sent:?}");
+        act(&mut app, MenuAction::Nav(NavItem::Friends));
+        assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Comms(CommsTab::Friends)));
+        act(&mut app, MenuAction::Nav(NavItem::History));
+        assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Comms(CommsTab::History)));
+        act(&mut app, MenuAction::Nav(NavItem::Settings));
+        assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Settings(SettingsTab::Gameplay)));
+        act(&mut app, MenuAction::Nav(NavItem::Quit));
+        assert!(app.world_mut().resource_mut::<Messages<AppExit>>().drain().next().is_some(), "QUIT");
+    }
+
+    /// The 3D hub is off by default (`hub.ron`); `--hub` turns it on for a run.
+    #[test]
+    fn the_hub_is_off_unless_asked_for() {
+        assert!(!crate::hub::data::HubData::embedded().enabled, "hub.ron enabled: false");
+        assert!(!crate::hub::enabled(&Cli::default()));
+        assert!(crate::hub::enabled(&Cli { hub: true, ..Cli::default() }));
     }
 }
