@@ -1,0 +1,24 @@
+{
+  "id": "roller_door",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "self_storage",
+    "extraction"
+  ],
+  "glb": "props/buildings/roller_door/roller_door.glb",
+  "lod1": "props/buildings/roller_door/roller_door_lod1.glb",
+  "collision": "props/buildings/roller_door/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): storage unit roll-up door",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.9000000953674316,
+    0.25999999046325684,
+    2.9000000953674316
+  ],
+  "triangles": 1520,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

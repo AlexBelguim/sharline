@@ -332,6 +332,12 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `fences`: substation_fence_panel (chain link with barbed wire, tiles every 3 m).
   - `buildings`: control_kiosk (enterable). The X4 breaker stays a map object.
 
+- **Batch 12, self-storage (4 props, `buildings`, tag `self_storage`):**
+  - roller_door, and roller_door_ajar with its dark unit volume, cartons and walls. The loot goes in the unit as a map
+    loot spot, so the door itself is not a container.
+  - roller_door_strip: five units between pilasters under a fascia and gutter.
+  - wall_ladder: a caged ladder to the 3 m roofs.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

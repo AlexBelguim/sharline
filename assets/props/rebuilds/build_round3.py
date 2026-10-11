@@ -3960,6 +3960,133 @@ def build_control_kiosk():
     papers(2, (-hw + t + .05, -.4, -hw + t + .4, .4), .93, 110)
 
 
+# ============================================================================================== batch 12: self-storage
+def storage_mats():
+    sub_mats()
+    addmat("door_teal", "RollerTeal", "sheet_metal", "truck_paint_white", (.22, .40, .38), rough=.5)
+    addmat("store_grey", "StorageConcrete", "concrete", "concrete_smooth", (.78, .77, .74), rough=.9)
+    addmat("void", "UnitDark", "concrete", None, (.03, .03, .035), rough=.95)
+
+
+def roller_door_unit(x, raised=0.0, W=2.6, H=2.5, padlock=True, seed=0, interior=None):
+    """A roll-up unit door centred at x in the plane y = 0 (the wall face), front at -Y: concrete jambs and a lintel,
+    the roll housing, the teal slatted curtain (raised by `raised` m), a bottom rail with a handle and a padlock hasp.
+    interior: also a dark unit volume behind it with cartons (for raised doors)."""
+    hw = W / 2
+    j = .15
+    box("Jamb", (x - hw - j, -.05, 0), (x - hw, .2, H + .4), "store_grey", .01, col="concrete")
+    box("Jamb", (x + hw, -.05, 0), (x + hw + j, .2, H + .4), "store_grey", .01, col="concrete")
+    box("Lintel", (x - hw, -.05, H), (x + hw, .2, H + .4), "store_grey", .01, col="concrete")
+    box("Roll_Housing", (x - hw, -.02, H - .02), (x + hw, .02, H + .02), "graphite", .0)
+    z0 = raised
+    n = int((H - z0) / .1)
+    for k in range(n):
+        z = z0 + .08 + k * (H - z0 - .08) / n
+        box("Slat", (x - hw + .02, .03, z), (x + hw - .02, .06, z + (H - z0 - .08) / n - .008), "door_teal", .004)
+    for sx in (-1, 1):
+        box("Guide_Rail", (x + sx * (hw - .02) - .02, .02, 0), (x + sx * (hw - .02) + .02, .08, H), "steel", .002)
+    box("Bottom_Rail", (x - hw + .02, .02, z0), (x + hw - .02, .065, z0 + .08), "steel", .004)
+    box("Door_Handle", (x - .15, .0, z0 + .03), (x + .15, .02, z0 + .06), "steel", .004)
+    box("Hasp", (x - .02, -.01, z0 + .02), (x + .02, .02, z0 + .1), "steel", .002)
+    box("Unit_Plate", (x - .2, -.06, H + .15), (x + .2, -.05, H + .3), "plate_blank", .0)
+    if raised < .05:
+        if padlock:
+            box("Padlock", (x - .025, -.035, z0 + .01), (x + .025, -.01, z0 + .07), "steel", .004)
+        colbox("Door", (x - hw, .02, 0), (x + hw, .08, H), "sheet_metal")
+    else:
+        colbox("Door", (x - hw, .02, z0), (x + hw, .08, H), "sheet_metal")
+        box("Padlock_Dropped", (x + .5, -.4, 0), (x + .56, -.37, .03), "steel", .004)
+        rng = random.Random(seed)
+        box("Unit_Floor", (x - hw + .02, .08, 0), (x + hw - .02, 1.98, .005), "void", .0)
+        box("Unit_Back", (x - hw + .02, 1.98, 0), (x + hw - .02, 2.0, H), "void", .0)
+        for sx in (-1, 1):
+            box("Unit_Side", (x + sx * hw - (.02 if sx > 0 else 0), .08, 0), (x + sx * hw + (0 if sx > 0 else .02), 2.0, H), "void", .0)
+        box("Unit_Ceiling", (x - hw + .02, .08, H - .02), (x + hw - .02, 1.98, H), "void", .0)
+        colbox("Unit_Back", (x - hw, 1.98, 0), (x + hw, 2.0, H), "concrete")
+        for sx in (-1, 1):
+            colbox("Unit_Side", (x + sx * hw - (.02 if sx > 0 else 0), .08, 0), (x + sx * hw + (0 if sx > 0 else .02), 2.0, H), "concrete")
+        for k in range(4):
+            cx, cy = x + rng.uniform(-1.0, 1.0), rng.uniform(.6, 1.7)
+            RB.carton("Carton", (cx - .25, cy - .2, 0), (cx + .25, cy + .2, rng.uniform(.3, .5)), rng.uniform(-20, 20))
+        RB.carton("Carton", (x - .9, .3, 0), (x - .45, .65, .35), 15, open_flaps=True)
+
+
+def build_roller_door():
+    """A self-storage unit door (new): a 2.6 m teal roll-up curtain in concrete jambs and a lintel with its roll
+    housing and guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate. Set its back
+    (Y = 0.2) into a wall; front at -Y."""
+    storage_mats()
+    roller_door_unit(0)
+
+
+def build_roller_door_ajar():
+    """The unit door raised half a metre (new; a unit you can loot: the loot spot goes inside): the padlock lies on
+    the ground, and a dark unit volume with cartons sits behind the door."""
+    storage_mats()
+    roller_door_unit(0, raised=.5, seed=121)
+
+
+def build_roller_door_strip():
+    """A five-unit facade strip for the storage rows (new): five roll-up doors between concrete pilasters under a
+    fascia and gutter with downpipes, the fourth door raised half a metre on a dark unit with cartons; rust runs
+    from the gutter."""
+    storage_mats()
+    pitch = 3.2
+    for k in range(5):
+        x = -2 * pitch + k * pitch
+        roller_door_unit(x, raised=.5 if k == 3 else 0.0, seed=130 + k, padlock=k != 1)
+    L = 5 * pitch
+    for k in range(4):
+        x = -2 * pitch + (k + .5) * pitch
+        box("Pilaster", (x - (pitch - 2.9) / 2, -.05, 0), (x + (pitch - 2.9) / 2, .2, 2.9), "store_grey", .01, col="concrete")
+    for sx in (-1, 1):
+        box("End_Pilaster", (sx * L / 2 - (.15 if sx > 0 else 0), -.05, 0), (sx * L / 2 + (0 if sx > 0 else .15), .2, 2.9), "store_grey",
+            .01, col="concrete")
+    box("Fascia", (-L / 2, -.1, 2.9), (L / 2, .2, 3.1), "door_teal", .01, col="sheet_metal")
+    tube("Gutter", (-L / 2, -.17, 3.06), (L / 2, -.17, 3.06), .06, "galv", 8)
+    for sx in (-1, 1):
+        tube("Downpipe", (sx * (L / 2 - .3), -.17, 3.06), (sx * (L / 2 - .3), -.17, .1), .045, "galv", 8)
+        tube("Shoe", (sx * (L / 2 - .3), -.17, .1), (sx * (L / 2 - .3), -.3, .03), .045, "galv", 8)
+    for x in (-4.8, 1.6, 4.8):
+        streak(x, 2.9, 2.0, .04, -.05, "rust")
+
+
+def build_wall_ladder():
+    """A caged wall ladder for the storage rows' roofs (new): galvanised stiles from the ground to a 3 m roof with
+    rungs, wall brackets, stiles carried 1.1 m above the roof edge and bent over into grab hoops, a cage from 2 m
+    up. Its back (the wall) is at Y = 0, the ladder in front."""
+    storage_mats()
+    H, top = 3.0, 4.1
+    y = -.2
+    for x in (-.22, .22):
+        tube("Stile", (x, y, 0), (x, y, top - .3), .025, "galv", 8)
+        sweep("Grab_Hoop", [(x, y, top - .3), (x, y + .02, top - .1), (x, .05, top), (x, .25, top - .1), (x, .35, H + .02)], .025, "galv",
+              8)
+        for z in (.4, 1.6, 2.8):
+            box("Wall_Bracket", (x - .03, y, z), (x + .03, 0, z + .05), "galv", .004)
+        box("Foot_Plate", (x - .06, y - .06, 0), (x + .06, y + .06, .015), "galv", .003)
+    for k in range(int((top - .6) / .28)):
+        z = .28 + k * .28
+        tube("Rung", (-.22, y, z), (.22, y, z), .016, "galv", 6)
+    for k in range(5):
+        z = 2.2 + k * .45
+        pts = [(.22, y, z)] + [(.36 * math.cos(math.pi * j / 10), y - .1 - .36 * math.sin(math.pi * j / 10), z) for j in range(11)] + \
+              [(-.22, y, z)]
+        sweep("Cage_Hoop", pts, .014, "galv", 5)
+    for a in (20, 90, 160):
+        x, yy = .36 * math.cos(math.radians(a)), y - .1 - .36 * math.sin(math.radians(a))
+        tube("Cage_Bar", (x, yy, 2.2), (x, yy, top - .3), .012, "galv", 5)
+    colbox("Ladder", (-.3, y - .05, 0), (.3, y + .05, top), "metal_heavy")
+    # the anti-climb shutter at the foot, hanging open on its hinge, its padlock gone
+    hm = Matrix.Translation((-.22, y - .03, 0)) @ Matrix.Rotation(math.radians(-80), 4, "Z")
+    obox("Shutter", (.5, .012, 1.7), hm @ Matrix.Translation((.25, -.006, 1.2)), "galv", .004)
+    for z in (.5, 1.2, 1.9):
+        obox("Shutter_Rib", (.46, .02, .03), hm @ Matrix.Translation((.25, -.02, z)), "galv", .002)
+    obox("Shutter_Hasp", (.04, .03, .1), hm @ Matrix.Translation((.47, -.025, 1.2)), "steel", .002)
+    for z in (.5, 1.9):
+        cyl("Shutter_Hinge", .015, .08, (-.22, y - .03, z), "steel", "Z", 8)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -4075,6 +4202,10 @@ SPECS = {
     "substation_fence_panel": ("fences", build_substation_fence_panel, None, None, ("substation",),
                                "3 m chain-link bay with barbed wire"),
     "control_kiosk": ("buildings", build_control_kiosk, None, None, ("substation",), "substation control kiosk, enterable"),
+    "roller_door": ("buildings", build_roller_door, None, None, ("self_storage",), "storage unit roll-up door"),
+    "roller_door_ajar": ("buildings", build_roller_door_ajar, None, None, ("self_storage",), "unit door raised 0.5 m"),
+    "roller_door_strip": ("buildings", build_roller_door_strip, None, None, ("self_storage",), "five-unit facade strip"),
+    "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
 }
 
 

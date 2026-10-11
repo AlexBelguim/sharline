@@ -1,0 +1,24 @@
+{
+  "id": "roller_door_ajar",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "self_storage",
+    "extraction"
+  ],
+  "glb": "props/buildings/roller_door_ajar/roller_door_ajar.glb",
+  "lod1": "props/buildings/roller_door_ajar/roller_door_ajar_lod1.glb",
+  "collision": "props/buildings/roller_door_ajar/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door raised 0.5 m",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.9000000953674316,
+    2.4000000953674316,
+    2.9000000953674316
+  ],
+  "triangles": 1716,
+  "collision_volumes": 12,
+  "loot_slots": []
+}

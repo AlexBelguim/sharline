@@ -12065,6 +12065,102 @@
       "triangles": 1944,
       "collision_volumes": 13,
       "loot_slots": []
+    },
+    {
+      "id": "roller_door",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door/roller_door.glb",
+      "lod1": "props/buildings/roller_door/roller_door_lod1.glb",
+      "collision": "props/buildings/roller_door/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): storage unit roll-up door",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        0.25999999046325684,
+        2.9000000953674316
+      ],
+      "triangles": 1520,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "roller_door_ajar",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_ajar/roller_door_ajar.glb",
+      "lod1": "props/buildings/roller_door_ajar/roller_door_ajar_lod1.glb",
+      "collision": "props/buildings/roller_door_ajar/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): unit door raised 0.5 m",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9000000953674316,
+        2.4000000953674316,
+        2.9000000953674316
+      ],
+      "triangles": 1716,
+      "collision_volumes": 12,
+      "loot_slots": []
+    },
+    {
+      "id": "roller_door_strip",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/roller_door_strip/roller_door_strip.glb",
+      "lod1": "props/buildings/roller_door_strip/roller_door_strip_lod1.glb",
+      "collision": "props/buildings/roller_door_strip/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): five-unit facade strip",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        16.0,
+        2.4000000953674316,
+        3.129621982574463
+      ],
+      "triangles": 8248,
+      "collision_volumes": 35,
+      "loot_slots": []
+    },
+    {
+      "id": "wall_ladder",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/buildings/wall_ladder/wall_ladder.glb",
+      "lod1": "props/buildings/wall_ladder/wall_ladder_lod1.glb",
+      "collision": "props/buildings/wall_ladder/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): caged roof ladder",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7396008372306824,
+        1.0987334251403809,
+        4.125
+      ],
+      "triangles": 1754,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
