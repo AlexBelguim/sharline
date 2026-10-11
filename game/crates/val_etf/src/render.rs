@@ -321,6 +321,10 @@ fn spawn_level(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    if crate::extraction::is_extraction(&level.name) {
+        // Its terrain, kit, trees and sun come from ExtractionPlugin; its thousands of brushes are collision only.
+        return;
+    }
     let showhome = crate::showhome_kit::is_showhome(&level);
     if showhome {
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
