@@ -1,0 +1,26 @@
+{
+  "id": "extractor_hood_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/extractor_hood_slate/extractor_hood_slate.glb",
+  "lod1": "props/furniture/extractor_hood_slate/extractor_hood_slate_lod1.glb",
+  "collision": "props/furniture/extractor_hood_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6079999804496765,
+    0.5040000081062317,
+    1.055999994277954
+  ],
+  "triangles": 372,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "mount": "wall",
+  "mount_z_m": 1.55,
+  "design": "cooker hood for a 0.6 m hob, chimney to a 2.6 m ceiling"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "armchair_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/armchair_oak/armchair_oak.glb",
+  "lod1": "props/furniture/armchair_oak/armchair_oak_lod1.glb",
+  "collision": "props/furniture/armchair_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7749999761581421,
+    0.8405547142028809,
+    0.8350754976272583
+  ],
+  "triangles": 1024,
+  "collision_volumes": 4,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "exposed oak frame armchair with cushions"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "washing_line",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/washing_line/washing_line.glb",
+  "lod1": "props/garden/washing_line/washing_line_lod1.glb",
+  "collision": "props/garden/washing_line/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.9283168315887451,
+    1.9283168315887451,
+    1.9500000476837158
+  ],
+  "triangles": 344,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

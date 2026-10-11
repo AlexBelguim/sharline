@@ -1,0 +1,22 @@
+{
+  "id": "brick_pallet_used",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/brick_pallet_used/brick_pallet_used.glb",
+  "lod1": "props/worksite/brick_pallet_used/brick_pallet_used_lod1.glb",
+  "collision": "props/worksite/brick_pallet_used/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.4531514644622803,
+    1.185464859008789,
+    0.6419999599456787
+  ],
+  "triangles": 608,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

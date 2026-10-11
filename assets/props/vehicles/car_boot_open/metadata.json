@@ -1,0 +1,23 @@
+{
+  "id": "car_boot_open",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "trellis_placeholder"
+  ],
+  "glb": "props/vehicles/car_boot_open/car_boot_open.glb",
+  "lod1": "props/vehicles/car_boot_open/car_boot_open_lod1.glb",
+  "collision": "props/vehicles/car_boot_open/collision.json",
+  "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.8983818292617798,
+    3.7148380279541016,
+    1.9948196411132812
+  ],
+  "triangles": 11999,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

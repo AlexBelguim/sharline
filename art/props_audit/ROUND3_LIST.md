@@ -65,47 +65,47 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `generator_site` | site generator on a two-wheel trailer, a service door ajar | worksite office compound, the farm | P1 | no | - |
-| `generator_standby` | containerised standby generator (6 m), louvres, an exhaust stack, a door ajar | plant, substation, self-storage | P1 | no | - |
-| `fuel_tank_bunded` | bunded diesel tank on skids, a hose reel | worksite compound, the farm | P2 | no | - |
-| `jerry_cans` | three jerry cans, one tipped over | compounds, the farm, the gas station | P2 | no | - |
+| `generator_site` | site generator on a two-wheel trailer, a service door ajar | worksite office compound, the farm | P1 | no | done |
+| `generator_standby` | containerised standby generator (6 m), louvres, an exhaust stack, a door ajar | plant, substation, self-storage | P1 | no | done |
+| `fuel_tank_bunded` | bunded diesel tank on skids, a hose reel | worksite compound, the farm | P2 | no | done |
+| `jerry_cans` | three jerry cans, one tipped over | compounds, the farm, the gas station | P2 | no | done |
 
 ## Batch 3: farm and industrial (`farm`, `industrial`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `grain_silo` | tall concrete-stave silo, about 9 m across and 18 m tall, a caged ladder and a dome roof | farm (landmark) | P1 | no | - |
-| `feed_silo` | feed hopper silo on four legs, a discharge auger | farm, the machine shed | P1 | no | - |
-| `ibc_tank` | caged 1000 L IBC on its pallet, a cloudy bottle and a tap | farm, plant, worksite | P1 | no | - |
-| `oil_drum` | single 200 L steel drum | everywhere | P1 | no | - |
-| `drum_cluster` | four drums on a pallet, one tipped | plant, farm, container park | P1 | no | - |
-| `hay_bale_round` | round bale with a net wrap | farm, open fields (cover rhythm) | P1 | no | - |
-| `hay_bale_stack` | pyramid of round bales, 3 m high | open fields (cover), farm | P1 | no | - |
-| `water_trough` | galvanised field water trough | farm, fields | P3 | no | - |
+| `grain_silo` | tall concrete-stave silo, about 9 m across and 18 m tall, a caged ladder and a dome roof | farm (landmark) | P1 | no | done |
+| `feed_silo` | feed hopper silo on four legs, a discharge auger | farm, the machine shed | P1 | no | done |
+| `ibc_tank` | caged 1000 L IBC on its pallet, a cloudy bottle and a tap | farm, plant, worksite | P1 | no | done |
+| `oil_drum` | open-head 200 L drum, lid cracked (the brief's `barrel`) | everywhere | P1 | yes (L1-L2), lid | done |
+| `drum_cluster` | four drums on a pallet, one tipped | plant, farm, container park | P1 | no | done |
+| `hay_bale_round` | round bale with a net wrap | farm, open fields (cover rhythm) | P1 | no | done |
+| `hay_bale_stack` | pyramid of round bales, 3 m high | open fields (cover), farm | P1 | no | done |
+| `water_trough` | galvanised field water trough | farm, fields | P3 | no | done |
 
 ## Batch 4: street (`utilities`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `fire_hydrant` | pillar fire hydrant, faded paint, a cap chain | Old Road, plant, storage, gas station | P1 | no | - |
-| `bollard_steel` | steel bollard, a reflective band | gas station, storage, container park | P1 | no | - |
-| `bollard_concrete` | round concrete bollard | Old Road, plant gate | P2 | no | - |
-| `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | - |
-| `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | - |
-| `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | - |
-| `wheelie_bin` | 240 L wheelie bin, lid ajar | houses, storage, gas station | P2 | yes (L1), lid | - |
-| `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | - |
+| `fire_hydrant` | pillar fire hydrant, faded paint, a cap chain | Old Road, plant, storage, gas station | P1 | no | done |
+| `bollard_steel` | steel bollard, a reflective band | gas station, storage, container park | P1 | no | done |
+| `bollard_concrete` | round concrete bollard | Old Road, plant gate | P2 | no | done |
+| `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | done |
+| `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | done |
+| `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | done |
+| `wheelie_bin_lootable` | 240 L wheelie bin, lid ajar (the brief's `barrel`) | houses, storage, gas station | P2 | yes (L1), lid | done |
+| `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | done |
 
 ## Batch 5: junk (`junk`)
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `bin_bag_heap` | heap of black and grey bin bags, split open | gas station, storage, houses | P1 | no | - |
-| `flytip_pile` | fly-tipped pile: a mattress, cartons, bags, a broken chair | roadsides, forest tracks, underpass | P1 | no | - |
-| `skip` | 6 x 2.5 m open-top skip, empty, chained lifting lugs | worksite, container park (base for the variants) | P1 | no | - |
-| `dumpster` | 1100 L four-wheel bin, one of its two lids up | gas station, storage, plant | P1 | yes (L1), lid | - |
-| `scrap_heap` | scrap metal heap: sheets, pipes, a wheel rim | container park, farm, worksite | P2 | no | - |
-| `tyre_stack` | stacked and loose tyres | gas station, farm, container park | P2 | no | - |
+| `bin_bag_heap` | heap of black and grey bin bags, split open | gas station, storage, houses | P1 | no | done |
+| `flytip_pile` | fly-tipped pile: a mattress, cartons, bags, a broken chair | roadsides, forest tracks, underpass | P1 | no | done |
+| `skip` | builders' skip (3.7 m, tapered), empty, chained lifting lugs | worksite, streets, the farm | P1 | no | done |
+| `dumpster` | 1100 L four-wheel bin, split lid cracked (the brief's `barrel`) | gas station, storage, plant | P1 | yes (L1), lids | done |
+| `scrap_heap` | scrap metal heap: sheets, pipes, a wheel rim | container park, farm, worksite | P2 | no | done |
+| `tyre_stack` | stacked and loose tyres | gas station, farm, container park | P2 | no | done |
 
 ## Batch 6: forest (`buildings`, `forest`)
 
@@ -121,7 +121,7 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | - |
+| `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | exists (worksite agent's `brick_pallet`, `brick_pallet_used`): dropped here |
 | `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | - |
 | `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | - |
 | `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | - |
@@ -161,12 +161,12 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `skip_rubble`, `skip_wood`, `skip_green`, `skip_metal` | the skip filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
+| `rolloff_skip`, `rolloff_skip_rubble`, `rolloff_skip_wood`, `rolloff_skip_green`, `rolloff_skip_metal` | 6 x 2.5 m roll-off skip, empty and filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
 | `bottle_bank` | bottle bank (igloo) | gate area, roadsides | P2 | no | - |
 | `textile_bank` | clothes bank, its flap ajar | gate area | P2 | no | - |
 | `hazmat_cage` | mesh cage with drums and gas bottles, gate ajar | by the gate | P2 | no | - |
 | `ewaste_cage` | roll cage stacked with old PCs, monitors and TVs | e-waste shed (L3 pocket) | P1 | yes (L3), cage gate | - |
-| `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | - |
+| `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | exists (core agent's `tv_old`): dropped here |
 | `guard_hut` | gate guard hut (2.4 x 2 m): a door, a window, a desk shelf, enterable | container park gate K9, plant gate | P2 | no | - |
 | `boom_barrier` | gate barrier arm, raised | container park, plant, storage | P2 | no | - |
 

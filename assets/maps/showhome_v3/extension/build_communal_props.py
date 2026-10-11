@@ -230,8 +230,11 @@ def combined_render():
     C.render(cam,LIB.PROPS/'garden/playground_set/renders/communal_set.png',(13,-18,12),(0,-.6,.9),16.8)
 
 def main():
-    only=set(sys.argv[sys.argv.index('--only')+1].split(',')) if '--only' in sys.argv else set(IDS)
-    assert only and only<=set(IDS),('unknown communal prop id',only)
+    # playground_set and raised_green_bed are rebuilt and owned by the props library now (main cdbc088): this
+    # builder never writes them again; only the bench is still built here.
+    retired={'playground_set','raised_green_bed'}
+    only=set(sys.argv[sys.argv.index('--only')+1].split(',')) if '--only' in sys.argv else set(IDS)-retired
+    assert only and only<=set(IDS)-retired,('unknown or retired communal prop id',only)
     stair_file=LIB.PROPS/'worksite/site_office_stairs/site_office_stairs.glb'
     stair_hash=hashlib.sha256(stair_file.read_bytes()).hexdigest() if stair_file.exists() else None
     results=[]

@@ -1,0 +1,24 @@
+{
+  "id": "media_unit_slate",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/media_unit_slate/media_unit_slate.glb",
+  "lod1": "props/furniture/media_unit_slate/media_unit_slate_lod1.glb",
+  "collision": "props/furniture/media_unit_slate/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.8200000524520874,
+    0.49000000953674316,
+    1.2580000162124634
+  ],
+  "triangles": 3516,
+  "collision_volumes": 10,
+  "loot_slots": [],
+  "furniture_set": "slate",
+  "design": "walnut fluted media unit on a steel frame, cracked flat TV, toppled speaker"
+}

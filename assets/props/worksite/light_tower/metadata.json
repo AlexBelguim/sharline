@@ -1,0 +1,22 @@
+{
+  "id": "light_tower",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/light_tower/light_tower.glb",
+  "lod1": "props/worksite/light_tower/light_tower_lod1.glb",
+  "collision": "props/worksite/light_tower/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.5199999809265137,
+    3.7440810203552246,
+    7.050000190734863
+  ],
+  "triangles": 732,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

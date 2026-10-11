@@ -1,0 +1,24 @@
+{
+  "id": "media_unit",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/media_unit/media_unit.glb",
+  "lod1": "props/furniture/media_unit/media_unit_lod1.glb",
+  "collision": "props/furniture/media_unit/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.6200000047683716,
+    0.4620000123977661,
+    1.1799999475479126
+  ],
+  "triangles": 1268,
+  "collision_volumes": 7,
+  "loot_slots": [],
+  "furniture_set": "sage",
+  "design": "sage media unit on ash legs, open middle shelf, cracked flat TV"
+}

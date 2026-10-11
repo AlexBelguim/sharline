@@ -1,8 +1,17 @@
 {
   "schema": 1,
   "scope": "final serialized core and v3 library props",
-  "passed": true,
-  "failures": [],
+  "passed": false,
+  "failures": [
+    {
+      "check": "Glass pane uses thin convex collision",
+      "detail": {
+        "prop": "dresser",
+        "volume": "COL_Mirror",
+        "thickness_m": 0.14
+      }
+    }
+  ],
   "warnings": [
     {
       "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
@@ -621,12 +630,6 @@
       "prop": "rotary_washing_line",
       "volume": "COL_Line_Pole",
       "thickness_m": 0.05
-    },
-    {
-      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
-      "prop": "wheelbarrow",
-      "volume": "COL_Barrow_Envelope",
-      "thickness_m": 0.6
     },
     {
       "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
@@ -2103,13 +2106,1241 @@
       "prop": "lockup_garage_open",
       "volume": "COL_Lockup_Shelving",
       "thickness_m": 0.36
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob",
+      "volume": "COL_Kettle",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob",
+      "volume": "COL_Oven_Panel",
+      "thickness_m": 0.019
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob",
+      "volume": "COL_Door",
+      "thickness_m": 0.025
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Fridge_Side",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Fridge_Side.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Fridge_Top",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Fridge_Back",
+      "thickness_m": 0.02
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Fridge_Base",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Kick_Grille",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Door",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer",
+      "volume": "COL_Door.001",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "extractor_hood",
+      "volume": "COL_Hood_Canopy",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "extractor_hood",
+      "volume": "COL_Hood_Body",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "extractor_hood",
+      "volume": "COL_Chimney",
+      "thickness_m": 0.24
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_oak",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_oak",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_oak",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob_oak",
+      "volume": "COL_Pan",
+      "thickness_m": 0.15
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob_oak",
+      "volume": "COL_Oven_Panel",
+      "thickness_m": 0.019
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob_oak",
+      "volume": "COL_Door",
+      "thickness_m": 0.025
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Fridge_Side",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Fridge_Side.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Fridge_Top",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Fridge_Back",
+      "thickness_m": 0.02
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Fridge_Base",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Kick_Grille",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Door",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_oak",
+      "volume": "COL_Door.001",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_slate",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_slate",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_slate",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob_slate",
+      "volume": "COL_Oven_Panel",
+      "thickness_m": 0.019
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_hob_slate",
+      "volume": "COL_Door",
+      "thickness_m": 0.025
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Fridge_Side",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Fridge_Side.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Fridge_Top",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Fridge_Back",
+      "thickness_m": 0.02
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Fridge_Base",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Kick_Grille",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Door",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fridge_freezer_slate",
+      "volume": "COL_Door.001",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "extractor_hood_slate",
+      "volume": "COL_Hood_Box",
+      "thickness_m": 0.34
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "extractor_hood_slate",
+      "volume": "COL_Chimney",
+      "thickness_m": 0.26
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dining_table_slate",
+      "volume": "COL_Frame",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dining_table_slate",
+      "volume": "COL_Frame.001",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Glass pane thicker than 20 mm (a prop this map does not place)",
+      "prop": "dining_table_slate",
+      "volume": "COL_Bottle",
+      "thickness_m": 0.08
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dining_chair_slate",
+      "volume": "COL_Chair_Seat",
+      "thickness_m": 0.4
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dining_chair_slate",
+      "volume": "COL_Chair_Back",
+      "thickness_m": 0.07
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "media_unit_slate",
+      "volume": "COL_Frame",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "media_unit_slate",
+      "volume": "COL_Frame.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Post",
+      "thickness_m": 0.036
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Post.001",
+      "thickness_m": 0.036
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Side_Rail",
+      "thickness_m": 0.035
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Post.002",
+      "thickness_m": 0.036
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Post.003",
+      "thickness_m": 0.036
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_Side_Rail.001",
+      "thickness_m": 0.035
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_End",
+      "thickness_m": 0.028
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bed_single_slate",
+      "volume": "COL_End.001",
+      "thickness_m": 0.028
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wardrobe_slate",
+      "volume": "COL_Leg",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wardrobe_slate",
+      "volume": "COL_Leg.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wardrobe_slate",
+      "volume": "COL_Leg.002",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wardrobe_slate",
+      "volume": "COL_Leg.003",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dresser_slate",
+      "volume": "COL_Leg",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dresser_slate",
+      "volume": "COL_Leg.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dresser_slate",
+      "volume": "COL_Leg.002",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dresser_slate",
+      "volume": "COL_Leg.003",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Glass pane thicker than 20 mm (a prop this map does not place)",
+      "prop": "dresser_slate",
+      "volume": "COL_Bottle",
+      "thickness_m": 0.08
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "nightstand_slate",
+      "volume": "COL_Leg",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "nightstand_slate",
+      "volume": "COL_Leg.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "nightstand_slate",
+      "volume": "COL_Leg.002",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "nightstand_slate",
+      "volume": "COL_Leg.003",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "vanity_basin",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "pendant_dome",
+      "volume": "COL_Shade",
+      "thickness_m": 0.19
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wall_sconce",
+      "volume": "COL_Sconce",
+      "thickness_m": 0.13
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "floor_lamp",
+      "volume": "COL_Lamp_Base",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "floor_lamp",
+      "volume": "COL_Lamp_Stem",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "pendant_dome_oak",
+      "volume": "COL_Shade",
+      "thickness_m": 0.19
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wall_sconce_oak",
+      "volume": "COL_Sconce",
+      "thickness_m": 0.13
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "pendant_dome_slate",
+      "volume": "COL_Shade",
+      "thickness_m": 0.19
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wall_sconce_slate",
+      "volume": "COL_Sconce",
+      "thickness_m": 0.13
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "floor_lamp_slate",
+      "volume": "COL_Lamp_Base",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "floor_lamp_slate",
+      "volume": "COL_Lamp_Stem",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "pendant_cage",
+      "volume": "COL_Cage",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Glass pane thicker than 20 mm (a prop this map does not place)",
+      "prop": "flush_light",
+      "volume": "COL_Light",
+      "thickness_m": 0.096
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "desk_lamp",
+      "volume": "COL_Lamp_Base",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "desk_lamp",
+      "volume": "COL_Lamp_Head",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "desk_lamp",
+      "volume": "COL_Lamp_Arm",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "desk_lamp",
+      "volume": "COL_Lamp_Arm.001",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wall_lantern",
+      "volume": "COL_Lantern",
+      "thickness_m": 0.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "wall_lantern",
+      "volume": "COL_Plate",
+      "thickness_m": 0.1
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "led_panel",
+      "volume": "COL_Frame",
+      "thickness_m": 0.045
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dishwasher",
+      "volume": "COL_Tub_Floor",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_oak",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_oak",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_oak",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dishwasher_oak",
+      "volume": "COL_Tub_Floor",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_slate",
+      "volume": "COL_Sink_Bowl",
+      "thickness_m": 0.178
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_slate",
+      "volume": "COL_Tap",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "kitchen_sink_single_slate",
+      "volume": "COL_Tap_Spout",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "dishwasher_slate",
+      "volume": "COL_Tub_Floor",
+      "thickness_m": 0.04
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "car_boot_open",
+      "volume": "COL_Vehicle_Upper_0",
+      "thickness_m": 0.368205
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "car_boot_open",
+      "volume": "COL_Vehicle_Upper_2",
+      "thickness_m": 0.761685
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "excavator",
+      "volume": "COL_Vehicle_Upper_0",
+      "thickness_m": 0.091537
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "excavator",
+      "volume": "COL_Vehicle_Upper_2",
+      "thickness_m": 0.109385
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "excavator",
+      "volume": "COL_Vehicle_Upper_4",
+      "thickness_m": 1.232741
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_dumper",
+      "volume": "COL_Vehicle_Upper_0",
+      "thickness_m": 0.255288
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_dumper",
+      "volume": "COL_Vehicle_Upper_2",
+      "thickness_m": 0.158334
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_dumper",
+      "volume": "COL_Vehicle_Upper_4",
+      "thickness_m": 0.160034
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_dumper",
+      "volume": "COL_Vehicle_Upper_6",
+      "thickness_m": 0.850847
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "mixer_truck",
+      "volume": "COL_Vehicle_Upper_0",
+      "thickness_m": 0.942397
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "mixer_truck",
+      "volume": "COL_Vehicle_Upper_2",
+      "thickness_m": 0.423579
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "mixer_truck",
+      "volume": "COL_Vehicle_Upper_6",
+      "thickness_m": 1.374675
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_0",
+      "thickness_m": 0.473934
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_1",
+      "thickness_m": 0.60519
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_2",
+      "thickness_m": 0.038425
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_3",
+      "thickness_m": 0.184073
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_4",
+      "thickness_m": 0.197345
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_5",
+      "thickness_m": 0.367143
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "telehandler",
+      "volume": "COL_Vehicle_Upper_6",
+      "thickness_m": 0.73062
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_generator",
+      "volume": "COL_Gen_Body",
+      "thickness_m": 0.84
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "light_tower",
+      "volume": "COL_Tower_Chassis",
+      "thickness_m": 0.65
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "light_tower",
+      "volume": "COL_Tower_Mast",
+      "thickness_m": 0.129343
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "washing_line",
+      "volume": "COL_Line_Pole",
+      "thickness_m": 0.046194
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bbq_kettle_grill",
+      "volume": "COL_BBQ",
+      "thickness_m": 0.66
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "bbq_kettle_grill",
+      "volume": "COL_BBQ_Lid",
+      "thickness_m": 0.26
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg.001",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg.002",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg.003",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg.004",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "trampoline_round",
+      "volume": "COL_TrampLeg.005",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay",
+      "volume": "COL_Fence_Leg",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay",
+      "volume": "COL_Fence_Leg.001",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay",
+      "volume": "COL_Fence_Rail",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay",
+      "volume": "COL_Fence_Rail.001",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_rubber",
+      "volume": "COL_Fence_Leg",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_rubber",
+      "volume": "COL_Fence_Leg.001",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_rubber",
+      "volume": "COL_Fence_Rail",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_rubber",
+      "volume": "COL_Fence_Rail.001",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp",
+      "volume": "COL_Fence_Leg",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp",
+      "volume": "COL_Fence_Leg.001",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp",
+      "volume": "COL_Fence_Rail",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp",
+      "volume": "COL_Fence_Rail.001",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp_torn",
+      "volume": "COL_Fence_Leg",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp_torn",
+      "volume": "COL_Fence_Leg.001",
+      "thickness_m": 0.042
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp_torn",
+      "volume": "COL_Fence_Rail",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_bay_tarp_torn",
+      "volume": "COL_Fence_Rail.001",
+      "thickness_m": 0.038
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_panel_down",
+      "volume": "COL_Fence_DownLeg",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_panel_down",
+      "volume": "COL_Fence_DownLeg.001",
+      "thickness_m": 0.06
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_panel_down",
+      "volume": "COL_Fence_DownRail",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "site_fence_panel_down",
+      "volume": "COL_Fence_DownRail.001",
+      "thickness_m": 0.05
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_site",
+      "volume": "COL_Chassis",
+      "thickness_m": 0.1
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_site",
+      "volume": "COL_Drawbar",
+      "thickness_m": 0.07
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_site",
+      "volume": "COL_Drawbar.001",
+      "thickness_m": 0.07
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_site",
+      "volume": "COL_Service_Door",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_site",
+      "volume": "COL_Canopy",
+      "thickness_m": 0.92
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Step",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Container",
+      "thickness_m": 2.56
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Silencer",
+      "thickness_m": 0.62
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Exhaust_Riser",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Stack",
+      "thickness_m": 0.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "generator_standby",
+      "volume": "COL_Step.001",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fuel_tank_bunded",
+      "volume": "COL_Tank",
+      "thickness_m": 1.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fuel_tank_bunded",
+      "volume": "COL_Cabinet_Door",
+      "thickness_m": 0.03
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "fuel_tank_bunded",
+      "volume": "COL_Cabinet",
+      "thickness_m": 0.36
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "jerry_cans",
+      "volume": "COL_Can",
+      "thickness_m": 0.165
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "jerry_cans",
+      "volume": "COL_Can.001",
+      "thickness_m": 0.165
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "jerry_cans",
+      "volume": "COL_Can.002",
+      "thickness_m": 0.165
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "grain_silo",
+      "volume": "COL_Roof",
+      "thickness_m": 2.200001
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "grain_silo",
+      "volume": "COL_Chute",
+      "thickness_m": 0.7
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Bin",
+      "thickness_m": 2.453451
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Hopper",
+      "thickness_m": 1.65
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Leg",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Leg.001",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Leg.002",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Leg.003",
+      "thickness_m": 0.14
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "feed_silo",
+      "volume": "COL_Auger",
+      "thickness_m": 0.18
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum",
+      "thickness_m": 0.025
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.001",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.002",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.003",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.004",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.005",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.006",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Drum_Wall.007",
+      "thickness_m": 0.015
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "oil_drum",
+      "volume": "COL_Lid",
+      "thickness_m": 0.043
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "drum_cluster",
+      "volume": "COL_Drums",
+      "thickness_m": 1.005
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "drum_cluster",
+      "volume": "COL_Tipped_Drum",
+      "thickness_m": 0.53585
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "water_trough",
+      "volume": "COL_Trough",
+      "thickness_m": 0.47
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "street_lamp",
+      "volume": "COL_Arm",
+      "thickness_m": 0.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "street_lamp_double",
+      "volume": "COL_Arm",
+      "thickness_m": 0.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "street_lamp_double",
+      "volume": "COL_Arm.001",
+      "thickness_m": 0.2
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "skip",
+      "volume": "COL_Skip_Wall",
+      "thickness_m": 0.019936
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "skip",
+      "volume": "COL_Skip_Wall.001",
+      "thickness_m": 0.018306
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "skip",
+      "volume": "COL_Skip_Wall.002",
+      "thickness_m": 0.019936
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "skip",
+      "volume": "COL_Skip_Wall.003",
+      "thickness_m": 0.018306
+    },
+    {
+      "check": "Sheet-metal skin over 12 mm (prop audit rebuilds)",
+      "prop": "skip",
+      "volume": "COL_Skip_Floor",
+      "thickness_m": 0.13
+    },
+    {
+      "check": "Sloped/bevelled glass prism minimum span is slightly below nominal 10mm",
+      "actual_min_m": 0.008
     }
   ],
   "stats": {
     "library": {
-      "props": 151,
-      "moving_parts": 65,
-      "loot_slots": 63,
+      "props": 306,
+      "moving_parts": 145,
+      "loot_slots": 164,
       "thinnest": [
         [
           0.0059999823570251465,
@@ -2173,9 +3404,9 @@
         ]
       ],
       "vehicle_materials": {},
-      "sheet_metal_max_m": 2.149837,
-      "glass_min_m": 0.01,
-      "glass_max_m": 0.038
+      "sheet_metal_max_m": 2.56,
+      "glass_min_m": 0.008,
+      "glass_max_m": 0.14
     },
     "houses": {
       "collision_volumes": 508,
@@ -2291,64 +3522,64 @@
       "handed_off": true
     },
     "assembled": {
-      "collision_volumes": 4113,
+      "collision_volumes": 3797,
       "fixed_source_volumes_compared": 1054,
-      "prop_volumes_compared_to_source": 3059,
+      "prop_volumes_compared_to_source": 2743,
       "thinnest": [
         [
-          0.009999990463256836,
-          "COL_garage_cabinet_0__COL_Drawer_Bottom.001",
-          "sheet_metal"
+          0.008000001311302185,
+          "COL_dresser_0__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.009999990463256836,
-          "COL_garage_cabinet_1__COL_Drawer_Bottom.001",
-          "sheet_metal"
+          0.008000001311302185,
+          "COL_dresser_1__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_gully",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_2__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_gully.001",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_3__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_gully.002",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_4__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_gully.003",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_5__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_gully.004",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_6__COL_Carcass_Back",
+          "wood_thin"
         ],
         [
-          0.01000000024214387,
-          "COL_SH3_inspection",
-          "metal_heavy"
+          0.008000001311302185,
+          "COL_dresser_7__COL_Carcass_Back",
+          "wood_thin"
         ]
       ]
     }
   },
   "input_sha256": {
-    "assets\\props\\catalog.json": "e33a2e7170b7b069439011dc01cdc4169c64d4e3423e38664ba388854343fd86",
-    "assets\\props\\containers\\kitchen_base\\kitchen_base.glb": "e7c8dcac64ce9b16967a337386d31c598e6391fba0364cd5e392374e1f13ffdf",
-    "assets\\props\\containers\\kitchen_base\\kitchen_base_lod1.glb": "5d9b9a8bc7e7133d95c53ade3ecb86806ebcdd4d3ad7b72eb162248b3074d05a",
-    "assets\\props\\containers\\kitchen_base\\collision.json": "6cb60f0df8ee4b9e1350acd19ef5e17113dea1f5af5129478b823509a4980aa7",
-    "assets\\props\\containers\\kitchen_wall\\kitchen_wall.glb": "d143d34bb67505f7b8deb989f37f29c386993773f558dc085a0040c8590c541a",
-    "assets\\props\\containers\\kitchen_wall\\kitchen_wall_lod1.glb": "3c6cdc308674d9978506ef726671de4dbc5e10d4e1c7e0b4ce452c35c9113975",
-    "assets\\props\\containers\\kitchen_wall\\collision.json": "c22aea6d01e0bf628e4b3be54597ce66ae64d1195c8d2293b1b3035a5f44a6f5",
-    "assets\\props\\containers\\kitchen_drawer\\kitchen_drawer.glb": "1c9f3df119d12a080d5aa0eae0ca2b6570b0177856abe618f4bc9dcf52a5ba69",
-    "assets\\props\\containers\\kitchen_drawer\\kitchen_drawer_lod1.glb": "ef2eea3515d24060ff104081af2cc62fa13b49279deda2876eed31c1a622f511",
-    "assets\\props\\containers\\kitchen_drawer\\collision.json": "1debfd935b68a10830ba8a78fe0fad1bc267e228c233d97a6a59e678d84a8a23",
+    "assets\\props\\catalog.json": "6a2eb51df186f571bdbe4cb596c758c730e667d166bc4f19feb0b89219f4fe2d",
+    "assets\\props\\containers\\kitchen_base\\kitchen_base.glb": "c64588636d8118bee8c8571d18d03528f7e380c6d44b40311e85926ef0a6ae8a",
+    "assets\\props\\containers\\kitchen_base\\kitchen_base_lod1.glb": "fffd79373c7cbe739f05c64d93e35a94c1633015a68b8da6be3419be81ed19f3",
+    "assets\\props\\containers\\kitchen_base\\collision.json": "397be19150ee13c42e30b8daf41eed91560ee22f9ff80406954e2015f5317a58",
+    "assets\\props\\containers\\kitchen_wall\\kitchen_wall.glb": "c4fbb463ca5b09af27a937c237487663d631eb1b902b3f8e25c26b21ba229b0d",
+    "assets\\props\\containers\\kitchen_wall\\kitchen_wall_lod1.glb": "f0a0c56abf4f8ac80cef2d38a1ea01d701f52adad3f7f132866f498af1e5d77d",
+    "assets\\props\\containers\\kitchen_wall\\collision.json": "9f7df010862841d4f63c2d3405ab6ef4939855c791d27f81b929ea3286339fae",
+    "assets\\props\\containers\\kitchen_drawer\\kitchen_drawer.glb": "86d865e470686d28ca76c6dca369775a81bc2e880d1a5106c597f4a1675591ff",
+    "assets\\props\\containers\\kitchen_drawer\\kitchen_drawer_lod1.glb": "61deba3b0c213c74aeff738793bedd9f629da067bf3c1627489fa17f9860434e",
+    "assets\\props\\containers\\kitchen_drawer\\collision.json": "53103f5b285e9af3f25f4a45d3af7089f9fa9bc4bc6407957f7b3bf077df5d29",
     "assets\\props\\containers\\garage_cabinet\\garage_cabinet.glb": "f3b34b02bb84d25e5f17fc4c2b5fd941465933f267c940bfbf7284b016986c81",
     "assets\\props\\containers\\garage_cabinet\\garage_cabinet_lod1.glb": "897cbe677afc534027fd5d23c845064a9d313189934f78c0c155ebd068962db2",
     "assets\\props\\containers\\garage_cabinet\\collision.json": "17e50a55ccdd3ac19c9b3ef942da572c98c2a6f6308320dce7aae91f54d5a6b2",
@@ -2412,12 +3643,12 @@
     "assets\\props\\worksite\\scaffold_bay\\scaffold_bay.glb": "e8ae04cb44f3eeb639e78ab8d47f7161a1b76259dbf27f0e8c61ae21133b4323",
     "assets\\props\\worksite\\scaffold_bay\\scaffold_bay_lod1.glb": "40ed3b0cb70d0b1812d47633e87ec7a8b7c9f876e3e03e75d2948e9803de8c11",
     "assets\\props\\worksite\\scaffold_bay\\collision.json": "00f46fb51735033f1d4ae950f79eda60e81061f81a1dfd9559610f7816660d82",
-    "assets\\props\\worksite\\site_office\\site_office.glb": "b240feef31af7d333b01a8085d805582fcf2e4a244727f887bc7d1f84e4856b3",
-    "assets\\props\\worksite\\site_office\\site_office_lod1.glb": "355d9307c21a08dbaf747df23e90e1c6df72f28b34ca8685b19e3eacc03679ed",
-    "assets\\props\\worksite\\site_office\\collision.json": "76ff4d6f3c8b88fa1775e3a884def0a24bd378e0b892b262130bd93ed4f56e8c",
-    "assets\\props\\worksite\\portable_toilet\\portable_toilet.glb": "ba857275abb3412686111a09cd9f2627618b70014e13654c0103faf3e365b7e0",
-    "assets\\props\\worksite\\portable_toilet\\portable_toilet_lod1.glb": "aece6d2ad0220f4c6fabcb94119eda58af31d8d92cc5e17d559e82dee809ce36",
-    "assets\\props\\worksite\\portable_toilet\\collision.json": "1b1b4ab8b8ccbf624457c617d690a8501aca497cea43c4c6613114bb16a445a9",
+    "assets\\props\\worksite\\site_office\\site_office.glb": "47492b75bd93f16f283048e308866f8609992dab2e7ba52fcfea4f73768facad",
+    "assets\\props\\worksite\\site_office\\site_office_lod1.glb": "112a4cf9b0330636d33935edc5612ee8cf79d7853d916893af01c13d9c678ba0",
+    "assets\\props\\worksite\\site_office\\collision.json": "b3d87108e26e1eee0100ddb580f0c2e6f15902704cbed8fce5bb09d302dc5fa5",
+    "assets\\props\\worksite\\portable_toilet\\portable_toilet.glb": "eaa1905470cfa47dc59f467f1dd9191da49d31005aa64f96db08a48f465b1b8a",
+    "assets\\props\\worksite\\portable_toilet\\portable_toilet_lod1.glb": "8cae44722b633144c1c8d6e4915de0f11e6c238952d2894b8ff2d16783d46997",
+    "assets\\props\\worksite\\portable_toilet\\collision.json": "6cc5e5563fab14865e168b3b9887e7bf66ca41f0ca04af4f2cb063e6bf39a981",
     "assets\\props\\worksite\\printed_blocks_pallet\\printed_blocks_pallet.glb": "761d89cde04d190dac9a554285cea7fddc31e34d1c8ddc7397782b3988405291",
     "assets\\props\\worksite\\printed_blocks_pallet\\printed_blocks_pallet_lod1.glb": "29610ce5c45b8925bc69fd7e4def111b09fdbfe558f6e5f16bd1954f4df2a809",
     "assets\\props\\worksite\\printed_blocks_pallet\\collision.json": "f03c07b79f2feeb10186af7986b75110b1a21fcf7dc235f7007fa1fc72c5ae0c",
@@ -2430,9 +3661,9 @@
     "assets\\props\\worksite\\temporary_guardrail\\temporary_guardrail.glb": "6fd1b625de4bf5ad0d3c38a0de906007b0c49452fb721aac4f217cbaa017c77a",
     "assets\\props\\worksite\\temporary_guardrail\\temporary_guardrail_lod1.glb": "f6d0f9258db96eebf7084500fbcea7f9af6612e7453853891d0cacf7d3d69288",
     "assets\\props\\worksite\\temporary_guardrail\\collision.json": "560e4a99358ac928cc0201c5123d9174d716a18e7e52373c42cc4ad67ad711ff",
-    "assets\\props\\worksite\\site_office_stairs\\site_office_stairs.glb": "8f7062d120f09193d4b516986fe074f426b39e53726cfc648ae4a560a69c4b16",
-    "assets\\props\\worksite\\site_office_stairs\\site_office_stairs_lod1.glb": "90dff2317bf86e3d6a0b0061fa0e57152442c2bc780951f76f064dedb30a23cc",
-    "assets\\props\\worksite\\site_office_stairs\\collision.json": "fc727fbbce54f31ac38cbd7438068bb691338a10fbf6ce6d84eea3eb8f215fd7",
+    "assets\\props\\worksite\\site_office_stairs\\site_office_stairs.glb": "f7a2a7d0081498f9c003ed52684beca2e2deb987025d7994b7a4b362754e50ae",
+    "assets\\props\\worksite\\site_office_stairs\\site_office_stairs_lod1.glb": "172db7a14372f6592ec01b58c08c7cf11d0beda8ba6e4eebd6ad9fd302f2835e",
+    "assets\\props\\worksite\\site_office_stairs\\collision.json": "308655dd44e82de9046f365396dcaa5c82f43aa042d4effd7af3b2558a9ecb80",
     "assets\\props\\garden\\garden_bench\\garden_bench.glb": "87a0702a5215b87a0db96c94efebfe3cc0b8eb0e36321c8b56f44b3992fb24a7",
     "assets\\props\\garden\\garden_bench\\garden_bench_lod1.glb": "ff08769de4b93c342d5893f24ebc2ca51cb24235eed215efae899a7e2d488985",
     "assets\\props\\garden\\garden_bench\\collision.json": "b6635fd5141a03cc68926bc4197c325fa78bc0a880a16e6375aa12980db64001",
@@ -2442,8 +3673,8 @@
     "assets\\props\\garden\\playground_set\\playground_set.glb": "e9a6ee5db8cb9fb574d2ae188e57a8a28099b2e9c0878371670ff8a38fc60ec6",
     "assets\\props\\garden\\playground_set\\playground_set_lod1.glb": "9aee85692cb7970fd3050cbeb91eb6c3cfcea33b06c0d9a3c5f33aa0f6b92b89",
     "assets\\props\\garden\\playground_set\\collision.json": "6b33a868d4746005d5d7338ee9ea026b06d347088b25249defde89f6819ba614",
-    "assets\\props\\garden\\organic_planter_bench\\organic_planter_bench.glb": "1038c28ab92417bfb13988d2412c1f104c8361a1dcdbe5d7e07a889b7510c8b8",
-    "assets\\props\\garden\\organic_planter_bench\\organic_planter_bench_lod1.glb": "be73e71704a75275894b924ea238084bdfb52c29b9b86e3bc8a357de1acbe59f",
+    "assets\\props\\garden\\organic_planter_bench\\organic_planter_bench.glb": "9eca3fce7bd288634d6802df17cc661df73f5f35f994d10cd6e8172c170c6045",
+    "assets\\props\\garden\\organic_planter_bench\\organic_planter_bench_lod1.glb": "4276a913cc5cd9d9031b79de0e53bd91b9110e8c3a55824327ad1fb1b357b78b",
     "assets\\props\\garden\\organic_planter_bench\\collision.json": "b2e7b4dc48e226412e1a84c91b106ceab475615a53aa47c1cfb6e0a6d3691c2b",
     "assets\\props\\garden\\arbour\\arbour.glb": "ef98dd008649f20d437a8ab47ad67bb251381ec408a6aac378e16e0fb30f24c7",
     "assets\\props\\garden\\arbour\\arbour_lod1.glb": "95661568986402ac930461d58a3957a54d138ae65f781eba5e1601efa769b901",
@@ -2499,15 +3730,15 @@
     "assets\\props\\furniture\\workbench\\workbench.glb": "28b31aaa113770b6b9acf6f714c7012066156b3b949e77b3a3433b67a8562e31",
     "assets\\props\\furniture\\workbench\\workbench_lod1.glb": "a2d49e23be20567184e5c37d4a4d014b3f65aeda54ff754160ed8016d18448e7",
     "assets\\props\\furniture\\workbench\\collision.json": "e902667ef23592780c76d8b64c5a037fd3c1eabeeb10c802c8d73a41e271ee95",
-    "assets\\props\\containers\\dresser\\dresser.glb": "a4c30780a4959441efde390e9c1175a08ff13235006ac6f77e8e99d7b21c682f",
-    "assets\\props\\containers\\dresser\\dresser_lod1.glb": "9ca8b6b58582319e04411d1d584646c154aea642d4fd7f89083d340162911b7d",
-    "assets\\props\\containers\\dresser\\collision.json": "b8ff8660b5f70e90a34fcc70aad2c3a86df3bf626fb5d43150d06d86c3cef8f3",
-    "assets\\props\\containers\\nightstand\\nightstand.glb": "3961aa89026d588eed44d717b3ff132ed1f44dd532d6c29e056880b132f37230",
-    "assets\\props\\containers\\nightstand\\nightstand_lod1.glb": "e2b07a4a59a060fd65c51999adbb81d5a72b623bf8864a66eb5cacf68d0e5fbe",
-    "assets\\props\\containers\\nightstand\\collision.json": "18411817dba939dd94a92a1236c3004d3b24c5ae6ec70bdd13a65a46f2a0580b",
-    "assets\\props\\containers\\wardrobe\\wardrobe.glb": "5747fb5cb3309c97afa33961384d37e88ace21159233e70a5795e6b2050ff274",
-    "assets\\props\\containers\\wardrobe\\wardrobe_lod1.glb": "9569b57798d0af0e464fe43fbce937596097057f5e9f97798df1a66cd486b966",
-    "assets\\props\\containers\\wardrobe\\collision.json": "c2a132b9c747d7868809689a5c13408395bd409d669368492a6b5deb0531071f",
+    "assets\\props\\containers\\dresser\\dresser.glb": "3712aa32683a97ad9062db9ba25c5c57400f7e85df1ceceab674bb46277ded2f",
+    "assets\\props\\containers\\dresser\\dresser_lod1.glb": "6db15a5856165968b7759b6a5f2b34333095de8a90b6142d88a79762704c8e52",
+    "assets\\props\\containers\\dresser\\collision.json": "ee293f26a953a94ff12b840f4afd04c1b74be24c0fa599618f6cc6691d7a67a4",
+    "assets\\props\\containers\\nightstand\\nightstand.glb": "fb44ac7171a64c32998bd37c954eab07c115cb230650b5fc26baace2ec02020f",
+    "assets\\props\\containers\\nightstand\\nightstand_lod1.glb": "a6c48e19ec51d31a15393fbcadf48ef1f50049bdcdb550b9ab881f498c25c991",
+    "assets\\props\\containers\\nightstand\\collision.json": "cfd00269c12c192c828f1516b380738657c02798afdde90e2b0eeb698eb31e07",
+    "assets\\props\\containers\\wardrobe\\wardrobe.glb": "6e075febf99e4865259736fe9aaffca29e7e5114913029764f72dba3564dc724",
+    "assets\\props\\containers\\wardrobe\\wardrobe_lod1.glb": "4921b6d22babd2227567a1cb536f742710452c41e017543b0bd57fdecf2ee488",
+    "assets\\props\\containers\\wardrobe\\collision.json": "099a3ce8daec5eed4fe51891d594df2d9adf8bcc5686d57ddc3a840d4ee3d41e",
     "assets\\props\\fences\\privacy_panel\\privacy_panel.glb": "b99f91d9413691fdac772a0ed3995955145d23978eaaa303f86e9cc8c04738a3",
     "assets\\props\\fences\\privacy_panel\\privacy_panel_lod1.glb": "404645080cf738a3b9c55038296a68c4d13ca34416cb3f05f473189bb9938d29",
     "assets\\props\\fences\\privacy_panel\\collision.json": "8af07cd97d1b0f69434617b49a2a1ccbecdb469c95ec2b95d9d3a5ac6511aaf4",
@@ -2538,15 +3769,15 @@
     "assets\\props\\garden\\raised_planter\\raised_planter.glb": "6bafad3e1252e1b8bde23dcd4bd910a2873044e58ca422ee1ad3716fb2700284",
     "assets\\props\\garden\\raised_planter\\raised_planter_lod1.glb": "68ee3896fee7ce65819c03641dfe927804e22386212c1171b1c51faebd464df1",
     "assets\\props\\garden\\raised_planter\\collision.json": "edcbc917a13d15986dc85a636e578193e0432795f93984f11802a2ade81b5702",
-    "assets\\props\\furniture\\bookcase\\bookcase.glb": "608af5f878943be9f978b6bf47ee2f3d82f573286c7d2f8e2eb9f4974a2bd5a0",
-    "assets\\props\\furniture\\bookcase\\bookcase_lod1.glb": "19a8f2fb203f68098b34dec31176a37dd521f7658bb807117d8fdb8fd075b1db",
-    "assets\\props\\furniture\\bookcase\\collision.json": "bbdfef39d7deb41615fae3a4aea1fc86a33eac937d9675246ca51a434421a477",
-    "assets\\props\\furniture\\dining_table\\dining_table.glb": "e5cef9476911bfe4e078789318f565e96523c5c61f1c330a82b3e0dbb9c4f160",
-    "assets\\props\\furniture\\dining_table\\dining_table_lod1.glb": "79b889de98c8f69bddd03aff581968eeb6112014dcec15de67af967d1724338a",
-    "assets\\props\\furniture\\dining_table\\collision.json": "0b2db3789f83e9218e9bc55c09eb643351af27cec64a69a682222fdcfcaa8529",
-    "assets\\props\\furniture\\bed\\bed.glb": "2baa99ccc96fd6d9b6f88f736be298ebdb7d8e87f58b2c83d5a639ea9506b72f",
-    "assets\\props\\furniture\\bed\\bed_lod1.glb": "01d863a5971604d2a75ca044a8d3ee92eedea59078409707733fef03ee86ddfc",
-    "assets\\props\\furniture\\bed\\collision.json": "e4033dec0a9377978e5279152fe599081a38e343b0848f3592e71ae3531b2682",
+    "assets\\props\\furniture\\bookcase\\bookcase.glb": "f18ffe4fe6c9a05dc670aa8c1f916a1e0e9c39e7fe061f4bfbfa389ab7215762",
+    "assets\\props\\furniture\\bookcase\\bookcase_lod1.glb": "15b6831a238d16861fc2dcace4e9152a38349972becac599f4ebbe67737beefa",
+    "assets\\props\\furniture\\bookcase\\collision.json": "25ca568c2b5d627a2f82a4dfc48d60476c279a49da58f85b476c25442fe41550",
+    "assets\\props\\furniture\\dining_table\\dining_table.glb": "8f6d529544d5b92fa4191bbac2f1c425ad592182df9e804c5c7437515bee7f19",
+    "assets\\props\\furniture\\dining_table\\dining_table_lod1.glb": "6ea209968cd6f9606d3c539deada5ce9abcd084c7926ff285ac8ad86c699a8ce",
+    "assets\\props\\furniture\\dining_table\\collision.json": "ff20eba49a494e14d15e3bb85eac0d6024884cc354116a1c32a41617d530c928",
+    "assets\\props\\furniture\\bed\\bed.glb": "aff4b08b07b0a06aabfec3ce0f6f5b7a4bad81057a5b78c8f65e236795621eb9",
+    "assets\\props\\furniture\\bed\\bed_lod1.glb": "b6725558ab7941159b5aa82ed8334bb4d54047e7191843f2f7674cf75267e3b1",
+    "assets\\props\\furniture\\bed\\collision.json": "b1f429363a8c198a5dabd571112c94017dc5ef76c88e84fff445159c95b1f85f",
     "assets\\props\\garden\\hot_tub\\hot_tub.glb": "d530bf8e25809d43ad3169652242c17bf250e2fbbe900ab4561da817ed213065",
     "assets\\props\\garden\\hot_tub\\hot_tub_lod1.glb": "77733601de7230d6e9943e4413326478b0c335b9a38578c5a9ca68436a052a3f",
     "assets\\props\\garden\\hot_tub\\collision.json": "08a0f211edb721a97b11da1e6c62e441b658bf89704f331d553875f190b0a0f2",
@@ -2589,9 +3820,9 @@
     "assets\\props\\garden\\wheelie_bin\\wheelie_bin.glb": "1bf0b8a8f4ef8342970bb580833adada8ea4da0eaff52c6ec7776e20018f5226",
     "assets\\props\\garden\\wheelie_bin\\wheelie_bin_lod1.glb": "3ec017b46d65b5a3404ec510f8a8cecb0fa493183982547e664b8cee68b78ce4",
     "assets\\props\\garden\\wheelie_bin\\collision.json": "d6fab730b9ba309dfba0e6d9809091eae7ad9ef9b5944d19af893c145f7c9b43",
-    "assets\\props\\garden\\wheelbarrow\\wheelbarrow.glb": "6f67f58dcb0f700fcfd54e435aae84cd68f03d4a3e70e5238bfc6892f29c8640",
-    "assets\\props\\garden\\wheelbarrow\\wheelbarrow_lod1.glb": "103b265b3ef982e6ece1798251b875e6a06ec28c77686d8b49e6776cb7a103e9",
-    "assets\\props\\garden\\wheelbarrow\\collision.json": "1bcb0309b23eacaee1c79291d63e6f04ec0f6f4e26a70b9b2580cef903d248db",
+    "assets\\props\\worksite\\wheelbarrow\\wheelbarrow.glb": "27ff68390e18b107d8e2397d942c2e50be68d426348e673da86a36e0a2ed1f84",
+    "assets\\props\\worksite\\wheelbarrow\\wheelbarrow_lod1.glb": "c77ab143f3665315b9257fe4d5752a3ad64422d9d9eddeff3d5aa2d34e079683",
+    "assets\\props\\worksite\\wheelbarrow\\collision.json": "f50ef0fee70ccc8c8a68d7b34526a5fd67043eb9f760fb8de421ccec72dbad09",
     "assets\\props\\garden\\garden_tools\\garden_tools.glb": "dc1e24b4f0c8d952fb256d6daa5d3a5ec4d2b2d814d0a1977def5640d2eaa64a",
     "assets\\props\\garden\\garden_tools\\garden_tools_lod1.glb": "e540b0b91e00508eec9eef318d2c11e7767e22baa32e7d0566fdcff4992ad4b0",
     "assets\\props\\garden\\garden_tools\\collision.json": "e2a62be2d79feaf6d51412b3b2a12022b5244656334ef7a233cb1b8d5712a93b",
@@ -2793,15 +4024,480 @@
     "assets\\props\\buildings\\lockup_garage_open\\lockup_garage_open.glb": "1510846901c27aba9580e00f6b4d2247c42497cfbf186e5deb1e2bbcac1bd5de",
     "assets\\props\\buildings\\lockup_garage_open\\lockup_garage_open_lod1.glb": "9dbba177f9ca0dc94f9f40a2cb25e976551e7515283bc97d9e58d88496eadee2",
     "assets\\props\\buildings\\lockup_garage_open\\collision.json": "61fb09307853c23339dd3d647e157902bf1db2f2b8b7208d330d510230a15eea",
+    "assets\\props\\containers\\kitchen_corner\\kitchen_corner.glb": "ea7a3306682eb42c30036e4925a707fe30a712031b1454121be53f6ab3d8c987",
+    "assets\\props\\containers\\kitchen_corner\\kitchen_corner_lod1.glb": "bd3bbb4d12c1142d99b9cbc2d7f708999ff96c03df4895c773a434f811ada653",
+    "assets\\props\\containers\\kitchen_corner\\collision.json": "74c37353c2059140d01c08b4e373436cb8a03d082afd271f7e5b2fe2400ffaa5",
+    "assets\\props\\containers\\kitchen_base_1door\\kitchen_base_1door.glb": "0a9cf89fd1ac46494b0a008e95cf535838136f09528992d6a981cec5c68f2f72",
+    "assets\\props\\containers\\kitchen_base_1door\\kitchen_base_1door_lod1.glb": "b9360e45f863e5a5b6c463fc0033ebf455218ffa0c7a2a9e916b3d4b4df6781d",
+    "assets\\props\\containers\\kitchen_base_1door\\collision.json": "0eac126271d665262eed813e2e2ec9d59610ab746fd09cc61b3a42939d7e2b14",
+    "assets\\props\\containers\\kitchen_sink\\kitchen_sink.glb": "385e0e5986179df0767f4bca9eecbde9b0a0e85cf5bb6ff772231754e295454c",
+    "assets\\props\\containers\\kitchen_sink\\kitchen_sink_lod1.glb": "1b294f61f46351e4f460b86396aca8cafb80872d35489baf897d0730d5bf3e76",
+    "assets\\props\\containers\\kitchen_sink\\collision.json": "e719b810adf50af991089ba81dbef80d3e5ef75fc21630729894314e04d11f32",
+    "assets\\props\\containers\\kitchen_hob\\kitchen_hob.glb": "4e6aa136b60d2318476bfd37919afafbd633e43936695b52178636d2640d55ec",
+    "assets\\props\\containers\\kitchen_hob\\kitchen_hob_lod1.glb": "bd8355115a3672274cc2d15a685ee9e7c48c0803676cffc99e3d4b9d53d6d34f",
+    "assets\\props\\containers\\kitchen_hob\\collision.json": "a9f03c2e1f62dbd6bfa349158e952f8a8cb5a4697803a436aa91ff886463bafe",
+    "assets\\props\\containers\\kitchen_wall_1door\\kitchen_wall_1door.glb": "5dd4cce2f457c6562f2e853862a80ee5bd2a297c589e9004b0e8a5e1ed3f12aa",
+    "assets\\props\\containers\\kitchen_wall_1door\\kitchen_wall_1door_lod1.glb": "a157b660eaf840d738daae1b214656025e93eb91c95d3f2f399572f639ecd5d3",
+    "assets\\props\\containers\\kitchen_wall_1door\\collision.json": "4854172a3acfc31bf00c6d6dc0b959fed93f624ece1923d05608049dfc3dce03",
+    "assets\\props\\containers\\kitchen_tall\\kitchen_tall.glb": "fb84e8e321300e3e3095db843806d29f37101632fa94c5e13669b963fe4c331b",
+    "assets\\props\\containers\\kitchen_tall\\kitchen_tall_lod1.glb": "e881823417ac210bac593ee3a215d92d34fd889cd01010f0a534fcae36f2ad06",
+    "assets\\props\\containers\\kitchen_tall\\collision.json": "a7586a6f48a6b2836bc29d0f48cb9bf70cc5cbe4f416e4c4387c58f7cf7c7dd8",
+    "assets\\props\\containers\\fridge_freezer\\fridge_freezer.glb": "3e73a538d29b1baeea409a4cdbccbe23d6585e54f257b9ce12bb0931b5c6cfb5",
+    "assets\\props\\containers\\fridge_freezer\\fridge_freezer_lod1.glb": "57a3f332207d181369843584d17f38f6df08238b63298d28be169a4b6044d743",
+    "assets\\props\\containers\\fridge_freezer\\collision.json": "a789b540809fb0fae1cda42373886b24c78f06cb514caa94637c6a662e12e433",
+    "assets\\props\\furniture\\extractor_hood\\extractor_hood.glb": "9f3ed630f61b7054a5982fc653f88f7e0ca0dd549ee8265b8b4e3ad997b3409e",
+    "assets\\props\\furniture\\extractor_hood\\extractor_hood_lod1.glb": "3e7b1b3b535c51898f144ab3ab5c3ddedf2a4a848ef8621e5e634606cd254c70",
+    "assets\\props\\furniture\\extractor_hood\\collision.json": "379d9e3796a5969b65a7245784dbd2a46694bc5ad7312132be0b54076f73d9cd",
+    "assets\\props\\furniture\\worktop_end\\worktop_end.glb": "61fa7132c80511b037d69b0b761f201d8e38034147f1eca1e9bd2c138f0cd5b9",
+    "assets\\props\\furniture\\worktop_end\\worktop_end_lod1.glb": "b0ede92e852abe1d1021b3837fd77e7921876fc03287f38cbece6458f71d4f30",
+    "assets\\props\\furniture\\worktop_end\\collision.json": "e87ee8e9eaf0d0e5a04c145599c9ecebad2d8f8c63969ef51cfd70f7ac6ef4b3",
+    "assets\\props\\containers\\kitchen_base_oak\\kitchen_base_oak.glb": "b9f9863a451dec57ece58454db55605e39f02a57585c4a559b94312a14dcb0d0",
+    "assets\\props\\containers\\kitchen_base_oak\\kitchen_base_oak_lod1.glb": "959ac3ee7c2984f2999e36293d62041cf3b55a88b045fd1b934811f16a22f3bc",
+    "assets\\props\\containers\\kitchen_base_oak\\collision.json": "c409492f8dff4533c1bdf54180d68fc7fe755a436df554c6b2b5001deb9f12e5",
+    "assets\\props\\containers\\kitchen_base_1door_oak\\kitchen_base_1door_oak.glb": "dff42afd314aaf2d3a41b0dbc2fcb51c53f2a43de82974ef4fde5dc4170f1f2b",
+    "assets\\props\\containers\\kitchen_base_1door_oak\\kitchen_base_1door_oak_lod1.glb": "3154d1ef2f8ff747af4575ff5c6d537f569c63cd752fc3efe1a13555ee72bcbf",
+    "assets\\props\\containers\\kitchen_base_1door_oak\\collision.json": "99f94f2e07299433b5c05939d3d6e13fc3c05426bc77d944e45eb2e052842bbb",
+    "assets\\props\\containers\\kitchen_drawer_oak\\kitchen_drawer_oak.glb": "db22acfb0de191f4fbe06f8758e6bbf629c80cc4f51e0e97348bf2db137ccb6b",
+    "assets\\props\\containers\\kitchen_drawer_oak\\kitchen_drawer_oak_lod1.glb": "137ce25ca257785b77bd9cbea6516554339981c262ead54d9875c6d0933ca1d7",
+    "assets\\props\\containers\\kitchen_drawer_oak\\collision.json": "e553cb3b1d1e6a7705a4b5f10f2ab6e5bf7592e58c8b78b907ed1404509f8ca0",
+    "assets\\props\\containers\\kitchen_sink_oak\\kitchen_sink_oak.glb": "a22696282be9507f456db44d8cd46e6f4007beb86e0e8f9a7bb34e5c4cdc6acd",
+    "assets\\props\\containers\\kitchen_sink_oak\\kitchen_sink_oak_lod1.glb": "aa806c26d24aa2e65f25dd202cbc23ce6261d4b46a0c634af03cae04b81160a6",
+    "assets\\props\\containers\\kitchen_sink_oak\\collision.json": "851d35db498564a6013a6fb00c3d6d8bb09f5c3da86b51540854661b55bd764c",
+    "assets\\props\\containers\\kitchen_hob_oak\\kitchen_hob_oak.glb": "14e516dcb3a192e173772ff89d5dbae31cef7f85ca869d26082e67f653c45eb4",
+    "assets\\props\\containers\\kitchen_hob_oak\\kitchen_hob_oak_lod1.glb": "a41eba0f212a9895e5ee1c995c36f271c8ceb1060144afbf6142ae23753726ce",
+    "assets\\props\\containers\\kitchen_hob_oak\\collision.json": "f225a7f71fe9ed97aee950f86720df0ac8f57e6689cc337299ede4a44b7d941f",
+    "assets\\props\\containers\\kitchen_corner_oak\\kitchen_corner_oak.glb": "55c8028590a062ba115877c233aff08466c9b4bce914e35c838c4d6e8d13d0ae",
+    "assets\\props\\containers\\kitchen_corner_oak\\kitchen_corner_oak_lod1.glb": "b7c8b7bd80d03ce33bd40ac01e985571353a32ef30546894867014560deb87b0",
+    "assets\\props\\containers\\kitchen_corner_oak\\collision.json": "b93d551acd28425c49a379349f43f3cadb9c31403eeac12e22f3319376cafcd6",
+    "assets\\props\\containers\\kitchen_wall_oak\\kitchen_wall_oak.glb": "3ecb0e4f5a841d5472d72c2b8a66be5edc1e13f2595b474818f8314da94dd57e",
+    "assets\\props\\containers\\kitchen_wall_oak\\kitchen_wall_oak_lod1.glb": "380d1b3e454da479c13addeef2acfc87b852490aa36054c5778c1285cb0148de",
+    "assets\\props\\containers\\kitchen_wall_oak\\collision.json": "1219c05bd490e64326f711fb21ff99799e1896beed8d874be2a82ca7bf1c5d5a",
+    "assets\\props\\containers\\kitchen_wall_1door_oak\\kitchen_wall_1door_oak.glb": "d706fe3590956d251d84b7b363ac04caf2b2a2a7717776c71c1a03f8c0e3c32c",
+    "assets\\props\\containers\\kitchen_wall_1door_oak\\kitchen_wall_1door_oak_lod1.glb": "a2d3b14e38f6bc0b97d98cd109e11b9bc3ad723f14c6d9b38359dfdd753bd44e",
+    "assets\\props\\containers\\kitchen_wall_1door_oak\\collision.json": "54a42ff31bd94a9d067f3d2f3f625013c20fc58b48db0592bfa744787d940481",
+    "assets\\props\\containers\\kitchen_tall_oak\\kitchen_tall_oak.glb": "71da13c3391a446a272b2c7434cd4f695990fb9950766cbd0a558291f9b5e910",
+    "assets\\props\\containers\\kitchen_tall_oak\\kitchen_tall_oak_lod1.glb": "7d911ae3e254d0a5ea2bd068f41b959fbb40b33d01853342ebece8046f009bf8",
+    "assets\\props\\containers\\kitchen_tall_oak\\collision.json": "47deb975953777da70fd0296b31287a924ee73edd668757756906733c602ecf2",
+    "assets\\props\\containers\\fridge_freezer_oak\\fridge_freezer_oak.glb": "48caa98f29c6987f589206f44075351dba90dc00b20a83c932cad4171dbf3405",
+    "assets\\props\\containers\\fridge_freezer_oak\\fridge_freezer_oak_lod1.glb": "f1137ffbe38c3771f663c7135631d44c21e6ba43f7a47b9734a10c0d496c173f",
+    "assets\\props\\containers\\fridge_freezer_oak\\collision.json": "4e452a1578a54264f584ff44863ab41a5cf142a08ad8ae638b9eec7787c40d5b",
+    "assets\\props\\furniture\\extractor_hood_oak\\extractor_hood_oak.glb": "3245681b967df9587bb99ba0ab445cb380b4282f15723dc0232a9851cdb9a41c",
+    "assets\\props\\furniture\\extractor_hood_oak\\extractor_hood_oak_lod1.glb": "ed54413a215bc091b14dd4033e3b7ec7be8a0f08e4d2f6b160741bf51a7e04f5",
+    "assets\\props\\furniture\\extractor_hood_oak\\collision.json": "04ed40cd272f9363aa7ada9ca2c6a2bc4158cd15805b866c4bfaaa42acbbdb18",
+    "assets\\props\\furniture\\worktop_end_oak\\worktop_end_oak.glb": "3349810c49e391771db5e68d9cceb827bbe219eff8f0c2cbca796a9e2013e331",
+    "assets\\props\\furniture\\worktop_end_oak\\worktop_end_oak_lod1.glb": "9e070d75c15d3a538ee052ab2b29fd3ff0c910874c0fd2523d93b346c4c6f5b5",
+    "assets\\props\\furniture\\worktop_end_oak\\collision.json": "01d4ec0918dc70d048479b5ac61f510c4b9ed78683314526af8dbebc7efc526d",
+    "assets\\props\\containers\\kitchen_base_slate\\kitchen_base_slate.glb": "26d11c33b59f5d77c747043990484ed27217b9f91247b33c77b9a58dc7af9051",
+    "assets\\props\\containers\\kitchen_base_slate\\kitchen_base_slate_lod1.glb": "c0d3972c183ad6215af96a4897c5702b0fe4531cb1836f9be65b69785c05e309",
+    "assets\\props\\containers\\kitchen_base_slate\\collision.json": "65795b1063ae64cec17463ed214ddac98d7f082a5b1b43127c8b59300dd6bf84",
+    "assets\\props\\containers\\kitchen_base_1door_slate\\kitchen_base_1door_slate.glb": "3d9b5b065f98f4ce22d4767a5ef3f06c5b045f6718b8301ba9b8ce4f6162ad03",
+    "assets\\props\\containers\\kitchen_base_1door_slate\\kitchen_base_1door_slate_lod1.glb": "3c152f24e00e027370e3e93985be2a8210f133da60d89847583db7de383f5ebc",
+    "assets\\props\\containers\\kitchen_base_1door_slate\\collision.json": "942df0630c9c66b60b915e0a22c84adcf0754b7017af00e8754952a4bcc6bbd8",
+    "assets\\props\\containers\\kitchen_drawer_slate\\kitchen_drawer_slate.glb": "09d2f2ecbce34456149ec16722bdd4940876486df97083201ea8736b4e9dd1d2",
+    "assets\\props\\containers\\kitchen_drawer_slate\\kitchen_drawer_slate_lod1.glb": "bec415a14b1e49d6d8de6abd085ae05bf49c2fd1cded1c58c85d0cb9368dadd4",
+    "assets\\props\\containers\\kitchen_drawer_slate\\collision.json": "34c3ea2d4ea92dfd7c2bc975c9b3aac8983bd7a2b55734173a26321cf5980e43",
+    "assets\\props\\containers\\kitchen_sink_slate\\kitchen_sink_slate.glb": "d44024e16adbcb196fe80c4cb99e71a12fdc5fc29431092a2ac1af7d10b37985",
+    "assets\\props\\containers\\kitchen_sink_slate\\kitchen_sink_slate_lod1.glb": "387c4fc05fc41177717a03ed266bed9a8976a055fea5d6a8df5732b922ed1981",
+    "assets\\props\\containers\\kitchen_sink_slate\\collision.json": "ead7ae460184ffeeb0c67a4a3bc2cd0fac8ce03972f383fd3bf8fa788d503f5b",
+    "assets\\props\\containers\\kitchen_hob_slate\\kitchen_hob_slate.glb": "48e413a0ad22acb3e2df457eee32d84e4f647b7d1c41c26b8a3fbc7609707f38",
+    "assets\\props\\containers\\kitchen_hob_slate\\kitchen_hob_slate_lod1.glb": "d54524ec9443fe305489189b1e05811445bb14206e304885e31b58d4b1ae1a8c",
+    "assets\\props\\containers\\kitchen_hob_slate\\collision.json": "0e9b286b8eaa597976643b02c744a5033cff233e22bf1913a55a440d751025d7",
+    "assets\\props\\containers\\kitchen_corner_slate\\kitchen_corner_slate.glb": "284a5475c0d6d5bb2d33fd358d91260b71816ec8ae7d1fad6834f5525521b722",
+    "assets\\props\\containers\\kitchen_corner_slate\\kitchen_corner_slate_lod1.glb": "3e2b518809cfbb2aeafffc0ac015556f69b377fb064a7f0507b0d542a5b903d9",
+    "assets\\props\\containers\\kitchen_corner_slate\\collision.json": "2229c23406ebcce7aa9cb8b1720228fdb6835fb1366716082f40f785cfd8fea9",
+    "assets\\props\\containers\\kitchen_wall_slate\\kitchen_wall_slate.glb": "798ac63471a7f39bdceadc061afd8f22fb4d373ae5b65327fd274adb84b8f00a",
+    "assets\\props\\containers\\kitchen_wall_slate\\kitchen_wall_slate_lod1.glb": "ba52ee1c319a1904cb8da0cdb06a0b6ffbb70aa3c473b98ab08db9c8aa9ba141",
+    "assets\\props\\containers\\kitchen_wall_slate\\collision.json": "1f42b827bc0afe5ceb2fd80e23dfe790528666e648699ea26605f5d711ea6ba8",
+    "assets\\props\\containers\\kitchen_wall_1door_slate\\kitchen_wall_1door_slate.glb": "04a88a5fe68d93c4878ed8c171e5936330b59c6e16b6b43e1351193a9e7946ff",
+    "assets\\props\\containers\\kitchen_wall_1door_slate\\kitchen_wall_1door_slate_lod1.glb": "22c8bac693313b7214240b9a4951e14ff06ff9334ed8a1a659369737b0a7325c",
+    "assets\\props\\containers\\kitchen_wall_1door_slate\\collision.json": "a010ab99f595a378c14e0030b78a8fe933c46e279b75062852a513528f89443a",
+    "assets\\props\\containers\\kitchen_tall_slate\\kitchen_tall_slate.glb": "5188537e446700c6db2a0b7b0e2e3dee559ddce743821ddb072df05bc568f716",
+    "assets\\props\\containers\\kitchen_tall_slate\\kitchen_tall_slate_lod1.glb": "f0875a39ea371bda8e40c7546a0e24acb731c63cd6b25fe03987e18f64982b9a",
+    "assets\\props\\containers\\kitchen_tall_slate\\collision.json": "1d71373aa7770f6ed07a33a2c66d5c472353233f64d10a8a6a82f70f320389d5",
+    "assets\\props\\containers\\fridge_freezer_slate\\fridge_freezer_slate.glb": "75ceb0ecd63e9ede47e7f123278355254f6cdce6ac2ce1b467a8468a5fa058d9",
+    "assets\\props\\containers\\fridge_freezer_slate\\fridge_freezer_slate_lod1.glb": "700c315cbcc934f23583f601036130db63760602b62323ea4697d98333c72938",
+    "assets\\props\\containers\\fridge_freezer_slate\\collision.json": "f19a26e2b369a93e15e46c834f2f8c8fabecbe869d773a45c3749d9100a14f4e",
+    "assets\\props\\furniture\\extractor_hood_slate\\extractor_hood_slate.glb": "90439b49de684a76440587a03a324113a8c2dae560e2ad6a106d7f7fb7afd119",
+    "assets\\props\\furniture\\extractor_hood_slate\\extractor_hood_slate_lod1.glb": "a7c7f476623eda402faf6834ab78f499db2ade8cbe5fe70069180d7d82c5ea9a",
+    "assets\\props\\furniture\\extractor_hood_slate\\collision.json": "44115db3bbc7ff356f6b3b85c1cc34fb07bea084839135bb3b49de2f8413b138",
+    "assets\\props\\furniture\\worktop_end_slate\\worktop_end_slate.glb": "5c52a0ae24ae1c4acf6a9e9728b1e68941a4a97f66a892a1421d07cf7f95482b",
+    "assets\\props\\furniture\\worktop_end_slate\\worktop_end_slate_lod1.glb": "09a47e1bb32b0ae9949e369ad2a0f1d4d3f62e44125513b146ee0ad67e5dcfab",
+    "assets\\props\\furniture\\worktop_end_slate\\collision.json": "81dbe0b13d2b5b697baccb6a1014c2d59069cd399983e468dbfcb11821b2fb08",
+    "assets\\props\\furniture\\dining_chair_sage\\dining_chair_sage.glb": "aa65851e4bf86e027a8ab9cbc3581cbd6cf492b7ead81daea1bf80e787f6d8bb",
+    "assets\\props\\furniture\\dining_chair_sage\\dining_chair_sage_lod1.glb": "3af38839c4ddaa15f9c747e5b2e95167a6353ac2387efedaba7586447a2594f9",
+    "assets\\props\\furniture\\dining_chair_sage\\collision.json": "4073a990abc202cf097decfcfbb8666ba13ccf0fbfa3b3398bcf96669ab84b79",
+    "assets\\props\\furniture\\dining_table_oak\\dining_table_oak.glb": "a9393e7992e48b6e2f480558af0fd0d46acba5666b9627020496a1912632db1c",
+    "assets\\props\\furniture\\dining_table_oak\\dining_table_oak_lod1.glb": "6293a62676b22da3770b76c1ec0173343dbbc1290bdfd83e8cb58ad4a7a07de1",
+    "assets\\props\\furniture\\dining_table_oak\\collision.json": "d6a77a3d72811051e8888b586e8a36e9a138891ede1ebb7c7a58fa42885ff61d",
+    "assets\\props\\furniture\\dining_table_slate\\dining_table_slate.glb": "479935043ba1ea0628584add1439ebacdde240f589fe88f9785fea1e87dd1ca6",
+    "assets\\props\\furniture\\dining_table_slate\\dining_table_slate_lod1.glb": "9e8c150089cce435d4e471edf236383735dd294e121da4af8df577166ea0feff",
+    "assets\\props\\furniture\\dining_table_slate\\collision.json": "10d6b7a8f98ad0324eeac1bf73752cc8c97af9534d89140449e3f93ffca79983",
+    "assets\\props\\furniture\\dining_chair_slate\\dining_chair_slate.glb": "da9616323d8c35b4f543931713d71ff1456589b2aaed91cb069eee1d7c728e75",
+    "assets\\props\\furniture\\dining_chair_slate\\dining_chair_slate_lod1.glb": "fdcfee9392bce3c7c107c2d7660713bc15169aeda37620eb19d554b7ce02a3a4",
+    "assets\\props\\furniture\\dining_chair_slate\\collision.json": "1f8676bdb6c7824395e15d63fd77a3792a4b08019d2a0739b4bf2469df586ece",
+    "assets\\props\\furniture\\rug\\rug.glb": "e488fd46968464770dec5338d4be886018d58cd01873a6513525cb0a7cb14a55",
+    "assets\\props\\furniture\\rug\\rug_lod1.glb": "304f4260540ea4002575a14ffc54b30ec37e25dfb313511b9dc7a93d563c2a18",
+    "assets\\props\\furniture\\rug\\collision.json": "efffe7286e792601eb5bd268a3664fa06b66b38d5131f11599d3ddf60618cb55",
+    "assets\\props\\furniture\\media_unit\\media_unit.glb": "ce79b4eb5bdfb07258dd15909df3d9a9ab9e18cf7c620bd79f15a6af4dce9f9a",
+    "assets\\props\\furniture\\media_unit\\media_unit_lod1.glb": "e84203cf02777ec920a30159b41c59af24d190a3f17962dbd957576fa3a250eb",
+    "assets\\props\\furniture\\media_unit\\collision.json": "6de496e9f7f597add8bd7b31ec01386dd64577844c70be8e7ad5eef9e1d7529b",
+    "assets\\props\\furniture\\sofa_oak\\sofa_oak.glb": "30c1b4c60677ad5862ee161c0924dfcec210c5c0a9b538faaa41ab695b1044d2",
+    "assets\\props\\furniture\\sofa_oak\\sofa_oak_lod1.glb": "a637179c1e361b0d397a8202c758d2466f07a1242edd12bf50a657485b2db7e5",
+    "assets\\props\\furniture\\sofa_oak\\collision.json": "cb9a6749eea8f0299fe9a07171815d266ee7ac9c51d8a448990bdb98b75ec22a",
+    "assets\\props\\furniture\\armchair_oak\\armchair_oak.glb": "93ad693b1415cd9f710074accdb5a9092e4f3b4466b31806157f669bcdb8131c",
+    "assets\\props\\furniture\\armchair_oak\\armchair_oak_lod1.glb": "596fcd8c4bb0af06195795bcc6de1ab45019479bfeb316bea61de5d62f8d3ef0",
+    "assets\\props\\furniture\\armchair_oak\\collision.json": "7528ddcf4ac49e2bbd2f27a3584b84f405c06418f0037de9b5ca6d5e2da780dd",
+    "assets\\props\\furniture\\rug_oak\\rug_oak.glb": "74306d516f994dad1c3a3e7883b2db4c952ea83e8f4750abed576314cd19b9ee",
+    "assets\\props\\furniture\\rug_oak\\rug_oak_lod1.glb": "96c61889472f50323cd466adf1ed6111c2ef631670c22cc994a88cd30e4c866a",
+    "assets\\props\\furniture\\rug_oak\\collision.json": "efffe7286e792601eb5bd268a3664fa06b66b38d5131f11599d3ddf60618cb55",
+    "assets\\props\\furniture\\sofa_slate\\sofa_slate.glb": "b31370cc5ccb611cce47093a1595bcc96beb83c31bae14d4a6d2640bbd1df9a2",
+    "assets\\props\\furniture\\sofa_slate\\sofa_slate_lod1.glb": "b75990f792729edb53abbc7e0311652c14495a66ab03d1d8a103081c7092e2f4",
+    "assets\\props\\furniture\\sofa_slate\\collision.json": "ff8e13385f3288fcba7dfea96d17b12658fa038a7ddf6a3b3aa4b11c4f444a8a",
+    "assets\\props\\furniture\\armchair_slate\\armchair_slate.glb": "2f59fd3cb16a485ad0546df311ddadb98b8c40ed216fb8aa25ae2009f9bae1b0",
+    "assets\\props\\furniture\\armchair_slate\\armchair_slate_lod1.glb": "7c751ea66204fcb71512af39f89ea51c70cfe90ffe6288f880cd7df40813e696",
+    "assets\\props\\furniture\\armchair_slate\\collision.json": "eddc95f8fef693c758317e07a8f5e1ce295258dff9d63fd4ef549ce069c0cbd3",
+    "assets\\props\\furniture\\rug_slate\\rug_slate.glb": "2454241c0644c9efa4b5ab64472cf43d5c7bac4ad7640cf6becf66c78008e432",
+    "assets\\props\\furniture\\rug_slate\\rug_slate_lod1.glb": "ee80d894a9b9b608778053507fa691945cb20afb5f0f49c97b572375a509f65a",
+    "assets\\props\\furniture\\rug_slate\\collision.json": "efffe7286e792601eb5bd268a3664fa06b66b38d5131f11599d3ddf60618cb55",
+    "assets\\props\\furniture\\media_unit_slate\\media_unit_slate.glb": "051ba72aefdc08d2a360f69a12d2e6821ded0c738863619b5a8c09e7a40257ff",
+    "assets\\props\\furniture\\media_unit_slate\\media_unit_slate_lod1.glb": "24767523e86fe8fee87e5ef04c459caddcfbfe90dcc7557a64490b157783b336",
+    "assets\\props\\furniture\\media_unit_slate\\collision.json": "e98c7178ca10d1e913490371b1a3bd1a92fa90b8fa29ac4b671318eb5d4bd978",
+    "assets\\props\\furniture\\bed_single\\bed_single.glb": "bbf56dc3a6a1d2c140a7aa0f06c7832855f0ce720634b2de54d5f8bc5ec9aaf9",
+    "assets\\props\\furniture\\bed_single\\bed_single_lod1.glb": "6440440790eead895fa788565b5f4aa19f2dcc9705690a99ac85a626a88f8866",
+    "assets\\props\\furniture\\bed_single\\collision.json": "6f296c77566ac8b15342f455d02794b1a7f0edb6caee8f88faefa3b2a7124c94",
+    "assets\\props\\furniture\\kids_bed\\kids_bed.glb": "7fd88355f920ad69b90a6d852b8556f686bc446f909a5efc4121113f7b765914",
+    "assets\\props\\furniture\\kids_bed\\kids_bed_lod1.glb": "2d4e706f0d34d46368e40e465f2ff4d0d7329bfdf2f4214016f40524e41e63d1",
+    "assets\\props\\furniture\\kids_bed\\collision.json": "7c9f78421d4006b401b493d5b378048f2e8322c6fe637fac1869a255de644e5a",
+    "assets\\props\\furniture\\bed_oak\\bed_oak.glb": "86f37b5899ada63138b45f8b4cd900a14c66ad9ab7b9c38f3a68801ca4f42dff",
+    "assets\\props\\furniture\\bed_oak\\bed_oak_lod1.glb": "b13ab32b59e53c206e54e61a88ab20a536b8361e0084c00d24ab8b5394144e6e",
+    "assets\\props\\furniture\\bed_oak\\collision.json": "be03902e18a0d143f4c49ae34f4a86cec0889f158f3350f26ab69a728cf5530c",
+    "assets\\props\\furniture\\bed_single_oak\\bed_single_oak.glb": "fa0e5a30c84f3777683226f5c50d70302b5c1d8b899ed350dc695cc88bcb851e",
+    "assets\\props\\furniture\\bed_single_oak\\bed_single_oak_lod1.glb": "8cad2220c6ec8992b13e1bee2305db2f2527441fef7605af5098dcb97b8ec1aa",
+    "assets\\props\\furniture\\bed_single_oak\\collision.json": "968f9a3b6ebda89db860368d2030e59845014fc6462ab9324e20ee54ba32b25b",
+    "assets\\props\\furniture\\bunk_bed_oak\\bunk_bed_oak.glb": "6cdd2b8ddcdbb090ab91f13d9ded32792e665c600e9cdabcd981f32dd71a6cd5",
+    "assets\\props\\furniture\\bunk_bed_oak\\bunk_bed_oak_lod1.glb": "9ab08bac54b428acaf708f60b6a390b64d065eba7e4f41abb372c1f72a18ed5a",
+    "assets\\props\\furniture\\bunk_bed_oak\\collision.json": "205a60064d8c7bc58f5f475429ce4b88524be4bc60207347202d0fac2f1ba591",
+    "assets\\props\\containers\\wardrobe_oak\\wardrobe_oak.glb": "44e90c51f516db13cf3178e8154b72da2ba49e57bf363e6bf1bdb4961bafd4d2",
+    "assets\\props\\containers\\wardrobe_oak\\wardrobe_oak_lod1.glb": "bc05268d5f5d9fc9f5e96f237a6940aea4494eec62741fbab5054936fdde15d4",
+    "assets\\props\\containers\\wardrobe_oak\\collision.json": "3dd4651a9adea115da9dd10b4ad0e676c6505e5d8ec63202981efe54de4b3f6b",
+    "assets\\props\\containers\\dresser_oak\\dresser_oak.glb": "6447289757d885a159a34dee29bb3e8af198696614d3f026f29b190d970ccaf2",
+    "assets\\props\\containers\\dresser_oak\\dresser_oak_lod1.glb": "def24a8fe664a59086e161b433140877d7207542edff98cfee2d93b3e6ae8d87",
+    "assets\\props\\containers\\dresser_oak\\collision.json": "c22d1f28e6557ed94be323a7f97729b32e471400805a4608671b92fc4a733b0a",
+    "assets\\props\\containers\\nightstand_oak\\nightstand_oak.glb": "224cb7dab0309e7398816b659517d5a295c20a6e7cad0dff3ef1b07ea144a8f6",
+    "assets\\props\\containers\\nightstand_oak\\nightstand_oak_lod1.glb": "c97e64f347a924b7f1241edef07d8ea0d06268295d13faf5cdab7a1461c1d517",
+    "assets\\props\\containers\\nightstand_oak\\collision.json": "12dbbf801d82b1e8d3792804edad6a60ed3dc40b3e6aa1685e4fb10d974b1835",
+    "assets\\props\\furniture\\bed_slate\\bed_slate.glb": "bcc1522cb0cbfc083f68f7b54f901312b4ff20db2f826991f79440032e3b5f63",
+    "assets\\props\\furniture\\bed_slate\\bed_slate_lod1.glb": "f0327a2957b166b17c4e56ea4bfbd7368d332e8671aef0ed9977082fe97101bb",
+    "assets\\props\\furniture\\bed_slate\\collision.json": "08c6b35d1a26495d87beadcfb4059bfcd9daf532cbe87d0bfcf6d74e6d5753fd",
+    "assets\\props\\furniture\\bed_single_slate\\bed_single_slate.glb": "6ddfb25318cebbf02c282fde1b4dcc8bb39c99cd84ffb736348d3eb4d36ba3ff",
+    "assets\\props\\furniture\\bed_single_slate\\bed_single_slate_lod1.glb": "fc67260fad35aad689d13316ad1629a3a5c2b8a0b1997d56742b65e0bc55b0e7",
+    "assets\\props\\furniture\\bed_single_slate\\collision.json": "90b1d9119f78f7e10308c9cbe7e258e992383e660ab411fb055c7530fc76257e",
+    "assets\\props\\containers\\wardrobe_slate\\wardrobe_slate.glb": "f16300a4c67b7b672e0da33c14caf88377997039447f609c9bca3d747e713b11",
+    "assets\\props\\containers\\wardrobe_slate\\wardrobe_slate_lod1.glb": "05440c49ec8c47e8bfd4aef76c9b48044de97b6017be044a5ba015a34ba39f4f",
+    "assets\\props\\containers\\wardrobe_slate\\collision.json": "815e50cb15dca0256566f2428a9b392e6dc3f074f1b486a6249b2b7307f9520b",
+    "assets\\props\\containers\\dresser_slate\\dresser_slate.glb": "a96dcdbdf913500b56ce6b90a58fb14ac21d5ed6f91feb215ed042f72b112a5a",
+    "assets\\props\\containers\\dresser_slate\\dresser_slate_lod1.glb": "fa24f90010ee8ff2423de9a2e30e6eecd7ae491e34132c21714f41bb9054d3d6",
+    "assets\\props\\containers\\dresser_slate\\collision.json": "4eb969bf0cd10f4f2d7297eb8f9b906db4160ff1acecf321ad341603731d3341",
+    "assets\\props\\containers\\nightstand_slate\\nightstand_slate.glb": "606866cd961894dc100b8c26775950d415b78fe8d977138406848ee6e2ec42b5",
+    "assets\\props\\containers\\nightstand_slate\\nightstand_slate_lod1.glb": "3945bcc75fa64971e20ad02b98e376e9af6be1d9133937ac24d71853d922849d",
+    "assets\\props\\containers\\nightstand_slate\\collision.json": "3edcf865c3f46037c398d3e87f561689aebd6410ce82299fea4131c8dd33ed4b",
+    "assets\\props\\furniture\\toilet\\toilet.glb": "b598a823bdb5f5e9cd38319860d9ab7cd76201af003ffcd322a035508551c1df",
+    "assets\\props\\furniture\\toilet\\toilet_lod1.glb": "27d5eb40c4f4146e1d04e885a6fb5ffa98f6296831e1b5053203eace404aa05c",
+    "assets\\props\\furniture\\toilet\\collision.json": "3b1fb803ac75cbba3550d5922a30645b7ac317ad82df41e94f39130d900fbea3",
+    "assets\\props\\containers\\vanity_basin\\vanity_basin.glb": "1454cac73b529677a999985c1702468a0b1d3fea579cb56f3b20eae377930e01",
+    "assets\\props\\containers\\vanity_basin\\vanity_basin_lod1.glb": "73f8316c425c23a01bcb8d775b183147b6bfbf9770291725e37dabb104a16f2f",
+    "assets\\props\\containers\\vanity_basin\\collision.json": "50d88a67a2461ad616e96a0dee294060e54f3462fe5c2ecb402669d2d5a694e1",
+    "assets\\props\\furniture\\bath\\bath.glb": "a9e34f3dd239ee4c506cc6cc98f167dff60fbb1929baa77330e7d0efc27edd55",
+    "assets\\props\\furniture\\bath\\bath_lod1.glb": "b766e02ae18ca1b8f22334c14ce2ebe1b4051347df84d1d29cdcbd8a9736a93f",
+    "assets\\props\\furniture\\bath\\collision.json": "fafe332ac22cd3e66bfc1eb6db4fc159e3f5b0f9f543b044085bde0511ca6f4d",
+    "assets\\props\\furniture\\shower\\shower.glb": "8c2e3d03207ddea24225de36d5ccb02acbb42bc9064e98d93a50243bc8edc3d1",
+    "assets\\props\\furniture\\shower\\shower_lod1.glb": "045f233e76f9137815fcd67a4174221b66f1fd7475aca5b85f790c1f90970509",
+    "assets\\props\\furniture\\shower\\collision.json": "f6a85c34cfd8ad1a358d74b95a331aa6937f2c535872ce284fe648b8a574a369",
+    "assets\\props\\lighting\\pendant_dome\\pendant_dome.glb": "7c91caa03d802fd16203015f304acad0eafe8479c04373edc1ed4143896256a6",
+    "assets\\props\\lighting\\pendant_dome\\pendant_dome_lod1.glb": "9cb2b749beb0427306cefc3671c9fb2868d4f30f37e1fa9241942a2c48d6dbc3",
+    "assets\\props\\lighting\\pendant_dome\\collision.json": "bd6768f7d457451bec4604ebf84d96bf0bbd6515e7e00ca246429002509f655b",
+    "assets\\props\\lighting\\wall_sconce\\wall_sconce.glb": "263a9b0b6701d6b63ab32101ad1f812c131a0ed327729c0a793f0c4613e136de",
+    "assets\\props\\lighting\\wall_sconce\\wall_sconce_lod1.glb": "8f23428ccf7c3121ea8df179bf145b2725e068b4137434820219f28281ae8695",
+    "assets\\props\\lighting\\wall_sconce\\collision.json": "078e7c697a137890fad4ce1f6a8ba657c355f6c82e5de36f80d8ede403596135",
+    "assets\\props\\lighting\\floor_lamp\\floor_lamp.glb": "7832b18fa36962aae68a8d8c2753220fa9118d0d33f6268c8bbb3c30cb950033",
+    "assets\\props\\lighting\\floor_lamp\\floor_lamp_lod1.glb": "720dd0d976f30cd8b790987ae6a21563654a2cf234dc8b5bb31e3efb9351c6b0",
+    "assets\\props\\lighting\\floor_lamp\\collision.json": "b99a62f5992363d7816c5605b9ffb746ca0997251038d28be6f33dd7625d4aa1",
+    "assets\\props\\lighting\\table_lamp\\table_lamp.glb": "3009b275a4603fb7da20b0510a766608ca90b0875679b2a6d3c41f209e410f0c",
+    "assets\\props\\lighting\\table_lamp\\table_lamp_lod1.glb": "1289bde8a6ccec9832b33908d7bf2cbfabd8d8b5b629d0524b23a873b8557c09",
+    "assets\\props\\lighting\\table_lamp\\collision.json": "e2787415feaa1276456ae18cc6ff8c1edc273eac3d15ba98968f91c9c3f1a796",
+    "assets\\props\\lighting\\pendant_dome_oak\\pendant_dome_oak.glb": "9922c835381a8f289a6f314b91c237237c207dc7ed23c9d6687ad18dec23212c",
+    "assets\\props\\lighting\\pendant_dome_oak\\pendant_dome_oak_lod1.glb": "71693858317d422f2bc78b0271a8a1fb888ed057dc48c7bd2b0d13853e64dc91",
+    "assets\\props\\lighting\\pendant_dome_oak\\collision.json": "f657149b3bcf30f90a8244956112ba99b7b8c60383eb2905622743c865d31f50",
+    "assets\\props\\lighting\\wall_sconce_oak\\wall_sconce_oak.glb": "db079a027a30c3423f4ad428ab79de3199fcd04016384dae76732d6dd7ee0a5f",
+    "assets\\props\\lighting\\wall_sconce_oak\\wall_sconce_oak_lod1.glb": "3f61c7369798f59ea317dd34d3b470748a5c85e271eecf6d9577108cda0d577c",
+    "assets\\props\\lighting\\wall_sconce_oak\\collision.json": "a3ebfaa8838615ef9d650e5f786737f1747d7d64b6aeda115e1797b6167ff454",
+    "assets\\props\\lighting\\floor_lamp_oak\\floor_lamp_oak.glb": "fa15c5207bd8fb1c1cb7faa828250147893bd3de15aade1853b084e81bd4e7b3",
+    "assets\\props\\lighting\\floor_lamp_oak\\floor_lamp_oak_lod1.glb": "07fe6e5cf4285a75f4ba3997160cdfd0b8bae9933a7297df053be0bfdbc2f31c",
+    "assets\\props\\lighting\\floor_lamp_oak\\collision.json": "56c36fb496c8b275687ead9cfab56db8ce42b99d7fe46c113de6434be6ee9df0",
+    "assets\\props\\lighting\\table_lamp_oak\\table_lamp_oak.glb": "987eefdf83e65279bd7f58ba3bd9e544594a7fb030937044aa7d295a8379a0a8",
+    "assets\\props\\lighting\\table_lamp_oak\\table_lamp_oak_lod1.glb": "0d3b5f1ef9e7b81bcbfd16eea53081db1f2de1a49a75e08b940805c5abfc6dee",
+    "assets\\props\\lighting\\table_lamp_oak\\collision.json": "60860bf44c678157070e53f8701bc2849625bb0b3a57a4a6f3b09c1fbcea405a",
+    "assets\\props\\lighting\\pendant_dome_slate\\pendant_dome_slate.glb": "83f5e48d9e9db7689f0cc069e6ce90366e3a49940bf6a5ac44bc190c6fa9920f",
+    "assets\\props\\lighting\\pendant_dome_slate\\pendant_dome_slate_lod1.glb": "c96fe2af350bb34033edc66e563c24f1ac663604e590963e9d798eacc8ad7dee",
+    "assets\\props\\lighting\\pendant_dome_slate\\collision.json": "ceb8a551a1261e39f7d9948854882d3f53e7073bd3003042285dbdce5a8f497d",
+    "assets\\props\\lighting\\wall_sconce_slate\\wall_sconce_slate.glb": "6bc1db700d46c2484a9ca21b300cc42546c5abd1e23ac9d7bbeb7bcfe0046571",
+    "assets\\props\\lighting\\wall_sconce_slate\\wall_sconce_slate_lod1.glb": "b0ec317e960c857031c13f38b79ecd43c1d8b4d3f5741dc4138c55982fad3297",
+    "assets\\props\\lighting\\wall_sconce_slate\\collision.json": "2e027615bce5108417f4fdef5a6162ec0d7b5c0398d7549588b9287f31b6853a",
+    "assets\\props\\lighting\\floor_lamp_slate\\floor_lamp_slate.glb": "93ba9f48270ac79a34117f4b594ef7b2d30aeba3354b75166e60a88ee71fd387",
+    "assets\\props\\lighting\\floor_lamp_slate\\floor_lamp_slate_lod1.glb": "d403395c78b72646f52947950658b2fa0f53ba2fbb7d0c27a624b09a551cf2fa",
+    "assets\\props\\lighting\\floor_lamp_slate\\collision.json": "28656a15b7167e4e52d637b460fdc92bf3f076165993f29aae3adc00523a6f15",
+    "assets\\props\\lighting\\table_lamp_slate\\table_lamp_slate.glb": "b70d1878a3af720dbb539308ad50ae8dc16b5504e72ba13269fb66f89e7cc7fb",
+    "assets\\props\\lighting\\table_lamp_slate\\table_lamp_slate_lod1.glb": "1f8b9b8a6310772274174957725abd41823877998523d0d31674ccfa1c47ba66",
+    "assets\\props\\lighting\\table_lamp_slate\\collision.json": "0f83edb47c2c9b80127448dd6a3d08b5ddc021701677d3930dd2a4ffde66c7f7",
+    "assets\\props\\lighting\\pendant_cage\\pendant_cage.glb": "99b9f7a66ba1a655e71081a0975e037968754aa94066d6e38f101dea954f68a6",
+    "assets\\props\\lighting\\pendant_cage\\pendant_cage_lod1.glb": "794989e676f7cbc093676493ca7238e2a9f711a20f06868e38243bd0b68cf277",
+    "assets\\props\\lighting\\pendant_cage\\collision.json": "3e57f1d804997fe50ff2860b970aebf644a227f2fe0e24c03d9d5c8b6c858523",
+    "assets\\props\\lighting\\flush_light\\flush_light.glb": "b0db57bd9ea9529317b82bf35b2815adbb144347fcaa2427233db8b1abb75da8",
+    "assets\\props\\lighting\\flush_light\\flush_light_lod1.glb": "501a3099aa01e5e1e2676f9ddad66e11a07953644d4ae883725083ac81dfdd49",
+    "assets\\props\\lighting\\flush_light\\collision.json": "d68be4f4a4c481b207904f085d7cc75257b54b6b47673b4916515ec7696decb7",
+    "assets\\props\\lighting\\desk_lamp\\desk_lamp.glb": "cd20be6102d041e981fdd24481ec3d206fbf987c8196792a9d75722887debb90",
+    "assets\\props\\lighting\\desk_lamp\\desk_lamp_lod1.glb": "9f248c7644aa5e444d23c453fd5c80622de998611215ff6e544f5d049eec8ff8",
+    "assets\\props\\lighting\\desk_lamp\\collision.json": "03bd4d285d415b5d65e842e9c6f36a2635dfaed04d5767c2262c50a49e0605e2",
+    "assets\\props\\lighting\\wall_lantern\\wall_lantern.glb": "64360c1247379797cd219ad15bf6c62c51f1e747d9daa1b5f7ee56e962fdaabf",
+    "assets\\props\\lighting\\wall_lantern\\wall_lantern_lod1.glb": "a6cefbdfb1a8148adec8776c288b5a52201cc9fd155c873e2d267d2ca8c8616a",
+    "assets\\props\\lighting\\wall_lantern\\collision.json": "f5a07e6277c8366a0af2c349fe08882651ac00e79df52f15a4468f74ac5985ed",
+    "assets\\props\\lighting\\led_panel\\led_panel.glb": "336460f7f291e4146ae5ea5c5de5f821a95f9e6b5e331c8a0251b0e65eb45659",
+    "assets\\props\\lighting\\led_panel\\led_panel_lod1.glb": "11dd41c3460e1802f4c58a97b8e411006e714a6cf97754d25285c213e4c63945",
+    "assets\\props\\lighting\\led_panel\\collision.json": "b726d7e2b9bae57ad2d47477add8ee8d457b79c92c4fc06f7b5db0ac18b4cf44",
+    "assets\\props\\containers\\kitchen_base_narrow\\kitchen_base_narrow.glb": "d9337150ccb04a147cad6fb33f7eeee5ac449a347c5c0ee43eaa2d2ef5db4ca1",
+    "assets\\props\\containers\\kitchen_base_narrow\\kitchen_base_narrow_lod1.glb": "058caf040ed1628717c2738be2c45a0ff96289ea1c723b4857b3b0084a8e1dd1",
+    "assets\\props\\containers\\kitchen_base_narrow\\collision.json": "b20d3de13d69f392563d2ca950baf92d8c0e5e8cfd8962d5b413f04d8002fbde",
+    "assets\\props\\containers\\kitchen_sink_single\\kitchen_sink_single.glb": "22e2b769ee48feeb541fadfc35010b93a38d06a1cb2e172ba949a0bc1b803b0d",
+    "assets\\props\\containers\\kitchen_sink_single\\kitchen_sink_single_lod1.glb": "84f3d29660a9c86380a16e4806bb55bbb7e94cb0f82a26a894115fb9e92e11d2",
+    "assets\\props\\containers\\kitchen_sink_single\\collision.json": "f17583c9395c79b7140f0aaa07de96f1259e68dec4dcc3006b33a715b5ce4ece",
+    "assets\\props\\containers\\dishwasher\\dishwasher.glb": "202bed8a0ca23a0cd4155c90dfa2ccb6e5e3ef61d50932d9d5b1612e7f640196",
+    "assets\\props\\containers\\dishwasher\\dishwasher_lod1.glb": "015aa713b14457d1027ab8cf43f08da24accd45f485953e97437251d068ee3f5",
+    "assets\\props\\containers\\dishwasher\\collision.json": "58a822008ffe7b075d47e3d2548b6dffd7cc5077ff90107a4e110948b5eb65ca",
+    "assets\\props\\containers\\kitchen_wall_narrow\\kitchen_wall_narrow.glb": "5a701c477a9b5408c8f86130eb638dc9b9c81a68f9180e89857ca3dfa49bf384",
+    "assets\\props\\containers\\kitchen_wall_narrow\\kitchen_wall_narrow_lod1.glb": "63e5fe24ed892eae66a2f713bcff613443cd7a0f7f941f39eb83e881339ee4ad",
+    "assets\\props\\containers\\kitchen_wall_narrow\\collision.json": "039fd485d580c57839e9f10c36c4bc81c3392ed1980e46044a205637aea52b5e",
+    "assets\\props\\containers\\kitchen_base_narrow_oak\\kitchen_base_narrow_oak.glb": "ada104952b5b65f0d6c945bb6046ecf5af4b580af2d2cad3165a26ff020fc3ef",
+    "assets\\props\\containers\\kitchen_base_narrow_oak\\kitchen_base_narrow_oak_lod1.glb": "d669962176c195dc1023dcce83873142523d5fe3541d0ac0e8650cca9282e6f8",
+    "assets\\props\\containers\\kitchen_base_narrow_oak\\collision.json": "fdedbd40198c1379964094f69fb0bb87a8bfb1ae5bcdd58c48716a63029a302a",
+    "assets\\props\\containers\\kitchen_sink_single_oak\\kitchen_sink_single_oak.glb": "a90340b3e834adcb6fd33514edd0e758bc2cfebd7585481be32cec40ed62ca24",
+    "assets\\props\\containers\\kitchen_sink_single_oak\\kitchen_sink_single_oak_lod1.glb": "574f77ede26703c8f18c30c641600bffb418280b401557d442422ab5ccb60c37",
+    "assets\\props\\containers\\kitchen_sink_single_oak\\collision.json": "a9fcb623d9133e9eb4c3a0b0db09321105dc05461a84cf29d3742af105b25379",
+    "assets\\props\\containers\\dishwasher_oak\\dishwasher_oak.glb": "e456964d0648ab227df0ac28eb33a0dcb1e14803e0606b7309f17380dfcbba64",
+    "assets\\props\\containers\\dishwasher_oak\\dishwasher_oak_lod1.glb": "3cbde8f883512facc9bbe5db274ca4ef8a981b43a1e970270174c67ffbfb38b7",
+    "assets\\props\\containers\\dishwasher_oak\\collision.json": "4a48873df35c1ded9cad9dfb5694e7d0f13bf8d5e00dbf5a6308192e1a8c64a1",
+    "assets\\props\\containers\\kitchen_wall_narrow_oak\\kitchen_wall_narrow_oak.glb": "a16c3ffd2dd333d36b2f77ca10abe79b76e0234d55b0fc3c99572965b5d02f0d",
+    "assets\\props\\containers\\kitchen_wall_narrow_oak\\kitchen_wall_narrow_oak_lod1.glb": "d00646186dd9aa113423f35e2845c46ea3cc164208e0d48a13302d0588f130cf",
+    "assets\\props\\containers\\kitchen_wall_narrow_oak\\collision.json": "d5d54542dbb3446bb58112cc4c87f63a5006de522b467b899f47925cc539268f",
+    "assets\\props\\containers\\kitchen_base_narrow_slate\\kitchen_base_narrow_slate.glb": "a9bab999064d956bd2d821ecd9d1fc3f465338107035adf493579c8455d40544",
+    "assets\\props\\containers\\kitchen_base_narrow_slate\\kitchen_base_narrow_slate_lod1.glb": "82ee96b140fcfa33de6d882e5797b6af58e612ff00b075e9115f1f32efd1f643",
+    "assets\\props\\containers\\kitchen_base_narrow_slate\\collision.json": "779a3d857cc7456fc1dd131b42271d4462344855b3d6a49454bf788d81b86450",
+    "assets\\props\\containers\\kitchen_sink_single_slate\\kitchen_sink_single_slate.glb": "bc264b7e876452dcaa2bb25d22d00d798b1d92402834afc34086965640dd3470",
+    "assets\\props\\containers\\kitchen_sink_single_slate\\kitchen_sink_single_slate_lod1.glb": "e763ba314bd6997dd178b2c15243d0e53401cecff352b6957b2e7c43a421247e",
+    "assets\\props\\containers\\kitchen_sink_single_slate\\collision.json": "fb1b930b0bbe5060c6e0bd94b63520a01e2ea314f6ea92932668d14d0ac8160c",
+    "assets\\props\\containers\\dishwasher_slate\\dishwasher_slate.glb": "cbff4f859a0d714752bce39f67bd7b31ae513f057a56d3f929e1e6b64e36fbfb",
+    "assets\\props\\containers\\dishwasher_slate\\dishwasher_slate_lod1.glb": "cd436b04c3088acf29e1451530d70fc040d7c43c00d013c583155da8038f950d",
+    "assets\\props\\containers\\dishwasher_slate\\collision.json": "7dd7b05f9023a1112333d7b7957e875d1a5ea3992ae987d2f5e0d44a38062285",
+    "assets\\props\\containers\\kitchen_wall_narrow_slate\\kitchen_wall_narrow_slate.glb": "e7f363f418de782e45ea7cbdf9b4a741c0f543de7ed4fe8edd1023f2b5082309",
+    "assets\\props\\containers\\kitchen_wall_narrow_slate\\kitchen_wall_narrow_slate_lod1.glb": "f25fdb72405e4b9a3b9399b5a793e50b2d51d698e161a35ffcb052d2b0e2fd42",
+    "assets\\props\\containers\\kitchen_wall_narrow_slate\\collision.json": "ecff024f80abe73d354ffb995418b09b9d9b62cbe3c888db3cfca562870c8d88",
+    "assets\\props\\worksite\\scaffold_bay_low\\scaffold_bay_low.glb": "abbac7f16d97de90bed4ee2bf40dbaf4e15c6a48d2d0dcfff96f7adc622414d6",
+    "assets\\props\\worksite\\scaffold_bay_low\\scaffold_bay_low_lod1.glb": "c17359f338418942f9eff6ddb92106f9bd2a034ec2becf2849d2f69c31ce37f0",
+    "assets\\props\\worksite\\scaffold_bay_low\\collision.json": "b82e8110c910dae0906a5e3f8908948a6ae68f518c3cb9885af1520ad1d9bc71",
+    "assets\\props\\vehicles\\car_boot_open\\car_boot_open.glb": "8ec52da1b61fc8a845c2d9537d92a693f58ab0cae168e02d9448b4dec7ffe3d2",
+    "assets\\props\\vehicles\\car_boot_open\\car_boot_open_lod1.glb": "f33e86a4cc46fd673a4e316b62a492ab9421dea450e6e1a95106b50f8790560f",
+    "assets\\props\\vehicles\\car_boot_open\\collision.json": "764a4ddc04064690758b7c258f505947063e39706ad464ab222dbf41e029e6c0",
+    "assets\\props\\vehicles\\excavator\\excavator.glb": "8b7b40d63179a8b3f88c07ba221c8ba0030743e60f58b7dd96ce4fd7a5516243",
+    "assets\\props\\vehicles\\excavator\\excavator_lod1.glb": "348623148f1358944644ef0eded82372552adbc1e872fb8d51dd21c93ca5263e",
+    "assets\\props\\vehicles\\excavator\\collision.json": "83b45110e9e0b51ba31a3b27ee5ab39a3439262d3a531df9cb0a4f539dce0955",
+    "assets\\props\\vehicles\\site_dumper\\site_dumper.glb": "bafaebd16a0f209ccc9cd22db36c451fd6e1193d7c389e37c10a1cbe144e9ce9",
+    "assets\\props\\vehicles\\site_dumper\\site_dumper_lod1.glb": "e5e09be7af5d771349f02324569aca938b4e51e29a3e332200a24b7321a49e9a",
+    "assets\\props\\vehicles\\site_dumper\\collision.json": "1a657e29eb500079b3ba36c3760f105e10d66acd7214571c1df459c79b3ef78b",
+    "assets\\props\\vehicles\\mixer_truck\\mixer_truck.glb": "42b103becfeedce6ab3ef784211c7549ee8fe33d967dc651af6d4417ff30bbe1",
+    "assets\\props\\vehicles\\mixer_truck\\mixer_truck_lod1.glb": "66c25a24f5d344719af3aba98c24351cf1aba4750dae92452b2d24168b7267b2",
+    "assets\\props\\vehicles\\mixer_truck\\collision.json": "3440934dd627b44be66ea4671351cef3982e5e0dcd5548f9be77d58737482970",
+    "assets\\props\\vehicles\\telehandler\\telehandler.glb": "5936d763aad71a6f0a5fe1fa284489d31d6b65c1e278aefad06a5e637189a087",
+    "assets\\props\\vehicles\\telehandler\\telehandler_lod1.glb": "21463d09b7040e209dda69aac9928b5b1f38c5c3e9c5d4dd0bb7f5cfd7097418",
+    "assets\\props\\vehicles\\telehandler\\collision.json": "7fd5d79d8cf75998e066a8d8a125579335b173f0249e0e5c339966390faefb8d",
+    "assets\\props\\worksite\\loose_construction_pipes\\loose_construction_pipes.glb": "e817e613ea553dbd8e9455d7bd8bad8a89f5d19b004c760290859f2dfe4a3341",
+    "assets\\props\\worksite\\loose_construction_pipes\\loose_construction_pipes_lod1.glb": "afa624547eaa8ce49f2ce0425439cbe79f651fee46f37d598d7af8d4a0808845",
+    "assets\\props\\worksite\\loose_construction_pipes\\collision.json": "05a0253aa4f0921b1a01dd20c46dd2320906fcc520cb3371ae60ae041dcdacee",
+    "assets\\props\\worksite\\loose_timber_boards\\loose_timber_boards.glb": "81b75a229070adece138fb79e2c5566c88664def7257edc37586f05e33591d39",
+    "assets\\props\\worksite\\loose_timber_boards\\loose_timber_boards_lod1.glb": "81b75a229070adece138fb79e2c5566c88664def7257edc37586f05e33591d39",
+    "assets\\props\\worksite\\loose_timber_boards\\collision.json": "56c9be733b21ae3076ee3b4f6dcb6420775bf3a2be4b40fd17bdcf971248f9d4",
+    "assets\\props\\worksite\\printed_block_offcuts\\printed_block_offcuts.glb": "1e7f8493e6e467c6e8c921070c26187988b71140398ef2fc5fdb525d56b88d12",
+    "assets\\props\\worksite\\printed_block_offcuts\\printed_block_offcuts_lod1.glb": "1e7f8493e6e467c6e8c921070c26187988b71140398ef2fc5fdb525d56b88d12",
+    "assets\\props\\worksite\\printed_block_offcuts\\collision.json": "2f8fa3483bbd9f898fce319ed9205f872f8ed714f095243e6fddf20985c56822",
+    "assets\\props\\worksite\\site_fence_foot\\site_fence_foot.glb": "c4b2a41be3b8e8b23d5c564575ce8243f095e03778bb710f432c59c2708ee409",
+    "assets\\props\\worksite\\site_fence_foot\\site_fence_foot_lod1.glb": "c4b2a41be3b8e8b23d5c564575ce8243f095e03778bb710f432c59c2708ee409",
+    "assets\\props\\worksite\\site_fence_foot\\collision.json": "58168e8762d460f6500a2730c4417a917d978dabfae34bff5113f1aea7ab2a36",
+    "assets\\props\\worksite\\brick_pallet\\brick_pallet.glb": "f8624bec216c30a457197604d9a0ad785b6716df848796bb2e59f272165054ad",
+    "assets\\props\\worksite\\brick_pallet\\brick_pallet_lod1.glb": "df1cd51e2ff0bfb57daa3da6875fd6ce9ae203e1ce1e2a2d372e9f609b2bcfbe",
+    "assets\\props\\worksite\\brick_pallet\\collision.json": "8215ed91b8ae33a5a0b8584ccd98f64f3d6ef4c891a72ee4edad4afcc8bc0361",
+    "assets\\props\\worksite\\brick_pallet_used\\brick_pallet_used.glb": "3f39688592c2c0f3ef514b3d92a8722de17165d40f0881b576ca4714e0613326",
+    "assets\\props\\worksite\\brick_pallet_used\\brick_pallet_used_lod1.glb": "f7701efb2bc373ff9be2d793fcd793c2b17bdf4bebb8a11575a9391550ff2c55",
+    "assets\\props\\worksite\\brick_pallet_used\\collision.json": "cbc16770bef3cd0b79502e43f6cc3a4e7ccd2cd80e6b94c999b781fbbe620786",
+    "assets\\props\\worksite\\mortar_tub\\mortar_tub.glb": "efe11ac4df2f60a3ca73805f9a32f8412ce6f50d51fbfb37c57529d9a03f08af",
+    "assets\\props\\worksite\\mortar_tub\\mortar_tub_lod1.glb": "5a9a104b50c5c0b6f3bc33e28c5f125a07adc9e0ae775bddc5290a44cdd5bacb",
+    "assets\\props\\worksite\\mortar_tub\\collision.json": "455b07a8e6e42b8f74e73369cb415b9841e6eddb05765696caf1e2f509ca2ee7",
+    "assets\\props\\worksite\\wheelbarrow_tipped\\wheelbarrow_tipped.glb": "0f96422bb7fb2dbc45eeb470d459ab70f4d39d41ecd929fbb80803889f189fc9",
+    "assets\\props\\worksite\\wheelbarrow_tipped\\wheelbarrow_tipped_lod1.glb": "c13dd11823c59dc106546a7debc7c6c68e03da409fa65c374dc3f266577113b6",
+    "assets\\props\\worksite\\wheelbarrow_tipped\\collision.json": "00deb7793c03ad513b1a9724c048bdc593a14f0a1cba5a010cf1c7691656d9cf",
+    "assets\\props\\worksite\\cement_mixer\\cement_mixer.glb": "2583280aa7ac9fdd34ebb7d6c5785ecb360c71c0271166e1dea72ddaf0e5cdc5",
+    "assets\\props\\worksite\\cement_mixer\\cement_mixer_lod1.glb": "90cf7fd8610f30a630b50de93d5443f06514d5c603855eb1bb60f4fff9f90dbc",
+    "assets\\props\\worksite\\cement_mixer\\collision.json": "2e55dff982675d728945226f24210419ead183e8693e0d03e33ace9932fb058f",
+    "assets\\props\\worksite\\formwork_stack\\formwork_stack.glb": "001c2ab97d79436db640b52da426fc97bd242f667d950ae3c74dc2efb9d723ab",
+    "assets\\props\\worksite\\formwork_stack\\formwork_stack_lod1.glb": "bc19a76fdfd4d4f7d6ca9ba9b6b3a88ef27a3db749e4d97a89855ceac0ba924a",
+    "assets\\props\\worksite\\formwork_stack\\collision.json": "2a79c70ae1b0f8e1857a1f540ee8c977bb8f16b27b0657d8a6249aa62675e396",
+    "assets\\props\\worksite\\site_generator\\site_generator.glb": "12ce5f6c810159161ebf911591b709881f26f33120c14098d0ab1e1909b54518",
+    "assets\\props\\worksite\\site_generator\\site_generator_lod1.glb": "8fd40fce0216e3e0c38165d020094f6432ec458777da91abfc01b4c7a59986ea",
+    "assets\\props\\worksite\\site_generator\\collision.json": "be3c3b05012b03e4c8d954a4224e783e070e92ebc7613de1d5002a864ab0f27e",
+    "assets\\props\\worksite\\light_tower\\light_tower.glb": "d18960ad86d9b74b79fdb152f2a5db20f76fd90cd9d8a29ea048d44efe5ba040",
+    "assets\\props\\worksite\\light_tower\\light_tower_lod1.glb": "dc0f8330301ed274f80093232a250ccb9626a5466bb3125fd50b231135bfcfab",
+    "assets\\props\\worksite\\light_tower\\collision.json": "5578ecbde274f8ce5d419093d89a9ffd0bda73f86df3db04f466724fdf1865a3",
+    "assets\\props\\worksite\\debris_pile\\debris_pile.glb": "9672db15ced680403026195221fde58f844f28a5411243acef0c17b75938a936",
+    "assets\\props\\worksite\\debris_pile\\debris_pile_lod1.glb": "ae800732d3bb44a56335cf34fe0dfe89ebdb860fedb7564acd432fc35ddedcfe",
+    "assets\\props\\worksite\\debris_pile\\collision.json": "17352f036ca3a6c630655e2aeeb2755a1944e3365a4bb0b9cff6c156b3add9b3",
+    "assets\\props\\garden\\washing_line\\washing_line.glb": "636ae8eeabdbf32118b386e62a092dd608ef6e5cad973bbe800f03ee777324c7",
+    "assets\\props\\garden\\washing_line\\washing_line_lod1.glb": "636ae8eeabdbf32118b386e62a092dd608ef6e5cad973bbe800f03ee777324c7",
+    "assets\\props\\garden\\washing_line\\collision.json": "1ab165ec71907b7c949b5105c3394127bd89912c29b01cf3b009f5dc2f06cb79",
+    "assets\\props\\worksite\\scaffold_bay_netted\\scaffold_bay_netted.glb": "1f05ed2cd469135bfbffb3f991eb1338a11ab490b84b98cc3660c098aa7b6175",
+    "assets\\props\\worksite\\scaffold_bay_netted\\scaffold_bay_netted_lod1.glb": "bca8d3fe2e6921772cca208cc20efcd19ac77c2366c472ff559cd99a362abfb0",
+    "assets\\props\\worksite\\scaffold_bay_netted\\collision.json": "b39cfce7ca50a663e63979bd547ceaca4d49abb25c3a69274aa14dcd42197309",
+    "assets\\props\\garden\\bbq_kettle_grill\\bbq_kettle_grill.glb": "994be961eb867541e7ff6ea52cd35d19463718994d64435e2c496da7b105d0d7",
+    "assets\\props\\garden\\bbq_kettle_grill\\bbq_kettle_grill_lod1.glb": "d096f52beed4d9d465d711da83347507cb8c16b2081bb1c8dc5ee3b75abcf505",
+    "assets\\props\\garden\\bbq_kettle_grill\\collision.json": "24290ed5ae6ac41af3fe6995a28fd64ad9a5650a2ec339d3332f62b075a550ef",
+    "assets\\props\\garden\\patio_set_parasol\\patio_set_parasol.glb": "b7b4b485f9ae28a160dc979d3ef801e619d67f7d9f489e22794281dd94c4a4b4",
+    "assets\\props\\garden\\patio_set_parasol\\patio_set_parasol_lod1.glb": "2bde304760cd39b027ad9418c750f916457226799e8e66e304c5ce1223513d66",
+    "assets\\props\\garden\\patio_set_parasol\\collision.json": "bc581c7e7c290521a91f16e25eb7cce8d63174978ff9aeee4d427dc5ea4fdd29",
+    "assets\\props\\garden\\patio_chair_slatted\\patio_chair_slatted.glb": "f5b777c5a15a3ed3bf4573672fd73af84035197aab07a5e6316f6349e7502bbe",
+    "assets\\props\\garden\\patio_chair_slatted\\patio_chair_slatted_lod1.glb": "57861f5f43918053473d6dc5df26a99c389c6f97d58eb628792d816b71d72ff4",
+    "assets\\props\\garden\\patio_chair_slatted\\collision.json": "b698a9bd3eb06c60a8fb833c82797e2b9365f69ac8ce264545b4e9e11791350e",
+    "assets\\props\\garden\\patio_chair_slatted_tipped\\patio_chair_slatted_tipped.glb": "892b438f4aa189da5e0c1ec8f8037fc68808ff3375ec6d34c93231c77e882706",
+    "assets\\props\\garden\\patio_chair_slatted_tipped\\patio_chair_slatted_tipped_lod1.glb": "6908a7f201fa6b35560a75d71949e97b1b4340d7526689caf403dd0ec2c2ab68",
+    "assets\\props\\garden\\patio_chair_slatted_tipped\\collision.json": "3b4a2444ab90a07abfef787a463e48a7697685ea6a795056bbff615165ae8e80",
+    "assets\\props\\garden\\paddling_pool_ring\\paddling_pool_ring.glb": "49325dfe86e69d20f00e24091d9abfdf04522dc078ef0d003cf643860ee201eb",
+    "assets\\props\\garden\\paddling_pool_ring\\paddling_pool_ring_lod1.glb": "ff59a0648500b7a34a51bf1a9a50638395ec746ff7652dea4373f3b31007506f",
+    "assets\\props\\garden\\paddling_pool_ring\\collision.json": "0abaff2f718bf5fd26e0387b5cc62f6538d10811e154fb71e83cf817a3186ff6",
+    "assets\\props\\garden\\trampoline_round\\trampoline_round.glb": "71b6b354acf853d361b046c43c9fee3ee320d5eeb0c3b69bf943f4c1a03b4c2b",
+    "assets\\props\\garden\\trampoline_round\\trampoline_round_lod1.glb": "fc4f792952b734018a44feb65f9dc4b4333c08f56bce5055f897a8b885929ff0",
+    "assets\\props\\garden\\trampoline_round\\collision.json": "e326af29c4dcbf4f654db12ed6f24947c54189918821dee9b31c1098918900cd",
+    "assets\\props\\garden\\wheelie_bin_lidded\\wheelie_bin_lidded.glb": "e09393de7cced902001e9e81013aee675dc962b884438db94a64f889d657c707",
+    "assets\\props\\garden\\wheelie_bin_lidded\\wheelie_bin_lidded_lod1.glb": "d6f6fdb878a747f5a2a40b0290cf18c0236235b04d8684f900f33511918619ff",
+    "assets\\props\\garden\\wheelie_bin_lidded\\collision.json": "61503d2fb4b3486a5620812a41d67e60686ff2288d1bc8228af7509530499b56",
+    "assets\\props\\garden\\wheelie_bin_lidded_tipped\\wheelie_bin_lidded_tipped.glb": "6811e63f23e9bf527ff1c7a1cf65d250ef7c4a1338ef706942df08ff9a6d1b61",
+    "assets\\props\\garden\\wheelie_bin_lidded_tipped\\wheelie_bin_lidded_tipped_lod1.glb": "198cc99506a3a1f9eac4a735fe2a92e0c67678f9ef923f431e406ccf28e1bd1c",
+    "assets\\props\\garden\\wheelie_bin_lidded_tipped\\collision.json": "9349efadcb0c4240a420cc93e42eda38eca4d66f1d7987a6a290637e8bda43b9",
+    "assets\\props\\clutter\\suitcase_roller\\suitcase_roller.glb": "cb1d6098a94d453aebcd6f78b7800e61eebb476a6f8a79c7aff0bb6624519348",
+    "assets\\props\\clutter\\suitcase_roller\\suitcase_roller_lod1.glb": "01817ad62966a80777071bce926aed7ed55ced4a9d5885fc3b84109361d9f254",
+    "assets\\props\\clutter\\suitcase_roller\\collision.json": "39528200491d8607d2d27b8894627426b5123122b7fd68135f1c476f61050391",
+    "assets\\props\\clutter\\suitcase_roller_open\\suitcase_roller_open.glb": "7eda732b9056ee598e49bdc79693d08f975d01175fc3160f0b89e429c8fc4a26",
+    "assets\\props\\clutter\\suitcase_roller_open\\suitcase_roller_open_lod1.glb": "802316319381f0c44d41c14209a9c53ef0f2463ee080d7fd4dffcec29c5048a5",
+    "assets\\props\\clutter\\suitcase_roller_open\\collision.json": "19cb29a307fb953e6efc23553f6270fb22aac766248ffa551cf8923b5dd4c5ae",
+    "assets\\props\\garden\\compost_bin_cone\\compost_bin_cone.glb": "d8ddf94a1b9db18a366230c27fec0d86e144b03ade3d96466565b9a6e968f23a",
+    "assets\\props\\garden\\compost_bin_cone\\compost_bin_cone_lod1.glb": "c8e66b9925f41b8f2b52d0f6757354c7d23481c71a364bc01faae06bc5a16009",
+    "assets\\props\\garden\\compost_bin_cone\\collision.json": "a93d3a63a01c6aedc12bb40e501892fa9a63972ddd4b62cd9e8dcba033062610",
+    "assets\\props\\worksite\\site_fence_bay\\site_fence_bay.glb": "7b74820f786c9dd5ba25294e63473bdf464b95e14b1dbb85eca89ec8b5ab7dc9",
+    "assets\\props\\worksite\\site_fence_bay\\site_fence_bay_lod1.glb": "6f90eff82fdf2779e50bf58f471b10031fd396dedb90d824e80ef9d7f84d8088",
+    "assets\\props\\worksite\\site_fence_bay\\collision.json": "9e7e2ff1ef57ce4cf92eb88458e6142cda0908d8f43f5fc6b17a67fb12b67752",
+    "assets\\props\\worksite\\site_fence_bay_rubber\\site_fence_bay_rubber.glb": "b6333323a207cda557d08800fc4a4d03778def77ee2f5637e821e5acfc160686",
+    "assets\\props\\worksite\\site_fence_bay_rubber\\site_fence_bay_rubber_lod1.glb": "721fee49483911cc72f429f42c0a52f0ba1c4b69aa145ac27254f0d6f79ac919",
+    "assets\\props\\worksite\\site_fence_bay_rubber\\collision.json": "1fedb60593309518bb9a6b81d5bc74a59e440e87e577bd2229fe37e8cfe1a1c5",
+    "assets\\props\\worksite\\site_fence_bay_tarp\\site_fence_bay_tarp.glb": "ca6c0cf581ca48fa8a1dce44700f3a5be6a9bbb7e62785400bdf41441a6eae61",
+    "assets\\props\\worksite\\site_fence_bay_tarp\\site_fence_bay_tarp_lod1.glb": "f7547d528fd6b34e2a3e9aae091d245ae4a9aa5e0b26057a2006f0c4a24a2bfe",
+    "assets\\props\\worksite\\site_fence_bay_tarp\\collision.json": "7fa316f9253cdecedc5f604316e21d92a66fc085a12329ad4889c1c56ceb6eef",
+    "assets\\props\\worksite\\site_fence_bay_tarp_torn\\site_fence_bay_tarp_torn.glb": "b0999d251f7a4fb77da3ca4fae196b30a596c0f87b3d2d15d43d31506980e483",
+    "assets\\props\\worksite\\site_fence_bay_tarp_torn\\site_fence_bay_tarp_torn_lod1.glb": "b733c0aa2f25c5e3fd756da0eb2778add7e98f60365f818a66f160788df4960e",
+    "assets\\props\\worksite\\site_fence_bay_tarp_torn\\collision.json": "7bbb4ce6a3cae0d66ab12096526c972761e2ef00488586ce5d2a796a7c5789d7",
+    "assets\\props\\worksite\\site_fence_panel_down\\site_fence_panel_down.glb": "bc5849e12b1dcb20155e6f6a244e08d630e3f5d9c18e8b3745e3ce4669767110",
+    "assets\\props\\worksite\\site_fence_panel_down\\site_fence_panel_down_lod1.glb": "bc5849e12b1dcb20155e6f6a244e08d630e3f5d9c18e8b3745e3ce4669767110",
+    "assets\\props\\worksite\\site_fence_panel_down\\collision.json": "e3901317bcfcf340a94a81cc92020e730d011886d965d72999a8c50cc34369b4",
+    "assets\\props\\industrial\\generator_site\\generator_site.glb": "d3e2b216b103f305ab6b40a0970d4e16d96382c6c2dfb08c399e386530319f92",
+    "assets\\props\\industrial\\generator_site\\generator_site_lod1.glb": "8d65a3f62f8bf2ad1d981355c36ce859ee38de97a52ad4434f9c73ff9382dfdd",
+    "assets\\props\\industrial\\generator_site\\collision.json": "7235fa675f91aa73a4e9f920092a5a79c297fbc00917748d8194cb67a329f294",
+    "assets\\props\\industrial\\generator_standby\\generator_standby.glb": "8fe038bb28a1685482106210a99c1bd2337bb196ef3c771a1a79deaa674759db",
+    "assets\\props\\industrial\\generator_standby\\generator_standby_lod1.glb": "7496c2760c62e2713b746ae91d8e798463cc35a1ed505c0231de431578bab43e",
+    "assets\\props\\industrial\\generator_standby\\collision.json": "88003090747b6a723278fa468bb8c3424ea8c1682b3aeb4a3c9b399c497fab35",
+    "assets\\props\\industrial\\fuel_tank_bunded\\fuel_tank_bunded.glb": "05b30abb72ed29e96a65696585a8335ef444b0ab131e2bda889591684b546a6b",
+    "assets\\props\\industrial\\fuel_tank_bunded\\fuel_tank_bunded_lod1.glb": "54a55b3d54cfab74dd043e80928c1485f68f4671050993d93c4c5b3348031cae",
+    "assets\\props\\industrial\\fuel_tank_bunded\\collision.json": "fed1c637c7c81fedabc75d4c9380a1bb5c62587e0941355c490354ffd0278ef3",
+    "assets\\props\\industrial\\jerry_cans\\jerry_cans.glb": "225e7116d451ec8cbd77d4599660be281abbc2812d6ecfaf2bfca01ed9b594f0",
+    "assets\\props\\industrial\\jerry_cans\\jerry_cans_lod1.glb": "5a63c3966daa8272c362d8dbf9fa00528f5800ec4e65e5fc39f40bb5a120043a",
+    "assets\\props\\industrial\\jerry_cans\\collision.json": "aaab232a7e0e4b868a0e6150ed804b7d716ca2aa57fd03c385e61f2e96ea2804",
+    "assets\\props\\farm\\grain_silo\\grain_silo.glb": "adebcc7e4476d6f2372004a360cf2b53c9045380f257c6c152467b6b62e3248d",
+    "assets\\props\\farm\\grain_silo\\grain_silo_lod1.glb": "69cf4719d8205cb37badd154a43bb56df22f613a0efdc3b88070394171e7025c",
+    "assets\\props\\farm\\grain_silo\\collision.json": "f80ed3fc2e002c331784bb126f7ce1309723d837ce58b8f5622b6d72b14aa977",
+    "assets\\props\\farm\\feed_silo\\feed_silo.glb": "1f55fbf1b4610c24e49e96539f91099742edcbdc2c0ab53be37475946f0eab41",
+    "assets\\props\\farm\\feed_silo\\feed_silo_lod1.glb": "ea45d5433840227627e7e98450d50e7651f79810b4ef19e130b0d5d3e455478c",
+    "assets\\props\\farm\\feed_silo\\collision.json": "e62da898422fa1902880caf639e3f6d1778560c869cbdade5692f5c447aae80a",
+    "assets\\props\\industrial\\ibc_tank\\ibc_tank.glb": "199e5922e1200b7297092c6708b10ebecfa8b5f9358b1003e2cc505cc26a37c3",
+    "assets\\props\\industrial\\ibc_tank\\ibc_tank_lod1.glb": "cb4e2e478b4b21b475af9a3d3bce3fc72ceb52e99dcbcdb7f45d4c22932e4023",
+    "assets\\props\\industrial\\ibc_tank\\collision.json": "f8979d13895616e1318be89bc6261a490a1379c94fbfe2beee671a824a280885",
+    "assets\\props\\containers\\oil_drum\\oil_drum.glb": "82ac8858e90d805ce9a9a0d518833967f8024505f78e9f69c343010f114f49cb",
+    "assets\\props\\containers\\oil_drum\\oil_drum_lod1.glb": "964fd8798e1df3f849b98bae698c187a58d8e04054a03a382ac622d3a61024b0",
+    "assets\\props\\containers\\oil_drum\\collision.json": "6b1962df1b98161bb212e581cf0fe1e78524650317aad7d6714e0765256b261e",
+    "assets\\props\\industrial\\drum_cluster\\drum_cluster.glb": "41b80e26b7d4dd7bdf5dd05db38075c293c50a2fa18500a6e054d14546f78f3e",
+    "assets\\props\\industrial\\drum_cluster\\drum_cluster_lod1.glb": "2dbbef53b7fee021f3d01bc62ff97b6d0b622d3c7f5f9bb7f575218b44d878ce",
+    "assets\\props\\industrial\\drum_cluster\\collision.json": "90cb965b2e580ee58f14cc26f7378e8731b49601efd869ebd6d395b7d338f03e",
+    "assets\\props\\farm\\hay_bale_round\\hay_bale_round.glb": "87c4853b714d23c3532214ec3ee918ca441ebb1682caa84ad04a73b2238e4fbf",
+    "assets\\props\\farm\\hay_bale_round\\hay_bale_round_lod1.glb": "9fc5fc77106fbfc307ad25aaa47c69876c4144ad236ee33102376cbf52f9dc01",
+    "assets\\props\\farm\\hay_bale_round\\collision.json": "2b7e4100d0cc373d053ccb91c3018c60f844a84755aad717316fcc5dda7fa083",
+    "assets\\props\\farm\\hay_bale_stack\\hay_bale_stack.glb": "fef3618050265b8c8ece1c7f596f00d92582f0aa5bb7eb1d5d46da0170a4ebbe",
+    "assets\\props\\farm\\hay_bale_stack\\hay_bale_stack_lod1.glb": "a8c50b590e2d578935978c1bbafc518163bd6028da92741679a16ae2a03277af",
+    "assets\\props\\farm\\hay_bale_stack\\collision.json": "8951c66054bf42cbf07e0f5f6498b7bb83d4a9e051ecab75003a62ecf09c9e25",
+    "assets\\props\\farm\\water_trough\\water_trough.glb": "50e7cd6f80204d0ac0a265a69f8cd8cf4cd461c0052b91b0f92d6a76c3251466",
+    "assets\\props\\farm\\water_trough\\water_trough_lod1.glb": "de50f2676de8a4816941fab786a6ed16bd2d31d85d5a7c2dfe7a871574a539ec",
+    "assets\\props\\farm\\water_trough\\collision.json": "5fa21b44681974538a7eef10182346ec77921aebbb2e7c1461467225e51a8dc6",
+    "assets\\props\\utilities\\fire_hydrant\\fire_hydrant.glb": "3a1a83ebd65f41c1501f843df0917d517640c9ecde9e838e4a4a34ee24742b50",
+    "assets\\props\\utilities\\fire_hydrant\\fire_hydrant_lod1.glb": "088fec95503b087fde8975bf82ddc7b54b5065dc541598f4005299a83e368c82",
+    "assets\\props\\utilities\\fire_hydrant\\collision.json": "60e02e9e930fe07c7e9ca26a8cb625856e5e5ecde7a0a4f121ac2da0de12ccf7",
+    "assets\\props\\utilities\\bollard_steel\\bollard_steel.glb": "d1ff7336b61b0e439606a76539d9dc232357938f213f1fed8761c375907c977b",
+    "assets\\props\\utilities\\bollard_steel\\bollard_steel_lod1.glb": "d6ad3e27b429aa9914eb7feb73af7fefda7b2e97a8dbe7c5a83da64a235d0e2d",
+    "assets\\props\\utilities\\bollard_steel\\collision.json": "318f7b61d3c25db2bc915f901bedaac6de76f7fc393f2e663254081b0eb4fc16",
+    "assets\\props\\utilities\\bollard_concrete\\bollard_concrete.glb": "a72562b261b59f6fbdadea19eeccd2bd12f15a8f080aee07798fded1d54a486c",
+    "assets\\props\\utilities\\bollard_concrete\\bollard_concrete_lod1.glb": "72980420d50dd535804c0c628ca669f8acc0a52f43031f5dbc64852d9b662ea4",
+    "assets\\props\\utilities\\bollard_concrete\\collision.json": "9c0732f2845b039d360aec6473f5861b7d61b26972fd49c004d2915324f5f985",
+    "assets\\props\\utilities\\street_lamp\\street_lamp.glb": "a1b10a0001d75c370be5a53f1c983a6adc745a448f5a97c66c76237274c0280e",
+    "assets\\props\\utilities\\street_lamp\\street_lamp_lod1.glb": "563bcb846192ebda2596b68d11df758ad03adbc60dbf930a2cc21922b00d7754",
+    "assets\\props\\utilities\\street_lamp\\collision.json": "bb939f1229dc55c15146e71d280900d76917432ae3441c71aa0646c6eab43a17",
+    "assets\\props\\utilities\\street_lamp_double\\street_lamp_double.glb": "1fc2f897fa7e99a0b93dd47ca5fcf3f3ed9e29dc21ab30dacfb28d4b0b7bf775",
+    "assets\\props\\utilities\\street_lamp_double\\street_lamp_double_lod1.glb": "a484e507e64fd16df82eae08f9d027183c52ab185c3d10f680a993ca8a06d32e",
+    "assets\\props\\utilities\\street_lamp_double\\collision.json": "57f8cad881754036dbb5efecbdaca50e6258936b4c36a6033ab09226f31ad919",
+    "assets\\props\\utilities\\litter_bin\\litter_bin.glb": "deb56c412b6eb7c34dfdb3591f7dc7213f6740698107eec08b5ad9230585a7dd",
+    "assets\\props\\utilities\\litter_bin\\litter_bin_lod1.glb": "9f4a74e00132feea10ac116511720a505d330b7ea699839c07f934dcf92254e1",
+    "assets\\props\\utilities\\litter_bin\\collision.json": "81b2e1baa6331e3acfd84ad60dd5259c2e8dd0cedf0673ab77eaba7c5c34df99",
+    "assets\\props\\containers\\wheelie_bin_lootable\\wheelie_bin_lootable.glb": "1f6fc0fd6530546a97f57ca9b45445ac4e4e98947c933647ffbd07b49d9e9ca9",
+    "assets\\props\\containers\\wheelie_bin_lootable\\wheelie_bin_lootable_lod1.glb": "e2ab3503dc92e7856f794da8384554b0ec8b7ff9b053ed7d687dbdbcf4f67e0f",
+    "assets\\props\\containers\\wheelie_bin_lootable\\collision.json": "5c4795bae60b64e1747323bda22882e0b201b1b3791eee4cda58dcef1e3ea218",
+    "assets\\props\\utilities\\bike_rack\\bike_rack.glb": "cfd3211e5ae472986d50d0edb0b092079af003ef58626ed9f6bdbd933469f48d",
+    "assets\\props\\utilities\\bike_rack\\bike_rack_lod1.glb": "dabe829bddd5cde73a36207bb61be1c1c80fd273e0b4b0f11185c4b5fbd4de82",
+    "assets\\props\\utilities\\bike_rack\\collision.json": "d682df0019c576b0ae80530ed98c6bd7f4439f5ea7cff9b8283fc9d6bcfe6a78",
+    "assets\\props\\junk\\bin_bag_heap\\bin_bag_heap.glb": "2080fed957071af33ea1782387ef913bf067575acea76b73688619022461c70a",
+    "assets\\props\\junk\\bin_bag_heap\\bin_bag_heap_lod1.glb": "e2f49f425c89b79a6496f0952536ea4a70ba2bc7f7e87ebca04e647fec40e46e",
+    "assets\\props\\junk\\bin_bag_heap\\collision.json": "59ed2dc7cce21a65baca28e845db5db7123a371936cd5288d07917425e8ecac1",
+    "assets\\props\\junk\\flytip_pile\\flytip_pile.glb": "4c1f14ffcc820b6fa39d5e8836c2fc0885e1fe80c96419e4d21b7ccb5bacbcea",
+    "assets\\props\\junk\\flytip_pile\\flytip_pile_lod1.glb": "8c95e3d2a1b8497dc5abdef44470000493860caf48228bc48b5b145431b76858",
+    "assets\\props\\junk\\flytip_pile\\collision.json": "7e90d3e7f882ca4ee968430c0835b96119c5a70807ca59a386e931efed669f18",
+    "assets\\props\\junk\\skip\\skip.glb": "fc81744e7f4d452b12f93865bfd618b27d0de36c99dd8f0c1cbba4cb52be211f",
+    "assets\\props\\junk\\skip\\skip_lod1.glb": "6607fb8cfee07d755bd535fc5e15b32011337e876fb7feaa82314cb80b0aeab3",
+    "assets\\props\\junk\\skip\\collision.json": "34b0ad381a655657dff55b49f9fd625ef28414611870c82f576fc2d452e53139",
+    "assets\\props\\containers\\dumpster\\dumpster.glb": "78a4e90f2c1885cd35f410178dfe48908f8b3c3ab203f41fbc1423b8797ef643",
+    "assets\\props\\containers\\dumpster\\dumpster_lod1.glb": "47f51e58989d22a96e840a260cc7e828a39d61a8f8b39d8d8b028643fdb94135",
+    "assets\\props\\containers\\dumpster\\collision.json": "a9bbcbbd96376a08ea3d8fd275b428a0ec26cc394e3cd74d79421be97aa272e8",
+    "assets\\props\\junk\\scrap_heap\\scrap_heap.glb": "cc59e1218dca45e9867f069f5fdc3c8f9b476ab946716059e3905f64e2dc1163",
+    "assets\\props\\junk\\scrap_heap\\scrap_heap_lod1.glb": "b4336835fe806d6c187f94c37bf84129612e037221c6a230d1cf7c6682526072",
+    "assets\\props\\junk\\scrap_heap\\collision.json": "690f13e92fa956359a531794349445a9a3681d4d49012f4c2b517ce78961b414",
+    "assets\\props\\junk\\tyre_stack\\tyre_stack.glb": "6359c39a71a8563123a989eec88dc693bed7c74e32523d145fa334df2dec3694",
+    "assets\\props\\junk\\tyre_stack\\tyre_stack_lod1.glb": "73ca046c803a34f750af5780b95ad1978e2774d5af279943a8c3f0d28bf73e93",
+    "assets\\props\\junk\\tyre_stack\\collision.json": "dc429d2e1fd976d0a04598c8ac77f9f0cc132e0cc1e221cb40462c43e3a01022",
     "assets\\maps\\showhome_v3\\kit\\houses.glb": "8ac3a2b8f87a59ca8e82b9e4bae48022e8812a2ef6c97d7b00a1d9871e2325f6",
     "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "bd778cfa5e009b9abcd1f3de1c6e40b03d8864179b9cfab9081d0db94912af14",
     "assets\\maps\\showhome_v3\\kit\\houses_report.json": "26a0e6f02aa9d7d5eb54028cba97c60917b99c6c938b5d0c95963711840f67b2",
     "assets\\maps\\showhome_v3\\layout.json": "eae5eb605752e2b68431e1d4a86ed5a9bcfa5c36d1fba366082a2794783d5f70",
-    "assets\\maps\\showhome_v3\\kit\\ground.glb": "8511c83a06173d9b9b3d1f9e22654418b0e90e6d05ab49ed098fceda21246949",
+    "assets\\maps\\showhome_v3\\kit\\ground.glb": "a7f216188d783911e32a13475172c591025dc870433a3e924f68b07e78aab1b7",
     "assets\\maps\\showhome_v3\\kit\\collision_ground.json": "f5f167d671c10e2cbddd2cf398086aa5b26ab90d296613cd7e0710161018d1dc",
     "assets\\maps\\showhome_v3\\placements.generated.json": "fb4e7d59d2bb25dbfcab58a2f175764f31d7fc9314d61e99ba9fe923fa046e28",
     "assets\\maps\\showhome_v3\\kit\\foliage.json": "2ae518ade10fb07bfddc4680b05beffde7ec7a6edafd31c927021275cde41b86",
-    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "ca68569c6107c5fc02e78109c412fd354bb7a02c173d973722e37a27813082f2",
+    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "5d3abbfd3de5c437456abc2d7f96215234b6b94998f07c07884850d464b7a847",
     "assets\\maps\\showhome_v3\\collision.json": "52df1a659318c87abcdccc190ccb96cfb49e02d649eec9b2a14402de123cc32e",
     "assets\\props\\clutter\\box_medium_open\\box_medium_open.glb": "4f52eac02cd28753a47cb00cba883b3ffc67cc7c62912b2af5d6207690918b7e",
     "assets\\props\\clutter\\box_medium_open\\collision.json": "6a1b85b628a9937197463187c37cff05d1c284e541eb8638ef912267b4cea072",

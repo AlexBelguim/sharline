@@ -164,18 +164,29 @@ pub struct SmokeSpec {
     pub fuse_s: f32,
     /// Full-charge fuse; interpolation prevents a longer throw popping prematurely in flight.
     pub charged_fuse_s: f32,
+    /// The cloud is a low dome on the ground: this radius across at the ground (at full size).
     pub radius_m: f32,
-    /// Half the cloud's height: it sits on the ground it popped on, its centre this high (at full size).
+    /// The dome's height (at full size).
     pub height_m: f32,
     /// A smoke popping in the air settles onto ground up to this far below it; with none, the cloud's base is
     /// this far below where it popped.
     pub lift_m: f32,
+    /// The dome reaches this far below its base too (it follows lower ground: a slope, a dip), for sight and look.
+    #[serde(default)]
+    pub skirt_m: f32,
+    /// It spreads out along the ground over `grow_s` and rises (slower) over `rise_s`.
     pub grow_s: f32,
+    #[serde(default = "default_rise_s")]
+    pub rise_s: f32,
     pub hold_s: f32,
     pub fade_s: f32,
     pub sight_min_density: f32,
     pub sight_chord_m: f32,
     pub douse_overlap_m: f32,
+}
+
+fn default_rise_s() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -228,6 +239,8 @@ impl ThrowablesFile {
             s.radius_m,
             s.height_m,
             s.lift_m,
+            s.skirt_m,
+            s.rise_s,
             s.grow_s,
             s.hold_s,
             s.fade_s,
@@ -258,6 +271,7 @@ impl ThrowablesFile {
             s.radius_m,
             s.height_m,
             s.grow_s,
+            s.rise_s,
             m.radius_m,
             m.burn_s,
             m.height_m,
@@ -289,9 +303,15 @@ impl ThrowablesFile {
         if t.windup_s < 0.0 || t.recover_s < 0.0 || s.hold_s < 0.0 || s.fade_s < 0.0 || m.spread_s < 0.0 {
             return Err("throwables.ron: times must not be negative".into());
         }
-        if m.damage.dps < 0.0 || m.ground_drop_m < 0.0 || s.douse_overlap_m < 0.0 || s.sight_chord_m < 0.0 {
+        if m.damage.dps < 0.0
+            || m.ground_drop_m < 0.0
+            || s.douse_overlap_m < 0.0
+            || s.sight_chord_m < 0.0
+            || s.skirt_m < 0.0
+        {
             return Err(
-                "throwables.ron: dps, ground_drop_m, douse_overlap_m and sight_chord_m must be 0 or more".into()
+                "throwables.ron: dps, ground_drop_m, douse_overlap_m, sight_chord_m and skirt_m must be 0 or more"
+                    .into(),
             );
         }
         self.grenade.validate()
@@ -874,20 +894,30 @@ impl Smoke {
         Self { id, at, age: 0 }
     }
 
-    /// The middle of the cloud now: it sits on its ground point (`at`) and grows up and out from it, so its centre
-    /// rises with it to `height_m` at full size.
+    /// The middle of the cloud now: half way up the dome that sits on its ground point (`at`).
     pub fn centre(&self, s: &SmokeSpec, dt: f32) -> Vec3 {
-        self.at + Vec3::Y * s.height_m * self.growth(s, dt)
+        self.at + Vec3::Y * self.height(s, dt) * 0.5
     }
 
-    /// Its size now (0..1 of `radius_m` and `height_m`): it grows, easing out, over `grow_s`.
+    /// How far it has spread (0..1 of `radius_m`): it creeps out along the ground, easing out, over `grow_s`.
     pub fn growth(&self, s: &SmokeSpec, dt: f32) -> f32 {
         ease_out(self.age as f32 * dt / s.grow_s)
     }
 
-    /// The radius across (m).
+    /// How far it has risen (0..1 of `height_m`): slower than it spreads, over `rise_s`, so it starts as a low
+    /// blanket and then rises a little.
+    pub fn rise(&self, s: &SmokeSpec, dt: f32) -> f32 {
+        ease_out(self.age as f32 * dt / s.rise_s.max(1e-3))
+    }
+
+    /// The radius across at the ground (m).
     pub fn radius(&self, s: &SmokeSpec, dt: f32) -> f32 {
         s.radius_m * self.growth(s, dt)
+    }
+
+    /// The dome's height now (m).
+    pub fn height(&self, s: &SmokeSpec, dt: f32) -> f32 {
+        s.height_m * self.rise(s, dt)
     }
 
     /// How thick it is (0..1): full while it grows and holds, then thinning out to nothing over `fade_s`.
@@ -900,15 +930,15 @@ impl Smoke {
         self.age as f32 * dt >= s.grow_s + s.hold_s + s.fade_s
     }
 
-    /// The (s0, s1) stretch of the segment `a..b` (as shares of it) inside the cloud at full size `scale` (1 = its
-    /// size now), if any.
+    /// The (s0, s1) stretch of the segment `a..b` (as shares of it) inside the cloud at `scale` times its size now
+    /// (1: as it is), if any. The cloud is the dome its puffs fill on screen: half an ellipsoid standing on its ground
+    /// point, `radius` across and `height` tall, reaching `skirt_m` below its base (lower ground around it).
     pub fn clip(&self, s: &SmokeSpec, dt: f32, a: Vec3, b: Vec3, scale: f32) -> Option<(f32, f32)> {
-        let g = self.growth(s, dt) * scale;
-        let radii = Vec3::new(s.radius_m, s.height_m, s.radius_m) * g;
+        let radii = Vec3::new(self.radius(s, dt), self.height(s, dt), self.radius(s, dt)) * scale;
         if radii.min_element() <= 1e-4 {
             return None;
         }
-        segment_in_ellipsoid(a, b, self.centre(s, dt), radii)
+        segment_in_dome(a, b, self.at, radii, self.at.y - s.skirt_m.max(0.0) * self.growth(s, dt))
     }
 
     /// Whether it hides `b` from `a`: dense enough, with the line running at least `sight_chord_m` through it.
@@ -918,6 +948,22 @@ impl Smoke {
         }
         self.clip(s, dt, a, b, 1.0).is_some_and(|(s0, s1)| (s1 - s0) * a.distance(b) >= s.sight_chord_m)
     }
+}
+
+/// The stretch (s0, s1), as shares of `a..b`, inside a dome: the ellipsoid at `base` with `radii`, above `floor_y`
+/// (the base's height, or a little below it for a dome that follows lower ground).
+pub fn segment_in_dome(a: Vec3, b: Vec3, base: Vec3, radii: Vec3, floor_y: f32) -> Option<(f32, f32)> {
+    let (mut s0, mut s1) = segment_in_ellipsoid(a, b, base, radii)?;
+    let (ya, yb) = (a.y - floor_y, b.y - floor_y);
+    if ya < 0.0 && yb < 0.0 {
+        return None;
+    }
+    if ya < 0.0 {
+        s0 = s0.max(ya / (ya - yb));
+    } else if yb < 0.0 {
+        s1 = s1.min(ya / (ya - yb));
+    }
+    (s1 > s0).then_some((s0, s1))
 }
 
 /// The stretch (s0, s1), as shares of `a..b`, inside the axis-aligned ellipsoid at `c` with `radii`.
@@ -979,12 +1025,12 @@ pub fn douses(data: &ThrowablesFile, dt: f32, smoke: &Smoke, fire: &Fire) -> boo
     if smoke.density(s, dt) <= 0.0 {
         return false;
     }
-    let c = smoke.centre(s, dt);
-    let height = s.height_m * smoke.growth(s, dt);
-    if fire.at.y < c.y - height - 0.5 || fire.at.y > c.y + height {
+    // The dome's footprint on the ground (its base, down its skirt, up its height).
+    let base = smoke.at;
+    if fire.at.y < base.y - s.skirt_m - 0.5 || fire.at.y > base.y + smoke.height(s, dt) {
         return false;
     }
-    let d = Vec3::new(c.x - fire.at.x, 0.0, c.z - fire.at.z).length();
+    let d = Vec3::new(base.x - fire.at.x, 0.0, base.z - fire.at.z).length();
     d <= smoke.radius(s, dt) + fire.radius(&data.molotov, dt) - s.douse_overlap_m
 }
 
@@ -1338,8 +1384,10 @@ mod tests {
     fn the_data_file_parses_and_validates() {
         let d = data();
         d.validate().unwrap();
-        assert!((4.0..=5.0).contains(&d.smoke.radius_m), "about 4.5 m");
-        assert!((1.0..=2.0).contains(&d.smoke.grow_s), "about 1.5 s");
+        // A low dome (playtest round 4): about 7.5 m across at the ground and 3.5 m tall, spreading out first.
+        assert!((7.0..=8.0).contains(&d.smoke.radius_m), "about 7.5 m");
+        assert!((3.0..=4.0).contains(&d.smoke.height_m), "about 3.5 m");
+        assert!((1.0..=3.0).contains(&d.smoke.grow_s) && d.smoke.rise_s > d.smoke.grow_s, "creeps out, then rises");
         assert!((12.0..=18.0).contains(&d.smoke.hold_s), "about 15 s");
         assert!((2.5..=3.5).contains(&d.molotov.radius_m), "about 3 m");
         assert!((6.0..=8.0).contains(&d.molotov.burn_s), "about 7 s");
@@ -1518,15 +1566,15 @@ mod tests {
         let d = data();
         let s = &d.smoke;
         let mut w = ThrowWorld::default();
-        w.smokes.push(Smoke { id: id(1), at: Vec3::new(0.0, 0.0, -10.0), age: (s.grow_s / DT) as u32 + 1 });
+        w.smokes.push(Smoke { id: id(1), at: Vec3::new(0.0, 0.0, -15.0), age: (s.rise_s / DT) as u32 + 1 });
         let eye = Vec3::new(0.0, 1.6, 0.0);
-        assert!(w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -20.0)), "straight through");
-        assert!(w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -10.0)), "into the middle");
-        assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(8.0, 1.6, -10.0)), "beside it");
-        assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -3.0)), "short of it");
+        assert!(w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -30.0)), "straight through");
+        assert!(w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -15.0)), "into the middle");
+        assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(12.0, 1.6, -15.0)), "beside it");
+        assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -6.0)), "short of it");
         // The rim: a line clipping the edge for less than sight_chord_m.
         let r = s.radius_m;
-        let rim = Vec3::new(r - 0.02, s.height_m, -10.0);
+        let rim = Vec3::new(r - 0.01, 0.05, -15.0);
         assert!(!w.sight_blocked(&d, DT, rim + Vec3::Z * 10.0, rim - Vec3::Z * 10.0), "the rim is not enough");
         // Just popped: too small to hide anything yet.
         w.smokes[0].age = 1;
@@ -1534,6 +1582,79 @@ mod tests {
         // Thinned out.
         w.smokes[0].age = ((s.grow_s + s.hold_s + s.fade_s * 0.9) / DT) as u32;
         assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -20.0)));
+    }
+
+    /// Playtest round 4 ("down on the ground, not an orb floating above it"): the sight blocker is the low dome the
+    /// puffs fill, standing on its ground point: wide at the base (a line just over the ground near its edge is
+    /// hidden), narrow at the top (the same distance out but high up is not), nothing over its top, and it reaches
+    /// its skirt below the base (lower ground around it) but no deeper. It spreads out before it rises.
+    #[test]
+    fn the_blocker_is_a_low_dome_on_the_ground() {
+        let d = data();
+        let s = &d.smoke;
+        let base = Vec3::new(4.0, 2.0, -3.0);
+        let full = Smoke { id: id(1), at: base, age: (s.rise_s / DT) as u32 + 1 };
+        let (r, h) = (s.radius_m, s.height_m);
+        assert!((full.radius(s, DT) - r).abs() < 1e-3 && (full.height(s, DT) - h).abs() < 1e-3);
+        // A line along x at height `y` over the base, `z` out from the middle.
+        let line = |y: f32, z: f32| (base + Vec3::new(-20.0, y, z), base + Vec3::new(20.0, y, z));
+        let hides = |(a, b): (Vec3, Vec3)| full.hides(s, DT, a, b);
+        assert!(hides(line(0.3, r * 0.85)), "wide at the base");
+        assert!(!hides(line(h * 0.85, r * 0.85)), "narrow at the top");
+        assert!(hides(line(h * 0.85, 0.0)), "tall in the middle");
+        assert!(!hides(line(h + 0.3, 0.0)), "nothing over the top");
+        assert!(hides(line(-s.skirt_m * 0.6, r * 0.4)), "down its skirt, over lower ground");
+        assert!(!hides(line(-s.skirt_m - 0.5, 0.0)), "no deeper");
+        // A puff of the low blanket it starts as: wide before it is tall.
+        let young = Smoke { age: (s.grow_s * 0.5 / DT) as u32, ..full };
+        assert!(young.radius(s, DT) / r > young.height(s, DT) / h + 0.15, "it spreads before it rises");
+        let c = young.centre(s, DT);
+        assert!((c.y - base.y - young.height(s, DT) * 0.5).abs() < 1e-4 && c.y < base.y + h * 0.5);
+        // The dome clip itself: the part of a segment above the floor only.
+        let (s0, s1) =
+            segment_in_dome(Vec3::new(0.0, -2.0, 0.0), Vec3::new(0.0, 2.0, 0.0), Vec3::ZERO, Vec3::ONE * 3.0, 0.0)
+                .unwrap();
+        assert!((s0 - 0.5).abs() < 1e-5 && (s1 - 1.0).abs() < 1e-5, "{s0} {s1}");
+        assert!(
+            segment_in_dome(Vec3::new(-5.0, -1.0, 0.0), Vec3::new(5.0, -1.0, 0.0), Vec3::ZERO, Vec3::ONE * 3.0, 0.0)
+                .is_none()
+        );
+    }
+
+    /// Playtest round 4: a smoke's cloud (and a molotov's fire) starts on the ground, also on a map's height-field
+    /// terrain (the extraction map): wherever a smoke lands, rolls and pops, or pops in the air within reach of the
+    /// ground, its base is within 0.2 m of the terrain under it; a molotov's fire the same.
+    #[test]
+    fn smoke_and_fire_start_on_height_field_terrain() {
+        use crate::movement::collision::{Heightfield, TerrainRef};
+        let d = data();
+        // Rolling ground over design x, y 0..120 m (Bevy x 0..120, z 0..-120), 1 m samples.
+        let ground =
+            |x: f32, y: f32| 3.0 + 1.4 * (x * 0.11).sin() + 0.9 * (y * 0.07 + 0.4).cos() + 0.2 * (x * 0.6).sin();
+        let n = 121;
+        let heights = (0..n * n).map(|k| ground((k % n) as f32, (k / n) as f32)).collect();
+        let hf = Heightfield::new([0.0, 0.0], 1.0, n, n, heights, |_| false).unwrap();
+        let mut level = Level { kill_y: -50.0, ..Default::default() };
+        level.world.terrain = Some(TerrainRef(std::sync::Arc::new(hf.clone())));
+        let mut rng = crate::rng::SplitMix::new(5);
+        let mut checked = 0;
+        for k in 0..40u16 {
+            let start = Vec3::new(20.0 + rng.next_f32() * 80.0, 0.0, -20.0 - rng.next_f32() * 80.0);
+            let top = hf.height_at(start).unwrap();
+            let kind = if k % 4 == 3 { ThrowKind::Molotov } else { ThrowKind::Smoke };
+            // Thrown from head height in some direction, or (every fifth) straight up, to pop in the air.
+            let a = rng.next_f32() * std::f32::consts::TAU;
+            let speed = 4.0 + rng.next_f32() * 14.0;
+            let vel =
+                if k % 5 == 4 { Vec3::new(0.0, 9.0, 0.0) } else { Vec3::new(a.cos() * speed, 3.0, a.sin() * speed) };
+            let l = Launch { kind, seq: k, origin: start.with_y(top + 1.6), vel, ..Default::default() };
+            let (p, seen) = fly(&d, &level, l, 3000);
+            let Some(Flight::Burst { at }) = seen.last() else { panic!("{k}: {:?}", seen.last()) };
+            let under = hf.height_at(*at).expect("over the terrain");
+            assert!((at.y - under).abs() < 0.2, "{k} {kind:?}: base {} vs terrain {under} (canister {})", at.y, p.pos);
+            checked += 1;
+        }
+        assert_eq!(checked, 40);
     }
 
     /// The ellipsoid clip: through the middle, a miss, and a segment that starts inside.
@@ -1742,8 +1863,11 @@ mod tests {
         assert!(!w.step(&d, &level, DT).iter().any(|e| matches!(e, WorldEvent::Doused { .. })));
         assert_eq!(w.fires.len(), 1);
         // A thinned-out cloud does not douse either.
-        let gone =
-            Smoke { id: id(5), at: Vec3::ZERO, age: ((d.smoke.grow_s + d.smoke.hold_s + d.smoke.fade_s) / DT) as u32 };
+        let gone = Smoke {
+            id: id(5),
+            at: Vec3::ZERO,
+            age: ((d.smoke.grow_s + d.smoke.hold_s + d.smoke.fade_s) / DT).ceil() as u32,
+        };
         assert!(!douses(&d, DT, &gone, &Fire { id: id(6), at: Vec3::ZERO, age: 60 }));
     }
 

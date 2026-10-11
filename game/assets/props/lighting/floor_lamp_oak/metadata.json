@@ -1,0 +1,44 @@
+{
+  "id": "floor_lamp_oak",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/floor_lamp_oak/floor_lamp_oak.glb",
+  "lod1": "props/lighting/floor_lamp_oak/floor_lamp_oak_lod1.glb",
+  "collision": "props/lighting/floor_lamp_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.48877501487731934,
+    0.49383729696273804,
+    1.525410532951355
+  ],
+  "triangles": 904,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "floor lamp with a drum shade (oak), oak tripod",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        0.0,
+        1.46
+      ],
+      "source_watts": 40.0,
+      "color": [
+        1.0,
+        0.8,
+        0.58
+      ],
+      "range_m": 6.0,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

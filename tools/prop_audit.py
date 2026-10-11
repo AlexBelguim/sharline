@@ -65,6 +65,7 @@ BUDGETS = {
     "utilities": (6000, 10000, 150),
     "worksite": (6000, 12000, 60),
     "vehicles": (15000, 25000, 6000),
+    "lighting": (2500, 4000, 60),
 }
 BUDGET_OVERRIDES = {
     "tower_crane": (25000, 40000, 2000),
@@ -89,12 +90,13 @@ REAL_SIZES = {
     "armchair": {"z": (0.75, 1.05)},
     "armchair_boxed": {"z": (0.75, 1.05)},
     "bed": {"z": (0.45, 1.2)},
-    "dining_table": {"z": (0.72, 0.8)},
-    "kitchen_base": {"z": (0.85, 0.95)},
+    "dining_table": {"z": (0.72, 1.15)},        # a vase of dead stems on it
+    # furniture sets (2026-10-11): units keep a 0.90 m worktop; a few things are left standing on top
+    "kitchen_base": {"z": (0.85, 1.0)},
     "kitchen_drawer": {"z": (0.85, 0.95)},
     "kitchen_island": {"z": (0.85, 1.0)},
     "wardrobe": {"z": (1.8, 2.3)},
-    "dresser": {"z": (0.75, 1.2)},
+    "dresser": {"z": (0.75, 1.6)},              # a standing mirror on it
     "chest_of_drawers": {"z": (0.75, 1.3)},
     "nightstand": {"z": (0.45, 0.7)},
     "bookcase": {"z": (1.5, 2.2)},
@@ -115,9 +117,10 @@ REAL_SIZES = {
     "rain_tank": {"z": (1.0, 3.0)},
     "heat_pump": {"z": (0.6, 1.4)},
 }
-# Props that legitimately hang above the ground or carry no collision.
+# Props that legitimately hang above the ground or carry no collision. Rugs lie flat (walk over them). Props whose
+# root says mount = ceiling hang below their pivot (top at Z = 0) instead of standing on it.
 HANGING = {"wire_span_20m", "zipline_cable"}
-NO_COLLISION_OK = {"wire_span_20m", "zipline_cable"}
+NO_COLLISION_OK = {"wire_span_20m", "zipline_cable", "rug", "rug_oak", "rug_slate"}
 # Natural forms may sink a little into the ground.
 NATURAL = {"rock_low", "rock_tall", "dirt_mound", "sand_mound", "pebble_cluster"}
 AJAR_RULE = {"OPEN_DOOR": (10.0, 15.0, "deg"), "OPEN_LID": (5.0, 10.0, "deg"), "OPEN_DRAWER": (0.03, 0.05, "m"),
@@ -998,12 +1001,39 @@ if IN_BLENDER:
         root = next((o for o in roots if o.name.startswith("PROP_")), roots[0] if roots else None)
         res["root_extras"] = {k: (root[k] if isinstance(root[k], (int, float, str)) else str(root[k]))
                               for k in root.keys()} if root else {}
+        # A ceiling fixture (root mount = ceiling) hangs below its mount point at Z = 0. Turn it upside down for the
+        # checks, so the "ground" is the ceiling and the outside rays see it from below, as players do.
+        ceiling = res["root_extras"].get("mount") == "ceiling" and root is not None
+        if ceiling:
+            root.matrix_world = Matrix.Rotation(math.pi, 4, "X") @ root.matrix_world
+            bpy.context.view_layer.update()
+            res["checked_upside_down"] = True
+        # KHR_lights_punctual lights, read from the glb itself (the importer drops the range)
+        import struct
+        raw = glb.read_bytes()
+        gj = json.loads(raw[20:20 + struct.unpack_from("<I", raw, 12)[0]])
+        names = {n.get("extensions", {}).get("KHR_lights_punctual", {}).get("light"): n.get("name") for n in gj.get("nodes", [])}
+        res["lights"] = [dict(node=names.get(i), type=lt.get("type"), intensity_cd=round(lt.get("intensity", 0), 1),
+                              range_m=lt.get("range"), color=lt.get("color"))
+                         for i, lt in enumerate(gj.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights", []))]
+        emissive = []
+        for m in bpy.data.materials:
+            if not m.use_nodes:
+                continue
+            p = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if p and p.inputs["Emission Strength"].default_value > 0 and max(p.inputs["Emission Color"].default_value[:3]) > 0:
+                emissive.append(m.name)
+        res["emissive_materials"] = emissive
         meshes = [o for o in scene.objects if o.type == "MESH"]
         S = Soup(meshes)
         if S.empty:
             res["error"] = "no geometry"
             return res
         cols = load_collision(root_dir / entry["collision"])
+        if ceiling:
+            for c in cols:
+                c["vertices"] = [[x, -y, -z] for x, y, z in c["vertices"]]
+                c["planes"] = [[a, -b, -cc, d] for a, b, cc, d in c["planes"]]
         lo, hi = S.V.min(axis=0), S.V.max(axis=0)
         size = hi - lo
         res["bounds"] = dict(lo=lo.round(4).tolist(), hi=hi.round(4).tolist(), size=size.round(4).tolist())
@@ -1166,6 +1196,11 @@ if IN_BLENDER:
             f.append("FRONT: doors/drawers are not on the -Y face")
         if sc.get("engine_toward") == "+Y":
             f.append("FRONT: the vehicle's engine/cab is at +Y (front should face -Y)")
+        if entry.get("category") == "lighting":
+            if not r.get("lights"):
+                f.append("LIGHT MISSING: no LIGHT_n punctual light in the glb")
+            if not r.get("emissive_materials"):
+                f.append("LIGHT: no emissive bulb, diffuser or shade material")
         return f
 
     def main_blender(argv):

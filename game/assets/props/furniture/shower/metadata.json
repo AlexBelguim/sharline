@@ -1,0 +1,24 @@
+{
+  "id": "shower",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/shower/shower.glb",
+  "lod1": "props/furniture/shower/shower_lod1.glb",
+  "collision": "props/furniture/shower/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.9259999394416809,
+    0.9259999394416809,
+    2.0
+  ],
+  "triangles": 1280,
+  "collision_volumes": 9,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "design": "0.9 m shower cubicle, tiled walls, door left open"
+}

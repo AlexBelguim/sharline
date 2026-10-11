@@ -1,0 +1,24 @@
+{
+  "id": "hay_bale_stack",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/farm/hay_bale_stack/hay_bale_stack.glb",
+  "lod1": "props/farm/hay_bale_stack/hay_bale_stack_lod1.glb",
+  "collision": "props/farm/hay_bale_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of round hay bales",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.414660453796387,
+    1.6338576078414917,
+    2.676764726638794
+  ],
+  "triangles": 6376,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

@@ -1,0 +1,862 @@
+{
+ "about": "The water treatment plant's phase-A plan (plan.py writes this file). Design metres: x east, y north, z up from the yard. Phase B builds the site from it.",
+ "structures": [
+  {
+   "id": "CB",
+   "name": "Control building",
+   "kind": "rect",
+   "at": [
+    828,
+    351,
+    870,
+    381
+   ],
+   "h": 10.5,
+   "enter": true,
+   "floors": [
+    0.0,
+    3.5,
+    7.0
+   ],
+   "roof": 10.5,
+   "use": "The plant's stronghold and loot hotspot. 42 x 30 m, three floors and a roof with a 1.1 m parapet. Ground: lobby, lab, lockers and a mess room. First: three offices, a meeting room, the server room. Second: the control room (ribbon windows west and south over the tanks) and the supervisor's office. Two ways up: the inner stair core and the outside stair tower (SW corner) that runs on to the roof.",
+   "note": "moved 6 m south of the layout's rect, so the ring road passes north of it"
+  },
+  {
+   "id": "CB_T",
+   "name": "Stair tower",
+   "kind": "rect",
+   "at": [
+    820,
+    351,
+    828,
+    359
+   ],
+   "h": 13.5,
+   "enter": true,
+   "use": "Open steel stair tower, every floor and the roof (10.5); its top landing (13.5) is the plant's highest standing point outside the digesters."
+  },
+  {
+   "id": "PH",
+   "name": "Inlet pump house",
+   "kind": "rect",
+   "at": [
+    654,
+    331,
+    684,
+    359
+   ],
+   "h": 7.0,
+   "enter": true,
+   "floors": [
+    -3.0,
+    0.0,
+    3.5
+   ],
+   "roof": 7.0,
+   "use": "Brick and concrete hall at the weir: four big pumps on plinths, a mezzanine (+3.5) along the north wall, the wet-well basement (-3) under a floor hatch and stairs, a roof (7) with a parapet reached by a ladder in the hall and a cage ladder outside (east wall). Doors: west roller door (weir side), east door (yard), north door (screen annex). Overlooks the weir: L3, 83 m."
+  },
+  {
+   "id": "SA",
+   "name": "Screen annex",
+   "kind": "rect",
+   "at": [
+    660,
+    359,
+    676,
+    367
+   ],
+   "h": 4.0,
+   "enter": true,
+   "use": "Inlet works: bar screens over the inlet channel, half-open sides, a screenings skip."
+  },
+  {
+   "id": "GH",
+   "name": "Weir gate house",
+   "kind": "rect",
+   "at": [
+    641,
+    321,
+    650,
+    330
+   ],
+   "h": 3.6,
+   "enter": true,
+   "use": "The sluice controls at the weir's east landing; one room, a window onto the deck."
+  },
+  {
+   "id": "P1",
+   "name": "Primary clarifier N",
+   "kind": "circle",
+   "at": [
+    718,
+    361,
+    15
+   ],
+   "h": 1.5,
+   "enter": false,
+   "use": "Round tank, \u00d8 30 m. Rim +1.5 (0.6 m wide, walkable), a full-width bridge (+1.5, railed) over the water to the drive housing in the middle; steps up at both bridge ends. The water is no-entry (clips)."
+  },
+  {
+   "id": "P2",
+   "name": "Primary clarifier S",
+   "kind": "circle",
+   "at": [
+    718,
+    293,
+    15
+   ],
+   "h": 1.5,
+   "enter": false,
+   "use": "As P1. Its bridge looks down the weir, about 80 m."
+  },
+  {
+   "id": "S1",
+   "name": "Secondary clarifier W",
+   "kind": "circle",
+   "at": [
+    776,
+    279,
+    14
+   ],
+   "h": 1.5,
+   "enter": false,
+   "use": "Round tank, \u00d8 28 m, as the primaries; algae-green water."
+  },
+  {
+   "id": "S2",
+   "name": "Secondary clarifier E",
+   "kind": "circle",
+   "at": [
+    822,
+    279,
+    14
+   ],
+   "h": 1.5,
+   "enter": false,
+   "use": "As S1; its bridge railing is broken and bent out (the abandoned state)."
+  },
+  {
+   "id": "AB",
+   "name": "Aeration basin",
+   "kind": "rect",
+   "at": [
+    752,
+    319,
+    818,
+    375
+   ],
+   "h": 1.0,
+   "enter": false,
+   "use": "66 x 56 m, four lanes of water at -3 behind a +1.0 perimeter wall (walkable top). Catwalks (+1.5, railed) on the three dividing walls and a cross gantry at the north end. Lane 3's catwalk has collapsed into the water half-way (a gap to go around). Water no-entry (clips).",
+   "lanes": 4
+  },
+  {
+   "id": "BL",
+   "name": "Blower house",
+   "kind": "rect",
+   "at": [
+    822,
+    320,
+    840,
+    334
+   ],
+   "h": 5.0,
+   "enter": true,
+   "use": "Air blowers for the basin: three blower units, a switch board; doors west and east."
+  },
+  {
+   "id": "DG1",
+   "name": "Digester N",
+   "kind": "circle",
+   "at": [
+    877,
+    325,
+    8
+   ],
+   "h": 20.0,
+   "enter": false,
+   "use": "Egg-shaped steel digester, 20 m tall, on a concrete ring: the plant's landmark."
+  },
+  {
+   "id": "DG2",
+   "name": "Digester S",
+   "kind": "circle",
+   "at": [
+    877,
+    297,
+    8
+   ],
+   "h": 20.0,
+   "enter": false,
+   "use": "The second egg."
+  },
+  {
+   "id": "DG_T",
+   "name": "Digester stair tower",
+   "kind": "rect",
+   "at": [
+    873,
+    307,
+    881,
+    315
+   ],
+   "h": 12.0,
+   "enter": true,
+   "use": "Steel stairs between the eggs to the gas-pipe bridge and gallery rings at +12. The flight above (to the tops at 20) has collapsed: +12 is as high as it goes."
+  },
+  {
+   "id": "BH",
+   "name": "Boiler house",
+   "kind": "rect",
+   "at": [
+    846,
+    296,
+    860,
+    310
+   ],
+   "h": 6.0,
+   "enter": true,
+   "use": "Heats the digesters: two boilers, a 14 m chimney, pipework to the eggs."
+  },
+  {
+   "id": "GHD",
+   "name": "Gas holder",
+   "kind": "circle",
+   "at": [
+    852,
+    325,
+    5
+   ],
+   "h": 6.0,
+   "enter": false,
+   "use": "A low dome gas holder: hard cover, not climbable."
+  },
+  {
+   "id": "BEDS",
+   "name": "Sludge drying beds",
+   "kind": "beds",
+   "at": [
+    [
+     698,
+     195,
+     720,
+     241
+    ],
+    [
+     723,
+     195,
+     745,
+     241
+    ],
+    [
+     748,
+     195,
+     770,
+     241
+    ],
+    [
+     773,
+     195,
+     795,
+     241
+    ],
+    [
+     798,
+     195,
+     820,
+     241
+    ],
+    [
+     823,
+     195,
+     845,
+     241
+    ]
+   ],
+   "h": 0.8,
+   "enter": true,
+   "use": "Six beds 22 x 46 m with 0.8 m walls: crouch cover in rows; the dry sludge floor is walkable."
+  },
+  {
+   "id": "PS",
+   "name": "Sludge press shed",
+   "kind": "rect",
+   "at": [
+    854,
+    197,
+    871,
+    229
+   ],
+   "h": 7.0,
+   "enter": true,
+   "use": "Two belt presses on a platform (+2.5), a conveyor out to a skip, a hopper."
+  },
+  {
+   "id": "WS",
+   "name": "Workshop and garage",
+   "kind": "rect",
+   "at": [
+    871,
+    197,
+    888,
+    229
+   ],
+   "h": 6.0,
+   "enter": true,
+   "use": "A roller door onto the east lane, a pickup, workbenches and tool cabinets, an office mezzanine (+3)."
+  },
+  {
+   "id": "CS",
+   "name": "Chemical store",
+   "kind": "rect",
+   "at": [
+    736,
+    256,
+    748,
+    266
+   ],
+   "h": 4.5,
+   "enter": true,
+   "use": "A bunded store: IBC tanks, drums, a dosing pump skid."
+  },
+  {
+   "id": "OF",
+   "name": "Outfall channel",
+   "kind": "line",
+   "at": [
+    [
+     762,
+     272
+    ],
+    [
+     693,
+     272
+    ],
+    [
+     651,
+     272
+    ],
+    [
+     642,
+     272
+    ]
+   ],
+   "h": -1.3,
+   "enter": true,
+   "use": "The treated-water channel from S1 to the river: 1.6 m wide, 1.3 m deep, dry with a trickle. A sunken lane: crouched in it you are hidden. It runs under the west lane (a plate bridge) and under the fence (a broken grate, B2) to the outfall headwall below the weir."
+  }
+ ],
+ "roads": [
+  {
+   "id": "ring",
+   "width": 6.0,
+   "pts": [
+    [
+     693,
+     384
+    ],
+    [
+     700,
+     385
+    ],
+    [
+     828,
+     387
+    ],
+    [
+     857,
+     388
+    ],
+    [
+     891,
+     388
+    ],
+    [
+     891,
+     250
+    ],
+    [
+     693,
+     250
+    ],
+    [
+     693,
+     384
+    ]
+   ]
+  },
+  {
+   "id": "apron",
+   "width": 8.0,
+   "pts": [
+    [
+     857,
+     388
+    ],
+    [
+     857,
+     398
+    ]
+   ]
+  },
+  {
+   "id": "weir_yard",
+   "width": 6.0,
+   "pts": [
+    [
+     642,
+     317
+    ],
+    [
+     652,
+     322
+    ],
+    [
+     668,
+     322
+    ],
+    [
+     693,
+     322
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "K7",
+   "name": "North gate",
+   "at": [
+    857,
+    396
+   ],
+   "w": 8.0,
+   "kind": "gate",
+   "note": "the main vehicle gate (layout K7): open; the plant road from the Old Road crossroads"
+  },
+  {
+   "id": "GW",
+   "name": "Weir gate",
+   "at": [
+    641,
+    317
+   ],
+   "w": 6.0,
+   "kind": "gate",
+   "note": "the weir's landing: a pedestrian gate"
+  },
+  {
+   "id": "GE",
+   "name": "East service gate",
+   "at": [
+    902,
+    250
+   ],
+   "w": 6.0,
+   "kind": "gate",
+   "note": "jammed half open (1.6 m gap) toward the substation track and the east spawns"
+  },
+  {
+   "id": "B1",
+   "name": "North breach",
+   "at": [
+    712,
+    391
+   ],
+   "w": 7.5,
+   "kind": "breach",
+   "note": "three palisade panels down, from the riverbank path and the plant woods"
+  },
+  {
+   "id": "B2",
+   "name": "Outfall culvert",
+   "at": [
+    649,
+    272
+   ],
+   "w": 1.6,
+   "kind": "breach",
+   "note": "the outfall channel under the fence: a broken grate, crouch through"
+  },
+  {
+   "id": "B3",
+   "name": "West breach",
+   "at": [
+    643.5,
+    362
+   ],
+   "w": 5.0,
+   "kind": "breach",
+   "note": "a panel bent in by a fallen poplar, from the bank path north of the weir"
+  },
+  {
+   "id": "B4",
+   "name": "South breach",
+   "at": [
+    760,
+    181
+   ],
+   "w": 6.0,
+   "kind": "breach",
+   "note": "panels flattened by a runaway skip, from the dike and the sluice house"
+  },
+  {
+   "id": "B5",
+   "name": "East breach",
+   "at": [
+    902,
+    312
+   ],
+   "w": 5.0,
+   "kind": "breach",
+   "note": "two panels cut and folded back, from the east fields"
+  }
+ ],
+ "weir": {
+  "deck_w": 3.2,
+  "catwalk_offset": -3.3,
+  "cover": [
+   {
+    "s": 5.0,
+    "side": 1,
+    "what": "sluice-gate gearbox housing",
+    "size": [
+     1.4,
+     1.0,
+     1.9
+    ],
+    "cover": "full"
+   },
+   {
+    "s": 12.0,
+    "side": -1,
+    "what": "sandbag stack",
+    "size": [
+     1.8,
+     0.8,
+     1.0
+    ],
+    "cover": "crouch"
+   },
+   {
+    "s": 19.0,
+    "side": 1,
+    "what": "cable drum with a toppled railing panel",
+    "size": [
+     1.4,
+     1.3,
+     1.3
+    ],
+    "cover": "crouch"
+   },
+   {
+    "s": 26.5,
+    "side": -1,
+    "what": "control kiosk (mid-span)",
+    "size": [
+     1.5,
+     1.3,
+     2.3
+    ],
+    "cover": "full"
+   },
+   {
+    "s": 34.0,
+    "side": 1,
+    "what": "stalled maintenance cart",
+    "size": [
+     2.2,
+     1.3,
+     1.6
+    ],
+    "cover": "full"
+   },
+   {
+    "s": 41.0,
+    "side": -1,
+    "what": "debris pile (broken grating, a beam)",
+    "size": [
+     1.6,
+     1.2,
+     0.9
+    ],
+    "cover": "crouch"
+   },
+   {
+    "s": 48.0,
+    "side": 1,
+    "what": "sluice-gate gearbox housing",
+    "size": [
+     1.4,
+     1.0,
+     1.9
+    ],
+    "cover": "full"
+   }
+  ]
+ },
+ "loot": [
+  {
+   "where": "CB",
+   "at": [
+    836,
+    356
+   ],
+   "what": "lab: medical cabinet (NEW)",
+   "tier": "L3"
+  },
+  {
+   "where": "CB",
+   "at": [
+    848,
+    355
+   ],
+   "what": "locker room: steel lockers x8 (NEW), one L3",
+   "tier": "L2"
+  },
+  {
+   "where": "CB",
+   "at": [
+    860,
+    366
+   ],
+   "what": "lobby: reception desk drawers (NEW)",
+   "tier": "L1"
+  },
+  {
+   "where": "CB",
+   "at": [
+    832,
+    372
+   ],
+   "what": "1F offices: filing cabinets x3 (NEW), desks",
+   "tier": "L2"
+  },
+  {
+   "where": "CB",
+   "at": [
+    864,
+    376
+   ],
+   "what": "1F server room: server racks x2 (NEW), weapon_case",
+   "tier": "L3 (L4?)"
+  },
+  {
+   "where": "CB",
+   "at": [
+    836,
+    378
+   ],
+   "what": "2F control room: console drawers (NEW)",
+   "tier": "L2"
+  },
+  {
+   "where": "CB",
+   "at": [
+    864,
+    360
+   ],
+   "what": "2F supervisor: floor safe (NEW), weapon_case",
+   "tier": "L3"
+  },
+  {
+   "where": "CB",
+   "at": [
+    850,
+    366
+   ],
+   "what": "roof: ammo_crate",
+   "tier": "L2"
+  },
+  {
+   "where": "PH",
+   "at": [
+    672,
+    352
+   ],
+   "what": "hall: garage_cabinet, toolbox x2",
+   "tier": "L2"
+  },
+  {
+   "where": "PH",
+   "at": [
+    662,
+    355
+   ],
+   "what": "mezzanine: gang_box",
+   "tier": "L2"
+  },
+  {
+   "where": "PH",
+   "at": [
+    676,
+    336
+   ],
+   "what": "basement wet well: metal_crate",
+   "tier": "L3"
+  },
+  {
+   "where": "GH",
+   "at": [
+    644,
+    314
+   ],
+   "what": "gate house: ammo_box",
+   "tier": "L2"
+  },
+  {
+   "where": "WEIR",
+   "at": null,
+   "what": "weir kiosk: ammo_box (in the open)",
+   "tier": "L1"
+  },
+  {
+   "where": "WS",
+   "at": [
+    880,
+    220
+   ],
+   "what": "workshop: workbench + toolbox, gang_box, garage_cabinet",
+   "tier": "L2"
+  },
+  {
+   "where": "WS",
+   "at": [
+    884,
+    206
+   ],
+   "what": "garage: pickup bed duffel_bag",
+   "tier": "L2"
+  },
+  {
+   "where": "PS",
+   "at": [
+    862,
+    214
+   ],
+   "what": "press platform: metal_crate",
+   "tier": "L2"
+  },
+  {
+   "where": "CS",
+   "at": [
+    742,
+    261
+   ],
+   "what": "chemical store: metal_crate, first-aid cabinet (NEW)",
+   "tier": "L2"
+  },
+  {
+   "where": "BL",
+   "at": [
+    831,
+    327
+   ],
+   "what": "blower house: toolbox, gang_box",
+   "tier": "L1"
+  },
+  {
+   "where": "BH",
+   "at": [
+    853,
+    303
+   ],
+   "what": "boiler house: metal_crate",
+   "tier": "L2"
+  },
+  {
+   "where": "DG_T",
+   "at": [
+    877,
+    311
+   ],
+   "what": "digester gallery (+12): weapon_case",
+   "tier": "L3"
+  },
+  {
+   "where": "P2",
+   "at": [
+    718,
+    293
+   ],
+   "what": "P2 drive housing (bridge centre): backpack",
+   "tier": "L2"
+  },
+  {
+   "where": "AB",
+   "at": [
+    785,
+    373
+   ],
+   "what": "basin north gantry: ammo_box",
+   "tier": "L1"
+  }
+ ],
+ "perches": [
+  {
+   "name": "control roof",
+   "at": [
+    829.5,
+    366
+   ],
+   "eye": 12.1
+  },
+  {
+   "name": "stair tower top",
+   "at": [
+    821,
+    355
+   ],
+   "eye": 15.1
+  },
+  {
+   "name": "digester gallery",
+   "at": [
+    870,
+    311
+   ],
+   "eye": 13.6
+  },
+  {
+   "name": "pump-house roof",
+   "at": [
+    655.5,
+    345
+   ],
+   "eye": 8.6
+  },
+  {
+   "name": "P1 bridge",
+   "at": [
+    704,
+    361
+   ],
+   "eye": 3.1
+  },
+  {
+   "name": "P2 bridge",
+   "at": [
+    704,
+    293
+   ],
+   "eye": 3.1
+  },
+  {
+   "name": "basin catwalks",
+   "at": [
+    753.5,
+    347
+   ],
+   "eye": 3.1
+  },
+  {
+   "name": "press platform",
+   "at": [
+    856,
+    214
+   ],
+   "eye": 4.1
+  }
+ ]
+}
