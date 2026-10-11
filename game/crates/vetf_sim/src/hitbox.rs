@@ -17,9 +17,22 @@ pub struct Pose {
     /// Body yaw (radians, same convention as the view yaw).
     pub yaw: f32,
     pub stance: Stance,
+    /// The body's hitbox profile (their frame's, [`GameData::body_of`]; 0: the standard boxes).
+    #[serde(default)]
+    pub body: u8,
 }
 
 impl Pose {
+    /// A standard body (hitbox profile 0) here.
+    pub fn new(pos: Vec3, yaw: f32, stance: Stance) -> Self {
+        Self { pos, yaw, stance, body: 0 }
+    }
+
+    /// The same pose on hitbox profile `body` (a frame's, [`GameData::body_of`]).
+    pub fn with_body(self, body: u8) -> Self {
+        Self { body, ..self }
+    }
+
     fn height_scale(&self, m: &MovementSpec) -> f32 {
         let h = match self.stance {
             Stance::Stand => m.capsule.height_stand,
@@ -35,6 +48,7 @@ impl Pose {
             pos: self.pos.lerp(other.pos, t),
             yaw: self.yaw + d * t,
             stance: if t < 0.5 { self.stance } else { other.stance },
+            body: if t < 0.5 { self.body } else { other.body },
         }
     }
 }
@@ -84,17 +98,19 @@ impl ZoneBox {
     }
 }
 
-/// The zone hitboxes for a pose.
+/// The zone hitboxes for a pose: its body's boxes (`hitboxes.ron`, the profile's scale about the feet), its stance's
+/// height.
 pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = ZoneBox> + 'a {
     let s = pose.height_scale(&data.movement);
     let rot = Quat::from_rotation_y(pose.yaw);
     let pose = *pose;
-    data.hitboxes.boxes.iter().map(move |b| {
-        let c = Vec3::new(b.center.0, b.center.1 * s, b.center.2);
+    let (boxes, (kx, ky, kz)) = data.hitboxes.body(pose.body);
+    boxes.iter().map(move |b| {
+        let c = Vec3::new(b.center.0 * kx, b.center.1 * ky * s, b.center.2 * kz);
         ZoneBox {
             zone: b.zone,
             center: pose.pos + rot * c,
-            half: Vec3::new(b.half.0, b.half.1 * s, b.half.2),
+            half: Vec3::new(b.half.0 * kx, b.half.1 * ky * s, b.half.2 * kz),
             yaw: pose.yaw,
         }
     })
@@ -104,7 +120,12 @@ pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = Z
 /// not a box): the head from the head box's bottom up, the torso down to the torso box's bottom, the legs below (the
 /// arms hang beside the torso and count as it). The stance scales the boxes as [`zone_boxes`] does.
 pub fn zone_at_height(data: &GameData, stance: crate::movement::Stance, height: f32) -> Zone {
-    let pose = Pose { pos: Vec3::ZERO, yaw: 0.0, stance };
+    zone_at_height_on(data, 0, stance, height)
+}
+
+/// [`zone_at_height`] on hitbox profile `body` (a frame's, [`GameData::body_of`]).
+pub fn zone_at_height_on(data: &GameData, body: u8, stance: crate::movement::Stance, height: f32) -> Zone {
+    let pose = Pose::new(Vec3::ZERO, 0.0, stance).with_body(body);
     let bottom = |zone: Zone| {
         zone_boxes(data, &pose).filter(|b| b.zone == zone).map(|b| b.center.y - b.half.y).fold(f32::INFINITY, f32::min)
     };
@@ -402,7 +423,7 @@ mod tests {
     use crate::movement::collision::{Brush, BrushKind};
 
     fn stand(pos: Vec3) -> Pose {
-        Pose { pos, yaw: 0.0, stance: Stance::Stand }
+        Pose::new(pos, 0.0, Stance::Stand)
     }
 
     #[test]
