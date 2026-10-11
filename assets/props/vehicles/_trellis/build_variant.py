@@ -50,8 +50,13 @@ BL.save_prop(root, VID, "vehicles", src)
 entry = BL.CATALOG[-1]
 cat_path = ROOT / "assets/props/catalog.json"
 data = json.loads(cat_path.read_text())
-entry["tags"] = list(dict.fromkeys(base_entry.get("tags", entry["tags"]) + ["colour_variant"]))
-entry["variant_of"] = BASE
+if VID == BASE:  # an in-place repaint (e.g. suv_car_open matched to suv_car's sage): keep the id's own tags
+    entry["tags"] = base_entry.get("tags", entry["tags"])
+    if base_entry.get("variant_of"):
+        entry["variant_of"] = base_entry["variant_of"]
+else:
+    entry["tags"] = list(dict.fromkeys(base_entry.get("tags", entry["tags"]) + ["colour_variant"]))
+    entry["variant_of"] = BASE
 data["props"] = [r for r in data["props"] if r["id"] != VID] + [entry]
 C.write(cat_path, data)
 C.write(ROOT / "assets/props/vehicles" / VID / "metadata.json", entry)
