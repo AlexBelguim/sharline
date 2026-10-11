@@ -289,6 +289,14 @@ pub struct VisitorSpec {
     /// Each player sends its pose this often (Hz); the others' bodies ease toward it at this rate (per second).
     pub send_hz: f32,
     pub follow_rate: f32,
+    /// Seated, a visitor is drawn crouched (rain.glb has no sit clip yet) this far in front of the seat's point.
+    pub seated_forward_m: f32,
+    /// A visitor walks above this speed and sprints above `sprint_anim_mps` (m/s); her loops play at their own speeds.
+    pub move_anim_mps: f32,
+    pub sprint_anim_mps: f32,
+    /// The callsign tag: this high over the feet, shown within `tag_max_m` while nothing of the ship is in between.
+    pub tag_height_m: f32,
+    pub tag_max_m: f32,
 }
 
 impl HubData {

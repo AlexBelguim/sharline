@@ -638,6 +638,13 @@ impl RainModel {
     pub fn scene(&self) -> Handle<WorldAsset> {
         self.scene.clone()
     }
+
+    /// One of her clips as a node of her animation graph (with the graph), once her GLB is in: for bodies that play
+    /// one clip at a time outside a match (the ship's visitors), not the match's blend.
+    pub fn clip(&self, c: Clip) -> Option<(Handle<AnimationGraph>, AnimationNodeIndex)> {
+        let g = self.graph.as_ref()?;
+        Some((g.handle.clone(), g.nodes[c.i()]))
+    }
 }
 
 /// An unfetched Git LFS file is a short text pointer, not a GLB.

@@ -193,5 +193,19 @@
     ),
     // Friends in the host's ship during the lobby (LAYOUT.md section 4b): guest pads SPAWN_PAD_0..7 (a second wave
     // after), each player's pose sent this often and the others' bodies easing toward it.
-    visitors: (pads: 8, second_wave_s: 1.0, send_hz: 15.0, follow_rate: 12.0),
+    visitors: (
+        pads: 8,
+        second_wave_s: 1.0,
+        send_hz: 15.0,
+        follow_rate: 12.0,
+        // Seated, a visitor is drawn in her crouch (rain.glb has no sit clip yet), this far in front of the seat's
+        // point so her feet clear the cushion.
+        seated_forward_m: 0.2,
+        // She walks above move_anim_mps and sprints above sprint_anim_mps (her loops play at their own speeds).
+        move_anim_mps: 0.4,
+        sprint_anim_mps: 5.5,
+        // Each visitor's callsign tag floats this high over her feet, within tag_max_m and only with a clear line.
+        tag_height_m: 2.15,
+        tag_max_m: 30.0,
+    ),
 )
