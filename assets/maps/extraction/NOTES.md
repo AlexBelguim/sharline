@@ -70,7 +70,10 @@ step 5 rewrites it, so copy edits back first.
   indoor units under weld mesh, the raised goods-in hall, three stairs, the walkway, a parapeted roof); the covered
   loading bay with its dock and truck; the office and reception (the key cabinet); the vehicle canopy; the gate with
   its island and kiosk; the palisade with a rear gate and three breaches; cover stations in every aisle (standing
-  lines at most 61 m); 31 loot spots with their catalog containers. Six sim tests walk, mantle, crouch and sight it.
+  lines at most 61 m); 31 loot spots with their catalog containers (tables in `game/assets/data/loot.ron`); the four
+  locked units' roll-up doors are `DOOR-<unit>` kit nodes with their own collision, which the game raises for the
+  holder of the unit's key (the keys lie in the office, DESIGN_DELTAS 76). Seven sim tests walk, mantle, crouch,
+  sight it and open the locked units.
 - **POI greyboxes:** farm, Forester's Hut, substation,
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
@@ -190,16 +193,18 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 640 meshes merged per 128 m chunk and material, 467.7k triangles (the treatment plant and the weir
-  deck about 210k of them, the self-storage site 161k, the container park 27k). The plant's 269, the park's 170 and the
-  storage site's 450 catalog props add about 355k, 150k and 667k triangles at LOD0 if all were in view (the storage
-  site's 23 vehicles are 295k of that, and most of its dressing stands inside units).
+- Static kit: 656 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
+  467.7k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the container
+  park 27k). The plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k
+  triangles at LOD0 if all were in view (the storage site's 23 vehicles are 291k of that, and most of its dressing
+  stands inside units).
 - Trees: 11,189 plants (149 of them cover trees) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
   impostor) but 64 (mesh, material) pairs, so Bevy draws them as about 64 instanced batches (plus shadows). Tree
   triangles drawn: about 0.65M from the map centre, about 1.96M in the North Woods (all directions; LOD0 to 45 m,
   LOD1 to 150 m, a third of it in view; it was 0.44M and 1.32M with the old LOD1 and 40/140 m).
-- Collision: the height field (1.97M samples, 3.9 MB), 4,966 kit volumes, the Showhome v3 volumes, a trunk and a
-  canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
+- Collision: the height field (1.97M samples, 3.9 MB), 4,974 kit volumes (4 of them the locked storage doors, which
+  move), the Showhome v3 volumes, a trunk and a canopy for 5,240 plants (about 16k brushes) behind the grid broad
+  phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
   background tasks.
 

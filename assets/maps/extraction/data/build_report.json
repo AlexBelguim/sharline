@@ -8,7 +8,7 @@
  "storage_gate_z": 3.976,
  "storage": {
   "yard_z": 3.498,
-  "props": 450,
+  "props": 457,
   "spots": 31,
   "kit_triangles": 161196,
   "collision_volumes": 1076,
@@ -59,7 +59,7 @@
  "storage_loot": {
   "spots": 31,
   "containers": 31,
-  "dressing": 419
+  "dressing": 426
  },
  "spawns": 24,
  "extracts": 6,

@@ -338,12 +338,16 @@ What changed from the plan, and why:
   72 m line from the gate to the truck is gone.
 - **Chest-height lines (exact, from the deployed collision and props, bands 0.75 m wide):** west lane 56 m, A1
   44 m, A2 50 m, A3 61 m, A4 54 m, A5 53 m, east lane 57 m. The plan had 44-72 m.
-- **The ajar doors** are kit doors (open 0.5 m at the foot, collision above that), because the catalog's
-  `roller_door_ajar` renders off-white next to the teal curtains.
+- **The ajar doors** are kit doors (open 0.5 m at the foot, collision above that). The catalog's `roller_door_ajar`
+  rendered off-white at first. The teal version that came later is a whole unit with its own frame and back box, so
+  it does not fit the rows' piers, and the kit doors stay. The ladders stay kit-built as well (caged, with grab hoops
+  over the fascia).
 - **Pallet stacks and condenser stacks** are kit geometry (two boxes per pallet, one collision box per stack)
   instead of catalog props: hundreds of pallet instances would have cost more than their look is worth.
-- **New props** (camper van, cage trolley, pallet truck) are still stand-ins: panel vans, the hazmat cage and kit
-  pallets. The props agent has not been asked yet.
+- **New props** from the props agent (answer 8):
+  - the camper van, in RV bay 1 and the SE corner (box trucks stood in);
+  - cage trolleys at the move-out, by the moving kits for sale and in the goods-in hall;
+  - pallet trucks in the hall, on the dock and by the yard's pallet stack.
 - **The layout's hay stack** at (1209, 855.6) stood inside the yard; `build_map_data.py` now skips hay stacks on
   the site.
 - **The sim test** is six tests in `game/crates/vetf_sim/src/maps/extraction/storage_tests.rs`:
@@ -356,17 +360,26 @@ What changed from the plan, and why:
   - `storage_aisles_have_lanes_and_broken_lines` (a walking route down every aisle, no line over 80 m);
   - `storage_has_no_nest` (nothing walkable above the block roof that a jet and a mantle reach).
 
-Locked L4 units are built shut with their loot spots marked `locked: true` (DIRECTION_LOG answers 2-4). The loot
-is 31 spots, each in a container: 4 L4, 9 L3, 11 L2 and 7 L1, as planned. The tables are named
-(`storage_household`, `storage_common`, `storage_locked`, `storage_valuable`, `storage_weapons`,
-`storage_electronics`, `storage_medical`, `storage_keys`, `storage_safe`); like the plant's, the loot system defines
-their contents later.
+**The locked L4 units open with their keys** (game/DESIGN_DELTAS.md section 76, answers 2-4).
+- Each unit's roll-up door is a kit node of its own with its own collision, and the game raises it.
+- F moves it only for a player holding its key.
+- The office's key cabinet holds three of the keys every raid, and the floor safe holds the fourth.
+- Their loot spots stay marked `locked: true`.
+
+The loot is 31 spots, each in a container: 4 L4, 9 L3, 11 L2 and 7 L1, as planned. Its tables are defined in
+`game/assets/data/loot.ron`:
+- `storage_common`, `storage_household`, `storage_valuable`, `storage_electronics`, `storage_medical`,
+  `storage_weapons`, `storage_keys`, `storage_safe` and `storage_locked`;
+- each with items from the game's own lists and the lowest tier each turns up at.
+
+Interior light: `interiors.ron` has the block's ground floor, goods-in hall and upper floor, and the office (answer
+9). No one has walked them yet, so the numbers are a first guess.
 
 | Item | Plan | Built |
 |---|---|---|
 | Architecture, LOD0 | 130k triangles | 161k (the curtains' ridges, the roof decking and the block's interiors) |
-| Collision | 1,400 or fewer volumes | 1,068 |
-| Props | about 300 instances, about 330k triangles at LOD0 | 450 instances (31 loot containers, 419 dressing), 667k at LOD0 if all were in view; the 23 vehicles are 295k of it, the 143 box stacks in the units 68k |
+| Collision | 1,400 or fewer volumes | 1,076 (4 of them the locked doors, which move) |
+| Props | about 300 instances, about 330k triangles at LOD0 | 457 instances (31 loot containers, 426 dressing), 684k at LOD0 if all were in view; the 23 vehicles are 291k of it, the 143 box stacks in the units 68k |
 | Textures | one new 2k atlas | the curtain atlas, the beige and teal render, teal sheet metal and the fence mesh (2k each, with normal maps) |
 
 The props are over the plan. Most of them stand inside units, behind the rows. If `VETF_PERF=1` shows the site too
@@ -376,10 +389,10 @@ Renders: `../../renders/extraction_storage_*.jpg` (air, gate, aisle, aisle_mid, 
 corridor, walkway, garage, hall, moveout). `blender_build.py --render storage_air ...` makes them.
 
 Still to do:
-- an `interiors.ron` entry for the block and the office after a walk-through (answer 9);
-- the roll-up door mover and key items, so that the locked units open (answers 2-3);
-- the camper van, cage trolley and pallet truck from the props agent (answer 8);
-- the map's minimap image predates the site (`make_minimaps -- extraction` redraws it).
+- a walk-through to tune the interior light;
+- an inventory, so the containers' guns, halos and rounds can be carried (today only the keys spawn);
+- a crowbar for the locked units (answer 3's loud way in);
+- pallet racking, a boat on a trailer and a CCTV pole (answer 8's rest; kit parts stand in).
 
 ## Open questions for the user (each with a recommendation)
 

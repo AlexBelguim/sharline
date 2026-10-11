@@ -1498,6 +1498,10 @@ def furnish(rng):
             prop("pendant_cage", x, y, RF - 0.3 - 0.5, front=(0, -1))
     for k, (x, y) in enumerate(((1196.0, 812.0), (1198.6, 808.4), (1192.8, 811.2))):
         prop(["pallet_empty", "box_stack", "cable_drum"][k], x, y, HALL, yaw=[rng.uniform(0, 360), 12.0, 90.0][k])
+    prop("pallet_truck", 1200.9, 811.6, HALL, yaw=78.0)            # left by the racking, its handle up
+    prop("cage_trolley", 1191.7, 813.4, HALL, yaw=-12.0)           # at the foot of the stair, half loaded
+    prop("box_medium", 1191.75, 813.4, HALL + 0.12, yaw=-8.0)
+    prop("pallet_truck", 1197.4, 803.7, HALL, yaw=-95.0)           # on the dock, by the open door
     c = prop("garage_cabinet", 1203.25, 809.6, HALL, front=(-1, 0), lootable=True, cid="storage_garage_cabinet_hall")
     spot("storage_loot_hall", c, "L2", note="goods-in hall: the maintenance cabinet")
     c = prop("gang_box", 1199.8, 804.5, HALL, front=(0, -1), lootable=True, cid="storage_gang_box_dock")
@@ -1613,6 +1617,8 @@ def cover_piece(c, rng):
     w = what.lower()
     if any(k in w for k in ("kiosk", "external stair", "sofa, mattress", "rammed", "backed up to the dock")):
         return None                       # kit-built, the move-out spill (theme_spills), placed by breaches / the bay
+    if "camper" in w:                     # the layout's camper (RV bay 1, the SE corner): the catalog camper van
+        return centred("camper_van", x, y, Y, long_yaw - 90.0 + flip)
     if "moving truck" in w or "box truck" in w:
         return centred("moving_truck", x, y, Y, long_yaw - 90.0 + flip)
     for key, ids in VEHICLES.items():
@@ -1715,6 +1721,9 @@ def theme_spills(rng):
     for k, (ds, dt) in enumerate(((0.2, -2.6), (-1.2, -2.4), (1.2, -2.2))):
         uput(F, s + ds, dt, ["box_large", "box_medium_open", "suitcase"][k], Y, spin=rng.uniform(0, 360))
     uput(F, s + 1.4, -1.9, "floor_lamp", Y, spin=0.0, tilt=(0.0, 70.0))
+    uput(F, s - 1.6, -0.7, "cage_trolley", Y, spin=12.0)                    # the move-out's cage trolley
+    prop("cage_trolley", 1150.3, 775.6, Y, yaw=20.0)                         # by the moving kits for sale
+    prop("pallet_truck", 1093.7, 777.4, Y, yaw=8.0)                          # by the yard's pallet stack
     st, F, s = ROW_FOUND["R5W03"]
     uput(F, s + 0.4, -0.8, "bin_bag_heap", Y, spin=30)
 
