@@ -28,8 +28,8 @@ DITCHES = {
 HEDGES = {
     "F2_BANK": [(1030.0, 460.0), (1056.0, 496.0)],
     "F3_BANK": [(452.0, 50.0), (452.0, 110.0)],
-    # M1 stops at the Showhome flat zone (x 532): the cul-de-sac redesign (DIRECTION_LOG 25) owns the rest
-    "M1": [(536.0, 604.0), (557.0, 598.0), (588.0, 578.0)],
+    # M1 runs along the estate link's east verge (V2, DIRECTION_LOG 26) on the old front street's line
+    "M1": [(504.0, 618.0), (517.0, 612.0), (557.0, 598.0), (588.0, 578.0)],
     "M5": [(836.0, 798.0), (858.0, 772.0), (878.0, 744.0)],
     "M7": [(926.0, 172.0), (950.0, 150.0), (976.0, 128.0)],
 }
@@ -88,10 +88,20 @@ def cleared(x, y, margin=0.0):
     return any(x0 - margin <= x <= x1 + margin and y0 - margin <= y <= y1 + margin for x0, y0, x1, y1 in CLEAR.values())
 
 
+# The Showhome estate's footpaths (V2: the layout has them as field paths, FP_ESTATE_*): paved, 2.5 m.
+ESTATE_PATHS = dict(width=2.5, surface="paving", verge=0.6)
+# The street trees along the West Gate footpath (V2), and the X2 mixer truck at the street's west end.
+ESTATE_TREES = [(258.0, y) for y in (530.0, 545.0, 560.0, 575.0, 590.0, 605.0, 620.0, 635.0, 650.0)]
+
+
 def extend(L):
-    """Adds the fill's ditches, hedge-banks and yards to the loaded layout `L` (once; idempotent)."""
+    """Adds the fill's ditches, hedge-banks and yards to the loaded layout `L` and paves the estate's footpaths
+    (once; idempotent)."""
     if L.get("_fill_extended"):
         return L
+    for r in L["roads"]:
+        if r["id"].startswith("FP_ESTATE"):
+            r.update(ESTATE_PATHS)
     L["ditches"] = list(L["ditches"]) + [_resample(P) for P in DITCHES.values()]
     L["hedgerows"] = list(L["hedgerows"]) + hedge_segments()
     # the yards replace the pads of the structures the fill rebuilds (two overlapping pads would leave a step)

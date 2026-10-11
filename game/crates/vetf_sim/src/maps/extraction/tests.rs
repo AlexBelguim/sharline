@@ -154,7 +154,8 @@ fn spawn_and_extract_markers_match_the_layout() {
     }
     let ids: Vec<&str> = m.placements.extracts.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(ids, ["X1", "X2", "X3", "X4", "X5", "X6"]);
-    let layout = [(8.0, 1005.0), (264.0, 628.0), (732.0, 22.0), (1290.0, 185.0), (825.5, 1078.8), (125.0, 10.0)];
+    // (X2 waits at the Showhome street's west end since the estate's V2 layout, DIRECTION_LOG 26)
+    let layout = [(8.0, 1005.0), (286.0, 677.0), (732.0, 22.0), (1290.0, 185.0), (825.5, 1078.8), (125.0, 10.0)];
     for (e, (x, y)) in m.placements.extracts.iter().zip(layout) {
         let d = ((e.position[0] - x).powi(2) + (e.position[1] - y).powi(2)).sqrt();
         // X3's layout point is in the river; its marker stands at the end of the sluice-house jetty instead
@@ -500,6 +501,12 @@ fn the_fill_plays_as_planned() {
             .count();
         assert!(blocked >= 6, "the hedge-bank from {a} to {c}: {blocked} of 9 crossings blocked");
     }
+
+    // the Showhome estate's V2 layout: X2's mixer truck waits beside the public street's west end, its extract on it
+    let gt = ground(283.0, 684.6);
+    assert!(w.trace_box(b(283.0, 690.0, gt + 1.0), b(283.0, 679.0, gt + 1.0), small).hit(), "X2's mixer truck");
+    let x2 = &m.placements.extracts[1];
+    assert!((x2.position[0] - 286.0).abs() < 1.0 && (x2.position[1] - 677.0).abs() < 1.0, "X2 at the truck");
 
     // loot: L1-L2 only, every spot in a container the placements carry
     let sh = m.showhome.as_ref().unwrap();

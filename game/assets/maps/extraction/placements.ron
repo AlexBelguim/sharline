@@ -33,7 +33,7 @@
     ],
     extracts: [
         (id: "X1", name: "Logging Track", position: (8.00, 1005.00, 5.45), radius_m: 10.0, kind: "always", parameters: (condition: "always open (E spawns: logging track into the West Woods at the west edge)"), mode: "extraction"),
-        (id: "X2", name: "Cement Truck", position: (264.00, 628.00, 0.00), radius_m: 10.0, kind: "timed", parameters: (opens_at_seconds: 1200.0, condition: "opens at 20:00, one squad (ALL spawns: the mixer truck at the West Gate leaves 60 s after the first squad boards (engine noise))"), mode: "extraction"),
+        (id: "X2", name: "Cement Truck", position: (286.00, 677.00, 0.00), radius_m: 10.0, kind: "timed", parameters: (opens_at_seconds: 1200.0, condition: "opens at 20:00, one squad (ALL spawns: the mixer truck at the street's west end, by the worksite's west fence, leaves 60 s after the first squad boards (engine noise))"), mode: "extraction"),
         (id: "X3", name: "Sluice Boat", position: (740.81, 22.00, -2.81), radius_m: 10.0, kind: "paid", parameters: (fee: 0, condition: "pay, boat comes in 40 s (ALL spawns: call post on the sluice-house jetty (east bank); price: open question 6)"), mode: "extraction"),
         (id: "X4", name: "Substation Gate", position: (1290.00, 185.00, 3.30), radius_m: 10.0, kind: "conditional", parameters: (condition: "throw the kiosk breaker (W spawns: the gate opens 60 s after the breaker is thrown, and an alarm sounds)"), mode: "extraction"),
         (id: "X5", name: "Hard Shoulder", position: (825.48, 1078.79, -4.67), radius_m: 10.0, kind: "always", parameters: (condition: "always open (W spawns: hard shoulder in the highway cutting at the north edge, under the Overpass)"), mode: "extraction"),
@@ -1089,6 +1089,7 @@
         (id: "fill_rubble_cluster_d00", prop_id: "rubble_cluster", position: (148.00, 42.60, 1.60), yaw_deg: 70.0, lootable: false, locked: false, mode: "extraction"),
         (id: "fill_hay_bale_stack_d06", prop_id: "hay_bale_stack", position: (1163.00, 279.00, 5.54), yaw_deg: 4.0, lootable: false, locked: false, mode: "extraction"),
         (id: "fill_hay_bale_stack_d07", prop_id: "hay_bale_stack", position: (1169.00, 279.80, 5.40), yaw_deg: -6.0, lootable: false, locked: false, mode: "extraction"),
+        (id: "fill_x2_mixer_truck", prop_id: "mixer_truck", position: (283.00, 684.60, 0.00), yaw_deg: 90.0, lootable: false, locked: false, mode: "extraction"),
     ],
     // Its loot spots; a spot without a container waits for a prop not in the catalog yet (PLAN.md).
     loot_spots: [
