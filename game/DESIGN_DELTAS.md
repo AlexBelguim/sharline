@@ -1544,3 +1544,46 @@ a local profile; match history per player. Code: `src/social/`. Protocol 26.
   stranger refused, invite, a friends-only join through the gate), `iroh_transport`
   (`a_gated_host_only_admits_listed_keys`), `invite` (`a_friends_only_host_shows_no_invite`) and `vetf_net`
   (`profile_keys_roundtrip`).
+
+## 62. Smoke is a low, fluffy dome on the ground; fire follows the ground (2026-10-11)
+- **The user (playtest of section 47):** "smokes don't look fluffy still, and they should be down on the ground,
+  not an orb floating above it". Their screenshot showed a mint blob with its bottom about 1.5 m over the grass,
+  made of big flat discs with hard round edges, stacked like coins.
+- **Why it floated:** the ground lookup was not the problem. A smoke's ground point comes from the same traces that
+  clip the height-field terrain. A new test throws 40 smokes and molotovs over rolling terrain, and every cloud's
+  base lands within 0.2 m of the terrain under the canister. The cloud was an orb: an ellipsoid that touched the
+  ground at one point, with few puffs low down. Grass and the soft depth fade hid its thin bottom, and its puffs
+  were painted discs with dark rims.
+- **The shape (supersedes section 47's ellipsoid):** the cloud is half an ellipsoid standing on its ground point.
+  It is `radius_m` 7.5 m across at the ground and `height_m` 3.5 m tall (it was 4.5 by 4.4 m). It creeps out along
+  the ground over `grow_s` (2 s), rises more slowly over `rise_s` (4 s), so a young cloud is a low blanket, then
+  holds and thins as before. It reaches `skirt_m` (1.5 m) below its base for lower ground around it. The
+  simulation's sight blocker (`Smoke::clip`: bots, markers, bullet tunnels) and dousing use the same dome, so what
+  hides you is still what you see.
+- **On the ground:** each puff rests on the ground under its own place, found by a ray down per puff when the cloud
+  appears (brushes and terrain alike, kept within the skirt below and a quarter of the height above). Puffs fade out
+  over the last `ground_fade_m` (0.4 m) above that ground, so no hard line shows where the cloud meets it, with or
+  without a depth prepass. The molotov's flames, embers and burning ground follow the ground under each card the
+  same way (within 0.6 m), so a fire on a slope lies on it.
+- **Fluffy:** the shader draws each puff procedurally, with no painted disc. It has a soft round falloff, its edge
+  broken by 3-octave value noise that turns slowly (`spin`) and drifts. It is lit as a ball: its sun side is
+  lighter, and its far side (`self_shadow`), underside (`under_shade`) and rim (`rim_dark` 0.8, softer than
+  before) are darker. The cloud is lit too: light wraps over the dome, light shows through toward the sun, and
+  level shadow is baked per puff. The puffs sit on a Halton sequence: evenly spread, with no clumps or holes. Most
+  of them are low (`base_bias`), so the cloud is thickest at its base. They get smaller and thinner toward the top
+  and rim (`top_thin`, `rim_thin`), which makes a ragged, lumpy silhouette. Each puff breathes a little and circles
+  its place. Team and neutral tints go 45 % toward smoke grey-white (`desaturate`).
+- **Cost:** 150, 190, 230 or 270 puffs (LOW to ULTRA), 1.2 to 2.1 m, smaller up top and at the rim. Their total area
+  stays under the old 104 puffs of 3.6 m (the data test bounds it at about 1,000 m² against 1,350). Each fragment
+  now runs 12 hashes plus about 60 ALU operations instead of one texture sample. That is about two to three times the
+  old per-pixel cost on a similar overdraw, which matters mostly when the screen is full of smoke. Puffs at the
+  camera still vanish. A cloud's creation casts two rays per puff, once.
+- New numbers: `throwables.ron` `smoke` (`skirt_m`, `rise_s`; `radius_m` and `height_m` re-meant) and
+  `throwable_fx.ron` `smoke` (`base_bias`, `top_thin`, `rim_thin`, `noise_scale`, `edge_noise`, `self_shadow`,
+  `under_shade`, `ground_fade_m`, `desaturate`). A 40 mm blast's smoke is a small dome too, with no ground fade
+  because it may burst in the air. Nothing changes on the wire.
+- Pinned by `vetf_sim::throwable` (`the_blocker_is_a_low_dome_on_the_ground`,
+  `smoke_and_fire_start_on_height_field_terrain`, the updated sight and douse tests) and `render::throw_fx`
+  (`puffs_fill_the_cloud`, `the_puffs_follow_the_ground_under_them`,
+  `the_cloud_sits_on_the_ground_and_matches_its_sight_blocking`, the fire-on-a-slope check, the uniform's new
+  lanes and the shader compile check).
