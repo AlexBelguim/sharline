@@ -2118,7 +2118,7 @@ mod shot_tests {
         };
         let origin = Vec3::new(0.0, 1.6, 0.0);
         let at = Vec3::new(0.0, 0.0, -8.0);
-        let pose = Pose { pos: at, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let pose = Pose::new(at, 0.0, vetf_sim::movement::Stance::Stand);
         let dir = (Vec3::new(0.0, 1.1, -8.0) - origin).normalize();
         let body = vetf_sim::hitbox::raycast(&d, &pose, origin, dir, 80.0).map(|(z, t)| (7u64, z, t));
         let round = d.penetration.round("ar7_mako", vetf_sim::data::AmmoChoice::STANDARD);
