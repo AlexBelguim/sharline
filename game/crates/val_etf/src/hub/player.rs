@@ -567,7 +567,7 @@ fn place_camera(
     }
 }
 
-/// Rain on the mirror pad while the locker's console is open (third person).
+/// Our body (our frame's, else Rain) on the mirror pad while the locker's console is open (third person).
 #[derive(Component)]
 struct MirrorRain;
 
@@ -575,7 +575,9 @@ fn mirror_rain(
     hub: Res<HubData>,
     sockets: Res<ShipSockets>,
     console: Res<ConsoleState>,
-    model: Option<Res<crate::render::rain::RainModel>>,
+    models: Option<Res<crate::render::rain::BodyModels>>,
+    game: Res<crate::config::Data>,
+    me: Query<&vetf_net::PlayerLoadout, With<lightyear::prelude::Controlled>>,
     existing: Query<Entity, With<MirrorRain>>,
     roots: Query<Entity, With<super::ship::ShipRoot>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -593,9 +595,10 @@ fn mirror_rain(
                 .looking_to(Vec3::new(pad.forward.x, 0.0, pad.forward.z).normalize_or(Vec3::Z), Vec3::Y);
             let body =
                 commands.spawn((Name::new("mirror Rain"), MirrorRain, at, Visibility::default(), ChildOf(root))).id();
-            match model.filter(|m| m.usable()) {
-                // Her scene turned to face the pad's facing (-Z of the pad, like every other body).
-                Some(m) => {
+            let worn = crate::render::rain::frame_model(&game, me.iter().next());
+            match models.as_deref().and_then(|m| m.get(worn)) {
+                // The body's scene turned to face the pad's facing (-Z of the pad, like every other body).
+                Some((_, m)) => {
                     commands.spawn((
                         WorldAssetRoot(m.scene()),
                         Transform::from_rotation(crate::weapon_models::face_ahead()),
