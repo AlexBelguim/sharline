@@ -1,6 +1,7 @@
 //! Reusable widgets of the hub mockups (the spec's "components" section). Each returns a bundle (with its
 //! children) to spawn; interaction colours come from [`Looks`](super::Looks). Geometry is in 1080p px.
 
+use super::cut::*;
 use super::icons::*;
 use super::look::*;
 use super::text::*;
@@ -62,16 +63,44 @@ pub fn panel_of(kind: PanelKind, node: Node) -> impl Bundle {
         _ => BoxShadow(vec![]),
     };
     let radius = if kind == PanelKind::Modal { 0.0 } else { 2.0 };
+    // Night hangar: the screens' own panels have cut corners (`cut.rs`); popovers, menus and modals over other UI
+    // stay rectangular with their shadows.
+    let cut = match kind {
+        PanelKind::Base => Some(Cut::colors(CutSize::L, HANGAR_PANEL, HANGAR_STROKE)),
+        PanelKind::Hi => Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE)),
+        PanelKind::Flyout => {
+            Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE).with_accent(CutAccent::Top(TEAL, 2.0)))
+        }
+        PanelKind::Result => {
+            Some(Cut::colors(CutSize::L, HANGAR_PANEL, HANGAR_STROKE).with_accent(CutAccent::Top(TEXT_HI, 2.0)))
+        }
+        PanelKind::Killer => {
+            Some(Cut::colors(CutSize::L, HANGAR_PANEL_HI, HANGAR_STROKE).with_accent(CutAccent::Left(ENEMY, 3.0)))
+        }
+        PanelKind::Popover | PanelKind::Menu | PanelKind::Modal => None,
+    };
+    let (bg, border) = if cut.is_some() { (Color::NONE, BorderColor::all(Color::NONE)) } else { (bg, border) };
     (
         Node {
             border: UiRect { left: px(left), right: px(1), top: px(top), bottom: px(1) },
-            border_radius: BorderRadius::all(px(radius)),
+            border_radius: BorderRadius::all(px(if cut.is_some() { 0.0 } else { radius })),
             ..node
         },
         BackgroundColor(bg),
         border,
         shadow,
+        CutMaybe(cut),
     )
+}
+
+/// A [`Cut`] for the panel kinds that have one (inserted when the bundle spawns: `on_add`).
+#[derive(Component, Debug, Clone, Copy)]
+#[component(on_add = cut_maybe)]
+pub struct CutMaybe(pub Option<Cut>);
+
+fn cut_maybe(mut world: bevy::ecs::world::DeferredWorld, ctx: bevy::ecs::lifecycle::HookContext) {
+    let Some(cut) = world.get::<CutMaybe>(ctx.entity).and_then(|c| c.0) else { return };
+    world.commands().entity(ctx.entity).insert(cut);
 }
 
 /// A panel kind's fill and border colours.
@@ -230,16 +259,15 @@ pub fn button_node(size: BtnSize) -> Node {
     }
 }
 
-/// A `.btn` with a label. Add a marker component to it to react to presses.
+/// A `.btn` with a label, its corners cut (Night hangar). Add a marker component to it to react to presses.
 pub fn button(fonts: &UiFonts, label: &str, kind: BtnKind, size: BtnSize) -> impl Bundle {
     let (_, _, role) = size.geometry();
     let looks = kind.looks();
     (
         Button,
         button_node(size),
-        BackgroundColor(looks.idle.bg),
-        BorderColor::all(looks.idle.border),
         looks,
+        Cut::looks(CutSize::S),
         children![(fonts.role_color(role, label, looks.idle.ink), Ink)],
     )
 }
@@ -251,9 +279,8 @@ pub fn button_with_key(fonts: &UiFonts, label: &str, key: &str, kind: BtnKind, s
     (
         Button,
         button_node(size),
-        BackgroundColor(looks.idle.bg),
-        BorderColor::all(looks.idle.border),
         looks,
+        Cut::looks(CutSize::S),
         children![(fonts.role_color(role, label, looks.idle.ink), Ink), keycap(fonts, key, KeyStyle::Ghost, 20.0)],
     )
 }
@@ -410,7 +437,7 @@ pub fn underline_tab(fonts: &UiFonts, label: &str) -> impl Bundle {
                     height: px(2),
                     ..default()
                 },
-                BackgroundColor(TEXT_HI),
+                BackgroundColor(TEAL),
                 Visibility::Hidden,
             ),
         ],
