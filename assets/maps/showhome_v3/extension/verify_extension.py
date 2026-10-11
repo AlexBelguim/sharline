@@ -12,7 +12,7 @@ V.check(all(h.get('added_gable') and not h.get('attached_garage',True) for h in 
 plots=report.get('residential_plots')
 V.check(plots==[[331,684,357,728],[357,684,383,728],[383,684,409,728]],'Three equal 26x44m roadside plots')
 V.check(all(abs(a[2]-b[0])<1e-6 for a,b in zip(plots,plots[1:])),'Neighbouring gardens share one boundary: no strip runs between them')
-V.check(all(h['party_wall']['cut_faces']>0 and len(h['party_wall']['openings'])>=3 and len(h['party_wall']['openings'])+len(h['party_wall'].get('boarded_behind_kitchen',[]))>=4 and h['party_wall']['mirrored_objects'] for h in report['homes']),'Every former party wall is finished as a facade with real openings (boarded where the fitted kitchen stands)')
+V.check(all(h['party_wall']['cut_faces']>0 and len(h['party_wall']['openings'])>=2 and len(h['party_wall']['openings'])+len(h['party_wall'].get('boarded_behind_kitchen',[]))>=4 and h['party_wall']['mirrored_objects'] for h in report['homes']),'Every former party wall is finished as a facade with real openings (boarded where the core kitchen or furniture stands)')
 qa=report.get('interior_furniture_qa',{})
 V.check(qa.get('placed',0)>=50,'Interior furniture placed after the window and door check',qa.get('placed'))
 V.check(len(report.get('trees',[]))>=13 and all(t['lumps']>=6 for t in report['trees']),'Gardens and park have real trees: limbs with clouds of runtime foliage lumps')

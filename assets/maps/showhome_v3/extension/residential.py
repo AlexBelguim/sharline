@@ -268,8 +268,19 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
         lo, hi = C.bc.world_bounds([ob])
         if min(abs(lo[0] - party_plane), abs(hi[0] - party_plane)) < 1.0:
             kitchen.append((lo, hi))
+    # The core's furnished rooms come first: a mirrored window that would open behind the kitchen run or behind
+    # any of the core's furniture standing at the party wall (taller than the sill, within 0.9 m) stays closed.
+    catalog = {r['id']: r for r in json.loads((KIT.parents[2] / 'props' / 'catalog.json').read_text(encoding='utf8'))['props']}
+    for r in furniture_rows():
+        if r['home'] != hid or r['prop_id'] not in catalog:
+            continue
+        lo, hi = footprint(catalog, r['prop_id'], r['position'], r['yaw_deg'])
+        near = min(abs(lo[0] - party_plane), abs(hi[0] - party_plane))
+        if near < .9 + WALL / 2:
+            kitchen.append((lo, hi))
     boarded = [o for o in openings
-               if any(lo[1] < o[2] - .05 and hi[1] > o[0] + .05 and lo[2] < o[3] and hi[2] > o[1] for lo, hi in kitchen)]
+               if any(lo[1] < o[2] - .05 and hi[1] > o[0] + .05 and lo[2] < o[3] and hi[2] > o[1] + .02
+                      for lo, hi in kitchen)]
     # 2. Party-side faces that the mirrored facade replaces: the flat panel backing and the plain gable prism.
     removed = 0
     for ob in visuals:
@@ -314,7 +325,7 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
                    board_mat, root, bevel=.006)
         ob['home'] = hid
         ob['part'] = 'home_' + hid
-        co = E.hull_collision('EXT_' + hid + '_PartyFill_%d' % k,
+        co = E.hull_collision('EXT_' + hid + '_PartyWall_Fill%d' % k,
                               [(x, y, z) for x in (party_lo, party_hi) for y in (o[0], o[2]) for z in (o[1], o[3])],
                               'concrete', root, walkable=False)
         co['home'] = hid

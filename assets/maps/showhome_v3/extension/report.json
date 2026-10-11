@@ -299,15 +299,6 @@
               5.6
             ],
             "plane_x": 350.0
-          },
-          {
-            "rect_yz": [
-              700.0,
-              4.0,
-              701.2,
-              5.6
-            ],
-            "plane_x": 350.0
           }
         ],
         "boarded_behind_kitchen": [
@@ -317,6 +308,15 @@
               0.8,
               700.0,
               2.4
+            ],
+            "plane_x": 350.0
+          },
+          {
+            "rect_yz": [
+              700.0,
+              4.0,
+              701.2,
+              5.6
             ],
             "plane_x": 350.0
           }
@@ -335,7 +335,7 @@
           "EXT_home_west_PartyFacade_sage_south_Cladding_clad"
         ],
         "replaced_backing_faces": 0,
-        "cut_faces": 3,
+        "cut_faces": 2,
         "gable": {
           "collision": "COL_EXT_home_west_COL_sage_south_PartyGable_Loft",
           "visual": "mirrored gable cladding",
@@ -655,15 +655,6 @@
               5.6
             ],
             "plane_x": 364.0
-          },
-          {
-            "rect_yz": [
-              700.0,
-              4.0,
-              701.2,
-              5.6
-            ],
-            "plane_x": 364.0
           }
         ],
         "boarded_behind_kitchen": [
@@ -673,6 +664,15 @@
               0.8,
               700.0,
               2.4
+            ],
+            "plane_x": 364.0
+          },
+          {
+            "rect_yz": [
+              700.0,
+              4.0,
+              701.2,
+              5.6
             ],
             "plane_x": 364.0
           }
@@ -689,7 +689,7 @@
           "EXT_home_middle_PartyFacade_clay_south_Cladding_clad"
         ],
         "replaced_backing_faces": 0,
-        "cut_faces": 3,
+        "cut_faces": 2,
         "gable": {
           "collision": "COL_EXT_home_middle_COL_clay_south_PartyGable_Loft",
           "visual": "mirrored gable cladding",
@@ -1009,15 +1009,6 @@
               5.6
             ],
             "plane_x": 402.0
-          },
-          {
-            "rect_yz": [
-              700.0,
-              4.0,
-              701.2,
-              5.6
-            ],
-            "plane_x": 402.0
           }
         ],
         "boarded_behind_kitchen": [
@@ -1027,6 +1018,15 @@
               0.8,
               700.0,
               2.4
+            ],
+            "plane_x": 402.0
+          },
+          {
+            "rect_yz": [
+              700.0,
+              4.0,
+              701.2,
+              5.6
             ],
             "plane_x": 402.0
           }
@@ -1045,7 +1045,7 @@
           "EXT_home_east_PartyFacade_sage_south_Cladding_clad"
         ],
         "replaced_backing_faces": 0,
-        "cut_faces": 3,
+        "cut_faces": 2,
         "gable": {
           "collision": "COL_EXT_home_east_COL_sage_south_PartyGable_Loft",
           "visual": "mirrored gable cladding",
@@ -5232,117 +5232,8 @@
     }
   ],
   "interior_furniture_qa": {
-    "placed": 93,
-    "rejected": [
-      {
-        "prop": "kitchen_drawer",
-        "home": "home_west",
-        "position": [
-          349.55,
-          700.03,
-          0.03
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 350.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        }
-      },
-      {
-        "prop": "bed",
-        "home": "home_west",
-        "position": [
-          348.75,
-          700.55,
-          3.2
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 350.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
-          "z1": 5.6,
-          "kind": "window"
-        }
-      },
-      {
-        "prop": "kitchen_drawer",
-        "home": "home_middle",
-        "position": [
-          364.45,
-          700.03,
-          0.03
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 364.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        }
-      },
-      {
-        "prop": "bed",
-        "home": "home_middle",
-        "position": [
-          365.25,
-          700.55,
-          3.2
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 364.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
-          "z1": 5.6,
-          "kind": "window"
-        }
-      },
-      {
-        "prop": "kitchen_drawer",
-        "home": "home_east",
-        "position": [
-          401.55,
-          700.03,
-          0.03
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 402.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        }
-      },
-      {
-        "prop": "bed",
-        "home": "home_east",
-        "position": [
-          400.75,
-          700.55,
-          3.2
-        ],
-        "opening": {
-          "axis": "x",
-          "plane": 402.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
-          "z1": 5.6,
-          "kind": "window"
-        }
-      }
-    ],
+    "placed": 162,
+    "rejected": [],
     "openings": {
       "home_west": [
         {
@@ -5393,27 +5284,9 @@
         {
           "axis": "x",
           "plane": 350.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 350.0,
           "u0": 694.0,
           "z0": 4.0,
           "u1": 696.4,
-          "z1": 5.6,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 350.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
           "z1": 5.6,
           "kind": "window"
         },
@@ -5593,27 +5466,9 @@
         {
           "axis": "x",
           "plane": 364.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 364.0,
           "u0": 694.0,
           "z0": 4.0,
           "u1": 696.4,
-          "z1": 5.6,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 364.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
           "z1": 5.6,
           "kind": "window"
         },
@@ -5865,27 +5720,9 @@
         {
           "axis": "x",
           "plane": 402.0,
-          "u0": 698.8,
-          "z0": 0.8,
-          "u1": 700.0,
-          "z1": 2.4,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 402.0,
           "u0": 694.0,
           "z0": 4.0,
           "u1": 696.4,
-          "z1": 5.6,
-          "kind": "window"
-        },
-        {
-          "axis": "x",
-          "plane": 402.0,
-          "u0": 700.0,
-          "z0": 4.0,
-          "u1": 701.2,
           "z1": 5.6,
           "kind": "window"
         },
@@ -29606,7 +29443,7 @@
       "actor_pads_clear": true
     }
   ],
-  "fixed_triangles": 331229,
+  "fixed_triangles": 327611,
   "triangles_per_part": {
     "terrain": 27572,
     "residential/edging": 3520,
@@ -29617,9 +29454,9 @@
     "far_fields": 1808,
     "foliage/tree_wood": 7310,
     "foliage": 15972,
-    "home_home_west": 47513,
-    "home_home_middle": 47738,
-    "home_home_east": 47513,
+    "home_home_west": 46307,
+    "home_home_middle": 46532,
+    "home_home_east": 46307,
     "park/slabs": 992,
     "apartment_frame": 39204,
     "apartment_detail": 2016,
@@ -29643,16 +29480,16 @@
     "terrain/decals": 182,
     "terrain/puddles": 351
   },
-  "fixed_meshes": 1458,
+  "fixed_meshes": 1452,
   "static_merge": {
-    "meshes_before": 6970,
-    "meshes_joined": 5512,
-    "meshes_after": 1458,
+    "meshes_before": 6967,
+    "meshes_joined": 5515,
+    "meshes_after": 1452,
     "cell_m": 40
   },
-  "fixed_collision_volumes": 4240,
+  "fixed_collision_volumes": 4219,
   "foliage_volumes": 363,
-  "prop_instances": 859,
+  "prop_instances": 928,
   "prop_ids": [
     "armchair",
     "backpack",
@@ -29675,10 +29512,16 @@
     "debris_pile",
     "dining_chair",
     "dining_table",
+    "dishwasher",
+    "dishwasher_slate",
     "dresser",
     "duffel_bag",
     "excavator",
+    "extractor_hood",
+    "extractor_hood_slate",
     "formwork_stack",
+    "fridge_freezer",
+    "fridge_freezer_slate",
     "gang_box",
     "garage_shelving",
     "garden_bench",
@@ -29687,7 +29530,21 @@
     "holdall",
     "hot_tub",
     "kitchen_base",
+    "kitchen_base_1door",
+    "kitchen_base_1door_slate",
+    "kitchen_base_narrow",
+    "kitchen_base_narrow_slate",
+    "kitchen_drawer",
+    "kitchen_drawer_slate",
+    "kitchen_hob",
+    "kitchen_hob_slate",
     "kitchen_island",
+    "kitchen_sink_single",
+    "kitchen_sink_single_slate",
+    "kitchen_wall_1door",
+    "kitchen_wall_1door_slate",
+    "kitchen_wall_narrow",
+    "kitchen_wall_narrow_slate",
     "laundry_basket",
     "light_tower",
     "loose_construction_pipes",
@@ -29753,7 +29610,9 @@
     "wheelbarrow_tipped",
     "wheelie_bin_lidded",
     "wheelie_bin_lidded_tipped",
-    "workbench"
+    "workbench",
+    "worktop_end",
+    "worktop_end_slate"
   ],
   "new_reusable_props": [
     {
