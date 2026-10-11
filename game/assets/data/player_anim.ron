@@ -1,0 +1,100 @@
+// How everyone else's body moves (src/render/rain.rs): Blender Studio's Rain (CC BY 4.0) with Quaternius's Universal
+// Animation Library clips (CC0) retargeted onto her (assets/characters/rain/). Visual only: nothing here changes
+// movement, hits or timing, and nothing new goes over the network (the clip comes from the replicated movement).
+// Metres, seconds, m/s, degrees.
+(
+    model: "characters/rain/rain.glb",
+    // Each loop's own speed, from the pack's root-motion copy scaled to her legs (assets/characters/rain/_work/
+    // clips.json, written by build_rain_anims.py). A loop plays at run speed / its speed, so a planted foot stays put.
+    loops: (walk_mps: 0.959, jog_mps: 5.269, sprint_mps: 8.115, crouch_mps: 0.718),
+    // Below `idle_mps` she stands; the move clips blend in up to full at `moving_mps`.
+    idle_mps: 0.15,
+    moving_mps: 0.8,
+    // Weight cross-fades (exponential, this time constant).
+    blend_s: 0.12,
+    // The backward clips take over past `back_enter_deg` from the facing, and hand back below `back_leave_deg`.
+    back_enter_deg: 105.0,
+    back_leave_deg: 75.0,
+    legs: (
+        // Moving, the legs turn to the move direction (the forward or backward cycle) by up to this much, the
+        // upper body turned back to the aim: strafing is the run cycle with the hips turned (the free pack has no
+        // strafe clips).
+        max_warp_deg: 90.0,
+        follow_per_s: 10.0,
+        // Standing, the feet stay planted while she turns: past `turn_start_deg` of twist they step around to
+        // the aim at `turn_deg_per_s`, playing the walk cycle in place at `step_weight` (`step_hz` cycles a second).
+        turn_start_deg: 70.0,
+        turn_deg_per_s: 280.0,
+        step_weight: 0.6,
+        step_hz: 1.3,
+        max_twist_deg: 110.0,
+    ),
+    aim: (
+        // The look's pitch shared over the spine, neck and head (sums to about 1).
+        pitch_spine: (0.22, 0.26, 0.26),
+        pitch_neck: 0.12,
+        pitch_head: 0.14,
+        // How far the upper body is then turned so the gun in her hands points where she looks (1: exactly), with
+        // the shares of that turn per spine bone. Not while the gun is lowered (sprint, reload).
+        lock: 0.9,
+        lock_spine: (0.4, 0.35, 0.25),
+        max_pitch_deg: 75.0,
+    ),
+    // Jump: the take-off clip from leaving the ground while rising, then the fall loop. Landing after at least
+    // `land_min_air_s` in the air plays the landing, at `land_moving_weight` when moving on.
+    jump_rate: 1.4,
+    land_min_air_s: 0.3,
+    land_moving_weight: 0.35,
+    land_rate: 1.6,
+    // Upper-body layers over whatever the legs do: weight against the base pose's 1.
+    reload_weight: 6.0,
+    hit_weight: 2.0,
+    // The gun follows her hand (not the aim) while lowered: sprinting, reloading.
+    gun_follow_s: 0.12,
+    // A dead body stays this long (the death clip, then lying still), then goes.
+    corpse_s: 3.5,
+    // Past this distance from the camera she draws her lighter mesh (with `lod_band_m` of hysteresis).
+    lod1_m: 18.0,
+    lod_band_m: 1.5,
+    // How a gun sits in her hands (src/render/rain_ik.rs finds each gun's grip, support-hand socket and stock butt
+    // from its own nodes, so new guns fit). The butt goes on her right shoulder joint plus `pocket` (the gun's axes:
+    // +X right, +Y up, +Z back). Her arms are short: when her left hand cannot reach the support grip with `reach` of
+    // its length, the gun slides back toward her, `max_slide_m` at most. A gun with no support-hand socket gets the
+    // left hand cupping the right at `pistol_support` (the gun's frame: +Z ahead, +Y up, +X its left).
+    hold: (pocket: (-0.04, -0.03, -0.02), max_slide_m: 0.2, reach: 0.97, pistol_support: (0.03, -0.07, 0.0)),
+    // Secondary motion (src/render/rain_springs.rs): each bone's tip springs toward where the animation puts it, so
+    // it lags when she accelerates or turns. `stiffness` (1/s^2) and `damping` (1/s) set the swing, `gravity` (share
+    // of g) a little sag, `max_deg` how far from the animated direction it may go. Tips stay `floor_m` above her feet;
+    // a root that jumps more than `reset_m` in a frame (a respawn) restarts them at rest.
+    springs: (
+        substep_hz: 120.0,
+        reset_m: 1.5,
+        floor_m: 0.03,
+        chains: [
+            (bones: ["hair_ponytail_02", "hair_ponytail_03", "hair_ponytail_04"], stiffness: 55.0, damping: 7.0,
+                gravity: 0.1, max_deg: 40.0),
+            (bones: ["scarf_02", "scarf_03"], stiffness: 70.0, damping: 9.0, gravity: 0.3, max_deg: 25.0),
+            (bones: ["hair_strand_01", "hair_strand_02"], stiffness: 90.0, damping: 10.0, gravity: 0.1,
+                max_deg: 20.0),
+        ],
+    ),
+    // Our own hands in first person (src/render/fp_arms.rs): her arms on the viewmodel gun. View axes (+X right,
+    // +Y up, -Z ahead), inside the viewmodel's lens squeeze like the gun. Her rig stands at `body` (unseen), each
+    // upper arm hangs from its `shoulder_*` (below the view), each elbow bends toward its shoulder plus `pole_*`.
+    // An arm reaches `reach` of its length at most; past that its shoulder comes forward (still out of view).
+    // `scale` sizes the arms. The reload takes the left hand from the support grip to the magazine (`mag_drop_m`
+    // below its socket), down to `pouch` (out of view) and back, at these shares of the reload.
+    first_person: (
+        model: "characters/rain/rain_arms.glb",
+        scale: 1.1,
+        body: (0.0, -1.75, 0.15),
+        shoulder_r: (0.2, -0.33, 0.06),
+        shoulder_l: (-0.14, -0.36, -0.02),
+        pole_r: (0.35, -0.45, 0.1),
+        pole_l: (-0.35, -0.45, 0.0),
+        reach: 0.96,
+        pouch: (-0.22, -0.6, -0.2),
+        mag_drop_m: 0.1,
+        reload: [(0.0, Hand), (0.15, Mag), (0.4, Pouch), (0.62, Mag), (0.8, Mag), (1.0, Hand)],
+    ),
+)

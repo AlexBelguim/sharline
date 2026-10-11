@@ -3,21 +3,20 @@
   "category": "furniture",
   "tags": [
     "furniture",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/furniture/workbench/workbench.glb",
   "lod1": "props/furniture/workbench/workbench_lod1.glb",
   "collision": "props/furniture/workbench/collision.json",
-  "source": "original assets/maps/showhome procedural Workbench",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Workbench block",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    0.7139999866485596,
-    4.0,
-    1.0
+    2.4000000953674316,
+    0.8899999856948853,
+    1.9500000476837158
   ],
-  "triangles": 324,
-  "collision_volumes": 1,
-  "loot_slots": [],
-  "legacy_root": "PROP_Workbench"
+  "triangles": 3336,
+  "collision_volumes": 12,
+  "loot_slots": []
 }

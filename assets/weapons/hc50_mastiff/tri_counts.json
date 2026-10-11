@@ -1,0 +1,24 @@
+{
+  "groups": {
+    "base": 4636,
+    "mag_7": 800,
+    "mag_9": 872,
+    "default_total": 5436,
+    "base_lod1": 2316
+  },
+  "objects": {
+    "MASTIFF_Slide": 1718,
+    "MASTIFF_Barrel": 572,
+    "MASTIFF_TriggerGuard": 144,
+    "MASTIFF_Grip": 634,
+    "MASTIFF_Trigger": 68,
+    "MASTIFF_Frame": 216,
+    "MASTIFF_RailSide_R": 260,
+    "MASTIFF_RailSide_L": 260,
+    "MASTIFF_Sights": 136,
+    "MASTIFF_Hammer": 220,
+    "MASTIFF_SlideStop": 44,
+    "MASTIFF_MagRelease": 44,
+    "MASTIFF_Pins": 320
+  }
+}

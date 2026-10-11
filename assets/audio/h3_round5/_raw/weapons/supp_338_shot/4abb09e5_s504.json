@@ -1,0 +1,21 @@
+{
+ "name": "weapons/supp_338_shot",
+ "seed": 504,
+ "prompt": "summary: A static close-up of a long heavy black bolt-action sniper rifle fitted with a thick black suppressor, resting on a bench at an outdoor range.\n\ndetailed_description:\n[Shot 1] A static close-up of a long heavy black bolt-action sniper rifle fitted with a thick black suppressor, resting on a bench at an outdoor range. It fires exactly one round: no flash, only a small puff of smoke, then it is still. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone: one single suppressed heavy sniper rifle shot, a deep muffled boom with a sharp supersonic crack and a short hiss, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "exec_s": 4.779,
+ "wall_s": 5.2,
+ "peak_vram_gib": 15.52,
+ "audio_s": 3.04
+}

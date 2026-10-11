@@ -1,24 +1,38 @@
 {
  "id": "moving_truck",
- "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/moving_truck_full.glb",
- "yaw_deg": 180.0,
- "fit": "x2.5",
+ "source": "truck_long_f_s11_1536x640 -> TRELLIS.2 seed 42, upsample 1536, 4096 atlas, 700k faces",
+ "yaw_deg": 0.0,
+ "fit": "y10.52",
  "target_tris": 15000,
- "scale": 6.386708325979913,
+ "offset_y": 1.258,
+ "scale": 10.523069633411522,
  "size_m": [
-  2.5,
-  6.391,
-  3.009
+  2.744,
+  10.52,
+  3.19
  ],
  "welded": 0,
- "full_tris": 698693,
+ "full_tris": 699265,
  "hidden_of_proxy": [
-  85791,
+  81081,
   119999
  ],
- "budget_tris": 14999,
+ "budget_tris": 15000,
+ "collision_roof_m": {
+  "cab": 2.489,
+  "box": 3.167
+ },
+ "collision_cab_cut_y": -2.234,
+ "collision_body_half_width": 1.299,
+ "hull_merge_m": {
+  "Vehicle_Cab": 0.04,
+  "Vehicle_Chassis": 0.04,
+  "Vehicle_Box_0": 0.18,
+  "Vehicle_Box_1": 0.04
+ },
  "collision_cuts_y": [
-  -3.018
+  -2.234,
+  2.143
  ],
  "catalog": {
   "id": "moving_truck",
@@ -30,16 +44,25 @@
   "glb": "props/vehicles/moving_truck/moving_truck.glb",
   "lod1": "props/vehicles/moving_truck/moving_truck_lod1.glb",
   "collision": "props/vehicles/moving_truck/collision.json",
-  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-10 prop audit; the procedural source stays in assets/maps/showhome/build_props.py",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 long side-view reference, scaled uniformly to the old mover's length; the procedural source stays in assets/maps/showhome/build_props.py",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-   2.4953267574310303,
-   6.3885650634765625,
-   3.0085344314575195
+   2.7438745498657227,
+   10.519390106201172,
+   3.1898326873779297
   ],
-  "triangles": 14999,
-  "collision_volumes": 3,
+  "triangles": 15000,
+  "collision_volumes": 4,
   "loot_slots": []
+ },
+ "candidates_3d_at_10.52m": {
+  "truck_e11 (seed 42)": "body 2.42 x 3.40 m, 3.15 m over the mirrors",
+  "truck_e11 (seed 7)": "body 2.66 x 3.33 m",
+  "truck_e11 (seed 1234)": "body 2.67 x 3.35 m",
+  "truck_e23": "3.75 m wide, 3.95 m tall",
+  "truck_c37": "body 2.31 x 3.00 m, conventional bonnet cab, painted grime",
+  "truck_f11 (picked)": "body 2.29 x 3.19 m, 2.74 m over the mirrors, length:height 3.30",
+  "truck_f37": "body 2.72 x 4.01 m"
  }
 }

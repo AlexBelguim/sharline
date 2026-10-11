@@ -3,21 +3,33 @@
   "category": "buildings",
   "tags": [
     "buildings",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/buildings/shed_clay/shed_clay.glb",
   "lod1": "props/buildings/shed_clay/shed_clay_lod1.glb",
   "collision": "props/buildings/shed_clay/collision.json",
-  "source": "original assets/maps/showhome procedural Shed_Clay",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural Shed_Clay block",
   "licence": "project original",
-  "openable_parts": [],
-  "size_m": [
-    4.0,
-    4.0,
-    2.5999999046325684
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_Shed",
+      "properties": {
+        "axis": "Z",
+        "ajar": 12,
+        "pose": "open",
+        "pose_unit": "degrees",
+        "min_deg": 0,
+        "max_deg": 110,
+        "closed_rotation_deg": 0
+      }
+    }
   ],
-  "triangles": 500,
-  "collision_volumes": 2,
-  "loot_slots": [],
-  "legacy_root": "PROP_Shed_Clay"
+  "size_m": [
+    3.640000104904175,
+    3.5199999809265137,
+    2.8050003051757812
+  ],
+  "triangles": 2652,
+  "collision_volumes": 21,
+  "loot_slots": []
 }

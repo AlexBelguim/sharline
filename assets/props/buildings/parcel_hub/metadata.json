@@ -3,21 +3,33 @@
   "category": "buildings",
   "tags": [
     "buildings",
-    "showhome_legacy"
+    "showhome_v3"
   ],
   "glb": "props/buildings/parcel_hub/parcel_hub.glb",
   "lod1": "props/buildings/parcel_hub/parcel_hub_lod1.glb",
   "collision": "props/buildings/parcel_hub/collision.json",
-  "source": "original assets/maps/showhome procedural ParcelHub",
+  "source": "original procedural, rebuilt 2026-10-11 (assets/props/rebuilds/build_rebuilds.py); replaces the assets/maps/showhome procedural ParcelHub block",
   "licence": "project original",
-  "openable_parts": [],
-  "size_m": [
-    4.0,
-    5.0,
-    3.0
+  "openable_parts": [
+    {
+      "name": "OPEN_DOOR_Hub",
+      "properties": {
+        "axis": "Z",
+        "ajar": -12,
+        "pose": "open",
+        "pose_unit": "degrees",
+        "min_deg": -90,
+        "max_deg": 0,
+        "closed_rotation_deg": 0
+      }
+    }
   ],
-  "triangles": 3536,
-  "collision_volumes": 2,
-  "loot_slots": [],
-  "legacy_root": "PROP_ParcelHub"
+  "size_m": [
+    5.270292282104492,
+    6.46999979019165,
+    3.5199999809265137
+  ],
+  "triangles": 5920,
+  "collision_volumes": 32,
+  "loot_slots": []
 }
