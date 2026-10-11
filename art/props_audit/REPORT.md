@@ -287,8 +287,12 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   solid field cover and add no foliage collision.
 
 - **Batch 4, street (8 props, `utilities` with the tag `street`):** fire_hydrant, bollard_steel, bollard_concrete,
-  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin (`barrel`, `containers`, lid
+  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin_lootable (`barrel`, `containers`, lid
   cracked on its back hinge).
+
+- **Batch 5, junk (6 props, new category `junk`):** bin_bag_heap, flytip_pile, skip (the builders' skip; the container
+  park's 6 m roll-off skips come in batch 10), scrap_heap and tyre_stack, plus the lootable dumpster (`barrel`, split
+  lid cracked). The bags are procedural soft bodies, not TRELLIS.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

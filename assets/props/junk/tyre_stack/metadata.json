@@ -1,0 +1,23 @@
+{
+  "id": "tyre_stack",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/junk/tyre_stack/tyre_stack.glb",
+  "lod1": "props/junk/tyre_stack/tyre_stack_lod1.glb",
+  "collision": "props/junk/tyre_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of old tyres",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0582618713378906,
+    1.2896101474761963,
+    1.0
+  ],
+  "triangles": 2976,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

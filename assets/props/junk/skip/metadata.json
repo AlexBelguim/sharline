@@ -1,0 +1,24 @@
+{
+  "id": "skip",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "worksite",
+    "extraction"
+  ],
+  "glb": "props/junk/skip/skip.glb",
+  "lod1": "props/junk/skip/skip_lod1.glb",
+  "collision": "props/junk/skip/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): builders' skip",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.7699999809265137,
+    1.9818520545959473,
+    1.3850003480911255
+  ],
+  "triangles": 1344,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

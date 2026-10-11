@@ -1,0 +1,23 @@
+{
+  "id": "flytip_pile",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/junk/flytip_pile/flytip_pile.glb",
+  "lod1": "props/junk/flytip_pile/flytip_pile_lod1.glb",
+  "collision": "props/junk/flytip_pile/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fly-tipped pile with a mattress",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.066232204437256,
+    2.1604223251342773,
+    0.8513463735580444
+  ],
+  "triangles": 1508,
+  "collision_volumes": 8,
+  "loot_slots": []
+}

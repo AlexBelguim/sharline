@@ -65,8 +65,9 @@ with haws, round toothed hazel leaves; the beech borrows the apple's ovate leave
 the hedge cards (a dark inner mass, lighter leaves on top, lit from the top left). Each variant picks its `cells`.
 The hedge sheet stays for hedges and bushes. The tree atlas's leaf quadrant (LOD1) is a copy of this sheet.
 
-**Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with buttress
-roots and a low first fork. `build_map_data.py` places 149 where fights happen (a few metres inside forest edges,
+**Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with a short
+root flare that sinks into the ground (no surface roots) and a low first fork. Every trunk starts 0.6 m below the
+ground, so it sinks into slopes instead of standing on them. `build_map_data.py` places 149 where fights happen (a few metres inside forest edges,
 about one per 40-80 m in the woods, hedgerow corners and ends, along the roads near the POIs; at least 35 m apart,
 clearing the plants within 7 m). `species.json` marks them `cover: true` for the AI and sight-line tools.
 
