@@ -236,12 +236,12 @@ Kit-bash pieces for the TRELLIS cars. The burnt car is the core agent's `burnt_c
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `car_door_loose` | a torn-off car door lying on the ground | by cars | P1 | no | - |
-| `car_bonnet_loose` | a loose bonnet propped on a brick | by cars | P1 | no | - |
-| `car_wheel_loose` | two loose wheels | by cars | P1 | no | - |
-| `car_seat_loose` | a pulled-out car seat | by cars, camps | P2 | no | - |
-| `broken_glass_scatter` | a flat scatter of car glass (decal-like, no collision) | by cars | P1 | no | - |
-| `car_on_blocks_kit` | cinder block stacks and a jack to set a wheel-less car on | parking, streets | P1 | no | - |
+| `car_door_loose` | a torn-off car door lying on the ground | by cars | P1 | no | done |
+| `car_bonnet_loose` | a loose bonnet propped on a brick | by cars | P1 | no | done |
+| `car_wheel_loose` | two loose wheels | by cars | P1 | no | done |
+| `car_seat_loose` | a pulled-out car seat | by cars, camps | P2 | no | done |
+| `broken_glass_scatter` | a flat scatter of car glass (decal-like, no collision) | by cars | P1 | no | done |
+| `car_on_blocks_kit` | cinder block stacks and a jack to set a wheel-less car on | parking, streets | P1 | no | done |
 
 ## Notes from the concept art
 

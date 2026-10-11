@@ -1499,5 +1499,41 @@
   "problems": "-",
   "action": "round 3 batch 14 (2026-10-11, build_round3.py): new (full cover): a staggered 3.9 m wall of earth-packed tyres three high with rebar spikes jutting out, weeds",
   "left": ""
+ },
+ "car_door_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a teal car door torn off and lying outer skin up, a crease, the window frame with the glass broken out (one shard left), handle, mirror stub, a bent hinge tab",
+  "left": ""
+ },
+ "car_bonnet_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a curved teal bonnet with a dent, lying on its front corners and propped on a brick at the back, hinge arms sticking up",
+  "left": ""
+ },
+ "car_wheel_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: two wheels taken off: one lying flat, one standing beside it; tyres on five-spoke alloys with lug nuts and hub caps",
+  "left": ""
+ },
+ "car_seat_loose": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: a dark bucket seat pulled out on its runner rails, bolsters, a reclined back and headrest, the cushion slit open on yellow foam",
+  "left": ""
+ },
+ "broken_glass_scatter": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new (decal-like): toughened-glass chips and a few larger shards spread over 1.4 x 1 m, with a thin walkable collision",
+  "left": ""
+ },
+ "car_on_blocks_kit": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: four two-high cinder block stacks at a car's jacking points (2.6 m wheelbase, 1.5 m track, tops at 0.4 m), a trolley jack under one side, a wheel brace and lug nuts; place a car on top",
+  "left": ""
  }
 }

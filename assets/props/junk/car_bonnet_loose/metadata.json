@@ -1,0 +1,24 @@
+{
+  "id": "car_bonnet_loose",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "car_parts",
+    "extraction"
+  ],
+  "glb": "props/junk/car_bonnet_loose/car_bonnet_loose.glb",
+  "lod1": "props/junk/car_bonnet_loose/car_bonnet_loose_lod1.glb",
+  "collision": "props/junk/car_bonnet_loose/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car bonnet",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.4500000476837158,
+    1.2158241271972656,
+    0.43162256479263306
+  ],
+  "triangles": 700,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

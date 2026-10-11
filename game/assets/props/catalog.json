@@ -13320,6 +13320,151 @@
       "triangles": 7584,
       "collision_volumes": 1,
       "loot_slots": []
+    },
+    {
+      "id": "car_door_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_door_loose/car_door_loose.glb",
+      "lod1": "props/junk/car_door_loose/car_door_loose_lod1.glb",
+      "collision": "props/junk/car_door_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car door",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2206571102142334,
+        1.202236294746399,
+        0.1763012558221817
+      ],
+      "triangles": 404,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_bonnet_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_bonnet_loose/car_bonnet_loose.glb",
+      "lod1": "props/junk/car_bonnet_loose/car_bonnet_loose_lod1.glb",
+      "collision": "props/junk/car_bonnet_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car bonnet",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.4500000476837158,
+        1.2158241271972656,
+        0.43162256479263306
+      ],
+      "triangles": 700,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_wheel_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_wheel_loose/car_wheel_loose.glb",
+      "lod1": "props/junk/car_wheel_loose/car_wheel_loose_lod1.glb",
+      "collision": "props/junk/car_wheel_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): two loose car wheels",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.1112737655639648,
+        0.8140400052070618,
+        0.6600000262260437
+      ],
+      "triangles": 1768,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "car_seat_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_seat_loose/car_seat_loose.glb",
+      "lod1": "props/junk/car_seat_loose/car_seat_loose_lod1.glb",
+      "collision": "props/junk/car_seat_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car seat",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7311102151870728,
+        1.1080474853515625,
+        0.8719774484634399
+      ],
+      "triangles": 464,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "broken_glass_scatter",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "decal",
+        "extraction"
+      ],
+      "glb": "props/junk/broken_glass_scatter/broken_glass_scatter.glb",
+      "lod1": "props/junk/broken_glass_scatter/broken_glass_scatter_lod1.glb",
+      "collision": "props/junk/broken_glass_scatter/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): broken glass scatter",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.3596055507659912,
+        0.9424673318862915,
+        0.007600000128149986
+      ],
+      "triangles": 828,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_on_blocks_kit",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_on_blocks_kit/car_on_blocks_kit.glb",
+      "lod1": "props/junk/car_on_blocks_kit/car_on_blocks_kit_lod1.glb",
+      "collision": "props/junk/car_on_blocks_kit/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): cinder blocks and a jack for a car",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0334010124206543,
+        3.0399999618530273,
+        0.612964391708374
+      ],
+      "triangles": 916,
+      "collision_volumes": 4,
+      "loot_slots": []
     }
   ]
 }
