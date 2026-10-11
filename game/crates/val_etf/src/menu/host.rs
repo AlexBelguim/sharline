@@ -64,7 +64,8 @@ fn access_enabled(_: JoinAccess) -> bool {
 
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
-const MAPS: [(&str, &str); 5] = [
+/// Every map HOST GAME offers (id, label). Each has a minimap (`minimap.rs` tests).
+pub(crate) const MAPS: [(&str, &str); 5] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),

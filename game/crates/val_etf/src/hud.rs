@@ -190,8 +190,9 @@ struct MatchSub;
 #[derive(Component)]
 struct HudRoot;
 /// The corner and edge groups' frame: the canvas less the safe-area margin.
+/// The HUD canvas inside the safe-area margin: the corner groups (and the minimap, `minimap.rs`) sit in it.
 #[derive(Component)]
-struct HudSafeArea;
+pub(crate) struct HudSafeArea;
 /// One rectangle of the crosshair (`settings::crosshair_rects`: four lines, then the dot).
 #[derive(Component)]
 struct CrosshairPart(usize);

@@ -12,6 +12,9 @@
 //! cd game && cargo run -p vetf_sim --example make_minimaps --release -- extraction range   # just these
 //! ```
 //!
+//! A new map: add it to [`MAPS`] (its pixels per metre and border) with a recipe in [`draw`] if it needs more than
+//! its brushes (a terrain, place names); a map `vetf_sim::maps::by_name` builds is drawn from its brushes as it is.
+//!
 //! The extraction map's points of interest and tracks come from its design layout
 //! (`design/maps/extraction/data/extraction_layout.json`); without it the map is drawn without them.
 
@@ -61,10 +64,17 @@ fn main() -> ExitCode {
         eprintln!("note: no design/maps/extraction/data/extraction_layout.json: no extraction place names or tracks");
     }
     let mut failed = false;
-    for (id, ppm, border) in MAPS {
-        if !only.is_empty() && !only.iter().any(|o| o == id) {
-            continue;
-        }
+    // Every map above, or the ones named; a name not above is drawn like a brush map (4 px/m, a 10 m border).
+    let mut jobs: Vec<(String, f32, f32)> = MAPS
+        .iter()
+        .filter(|(id, ..)| only.is_empty() || only.iter().any(|o| o == id))
+        .map(|&(id, ppm, border)| (id.to_string(), ppm, border))
+        .collect();
+    for o in only.iter().filter(|o| *o != "icons" && !MAPS.iter().any(|(id, ..)| id == o)) {
+        jobs.push((o.clone(), 4.0, 10.0));
+    }
+    for (id, ppm, border) in jobs {
+        let id = id.as_str();
         let t = Instant::now();
         match draw(id, ppm, border, &assets, &data.style, layout.as_ref()) {
             Ok(g) => match write(&assets, &g) {
@@ -147,7 +157,12 @@ fn draw(
             let scene = source::extraction_scene(&map, layout_tracks(layout), layout_pois(layout, [0.0, 0.0]));
             source::generate(id, &scene, style, around(scene.playable, border), ppm, MAX_PX, GENERATOR)
         }
-        _ => return Err(format!("no recipe for map {id}")),
+        // any other map the simulation builds by name: its brushes, everything it draws
+        _ => {
+            let level = maps::by_name(id).ok_or_else(|| format!("no map {id} (vetf_sim::maps::by_name)"))?;
+            let scene = source::level_scene(&level, None, vec![]);
+            source::generate(id, &scene, style, around(scene.playable, border), ppm, MAX_PX, GENERATOR)
+        }
     })
 }
 

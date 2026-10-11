@@ -30,6 +30,7 @@ mod loadout;
 mod lobby;
 mod map_materials;
 mod menu;
+mod minimap;
 mod net;
 mod perf_probe;
 mod radial;
@@ -172,6 +173,8 @@ fn main() -> AppExit {
         sound::SoundPlugin,
         impacts::ImpactsPlugin,
     ));
+    // The minimap (top left of the HUD) and the full map on the Map key.
+    app.add_plugins(minimap::MinimapPlugin);
     // Friends, the player profile and match history (COMMS, F7).
     app.add_plugins(social::SocialPlugin);
     app.add_systems(Update, place_window);

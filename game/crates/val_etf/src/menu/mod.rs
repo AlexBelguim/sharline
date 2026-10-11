@@ -12,6 +12,8 @@
 pub(crate) mod copy;
 mod field;
 mod host;
+#[cfg(test)]
+pub(crate) use host::MAPS;
 mod join;
 
 use crate::AppState;
