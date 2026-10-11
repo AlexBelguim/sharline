@@ -1,0 +1,25 @@
+{
+  "id": "palisade_fence_panel",
+  "category": "fences",
+  "tags": [
+    "fences",
+    "showhome_v3",
+    "treatment_plant",
+    "self_storage",
+    "extraction"
+  ],
+  "glb": "props/fences/palisade_fence_panel/palisade_fence_panel.glb",
+  "lod1": "props/fences/palisade_fence_panel/palisade_fence_panel_lod1.glb",
+  "collision": "props/fences/palisade_fence_panel/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 2.4 m steel palisade bay",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.950000047683716,
+    0.4000000059604645,
+    2.450000047683716
+  ],
+  "triangles": 896,
+  "collision_volumes": 2,
+  "loot_slots": []
+}
