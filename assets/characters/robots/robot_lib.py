@@ -1136,6 +1136,32 @@ def shoot(path, direction, center, height, res=(900, 1200), lens=60, samples=48,
 BG_SRGB = (0.83, 0.835, 0.85)
 
 
+def shoot_at(path, eye, target, res=(1600, 900), fov_deg=68.0, samples=48):
+    """Renders from `eye` looking at `target` with a vertical field of view of `fov_deg` (the game's view)."""
+    scene = bpy.context.scene
+    scene.render.resolution_x, scene.render.resolution_y = res
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.cycles.samples = samples
+    cam = camera()
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.angle_y = math.radians(fov_deg)
+    cam.location = Vector(eye)
+    cam.rotation_euler = (Vector(target) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    cam.data.sensor_fit = "AUTO"
+    px = load_pixels(path)
+    a = px[..., 3:4]
+    px[..., :3] = px[..., :3] * a + np.array(BG_SRGB, dtype=np.float32) * (1.0 - a)
+    px[..., 3] = 1.0
+    save_png(px, path)
+    log("rendered", Path(path).name)
+    return path
+
+
 def save_png(px, path):
     h, w = px.shape[:2]
     img = bpy.data.images.new("_png", w, h, alpha=True)

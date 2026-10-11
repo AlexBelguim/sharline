@@ -239,5 +239,24 @@ if "poses" in views:
             shots.append(R.shoot(tmp / f"{FID}_pose_{label}_{side}.png", d, c, 1.9, res=res(600, 700), lens=50,
                                  samples=max(16, smp // 2)))
     done.append(R.sheet(shots, out / f"{FID}_poses.jpg", cols=4))
+if "arms" in views:
+    # The first-person arms (their own mesh and maps) in the rifle-ready hold, seen from the eye like the game's
+    # view (68 degrees tall), and the right hand on the grip from the side.
+    R.pose_clip(rig, "Idle", 0.0)
+    hold_gun(True)
+    lod0.hide_render = True
+    arms.hide_render = False
+    pb = rig.pose.bones["head"]
+    eye = rig.matrix_world @ (pb.head + (pb.tail - pb.head) * 0.7) + Vector((0.0, -0.08, 0.0))
+    hand_l = bpy.data.objects[f"{P}_SOCKET_HandL"].matrix_world.translation
+    grip = hand_r.matrix_world.translation
+    mid = (grip + hand_l) * 0.5
+    fp = R.shoot_at(tmp / f"{FID}_arms_fp.png", eye, mid + Vector((0.0, 0.0, -0.05)), res=res(1600, 900),
+                    samples=max(16, smp // 2))
+    side = R.shoot_at(tmp / f"{FID}_arms_side.png", grip + Vector((-0.42, -0.22, 0.12)), grip, res=res(1600, 900),
+                      fov_deg=40.0, samples=max(16, smp // 2))
+    done.append(R.sheet([fp, side], out / f"{FID}_arms.jpg", cols=2))
+    lod0.hide_render = False
+    arms.hide_render = True
 R.rest_pose(rig)
 R.log("renders:", [str(p) for p in done])
