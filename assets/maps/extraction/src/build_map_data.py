@@ -1497,7 +1497,6 @@ def manifest(v3_files):
         raid_players=L.get("raid_players", 16),
         kill_z=round(float(np.nanmin(T.H)) - 25.0, 1),
         sun=dict(azimuth_deg=188, elevation_deg=48, linear_rgb=[1.0, 0.86, 0.7], illuminance=9500.0),
-        fog=dict(start_m=180.0, end_m=1600.0, srgb=[0.70, 0.78, 0.86]),
         camera_far_m=2600.0,
         shadow_reach_m=260.0,
     )

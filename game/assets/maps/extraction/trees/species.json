@@ -3,7 +3,6 @@
  "lod": {
   "lod0_end_m": 40.0,
   "lod1_end_m": 140.0,
-  "fade_m": 8.0,
   "shrub_lod0_end_m": 30.0,
   "shrub_lod1_end_m": 90.0
  },

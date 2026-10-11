@@ -1,7 +1,7 @@
 //! The extraction map's trees and shrubs, from the reusable tree kit (`trees/tree_kit.glb`, built by
 //! `assets/maps/extraction/src/build_tree_kit.py`).
 //!
-//! Every variant has four meshes: LOD0 bark (trunk, limbs, clump cores), LOD0 leaves (leaf cards built the way the
+//! Every variant has four meshes: LOD0 bark (trunk and limbs), LOD0 leaves (leaf cards built the way the
 //! foliage system builds a hedge's shell, UV'd into its hedge-card sheet), LOD1 (fewer, bigger cards, one atlas) and
 //! IMP (three crossed impostor quads). Near trees draw their leaves with the foliage system's own hedge material, so
 //! they share the hedges' atlas, light wrap, translucency and wind. Each plant spawns one entity per mesh it can ever
@@ -12,6 +12,7 @@
 use super::{CurrentExtraction, MipJobs};
 use crate::AppState;
 use crate::foliage::FoliageMaterial;
+use crate::view_distance::{Fade, ViewDistanceData};
 use bevy::camera::visibility::VisibilityRange;
 use bevy::gltf::{Gltf, GltfMesh};
 use bevy::light::NotShadowCaster;
@@ -50,20 +51,19 @@ fn outside(rect: [f32; 4], x: f32, y: f32) -> f32 {
     (dx * dx + dy * dy).sqrt()
 }
 
-/// The visibility ranges of a plant's LOD0, LOD1 and impostor: LOD switches at `e0` and `e1` metres. LOD0 to LOD1
-/// is abrupt (the foliage material's leaves do not dither); LOD1 to the impostor crossfades over `fade` either side.
-pub(crate) fn ranges(e0: f32, e1: f32, fade: f32) -> [VisibilityRange; 3] {
-    [
-        VisibilityRange { start_margin: 0.0..0.0, end_margin: e0..e0, use_aabb: false },
-        VisibilityRange { start_margin: e0..e0, end_margin: (e1 - fade)..(e1 + fade), use_aabb: false },
-        VisibilityRange { start_margin: (e1 - fade)..(e1 + fade), end_margin: 1.0e7..1.0e7, use_aabb: false },
-    ]
+/// The visibility ranges of a plant's LOD0, LOD1 and impostor: LOD switches at `e0` and `e1` metres, each a
+/// dithered crossfade (the foliage material's leaves dither too). `first` is the first LOD the plant has (a plant in
+/// the backdrop skips the near ones): it starts at 0, so through a scope (which scales every range) the plant is
+/// never missing.
+pub(crate) fn ranges(e0: f32, e1: f32, fade: &Fade, first: usize) -> [VisibilityRange; 3] {
+    let start = |lod: usize, d: f32| if lod <= first { 0.0 } else { d };
+    [fade.range(0.0, e0), fade.range(start(1, e0), e1), fade.range(start(2, e1), f32::INFINITY)]
 }
 
 type PlantBundle = (Mesh3d, MeshMaterial3d<StandardMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
 type LeafBundle = (Mesh3d, MeshMaterial3d<FoliageMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
 
-/// One variant's meshes: LOD0 bark (and cores), LOD0 leaves (none on a bare snag), LOD1, impostor.
+/// One variant's meshes: LOD0 bark, LOD0 leaves (none on a bare snag), LOD1, impostor.
 struct VariantMeshes {
     bark: Handle<Mesh>,
     leaves: Option<Handle<Mesh>>,
@@ -81,6 +81,7 @@ pub(crate) fn spawn_trees(
     foliage: Option<Res<crate::foliage::FoliageAssets>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut mips: ResMut<MipJobs>,
+    view: Res<ViewDistanceData>,
 ) {
     if kit.spawned {
         return;
@@ -117,20 +118,22 @@ pub(crate) fn spawn_trees(
         reflectance: 0.2,
         ..default()
     });
+    // The far leaves get no specular at all: with any reflectance, their up-tilted normals mirrored the sky at
+    // grazing angles and far crowns showed light-blue blotches.
     let lod1 = materials.add(StandardMaterial {
         base_color_texture: kit.atlas.clone(),
         alpha_mode: AlphaMode::Mask(0.5),
         double_sided: true,
         cull_mode: None,
-        perceptual_roughness: 0.85,
-        reflectance: 0.2,
+        perceptual_roughness: 1.0,
+        reflectance: 0.0,
         ..default()
     });
     let impostor = materials.add(StandardMaterial {
         base_color_texture: kit.impostors.clone(),
         alpha_mode: AlphaMode::Mask(0.5),
-        perceptual_roughness: 0.9,
-        reflectance: 0.1,
+        perceptual_roughness: 1.0,
+        reflectance: 0.0,
         ..default()
     });
     mips.materials.extend([bark.clone(), lod1.clone(), impostor.clone()]);
@@ -148,13 +151,20 @@ pub(crate) fn spawn_trees(
         let (e0, e1) =
             if v.shrub { (lod.shrub_lod0_end_m, lod.shrub_lod1_end_m) } else { (lod.lod0_end_m, lod.lod1_end_m) };
         let (e0, e1) = (e0 * k, e1 * k);
-        let [r0, r1, r2] = ranges(e0, e1, lod.fade_m);
+        let away = outside(bounds, p.pos[0], p.pos[1]);
+        let first = if away < e0 {
+            0
+        } else if away < e1 + view.fade.at(e1) {
+            1
+        } else {
+            2
+        };
+        let [r0, r1, r2] = ranges(e0, e1, &view.fade, first);
         let at = Transform::from_xyz(p.pos[0], p.pos[2], -p.pos[1])
             .with_rotation(Quat::from_rotation_y(p.yaw_deg.to_radians()))
             .with_scale(Vec3::splat(p.scale));
-        let away = outside(bounds, p.pos[0], p.pos[1]);
         let m = &kits[p.variant as usize];
-        if away < e0 {
+        if first == 0 {
             near.push((
                 Mesh3d(m.bark.clone()),
                 MeshMaterial3d(bark.clone()),
@@ -167,7 +177,7 @@ pub(crate) fn spawn_trees(
             }
             tris[0] += v.lod0_tris as u64;
         }
-        if away < e1 + lod.fade_m {
+        if first <= 1 {
             near.push((Mesh3d(m.lod1.clone()), MeshMaterial3d(lod1.clone()), at, r1, DespawnOnExit(AppState::InGame)));
             tris[1] += v.lod1_tris as u64;
         }
@@ -199,12 +209,16 @@ mod tests {
     /// The three ranges hand over at the same distances, so a plant is never missing or doubled outside a fade.
     #[test]
     fn lod_ranges_hand_over() {
-        let [a, b, c] = ranges(50.0, 150.0, 8.0);
+        let fade = Fade { min_m: 4.0, share: 0.07 };
+        let [a, b, c] = ranges(40.0, 140.0, &fade, 0);
         assert_eq!(a.end_margin, b.start_margin);
-        assert_eq!(a.end_margin, 50.0..50.0, "abrupt: the foliage leaves do not dither");
+        assert_eq!(a.end_margin, 36.0..44.0, "a dithered crossfade");
         assert_eq!(b.end_margin, c.start_margin);
         assert_eq!(a.start_margin, 0.0..0.0);
         assert!(c.end_margin.start > 10_000.0);
+        // a backdrop plant without LOD0 shows its LOD1 from 0 m, one without LOD1 its impostor
+        assert_eq!(ranges(40.0, 140.0, &fade, 1)[1].start_margin, 0.0..0.0);
+        assert_eq!(ranges(40.0, 140.0, &fade, 2)[2].start_margin, 0.0..0.0);
         assert_eq!(outside([0.0, 0.0, 1300.0, 1100.0], 650.0, 500.0), 0.0);
         assert!((outside([0.0, 0.0, 1300.0, 1100.0], -30.0, 1140.0) - 50.0).abs() < 1e-4);
     }

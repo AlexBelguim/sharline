@@ -44,13 +44,6 @@ pub struct Sun {
     pub illuminance: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-pub struct Fog {
-    pub start_m: f32,
-    pub end_m: f32,
-    pub srgb: [f32; 3],
-}
-
 /// `map_manifest.json`: the files the map is made of, and its look.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Manifest {
@@ -69,7 +62,6 @@ pub struct Manifest {
     pub play_bounds_design: [f32; 4],
     pub kill_z: f32,
     pub sun: Sun,
-    pub fog: Fog,
     pub camera_far_m: f32,
     pub shadow_reach_m: f32,
 }
@@ -153,7 +145,6 @@ impl TerrainHeader {
 pub struct Lods {
     pub lod0_end_m: f32,
     pub lod1_end_m: f32,
-    pub fade_m: f32,
     pub shrub_lod0_end_m: f32,
     pub shrub_lod1_end_m: f32,
 }

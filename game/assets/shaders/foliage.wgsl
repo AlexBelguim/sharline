@@ -32,6 +32,9 @@
     mesh_view_types::DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT,
     shadows::fetch_directional_shadow,
 }
+#ifdef VISIBILITY_RANGE_DITHER
+#import bevy_pbr::pbr_functions::visibility_range_dither;
+#endif
 #endif
 
 struct Foliage {
@@ -143,6 +146,10 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 #ifndef PREPASS_PIPELINE
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+#ifdef VISIBILITY_RANGE_DITHER
+    // Crossfade with the next LOD (the extraction map's trees: LOD0 leaves to LOD1), as pbr.wgsl does.
+    visibility_range_dither(in.position, in.visibility_range_dither);
+#endif
     var pbr_input = pbr_input_from_standard_material(in, is_front);
     pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
 

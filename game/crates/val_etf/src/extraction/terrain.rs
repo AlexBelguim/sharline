@@ -1,7 +1,7 @@
 //! The extraction map's terrain meshes, built at load from the height field the simulation collides with.
 //!
 //! The grid is cut into 64 m chunks. Each chunk has four LODs (1, 2, 4 and 8 m quads) shown by distance from its
-//! centre (`VisibilityRange`, crossfaded), and each LOD is split into one sub-mesh per material slot: a land-cover
+//! centre (`VisibilityRange`, crossfaded over view_distance.ron's fade bands, scaled by a scope's zoom), and each LOD is split into one sub-mesh per material slot: a land-cover
 //! family (meadow, wheat, maize, ploughed, forest floor, dirt, rock, yard) and, for the crop families, the row
 //! direction. Quads are split along their south-west to north-east diagonal, exactly as the collision does, so at
 //! LOD0 what you see is what you stand on. Vertex colours carry the land-cover class tint (several classes share one
@@ -20,8 +20,6 @@ pub const CHUNK: usize = 64;
 pub const LOD_STEP: [usize; 4] = [1, 2, 4, 8];
 /// Distance (m, from a chunk's centre) where each LOD ends; the next starts there.
 pub const LOD_END: [f32; 4] = [150.0, 330.0, 720.0, f32::INFINITY];
-/// Crossfade width at each LOD switch (m).
-pub const LOD_FADE: f32 = 10.0;
 /// The terrain under the Showhome v3 kit is drawn this much lower than its collision (which sits at the kit's own
 /// ground level), so the kit's greybox ground never z-fights with it.
 const UNDER_KIT_DROP: f32 = 0.03;

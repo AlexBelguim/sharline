@@ -1,0 +1,19 @@
+// View distance: LOD crossfades, LOD that follows a scope's zoom, and per-map distance fog
+// (val_etf/src/view_distance.rs). Lengths are metres, colours sRGB.
+(
+    // Every LOD switch (`VisibilityRange`) crossfades with a dither over a band either side of it: this many
+    // metres, or this share of the switch distance if that is more (a switch at 140 m fades over 140 +- 9.8 m).
+    fade: (min_m: 4.0, share: 0.07),
+    // LOD follows screen size, not distance: aimed through an optic every range is multiplied by the zoom
+    // (tan(hip FOV / 2) / tan(FOV / 2)), so a tree 400 m away through a 12x scope draws as it would at 33 m.
+    // The ranges are re-scaled only when the zoom has moved past `step` (a factor) from the last applied one and
+    // has settled (changed less than `settle` in a frame), or has kept moving for `max_wait_frames`.
+    zoom: (step: 1.2, settle: 0.02, max_wait_frames: 20, max: 16.0),
+    maps: {
+        // The extraction map (1.3 x 1.1 km): light fog in the sky's palette softens the horizon and the far LOD edge.
+        // Fight ranges stay clear: 0 % until 200 m, 8 % at 300 m, 25 % at 500 m, full at the map's far edges.
+        "extraction": (
+            fog: Some((srgb: (0.70, 0.78, 0.86), start_m: 200.0, end_m: 1400.0)),
+        ),
+    },
+)

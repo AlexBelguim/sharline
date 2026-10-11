@@ -103,6 +103,16 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
    distance, where the crop texture takes over.
 4. Optionally a `foliage_thin` volume per maize strip, so tall maize hides players from bullets and sight.
 
+## View distance: LOD fades, scopes and fog (`game/assets/data/view_distance.ron`)
+
+- Every LOD switch (trees, shrubs and terrain chunks) is a dithered crossfade over a band of max(4 m, 7 % of the
+  switch distance) either side; the foliage shader now dithers too, so leaves fade into LOD1 instead of popping.
+- LOD follows screen size: aimed through an optic every `VisibilityRange` is scaled by the zoom
+  (`view_distance.rs`), so a tree 400 m away through a 12x scope uses the LOD it has at 33 m. The ranges are
+  rewritten once the zoom settles past a 1.2x step, not every frame. Backdrop plants that skip their near LODs
+  show their first LOD from 0 m, so a scope never finds a gap. Players and loot have no ranges.
+- Fog: linear from 200 m (clear fight ranges) to 1,400 m in the sky's colour, the same through a scope.
+
 ## Performance (expected; measure with `VETF_PERF=1`)
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
