@@ -34,8 +34,14 @@ VIEWS={
     'street_cars':((360.0,674.6,1.7),(352.0,677.6,.8),28),
     'estate_car':((371.6,638.6,1.7),(368.6,633.5,.9),28),
     'porch':((374.6,646.0,1.7),(379.4,644.8,2.0),24),
+    'sw_play':((348.6,623.6,1.7),(339.2,631.0,1.2),22),
+    'ne_overgrown':((395.6,666.4,1.7),(403.4,654.6,1.0),22),
+    'se_arbour':((396.4,625.6,1.7),(403.2,627.8,1.3),24),
+    'nw_vegetable':((345.0,665.0,1.7),(336.5,655.0,1.0),22),
+    'kitchen_run':((353.3,637.4,1.6),(350.9,644.4,1.2),20),
+    'kitchen_sink':((353.6,640.0,1.65),(350.9,642.3,1.0),22),
 }
-INTERIOR={'living_room','kitchen','upstairs','hall_stair','landing'}
+INTERIOR={'living_room','kitchen','upstairs','hall_stair','landing','kitchen_run','kitchen_sink'}
 def main():
     args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     out=Path(args[0]) if args else C.HERE/'renders/review'

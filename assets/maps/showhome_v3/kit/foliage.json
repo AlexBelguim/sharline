@@ -108,7 +108,7 @@
     }
   },
   {
-    "name": "FOL_hedge_framed_nw_gardener",
+    "name": "FOL_hedge_framed_nw_vegetable",
     "foliage": "hedge",
     "density": 1,
     "tint": "sage_hedge",
@@ -126,7 +126,7 @@
     }
   },
   {
-    "name": "FOL_hedge_framed_ne_neglected",
+    "name": "FOL_hedge_framed_ne_overgrown",
     "foliage": "hedge",
     "density": 1,
     "tint": "sage_hedge",
@@ -140,6 +140,330 @@
         399.20000000000005,
         655.2,
         2.75
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_sw_play_0",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        344.79999999999995,
+        641.1999999999999,
+        0
+      ],
+      "max": [
+        346.0,
+        642.4,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_sw_play_1",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        347.2,
+        641.1999999999999,
+        0
+      ],
+      "max": [
+        348.40000000000003,
+        642.4,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_sw_play_2",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        332.4,
+        630.4,
+        0
+      ],
+      "max": [
+        333.6,
+        631.6,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_sw_play_3",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        332.4,
+        633.8,
+        0
+      ],
+      "max": [
+        333.6,
+        635.0,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_nw_vegetable_0",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        344.4,
+        666.0,
+        0
+      ],
+      "max": [
+        345.6,
+        667.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_nw_vegetable_1",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        347.0,
+        666.0,
+        0
+      ],
+      "max": [
+        348.20000000000005,
+        667.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_se_bbq_0",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        402.59999999999997,
+        622.0,
+        0
+      ],
+      "max": [
+        403.8,
+        623.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_se_bbq_1",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        405.2,
+        622.0,
+        0
+      ],
+      "max": [
+        406.40000000000003,
+        623.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_se_bbq_2",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        396.59999999999997,
+        631.4,
+        0
+      ],
+      "max": [
+        397.8,
+        632.6,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_ne_overgrown_0",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        396.0,
+        646.0,
+        0
+      ],
+      "max": [
+        397.20000000000005,
+        647.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_ne_overgrown_1",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        400.4,
+        666.6,
+        0
+      ],
+      "max": [
+        401.6,
+        667.8000000000001,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_ne_overgrown_2",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        404.0,
+        664.0,
+        0
+      ],
+      "max": [
+        405.20000000000005,
+        665.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_ne_overgrown_3",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        406.2,
+        657.4,
+        0
+      ],
+      "max": [
+        407.40000000000003,
+        658.6,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_rose_ne_overgrown_4",
+    "foliage": "hedge",
+    "density": 1.2,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        390.79999999999995,
+        657.0,
+        0
+      ],
+      "max": [
+        392.0,
+        658.2,
+        1.1
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_arbour_se_bbq_0_a",
+    "foliage": "hedge",
+    "density": 1.1,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        401.95000000000005,
+        626.3,
+        0
+      ],
+      "max": [
+        403.25,
+        626.7,
+        2.3
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_arbour_se_bbq_0_b",
+    "foliage": "hedge",
+    "density": 1.1,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        401.95000000000005,
+        628.5,
+        0
+      ],
+      "max": [
+        403.25,
+        628.9000000000001,
+        2.3
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_arbour_ne_overgrown_0_a",
+    "foliage": "hedge",
+    "density": 1.1,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        402.9,
+        651.5500000000001,
+        0
+      ],
+      "max": [
+        403.29999999999995,
+        652.85,
+        2.3
+      ]
+    }
+  },
+  {
+    "name": "FOL_hedge_arbour_ne_overgrown_0_b",
+    "foliage": "hedge",
+    "density": 1.1,
+    "tint": "sage_hedge",
+    "aabb": {
+      "min": [
+        405.1,
+        651.5500000000001,
+        0
+      ],
+      "max": [
+        405.5,
+        652.85,
+        2.3
       ]
     }
   },

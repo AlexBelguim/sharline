@@ -14,7 +14,7 @@ GROUPS={
     'interiors':['living_room','kitchen','hall_stair','landing','upstairs'],
     'details':['kerb_corner','porch'],
 }
-EXTRAS=['se_deck','nw_gardener','street_cars','estate_car','east_garden','aerial']
+EXTRAS=['sw_play','nw_vegetable','se_deck','se_arbour','ne_overgrown','nw_gardener','street_cars','estate_car']
 def font(n):
     for f in ('C:/Windows/Fonts/segoeuib.ttf','C:/Windows/Fonts/arialbd.ttf'):
         if Path(f).exists():return ImageFont.truetype(f,n)

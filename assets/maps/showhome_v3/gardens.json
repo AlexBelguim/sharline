@@ -68,7 +68,7 @@
         {"id": "sun_lounger", "position": [399.8, 636.6, 0], "face": [-1, 0]},
         {"id": "sun_lounger", "position": [399.8, 638.9, 0], "face": [-1, 0]},
         {"id": "shed", "position": [405.4, 641.0, 0], "face": [-1, 0]},
-        {"id": "arbour", "position": [402.6, 627.6, 0], "yaw": 90},
+        {"id": "rose_arbour", "position": [402.6, 627.6, 0], "yaw": 90},
         {"id": "compost_bin", "position": [406.6, 625.6, 0], "face": [-1, 0]},
         {"id": "wheelie_bin", "position": [381.6, 631.8, 0], "face": [0, -1]},
         {"id": "wheelie_bin", "position": [380.6, 631.8, 0], "face": [0, -1]}
@@ -91,7 +91,7 @@
         {"id": "kids_bike", "position": [397.3, 657.6, 0], "yaw": 40},
         {"id": "rotary_washing_line", "position": [395.4, 659.2, 0], "yaw": 10},
         {"id": "garden_tools", "position": [395.2, 648.6, 0], "yaw": 180},
-        {"id": "arbour", "position": [404.2, 652.2, 0], "yaw": 0},
+        {"id": "rose_arbour", "position": [404.2, 652.2, 0], "yaw": 0},
         {"id": "compost_bin_plastic", "position": [406.8, 667.4, 0], "yaw": 0}
       ],
       "framed_hedge_x": 398.6,

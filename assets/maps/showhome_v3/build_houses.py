@@ -98,6 +98,8 @@ def materials():
     m['ceramic']=C.material('Ceramic','concrete',None,(.80,.80,.77),rough=.25)
     m['steelbright']=C.material('BrushedSteel','sheet_metal',None,(.55,.56,.57),rough=.3,metal=.85)
     m['dark']=C.material('DarkPlastic','plastic',None,(.035,.038,.042),rough=.6)
+    # kitchen fronts: the same sage material as the library kitchen units (kitchen_drawer, kitchen_island)
+    m['kitfront']=C.material('Sage','wood_thin','fibercement_panel',(.28,.35,.23))
     return m
 # ------------------------------------------------------------------------------------------------ palette
 def srgb(r,g,b):return S.srgb(r,g,b)
@@ -105,6 +107,7 @@ ROOM_PAINT={
     'sage':dict(kitchen=srgb(232,228,214),living=srgb(222,198,168),hall=srgb(200,206,204),master=srgb(176,190,206),bed2=srgb(196,210,176),bed3=srgb(230,196,176),landing=srgb(208,210,204),corridor=srgb(208,210,204),ensuite=srgb(226,226,220),bath=srgb(226,226,220),garage=srgb(178,176,170)),
     'clay':dict(kitchen=srgb(236,230,216),living=srgb(196,206,182),hall=srgb(214,204,190),master=srgb(220,196,184),bed2=srgb(182,196,210),bed3=srgb(214,214,180),landing=srgb(214,208,198),corridor=srgb(214,208,198),ensuite=srgb(226,226,220),bath=srgb(226,226,220),garage=srgb(178,176,170)),
 }
+KITCHEN=json.loads((C.HERE/'kitchens.json').read_text())
 FLOOR_MAT={'kitchen':'tile','hall':'tile','bath':'tile','ensuite':'tile','garage':'concrete'}
 def mul(c,k):return tuple(a*k for a in c[:3])
 # ------------------------------------------------------------------------------------------------ rooms
@@ -114,7 +117,7 @@ def uf_rooms(north):
     if north:r['corridor']=(3.35,.30,4.55,8.90)
     else:r['corridor']=(3.35,4.60,4.55,8.90);r['ensuite']=(3.35,.30,4.55,4.48)
     return r
-PENDANTS={'living':[(7.2,4.6)],'kitchen':[(2.6,4.75),(2.6,5.85),(2.4,10.2)],'hall':[(8.6,9.9)],'landing':[(4.2,9.7)],
+PENDANTS={'living':[(7.2,4.6)],'kitchen':[(2.6,4.75),(2.6,5.85),(2.35,9.2)],'hall':[(8.6,9.9)],'landing':[(4.2,9.7)],
           'master':[(7.3,4.4)],'bed2':[(1.8,3.2)],'bed3':[(1.8,9.0)]}
 def inside(r,u,v,e=1e-6):return r[0]-e<=u<=r[2]+e and r[1]-e<=v<=r[3]+e
 # ------------------------------------------------------------------------------------------------ geometry helpers
@@ -640,40 +643,147 @@ class Home:
             S.box(acc,(u-.02,v0-.05,ZU),(u+.02,v0-.01,ZU+.95),'paint',S.C_INT_WHITE,S.uv_box(1.0));u+=.14
     # ------------------------------------------------------------------ kitchen and bathroom (fixed fittings)
     def kitchen(s):
-        acc=s.acc['kitchen'];front=s.team['cabinet'];R=s.rng
-        runs=[('garden',(TO,7.6,.90,PC-.15)),('party',(.90,PC-.15-.6,4.0,PC-.15))]
-        for name,(u0,v0,u1,v1) in runs:
-            S.box(acc,(u0+.05,v0+.05 if name=='party' else v0,ZF),(u1-.05 if name=='garden' else u1,v1,ZF+.10),'paint',S.C_DARK,S.uv_box(1.0))
-            S.box(acc,(u0,v0,ZF+.10),(u1,v1,ZF+.87),'paint',front,S.uv_box(1.0))
-            S.box(acc,(u0-.0 if name=='party' else u0,v0-.02 if name=='party' else v0,ZF+.87),(u1+.02 if name=='garden' else u1,v1,ZF+.91),'worktop',(1,1,1),uvw(1.0,s.blk))
-            s.solid('Kitchen_'+name,(u0,v0,0),(u1,v1,ZF+.91),'wood_thin')
-            # door seams and handles on the front face
-            if name=='party':
-                k=u0
-                while k<u1-.1:
-                    S.box(acc,(k+.004,v0-.004,ZF+.12),(k+.596,v0,ZF+.85),'paint',mul(front,1.04),S.uv_box(1.0),skip=((1,1),))
-                    S.box(acc,(k+.25,v0-.025,ZF+.74),(k+.35,v0-.004,ZF+.76),'metal',S.C_STEEL,S.uv_box(1.0));k+=.6
-            else:
-                k=v0
-                while k<v1-.1:
-                    S.box(acc,(u1,k+.004,ZF+.12),(u1+.004,k+.596,ZF+.85),'paint',mul(front,1.04),S.uv_box(1.0),skip=((0,-1),))
-                    S.box(acc,(u1+.004,k+.25,ZF+.74),(u1+.025,k+.35,ZF+.76),'metal',S.C_STEEL,S.uv_box(1.0));k+=.6
-        # sink under the window, hob on the party run with a hood, splashback
-        S.box(acc,(.40,9.05,ZF+.84),(.80,9.95,ZF+.912),'steelbright',(1,1,1),S.uv_box(1.0),skip=((2,1),))
-        S.box(acc,(.45,9.1,ZF+.70),(.75,9.9,ZF+.712),'steelbright',(.7,.7,.7),S.uv_box(1.0))
-        S.box(acc,(.32,9.45,ZF+.91),(.38,9.55,ZF+1.25),'steelbright',(1,1,1),S.uv_box(1.0))
-        S.box(acc,(2.0,PC-.68,ZF+.91),(2.6,PC-.17,ZF+.92),'dark',(1,1,1),S.uv_box(1.0))
-        S.box(acc,(2.0,PC-.50,ZF+1.70),(2.6,PC-.15,ZF+1.80),'steelbright',(1,1,1),S.uv_box(1.0))
-        S.box(acc,(2.18,PC-.35,ZF+1.80),(2.42,PC-.15,ZS),'steelbright',(1,1,1),S.uv_box(1.0))
-        s.band(1,-1,PC-.15,.90,4.0,ZF+.91,ZF+1.45,'window_surround_cream',.008)
-        # wall cabinets over the party run (one door hanging open)
-        for a,b in ((.92,2.0),(2.6,4.0)):
-            S.box(acc,(a,PC-.15-.34,ZF+1.48),(b,PC-.15,ZF+2.20),'paint',mul(front,1.06),S.uv_box(1.0))
-            s.solid('KitchenWall_'+str(a),(a,PC-.15-.34,ZF+1.48),(b,PC-.15,ZF+2.20),'wood_thin')
-        # tall fridge unit beside the doorway wall
-        S.box(acc,(4.05,PC-.15-.66,ZF),(4.75,PC-.15,ZF+2.05),'paint',srgb(214,214,208),S.uv_box(1.0))
-        S.box(acc,(4.07,PC-.15-.67,ZF+1.20),(4.09,PC-.15-.66,ZF+1.70),'metal',S.C_STEEL,S.uv_box(1.0))
-        s.solid('Fridge',(4.05,PC-.15-.66,0),(4.75,PC-.15,ZF+2.05),'sheet_metal')
+        """Fitted L-kitchen on the 60 cm grid from kitchens.json (user playtest note 2026-10-11): base units flush to
+        the wall under one continuous worktop, recessed plinth, end panels, wall units 0.54 m above the worktop on the
+        same rhythm, a tall fridge housing level with the wall units, a real sink basin and a hob with its hood.
+        Module types mapped in kitchens.json 'props' leave their slot to a library prop (1:1 swappable later)."""
+        acc=s.acc['kitchen'];K=KITCHEN;B=K['base'];W_=K['wall'];FR='kitfront';FC=WHITE
+        dep,ft=B['depth_m'],B['front_m'];zf0,zf1=ZF+B['front_bottom_m'],ZF+B['front_top_m'];zp=ZF+B['plinth_m']
+        wt=ZF+B['worktop_top_m'];wb=wt-B['worktop_thick_m'];wd=B['worktop_depth_m'];zt=ZF+K['tall']['height_m']
+        zw0=wt+W_['gap_above_worktop_m'];zw1=zw0+W_['height_m'];wdep=W_['depth_m'];wft=W_['front_m']
+        s.kitchen_slots=[];uvb=S.uv_box(1.0)
+        def frame(run):
+            """(along a, distance from the back wall d) -> home (u, v); front normal in the home frame."""
+            if run['wall']=='party':return (lambda a,d:(a,PC-.15-d)),(0,-1)
+            return (lambda a,d:(TO+d,a)),(1,0)
+        for run in K['runs']:
+            P,nrm=frame(run);sg=run['direction']
+            def bx(a0,a1,d0,d1,z0,z1,mat,col,uv=uvb,P=P,skip=()):
+                (u0,v0),(u1,v1)=P(a0,d0),P(a1,d1);S.box(acc,(min(u0,u1),min(v0,v1),z0),(max(u0,u1),max(v0,v1),z1),mat,col,uv,skip=skip)
+            def col_box(name,a0,a1,d0,d1,z0,z1,phys,P=P):
+                (u0,v0),(u1,v1)=P(a0,d0),P(a1,d1);s.solid(name,(min(u0,u1),min(v0,v1),z0),(max(u0,u1),max(v0,v1),z1),phys)
+            def handle(a,z,vertical=False,P=P):
+                if vertical:bx(a-.006,a+.006,dep+ft,dep+ft+.022,z-.08,z+.08,'metal',S.C_STEEL)
+                else:bx(a-.08,a+.08,dep+ft,dep+ft+.022,z-.006,z+.006,'metal',S.C_STEEL)
+            def fronts(a0,a1,z0,z1):bx(a0+.003,a1-.003,dep+.001,dep+ft,z0,z1,FR,FC)
+            # -- slots along the run
+            a=run['start_m'];slots=[]
+            for typ,w in run['modules']:
+                a0,a1=(a,a+w) if sg>0 else (a-w,a);slots.append((typ,a0,a1));a+=sg*w
+            base_end=[x for x in slots if x[0] not in ('tall_fridge','end_panel')]
+            A0,A1=min(x[1] for x in base_end),max(x[2] for x in base_end)
+            # worktop (continuous, 2 cm front overhang; the sink module cuts a basin hole), plinth along all base units
+            cuts=[(x[1]+.04,x[2]-.04) for x in slots if x[0]=='sink']
+            spans=[(A0,A1)]
+            for c0,c1 in cuts:
+                new=[]
+                for sp in spans:new+=[(sp[0],c0),(c1,sp[1])] if sp[0]<c0 and c1<sp[1] else [sp]
+                spans=new
+            ext=.0 if run['wall']=='party' else .02
+            for sp in spans:
+                lo=sp[0]-(ext if abs(sp[0]-A0)<1e-6 and sg<0 else 0);hi=sp[1]
+                if run['wall']=='garden':hi=min(hi,PC-.15-wd)   # meets the party run's worktop front edge, no overlap
+                bx(lo,hi,0,wd,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk))
+            for c0,c1 in cuts:
+                bx(c0,c1,0,.10,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk));bx(c0,c1,.52,wd,wb,wt,'worktop',(1,1,1),uvw(1.0,s.blk))
+            p_end=max(x[2] for x in slots if x[0]!='end_panel') if sg>0 else min(x[1] for x in slots if x[0]!='end_panel')
+            bx(min(A0,p_end),max(A1,p_end),0,dep-B['plinth_recess_m'],ZF,zp,'paint',S.C_DARK)
+            for k,(typ,a0,a1) in enumerate(slots):
+                mapped=K['props'].get(typ);cu,cv=P((a0+a1)/2,dep/2)
+                s.kitchen_slots.append(dict(run=run['id'],index=k,type=typ,width_m=round(a1-a0,4),u=cu,v=cv,face=nrm,z=ZF,
+                                            baked=not mapped,prop_id=mapped['prop_id'] if mapped else None))
+                if mapped:
+                    s.furniture.append(dict(prop_id=mapped['prop_id'],u=cu,v=cv,z=ZF,face=nrm,lootable=mapped.get('lootable',False),kitchen_slot=run['id']+'_'+str(k)))
+                    continue
+                if typ=='end_panel':
+                    bx(a0,a1,0,dep+ft,ZF,wb,FR,FC);continue
+                if typ=='filler':
+                    bx(a0,a1,0,dep+ft-.004,zp,wb,FR,FC);continue
+                if typ=='tall_fridge':
+                    bx(a0,a1,0,dep,zp,zt,FR,FC);bx(a0,a1,0,dep-B['plinth_recess_m'],ZF,zp,'paint',S.C_DARK)
+                    fronts(a0,a1,zf0,ZF+.86);fronts(a0,a1,ZF+.875,zt-.006)
+                    handle(a0+.05,ZF+.72,True);handle(a0+.05,ZF+1.05,True)
+                    col_box('Kitchen_Tall_'+run['id'],a0,a1,0,dep+ft,0,zt,'sheet_metal');continue
+                # carcass behind the fronts, from the plinth to the worktop (open-topped under the sink cut)
+                bx(a0,a1,0,dep,zp,wb,FR,mul(FC,.92),skip=((2,1),) if typ=='sink' else ())
+                if typ in ('base_door','base_narrow','corner_blind'):
+                    fronts(a0,a1,zf0,zf1)
+                    if typ!='corner_blind':handle(a1-.05 if (k%2==0)==(sg>0) else a0+.05,zf1-.10,True)
+                elif typ=='base_drawers':
+                    for z0,z1 in B['drawer_bands_m']:fronts(a0,a1,ZF+z0,ZF+z1);handle((a0+a1)/2,ZF+z1-.07)
+                elif typ=='dishwasher':
+                    fronts(a0,a1,zf0,zf1);handle((a0+a1)/2,zf1-.05)
+                    bx(a0+.01,a1-.01,dep+ft,dep+ft+.002,zf1-.02,zf1-.005,'dark',(1,1,1))
+                elif typ=='sink':
+                    m=(a0+a1)/2;fronts(a0,m-.0015,zf0,zf1);fronts(m+.0015,a1,zf0,zf1);handle(m-.05,zf1-.10,True);handle(m+.05,zf1-.10,True)
+                    # basin: inward-facing steel walls and floor under the worktop cut, a thin rim, a tap at the back
+                    c0,c1=a0+.04,a1-.04;d0,d1=.10,.52;zb=wt-.20
+                    (u0,v0),(u1,v1)=P(c0,d0),P(c1,d1);U0,U1,V0,V1=min(u0,u1),max(u0,u1),min(v0,v1),max(v0,v1);cx,cy=(U0+U1)/2,(V0+V1)/2
+                    for q in ([V((U0,V0,zb)),V((U1,V0,zb)),V((U1,V0,wt)),V((U0,V0,wt))],[V((U1,V0,zb)),V((U1,V1,zb)),V((U1,V1,wt)),V((U1,V0,wt))],
+                              [V((U1,V1,zb)),V((U0,V1,zb)),V((U0,V1,wt)),V((U1,V1,wt))],[V((U0,V1,zb)),V((U0,V0,zb)),V((U0,V0,wt)),V((U0,V1,wt))]):
+                        mid=(q[0]+q[1])/2;acc.poly(q,'steelbright',uvb,(.85,.85,.85),want=V((cx,cy,mid.z))-mid)
+                    hquad(acc,U0,V0,U1,V1,zb,'steelbright',uvb,(.6,.6,.6))
+                    for e0,e1,f0,f1 in ((c0-.02,c1+.02,d0-.02,d0),(c0-.02,c1+.02,d1,d1+.02),(c0-.02,c0,d0,d1),(c1,c1+.02,d0,d1)):bx(e0,e1,f0,f1,wt,wt+.004,'steelbright',(1,1,1))
+                    t=(c0+c1)/2;bx(t-.015,t+.015,.035,.065,wt,wt+.30,'steelbright',(1,1,1));bx(t-.012,t+.012,.035,.24,wt+.27,wt+.30,'steelbright',(1,1,1))
+                elif typ=='hob':
+                    fronts(a0,a1,zf0,ZF+.21)
+                    bx(a0+.003,a1-.003,dep+.001,dep+ft,ZF+.22,ZF+.79,'steelbright',(.75,.75,.75))
+                    bx(a0+.08,a1-.08,dep+ft,dep+ft+.003,ZF+.34,ZF+.66,'dark',(1,1,1))
+                    handle((a0+a1)/2,ZF+.74);bx(a0+.003,a1-.003,dep+.001,dep+ft,ZF+.80,zf1,'dark',(1,1,1))
+                    handle((a0+a1)/2,ZF+.15)
+                    bx(a0+.03,a1-.03,.06,.56,wt,wt+.006,'dark',(1,1,1))
+                    for da,dd,r in ((.15,.18,.09),(.45,.18,.07),(.15,.44,.07),(.45,.44,.09)):
+                        (ru,rv)=P(a0+da,dd);ring=[V((ru+r*math.cos(2*math.pi*j/16),rv+r*math.sin(2*math.pi*j/16),wt+.0075)) for j in range(16)]
+                        acc.poly(ring,'steelbright',uvb,(.35,.35,.35),want=(0,0,1))
+            # collision: one convex box per contiguous stretch of baked base modules (fillers and end panels included)
+            cur=None;n=0
+            for typ,a0,a1 in sorted(slots,key=lambda x:x[1])+[('_end',9e9,9e9)]:
+                baked=typ!='tall_fridge' and typ!='_end' and not K['props'].get(typ)
+                if baked and cur and abs(cur[1]-a0)<1e-6:cur=(cur[0],a1);continue
+                if cur:col_box('Kitchen_'+run['id']+'_'+str(n),cur[0],cur[1],0,dep+ft,0,wt,'wood_thin');n+=1
+                cur=(a0,a1) if baked else None
+            for k,(typ,a0,a1) in enumerate(slots):
+                mapped=K['props'].get(typ)
+                if mapped and mapped.get('keeps_worktop'):col_box('Kitchen_Worktop_'+run['id']+'_'+str(k),a0,a1,0,wd,wb,wt,'wood_thin')
+            # splashback between worktop and wall units
+            if run['wall_units']:
+                (u0,v0),(u1,v1)=P(A0,0),P(A1,0);s.band(1,-1,PC-.15,min(u0,u1),max(u0,u1),wt,zw0,'window_surround_cream',.008)
+            # wall units on the same rhythm, a chimney hood over the hob
+            a=run['start_m'];wslots=[]
+            for typ,w in run['wall_units']:
+                a0,a1=(a,a+w) if sg>0 else (a-w,a);wslots.append((typ,a0,a1));a+=sg*w
+            seg=None
+            for k,(typ,a0,a1) in enumerate(wslots):
+                s.kitchen_slots.append(dict(run=run['id']+'_wall',index=k,type=typ,width_m=round(a1-a0,4),u=P((a0+a1)/2,wdep/2)[0],v=P((a0+a1)/2,wdep/2)[1],face=nrm,z=zw0,baked=not K['props'].get(typ),prop_id=(K['props'].get(typ) or {}).get('prop_id')))
+                if K['props'].get(typ):continue
+                if typ=='hood':
+                    bx(a0,a1,0,.50,ZF+1.62,ZF+1.70,'steelbright',(1,1,1));bx(a0+.02,a1-.02,.02,.48,ZF+1.619,ZF+1.62,'dark',(1,1,1))
+                    m=(a0+a1)/2;bx(m-.13,m+.13,0,.27,ZF+1.70,ZS,'steelbright',(1,1,1))
+                    col_box('KitchenHood_'+str(k),a0,a1,0,.50,ZF+1.62,ZF+1.70,'sheet_metal')
+                    if seg:col_box('KitchenWall_'+str(k),seg[0],seg[1],0,wdep+wft,zw0,zw1,'wood_thin');seg=None
+                    continue
+                bx(a0,a1,0,wdep+(wft-.004 if typ=='filler' else 0),zw0,zw1,FR,mul(FC,.92))
+                if typ!='filler':
+                    bx(a0+.003,a1-.003,wdep+.001,wdep+wft,zw0+.004,zw1-.004,FR,FC)
+                    hz=zw0+.07;ha=a1-.05 if (k%2==0) else a0+.05
+                    (hu,hv)=P(ha,wdep+wft);bx(ha-.006,ha+.006,wdep+wft,wdep+wft+.022,hz-.06,hz+.06,'metal',S.C_STEEL)
+                seg=(a0,a1) if seg is None else (min(seg[0],a0),max(seg[1],a1))
+            if seg:col_box('KitchenWall_end',seg[0],seg[1],0,wdep+wft,zw0,zw1,'wood_thin')
+        # worktop clutter, left behind: kettle, chopping board, bowl, jars, mugs, a toaster, a dish rack
+        def cyl(u,v,z0,z1,r,mat,col,n=10):
+            ring=lambda z:[V((u+r*math.cos(2*math.pi*k/n),v+r*math.sin(2*math.pi*k/n),z)) for k in range(n)]
+            lo,hi=ring(z0),ring(z1)
+            for k in range(n):
+                a,b=k,(k+1)%n;acc.poly([lo[a],lo[b],hi[b],hi[a]],mat,S.uv_box(1.0),col,want=(lo[a]+lo[b])/2-V((u,v,z0)))
+            acc.poly(hi,mat,S.uv_box(1.0),col,want=(0,0,1))
+        cyl(3.55,PC-.45,wt,wt+.22,.085,'steelbright',(1,1,1));S.box(acc,(3.53,PC-.37,wt+.06),(3.57,PC-.33,wt+.18),'dark',(1,1,1),S.uv_box(1.0))   # kettle
+        S.box(acc,(1.25,PC-.55,wt),(1.65,PC-.27,wt+.022),'worktop',(1.25,1.1,.9),uvw(1.0,s.blk))                                              # chopping board
+        cyl(.62,8.1,wt,wt+.07,.13,'ceramic',srgb(200,110,80),14)                                                                                    # bowl
+        for k,(c,h) in enumerate(((srgb(150,170,160),.16),(srgb(220,200,160),.12),(srgb(120,90,70),.2))):cyl(.98+k*.11,PC-.25,wt,wt+h,.045,'ceramic',c,8)
+        for u_,v_ in ((3.25,PC-.52),(.55,10.6)):cyl(u_,v_,wt,wt+.1,.04,'ceramic',srgb(90,130,140),8)                                                  # mugs
+        S.box(acc,(.40,9.75,wt),(.75,10.10,wt+.06),'steelbright',(.9,.9,.9),S.uv_box(1.0))                                                          # dish rack
+        for k in range(5):S.box(acc,(.42,9.79+k*.06,wt+.06),(.73,9.80+k*.06,wt+.2),'steelbright',(.85,.85,.85),S.uv_box(1.0))
+        S.box(acc,(1.85,PC-.45,wt),(2.05,PC-.2,wt+.18),'paint',srgb(214,210,200),S.uv_box(1.0))                                                    # toaster
     def bathroom(s):
         acc=s.acc['bath'];u0,v0,u1,v1=s.rooms_uf['bath']
         # short bath along the party wall, toilet and basin
@@ -920,16 +1030,17 @@ class Home:
     def furnish(s):
         """Movable library props in sensible spots: never in front of a window; lootable units slightly open."""
         F=s.furniture
-        def put(pid,u,v,face,z=0.0,lootable=False,**kw):F.append(dict(prop_id=pid,u=u,v=v,z=z,face=face,lootable=lootable,**kw))
+        def put(pid,u,v,face,z=ZF,lootable=False,**kw):F.append(dict(prop_id=pid,u=u,v=v,z=z,face=face,lootable=lootable,**kw))
         Z=ZU
         # living room: sofa facing a TV wall (the kitchen partition), bookcase on the solid hall wall
         put('sofa',8.55,4.6,(-1,0));put('tv_unit',5.25,4.6,(1,0));put('coffee_table',6.9,4.6,(-1,0))
         put('bookcase',6.4,8.55,(0,-1));put('armchair',8.6,1.4,(-1,1));put('armchair',7.9,7.65,(-1,-1))
         put('chest_of_drawers',9.45,.62,(0,1),lootable=True)
-        # kitchen-diner: table with chairs, a lootable drawer unit as an island end
+        # kitchen-diner: table with chairs; the loot drawers sit in the fitted run (kitchen()), the island is a
+        # deliberate one, parallel to the garden run with ~0.9 m aisles to both runs
         put('dining_table',2.6,5.3,(1,0),rotate=90);
         for du,dv,face in ((-.75,0,(1,0)),(.75,0,(-1,0)),(0,-1.15,(0,1)),(0,1.15,(0,-1))):put('dining_chair',2.6+du,5.3+dv,face)
-        put('kitchen_drawer',3.6,8.3,(1,0),lootable=True)
+        put('kitchen_island',2.35,9.2,(-1,0))
         # master: bed headboard on the bathroom/landing wall, nightstands, wardrobe on the corridor wall, dresser
         put('bed',7.0,7.65,(0,-1),z=Z);put('nightstand',5.85,8.5,(0,-1),z=Z,lootable=True);put('nightstand',8.15,8.5,(0,-1),z=Z)
         put('wardrobe',4.98,4.6,(1,0),z=Z,lootable=True);put('dresser',9.6,1.15,(-1,0),z=Z,lootable=s.north)
@@ -937,8 +1048,8 @@ class Home:
         put('bed',2.15,1.6,(-1,0),z=Z);put('wardrobe',1.6,5.75,(0,-1),z=Z,lootable=not s.north)
         put('bed',1.6,10.9,(0,-1),z=Z);put('dresser',1.6,6.5,(0,1),z=Z,lootable=True)
         # left in a hurry: packed boxes and bags, a mattress against the wall; every home keeps a different subset
-        clutter=[('box_medium_open',9.55,7.2,(-1,0),0.0,False),('box_small',9.6,6.5,(-1,1),0.0,False),('box_large',5.6,1.2,(1,0),0.0,False),
-                 ('box_small',1.3,1.9,(1,0),0.0,False),('holdall',6.3,9.15,(1,0),0.0,False),('suitcase_open',6.1,2.1,(0,1),Z,False),
+        clutter=[('box_medium_open',9.55,7.2,(-1,0),ZF,False),('box_small',9.6,6.5,(-1,1),ZF,False),('box_large',5.6,1.2,(1,0),ZF,False),
+                 ('box_small',1.3,1.9,(1,0),ZF,False),('holdall',6.3,9.15,(1,0),ZF,False),('suitcase_open',6.1,2.1,(0,1),Z,False),
                  ('laundry_basket',9.5,4.4,(-1,0),Z,False),('box_medium',1.0,4.4,(1,0),Z,False),('tv_old',2.75,5.45,(-1,0),Z,False),
                  ('mattress',7.2,4.6,(1,0),Z,False),('box_small',3.6,9.2,(1,0),Z,False),('backpack',2.6,8.1,(1,1),Z,True),
                  ('duffel_bag',8.7,1.0,(-1,0),Z,True),('box_large',2.85,7.0,(0,-1),Z,False)]
@@ -968,7 +1079,7 @@ def main():
         for name in ('Iridescence Factor','Iridescence Thickness','Thickness'):
             if name not in [i.name for i in group.interface.items_tree]:group.interface.new_socket(name=name,in_out='INPUT',socket_type='NodeSocketFloat')
     layout=json.loads((C.HERE/'layout.json').read_text());root=C.empty('SH3_MapOrigin',layout['origin'])
-    objs=[];counts={};openings=[];furniture=[];garages=[];homes=[]
+    objs=[];counts={};openings=[];furniture=[];garages=[];homes=[];kitchens=[]
     for spec in layout['houses']:
         h=Home(spec,mats);homes.append(h)
         h.openings()
@@ -1001,6 +1112,10 @@ def main():
         for f in h.furniture:
             p=M@V((f['u'],f['v'],f['z']));d=R@V((f['face'][0],f['face'][1],0));yaw=math.degrees(math.atan2(d.x,-d.y))
             furniture.append(dict(home=h.id,prop_id=f['prop_id'],position=[round(p.x,4),round(p.y,4),round(p.z,4)],yaw_deg=round(yaw+f.get('rotate',0),3),lootable=f['lootable']))
+        for sl in h.kitchen_slots:
+            p=M@V((sl['u'],sl['v'],sl['z']));d=R@V((sl['face'][0],sl['face'][1],0))
+            kitchens.append(dict(home=h.id,run=sl['run'],index=sl['index'],type=sl['type'],width_m=sl['width_m'],baked=sl['baked'],prop_id=sl['prop_id'],
+                                 position=[round(p.x,4),round(p.y,4),round(p.z,4)],yaw_deg=round(math.degrees(math.atan2(d.x,-d.y)),3)))
         if h.north:
             r=h.garage_rect;cs=[M@V((r[0],r[1],0)),M@V((r[2],r[3],0))]
             garages.append(dict(home=h.id,footprint=[min(c.x for c in cs),min(c.y for c in cs),max(c.x for c in cs),max(c.y for c in cs)],shutter_clear_height_m=1.1,slide_only=True))
@@ -1013,6 +1128,8 @@ def main():
     C.export_glb(OUT/'houses.glb',[root]+objs,lighting='RAW');externalize(OUT/'houses.glb',C.HERE/'textures')
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'houses.blend'))
     C.write(OUT/'houses_report.json',dict(design='2026-10-11 rebuild: one home design on a 1.2 m facade module, party wall halves per home, real GF living room + kitchen-diner, hall stair to a gallery landing',triangles=counts,total_triangles=sum(counts.values()),collision_volumes=len(rows),openings=openings,furniture=furniture,attached_garages=garages,qa=checks,
+        kitchens=dict(layout='kitchens.json',grid_m=KITCHEN['grid_m'],base=KITCHEN['base'],wall=KITCHEN['wall'],tall=KITCHEN['tall'],props=KITCHEN['props'],
+                      slots_note='position = bottom centre of the module at half its depth from the wall; yaw = its front direction (front = -Y at yaw 0)',slots=kitchens),
         module=dict(panel_m=MOD,long_facade_joints_home_v=GRID_L,gable_joints_home_u=GRID_G,gf=dict(sill_m=GF_SILL,head_m=GF_HEAD),uf=dict(sill_m=UF_SILL,head_m=UF_HEAD),door_head_m=DOOR_HEAD),
         heights=dict(gf_floor=ZF,uf_slab_bottom=ZS,uf_floor=ZU,uf_ceiling=ZC,eaves=ZE,ridge=RIDGE,hard_ceiling=10.0),party_wall_m=.30,interior_partition_m=TI,outer_wall_m=TO,
         stair=dict(home_u=[STAIR_U0,STAIR_U1],home_v=[STAIR_V0,PC-.15],width_m=PC-.15-STAIR_V0,rise_m=ZU,run_m=STAIR_U1-STAIR_U0,slope_deg=round(math.degrees(math.atan(ZU/(STAIR_U1-STAIR_U0))),2)),

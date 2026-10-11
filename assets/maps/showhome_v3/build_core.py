@@ -297,6 +297,16 @@ def boundaries(root):
     for gname,g in GARDENS.items():
         for k,(x,y) in enumerate(g.get('rose_bushes',[])):
             foliage(root,'rose_%s_%d'%(gname,k),(x-.6,y-.6,0),(x+.6,y+.6,1.1),'hedge',density=1.2)
+    # rose arbours: the prop is the timber frame, lattice and blooms; the climbing leaves are a FOL hedge on each
+    # lattice side (prop-local x = +-1.1, 0.4 x 1.3 x 2.3 m), rotated with the arbour's yaw (multiples of 90 only)
+    for gname,g in GARDENS.items():
+        for k,p in enumerate(q for q in g['props'] if q['id']=='rose_arbour'):
+            (x,y,z),yaw=p['position'],p.get('yaw',0)%180
+            assert yaw in (0,90),'rose_arbour yaw must be a multiple of 90'
+            for sx in (-1,1):
+                if yaw==0:lo,hi=(x+sx*1.1-.2,y-.65,z),(x+sx*1.1+.2,y+.65,z+2.3)
+                else:lo,hi=(x-.65,y+sx*1.1-.2,z),(x+.65,y+sx*1.1+.2,z+2.3)
+                foliage(root,'arbour_%s_%d_%s'%(gname,k,'ab'[sx>0]),lo,hi,'hedge',density=1.1)
     # low hedges behind the pickets, broken only where the front paths come through
     for fx in (363.4,376.6):
         for y0,y1 in ((633.0,DOOR_Y[0]-1.25),(DOOR_Y[0]+1.25,DOOR_Y[1]-1.25),(DOOR_Y[1]+1.25,657.0)):
@@ -470,14 +480,15 @@ def starter():
     # The removal truck and its spilled load stay the centrepiece of the drive (truck position unchanged).
     truck_yaw=188;angle=math.radians(truck_yaw);cx=370+1.2*math.sin(angle);cy=648.85-1.2*math.cos(angle)
     place('moving_truck',(cx,cy,0),truck_yaw);place('armchair',(372.25,650.4,0),15)
-    for pid,x,y,yaw in (('box_large',369.3,643.3,12),('box_medium_open',370.7,642.8,-20),('box_small',371.6,643.7,35),('box_small',368.4,644.4,70),
-                        ('suitcase_open',368.6,641.9,-8),('holdall',371.9,642.0,60),('laundry_basket',369.8,641.4,0),('mattress',372.7,645.2,95)):
+    # the 10.5 m truck's cargo doors open at y 643.6: the spilled load lies behind and beside it, lanes kept clear
+    for pid,x,y,yaw in (('box_medium_open',370.9,642.6,-20),('suitcase_open',369.4,642.3,-8),('laundry_basket',368.6,641.1,0),
+                        ('holdall',372.6,643.0,60),('box_large',368.3,645.4,12),('box_small',368.0,646.6,35),('box_small',367.6,643.9,70)):
         place(pid,(x,y,0),yaw)
-    place('backpack',(370.9,641.2,0),130,lootable=True)
+    place('backpack',(371.9,641.5,0),130,lootable=True)
     # abandoned cars: an estate with its tailgate up and luggage behind, the marked blue car, two on the street
     place('estate_car_open',(368.6,633.5,0),6);place('suitcase',(368.9,636.5,0),80);place('duffel_bag',(367.9,636.9,0),20,lootable=True)
     car=L['marked_blue_car'];place('city_car',car['position'],car['yaw_deg'],color_variant=car['color_variant'])
-    place('burnt_car',(351.5,677.6,0),97);place('city_car_open',(387.6,676.4,0),-84);place('suitcase_open',(384.9,675.2,0),30);place('box_medium',(386.3,674.6,0),12)
+    place('burnt_car',(351.5,677.6,0),97);place('city_car_open_b',(418.5,676.6,0),-95);place('city_car_open',(387.6,676.4,0),-84);place('suitcase_open',(384.9,675.2,0),30);place('box_medium',(386.0,674.3,0),12)
     # household barricades: partial cover on the drive's west lane, a planked side door, a furniture pile on the street
     place('barricade_furniture',(367.9,657.6,0),4);place('barricade_planks',(389.6,660.9,0),90);place('barricade_furniture',(398.0,676.8,0),-8)
     # closure cones (low, outside the clip line)
