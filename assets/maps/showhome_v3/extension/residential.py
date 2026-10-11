@@ -683,14 +683,26 @@ def hedge(root, name, lo, hi, FOL, kind='hedge', tint='sage_hedge', collide=True
     return ob
 
 
+# Trees are the terrain agent's tree kit as catalog props (build_kit_trees.py); positions and kinds stay data here,
+# in site_ground.PARK_TREES and worksite.DECK_TREES. tree() (the old lump tree) is kept for reference only.
+KIT_TREE = {'broad': 'kit_tree_oak_b', 'fruit': 'kit_tree_apple', 'columnar': 'kit_tree_birch_b'}
+TREE_ROWS = []
+
+
+def kit_tree(name, x, y, species, seed, scale=1.0):
+    pid = KIT_TREE[species]
+    s = round(min(1.25, max(.8, scale)), 3)
+    TREE_ROWS.append((pid, x, y, 0.0, round((seed * 137.5) % 360, 1), False, s))
+    return dict(name=name, species=species, prop=pid, position=[x, y], scale=s)
+
+
 def build_gardens(root, FOL, trees=None):
-    """Boundary hedges, the gardens' trees and the pergola climber. Returns the tree report rows."""
-    bark = E.tm('TreeBark', 'wood_thick', 'ext_bark')
+    """Boundary hedges, the gardens' trees (kit props) and the pergola climber. Returns the tree report rows."""
     for name, lo, hi in HEDGES:
         hedge(root, name, lo, hi, FOL, 'bush' if 'bush' in name else 'hedge')
     for name, lo, hi in CLIMBERS:
         hedge(root, name, lo, hi, FOL, 'climber', collide=False)
     report = []
     for name, x, y, species, seed, scale in TREES + (trees or []):
-        report.append(tree(root, name, x, y, species, seed, bark, FOL, scale))
+        report.append(kit_tree(name, x, y, species, seed, scale))
     return report

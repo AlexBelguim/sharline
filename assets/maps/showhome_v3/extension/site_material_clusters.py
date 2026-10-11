@@ -18,15 +18,19 @@ CLUSTERS=[
         ('brick_pallet',(403,854,-3.2),-4,1),('timber_pallet',(400.9,854.3,-3.2),14,1),('rebar_bundle',(402,857,-3.2),8,.9),('toolbox',(403.5,856.1,-3.2),26,1)]),
 ]
 
-def place_clusters(place):
+def _inside(pos,rects):
+    return any(r[0]-.5<=pos[0]<=r[2]+.5 and r[1]-.5<=pos[1]<=r[3]+.5 for r in rects)
+
+def place_clusters(place,skip=()):
     records=[]
     for cluster in CLUSTERS:
+        if any(_inside(item[1],skip) for item in cluster['items']):continue   # the yards have their own layout
         ids=[]
         for pid,pos,yaw,scale in cluster['items']:ids.append(place(pid,pos,yaw,scale)['id'])
         records.append(dict(name=cluster['name'],instance_ids=ids,reusable_catalog_ids=sorted({p[0] for p in cluster['items']}),items=len(ids),source='construction concept: varied small material drop zones',new_meshes=False))
     return records
 
-def place_ready_requests(place,catalog):
+def place_ready_requests(place,catalog,skip=()):
     # A later approved asset build can satisfy these IDs. Source assembly only
     # places already-catalogued props; it never generates or registers meshes.
     import json
@@ -35,6 +39,8 @@ def place_ready_requests(place,catalog):
     for request in requests:
         pid=request['requested_id'];ids=[]
         if pid in catalog:
-            for placement in request['planned_positions']:ids.append(place(pid,placement['position'],placement['yaw_deg'])['id'])
+            for placement in request['planned_positions']:
+                if _inside(placement['position'],skip):continue
+                ids.append(place(pid,placement['position'],placement['yaw_deg'])['id'])
         result.append(dict(id=pid,catalog_ready=pid in catalog,instance_ids=ids,status='placed_from_existing_catalog' if ids else 'explicit_mesh_request_pending'))
     return result

@@ -15,8 +15,8 @@ import ext_common as E
 # (prop, x, y, z, yaw, lootable)
 EQUIPMENT = [
     # Excavation east of the deck: digger on the pit's north lip, dumper waiting, a light tower over the pit.
-    ('excavator', 459.6, 761.9, 0, 180, False), ('site_dumper', 467.4, 756.4, 0, 270, False),
-    ('light_tower', 451.8, 761.0, 0, 30, False), ('wheelbarrow_tipped', 452.6, 756.6, 0, 40, False),
+    ('excavator', 459.6, 762.8, 0, 180, False), ('site_dumper', 468.2, 763.4, 0, 300, False),
+    ('light_tower', 451.4, 762.0, 0, 30, False), ('wheelbarrow_tipped', 451.0, 757.0, 0, 40, False),
     # The footing half poured in the west pit: mixer truck with its chute over the formwork, tools dropped.
     ('mixer_truck', 331.0, 844.6, 0, 0, False), ('wheelbarrow', 337.4, 849.2, 0, 160, False),
     ('cement_mixer', 324.4, 846.6, 0, 20, False), ('light_tower', 339.6, 843.0, 0, -40, False),
@@ -53,6 +53,8 @@ LANES = [
     dict(name='excavation_turnout', controls=[(470.2, 768.0), (464.0, 766.0), (459.0, 769.0)], width_m=4.0, wheel_strength=.5),
     dict(name='material_worker_scuff', controls=[(329, 750), (328, 775), (330, 786)], width_m=1.6, wheel_strength=.18),
 ]
+import material_yards as _MY
+LANES += _MY.lanes()
 WET_SPOTS = [(337.0, 760.0, 3.0), (336.5, 818.0, 2.6), (470.0, 790.0, 3.2), (444.5, 739.8, 2.4), (430.4, 772.0, 2.2)]
 
 # Deck surface zones (first match wins). The finished building's surroundings are landscaped with real pavers;
@@ -158,7 +160,7 @@ def decal_spots():
                 t += rng.uniform(5, 11)
     for x, y, yaw in TRUCKS:
         spots.append((3, x + rng.uniform(-.6, .6), y + rng.uniform(-.6, .6), rng.uniform(1.0, 1.8), .014))
-    for x, y in ((459.6, 761.0), (430.0, 765.0), (431.6, 800.4), (455.4, 878.0)):
+    for x, y in ((459.6, 762.4), (430.0, 765.0), (431.6, 800.4), (455.4, 878.0)):
         z = 0.0 if 339 < x < 451 and 744 < y < 896 else .014
         spots.append((3, x, y, 1.4, z))
     for x, y in ((331.0, 847.6), (324.4, 846.6), (426.8, 781.0), (433.0, 771.0)):
