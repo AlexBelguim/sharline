@@ -47,9 +47,15 @@ pub(crate) fn normal_scales_for_path(path: &str) -> Result<BTreeMap<String, f32>
 pub fn is_v3(name: &str) -> bool {
     vetf_sim::maps::showhome_v3::canonical_id(name).is_some()
 }
+/// WERVIK (TEST): loaded and drawn like an authored v3 map ([`CurrentV3Preview`]), from its own folder.
+pub fn is_wervik(name: &str) -> bool {
+    vetf_sim::maps::wervik::is_wervik(name)
+}
 pub fn map_title(name: &str) -> &str {
     if crate::extraction::is_extraction(name) {
         vetf_sim::maps::extraction::TITLE
+    } else if is_wervik(name) {
+        vetf_sim::maps::wervik::TITLE
     } else if vetf_sim::maps::showhome_v3::canonical_id(name) == Some(FULL_MAP_ID) {
         "ShowhomeFull"
     } else if is_v3(name) {
@@ -96,13 +102,18 @@ pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Leve
         return crate::extraction::load(commands);
     }
     commands.remove_resource::<crate::extraction::CurrentExtraction>();
-    if is_v3(name) {
+    if is_v3(name) || is_wervik(name) {
+        let root = crate::config::assets_root();
         let preview = Arc::new(
-            vetf_sim::maps::showhome_v3::load_with_placements(crate::config::assets_root(), name, None)
-                .map_err(|e| e.to_string())?,
+            if is_wervik(name) {
+                vetf_sim::maps::wervik::load(root)
+            } else {
+                vetf_sim::maps::showhome_v3::load_with_placements(root, name, None)
+            }
+            .map_err(|e| e.to_string())?,
         );
         info!(
-            "Authored Showhome map: {} instances, {} convex volumes, {} distributed safe spawns; read {}",
+            "Authored map {name}: {} instances, {} convex volumes, {} distributed safe spawns; read {}",
             preview.placements.instances.len(),
             preview.volumes.len(),
             preview.level.spawns.len(),

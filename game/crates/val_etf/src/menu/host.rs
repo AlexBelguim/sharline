@@ -65,11 +65,12 @@ fn access_enabled(_: JoinAccess) -> bool {
 /// MODE's segments, in order.
 const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
 /// Every map HOST GAME offers (id, label). Each has a minimap (`minimap.rs` tests).
-pub(crate) const MAPS: [(&str, &str); 5] = [
+pub(crate) const MAPS: [(&str, &str); 6] = [
     ("showhome", "Showhome"),
     ("showhome_v3", "Showhome v3 Core"),
     ("showhome_full", "ShowhomeFull"),
     ("extraction", "EXTRACTION (WIP)"),
+    ("wervik", "WERVIK (TEST)"),
     ("range", "Gun range"),
 ];
 
@@ -1014,6 +1015,28 @@ mod tests {
         assert!(
             create_help_map(&vetf_sim::GameData::embedded(), MatchMode::Tdm, "showhome_v3").contains("Team Deathmatch")
         );
+    }
+
+    /// WERVIK (TEST) is in the map registry (`data/maps_wervik.ron` fills `maps.ron`'s `wervik` slot): TDM and FFA,
+    /// 10 players, its card on disk, hostable once staged; HOST GAME offers it under the same id, and every name of it
+    /// loads the map.
+    #[test]
+    fn host_game_offers_wervik_as_the_registry_lists_it() {
+        let registry = crate::hub::maps::MapRegistry::load();
+        assert!(registry.problems().is_empty(), "{:?}", registry.problems());
+        let m = registry.map("wervik").expect("wervik is registered");
+        assert_eq!((m.name.as_str(), m.body.as_str(), m.max_players), ("WERVIK (TEST)", "planet", 10));
+        assert_eq!(m.modes, ["tdm", "ffa"]);
+        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
+        assert!(registry.available("wervik"), "the staged map is there");
+        assert!(vetf_sim::maps::wervik::is_wervik(&m.id));
+        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik")).count(), 1, "one card");
+        assert_eq!(MAPS[map_index("wervik")], ("wervik", m.name.as_str()));
+        assert_eq!(crate::server::mode_for_map("wervik", MatchMode::Ffa), MatchMode::Ffa);
+        for name in ["wervik", "WERVIK_TEST"] {
+            assert_eq!(crate::showhome_v3::map_title(name), "WERVIK (TEST)");
+        }
+        assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
     }
 
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as

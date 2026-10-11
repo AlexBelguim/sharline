@@ -1916,3 +1916,57 @@ the renderer; `src/minimap.rs` the HUD. Numbers: `minimap.ron` (look, zoom, size
   spec 05; pings are a `rules.ron` rule per mode for now, so the row can come alive as a host match setting).
 - **Design follow-up (local session):** hub spec 12 (`game/docs/hub_spec/12_...`) still has MINIMAP default NORTH UP and
   no SHOW MINIMAP row; the HUD mockup's minimap corner (top left, 240 px) is where it went.
+
+## 71. WERVIK (TEST): a made-up town street from the Wervik kit, playable in TDM and FFA (2026-10-11)
+
+The Wervik town kit (`assets/maps/wervik/kit/`) is in the game, with a first test map on it: **WERVIK (TEST)**,
+map id `wervik` (`wervik_test` works too), team deathmatch and free-for-all, up to 10 players. It is an invented
+street block assembled only from the kit, not real Wervik geography: no OSM or other downloaded data.
+
+- **The block** (`assets/maps/wervik/test_map/build_test_map.py`, Blender headless, about 40 s; deterministic):
+  - The main street runs east-west on the demo's cross-section: footpaths, granite kerbs (the carriageway is 0.12 m
+    lower), gutters, patched and worn asphalt, a cobbled parking strip with parked SUVs, painted markings and a zebra
+    crossing.
+  - Terraces line both sides (red, yellow, painted, sooty and rendered skins; stepped, spout and pitched gables;
+    cornices; boarded and broken windows).
+  - A side street cuts each row. Back lanes run behind both rows with bins, skips and wrecks. A car park opens the
+    south row near the east end.
+  - The market square is the north-east corner: border-banded slabs, fan setts, a railed lost monument, lamps,
+    benches, planters, bollards.
+  - Closing terraces shut the west end, the east end and the square, so no street ends in the void.
+  - About 119 x 67 m of play space (about 138 x 85 m with the closing terraces); 97 houses, 641k triangles, 3530
+    collision volumes, 55 catalog props.
+- **Two open shops.** The corner shops on the side street and on the square have a shop front whose door hangs open
+  (the kit's broken state, without its built-in counter and wall shelving), and a second shop front on the side street
+  or the square, so neither is a dead end. Inside: a `shop_counter`, `shop_shelf` gondolas and a `drinks_fridge`. A
+  ceiling slab closes the ground floor. Each has an interior light volume (`interiors.ron`).
+- **Every other house is shut.** A player clip fills it from its brick face to its back wall and up to the map's
+  ceiling (18 m). Bullets still stop at the brick, glass, doors and boards of the kit's collision.
+- **Spawns.** Team A has six at the west end, team B six in the square. FFA uses all twelve.
+- **Collision** (`collision.json`, the build mode's convex-volume format) is every kit piece's `COL_` volumes placed in
+  the world: brick walls with real openings, glass, door leaves, shop fronts, street iron. Added to it: ground slabs
+  (the kerb step), the house clips, the shops' ceilings, the map bounds and the ceiling. Catalog props bring their own.
+  Traces use the grid broad phase.
+- **Game support for the kit's materials:**
+  - The kit depth (`showhome_kit.rs`) compiles in both texture manifests: Showhome v2's and the Wervik kit's.
+  - The Wervik road families are packed into their own ground arrays (`pack_ground_arrays.py --overlays`: 13 road
+    families, the five overlay layers the shader blends, the macro mask; heights bit-exact). `showhome_ground.rs`
+    loads the set of the current map.
+  - `assets/maps/wervik/deploy.py` stages the GLBs, the family textures they use, the heights, arrays, collision,
+    placements, layout report and thumbnail into `game/assets/maps/wervik/`.
+- **Map registry.** The map is the ship hub's registry entry `wervik` (its slot on the planet): `data/maps_wervik.ron`,
+  read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
+  `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
+  staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Pinned by:
+  - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
+    bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and
+    ceiling hold; both shops are walkable through two entrances and have a ceiling and furniture; every other house
+    is shut;
+  - `showhome_kit.rs`: the kit depth reads both manifests and every deployed Wervik height resolves;
+  - `showhome_ground.rs`: the Wervik arrays hold the road families and the overlays, and every ground-blend material
+    resolves in them;
+  - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
+    HOST GAME offers it, and every name of it loads WERVIK (TEST);
+  - `render/interior.rs`: the shops are interiors.
