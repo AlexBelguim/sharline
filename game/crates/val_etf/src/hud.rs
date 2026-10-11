@@ -1029,13 +1029,15 @@ fn update_throwables(
         if node.display != display {
             node.display = display;
         }
+        // The EMP and the gas have no key of their own: the grenade wheel (hold 4) picks them.
         let action = match slot.0 {
-            ThrowKind::Smoke => Action::ThrowSmoke,
-            ThrowKind::Molotov => Action::ThrowMolotov,
-            ThrowKind::Grenade => Action::ThrowGrenade,
-            ThrowKind::Knife => Action::ThrowKnife,
+            ThrowKind::Smoke => Some(Action::ThrowSmoke),
+            ThrowKind::Molotov => Some(Action::ThrowMolotov),
+            ThrowKind::Grenade => Some(Action::ThrowGrenade),
+            ThrowKind::Knife => Some(Action::ThrowKnife),
+            ThrowKind::Emp | ThrowKind::Gas => None,
         };
-        let key = settings.keybinds.slot(action, 0).map(|b| b.label());
+        let key = action.and_then(|a| settings.keybinds.slot(a, 0)).map(|b| b.label());
         let left = items.0.throw.left.get(slot.0);
         let want = throw_text(slot.0, key.as_deref(), left);
         if text.0 != want {
@@ -1801,7 +1803,7 @@ mod tests {
         assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
         assert_eq!(throw_text(ThrowKind::Grenade, Some("6"), 1), "6  GRENADE ×1");
         // A streak's grenade shows only while there is one; the life's own kinds always (dimmed when spent).
-        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0 };
+        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0, ..Default::default() };
         assert!(!throw_slot_shown(ThrowKind::Grenade, &kit, &kit));
         assert!(throw_slot_shown(ThrowKind::Grenade, &kit, &ThrowKit { grenade: 1, ..kit }));
         assert!(throw_slot_shown(ThrowKind::Smoke, &kit, &ThrowKit::default()));

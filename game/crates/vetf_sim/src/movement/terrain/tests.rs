@@ -149,6 +149,7 @@ fn a_player_sprints_across_rolling_ground() {
         speed_mult: 1.0,
         gear_mult: 1.0,
         legs_broken: false,
+        no_jetpack: false,
     };
     for (yaw, from) in
         [(0.0, b(30.0, 10.0, 0.0)), (-0.8, b(15.0, 20.0, 0.0)), (std::f32::consts::PI * 0.6, b(80.0, 60.0, 0.0))]

@@ -17,6 +17,9 @@
 //!   from it, holds and thins out, and while dense it hides what is behind it ([`ThrowWorld::sight_blocked`]: bots,
 //!   markers), the same ellipsoid its puffs fill on screen. Fire spreads over the ground and burns anyone whose feet
 //!   are in it ([`burn`]: the zone's halo arc first, then health). Smoke puts out fire ([`douses`]).
+//! - **The EMP and the gas** (throwables round): an EMP canister bounces and rolls like the hand grenade and goes off
+//!   on its fuse ([`crate::emp`]: a stun, no damage); a gas canister pops like a smoke and its gas fills the space
+//!   around it up to walls and shut doors ([`crate::gas`], [`ThrowWorld::gas_at`]).
 //! - **Bullet tunnels** ([`Tunnels`]): a bullet through smoke clears a see-through path for a moment, which then
 //!   refills. Visual and local to each client (the host's sight test ignores them); the ring of recent segments
 //!   lives here so its ageing is tested with the rest.
@@ -49,19 +52,26 @@ pub enum ThrowKind {
     /// The throwing knife (sidearms round): thrown fast and flat, end over end ([`KnifeSpec`]); it hurts the first body
     /// it meets, then lies on the ground until someone picks it up ([`crate::interact`]). In hand, RMB slashes.
     Knife,
+    /// The EMP grenade (throwables round): on its fuse, a pulse that stuns the robots in reach ([`crate::emp`]).
+    Emp,
+    /// The corrosive gas grenade (throwables round): nanite gas that fills the space it pops in up to walls and shut
+    /// doors and eats the plating of whoever is in it ([`crate::gas`]).
+    Gas,
 }
 
 impl ThrowKind {
-    /// The kinds the hand throws, in the grenade wheel's order.
-    pub const ALL: [ThrowKind; 4] = [ThrowKind::Smoke, ThrowKind::Molotov, ThrowKind::Grenade, ThrowKind::Knife];
+    /// The kinds the hand throws, in the grenade wheel's order (and the enum's: [`Self::index`]).
+    pub const ALL: [ThrowKind; 6] =
+        [ThrowKind::Smoke, ThrowKind::Molotov, ThrowKind::Grenade, ThrowKind::Knife, ThrowKind::Emp, ThrowKind::Gas];
 
-    /// Its throw key's bit in [`Buttons`] (0 for the knife: the wheels pick it, [`encode_throw_pick`]).
+    /// Its throw key's bit in [`Buttons`] (0 for the knife, the EMP and the gas: the wheels pick them,
+    /// [`encode_throw_pick`]).
     pub fn button(self) -> u16 {
         match self {
             ThrowKind::Smoke => Buttons::THROW_SMOKE,
             ThrowKind::Molotov => Buttons::THROW_MOLOTOV,
             ThrowKind::Grenade => Buttons::THROW_GRENADE,
-            ThrowKind::Knife => 0,
+            ThrowKind::Knife | ThrowKind::Emp | ThrowKind::Gas => 0,
         }
     }
 
@@ -72,6 +82,8 @@ impl ThrowKind {
             ThrowKind::Molotov => "MOLOTOV",
             ThrowKind::Grenade => "GRENADE",
             ThrowKind::Knife => "KNIFE",
+            ThrowKind::Emp => "EMP",
+            ThrowKind::Gas => "GAS",
         }
     }
 
@@ -104,6 +116,10 @@ pub struct ThrowKit {
     pub grenade: u8,
     #[serde(default)]
     pub knife: u8,
+    #[serde(default)]
+    pub emp: u8,
+    #[serde(default)]
+    pub gas: u8,
 }
 
 impl ThrowKit {
@@ -113,6 +129,8 @@ impl ThrowKit {
             ThrowKind::Molotov => self.molotov,
             ThrowKind::Grenade => self.grenade,
             ThrowKind::Knife => self.knife,
+            ThrowKind::Emp => self.emp,
+            ThrowKind::Gas => self.gas,
         }
     }
 
@@ -122,6 +140,8 @@ impl ThrowKit {
             ThrowKind::Molotov => &mut self.molotov,
             ThrowKind::Grenade => &mut self.grenade,
             ThrowKind::Knife => &mut self.knife,
+            ThrowKind::Emp => &mut self.emp,
+            ThrowKind::Gas => &mut self.gas,
         }
     }
 
@@ -151,7 +171,7 @@ impl ThrowKit {
     }
 
     pub fn total(&self) -> u32 {
-        self.smoke as u32 + self.molotov as u32 + self.grenade as u32 + self.knife as u32
+        ThrowKind::ALL.iter().map(|k| self.get(*k) as u32).sum()
     }
 }
 
@@ -168,6 +188,10 @@ pub struct ThrowablesFile {
     pub grenade: crate::grenade::GrenadeSpec,
     /// The throwing knife: its throw, flight, damage, slash and how many a player carries.
     pub knife: KnifeSpec,
+    /// The EMP grenade's pulse and stun.
+    pub emp: crate::emp::EmpSpec,
+    /// The corrosive gas grenade's volume, life and corrosion.
+    pub gas: crate::gas::GasSpec,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -450,6 +474,8 @@ impl ThrowablesFile {
                     .into(),
             );
         }
+        self.emp.validate()?;
+        self.gas.validate()?;
         self.grenade.validate()
     }
 }
@@ -959,8 +985,11 @@ impl Projectile {
             + (data.smoke.charged_fuse_s - data.smoke.fuse_s) * (self.charge as f32 / u16::MAX as f32);
         let fused = match self.kind {
             ThrowKind::Smoke => self.resting || flight_s >= fuse,
-            // A hand grenade bounces and rolls and goes off on its fuse, wherever it is.
+            // A hand grenade bounces and rolls and goes off on its fuse, wherever it is; so does an EMP.
             ThrowKind::Grenade => flight_s >= data.grenade.fuse_s,
+            ThrowKind::Emp => flight_s >= data.emp.fuse_s,
+            // A gas canister pops once it lies still, or on its fuse.
+            ThrowKind::Gas => self.resting || flight_s >= data.gas.fuse_s,
             ThrowKind::Molotov | ThrowKind::Knife => false,
         };
         if fused || flight_s >= p.max_flight_s {
@@ -972,8 +1001,8 @@ impl Projectile {
     /// Where it goes off: a grenade's blast where it is, a smoke's or molotov's area on the ground under it.
     fn burst_point(&self, data: &ThrowablesFile, level: &Level, hit: Vec3) -> Vec3 {
         match self.kind {
-            ThrowKind::Grenade => self.pos,
-            ThrowKind::Smoke | ThrowKind::Molotov => self.ground_point(data, level, hit),
+            ThrowKind::Grenade | ThrowKind::Emp => self.pos,
+            ThrowKind::Smoke | ThrowKind::Molotov | ThrowKind::Gas => self.ground_point(data, level, hit),
             ThrowKind::Knife => self.pos - Vec3::Y * data.knife.radius_m,
         }
     }
@@ -1125,7 +1154,8 @@ impl Projectile {
         let drop = match self.kind {
             ThrowKind::Molotov => data.molotov.ground_drop_m,
             ThrowKind::Smoke => data.smoke.lift_m,
-            ThrowKind::Grenade | ThrowKind::Knife => 0.0,
+            ThrowKind::Gas => data.gas.lift_m,
+            ThrowKind::Grenade | ThrowKind::Knife | ThrowKind::Emp => 0.0,
         };
         let start = self.pos + hit * 0.02;
         let tr = level.world.trace_throwable(start, start - Vec3::Y * drop, Vec3::splat(r));
@@ -1133,6 +1163,8 @@ impl Projectile {
             tr.end - Vec3::Y * r
         } else if self.kind == ThrowKind::Smoke {
             self.pos - Vec3::Y * data.smoke.lift_m
+        } else if self.kind == ThrowKind::Gas {
+            self.pos - Vec3::Y * data.gas.lift_m
         } else {
             below
         }
@@ -1418,12 +1450,14 @@ pub enum WorldEvent {
     },
 }
 
-/// Every grenade, smoke cloud and fire in a match.
+/// Every grenade, smoke cloud, fire and gas cloud in a match.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ThrowWorld {
     pub projectiles: Vec<Projectile>,
     pub smokes: Vec<Smoke>,
     pub fires: Vec<Fire>,
+    /// Corrosive gas ([`crate::gas`]): filled once, where it popped, with the level as it was then.
+    pub gases: Vec<crate::gas::GasCloud>,
 }
 
 impl ThrowWorld {
@@ -1457,8 +1491,12 @@ impl ThrowWorld {
         for f in &mut self.fires {
             f.age += 1;
         }
+        for g in &mut self.gases {
+            g.age += 1;
+        }
         self.smokes.retain(|s| !s.done(&data.smoke, dt));
         self.fires.retain(|f| !f.done(&data.molotov, dt));
+        self.gases.retain(|g| !g.done(&data.gas, dt));
         let mut i = 0;
         while i < self.projectiles.len() {
             let p = &mut self.projectiles[i];
@@ -1484,7 +1522,11 @@ impl ThrowWorld {
                     match kind {
                         ThrowKind::Smoke => self.smokes.push(Smoke::new(id, at)),
                         ThrowKind::Molotov => self.fires.push(Fire::new(id, at)),
-                        ThrowKind::Grenade | ThrowKind::Knife => {}
+                        ThrowKind::Gas => {
+                            let cells = crate::gas::flood_fill(&data.gas, &level.world, at);
+                            self.gases.push(crate::gas::GasCloud::new(&data.gas, id, at, cells));
+                        }
+                        ThrowKind::Grenade | ThrowKind::Knife | ThrowKind::Emp => {}
                     }
                     out.push(match kind {
                         ThrowKind::Grenade => WorldEvent::Blast { id, at, struck },
@@ -1517,6 +1559,11 @@ impl ThrowWorld {
     /// The fire burning feet at `feet`, if any (the first one: standing in two burns no faster).
     pub fn fire_under(&self, data: &ThrowablesFile, dt: f32, feet: Vec3) -> Option<&Fire> {
         self.fires.iter().find(|f| f.burns(&data.molotov, dt, feet))
+    }
+
+    /// The gas cloud `p` is in, if any (the first one: standing in two corrodes no faster).
+    pub fn gas_at(&self, data: &ThrowablesFile, dt: f32, p: Vec3) -> Option<&crate::gas::GasCloud> {
+        self.gases.iter().find(|g| g.contains(&data.gas, dt, p))
     }
 }
 
@@ -2233,7 +2280,7 @@ mod tests {
     fn the_hand_equips_charges_releases_and_counts() {
         let d = data();
         let t = &d.throw;
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2, grenade: 0, knife: 0 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2, grenade: 0, knife: 0, ..Default::default() });
         let none = Buttons(0);
         let select = Buttons(Buttons::THROW_SMOKE);
         let fire = Buttons(Buttons::FIRE);
@@ -2275,7 +2322,7 @@ mod tests {
     #[test]
     fn cancel_or_switch_keeps_inventory_and_blocks_the_used_click() {
         let d = data();
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0, ..Default::default() });
         h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, 60);
         h.step(&d.throw, Buttons(Buttons::FIRE), true, 60);
         h.step(&d.throw, Buttons(Buttons::THROW_CANCEL | Buttons::FIRE), true, 60);
@@ -2300,14 +2347,14 @@ mod tests {
     fn taps_keep_baseline_and_full_charge_is_capped_at_both_tick_rates() {
         let d = data();
         for hz in [60, 120] {
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0, ..Default::default() });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_tap_s, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);
             }
             h.step(&d.throw, Buttons(0), true, hz);
             assert_eq!(h.windup.unwrap().charge, 0, "tap at {hz} Hz");
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0, ..Default::default() });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_s + 1.0, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);

@@ -156,6 +156,12 @@
         // arc can be followed.
         round_color: (0.18, 0.2, 0.12),
         round_glow: 2.5,
+        // The EMP canister (gunmetal, glowing an electric blue: emissive times emp_glow) and the gas canister (a
+        // hazard yellow-green, its valve glowing a toxic green) in flight and in hand.
+        emp_color: (0.16, 0.18, 0.22),
+        emp_glow: 3.0,
+        gas_color: (0.55, 0.62, 0.12),
+        gas_glow: 1.5,
     ),
     // The throwing knife (weapon slots round): its first-person poses from assets/weapons/knife_throw/poses.json (the
     // grip at pos in view space, +X right, +Y up, -Z ahead; then yaw, pitch, roll degrees after the model faces ahead):
@@ -207,5 +213,23 @@
         light_lumens: 250000.0,
         light_range_m: 14.0,
         light_s: 0.3,
+    ),
+    // What the EMP and the corrosive gas do to our own view (render/status_fx.rs). EMP stun: static noise over the
+    // screen (emp_static opaque at full strength), emp_bars glitch bars tearing across it (emp_bar_alpha), changing
+    // emp_flicker_hz times a second, all as strong as the stun. In gas: a sickly tint (linear RGB, gas_tint_alpha),
+    // grime over the screen (gas_grime_alpha) and a blur past gas_focus_m (a lens of gas_f_stops: smaller is
+    // blurrier), easing in over gas_in_s and out over gas_out_s.
+    status: (
+        emp_static: 0.35,
+        emp_bars: 7,
+        emp_bar_alpha: 0.55,
+        emp_flicker_hz: 18.0,
+        gas_tint: (0.42, 0.55, 0.06),
+        gas_tint_alpha: 0.28,
+        gas_grime_alpha: 0.7,
+        gas_f_stops: 0.6,
+        gas_focus_m: 1.2,
+        gas_in_s: 0.35,
+        gas_out_s: 0.8,
     ),
 )

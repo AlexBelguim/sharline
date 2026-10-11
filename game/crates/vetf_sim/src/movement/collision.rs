@@ -254,6 +254,13 @@ impl CollisionWorld {
         !t.hit() || t.fraction >= 0.999
     }
 
+    /// Whether `p` is inside anything that stops bullets: a wall, a door in its current pose, or under the terrain's
+    /// surface (on a face counts as inside).
+    pub fn solid_at(&self, p: Vec3) -> bool {
+        self.trace_filtered(p, p, Vec3::ZERO, Brush::blocks_bullets).start_solid
+            || self.terrain.as_ref().and_then(|t| t.0.height_at(p)).is_some_and(|h| p.y < h)
+    }
+
     /// Whether `p` lies strictly inside the AABB of a brush `keep` accepts. Uses the grid on large maps (the
     /// foliage builder asks this for every leaf card).
     pub fn any_aabb_contains(&self, p: Vec3, keep: impl Fn(&Brush) -> bool) -> bool {

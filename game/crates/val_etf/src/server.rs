@@ -4346,6 +4346,200 @@ mod bot_tests {
         }
     }
 
+    /// Corrosive gas (throwables round) eats health straight through the halo (its arcs keep their shield), a pulse
+    /// every `pulse_s`; an enemy thrower gets the kill (cause GAS), the thrower's own gas is nobody's; a bot far from
+    /// the cloud is untouched.
+    #[test]
+    fn gas_corrodes_health_not_the_halo_and_credits_an_enemy_thrower() {
+        use crate::throwables::HostThrows;
+        use vetf_sim::gas::{GasCloud, flood_fill};
+        use vetf_sim::throwable::ThrowId;
+        let d = GameData::embedded();
+        let g = d.throwables.gas;
+        for thrower_is_bot in [false, true] {
+            let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
+            app.insert_resource(Tuning(BotTuning { range_m: 0.01, ..BotTuning::embedded() }));
+            let at = Vec3::new(0.0, 0.0, -15.0);
+            let me = host_player(&mut app, at, None);
+            request(&mut app, BotRequest::Add, 1);
+            tick(&mut app);
+            let bot = bots(&mut app)[0].0;
+            let owner = if thrower_is_bot { bot_id(1) } else { 0 };
+            for _ in 0..(d.rules.ffa.spawn_protection_s / d.tick_dt()) as u32 + 2 {
+                tick(&mut app);
+            }
+            // A cloud spread to its full size around the host.
+            let cells = flood_fill(&g, &arena().world, at);
+            let mut cloud = GasCloud::new(&g, ThrowId { owner, seq: 1 }, at, cells);
+            cloud.age = (g.spread_s / d.tick_dt()) as u32 + 2;
+            app.world_mut().resource_mut::<HostThrows>().world.gases.push(cloud);
+            let halo = app.world().get::<Vitals>(me).unwrap().halo.total();
+            let hp = |app: &App| {
+                app.world().get::<Vitals>(me).unwrap().health.hp.iter().map(|(_, h)| h.max(0.0)).sum::<f32>()
+            };
+            let before = hp(&app);
+            // One second in it: two pulses (one at once, one half a second on).
+            for _ in 0..d.net.tick_hz {
+                tick(&mut app);
+            }
+            let pulse = g.damage.dps * g.damage.pulse_s;
+            let lost = before - hp(&app);
+            assert!(lost >= pulse * 1.5 && lost <= pulse * 2.5 + 0.5, "{lost} for {pulse} a pulse");
+            assert_eq!(app.world().get::<Vitals>(me).unwrap().halo.total(), halo, "the halo keeps its shield");
+            {
+                let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
+                v.health.hp.torso = 3.0;
+            }
+            let mut died = false;
+            for _ in 0..240 {
+                tick(&mut app);
+                died |= app.world().get::<Vitals>(me).unwrap().health.dead;
+                if died {
+                    break;
+                }
+            }
+            assert!(died, "eaten away");
+            let bot_v = app.world().get::<Vitals>(bot).unwrap();
+            assert_eq!(bot_v.health.hp, Health::new(d.armor.zone_hp).hp, "the bot away from it is untouched");
+            let sp = app.world().get::<ServerPlayer>(me).unwrap();
+            let kills = app.world().get::<Score>(bot).unwrap().kills;
+            if thrower_is_bot {
+                assert_eq!(kills, 1, "the enemy thrower gets the kill");
+                assert_eq!(sp.death.and_then(|(k, _)| k), Some(bot_id(1)));
+            } else {
+                assert_eq!(kills, 0);
+                assert_eq!(sp.death.and_then(|(k, _)| k), None, "your own gas is nobody's kill");
+            }
+            assert!(sp.life.taken.iter().any(|h| h.weapon == crate::throwables::GAS), "the recap lists the gas");
+        }
+    }
+
+    /// An EMP canister on its fuse (throwables round): the pulse stuns the host in reach (no damage: health and the
+    /// halo's shield as they were; the halo's regen held for the stun), for the strength's time, and spares the bot
+    /// past its reach. A stunned bot sees nobody: it holds its fire for the stun, then shoots again.
+    #[test]
+    fn an_emp_stuns_without_damage_and_a_stunned_bot_holds_fire() {
+        use crate::throwables::HostThrows;
+        use vetf_sim::throwable::{Launch, Projectile, ThrowId, ThrowKind};
+        let d = GameData::embedded();
+        let e = d.throwables.emp;
+        let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
+        let at = Vec3::new(0.0, 0.0, -15.0);
+        let me = host_player(&mut app, at, None);
+        request(&mut app, BotRequest::Add, 1);
+        tick(&mut app);
+        let bot = bots(&mut app)[0].0;
+        for _ in 0..(d.rules.ffa.spawn_protection_s / d.tick_dt()) as u32 + 2 {
+            tick(&mut app);
+        }
+        // Keep the host alive through the bot's shots: only the stun is looked at here.
+        let canister = |owner: u64, seq: u16, pos: Vec3| {
+            let l = Launch {
+                kind: ThrowKind::Emp,
+                seq,
+                origin: pos + Vec3::Y * 0.3,
+                vel: Vec3::ZERO,
+                ..Default::default()
+            };
+            let mut p = Projectile::new(ThrowId { owner, seq }, &l);
+            p.age = (e.fuse_s / d.tick_dt()) as u32 - 2;
+            p
+        };
+        let full = *app.world().get::<Vitals>(me).unwrap();
+        app.world_mut().resource_mut::<HostThrows>().world.projectiles.push(canister(bot_id(1), 1, at));
+        let mut stunned = None;
+        for _ in 0..4 {
+            tick(&mut app);
+            let v = app.world().get::<Vitals>(me).unwrap();
+            if v.wounds.jammed() {
+                stunned = Some(*v);
+                break;
+            }
+        }
+        let v = stunned.expect("the pulse stunned the host");
+        assert!(
+            v.wounds.emp_power > 0.99 && v.wounds.emp_s > e.max_s - 0.1,
+            "full strength at its feet: {:?}",
+            v.wounds
+        );
+        assert!(v.halo.regen_wait_s >= v.wounds.emp_s - 1e-3, "the halo's regen waits out the stun");
+        assert_eq!(v.halo.shield, full.halo.shield, "no shield taken");
+        assert!(!app.world().get::<Vitals>(bot).unwrap().wounds.jammed(), "the bot 15 m away is past its reach");
+        // Now a pulse at the bot (the host's): it holds its fire while stunned, then fires again.
+        {
+            let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
+            v.wounds = Default::default();
+        }
+        app.world_mut().resource_mut::<HostThrows>().world.projectiles.push(canister(0, 2, Vec3::ZERO));
+        let fired = |app: &mut App| {
+            let mut q = app.world_mut().query::<(&Bot, &BotControl)>();
+            q.iter(app.world()).any(|(_, c)| c.frame.buttons.held(Buttons::FIRE))
+        };
+        for _ in 0..4 {
+            tick(&mut app);
+        }
+        let jam = app.world().get::<Vitals>(bot).unwrap().wounds;
+        assert!(jam.jammed(), "the bot at the canister is stunned");
+        for _ in 0..((jam.emp_s - 0.2) / d.tick_dt()) as u32 {
+            tick(&mut app);
+            assert!(!fired(&mut app), "a stunned bot sees nobody");
+            let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
+            v.health = full.health;
+        }
+        let mut shot = false;
+        for _ in 0..(3.0 / d.tick_dt()) as u32 {
+            tick(&mut app);
+            shot |= fired(&mut app);
+            let mut v = app.world_mut().get_mut::<Vitals>(me).unwrap();
+            v.health = full.health;
+        }
+        assert!(shot, "the stun wore off: it shoots again");
+    }
+
+    /// Bots walk out of gas (throwables round): a bot standing in a cloud steps out of it to the nearest clear
+    /// ground and stays out.
+    #[test]
+    fn a_bot_walks_out_of_gas() {
+        use crate::throwables::HostThrows;
+        use vetf_sim::gas::{GasCloud, flood_fill};
+        use vetf_sim::throwable::ThrowId;
+        let d = GameData::embedded();
+        let g = d.throwables.gas;
+        let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
+        app.insert_resource(Tuning(BotTuning { range_m: 0.01, ..BotTuning::embedded() }));
+        host_player(&mut app, Vec3::new(0.0, 0.0, -40.0), None);
+        request(&mut app, BotRequest::Add, 1);
+        tick(&mut app);
+        let bot = bots(&mut app)[0].0;
+        let start = app.world().get::<PlayerMove>(bot).unwrap().0.pos;
+        let cells = flood_fill(&g, &arena().world, start);
+        let mut cloud = GasCloud::new(&g, ThrowId { owner: 0, seq: 1 }, start, cells);
+        cloud.age = (g.spread_s / d.tick_dt()) as u32 + 2;
+        let dt = d.tick_dt();
+        let mid =
+            |app: &App| app.world().get::<PlayerMove>(bot).unwrap().0.pos + Vec3::Y * crate::throwables::GAS_BODY_Y_M;
+        app.world_mut().resource_mut::<HostThrows>().world.gases.push(cloud);
+        let inside = |app: &App| {
+            let p = mid(app);
+            app.world().resource::<HostThrows>().world.gas_at(&d.throwables, dt, p).is_some()
+        };
+        assert!(inside(&app), "it starts in the gas");
+        let mut out_at = None;
+        for i in 0..(6.0 / dt) as u32 {
+            tick(&mut app);
+            if !inside(&app) {
+                out_at = Some(i);
+                break;
+            }
+        }
+        assert!(out_at.is_some(), "it walked out");
+        for _ in 0..60 {
+            tick(&mut app);
+        }
+        assert!(!inside(&app), "and stays out");
+        assert!(mid(&app).distance(start) > 3.0, "it moved away");
+    }
+
     /// A live free-for-all: the bot sees the host's head, turns, fires; its shots go through the host's normal
     /// claim check and damage (the halo first, then health), the host dies with the bot credited (the kill, the
     /// death screen's killer and recap), and the bot, killed in turn, presses RESPAWN and comes back.

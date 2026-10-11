@@ -7,6 +7,8 @@ pub mod bot;
 pub mod build_mode;
 pub mod combat;
 pub mod data;
+pub mod emp;
+pub mod gas;
 pub mod gear;
 pub mod grenade;
 pub mod hitbox;

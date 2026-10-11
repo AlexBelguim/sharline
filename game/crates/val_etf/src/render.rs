@@ -24,6 +24,7 @@ pub mod muzzle_flash;
 pub mod rain;
 pub mod rain_ik;
 pub mod rain_springs;
+pub mod status_fx;
 mod streak_aura;
 pub mod thermal;
 pub mod throw_fx;
@@ -74,6 +75,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(muzzle_flash::MuzzleFlashPlugin)
             .add_plugins(thermal::ThermalPlugin)
             .add_plugins(throw_fx::ThrowFxPlugin)
+            .add_plugins(status_fx::StatusFxPlugin)
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
             .add_systems(Startup, setup_menu_camera)

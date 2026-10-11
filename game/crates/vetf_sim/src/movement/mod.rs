@@ -135,6 +135,8 @@ pub struct MoveModifiers {
     /// the halo weight, so every loadout slides from its own run, while items and wounds do not lower it.
     pub gear_mult: f32,
     pub legs_broken: bool,
+    /// The jetpack is jammed (an EMP stun, [`crate::emp`]): it will not light, and a lit one cuts out.
+    pub no_jetpack: bool,
 }
 
 impl MoveModifiers {
@@ -145,6 +147,7 @@ impl MoveModifiers {
             speed_mult: 1.0,
             gear_mult: 1.0,
             legs_broken: false,
+            no_jetpack: false,
         }
     }
 
@@ -764,12 +767,15 @@ fn step_air(
         && st.fuel >= min_fuel
         && mods.max_fuel(m) > 0.0
         && !mods.legs_broken
+        && !mods.no_jetpack
     {
         st.mode = MoveMode::Jetpack;
         st.vel.y = st.vel.y.max(0.0) + m.jetpack.kick_up_mps;
         st.fuel = (st.fuel - m.jetpack.kick_cost_s).max(0.0);
         ev.jet_started = true;
-    } else if st.mode == MoveMode::Jetpack && (!b.held(Buttons::JUMP) || st.fuel <= 0.0 || mods.legs_broken) {
+    } else if st.mode == MoveMode::Jetpack
+        && (!b.held(Buttons::JUMP) || st.fuel <= 0.0 || mods.legs_broken || mods.no_jetpack)
+    {
         st.mode = MoveMode::Air;
     }
 

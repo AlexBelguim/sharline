@@ -89,6 +89,8 @@ pub struct ThrowFxData {
     pub grenade: GrenadeLook,
     pub blast: BlastLook,
     pub knife: KnifeLook,
+    /// What the EMP and the gas do to our own view (`status_fx`).
+    pub status: super::status_fx::StatusLook,
 }
 
 /// A pose of the knife in first person (`assets/weapons/knife_throw/poses.json`): its grip at `pos` in view space
@@ -298,6 +300,11 @@ pub struct GrenadeLook {
     /// A 40 mm round: its colour, and its base's glow (emissive times this, amber).
     pub round_color: (f32, f32, f32),
     pub round_glow: f32,
+    /// The EMP canister's colour and its electric-blue glow; the gas canister's colour and its toxic-green glow.
+    pub emp_color: (f32, f32, f32),
+    pub emp_glow: f32,
+    pub gas_color: (f32, f32, f32),
+    pub gas_glow: f32,
 }
 
 /// A 40 mm grenade's blast (see the module docs).
@@ -916,6 +923,8 @@ struct FxAssets {
     bottle_material: Handle<StandardMaterial>,
     rag_material: Handle<StandardMaterial>,
     round_material: Handle<StandardMaterial>,
+    emp_material: Handle<StandardMaterial>,
+    gas_material: Handle<StandardMaterial>,
 }
 
 fn setup_assets(
@@ -946,6 +955,15 @@ fn setup_assets(
             ..default()
         }),
         can_material: materials.add(solid(g.smoke_color, 0.6)),
+        emp_material: materials.add(StandardMaterial {
+            emissive: LinearRgba::rgb(0.25, 0.6, 1.0) * g.emp_glow,
+            metallic: 0.6,
+            ..solid(g.emp_color, 0.35)
+        }),
+        gas_material: materials.add(StandardMaterial {
+            emissive: LinearRgba::rgb(0.35, 1.0, 0.15) * g.gas_glow * 0.25,
+            ..solid(g.gas_color, 0.5)
+        }),
         bottle_material: materials.add(solid(g.molotov_color, 0.15)),
         rag_material: materials.add(StandardMaterial {
             base_color: glow,
@@ -1387,6 +1405,9 @@ fn grenade_mesh(assets: &FxAssets, kind: ThrowKind, launched: bool) -> (Handle<M
         ThrowKind::Grenade => (assets.frag.clone(), assets.round_material.clone()),
         // A knife is its model (`sync_grenades`); this is never drawn.
         ThrowKind::Knife => (assets.frag.clone(), assets.round_material.clone()),
+        // The EMP and the gas: canisters like the smoke's, in their own colours.
+        ThrowKind::Emp => (assets.can.clone(), assets.emp_material.clone()),
+        ThrowKind::Gas => (assets.can.clone(), assets.gas_material.clone()),
     }
 }
 
