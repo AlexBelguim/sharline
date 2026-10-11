@@ -1970,3 +1970,61 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
     HOST GAME offers it, and every name of it loads WERVIK (TEST);
   - `render/interior.rs`: the shops are interiors.
+
+## 72. The ship hub: the menu is Rain's ship, one console UI, PLAY rebuilt on a map registry, the drop-pod launch (2026-10-11)
+DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3. Code: `src/hub/` (the ship) and `src/menu/` (the
+console). Numbers: `data/hub.ron`; places: `data/maps.ron` (+ `maps_*.ron`).
+- **The ship is the menu state.** Entering `AppState::MainMenu` spawns the art's `maps/ship/ship_interior.glb` with
+  its `sockets.json` (every socket's Bevy position, facing, suggested field of view; the locker's interact spot) and
+  `collision.json` (convex volumes, the showhome_v3 format) as the walking collision (`hub/art.rs`). If any of them is
+  missing, `maps/ship/ship_greybox.ron` stands in: LAYOUT's rooms as boxes, the same socket names.
+  - glTF lights come in as Blender watts (4π × W lumens): times `ship.glb_light_scale` (683 / 4π); shadows on the two
+    `sockets.json` marks (`LIGHT_lounge_main`, `LIGHT_locker_key`); the reserved bays' lights off while their doors
+    are shut (`ship.dark_lights`).
+- **Space outside** (`hub/sky.rs`, `shaders/hub_sky.wgsl`): one procedural material for the big planet (invented
+  continents, ice caps, drifting swirled clouds, an atmosphere rim and a glow shell), four moons (ocean, ice with
+  cracks, desert with a canyon and craters, slate mesas), the two suns as glowing cards, and a hashed, twinkling
+  starfield with a faint band. All on a sky layer drawn first by its own camera, which turns with the ship camera but
+  never moves; nothing there casts or takes shadows. The planet turns slowly. The big white sun is the one shadowed
+  directional light (2 cascades, 40 m); the orange companion is unshadowed.
+- **Boot:** first person in the pilot seat (`BOOT_CAM`, 84° across and 2° more up than the socket, so the window
+  fills the view), no UI. After `boot.esc_hint_delay_s` (8 s; 0 = never) without input a faint ESC hint fades in.
+- **Walking:** a move key stands Rain up beside the seat (the first spot where a standing body fits); she walks
+  (4 m/s) and sprints (7 m/s) with the match's controller (`vetf_sim::movement::step`), no jump, slide or jetpack, no
+  weapon. F aims across the deck (the nearest station within `interact.ron`'s reach and cone, heights left out).
+- **Stations** (`hub.ron` `stations`, the art's ids): pilot_seat → PLAY (sits), comms → FRIENDS, log → HISTORY,
+  locker → LOADOUT (third person: Rain on the mirror pad, the console on the right 52 %), bunk → SETTINGS (sits);
+  copilot_seat, sofa_0..3, galley_stool_0..1, range_stool only sit (the sofa and stools in first person from the
+  seat: their art cameras are third-person idle views that need a seated body). The camera eases 0.4 s between the
+  boot view, a station's `CAM_*` (with its field of view) and her eye.
+- **One console UI** (`menu/mod.rs`), styled like the cockpit screens: honey-wood frame, slate bezel, a cream navbar
+  with one violet accent: PLAY · LOADOUT · FRIENDS · HISTORY · SETTINGS · QUIT. ESC anywhere in the ship opens it on
+  the last tab (in the pilot seat, framed on the flight console); ESC again closes it. In a match ESC keeps the
+  in-match menu. LOADOUT shows the player card and opens the Loadout screen; SETTINGS opens the Settings screen on a
+  tab; FRIENDS and HISTORY show COMMS' own panels in the tab; QUIT asks once.
+- **PLAY, data-driven** (`hub/maps.rs`, `menu/play.rs`): a star map of the bodies, the map cards of the picked body
+  (thumbnail, tags, modes, seats), a mode picker that only shows the map's modes, CREATE LOBBY (LAUNCH for a map
+  without a lobby). HOST settings or JOIN in the side panel. `maps.ron` lists bodies (name, star-map place, colours),
+  modes (match mode, lobby variant, lobby or not) and maps (body, thumbnail, modes, max players, tag, `requires`); every
+  `maps_*.ron` is read after it and adds or replaces entries by id. Places: the planet holds EXTRACTION (WIP) and
+  WERVIK (TEST); the ocean moon SHOWHOME, SHOWHOME v3 and its full map (TDM, FFA, SKYSHOT, LAUNCHERS); the range moon
+  the GUN RANGE; the ice and desert moons are kept for later. SKYSHOT and LAUNCHERS open as team deathmatch and set
+  their variant in the lobby once it is up. A map's `max_players` caps MAX PLAYERS within the mode's.
+- **Drop-pod launch** (`hub/pod.rs`): leaving the ship for a match plays the shot from inside the pod, over every
+  screen: the target body (the hosted map's; a join learns it from the match) grows below, then cloud layers stream
+  past. At least `drop_pod.min_s` (3.4 s); while the map is still loading (the match not up, or its scenes still
+  coming in) it keeps falling through clouds with a small progress mark; then it fades to the spawn. A failed join cuts
+  back to the ship. Scripted runs skip it. After a match you are back in the pilot seat.
+- **Visiting friends: not built** (`hub/visitors.rs` holds the plan): guests board at `HATCH_drop_pod` and take
+  `SPAWN_PAD_0..7` (then a second wave), walk with the same controller and collision, and use their own local
+  console; it needs a ship session before the match (today the lobby lives in the match's map). The pod then moves
+  to the host's START.
+- **Not yet:** the console is not fitted onto the in-world `SCREEN_*` rectangles (it is a fixed frame over a dimmed
+  view); Rain on the mirror pad is her model in its rest pose; the practice lane in the hold has no gun.
+- Pinned by: `hub::route` (ESC and station routing, the hint timer, the ease), `hub::data` (stations route to their
+  tabs, one shadowed sun), `hub::maps` (every map has a body, a thumbnail and valid modes; the mode picker filters;
+  add-on files merge by id), `hub::greybox` and `hub::art` (sockets for every station, the walls and doorways, the art's
+  collision as a level), `hub::player` (stations open their tab or sit, the camera follows the console and the seat,
+  standing up, walking at the ship's speed), `hub::sky` (sizes; the shader compiles), `hub::pod` (the minimum, the
+  wait, the cloud loop), `hub::visitors` (pads in waves), `menu::play` (picks follow the registry) and `menu` (ESC
+  opens the console, Q / E and the navbar route, screens return to it).
