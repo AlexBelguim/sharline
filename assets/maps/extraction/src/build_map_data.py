@@ -127,6 +127,7 @@ MATERIALS = {
     "PDecal": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.9, 0.0, "concrete"),
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
+    "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
 }
 
 

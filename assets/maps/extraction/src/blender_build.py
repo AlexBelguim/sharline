@@ -99,6 +99,7 @@ MATS = {
     "PDecal": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.9, 0.0, "concrete"),
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
+    "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
 }
 # Alpha and emission (glTF: the texture's alpha straight into Alpha exports BLEND, through Math Round MASK).
 FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask"),
@@ -577,6 +578,7 @@ VIEWS = {
     "plant_gate": ((857.0, 418.0, 1.7), (850.0, 366.0, 6.0), 26),
     "plant_tanks": ((707.5, 293.0, 2.5, "abs"), (877.0, 311.0, 9.0), 24),
     "plant_eggs": ((893.0, 262.0, 1.7), (877.0, 311.0, 10.0), 22),
+    "plant_basin": ((797.0, 357.0, 3.6, "abs"), (804.0, 341.5, -2.9, "abs"), 22),
     "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=-0.6)),
     "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=-0.6)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),

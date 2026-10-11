@@ -68,7 +68,7 @@
         (id: "plant_metal_crate_18", prop_id: "metal_crate", position: (853.00, 303.00, -0.53), yaw_deg: 0.0, lootable: true, locked: false, mode: "extraction"),
         (id: "plant_weapon_case_19", prop_id: "weapon_case", position: (877.00, 311.00, 11.32), yaw_deg: 0.0, lootable: true, locked: false, mode: "extraction"),
         (id: "plant_backpack_20", prop_id: "backpack", position: (718.00, 293.00, 0.82), yaw_deg: 0.0, lootable: true, locked: false, mode: "extraction"),
-        (id: "plant_ammo_box_21", prop_id: "ammo_box", position: (785.00, 373.00, 0.82), yaw_deg: 0.0, lootable: true, locked: false, mode: "extraction"),
+        (id: "plant_ammo_box_21", prop_id: "ammo_box", position: (785.00, 374.20, 0.82), yaw_deg: 0.0, lootable: true, locked: false, mode: "extraction"),
         (id: "plant_cable_drum_d00", prop_id: "cable_drum", position: (606.41, 312.14, -0.30), yaw_deg: 3.6, lootable: false, locked: false, mode: "extraction"),
         (id: "plant_railing_2m_d00", prop_id: "railing_2m", position: (608.18, 311.87, -0.28), yaw_deg: 3.6, tilt_deg: Some((-80.0, 0.0)), lootable: false, locked: false, mode: "extraction"),
         (id: "plant_office_chair_d00", prop_id: "office_chair", position: (837.91, 360.93, 6.47), yaw_deg: -124.0, lootable: false, locked: false, mode: "extraction"),
@@ -236,6 +236,6 @@
         (id: "plant_loot_18", position: (853.00, 303.00, -0.53), loot_table: "plant_tools", tier: Some("L2"), container_id: Some("plant_metal_crate_18"), locked: false, mode: "extraction"),
         (id: "plant_loot_19", position: (877.00, 311.00, 11.32), loot_table: "plant_valuable", tier: Some("L3"), container_id: Some("plant_weapon_case_19"), locked: false, mode: "extraction"),
         (id: "plant_loot_20", position: (718.00, 293.00, 0.82), loot_table: "plant_tools", tier: Some("L2"), container_id: Some("plant_backpack_20"), locked: false, mode: "extraction"),
-        (id: "plant_loot_21", position: (785.00, 373.00, 0.82), loot_table: "plant_common", tier: Some("L1"), container_id: Some("plant_ammo_box_21"), locked: false, mode: "extraction"),
+        (id: "plant_loot_21", position: (785.00, 374.20, 0.82), loot_table: "plant_common", tier: Some("L1"), container_id: Some("plant_ammo_box_21"), locked: false, mode: "extraction"),
     ],
 )

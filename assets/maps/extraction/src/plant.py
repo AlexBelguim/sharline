@@ -1049,15 +1049,101 @@ def gate_house():
 
 
 # ------------------------------------------------------------------ tanks and basin
+def annulus(mat, cx, cy, r0, r1, z, n=40, uv_scale=None):
+    """A flat ring (faces up) between r0 and r1 at height z."""
+    rep_ = uv_scale or g.mat_uv_scale(mat)
+    V, F, UV = [], [], []
+    for k in range(n + 1):
+        a = 2 * math.pi * k / n
+        for r in (r0, r1):
+            q = (cx + r * math.cos(a), cy + r * math.sin(a), z)
+            V.append(q)
+            UV.append((q[0] / rep_, q[1] / rep_))
+    for k in range(n):
+        F.append((2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2))
+    g.B.add(mat, np.array(V), F, np.array(UV), normals=np.tile([0, 0, 1.0], (len(V), 1)))
+
+
+def vnotch_weir(cx, cy, r, z0, z_top, depth=0.07, pitch=0.3, mat="PGalv"):
+    """A round V-notch weir plate: a thin wall of radius r from z0 to a saw-toothed top."""
+    n = max(8, int(2 * math.pi * r / pitch)) * 2
+    V, F, UV, N = [], [], [], []
+    for k in range(n + 1):
+        a = 2 * math.pi * k / n
+        zt = z_top - (depth if k % 2 else 0.0)
+        for z in (z0, zt):
+            V.append((cx + r * math.cos(a), cy + r * math.sin(a), z))
+            N.append((math.cos(a), math.sin(a), 0.0))
+            UV.append((a * r, z))
+    for k in range(n):
+        F.append((2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1))
+    g.B.add(mat, np.array(V), F, np.array(UV), normals=np.array(N))
+
+
 def clarifier(sid, rng):
+    """A round settling tank: the concrete rim (walkable, +1.5) with a coping, the launder channel inside it behind
+    a V-notch weir, the tank's scummy water, the centre pier with its feed well and drive, the full-span scraper
+    bridge (a grating walkway on a truss, railed: no entry over the water), its end carriages on the rim, the
+    scraper hangers and the skimmer arm, steps up at both ends; algae at the waterlines, grime and weeds outside."""
     cx, cy, r = S[sid]["at"]
     rim = Y + 1.5
     ring_wall(f"{sid}_rim", cx, cy, r - 0.6, r, Y - 0.3, rim, "PConcreteStain", n=40)
-    water(g.circle(cx, cy, r - 0.6, 40), Y + 0.9)
-    # the bridge across (east-west), its drive housing, the steps up at both ends
-    box("PSteel", cx - r, cy - 0.8, rim - 0.15, cx + r, cy + 0.8, rim, name=f"{sid}_bridge")
+    annulus("PConcrete", cx, cy, r - 0.66, r + 0.06, rim + 0.012, 40)
+    # the launder (r - 1.45 .. r - 0.6, lower water) behind the V-notch weir plate, and the tank water inside it
+    water(g.circle(cx, cy, r - 1.45, 40), Y + 0.93)
+    annulus("PAlgae", cx, cy, r - 1.45, r - 0.6, Y + 0.72, 40, uv_scale=6.0)
+    vnotch_weir(cx, cy, r - 1.45, Y + 0.35, Y + 0.98)
+    K.ring_decal("algae", cx, cy, r - 0.6, Y + 0.55, Y + 1.15, inward=True, seg_len=2.4)
+    K.ring_decal("algae", cx, cy, r - 1.44, Y + 0.6, Y + 1.0, inward=False, seg_len=2.4)
+    K.ring_decal("grime1", cx, cy, r, Y - 0.3, Y + 0.7, inward=False, seg_len=2.6)
+    for k in range(9):                                    # floating scum, thicker toward the rim
+        a = rng.uniform(0, 2 * math.pi)
+        d0 = rng.uniform(3.0, r - 2.2)
+        K.ground_decal("scum", (cx + d0 * math.cos(a), cy + d0 * math.sin(a)), Y + 0.936, rng.uniform(2.0, 4.0),
+                       rng.uniform(2.0, 4.0), rng.uniform(0, 3.1))
+    # the centre: pier, feed well skirt, turntable
     cyl("PConcreteDark", cx, cy, 1.5, Y + 0.6, rim - 0.15, 12, name=f"{sid}_drive")
-    box("PPanelBlue", cx - 0.6, cy + 0.15, rim, cx + 0.6, cy + 0.75, rim + 0.9, name=f"{sid}_motor")
+    K.band("PGalv", cx, cy, Y + 0.55, Y + 1.25, 2.6, 28)
+    K.ground_decal("scum", (cx, cy), Y + 0.94, 4.6, 4.6, 0.7)
+    K.band("PSteel", cx, cy, rim - 0.35, rim - 0.15, 1.35, 24)
+    # the bridge: a grating walkway (walkable) on a steel truss under it
+    box("PGrating", cx - r, cy - 0.8, rim - 0.15, cx + r, cy + 0.8, rim, name=f"{sid}_bridge")
+    for sd in (-1, 1):
+        yy = cy + sd * 0.82
+        g.beam("PSteel", (cx - r + 0.6, yy, rim - 0.55), (cx + r - 0.6, yy, rim - 0.55), 0.12, 0.14, collide=False)
+        g.beam("PSteel", (cx - r + 0.3, yy, rim - 0.32), (cx + r - 0.3, yy, rim - 0.32), 0.1, 0.17, collide=False)
+        xs = np.arange(cx - r + 1.2, cx + r - 1.0, 1.8)
+        for i, xx in enumerate(xs):
+            K.tube("PSteel", [(xx, yy, rim - 0.45), (xx, yy, rim - 0.15)], 0.03, 5)
+            if i + 1 < len(xs):
+                K.tube("PSteel", [(xx, yy, rim - 0.45), (xs[i + 1], yy, rim - 0.17)], 0.025, 5)
+    for xx in np.arange(cx - r + 2.5, cx + r - 2.0, 3.0):  # cross beams
+        g.beam("PSteel", (xx, cy - 0.85, rim - 0.4), (xx, cy + 0.85, rim - 0.4), 0.1, 0.12, collide=False)
+    # the drive unit on the bridge's centre (cover on the walkway), its rail cage
+    box("PPanelBlue", cx - 0.6, cy + 0.15, rim, cx + 0.6, cy + 0.75, rim + 0.9, name=f"{sid}_motor", visual=False)
+    K.chamfer_box("PPanelBlue", (cx, cy + 0.45, rim), (1.15, 0.58, 0.55), 0.0, 0.05, collide=False)
+    K.tube("PPanelBlue", [(cx - 0.55, cy + 0.45, rim + 0.68), (cx + 0.15, cy + 0.45, rim + 0.68)], 0.22, 12, cap=True)
+    K.tube("PGalv", [(cx + 0.35, cy + 0.45, rim + 0.55), (cx + 0.35, cy + 0.45, rim + 0.9)], 0.12, 10, cap=True)
+    K.palette_box("hazard", (cx, cy + 0.155, rim + 0.15), (0.9, 0.01, 0.12), 0.0)
+    K.wall_decal("rust1", (cx - 0.3, cy + 0.155, rim + 0.5), (0, -1), 0.5, 0.5)
+    # the scraper hangers down into the water, the skimmer arm trailing at the surface
+    for xx in np.arange(cx - r + 2.0, cx + r - 1.5, 3.2):
+        for sd in (-1, 1):
+            K.tube("PSteel", [(xx, cy + sd * 0.7, rim - 0.4), (xx, cy + sd * 0.7, Y + 0.5)], 0.035, 5)
+    a_sk = math.radians(25.0)
+    g.beam("PYellow", (cx + 1.6 * math.cos(a_sk), cy - 1.6 * math.sin(a_sk) - 0.9, Y + 0.88),
+           (cx + (r - 1.6) * math.cos(a_sk), cy - (r - 1.6) * math.sin(a_sk) - 0.9, Y + 0.88), 0.08, 0.22,
+           collide=False)
+    # the end carriages on the rim beside the bridge: wheel boxes and the drive motor at the east end
+    for sx in (-1, 1):
+        ex = cx + sx * (r - 0.3)
+        for sd in (-1, 1):
+            box("PYellow", ex - 0.28, cy + sd * 0.82 + (0.0 if sd > 0 else -0.36), rim, ex + 0.28,
+                cy + sd * 0.82 + (0.36 if sd > 0 else 0.0), rim + 0.42, name=f"{sid}_carriage")
+            K.palette_tube("rubber", [(ex, cy + sd * 1.0 - 0.06, rim + 0.16), (ex, cy + sd * 1.0 + 0.06, rim + 0.16)],
+                           0.16, 10)
+    K.tube("PPanelBlue", [(cx + r - 0.3, cy + 1.2, rim + 0.6), (cx + r - 0.3, cy + 1.75, rim + 0.6)], 0.17, 10,
+           cap=True)
     for side in (-1, 1):
         rail((cx - r + 0.6, cy + side * 0.8), (cx + r - 0.6, cy + side * 0.8), rim, clip_top=rim + CLIP_TOP,
              name=f"{sid}_bridge_rail")
@@ -1069,10 +1155,23 @@ def clarifier(sid, rng):
               gaps=((0.0, 1.8), (math.pi, 1.8)), kind="player_clip", visual=False)
     if sid == "S2":           # the broken, bent railing
         g.beam("PYellow", (cx + 3.0, cy + 0.8, rim + 1.0), (cx + 5.5, cy + 2.4, rim + 0.4), 0.05, 0.05, collide=False)
+    # weeds round the foot of the rim, a few on the rim itself
+    pts = [(cx + (r + 0.35) * math.cos(a), cy + (r + 0.35) * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 60)]
+    K.weeds_along(pts, 1.1, rng, g.T.z, h=(0.3, 0.7), p=0.75)
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        rr = r - 0.3
+        K.tuft(cx + rr * math.cos(a), cy + rr * math.sin(a), rim + 0.012, rng.uniform(0.15, 0.3),
+               ["grass", "moss", "clover", "dry"][rng.integers(0, 4)], rng.uniform(0, 3))
 
 
 def aeration_basin():
+    """The aeration basin: four lanes between walkable walls and railed catwalks (no entry over the lanes). Lanes 1
+    and 2 still hold scummy water, lanes 3 and 4 are drained to mud, puddles and weeds with the old waterline in
+    algae on their walls. The inlet gantry along the north carries the penstock wheels, the air header and its drop
+    pipes; divider 3 has collapsed between y 339 and 347: its catwalk hangs into lane 4 behind hazard tape."""
     x0, y0, x1, y1 = S["AB"]["at"]
+    rng = np.random.default_rng(37)
     floor = Y - 3.3
     top = Y + 1.0
     cat = Y + 1.5
@@ -1081,11 +1180,34 @@ def aeration_basin():
         seg_box("PConcreteStain", a, b, floor - 0.3, top, 0.8, name=f"ab_wall_{name}")
     # the north wall is the gantry: wider, at catwalk height
     box("PConcreteStain", x0, y1 - 1.6, floor - 0.3, x1, y1, cat - 0.15, name="ab_wall_n")
-    box("PSteel", x0, y1 - 1.6, cat - 0.15, x1, y1, cat, name="ab_gantry")
+    box("PGrating", x0, y1 - 1.6, cat - 0.15, x1, y1, cat, name="ab_gantry")
     lane = (x1 - x0) / 4
     for k in range(4):
         xa, xb = x0 + lane * k + (0.8 if k == 0 else 0.6), x0 + lane * (k + 1) - (0.8 if k == 3 else 0.6)
-        water([(xa, y0 + 0.8), (xb, y0 + 0.8), (xb, y1 - 1.6), (xa, y1 - 1.6)], floor + 0.3)
+        if k < 2:
+            wz = floor + 2.3
+            water([(xa, y0 + 0.8), (xb, y0 + 0.8), (xb, y1 - 1.6), (xa, y1 - 1.6)], wz)
+            for _ in range(6):
+                K.ground_decal("scum", (rng.uniform(xa + 1, xb - 1), rng.uniform(y0 + 3, y1 - 4)), wz + 0.006,
+                               rng.uniform(2, 4), rng.uniform(3, 6), rng.uniform(0, 3.1))
+            K.ground_decal("scum", ((xa + xb) / 2, y1 - 2.6), wz + 0.007, xb - xa - 0.2, 2.0, 0.0)
+        else:
+            wz = floor + 0.3
+            box("PMud", xa, y0 + 0.8, floor - 0.1, xb, y1 - 1.6, floor + 0.05, collide=False)
+            for _ in range(7):
+                K.ground_decal("puddle", (rng.uniform(xa + 1, xb - 1), rng.uniform(y0 + 3, y1 - 4)), floor + 0.06,
+                               rng.uniform(1.5, 3.5), rng.uniform(2, 5), rng.uniform(0, 3.1), mat="PPuddle")
+            K.weeds_patch((xa + xb) / 2, (y0 + y1) / 2, min(xb - xa, 20) / 2.2, 70, rng, lambda x, y: floor + 0.05,
+                          h=(0.3, 0.9))
+            for xx in (xa + 0.01, xb - 0.01):           # the old waterline in algae on both lane walls
+                nrm = (1, 0) if xx == xa + 0.01 else (-1, 0)
+                for yy in np.arange(y0 + 2.0, y1 - 2.0, 2.6):
+                    K.wall_decal("algae", (xx, yy, floor + 2.75), nrm, 2.6, 1.1)
+        # waterline algae on the lane walls of the full lanes, moss below the coping of all
+        if k < 2:
+            for xx, nrm in ((xa + 0.01, (1, 0)), (xb - 0.01, (-1, 0))):
+                for yy in np.arange(y0 + 2.0, y1 - 2.0, 2.6):
+                    K.wall_decal("algae", (xx, yy, wz + 0.4), nrm, 2.6, 0.9)
     for k in range(1, 4):
         x = x0 + lane * k
         if k == 3:   # the collapsed section: the wall broken down below the waterline between y 339 and 347
@@ -1093,21 +1215,62 @@ def aeration_basin():
             box("PConcreteStain", x - 0.6, 347.0, floor - 0.3, x + 0.6, y1 - 1.6, cat - 0.15, name=f"ab_div{k}b")
             box("PConcreteStain", x - 0.6, 339.0, floor - 0.3, x + 0.6, 347.0, floor + 0.8, name=f"ab_div{k}c")
             for ya, yb in ((y0 + 0.8, 339.0), (347.0, y1 - 1.6)):
-                box("PSteel", x - 0.8, ya, cat - 0.15, x + 0.8, yb, cat, name=f"ab_cat{k}")
+                box("PGrating", x - 0.8, ya, cat - 0.15, x + 0.8, yb, cat, name=f"ab_cat{k}")
                 for side in (-1, 1):
                     rail((x + side * 0.8, ya), (x + side * 0.8, yb), cat, clip_top=cat + CLIP_TOP,
                          name=f"ab_cat{k}_rail")
             for yy in (339.0, 347.0):          # the ends of the broken catwalk: no step into the gap
                 rail((x - 0.8, yy), (x + 0.8, yy), cat, clip_top=cat + CLIP_TOP, name=f"ab_cat{k}_end")
-            # the fallen catwalk, slumped into lane 4 (visual)
-            pts = [(x + 0.3, 340.0, cat - 0.2), (x + 0.3, 346.0, cat - 0.2), (x + 0.3, 340.0, cat - 0.05),
-                   (x + 0.3, 346.0, cat - 0.05), (x + 5.0, 340.5, floor + 0.2), (x + 5.0, 345.5, floor + 0.2),
-                   (x + 5.0, 340.5, floor + 0.35), (x + 5.0, 345.5, floor + 0.35)]
-            g.emit_hull("PSteel", pts, collide=False)
-            g.beam("PYellow", (x + 0.8, 340.2, cat + 0.8), (x + 4.5, 340.6, floor + 1.2), 0.05, 0.05, collide=False)
+                for zz, col in ((cat + 0.95, "hazard"), (cat + 0.55, "red")):
+                    K.palette_tube(col, [(x - 0.8, yy + (0.05 if yy > 340 else -0.05), zz),
+                                         (x + 0.8, yy + (0.05 if yy > 340 else -0.05), zz - 0.04)], 0.02, 4)
+                K.sign((x, yy + (-0.06 if yy < 340 else 0.06)), (0, -1 if yy < 340 else 1), 0.45, 0.45, cat + 0.25, 2)
+            # the broken wall ends: jagged concrete and rebar; rubble below in lane 4
+            for yy, sg in ((339.0, 1), (347.0, -1)):
+                for i in range(4):
+                    zt = floor + 0.8 + (cat - 0.15 - floor - 0.8) * (1 - i / 4)
+                    pts = [(x + sx * 0.6, yy + sg * (0.0 if i == 0 else 0.0), zt) for sx in (-1, 1)]
+                    pts += [(x + sx * 0.6, yy + sg * (0.5 + 0.6 * i + rng.uniform(0, 0.3)), zt - 0.9) for sx in (-1, 1)]
+                    pts += [(x + sx * 0.6, yy, zt - 1.2) for sx in (-1, 1)]
+                    g.emit_hull("PConcreteStain", pts, collide=False)
+                for i in range(6):
+                    zz = floor + 1.0 + i * 0.6
+                    K.tube("PSteel", [(x + rng.uniform(-0.5, 0.5), yy, zz),
+                                      (x + rng.uniform(-0.5, 0.5), yy + sg * rng.uniform(0.3, 0.8), zz + rng.normal(0, 0.2))],
+                           0.012, 4)
+            for i in range(9):
+                cx_, cy_ = x + rng.uniform(0.6, 3.5), rng.uniform(339.5, 346.5)
+                rr = rng.uniform(0.3, 0.7)
+                pts = [(cx_ + rr * math.cos(a) * rng.uniform(0.6, 1), cy_ + rr * math.sin(a) * rng.uniform(0.6, 1),
+                        floor + (0.0 if j % 2 else rng.uniform(0.2, 0.6))) for j, a in
+                       enumerate(np.linspace(0, 2 * math.pi, 8, endpoint=False))]
+                g.emit_hull("PConcreteStain", pts, collide=False)
+            # the fallen catwalk: one section still hinged at the 339 end, slumped into lane 4, its railing bent;
+            # a second section lies flat in the mud
+            P0 = np.array([x + 0.1, 339.3, cat - 0.12])
+            P1 = np.array([x + 3.2, 345.6, floor + 0.35])
+            dirv = K.unit(P1 - P0)
+            side_v = K.unit(np.cross(dirv, [0, 0, 1.0]))
+            pts = []
+            for q in (P0, P1):
+                for sv in (-0.75, 0.75):
+                    pts += [q + side_v * sv, q + side_v * sv + np.array([0, 0, 0.06])]
+            g.emit_hull("PGrating", pts, collide=False)
+            for sv, bend in ((-0.75, 0.0), (0.75, 0.6)):
+                base0 = P0 + side_v * sv
+                base1 = P1 + side_v * sv
+                posts = [base0 + (base1 - base0) * t for t in np.linspace(0.0, 1.0, 5)]
+                for i, q in enumerate(posts):
+                    lean = side_v * (bend * i / 4) * np.sign(sv)
+                    K.tube("PYellow", [q, q + np.array([0, 0, 1.0]) + lean], 0.024, 6)
+                K.tube("PYellow", [q + np.array([0, 0, 1.0]) + side_v * (bend * i / 4) * np.sign(sv)
+                                   for i, q in enumerate(posts)], 0.022, 6)
+            q0 = np.array([x + 3.0, 341.0, floor + 0.08])
+            pts = [q0 + np.array([dx, dy, dz]) for dx in (0.0, 1.6) for dy in (0.0, 4.2) for dz in (0.0, 0.06)]
+            g.emit_hull("PGrating", pts, collide=False)
             continue
         box("PConcreteStain", x - 0.6, y0 + 0.8, floor - 0.3, x + 0.6, y1 - 1.6, cat - 0.15, name=f"ab_div{k}")
-        box("PSteel", x - 0.8, y0 + 0.8, cat - 0.15, x + 0.8, y1 - 1.6, cat, name=f"ab_cat{k}")
+        box("PGrating", x - 0.8, y0 + 0.8, cat - 0.15, x + 0.8, y1 - 1.6, cat, name=f"ab_cat{k}")
         for side in (-1, 1):
             rail((x + side * 0.8, y0 + 0.8), (x + side * 0.8, y1 - 1.6), cat, clip_top=cat + CLIP_TOP,
                  name=f"ab_cat{k}_rail")
@@ -1118,6 +1281,23 @@ def aeration_basin():
         seg_box("PConcrete", a, b, top, top + CLIP_TOP, 0.1, name="ab_noentry", kind="player_clip", visual=False)
     ramp("ab_steps_sw", x0 - 2.6, y0 + 4.0, x0, y0 + 5.6, Y, top, "+x", mat="PConcrete")
     ramp("ab_steps_ne", x1, y1 - 1.6, x1 + 3.6, y1, Y, cat, "-x", mat="PConcrete")
+    # the gantry's kit: a penstock wheel per lane by the railing, the air header along the north edge and its drop
+    # pipes into the lanes
+    K.pipe("PPanelBlue", [(x0 + 0.5, y1 - 0.35, cat + 0.45), (x1 - 0.5, y1 - 0.35, cat + 0.45)], 0.2, flanges=False)
+    for k in range(4):
+        xc = x0 + lane * (k + 0.5)
+        box("PPanelBlue", xc - 0.18, y1 - 1.45, cat, xc + 0.18, y1 - 1.1, cat + 0.85, name="ab_penstock")
+        K.tube("PGalv", [(xc, y1 - 1.27, cat + 0.85), (xc, y1 - 1.27, cat + 1.25)], 0.04, 6)
+        pts = [(xc + 0.28 * math.cos(a), y1 - 1.27 + 0.28 * math.sin(a), cat + 1.0) for a in np.linspace(0, 2 * math.pi, 15)]
+        K.tube("PYellow", pts, 0.022, 5)
+        for dx in (-lane * 0.25, lane * 0.25):
+            K.pipe("PGalv", [(xc + dx, y1 - 0.35, cat + 0.45), (xc + dx, y1 - 0.35, cat + 2.3),
+                             (xc + dx, y1 - 2.0, cat + 2.3), (xc + dx, y1 - 2.0, floor + 0.6)], 0.09, flanges=False)
+    # weathering: moss and grime on the outer walls, streaks below the copings, weeds along the foot
+    for (a, b, nrm) in (((x0, y0), (x1, y0), (0, -1)), ((x1, y0), (x1, y1), (1, 0)), ((x0, y0), (x0, y1), (-1, 0))):
+        K.wall_grime(a, b, nrm, Y - 0.3, 1.0, cell="grime1")
+        K.wall_streaks(a, b, nrm, top, rng, every=4.0, h=(0.8, 1.2))
+        K.weeds_along([a, b], 1.2, rng, g.T.z, h=(0.3, 0.8), p=0.8)
 
 
 # ------------------------------------------------------------------ digesters, boiler, gas holder, blower house
