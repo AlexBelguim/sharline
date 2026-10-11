@@ -265,5 +265,72 @@
                 (item: Throwable(Gas), tier: L4, weight: 1),
             ],
         ),
+        // ------------------------------------------------------------------ the fill (small places between the POIs)
+        // The extraction fill's spots stay L1-L2 (art/briefs/extraction_fill/PLAN.md, DIRECTION_LOG 26), so the
+        // POIs keep their pull. Ammo boxes, cool boxes and drums at the checkpoint, the farms and the wrecks.
+        (
+            id: "fill_common",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 5, count: (1, 2)),
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 4, count: (20, 45)),
+                (item: Ammo(smg, Standard, 1), tier: L1, weight: 3, count: (20, 45)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 3, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 2),
+                (item: Ammo(shotgun, Standard, 1), tier: L2, weight: 2, count: (6, 14)),
+                (item: Heal("field_dressing"), tier: L2, weight: 2),
+            ],
+        ),
+        // Gang boxes, tool chests and toolboxes: the checkpoint hut, the barns, the clamp, the wrecks.
+        (
+            id: "fill_tools",
+            entries: [
+                (item: Part("grip_t1"), tier: L1, weight: 4),
+                (item: Part("stock_tube_t1"), tier: L1, weight: 3),
+                (item: Part("flashlight"), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 3),
+                (item: Ammo(shotgun, Standard, 1), tier: L1, weight: 3, count: (6, 14)),
+                (item: Part("grip_t2"), tier: L2, weight: 2),
+                (item: Part("comp_9mm_t1"), tier: L2, weight: 2),
+                (item: Part("mag_30"), tier: L2, weight: 2),
+                (item: Throwable(Molotov), tier: L2, weight: 2),
+            ],
+        ),
+        // Dike Farm's kitchen drawers and chest of drawers.
+        (
+            id: "fill_household",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 5, count: (1, 2)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 4, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 2),
+                (item: Part("flashlight"), tier: L1, weight: 2),
+                (item: Heal("field_dressing"), tier: L2, weight: 3),
+                (item: Weapon("fp57_wren"), tier: L2, weight: 1),
+                (item: Part("optic_pistol_dot"), tier: L2, weight: 1),
+            ],
+        ),
+        // First-aid cabinets: the triage shelter, the farmhouse kitchen.
+        (
+            id: "fill_medical",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 6, count: (1, 3)),
+                (item: Heal("field_dressing"), tier: L2, weight: 4, count: (1, 2)),
+                (item: Heal("arc_patch"), tier: L2, weight: 2),
+            ],
+        ),
+        // What was left in the cars: pickup beds, boots, bags by a lorry.
+        (
+            id: "fill_vehicle",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 4, count: (1, 2)),
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 3, count: (20, 45)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 3, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 2),
+                (item: Part("flashlight"), tier: L1, weight: 2),
+                (item: Throwable(Molotov), tier: L2, weight: 2),
+                (item: Part("optic_reddot"), tier: L2, weight: 1),
+                (item: Ammo(smg, Standard, 1), tier: L2, weight: 2, count: (20, 45)),
+            ],
+        ),
     ],
 )

@@ -9,7 +9,8 @@ POIs replace their greyboxes area by area later.
 Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"`):
 
 1. `python export_layout.py`: the design layout (+ its derived geometry) into `data/layout_build.json`.
-2. `python terrain.py`: the height field and land cover (`game/assets/maps/extraction/terrain/`).
+2. `python terrain.py`: the height field and land cover (`game/assets/maps/extraction/terrain/`), with the fill's
+   ditches, hedge-banks, yards and pond (`fill_layout.py`; `build_map_data.py` reads the same additions).
 3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid;
    `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...);
    `python paint_storage.py`: the storage site's (blockwork, roll-up curtains, teal metal, weld mesh).
@@ -74,6 +75,30 @@ step 5 rewrites it, so copy edits back first.
   locked units' roll-up doors are `DOOR-<unit>` kit nodes with their own collision, which the game raises for the
   holder of the unit's key (the keys lie in the office, DESIGN_DELTAS 76). Seven sim tests walk, mantle, crouch,
   sight it and open the locked units.
+- **The fill** (`src/fill.py` with `fill_layout.py` and `fill_mats.py`; `art/briefs/extraction_fill/PLAN.md`,
+  DIRECTION_LOG 26): small places between the POIs, L1-L2 loot only (tables `fill_*` in `loot.ron`). `fill_layout.py`
+  adds its ditches, hedge-banks, flat yards and pond to the layout (`extend(L)`, called by `terrain.py` and
+  `build_map_data.py`), so the terrain cuts them and the hedgerow system builds the hedges; it also says which
+  layout greyboxes the fill rebuilds and where nothing else grows. Round 1:
+  - zone 1, Bridgehead East: an evacuation checkpoint on the Old Road east of the Road Bridge (a barrier chicane, a
+    queue of four abandoned vehicles with loot in a pickup bed, a van's tail and an open boot, the checkpoint hut,
+    a triage shelter, sandbags, a light tower), south of the container deck's scoped lane to the bridge (kept open:
+    a sim test sights it), and the apiary orchard north of it (24 apple trees, two hive stands and four hives, a
+    post-and-rail fence with a field gate);
+  - zone 2, Line Farm: the field barn as a burnt steel portal frame, its north half still sheeted (a perch 5-7 m
+    above the yard: a jetpack and a mantle reach it), a three-bay silage clamp (2.4 m walls, open ends: two bays
+    under sheeted silage with tyres, the middle one an open lane), two feed silos, a muck heap, wrapped silage, the
+    yard's telehandler, tyres, drums and pickup, two field ditches and a hedge-bank;
+  - zone 3, Dike Farm: a 28 m brick farmhouse (the ground floor enterable: kitchen, living room, store; a ceiling
+    at 3 m, the upstairs closed and boarded), a timber barn on a brick plinth (a tractor, hay, the tools), a walled
+    yard with its gates and a muck pad, a feed silo, an old pickup, a pond with pollard willows, a 12-tree orchard,
+    the pollard-willow ditch toward the nursery and a hedge-bank;
+  - the mid-field cover pass M1-M13: hedge-banks M1 (from the Showhome flat zone's edge; the estate's redesign owns
+    the rest), M5 and M7; ditches M2 (with pollard willows), M6 and M13 (with a field gate); bale stacks M3 and M12;
+    a tractor and bale trailer M4; a stalled van and cable drums M8; a removal lorry M9; a wreck and junk M10; flood
+    debris and sandbags M11.
+  21 loot spots, 125 dressing props, 70 trees. A sim test walks it (`the_fill_plays_as_planned`). Review views
+  `fill_*` (`fill_mats.VIEWS`).
 - **POI greyboxes:** farm, Forester's Hut, substation,
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
@@ -86,10 +111,12 @@ step 5 rewrites it, so copy edits back first.
 
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
-Thirteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
-poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn, hazel, and
-two **cover trees**: a veteran oak and a beech. LOD0 is bark plus leaf cards (3.6-23.7k triangles; the cover trees
-38-43k, but there are only 149 of them), LOD1 0.5-9k, the impostor 12.
+Fourteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
+poplar, birch (two, one with a dead branch), Scots pine (two, one with a broken top), apple, hawthorn, hazel, two
+**cover trees** (a veteran oak and a beech) and the **pollard willow** of the fill's ditches (a short thick leaning
+bole cut at 2.3 m, a knotted head of 8-11 stubs, and from each a sheaf of straight leafy whips built as chains, not
+grown: pollard shoots barely branch). LOD0 is bark plus leaf cards (3.6-23.7k triangles; the cover trees 38-43k,
+but there are only 140 of them), LOD1 0.5-9k, the impostor 12.
 
 **Leaves per species** (`src/paint_leaves.py` paints `tree_leaves.png`, 4 x 4 cells, with its normal map): lobed
 dark oak leaves, small yellow-green triangular birch leaves on hanging twigs, rounded poplar leaves with silvery
@@ -193,16 +220,16 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 656 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
-  467.7k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the container
-  park 27k). The plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k
-  triangles at LOD0 if all were in view (the storage site's 23 vehicles are 291k of that, and most of its dressing
-  stands inside units).
-- Trees: 11,189 plants (149 of them cover trees) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
+- Static kit: 703 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
+  498.8k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the fill's
+  round 1 31k, the container park 27k). The plant's 269, the park's 170 and the storage site's 457 catalog props add
+  about 355k, 150k and 684k triangles at LOD0 if all were in view (the storage site's 23 vehicles are 291k of that,
+  and most of its dressing stands inside units); the fill's 146 are spread over the map, one zone in view at a time.
+- Trees: 11,368 plants (140 of them cover trees, 70 the fill's orchards and willows) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
   impostor) but 64 (mesh, material) pairs, so Bevy draws them as about 64 instanced batches (plus shadows). Tree
   triangles drawn: about 0.65M from the map centre, about 1.96M in the North Woods (all directions; LOD0 to 45 m,
   LOD1 to 150 m, a third of it in view; it was 0.44M and 1.32M with the old LOD1 and 40/140 m).
-- Collision: the height field (1.97M samples, 3.9 MB), 4,974 kit volumes (4 of them the locked storage doors, which
+- Collision: the height field (1.97M samples, 3.9 MB), 5,298 kit volumes (4 of them the locked storage doors, which
   move), the Showhome v3 volumes, a trunk and a canopy for 5,240 plants (about 16k brushes) behind the grid broad
   phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
