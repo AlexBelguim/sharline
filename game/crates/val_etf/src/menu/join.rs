@@ -1,5 +1,5 @@
-//! JOIN on the ship console's PLAY side panel (mockup 04's flyout): JOIN CODE / DIRECT IP / ON YOUR NETWORK tabs,
-//! the field with PASTE, JOIN LOBBY, and the RECENT list. Friends' lobbies and invites are the console's FRIENDS. A join code is only the host's address and port (no relay), so both tabs
+//! PLAY > JOIN GAME (mockup 04): JOIN CODE / DIRECT IP / ON YOUR NETWORK tabs, the field with PASTE, JOIN
+//! LOBBY, and the RECENT list. A join code is only the host's address and port (no relay), so both tabs
 //! take the same input. LAN discovery is not built, so ON YOUR NETWORK says so (adaptation J3).
 
 use super::field::{self, Field, FieldEditor, FieldId, FieldSpec};
@@ -83,18 +83,26 @@ pub(super) fn spawn_flyout(r: &mut ChildSpawnerCommands, ctx: &Ctx, recent: &Rec
     let port = ctx.data.net.port;
     r.spawn((
         super::Flyout(Sub::Join),
-        Node {
-            display: if state.sub == Sub::Join { Display::Flex } else { Display::None },
-            flex_direction: FlexDirection::Column,
-            ..default()
-        },
+        panel_of(
+            PanelKind::Flyout,
+            Node {
+                display: if state.sub == Sub::Join { Display::Flex } else { Display::None },
+                width: px(620),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect { left: px(28), right: px(28), top: px(26), bottom: px(24) },
+                ..default()
+            },
+        ),
+        // Clicks inside the modal stay in it (the backdrop around it closes it).
         bevy::ui::FocusPolicy::Block,
     ))
     .with_children(|p| {
+        p.spawn(fonts.role(TextRole::FlyoutTitle, "Join game"));
+        super::close_button(p, fonts);
         p.spawn((
             FocusRing(Focus::Join(JoinItem::Tabs)),
             ring(),
-            Node { border: UiRect::bottom(px(1)), ..default() },
+            Node { margin: UiRect::top(px(18)), border: UiRect::bottom(px(1)), ..default() },
             BorderColor::all(STROKE_MID),
         ))
         .with_children(|t| {
@@ -156,8 +164,6 @@ pub(super) fn spawn_flyout(r: &mut ChildSpawnerCommands, ctx: &Ctx, recent: &Rec
                         },
                         BackgroundColor(K45),
                         BorderColor::all(STROKE_HI),
-                        Interaction::None,
-                        FocusTarget(Focus::Join(JoinItem::Input)),
                     ),
                     |f| {
                         f.spawn((

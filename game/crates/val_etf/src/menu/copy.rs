@@ -11,6 +11,13 @@ use vetf_sim::{Zone, ZoneTable};
 /// Magazine slots on the MAGS line.
 pub const MAG_SLOTS: usize = vetf_sim::weapon::MAX_MAGS;
 
+/// "Working title · prototype 0.1" (major.minor of the crate version).
+pub fn tagline() -> String {
+    let v = env!("CARGO_PKG_VERSION");
+    let short: Vec<&str> = v.split('.').take(2).collect();
+    format!("Working title · prototype {}", short.join("."))
+}
+
 /// Version line 1: "v0.1.0-proto · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
 pub fn version_line() -> String {
     format!("v{}-proto · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION"))
@@ -421,6 +428,7 @@ mod tests {
         assert_eq!(gear_text(4, Some(13)), ("4 / 13".into(), false));
         assert_eq!(gear_text(14, Some(13)), ("14 / 13".into(), true));
         assert!(version_line().starts_with(&format!("v{}-proto", env!("CARGO_PKG_VERSION"))));
+        assert!(tagline().ends_with("prototype 0.1"));
         let (head, tail, warn) = network_line(47820, Some(Ipv4Addr::new(192, 168, 1, 23)));
         assert_eq!((head.as_str(), tail.as_str(), warn), ("UDP 47820 · ", "LAN 192.168.1.23", false));
         assert!(network_line(47820, Some(Ipv4Addr::LOCALHOST)).2, "no route is a warning");

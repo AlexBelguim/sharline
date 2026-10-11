@@ -5,7 +5,7 @@
 //! JOIN in the same side panel (`join.rs`).
 
 use super::host::{CreateBtn, HostError};
-use super::{Click, Ctx, Focus, FocusRing, FocusTarget, MenuAction, MenuState, console, ring};
+use super::{Click, Ctx, Focus, FocusRing, FocusTarget, MenuAction, MenuState, palette, ring};
 use crate::AppState;
 use crate::hub::data::srgb;
 use crate::hub::maps::{MapRegistry, MapSpec};
@@ -237,19 +237,19 @@ fn body_gradient(color: u32, color2: u32) -> BackgroundGradient {
 const BODY_LOOKS: Looks = Looks::new(
     Look::new(Color::NONE, Color::NONE, TEXT_MID),
     Look::new(Color::NONE, white(0.5), TEXT_HI),
-    Look::new(Color::NONE, console::VIOLET, TEXT_HI),
+    Look::new(Color::NONE, palette::VIOLET, TEXT_HI),
 );
 
 const CARD_LOOKS: Looks = Looks::new(
     Look::new(W04, STROKE, TEXT),
     Look::new(W07, STROKE_HI, TEXT_HI),
-    Look::new(hexa(0x7A4DE0, 0.16), console::VIOLET, TEXT_HI),
+    Look::new(hexa(0x7A4DE0, 0.16), palette::VIOLET, TEXT_HI),
 );
 
 const CHIP_LOOKS: Looks = Looks::new(
     Look::new(W05, STROKE, TEXT_MID),
     Look::new(W10, STROKE_HI, TEXT_HI),
-    Look::new(console::VIOLET, console::VIOLET, TEXT_HI),
+    Look::new(palette::VIOLET, palette::VIOLET, TEXT_HI),
 );
 
 const ROW_LOOKS: Looks = Looks::new(
