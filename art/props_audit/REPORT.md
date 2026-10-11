@@ -387,6 +387,12 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     fitted to 3.1 m high, 2.34 x 4.58 m, because fitting it to a 5.4 m length made it 3.66 m tall. The audit flags
     13 tiny loose TRELLIS fragments (FLOATING), like the other TRELLIS vehicles.
 
+- **Batch 17, extraction fill farm props (DIRECTION_LOG 26):** the props ordered for the fill; the terrain
+  agent swaps them in for its stand-ins.
+  - `beehive` (`farm`, tag `apiary`): a wooden hive of original design on a timber stand. It has a floor with a
+    landing board and an entrance slot, a blue brood box and two supers (cream and green, worn painted wood) with
+    hand-hold recesses, a crown board, and a roof with a galvanised cap, moss and a concrete block on top.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

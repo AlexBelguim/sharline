@@ -13961,6 +13961,30 @@
       "triangles": 12999,
       "collision_volumes": 2,
       "loot_slots": []
+    },
+    {
+      "id": "beehive",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "apiary",
+        "extraction"
+      ],
+      "glb": "props/farm/beehive/beehive.glb",
+      "lod1": "props/farm/beehive/beehive_lod1.glb",
+      "collision": "props/farm/beehive/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wooden bee hive on a stand",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7439653277397156,
+        0.763802170753479,
+        1.1595001220703125
+      ],
+      "triangles": 968,
+      "collision_volumes": 2,
+      "loot_slots": []
     }
   ]
 }

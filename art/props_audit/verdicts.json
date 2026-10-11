@@ -1565,5 +1565,11 @@
   "problems": "-",
   "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a stored camper van for the self-storage yard, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (cream over sage two-tone, a high living body with small windows, a roof rack with a rolled awning, a rear ladder; pick s23 of four, refs in vehicles/camper_van_refs.jpg), TRELLIS.2 at 1536 upsample, cut to 13k tris with a 4k rebake, fitted to 3.1 m high (2.34 x 4.58 m), front -Y, two convex hulls split at the 1.25 m bonnet line (car mode)",
   "left": ""
+ },
+ "beehive": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a single wooden bee hive (original design) on a four-leg timber stand: a floor with a sloped landing board and the entrance slot, a blue brood box and two supers (cream and green, the paint worn to the wood) with hand-hold recesses, a crown board, a roof with a galvanised cap, moss on the cap and a concrete block weighing it down; leaves round the legs; entrance at -Y; decor, box collision",
+  "left": ""
  }
 }
