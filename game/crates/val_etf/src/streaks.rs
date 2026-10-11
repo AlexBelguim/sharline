@@ -46,6 +46,7 @@ pub fn feed_entry(news: &StreakNews, rules: &StreakRules, name: impl Fn(u64) -> 
         cause,
         victim,
         headshot: false,
+        through: false,
         left_s: FEED_LINE_S,
         streak: Some(streak),
     };
