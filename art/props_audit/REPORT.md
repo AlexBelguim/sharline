@@ -222,6 +222,14 @@ SEAMS (lid and drawer reveals, slat gaps), PIERCE (rails through posts, roses in
 SMALLER (leaves, chains, ropes and thin parts with no collision). COLLISION GAPS on the five raised beds and the
 pergola are the plants without collision, on purpose.
 
+**heat_pump** (after the user's playtest: a flat white box with a painted fan circle and louvres) is rebuilt in the
+same builder under its id and 2.0 x 1.0 x 1.2 m footprint. It has a recessed round grille with real rings and spokes
+over a shroud, with the fan, hub and motor bracket behind it. The back has the coil behind a wire guard, the sides
+deep louvres, and the front a service panel with screws. It stands on a slab with pads and rails, and brass valves
+feed the line set into a wall collar at the back. Leaves are caught in the grille, and dirt streaks run down the
+front. The four placed heat pumps keep their positions; `build_library.py main` would still overwrite it from the
+old Showhome kit (`models`). Sheet: [`before_after/heat_pump.jpg`](before_after/heat_pump.jpg).
+
 **Things to know:**
 - `extension/build_communal_props.py` still builds playground_set and raised_green_bed. Re-running it would
   overwrite these versions; it should skip them as `import_legacy_props.py` does.

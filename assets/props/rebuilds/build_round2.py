@@ -1971,6 +1971,202 @@ def build_utility_pylon():
     leaves(14, (-1.2, -1.2, 1.2, 1.2), 105, avoid=(-.4, -.4, .4, .4))
 
 
+# ============================================================================================== heat pump
+def hole_plate(name, x0, x1, z0, z1, cx, cz, r, y0, y1, mat, n=40):
+    """A flat plate in the XZ plane (from y0 to y1) with a round hole: a closed mesh (front, back, the hole's wall and
+    the rim), its outline sampled on rays from the hole centre so the corners stay square."""
+    angs = [2 * math.pi * k / n for k in range(n)]
+    for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1)):
+        angs.append(math.atan2(z - cz, x - cx) % (2 * math.pi))
+    angs = sorted(set(round(a, 6) for a in angs))
+    outer, inner = [], []
+    for a in angs:
+        dx, dz = math.cos(a), math.sin(a)
+        ts = []
+        if dx > 1e-9:
+            ts.append((x1 - cx) / dx)
+        if dx < -1e-9:
+            ts.append((x0 - cx) / dx)
+        if dz > 1e-9:
+            ts.append((z1 - cz) / dz)
+        if dz < -1e-9:
+            ts.append((z0 - cz) / dz)
+        t = min(ts)
+        outer.append((cx + dx * t, cz + dz * t))
+        inner.append((cx + dx * r, cz + dz * r))
+    m = len(angs)
+    verts = []
+    for y in (y0, y1):
+        verts += [(x, y, z) for x, z in outer]
+        verts += [(x, y, z) for x, z in inner]
+    fo, fi, bo, bi = 0, m, 2 * m, 3 * m
+    faces = []
+    for k in range(m):
+        q = (k + 1) % m
+        faces.append((fo + k, fi + k, fi + q, fo + q))          # front ring
+        faces.append((bo + k, bo + q, bi + q, bi + k))          # back ring
+        faces.append((fi + k, bi + k, bi + q, fi + q))          # hole wall
+        faces.append((fo + k, fo + q, bo + q, bo + k))          # outer rim
+    ob = C.mesh(name, verts, faces, BL.M[mat], None)
+    ob.parent = RB.R
+    finish_mesh(ob, 0, smooth=30)
+    return ob
+
+
+def annulus_y(name, cx, cz, r0, r1, y0, y1, mat, n=40):
+    """A round tube along Y (inner radius r0, outer r1) from y0 to y1, closed."""
+    verts = []
+    for y in (y0, y1):
+        for r in (r1, r0):
+            verts += [(cx + r * math.cos(2 * math.pi * k / n), y, cz + r * math.sin(2 * math.pi * k / n))
+                      for k in range(n)]
+    fo, fi, bo, bi = 0, n, 2 * n, 3 * n
+    faces = []
+    for k in range(n):
+        q = (k + 1) % n
+        faces += [(fo + k, fi + k, fi + q, fo + q), (bo + k, bo + q, bi + q, bi + k), (fi + k, bi + k, bi + q, fi + q),
+                  (fo + k, fo + q, bo + q, bo + k)]
+    ob = C.mesh(name, verts, faces, BL.M[mat], None)
+    ob.parent = RB.R
+    finish_mesh(ob, 0, smooth=40)
+    return ob
+
+
+def wall_leaf(p, ang, mat, w=.05):
+    """A leaf standing in the XZ plane (stuck in a grille), turned by ang about Y."""
+    pts = [(-w, 0), (0, -w * .55), (w, 0), (0, w * .55)]
+    m = Matrix.Translation(p) @ Matrix.Rotation(math.radians(ang), 4, "Y") @ Matrix.Rotation(math.radians(90), 4, "X")
+    return prism("Leaf", pts, "Z", -.0015, .0015, mat, mtx=m)
+
+
+def build_heat_pump():
+    """Rebuilt to the bar (user playtest: the old one was a flat white box with a painted fan and louvres). Same id
+    and 2.0 x 1.0 x 1.2 m footprint, front at -Y, back to the wall at +Y. An outdoor heat pump on a concrete slab:
+    rubber pads under galvanised rails, a white steel case with a top panel; the fan sits behind a recessed round
+    grille (real rings and spokes) in a shroud, its blades, hub and motor bracket behind; the evaporator coil at the
+    back behind a wire guard; deep louvred side panels; a service panel with screws on the compressor side; brass
+    service valves and the line set (an insulated suction line, a copper liquid line and a power cable) running into a
+    wall collar; a condensate hose. Abandoned: leaves caught in the grille and on the lid, dirt streaks down the
+    front, a stain on the slab."""
+    street_mats()
+    addmat("hp_white", "HeatPumpWhite", "sheet_metal", "truck_paint_white", (.80, .79, .74), rough=.5)
+    addmat("hp_dark", "GrilleGrey", "sheet_metal", None, (.09, .095, .10), rough=.45)
+    addmat("hp_coil", "CoilFins", "sheet_metal", "metal_corrugated_site", (.24, .25, .24), rough=.5)
+    addmat("copper", "Copper", "sheet_metal", None, (.55, .30, .17), rough=.35, metal=.6)
+    addmat("brass", "Brass", "sheet_metal", None, (.58, .45, .20), rough=.35, metal=.6)
+    addmat("foam_black", "PipeInsulation", "fabric", None, (.03, .03, .032), rough=.9)
+    addmat("hp_collar", "WallCollar", "plastic", None, (.76, .75, .70), rough=.5)
+    addmat("dirt_streak", "DirtStreak", "sheet_metal", None, (.36, .33, .27), rough=.9)
+    addmat("footing", "FootingConcrete", "concrete", "concrete_smooth", (.85, .83, .78))
+    addmat("rubber", "Rubber", "plastic", None, (.035, .035, .038), rough=.85)
+    # slab, pads, rails
+    box("Slab", (-1, -.5, 0), (1, .5, .08), "footing", .012, col="concrete")
+    for y in (-.22, .2):
+        for x in (-.75, -.25, .25, .75):
+            box("Pad", (x - .05, y - .045, .08), (x + .05, y + .045, .095), "rubber", .004)
+        box("Rail", (-.85, y - .04, .095), (.85, y + .04, .13), "steel", .004)
+    prism("Stain", [(-.75, .1), (-.55, .06), (-.42, .2), (-.5, .38), (-.72, .4), (-.8, .26)], "Z", .08, .0812, "dirt_streak")
+    # the case
+    X0, X1, YF, YB, Z0, Z1 = -.95, .95, -.4, .38, .13, 1.15
+    t = .015
+    box("Base_Pan", (X0, YF, Z0), (X1, YB, Z0 + .03), "hp_white", .004)
+    zb = Z0 + .03
+    cx, cz, r = -.33, .655, .36
+    hole_plate("Front_Fan", X0 + t, .3, zb, Z1, cx, cz, r, YF, YF + t, "hp_white", 32)
+    box("Front_Service", (.3, YF, zb), (X1 - t, YF + t, Z1), "hp_white", .003)
+    box("Divider", (.28, YF + t, zb), (.3, YB - .02, Z1), "hp_white", .002)
+    box("Back_Service", (.3, YB - .015, zb), (X1 - t, YB, Z1), "hp_white", .003)
+    box("Top", (X0 - .015, YF - .015, Z1), (X1 + .015, YB + .015, Z1 + .05), "hp_white", .012)
+    # deep louvred sides: a frame round an opening, angled blades, a dark plate behind
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * X1, sx * (X1 - t)))
+        oy0, oy1, oz0, oz1 = YF + .1, YB - .12, .34, 1.0
+        box("Side", (xa, YF, zb), (xb, YB, oz0), "hp_white", .003)
+        box("Side", (xa, YF, oz1), (xb, YB, Z1), "hp_white", .003)
+        box("Side", (xa, YF, oz0), (xb, oy0, oz1), "hp_white", .003)
+        box("Side", (xa, oy1, oz0), (xb, YB, oz1), "hp_white", .003)
+        pa, pb = sorted((sx * (X1 - .06), sx * (X1 - .066)))
+        box("Louvre_Back", (pa, oy0, oz0), (pb, oy1, oz1), "hp_dark", .0)
+        for k in range(9):
+            z = oz0 + .04 + k * (oz1 - oz0 - .06) / 8
+            m = Matrix.Translation((sx * (X1 - .032), (oy0 + oy1) / 2, z)) @ Matrix.Rotation(math.radians(-sx * 38), 4, "Y")
+            obox("Louvre", (.006, oy1 - oy0, .07), m, "hp_white", .0)
+        # the blades' rear edges rest on the back plate's reveal: short mullions tie them to the frame
+        for y in (oy0 + .004, oy1 - .004):
+            box("Louvre_Mullion", (min(pa, sx * (X1 - .003)), y - .004, oz0), (max(pa, sx * (X1 - .003)), y + .004, oz1),
+                "hp_white", .0)
+    # inside the fan bay: a dark coil at the back (seen through the fan) and the wire guard behind it
+    box("Coil", (X0 + t, YB - .08, zb), (.28, YB - .03, Z1), "hp_coil", .0)
+    box("Fan_Bay_Floor", (X0 + t, YF + t, zb), (.28, YB - .08, zb + .005), "hp_dark", .0)
+    for k in range(13):
+        z = zb + .04 + k * .075
+        box("Guard_Wire", (X0 + .01, YB - .03, z - .004), (.29, YB - .022, z + .004), "hp_dark", .0)
+    for x in (-.7, -.35, 0.0):
+        box("Guard_Upright", (x - .006, YB - .03, zb), (x + .006, YB - .02, Z1), "hp_dark", .0)
+    # the shroud, the recessed grille, the fan and its motor bracket
+    annulus_y("Shroud", cx, cz, r, r + .018, YF + t - .002, YF + .16, "hp_dark", 32)
+    gy = YF + .03
+    for rr in (.07, .13, .19, .25, .31, .355):
+        sweep("Grille_Ring", [(cx + rr * math.cos(2 * math.pi * k / 28), gy, cz + rr * math.sin(2 * math.pi * k / 28))
+                              for k in range(28)], .0045, "hp_dark", 4, closed=True, caps=False)
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        tube("Grille_Spoke", (cx + .07 * math.cos(a), gy, cz + .07 * math.sin(a)),
+             (cx + .362 * math.cos(a), gy, cz + .362 * math.sin(a)), .005, "hp_dark", 4)
+    cyl("Grille_Badge", .07, .008, (cx, gy, cz), "hp_white", "Y", 20)
+    fy = YF + .2
+    cyl("Fan_Hub", .075, .07, (cx, fy, cz), "hp_dark", "Y", 18, .01)
+    for k in range(3):
+        a = math.radians(30 + k * 120)
+        m = (Matrix.Translation((cx, fy, cz)) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Translation((.2, 0, 0))
+             @ Matrix.Rotation(math.radians(32), 4, "X"))
+        obox("Fan_Blade", (.25, .008, .17), m, "plastic_dark" if "plastic_dark" in BL.M else "hp_dark", .004)
+    cyl("Motor", .1, .1, (cx, fy + .09, cz), "hp_dark", "Y", 18, .008)
+    for k in range(4):
+        a = math.radians(45 + k * 90)
+        bar("Motor_Bracket", (cx + .08 * math.cos(a), fy + .12, cz + .08 * math.sin(a)),
+            (cx + .372 * math.cos(a), YF + .155, cz + .372 * math.sin(a)), .02, "hp_dark")
+    # service panel with screws, a recessed grip and a blank plate
+    box("Service_Panel", (.34, YF - .01, .22), (.91, YF, 1.1), "hp_white", .004)
+    for x in (.37, .88):
+        for z in (.25, .66, 1.07):
+            cyl("Screw", .009, .006, (x, YF - .012, z), "steel", "Y", 6)
+    box("Grip", (.55, YF - .012, .92), (.7, YF - .009, .95), "hp_dark", .0)
+    box("Rating_Plate", (.5, YF - .012, .3), (.75, YF - .009, .42), "plate_blank" if "plate_blank" in BL.M else "bone",
+        .0)
+    # service valves and the line set into the wall collar at the back (+Y)
+    box("Valve_Bracket", (X1, .1, .26), (X1 + .02, .3, .36), "steel", .003)
+    for y in (.15, .25):
+        cyl("Valve", .02, .04, (X1 + .03, y, .31), "brass", "X", 10)
+        cyl("Valve_Cap", .013, .02, (X1 + .025, y, .345), "brass", "Z", 8)
+    cyl("Wall_Collar", .08, .02, (.9, .49, .46), "hp_collar", "Y", 20, .004)
+    sweep("Suction_Line", [(.968, .25, .31), (.966, .29, .31), (.966, .38, .33), (.93, .43, .44), (.92, .45, .46),
+                           (.92, .49, .46)], .028, "foam_black", 10)
+    sweep("Liquid_Line", [(X1 + .035, .15, .31), (.975, .15, .31), (.978, .36, .3), (.9, .42, .41), (.88, .45, .425),
+                          (.88, .49, .425)], .008, "copper", 6)
+    sweep("Power_Cable", [(X1, .05, .7), (.975, .07, .66), (.978, .3, .55), (.93, .42, .5), (.91, .45, .49),
+                          (.91, .49, .49)], .007, "cable", 6)
+    sweep("Drain_Hose", [(-.6, .2, Z0), (-.62, .26, .11), (-.7, .33, .1), (-.78, .3, .086)], .009, "rubber", 6)
+    # abandoned: leaves in the grille, on the lid and the slab, dirt streaks
+    rng = random.Random(7)
+    for k, (adeg, rr) in enumerate(((228, .3), (262, .335), (300, .25), (318, .32))):
+        a = math.radians(adeg)
+        wall_leaf(Vector((cx + rr * math.cos(a), gy - .005, cz + rr * math.sin(a))), rng.uniform(0, 180),
+                  ("leaf_brown", "leaf_ochre")[k % 2], rng.uniform(.04, .05))
+    for k in range(5):
+        leaves(1, (X0 + .05, YF + .02, X1 - .05, YB - .02), 80 + k, Z1 + .05 + k * .0008)
+    for k in range(5):
+        leaves(1, (-.92, -.44, .92, -.42), 90 + k, .08 + k * .0008)
+    for x, top, low, w in ((-.8, Z1, .72, .03), (.12, Z1, .86, .024)):
+        prism("Streak", [(x - w, top), (x + w, top), (x + w * .45, low + .06), (x, low), (x - w * .45, low + .06)],
+              "Y", YF - .0016, YF - .0004, "dirt_streak")
+    # a rust run from the service panel's lower screw
+    prism("Streak", [(.875, .24), (.885, .24), (.884, .16), (.88, .145), (.876, .16)], "Y", YF - .0116, YF - .0102,
+          "dirt_streak")
+    colbox("Case", (X0 - .015, YF - .015, .08), (X1 + .015, YB + .015, Z1 + .05), "sheet_metal")
+
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -2011,6 +2207,7 @@ SPECS = {
     "utility_pole_transformer": ("utilities", build_utility_pole_transformer, None, None, (),
                                  "utility pole with a transformer"),
     "utility_pylon": ("utilities", build_utility_pylon, None, None, (), "zipline pylon with a service pad"),
+    "heat_pump": ("utilities", build_heat_pump, None, None, (), "outdoor heat pump on a slab"),
 }
 
 

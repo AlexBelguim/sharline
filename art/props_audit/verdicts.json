@@ -457,9 +457,9 @@
   "left": "style is plain; a canopy and cable holsters would help"
  },
  "heat_pump": {
-  "verdict": "OK",
-  "problems": "",
-  "action": "",
+  "verdict": "REBUILD",
+  "problems": "user playtest: a flat white box with a painted fan circle and painted louvres (passed as OK in the first audit)",
+  "action": "rebuilt 2026-10-11 after the user's playtest (build_round2.py): same 2.0 x 1.0 x 1.2 m footprint: a concrete slab with rubber pads and rails, a white steel case with a top panel, a recessed round grille (real rings and spokes) over a shroud with the fan, hub and motor bracket behind, the coil behind a wire guard at the back, deep louvred sides, a service panel with screws, brass valves and the line set (insulated suction line, copper liquid line, power cable) into a wall collar, a condensate hose; leaves in the grille and on the lid, dirt streaks, a stain on the slab",
   "left": ""
  },
  "parcel_lockers": {
