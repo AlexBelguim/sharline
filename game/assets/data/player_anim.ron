@@ -101,7 +101,8 @@
     // socket (`*_SOCKET_LeftHand`, an attached grip's or launcher's before the gun's own, wherever the gun art puts
     // it) gets the first `support` rule whose text is in the socket's name, else `default_support`; the grip's kind
     // comes from the gun's prefix (`<P>_Root`) by the `right` rules, else `default_right`. A new gun or grip fits
-    // with a rule (or none: the defaults). Pistols (`pistol` grip, `pistol_cup` support) are ready for the sidearms.
+    // with a rule (or none: the defaults). The sidearms (Mastiff, Wren) hold with `pistol` (raked like the Mako's grip)
+    // and the left hand cups the right at their LeftHand socket, wrapping its fingers (`pistol_cup`).
     // The rifles' pistol grips differ in where they stand from the gun's origin: the Mako's is raked back behind it,
     // the Warden's stands ahead of it, the others' (the default) just behind it.
     hands: (
@@ -133,13 +134,13 @@
             "rifle": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.001), turn: (-35.0, 0.0, 0.0)),
             "rifle_raked": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.026), turn: (-28.0, 0.0, 0.0)),
             "rifle_forward": (pose: "rifle_grip", offset: (-0.004, -0.004, 0.017), turn: (-30.0, 0.0, 0.0)),
-            "pistol": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.001), turn: (-35.0, 0.0, 0.0)),
+            "pistol": (pose: "rifle_grip", offset: (-0.004, -0.004, -0.026), turn: (-28.0, 0.0, 0.0)),
             "handguard": (pose: "under_wrap", offset: (0.014, -0.004, 0.0), turn: (0.0, 0.0, 30.0)),
             "vertical": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
             "angled": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (-35.0, 0.0, 90.0)),
             "ugl": (pose: "vertical_wrap", offset: (0.022, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
             "pump": (pose: "pump_wrap", offset: (0.016, -0.004, 0.0), turn: (0.0, 0.0, 30.0)),
-            "pistol_cup": (pose: "pistol_cup", offset: (0.0, -0.02, 0.0), turn: (0.0, 0.0, 0.0)),
+            "pistol_cup": (pose: "pistol_cup", offset: (0.012, 0.0, 0.0), turn: (0.0, 0.0, 90.0)),
         },
         // The fingers: each finger's three joints (knuckle out) and the thumb's (`thumb`: the turn of its base
         // toward the palm, then its three joints), in degrees of curl toward the palm; `cup` curls the palm's outer

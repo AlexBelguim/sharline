@@ -886,7 +886,8 @@ mod tests {
     /// Every modelled gun, bare and with each underbarrel part that fits it, assembled from its GLBs as the game puts
     /// it together (a part's scene under its socket node) and measured: each hand has a grip kind in the data, the
     /// support hand's socket is the deepest LeftHand (a foregrip's or the launcher's before the gun's own; the
-    /// Bison's rides its pump), and its target is under the bore, ahead of the grip and behind the muzzle.
+    /// Bison's rides its pump), and its target is under the bore and behind the muzzle: ahead of the grip on a
+    /// long gun, by the grip on a sidearm (the left hand cups the right).
     #[test]
     fn every_gun_and_grip_has_hands_on_its_sockets() {
         let anim = PlayerAnimData::embedded();
@@ -924,9 +925,11 @@ mod tests {
                     assert!(hands.grips.contains_key(kind.as_str()), "{label}: no grip {kind}");
                     assert!(hands.pose(&hands.grip(kind, right).pose).is_some(), "{label}: {kind}'s pose");
                 }
+                let sidearm = matches!(gun.prefix.as_str(), "MASTIFF" | "WREN");
                 let want_right = match gun.prefix.as_str() {
                     "MAKO" => "rifle_raked",
                     "WARDEN" => "rifle_forward",
+                    _ if sidearm => "pistol",
                     _ => "rifle",
                 };
                 assert_eq!(g.right_kind, want_right, "{label}");
@@ -934,6 +937,7 @@ mod tests {
                     Some(id) if id.starts_with("grip_") => "vertical",
                     Some(id) if id.starts_with("ugl") => "ugl",
                     _ if gun.prefix == "BISON" => "pump",
+                    _ if sidearm => "pistol_cup",
                     _ => "handguard",
                 };
                 assert_eq!(g.support_kind, want_kind, "{label}");
@@ -959,7 +963,11 @@ mod tests {
                 let frame = frame.unwrap_or_else(|| panic!("{label}: the support socket resolves"));
                 let target = (frame * grip_place(hands.grip(want_kind, false))).translation;
                 assert!(target.y < muzzle.y && target.x.abs() < 0.06, "{label}: under the bore: {target}");
-                assert!(target.z > 0.08 && target.z < muzzle.z, "{label}: ahead of the grip: {target}");
+                if sidearm {
+                    assert!(target.z.abs() < 0.06 && target.y < 0.0, "{label}: cupping the grip: {target}");
+                } else {
+                    assert!(target.z > 0.08 && target.z < muzzle.z, "{label}: ahead of the grip: {target}");
+                }
                 checked += 1;
             }
         }

@@ -1,6 +1,6 @@
 """Review renders of Rain's first-person hands on every gun: `renders/fp_hands_<view>[_<cam>].jpg`.
 
-    blender -b --factory-startup -P assets/characters/rain/render_fp_hands.py [-- --only mako --cam left]
+    blender -b --factory-startup -P assets/characters/rain/render_fp_hands.py [-- --only mako --cams view,zl,zr]
 
 This script poses `_work/rain_arms.blend` (saved by build_rain_arms.py) the way the game poses `rain_arms.glb` in
 first person (game/crates/val_etf/src/render/fp_arms.rs and rain_ik.rs). It reads the same data: player_anim.ron
@@ -43,7 +43,7 @@ FINGERS = ("index", "middle", "ring", "pinky")
 def args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser()
-    p.add_argument("--only", default="", help="render only the combos whose label contains this")
+    p.add_argument("--only", default="", help="render only the combos whose label contains this (a|b: either)")
     p.add_argument("--views", default="hip,ads")
     p.add_argument("--cams", default="view", help="view (the game's); zl, zr (the game's, zoomed on a hand); close-ups: left, right, under, front, rfront")
     p.add_argument("--size", default="640x360")
@@ -149,7 +149,7 @@ def combos():
                 parts = [p for p in (o, mag, stock, u) if p]
                 label = f"{gun['prefix']} + {u or 'bare'} | {view}" + (f" ({o})" if o != optic else "")
                 out.append(dict(gun=gun, parts=parts, under=u, view=view, label=label))
-    return [c for c in out if A.only.lower() in c["label"].lower()]
+    return [c for c in out if any(o.lower() in c["label"].lower() for o in A.only.split("|"))]
 
 
 _EXTRAS = {}
