@@ -1971,3 +1971,86 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
     HOST GAME offers it, and every name of it loads WERVIK (TEST);
   - `render/interior.rs`: the shops are interiors.
+
+## 74. Throwables round: the far throw's aim UI, the EMP grenade and the corrosive gas grenade (2026-10-11)
+- **The user:** "the UI doesn't show the landing zone, only strength and the line, for the far throw only, not for
+  the lob throw". They also asked for an EMP grenade for the robots (DIRECTION_LOG 24) and a corrosive gas grenade
+  that fills rooms.
+- **Aim UI** (`render/throw_line.rs`, `hud.rs`): THROW LINE now draws only the far (overhand, LMB) throw's arc, at
+  the charge held so far or for the committed throw. There is no landing ring, no bounce marks and no line for the
+  soft underhand lob. The action bar's strength is the far throw's charge; it hides for the lob and the knife, since
+  neither is charged. The fix from section 47 still holds: the view aims every throw and the hold sets only its
+  strength (`the_view_aims_the_throw_and_the_hold_sets_its_strength`).
+- **The EMP** (`vetf_sim/src/emp.rs`, `throwables.ron` `emp`):
+  - **Throw and reach:** a canister that bounces and rolls like the hand grenade and goes off on a 1.8 s fuse. Its
+    pulse reaches every robot whose chest is within 8 m, when the line from the blast passes through at most 0.35 m
+    of solid in all. A thin wall or a door lets it through; a building does not.
+  - **Strength and length:** full within 3 m, falling to 0.35 at the edge. The stun lasts 3 to 5 s with the
+    strength. The thrower and their teammates take half.
+  - **Halo and damage (decided here):** no damage, and the halo keeps its shield. The pulse holds the halo's regen
+    until the stun is over (its regen wait is at least the stun). This fits the halo spec's arcs as energy pools: the
+    EMP jams them rather than draining them.
+  - **What the stun does (gameplay):**
+    - The jetpack is jammed: it will not light, and a lit one cuts out (`MoveModifiers::no_jetpack`).
+    - The robot moves up to 35 % slower with the strength. A Phase core takes half of that, matching the halo
+      spec's "resistance to slow".
+    - The ultimate is jammed: the host does not hear the key (`frames::ultimate_allowed`).
+    - A stunned bot sees nobody.
+    - The stun lives on `Wounds::emp_s` / `emp_power`, which the host sets and the owner predicts, so the slow and
+      the jet jam are the same in the host's step and in prediction.
+  - **What the stunned player sees and hears** (`render/status_fx.rs`, `throwable_fx.ron` `status`):
+    - The HUD is scrambled with static, tearing glitch bars and a stuttering SYSTEMS JAMMED, all as strong as the
+      stun and fading over its last half second.
+    - The minimap scrambles through its own hook (`HudScramble`).
+    - The view sways up to 2.5 degrees, added to the look angles, so shots go where the player looks.
+    - A glitch sting plays.
+  - **The look in the world:** an electric blue-white shell expands to the stun's reach (so you see how far it got),
+    brightest along its front at the blast's height and crackling. Lightning arcs flicker out from the blast, sparks
+    are thrown outward and fall, and a blue-white flash lights the area. A crack-and-power-down sting plays where it
+    goes off.
+  - **Not jammed yet:** REARVIEW's mirror (a passive) keeps working.
+- **The corrosive gas** (`vetf_sim/src/gas.rs`, `throwables.ron` `gas`):
+  - **The canister:** it pops like a smoke, once it lies still or after 1.4 s.
+  - **How it fills:** the gas fills 420 m³ of open space in 0.75 m cells, nearest first. It goes up to walls and shut
+    doors (the level's movers as they are at the pop), through doorways and down corridors, never through a wall.
+    A step up counts three steps across, so in a building it fills the room and then spills out of its doors, and in
+    the open it is a low, wide cloud of the same volume (about 17 m across and under 3 m tall).
+  - **Deterministic:** the host fills it once and sends the cells as runs along x (`ThrowNews::Gas`; a room is a few
+    hundred bytes), so the volume is the same on every client whatever a door does later.
+  - **Over time:** it spreads over 3 s (nearest cells first), holds 10 s and thins out over 3 s.
+  - **Damage (decided here):** a body whose middle is in it corrodes at 8 dps in 0.5 s pulses on the torso, straight
+    to health. The halo is an energy field over the head and the nanites eat the plating under it, so the arcs
+    neither soak the damage nor wait to regen for it. Everyone in it corrodes, the thrower and teammates too, as in
+    fire. An enemy thrower gets the kill (cause GAS).
+  - **Vision:** a view inside it gets a sickly green-yellow tint, grime blotched over the screen and a depth-of-field
+    blur past 1.2 m, easing in and out.
+  - **Bots:** they walk out of it by the nearest way out (`GasCloud::way_out`).
+  - **The look:** the smoke's procedural puff in a toxic green-yellow over the cells. Each puff is sized to its
+    cell's room: clear of walls and shut doors, and ending softly at the open edge. The biggest are in the middle,
+    and each fades in as the spread reaches its cell. Motes drift and glint in it. A pop-and-hiss plays.
+- **Wiring:**
+  - `ThrowKind::Emp` and `Gas` are on the grenade wheel (hold 4); they have no key of their own.
+  - Each life carries 5 EMPs and 5 gas grenades in TDM and FFA and 3 on the range (`rules.ron`).
+  - Canister looks (gunmetal with a blue glow; hazard yellow-green).
+  - Three synthesized placeholder sounds: `throw/emp_burst`, `combat/emp_jammed`, `throw/gas_release`.
+  - PROTOCOL_VERSION 30 (`ThrowKind`, `ThrowKit`, `Wounds`, `ThrowNews::Gas`, `DeathCause::Gas`).
+- **Cost:**
+  - EMP: a 32 x 16 sphere and 14 to 58 cards for about a second.
+  - Gas: 110 to 260 puffs per cloud (as the smoke's) plus motes. The fill costs about six line tests per cell (about
+    6,000 for a full cloud), once, on the host only.
+  - The blur is Bevy's Gaussian depth of field, only while the view is in gas.
+- Pinned by:
+  - `vetf_sim::emp`: falloff and duration; reach through thin walls but not buildings; the jet jam, slow and wear-off
+    through `player::step`; the sway.
+  - `vetf_sim::gas`: a room filled up to walls and shut doors and never into a sealed closet; the doorway; the volume
+    cap; a low, wide cloud in the open; determinism; the runs; spread, hold and fade; the way out; corrosion to
+    health only.
+  - `server` host tests: gas corrosion and kill credit; the EMP stunning without damage and holding the regen; a
+    stunned bot holding fire; a bot walking out of gas.
+  - `throwables`: the view's EMP pulses and gas, and the in-gas toggle.
+  - `render::throw_fx`: the pulse's look; gas puffs filling a room, staying within their room and keeping to the
+    budget; the shader compiling every branch.
+  - `render::status_fx`: the scramble, the gas look's easing and the overlay images.
+  - `frames`: the ultimate jam.
+  - `hud` and `throw_line`: the far-throw-only line and strength.
+  - `vetf_net`: the roundtrips and the gas message's size.
