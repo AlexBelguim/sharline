@@ -1,9 +1,15 @@
-//! Static collision world: convex brushes (boxes, ramps) and a swept-box trace against them.
+//! Static collision world: convex brushes (boxes, ramps), an optional height-field terrain, and a swept-box trace
+//! against them.
 //!
 //! Players collide as an axis-aligned box (half-width = capsule radius), the classic FPS approach:
 //! exact, cheap and deterministic, which matters because the same trace runs on the host and inside
 //! client prediction rollback. Brushes are plane sets, so ramps and wedges work like boxes.
+//!
+//! Large outdoor maps add a [`Heightfield`] ground (`terrain`) and build a grid over their brushes
+//! ([`CollisionWorld::build_index`]); small maps keep the plain scan.
 
+use super::broadphase::BrushGrid;
+pub use super::terrain::{Heightfield, TerrainRef};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -160,14 +166,43 @@ impl Trace {
 }
 
 /// All static geometry of a map.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CollisionWorld {
     pub brushes: Vec<Brush>,
+    /// Height-field ground, solid below its surface for players, bullets and throwables alike.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terrain: Option<TerrainRef>,
+    /// Broad phase over `brushes`, built on demand by [`Self::build_index`]; ignored once `brushes` changes length.
+    #[serde(skip)]
+    index: Option<BrushGrid>,
+}
+
+impl PartialEq for CollisionWorld {
+    /// The geometry, not whether a broad phase was built for it.
+    fn eq(&self, other: &Self) -> bool {
+        self.brushes == other.brushes && self.terrain == other.terrain
+    }
 }
 
 impl CollisionWorld {
     pub fn push(&mut self, b: Brush) {
         self.brushes.push(b);
+        self.index = None;
+    }
+
+    /// Builds the grid broad phase over the current brushes (large maps; call once after loading). Brushes pushed
+    /// later drop it again, so a stale grid is never used.
+    pub fn build_index(&mut self) {
+        self.index = Some(BrushGrid::build(&self.brushes));
+    }
+
+    /// Whether traces currently use the grid broad phase.
+    pub fn indexed(&self) -> bool {
+        self.grid(Vec3::ZERO).is_some()
+    }
+
+    fn grid(&self, half: Vec3) -> Option<&BrushGrid> {
+        self.index.as_ref().filter(|g| g.count == self.brushes.len() && g.serves(half))
     }
 
     /// Sweep an axis-aligned box (`half` extents, centred on the moving point) from `start` to `end`.
@@ -245,17 +280,23 @@ impl CollisionWorld {
     fn face_pushes(&self, c: Vec3, half: Vec3) -> Vec<Vec3> {
         let mut out = Vec::new();
         let (lo, hi) = (c - half, c + half);
-        for b in &self.brushes {
+        let test = |b: &Brush, out: &mut Vec<Vec3>| {
             if !b.blocks_players() || b.max.cmplt(lo).any() || b.min.cmpgt(hi).any() {
-                continue;
+                return;
             }
             // The same expanded planes as the trace: inside means behind (or on) every one of them.
-            let depth: Vec<f32> =
-                b.planes.iter().map(|p| c.dot(p.normal) - (p.dist + half.dot(p.normal.abs()))).collect();
-            if depth.iter().any(|d| *d > 0.0) {
-                continue;
+            let depth = |p: &Plane| c.dot(p.normal) - (p.dist + half.dot(p.normal.abs()));
+            if b.planes.iter().any(|p| depth(p) > 0.0) {
+                return;
             }
-            out.extend(b.planes.iter().zip(&depth).map(|(p, d)| p.normal * (-d + SKIN * 2.0)));
+            out.extend(b.planes.iter().map(|p| p.normal * (-depth(p) + SKIN * 2.0)));
+        };
+        match self.grid(half) {
+            Some(grid) => grid.visit(c, c, &mut out, |_| 1.0, |i, out| test(&self.brushes[i], out)),
+            None => self.brushes.iter().for_each(|b| test(b, &mut out)),
+        }
+        if let Some(t) = &self.terrain {
+            t.face_pushes(c, half, &mut out);
         }
         out
     }
@@ -264,11 +305,17 @@ impl CollisionWorld {
         let mut best = Trace { fraction: 1.0, end, normal: Vec3::ZERO, start_solid: false, walkable: true };
         let lo = start.min(end) - half - Vec3::splat(SKIN);
         let hi = start.max(end) + half + Vec3::splat(SKIN);
-        for b in &self.brushes {
-            if !keep(b) || b.max.cmplt(lo).any() || b.min.cmpgt(hi).any() {
-                continue;
+        let test = |b: &Brush, best: &mut Trace| {
+            if keep(b) && !b.max.cmplt(lo).any() && !b.min.cmpgt(hi).any() {
+                clip_to_brush(b, start, end, half, best);
             }
-            clip_to_brush(b, start, end, half, &mut best);
+        };
+        match self.grid(half) {
+            Some(grid) => grid.visit(start, end, &mut best, |t| t.fraction, |i, best| test(&self.brushes[i], best)),
+            None => self.brushes.iter().for_each(|b| test(b, &mut best)),
+        }
+        if let Some(t) = &self.terrain {
+            t.clip_trace(start, end, half, &mut best);
         }
         if best.fraction < 1.0 {
             best.end = start + (end - start) * best.fraction;
@@ -279,12 +326,18 @@ impl CollisionWorld {
 
 /// Quake-style trace of a box against one convex brush (planes pushed out by the box extents).
 fn clip_to_brush(b: &Brush, start: Vec3, end: Vec3, half: Vec3, best: &mut Trace) {
+    clip_convex(&b.planes, b.kind != BrushKind::SolidNonWalkable, start, end, half, best);
+}
+
+/// Clips a box sweep against one convex solid given as outward planes (`dot(normal, p) <= dist` inside).
+/// `walkable`: whether a hit on it may count as standing ground.
+pub(crate) fn clip_convex(planes: &[Plane], walkable: bool, start: Vec3, end: Vec3, half: Vec3, best: &mut Trace) {
     let mut enter = -1.0_f32;
     let mut leave = 1.0_f32;
     let mut enter_normal = Vec3::ZERO;
     let mut starts_out = false;
     let mut ends_out = false;
-    for p in &b.planes {
+    for p in planes {
         // Distance the box reaches past its centre along this normal.
         let offset = half.dot(p.normal.abs());
         let dist = p.dist + offset;
@@ -328,7 +381,7 @@ fn clip_to_brush(b: &Brush, start: Vec3, end: Vec3, half: Vec3, best: &mut Trace
     if enter < leave && enter > -1.0 && enter < best.fraction {
         best.fraction = enter.max(0.0);
         best.normal = enter_normal;
-        best.walkable = b.kind != BrushKind::SolidNonWalkable;
+        best.walkable = walkable;
     }
 }
 
