@@ -619,7 +619,7 @@ fn nav(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
         // The range is a listen server too: friends can join it (the mockup's OFFLINE is wrong here).
         n.spawn(top("Gun range", "Friends can join", NavItem::GunRange));
         // LOADOUT is on the main nav again (DIRECTION_LOG 29).
-        n.spawn(top("Loadout", "Frame · guns · halo", NavItem::Loadout));
+        n.spawn(top("Inventory", "Frame · guns · presets", NavItem::Loadout));
         // COMMS: friends (who is online, requests: `social` keeps the label) and match history.
         n.spawn((top("Friends", "F7", NavItem::Friends), crate::social::FriendsNavRow));
         n.spawn(top("History", "Your matches", NavItem::History));

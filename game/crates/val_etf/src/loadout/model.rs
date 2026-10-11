@@ -321,6 +321,33 @@ impl Draft {
         self.set_part(cat, def.as_deref(), data);
     }
 
+    /// Load a gun preset into the edited slot (INVENTORY.md section 12): its gun (when the slot takes that kind of
+    /// gun) and all its parts at once. False when nothing can change: a variant's own loadout, an empty slot that
+    /// cannot take the gun, or a gun of another slot kind.
+    pub fn apply_gun_preset(&mut self, weapon: &str, parts: &[String], data: &GameData) -> bool {
+        if self.locked.is_some() {
+            return false;
+        }
+        if self.gun() != weapon {
+            self.switch_weapon(weapon, data);
+            if self.gun() != weapon {
+                return false;
+            }
+        }
+        self.parts.insert(weapon.to_string(), normalize_parts(data, weapon, Some(parts)));
+        true
+    }
+
+    /// The edited gun's parts as saved (normalised; empty for an empty slot).
+    pub fn gun_parts(&self) -> Vec<String> {
+        self.parts.get(self.gun()).cloned().unwrap_or_default()
+    }
+
+    /// The parts of the gun in `slot` (empty for an empty slot).
+    pub fn slot_parts(&self, slot: WeaponSlot) -> Vec<String> {
+        self.slot_gun(slot).and_then(|g| self.parts.get(g)).cloned().unwrap_or_default()
+    }
+
     /// Switch the edited slot's gun (not to a hidden one, nor to a gun of another kind of slot). Its attachments come
     /// back as it had them last (or its defaults); for the PRIMARY, magazines it cannot load turn to STANDARD. Returns
     /// the magazine slots (0-based) that changed, for the warning flash.
@@ -1196,6 +1223,39 @@ mod tests {
         };
         let s = super::super::summary(&c, &d, vetf_net::MatchMode::Tdm);
         assert_eq!((s.optic_cost, s.halo_cost(), s.gear_cost), (1, 1, 2));
+    }
+
+    /// Gun presets (INVENTORY.md section 12): loading one puts its gun in the edited slot and all its parts on at
+    /// once; a gun of another slot kind, or a variant's own loadout, takes nothing.
+    #[test]
+    fn a_gun_preset_loads_its_gun_and_parts_into_the_edited_slot() {
+        let (d, mut dr) = draft();
+        let cqb: Vec<String> =
+            ["optic_holo", "stock_tube_t2", "mag_30", "grip_t2", "laser", "comp_556_t2"].map(String::from).to_vec();
+        assert!(dr.apply_gun_preset("ar7_mako", &cqb, &d));
+        let mut parts = dr.gun_parts();
+        parts.sort();
+        let mut want = cqb.clone();
+        want.sort();
+        assert_eq!(parts, want);
+        assert_eq!(dr.choice().attachments.len(), 6, "the loadout sends them");
+        // another gun's preset switches the slot's gun
+        assert!(dr.apply_gun_preset("hx9_hornet", &["optic_reddot".into()], &d));
+        assert_eq!(dr.gun(), "hx9_hornet");
+        assert_eq!(dr.equipped(AttachmentCategory::Optic, &d).map(|a| a.id.as_str()), Some("optic_reddot"));
+        assert!(dr.slot_parts(WeaponSlot::Primary).contains(&"optic_reddot".to_string()));
+        // a pistol preset does not go in the PRIMARY
+        assert!(!dr.apply_gun_preset("fp57_wren", &[], &d));
+        assert_eq!(dr.gun(), "hx9_hornet");
+        // but it does in the SIDEARM
+        assert!(dr.set_editing(WeaponSlot::Sidearm));
+        assert!(dr.apply_gun_preset("hc50_mastiff", &["laser".into()], &d));
+        assert_eq!(dr.slot_gun(WeaponSlot::Sidearm), Some("hc50_mastiff"));
+        assert!(dr.slot_parts(WeaponSlot::Sidearm).contains(&"laser".to_string()));
+        // SKYSHOT's own loadout takes no preset
+        let v = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.as_ref()).unwrap();
+        let mut sky = Draft::for_variant(v, &BTreeMap::new(), &d, "kestrel");
+        assert!(!sky.apply_gun_preset("vk50_warden", &[], &d));
     }
 
     #[test]

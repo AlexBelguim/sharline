@@ -92,7 +92,7 @@ fn rows(host: bool, range: bool) -> Vec<RowSpec> {
     let not_yet = |item, label, group| RowSpec { item, label, hint: "NOT YET", group, enabled: false };
     let mut v = vec![
         row(Item::Resume, "Resume", "", Group::Main),
-        row(Item::Loadout, "Loadout", "NEXT SPAWN", Group::Main),
+        row(Item::Loadout, "Inventory", "NEXT SPAWN", Group::Main),
         row(Item::Settings, "Settings", "", Group::Main),
         row(Item::Controls, "Controls", "KEY REFERENCE", Group::Main),
     ];

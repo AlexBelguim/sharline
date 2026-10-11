@@ -419,7 +419,7 @@ fn bottom_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, host: bool) {
     .with_children(|b| {
         b.spawn((LobbyBtn::Leave, button(fonts, "Leave", BtnKind::Danger, BtnSize::M)));
         b.spawn(Node { flex_grow: 1.0, ..default() });
-        b.spawn((LobbyBtn::Loadout, button(fonts, "Loadout", BtnKind::Normal, BtnSize::M)));
+        b.spawn((LobbyBtn::Loadout, button(fonts, "Inventory", BtnKind::Normal, BtnSize::M)));
         b.spawn((LobbyBtn::SwitchTeam, button(fonts, "Switch team", BtnKind::Normal, BtnSize::M)));
         b.spawn((LobbyBtn::Ready, button(fonts, "Ready", BtnKind::Ally, BtnSize::M)));
         b.spawn((ReadyCount, fonts.role(TextRole::Hint, ""), Node { margin: UiRect::horizontal(px(6)), ..default() }));

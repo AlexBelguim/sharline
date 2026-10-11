@@ -106,7 +106,7 @@ PROP_JOBS = {
     "prop_ammo_box": "props/containers/ammo_box/ammo_box.glb",
     "knife": W + "knife/knife_throw.glb",
 }
-FRAME_JOBS = {"frame_r6": "characters/r6/r6.glb", "frame_c3": "characters/c3/c3.glb"}
+FRAME_JOBS = {"frame_r6": "characters/r6/r6.glb", "frame_c3": "characters/c3/c3.glb", "frame_rain": "characters/rain/rain.glb"}
 
 
 def reset():

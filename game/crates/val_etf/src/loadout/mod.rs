@@ -1,13 +1,17 @@
-//! The Loadout hub screen, in two layouts:
-//! - Team deathmatch and free-for-all (DIRECTION_LOG 17): the gun, its attachments and its magazine type (six
-//!   of it), then ONE armor tier (T1-T4), ONE ammo type for all six magazines, and the points used against
-//!   the mode's total (`rules.ron` `deathmatch_loadout`). No agent pick (the host deals agents at random) and
-//!   no halo core (everyone wears the mode's one halo).
-//! - The gun range (mockups 05 / 05b): agent, weapon, attachments, the six ordered magazines with their own
-//!   ammo, the custom halo (a core and a tier per arc) and the result.
+//! The INVENTORY screen (`Screen::Loadout`; design/systems/INVENTORY.md, DIRECTION_LOG 29 and 30, DESIGN_DELTAS 79)
+//! and GUN EDIT over it (`Screen::GunEdit`). Rollout step 1: the inventory layout for team deathmatch, free-for-all
+//! and the gun range, sending the same `LoadoutChoice` as the Loadout screen did:
+//! - **INVENTORY** (`inventory_view`): the frame and its gear ports (HALO, PRIMARY, PRIMARY 2, SIDEARM, KNIFE, RIG,
+//!   BACKPACK), what the frame carries (the magazines and the MED and THROW rings) and the ARMORY (the guns of the
+//!   picked slot, then the halo). Team deathmatch and free-for-all (DIRECTION_LOG 17) sell picks: ONE armor tier, ONE
+//!   ammo type for the six magazines and the gun's parts (the magazine type among them) against the mode's points;
+//!   the gun range has the six ordered magazines with their own ammo and the custom halo (a core and a tier per arc).
+//! - **GUN EDIT** (`gun_edit_view`), opened with a weapon port's EDIT: the gun's model, its part cards and list, its
+//!   stats, its recoil shape and its **gun presets** (`gun_presets`, `gun_presets.ron`). BACK or Esc returns to
+//!   the INVENTORY with the edits in the draft.
 //!
-//! It opens over the lobby or the match (`Screen::Loadout`: the lobby's LOADOUT, the ESC menu's LOADOUT);
-//! the main menu has no LOADOUT entry for now. In a match, CONFIRM (or Esc within the points) sends a
+//! It opens over the menu, the lobby or the match (the main nav's, the lobby's and the ESC menu's INVENTORY, the death
+//! screen's). In a match, CONFIRM (or Esc within the points) sends a
 //! `LoadoutUpdate` that the host applies at the next spawn (at once in the lobby). Over the death screen
 //! there is no CONFIRM: valid edits go out as they are made and RESPAWN takes them into the next life
 //! (see [`apply`]).
@@ -22,8 +26,12 @@
 
 mod apply;
 mod focus;
+mod gun_edit_view;
+mod gun_presets;
 mod gun_preview;
 mod halo;
+mod inv_images;
+mod inventory_view;
 mod kit_view;
 mod model;
 mod popover;
@@ -70,7 +78,7 @@ impl Plugin for LoadoutScreenPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(LoadoutUiData::load())
             .init_resource::<LoadoutUi>()
-            .add_systems(Startup, (init_active_loadout, load_halo_images))
+            .add_systems(Startup, (init_active_loadout, load_halo_images, inv_images::load_images))
             .add_systems(Update, (demo_open, open_screen).chain())
             .add_systems(
                 Update,
@@ -83,6 +91,7 @@ impl Plugin for LoadoutScreenPlugin {
                     esc.in_set(EscSystems::Top),
                     keys,
                     save_as_field,
+                    gun_name_field,
                     hover_rows,
                     tick_flash,
                     view::refresh,
@@ -93,7 +102,7 @@ impl Plugin for LoadoutScreenPlugin {
                 )
                     .chain()
                     .after(open_screen)
-                    .run_if(screen_on_top(Screen::Loadout).and_then(resource_exists::<LoadoutEdit>)),
+                    .run_if(on_a_page.and_then(resource_exists::<LoadoutEdit>)),
             )
             .add_systems(Update, halo::orbit_cells)
             // The 3D gun preview: its camera and stage live while the screen's preview box does.
@@ -108,7 +117,7 @@ impl Plugin for LoadoutScreenPlugin {
                     gun_preview::teardown,
                     gun_preview::setup,
                     gun_preview::drag_and_zoom
-                        .run_if(screen_on_top(Screen::Loadout).and_then(resource_exists::<gun_preview::GunPreview>)),
+                        .run_if(screen_on_top(Screen::GunEdit).and_then(resource_exists::<gun_preview::GunPreview>)),
                     (gun_preview::sync_gun, gun_preview::pose)
                         .chain()
                         .run_if(resource_exists::<gun_preview::GunPreview>.and_then(resource_exists::<LoadoutEdit>)),
@@ -119,6 +128,18 @@ impl Plugin for LoadoutScreenPlugin {
             )
             .add_systems(Update, gun_preview::place_hotspots.after(view::refresh));
     }
+}
+
+/// The screen's two pages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Page {
+    Inventory,
+    GunEdit,
+}
+
+/// Run condition: the INVENTORY or GUN EDIT is the top screen.
+fn on_a_page(screens: Res<Screens>) -> bool {
+    screens.top().is_some_and(|t| t.same_kind(Screen::Loadout) || t.same_kind(Screen::GunEdit))
 }
 
 // ---------------------------------------------------------------------------------------------- contract
@@ -293,6 +314,8 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
 pub struct LoadoutEdit {
     pub draft: Draft,
     pub file: LoadoutsFile,
+    /// The gun presets (`gun_presets.ron`): saved as soon as they change, whatever happens to the draft.
+    pub guns: gun_presets::GunPresetsFile,
     /// The picks as last applied (or as opened): what Esc compares the draft with.
     pub base: LoadoutChoice,
 }
@@ -352,6 +375,10 @@ pub struct LoadoutUi {
     /// The first Esc over the points showed the notice, for the draft with this hash (a second Esc on the
     /// same picks discards them).
     pub esc_warned: Option<u64>,
+    /// GUN EDIT: the SAVE AS name field is open.
+    pub gun_name: bool,
+    /// GUN EDIT: the gun preset the build was last loaded from or saved as (SAVE writes over it).
+    pub gun_preset: Option<usize>,
 }
 
 impl Default for LoadoutUi {
@@ -368,6 +395,8 @@ impl Default for LoadoutUi {
             keyboard: false,
             activate: None,
             esc_warned: None,
+            gun_name: false,
+            gun_preset: None,
         }
     }
 }
@@ -458,7 +487,6 @@ pub enum Act {
     SaveAs,
     Back,
     Confirm,
-    Agent(usize),
     Weapon(usize),
     /// Weapon slots (DESIGN_DELTAS.md section 63): edit this slot's gun (the tabs and cards switch to it).
     EditSlot(vetf_sim::weapon::WeaponSlot),
@@ -480,6 +508,15 @@ pub enum Act {
     Ammo(AmmoChoice),
     /// A frame (its index in `frames.ron`; the FRAME row, `frames::picker`).
     Frame(usize),
+    /// A weapon port's EDIT: edit this slot's gun in GUN EDIT.
+    OpenGunEdit(vetf_sim::weapon::WeaponSlot),
+    /// GUN EDIT's BACK.
+    CloseGunEdit,
+    /// GUN EDIT: load gun preset n (its index in `gun_presets.ron`), delete it, save over the loaded one, save as.
+    GunPreset(usize),
+    GunPresetDelete(usize),
+    GunPresetSave,
+    GunPresetSaveAs,
 }
 
 /// The popover panel (clicks inside it never close it).
@@ -489,6 +526,10 @@ pub struct PopPanel;
 /// The + SAVE AS text field.
 #[derive(Component)]
 pub struct SaveAsField;
+
+/// GUN EDIT's SAVE AS name field.
+#[derive(Component)]
+pub struct GunNameField;
 
 fn hash_of(v: &impl std::fmt::Debug) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -565,6 +606,13 @@ fn demo_open(
             match demo {
                 "loadout-ammo" => ui.open_pop(Pop::Mag(0)),
                 "loadout-attach" => ui.open_pop(Pop::Slot(AttachmentCategory::Optic)),
+                // GUN EDIT on the PRIMARY (with the optic's list open).
+                "loadout-gun" | "loadout-gun-attach" => {
+                    ui.activate = Some(Act::OpenGunEdit(vetf_sim::weapon::WeaponSlot::Primary));
+                    if demo == "loadout-gun-attach" {
+                        queue.push(Act::Slot(AttachmentCategory::Optic));
+                    }
+                }
                 _ => {}
             }
             if let Some((kind, spec)) = script {
@@ -613,6 +661,18 @@ fn open_screen(
             commands.remove_resource::<LoadoutEdit>();
             *ui = LoadoutUi::default();
         }
+        // GUN EDIT lives over the INVENTORY only.
+        if screens.contains(Screen::GunEdit) {
+            screens.remove(Screen::GunEdit);
+        }
+        return;
+    }
+    // GUN EDIT on top: its page, once.
+    if screens.top() == Some(Screen::GunEdit) {
+        if edit.is_some() && !roots.iter().any(|(_, r)| r.0.same_kind(Screen::GunEdit)) {
+            let depth = screens.iter().position(|s| s.same_kind(Screen::GunEdit)).unwrap_or(0) as i32;
+            gun_edit_view::spawn_root(&mut commands, 100 + depth * 10);
+        }
         return;
     }
     let ctx = ScreenCtx::new(&data, state.get(), &matches, None);
@@ -652,6 +712,7 @@ fn open_screen(
         return;
     }
     let mut file = LoadoutsFile::load(&data, crate::config::DEFAULT_AGENT);
+    let guns = gun_presets::GunPresetsFile::load(&data, &file);
     let draft = match variant {
         // SKYSHOT: the variant's Warden, the player picks its optic.
         Some(v) => Draft::for_variant(v, &file.attachments, &data, &active.0.agent).with_frame(&active.0.frame, &data),
@@ -663,10 +724,10 @@ fn open_screen(
     if let Some(i) = file.presets.iter().position(|p| shaped(p) == draft.choice()) {
         file.active = i;
     }
-    commands.insert_resource(LoadoutEdit { base: draft.choice(), draft, file });
+    commands.insert_resource(LoadoutEdit { base: draft.choice(), draft, file, guns });
     *ui = LoadoutUi::default();
     let depth = screens.iter().position(|s| s.same_kind(Screen::Loadout)).unwrap_or(0) as i32;
-    view::spawn_root(&mut commands, 100 + depth * 10, ctx.simple());
+    inventory_view::spawn_root(&mut commands, 100 + depth * 10, ctx.simple());
 }
 
 // ---------------------------------------------------------------------------------------------- actions
@@ -857,9 +918,45 @@ fn presses(
                 screens.pop();
             }
         }
-        Act::Agent(i) => {
-            if let Some(a) = ui_data.agents.get(i) {
-                edit.draft.agent = a.id.clone();
+        Act::OpenGunEdit(slot) => {
+            if slot == edit.draft.editing || edit.draft.set_editing(slot) {
+                ui.close_pop();
+                ui.gun_name = false;
+                ui.focus = None;
+                screens.push(Screen::GunEdit);
+            }
+        }
+        Act::CloseGunEdit => close_gun_edit(&mut ui, &mut screens),
+        Act::GunPreset(i) => {
+            if let Some(p) = edit.guns.presets.get(i).cloned()
+                && edit.draft.apply_gun_preset(&p.weapon, &p.parts, &data)
+            {
+                ui.gun_preset = Some(i);
+                ui.close_pop();
+            }
+        }
+        Act::GunPresetDelete(i) => {
+            if edit.guns.delete(i) {
+                ui.gun_preset = match ui.gun_preset {
+                    Some(j) if j == i => None,
+                    Some(j) if j > i => Some(j - 1),
+                    other => other,
+                };
+                save_gun_presets(&edit.guns);
+            }
+        }
+        Act::GunPresetSave => {
+            let parts = edit.draft.gun_parts();
+            if let Some(i) =
+                ui.gun_preset.filter(|i| edit.guns.presets.get(*i).is_some_and(|p| p.weapon == edit.draft.gun()))
+                && edit.guns.overwrite(&data, i, &parts)
+            {
+                save_gun_presets(&edit.guns);
+            }
+        }
+        Act::GunPresetSaveAs => {
+            if !edit.draft.gun().is_empty() {
+                ui.gun_name = true;
             }
         }
         Act::Frame(i) => {
@@ -1038,10 +1135,14 @@ fn esc(
     if !esc.take() {
         return;
     }
-    if ui.save_as {
+    if ui.gun_name {
+        ui.gun_name = false;
+    } else if ui.save_as {
         ui.save_as = false;
     } else if ui.pop.is_some() {
         ui.close_pop();
+    } else if screens.top() == Some(Screen::GunEdit) {
+        close_gun_edit(&mut ui, &mut screens);
     } else {
         let ctx = ScreenCtx::new(&data, state.get(), &matches, death.as_deref());
         leave(&mut edit, &mut ui, &ctx, &data, &mut applier, &mut screens);
@@ -1123,6 +1224,64 @@ fn keys(
             edit.draft.swap_mags(i, i + 1);
             ui.focus = Some(Act::Mag(i + 1));
         }
+    }
+}
+
+/// GUN EDIT's BACK: the INVENTORY again (the edits stay in the draft).
+fn close_gun_edit(ui: &mut LoadoutUi, screens: &mut Screens) {
+    ui.close_pop();
+    ui.gun_name = false;
+    ui.focus = None;
+    if screens.top() == Some(Screen::GunEdit) {
+        screens.pop();
+    }
+}
+
+fn save_gun_presets(guns: &gun_presets::GunPresetsFile) {
+    if let Err(e) = guns.save() {
+        warn!("gun presets not saved: {e}");
+    }
+}
+
+/// GUN EDIT's SAVE AS field: upper case as you type (prefilled with a free name), Enter saves this gun's build
+/// under it (over this gun's preset of that name) and loads it as the build's preset.
+fn gun_name_field(
+    mut fields: Query<(Entity, &mut EditableText), With<GunNameField>>,
+    mut focus: ResMut<InputFocus>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut edit: ResMut<LoadoutEdit>,
+    mut ui: ResMut<LoadoutUi>,
+    data: Res<Data>,
+    mut filled: Local<Option<Entity>>,
+) {
+    let Some((e, mut field)) = fields.iter_mut().next() else {
+        *filled = None;
+        return;
+    };
+    if focus.get() != Some(e) {
+        focus.set(e, FocusCause::Navigated);
+    }
+    if *filled != Some(e) {
+        *filled = Some(e);
+        let name = edit.guns.next_name(edit.draft.gun());
+        field.editor_mut().set_text(&name);
+        field.queue_edit(TextEdit::TextEnd(false));
+    }
+    let value = field.value().to_string();
+    let upper = gun_presets::clean_name(&value);
+    if value != upper && !value.ends_with(' ') {
+        field.editor_mut().set_text(&upper);
+        field.queue_edit(TextEdit::TextEnd(false));
+    }
+    if keys.just_pressed(KeyCode::Enter) {
+        let gun = edit.draft.gun().to_string();
+        let parts = edit.draft.gun_parts();
+        if let Some(i) = edit.guns.save_as(&data, &gun, &parts, &upper) {
+            ui.gun_preset = Some(i);
+            save_gun_presets(&edit.guns);
+        }
+        ui.gun_name = false;
+        focus.clear();
     }
 }
 
