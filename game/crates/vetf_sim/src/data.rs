@@ -2831,8 +2831,7 @@ mod tests {
         let skink = d.weapon("sk9_skink").expect("its tuning stays in weapons.ron");
         assert!(skink.hidden);
         assert!(d.offered_weapon("sk9_skink").is_none());
-        let offered: Vec<(usize, &str)> =
-            d.offered_for(SlotKind::Primary).map(|(i, w)| (i, w.id.as_str())).collect();
+        let offered: Vec<(usize, &str)> = d.offered_for(SlotKind::Primary).map(|(i, w)| (i, w.id.as_str())).collect();
         // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
         assert_eq!(
             offered,
@@ -2840,8 +2839,7 @@ mod tests {
             "indices of the full list"
         );
         // The sidearms (weapon slots round) go in their own slot, after them.
-        let sidearms: Vec<(usize, &str)> =
-            d.offered_for(SlotKind::Sidearm).map(|(i, w)| (i, w.id.as_str())).collect();
+        let sidearms: Vec<(usize, &str)> = d.offered_for(SlotKind::Sidearm).map(|(i, w)| (i, w.id.as_str())).collect();
         assert_eq!(sidearms, [(7, "hc50_mastiff"), (8, "fp57_wren")]);
         assert_eq!(d.offered_weapons().count(), 7);
         assert_eq!(d.offered_weapon_or_default("fp57_wren"), "ar7_mako", "a sidearm is no primary");

@@ -1,8 +1,8 @@
 //! Current authored Showhome v3 core and full-campus map snapshots.
 //! Loading never writes source/user placements; editor overlays are explicit.
 use crate::build_mode::collision::{
-    CollisionDocument, ConvexVolume, design_basis, design_to_bevy, design_to_bevy_matrix, glb_node_world_matrices_lenient,
-    instance_design_matrix, instantiate_props,
+    CollisionDocument, ConvexVolume, design_basis, design_to_bevy, design_to_bevy_matrix,
+    glb_node_world_matrices_lenient, instance_design_matrix, instantiate_props,
 };
 use crate::build_mode::foliage::{FoliageExport, export_foliage};
 use crate::build_mode::{BuildError, FoliageVolume, Placements, PlayerClip, PropCatalog};

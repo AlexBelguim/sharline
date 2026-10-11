@@ -361,7 +361,8 @@ pub fn step(
     }
     wounds.tag_slow_s = (wounds.tag_slow_s - dt).max(0.0);
     wounds.volt_slow_s = (wounds.volt_slow_s - dt).max(0.0);
-    let throw = ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
+    let throw =
+        ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
     let interact = interact_press && !movement.zip_attached;
     PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact }
 }
@@ -631,8 +632,10 @@ mod tests {
         let d = GameData::embedded();
         let level = flat();
         // One of each, whatever the mode carries (10 and 10 while testing).
-        let l =
-            Loadout { throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 }, ..Loadout::default_for(&d, Mode::Tdm) };
+        let l = Loadout {
+            throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 },
+            ..Loadout::default_for(&d, Mode::Tdm)
+        };
         let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);
         let mut ws = WeaponState::new(&d, &l.weapon);
         let mut items = ItemState::for_loadout(&l);

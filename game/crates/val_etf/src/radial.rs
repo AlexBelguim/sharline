@@ -549,18 +549,17 @@ fn fill_rings(
         let mode = crate::hud::current_mag_check(&matches, &settings);
         let gun = lo.0.held(&w.0);
         let cap = gun.mag_capacity;
-        let options =
-            gun
-                .mags
-                .iter()
-                .enumerate()
-                .map(|(i, ammo)| RingOption {
-                    key: (i + 1).to_string(),
-                    label: mag_option_label(&ammo.label, mode, w.0.rounds.get(i).copied().unwrap_or(0), cap),
-                    enabled: w.0.slot_has_rounds(i as u8),
-                    current: w.0.loaded as usize == i,
-                })
-                .collect();
+        let options = gun
+            .mags
+            .iter()
+            .enumerate()
+            .map(|(i, ammo)| RingOption {
+                key: (i + 1).to_string(),
+                label: mag_option_label(&ammo.label, mode, w.0.rounds.get(i).copied().unwrap_or(0), cap),
+                enabled: w.0.slot_has_rounds(i as u8),
+                current: w.0.loaded as usize == i,
+            })
+            .collect();
         view.layers.push(RingLayer {
             title: "MAGAZINE".into(),
             options,
@@ -842,8 +841,14 @@ mod tests {
         let t = tuning();
         let hold = 0.2;
         let mut w = Wheel::default();
-        assert_eq!(w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.05, 4, hold, RadialPick::Release, &t), WheelOutcome::Nothing);
-        assert_eq!(w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.05, 4, hold, RadialPick::Release, &t), WheelOutcome::Tap);
+        assert_eq!(
+            w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.05, 4, hold, RadialPick::Release, &t),
+            WheelOutcome::Nothing
+        );
+        assert_eq!(
+            w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.05, 4, hold, RadialPick::Release, &t),
+            WheelOutcome::Tap
+        );
         assert!(!w.is_open());
         // Held past the hold time: open; steer right (option 1 of 4) and release: picked.
         w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.05, 4, hold, RadialPick::Release, &t);
@@ -852,15 +857,24 @@ mod tests {
         }
         assert!(w.is_open());
         w.step(wheel_keys(false, true, false), Vec2::new(200.0, 0.0), 0.016, 4, hold, RadialPick::Release, &t);
-        assert_eq!(w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Release, &t), WheelOutcome::Pick(1));
+        assert_eq!(
+            w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Release, &t),
+            WheelOutcome::Pick(1)
+        );
         assert!(!w.is_open() && w.held_s.is_none());
         // Released in the dead zone: closed, nothing picked.
         w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.3, 4, hold, RadialPick::Release, &t);
         assert!(w.is_open());
-        assert_eq!(w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Release, &t), WheelOutcome::Closed);
+        assert_eq!(
+            w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Release, &t),
+            WheelOutcome::Closed
+        );
         // CLICK pick: open after the release; Fire picks the option under the cursor (down: option 2).
         w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.3, 4, hold, RadialPick::Click, &t);
-        assert_eq!(w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t), WheelOutcome::Nothing);
+        assert_eq!(
+            w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t),
+            WheelOutcome::Nothing
+        );
         assert!(w.is_open());
         let fire = WheelKeys { fire: true, ..Default::default() };
         assert_eq!(w.step(fire, Vec2::new(0.0, 200.0), 0.016, 4, hold, RadialPick::Click, &t), WheelOutcome::Pick(2));
@@ -871,11 +885,17 @@ mod tests {
         assert_eq!(w.step(ads, Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t), WheelOutcome::Closed);
         w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.3, 4, hold, RadialPick::Click, &t);
         w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t);
-        assert_eq!(w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t), WheelOutcome::Closed);
+        assert_eq!(
+            w.step(wheel_keys(true, true, false), Vec2::ZERO, 0.016, 4, hold, RadialPick::Click, &t),
+            WheelOutcome::Closed
+        );
         // An empty ring never opens: a long hold is still a tap.
         let mut w = Wheel::default();
         w.step(wheel_keys(true, true, false), Vec2::ZERO, 1.0, 0, hold, RadialPick::Release, &t);
-        assert_eq!(w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.0, 0, hold, RadialPick::Release, &t), WheelOutcome::Tap);
+        assert_eq!(
+            w.step(wheel_keys(false, false, true), Vec2::ZERO, 0.0, 0, hold, RadialPick::Release, &t),
+            WheelOutcome::Tap
+        );
     }
 
     /// The weapon wheel offers the carried slots in order and the knife while there is one; its tap goes back to the

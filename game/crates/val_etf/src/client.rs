@@ -5,7 +5,7 @@ use crate::AppState;
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::net::{NetRequest, Role, Session};
 use crate::radial::{
-    HealMenu, HealOption, REGION_ORDER, Radial, Wheel, WheelKeys, WheelOutcome, WeaponOption, heal_options, throw_tap,
+    HealMenu, HealOption, REGION_ORDER, Radial, WeaponOption, Wheel, WheelKeys, WheelOutcome, heal_options, throw_tap,
     weapon_options, weapon_tap,
 };
 use crate::render::hit_fx::ClaimedHit;
@@ -510,9 +510,8 @@ fn gather_input(
     }
     let dt = time.delta_secs();
     let ring = RingSettings { hold_s: g.radial_hold_s, pick: g.radial_pick, tuning };
-    let tap_reload = control.heal.is_none()
-        && !wheels_open
-        && reload_input(&mut control, kb, &input, ring_delta, dt, mags, ring);
+    let tap_reload =
+        control.heal.is_none() && !wheels_open && reload_input(&mut control, kb, &input, ring_delta, dt, mags, ring);
     if let Some((l, it, _, w)) = me {
         weapon_input(&mut control, kb, &input, ring_delta, dt, ring, other_before, (&l.0, &it.0, w.map(|w| &w.0)));
     }
@@ -696,7 +695,11 @@ fn weapon_input(
     dt: f32,
     ring: RingSettings,
     other_before: bool,
-    (loadout, items, ws): (&vetf_sim::player::Loadout, &vetf_sim::items::ItemState, Option<&vetf_sim::weapon::WeaponState>),
+    (loadout, items, ws): (
+        &vetf_sim::player::Loadout,
+        &vetf_sim::items::ItemState,
+        Option<&vetf_sim::weapon::WeaponState>,
+    ),
 ) {
     use vetf_sim::throwable::{ThrowKind, encode_throw_pick};
     use vetf_sim::weapon::{WeaponAction, WeaponSlot};
@@ -759,9 +762,11 @@ fn weapon_input(
     if other_ring {
         return;
     }
-    for (a, s) in
-        [(Action::WeaponPrimary, WeaponSlot::Primary), (Action::WeaponPrimary2, WeaponSlot::Primary2), (Action::WeaponSidearm, WeaponSlot::Sidearm)]
-    {
+    for (a, s) in [
+        (Action::WeaponPrimary, WeaponSlot::Primary),
+        (Action::WeaponPrimary2, WeaponSlot::Primary2),
+        (Action::WeaponSidearm, WeaponSlot::Sidearm),
+    ] {
         if kb.just_pressed(a, input) && loadout.gun(s).is_some() {
             control.slot_pick = s.number();
         }
@@ -949,10 +954,8 @@ fn fire_claims(
         // From the viewmodel's muzzle (lower right on screen), not from under the eye: a tracer from a point
         // straight below the camera drew a vertical line hanging under the crosshair (playtest 2026-10-07).
         // Through a scope the gun is hidden, so it leaves the scope's centre instead.
-        let lens = viewmodel_lens(
-            camera_fov(&settings.mouse, control.scope.of(gun), ads),
-            settings.mouse.viewmodel_fov,
-        );
+        let lens =
+            viewmodel_lens(camera_fov(&settings.mouse, control.scope.of(gun), ads), settings.mouse.viewmodel_fov);
         let start = s.origin + vetf_sim::input::view_rotation(s.yaw, s.pitch) * own_tracer_start(&rig, ads, lens);
         // The gun's parts (round 5): a suppressor hides the flash and dims the tracer, a T3 compensator flashes
         // bigger. Through a magnified scope the gun is hidden, and so is its flash.
@@ -1115,9 +1118,10 @@ fn receive_feedback(
     for mut rx in &mut fx {
         for s in rx.receive() {
             // How the shooter's gun shows (round 5): a suppressor hides the flash and dims the tracer.
-            let sig = loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map_or_else(ShotSignature::default, |(_, lo, w)| {
-                w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
-            });
+            let sig =
+                loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map_or_else(ShotSignature::default, |(_, lo, w)| {
+                    w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
+                });
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {

@@ -8,8 +8,9 @@ use crate::movement::collision::CollisionWorld;
 fn leaf(ajar: f32) -> DoorSpec {
     let (min, max) = (Vec3::new(0.0, 0.0, -0.02), Vec3::new(1.0, 2.0, 0.02));
     let b = Brush::cuboid(min, max, BrushKind::Solid);
-    let vertices =
-        (0..8).map(|i| Vec3::new([min.x, max.x][i & 1], [min.y, max.y][(i >> 1) & 1], [min.z, max.z][i >> 2])).collect();
+    let vertices = (0..8)
+        .map(|i| Vec3::new([min.x, max.x][i & 1], [min.y, max.y][(i >> 1) & 1], [min.z, max.z][i >> 2]))
+        .collect();
     let spec = DoorSpec {
         key: "cabin/OPEN_DOOR_Test".into(),
         instance: "cabin".into(),
@@ -121,7 +122,8 @@ fn the_door_state_machine_opens_shuts_and_waits_for_a_player() {
 #[test]
 fn a_door_blocks_players_and_bullets_where_it_is() {
     let d = leaf(0.0);
-    let level = Level { name: "doors".into(), world: CollisionWorld::default(), doors: vec![d.clone()], ..Default::default() };
+    let level =
+        Level { name: "doors".into(), world: CollisionWorld::default(), doors: vec![d.clone()], ..Default::default() };
     level.pose_doors(&[]);
     // Walk from the outside (-z) through the doorway (x 0.2..0.8) to the inside.
     let (from, to) = (Vec3::new(0.5, 0.9, -1.0), Vec3::new(0.5, 0.9, 1.0));

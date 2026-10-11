@@ -165,7 +165,14 @@ pub(crate) fn host_interact(
         let _ = e;
         let dir = vetf_sim::input::view_dir(look.yaw, look.pitch);
         let room = knife_room(&data, items);
-        seekers.push(Seeker { player: id.0, feet: mv.0.pos, eye: mv.0.eye_pos(), dir, pressed: false, knife_room: room });
+        seekers.push(Seeker {
+            player: id.0,
+            feet: mv.0.pos,
+            eye: mv.0.eye_pos(),
+            dir,
+            pressed: false,
+            knife_room: room,
+        });
     }
     let HostPickups { items, entities, .. } = &mut *pickups;
     for t in take_pickups(spec, items, &seekers) {

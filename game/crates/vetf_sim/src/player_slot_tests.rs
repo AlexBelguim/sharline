@@ -71,7 +71,8 @@ impl Rig {
         let mut fired = 0;
         for t in 0..shots * 60 {
             let held = if t % 2 == 0 { Buttons::FIRE } else { 0 };
-            fired += self.tick(InputFrame { buttons: Buttons(held), ..Default::default() }).weapon.shot.is_some() as u32;
+            fired +=
+                self.tick(InputFrame { buttons: Buttons(held), ..Default::default() }).weapon.shot.is_some() as u32;
             if fired == shots {
                 break;
             }

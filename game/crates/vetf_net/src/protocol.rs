@@ -11,8 +11,8 @@ use vetf_sim::combat::{HaloState, Health};
 use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset};
 use vetf_sim::gear::HaloChoice;
 use vetf_sim::hitbox::{HitClaim, PelletHit};
-use vetf_sim::interact::{DoorState, GroundItem};
 use vetf_sim::input::{Buttons, InputFrame};
+use vetf_sim::interact::{DoorState, GroundItem};
 use vetf_sim::items::ItemState;
 use vetf_sim::level::Team;
 use vetf_sim::movement::MoveState;
@@ -1379,7 +1379,8 @@ mod tests {
         let launch =
             Launch { kind: ThrowKind::Knife, seq: 9, origin: Vec3::ONE, vel: Vec3::NEG_Z * 26.0, ..Default::default() };
         roundtrip(&ThrowNews::Thrown { id, launch });
-        let kill = KillFeed { killer: Some(3), victim: 4, zone: Some(Zone::Head), assists: vec![], cause: DeathCause::Knife };
+        let kill =
+            KillFeed { killer: Some(3), victim: 4, zone: Some(Zone::Head), assists: vec![], cause: DeathCause::Knife };
         roundtrip(&kill);
         assert_eq!(DeathCause::Knife.label(), "KNIFE");
         assert!(DeathCause::Knife.is_environmental(), "the feed names it");

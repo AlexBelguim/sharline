@@ -422,9 +422,11 @@ impl ThrowablesFile {
             && k.slash.range_m > 0.0
             && (0.0..90.0).contains(&k.slash.fan_deg);
         if !knife_ok {
-            return Err("throwables.ron: knife speed, radius, windup, flight, slash time and range above 0; restitution \
+            return Err(
+                "throwables.ron: knife speed, radius, windup, flight, slash time and range above 0; restitution \
                         and friction within 0..1; the slash lands inside it; at least one knife carried"
-                .into());
+                    .into(),
+            );
         }
         if m.damage.dps < 0.0
             || m.ground_drop_m < 0.0
@@ -547,7 +549,8 @@ impl ThrowHand {
         };
         self.charge_ticks = 0;
         self.selected = None;
-        self.windup = Some(Windup { kind, style: ThrowStyle::Overhand, charge, left: secs_to_ticks(windup, hz).max(1) });
+        self.windup =
+            Some(Windup { kind, style: ThrowStyle::Overhand, charge, left: secs_to_ticks(windup, hz).max(1) });
         self.block_mouse = true;
     }
 

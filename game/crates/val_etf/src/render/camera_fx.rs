@@ -367,8 +367,7 @@ pub(crate) fn step_feel(
     let m = &mv.0;
     let speeds = &data.movement.speed;
     let w = &weapon.0;
-    let bring_up =
-        vetf_sim::weapon::secs_to_ticks(spec.sprint_to_fire_s * gun.mods.sprint_to_fire, data.net.tick_hz);
+    let bring_up = vetf_sim::weapon::secs_to_ticks(spec.sprint_to_fire_s * gun.mods.sprint_to_fire, data.net.tick_hz);
     let input = FeelInput {
         dt: time.delta_secs(),
         time: time.elapsed_secs(),

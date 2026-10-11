@@ -1215,9 +1215,7 @@ fn sync_held_grenade(
     let Some(assets) = assets else { return };
     let hand = me.iter().next().filter(|(_, v)| !v.health.dead).map(|(it, _)| it.0.throw);
     // The knife stays in hand through a slash.
-    let kind = hand.and_then(|h| {
-        h.selected.or(h.windup.map(|w| w.kind)).or((h.slash > 0).then_some(ThrowKind::Knife))
-    });
+    let kind = hand.and_then(|h| h.selected.or(h.windup.map(|w| w.kind)).or((h.slash > 0).then_some(ThrowKind::Knife)));
     let camera = camera.iter().next();
     for (entity, current, _) in &held {
         if kind != Some(current.0) || camera.is_none() {

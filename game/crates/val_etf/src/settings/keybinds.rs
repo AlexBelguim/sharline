@@ -77,7 +77,11 @@ const LEFT: &[Row] = &[
 const RIGHT: &[Row] = &[
     Row::Head,
     Row::Group("WEAPONS"),
-    Row::Act("Primary · Primary 2 · Sidearm", &[Action::WeaponPrimary, Action::WeaponPrimary2, Action::WeaponSidearm], "Y / △"),
+    Row::Act(
+        "Primary · Primary 2 · Sidearm",
+        &[Action::WeaponPrimary, Action::WeaponPrimary2, Action::WeaponSidearm],
+        "Y / △",
+    ),
     Row::Act("Next · previous weapon", &[Action::WeaponNext, Action::WeaponPrev], "—"),
     Row::Act("Weapon wheel · tap: last · hold: pick", &[Action::WeaponWheel], "Y / △ hold"),
     Row::Group("ABILITIES"),
