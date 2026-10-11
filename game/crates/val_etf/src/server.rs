@@ -1390,7 +1390,9 @@ pub(crate) fn simulate_authoritative(
             deaths.write(PlayerDied { victim: entity, killer: None, zone: None, cause: DeathCause::OutOfBounds });
         }
 
-        sp.history.push(tick, Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance }, keep);
+        // The pose the host rewinds a claim to: their frame's body (its hitbox profile) too.
+        let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(loadout.0.body(&data));
+        sp.history.push(tick, pose, keep);
         // A grenade left the hand or a launcher: the host flies it (`throwables::host_step`).
         for mut launch in [ev.throw.launched, ev.grenade.fired].into_iter().flatten() {
             launch.team = infos.get(entity).ok().and_then(|info| info.team);
@@ -1457,8 +1459,8 @@ pub(crate) fn simulate_authoritative(
                 .iter()
                 .filter(|(e, .., vitals, _, _, _, _)| *e != s.shooter && !vitals.health.dead)
                 .filter(|(e, ..)| hostile(team, infos.get(*e).ok().and_then(|i| i.team)))
-                .filter_map(|(_, pid, _, mv, _, _, _, _, look, ..)| {
-                    let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+                .filter_map(|(_, pid, _, mv, _, _, lo, _, look, ..)| {
+                    let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(lo.0.body(&data));
                     vetf_sim::hitbox::raycast(&data, &pose, s.origin, dir, s.range).map(|(z, t)| (pid.0, z, t))
                 })
                 .min_by(|a, b| a.2.total_cmp(&b.2))
@@ -2062,7 +2064,7 @@ mod shot_tests {
         let d = GameData::embedded();
         let world = Level::default().world;
         let victims = [(7u64, Vec3::new(-0.3, 0.0, -5.0)), (9, Vec3::new(0.3, 0.0, -5.0))];
-        let pose = |pos| Pose { pos, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let pose = |pos| Pose::new(pos, 0.0, vetf_sim::movement::Stance::Stand);
         let origin = Vec3::new(0.0, 1.6, 0.0);
         let base = (Vec3::new(0.0, 1.1, -5.0) - origin).normalize();
         let (count, cone, seq, tick) = (8u8, 2.6_f32, 11u32, 300u32);
