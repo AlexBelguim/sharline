@@ -162,6 +162,28 @@ the attachment table; the per-gun magazines and stocks live in the gun's folder 
 `models/weapons/heron/HERON_stock_std.glb`, ...); `optic_4x` takes `scope: Some(rifle)`. The pistols' no-optic eye
 sits 0.30 m behind the optic plate, 7.2 mm over it (the iron sights' line).
 
+## Sounds (`assets/audio/h3_round5/`, picks in `game/assets/audio/weapons/`)
+Local MiniMax H3, turbo 4-step LoRA only (`gen_round5.py` → `tools/comfy_audio.py`), 4 seeds per prompt.
+`pick_round5.py` measures every candidate and the shipped sounds the same way (loudest 100 ms, A-weighted), picks the
+variations from one prompt, cuts the pump / charging-handle actions whole, trims late transients, copies the picks
+and writes `listen.html` (plays everything at its in-game balance) and `picks.json`. Not wired into `sounds.ron`.
+
+| sound id (proposed) | files | volume | in-game level |
+|---|---|---|---|
+| `weapons/hornet_shot` | `hornet_shot_1..3.ogg` | 0.43 | Mako −1.5 dB(A) |
+| `weapons/bison_shot` | `bison_shot_1..3.ogg` | 0.65 | Mako +4 |
+| `weapons/heron_shot` | `heron_shot_1..3.ogg` | 0.68 | Mako +2.5 |
+| `weapons/mastiff_shot` | `mastiff_shot_1..3.ogg` | 0.69 | Mako +3 |
+| `weapons/wren_shot` | `wren_shot_1..3.ogg` | 0.30 | Mako −2.5 |
+| `weapons/supp_556_shot` / `supp_9mm_shot` / `supp_12g_shot` / `supp_338_shot` / `supp_50_shot` / `supp_57_shot` | `<id>_1..2.ogg` | 0.10 / 0.08 / 0.16 / 0.21 / 0.12 / 0.07 | 12 dB under the unsuppressed shot of the calibre (Mako, Hornet, Bison, Warden, Mastiff, Wren) |
+| `weapons/bison_pump` | `bison_pump_1..2.ogg` (0.53 / 0.81 s) | 0.52 | = the Warden's bolt |
+| `weapons/bison_shell_insert` | `bison_shell_insert_1..2.ogg` | 0.56 | mag_in −3 |
+| `weapons/hornet_charge`, `weapons/heron_charge` | `<id>_1..2.ogg` | 0.55, 0.61 | bolt −1, bolt |
+| `weapons/hornet_bolt_release`, `weapons/heron_bolt_release` | `<id>_1..2.ogg` | 0.97, 0.63 | bolt −2, bolt −1 |
+| `weapons/knife_throw`, `weapons/knife_hit` (extras) | `<id>_1..2.ogg` | 0.15, 0.39 | mag_out −3, mag_in |
+
+Suppressed shots are "heard at half the distance" (ROUND5_GUNS.md): half the unsuppressed `max_distance_m`, no far sound.
+
 ## Known limitations
 - The Mako's flash hider (`MAKO_FlashHider`) and the Warden's brake (`WARDEN_Brake`, `WARDEN_BrakeCollar`) are part
   of their base models, and their Muzzle sockets are the device faces, so a suppressor or compensator mounts in front
