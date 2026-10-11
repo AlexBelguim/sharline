@@ -259,6 +259,11 @@ The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LI
   roof silencer), fuel_tank_bunded (its dispenser cabinet open, the hose trailing to a nozzle in a stain) and
   jerry_cans. Doors on decor props hang wide open, never 10-15 deg, so they do not read as lootable.
 
+- **Batch 3, farm and industrial (8 props):** new category `farm` with grain_silo (the farm landmark, 9 x 19 m),
+  feed_silo, hay_bale_round, hay_bale_stack and water_trough; in `industrial`, ibc_tank and drum_cluster. oil_drum is
+  a lootable `barrel` (`containers`): its lid is cracked on the back rim. Hay bales collide as `soil`, so they are
+  solid field cover and add no foliage collision.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

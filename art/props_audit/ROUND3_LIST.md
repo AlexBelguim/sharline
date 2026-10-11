@@ -74,14 +74,14 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `grain_silo` | tall concrete-stave silo, about 9 m across and 18 m tall, a caged ladder and a dome roof | farm (landmark) | P1 | no | - |
-| `feed_silo` | feed hopper silo on four legs, a discharge auger | farm, the machine shed | P1 | no | - |
-| `ibc_tank` | caged 1000 L IBC on its pallet, a cloudy bottle and a tap | farm, plant, worksite | P1 | no | - |
-| `oil_drum` | single 200 L steel drum | everywhere | P1 | no | - |
-| `drum_cluster` | four drums on a pallet, one tipped | plant, farm, container park | P1 | no | - |
-| `hay_bale_round` | round bale with a net wrap | farm, open fields (cover rhythm) | P1 | no | - |
-| `hay_bale_stack` | pyramid of round bales, 3 m high | open fields (cover), farm | P1 | no | - |
-| `water_trough` | galvanised field water trough | farm, fields | P3 | no | - |
+| `grain_silo` | tall concrete-stave silo, about 9 m across and 18 m tall, a caged ladder and a dome roof | farm (landmark) | P1 | no | done |
+| `feed_silo` | feed hopper silo on four legs, a discharge auger | farm, the machine shed | P1 | no | done |
+| `ibc_tank` | caged 1000 L IBC on its pallet, a cloudy bottle and a tap | farm, plant, worksite | P1 | no | done |
+| `oil_drum` | open-head 200 L drum, lid cracked (the brief's `barrel`) | everywhere | P1 | yes (L1-L2), lid | done |
+| `drum_cluster` | four drums on a pallet, one tipped | plant, farm, container park | P1 | no | done |
+| `hay_bale_round` | round bale with a net wrap | farm, open fields (cover rhythm) | P1 | no | done |
+| `hay_bale_stack` | pyramid of round bales, 3 m high | open fields (cover), farm | P1 | no | done |
+| `water_trough` | galvanised field water trough | farm, fields | P3 | no | done |
 
 ## Batch 4: street (`utilities`)
 

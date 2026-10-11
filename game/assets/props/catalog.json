@@ -4606,6 +4606,210 @@
       "triangles": 1536,
       "collision_volumes": 3,
       "loot_slots": []
+    },
+    {
+      "id": "grain_silo",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "landmark",
+        "extraction"
+      ],
+      "glb": "props/farm/grain_silo/grain_silo.glb",
+      "lod1": "props/farm/grain_silo/grain_silo_lod1.glb",
+      "collision": "props/farm/grain_silo/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tall concrete stave silo",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        9.699999809265137,
+        10.42474365234375,
+        19.317319869995117
+      ],
+      "triangles": 7792,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "feed_silo",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/farm/feed_silo/feed_silo.glb",
+      "lod1": "props/farm/feed_silo/feed_silo_lod1.glb",
+      "collision": "props/farm/feed_silo/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): feed hopper silo on legs",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.710000038146973,
+        3.2397079467773438,
+        8.100000381469727
+      ],
+      "triangles": 3222,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "ibc_tank",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/industrial/ibc_tank/ibc_tank.glb",
+      "lod1": "props/industrial/ibc_tank/ibc_tank_lod1.glb",
+      "collision": "props/industrial/ibc_tank/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): caged 1000 l IBC",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2000000476837158,
+        1.1200000047683716,
+        1.1699999570846558
+      ],
+      "triangles": 1292,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "oil_drum",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "barrel",
+        "industrial",
+        "extraction"
+      ],
+      "glb": "props/containers/oil_drum/oil_drum.glb",
+      "lod1": "props/containers/oil_drum/oil_drum_lod1.glb",
+      "collision": "props/containers/oil_drum/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): open-head drum, lid cracked",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.6200000047683716,
+        0.6456815600395203,
+        0.9912800788879395
+      ],
+      "triangles": 1420,
+      "collision_volumes": 10,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ]
+    },
+    {
+      "id": "drum_cluster",
+      "category": "industrial",
+      "tags": [
+        "industrial",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/industrial/drum_cluster/drum_cluster.glb",
+      "lod1": "props/industrial/drum_cluster/drum_cluster_lod1.glb",
+      "collision": "props/industrial/drum_cluster/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): drums on a pallet",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.202000141143799,
+        1.6019539833068848,
+        1.0074999332427979
+      ],
+      "triangles": 3688,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "hay_bale_round",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/farm/hay_bale_round/hay_bale_round.glb",
+      "lod1": "props/farm/hay_bale_round/hay_bale_round_lod1.glb",
+      "collision": "props/farm/hay_bale_round/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): round hay bale",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.5188769102096558,
+        1.4400370121002197,
+        1.4576603174209595
+      ],
+      "triangles": 1316,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "hay_bale_stack",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/farm/hay_bale_stack/hay_bale_stack.glb",
+      "lod1": "props/farm/hay_bale_stack/hay_bale_stack_lod1.glb",
+      "collision": "props/farm/hay_bale_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of round hay bales",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.414660453796387,
+        1.6338576078414917,
+        2.676764726638794
+      ],
+      "triangles": 6376,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "water_trough",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/farm/water_trough/water_trough.glb",
+      "lod1": "props/farm/water_trough/water_trough_lod1.glb",
+      "collision": "props/farm/water_trough/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): galvanised water trough",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.082908868789673,
+        0.7211769223213196,
+        0.6777673363685608
+      ],
+      "triangles": 364,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ]
 }

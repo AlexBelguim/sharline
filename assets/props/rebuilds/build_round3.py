@@ -1211,6 +1211,347 @@ def build_jerry_cans():
     jerry_can(at((.32, -.12, .0825), 70, 0, 90), "genset_green")
 
 
+# ============================================================================================== batch 3: farm, industrial
+def farm_mats():
+    power_mats()
+    texmat("straw", "Straw", "soil", "fabric_soft.png", (.80, .62, .30), .95, .35)
+    texmat("straw_end", "StrawEnd", "soil", "fabric_soft.png", (.66, .48, .22), .95, .25)
+    addmat("net_wrap", "NetWrap", "fabric", None, (.74, .70, .58), rough=.7)
+    addmat("silo_concrete", "SiloConcrete", "concrete", "concrete_smooth", (.92, .90, .86))
+    addmat("galv", "Galvanised", "sheet_metal", "truck_paint_white", (.52, .54, .53), rough=.4)
+    addmat("drum_blue", "DrumBlue", "sheet_metal", "truck_paint_white", (.16, .28, .42), rough=.5)
+    addmat("drum_rust", "DrumRust", "sheet_metal", "truck_paint_white", (.36, .17, .08), rough=.7)
+    addmat("ibc_bottle", "IbcBottle", "plastic", None, (.78, .78, .74), rough=.45)
+    addmat("ibc_liquid", "IbcLiquid", "plastic", None, (.42, .45, .30), rough=.3)
+    addmat("water", "StaleWater", "water", None, (.30, .42, .36), rough=.1, alpha=.7)
+
+
+def axis_prism_col(name, centre, r, half_len, axis, phys, n=8):
+    """An n-sided convex prism collision of radius r around a horizontal axis ('X' or 'Y') through centre."""
+    cx, cy, cz = centre
+    verts = []
+    for s in (-1, 1):
+        for k in range(n):
+            a = 2 * math.pi * (k + .5) / n
+            u, w = r * math.cos(a), r * math.sin(a)
+            verts.append((cx + s * half_len, cy + u, cz + w) if axis == "X" else (cx + u, cy + s * half_len, cz + w))
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    co = C.col_mesh(name, verts, faces, phys)
+    co.parent = RB.R
+    return co
+
+
+def round_bale(centre, rz=0.0, R=.75, Wd=1.2, ground=True):
+    """A net-wrapped round bale lying on its side, its axis along the local Y turned by rz: a lathe with rounded
+    shoulders, a pressed spiral on the ends and net bands across the barrel. ground: its bottom is pressed flat on
+    Z = 0 (centre z is then R minus the sag)."""
+    hw = Wd / 2
+    prof = [(0, -hw), (R * .35, -hw - .005), (R * .7, -hw + .005), (R * .93, -hw + .03), (R, -hw + .12), (R, hw - .12),
+            (R * .93, hw - .03), (R * .7, hw - .005), (R * .35, hw + .005), (0, hw)]
+    ob = lathe("Bale", prof, "straw", 20)
+    m = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(rz), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
+    ob.data.transform(m)
+    if ground:
+        for v in ob.data.vertices:
+            v.co.z = max(v.co.z, 0.0)
+    to_world = m @ Matrix.Rotation(math.radians(-90), 4, "X")
+    for s in (-1, 1):
+        for rr in (.22, .42, .6):
+            pts = [(rr * math.cos(2 * math.pi * j / 16), s * (hw + .004), rr * math.sin(2 * math.pi * j / 16)) for j in range(16)]
+            sweep("Bale_Ring", [tuple(to_world @ Vector(p)) for p in pts], .012, "straw_end", 3, closed=True, caps=False)
+    for k in range(3):
+        y = -hw + .2 + k * (Wd - .4) / 2
+        pts = [to_world @ Vector((R * 1.004 * math.cos(2 * math.pi * j / 20), y, R * 1.004 * math.sin(2 * math.pi * j / 20)))
+               for j in range(20)]
+        pts = [Vector((p.x, p.y, max(p.z, .004))) for p in pts] if ground else pts
+        sweep("Net_Band", [tuple(p) for p in pts], .005, "net_wrap", 3, closed=True, caps=False)
+    return m
+
+
+def build_hay_bale_round():
+    """A single net-wrapped round bale lying on its side (new), loose straw at its foot."""
+    farm_mats()
+    R, Wd, sag = .75, 1.2, .05
+    round_bale((0, 0, R - sag), 0, R, Wd)
+    axis_prism_col("Bale", (0, 0, R - sag), R * .97, Wd / 2, "Y", "soil")
+    for k in range(5):
+        leaves(1, (-.9, -.8, .9, -.62), 400 + k, k * .0005, ("straw", "straw_end"))
+
+
+def build_hay_bale_stack():
+    """A pyramid of round bales (new), three on the ground and two nested on top, about 2.8 m high: field cover.
+    One bale has slumped and its net split."""
+    farm_mats()
+    R, Wd, sag = .75, 1.2, .05
+    xs = [-1.45, 0, 1.45]
+    for k, x in enumerate(xs):
+        round_bale((x, 0, R - sag), 0, R, Wd)
+        axis_prism_col("Bale", (x, 0, R - sag), R * .97, Wd / 2, "Y", "soil")
+    zt = R - sag + 2 * R * math.sin(math.radians(60)) - .08
+    for k, x in enumerate((-.725, .725)):
+        round_bale((x, .05 * (-1) ** k, zt), 2 * (-1) ** k, R, Wd, ground=False)
+        axis_prism_col("Bale", (x, .05 * (-1) ** k, zt), R * .97, Wd / 2, "Y", "soil")
+    for k in range(8):
+        leaves(1, (-2.3, -.9, 2.3, -.62), 410 + k, k * .0005, ("straw", "straw_end"))
+
+
+def build_grain_silo():
+    """A tall concrete stave silo (new, the farm's landmark; layout: about 9 m across and 18 m tall): staves bound by
+    steel hoops, a domed steel roof with a vent cap, a caged ladder up the side, a roof rail, a filling pipe on
+    brackets, a base hatch and an unloader chute on a footing ring. Abandoned: rust runs from the hoops, the cage
+    missing a hoop, leaves."""
+    farm_mats()
+    Rs, H = 4.5, 16.5
+    lathe("Footing", [(0, 0), (Rs + .35, 0), (Rs + .3, .35), (0, .35)], "footing", 32)
+    lathe("Staves", [(0, .35), (Rs, .35), (Rs, H), (0, H)], "silo_concrete", 40)
+    for k in range(13):
+        z = 1.0 + k * 1.2
+        lathe("Hoop", [(Rs - .01, z), (Rs + .025, z), (Rs + .025, z + .06), (Rs - .01, z + .06)], "steel", 40)
+    lathe("Roof", [(0, H + 1.9), (.4, H + 1.88), (1.6, H + 1.7), (3.0, H + 1.2), (4.0, H + .6), (Rs + .15, H + .05),
+                   (Rs + .15, H - .05), (Rs - .05, H - .05)], "galv", 40)
+    lathe("Vent_Cap", [(0, H + 1.88), (.45, H + 1.88), (.45, H + 2.2), (.6, H + 2.25), (0, H + 2.5)], "galv", 16)
+    # roof rail round the vent
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        tube("Roof_Rail_Post", (1.2 * math.cos(a), 1.2 * math.sin(a), H + 1.76), (1.2 * math.cos(a), 1.2 * math.sin(a), H + 2.8),
+             .02, "steel", 6)
+    sweep("Roof_Rail", [(1.2 * math.cos(2 * math.pi * k / 20), 1.2 * math.sin(2 * math.pi * k / 20), H + 2.8) for k in range(20)],
+          .02, "steel", 6, closed=True, caps=False)
+    # caged ladder on the -Y side, from 2.5 m to the roof edge
+    ly = -Rs - .25
+    for x in (-.22, .22):
+        tube("Ladder_Stile", (x, ly, 2.5), (x, ly, H + .4), .025, "steel", 6)
+        for z in (3, 7, 11, 15):
+            box("Ladder_Bracket", (x - .03, ly - .03, z), (x + .03, -Rs + .1, z + .04), "steel", .0)
+    for k in range(int((H + .2 - 2.6) / .3)):
+        z = 2.6 + k * .3
+        tube("Ladder_Rung", (-.22, ly, z), (.22, ly, z), .014, "steel", 6)
+    cy = ly - .15
+    for k in range(int((H - 4.0) / .8)):
+        z = 4.0 + k * .8
+        if k == 7:
+            continue                                  # a missing cage hoop
+        pts = [(.22, ly, z)] + [(.36 * math.cos(math.pi * j / 10), cy - .36 * math.sin(math.pi * j / 10), z)
+                                for j in range(11)] + [(-.22, ly, z)]
+        sweep("Cage_Hoop", pts, .014, "steel", 5)
+    for a in (20, 90, 160):
+        x, y = .36 * math.cos(math.radians(a)), cy - .36 * math.sin(math.radians(a))
+        tube("Cage_Bar", (x, y, 4.0), (x, y, H + .3), .012, "steel", 5)
+    # filling pipe on brackets on the +X side
+    px = Rs + .25
+    tube("Fill_Pipe", (px, .6, 1.2), (px, .6, H + .3), .09, "galv", 10)
+    tube("Fill_Elbow", (px, .6, H + .3), (Rs - .4, .6, H + .9), .09, "galv", 10)
+    for z in (2, 6, 10, 14):
+        box("Pipe_Bracket", (Rs - .1, .55, z), (px + .02, .65, z + .05), "steel", .0)
+    # base hatch and unloader chute
+    box("Hatch_Frame", (-.6, -Rs - .08, .35), (.6, -Rs + .3, 1.8), "steel", .01)
+    box("Hatch", (-.52, -Rs - .1, .43), (.52, -Rs - .06, 1.72), "drum_rust", .01)
+    box("Chute", (2.2, -Rs - .4, .35), (2.9, -Rs + .6, 1.1), "galv", .02)
+    obox("Chute_Spout", (.4, .9, .1), at((2.55, -Rs - .65, .9), 0, 25), "galv", .01)
+    for x, low in ((-1.5, 11.0), (1.0, 7.5), (2.8, 13.2)):
+        streak(x, 15.4, low, .05, -math.sqrt(max(Rs * Rs - x * x, 0)) - .005, "rust")
+    RB.ngon_prism_col("Silo", 0, 0, Rs + .02, 0, H, "concrete", 16)
+    RB.frustum_col("Roof", 0, 0, Rs + .15, H, .6, H + 2.2, "sheet_metal", 16)
+    colbox("Chute", (2.2, -Rs - .9, 0), (2.9, -Rs + .6, 1.1), "sheet_metal")
+    for k in range(8):
+        leaves(1, (-3.5, -5.4, 3.5, -5.0), 420 + k, k * .0005)
+
+
+def build_feed_silo():
+    """A galvanised feed hopper silo on four braced legs (new): a 2.5 m bin with a cone roof and lid, a cone hopper
+    into a slide gate, a discharge auger tube running off sideways, a fill pipe down the side, a caged ladder. Dirt and
+    rust runs, a spill heap under the gate."""
+    farm_mats()
+    R, zl, zb, zt = 1.25, 1.9, 3.3, 7.3
+    lathe("Hopper", [(.15, zl), (R, zb), (R + .02, zb + .05), (0, zb + .05)], "galv", 24)
+    lathe("Bin", [(0, zb), (R, zb), (R, zt), (0, zt)], "galv", 28)
+    for k in range(5):
+        z = zb + .4 + k * .8
+        lathe("Bin_Ring", [(R - .005, z), (R + .02, z), (R + .02, z + .05), (R - .005, z + .05)], "steel", 28)
+    lathe("Roof", [(0, zt - .01), (R + .06, zt - .01), (R + .06, zt + .03), (.3, zt + .7), (0, zt + .72)], "galv", 28)
+    cyl("Roof_Lid", .32, .1, (0, 0, zt + .75), "steel", "Z", 16, .01)
+    box("Slide_Gate", (-.2, -.2, zl - .25), (.2, .2, zl), "steel", .01)
+    leg = R * .72
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * leg, sy * leg, 0), (sx * leg, sy * leg, zb + .3), .07, "steel", 8)
+            box("Leg_Foot", (sx * leg - .14, sy * leg - .14, 0), (sx * leg + .14, sy * leg + .14, .04), "steel", .004)
+    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        tube("Brace", (ax * leg, ay * leg, .3), (bx * leg, by * leg, zl - .1), .025, "steel", 6)
+        tube("Brace", (bx * leg, by * leg, .3), (ax * leg, ay * leg, zl - .1), .025, "steel", 6)
+        tube("Ring_Beam", (ax * leg, ay * leg, zb - .05), (bx * leg, by * leg, zb - .05), .05, "steel", 6)
+    # auger from the gate off to +X
+    tube("Auger_Drop", (0, 0, zl - .25), (0, 0, 1.0), .08, "galv", 10)
+    tube("Auger", (0, 0, 1.0), (3.2, 0, 2.2), .09, "galv", 10)
+    box("Auger_Motor", (3.0, -.18, 2.1), (3.4, .18, 2.45), "genset_green", .02)
+    # fill pipe and ladder on the -Y side
+    tube("Fill_Pipe", (.5, -R - .15, .8), (.5, -R - .15, zt + .2), .06, "galv", 8)
+    tube("Fill_Elbow", (.5, -R - .15, zt + .2), (.3, -.5, zt + .5), .06, "galv", 8)
+    for z in (1.0, zb + .5, zb + 2.0, zt - .2):
+        box("Pipe_Bracket", (.47, -R - .17, z), (.53, -math.sqrt(R * R - .25) + .08, z + .04), "steel", .0)
+    ly = -R - .25
+    for x in (-.5, -.1):
+        tube("Ladder_Stile", (x, ly, 1.2), (x, ly, zt + .3), .022, "steel", 6)
+    for k in range(int((zt - 1.3) / .3)):
+        tube("Ladder_Rung", (-.5, ly, 1.3 + k * .3), (-.1, ly, 1.3 + k * .3), .012, "steel", 5)
+    for z in (1.3, zb + .3, 5.0, 7.0):
+        for x in (-.5, -.1):
+            box("Ladder_Bracket", (x - .025, ly - .025, z), (x + .025, -math.sqrt(R * R - x * x) + .08, z + .04), "steel", .0)
+    for k in range(5):
+        z = 3.5 + k * .8
+        pts = [(-.1, ly, z)] + [(-.3 + .3 * math.cos(math.pi * j / 8), ly - .12 - .3 * math.sin(math.pi * j / 8), z)
+                                for j in range(9)] + [(-.5, ly, z)]
+        sweep("Cage_Hoop", pts, .012, "steel", 5)
+    lathe("Spill", [(0, 0), (.6, 0), (.3, .12), (0, .16)], "straw_end", 12)
+    for x, low in ((-.6, 4.6), (.8, 5.2)):
+        streak(x, zt - .1, low, .04, -math.sqrt(R * R - x * x) - .004, "rust")
+    RB.ngon_prism_col("Bin", 0, 0, R + .02, zb, zt + .1, "sheet_metal", 12)
+    RB.frustum_col("Hopper", 0, 0, .2, zl - .25, R, zb, "sheet_metal", 12)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            colbox("Leg", (sx * leg - .07, sy * leg - .07, 0), (sx * leg + .07, sy * leg + .07, zb), "sheet_metal")
+    R2.beam_col("Auger", (0, 0, 1.0), (3.2, 0, 2.2), .18, "sheet_metal")
+
+
+def drum(m, mat, bungs=True):
+    """A 200 l steel drum standing at m (base centre): two rolling hoops, rolled chimes, a tight head with bungs."""
+    r, H = .29, .88
+    prof = [(0, .0), (r - .01, 0), (r + .012, .012), (r, .03), (r, .28), (r + .012, .3), (r, .32), (r, .56), (r + .012, .58),
+            (r, .6), (r, H - .03), (r + .012, H - .012), (r - .01, H), (r - .02, H - .012), (0, H - .012)]
+    ob = lathe("Drum", prof, mat, 24)
+    ob.data.transform(m)
+    if bungs:
+        for (x, y, rr) in ((.17, 0, .035), (-.16, .05, .022)):
+            c = cyl("Bung", rr, .015, (x, y, H - .005), "steel", "Z", 10)
+            c.data.transform(m)
+    return ob
+
+
+def build_drum_cluster():
+    """Four tight-head drums on a timber pallet and a fifth tipped over beside it (new): faded blue, rust-brown and
+    olive, bungs on top, a rust run and an oil stain where the tipped one leaked."""
+    farm_mats()
+    box("Pallet_Top", (-.6, -.6, .1), (.6, .6, .125), "wood", .004)
+    for y in (-.5, 0, .5):
+        box("Pallet_Block", (-.6, y - .05, 0), (.6, y + .05, .1), "wood", .004)
+    cols = ("drum_blue", "drum_rust", "drum_blue", "olivepaint")
+    for k, (x, y) in enumerate(((-.3, -.3), (.3, -.3), (-.3, .3), (.3, .3))):
+        drum(at((x, y, .125), k * 23), cols[k])
+    drum(at((1.0, -.15, .302), 0, 0, 90) @ Matrix.Translation((0, 0, -.44)), "drum_rust")
+    prism("Stain", [(.8, -.9), (1.4, -1.0), (1.6, -.6), (1.25, -.45), (.85, -.55)], "Z", 0, .0015, "oil_stain")
+    streak(-.3, 1.0, .7, .025, -.3 - .29 - .005, "rust")
+    colbox("Drums", (-.6, -.6, 0), (.6, .6, 1.005), "sheet_metal")
+    axis_prism_col("Tipped_Drum", (1.0, -.15, .302), .29, .44, "X", "sheet_metal", 8)
+
+
+def build_oil_drum():
+    """An open-head 200 l drum (barrel, lootable): faded blue with rolling hoops and rolled chimes, its lid with the
+    clamping ring cracked open on the back rim (OPEN_LID_0), dark inside with LOOT_SLOT_0 on the bottom."""
+    farm_mats()
+    r, H = .29, .86
+    prof = [(0, 0), (r - .01, 0), (r + .012, .012), (r, .03), (r, .28), (r + .012, .3), (r, .32), (r, .56),
+            (r + .012, .58), (r, .6), (r, H - .03), (r + .012, H - .012), (r - .006, H), (r - .014, H - .01),
+            (r - .014, .025), (0, .025)]
+    lathe("Drum", prof, "drum_blue", 28)
+    cyl("Drum_Floor", r - .016, .003, (0, 0, .0265), "lining", "Z", 24)
+    colbox("Drum", (-r, -r, 0), (r, r, .025), "sheet_metal")
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        p0 = (math.cos(a) * (r - .01), math.sin(a) * (r - .01))
+        p1 = (math.cos(a + 2 * math.pi / 8) * (r - .01), math.sin(a + 2 * math.pi / 8) * (r - .01))
+        nx, ny = math.cos(a + math.pi / 8), math.sin(a + math.pi / 8)
+        C.col_mesh("Drum_Wall", [(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0] + nx * .015, p1[1] + ny * .015, 0),
+                                  (p0[0] + nx * .015, p0[1] + ny * .015, 0), (p0[0], p0[1], H), (p1[0], p1[1], H),
+                                  (p1[0] + nx * .015, p1[1] + ny * .015, H), (p0[0] + nx * .015, p0[1] + ny * .015, H)],
+                   BOX_FACES, "sheet_metal").parent = RB.R
+    # the lid: a pressed disc with the clamping ring and its lever, hinged on the back (+Y) rim
+    parts = [lathe("Lid", [(0, H + .004), (r + .004, H + .004), (r + .014, H + .012), (r + .01, H + .022),
+                           (r - .04, H + .02), (r - .06, H + .03), (0, H + .03)], "drum_blue", 28),
+             lathe("Clamp_Ring", [(r + .006, H - .008), (r + .02, H - .008), (r + .02, H + .02), (r + .006, H + .02)],
+                   "steel", 28),
+             box("Clamp_Lever", (-.03, -r - .045, H - .005), (.03, -r - .015, H + .015), "steel", .004)]
+    parts.append(cyl("Lid_Bung", .03, .012, (.15, .05, H + .036), "steel", "Z", 10))
+    lc = C.col_mesh("Lid", [(math.cos(2 * math.pi * k / 8) * (r + .02), math.sin(2 * math.pi * k / 8) * (r + .02), z)
+                            for z in (H - .008, H + .035) for k in range(8)],
+                    [tuple(reversed(range(8))), tuple(range(8, 16))] + [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k)
+                                                                         for k in range(8)], "sheet_metal")
+    lc.parent = RB.R
+    R2.lid(parts, Vector((0, r + .02, H - .008)), [lc], ajar=-8)
+    slot((0, -.05, .04), 0)
+    streak(0, H - .03, .5, .02, -r - .002, "rust")
+
+
+def build_ibc_tank():
+    """A caged 1000 l IBC (new): a cloudy white bottle with a filler cap and a bottom tap, inside a galvanised tube
+    cage on a steel pallet; a dark liquid line a third up the bottle, dirt runs."""
+    farm_mats()
+    W, D, H = 1.2, 1.0, 1.16
+    hw, hd = W / 2, D / 2
+    box("Pallet_Deck", (-hw, -hd, .1), (hw, hd, .14), "galv", .006)
+    for x in (-hw + .06, 0, hw - .06):
+        box("Pallet_Foot", (x - .06, -hd, 0), (x + .06, hd, .1), "graphite", .006)
+    box("Bottle", (-hw + .04, -hd + .04, .14), (hw - .04, hd - .04, H - .06), "ibc_bottle", .06)
+    box("Liquid_Line", (-hw + .037, -hd + .037, .14), (hw - .037, hd - .037, .5), "ibc_liquid", .055)
+    cyl("Filler", .075, .05, (0, 0, H - .04), "ibc_bottle", "Z", 16)
+    cyl("Filler_Cap", .09, .03, (0, 0, H - .005), "plastic_dark", "Z", 16, .006)
+    cyl("Tap_Neck", .05, .1, (0, -hd + .02, .22), "ibc_bottle", "Y", 12)
+    box("Tap", (-.06, -hd - .1, .17), (.06, -hd - .03, .27), "plastic_dark", .01)
+    box("Tap_Lever", (-.015, -hd - .12, .27), (.015, -hd - .06, .35), "jerry_red", .004)
+    # the cage: tubes on all four sides and over the top
+    for x in (-hw + .02, hw - .02):
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Post", (x, y, .14), (x, y, H), .016, "galv", 6)
+    for z in (.4, .7, H - .02):
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Rail", (-hw + .02, y, z), (hw - .02, y, z), .012, "galv", 6)
+        for x in (-hw + .02, hw - .02):
+            tube("Cage_Rail", (x, -hd + .02, z), (x, hd - .02, z), .012, "galv", 6)
+    for k in range(1, 5):
+        x = -hw + .02 + k * (W - .04) / 5
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Bar", (x, y, .14), (x, y, H - .02), .01, "galv", 6)
+        tube("Cage_Top", (x, -hd + .02, H - .02), (x, hd - .02, H - .02), .01, "galv", 6)
+    for k in range(1, 4):
+        y = -hd + .02 + k * (D - .04) / 4
+        for x in (-hw + .02, hw - .02):
+            tube("Cage_Bar", (x, y, .14), (x, y, H - .02), .01, "galv", 6)
+    for x, low in ((-.35, .7), (.2, .8)):
+        streak(x, H - .1, low, .03, -hd + .04, "dirt_streak")
+    colbox("Ibc", (-hw, -hd - .12, 0), (hw, hd, H + .01), "plastic")
+
+
+def build_water_trough():
+    """A galvanised field water trough (new): a rolled rim, four splayed legs, a float-valve box on one end with its
+    pipe, stale green water with a few leaves floating."""
+    farm_mats()
+    L, W, H = 1.8, .62, .55
+    hl, hw = L / 2, W / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * (hl - .15), sy * (hw - .1), .25), (sx * (hl - .1), sy * (hw - .02), 0), .022, "galv", 6)
+    t = .012
+    box("Trough_Bottom", (-hl + t, -hw + t, .2), (hl - t, hw - t, .2 + t), "galv", .0)
+    for s in (-1, 1):
+        prism("Trough_Side", [(s * hw, .2), (s * (hw - t), .2), (s * (hw + .03 - t), H), (s * (hw + .03), H)], "X",
+              -hl + t, hl - t, "galv")
+    for x0, x1 in ((-hl, -hl + t), (hl - t, hl)):
+        prism("Trough_End", [(-hw, .2), (hw, .2), (hw + .03, H), (-hw - .03, H)], "X", x0, x1, "galv")
+    for sy in (-1, 1):
+        tube("Rim", (-hl, sy * (hw + .035), H), (hl, sy * (hw + .035), H), .018, "galv", 6)
+    for sx in (-1, 1):
+        tube("Rim", (sx * hl, -hw - .035, H), (sx * hl, hw + .035, H), .018, "galv", 6)
+    wz = H - .08
+    ww = hw + .03 * (wz - .2) / (H - .2) - t + .002
+    prism("Water", [(-hw + t - .002, .2 + t), (hw - t + .002, .2 + t), (ww, wz), (-ww, wz)], "X", -hl + t - .002,
+          hl - t + .002, "water")
+    box("Float_Box", (hl - .25, -hw + .02, H - .1), (hl + .02, hw - .02, H + .12), "galv", .01)
+    tube("Feed_Pipe", (hl + .02, 0, H), (hl + .25, 0, H), .02, "steel", 6)
+    tube("Feed_Pipe_Down", (hl + .25, 0, H), (hl + .25, 0, 0), .02, "steel", 6)
+    for k in range(4):
+        leaves(1, (-hl + .1, -hw + .05, hl - .3, hw - .05), 430 + k, H - .08 + k * .0008)
+    colbox("Trough", (-hl - .03, -hw - .05, .2), (hl + .02, hw + .05, H + .12), "sheet_metal")
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -1244,6 +1585,14 @@ SPECS = {
                           "containerised standby generator"),
     "fuel_tank_bunded": ("industrial", build_fuel_tank_bunded, None, None, ("power", "worksite"), "bunded diesel tank"),
     "jerry_cans": ("industrial", build_jerry_cans, None, None, ("power",), "three jerry cans"),
+    "grain_silo": ("farm", build_grain_silo, None, None, ("landmark",), "tall concrete stave silo"),
+    "feed_silo": ("farm", build_feed_silo, None, None, (), "feed hopper silo on legs"),
+    "ibc_tank": ("industrial", build_ibc_tank, None, None, (), "caged 1000 l IBC"),
+    "oil_drum": ("containers", build_oil_drum, "barrel", "medium", ("industrial",), "open-head drum, lid cracked"),
+    "drum_cluster": ("industrial", build_drum_cluster, None, None, (), "drums on a pallet"),
+    "hay_bale_round": ("farm", build_hay_bale_round, None, None, ("cover",), "round hay bale"),
+    "hay_bale_stack": ("farm", build_hay_bale_stack, None, None, ("cover",), "stack of round hay bales"),
+    "water_trough": ("farm", build_water_trough, None, None, (), "galvanised water trough"),
 }
 
 
