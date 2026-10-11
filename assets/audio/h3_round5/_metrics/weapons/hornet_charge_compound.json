@@ -1,0 +1,61 @@
+{
+ "name": "hornet_charge",
+ "outputs": [
+  {
+   "out": "weapons/hornet_charge_c1.ogg",
+   "src": "cb8bb9d9_s501.flac",
+   "n_events": 6,
+   "dur_s": 0.79,
+   "snr_db": 71.1,
+   "tonal_run_s": 0.016,
+   "tonal_run_hz": 625,
+   "flatness": 0.125,
+   "voiced": 0.0,
+   "voiced_frames": 28,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/hornet_charge_c2.ogg",
+   "src": "cb8bb9d9_s502.flac",
+   "n_events": 4,
+   "dur_s": 0.626,
+   "snr_db": 77.2,
+   "tonal_run_s": 0.016,
+   "tonal_run_hz": 625,
+   "flatness": 0.145,
+   "voiced": 0.13,
+   "voiced_frames": 23,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/hornet_charge_c3.ogg",
+   "src": "cb8bb9d9_s503.flac",
+   "n_events": 8,
+   "dur_s": 0.684,
+   "snr_db": 69.7,
+   "tonal_run_s": 0.016,
+   "tonal_run_hz": 625,
+   "flatness": 0.115,
+   "voiced": 0.083,
+   "voiced_frames": 24,
+   "clip_samples": 0,
+   "score": 72
+  },
+  {
+   "out": "weapons/hornet_charge_c4.ogg",
+   "src": "cb8bb9d9_s504.flac",
+   "n_events": 5,
+   "dur_s": 0.581,
+   "snr_db": 76.9,
+   "tonal_run_s": 0.016,
+   "tonal_run_hz": 656,
+   "flatness": 0.191,
+   "voiced": 0.13,
+   "voiced_frames": 23,
+   "clip_samples": 0,
+   "score": 72
+  }
+ ]
+}

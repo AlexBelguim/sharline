@@ -35,6 +35,276 @@
   "secs": 22.6,
   "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
  },
+ "truck_long_a_s11_1344x768": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 15.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_a_s23_1344x768": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_a_s37_1344x768": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_a_s51_1344x768": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s11_1344x768": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 28.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s23_1344x768": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s37_1344x768": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s51_1344x768": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_a_s11": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 13.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_a_s23": {
+  "prompt": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side three-quarter view so its whole length shows from the front bumper to the rear doors, a short flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no grime, no rust, flat even albedo colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s11": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 15.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_b_s23": {
+  "prompt": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a little of the front visible and the full length in frame: a compact cream cab-over cab at the front and a long cream box body three times its length, the box roof a little higher than the cab roof, a single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s11_1536x640": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 24.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s23_1536x640": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s37_1536x640": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s51_1536x640": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s11_1536x640": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 37.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s23_1536x640": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s37_1536x640": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s51_1536x640": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s11_1344x768": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 19.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_c_s23_1344x768": {
+  "prompt": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long low cream cargo box with its roof level with the cab roof and about three times as long as the cab, one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.4,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s11_1344x768": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 19.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_d_s23_1344x768": {
+  "prompt": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat cream cargo box three times its length with the same roof height, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless flat colours with no weathering, dirt or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s11_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 13.7,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s23_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s37_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s51_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s67_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 67,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s79_1728x576": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 79,
+  "secs": 9.3,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s11_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s23_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s37_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s51_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s67_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 67,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_e_s79_1536x640": {
+  "prompt": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight three-quarter angle that shows a little of the front, the full length in frame with margin at both ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 79,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s11_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 15.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s23_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s37_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s51_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 51,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s67_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 67,
+  "secs": 9.0,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s79_1536x640": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 79,
+  "secs": 9.3,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s11_1344x768": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 11,
+  "secs": 10.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s23_1344x768": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 23,
+  "secs": 10.6,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "truck_long_f_s37_1344x768": {
+  "prompt": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter angle above, looking down so the long flat roof of the cargo box and a little of the front are visible, the full length in frame with margin at both ends, very stretched proportions, the truck four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about three times the cab's length with its roof level with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 37,
+  "secs": 9.1,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
  "city_car_open_s11": {
   "prompt": "a small near-future European-style hatchback city car seen from the rear three-quarter view, showing its back and its left side, the rear hatch tailgate raised wide open upward revealing the boot with a packed suitcase and a soft duffel bag inside, the left front driver door swung wide open showing the seat inside, muted terracotta clay-red body paint, dark tinted windows, matte graphite bumpers and wheel-arch trims, slim pale tail-light strips, chunky dark tyres with simple light grey wheel covers, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
   "seed": 11,

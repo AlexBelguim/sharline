@@ -17,12 +17,13 @@ big truck the maps use, so it was treated as the semi.
 |---|---|---|---|
 | OK | 36 | 0 | 0 |
 | FIX | 47 | 47: all fixed (the kerb pod by replacement) | small notes only |
-| REBUILD | 23 | 11: hot_tub, sofa and ammo_box rebuilt, city_car and moving_truck replaced, bags and fence z-fight fixed | 12, listed below with plans |
+| REBUILD | 23 | 11: hot_tub, sofa and ammo_box rebuilt, city_car and moving_truck replaced, bags and fence z-fight fixed | 12, listed below with plans; **all rebuilt in the second pass (2026-10-11, below)** |
 
 - **Automatic flags** (`tools/prop_audit.py`): 192 before, 101 after. Props with no flag at all went from 29 to 46.
   Most of the flags that remain are by design (see "Reading the flags").
 - **Map data still validates.** `cargo run -p vetf_sim --example build_mode_check -- showhome_v3` reports
-  `"valid": true`: 106 catalog props, 371 instances and 3,315 prop collision volumes. All 254 `vetf_sim` tests pass.
+  `"valid": true`: 106 catalog props, 371 instances and 3,318 prop collision volumes (after the long truck,
+  2026-10-11). All 303 `vetf_sim` tests pass.
   `collision_assembled_qa.json` was regenerated for the new prop collision (`refresh_assembled_collision.py`).
 - **Per prop:** verdict, problems, changes and what is open are in [`PROPS_TABLE.md`](PROPS_TABLE.md), generated from
   `verdicts.json`.
@@ -30,7 +31,9 @@ big truck the maps use, so it was treated as the semi.
   - [`OVERVIEW.jpg`](OVERVIEW.jpg): before, with a verdict colour bar on each prop (green OK, orange FIX, red REBUILD);
   - [`OVERVIEW_after.jpg`](OVERVIEW_after.jpg): after;
   - `sheets/<category>/<id>.jpg`: 4 angles, a close-up of the worst joint and the automatic flags;
-  - `before_after/<id>.jpg`: each of the 59 changed props.
+  - `before_after/<id>.jpg`: each of the 59 changed props (for the 18 props of the second pass: before = the state
+    after the first pass, after = the rebuild);
+  - `sheets_after/<category>/<id>.jpg`: the 18 rebuilds of the second pass, with their flags after.
 
 ## Worst offenders, worst first
 
@@ -46,7 +49,7 @@ big truck the maps use, so it was treated as the semi.
 5. **tower_crane.** The whole lattice was inside out: 77 % of outside views saw back faces.
 6. **sofa.** A box with three moving cartons on its seat. It is placed 7 times. Now rebuilt.
 7. **moving_truck.** 30 % of its visible surface z-fought, and its thin-plate collision missed 27 % of the art. Now
-   replaced by a TRELLIS truck.
+   replaced by a TRELLIS truck at the old 10.5 m length.
 8. **box_stack and box_medium_open.** 29 % z-fighting, and see-through flaps (21 % back faces).
 9. **Floating drawer boxes.** In the dresser, nightstand, kitchen drawer unit and garage cabinet, the drawer boxes
    floated 4 cm behind their fronts.
@@ -85,13 +88,13 @@ big truck the maps use, so it was treated as the semi.
   - an exterior cull, then a collapse to 12k / 15k / 8.3k triangles;
   - Smart UV, then a rebake of the base colour (the truck at 4096, as JPEG) and a tangent normal map;
   - style-guide roughness 0.55 and metal 0;
-  - 2–3 convex hulls each.
+  - 2–4 convex hulls each (the long truck has 4).
 - `run_all.sh` lists every step.
 
 | | procedural (before) | TRELLIS (now in the catalog) |
 |---|---|---|
 | city_car | 1,028 tris, a box with a glass band, reads as a bus, 67 thin-plate volumes | 12k tris, a chunky 1.9 x 3.16 x 1.52 m city microcar, 2 hulls. Clearly better |
-| moving_truck | 11.7k tris, a clean but blocky cab-over mover, 30 % z-fight, 10.5 m | 15k tris, a cab-over box truck with four axles, 2.5 x 6.4 x 3.0 m, 3 hulls. Reads much better as a truck |
+| moving_truck | 11.7k tris, a clean but blocky cab-over mover, 30 % z-fight, 2.51 x 10.52 x 3.2 m | 15k tris, a three-axle cab-over box truck in clean flat paint, 2.29 x 10.52 x 3.19 m (2.74 m over the mirrors) on the old footprint, 4 hulls. Reads much better as a truck (see "The long truck" below) |
 | kerb_pod | 6.8k tris, a rounded box | 8.3k tris, a delivery pod with a locker grid and roof sensor, 1.9 x 3.2 x 2.65 m |
 
 **Honest verdict.**
@@ -99,19 +102,83 @@ big truck the maps use, so it was treated as the semi.
   The procedural sources stay in `assets/maps/showhome/build_props.py`.
 - The known weaknesses are real:
   - edges are softened;
-  - the truck's box rear carries painted grime and rust, against "no photoreal grime";
+  - the first truck's box rear carried painted grime and rust; the long truck's reference asked for clean flat paint,
+    and only a few soft smudges remain at the cab corners;
   - the pod has a few jagged bake edges at the windscreen;
   - decimation leaves small trim islands, which the contact check reports as "floating".
 - Per DIRECTION_LOG 11, these are placeholder-grade. A flat-albedo Krea2 input or a paint-over would raise them.
 
 **Side effects.**
-- **New facing.** The vehicles now face −Y (the style guide). The old ones faced +Y, so the 4 placed cars and 3 placed
-  trucks now face the other way, on the same footprint centre. Turn them in the builder if the old facing mattered.
-- **Shorter truck.** The truck is 4.1 m shorter than the old mover, so there is less cover where it stands.
+- **New facing.** The vehicles now face −Y (the style guide). The old ones faced +Y, so the 4 placed cars and the
+  placed trucks now face the other way, on the same footprint. Turn them in the builder if the old facing mattered.
+- **Truck length.** The first TRELLIS truck was 6.4 m, 4.1 m shorter than the old mover. The long truck below
+  restores the 10.52 m length and the exact old footprint.
 - **Blue car variant.** `showhome_kit.rs` paints the blue city-car variant by recolouring `M_CarSilver`, which the new
   car does not have. No placement uses the blue variant today; it needs a game-side mask if it comes back.
 
-## REBUILD list still open (unplaced legacy props unless noted)
+### The long truck (2026-10-11)
+
+The user: the TRELLIS truck "is 6.4 m but the old one was 10.5 m, so it gives less cover". The first reference was a
+front three-quarter view, and TRELLIS foreshortened the length (fit by its 2.5 m width it came out 6.4 m long).
+- **Multi-image input is not available.** The installed `Trellis2Conditioning` node takes one image. A batch of images
+  is encoded as separate conditionings, not fused views, so the fix had to be a better single reference.
+- **References.** Krea2 Turbo, no LoRA, the same style suffix, in wide frames (1344x768, 1536x640, 1728x576). Four
+  prompt rounds, 45 images (`truck_long_a` to `truck_long_f` in `gen_inputs.py`): three axles, the box about three
+  times the cab, clean paint with no grime or rust. Krea2 keeps real truck proportions: no image reached the asked
+  3.3–3.6 : 1 length:height (the best was 2.7 : 1, most were 2.0–2.4). So the candidates were judged by their 3D
+  result instead.
+- **TRELLIS.2.** The game was not running and VRAM was free, so the full template quality was used: upsample 1536,
+  4096 atlas, 700k faces. One job at a time under `gpu_busy`. Seven runs:
+  - near eye-level side views gave the right length but a body 2.4–2.7 m wide and 3.3–4.0 m tall at 10.5 m;
+  - a high side three-quarter view that shows the box roof gave TRELLIS the width. `truck_long_f` seed 11 came out
+    10.52 x 2.29 x 3.19 m (2.74 m over the wing mirrors), length:height 3.30, almost exactly the old mover's
+    2.51 x 10.52 x 3.2 m.
+- **Fit.** Scaled uniformly (no stretch) to 10.52 m and moved onto the old mover's footprint (AABB y −4.0 to 6.52),
+  so every placement in the core map and the worksite extension keeps its spot. 15k triangles, 4096 base colour,
+  style-guide roughness. Four convex hulls along the length: the cab (metal_heavy, wing mirrors left out), the chassis
+  band under the box (metal_heavy) and the cargo box in two halves (sheet_metal).
+- **Checks.** `build_mode_check` is valid, `collision_assembled_qa.json` is regenerated, and all 303 `vetf_sim` tests
+  pass, the 39 map tests among them.
+- **Sheet:** [`before_after/moving_truck_long.jpg`](before_after/moving_truck_long.jpg). It shows the old 10.5 m
+  procedural truck, the 6.4 m first pass and the new truck at the same scale beside a 1.8 m figure, plus the new
+  truck's audit views and its reference. The picked reference is
+  `assets/props/vehicles/_trellis/inputs/PICK_moving_truck_long_f_s11.png`.
+
+## Second pass (2026-10-11): the open REBUILD list, rebuilt
+
+All 18 props of the list below are rebuilt under the same ids and catalog fields, with glb, lod1 and collision
+re-exported and staged into `game/assets`. Per-prop details are in [`PROPS_TABLE.md`](PROPS_TABLE.md); sheets are in
+`sheets_after/` and `before_after/`.
+
+- **16 procedural props** come from a new builder, `assets/props/rebuilds/build_rebuilds.py`, in the v3 kit's look
+  and with DIRECTION_LOG 19's abandoned dressing. `import_legacy_props.py` now skips them. The old builders in
+  `assets/maps/showhome/build_props.py` stay as they were, because the old Showhome map still draws them.
+  - parcel_hub, shed_clay and shed_sage: real buildings (doors left open, a hatch, lockers, windows, gables).
+  - kitchen_island, workbench, garage_shelving, model_table, armchair_boxed: real furniture.
+  - chest_of_drawers: four real drawers, lootable like the dresser. It moved to category `containers`
+    (`props/containers/chest_of_drawers`), so build mode closes it when it is decor.
+  - bin_store, rain_tank, shuttle_stop: real utilities.
+  - The four picket fences: open and thin, in the picket_panel style, now along X.
+- **The two bags** are TRELLIS.2 bases:
+  - original Krea2 concepts, `assets/props/containers/_trellis/` (`gen_inputs.py`, `inputs/PICK_*.png`,
+    `run_all.sh`);
+  - processed by `bag_common.py`: a voxel remesh first (it fixes TRELLIS's double sheets, which collapse into
+    flipped faces at a small budget), then a collapse, a CPU rebake and a plane cut. The lid or top panel becomes
+    `OPEN_LID_Flap`, hinged on its back edge and exported half open, with a lined cavity and `LOOT_SLOT_0`;
+  - built by `build_backpack.py` and `build_duffel_bag.py` in their folders.
+- **Automatic flags** on these 18 props went from 8 to 22. The old blocks were plain boxes. The new props have
+  real joinery and gaps, so most of their flags are the informational SEAMS (bar-pull clearance, slat and shelf
+  gaps) and PIERCE (seated roofs, rails through posts). The remaining real notes:
+  - backpack: the audit reports a 17 mm lid overlap at the strap junction. A ray-parity check finds no overlap
+    closed and at most 3 mm fully open, so this is the nearest-face test misreading the junction.
+  - duffel_bag: 0.4% back faces where the cut meets the handle roots.
+  - kitchen_island: HIDDEN (the dark core that makes the door reveals read).
+- **Facing.** The rebuilt buildings and furniture face −Y and pivot on the base centre. The fences run along X. None of
+  these 18 props are placed in a map, so no placement changes.
+- **Map data.** `build_mode_check showhome_v3` is still valid: 106 props, 371 instances, unchanged prop collision. The
+  `vetf_sim` showhome_v3 tests and the closed-decor container test (which uses the backpack) pass.
+
+## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |
 |---|---|---|
@@ -130,7 +197,8 @@ big truck the maps use, so it was treated as the semi.
 | picket_fence_1m, picket_fence_2m, picket_run_5m, picket_run_10m | 0.3 m solid slabs, against "fences are open and thin"; the z-fight is fixed | replace with `picket_panel` |
 
 **Other open notes:**
-- The old buildings face +Y or ±X and pivot on a wall, not on the base centre.
+- The old buildings face +Y or ±X and pivot on a wall, not on the base centre (parcel_hub and the two sheds no longer
+  do).
 - `sales_office` has 33k triangles against a 30k target.
 
 ## Reading the flags

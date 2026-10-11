@@ -5,19 +5,24 @@
 //! sway ([`camera_fx`]), tracers ([`tracer_fx`]), and hit markers and halo cracks on the player hit ([`hit_fx`]).
 //! Teammates' glow and name markers, and everyone else's plain look, are [`friend_foe`]'s; a free-for-all
 //! bounty seen through walls is [`bounty_reveal`]'s. The empty gun's twitch
-//! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s.
+//! and frustrated shake are [`dry_fire`]'s. A covered space's dimmer light and fog are [`interior`]'s. Other players'
+//! bodies are Blender Studio's Rain, animated ([`rain`]); a capsule stands in where her model is missing.
 
 mod bounty_reveal;
 mod camera_fx;
 pub mod dry_fire;
 pub mod executor;
 pub mod feel;
+pub mod fp_arms;
 pub mod friend_foe;
 pub mod hit_fx;
 pub mod holster;
 pub mod inspect;
 pub mod interior;
 mod laser_fx;
+pub mod rain;
+pub mod rain_ik;
+pub mod rain_springs;
 mod streak_aura;
 pub mod throw_fx;
 pub mod throw_line;
@@ -66,6 +71,7 @@ impl Plugin for RenderPlugin {
             .add_plugins(laser_fx::LaserPlugin)
             .add_plugins(throw_fx::ThrowFxPlugin)
             .add_plugins(interior::InteriorPlugin)
+            .add_plugins(rain::RainPlugin)
             .add_systems(Startup, setup_menu_camera)
             .add_systems(FixedPostUpdate, (record_ads, record_footing))
             .add_systems(
@@ -147,10 +153,14 @@ struct ViewmodelLens;
 #[derive(Component)]
 pub(crate) struct PlayerVisual;
 
-/// A third-person player's body under its root: the capsule, head and halo, squashed when crouched. The gun is
+/// A third-person player's halo holder under its root, with the stand-in capsule and head when Rain's model is
+/// missing (squashed when crouched). With Rain it carries only the halo, on her halo socket ([`rain`]). The gun is
 /// beside it, not under it (see [`PlayerPose`]).
 #[derive(Component)]
 struct Body;
+
+/// How high over the [`Body`] the halo's arcs sit (over the feet with the capsule).
+const HALO_Y: f32 = 1.95;
 
 /// What a player's halo was built from (on their [`Body`]): its arcs are rebuilt when the loadout's tiers or
 /// weight class change (a new armor pick shows at the respawn), like the held gun.
@@ -504,7 +514,9 @@ fn attach_player_visuals(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut bodies: ResMut<Assets<friend_foe::BodyMaterial>>,
+    rain: Option<Res<rain::RainModel>>,
 ) {
+    let rain = rain.filter(|r| r.usable());
     for (e, loadout) in &players {
         // Everyone in the same plain colours: a body tells nothing about its side (teammates glow, `friend_foe`).
         let look = friend_foe::BodyLook::new(&looks, &mut bodies);
@@ -513,20 +525,26 @@ fn attach_player_visuals(
         commands.entity(e).insert(look);
         commands.entity(e).insert((PlayerVisual, Transform::default(), Visibility::default())).with_children(|p| {
             p.spawn((Body, halo, Transform::default(), Visibility::default())).with_children(|b| {
-                b.spawn((
-                    BodyPart,
-                    Mesh3d(meshes.add(Capsule3d::new(0.26, 0.9))),
-                    MeshMaterial3d(body_mat),
-                    Transform::from_xyz(0.0, 0.85, 0.0),
-                ));
-                b.spawn((
-                    BodyPart,
-                    Mesh3d(meshes.add(Sphere::new(0.13))),
-                    MeshMaterial3d(head_mat),
-                    Transform::from_xyz(0.0, 1.6, 0.0),
-                ));
+                // Rain wears the body material (`rain::rain_ready`); without her, a capsule and a head stand in.
+                if rain.is_none() {
+                    b.spawn((
+                        BodyPart,
+                        Mesh3d(meshes.add(Capsule3d::new(0.26, 0.9))),
+                        MeshMaterial3d(body_mat.clone()),
+                        Transform::from_xyz(0.0, 0.85, 0.0),
+                    ));
+                    b.spawn((
+                        BodyPart,
+                        Mesh3d(meshes.add(Sphere::new(0.13))),
+                        MeshMaterial3d(head_mat.clone()),
+                        Transform::from_xyz(0.0, 1.6, 0.0),
+                    ));
+                }
                 spawn_halo_arcs(b, halo, &mut meshes, &mut materials);
             });
+            if let Some(model) = rain.as_deref() {
+                rain::spawn_rain(p, model);
+            }
             // The gun is built by `sync_held_guns` (and rebuilt when the loadout changes).
             p.spawn((
                 HeldGun { look: None, hand: HELD_PLACEHOLDER, inspect: 0.0 },
@@ -566,7 +584,7 @@ fn spawn_halo_arcs(
             HaloArc { zone, tier, radius },
             Mesh3d(meshes.add(arc_mesh(radius, tube, mid - FRAC_PI_2 * 0.5 + gap, mid + FRAC_PI_2 * 0.5 - gap))),
             MeshMaterial3d(mat),
-            Transform::from_xyz(0.0, 1.95, 0.0),
+            Transform::from_xyz(0.0, HALO_Y, 0.0),
         ));
     }
 }

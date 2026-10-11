@@ -19,10 +19,29 @@ done
 export VEH_WORK="$WORK/work"
 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
   city_car "$WORK/city_car_full.glb" 180 x1.9 12000 --catalog
-BAKE_RES=4096 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
-  moving_truck "$WORK/moving_truck_full.glb" 180 x2.5 15000 --catalog
+# (moving_truck was processed here in the first, 6.4 m pass: 180 x2.5 15000 with BAKE_RES=4096; step 5 replaced it.)
 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
   kerb_pod "$WORK/kerb_pod_full.glb" 180 x1.9 12000 --catalog
 # 4. Stage into the game and refresh the assembled collision QA the map test compares against.
 python assets/maps/showhome_v3/deploy_props.py --ids city_car,moving_truck,kerb_pod
+"$BLENDER" -b --factory-startup -P assets/maps/showhome_v3/refresh_assembled_collision.py
+
+# 5. 2026-10-11, the long truck. The first truck came out 6.4 m long (a front three-quarter view foreshortens it), and
+#    the user wants the old mover's 10.5 m of cover back. TRELLIS.2's conditioning node takes one image (a batch is
+#    encoded as separate conditionings, not fused views), so multi-view input is not available; the fix is a better
+#    single reference. Four prompt rounds (truck_long_a..f, 45 images) at wide frames. Krea2 keeps real truck
+#    proportions, so no image reached the asked 3.3-3.6:1 length:height (best 2.7:1); the picks were judged by the 3D
+#    result instead. A high side three-quarter view that shows the roof gave TRELLIS the width (truck_long_f s11).
+python assets/props/vehicles/_trellis/gen_inputs.py --only truck_long_f --seeds 11,23,37,51,67,79 --size 1536x640 \
+  --out-dir "$WORK/inputs_long"
+#    TRELLIS.2 at full template quality when the game is not running and VRAM is free (upsample 1536, 4096 atlas);
+#    otherwise --upsample 1024 --tex 2048 as in step 2.
+python tools/trellis_gen.py --image "$WORK/inputs_long/truck_long_f_s11_1536x640.png" --out "$WORK/truck_f11_full.glb" \
+  --seed 42 --faces 700000 --tex 4096 --upsample 1536
+#    Uniform fit to the old mover's 10.52 m on its footprint (AABB y -4.0 .. 6.52, so every placement keeps its spot),
+#    cab at -Y (yaw 0 for this output), 15k triangles, 4096 base colour, four hulls along the length.
+#    VEH_CPU_BAKE=1 bakes on the CPU (about 20 s), so the bake needs no gpu_busy flag.
+BAKE_RES=4096 VEH_CPU_BAKE=1 "$BLENDER" -b --factory-startup -P assets/props/vehicles/_trellis/process_vehicle.py -- \
+  moving_truck "$WORK/truck_f11_full.glb" 0 y10.52 15000 --offset-y=1.258 --catalog
+python assets/maps/showhome_v3/deploy_props.py --ids moving_truck
 "$BLENDER" -b --factory-startup -P assets/maps/showhome_v3/refresh_assembled_collision.py

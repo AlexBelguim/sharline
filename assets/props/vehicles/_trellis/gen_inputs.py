@@ -1,6 +1,9 @@
-"""Krea2 input images for the TRELLIS-first vehicle test (no LoRA, 1024 x 1024, 8 steps).
+"""Krea2 input images for the TRELLIS-first vehicle test (no LoRA, 8 steps, 1024 x 1024 unless --size says otherwise).
 
-  python assets/props/vehicles/_trellis/gen_inputs.py [--only city_car,moving_truck] [--seeds 11,23]
+  python assets/props/vehicles/_trellis/gen_inputs.py [--only city_car,moving_truck] [--seeds 11,23] [--size 1536x640]
+
+The truck_long_* subjects (2026-10-11) ask for the old mover's 10.5 m rigid truck seen side-on in a wide frame; the
+pick, truck_long_f seed 11 at 1536x640, is inputs/PICK_moving_truck_long_f_s11.png. Non-square names get a _WxH suffix.
 
 The style suffix is the one the TRELLIS.2 prop test used (assets/props/_tests/trellis2/inputs/_prompts.json),
 with a front three-quarter view asked for in the subject (a rear three-quarter view for the abandoned cars with an
@@ -59,6 +62,52 @@ SUBJECTS = {
                        "the seat inside, muted cream body paint, dark tinted wrap-around windows, matte graphite "
                        "bumpers and wheel-arch trims, slim pale tail-light strip, chunky dark tyres with simple light "
                        "grey wheel covers, no logos, no text, no number plate.",
+    # 2026-10-11: the first truck came out 6.4 m long. These ask for the old mover's 10.5 m rigid truck, side-on enough
+    # that the whole length shows, with clean flat-albedo paint (no grime or rust).
+    "truck_long_a": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side "
+                    "three-quarter view so its whole length shows from the front bumper to the rear doors, a short "
+                    "flat-fronted cream cab-over cab, a very long tall cream cargo box about three times as long as the "
+                    "cab, one broad muted clay-orange stripe along the box, graphite chassis, bumper and side skirts, one "
+                    "front axle and a tandem rear axle with chunky dark tyres and grey hubs, clean new paint, no dirt, no "
+                    "grime, no rust, flat even albedo colours, no logos, no text, no number plate.",
+    "truck_long_b": "a long removal lorry, a rigid box truck on a three-axle chassis, viewed mostly from the side with a "
+                    "little of the front visible and the full length in frame: a compact cream cab-over cab at the front "
+                    "and a long cream box body three times its length, the box roof a little higher than the cab roof, a "
+                    "single broad clay-orange stripe, graphite wheel arches and side skirts, chunky dark tyres, spotless "
+                    "clean paint without weathering, dirt or rust, evenly lit flat colours, no logos, no text, no number "
+                    "plate.",
+    # Round 2: a and b came out about 2.3:1 in the image (real trucks are taller than the 3.2 m mover). Ask for a low,
+    # stretched, stylized build and give it a wider frame (--size 1536x640).
+    "truck_long_c": "an extra long low rigid box truck with very stretched proportions, the whole truck more than three "
+                    "times as long as it is tall, seen from the side at a slight three-quarter angle that shows a little "
+                    "of the front, the full length in frame with margin at both ends, a short cream cab-over cab, a long "
+                    "low cream cargo box with its roof level with the cab roof and about three times as long as the cab, "
+                    "one broad clay-orange stripe, graphite chassis and deep side skirts, one front axle and a tandem rear "
+                    "axle with chunky dark tyres, clean flat paint, no dirt, no grime, no rust, no logos, no text, no "
+                    "number plate.",
+    "truck_long_d": "a chunky stylized toy-like game truck, long and low, a rigid three-axle box truck seen from the side "
+                    "with a slight three-quarter angle, very elongated: a small rounded cream cab-over cab and a long flat "
+                    "cream cargo box three times its length with the same roof height, big soft bevels, one wide "
+                    "clay-orange stripe, graphite bumper, chassis and skirts, chunky dark tyres with grey hubs, spotless "
+                    "flat colours with no weathering, dirt or rust, no logos, no text, no number plate.",
+    # Round 3: c gives the side-on view, d the clean stylized look; e asks for both in a 3:1 frame.
+    "truck_long_e": "a chunky stylized game truck, a long low rigid box truck seen mostly from the side at a slight "
+                    "three-quarter angle that shows a little of the front, the full length in frame with margin at both "
+                    "ends, very stretched proportions, more than three times as long as it is tall, a short rounded cream "
+                    "cab-over cab, a long low flat cream cargo box about three times the cab's length with its roof level "
+                    "with the cab roof, big soft bevels, one wide clay-orange stripe, graphite bumper, chassis and deep "
+                    "side skirts, one front axle and a tandem rear axle with chunky dark tyres and grey hubs, spotless "
+                    "flat colours with no weathering, dirt, grime or rust, no logos, no text, no number plate.",
+    # Round 4: TRELLIS read e's near eye-level side view as too wide (3.1 m at 10.5 m). A higher camera shows the roof,
+    # which gives it the width.
+    "truck_long_f": "a chunky stylized game truck, a long narrow rigid box truck seen from a high side three-quarter "
+                    "angle above, looking down so the long flat roof of the cargo box and a little of the front are "
+                    "visible, the full length in frame with margin at both ends, very stretched proportions, the truck "
+                    "four times as long as it is wide, a short rounded cream cab-over cab, a long cream cargo box about "
+                    "three times the cab's length with its roof level with the cab roof, big soft bevels, one wide "
+                    "clay-orange stripe, graphite bumper, chassis and side skirts, one front axle and a tandem rear axle "
+                    "with chunky dark tyres, spotless flat colours with no weathering, dirt, grime or rust, no logos, no "
+                    "text, no number plate.",
 }
 
 
@@ -66,6 +115,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
     ap.add_argument("--seeds", default="11,23")
+    ap.add_argument("--size", default="1024x1024", help="WxH; a wide frame gives a long truck more pixels")
     ap.add_argument("--out-dir", default=os.path.join(HERE, "inputs"),
                     help="where the candidates go (keep work files off a full drive; copy the picks back)")
     a = ap.parse_args()
@@ -78,11 +128,12 @@ def main():
         if only and pid not in only:
             continue
         for seed in [int(s) for s in a.seeds.split(",")]:
-            name = f"{pid}_s{seed}"
+            w, h = (int(v) for v in a.size.split("x"))
+            name = f"{pid}_s{seed}" + ("" if (w, h) == (1024, 1024) else f"_{w}x{h}")
             out = os.path.join(out_dir, name + ".png")
             prompt = subject + " " + STYLE
             t0 = time.time()
-            cg.generate(prompt, out, 1024, 1024, seed, 8)
+            cg.generate(prompt, out, w, h, seed, 8)
             log[name] = {"prompt": prompt, "seed": seed, "secs": round(time.time() - t0, 1),
                          "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"}
             json.dump(log, open(log_path, "w"), indent=1)

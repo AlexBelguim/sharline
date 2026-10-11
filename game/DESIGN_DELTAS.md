@@ -1104,3 +1104,127 @@ The asset fixes (concrete materials, more and moved lamps, line paint) go to the
   - gravity × 0.2, was 0.33;
   - an 11 m jump, was 2.2: about 4.8 s in the air;
   - air control × 2.0, was 1.5.
+
+## 51. Every player is Rain, animated; the hitboxes follow her (2026-10-11)
+User: "Rain, unedited, with the Quaternius animations mapped onto her." Other players and bots were a capsule and a
+head. They are now Blender Studio's Rain (CC BY 4.0, `assets/characters/rain/NOTES.md`) moved by Quaternius's
+Universal Animation Library clips (CC0) retargeted onto her (`render/rain.rs`, numbers in `player_anim.ron`). This
+supersedes DIRECTION_LOG's "one player model for now: Solace" for the third-person body; first person keeps its
+viewmodel. The capsule stays as the stand-in when `characters/rain/rain.glb` is missing (an unfetched LFS pointer).
+- **Nothing new on the wire** (protocol stays 24): the clip comes from the replicated movement, look, vitals and
+  weapon. Walk, jog and sprint blend by speed on one shared cycle that advances at run speed over the loops' own
+  speeds (no foot sliding at any loadout's speed). Backing up plays the cycles backwards. Strafing turns the hips to
+  the move direction with the upper body turned back to the aim (the free pack has no strafe clips). Standing still,
+  the feet stay planted while the look turns, and past 70° of twist they step around. Crouch, slide, the jump's
+  take-off, the fall (also the jetpack and zipline), the landing, death, a reload and a hit flinch each have a clip;
+  the reload and the flinch are upper-body layers over whatever the legs do.
+- **Aim:** the look's pitch bends her spine, neck and head, and her upper body is then turned (90 % of the way) so the
+  gun in her hands points where she looks. The held gun sits in her right-hand socket, pointing along the look, or
+  along her hand while it is lowered (sprint, reload). The halo follows her halo socket (0.22 m over her scalp) and
+  stays level.
+- **Death:** the body plays the death clip and lies `corpse_s` (3.5 s), without its gun or halo; it used to vanish at
+  once. Hits, kills and respawns are unchanged.
+- **Friend or foe:** her material is each player's own body material (the ally rim works on her as on the capsule).
+  Everyone looks the same, as before (no team colour on bodies).
+- **LOD:** past 18 m she draws her 17k-triangle mesh (61k close up). One material and one skinned mesh per LOD.
+- **Hitboxes (`hitboxes.ron`):** checked against her. Her head in her idle stance spans about 1.39-1.67 m, so the head
+  box moves down 6.5 cm (centre 1.60 -> 1.535 m, same size) and the torso's top comes down with it (1.47 -> 1.405 m);
+  the arm boxes move in to hug her shoulders (x 0.29 -> 0.25). Legs unchanged. Her crouch clips are raised (blended
+  20 % toward standing) so her crouched head (about 0.93-1.21 m) is where the crouched head box (0.98-1.16 m) and
+  the crouched camera are: the pack's deep squat put her head 0.75 m up, under the box, while her camera saw from
+  1.1 m. Balance tests pass unchanged; `hitbox.rs` `rotated_boxes` pins the new arm offset.
+- **Credits:** `assets/CREDITS.md`, `game/assets/characters/rain/CREDITS.txt` (shipped with the assets) and the
+  `dist\README.txt` that `make_dist.cmd` writes. The game has no credits screen yet.
+- Pinned by `render/rain.rs` tests: the clip from the move state, the cycle keeping pace with the run, strafing and
+  turning in place, the aim offset and gun lock maths, the gun and halo on her sockets after the animation, the mask
+  group's node paths, and the GLB's clips, UE5 bones and sockets.
+
+## 52. Directional sound: you hear the shooter, not the bullets (2026-10-11)
+User (playtest): "The directional sound is still pretty bad, and I think you hear the bullets and not the shots."
+- **What was wrong:**
+  - Bevy's spatial audio (rodio 0.22's `Spatial`) gives the louder channel to the ear *farther* from the sound,
+    so every sound was panned to the wrong side. It also pans at most 6 dB, and front and back sound the same.
+  - Other players' gunshots played at their eye with a quadratic fall-off and no distance cue. Far away, the
+    generic `shot_distant` crack replaced every gun.
+  - Being hit played `combat/damage_taken` (a non-spatial bass thud) at 0.8. That is about 5 dB over a rifle shot
+    from 30 m, so the hit drowned out the shot.
+- **Now, every spatial sound is rendered to two ears in `sound/spatial.rs`, not by Bevy's spatial audio.** Each
+  file is decoded once, off the main thread. The listener is the view camera as drawn each frame: your view, the
+  death cam, the builder's free camera. All numbers are in `sounds.ron` `listener`:
+  - left and right: the far ear is up to 12 dB quieter, 0.65 ms later and low-passed to 4.5 kHz (the head's
+    shadow), at constant power;
+  - behind you: 4 dB quieter and low-passed to 3.5 kHz; below you: low-passed to 8 kHz;
+  - air: highs fade from 20 m (3 kHz at 200 m);
+  - walls: four rays per sound through the level's bullet-blocking collision (to the sound, 0.7 m to each side
+    and above). Fully blocked is 7 dB quieter and low-passed to 1 kHz. A playing sound checks again every 0.1 s.
+- **Distance per sound class** (`sounds.ron` `falloff`; each spatial sound names its `class`). Each class is full
+  volume up to `min_m`, then `rolloff_db` quieter per doubling, then fades to silence over the last quarter before
+  `max_m`:
+
+  | class | min_m | max_m | rolloff_db |
+  |---|---|---|---|
+  | gunshot | 10 | 320 | 3.5 |
+  | launcher | 6 | 220 | 4.0 |
+  | blast | 10 | 360 | 3.5 |
+  | impact | 1 | 20 | 8.0 |
+  | crack | 0.5 | 6 | 6.0 |
+  | step | 3 | 26 | 4.5 |
+  | movement | 2 | 32 | 5.0 |
+  | gear_loop | 3 | 60 | 4.5 |
+  | reload | 2 | 20 | 5.0 |
+  | handling | 1 | 10 | 6.0 |
+  | item | 1.5 | 15 | 6.0 |
+  | throwable | 2 | 35 | 5.0 |
+  | burst | 4 | 80 | 4.5 |
+
+  A gunshot is -5.5 dB at 30 m, -12.5 dB at 120 m and -16 dB at 240 m. A running step is -10 dB at 15 m and gone
+  by 26 m. Walking and crouching stay silent (`footsteps.silent_below_mps`, the design's "walk 2.6 m/s (silent)").
+- **Gunshots:**
+  - another player's shot is heard from their muzzle: 0.7 m ahead of their eye in their view
+    (`muzzle_offset_m`);
+  - from 45 m the gun's own distant tail fades in, at equal power, until only the tail plays from 130 m;
+  - each tail is made from that gun's own shot by `tools/make_distant_tails.py`: highs off, three echoes, a low
+    roll, as loud as the shot (`weapons/<gun>_tail_<n>.ogg`);
+  - your own shots stay non-spatial and unchanged.
+- **Bullets near you** (`sounds.ron` `bullets`):
+  - a supersonic crack plays where another player's bullet passes within 2 m of your head, but not for one that
+    hit you or stopped short of you;
+  - an impact plays where one stops on the level near you;
+  - both are kept at least 6 dB under the gunshot as you hear it, unless within 1 m of you;
+  - the crack and the impacts are new placeholders (`tools/make_placeholder_sounds.py`);
+  - `combat/damage_taken` is now 0.5 (was 0.8).
+- **Unchanged:** your own sounds, hits, the announcer, menus and ambience stay non-spatial.
+- Pinned by `sound::spatial` (`the_pan_follows_the_listener_orientation`,
+  `the_voice_renders_level_time_and_filter`, `the_distance_curves_per_class`, `occlusion_on_and_off`) and `sound`
+  (`remote_shots_play_a_spatial_gunshot_at_the_shooter`, `the_near_miss_crack_plays_only_within_its_radius`,
+  `far_shots_fade_into_their_tail`, `the_listener_follows_the_view_camera`).
+
+## 53. Rain's hands fit every gun; her hair and scarf swing; our own hands in first person (2026-10-11)
+User, after section 51: "Can we make her ponytail and scarf swing?", "Can we place it on the right place for every
+gun and stock?", "Also show hands in first person, please." Visual only; nothing new on the wire.
+- **Hands on every gun** (`render/rain_ik.rs`): each assembled gun (held by another player or in our viewmodel) is
+  measured once from its own nodes by the socket convention (art/WEAPON_MODULAR_SPEC.md): the grip is its origin,
+  the support hand goes on `*_SOCKET_LeftHand` (an attached foregrip's or launcher's before the gun's own), the
+  reload's hand on `*_SOCKET_Mag`, and the butt is the rear face of what hangs on `*_SOCKET_Stock` (its `*ButtPad`
+  mesh when it has one). The coming Hornet, Bison, Heron and pistols need no code if they keep the names; a gun with
+  no stock is held in the hand, the left hand cupping the right where it has no support socket.
+- **Third person:** the gun points along the look with its butt against her right shoulder (`hold.pocket`), per stock
+  length and tier. Her arms are short, so when her left hand cannot reach the support grip the gun slides back
+  along its bore (at most `hold.max_slide_m`, 0.2 m). Two-bone IK then puts her right hand on the grip and her left
+  hand on the support socket. Sprinting and reloading, the gun follows her animated hand as before; during a reload
+  her left hand plays the reload instead of holding on.
+- **Swing** (`render/rain_springs.rs`): her ponytail, the strand of hair by her face and her scarf's tail are damped
+  springs (each bone's tip a point mass pulled to where the animation puts it, so it lags when her root accelerates
+  or turns), kept within a cone of the animated direction and above her feet. Stepped at 120 Hz, so it behaves the
+  same at any frame rate; a respawn restarts it at rest. A dead body's ponytail lies on the floor, not in it.
+- **First-person arms** (`render/fp_arms.rs`, `characters/rain/rain_arms.glb`: her arms only, 9.6k triangles, wearing
+  `rain.glb`'s material): they hang from two points below the view inside the viewmodel's lens squeeze (so they
+  match the gun at any viewmodel FOV) and reach the viewmodel gun with the same IK, so they follow its hip and ADS
+  poses, sway, kick, sprint pose, mag check, dry pulls and holster. The reload takes the left hand to the magazine,
+  down out of view and back. They show only when the gun does: hidden through magnified optics (the scope view),
+  with the gun holstered away, dead and in the editor. No body or legs. A shoulder too far for its hand moves toward
+  it below the view instead of the arm stretching.
+- Numbers: `player_anim.ron` `hold`, `springs`, `first_person`. Pinned by `render/rain_ik.rs` (two-bone IK, an arm
+  of nodes reaching a frame, the butt, guns measured by their sockets), `render/rain.rs`
+  (`her_hands_hold_a_measured_gun`, `the_seat_puts_the_butt_at_the_pocket`), `render/rain_springs.rs` (tips settle,
+  stay in their cone and above the floor) and `render/fp_arms.rs` (the reload's hand path, shoulders reaching).

@@ -1,0 +1,23 @@
+{
+  "groups": {
+    "base": 4222,
+    "mag_20": 1204,
+    "mag_30": 1664,
+    "default_total": 5426,
+    "base_lod1": 2136
+  },
+  "objects": {
+    "WREN_Slide": 1276,
+    "WREN_Barrel": 570,
+    "WREN_TriggerGuard": 324,
+    "WREN_Grip": 800,
+    "WREN_Trigger": 52,
+    "WREN_Frame": 408,
+    "WREN_RailSide_R": 212,
+    "WREN_RailSide_L": 212,
+    "WREN_Sights": 136,
+    "WREN_SlideStop": 44,
+    "WREN_MagRelease": 44,
+    "WREN_Pins": 144
+  }
+}

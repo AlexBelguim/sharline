@@ -383,6 +383,8 @@ def envelope_db(x, sr, win=0.005, hop=0.001):
     """Sliding RMS (dBFS) of mono x; one value per hop."""
     import numpy as np
     n, h = max(1, int(win * sr)), max(1, int(hop * sr))
+    if len(x) < n:                                   # a cut shorter than one window: pad with silence
+        x = np.concatenate([x, np.zeros(n - len(x), dtype=x.dtype)])
     c = np.concatenate([[0.0], np.cumsum(x.astype(np.float64) ** 2)])
     starts = np.arange(0, max(1, len(x) - n + 1), h)
     rms = np.sqrt((c[starts + n] - c[starts]) / n)

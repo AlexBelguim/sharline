@@ -1,0 +1,12 @@
+Player character: Rain
+
+Rain Rig (c) Blender Foundation | cloud.blender.org
+https://studio.blender.org/characters/rain/v2/
+Licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Changes made for this game (her looks are otherwise unedited): the meshes frozen in their rest shape and scaled
+to 1.70 m, the mouth interior, shoe laces and hairband decimated, a lighter second mesh for distance, her
+materials baked to one texture set, the cornea shells left out, and her rig replaced by a game skeleton.
+
+Animations: Universal Animation Library (Standard) by Quaternius, https://quaternius.com
+Licensed CC0 1.0 (public domain). Retargeted onto Rain, with an added rifle hold and reload.

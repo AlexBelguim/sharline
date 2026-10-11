@@ -1388,6 +1388,8 @@ pub(crate) fn simulate_authoritative(
             if let Some(normal) = impact {
                 feedback.impacts.push((end, normal));
             }
+            let heard = crate::sound::HeardBullet { shooter: s.id, from: s.origin, to: end, impact: impact.is_some() };
+            feedback.heard_bullets.push(heard);
         }
         if let Some(server) = server {
             let msg = ShotFx { shooter: s.id, origin: s.origin, end };

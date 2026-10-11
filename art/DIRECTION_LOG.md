@@ -240,3 +240,20 @@
       - Blue tarp screening on parts of it.
       - Concrete and dirt with variety.
     - **Props:** a TRELLIS placeholder is fine when a prop is needed fast (not for architecture).
+20. **Player model: Rain (2026-10-11).** Player-model modelling is skipped for now. Every player and bot is Blender Studio's
+    Rain, unedited in looks (CC BY 4.0, credited), animated with Quaternius's Universal Animation Library (CC0). This
+    replaces the "one player model: Solace" decision in item 18; Solace and Kestrel stay parked.
+21. **Raid size and the prop quality bar (2026-10-11).**
+    - **Extraction raids hold 16 players.** All eight spawn zones are used, so S7 and S8 are always open
+      (`design/maps/extraction/LAYOUT.md`, section 6).
+    - **Bullet penetration is wanted.** It is queued after the weapon-slots work.
+    - **The prop quality bar is the second-pass rebuild** (`art/props_audit/before_after/`, 2026-10-11): real parts with
+      depth (doors, drawers, shelves, slats), the v3 palette and textures, and abandoned touches. The user: "those props
+      seem like the quality I want". Houses, poles, pylons and every other v3 asset should match it.
+    - **More props wanted:**
+      - several furniture sets for houses (kitchens and kitchen cabinets, bedrooms, lighting fixtures);
+      - more playground equipment;
+      - raised garden beds;
+      - the rose bushes and frames the user liked on the original Showhome;
+      - the loot boxes (ammo, weapon, tool chests) at this bar;
+      - vehicles: normal cars, a pickup, a semi, and a cement mixer.
