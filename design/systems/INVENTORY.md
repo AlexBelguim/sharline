@@ -293,6 +293,10 @@ stays rotated.
   - Rounds come as their rolled count.
   - Rolled magazines come empty or part-filled. The fill is a rolled estimate band, so it is never known exactly.
   - Rolled guns come on their default parts, with no magazine.
+  - **The loot tables need filling first.** Today `loot.ron` never rolls 35 of the game's parts. Among them are most
+    magazines (only the Mako's 30 and 45 and the Hornet's 45 drop), every gun-specific and T3 stock, the T3 grip, the
+    UGL, four of the six suppressors, and the T2 and T3 compensators. Rollout step 4 adds them, plus the new rigs and
+    backpacks.
 - **Wrecks:** a frame that dies becomes a container, "WRECK · KESSLER". It holds that frame's ports (guns with their
   parts, the halo, the rig with its pouches and rings, the backpack, the knife) and its bay.
   - The link pocket is not there: it beamed up.
