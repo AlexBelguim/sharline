@@ -89,7 +89,14 @@ fn charge_ultimates(
     }
 }
 
-/// Host: the Ultimate key. It fires for a living player whose frame has an ultimate, fully charged, in a live match.
+/// Whether the host hears a player's Ultimate key: alive, in a live match, and not while an EMP stun jams them
+/// (throwables round, `vetf_sim::emp`).
+pub fn ultimate_allowed(v: &Vitals, live: bool) -> bool {
+    !v.health.dead && live && !v.wounds.jammed()
+}
+
+/// Host: the Ultimate key. It fires for a living player whose frame has an ultimate, fully charged, in a live match,
+/// and not while an EMP stun jams them.
 #[allow(clippy::type_complexity)]
 fn receive_ultimate_requests(
     data: Res<Data>,
@@ -112,7 +119,7 @@ fn receive_ultimate_requests(
             continue;
         }
         for (e, info, sp, lo, v, mut ability, mut track) in &mut players {
-            if sp.link != link || v.health.dead || !live {
+            if sp.link != link || !ultimate_allowed(v, live) {
                 continue;
             }
             let frame = lo.0.frame(&data);
@@ -182,5 +189,27 @@ mod tests {
         life.killed(8, 0, Some(Zone::Head));
         let t = life_totals(&life, true);
         assert_eq!((t.life, t.dealt, t.kills, t.alive), (3, 65.0, 1, true));
+    }
+
+    /// An EMP stun jams the ultimate (throwables round): the key is not heard while it lasts, and is again after.
+    #[test]
+    fn an_emp_stun_jams_the_ultimate() {
+        let d = vetf_sim::GameData::embedded();
+        let mut v = Vitals {
+            health: vetf_sim::combat::Health::new(d.armor.zone_hp),
+            halo: vetf_sim::combat::HaloState::full(
+                &vetf_sim::player::Loadout::default_for(&d, vetf_sim::data::Mode::Tdm).halo,
+            ),
+            wounds: Default::default(),
+            respawn_s: 0.0,
+            protected_s: 0.0,
+            awaiting_respawn: false,
+        };
+        assert!(ultimate_allowed(&v, true));
+        assert!(!ultimate_allowed(&v, false), "not in the lobby");
+        v.wounds.jam(1.0, 4.0);
+        assert!(!ultimate_allowed(&v, true), "jammed");
+        v.wounds.emp_s = 0.0;
+        assert!(ultimate_allowed(&v, true), "the stun is over");
     }
 }
