@@ -19,12 +19,18 @@ Meshes per variant (trunk base at the origin, Z up):
   value/hue jitter) and UV'd into the game's own hedge-card sheet (textures/foliage/hedge_cards.png), with vertex
   colour = tint x AO and alpha = sway weight. The game draws them with the foliage system's material, so trees
   share the hedges' leaf look, lighting and wind;
-- <id>_LOD1: fewer limbs, fewer and bigger cards, one material (the tree atlas: bark strips plus a copy of the
-  hedge cards);
+- <id>_LOD1 (bark: fewer limbs) + <id>_LOD1_LEAVES (fewer, bigger cards on the same leaf sheet and the same
+  foliage material as LOD0, on the same crown). Each LOD1 corner's colour, bent normal and sway weight are baked
+  from the LOD0 leaf corners around it, so LOD1 has LOD0's colour, value, light and wind: the swap reads as a
+  detail change, not another tree;
 - <id>_IMP: three crossed impostor quads (each double-faced; the game culls the back face) showing an unlit
-  orthographic capture of LOD0 (albedo x AO, every transparent pixel's colour filled; tree_impostors.png).
+  orthographic capture of LOD0: its albedo (texture x vertex colour, so the cards' own AO; every transparent
+  pixel's colour filled; tree_impostors.png) and its bent normals in the quad's tangent space
+  (tree_impostors_normal.png). The game draws them with the leaves' foliage material, so a far tree is lit as the
+  near one is, side by side.
 Writes game/assets/maps/extraction/trees/tree_kit.glb, trees/species.json (LOD distances, triangle counts, trunk
-and canopy collision sizes), textures/tree_impostors.png and renders/tree_kit_lineup.jpg.
+and canopy collision sizes), textures/tree_impostors.png, textures/tree_impostors_normal.png and
+renders/tree_kit_lineup.jpg, and prints how well LOD1 matches LOD0 (silhouette overlap, cover, mean colour).
 """
 import json
 import math
@@ -45,6 +51,9 @@ HEDGE_CARDS = os.path.join(ROOT, "game", "assets", "textures", "foliage", "hedge
 TREE_LEAVES = os.path.join(GAME, "textures", "tree_leaves.png")         # paint_leaves.py: per-species leaf cards
 HEDGE_TINT = (0.8, 0.74, 0.7)          # foliage.ron hedge.tint: the foliage material's base colour
 IMP_ATLAS = os.path.join(GAME, "textures", "tree_impostors.png")
+IMP_NORMALS = os.path.join(GAME, "textures", "tree_impostors_normal.png")
+LOD1_CARD_SCALE = 2.2                  # LOD1 cards are this much bigger than LOD0's, and 1 / scale^2 as many
+LOD1_SINK = 0.3                        # ...and sit this share of their extra half-size deeper, so the crown keeps its size
 HEDGE_CORE = os.path.join(ROOT, "game", "assets", "textures", "showhome", "hedge_leaves.png")
 MEADOW = os.path.join(GAME, "textures", "meadow.png")
 OUT_GLB = os.path.join(GAME, "trees", "tree_kit.glb")
@@ -741,7 +750,7 @@ class Tree:
         H = max(v["height"], 4.0)
         live = (0.95, 0.95, 0.95)
         dead = (0.72, 0.70, 0.68)
-        r_min = v.get("bark_min", [0.02, 0.08])[lod]
+        r_min = v.get("bark_min", [0.02, 0.05])[lod]
         for ch, radii in self.chains():
             cut = len(ch)
             while cut > 1 and radii[cut - 1] < r_min:
@@ -760,23 +769,22 @@ class Tree:
         for root in self.buttresses():
             pts, rr = root
             tube(mb, [Vector(q) for q in pts], rr, 8 if lod == 0 else 5, v["bark"], H, live)
-        if lod == 1:
-            # LOD1: a core per foliage mass, in the leaf colour (darkened), so the fewer, bigger cards read solid
-            core = mul(v["tint"], 0.6)
-            for c, rr in zip(self.puff_c[::4], self.puff_r[::4]):
-                ellipsoid(mb, Vector(c), Vector(rr * 0.6), 4, 3, core)
+        # (LOD1 once had dark leaf-coloured cores in the crown: they made it a darker, heavier tree than LOD0)
         return mb
 
     # -- leaves: the foliage system's hedge shell, grown on the union of the leaf puffs
-    def cards(self, lod):
+    def cards(self, lod, ref=None):
         """Leaf cards the way foliage.rs hedge_shell grows a hedge's shell, on the union of the leaf puffs instead
         of a box: cards spread evenly over each puff's surface (`density` per m2, jittered), the ones buried in a
         neighbouring puff dropped (so only the canopy's outer surface carries cards), each card framed up the
         surface with a random roll and tilt (a sixth tilted much more, so no flat plates line up edge-on), poked a
         little in or out; corner normals bent out of the mass (the crown's and the puff's), the card and a small
         sphere; AO a gradient by depth into the puff union and into the crown, darker undersides, value and hue
-        jitter; vertex alpha = sway. LOD0 UVs: the hedge-card sheet; LOD1: the tree atlas's copy, bigger and
-        fewer cards."""
+        jitter; vertex alpha = sway. UVs: the species' cells of the tree leaf sheet.
+
+        LOD1 (`ref` = the LOD0 cards): LOD1_CARD_SCALE times bigger cards, 1 / scale^2 as many (the same leaf
+        cover), sunk a little so the crown keeps its size; each corner takes the colour, bent normal and sway of
+        the LOD0 corners around it (`Bake`), times the card's own value and hue jitter."""
         v = self.v
         r = np.random.default_rng(v["seed"] * 31 + lod)
         mb = MB()
@@ -785,8 +793,10 @@ class Tree:
             return mb
         tint = v["tint"]
         cmin, cmax = v["card"]
-        scale = 1.0 if lod == 0 else 3.0
-        density = v["density"] / (scale * scale) * (1.0 if lod == 0 else 0.9)
+        scale = 1.0 if lod == 0 else LOD1_CARD_SCALE
+        density = v["density"] / (scale * scale)
+        sink = LOD1_SINK * (scale - 1.0) * 0.25 * (cmin + cmax)
+        bake = Bake(ref) if lod == 1 and ref is not None and ref.verts else None
         ec, er = self.crown()
         hw, top, low = self.bounds()
         tilt = math.radians(26.0 * 1.3)
@@ -823,17 +833,18 @@ class Tree:
             th = golden * k + r.random() * 6.28 + r.normal(0, 0.15, m)
             d = np.column_stack([np.cos(th) * rho, np.sin(th) * rho, zz])
             poke = r.uniform(-0.06, 0.06, m)
-            centres = c + d * rr + d * poke[:, None]
+            surface = c + d * rr + d * poke[:, None]
+            centres = surface - d * sink
             nb = near(i)
             others = nb[nb != i]
             if len(others):
-                buried = union_sdf(centres, others) < -0.08
+                buried = union_sdf(surface, others) < -0.08
             else:
                 buried = np.zeros(m, bool)
             # the underside of the crown is thinner, as a hedge's bottom is open; deep inside the crown (in its
             # shade) and on the sides of puffs that face the crown's middle, few leaves grow
             under = (d[:, 2] < -0.55) & (r.random(m) < 0.35)
-            q = (centres - ec) / er
+            q = (surface - ec) / er
             deep = (1.0 - np.linalg.norm(q, axis=1) > 0.5) & (r.random(m) < 0.85)
             inward = ((d * unit(q / er)).sum(1) < -0.25) & (r.random(m) < 0.5)
             if self.shrub:
@@ -861,8 +872,6 @@ class Tree:
                 hue = (rv[8] * 5.17 % 1.0 * 2 - 1) * 0.06
                 jit = np.array([tint[0] * (1 + hue), tint[1], tint[2] * (1 - hue)]) * value
                 u0, vb, du, dv = hedge_cell(cell_i)
-                if lod == 1:
-                    u0, vb, du, dv = u0 * 0.5, 0.5 + vb * 0.5, du * 0.5, dv * 0.5
                 ctr = centres[j]
                 clump = ctr - card_n * max(hw_, hh_)
                 corners = np.array([ctr + right * (sx * hw_) + up * (sy * hh_)
@@ -885,10 +894,63 @@ class Tree:
                                + 0.2 * (depth_l + 0.08) / 0.3, 0.0, 1.0)
                 uvs = [(u0 + du if (sx > 0) != flip else u0, vb + dv if sy > 0 else vb)
                        for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+                cols = jit[None] * ao[:, None]
+                if bake is not None:
+                    got = bake.at(corners, max(hw_, hh_))
+                    if got is not None:
+                        b_col, b_nrm, b_sway = got
+                        cols = b_col * (jit / np.asarray(tint, float))[None]
+                        bent = unit(b_nrm * 0.75 + bent * 0.25)
+                        sway = b_sway
                 mb.face([Vector(p) for p in corners], uvs,
-                        [rgba(tuple(jit * ao[k]), float(sway[k]) if lod == 0 else 1.0) for k in range(4)],
+                        [rgba(tuple(cols[k]), float(sway[k])) for k in range(4)],
                         [Vector(bn) for bn in bent])
         return mb
+
+
+class Bake:
+    """The LOD0 leaf cards' corners (position, colour, bent normal, sway weight), looked up by place: a LOD1 card
+    corner takes the Gaussian-weighted mean of the LOD0 corners within a card's half-size of it, so LOD1 carries
+    LOD0's colour, value (its AO by depth, darker undersides, the lighter crown top), light and wind."""
+
+    CELL = 0.5
+
+    def __init__(self, mb):
+        self.p = np.array([tuple(q) for q in mb.verts], float)
+        self.c = np.array(mb.col, float)
+        self.n = np.array([tuple(q) for q in mb.nrm], float)
+        keys = np.floor(self.p / self.CELL).astype(int)
+        order = np.lexsort(keys.T[::-1])
+        self.grid = {}
+        for i in order:
+            self.grid.setdefault(tuple(keys[i]), []).append(i)
+        self.grid = {k: np.array(v, int) for k, v in self.grid.items()}
+
+    def around(self, q, r):
+        lo = np.floor((q - r) / self.CELL).astype(int)
+        hi = np.floor((q + r) / self.CELL).astype(int)
+        idx = [self.grid[(x, y, z)] for x in range(lo[0], hi[0] + 1) for y in range(lo[1], hi[1] + 1)
+               for z in range(lo[2], hi[2] + 1) if (x, y, z) in self.grid]
+        return np.concatenate(idx) if idx else np.zeros(0, int)
+
+    def at(self, corners, half):
+        """(colour rgb, normal, sway) per corner, or None when a corner has no LOD0 corner near it."""
+        cols, nrms, sways = [], [], []
+        for q in corners:
+            for r in (half, half * 2.0):
+                idx = self.around(q, r)
+                if len(idx):
+                    d2 = ((self.p[idx] - q) ** 2).sum(1)
+                    w = np.exp(-d2 / (0.5 * r * r)) * (d2 < r * r)
+                    if w.sum() > 1e-4:
+                        break
+            else:
+                return None
+            w = w / w.sum()
+            cols.append((self.c[idx, :3] * w[:, None]).sum(0))
+            nrms.append((self.n[idx] * w[:, None]).sum(0))
+            sways.append(float((self.c[idx, 3] * w).sum()))
+        return np.array(cols), unit(np.array(nrms)), np.array(sways)
 
 
 def rotate(vec, axis, ang):
@@ -901,9 +963,10 @@ def rotate(vec, axis, ang):
 # ------------------------------------------------------------------ materials, impostors, export
 def textured_material(name, path, tint=(1.0, 1.0, 1.0), clip=True, cull_back=False, unlit=False):
     """Texture x vertex colour x tint, alpha as a mask at 0.5 (ROUND), like the game's Mask(0.5). `unlit`: the
-    impostor capture's version, which emits that albedo times a mild top-lit term and the crown's own occlusion
-    (Cycles AO over 1.6 m, half strength) instead of being lit, so the far trees carry the near trees' colour and
-    depth and the game lights them again."""
+    impostor capture's version, which emits exactly that albedo (the vertex colour carries the cards' AO) instead
+    of being lit: the game lights the impostor with the same material and the captured normals, so a far tree
+    gets the near tree's colour and value. (The first captures added a top-lit term and Cycles AO on top: the
+    impostors came out darker and flatter than LOD0, and the switch showed.)"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -944,34 +1007,9 @@ def textured_material(name, path, tint=(1.0, 1.0, 1.0), clip=True, cull_back=Fal
         nt.links.new(out, bsdf.inputs["Alpha"])
     bsdf.inputs["Roughness"].default_value = 0.85
     if unlit:
-        geo = nt.nodes.new("ShaderNodeNewGeometry")
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(geo.outputs["Normal"], sep.inputs[0])
-        lit = nt.nodes.new("ShaderNodeMath")
-        lit.operation = "MULTIPLY_ADD"
-        lit.inputs[1].default_value = 0.2
-        lit.inputs[2].default_value = 0.8
-        nt.links.new(sep.outputs["Z"], lit.inputs[0])
-        occl = nt.nodes.new("ShaderNodeAmbientOcclusion")
-        occl.inputs["Distance"].default_value = 1.6
-        occ = nt.nodes.new("ShaderNodeMath")
-        occ.operation = "MULTIPLY_ADD"
-        occ.inputs[1].default_value = 0.5
-        occ.inputs[2].default_value = 0.5
-        nt.links.new(occl.outputs["AO"], occ.inputs[0])
-        both = nt.nodes.new("ShaderNodeMath")
-        both.operation = "MULTIPLY"
-        nt.links.new(lit.outputs[0], both.inputs[0])
-        nt.links.new(occ.outputs[0], both.inputs[1])
-        shade = nt.nodes.new("ShaderNodeMix")
-        shade.data_type = "RGBA"
-        shade.blend_type = "MULTIPLY"
-        shade.inputs[0].default_value = 1.0
-        nt.links.new(tinted.outputs[2], shade.inputs[6])
-        nt.links.new(both.outputs[0], shade.inputs[7])
         emit = nt.nodes.new("ShaderNodeEmission")
         emit.inputs["Strength"].default_value = 1.0
-        nt.links.new(shade.outputs[2], emit.inputs["Color"])
+        nt.links.new(tinted.outputs[2], emit.inputs["Color"])
         hole = nt.nodes.new("ShaderNodeBsdfTransparent")
         surf = nt.nodes.new("ShaderNodeMixShader")
         if clip:
@@ -983,6 +1021,68 @@ def textured_material(name, path, tint=(1.0, 1.0, 1.0), clip=True, cull_back=Fal
         output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
         nt.links.new(surf.outputs[0], output.inputs["Surface"])
     m["phys"] = "foliage_thin"
+    return m
+
+
+def normal_capture_material(name, path):
+    """The impostor's normal capture: emits the surface's shading normal (the cards' bent normals, the bark's own)
+    in camera space, as a tangent-space normal map stores it (x right, y up, z toward the camera; 0.5 + 0.5 n),
+    cut by the texture's alpha like the albedo capture. A back face keeps its normal unflipped, as the game's
+    leaf material draws both faces of a card with one normal (Cycles turns it toward the ray)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    flip = nt.nodes.new("ShaderNodeMath")                    # 1 - 2 * backfacing
+    flip.operation = "MULTIPLY_ADD"
+    flip.inputs[1].default_value = -2.0
+    flip.inputs[2].default_value = 1.0
+    nt.links.new(geo.outputs["Backfacing"], flip.inputs[0])
+    unflipped = nt.nodes.new("ShaderNodeVectorMath")
+    unflipped.operation = "SCALE"
+    nt.links.new(geo.outputs["Normal"], unflipped.inputs[0])
+    nt.links.new(flip.outputs[0], unflipped.inputs["Scale"])
+    to_cam = nt.nodes.new("ShaderNodeVectorTransform")
+    to_cam.vector_type = "NORMAL"
+    to_cam.convert_from = "WORLD"
+    to_cam.convert_to = "CAMERA"
+    nt.links.new(unflipped.outputs[0], to_cam.inputs[0])
+    enc = nt.nodes.new("ShaderNodeVectorMath")
+    enc.operation = "MULTIPLY_ADD"
+    enc.inputs[1].default_value = (0.5, 0.5, -0.5)          # Cycles' camera space looks along +z: turn z round
+    enc.inputs[2].default_value = (0.5, 0.5, 0.5)
+    nt.links.new(to_cam.outputs[0], enc.inputs[0])
+    emit = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(enc.outputs[0], emit.inputs["Color"])
+    rnd = nt.nodes.new("ShaderNodeMath")
+    rnd.operation = "ROUND"
+    nt.links.new(tex.outputs["Alpha"], rnd.inputs[0])
+    hole = nt.nodes.new("ShaderNodeBsdfTransparent")
+    surf = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(rnd.outputs[0], surf.inputs[0])
+    nt.links.new(hole.outputs[0], surf.inputs[1])
+    nt.links.new(emit.outputs[0], surf.inputs[2])
+    output = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    nt.links.new(surf.outputs[0], output.inputs["Surface"])
+    return m
+
+
+def normal_mapped(m, path):
+    """Material `m` (a textured_material) with tangent-space normal map `path` on its BSDF, for the lineup."""
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.uv_map = "UVMap"
+    nt.links.new(tex.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     return m
 
 
@@ -1024,6 +1124,70 @@ def setup_render(res):
     return cam
 
 
+def imp_capture(cam, parts, mats, k, size, path, raw=False):
+    """Renders `parts` ((object, kind) pairs, None skipped) alone with the capture materials `mats` (by kind) from
+    impostor plane k's own view (from the side its front face faces, looking along +fn) to the PNG `path`. `raw`:
+    no view transform and 16 bits (the normal capture)."""
+    sc = bpy.context.scene
+    keep = [ob for ob, _ in parts if ob is not None]
+    for ob in sc.objects:
+        if ob.type == "MESH":
+            ob.hide_render = ob not in keep
+    was = {}
+    for ob, kind in parts:
+        if ob is not None:
+            was[ob] = ob.data.materials[0]
+            ob.data.materials[0] = mats[kind]
+    a = k * math.pi / IMP_PLANES
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = size
+    cam.location = (math.sin(a) * 60.0, -math.cos(a) * 60.0, size * 0.5)
+    cam.rotation_euler = (math.radians(90), 0, a)
+    cam.data.clip_end = 200
+    sc.view_settings.view_transform = "Raw" if raw else "Standard"
+    sc.render.image_settings.color_depth = "16" if raw else "8"
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    sc.view_settings.view_transform = "Standard"
+    sc.render.image_settings.color_depth = "8"
+    for ob, m in was.items():
+        ob.data.materials[0] = m
+
+
+def match_report(path0, path1):
+    """How alike two captures of a tree are (LOD0 and LOD1 from the same view, unlit albedo): the overlap of their
+    silhouettes (IoU of the alpha masks, sharp and at 1/8 size, as far away), their leaf cover, their extents, and
+    their mean colour and value (alpha-weighted, 8-bit sRGB)."""
+    px = []
+    for p in (path0, path1):
+        img = bpy.data.images.load(p)
+        w, h = img.size
+        px.append(np.asarray(img.pixels[:], np.float32).reshape(h, w, 4))
+        bpy.data.images.remove(img)
+
+    def iou(a, b):
+        return float((a & b).sum() / max((a | b).sum(), 1))
+
+    a0, a1 = px[0][..., 3], px[1][..., 3]
+    m0, m1 = a0 > 0.5, a1 > 0.5
+    f = 8
+    h8, w8 = a0.shape[0] // f, a0.shape[1] // f
+    c0 = a0[:h8 * f, :w8 * f].reshape(h8, f, w8, f).mean((1, 3)) > 0.5
+    c1 = a1[:h8 * f, :w8 * f].reshape(h8, f, w8, f).mean((1, 3)) > 0.5
+
+    def extent(m):
+        ys, xs = np.nonzero(m)
+        return (xs.max() - xs.min() + 1, ys.max() - ys.min() + 1) if len(xs) else (0, 0)
+
+    (w0, h0), (w1, h1) = extent(m0), extent(m1)
+    mean = [(p[..., :3] * p[..., 3:4]).sum((0, 1)) / max(p[..., 3].sum(), 1e-6) for p in px]
+    luma = [float(c @ np.array([0.2126, 0.7152, 0.0722])) for c in mean]
+    hexes = ["#" + "".join(f"{int(round(x * 255)):02x}" for x in c) for c in mean]
+    return (f"silhouette IoU {iou(m0, m1):.2f} (far {iou(c0, c1):.2f}), cover {a1.sum() / max(a0.sum(), 1e-6):.2f}, "
+            f"width {w1 / max(w0, 1):.2f} height {h1 / max(h0, 1):.2f}, colour {hexes[0]} -> {hexes[1]}, value "
+            f"{luma[1] / max(luma[0], 1e-6):.2f}")
+
+
 def imp_cell(i, k):
     """Atlas cell (column, row from the top) of variant i's impostor plane k."""
     idx = i * IMP_PLANES + k
@@ -1033,10 +1197,11 @@ def imp_cell(i, k):
 def plane_quads(i, size):
     """Variant i's impostor: IMP_PLANES vertical quads crossed about the trunk (plane k at k * 180 / IMP_PLANES
     degrees), each double-faced. The front face of plane k (the one whose winding faces -fn) shows plane k's own
-    capture, seen from -fn; the back face shows it mirrored. Each face's normal is mostly up and leans a little
-    out of the side it faces: the three planes light nearly alike (no bright seam where they cross) and the sunny
-    side is a touch brighter. (The first kit leaned the normals well out of the opposite side, so the game lit the
-    impostors from behind and mirrored the sky in them.)"""
+    capture, seen from -fn; the back face shows it mirrored. Each face's normal is the way it faces, so with its
+    tangent (u along the plane) it is the frame the captured normal map is in: the game lights every pixel with
+    LOD0's own bent normal, so the sunny side of the crown is bright and the far side dark on all three planes
+    alike (no seam where they cross). Vertex alpha 0: the leaf material's wind leaves the quads still. (The first
+    kits had mostly-up normals and no normal map: every far crown was lit flat, unlike its LOD0.)"""
     mb = MB()
     cell, inset = 1.0 / IMP_GRID, 0.001
     h = size * 0.5
@@ -1051,9 +1216,9 @@ def plane_quads(i, size):
         quad = [p0, p1, p1 + Vector((0, 0, size)), p0 + Vector((0, 0, size))]
         for side, pts, uvs in ((1, quad, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]),
                                (-1, [quad[1], quad[0], quad[3], quad[2]], [(u1, v0), (u0, v0), (u0, v1), (u1, v1)])):
-            # the face's winding faces -fn * side: lean the normal that way
-            n = (-fn * side * 0.12 + Vector((0, 0, 0.88))).normalized()
-            mb.face(pts, uvs, [(1.0, 1.0, 1.0, 1.0)] * 4, [n] * 4)
+            # the face's winding faces -fn * side
+            n = -fn * side
+            mb.face(pts, uvs, [(1.0, 1.0, 1.0, 0.0)] * 4, [n] * 4)
     return mb
 
 
@@ -1068,21 +1233,57 @@ def shrink(px, f):
     return np.concatenate([rgb, (a / (f * f))[..., None]], -1)
 
 
-def close_holes(px, r=1):
-    """Morphological closing of the alpha mask (dilate, then erode, by r pixels): pinholes in a far crown are
-    filled with the bled colour, so the sky never sparkles through it; the outline stays where it was."""
-    a = px[..., 3] > 0.5
+def union_cover(masks, view):
+    """The leaf cover of the impostor's planes (alpha masks, one per plane, as captured) seen together, front faces
+    only, orthographically from plane `view`'s own direction: plane j shows its mask squeezed across by
+    cos(angle between the planes) (mirrored past 90 degrees, as its other face shows it)."""
+    h, w = masks[0].shape
+    x = np.arange(w) - (w - 1) * 0.5
+    seen = np.zeros((h, w), bool)
+    for j, m in enumerate(masks):
+        c = math.cos((j - view) * math.pi / IMP_PLANES)
+        if abs(c) < 0.05:
+            continue
+        u = np.rint(x / c + (w - 1) * 0.5).astype(int)
+        ok = (u >= 0) & (u < w)
+        cols = np.zeros((h, w), bool)
+        cols[:, ok] = m[:, u[ok]]
+        seen |= cols
+    return float(seen.mean())
 
-    def grow(m, keep):
-        out = m.copy()
-        for dy in range(-r, r + 1):
-            for dx in range(-r, r + 1):
-                sh = np.roll(np.roll(m, dy, 0), dx, 1)
-                out = (out | sh) if keep else (out & sh)
-        return out
-    closed = grow(grow(a, True), False)
+
+def plane_thinning(planes, covers):
+    """The share of its view's leaf cover each impostor plane keeps, so that the three planes seen together cover
+    what LOD0 covers from the same view. Each plane alone has LOD0's cover, but the other two fill its gaps: the
+    impostors came out about 20 % denser than the tree (8 % for a pine). Found by bisection on the planes' own
+    masks, from their three capture directions."""
+    def excess(t):
+        masks = [keep_cover(p, c * t)[..., 3] > 0.5 for p, c in zip(planes, covers)]
+        return np.mean([union_cover(masks, k) / max(covers[k], 1e-6) for k in range(len(planes))]) - 1.0
+
+    lo, hi = 0.7, 1.0
+    if excess(hi) <= 0.0:
+        return 1.0
+    for _ in range(10):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if excess(mid) < 0.0 else (lo, mid)
+    return 0.5 * (lo + hi)
+
+
+def keep_cover(px, cover):
+    """The shrunk capture's alpha remapped so that the game's cut at 0.5 keeps exactly `cover` of the cell (the
+    full-size capture's leaf cover, LOD0's), then its single pinholes filled, so the sky never sparkles through a
+    far crown. (A plain 0.5 cut of the shrunk capture plus a morphological closing made the impostors 5-27 % denser
+    than LOD0, and a far crown filled in at the switch.) The game's mips keep the cover at the cut."""
     out = px.copy()
-    out[..., 3] = np.where(closed & ~a, 1.0, px[..., 3])
+    a = px[..., 3]
+    if cover <= 0.0:
+        return out
+    t = min(max(float(np.quantile(a, 1.0 - cover)), 0.05), 0.95)
+    a = np.where(a < t, 0.5 * a / t, 0.5 + 0.5 * (a - t) / (1.0 - t))
+    m = a > 0.5
+    pin = ~m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+    out[..., 3] = np.where(pin, 1.0, a)
     return out
 
 
@@ -1122,7 +1323,8 @@ def main():
             t = Tree(var)
             t1 = time.time()
             hw, top, low = t.bounds()
-            b0, b1, c0, c1 = t.bark(0).tris(), t.bark(1).tris(), t.cards(0).tris(), t.cards(1).tris()
+            leaves0 = t.cards(0)
+            b0, b1, c0, c1 = t.bark(0).tris(), t.bark(1).tris(), leaves0.tris(), t.cards(1, leaves0).tris()
             print(f"STATS {var['id']:9s} nodes {t.n:5d} puffs {len(t.puff_c):4d} trunk_r {t.rad[0]:.2f} "
                   f"crown {2 * hw:.1f} m wide, {top:.1f} tall, from {low:.1f}; LOD0 bark {b0} leaves {c0}; "
                   f"LOD1 bark {b1} cards {c1}; grow {t1 - t0:.1f} s, meshes {time.time() - t1:.1f} s", flush=True)
@@ -1130,9 +1332,11 @@ def main():
     for d in (os.path.dirname(OUT_GLB), WORK, RENDERS):
         os.makedirs(d, exist_ok=True)
     mats = materials()
-    # the impostor capture's unlit twins: albedo x AO, which the game lights again
+    # the impostor capture's unlit twins (albedo: texture x vertex colour) and the normal capture
     capture = dict(bark=textured_material("M_TREE_AtlasCapture", ATLAS, unlit=True),
                    leaves=textured_material("M_TREE_LeavesCapture", TREE_LEAVES, unlit=True))
+    capture_n = dict(bark=normal_capture_material("M_TREE_AtlasNormals", ATLAS),
+                     leaves=normal_capture_material("M_TREE_LeavesNormals", TREE_LEAVES))
     cam = setup_render((IMP_CELL, IMP_CELL))
     bpy.context.scene.cycles.use_denoising = False
     info = []
@@ -1141,65 +1345,69 @@ def main():
         half_w, top, crown_low = t.bounds()
         size = max(top, 2 * half_w) * 1.04
         bark0, leaves0 = t.bark(0), t.cards(0)
+        bark1, leaves1 = t.bark(1), t.cards(1, leaves0)
         ob_bark = bark0.to_object(var["id"] + "_LOD0", mats["bark"])
         ob_leaves = leaves0.to_object(var["id"] + "_LEAVES", mats["leaves"]) if leaves0.tris() else None
+        ob1 = bark1.to_object(var["id"] + "_LOD1", mats["bark"])
+        ob1_leaves = leaves1.to_object(var["id"] + "_LOD1_LEAVES", mats["leaves"]) if leaves1.tris() else None
+        lod0, lod1 = ((ob_bark, "bark"), (ob_leaves, "leaves")), ((ob1, "bark"), (ob1_leaves, "leaves"))
         for k in range(IMP_PLANES):
             path = os.path.join(WORK, f"{var['id']}_{k}.png")
             if "--no-render" in ARGS and os.path.exists(path):
                 continue
-            for ob in bpy.context.scene.objects:
-                if ob.type == "MESH":
-                    ob.hide_render = ob not in (ob_bark, ob_leaves)
-            for ob, kind in ((ob_bark, "bark"), (ob_leaves, "leaves")):
-                if ob is not None:
-                    ob.data.materials[0] = capture[kind]
-            # plane k's own view: from the side its front face (plane_quads) faces, looking along +fn
-            a = k * math.pi / IMP_PLANES
-            cam.data.type = "ORTHO"
-            cam.data.ortho_scale = size
-            cam.location = (math.sin(a) * 60.0, -math.cos(a) * 60.0, size * 0.5)
-            cam.rotation_euler = (math.radians(90), 0, a)
-            cam.data.clip_end = 200
-            bpy.context.scene.render.filepath = path
-            bpy.ops.render.render(write_still=True)
-            for ob, kind in ((ob_bark, "bark"), (ob_leaves, "leaves")):
-                if ob is not None:
-                    ob.data.materials[0] = mats[kind]
-        info.append((var, t, size, bark0.tris(), leaves0.tris()))
-        print(var["id"], "LOD0 bark", bark0.tris(), "leaves", leaves0.tris(), "puffs", len(t.puff_c), "nodes", t.n,
-              flush=True)
-    atlas = np.zeros((IMP_ATLAS_PX, IMP_ATLAS_PX, 4), np.float32)
-    cell = IMP_ATLAS_PX // IMP_GRID
-    for i, (var, *_rest) in enumerate(info):
-        for k in range(IMP_PLANES):
-            img = bpy.data.images.load(os.path.join(WORK, f"{var['id']}_{k}.png"))
-            px = np.asarray(img.pixels[:], np.float32).reshape(IMP_CELL, IMP_CELL, 4)
-            col, row = imp_cell(i, k)
-            y0 = IMP_ATLAS_PX - (row + 1) * cell
-            atlas[y0:y0 + cell, col * cell:(col + 1) * cell] = close_holes(bleed(shrink(px, IMP_CELL // cell)))
-            bpy.data.images.remove(img)
-    im = bpy.data.images.new("tree_impostors", IMP_ATLAS_PX, IMP_ATLAS_PX, alpha=True)
-    im.pixels.foreach_set(atlas.ravel())
-    im.filepath_raw = IMP_ATLAS
-    im.file_format = "PNG"
-    im.save()
-    imp_mat = textured_material("M_TREE_Impostor", IMP_ATLAS, cull_back=True)
+            imp_capture(cam, lod0, capture, k, size, path)
+            imp_capture(cam, lod0, capture_n, k, size, os.path.join(WORK, f"{var['id']}_{k}_n.png"), raw=True)
+        if ob_leaves is not None and "--no-render" not in ARGS:
+            # how close LOD1 comes to LOD0, seen as the impostor's first plane sees them
+            imp_capture(cam, lod1, capture, 0, size, os.path.join(WORK, f"{var['id']}_lod1.png"))
+            print("MATCH", var["id"], match_report(os.path.join(WORK, f"{var['id']}_0.png"),
+                                                   os.path.join(WORK, f"{var['id']}_lod1.png")), flush=True)
+        for ob in (ob1, ob1_leaves):
+            if ob is not None:
+                ob.hide_render = True
+        info.append((var, t, size, bark0.tris(), leaves0.tris(), bark1.tris() + leaves1.tris(), leaves1.tris()))
+        print(var["id"], "LOD0 bark", bark0.tris(), "leaves", leaves0.tris(), "LOD1 bark", bark1.tris(), "leaves",
+              leaves1.tris(), "puffs", len(t.puff_c), "nodes", t.n, flush=True)
+    for suffix, out_path in (("", IMP_ATLAS), ("_n", IMP_NORMALS)):
+        atlas = np.zeros((IMP_ATLAS_PX, IMP_ATLAS_PX, 4), np.float32)
+        cell = IMP_ATLAS_PX // IMP_GRID
+        for i, (var, _t, _size, _bark_tris, leaf_tris, *_rest) in enumerate(info):
+            planes, covers = [], []
+            for k in range(IMP_PLANES):
+                img = bpy.data.images.load(os.path.join(WORK, f"{var['id']}_{k}{suffix}.png"))
+                if suffix == "_n":
+                    img.colorspace_settings.name = "Non-Color"     # 16 bits load as float: never linearised
+                px = np.asarray(img.pixels[:], np.float32).reshape(IMP_CELL, IMP_CELL, 4)
+                bpy.data.images.remove(img)
+                covers.append(float(px[..., 3].mean()))
+                planes.append(shrink(px, IMP_CELL // cell))
+            # (a bare snag keeps its limbs whole)
+            thin = plane_thinning(planes, covers) if suffix == "" and leaf_tris else 1.0
+            if suffix == "":
+                print("IMPOSTOR", var["id"], f"each plane keeps {thin:.2f} of its view's leaf cover", flush=True)
+            for k, px in enumerate(planes):
+                col, row = imp_cell(i, k)
+                y0 = IMP_ATLAS_PX - (row + 1) * cell
+                px = bleed(keep_cover(px, covers[k] * thin) if suffix == "" else px)
+                if suffix == "_n":
+                    # unit normals again after the averaging, flat (facing out) where the crown never reached
+                    n = px[..., :3] * 2.0 - 1.0
+                    n = np.where((np.linalg.norm(n, axis=-1) > 1e-3)[..., None], n, [0.0, 0.0, 1.0])
+                    px[..., :3] = unit(n) * 0.5 + 0.5
+                    px[..., 3] = 1.0
+                atlas[y0:y0 + cell, col * cell:(col + 1) * cell] = px
+        im = bpy.data.images.new("tree_impostors" + suffix, IMP_ATLAS_PX, IMP_ATLAS_PX, alpha=True)
+        im.pixels.foreach_set(atlas.ravel())
+        im.filepath_raw = out_path
+        im.file_format = "PNG"
+        im.save()
+    imp_mat = normal_mapped(textured_material("M_TREE_Impostor", IMP_ATLAS, cull_back=True), IMP_NORMALS)
     out_info = dict(about="Generated by assets/maps/extraction/src/build_tree_kit.py from tree_species.json. Meshes: "
-                          "<id>_LOD0 (bark) + <id>_LEAVES (leaf cards in the foliage system's hedge-card "
-                          "sheet) near, <id>_LOD1 (tree atlas) further, <id>_IMP far.",
+                          "<id>_LOD0 (bark) + <id>_LEAVES (leaf cards on the tree leaf sheet) near, <id>_LOD1 "
+                          "(bark) + <id>_LOD1_LEAVES (bigger cards, LOD0's colours) further, <id>_IMP far "
+                          "(tree_impostors.png + tree_impostors_normal.png).",
                     lod=SPEC["lod"], variants=[])
-    for i, (var, t, size, bark_tris, leaf_tris) in enumerate(info):
-        lod1 = MB()
-        b1, c1 = t.bark(1), t.cards(1)
-        for src in (b1, c1):
-            base = len(lod1.verts)
-            lod1.verts += src.verts
-            lod1.faces += [[k + base for k in f] for f in src.faces]
-            lod1.uv += src.uv
-            lod1.col += src.col
-            lod1.nrm += src.nrm
-        ob1 = lod1.to_object(var["id"] + "_LOD1", mats["bark"])
-        ob1.hide_render = True
+    for i, (var, t, size, bark_tris, leaf_tris, lod1_tris, lod1_leaf_tris) in enumerate(info):
         imp = plane_quads(i, size).to_object(var["id"] + "_IMP", imp_mat)
         imp.hide_render = True
         half_w, top, crown_low = t.bounds()
@@ -1208,7 +1416,7 @@ def main():
             id=var["id"], species=var["species"], shrub=bool(t.shrub), cover=bool(var.get("cover", False)),
             height=round(top, 2),
             impostor_size=round(size, 3), lod0_tris=bark_tris + leaf_tris, leaves_tris=leaf_tris,
-            lod1_tris=lod1.tris(), imp_tris=12, puffs=len(t.puff_c), nodes=t.n,
+            lod1_tris=lod1_tris, lod1_leaves_tris=lod1_leaf_tris, imp_tris=12, puffs=len(t.puff_c), nodes=t.n,
             collision=dict(
                 trunk_r=round(0.0 if t.shrub else var["trunk_r"] * 1.1, 3),
                 trunk_h=round(min(clear + 1.0, top * 0.7), 2),
@@ -1261,7 +1469,7 @@ def lineup(info, cam):
     for ob in sc.objects:
         if ob.type == "MESH":
             ob.hide_render = True
-    rows = (("_LOD0", "_LEAVES"), ("_LOD1",), ("_IMP",), ("_IMP",))
+    rows = (("_LOD0", "_LEAVES"), ("_LOD1", "_LOD1_LEAVES"), ("_IMP",), ("_IMP",))
     yaws = (0.0, 0.0, 0.0, math.radians(35.0))
     x = 0.0
     for var, t, size, *_ in info:
