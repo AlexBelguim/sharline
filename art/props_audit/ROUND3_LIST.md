@@ -87,14 +87,14 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `fire_hydrant` | pillar fire hydrant, faded paint, a cap chain | Old Road, plant, storage, gas station | P1 | no | - |
-| `bollard_steel` | steel bollard, a reflective band | gas station, storage, container park | P1 | no | - |
-| `bollard_concrete` | round concrete bollard | Old Road, plant gate | P2 | no | - |
-| `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | - |
-| `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | - |
-| `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | - |
-| `wheelie_bin` | 240 L wheelie bin, lid ajar | houses, storage, gas station | P2 | yes (L1), lid | - |
-| `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | - |
+| `fire_hydrant` | pillar fire hydrant, faded paint, a cap chain | Old Road, plant, storage, gas station | P1 | no | done |
+| `bollard_steel` | steel bollard, a reflective band | gas station, storage, container park | P1 | no | done |
+| `bollard_concrete` | round concrete bollard | Old Road, plant gate | P2 | no | done |
+| `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | done |
+| `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | done |
+| `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | done |
+| `wheelie_bin` | 240 L wheelie bin, lid ajar (the brief's `barrel`) | houses, storage, gas station | P2 | yes (L1), lid | done |
+| `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | done |
 
 ## Batch 5: junk (`junk`)
 

@@ -264,6 +264,10 @@ The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LI
   a lootable `barrel` (`containers`): its lid is cracked on the back rim. Hay bales collide as `soil`, so they are
   solid field cover and add no foliage collision.
 
+- **Batch 4, street (8 props, `utilities` with the tag `street`):** fire_hydrant, bollard_steel, bollard_concrete,
+  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin (`barrel`, `containers`, lid
+  cracked on its back hinge).
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

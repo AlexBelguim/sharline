@@ -4810,6 +4810,215 @@
       "triangles": 364,
       "collision_volumes": 1,
       "loot_slots": []
+    },
+    {
+      "id": "fire_hydrant",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/fire_hydrant/fire_hydrant.glb",
+      "lod1": "props/utilities/fire_hydrant/fire_hydrant_lod1.glb",
+      "collision": "props/utilities/fire_hydrant/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pillar fire hydrant",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.8199999928474426
+      ],
+      "triangles": 932,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "bollard_steel",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/bollard_steel/bollard_steel.glb",
+      "lod1": "props/utilities/bollard_steel/bollard_steel_lod1.glb",
+      "collision": "props/utilities/bollard_steel/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): steel bollard",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3199999928474426,
+        0.3199999928474426,
+        1.0435951948165894
+      ],
+      "triangles": 420,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "bollard_concrete",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/bollard_concrete/bollard_concrete.glb",
+      "lod1": "props/utilities/bollard_concrete/bollard_concrete_lod1.glb",
+      "collision": "props/utilities/bollard_concrete/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): concrete bollard",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.40799999237060547,
+        0.40799999237060547,
+        0.6000000238418579
+      ],
+      "triangles": 360,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "street_lamp",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/street_lamp/street_lamp.glb",
+      "lod1": "props/utilities/street_lamp/street_lamp_lod1.glb",
+      "collision": "props/utilities/street_lamp/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): single-arm street lamp",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.010563373565674,
+        0.5069687366485596,
+        6.420000076293945
+      ],
+      "triangles": 512,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "street_lamp_double",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "highway",
+        "extraction"
+      ],
+      "glb": "props/utilities/street_lamp_double/street_lamp_double.glb",
+      "lod1": "props/utilities/street_lamp_double/street_lamp_double_lod1.glb",
+      "collision": "props/utilities/street_lamp_double/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): double-arm median lamp",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.221127033233643,
+        0.4000000059604645,
+        8.404212951660156
+      ],
+      "triangles": 612,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "litter_bin",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/litter_bin/litter_bin.glb",
+      "lod1": "props/utilities/litter_bin/litter_bin_lod1.glb",
+      "collision": "props/utilities/litter_bin/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): post-mounted litter bin",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.3840000033378601,
+        0.5419999957084656,
+        0.9750000238418579
+      ],
+      "triangles": 708,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "wheelie_bin",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "barrel",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/containers/wheelie_bin/wheelie_bin.glb",
+      "lod1": "props/containers/wheelie_bin/wheelie_bin_lod1.glb",
+      "collision": "props/containers/wheelie_bin/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 240 l wheelie bin, lid ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.6200000047683716,
+        0.8440791368484497,
+        1.1382825374603271
+      ],
+      "triangles": 836,
+      "collision_volumes": 6,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ]
+    },
+    {
+      "id": "bike_rack",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/bike_rack/bike_rack.glb",
+      "lod1": "props/utilities/bike_rack/bike_rack_lod1.glb",
+      "collision": "props/utilities/bike_rack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): five-stand bike rack",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.3399996757507324,
+        0.8399999737739563,
+        0.8799999952316284
+      ],
+      "triangles": 2028,
+      "collision_volumes": 15,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
