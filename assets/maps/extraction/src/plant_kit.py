@@ -62,10 +62,7 @@ def ground_decal(cell, c, z, w, length, yaw, mat="PDecal"):
          p + s * w / 2 + d * length / 2]
     rr, cc = DECALS[cell]
     uv = [cell_uv(rr, cc, 0, 0), cell_uv(rr, cc, 1, 0), cell_uv(rr, cc, 1, 1), cell_uv(rr, cc, 0, 1)]
-    # counter-clockwise from above: +s, -s, ... runs clockwise, so flip the order
-    P = [P[1], P[0], P[3], P[2]]
-    uv = [uv[1], uv[0], uv[3], uv[2]]
-    quad(mat, P, uv, UP)
+    quad(mat, P, uv, UP)                         # +s, -s, ... runs counter-clockwise seen from above
 
 
 def track_decal(cell, pts, w, z_of, lift=0.02):

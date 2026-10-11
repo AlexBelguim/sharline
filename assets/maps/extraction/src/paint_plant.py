@@ -152,8 +152,8 @@ def decal_cell(kind, n, seed):
         for _ in range(4):                                      # drips and smaller blots around it
             cx, cy, r = rng.uniform(0.2, 0.8), rng.uniform(0.2, 0.8), rng.uniform(0.04, 0.1)
             A = np.maximum(A, smooth(r, r * 0.4, np.hypot(xx - cx, yy - cy)) * 0.7)
-        rgba[..., :3] = np.array([0.05, 0.05, 0.05])
-        rgba[..., 3] = np.clip(A, 0, 0.85)
+        rgba[..., :3] = np.array([0.09, 0.085, 0.08])
+        rgba[..., 3] = np.clip(A * 0.7, 0, 0.6)
     elif kind == "crack":
         im = Image.new("L", (n, n), 0)
         d = ImageDraw.Draw(im)

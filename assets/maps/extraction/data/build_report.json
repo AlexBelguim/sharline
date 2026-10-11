@@ -34,16 +34,16 @@
  "plant_loot": {
   "spots": 22,
   "containers": 22,
-  "dressing": 141
+  "dressing": 143
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 3673,
+ "collision_volumes": 3667,
  "by_kind": {
-  "solid": 2485,
+  "solid": 2479,
   "player_clip": 1187,
   "bullet_only": 1
  },
- "static_meshes": 479,
- "static_triangles": 206276
+ "static_meshes": 487,
+ "static_triangles": 210568
 }

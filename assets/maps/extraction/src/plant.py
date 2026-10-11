@@ -1478,6 +1478,187 @@ def fence():
             box("PFence", c[0] + 0.4, c[1] + 3.0, z, c[0] + 0.52, c[1] + 4.6, z + 2.0, collide=False)
 
 
+# ------------------------------------------------------------------ the weir crossing's cover pieces
+class Frame:
+    """A piece's local frame on the deck: x along the span (d), y across toward the piece's railing (out), z up
+    from the deck top."""
+
+    def __init__(self, p, d, out, z):
+        self.p, self.d, self.o, self.z = np.asarray(p, float), K.unit(d), K.unit(out), z
+        self.yaw = math.atan2(self.d[1], self.d[0])
+
+    def __call__(self, x, y, z=0.0):
+        q = self.p + self.d * x + self.o * y
+        return (float(q[0]), float(q[1]), self.z + z)
+
+    def xy(self, x, y):
+        q = self.p + self.d * x + self.o * y
+        return (float(q[0]), float(q[1]))
+
+
+def handwheel(Fr, x, y, z, r, axis="y", mat="PYellow"):
+    """A handwheel in the local frame: rim, four spokes and a hub, its axle along the local axis."""
+    pts = []
+    for k in range(17):
+        a = 2 * math.pi * k / 16
+        if axis == "y":
+            pts.append(Fr(x + r * math.cos(a), y, z + r * math.sin(a)))
+        else:
+            pts.append(Fr(x + r * math.cos(a), y + r * math.sin(a), z))
+    K.tube(mat, pts, 0.025, 6)
+    for k in range(4):
+        a = math.pi / 4 + math.pi / 2 * k
+        q = (x + r * math.cos(a), y, z + r * math.sin(a)) if axis == "y" else (x + r * math.cos(a), y + r * math.sin(a), z)
+        K.tube(mat, [Fr(x, y, z), Fr(*q)], 0.015, 5)
+    K.palette_tube("black", [Fr(x, y - 0.06, z), Fr(x, y + 0.06, z)] if axis == "y" else
+                   [Fr(x, y, z - 0.06), Fr(x, y, z + 0.06)], 0.05, 8)
+
+
+def gearbox_housing(Fr, lx, ly, h, nm, rng):
+    """A sluice-gate gearbox on its plinth: the painted cast housing with a bolted lid, a geared motor, the
+    handwheel toward the walkway, the gate stem rising out of the top in its threaded cover tube."""
+    K.chamfer_box("PConcrete", Fr(0, 0), (lx, ly, 0.3), Fr.yaw, 0.03, collide=False)
+    K.chamfer_box("PPanelBlue", Fr(0, 0.05, 0.3), (lx - 0.2, ly - 0.25, 0.85), Fr.yaw, 0.06, collide=False)
+    K.chamfer_box("PPanelBlue", Fr(0, 0.05, 1.15), (lx - 0.35, ly - 0.4, 0.12), Fr.yaw, 0.03, collide=False)
+    for k in range(6):                                       # the lid's bolts
+        K.palette_box("chrome", Fr(-0.5 + 0.2 * k, -ly / 2 + 0.28, 1.27), (0.04, 0.04, 0.03), Fr.yaw)
+    K.tube("PYellow", [Fr(0.1, 0.1, 1.27), Fr(0.1, 0.1, 1.5)], 0.26, 14, cap=True)
+    K.tube("PGalv", [Fr(0.1, 0.1, 1.5), Fr(0.1, 0.1, h + 0.25)], 0.075, 10, cap=True)
+    K.tube("PGalv", [Fr(0.1, 0.1, h + 0.25), Fr(0.1, 0.1, h + 0.45)], 0.04, 6)
+    K.tube("PPanelBlue", [Fr(-lx / 2 + 0.15, 0.15, 0.75), Fr(-lx / 2 - 0.25, 0.15, 0.75)], 0.2, 12, cap=True)
+    handwheel(Fr, 0.1, -ly / 2 + 0.05, 0.85, 0.32, axis="y")
+    K.palette_box("hazard", Fr(0.35, -ly / 2 + 0.12, 0.95), (0.25, 0.01, 0.18), Fr.yaw)
+    K.wall_decal("rust1", Fr(-0.3, -ly / 2 + 0.115, 1.12), -Fr.o, 0.5, 0.7)
+    g.emit_hull("PPanelBlue", [Fr(sx * lx / 2, sy * ly / 2, z) for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, h)],
+                name=nm, visual=False)
+
+
+def sandbags(Fr, lx, ly, h, nm, rng):
+    """A sandbag wall: courses of filled bags in bond, two deep, stepping in toward the top."""
+    bag_l, bag_w, bag_h = 0.58, 0.36, 0.17
+    courses = int(round(h / bag_h))
+    for c in range(courses):
+        n = 3 if c < courses - 2 else 2
+        x0 = -n * bag_l / 2 + (0.12 if c % 2 else -0.06)                 # each course in bond on the last
+        for k in range(n):
+            for row in ((-0.2, 0.2) if c < courses - 1 else (0.0,)):
+                cx = x0 + bag_l * (k + 0.5) + rng.normal(0, 0.02)
+                cy = row + rng.normal(0, 0.015)
+                z0 = c * bag_h
+                yaw = rng.normal(0, 0.06)
+                pts = []
+                for i in range(10):
+                    a = 2 * math.pi * i / 10
+                    ex, ey = math.cos(a) * bag_l / 2, math.sin(a) * bag_w / 2
+                    ex *= 1.0 if abs(math.cos(a)) < 0.9 else 0.92
+                    rx = ex * math.cos(yaw) - ey * math.sin(yaw)
+                    ry = ex * math.sin(yaw) + ey * math.cos(yaw)
+                    pts.append(Fr(cx + rx, cy + ry, z0 + 0.01))
+                    pts.append(Fr(cx + rx * 0.85, cy + ry * 0.8, z0 + bag_h))
+                pts.append(Fr(cx, cy, z0 + bag_h + 0.035))
+                g.emit_hull("PSandbag", pts, collide=False)
+    g.emit_hull("PSandbag", [Fr(sx * lx / 2 * (1.0 if z == 0 else 0.7), sy * ly / 2, z) for sx in (-1, 1)
+                             for sy in (-1, 1) for z in (0.0, h)], name=nm, visual=False)
+
+
+def booth(Fr, lx, ly, h, nm, rng):
+    """The weir's control booth: steel lower panels, windows all round (one smashed) in dark frames, a door to
+    the walkway, the roof with an overhang, a small AC unit, a sign blank; a control panel and a stool inside."""
+    K.chamfer_box("PConcrete", Fr(0, 0), (lx + 0.1, ly + 0.1, 0.12), Fr.yaw, 0.02, collide=False)
+    t = 0.05
+    for (ax, ay, bx, by, inward) in ((-lx / 2, -ly / 2, lx / 2, -ly / 2, 1), (lx / 2, -ly / 2, lx / 2, ly / 2, 1),
+                                     (lx / 2, ly / 2, -lx / 2, ly / 2, 1), (-lx / 2, ly / 2, -lx / 2, -ly / 2, 1)):
+        a2, b2 = Fr.xy(ax, ay), Fr.xy(bx, by)
+        seg_box("PPanelBlue", a2, b2, Fr.z + 0.12, Fr.z + 1.0, t, collide=False)
+        seg_box("PPanelBlue", a2, b2, Fr.z + 2.0, Fr.z + h - 0.15, t, collide=False)
+        seg_box("Glass", a2, b2, Fr.z + 1.0, Fr.z + 2.0, 0.01, collide=False)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            g.emit_box("PWinFrame", Fr(sx * (lx / 2 - 0.03), sy * (ly / 2 - 0.03)), (0.08, 0.08, h - 0.15), Fr.yaw,
+                       collide=False)
+    for z in (1.0, 2.0):
+        for a2, b2 in ((Fr.xy(-lx / 2, -ly / 2 - 0.03), Fr.xy(lx / 2, -ly / 2 - 0.03)),
+                       (Fr.xy(-lx / 2, ly / 2 + 0.03), Fr.xy(lx / 2, ly / 2 + 0.03))):
+            seg_box("PWinFrame", a2, b2, Fr.z + z - 0.03, Fr.z + z + 0.03, 0.04, collide=False)
+    # the door on the walkway side (inner, -y), ajar
+    hinge = Fr.xy(-0.3, -ly / 2 - 0.03)
+    dv = np.array(Fr.xy(0.25, -ly / 2 - 0.5)) - np.array(hinge)
+    c = np.array(hinge) + dv / 2
+    g.emit_box("PPanelBlue", (c[0], c[1], Fr.z + 0.13), (float(np.linalg.norm(dv)), 0.04, 1.95),
+               math.atan2(dv[1], dv[0]), collide=False)
+    K.chamfer_box("PRoof", Fr(0, 0, h - 0.15), (lx + 0.35, ly + 0.35, 0.15), Fr.yaw, 0.02, collide=False)
+    K.palette_box("grey", Fr(lx / 2 + 0.12, 0.2, 1.5), (0.22, 0.55, 0.4), Fr.yaw)
+    sgn = Fr(0, -ly / 2 - 0.2, h - 0.15)
+    K.sign(sgn[:2], -Fr.o, 1.0, 0.3, Fr.z + h - 0.48, 0)
+    K.chamfer_box("PConsole", Fr(0.1, ly / 2 - 0.3, 0.12), (lx - 0.4, 0.45, 0.9), Fr.yaw, 0.02, collide=False)
+    K.palette_box("black", Fr(-0.4, -0.1, 0.12), (0.3, 0.3, 0.5), Fr.yaw)
+    g.emit_hull("PPanelBlue", [Fr(sx * lx / 2, sy * ly / 2, z) for sx in (-1, 1) for sy in (-1, 1) for z in (0.0, h)],
+                name=nm, visual=False)
+
+
+def cart(Fr, lx, ly, h, nm, rng):
+    """A stalled maintenance cart: a yellow chassis on four wheels, a bench seat, the steering column, a canopy
+    on posts, a cargo bed with a toolbox and a coil of hose, lamps."""
+    wz, wr = 0.27, 0.27
+    for sx in (-0.72, 0.72):
+        for sy in (-0.48, 0.48):
+            K.palette_tube("rubber", [Fr(sx, sy - 0.11, wz), Fr(sx, sy + 0.11, wz)], wr, 14)
+            sg = 1.0 if sy > 0 else -1.0
+            K.palette_tube("chrome", [Fr(sx, sy + 0.1 * sg, wz), Fr(sx, sy + 0.125 * sg, wz)], 0.12, 10)
+    K.chamfer_box("PYellow", Fr(0, 0, 0.32), (lx, ly - 0.15, 0.36), Fr.yaw, 0.05, collide=False)
+    K.chamfer_box("PYellow", Fr(lx / 2 - 0.3, 0, 0.68), (0.55, ly - 0.2, 0.3), Fr.yaw, 0.08, collide=False)  # bonnet
+    K.palette_box("white", Fr(lx / 2 + 0.005, -0.38, 0.78), (0.03, 0.14, 0.1), Fr.yaw)
+    K.palette_box("white", Fr(lx / 2 + 0.005, 0.38, 0.78), (0.03, 0.14, 0.1), Fr.yaw)
+    K.chamfer_box("PWinFrame", Fr(0.05, 0, 0.68), (0.5, ly - 0.25, 0.22), Fr.yaw, 0.04, collide=False)       # seat
+    K.chamfer_box("PWinFrame", Fr(-0.16, 0, 0.9), (0.1, ly - 0.25, 0.42), Fr.yaw, 0.03, collide=False)
+    K.palette_tube("black", [Fr(0.62, 0.2, 0.9), Fr(0.48, 0.2, 1.22)], 0.025, 6)
+    K.palette_tube("black", [Fr(0.48 + 0.15 * math.cos(a), 0.2 + 0.15 * math.sin(a), 1.22) for a in
+                             np.linspace(0, 2 * math.pi, 13)], 0.015, 5)
+    for sx in (-0.28, 0.82):
+        for sy in (-0.52, 0.52):
+            K.tube("PGalv", [Fr(sx, sy, 0.68), Fr(sx, sy, h - 0.06)], 0.025, 6)
+    K.chamfer_box("PYellow", Fr(0.27, 0, h - 0.07), (1.3, ly - 0.1, 0.07), Fr.yaw, 0.02, collide=False)
+    # the cargo bed: floor, low sides, a toolbox, a coiled hose
+    g.emit_box("PSteel", Fr(-0.75, 0, 0.68), (0.85, ly - 0.2, 0.05), Fr.yaw, collide=False)
+    for sy in (-1, 1):
+        g.emit_box("PSteel", Fr(-0.75, sy * (ly / 2 - 0.12), 0.73), (0.85, 0.04, 0.22), Fr.yaw, collide=False)
+    g.emit_box("PSteel", Fr(-1.16, 0, 0.73), (0.04, ly - 0.2, 0.22), Fr.yaw, collide=False)
+    K.palette_box("red", Fr(-0.85, -0.15, 0.73), (0.5, 0.26, 0.24), Fr.yaw)
+    hose = [Fr(-0.55 + 0.18 * math.cos(a), 0.22 + 0.18 * math.sin(a), 0.76 + 0.012 * a) for a in np.linspace(0, 6 * math.pi, 40)]
+    K.palette_tube("green", hose, 0.022, 5)
+    K.wall_decal("rust1", Fr(-lx / 2 + 0.1, -ly / 2 + 0.07, 0.66), -Fr.o, 0.6, 0.3)
+    g.emit_hull("PYellow", [Fr(sx * lx / 2, sy * (ly / 2 - 0.05), z) for sx in (-1, 1) for sy in (-1, 1)
+                            for z in (0.0, h)], name=nm, visual=False, phys="sheet_metal")
+
+
+def debris(Fr, lx, ly, h, nm, rng):
+    """A debris pile: broken concrete, two slabs of buckled grating, an I-beam propped across them, rebar."""
+    for k in range(7):
+        cx, cy = rng.uniform(-lx / 2 + 0.25, lx / 2 - 0.25), rng.uniform(-ly / 2 + 0.25, ly / 2 - 0.25)
+        r = rng.uniform(0.18, 0.35)
+        pts = [Fr(cx + r * rng.uniform(0.6, 1.0) * math.cos(a), cy + r * rng.uniform(0.6, 1.0) * math.sin(a),
+                  rng.uniform(0.0, 0.05) if i % 2 == 0 else rng.uniform(0.15, 0.45))
+               for i, a in enumerate(np.linspace(0, 2 * math.pi, 9, endpoint=False))]
+        g.emit_hull("PConcreteStain", pts, collide=False)
+    for (x0, x1, z0, z1, yy) in ((-0.75, 0.35, 0.05, 0.62, 0.1), (-0.1, 0.8, 0.5, 0.08, -0.15)):
+        pts = []
+        for x, z in ((x0, z0), (x1, z1)):
+            for y in (yy - 0.45, yy + 0.45):
+                pts += [Fr(x, y, z), Fr(x, y, z + 0.04)]
+        g.emit_hull("PGrating", pts, collide=False)
+    # the I-beam: web and two flanges, propped from the deck up onto the pile
+    a3, b3 = (-0.8, -0.3, 0.06), (0.75, 0.35, 0.78)
+    for dz, w, hh in ((0.0, 0.18, 0.025), (0.1, 0.02, 0.18), (0.255, 0.18, 0.025)):
+        g.beam("PSteel", Fr(a3[0], a3[1], a3[2] + dz), Fr(b3[0], b3[1], b3[2] + dz), w, hh, collide=False)
+    for k in range(5):
+        x, y = rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4)
+        K.tube("PSteel", [Fr(x, y, 0.2), Fr(x + rng.normal(0, 0.3), y + rng.normal(0, 0.2), 0.55 + rng.uniform(0, 0.4))],
+               0.012, 5)
+    K.ground_decal("crack", Fr.xy(0.0, 0.0), Fr.z + 0.006, 2.4, 2.4, Fr.yaw)
+    g.emit_hull("PConcreteDark", [Fr(sx * lx / 2, sy * ly / 2, 0.0) for sx in (-1, 1) for sy in (-1, 1)] +
+                [Fr(sx * lx / 4, sy * ly / 4, h) for sx in (-1, 1) for sy in (-1, 1)], name=nm, visual=False)
+
+
 # ------------------------------------------------------------------ the weir crossing
 def weir_deck(module, top):
     """The 3.2 m service deck over the weir (replacing the 1.4 m catwalk) with its seven cover pieces, alternating
@@ -1505,38 +1686,34 @@ def weir_deck(module, top):
         p = a + d * c["s"] + up * off + side * (W / 2 - ly / 2 - 0.12)
         what = c["what"]
         nm = f"c3_cover{k + 1}"
+        Fr = Frame(p, d, side, top)
         if "gearbox" in what:
-            obox("PPanelBlue", p, lx, ly, top, h - 0.4, yaw, name=nm)
-            obox("PYellow", p, lx * 0.6, ly * 0.8, top + h - 0.4, 0.4, yaw, name=nm + "_top")
+            gearbox_housing(Fr, lx, ly, h, nm, rng)
         elif "sandbag" in what:
-            for row in range(3):
-                obox("PSandbag", p, lx - row * 0.2, ly, top + row * 0.33, 0.33, yaw, name=nm)
+            sandbags(Fr, lx, ly, h, nm, rng)
         elif "cable drum" in what:
-            pts = []
-            for a2 in np.linspace(0, 2 * math.pi, 14, endpoint=False):
-                for s2 in (-0.55, 0.55):
-                    q = p + side / np.linalg.norm(side) * s2
-                    pts.append((q[0] + d[0] * 0.65 * math.cos(a2), q[1] + d[1] * 0.65 * math.cos(a2),
-                                top + 0.65 + 0.65 * math.sin(a2)))
-            g.emit_hull("PWoodDesk", pts, name=nm)
-            q = p - d * 1.3
-            obox("PSteel", q, 1.6, 0.05, top, 1.1, yaw + 0.25, name=nm + "_panel", collide=False)
+            # the catalog's cable drum (its own collision) with a railing panel toppled flat beside it
+            q = Fr(0.0, 0.08)
+            prop("cable_drum", q[0], q[1], top, yaw=math.degrees(Fr.yaw))
+            q = Fr(1.75, -0.3)
+            prop("railing_2m", q[0], q[1], top + 0.02, yaw=math.degrees(Fr.yaw),
+                 tilt=(-80.0 if np.cross(np.append(d, 0), np.append(side, 0))[2] > 0 else 80.0, 0.0))
+            K.ground_decal("oil", Fr.xy(-0.4, 0.3), top + 0.004, 1.2, 1.0, Fr.yaw)
         elif "kiosk" in what:
-            obox("PPanelBlue", p, lx, ly, top, h, yaw, name=nm)
-            obox("PRoof", p, lx + 0.2, ly + 0.2, top + h, 0.12, yaw, collide=False)
+            booth(Fr, lx, ly, h, nm, rng)
         elif "cart" in what:
-            obox("PYellow", p, lx, ly, top + 0.3, 0.8, yaw, name=nm)
-            obox("PSteel", p - d * 0.5, 0.9, ly * 0.9, top + 1.1, 0.5, yaw, name=nm + "_cab")
-            for wx in (-0.75, 0.75):
-                for wy in (-0.5, 0.5):
-                    q = p + d * wx + up * wy * c["side"]
-                    obox("MetalDark", q, 0.45, 0.2, top, 0.45, yaw, collide=False)
-        else:   # debris pile
-            pts = [(p[0] + rng.uniform(-lx / 2, lx / 2) * d[0] + rng.uniform(-ly / 2, ly / 2) * up[0],
-                    p[1] + rng.uniform(-lx / 2, lx / 2) * d[1] + rng.uniform(-ly / 2, ly / 2) * up[1],
-                    top + rng.uniform(0.0, h) * (1.0 if i > 5 else 0.0)) for i in range(16)]
-            pts += [(p[0], p[1], top + h)]
-            g.emit_hull("PConcreteDark", pts, name=nm)
+            cart(Fr, lx, ly, h, nm, rng)
+        else:
+            debris(Fr, lx, ly, h, nm, rng)
+    # the deck's weathering: puddles in the low spots, grime along the kerbs, oil, weeds in the joints
+    for s_ in (8.5, 22.0, 37.5, 45.0):
+        q = a + d * s_ + up * off + up * rng.uniform(-0.5, 0.5)
+        K.ground_decal("puddle", q, top + 0.006, 1.4, 2.2, yaw + rng.uniform(-0.3, 0.3), mat="PPuddle")
+    for s_ in np.arange(3.0, L_ - 2.0, 7.3):
+        for sd in (-1, 1):
+            q = a + d * s_ + up * off + up * sd * (W / 2 - 0.25)
+            K.tuft(q[0], q[1], top, rng.uniform(0.2, 0.4), ["grass", "grass3", "dry", "clover"][rng.integers(0, 4)],
+                   rng.uniform(0, 3.0))
     # the gate hoist frames over the gates, upstream: open steel frames (posts solid, bullets pass the opening)
     for k in range(7):
         gp = a + d * (5.0 + k * 6.6) + up * 1.2
@@ -1545,6 +1722,10 @@ def weir_deck(module, top):
             obox("PSteel", q, 0.3, 0.3, top - 0.4, 3.4, yaw, name=f"c3_hoist{k}", walkable=False)
         obox("PSteel", gp, 4.3, 0.3, top + 3.0, 0.35, yaw, collide=False)
         obox("PPanelBlue", gp + d * 1.2, 0.9, 0.6, top + 3.35, 0.6, yaw, collide=False)
+        K.tube("PPanelBlue", [(*(gp + d * 0.75 + up * 0.0), top + 3.65), (*(gp + d * 0.35), top + 3.65)], 0.18, 10,
+               cap=True)
+        K.tube("PGalv", [(*(gp - d * 0.6), top + 2.0), (*(gp - d * 0.6), top + 3.35)], 0.05, 8)
+        K.wall_decal("rust2", (*(gp + up * 0.16), top + 3.0), up, 3.0, 1.6)
     return cw, W / 2
 
 
@@ -1613,7 +1794,6 @@ def build(module):
     global g, Y
     g = module
     K.g = module
-    PROPS.clear()
     poly = np.asarray(next(p for p in g.L["pois"] if p["id"] == "PLANT")["poly"], float)
     Y = float(g.T.z(780.0, 300.0))
     rng = np.random.default_rng(7)
