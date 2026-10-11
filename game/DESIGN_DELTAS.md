@@ -1958,7 +1958,8 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
   `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
   staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
-- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`. Placements files
+  ending in `.json` load as JSON (`Placements::load`), so `build_mode_check wervik` reports the map valid.
 - Pinned by:
   - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
     bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and
@@ -1971,7 +1972,7 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
     HOST GAME offers it, and every name of it loads WERVIK (TEST);
   - `render/interior.rs`: the shops are interiors.
 
-## 72. The ship hub: the menu is Rain's ship, one console UI, PLAY rebuilt on a map registry, the drop-pod launch (2026-10-11)
+## 73. The ship hub: the menu is Rain's ship, one console UI, PLAY rebuilt on a map registry, the drop-pod launch (2026-10-11)
 DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3. Code: `src/hub/` (the ship) and `src/menu/` (the
 console). Numbers: `data/hub.ron`; places: `data/maps.ron` (+ `maps_*.ron`).
 - **The ship is the menu state.** Entering `AppState::MainMenu` spawns the art's `maps/ship/ship_interior.glb` with

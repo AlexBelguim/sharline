@@ -49,6 +49,8 @@ pub enum Section {
     Ammo,
     /// The deathmatch layout: weight class, figures and the points used against the total.
     Result,
+    /// The FRAME row (frames: the body, its passive and ultimate; `frames::picker`).
+    Frame,
 }
 
 /// Left edge of the weapon column: next to the agents (gun range) or at the page's margin (deathmatch).
@@ -143,6 +145,7 @@ impl View<'_> {
             Section::Armor => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
             Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0)),
             Section::Result => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
+            Section::Frame => hash_of(&d.frame),
         }
     }
 
@@ -161,7 +164,15 @@ impl View<'_> {
             Section::Armor => self.armor(p),
             Section::Ammo => self.ammo(p),
             Section::Result => self.kit_result(p),
+            Section::Frame => self.frame_row(p),
         }
+    }
+
+    /// FRAME: the reusable row (`frames::picker`), its cards clicking `Act::Frame`.
+    fn frame_row(&self, p: &mut ChildSpawnerCommands) {
+        crate::frames::picker::frame_row(p, self.fonts, self.data, &self.edit.draft.frame, |i, _| {
+            (Act::Frame(i), Focusable)
+        });
     }
 }
 
@@ -274,6 +285,18 @@ pub fn spawn_root(commands: &mut Commands, z: i32, simple: bool) {
             if simple {
                 super::kit_view::spawn_column(root, weapon_left(true) + 872.0 + 48.0);
             } else {
+                // The FRAME row under the agents.
+                root.spawn((
+                    section(Section::Frame),
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(48),
+                        bottom: px(64),
+                        width: px(360),
+                        flex_direction: FlexDirection::Column,
+                        ..default()
+                    },
+                ));
                 root.spawn((
                     section(Section::Halo),
                     Node {

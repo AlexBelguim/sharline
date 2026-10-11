@@ -79,14 +79,7 @@ fn read_placements(folder: &Path, manifest: &Manifest) -> Result<(Placements, Pa
         return Ok((Placements::load(&editor)?, editor));
     }
     let path = folder.join(&manifest.placements);
-    let p = if path.extension().is_some_and(|e| e == "json") {
-        let p: Placements = serde_json::from_slice(&fs::read(&path)?)?;
-        p.validate()?;
-        p
-    } else {
-        Placements::load(&path)?
-    };
-    Ok((p, path))
+    Ok((Placements::load(&path)?, path))
 }
 
 /// Loads the map: the level (collision, spawns) and the snapshot the game draws it from.

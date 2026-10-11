@@ -242,3 +242,49 @@ fn a_frames_move_speed_scales_the_movement_modifiers() {
     assert!((slow - base * 0.9).abs() < 1e-6, "{slow} vs {base}");
     assert_eq!(l.clone().with_frame("hover").body(&d), 1, "and the loadout carries the frame's hitbox profile");
 }
+
+/// The host's tracker charges by what changed in the life's totals each tick (damage and kills once each), starts each
+/// life's totals over, handles the death edge, starts a new frame empty, fires only when full, and publishes a coarse
+/// copy (whole points; exactly full when ready).
+#[test]
+fn the_host_tracker_charges_from_the_lifes_totals() {
+    let d = data();
+    let rear = d.frame("rearview");
+    let c = rear.ultimate.unwrap().charge;
+    let mut t = UltimateTracker::default();
+    let alive = |life, dealt, kills| LifeTotals { life, dealt, kills, alive: true };
+    t.step(rear, alive(0, 0.0, 0), true, 0.0);
+    t.step(rear, alive(0, 50.0, 0), true, 0.0);
+    t.step(rear, alive(0, 50.0, 0), true, 0.0);
+    assert!((t.state.charge - 50.0 * c.per_damage).abs() < 1e-4, "50 damage counted once: {}", t.state.charge);
+    t.step(rear, alive(0, 50.0, 1), true, 0.0);
+    t.step(rear, alive(0, 50.0, 1), true, 0.0);
+    let after_kill = 50.0 * c.per_damage + c.per_kill;
+    assert!((t.state.charge - after_kill).abs() < 1e-4, "one kill counted once");
+    t.step(rear, alive(0, 80.0, 1), false, 0.0);
+    assert!((t.state.charge - after_kill).abs() < 1e-4, "nothing outside a live match");
+    // Death (keep_on_death: true) and a new life whose totals start over: its first 10 damage counts.
+    t.step(rear, LifeTotals { alive: false, ..alive(0, 80.0, 1) }, true, 0.0);
+    assert!((t.state.charge - after_kill).abs() < 1e-4, "REARVIEW keeps its charge through a death");
+    t.step(rear, alive(1, 10.0, 0), true, 0.0);
+    assert!((t.state.charge - after_kill - 10.0 * c.per_damage).abs() < 1e-4);
+    assert_eq!(t.published(rear).charge, t.state.charge.floor(), "whole points on the wire");
+    assert_eq!(t.fire(rear), None, "not full");
+    t.step(rear, alive(1, 10.0, 7), true, 0.0);
+    assert_eq!(t.state.charge, c.full);
+    assert_eq!(t.published(rear).charge, c.full, "ready reads as exactly full");
+    assert_eq!(t.fire(rear), Some(UltimateKind::Placeholder));
+    assert_eq!((t.state.charge, t.state.fired), (0.0, 1));
+    assert_eq!(t.fire(rear), None, "spent");
+    // Time alive in a live match: 2 s at 60 Hz.
+    for _ in 0..120 {
+        t.step(rear, alive(1, 10.0, 7), true, 1.0 / 60.0);
+    }
+    assert!((t.state.charge - 2.0 * c.per_s).abs() < 1e-3);
+    // Another frame starts empty; one without an ultimate stays empty.
+    t.step(d.frame("standard"), alive(1, 500.0, 9), true, 1.0);
+    assert_eq!(t.state, AbilityState::default());
+    t.step(rear, alive(1, 500.0, 9), true, 0.0);
+    assert_eq!(t.state.charge, 0.0, "back on REARVIEW: empty, and the old totals are not counted again");
+    assert_eq!(t.fire(d.frame("standard")), None);
+}

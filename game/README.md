@@ -16,7 +16,7 @@ cargo test --workspace                  # gameplay math, design-data sync, netco
 Linux needs the usual Bevy packages: `libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev`.
 
 ### The ship (the menu)
-The menu is Rain's spaceship (DIRECTION_LOG 22-23, `art/briefs/ship_hub/LAYOUT.md`, DESIGN_DELTAS 72). The game opens
+The menu is Rain's spaceship (DIRECTION_LOG 22-23, `art/briefs/ship_hub/LAYOUT.md`, DESIGN_DELTAS 73). The game opens
 in the pilot seat looking out of the canopy at the planet, its moons and the twin suns, with no UI; after 8 s idle
 a faint **ESC** hint fades in (`hub.ron` `boot.esc_hint_delay_s`, 0 = never).
 

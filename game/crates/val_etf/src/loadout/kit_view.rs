@@ -26,6 +26,11 @@ pub fn spawn_column(root: &mut ChildSpawnerCommands, left: f32) {
         ..default()
     })
     .with_children(|c| {
+        // The body first (frames), then what it wears and loads.
+        c.spawn((
+            section(Section::Frame),
+            Node { flex_direction: FlexDirection::Column, margin: UiRect::bottom(px(24)), ..default() },
+        ));
         c.spawn((section(Section::Armor), Node { flex_direction: FlexDirection::Column, ..default() }));
         c.spawn((
             section(Section::Ammo),

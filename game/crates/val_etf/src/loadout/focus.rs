@@ -52,6 +52,8 @@ pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) ->
     // The last row of the last column: BACK and CONFIRM (Enter on CONFIRM is a click: off while the loadout
     // has a problem).
     let finish = vec![Act::Back, Act::Confirm];
+    // The FRAME row (frames): the frames players may pick.
+    let frames: Vec<Act> = crate::frames::picker::row_frames(data).map(|(i, _)| Act::Frame(i)).collect();
     // A variant's own loadout (SKYSHOT): only the slots it lets players pick, then the buttons.
     if draft.locked.is_some() {
         let picks = slots.into_iter().filter(|a| matches!(a, Act::Slot(c) if draft.can_pick(*c))).collect();
@@ -62,9 +64,10 @@ pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) ->
         // own); then the armor tiers, the ammo row and the buttons.
         let armor = kit.armor_picks().map(|(t, _)| Act::Armor(t)).collect();
         let ammo = draft.ammo_options(data).into_iter().map(Act::Ammo).collect();
-        return Columns { cols: vec![vec![tabs, slots], vec![armor, ammo, finish]], start: 0 };
+        return Columns { cols: vec![vec![tabs, slots], vec![frames, armor, ammo, finish]], start: 0 };
     }
-    let agents = (0..ui.agents.len()).map(|i| vec![Act::Agent(i)]).collect();
+    let mut agents: Vec<Vec<Act>> = (0..ui.agents.len()).map(|i| vec![Act::Agent(i)]).collect();
+    agents.push(frames);
     let mags = (0..=draft.mags.len().min(MAX_MAGS - 1)).map(Act::Mag).collect();
     let cores = [Core::Bulwark, Core::Mender, Core::Volt, Core::Phase].map(Act::Core).to_vec();
     let tiers = (1..=data.armor.loadout_tier_caps[arc].max(1)).map(Act::Tier).collect();
@@ -260,9 +263,10 @@ mod tests {
         let slots = &cols.cols[0][1];
         assert!(slots.contains(&Act::Slot(AttachmentCategory::Mag)), "the MAG slot picks the magazine type");
         let rows = &cols.cols[1];
-        assert_eq!(rows.len(), 3, "armor, ammo, the buttons");
-        assert_eq!(rows[0], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO first, then T1-T4");
-        assert_eq!(rows[1][0], Act::Ammo(AmmoChoice::STANDARD));
+        assert_eq!(rows.len(), 4, "the frames, armor, ammo, the buttons");
+        assert_eq!(rows[0], [Act::Frame(0), Act::Frame(1)], "STANDARD and REARVIEW (HOVER waits for its art)");
+        assert_eq!(rows[1], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO first, then T1-T4");
+        assert_eq!(rows[2][0], Act::Ammo(AmmoChoice::STANDARD));
         let start = step(&cols, None, Move::Down);
         assert_eq!(start, Some(Act::EditSlot(WeaponSlot::Primary)), "focus starts on the gun's slot");
         let optic = Some(Act::Slot(AttachmentCategory::Optic));
@@ -271,17 +275,18 @@ mod tests {
         assert_eq!(step(&cols, optic, Move::Up), start);
         let last = slots.last().copied();
         assert_eq!(step(&cols, last, Move::Right), last, "the row's end");
-        assert_eq!(step(&cols, last, Move::NextColumn), Some(Act::Armor(0)), "E from the parts to the armor");
+        assert_eq!(step(&cols, last, Move::NextColumn), Some(Act::Frame(0)), "E from the parts to the frames");
         let right = step(&cols, start, Move::NextColumn);
-        assert_eq!(right, Some(Act::Armor(0)));
+        assert_eq!(right, Some(Act::Frame(0)));
         assert_eq!(step(&cols, right, Move::NextColumn), right, "the last column");
+        assert_eq!(step(&cols, right, Move::Down), Some(Act::Armor(0)), "down from the frames to the armor");
         assert_eq!(step(&cols, Some(Act::Armor(4)), Move::Right), Some(Act::Armor(4)), "the row's end");
         let ammo = step(&cols, Some(Act::Armor(1)), Move::Down);
         assert_eq!(ammo, Some(Act::Ammo(AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 1 })), "same position");
         assert_eq!(step(&cols, ammo, Move::Up), Some(Act::Armor(1)));
         assert_eq!(step(&cols, ammo, Move::PrevColumn), start);
         // under the ammo: BACK and CONFIRM, so the keyboard can finish
-        assert_eq!(rows[2], [Act::Back, Act::Confirm]);
+        assert_eq!(rows[3], [Act::Back, Act::Confirm]);
         assert_eq!(step(&cols, ammo, Move::Down), Some(Act::Confirm), "from the second ammo card");
         assert_eq!(step(&cols, Some(Act::Ammo(AmmoChoice::STANDARD)), Move::Down), Some(Act::Back));
         assert_eq!(step(&cols, Some(Act::Confirm), Move::Up), Some(ammo.unwrap()));
