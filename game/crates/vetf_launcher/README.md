@@ -16,7 +16,7 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## First-time setup (you, once)
 
-1. Double-click **`game\Launcher - publisher.cmd`**. It builds the launcher and opens it on the Publish tab.
+1. Double-click **`Launcher - publisher.cmd`** (in the repo's main folder). It builds the launcher and opens it on the Publish tab.
 2. Check the **Repository** path (it defaults to this checkout) and press **Create release key**.
    - The private key is saved in `%APPDATA%\SHARDLINE\launcher\release_key`. **Back this file up**
      (a USB stick or a password manager). Without it you cannot publish releases that your friends'
@@ -31,7 +31,7 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## Publishing a release
 
-1. Start the publisher with `game\Launcher - publisher.cmd` (or keep it open).
+1. Start the publisher with `Launcher - publisher.cmd` in the main folder (or keep it open).
 2. On the **Publish** tab, check **Next version** (one up from the last release; edit it if you like) and
    write the **Release notes**.
 3. Press **BUILD & PUBLISH**. The launcher:

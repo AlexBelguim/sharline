@@ -770,7 +770,7 @@ impl App {
         if self.running_from_target() {
             self.notice = Some(
                 "This launcher runs from cargo's target folder, so cargo can't rebuild it. Start the publisher with \
-                 \"game\\Launcher - publisher.cmd\" (it runs a copy)."
+                 \"Launcher - publisher.cmd\" in the repo's main folder (it runs a copy)."
                     .into(),
             );
             return;
