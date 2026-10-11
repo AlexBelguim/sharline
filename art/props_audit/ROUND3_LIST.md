@@ -254,8 +254,8 @@ ladder ends level with the roof edge. Three new stand-ins dress the storage yard
 | `roller_door_orange` | the unit door in faded orange, its padlock cut and dropped | storage rows | P2 | no | done |
 | `roller_door_blue` | the unit door in faded blue, padlocked | storage rows | P2 | no | done |
 | `cage_trolley` | a roll cage trolley on castors with mesh sides and some cartons | storage corridors, loading bay | P1 | no | done |
-| `pallet_truck` | a hand pallet truck, forks under a pallet or parked | loading bay, storage yard | P1 | no | done |
-| `camper_van` | a stored camper van (TRELLIS placeholder from a Krea2 reference) | storage yard | P1 | no | - |
+| `pallet_truck` | a hand pallet truck, parked with its forks lowered and its tiller dropped back | loading bay, storage yard | P1 | no | done |
+| `camper_van` | a stored camper van (TRELLIS placeholder from a Krea2 reference) | storage yard | P1 | no | done |
 
 ## Notes from the concept art
 

@@ -379,6 +379,13 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     stretch wrap. It is separate from the lootable `ewaste_cage`. `pallet_truck` is a hand pallet truck with channel
     forks, rollers, a pump on a steering turntable and a loop-grip tiller dropped back, with paint scraped off the
     fork tops. Both are convex boxes for collision; the cartons carry their own.
+  - `camper_van` (`vehicles`, tags `self_storage` and `extraction`): a TRELLIS.2 placeholder like the vehicle set,
+    for the RV bays where a box truck stands in now. The Krea2 reference uses the vehicle set's EV/TOY/DARK wording
+    (`assets/props/rebuilds/_trellis/gen_camper.py`, which also lists the exact steps). The pick is s23, because s11
+    and s51 had an emblem on the nose (`vehicles/camper_van_refs.jpg`). The model went through TRELLIS.2 at upsample
+    1536, then `process_vehicle.py` (13k triangles, a 4k CPU rebake, car-mode collision with two hulls). It is
+    fitted to 3.1 m high, 2.34 x 4.58 m, because fitting it to a 5.4 m length made it 3.66 m tall. The audit flags
+    13 tiny loose TRELLIS fragments (FLOATING), like the other TRELLIS vehicles.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

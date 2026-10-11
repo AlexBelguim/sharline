@@ -13937,6 +13937,30 @@
       "triangles": 2784,
       "collision_volumes": 6,
       "loot_slots": []
+    },
+    {
+      "id": "camper_van",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "self_storage",
+        "extraction"
+      ],
+      "glb": "props/vehicles/camper_van/camper_van.glb",
+      "lod1": "props/vehicles/camper_van/camper_van_lod1.glb",
+      "collision": "props/vehicles/camper_van/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_camper_van_s23.png), 2026-10-11 self-storage stand-in, a placeholder like the vehicle set",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.343616008758545,
+        4.580607891082764,
+        3.1005778312683105
+      ],
+      "triangles": 12999,
+      "collision_volumes": 2,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

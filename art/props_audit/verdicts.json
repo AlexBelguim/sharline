@@ -1559,5 +1559,11 @@
   "problems": "-",
   "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a hand pallet truck left in the yard: pressed channel forks (lowered) with tip and entry rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop grip and a release lever dropped back 25 deg; worn yellow paint scraped to bare metal on the fork tops, stretch wrap caught on a fork, an oil stain under the pump; forks to -Y",
   "left": ""
+ },
+ "camper_van": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a stored camper van for the self-storage yard, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (cream over sage two-tone, a high living body with small windows, a roof rack with a rolled awning, a rear ladder; pick s23 of four, refs in vehicles/camper_van_refs.jpg), TRELLIS.2 at 1536 upsample, cut to 13k tris with a 4k rebake, fitted to 3.1 m high (2.34 x 4.58 m), front -Y, two convex hulls split at the 1.25 m bonnet line (car mode)",
+  "left": ""
  }
 }
