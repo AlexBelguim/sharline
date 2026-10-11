@@ -1958,7 +1958,8 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
   read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
   `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
   staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
-- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`. Placements files
+  ending in `.json` load as JSON (`Placements::load`), so `build_mode_check wervik` reports the map valid.
 - Pinned by:
   - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
     bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and

@@ -5,7 +5,7 @@
 (
     boot: (
         // The seat the game opens in (its view is BOOT_CAM).
-        station: "pilot",
+        station: "pilot_seat",
         // The game opens in the pilot seat looking out of the canopy, with no UI. After this long without input a
         // faint ESC hint fades in at the bottom edge (0 = never); any input fades it out.
         esc_hint_delay_s: 8.0,
@@ -16,7 +16,11 @@
         seat_look_pitch_deg: 40.0,
     ),
     camera: (
-        fov_deg: 68.0,
+        fov_deg: 62.0,
+        // The boot view: about 84 degrees across (the art suggests 80-90: wider, the dash fills the bottom) and a
+        // little more up than its socket's 5 degrees, so the window fills the view.
+        boot_fov_h_deg: 84.0,
+        boot_pitch_up_deg: 2.0,
         near_m: 0.03,
         // Boot view to the flight console, a station's framing, back to first person: one ease this long.
         blend_s: 0.4,
@@ -28,6 +32,7 @@
         sprint_mps: 7.0,
         tick_hz: 120.0,
         stand_up_s: 0.35,
+        seated_eye_m: 1.1,
     ),
     console: (
         // ESC away from a station: the console over the first-person view, dimmed this much.
@@ -35,16 +40,31 @@
         // At the locker the console takes the right side, this share of the width; Rain stands on the mirror pad.
         locker_panel_width: 0.52,
     ),
-    // F at a station (sockets STATION_<id> and CAM_<id>). The tab is the console tab it opens (LAYOUT.md section 3).
+    // F at a station (the art's sockets STATION_<id> and CAM_<id>, assets/maps/ship/README.md). The tab is the console
+    // tab it opens (LAYOUT.md section 3); `sit` seats Rain (her view is the CAM, or first person from the seat with
+    // `seat_eye`).
     stations: [
-        (id: "pilot", label: "Flight console", tab: Some(Play), sit: true, host_only: true),
-        (id: "copilot", label: "Co-pilot seat", sit: true),
+        (id: "pilot_seat", label: "Flight console", tab: Some(Play), sit: true, host_only: true),
+        (id: "copilot_seat", label: "Co-pilot seat", sit: true),
         (id: "comms", label: "Comms console", tab: Some(Friends)),
         (id: "log", label: "Ship's log", tab: Some(History)),
         (id: "locker", label: "Locker", tab: Some(Loadout), third_person: true),
-        (id: "bunk", label: "Bunk", tab: Some(Settings)),
-        (id: "sofa", label: "Sofa", sit: true),
+        (id: "bunk", label: "Bunk", tab: Some(Settings), sit: true),
+        (id: "sofa_0", label: "Sofa", sit: true, seat_eye: true),
+        (id: "sofa_1", label: "Sofa", sit: true, seat_eye: true),
+        (id: "sofa_2", label: "Sofa", sit: true, seat_eye: true),
+        (id: "sofa_3", label: "Sofa", sit: true, seat_eye: true),
+        (id: "galley_stool_0", label: "Stool", sit: true, seat_eye: true),
+        (id: "galley_stool_1", label: "Stool", sit: true, seat_eye: true),
+        (id: "range_stool", label: "Stool", sit: true, seat_eye: true),
     ],
+    ship: (
+        // The art's glTF lights are Blender watts read as 4π × W lumens; 683 / 4π matches Blender's look at Bevy's
+        // default exposure.
+        glb_light_scale: 54.35,
+        // Off while the reserved bays' doors are shut (LAYOUT.md section 7).
+        dark_lights: ["LIGHT_workbench", "LIGHT_hydroponics"],
+    ),
     ambient: (color: 0xFFE9D2, brightness: 420.0),
     sky: (
         distance_m: 500.0,

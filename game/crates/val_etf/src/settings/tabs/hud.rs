@@ -31,7 +31,10 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
             seg_row(c, k, "MINIMAP", Some("Turn with the view, or keep north up"), Ch::Minimap, false, true);
             seg_row(c, k, "DAMAGE NUMBERS", None, Ch::DamageNumbers, LATER, true);
             seg_row(c, k, "KILL FEED LINES", None, Ch::KillFeed, false, true);
-            seg_row(c, k, "SHOW ENEMY NAMES", None, Ch::EnemyNames, LATER, false);
+            seg_row(c, k, "SHOW ENEMY NAMES", None, Ch::EnemyNames, LATER, true);
+            // A frame's passive (REARVIEW, frames.ron): the mirror at the top centre; off stops its camera too.
+            let sub = "REARVIEW frame: the mirror at the top (hidden while aiming)";
+            row(c, k, "REAR-VIEW MIRROR", Some(sub), false, false, 50.0, |r| switch(r, k, Tg::RearView, false));
         });
     });
     super::col(p, |c| {
@@ -211,6 +214,7 @@ mod tests {
                 Seg(Ch::DamageNumbers, LATER),
                 Seg(Ch::KillFeed, false),
                 Seg(Ch::EnemyNames, LATER),
+                Switch(Tg::RearView),
                 Seg(Ch::TeamColours, false),
                 Seg(Ch::EnemyOutline, LATER),
                 Slider(Num::ScreenShake),
