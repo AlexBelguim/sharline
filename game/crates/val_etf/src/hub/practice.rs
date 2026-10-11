@@ -133,8 +133,9 @@ fn shoot(
     let spec = &hub.practice;
     let lane = sockets.get(GUN_REST).zip(sockets.get(TARGET));
     if player.gun {
+        // Off the lane, sitting down, or climbing down the hatch for a launch: back on the table.
         let off = lane.map_or(f32::MAX, |(r, t)| off_lane(player.mv.pos, r.pos, t.pos));
-        if player.view != HubView::Walking || off > spec.leave_lane_m {
+        if player.view != HubView::Walking || off > spec.leave_lane_m || climb.is_some() {
             player.gun = false;
         }
     }
@@ -268,12 +269,15 @@ fn spawn_gun(
 #[derive(Component)]
 struct HeldGun(GunLook);
 
+/// In her hands at the gun's first-person pose (hip to aimed), hidden while the console is open.
+#[allow(clippy::too_many_arguments)]
 fn draw_held(
     data: Res<Data>,
     models: Res<WeaponModels>,
     gun: Option<Res<PracticeGun>>,
+    console: Res<ConsoleState>,
     cams: Query<Entity, With<ShipCamera>>,
-    mut held: Query<(Entity, &HeldGun, &mut Transform)>,
+    mut held: Query<(Entity, &HeldGun, &mut Transform, &mut Visibility)>,
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
     mut commands: Commands,
 ) {
@@ -285,8 +289,9 @@ fn draw_held(
     };
     let (look, rig) = look_and_rig(&models, &data, &g.loadout);
     let pose = rig.pose(g.state.ads);
+    let want = if console.open { Visibility::Hidden } else { Visibility::Inherited };
     let mut have = false;
-    for (e, h, mut t) in &mut held {
+    for (e, h, mut t, mut v) in &mut held {
         if h.0 != look {
             commands.entity(e).try_despawn();
             continue;
@@ -295,6 +300,7 @@ fn draw_held(
         if *t != pose {
             *t = pose;
         }
+        v.set_if_neq(want);
     }
     if have {
         return;
