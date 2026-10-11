@@ -257,12 +257,15 @@ fn apply_cursor(
     mut cursor: Query<&mut CursorOptions, With<PrimaryWindow>>,
     editor: Option<Res<crate::build_editor::EditorActive>>,
     editor_look: Option<Res<crate::build_editor::EditorLook>>,
+    hub: Option<Res<crate::hub::player::HubCursor>>,
 ) {
     let free = if editor.is_some_and(|e| e.0) {
         !editor_look.is_some_and(|e| e.0) || cli.hands_off()
     } else {
+        // In the ship, walking or seated with the console closed looks like play (`hub::player`).
+        let ship_view = *state.get() == AppState::MainMenu && hub.is_some_and(|h| h.0);
         cursor_free(
-            *state.get() == AppState::InGame,
+            *state.get() == AppState::InGame || ship_view,
             !screens.is_empty(),
             control.is_some_and(|c| c.paused),
             cli.hands_off(),
