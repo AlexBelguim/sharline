@@ -32,7 +32,7 @@ while True:
         if cur != last:
             print(f"{datetime.datetime.now().isoformat(timespec='seconds')} waiting on: {cur}", flush=True)
             last = cur
-        time.sleep(5)
+        time.sleep(0.25)
 print("claimed:", open(FLAG, encoding="utf8").read().strip(), flush=True)
 try:
     rc = subprocess.call([sys.executable, os.path.join(HERE, "run_batch.py"), TOOLS, SP + "/robots/raw", *jobs])

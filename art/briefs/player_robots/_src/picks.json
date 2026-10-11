@@ -1,5 +1,27 @@
 {
   "sheets": [
+    {"out": "_P_frames", "folder": "painted",
+     "title": "Round 4, the frames in the game's painted style: signature colourways (turnarounds: front 3/4, side, back)",
+     "rows": [
+       [["raw/PF1_turn_s11", "F1_screenface_turnaround_s11", "F1 screen face s11: sand + coral, full screen face"],
+        ["raw/PF1_turn_s12", "F1_screenface_turnaround_s12", "F1 s12"]],
+       [["raw/PR_turn_s11", "R_rearview_turnaround_s11", "R rear-view s11: gunmetal + bone + teal, three-optic face, rear camera on the back"],
+        ["raw/PR_turn_s12", "R_rearview_turnaround_s12", "R s12"]],
+       [["raw/PH_turn_s11", "H_hover_turnaround_s11", "H hover s11 (H2 body): single aperture-lens face"],
+        ["raw/PH_turn_s12", "H_hover_turnaround_s12", "H s12"]],
+       [["raw/PC_turn_s11", "C3_workframe_turnaround_s11", "C3 work-frame s11: slate + safety yellow, caged twin lamps"],
+        ["raw/PC_turn_s12", "C3_workframe_turnaround_s12", "C3 s12 (antenna: drop it, the halo goes there)"]]
+     ]},
+    {"out": "_P_colourways", "folder": "painted",
+     "title": "Round 4 colourways: signature first, then three alternates in the game palette",
+     "rows": [
+       [["raw/PF1_col_s11", "F1_colourways_s11", "F1 s11: sand/coral, bone/teal, olive/coral, charcoal/ice"],
+        ["raw/PF1_col_s12", "F1_colourways_s12", "F1 s12"]],
+       [["raw/PR_col_s11", "R_colourways_s11", "R s11: gunmetal/teal, charcoal/coral, bone/teal, sand/coral"],
+        ["raw/PR_col_s12", "R_colourways_s12", "R s12"]],
+       [["raw/PH_col_s11", "H_colourways_s11", "H s11: ivory/coral, graphite/teal, sand/coral, charcoal/ice"],
+        ["raw/PH_col_s12", "H_colourways_s12", "H s12"]]
+     ]},
     {"out": "_A_android", "folder": "A_android",
      "title": "A, android: sleek ivory shell over graphite joints, teal accent (halo painted out; s11/s12 turnarounds, then front 3/4, side, back)",
      "rows": [

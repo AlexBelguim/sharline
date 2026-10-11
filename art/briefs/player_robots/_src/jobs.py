@@ -300,14 +300,15 @@ MOD = {
 # User: "a great base but too basic". Every frame gets the painted hero-shooter finish of the guns and props (painted
 # panels, a darker trim colour, worn metal edges, readable decals, one strong accent), a signature colourway, three
 # alternates, and the screen-face frame a skin sheet of socketed props plus texture swaps.
+# STYLE2 v2 (from b9 on): v1 asked for 'blank number plates' and PA drew letters and digits; v2 bans them.
 STYLE2 = ("Stylized 3D character art in a painted hero-shooter game style: clean hard-surface shapes with generous "
           "chamfered bevels and crisp edge highlights, hand-painted materials with rich material breakup: painted "
           "armour panels in the main colour, a darker trim colour on panel borders and frames, bare gunmetal on "
           "joints and plate edges with light stylized wear and small paint chips. Readable decals: panel stripes, "
-          "blank number plates showing only plain bar shapes, small hazard chevrons and simple maintenance marks. "
-          "One strong accent colour. Soft colour gradients, grounded near-future design, not cyberpunk, no neon, "
-          "original design. Plain light grey studio background, soft even lighting. No text, no letters, no digits, "
-          "no logos, no weapons.")
+          "plain rectangular decal plates with nothing written on them, small hazard chevrons and simple dot and "
+          "line maintenance marks. One strong accent colour. Soft colour gradients, grounded near-future design, "
+          "not cyberpunk, no neon, original design. Plain light grey studio background, soft even lighting. "
+          "Absolutely no text, no letters and no numbers anywhere, no logos, no weapons.")
 
 # Frame -> (body text, shape text, signature colourway, three alternates). Shapes come from the picked round 1-3
 # designs; the hover frame uses round 3's own body plan; C uses the C3 redesign (slate + safety yellow).
@@ -317,8 +318,8 @@ FRAMES = {
           "joints and a graphite inner frame at the waist, neck and inner elbows, segmented fingers. The head is a "
           "smooth rounded shell with a sculpted faceplate crossed by one thin horizontal visor slit, a single glowing "
           "light strip, and a round sensor ring on the side of the head.",
-          "bone-white painted panels with graphite trim bands, a teal stripe down the chest, a teal visor strip, a "
-          "blank teal number plate on one shoulder and small hazard chevrons on the forearms",
+          "bone-white painted panels with graphite trim bands, a teal stripe down the chest, a teal visor strip, "
+          "teal dot-and-line service marks on one shoulder and small hazard chevrons on the forearms",
           ["graphite panels with gunmetal trim and coral stripes and lights",
            "sand panels with olive trim and teal stripes and lights",
            "charcoal panels with bone-white trim and ice-blue stripes and lights"]),
@@ -334,9 +335,10 @@ FRAMES = {
             "charcoal panels with coral trim and ice-blue eyes"]),
     "F2": (BODY,
            "Frame 'friendly lantern': a friendly, expressive robot with soft rounded proportions. The head is an "
-           "upright rounded lantern shape with a dark faceplate holding two thin separate bar screens: a wide "
-           "horizontal glowing eye bar and below it a small short glowing mouth bar; two short broad fins sweep "
-           "backwards from the sides of the head and stay below its top.",
+           "upright rounded lantern shape. Its face is not one big screen: it is a flat dark faceplate with just two "
+           "thin separate glowing bars on it, one wide horizontal bar across the eyes and one short narrow bar "
+           "lower down where a mouth would be, like a simple line face. Two short broad fins sweep backwards from "
+           "the sides of the head and stay below its top.",
            "charcoal and ivory two-tone painted panels with ice-blue bar screens, ice-blue trim lines and hazard chevrons "
            "on the shins",
            ["bone-white panels with graphite trim and teal bar screens",
@@ -362,6 +364,16 @@ FRAMES = {
           ["graphite panels with gunmetal trim and a teal exhaust glow",
            "sand panels with charcoal trim and a coral exhaust glow",
            "charcoal panels with bone-white trim and an ice-blue exhaust glow"]),
+    "Hs": (BODY_HOVER2,
+           "Frame 'hover', with the picked H2 screen face: its core is a smooth egg-shaped body; below it the "
+           "body narrows like a spinning top into a short cone that ends in the thruster nozzle, and a thin gyro "
+           "stabiliser ring orbits its waist. The head is rounded and friendly, its face a curved black screen "
+           "showing two simple glowing glyph eyes shaped like happy arcs.",
+           "ivory painted panels with sand trim and graphite bands, coral glyph eyes, a coral exhaust glow and "
+           "coral stripes on the gyro ring",
+           ["graphite panels with gunmetal trim and teal eyes and exhaust",
+            "sand panels with charcoal trim and coral eyes and exhaust",
+            "charcoal panels with bone-white trim and ice-blue eyes and exhaust"]),
     "C": (BODY,
           "Frame 'work-frame': a lean but sturdy salvaged dock-worker robot built on an exposed graphite tube frame "
           "with bolted plates, chipped paint, scuffs and a few patched panels. Asymmetric shoulders: the right "
