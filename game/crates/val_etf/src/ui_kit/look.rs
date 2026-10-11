@@ -100,7 +100,8 @@ fn apply_looks(
     >,
     mut removed: RemovedComponents<Disabled>,
     all: Query<(Entity, &Looks, Option<&Interaction>, Option<&Active>, Has<Disabled>)>,
-    mut boxes: Query<(Option<&mut BackgroundColor>, Option<&mut BorderColor>)>,
+    // A cut element's own box stays clear: its shape children carry the look (`cut.rs`).
+    mut boxes: Query<(Option<&mut BackgroundColor>, Option<&mut BorderColor>), Without<super::cut::Cut>>,
     children: Query<&Children>,
     mut inks: Query<(&mut TextColor, Option<&LookOwner>), With<Ink>>,
     mut images: Query<

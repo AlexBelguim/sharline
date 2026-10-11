@@ -159,13 +159,12 @@ pub fn art_cover(images: &UiImages, art: Art) -> impl Bundle {
 }
 
 /// A card with cut corners (Night hangar: map, mode and frame cards): slate glass, a teal border when picked
-/// ([`CARD`]). Give it [`Active`] to pick it.
+/// ([`CARD`]). Give it [`Active`] (with its own value) to pick it.
 pub fn card_node(node: Node) -> impl Bundle {
     (
         Button,
         Node { flex_direction: FlexDirection::Column, overflow: Overflow::clip(), ..node },
         CARD,
-        Active(false),
         Cut::looks(CutSize::M),
     )
 }

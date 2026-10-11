@@ -34,8 +34,37 @@ use vetf_sim::frame::{LifeTotals, UltimateKind, UltimateTracker};
 
 pub struct FramesPlugin;
 
+/// Each frame's portrait for the menus (`ui/frames/<frame id>.png`: REARVIEW and WORKFRAME rendered from their
+/// models, the others from the concept art until they are modelled); a frame without one shows STANDARD's.
+#[derive(Resource, Debug, Default, Clone)]
+pub struct FramePortraits(std::collections::HashMap<String, Handle<Image>>);
+
+impl FramePortraits {
+    pub fn get(&self, frame: &str) -> Handle<Image> {
+        self.0.get(frame).or_else(|| self.0.get("standard")).cloned().unwrap_or_default()
+    }
+}
+
+/// The portraits there are files for.
+pub fn portrait_paths(data: &vetf_sim::GameData, exists: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+    data.frames
+        .frames
+        .iter()
+        .map(|f| (f.id.clone(), format!("ui/frames/{}.png", f.id)))
+        .filter(|(_, path)| exists(path))
+        .collect()
+}
+
+fn load_portraits(mut commands: Commands, server: Res<AssetServer>, data: Res<Data>) {
+    let root = crate::config::assets_root();
+    let paths = portrait_paths(&data, |p| root.join(p).exists());
+    commands.insert_resource(FramePortraits(paths.into_iter().map(|(id, p)| (id, server.load(p))).collect()));
+}
+
 impl Plugin for FramesPlugin {
     fn build(&self, app: &mut App) {
+        app.init_resource::<FramePortraits>()
+            .add_systems(Startup, load_portraits.run_if(resource_exists::<AssetServer>));
         app.add_message::<UltimateFired>()
             .add_systems(Update, (give_abilities, receive_ultimate_requests).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, charge_ultimates.in_set(SimSystems::Resolve).run_if(is_hosting))
@@ -166,6 +195,21 @@ mod tests {
     use super::*;
     use vetf_net::{Hit, LifeLog};
     use vetf_sim::Zone;
+
+    /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), and a frame without one would show
+    /// STANDARD's.
+    #[test]
+    fn every_frame_has_a_portrait() {
+        let data = vetf_sim::GameData::embedded();
+        let root = crate::config::assets_root();
+        let found = portrait_paths(&data, |p| root.join(p).exists());
+        for f in &data.frames.frames {
+            assert!(found.iter().any(|(id, _)| *id == f.id), "ui/frames/{}.png", f.id);
+        }
+        let mut p = FramePortraits::default();
+        p.0.insert("standard".into(), Handle::default());
+        assert_eq!(p.get("unknown"), Handle::default(), "falls back to STANDARD's");
+    }
 
     /// The life's totals come from the host's recap log: shield and health damage dealt, and kills.
     #[test]
