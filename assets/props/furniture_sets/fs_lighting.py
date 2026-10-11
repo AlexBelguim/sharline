@@ -3,8 +3,8 @@ floor, table and desk lamps, an outdoor wall lantern and a garage LED panel.
 
 How they light the game: each fixture carries a KHR_lights_punctual point light named LIGHT_0 at its bulb (Bevy's glTF
 loader spawns it as a PointLight with the glTF range and no shadows). Watts are Blender watts with the exporter's
-standard photometric conversion, the same as the basement work lamps (120 W there): pendants 45 W, lamps 15-30 W,
-the LED panel 110 W. Every fixture also has an emissive bulb, diffuser or shade, so it reads lit even with lights off.
+standard photometric conversion, the same as the basement work lamps (120 W) and the house room lights (60 / 40 W):
+ceiling lights 50-60 W, sconce 25 W, floor lamp 40 W, table lamp 25 W, desk lamp 15 W, lantern 40 W, LED panel 120 W. Every fixture also has an emissive bulb, diffuser or shade, so it reads lit even with lights off.
 
 Mounts: ceiling fixtures have their pivot at the ceiling mount point (Z = 0) and hang below; wall fixtures have
 their back face on y = 0 and their lowest point at Z = 0 (`mount_z_m` suggests the height); lamps stand on Z = 0.
@@ -70,7 +70,7 @@ def pendant_dome(v):
     ref = [(.032, -.041), (.113, -.068), (.18, -.133), (.2, -.188), (.196, -.188), (.176, -.135), (.11, -.072), (.03, -.045)]
     F.ring_lathe("Reflector", ref, "reflector", 28, mtx=F.at((0, 0, zt)))
     b = bulb(0, 0, zt - .04, 1.0)
-    F.light(0, b, 45, 7.0)
+    F.light(0, b, 60, 7.0)
     F.C.col_mesh("Shade", [(-.21, -.21, zt - .19), (.21, -.21, zt - .19), (.21, .21, zt - .19), (-.21, .21, zt - .19),
                             (-.05, -.05, zt), (.05, -.05, zt), (.05, .05, zt), (-.05, .05, zt)], F.RB.BOX_FACES,
                  "sheet_metal").parent = F.R()
@@ -99,7 +99,7 @@ def pendant_cage():
         c, s = math.cos(a), math.sin(a)
         F.tube("Cage_Wire", [(.045 * c, .045 * s, zc), (.085 * c, .085 * s, zc - .07), (.07 * c, .07 * s, zc - .15), (0, 0, zc - .19)],
                .0028, "lantern", 4)
-    F.light(0, (0, 0, zc - .08), 40, 6.0)
+    F.light(0, (0, 0, zc - .08), 50, 6.0)
     F.colbox("Cage", (-.09, -.09, zc - .19), (.09, .09, zt), "sheet_metal")
     F.colbox("Cord", (-.03, -.03, zt), (.03, .03, 0), "plastic")
 
@@ -109,7 +109,7 @@ def flush_light():
     lamp_mats("sage")
     F.lathe("Base", [(0, 0), (.17, 0), (.172, -.01), (.165, -.028), (0, -.028)], "led_frame", 28)
     F.lathe("Diffuser", [(0, -.028), (.158, -.028), (.155, -.045), (.13, -.075), (.07, -.092), (0, -.096)], "diffuser", 28)
-    F.light(0, (0, 0, -.12), 50, 7.0)
+    F.light(0, (0, 0, -.12), 60, 7.0)
     F.colbox("Light", (-.17, -.17, -.096), (.17, .17, 0), "glass")
 
 
@@ -125,7 +125,7 @@ def wall_sconce(v):
     F.cyl("Shade_Mount", .02, .02, (0, -.11, .11), met, "Y", 10)
     F.tube("Shade_Arm", [(0, -.1, .11), (0, -.16, .11)], .006, met, 6)
     bulb(0, -.16, .095, .7, down=False)
-    F.light(0, (0, -.16, .12), 20, 5.0)
+    F.light(0, (0, -.16, .12), 25, 5.0)
     F.colbox("Sconce", (-.065, -.225, 0), (.065, 0, .19), "sheet_metal")
 
 
@@ -150,7 +150,7 @@ def floor_lamp(v):
         a = 2 * math.pi * k / 3
         F.tube("Spider", [(0, 0, 1.46), (.185 * math.cos(a), .185 * math.sin(a), zs1 - .004)], .003, "brass", 4)
     b = bulb(0, 0, 1.42, 1.0, down=False)
-    F.light(0, (0, 0, 1.46), 30, 6.0)
+    F.light(0, (0, 0, 1.46), 40, 6.0)
     if v == "oak":
         for k in range(3):
             a = 2 * math.pi * k / 3 + .3
@@ -186,7 +186,7 @@ def table_lamp(v):
                .003, "brass", 4)
         F.tube("Spider", [(.033 * math.cos(a), .033 * math.sin(a), zs1 - .009), (.137 * math.cos(a), .137 * math.sin(a), zs1 - .002)],
                .0025, "brass", 4)
-    F.light(0, (0, 0, .44), 18, 4.5)
+    F.light(0, (0, 0, .44), 25, 4.5)
     F.colbox("Lamp_Base", (-.1, -.1, 0), (.1, .1, zs0), "plastic")
     F.colbox("Lamp_Shade", (-.17, -.17, zs0), (.17, .17, zs1), "fabric")
     del V
@@ -210,7 +210,7 @@ def desk_lamp():
     b = hm @ Matrix.Translation((0, 0, -.03))
     F.cyl("Socket", .016, .03, (0, 0, 0), "brass", "Z", 10, mtx=hm @ Matrix.Translation((0, 0, -.018)))
     F.lathe("Bulb", [(0, 0), (.022, -.005), (.025, -.04), (0, -.055)], "bulb", 12, mtx=b)
-    F.light(0, tuple((hm @ Matrix.Translation((0, 0, -.1))).translation), 12, 3.5)
+    F.light(0, tuple((hm @ Matrix.Translation((0, 0, -.1))).translation), 15, 3.5)
     F.colbox("Lamp_Base", (-.085, -.085, 0), (.085, .085, .03), "sheet_metal")
     F.colbox("Lamp_Head", (-.09, -.46, .27), (.09, -.26, .45), "sheet_metal")
     for a, b in ((p0, p1), (p1, p2)):
@@ -242,7 +242,7 @@ def wall_lantern():
     F.bx("Cap_Band", (cx - hw - .012, cy - hw - .012, z1 - .012), (cx + hw + .012, cy + hw + .012, z1 + .004), "lantern", .002)
     F.lathe("Candle_Bulb", [(0, 0), (.012, 0), (.016, .03), (.01, .06), (0, .07)], "bulb", 12, mtx=F.at((cx, cy, z0 + .05)))
     F.cyl("Candle_Sleeve", .013, .05, (cx, cy, z0 + .025), "paper", "Z", 10)
-    F.light(0, (cx, cy, z0 + .1), 30, 8.0, F.WARM_OUT)
+    F.light(0, (cx, cy, z0 + .1), 40, 8.0, F.WARM_OUT)
     F.colbox("Lantern", (cx - hw - .02, cy - hw - .02, 0), (cx + hw + .02, cy + hw + .02, z1 + .09), "sheet_metal")
     F.colbox("Plate", (-.05, -.13, .04), (.05, 0, .3), "sheet_metal")
 
@@ -257,4 +257,4 @@ def led_panel():
         for sy in (-1, 1):
             F.bx("Clip", (sx * (L / 2 - .1) - .015, sy * W / 2 - .006 * (sy < 0), -.02), (sx * (L / 2 - .1) + .015, sy * W / 2 + .006 * (sy > 0), 0),
                  "lantern", .001)
-    F.light(0, (0, 0, -.12), 110, 10.0, F.NEUTRAL)
+    F.light(0, (0, 0, -.12), 120, 10.0, F.NEUTRAL)

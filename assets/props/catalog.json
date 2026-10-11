@@ -5803,7 +5803,7 @@
             0.0,
             -0.55
           ],
-          "source_watts": 45.0,
+          "source_watts": 60.0,
           "color": [
             1.0,
             0.8,
@@ -5849,7 +5849,7 @@
             -0.16,
             0.12
           ],
-          "source_watts": 20.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -5893,7 +5893,7 @@
             0.0,
             1.46
           ],
-          "source_watts": 30.0,
+          "source_watts": 40.0,
           "color": [
             1.0,
             0.8,
@@ -5937,7 +5937,7 @@
             0.0,
             0.44
           ],
-          "source_watts": 18.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -5982,7 +5982,7 @@
             0.0,
             -0.55
           ],
-          "source_watts": 45.0,
+          "source_watts": 60.0,
           "color": [
             1.0,
             0.8,
@@ -6028,7 +6028,7 @@
             -0.16,
             0.12
           ],
-          "source_watts": 20.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -6072,7 +6072,7 @@
             0.0,
             1.46
           ],
-          "source_watts": 30.0,
+          "source_watts": 40.0,
           "color": [
             1.0,
             0.8,
@@ -6116,7 +6116,7 @@
             0.0,
             0.44
           ],
-          "source_watts": 18.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -6161,7 +6161,7 @@
             0.0,
             -0.55
           ],
-          "source_watts": 45.0,
+          "source_watts": 60.0,
           "color": [
             1.0,
             0.8,
@@ -6207,7 +6207,7 @@
             -0.16,
             0.12
           ],
-          "source_watts": 20.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -6251,7 +6251,7 @@
             0.0,
             1.46
           ],
-          "source_watts": 30.0,
+          "source_watts": 40.0,
           "color": [
             1.0,
             0.8,
@@ -6295,7 +6295,7 @@
             0.0,
             0.44
           ],
-          "source_watts": 18.0,
+          "source_watts": 25.0,
           "color": [
             1.0,
             0.8,
@@ -6340,7 +6340,7 @@
             0.0,
             -0.5
           ],
-          "source_watts": 40.0,
+          "source_watts": 50.0,
           "color": [
             1.0,
             0.8,
@@ -6385,7 +6385,7 @@
             0.0,
             -0.12
           ],
-          "source_watts": 50.0,
+          "source_watts": 60.0,
           "color": [
             1.0,
             0.8,
@@ -6429,7 +6429,7 @@
             -0.4,
             0.3334
           ],
-          "source_watts": 12.0,
+          "source_watts": 15.0,
           "color": [
             1.0,
             0.8,
@@ -6475,7 +6475,7 @@
             -0.13,
             0.12
           ],
-          "source_watts": 30.0,
+          "source_watts": 40.0,
           "color": [
             1.0,
             0.84,
@@ -6520,7 +6520,7 @@
             0.0,
             -0.12
           ],
-          "source_watts": 110.0,
+          "source_watts": 120.0,
           "color": [
             1.0,
             0.92,
