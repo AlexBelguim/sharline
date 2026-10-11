@@ -201,7 +201,8 @@ def placements():
     if w and set(clips)>={'clip_west','clip_east','clip_south','clip_north'}:
         check(clips['clip_west']['min'][0]>=w[1][0]-.001 and clips['clip_east']['max'][0]<=e[0][0]+.001 and clips['clip_south']['min'][1]>=s_[1][1]-.001 and clips['clip_north']['max'][1]<=rw[0][1]+.001,'Clips run just inside the hedge line')
     check(not any(r['prop_id']=='concrete_barrier' for r in items),'Street closure is the clip, not concrete barriers')
-    blue=[r for r in items if r['prop_id']=='city_car' and r.get('color_variant')=='blue'];check(len(blue)==1,'Marked road position has one blue car')
+    mark=json.loads((HERE/'layout.json').read_text())['marked_blue_car']['position']
+    marked=[r for r in items if r['prop_id'].startswith('suv_car') and math.dist(r['position'][:2],mark[:2])<.05];check(len(marked)==1,'Marked road position has its car (the slate SUV)')
     report=jsonfile(HERE/'kit/houses_report.json')
     # the front-garden gates sit on the picket lines (x 364.15 / 375.85); side gates (NW, NE) stand elsewhere
     front_gates=[r for r in items if r['prop_id']=='garden_gate' and min(abs(r['position'][0]-364.15),abs(r['position'][0]-375.85))<.05]
