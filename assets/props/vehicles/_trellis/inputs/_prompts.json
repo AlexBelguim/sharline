@@ -322,5 +322,11 @@
   "seed": 11,
   "secs": 61.8,
   "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
+ },
+ "burnt_car_s5": {
+  "prompt": "a burnt-out wrecked car shell seen from the rear three-quarter view, showing its back and its left side, a compact sedan body charred matte black and dark charcoal grey all over, scorched faded muted clay-orange paint left only along the lower edges, all windows gone leaving empty black window frames, a sooty blackened empty interior with bare seat frames, the tyres melted flat and burnt away so the car sits low on bare dark steel wheel rims touching the ground, broad flat painted colour shapes, no rust streaks, no logos, no text, no number plate. stylized 3D game prop render, single isolated object centered, three-quarter view from slightly above, the whole object fully in frame with empty margin around it, plain flat light grey studio background, soft even diffuse lighting, shadowless, hand-painted stylized texture, chunky simplified readable shapes, soft bevelled edges, clean color blocks, Valorant and Fortnite prop style, clean game asset",
+  "seed": 5,
+  "secs": 23.3,
+  "model": "krea2_turbo_fp8_scaled, no LoRA, 8 steps, cfg 1"
  }
 }

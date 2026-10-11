@@ -1083,6 +1083,36 @@ def rose_blooms(root,w,d,h,n,seed,faces=('+x','-x','+y','-y','+z')):
     for k,(vs,fs) in buckets.items():
         if fs:ob=C.mesh('Rose_Blooms_'+k,vs,fs,mats[k],root);C.bc.shade_smooth(ob,60)
     root['foliage_partner']='FOL hedge volume %.2f x %.2f x %.2f m centred on the prop origin'%(w,d,h)
+def rose_arbour(root):
+    """Timber rose arbour (the user's favourite from the original Showhome): rough-sawn posts, beams and rafters,
+    diagonal lattice sides, and rose blooms on the lattice and the top. The map adds a FOL hedge volume on each
+    lattice side (ROSE_ARBOUR_FOLIAGE below) so the game grows the climbing leaves; this prop never models leaves.
+    Walk-through along Y: 1.9 m clear between the lattices, 2.25 m under the beams."""
+    W,Dp,H=1.1,.55,2.4
+    for sx in (-1,1):
+        for sy in (-1,1):add('Arbour_Post',(.12,.12,H),(sx*W,sy*Dp,H/2),'post',root,.012)
+        add('Arbour_Beam',(.14,1.5,.16),(sx*W,0,H-.02),'post',root,.01)
+    for k in range(7):add('Arbour_Rafter',(2.6,.08,.12),(0,-.72+k*.24,H+.12),'post',root,.008)
+    for sx in (-1,1):
+        # diagonal lattice: thin slats crossing at 45 degrees between the posts, plus top and bottom rails
+        for z in (.30,H-.22):add('Lattice_Rail',(.04,2*Dp-.12,.05),(sx*W,0,z),'cream',root,.004,False)
+        y0,y1,z0,z1=-Dp+.06,Dp-.06,.34,H-.25
+        for sgn in (-1,1):
+            for k in range(-4,14):
+                c=k*.24   # slat line: z = z0 + c + sgn*(y - y0)  (sgn -1 runs the other way)
+                pts=[]
+                for y in (y0,y1):
+                    z=z0+c+(y-y0 if sgn>0 else y1-y)
+                    if z0<=z<=z1:pts.append(Vector((sx*W,y,z)))
+                for z in (z0,z1):
+                    y=(y0+z-z0-c) if sgn>0 else (y1-(z-z0-c))
+                    if y0<=y<=y1:pts.append(Vector((sx*W,y,z)))
+                if len(pts)>=2:
+                    p,q=pts[0],max(pts[1:],key=lambda v:(v-pts[0]).length)
+                    if (q-p).length>.12:C.bar('Lattice_Slat',p,q,.022,M['cream'],root)
+        C.col_box('Arbour_Lattice',(sx*W-.03,-Dp,.3),(sx*W+.03,Dp,H-.2),'wood_thin',parent=root)
+    rose_blooms(root,2*W+.3,2*Dp+.3,H+.18,54,11,('+x','-x','+z'))
+    root['foliage_partner']='two FOL hedges 0.4 x 1.3 x 2.3 m centred on x = +-1.1 (see build_core ROSE_ARBOUR_FOLIAGE)'
 def save_prop(root,pid,category,source='original procedural v3',container=None):
     dest=PROPS/category/pid;dest.mkdir(parents=True,exist_ok=True);bpy.context.view_layer.update()
     obs=C.visuals();C.audit_visuals(obs);C.bc.uv_all(obs)
@@ -1155,7 +1185,8 @@ def main():
     models={'privacy_panel':('fences',privacy),'privacy_gate':('fences',lambda r:privacy(r,True)),'rear_garage':('garden',rear_garage),'greenhouse':('garden',greenhouse),'shed':('garden',shed),'carport':('garden',carport),'pergola':('garden',lambda r:carport(r,True)),'picket_panel':('fences',fence),'picket_panel_short':('fences',lambda r:fence(r,width_override=1.75)),'garden_gate':('fences',lambda r:fence(r,gate=True)),'site_mesh_panel':('fences',lambda r:fence(r,mesh_site=True)),'concrete_barrier':('worksite',concrete_barrier),'hedge_frame':('garden',hedge_frame),'raised_planter':('garden',planter),'bookcase':('furniture',bookcase),'dining_table':('furniture',lambda r:furniture(r,'dining_table')),'bed':('furniture',lambda r:furniture(r,'bed')),'utility_pole':('utilities',pole),
             'rose_blooms_frame':('garden',lambda r:rose_blooms(r,4.0,1.2,2.75,72,3,('+y','-y','+z'))),
             'rose_blooms_low':('garden',lambda r:rose_blooms(r,2.0,.9,.85,30,5,('+y','-y','+z'))),
-            'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7))}
+            'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7)),
+            'rose_arbour':('garden',rose_arbour)}
     for pid,(cat,fn) in models.items():
         if only and pid not in only:continue
         root=begin(pid,cat);fn(root);save_prop(root,pid,cat)

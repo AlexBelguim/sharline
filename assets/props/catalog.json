@@ -3990,6 +3990,74 @@
       "triangles": 540,
       "collision_volumes": 0,
       "loot_slots": []
+    },
+    {
+      "id": "city_car_open_b",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "abandoned"
+      ],
+      "glb": "props/vehicles/city_car_open_b/city_car_open_b.glb",
+      "lod1": "props/vehicles/city_car_open_b/city_car_open_b_lod1.glb",
+      "collision": "props/vehicles/city_car_open_b/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.7994630336761475,
+        2.9983067512512207,
+        1.8281874656677246
+      ],
+      "triangles": 11999,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "burnt_car",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "abandoned"
+      ],
+      "glb": "props/vehicles/burnt_car/burnt_car.glb",
+      "lod1": "props/vehicles/burnt_car/burnt_car_lod1.glb",
+      "collision": "props/vehicles/burnt_car/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (rear three-quarter view), 2026-10-11 abandoned cars (DIRECTION_LOG 19); a placeholder per DIRECTION_LOG 11",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7997362613677979,
+        4.004599094390869,
+        1.4404834508895874
+      ],
+      "triangles": 11999,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "rose_arbour",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/rose_arbour/rose_arbour.glb",
+      "lod1": "props/garden/rose_arbour/rose_arbour_lod1.glb",
+      "collision": "props/garden/rose_arbour/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.752176284790039,
+        1.5200001001358032,
+        2.7077903747558594
+      ],
+      "triangles": 3692,
+      "collision_volumes": 15,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
