@@ -1412,7 +1412,9 @@ pub(crate) fn simulate_authoritative(
             // A shotgun's pellets (round 5): how many and their cone, kept with the shot for the claims' check.
             let (pellets, cone_deg) = pellet_pattern(&data, &held, shot.ammo_slot).unwrap_or((1, 0.0));
             let fired_shot = FiredShot::bullet(shot.seq, tick, origin, aim, shot.spread_deg, shot.ammo_slot);
-            sp.shots.push_back(FiredShot { pellets, cone_deg, slot: shot.slot, ..fired_shot });
+            // What its bullets bring to a wall (DESIGN_DELTAS 69): the claims are re-traced with it.
+            let round = data.round(held.spec(&data), held.ammo(shot.ammo_slot));
+            sp.shots.push_back(FiredShot { pellets, cone_deg, slot: shot.slot, round, ..fired_shot });
             while sp.shots.len() > 64 {
                 sp.shots.pop_front();
             }
@@ -1664,11 +1666,12 @@ fn resolve_claims(
         let gun = shooter.loadout.gun(shooter.shot.slot).unwrap_or(&shooter.loadout.weapon);
         let weapon = gun.spec(&data);
         // A bullet is checked as one; a shotgun shot's claim pellet by pellet (round 5), each pellet where the
-        // shot's seed sends it. What lands: (pellet, zone, range).
+        // shot's seed sends it, and each re-traced through the walls on its way (DESIGN_DELTAS 69). What lands:
+        // (pellet, zone, range, the share of its damage the walls left, how many walls).
         let (world, history, max_range) = (&level.world, &vsp.history, weapon.max_range_m);
-        let landed: Vec<(u8, Zone, f32)> = if p.claim.pellets.is_empty() {
+        let landed: Vec<(u8, Zone, f32, f32, u8)> = if p.claim.pellets.is_empty() {
             match validate_claim(&data, world, &shooter.shot, &p.claim.hit, history, tick, max_range) {
-                Verdict::Hit { zone, range_m } => vec![(0, zone, range_m)],
+                Verdict::Hit { zone, range_m, wall_mult, walls } => vec![(0, zone, range_m, wall_mult, walls)],
                 Verdict::Rejected(why) => {
                     debug!("claim {} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
                     continue;
@@ -1680,7 +1683,7 @@ fn resolve_claims(
             validate_pellets(&data, world, &shooter.shot, seed, claim, pellets, history, tick, max_range)
                 .into_iter()
                 .filter_map(|(i, verdict)| match verdict {
-                    Verdict::Hit { zone, range_m } => Some((i, zone, range_m)),
+                    Verdict::Hit { zone, range_m, wall_mult, walls } => Some((i, zone, range_m, wall_mult, walls)),
                     Verdict::Rejected(why) => {
                         debug!("claim {} pellet {i} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
                         None
@@ -1688,15 +1691,16 @@ fn resolve_claims(
                 })
                 .collect()
         };
-        let Some(&(_, first_zone, range)) = landed.first() else { continue };
+        let Some(&(_, first_zone, range, ..)) = landed.first() else { continue };
         let claimed = landed.iter().fold(0u16, |bits, (i, ..)| bits | 1 << i);
         let pellets: Vec<PelletLanded> = landed
             .iter()
-            .map(|&(i, zone, range_m)| PelletLanded {
+            .map(|&(i, zone, range_m, wall_mult, _)| PelletLanded {
                 zone,
                 range_m,
                 // pellet 0 (a bullet) rolls as a bullet always has
                 bypass_roll: bypass_roll(shooter.id, p.claim.seq ^ ((i as u32) << 24), p.claim.victim),
+                wall_mult,
             })
             .collect();
         let halo_spec = vloadout.0.halo;
