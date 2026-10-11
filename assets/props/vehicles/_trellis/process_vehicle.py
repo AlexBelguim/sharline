@@ -53,12 +53,12 @@ CATALOG = "--catalog" in argv
 # placement code compensates the old procedural truck's off-centre pivot: its AABB is y -4.0 .. 6.52).
 OFFSET_Y = next((float(a.split("=", 1)[1]) for a in argv if a.startswith("--offset-y=")), 0.0)
 # Collision layout per vehicle shape (--collision=<mode> overrides): see the *_collision functions below.
-MODES = {"moving_truck": "box_truck", "sedan_car": "car", "sedan_car_open": "car_door", "pickup_truck": "pickup",
+MODES = {"moving_truck": "box_truck", "suv_car": "car", "suv_car_open": "car_door", "sedan_car": "car", "sedan_car_open": "car_door", "pickup_truck": "pickup",
          "pickup_truck_open": "pickup_load", "semi_tractor": "tractor", "semi_trailer": "trailer", "panel_van": "van"}
 MODE = next((a.split("=", 1)[1] for a in argv if a.startswith("--collision=")), MODES.get(PID, "bands"))
 # Vehicles added on 2026-10-11 (the user: "a car, semi and maybe cement truck, pickup truck, normal cars"); the
 # others replaced procedural vehicles whose sources stay in assets/maps/showhome/build_props.py.
-NEW_SET = {"sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
+NEW_SET = {"suv_car", "suv_car_open", "sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
            "panel_van"}
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
