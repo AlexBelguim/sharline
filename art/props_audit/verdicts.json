@@ -1013,5 +1013,41 @@
   "problems": "-",
   "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: five stacked tyres with tread lugs, rainwater and leaves in the top one, two lying loose and one standing on its tread",
   "left": ""
+ },
+ "foresters_hut": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (small building, enterable): a 5 x 4 m log cabin on stone footings, interlocking log courses with proud ends, a plank door standing open inward, framed windows (one pane broken), plank gables, a shingle roof on purlins with a ridge board, a front porch with its own shallow roof, a stove pipe; empty plank floor for furniture; wall, floor, porch and roof collision",
+  "left": ""
+ },
+ "hunting_stand": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: a hunter's high seat: four splayed pole legs with cross braces, a plank box at 3.5 m with a shooting slot on three sides and a missing plank, a felt mono-pitch roof, a walkable floor, a ladder up the back",
+  "left": ""
+ },
+ "woodpile": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: split firewood stacked on rails between end posts under a corrugated lean-to, a chopping block with an axe in it, chips on the ground",
+  "left": ""
+ },
+ "log_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: nine 5 m trunks in a 4-3-2 pyramid on skid logs, stakes, a chain across the top, pale end grain and an orange tally mark",
+  "left": ""
+ },
+ "log_pile_small": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: three loose logs, two side by side and one across them, moss on the bark",
+  "left": ""
+ },
+ "cool_box": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner",
+  "left": ""
  }
 }

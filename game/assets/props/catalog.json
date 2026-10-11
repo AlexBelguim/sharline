@@ -10817,6 +10817,162 @@
       "triangles": 1392,
       "collision_volumes": 10,
       "loot_slots": []
+    },
+    {
+      "id": "foresters_hut",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "forest",
+        "extraction"
+      ],
+      "glb": "props/buildings/foresters_hut/foresters_hut.glb",
+      "lod1": "props/buildings/foresters_hut/foresters_hut_lod1.glb",
+      "collision": "props/buildings/foresters_hut/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): forester's log cabin, enterable",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.900000095367432,
+        6.2807393074035645,
+        5.032199382781982
+      ],
+      "triangles": 5076,
+      "collision_volumes": 21,
+      "loot_slots": []
+    },
+    {
+      "id": "hunting_stand",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/hunting_stand/hunting_stand.glb",
+      "lod1": "props/forest/hunting_stand/hunting_stand_lod1.glb",
+      "collision": "props/forest/hunting_stand/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hunter's high seat",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.7390995025634766,
+        3.432620048522949,
+        5.308859825134277
+      ],
+      "triangles": 2196,
+      "collision_volumes": 11,
+      "loot_slots": []
+    },
+    {
+      "id": "woodpile",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/woodpile/woodpile.glb",
+      "lod1": "props/forest/woodpile/woodpile_lod1.glb",
+      "collision": "props/forest/woodpile/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): firewood store under a lean-to",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.3404741287231445,
+        1.3578479290008545,
+        1.8007153272628784
+      ],
+      "triangles": 4900,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "log_stack",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/log_stack/log_stack.glb",
+      "lod1": "props/forest/log_stack/log_stack_lod1.glb",
+      "collision": "props/forest/log_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of felled logs",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.32367467880249,
+        2.3999156951904297,
+        1.5043456554412842
+      ],
+      "triangles": 1628,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "log_pile_small",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/log_pile_small/log_pile_small.glb",
+      "lod1": "props/forest/log_pile_small/log_pile_small_lod1.glb",
+      "collision": "props/forest/log_pile_small/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three loose logs",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.619999885559082,
+        2.0344600677490234,
+        0.580000102519989
+      ],
+      "triangles": 440,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "cool_box",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "cooler",
+        "forest",
+        "extraction"
+      ],
+      "glb": "props/containers/cool_box/cool_box.glb",
+      "lod1": "props/containers/cool_box/cool_box_lod1.glb",
+      "collision": "props/containers/cool_box/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): camping cool box, lid ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.6799999475479126,
+        0.43199777603149414,
+        0.46866193413734436
+      ],
+      "triangles": 436,
+      "collision_volumes": 6,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ]
     }
   ]
 }
