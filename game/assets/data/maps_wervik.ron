@@ -11,5 +11,14 @@
             modes: ["tdm", "ffa"], max_players: 10, tag: Some("TEST"), requires: Some("maps/wervik/map_manifest.json"),
             blurb: "A made-up Flemish town block: terraced streets, back lanes, a market square and two open corner shops.",
         ),
+        // WERVIK TOWN: the real centre at 1:1 (phase B, round 1; DIRECTION_LOG 26), built from the open data in
+        // art/briefs/wervik_full/ by assets/maps/wervik/town/ and staged into game/assets/maps/wervik_town/ by
+        // assets/maps/wervik/deploy.py --town. A temporary bounds wall closes the slice.
+        (
+            id: "wervik_town", name: "WERVIK TOWN (WIP)", body: "planet", thumbnail: "maps/wervik_town/thumbnail.jpg",
+            modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"),
+            requires: Some("maps/wervik_town/map_manifest.json"),
+            blurb: "The real Wervik centre: Town Hall Square, Church Square and Market Square, the belfry, the quay and the Border Bridge.",
+        ),
     ],
 )

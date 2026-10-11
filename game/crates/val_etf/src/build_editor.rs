@@ -1147,10 +1147,13 @@ fn refresh_world(mut commands: Commands, mut s: ResMut<EditorState>, a: Res<Edit
     }
 }
 
-/// The build-mode document of an authored map: Showhome v3's variants, or WERVIK (TEST)'s own.
+/// The build-mode document of an authored map: Showhome v3's variants, or a Wervik map's own.
 fn editor_file(map: &str) -> std::path::PathBuf {
     let root = crate::config::assets_root();
-    if crate::showhome_v3::is_wervik(map) { vetf_sim::maps::wervik::editor_path(root) } else { editor_path(root, map) }
+    match vetf_sim::maps::wervik::by_name(map) {
+        Some(m) => m.editor_path(root),
+        None => editor_path(root, map),
+    }
 }
 
 /// The map rebuilt around an edited document (exact collision, props, spawns), off the main thread.
@@ -1159,10 +1162,9 @@ fn reload_map(
     map: &str,
     doc: &vetf_sim::build_mode::Placements,
 ) -> Result<CorePreview, vetf_sim::build_mode::BuildError> {
-    if crate::showhome_v3::is_wervik(map) {
-        vetf_sim::maps::wervik::load_with_placements(root, Some(doc))
-    } else {
-        load_with_placements(root, map, Some(doc))
+    match vetf_sim::maps::wervik::by_name(map) {
+        Some(m) => m.load_with_placements(root, Some(doc)),
+        None => load_with_placements(root, map, Some(doc)),
     }
 }
 

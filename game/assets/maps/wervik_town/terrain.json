@@ -1,0 +1,13 @@
+{
+ "origin": [
+  -244.0,
+  -258.0
+ ],
+ "cell": 1.0,
+ "nx": 387,
+ "ny": 565,
+ "file": "terrain.bin",
+ "encoding": "f32le",
+ "rows": "south to north, x east within a row",
+ "frame": "design metres; z = TAW - 17.5"
+}
