@@ -263,10 +263,10 @@
       menu and the lobby. A local **profile** stands in for "register" (no passwords or server for now). **Match
       history** is saved per player.
     - **Custom launcher (a separate small app), peer to peer:**
-      - The user has the **publisher** version: build, version, sign and push a release from his PC.
+      - The user has the **publisher** version: build, version, sign and push a release from their PC.
       - Friends have the **player** version: it pulls updates from the user or from any friend whose launcher is
         open, then starts the game.
-      - Every release is signed with the user's private key, which never leaves his PC. Launchers refuse unsigned
+      - Every release is signed with the user's private key, which never leaves the user's PC. Launchers refuse unsigned
         builds.
     - **The hub becomes a spaceship** (the old agent-select hub no longer fits, now that every player is Rain):
       - a cockpit looking out at a big Earth-like planet with moons (Earth-like, icy, desert) in a twin-sun system;
