@@ -100,6 +100,23 @@ pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = Z
     })
 }
 
+/// The zone a thing that met a body at `height` over its feet lands on (a thrown knife, which meets the body's capsule,
+/// not a box): the head from the head box's bottom up, the torso down to the torso box's bottom, the legs below (the
+/// arms hang beside the torso and count as it). The stance scales the boxes as [`zone_boxes`] does.
+pub fn zone_at_height(data: &GameData, stance: crate::movement::Stance, height: f32) -> Zone {
+    let pose = Pose { pos: Vec3::ZERO, yaw: 0.0, stance };
+    let bottom = |zone: Zone| {
+        zone_boxes(data, &pose).filter(|b| b.zone == zone).map(|b| b.center.y - b.half.y).fold(f32::INFINITY, f32::min)
+    };
+    if height >= bottom(Zone::Head) {
+        Zone::Head
+    } else if height >= bottom(Zone::Torso) {
+        Zone::Torso
+    } else {
+        Zone::Legs
+    }
+}
+
 /// First zone a ray hits on this pose: (zone, distance).
 pub fn raycast(data: &GameData, pose: &Pose, origin: Vec3, dir: Vec3, max_dist: f32) -> Option<(Zone, f32)> {
     zone_boxes(data, pose)
@@ -185,12 +202,26 @@ pub struct FiredShot {
     pub cone_deg: f32,
     /// The pellets (bit `i`; bit 0 for a bullet) already claimed: each lands once, on one player.
     pub claimed: u16,
+    /// The weapon slot of the gun that fired it (weapon slots round): its damage and ammo are that gun's, whatever is
+    /// in hand when the claim comes in.
+    pub slot: crate::weapon::WeaponSlot,
 }
 
 impl FiredShot {
     /// A shot of one bullet, nothing claimed yet.
     pub fn bullet(seq: u32, tick: u32, origin: Vec3, aim: Vec3, spread_deg: f32, ammo_slot: u8) -> Self {
-        Self { seq, tick, origin, aim, spread_deg, ammo_slot, pellets: 1, cone_deg: 0.0, claimed: 0 }
+        Self {
+            seq,
+            tick,
+            origin,
+            aim,
+            spread_deg,
+            ammo_slot,
+            pellets: 1,
+            cone_deg: 0.0,
+            claimed: 0,
+            slot: crate::weapon::WeaponSlot::Primary,
+        }
     }
 }
 

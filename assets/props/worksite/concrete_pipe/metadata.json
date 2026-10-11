@@ -1,0 +1,25 @@
+{
+  "id": "concrete_pipe",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/worksite/concrete_pipe/concrete_pipe.glb",
+  "lod1": "props/worksite/concrete_pipe/concrete_pipe_lod1.glb",
+  "collision": "props/worksite/concrete_pipe/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 1.2 m concrete culvert ring",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.0,
+    1.600000023841858,
+    1.6000001430511475
+  ],
+  "triangles": 476,
+  "collision_volumes": 10,
+  "loot_slots": []
+}

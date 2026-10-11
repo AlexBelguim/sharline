@@ -338,7 +338,8 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
         world.push(Brush::cuboid(a.min(b), a.max(b), BrushKind::PlayerClip));
     }
     world.build_index();
-    let mut level = Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z };
+    let mut level =
+        Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z, doors: vec![] };
     level.spawns = spawns(&level.world, &placements);
     if level.spawns.is_empty() {
         return Err(BuildError::Invalid("the extraction map has no spawn on the ground".into()));

@@ -105,7 +105,10 @@ impl View<'_> {
 
     fn key(&self, s: Section) -> u64 {
         let d = &self.edit.draft;
-        let parts = d.parts.get(&d.weapon);
+        // The gun in every slot and the slot being edited (weapon slots round): the tabs, the cards, the preview and
+        // the points follow them.
+        let guns = (&d.weapon, &d.primary2, &d.sidearm, d.editing);
+        let parts = d.parts.get(d.gun());
         let preview =
             preview_part(d, self.st.pop, self.hover_row(), self.data, self.ui).map(|(c, p)| (c, p.map(|a| &a.id)));
         match s {
@@ -120,26 +123,26 @@ impl View<'_> {
                 d.gear(self.data).total(),
             )),
             Section::Agents => hash_of(&d.agent),
-            Section::Tabs => hash_of(&(&d.weapon, &d.locked)),
+            Section::Tabs => hash_of(&(guns, &d.locked)),
             Section::Preview => {
-                hash_of(&(&d.weapon, parts, self.st.pop, preview, self.model.is_some(), self.has_model, &d.locked))
+                hash_of(&(guns, parts, self.st.pop, preview, self.model.is_some(), self.has_model, &d.locked))
             }
-            Section::Slots => hash_of(&(&d.weapon, parts, self.st.pop, self.ctx)),
+            Section::Slots => hash_of(&(guns, parts, self.st.pop, self.ctx)),
             Section::Mags => hash_of(&(
                 &d.mags,
-                &d.weapon,
+                guns,
                 self.st.pop,
                 self.st.drag.map(|g| (g.from, g.active, g.over)),
                 self.st.flash.map(|f| f > 0.0),
             )),
-            Section::Stats => hash_of(&(&d.weapon, parts, self.st.pop, preview)),
-            Section::Halo => hash_of(&(d.halo, self.st.arc, &d.mags, &d.weapon, self.ctx)),
-            Section::Popover => hash_of(&(self.st.pop, &d.weapon, parts, &d.mags, d.halo, self.ctx)),
+            Section::Stats => hash_of(&(guns, parts, self.st.pop, preview)),
+            Section::Halo => hash_of(&(d.halo, self.st.arc, &d.mags, guns, self.ctx)),
+            Section::Popover => hash_of(&(self.st.pop, guns, parts, &d.mags, d.halo, self.ctx)),
             Section::Ghost => hash_of(&self.st.drag.filter(|g| g.active).map(|g| (g.from, d.mags.get(g.from)))),
             // Every pick card turns red when it would go over the total: each depends on the other picks.
-            Section::Armor => hash_of(&(d.halo, &d.mags, &d.weapon, parts, self.ctx)),
-            Section::Ammo => hash_of(&(&d.mags, &d.weapon, d.halo, parts, self.ctx, self.st.flash[0] > 0.0)),
-            Section::Result => hash_of(&(d.halo, &d.mags, &d.weapon, parts, self.ctx)),
+            Section::Armor => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
+            Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0)),
+            Section::Result => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
         }
     }
 
@@ -803,19 +806,71 @@ impl View<'_> {
 
     fn tabs(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
-        let n = self.data.offered_weapons().count().max(1);
+        let d = &self.edit.draft;
+        // Weapon slots (DESIGN_DELTAS.md section 63): PRIMARY, PRIMARY 2 (where the mode carries it) and SIDEARM,
+        // stacked left of the tabs; the tabs are the guns of the slot being edited.
+        let slots = d.edit_slots();
+        let chips = slots.len() > 1;
+        if chips {
+            p.spawn(Node {
+                width: px(124),
+                flex_shrink: 0.0,
+                flex_direction: FlexDirection::Column,
+                row_gap: px(2),
+                ..default()
+            })
+            .with_children(|c| {
+                for s in slots {
+                    let on = s == d.editing;
+                    let gun = d.slot_gun(s).and_then(|id| self.data.weapon(id));
+                    c.spawn((
+                        Button,
+                        Act::EditSlot(s),
+                        Focusable,
+                        Node {
+                            flex_grow: 1.0,
+                            flex_basis: px(0),
+                            padding: UiRect::horizontal(px(8)),
+                            align_items: AlignItems::Center,
+                            justify_content: JustifyContent::SpaceBetween,
+                            border: UiRect::all(px(1)),
+                            ..default()
+                        },
+                        BackgroundColor(if on { W07 } else { W03 }),
+                        BorderColor::all(if on { TEXT_HI } else { STROKE_MID }),
+                        TAB,
+                        Active(on),
+                    ))
+                    .with_children(|b| {
+                        let label = format!("{} {}", s.number(), s.label());
+                        b.spawn((f.text(label, Face::Display, 700, 11.0, TEXT_MID, 0.08), Ink, TextLayout::no_wrap()));
+                        // An empty slot says so; a filled one is its tab below.
+                        if gun.is_none() {
+                            b.spawn((f.text("—", Face::Display, 600, 11.0, TEXT_LOW, 0.0), TextLayout::no_wrap()));
+                        }
+                    });
+                }
+            });
+        }
+        let kind = d.editing_kind();
+        let none = d.editing != vetf_sim::weapon::WeaponSlot::Primary && d.locked.is_none();
+        let n = (self.data.offered_for(kind).count() + none as usize).max(1);
+        // Next to the slots a tab under 150 px gets the smallest type and less padding.
+        let narrow = (872.0 - if chips { 130.0 } else { 0.0 }) / (n as f32) < 150.0;
+        let pad = if narrow { 10.0 } else { 16.0 };
         // Two tabs use the mockup's sizes; three need the smaller ones (spec A6).
         let (name_px, name_em, sub_px, sub_em, sil): (f32, f32, f32, f32, Option<(f32, f32)>) = match n {
             0..=2 => (22.0, 0.08, 12.0, 0.18, None),
             3 => (20.0, 0.08, 11.0, 0.18, Some((96.0, 26.0))),
             // Four or more (round 5: Mako, Warden, Hornet, Heron, Bison): names only, smaller.
-            _ => (17.0, 0.06, 10.0, 0.12, Some((0.0, 0.0))),
+            _ if !narrow => (17.0, 0.06, 10.0, 0.12, Some((0.0, 0.0))),
+            _ => (15.0, 0.04, 9.0, 0.08, Some((0.0, 0.0))),
         };
         let silhouettes = n <= 3;
         // A variant's own loadout (SKYSHOT): its gun's tab alone.
-        let locked = self.edit.draft.locked.is_some();
-        for (i, w) in self.data.offered_weapons().filter(|(_, w)| !locked || w.id == self.edit.draft.weapon) {
-            let on = w.id == self.edit.draft.weapon;
+        let locked = d.locked.is_some();
+        for (i, w) in self.data.offered_for(kind).filter(|(_, w)| !locked || w.id == d.weapon) {
+            let on = w.id == d.gun();
             p.spawn((
                 Button,
                 Act::Weapon(i),
@@ -824,10 +879,11 @@ impl View<'_> {
                     flex_grow: 1.0,
                     flex_basis: px(0),
                     height: px(62),
-                    padding: UiRect::horizontal(px(16)),
+                    padding: UiRect::horizontal(px(pad)),
                     column_gap: px(14),
                     align_items: AlignItems::Center,
                     border: UiRect::all(px(1)),
+                    overflow: Overflow::clip(),
                     ..default()
                 },
                 BackgroundColor(if on { W07 } else { W03 }),
@@ -867,12 +923,55 @@ impl View<'_> {
                 });
             });
         }
+        // PRIMARY 2 and the SIDEARM can stay empty.
+        if none {
+            let on = d.gun().is_empty();
+            p.spawn((
+                Button,
+                Act::NoGun,
+                Focusable,
+                Node {
+                    flex_grow: 0.6,
+                    flex_basis: px(0),
+                    height: px(62),
+                    padding: UiRect::horizontal(px(pad)),
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::Center,
+                    border: UiRect::all(px(1)),
+                    ..default()
+                },
+                BackgroundColor(if on { W07 } else { W03 }),
+                BorderColor::all(if on { TEXT_HI } else { STROKE_MID }),
+                TAB,
+                Active(on),
+            ))
+            .with_children(|c| {
+                c.spawn((f.text("NONE", Face::Display, 700, name_px, TEXT_MID, name_em), Ink, TextLayout::no_wrap()));
+                c.spawn((f.text("EMPTY SLOT", Face::Display, 600, sub_px, TEXT_LOW, sub_em), TextLayout::no_wrap()));
+            });
+        }
     }
 
     fn preview(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
-        let Some(spec) = self.ui.ui.previews.get(&d.weapon) else { return };
+        if d.gun().is_empty() {
+            p.spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: px(0),
+                    right: px(0),
+                    top: px(0),
+                    bottom: px(0),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                children![f.text(format!("NO {}", d.editing.label()), Face::Display, 700, 22.0, TEXT_LOW, 0.08)],
+            ));
+            return;
+        }
+        let Some(spec) = self.ui.ui.previews.get(d.gun()) else { return };
         let (l, t, w, h) = spec.rect;
         let img = if self.has_model {
             None
@@ -916,7 +1015,7 @@ impl View<'_> {
         // Hotspots: one per slot that has parts for this gun.
         let preview = preview_part(d, self.st.pop, self.hover_row(), self.data, self.ui);
         for hs in &spec.hotspots {
-            if super::model::parts_for(self.data, &d.weapon, hs.slot).is_empty() {
+            if super::model::parts_for(self.data, d.gun(), hs.slot).is_empty() {
                 continue;
             }
             let selected = self.st.pop == Some(Pop::Slot(hs.slot));
@@ -1000,7 +1099,7 @@ impl View<'_> {
         let f = self.fonts;
         let d = &self.edit.draft;
         for cat in AttachmentCategory::ALL {
-            let fits = !super::model::parts_for(self.data, &d.weapon, cat).is_empty();
+            let fits = !super::model::parts_for(self.data, d.gun(), cat).is_empty();
             let part = d.equipped(cat, self.data);
             let on = self.st.pop == Some(Pop::Slot(cat));
             let (value, color) = if !fits {
@@ -1024,7 +1123,7 @@ impl View<'_> {
             // Team deathmatch and free-for-all: the MAG slot is the magazine type, carried six times, and every
             // card shows the points of what it holds (FREE muted).
             let label = match (&d.fixed, cat) {
-                (Some(kit), AttachmentCategory::Mag) => text::mag_slot_label(kit.mags),
+                (Some(kit), AttachmentCategory::Mag) => text::mag_slot_label(d.slot_mags(self.data, kit.mags)),
                 _ => cat.label().to_string(),
             };
             let pts = d.slot_points(cat, self.data).filter(|_| fits);
@@ -1236,7 +1335,8 @@ impl View<'_> {
     fn stats(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
-        let spec = d.spec(self.data);
+        // The gun being edited (nothing for an empty slot).
+        let Some(spec) = d.gun_spec(self.data) else { return };
         let equipped = d.equipped_all(self.data);
         let current = weapon_stats(self.data, spec, &equipped);
         // Deltas: a hovered list row against the equipped part; with a slot open, the equipped part against
@@ -1247,10 +1347,10 @@ impl View<'_> {
                     (current.clone(), weapon_stats(self.data, spec, &parts_with(&equipped, cat, part)))
                 }
                 (Some(Pop::Slot(cat)), None) => {
-                    let base_part = if self.data.attachments.is_optional(cat) {
+                    let base_part = if self.data.part_optional(d.gun(), cat) {
                         None
                     } else {
-                        super::model::default_part(self.data, &d.weapon, cat)
+                        super::model::default_part(self.data, d.gun(), cat)
                     };
                     (weapon_stats(self.data, spec, &parts_with(&equipped, cat, base_part)), current)
                 }

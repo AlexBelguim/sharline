@@ -1,0 +1,24 @@
+{
+  "id": "pipe_stack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/pipe_stack/pipe_stack.glb",
+  "lod1": "props/worksite/pipe_stack/pipe_stack_lod1.glb",
+  "collision": "props/worksite/pipe_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): PVC pipes in a cradle",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.0,
+    1.2999999523162842,
+    0.6200000047683716
+  ],
+  "triangles": 3024,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

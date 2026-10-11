@@ -58,6 +58,20 @@ pub enum WeaponClass {
     BoltSniper,
     /// A grenade launcher (the LAUNCHERS variant's GL-6).
     Launcher,
+    /// A light, fast pistol (the sidearms round: the FP-57 Wren).
+    Pistol,
+    /// A big-bore hand cannon (the HC-50 Mastiff).
+    HandCannon,
+}
+
+/// Which weapon slot a gun goes in (weapon slots round): a main gun (PRIMARY, and PRIMARY 2 where a mode allows a
+/// second) or the SIDEARM.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SlotKind {
+    #[default]
+    Primary,
+    Sidearm,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,6 +170,19 @@ pub struct WeaponSpec {
     /// default offers it and the host refuses it, but its tuning stays so it can come back by clearing this.
     #[serde(default, skip_serializing_if = "is_false")]
     pub hidden: bool,
+    /// The weapon slot it goes in: a main gun (the default) or a sidearm.
+    #[serde(default)]
+    pub slot: SlotKind,
+    /// Part slots this gun may leave empty besides `attachments.ron` `optional` (a pistol's optic: it aims down its
+    /// iron sights).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub optional_parts: Vec<AttachmentCategory>,
+}
+
+impl WeaponSpec {
+    pub fn is_sidearm(&self) -> bool {
+        self.slot == SlotKind::Sidearm
+    }
 }
 
 fn is_false(b: &bool) -> bool {
@@ -1283,6 +1310,41 @@ pub struct RulesFile {
     /// What each deathmatch variant changes (the host's VARIANT in the lobby; Standard changes nothing).
     #[serde(default)]
     pub variants: BTreeMap<Variant, VariantRules>,
+    /// Which weapon slots each mode carries, and the extra guns' magazines (weapon slots round).
+    pub weapon_slots: WeaponSlotRules,
+}
+
+/// The weapon slots a mode lets a loadout fill besides the PRIMARY.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SlotRule {
+    /// A second main gun (PRIMARY 2).
+    pub primary2: bool,
+    /// A SIDEARM.
+    pub sidearm: bool,
+}
+
+/// `rules.ron` `weapon_slots`: per mode, and for the extraction mode to come.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WeaponSlotRules {
+    pub tdm: SlotRule,
+    pub ffa: SlotRule,
+    pub range: SlotRule,
+    /// The extraction mode (not playable yet): two main guns and a sidearm.
+    pub extraction: SlotRule,
+    /// Magazines a sidearm carries (all with the loadout's ammo where the pistol can load it, else standard).
+    pub sidearm_mags: u8,
+    /// Magazines a second main gun carries (the same rule).
+    pub primary2_mags: u8,
+}
+
+impl WeaponSlotRules {
+    pub fn get(&self, mode: Mode) -> SlotRule {
+        match mode {
+            Mode::Tdm => self.tdm,
+            Mode::Ffa => self.ffa,
+            Mode::Range => self.range,
+        }
+    }
 }
 
 /// What a mode switches on. Team deathmatch is the gunplay and netcode test bed: per-region shields and
@@ -1763,6 +1825,9 @@ pub struct LoadoutSpec {
     pub mags: Vec<AmmoChoice>,
     pub attachments: Vec<String>,
     pub armor: String,
+    /// The sidearm a new player carries (on its default parts), where the mode allows one.
+    #[serde(default)]
+    pub sidearm: Option<String>,
 }
 
 /// `net.ron`. The tick rate and the snapshot rate are host settings: `tick_hz` and `snapshot_hz` are their
@@ -1870,6 +1935,8 @@ pub struct GameData {
     pub items: crate::items::ItemsFile,
     /// Smoke grenades and molotovs (`throwables.ron`, see [`crate::throwable`]).
     pub throwables: crate::throwable::ThrowablesFile,
+    /// F to interact: reach, pick-ups and doors (`interact.ron`, see [`crate::interact`]).
+    pub interact: crate::interact::InteractFile,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
     pub fingerprint: u64,
     /// The match's variant whose movement this copy carries ([`GameData::with_variant`]); Standard as loaded.
@@ -1878,7 +1945,7 @@ pub struct GameData {
     pub standard_movement: Option<Box<MovementSpec>>,
 }
 
-const FILES: [&str; 12] = [
+const FILES: [&str; 13] = [
     "weapons.ron",
     "ammo.ron",
     "recoil_patterns.ron",
@@ -1891,6 +1958,7 @@ const FILES: [&str; 12] = [
     "net.ron",
     "items.ron",
     "throwables.ron",
+    "interact.ron",
 ];
 
 macro_rules! embedded {
@@ -1899,7 +1967,7 @@ macro_rules! embedded {
     };
 }
 
-const EMBEDDED: [(&str, &str); 12] = [
+const EMBEDDED: [(&str, &str); 13] = [
     embedded!("weapons.ron"),
     embedded!("ammo.ron"),
     embedded!("recoil_patterns.ron"),
@@ -1912,6 +1980,7 @@ const EMBEDDED: [(&str, &str); 12] = [
     embedded!("net.ron"),
     embedded!("items.ron"),
     embedded!("throwables.ron"),
+    embedded!("interact.ron"),
 ];
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -1960,6 +2029,7 @@ impl GameData {
             net: parse(FILES[9], &texts[9])?,
             items: parse(FILES[10], &texts[10])?,
             throwables: parse(FILES[11], &texts[11])?,
+            interact: parse(FILES[12], &texts[12])?,
             fingerprint,
             variant: Variant::Standard,
             standard_movement: None,
@@ -2297,8 +2367,50 @@ impl GameData {
             }
         }
         self.throwables.validate().map_err(DataError::Invalid)?;
+        self.interact.validate().map_err(DataError::Invalid)?;
+        self.validate_slots()?;
         self.validate_net()?;
         Ok(())
+    }
+
+    /// The weapon slots: a sidearm is a pistol class (and a pistol a sidearm); a gun always carries a magazine; the
+    /// default sidearm is an offered sidearm and the default primary no sidearm; the slots' magazines are 1..=6.
+    fn validate_slots(&self) -> Result<(), DataError> {
+        let bad = |m: String| Err(DataError::Invalid(m));
+        let r = &self.rules.weapon_slots;
+        let mags = [r.sidearm_mags, r.primary2_mags];
+        if mags.iter().any(|m| !(1..=crate::weapon::MAX_MAGS as u8).contains(m)) {
+            return bad(format!("weapon_slots: sidearm_mags and primary2_mags 1..={}", crate::weapon::MAX_MAGS));
+        }
+        if let Some(id) = &self.rules.default_loadout.sidearm
+            && self.offered_weapon(id).is_none_or(|w| !w.is_sidearm())
+        {
+            return bad(format!("default loadout: sidearm {id} is no offered sidearm"));
+        }
+        if self.weapon(&self.rules.default_loadout.primary).is_some_and(|w| w.is_sidearm()) {
+            return bad("default loadout: the primary is a sidearm".into());
+        }
+        for w in &self.weapons.weapons {
+            let pistol = matches!(w.cls, WeaponClass::Pistol | WeaponClass::HandCannon);
+            if pistol != w.is_sidearm() {
+                return bad(format!("{}: pistols (and only they) go in the sidearm slot", w.id));
+            }
+            if w.optional_parts.contains(&AttachmentCategory::Mag) {
+                return bad(format!("{}: a gun always carries a magazine", w.id));
+            }
+        }
+        Ok(())
+    }
+
+    /// The guns of a slot players may pick: main guns or sidearms, offered ones, with their index in `weapons.ron`.
+    pub fn offered_for(&self, slot: SlotKind) -> impl Iterator<Item = (usize, &WeaponSpec)> {
+        self.offered_weapons().filter(move |(_, w)| w.slot == slot)
+    }
+
+    /// Whether gun `weapon`'s part slot `cat` may be empty (`attachments.ron` `optional`, or the gun's own
+    /// `optional_parts`: a pistol's optic).
+    pub fn part_optional(&self, weapon: &str, cat: AttachmentCategory) -> bool {
+        self.attachments.is_optional(cat) || self.weapon(weapon).is_some_and(|w| w.optional_parts.contains(&cat))
     }
 
     /// `net.ron`: the offered tick rates hold the default and fit the client id's rate byte
@@ -2385,9 +2497,10 @@ impl GameData {
         self.weapons.weapons.iter().enumerate().filter(|(_, w)| !w.hidden)
     }
 
-    /// `id` if players may pick it, else the default loadout's gun (an old save or preset with a hidden gun).
+    /// `id` if players may pick it as a main gun, else the default loadout's gun (an old save or preset with a hidden
+    /// gun, or a sidearm).
     pub fn offered_weapon_or_default<'a>(&'a self, id: &'a str) -> &'a str {
-        if self.offered_weapon(id).is_some() { id } else { &self.rules.default_loadout.primary }
+        if self.offered_weapon(id).is_some_and(|w| !w.is_sidearm()) { id } else { &self.rules.default_loadout.primary }
     }
 
     /// Resolve an ammo choice for a weapon (None if that gun cannot load it).
@@ -2416,7 +2529,7 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 7);
+        assert_eq!(d.weapons.weapons.len(), 9);
         assert!(d.weapon("ar7_mako").is_some());
         // Round 5: the HX-9 Hornet SMG and the DM-4 Heron marksman rifle.
         assert_eq!(d.weapon("hx9_hornet").map(|w| (w.cls, w.hidden)), Some((WeaponClass::Smg, false)));
@@ -2718,13 +2831,18 @@ mod tests {
         let skink = d.weapon("sk9_skink").expect("its tuning stays in weapons.ron");
         assert!(skink.hidden);
         assert!(d.offered_weapon("sk9_skink").is_none());
-        let offered: Vec<(usize, &str)> = d.offered_weapons().map(|(i, w)| (i, w.id.as_str())).collect();
+        let offered: Vec<(usize, &str)> = d.offered_for(SlotKind::Primary).map(|(i, w)| (i, w.id.as_str())).collect();
         // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
         assert_eq!(
             offered,
             [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron"), (6, "bk12_bison")],
             "indices of the full list"
         );
+        // The sidearms (weapon slots round) go in their own slot, after them.
+        let sidearms: Vec<(usize, &str)> = d.offered_for(SlotKind::Sidearm).map(|(i, w)| (i, w.id.as_str())).collect();
+        assert_eq!(sidearms, [(7, "hc50_mastiff"), (8, "fp57_wren")]);
+        assert_eq!(d.offered_weapons().count(), 7);
+        assert_eq!(d.offered_weapon_or_default("fp57_wren"), "ar7_mako", "a sidearm is no primary");
         assert_eq!(d.offered_weapon_or_default("sk9_skink"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("nope"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("vk50_warden"), "vk50_warden");

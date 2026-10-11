@@ -58,6 +58,8 @@ pub struct ThrowViewSystems;
 pub const MOLOTOV: &str = "molotov";
 /// The recap's word for a 40 mm grenade's blast.
 pub const GRENADE: &str = "grenade";
+/// The recap's word for a thrown knife or a slash.
+pub const KNIFE: &str = "knife";
 
 // ---------------------------------------------------------------------------------------------- the host
 
@@ -66,6 +68,16 @@ pub const GRENADE: &str = "grenade";
 pub struct ThrowLaunched {
     pub owner: u64,
     pub launch: Launch,
+}
+
+/// A knife slash landed on the host this tick (`server::simulate_authoritative`): who, from where, looking where.
+#[derive(Message, Debug, Clone, Copy)]
+pub struct KnifeSlashed {
+    pub attacker: u64,
+    pub team: Option<Team>,
+    pub eye: Vec3,
+    pub yaw: f32,
+    pub pitch: f32,
 }
 
 /// The host's grenades, clouds and fires, and each player's burn clock.
@@ -87,7 +99,7 @@ impl HostThrows {
     }
 }
 
-/// A player as the host's throwables see them.
+/// A player as the host's throwables see them (their look: where a slash meets their hitboxes).
 type ThrowTarget<'a> = (
     Entity,
     &'a PlayerId,
@@ -97,6 +109,7 @@ type ThrowTarget<'a> = (
     &'a mut PlayerMove,
     &'a mut PlayerItems,
     &'a mut ServerPlayer,
+    Option<&'a PlayerLook>,
 );
 
 /// One host tick of throwables, after the shot claims and before the deaths are handled.
@@ -108,6 +121,8 @@ pub(crate) fn host_step(
     time: Res<Time>,
     mut host: ResMut<HostThrows>,
     mut launched: MessageReader<ThrowLaunched>,
+    mut slashes: MessageReader<KnifeSlashed>,
+    mut pickups: ResMut<crate::interact::HostPickups>,
     mut players: Query<ThrowTarget>,
     matches: Query<&MatchState>,
     mut news: ClientLinks<ThrowNews>,
@@ -117,10 +132,12 @@ pub(crate) fn host_step(
 ) {
     if editor.is_some_and(|e| e.0) {
         launched.clear();
+        slashes.clear();
         return;
     }
     let Some(level) = level else {
         launched.clear();
+        slashes.clear();
         return;
     };
     let m = matches.iter().next();
@@ -143,19 +160,32 @@ pub(crate) fn host_step(
         host.teams.insert(id, launch.team);
         send_to_every_client(&mut news, ThrowNews::Thrown { id, launch });
     }
-    // 40 mm grenades meet the living players' bodies.
+    // 40 mm grenades and knives meet the living players' bodies.
     let bodies: Vec<Body> = players
         .iter()
-        .filter(|(.., v, _, _, _)| !v.health.dead)
+        .filter(|(_, _, _, _, v, ..)| !v.health.dead)
         .map(|(_, id, _, _, _, mv, ..)| Body::of(&data, id.0, &mv.0))
         .collect();
     let mut blasts = Vec::new();
     let mut settled = Vec::new();
+    let mut knives = Vec::new();
     for e in host.world.step_among(t, &level, dt, &bodies) {
         match e {
+            WorldEvent::Burst { id, kind: ThrowKind::Knife, at } => {
+                // A knife came to rest: it lies there to be picked up (`interact.rs`), turned the way it flew.
+                host.teams.remove(&id);
+                send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Knife, at, team: None });
+                let yaw = (id.seq as f32 * 2.399).rem_euclid(std::f32::consts::TAU);
+                pickups.landed.push((vetf_sim::interact::PickupKind::Knife, at, yaw));
+            }
             WorldEvent::Burst { id, kind, at } => {
                 let team = host.teams.remove(&id).flatten();
                 send_to_every_client(&mut news, ThrowNews::Burst { id, kind, at, team });
+            }
+            WorldEvent::KnifeHit { id, body, at } => {
+                let team = host.teams.get(&id).copied().flatten();
+                send_to_every_client(&mut news, ThrowNews::KnifeHit { id, victim: body, at });
+                knives.push(Stab { thrower: id.owner, team, victim: body, at, slash: None });
             }
             WorldEvent::Blast { id, at, struck } => {
                 let team = host.teams.remove(&id).flatten();
@@ -177,7 +207,7 @@ pub(crate) fn host_step(
     // A grenade that met a body went off (or became a dud) before its shooter's own step expected it: that blast is
     // forgotten (the shooter's prediction is corrected), and the host knocks them itself below.
     for id in settled {
-        if let Some((.., mut items, _)) = players.iter_mut().find(|(_, pid, ..)| pid.0 == id.owner) {
+        if let Some((.., mut items, _, _)) = players.iter_mut().find(|(_, pid, ..)| pid.0 == id.owner) {
             items.0.gl.forget(id.seq);
         }
     }
@@ -188,15 +218,35 @@ pub(crate) fn host_step(
     let now = time.elapsed_secs_f64();
     let owners: HashMap<u64, (Entity, Option<Team>)> =
         players.iter().map(|(e, id, info, ..)| (id.0, (e, info.team))).collect();
-    let links: HashMap<Entity, Entity> = players.iter().map(|(e, .., sp)| (e, sp.link)).collect();
+    let links: HashMap<Entity, Entity> = players.iter().map(|(e, .., sp, _)| (e, sp.link)).collect();
     let ctx = BlastCtx { data: &data, level: &level, rules, hurts, now, owners: &owners };
     for b in &blasts {
         blast_players(&ctx, b, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
     }
+    // Knife slashes: the first enemy hitbox in reach of each (the host sees everyone where they are now).
+    for s in slashes.read() {
+        let targets: Vec<(u64, vetf_sim::hitbox::Pose)> = players
+            .iter()
+            .filter(|(_, id, info, _, v, ..)| id.0 != s.attacker && !v.health.dead && hostile(s.team, info.team))
+            .map(|(_, id, _, _, _, mv, _, _, look)| {
+                let yaw = look.map_or(0.0, |l| l.yaw);
+                (id.0, vetf_sim::hitbox::Pose { pos: mv.0.pos, yaw, stance: mv.0.stance })
+            })
+            .collect();
+        if let Some((victim, zone, _)) =
+            vetf_sim::throwable::slash_target(&data, &level, s.eye, s.yaw, s.pitch, &targets)
+        {
+            let at = s.eye + vetf_sim::input::view_dir(s.yaw, s.pitch) * 1.0;
+            knives.push(Stab { thrower: s.attacker, team: s.team, victim, at, slash: Some(zone) });
+        }
+    }
+    for k in &knives {
+        stab_player(&ctx, k, &mut players, &mut damage, &mut confirms, &links, &mut deaths);
+    }
     let fd = t.molotov.damage;
     let HostThrows { world, burn: clocks, .. } = &mut *host;
     let mut dealt = Vec::new();
-    for (e, id, info, lo, mut v, mv, _, mut sp) in &mut players {
+    for (e, id, info, lo, mut v, mv, _, mut sp, _) in &mut players {
         let fire = (hurts && !v.health.dead && v.protected_s <= 0.0)
             .then(|| world.fire_under(t, dt, mv.0.pos).copied())
             .flatten();
@@ -262,12 +312,102 @@ pub(crate) fn host_step(
         }
     }
     for (te, hit) in dealt {
-        if let Ok((.., v, _, _, mut tsp)) = players.get_mut(te) {
+        if let Ok((.., v, _, _, mut tsp, _)) = players.get_mut(te) {
             tsp.life.dealt(&hit);
             tsp.recap_due |= v.health.dead;
         }
     }
     clocks.retain(|e, _| players.contains(*e));
+}
+
+/// A knife that met a player this tick: thrown, or a slash.
+#[derive(Debug, Clone, Copy)]
+struct Stab {
+    thrower: u64,
+    /// The thrower's team when they threw it.
+    team: Option<Team>,
+    victim: u64,
+    /// Where it met them.
+    at: Vec3,
+    /// A slash, and the zone it met (a thrown knife's zone comes from the height it met the body at).
+    slash: Option<vetf_sim::Zone>,
+}
+
+/// A knife on a player: an enemy takes the knife's damage (`throwables.ron` `knife.damage`, or `knife.slash.damage`
+/// for a slash) on the zone it met, through that arc first like a blast; the thrower gets the hit marker and the kill
+/// (cause KNIFE). A teammate or the thrower takes nothing, nor anyone while shots do not hurt or under spawn protection.
+#[allow(clippy::too_many_arguments)]
+fn stab_player(
+    c: &BlastCtx,
+    k: &Stab,
+    players: &mut Query<ThrowTarget>,
+    damage: &mut Query<&mut MessageSender<DamageTaken>>,
+    confirms: &mut Query<&mut MessageSender<HitConfirm>>,
+    links: &HashMap<Entity, Entity>,
+    deaths: &mut MessageWriter<PlayerDied>,
+) {
+    let knife = &c.data.throwables.knife;
+    let thrower = c.owners.get(&k.thrower).map(|o| o.0);
+    // The damage indicator points at the thrower.
+    let from = players.iter().find(|p| p.1.0 == k.thrower).map_or(k.at, |p| p.5.0.eye_pos());
+    let Some((e, id, info, lo, mut v, mv, _, mut sp, _)) = players.iter_mut().find(|p| p.1.0 == k.victim) else {
+        return;
+    };
+    if !c.hurts || v.health.dead || v.protected_s > 0.0 || id.0 == k.thrower || !hostile(k.team, info.team) {
+        return;
+    }
+    let (zone, dmg) = match k.slash {
+        Some(zone) => (zone, knife.slash.damage[zone]),
+        None => {
+            let zone = vetf_sim::hitbox::zone_at_height(c.data, mv.0.stance, k.at.y - mv.0.pos.y);
+            (zone, knife.damage[zone])
+        }
+    };
+    let spec = lo.0.halo;
+    let Vitals { health, halo, wounds, .. } = &mut *v;
+    let out = blast_hit(zone, dmg, &c.data.weapons.spill_to_torso, &spec, halo, health);
+    wounds.sync(health, &c.rules);
+    if out.to_hp > 0.0 && spec.core != Some(Core::Phase) {
+        wounds.tag_slow_s = c.data.combat.wounded.tag_slow_s;
+    }
+    sp.last_attacker = thrower;
+    let hit = Hit {
+        shooter: k.thrower,
+        victim: id.0,
+        victim_life: sp.life.number,
+        weapon: KNIFE,
+        zone,
+        shield: out.absorbed,
+        health: out.to_hp,
+        range_m: 0.0,
+        from,
+        at_s: c.now,
+    };
+    sp.life.took(&hit);
+    if let Ok(mut s) = damage.get_mut(sp.link) {
+        s.send::<ReliableChannel>(DamageTaken { from, zone, shield: out.absorbed > 0.0 });
+    }
+    if out.died {
+        deaths.write(PlayerDied { victim: e, killer: thrower, zone: Some(zone), cause: DeathCause::Knife });
+    }
+    let kind = if out.died {
+        HitKind::Kill
+    } else if out.absorbed > 0.0 && out.to_hp <= 0.0 {
+        HitKind::Shield
+    } else {
+        HitKind::Health
+    };
+    let confirm =
+        HitConfirm { victim: id.0, zone, kind, shield_broke: out.shield_broke, seq: u32::MAX, point: k.at, pellets: 1 };
+    if let Some(t) = thrower {
+        if let Some(mut s) = links.get(&t).and_then(|l| confirms.get_mut(*l).ok()) {
+            s.send::<ReliableChannel>(confirm);
+        }
+        if let Ok((.., v, _, _, mut tsp, _)) = players.get_mut(t) {
+            tsp.life.dealt(&hit);
+            tsp.recap_due |= v.health.dead;
+        }
+    }
 }
 
 /// A 40 mm grenade that went off this tick.
@@ -322,7 +462,7 @@ fn blast_players(
     let b = &c.data.throwables.grenade.blast;
     let shooter = c.owners.get(&blast.id.owner).map(|o| o.0);
     let mut dealt = Vec::new();
-    for (e, id, info, lo, mut v, mut mv, _, mut sp) in players.iter_mut() {
+    for (e, id, info, lo, mut v, mut mv, _, mut sp, _) in players.iter_mut() {
         if v.health.dead {
             continue;
         }
@@ -400,7 +540,7 @@ fn blast_players(
         if let Some(mut s) = links.get(&k).and_then(|l| confirms.get_mut(*l).ok()) {
             s.send::<ReliableChannel>(confirm);
         }
-        if let Ok((.., v, _, _, mut ksp)) = players.get_mut(k) {
+        if let Ok((.., v, _, _, mut ksp, _)) = players.get_mut(k) {
             ksp.life.dealt(&hit);
             ksp.recap_due |= v.health.dead;
         }
@@ -462,6 +602,8 @@ pub enum ThrowSound {
     Bounce(Vec3),
     Burst(ThrowId, ThrowKind, Vec3),
     Doused(Vec3),
+    /// A thrown knife met a player.
+    KnifeHit(Vec3),
 }
 
 /// Unconfirmed own throws and grenades that went off on our clock wait this long for the host (s).
@@ -553,6 +695,16 @@ impl ThrowView {
                     });
                 }
             }
+            ThrowNews::KnifeHit { id, at, .. } => {
+                // It drops off them: the host's resting point (its pick-up) comes with its `Burst`.
+                if let Some(f) = self.flying.iter_mut().find(|f| f.p.id == id) {
+                    f.p.pos = at;
+                    f.p.vel = Vec3::ZERO;
+                    f.landed = true;
+                    f.waited = 0;
+                }
+                self.sounds.push(ThrowSound::KnifeHit(at));
+            }
             ThrowNews::Burst { id, kind, at, team } => {
                 self.flying.retain(|f| f.p.id != id);
                 match kind {
@@ -575,6 +727,8 @@ impl ThrowView {
                             self.blasts.push(BlastView { id, at, age_s: 0.0 });
                         }
                     }
+                    // A knife lies there now: its pick-up (`interact.rs`) draws it.
+                    ThrowKind::Knife => {}
                 }
                 self.sounds.push(ThrowSound::Burst(id, kind, at));
             }
@@ -628,7 +782,7 @@ impl ThrowView {
                 return true;
             }
             match f.p.step(data, level, dt) {
-                Flight::Flying => true,
+                Flight::Flying | Flight::Hit { .. } => true,
                 Flight::Bounced { at, .. } => {
                     sounds.push(ThrowSound::Bounce(at));
                     true
@@ -695,7 +849,10 @@ fn own_throws(
         if let Some(mut l) = e.events.throw.launched {
             l.team = team;
             view.own_launch(e.player, &l);
-            sfx.play(Play::new(cue::THROW));
+            sfx.play(Play::new(if l.kind == ThrowKind::Knife { cue::KNIFE_THROW } else { cue::THROW }));
+        }
+        if e.events.throw.slash_started {
+            sfx.play(Play::new(cue::KNIFE_THROW).volume(0.7));
         }
         if let Some(mut l) = e.events.grenade.fired {
             l.team = team;
@@ -773,6 +930,12 @@ fn play_sounds(mut view: ResMut<ThrowView>, mut sfx: Sfx) {
             }
             ThrowSound::Doused(at) => {
                 sfx.play(Play::new(cue::DOUSE).at(Some(at)));
+            }
+            ThrowSound::Burst(_, ThrowKind::Knife, at) => {
+                sfx.play(Play::new(cue::THROW_BOUNCE).at(Some(at)));
+            }
+            ThrowSound::KnifeHit(at) => {
+                sfx.play(Play::new(cue::KNIFE_HIT).at(Some(at)));
             }
         }
     }
@@ -960,7 +1123,8 @@ mod tests {
         use bevy::ecs::system::RunSystemOnce;
         let d = GameData::embedded();
         let mut app = App::new();
-        app.add_message::<ThrowLaunched>().add_message::<PlayerDied>();
+        app.add_message::<ThrowLaunched>().add_message::<PlayerDied>().add_message::<KnifeSlashed>();
+        app.init_resource::<crate::interact::HostPickups>();
         app.insert_resource(Data(std::sync::Arc::new(d.clone())));
         let level = yard();
         app.insert_resource(CurrentLevel(std::sync::Arc::new(level.clone())));

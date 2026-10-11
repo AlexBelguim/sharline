@@ -36,7 +36,7 @@ other asset (`art/STYLE_GUIDE.md`), so Rain's right, the starboard side, is −X
 | 6 | **Locker** | 4 × 4 (port) | The gear locker, a halo stand and a mirror pad. | build second |
 | 7 | **Workbench bay** | 6 × 4 (port) | **Reserved for the hideout.** Today it is an empty shell: a workbench along the hull wall, empty shelves and a crane rail. | shell now |
 | 8 | **Hydroponics bay** | 6 × 4 (starboard) | **Reserved for the hideout.** Two rows of grow racks go here later. | shell now |
-| — | **Drop-pod hatch** | Ø 1.5 | A floor hatch at the front of the hold, over the belly-docked drop pod (section 6). | with the exterior |
+| — | **Drop-pod hatch** | Ø 1.5 | A floor hatch at the front of the hold, over the belly-docked drop pod (section 6). It is also where guests board (section 4b). | with the exterior |
 | 9 | **Cargo hold** | 10 × 10, 5 m high | **Cargo storage**: crates and cases strapped under nets along both walls, and the closed ramp at the tail. **One improvised practice lane** about 8 m long runs between the stacks: a folding table with the practice gun at the near end, and one round target board on a stand in front of sandbags at the far end. | build third |
 
 **The full gun range is not in the ship.** It lives on its own **range moon** (section 5), and players
@@ -59,8 +59,12 @@ are possible:
   middle and the two suns in the upper left: a big white sun with a small orange companion.
 - **Edges:** only a little of the flight console and the canopy frame shows, along the bottom edge and the
   sides.
-- **No UI at all:** no logo, no prompts, no menu. At most, a faint "ESC" hint fades in after a few idle
-  seconds. That is an implementation choice; the concept shows none.
+- **No UI at all:** no logo, no prompts, no menu.
+  - **ESC hint (default):** a faint "ESC" hint fades in at the bottom edge after **8 s** idle, and fades out
+    on any input.
+  - The user can change this (setting `ui.boot_esc_hint_delay_s`, where 0 = off). It is still open for the
+    user's final word.
+  - The concept image shows no hint.
 - **From here:**
   - **ESC** opens the ship console on PLAY. The camera tilts down about 0.4 s onto the console screen.
   - **F**, looking at the console, does the same.
@@ -116,12 +120,56 @@ The speeds are from `movement.ron`: walk 2.6 m/s, sprint 7.0 m/s. A dedicated sh
 Every door off the aisle is an open archway or an auto-slide door, so no "open door" interaction is needed.
 Bays 7 and 8 are closed for now.
 
+## 4b. Friends in your ship
+
+**Decided by the user:** while friends are in your lobby, they appear in **your** ship as Rain characters and
+walk around.
+
+- **Whose ship:**
+  - A lobby lives in the **host's ship**.
+  - When you join a friend's lobby, the game loads their ship and you board it.
+  - When you leave the lobby, or the match ends without a lobby, you are back in your own ship, in the
+    pilot seat with the boot view.
+- **Boarding and spawn:**
+  - The ship is in orbit, so guests come aboard through the **belly hatch**, the same hatch the drop pod
+    uses (x ≈ 22 m, where the aisle meets the hold). The fiction: their shuttle pod docks underneath.
+  - A guest appears on the hatch with a short climb-up and a hatch-hiss sound, then steps off toward the nose.
+  - There are **8 spawn pads** in the aisle between the reserved bays (x 16–22 m, two columns of four, 1 m
+    apart). Each guest walks from the hatch to a free pad, or spawns straight onto it if the climb-up is
+    skipped.
+  - Extra guests (the 16-player extraction raids) use the same pads in a second wave, 1 s later. Since
+    players don't collide, an occupied pad never blocks.
+  - The host never spawns: they are already in their ship.
+- **Where guests walk:** everywhere the host can, except the reserved bays 7 and 8 (closed) and the head.
+  - Every guest walks and sprints only.
+  - Players don't collide with each other; they pass through softly with a small push. The 2 m aisle never
+    blocks.
+  - Above each guest's halo floats a callsign tag, the same one as in matches.
+- **Stations with guests:**
+  - **ESC and every console tab work for every player.** The console is local UI, so guests use their own
+    loadout, friends list and history.
+  - **PLAY / the lobby:** only the host picks the destination and starts. Guests see the host's pick
+    read-only, plus their own Ready toggle.
+  - **Pilot seat:** the host's seat. If a guest presses F there, they get the console on PLAY (read-only),
+    but they don't sit.
+  - **Co-pilot seat:** a guest can sit in it and look out of the canopy, the "ride-along" view.
+  - **Sofa, bunk edge, galley stools, folding table:** sit spots for anyone. One player per spot; a taken
+    spot shows no F prompt.
+  - **Practice lane:** one shooter at a time. Shots are cosmetic: they mark the target but never damage
+    players. The gun returns to the table when the shooter steps off the lane.
+- **Netcode:** the ship is a no-combat scene on the host's listen server.
+  - Only movement, the seat and sit states, the lane shooter and the Ready flags are replicated.
+  - Position updates run at a low rate (10–20 Hz) with interpolation, which is cheap next to a match.
+  - Up to 16 Rains fit (the extraction raid size). The aisle and the hold take the crowd.
+
 ## 5. Game modes are places
 
 Rain "visits a planet" for each mode. PLAY's star map shows the system:
 - **Twin suns:** one big white main sun and a small orange companion.
 - **Bodies:** a big Earth-like planet with **invented** continents (never real Earth geography) and four
   moons.
+
+The user confirmed this mapping. The bodies' names are still open.
 
 | Destination | Holds | Why it fits |
 |---|---|---|
@@ -134,13 +182,54 @@ Rain "visits a planet" for each mode. PLAY's star map shows the system:
 The star map can show a mode's maps as markers on the body's globe. Its first version can be a flat list
 next to the map.
 
-## 6. Match start: the drop-pod launch
+## 6. Match start: the drop-pod launch replaces the loading screen
 
-When the host starts the match, every player sees a 3–4 s exterior shot. The ship holds over the target
-body, and a drop pod falls from its belly toward the planet. **The map loads behind this shot.** It
-replaces a loading screen, and it gives the ship an identity from outside (see the exterior silhouettes in
-`README.md`). The shot needs the same planet shader as the cockpit, the exterior ship model at a mid level
-of detail, and one pod. It does not need the interior.
+**Decided by the user:** there is **no loading screen**. The drop-pod launch is the loading screen.
+
+1. The host presses Start in the lobby. Every player's view cuts from the ship to the exterior shot.
+2. **The 3–4 s shot:**
+   - the ship holds over the target body (the extraction planet, the ocean moon, the range moon and so on);
+   - the belly hatch opens and the pod drops, its retro-thrusters fire, and it falls toward the body;
+   - the twin suns are in the sky.
+   - It plays the same for everyone, so it hides the map load for host and guests alike.
+3. **If the map is still loading after the shot** (on a slow disk, or a guest syncing), the shot holds on a
+   loop: the pod falls through cloud layers over the target body, with a small, unobtrusive progress mark.
+   The loop never shows a separate screen.
+4. When the map is ready and the shot has played for at least 3 s, the view cuts to the player's spawn.
+5. **Coming back:** after a match, the view cuts straight back to the ship, to the pilot seat with the boot
+   view. Guests come back to the host's ship while the lobby persists. A reverse "pod docking" shot is a
+   later nice-to-have.
+
+**What the shot needs:**
+- the same planet shader as the cockpit;
+- the **exterior ship model** at a mid level of detail;
+- one drop pod;
+- one camera path per body, or a single path with the body swapped.
+
+It does not need the interior. Each body's colour comes from its planet-shader parameters, so the target
+reads at a glance.
+
+## 6b. The exterior: the chosen design
+
+**Decided by the user:** the body of exterior **02** (tug with a greenhouse strip) with the **bubble canopy
+of 01**, **unarmed**. See `exterior/05_chosen_merged_side.jpg` and `06_chosen_merged_three_quarter.jpg`.
+
+How the outside maps onto this layout (nose to tail, 32 m interior inside a hull about 35 m long):
+
+| Exterior feature | Interior room |
+|---|---|
+| Round glass bubble canopy with a light frame, at the nose | Cockpit (1): the boot view looks out through it |
+| Raised cab behind the canopy | Cockpit rear: comms and the ship's log |
+| Long glass greenhouse strip along the back | Lounge (2) and galley (3) skylights at the front; **hydroponics bay (8)** under its rear half, so the farm gets the light |
+| Two big round engine pods on short side pylons, near the rear | Outboard of the bays and the hold; no interior space |
+| Belly hatch with the docked drop pod | Drop-pod hatch at the front of the hold (x ≈ 22 m), which is also where guests board |
+| Flat tail with a closed cargo ramp | Cargo hold (9) and its ramp (closed in orbit) |
+
+**Modelling notes:**
+- The concepts still show thin sensor rods at the nose and under the belly. Leave them out, or keep at most
+  one short antenna, so nothing reads as a gun.
+- The hull is A's paint: cream and sage panels, clay-red stripes, a slate-grey underside.
+- The silhouette must read at 64 px: the bubble nose, the greenhouse spine and the two engine pods.
 
 ## 7. Performance budget
 
@@ -179,6 +268,9 @@ The hub has to cost less than a match. Target: under half of Showhome's frame ti
 3. **The stations:** comms (FRIENDS), the ship's log (HISTORY) and the locker (LOADOUT, third-person mirror
    view), each with its camera framing.
 4. **The cargo hold:** the crates and the one practice lane with the gun on the folding table.
-5. **The exterior ship and the drop-pod launch shot** for match start, which hides the map load.
-6. **The range moon** as a PLAY destination: the existing range map, reached from the star map.
-7. **The hideout bays:** shells with closed doors now (bays 7 and 8), filled when the hideout is designed.
+5. **Friends in your ship:** guests board through the belly hatch onto the aisle's spawn pads, walk and sit
+   around, and the host's ship is the lobby space (section 4b).
+6. **The exterior ship (02 body + 01 canopy) and the drop-pod launch shot**, which replaces the loading
+   screen (section 6).
+7. **The range moon** as a PLAY destination: the existing range map, reached from the star map.
+8. **The hideout bays:** shells with closed doors now (bays 7 and 8), filled when the hideout is designed.

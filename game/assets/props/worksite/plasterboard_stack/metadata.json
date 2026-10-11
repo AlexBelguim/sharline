@@ -1,0 +1,24 @@
+{
+  "id": "plasterboard_stack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/plasterboard_stack/plasterboard_stack.glb",
+  "lod1": "props/worksite/plasterboard_stack/plasterboard_stack_lod1.glb",
+  "collision": "props/worksite/plasterboard_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): plasterboard on bearers",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.4059998989105225,
+    1.2400000095367432,
+    0.4922347068786621
+  ],
+  "triangles": 392,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

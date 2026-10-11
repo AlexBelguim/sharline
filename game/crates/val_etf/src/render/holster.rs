@@ -47,19 +47,43 @@ pub fn holster_gun(pose: &HolsterPose, gun: Transform, amount: f32) -> Transform
     out
 }
 
-/// Eases our gun away while our grenade hand is busy, and back once it is free (dead: straight back).
+/// How far the gun is put away by a weapon swap (weapon slots round), if one is under way: going away over the held
+/// gun's `holster_s` (`holster` ticks), coming out over the drawn one's `equip_s` (`equip` ticks; also each spawn's
+/// draw).
+pub fn swap_amount(action: vetf_sim::weapon::WeaponAction, holster: u16, equip: u16) -> Option<f32> {
+    use vetf_sim::weapon::WeaponAction;
+    match action {
+        WeaponAction::Holstering { left, .. } => Some(1.0 - left as f32 / holster.max(1) as f32),
+        WeaponAction::Equipping { left } => Some((left as f32 / equip.max(1) as f32).min(1.0)),
+        _ => None,
+    }
+}
+
+/// Eases our gun away while our grenade hand is busy, and back once it is free (dead: straight back); a weapon swap
+/// puts it away and brings the next one out on the swap's own clock.
 pub(crate) fn step_view_holster(
     time: Res<Time>,
     feel: Res<FeelData>,
-    me: Query<(&PlayerItems, &Vitals), With<Controlled>>,
+    data: Res<crate::config::Data>,
+    me: Query<(&PlayerItems, &Vitals, Option<&PlayerWeapon>, Option<&PlayerLoadout>), With<Controlled>>,
     mut holster: ResMut<ViewHolster>,
 ) {
-    let Some((items, vitals)) = me.iter().next() else { return };
+    let Some((items, vitals, w, lo)) = me.iter().next() else { return };
     if vitals.health.dead {
         *holster = ViewHolster::default();
         return;
     }
-    holster.t = step(holster.t, items.0.throw.busy(), &feel.gun.holster_pose, time.delta_secs());
+    let busy = items.0.throw.busy();
+    let swap = w.zip(lo).filter(|_| !busy).and_then(|(w, lo)| {
+        let spec = lo.0.held(&w.0).spec(&data);
+        let hz = data.net.tick_hz;
+        let ticks = |s: f32| vetf_sim::weapon::secs_to_ticks(s, hz);
+        swap_amount(w.0.action, ticks(spec.holster_s), ticks(spec.equip_s))
+    });
+    holster.t = match swap {
+        Some(a) => a,
+        None => step(holster.t, busy, &feel.gun.holster_pose, time.delta_secs()),
+    };
 }
 
 #[cfg(test)]
@@ -92,6 +116,18 @@ mod tests {
         }
         assert!(frames as f32 * dt <= pose.up_s + dt * 1.5);
         assert_eq!(h.amount(), 0.0);
+    }
+
+    /// A swap puts the gun away on the holster's clock and brings the next one up on the draw's; nothing otherwise.
+    #[test]
+    fn a_swap_puts_the_gun_away_and_draws_the_next() {
+        use vetf_sim::weapon::{WeaponAction, WeaponSlot};
+        let to = WeaponSlot::Sidearm;
+        assert_eq!(swap_amount(WeaponAction::Holstering { left: 24, to }, 24, 18), Some(0.0));
+        assert_eq!(swap_amount(WeaponAction::Holstering { left: 6, to }, 24, 18), Some(0.75));
+        assert_eq!(swap_amount(WeaponAction::Equipping { left: 18 }, 24, 18), Some(1.0));
+        assert_eq!(swap_amount(WeaponAction::Equipping { left: 9 }, 24, 18), Some(0.5));
+        assert_eq!(swap_amount(WeaponAction::Ready, 24, 18), None);
     }
 
     #[test]

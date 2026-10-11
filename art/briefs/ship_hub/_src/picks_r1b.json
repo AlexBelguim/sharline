@@ -23,7 +23,9 @@
      "items": [["A1b_ext1_s11", "01_silhouette_rounded_ring", "01 rounded hull, bubble canopy, ring engine (s11)"],
                ["A1b_ext2_s11", "02_silhouette_tug_greenhouse", "02 tug, greenhouse strip, belly pod (s11)"],
                ["A1b_ext3_s11", "03_silhouette_flying_wing", "03 flying wing, cargo belly (s11)"],
-               ["X_drop_launch_v2_s11", "04_drop_pod_launch", "04 drop-pod launch (s11)"]]}
+               ["X_drop_launch_v2_s11", "04_drop_pod_launch", "04 drop-pod launch (s11)"],
+               ["A1c_ext_merged_side_s11", "05_chosen_merged_side", "05 CHOSEN: 02 body + 01 bubble canopy, side (s11)"],
+               ["A1c_ext_merged_34_s11", "06_chosen_merged_three_quarter", "06 CHOSEN: merged design, 3/4 view (s11)"]]}
   ],
   "all_title": "Rain's ship, round 1b (direction A)"
 }

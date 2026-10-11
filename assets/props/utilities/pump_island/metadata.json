@@ -1,0 +1,25 @@
+{
+  "id": "pump_island",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/utilities/pump_island/pump_island.glb",
+  "lod1": "props/utilities/pump_island/pump_island_lod1.glb",
+  "collision": "props/utilities/pump_island/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pump island with two pumps",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.100000381469727,
+    1.3049999475479126,
+    2.0350000858306885
+  ],
+  "triangles": 2012,
+  "collision_volumes": 7,
+  "loot_slots": []
+}
