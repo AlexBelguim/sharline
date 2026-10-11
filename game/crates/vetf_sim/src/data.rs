@@ -1312,6 +1312,10 @@ pub struct RulesFile {
     pub variants: BTreeMap<Variant, VariantRules>,
     /// Which weapon slots each mode carries, and the extra guns' magazines (weapon slots round).
     pub weapon_slots: WeaponSlotRules,
+    /// Which modes have the minimap and what it may show: teammates, extracts, spawn areas, enemy gunfire pings
+    /// (see [`crate::minimap`]).
+    #[serde(default)]
+    pub minimap: crate::minimap::MinimapRules,
 }
 
 /// The weapon slots a mode lets a loadout fill besides the PRIMARY.
@@ -2255,6 +2259,9 @@ impl GameData {
             return bad(format!("default loadout: unknown armor {}", l.armor));
         }
         if let Some(p) = self.rules.streaks.problem() {
+            return bad(p);
+        }
+        if let Some(p) = self.rules.minimap.problem() {
             return bad(p);
         }
         if let Some(p) = self.rules.lobby_settings.problem(&[("tdm", &self.rules.tdm), ("ffa", &self.rules.ffa)]) {

@@ -13,3 +13,7 @@ ron.workspace = true
 thiserror.workspace = true
 serde_json.workspace = true
 sha2 = "0.10.9"
+
+[dev-dependencies]
+# The minimap generator (`examples/make_minimaps.rs`) writes its images as PNG (the version Bevy already uses).
+png = "0.18"
