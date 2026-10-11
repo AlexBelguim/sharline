@@ -70,6 +70,37 @@ pub enum AppState {
     InGame,
 }
 
+/// The stack each IO and async-compute thread gets (bytes).
+const TASK_THREAD_STACK: usize = 64 << 20;
+
+/// Bevy's IO and async-compute task pools, made before `TaskPoolPlugin` (it keeps pools that already exist) with
+/// the same thread counts but a far bigger stack. Asset loading runs on the IO pool, and Bevy's glTF loader computes
+/// missing tangents with mikktspace, whose grouping step recurses once per connected triangle. A large smooth
+/// surface in the extraction kit overflowed the default 2 MiB stack ("IO Task Pool has overflowed its stack").
+/// The stack is reserved address space; Windows commits it only as it is used.
+fn big_stack_task_pools(env_threads: Option<&str>) {
+    use bevy::tasks::{AsyncComputeTaskPool, IoTaskPool, TaskPoolBuilder};
+    let total = env_threads
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .map(|n| n.max(2))
+        .unwrap_or_else(bevy::tasks::available_parallelism);
+    // TaskPoolOptions' defaults: a quarter of the threads each, at least 1 and at most 4.
+    let quarter = |n: usize| ((n as f32 * 0.25).round() as usize).clamp(1, 4);
+    let io = quarter(total);
+    let async_compute = quarter(total);
+    IoTaskPool::get_or_init(|| {
+        TaskPoolBuilder::new().num_threads(io).thread_name("IO Task Pool".into()).stack_size(TASK_THREAD_STACK).build()
+    });
+    AsyncComputeTaskPool::get_or_init(|| {
+        TaskPoolBuilder::new()
+            .num_threads(async_compute)
+            .thread_name("Async Compute Task Pool".into())
+            .stack_size(TASK_THREAD_STACK)
+            .build()
+    });
+}
+
 fn main() -> AppExit {
     let cli = Cli::parse();
     let data = config::load_game_data();
@@ -81,6 +112,7 @@ fn main() -> AppExit {
     if cli.demo_mode() {
         resolution = resolution.with_scale_factor_override(1.0);
     }
+    big_stack_task_pools(std::env::var("VETF_THREADS").ok().as_deref());
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
