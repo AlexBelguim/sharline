@@ -285,6 +285,7 @@
       Players can walk to the stations but are never forced to. **ESC anywhere opens the same console menu** you get
       in the pilot seat, with a navbar between its sections (PLAY, LOADOUT, FRIENDS, HISTORY, SETTINGS, QUIT).
       A station opens that console on its own tab. There is one console UI with two ways in, and no separate flat overlay.
+      **The game opens looking out of the cockpit window** (first person at the canopy, the planet in view).
     - **Sky:** a big white main sun with a small orange companion. An invented Earth-like planet (not real Earth)
       and moons: Earth-like, ice, desert.
     - **Gun range:** the full range is on its own moon. The cargo hold keeps one improvised target lane between
