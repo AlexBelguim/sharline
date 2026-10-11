@@ -81,7 +81,8 @@ BUDGET_OVERRIDES = {
 # Plausible real-world sizes: id -> {axis: (min, max)} in metres (x = width, y = depth/length, z = height).
 REAL_SIZES = {
     "city_car": {"y": (2.6, 4.8), "x": (1.5, 2.0), "z": (1.35, 1.75)},
-    "moving_truck": {"y": (6.0, 10.6), "x": (2.2, 2.6), "z": (2.8, 3.8)},
+    # the mover must stay ~10.5 m long for cover (user, 2026-10-11); x includes the wing mirrors
+    "moving_truck": {"y": (9.5, 10.6), "x": (2.2, 3.2), "z": (2.8, 3.8)},
     "kerb_pod": {"z": (1.6, 2.8)},
     "hot_tub": {"z": (0.85, 1.05), "x": (1.9, 2.6), "y": (1.9, 2.6)},
     "sofa": {"z": (0.75, 0.95), "x": (1.6, 2.6)},
