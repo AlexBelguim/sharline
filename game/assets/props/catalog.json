@@ -13773,6 +13773,72 @@
       "triangles": 716,
       "collision_volumes": 2,
       "loot_slots": []
+    },
+    {
+      "id": "kit_tree_beech",
+      "category": "trees",
+      "tags": [
+        "trees",
+        "showhome_v3"
+      ],
+      "glb": "props/trees/kit_tree_beech/kit_tree_beech.glb",
+      "lod1": "props/trees/kit_tree_beech/kit_tree_beech_lod1.glb",
+      "collision": "props/trees/kit_tree_beech/collision.json",
+      "source": "terrain agent tree kit variant beech (extraction/trees/tree_kit.glb)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        15.705047607421875,
+        16.073699951171875,
+        22.46183204650879
+      ],
+      "triangles": 43026,
+      "collision_volumes": 9,
+      "loot_slots": []
+    },
+    {
+      "id": "kit_tree_hawthorn",
+      "category": "trees",
+      "tags": [
+        "trees",
+        "showhome_v3"
+      ],
+      "glb": "props/trees/kit_tree_hawthorn/kit_tree_hawthorn.glb",
+      "lod1": "props/trees/kit_tree_hawthorn/kit_tree_hawthorn_lod1.glb",
+      "collision": "props/trees/kit_tree_hawthorn/collision.json",
+      "source": "terrain agent tree kit variant hawthorn (extraction/trees/tree_kit.glb)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.599396228790283,
+        4.737409591674805,
+        4.145942211151123
+      ],
+      "triangles": 3686,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "kit_tree_hazel",
+      "category": "trees",
+      "tags": [
+        "trees",
+        "showhome_v3"
+      ],
+      "glb": "props/trees/kit_tree_hazel/kit_tree_hazel.glb",
+      "lod1": "props/trees/kit_tree_hazel/kit_tree_hazel_lod1.glb",
+      "collision": "props/trees/kit_tree_hazel/collision.json",
+      "source": "terrain agent tree kit variant hazel (extraction/trees/tree_kit.glb)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.956029891967773,
+        5.241268634796143,
+        5.720176696777344
+      ],
+      "triangles": 4590,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ]
 }
