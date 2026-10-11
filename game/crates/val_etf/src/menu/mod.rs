@@ -1,66 +1,32 @@
-//! The ship console (DIRECTION_LOG 23, `art/briefs/ship_hub/LAYOUT.md` section 3): the one menu UI, styled like the
-//! cockpit's screens (a honey-wood frame, a slate bezel, one violet accent), with a navbar of PLAY, LOADOUT, FRIENDS,
-//! HISTORY, SETTINGS and QUIT. It replaces the old flat main menu: the ship (`hub`) is the menu now.
+//! The main menu (mockups 04 and 04b, `design/ui/mockups/_src/pages/main_menu.html`): the agent backdrop, the
+//! SHARD/LINE wordmark, the left nav (PLAY with HOST GAME / JOIN GAME, GUN RANGE, FRIENDS and HISTORY (COMMS,
+//! `social`), SETTINGS, QUIT; no LOADOUT for
+//! now, DIRECTION_LOG 17: players pick their loadout in the lobby and from the ESC menu),
+//! the PLAY flyout on the right of the nav (`host.rs`, `join.rs`), the player card, the agent tag, the key
+//! hints and the version / network line.
 //!
-//! - **On the ship's screens** (`surface.rs`): on the art's ship the console is drawn onto the in-world `SCREEN_*`
-//!   rectangles, each tab on its station's screen, and the camera reads it; the mouse works through the screen. With
-//!   the greybox it draws over the view in a wooden frame.
-//! - **Two ways in** (`hub::route`): ESC anywhere in the ship opens it (at a station: that station's screen and tab;
-//!   elsewhere the last tab on its screen, the pilot console first); F at a station opens it on that station's tab.
-//!   A navbar pick moves the camera to that tab's screen. ESC again, or ESC CLOSE, closes it. In a match ESC keeps
-//!   the in-match menu (`esc_menu`).
-//! - **PLAY** (`play.rs`): the star map, the map cards and the mode picker from the map registry, CREATE LOBBY; HOST
-//!   GAME's settings (`host.rs`) or JOIN (`join.rs`) in the side panel.
-//! - **LOADOUT, SETTINGS**: the player card and the existing Loadout and Settings screens, opened over the console
-//!   (they return to it). **FRIENDS, HISTORY**: COMMS' own panels inside the tab (`social::spawn_panel`). **QUIT**: a
-//!   confirm.
-//!
-//! Text fields get the keyboard through Bevy's `InputFocus` (see `field.rs`); keyboard focus has zones: the navbar,
-//! PLAY's columns, and the side panel's rows.
+//! HOST GAME and JOIN GAME open as a modal over the dimmed menu, only when picked (a click, or Enter / Right
+//! on the row); Esc, the CLOSE key cap or a click on the backdrop closes it. Focus has two zones, the nav
+//! and the open modal: Up / Down move in the nav, Tab / Up / Down move inside the modal. Text fields get the keyboard through Bevy's `InputFocus` (see `field.rs`).
 
 pub(crate) mod copy;
-mod field;
+pub(crate) mod field;
 mod host;
 mod join;
-pub(crate) mod play;
-mod surface;
 
 use crate::AppState;
 use crate::config::{Cli, Data};
-use crate::hub::data::HubData;
-use crate::hub::greybox::ShipSockets;
-use crate::hub::maps::MapRegistry;
-use crate::hub::player::HubPlayer;
-use crate::hub::route::{ConsoleState, ConsoleTab, EscAction, esc_action, esc_target, station_for_tab};
-use crate::hub::screens::ShipScreens;
 use crate::loadout::{ActiveLoadout, summary};
-use crate::net::{HostSettings, Session};
+use crate::net::{HostSettings, NetRequest, Session};
 use crate::screens::{CommsTab, EscPress, EscSystems, Screen, Screens, SettingsTab};
 use crate::ui_kit::*;
 use crate::user_config::{PlayerProfile, RecentServers};
 use bevy::input_focus::{FocusCause, InputFocus};
 use bevy::prelude::*;
 use bevy::text::{EditableText, FontFeatureTag, LetterSpacing};
+use bevy::ui::{ColorStop, InterpolationColorSpace, LinearGradient};
 use field::{FieldEditor, FieldId, FieldSpec};
-use play::{PlayItem, PlayPick};
 use vetf_net::LoadoutChoice;
-
-/// The console's own colours (style A: honey wood, slate, cream, one violet accent).
-pub(crate) mod console {
-    use crate::ui_kit::{hex, hexa};
-    use bevy::prelude::Color;
-
-    pub const WOOD: Color = hex(0x8A5A32);
-    pub const WOOD_EDGE: Color = hex(0x6B4426);
-    pub const BEZEL: Color = hex(0x2E3338);
-    pub const SCREEN: Color = hex(0x12181D);
-    pub const CREAM: Color = hex(0xEDE5D3);
-    pub const CREAM_HOVER: Color = hex(0xE0D5BF);
-    pub const INK_DARK: Color = hex(0x2B3036);
-    pub const INK_SOFT: Color = hex(0x5E6773);
-    pub const VIOLET: Color = hex(0x7A4DE0);
-    pub const PANEL: Color = hexa(0xFFFFFF, 0.035);
-}
 
 pub struct MenuPlugin;
 
@@ -74,24 +40,22 @@ impl Plugin for MenuPlugin {
             .add_systems(
                 Update,
                 (
-                    // Not at OnEnter: the first OnEnter runs before Startup, which loads the images, the active
-                    // loadout and PLAY's pick.
-                    spawn_console
+                    // Not at OnEnter: the first OnEnter runs before Startup, which loads the images and
+                    // the active loadout.
+                    spawn_menu
                         .run_if(not(any_with_component::<MenuRoot>))
                         .run_if(resource_exists::<UiImages>)
-                        .run_if(resource_exists::<ActiveLoadout>)
-                        .run_if(resource_exists::<PlayPick>),
+                        .run_if(resource_exists::<ActiveLoadout>),
                     demo_ui,
                     follow_status,
                     follow_clicked_field,
                     clicks,
                     // The base under the screen stack: it only gets Esc while no screen is open.
                     keyboard.in_set(EscSystems::Base),
-                    (nav_actions, join::actions, play::actions),
+                    (nav_actions, host::actions, join::actions),
                     (host::keys, join::keys),
                     sync_input_focus,
-                    (console_visuals, side_visuals, ring_visuals, hints, refresh_bound, name_visuals, net_line),
-                    (play::refresh, comms_slots),
+                    (nav_visuals, ring_visuals, hints, refresh_bound, name_visuals, net_line),
                 )
                     .chain()
                     .run_if(in_state(AppState::MainMenu)),
@@ -99,32 +63,20 @@ impl Plugin for MenuPlugin {
         field::plugin(app);
         host::plugin(app);
         join::plugin(app);
-        play::plugin(app);
-        surface::plugin(app);
-        app.add_systems(Update, settle_station.before(keyboard).run_if(in_state(AppState::MainMenu)));
     }
-}
-
-/// On the screens the console always sits at a station (a session message or a screenshot opens it with none: its
-/// tab's own, else the pilot console).
-fn settle_station(screens: Res<ShipScreens>, hub: Res<HubData>, mut console: ResMut<ConsoleState>) {
-    if screens.is_empty() || !console.open || console.station.is_some() {
-        return;
-    }
-    console.station = hub.home_station(console.tab).or_else(|| hub.home_station(ConsoleTab::Play));
 }
 
 // ---------------------------------------------------------------------------------------------- state
 
-/// PLAY's side panel: HOST GAME's settings or JOIN.
+/// The two PLAY flyouts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Sub {
-    #[default]
     Host,
+    #[default]
     Join,
 }
 
-/// JOIN's tabs.
+/// JOIN GAME's tabs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum JoinTab {
     #[default]
@@ -146,18 +98,70 @@ impl JoinTab {
     }
 }
 
+/// The nav's rows, in keyboard order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NavItem {
+    Play,
+    Host,
+    Join,
+    GunRange,
+    /// COMMS on FRIENDS (`social`).
+    Friends,
+    /// COMMS on HISTORY.
+    History,
+    Settings,
+    Quit,
+}
+
+impl NavItem {
+    pub const ORDER: [NavItem; 8] = [
+        NavItem::Play,
+        NavItem::Host,
+        NavItem::Join,
+        NavItem::GunRange,
+        NavItem::Friends,
+        NavItem::History,
+        NavItem::Settings,
+        NavItem::Quit,
+    ];
+
+    /// The next (or previous) row, wrapping.
+    pub fn step(self, delta: i32) -> NavItem {
+        let i = Self::ORDER.iter().position(|n| *n == self).unwrap_or(0) as i32;
+        Self::ORDER[(i + delta).rem_euclid(Self::ORDER.len() as i32) as usize]
+    }
+
+    /// The top-level row that shows the active bar while this row has focus (sub-items light PLAY).
+    pub fn top(self) -> NavItem {
+        match self {
+            NavItem::Host | NavItem::Join => NavItem::Play,
+            other => other,
+        }
+    }
+
+    fn sub(sub: Sub) -> NavItem {
+        match sub {
+            Sub::Host => NavItem::Host,
+            Sub::Join => NavItem::Join,
+        }
+    }
+}
+
 /// HOST GAME's focus order (the password is disabled, so it is skipped).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum HostItem {
     Name,
+    Map,
+    Mode,
     Access,
     MaxPlayers,
     TickRate,
     Snapshots,
     Port,
+    Create,
 }
 
-/// JOIN's focus order: tabs, field, PASTE, JOIN LOBBY, then the recent rows.
+/// JOIN GAME's focus order: tabs, field, PASTE, JOIN LOBBY, then the recent rows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum JoinItem {
     Tabs,
@@ -169,16 +173,13 @@ pub(crate) enum JoinItem {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Focus {
-    /// The navbar, on a tab.
-    Nav(ConsoleTab),
-    /// PLAY's star map, map cards, mode picker and CREATE LOBBY.
-    Play(PlayItem),
+    Nav(NavItem),
     Host(HostItem),
     Join(JoinItem),
     EditName,
 }
 
-/// Where the console's keyboard is (kept across visits, so the side panel picked last stays up).
+/// Where the main menu is (kept across visits, so the flyout and tab picked last stay open).
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub(crate) struct MenuState {
     pub sub: Sub,
@@ -187,6 +188,8 @@ pub(crate) struct MenuState {
     /// Draw the focus ring: the last move was by keyboard.
     pub focus_visible: bool,
     pub selected_recent: Option<usize>,
+    /// The HOST GAME / JOIN GAME modal (`sub`) is open.
+    pub open: bool,
     /// Where focus goes back to after editing the name.
     pub before_edit: Focus,
 }
@@ -194,18 +197,25 @@ pub(crate) struct MenuState {
 impl Default for MenuState {
     fn default() -> Self {
         Self {
-            sub: Sub::Host,
+            sub: Sub::Join,
             tab: JoinTab::Code,
-            focus: Focus::Nav(ConsoleTab::Play),
+            focus: Focus::Nav(NavItem::Play),
             focus_visible: false,
             selected_recent: None,
-            before_edit: Focus::Nav(ConsoleTab::Play),
+            open: false,
+            before_edit: Focus::Nav(NavItem::Play),
         }
     }
 }
 
 impl MenuState {
     /// The text field that has the keyboard, if focus is on one.
+    /// Close the modal, back to its nav row.
+    fn close_modal(&mut self) {
+        self.open = false;
+        self.focus = Focus::Nav(NavItem::sub(self.sub));
+    }
+
     pub fn focused_field(&self) -> Option<FieldId> {
         match self.focus {
             Focus::Host(HostItem::Name) => Some(FieldId::LobbyName),
@@ -216,8 +226,9 @@ impl MenuState {
         }
     }
 
-    /// Into the side panel on its first stop.
-    fn enter_side(&mut self) {
+    /// Open the modal on its first stop.
+    fn enter_flyout(&mut self) {
+        self.open = true;
         self.focus = match self.sub {
             Sub::Host => Focus::Host(HostItem::Name),
             Sub::Join if self.tab == JoinTab::Lan => Focus::Join(JoinItem::Tabs),
@@ -226,24 +237,10 @@ impl MenuState {
     }
 }
 
-/// Open on `tab` over the current view (no station framing): a session message to show, a screenshot run.
-fn open_on(console: &mut ConsoleState, tab: ConsoleTab) {
-    console.open = true;
-    console.select(tab);
-    console.station = None;
-}
-
 /// What a click or a key asks for.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
 pub(crate) enum MenuAction {
-    /// A navbar tab.
-    Nav(ConsoleTab),
-    /// PLAY's side panel: HOST or JOIN.
-    Side(Sub),
-    /// PLAY's picks (indices into the map registry's bodies, maps and modes).
-    Body(usize),
-    Map(usize),
-    Mode(usize),
+    Nav(NavItem),
     CreateLobby,
     JoinLobby,
     Paste,
@@ -253,19 +250,13 @@ pub(crate) enum MenuAction {
     EditName,
     SaveName,
     CancelName,
-    /// LOADOUT: the Loadout screen over the console.
-    OpenLoadout,
-    /// SETTINGS: the Settings screen on a tab.
-    OpenSettings(SettingsTab),
-    CloseConsole,
-    Quit,
+    CloseModal,
 }
 
 // ---------------------------------------------------------------------------------------------- markers
 
-/// The console's root (hidden while it is closed).
 #[derive(Component)]
-pub(crate) struct MenuRoot;
+struct MenuRoot;
 
 /// A clickable element and what it does.
 #[derive(Component, Debug, Clone, Copy)]
@@ -280,35 +271,30 @@ pub(crate) struct FocusTarget(pub Focus);
 pub(crate) struct FocusRing(pub Focus);
 
 #[derive(Component, Debug, Clone, Copy)]
-struct NavTab(ConsoleTab);
+struct NavRow(NavItem);
 
-/// A tab's page in the console's body.
 #[derive(Component, Debug, Clone, Copy)]
-struct TabBody(ConsoleTab);
+struct SubDiamond(Sub);
 
-/// The dim over the ship behind the console.
+/// The dimmed layer the HOST GAME / JOIN GAME modal sits on.
 #[derive(Component)]
-struct ConsoleDim;
+struct ModalLayer;
 
-/// The wooden frame (narrower at the locker, where Rain stands on the mirror pad beside it).
-#[derive(Component)]
-struct ConsoleFrame;
-
-/// A side panel (HOST GAME's settings or JOIN).
+/// A PLAY flyout panel.
 #[derive(Component, Debug, Clone, Copy)]
 pub(crate) struct Flyout(pub Sub);
 
-/// The side panel's HOST / JOIN switch.
-#[derive(Component, Debug, Clone, Copy)]
-struct SideSwitch(Sub);
-
-/// FRIENDS and HISTORY: the COMMS panel is built while the tab shows (one copy at a time).
-#[derive(Component, Debug, Clone, Copy)]
-struct CommsSlot(CommsTab, bool);
-
-/// The callsign on the navbar.
+/// HOST GAME's full-screen page over the menu (its own screen; JOIN stays a modal).
 #[derive(Component)]
-struct NameBadge;
+struct HostPage;
+
+/// Which of the two is up: the HOST GAME page, or the modal layer (JOIN GAME).
+fn host_page_open(state: &MenuState) -> bool {
+    state.open && state.sub == Sub::Host
+}
+fn modal_open(state: &MenuState) -> bool {
+    state.open && state.sub != Sub::Host
+}
 
 #[derive(Component)]
 struct NameText;
@@ -319,7 +305,8 @@ struct NameEdit;
 #[derive(Component)]
 struct HintRow(Option<HintMode>);
 
-/// The footer's hints, or ENTER SAVE · ESC CANCEL while editing the name.
+/// The mockups keep ↑↓ SELECT · ENTER CONFIRM · ESC BACK while a flyout field is focused; only editing the
+/// name (no mockup) shows its own keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum HintMode {
     Nav,
@@ -340,9 +327,118 @@ enum Bound {
     Halo,
 }
 
+/// ESC CLOSE in the modal's top-right corner (clickable, like the backdrop).
+pub(crate) fn close_button(p: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+    p.spawn((
+        Button,
+        Click(MenuAction::CloseModal),
+        Node { column_gap: px(7), align_items: AlignItems::Center, ..abs(None, Some(24.0), Some(26.0), None) },
+    ))
+    .with_children(|b| {
+        b.spawn(keycap(fonts, "Esc", KeyStyle::Ghost, 20.0));
+        b.spawn(fonts.role(TextRole::Hint, "Close"));
+    });
+}
+
 /// The keyboard focus ring (teal, 2 px, 2 px out).
 pub(crate) fn ring() -> Outline {
     Outline::new(px(2), px(2), Color::NONE)
+}
+
+// ---------------------------------------------------------------------------------------------- spawn
+
+fn enter_menu(mut state: ResMut<MenuState>, session: Res<Session>) {
+    state.focus = Focus::Nav(NavItem::Play);
+    state.focus_visible = false;
+    state.selected_recent = None;
+    state.open = false;
+    if session.host_error {
+        state.sub = Sub::Host;
+        state.enter_flyout();
+    } else if session.status.is_some() {
+        // Show why we are back (disconnected, timed out) where the player rejoins.
+        state.sub = Sub::Join;
+        if state.tab == JoinTab::Lan {
+            state.tab = JoinTab::Code;
+        }
+        state.enter_flyout();
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn_menu(
+    mut commands: Commands,
+    fonts: Res<UiFonts>,
+    images: Res<UiImages>,
+    data: Res<Data>,
+    session: Res<Session>,
+    host: Res<HostSettings>,
+    recent: Res<RecentServers>,
+    state: Res<MenuState>,
+) {
+    let ctx = Ctx { fonts: &fonts, images: &images, data: &data };
+    commands
+        .spawn((
+            MenuRoot,
+            DespawnOnExit(AppState::MainMenu),
+            Node { width: percent(100), height: percent(100), overflow: Overflow::clip(), ..default() },
+            BackgroundColor(BG0),
+        ))
+        .with_children(|r| {
+            backdrop(r, &images);
+            r.spawn(shade());
+            logo(r, &fonts);
+            nav(r, &fonts);
+            player_card(r, &ctx, &session);
+            agent_tag(r, &ctx);
+            version(r, &fonts);
+            // JOIN GAME: a modal over the dimmed menu; a click on the backdrop closes it.
+            r.spawn((
+                ModalLayer,
+                Button,
+                Click(MenuAction::CloseModal),
+                ZIndex(10),
+                Node {
+                    display: if modal_open(&state) { Display::Flex } else { Display::None },
+                    width: percent(100),
+                    height: percent(100),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..abs(Some(0.0), None, Some(0.0), None)
+                },
+                BackgroundColor(MODAL_BACKDROP),
+            ))
+            .with_children(|m| {
+                join::spawn_flyout(m, &ctx, &recent, &state);
+            });
+            // HOST GAME: its own full screen (user, 2026-10-10), blocking the menu under it.
+            r.spawn((
+                HostPage,
+                ZIndex(12),
+                Interaction::None,
+                bevy::ui::FocusPolicy::Block,
+                Node {
+                    display: if host_page_open(&state) { Display::Flex } else { Display::None },
+                    width: percent(100),
+                    height: percent(100),
+                    overflow: Overflow::clip(),
+                    ..abs(Some(0.0), None, Some(0.0), None)
+                },
+                BackgroundColor(BG0),
+            ))
+            .with_children(|p| host::spawn_page(p, &ctx, &host, &session, &state));
+            // The key hints stay readable over the backdrop.
+            r.spawn((
+                HintRow(None),
+                ZIndex(20),
+                Node {
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    column_gap: px(22),
+                    ..abs(Some(0.0), Some(0.0), None, Some(28.0))
+                },
+            ));
+        });
 }
 
 /// What the spawn helpers share.
@@ -352,323 +448,121 @@ pub(crate) struct Ctx<'a> {
     pub data: &'a Data,
 }
 
-// ---------------------------------------------------------------------------------------------- spawn
-
-/// Back in the ship: the console starts closed (the boot view, or the pilot seat after a match), unless the session
-/// has something to say (a hosting error, a lost connection): then it opens on PLAY, where the player fixes it.
-fn enter_menu(mut state: ResMut<MenuState>, session: Res<Session>, mut console: ResMut<ConsoleState>) {
-    state.focus = Focus::Nav(ConsoleTab::Play);
-    state.focus_visible = false;
-    state.selected_recent = None;
-    if session.host_error || session.status.is_some() {
-        state.sub = if session.host_error { Sub::Host } else { Sub::Join };
-        if state.sub == Sub::Join && state.tab == JoinTab::Lan {
-            state.tab = JoinTab::Code;
-        }
-        open_on(&mut console, ConsoleTab::Play);
-    }
-}
-
-const NAV_LOOKS: Looks = Looks::new(
-    Look::new(Color::NONE, Color::NONE, console::INK_SOFT),
-    Look::new(console::CREAM_HOVER, Color::NONE, console::INK_DARK),
-    Look::new(Color::WHITE, Color::NONE, console::VIOLET),
-);
-
-const SIDE_LOOKS: Looks = Looks::new(
-    Look::new(W04, STROKE, TEXT_MID),
-    Look::new(W08, STROKE_HI, TEXT_HI),
-    Look::new(hexa(0x7A4DE0, 0.2), console::VIOLET, TEXT_HI),
-);
-
-#[allow(clippy::too_many_arguments)]
-fn spawn_console(
-    mut commands: Commands,
-    fonts: Res<UiFonts>,
-    images: Res<UiImages>,
-    data: Res<Data>,
-    session: Res<Session>,
-    host: Res<HostSettings>,
-    recent: Res<RecentServers>,
-    state: Res<MenuState>,
-    reg: Res<MapRegistry>,
-    screens: Res<ShipScreens>,
-    (mut textures, mut meshes, mut materials): (
-        ResMut<Assets<Image>>,
-        ResMut<Assets<Mesh>>,
-        ResMut<Assets<StandardMaterial>>,
-    ),
-) {
-    let ctx = Ctx { fonts: &fonts, images: &images, data: &data };
-    let full =
-        || Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() };
-    // On the art's ship the console renders into the in-world screens' texture; with the greybox, over the view.
-    let on_screens = !screens.is_empty();
-    let mut root = commands.spawn((
-        MenuRoot,
-        DespawnOnExit(AppState::MainMenu),
-        Node { display: Display::None, ..full() },
-        // Over the hub's overlays (the ESC hint, the F prompt), under the screens (Loadout 100+).
-        GlobalZIndex(50),
-    ));
-    if on_screens {
-        let surface = surface::spawn_surface(root.commands_mut(), &mut textures, &mut meshes, &mut materials);
-        root.insert(UiTargetCamera(surface.camera));
-        root.commands_mut().insert_resource(surface);
-    }
-    // The wooden frame and the bezel only over the view: on a screen the ship's own bezel frames it.
-    let (frame_inset, frame_pad, frame_radius, wood, bezel_pad, bezel_radius) = if on_screens {
-        (0.0, 0.0, 0.0, console::SCREEN, 0.0, 0.0)
-    } else {
-        (40.0, 14.0, 30.0, console::WOOD, 8.0, 18.0)
-    };
-    root.with_children(|r| {
-        r.spawn((ConsoleDim, full(), BackgroundColor(black(if on_screens { 0.0 } else { 0.5 }))));
-        r.spawn((
-            ConsoleFrame,
-            Node {
-                padding: UiRect::all(px(frame_pad)),
-                border: UiRect::all(px(if on_screens { 0.0 } else { 2.0 })),
-                border_radius: BorderRadius::all(px(frame_radius)),
-                ..abs(Some(frame_inset), Some(frame_inset), Some(frame_inset * 0.7), Some(frame_inset * 0.7))
-            },
-            BackgroundColor(wood),
-            BorderColor::all(console::WOOD_EDGE),
-            BoxShadow(if on_screens {
-                vec![]
-            } else {
-                vec![ShadowStyle {
-                    color: black(0.55),
-                    x_offset: px(0),
-                    y_offset: px(18),
-                    spread_radius: px(0),
-                    blur_radius: px(50),
-                }]
-            }),
-            // Clicks on the console stay on it.
-            Interaction::None,
-            bevy::ui::FocusPolicy::Block,
-        ))
-        .with_children(|f| {
-            f.spawn((
-                Node {
-                    flex_grow: 1.0,
-                    padding: UiRect::all(px(bezel_pad)),
-                    border_radius: BorderRadius::all(px(bezel_radius)),
-                    ..default()
-                },
-                BackgroundColor(console::BEZEL),
-            ))
-            .with_children(|b| {
-                b.spawn((
-                    Node {
-                        flex_grow: 1.0,
-                        flex_direction: FlexDirection::Column,
-                        border_radius: BorderRadius::all(px(if on_screens { 0.0 } else { 12.0 })),
-                        overflow: Overflow::clip(),
-                        ..default()
-                    },
-                    BackgroundColor(console::SCREEN),
-                ))
-                .with_children(|s| {
-                    navbar(s, &ctx, &session);
-                    s.spawn(Node { flex_grow: 1.0, min_height: px(0), ..default() }).with_children(|body| {
-                        let page = |tab: ConsoleTab| {
-                            (
-                                TabBody(tab),
-                                Node {
-                                    display: Display::None,
-                                    column_gap: px(24),
-                                    ..abs(Some(28.0), Some(28.0), Some(22.0), Some(18.0))
-                                },
-                            )
-                        };
-                        body.spawn(page(ConsoleTab::Play)).with_children(|p| {
-                            play::spawn(p, &ctx, &reg);
-                            side_panel(p, &ctx, &host, &session, &recent, &state);
-                        });
-                        body.spawn(page(ConsoleTab::Loadout)).with_children(|p| loadout_page(p, &ctx, &session));
-                        body.spawn(page(ConsoleTab::Friends)).with_children(|p| comms_page(p, CommsTab::Friends));
-                        body.spawn(page(ConsoleTab::History)).with_children(|p| comms_page(p, CommsTab::History));
-                        body.spawn(page(ConsoleTab::Settings)).with_children(|p| settings_page(p, &ctx));
-                        body.spawn(page(ConsoleTab::Quit)).with_children(|p| quit_page(p, &ctx));
-                    });
-                    footer(s, &ctx);
-                });
-            });
-        });
-    });
-}
-
-/// The navbar: the six tabs on a cream band, the callsign and ESC CLOSE.
-fn navbar(s: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
-    let fonts = ctx.fonts;
-    s.spawn((
+/// The agent art, full-bleed and centred like CSS `cover` at any aspect ratio.
+fn backdrop(r: &mut ChildSpawnerCommands, images: &UiImages) {
+    r.spawn((
+        ImageNode::new(images.art(Art::MenuKestrel)),
         Node {
-            height: px(66),
-            flex_shrink: 0.0,
-            padding: UiRect::horizontal(px(12)),
-            column_gap: px(6),
-            align_items: AlignItems::Center,
+            position_type: PositionType::Absolute,
+            left: percent(50),
+            top: percent(50),
+            width: Val::Vw(100.0),
+            min_width: Val::Vh(100.0 * 16.0 / 9.0),
+            min_height: Val::Vh(100.0),
+            aspect_ratio: Some(16.0 / 9.0),
             ..default()
         },
-        BackgroundColor(console::CREAM),
-    ))
-    .with_children(|n| {
-        for tab in ConsoleTab::ALL {
-            let mut t = n.spawn((
-                Button,
-                NavTab(tab),
-                Click(MenuAction::Nav(tab)),
-                FocusTarget(Focus::Nav(tab)),
-                FocusRing(Focus::Nav(tab)),
-                ring(),
-                Node {
-                    height: px(50),
-                    min_width: px(130),
-                    padding: UiRect::horizontal(px(22)),
-                    flex_direction: FlexDirection::Column,
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    border_radius: BorderRadius::all(px(10)),
-                    ..default()
-                },
-                BackgroundColor(Color::NONE),
-                NAV_LOOKS,
-                Active(false),
-            ));
-            t.with_children(|b| {
-                b.spawn((fonts.role_color(TextRole::Tab, tab.label(), console::INK_SOFT), Ink));
-                b.spawn((
-                    OnBar,
-                    Visibility::Hidden,
-                    Node { width: px(28), height: px(3), margin: UiRect::top(px(3)), ..default() },
-                    BackgroundColor(console::VIOLET),
-                ));
+        UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
+    ));
+}
+
+/// The shade stops of the mockup's CSS (position %, alpha of rgb(5,7,10)): left to right, bottom to top.
+const SHADE_X: [(f32, f32); 4] = [(0.0, 0.96), (30.0, 0.88), (56.0, 0.35), (72.0, 0.0)];
+const SHADE_Y: [(f32, f32); 2] = [(0.0, 0.85), (26.0, 0.0)];
+
+/// The two shades over the art: dark on the left for the nav and flyout, dark at the bottom for the card
+/// and hints.
+fn shade() -> impl Bundle {
+    // A dark shade over the art: the kit converts the CSS alphas (resampled, so the curve holds between stops).
+    let stops = |s: &[(f32, f32)]| {
+        scrim_stops(s, 2.0).into_iter().map(|(t, a)| ColorStop::new(hexa_exact(INK, a), percent(t))).collect()
+    };
+    let horizontal = LinearGradient::to_right(stops(&SHADE_X)).in_color_space(InterpolationColorSpace::Srgba);
+    let bottom = LinearGradient::to_top(stops(&SHADE_Y)).in_color_space(InterpolationColorSpace::Srgba);
+    (
+        Node { position_type: PositionType::Absolute, width: percent(100), height: percent(100), ..default() },
+        BackgroundGradient(vec![horizontal.into(), bottom.into()]),
+    )
+}
+
+fn logo(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+    let role = TextRole::Wordmark;
+    let span = |s: &str, color: Color| {
+        (
+            TextSpan::new(s),
+            fonts.role_font(role),
+            TextColor(color),
+            LetterSpacing::Px(role.spacing_px()),
+            role.spec().line,
+        )
+    };
+    r.spawn(Node { flex_direction: FlexDirection::Column, ..abs(Some(96.0), None, Some(72.0), None) }).with_children(
+        |l| {
+            l.spawn(fonts.role(role, "SHARD")).with_children(|w| {
+                w.spawn(span("/", TEAL));
+                w.spawn(span("LINE", TEXT_HI));
             });
-            if tab == ConsoleTab::Friends {
-                // Who is online and waiting requests: `social` writes its badge into the tab's last text.
-                t.insert(crate::social::FriendsNavRow).with_children(|b| {
-                    b.spawn((fonts.role_color(TextRole::Micro, "", console::INK_SOFT), Ink));
-                });
-            }
-        }
-        n.spawn(spacer());
-        n.spawn((fonts.role_color(TextRole::Hint, session.local_name.clone(), console::INK_DARK), NameBadge));
-        n.spawn((
-            Button,
-            Click(MenuAction::CloseConsole),
-            Node {
-                height: px(40),
-                margin: UiRect::left(px(14)),
-                padding: UiRect::horizontal(px(12)),
-                column_gap: px(8),
+            l.spawn(Node {
+                margin: UiRect::top(px(6)),
+                column_gap: px(10),
                 align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(px(8)),
                 ..default()
-            },
-            BackgroundColor(Color::NONE),
-            Looks::new(
-                Look::new(Color::NONE, Color::NONE, console::INK_SOFT),
-                Look::new(console::CREAM_HOVER, Color::NONE, console::INK_DARK),
-                Look::new(console::CREAM_HOVER, Color::NONE, console::INK_DARK),
-            ),
+            })
+            .with_children(|t| {
+                t.spawn((Node { width: px(40), height: px(2), ..default() }, BackgroundColor(TEAL)));
+                t.spawn(fonts.lbl(copy::tagline()));
+            });
+        },
+    );
+}
+
+fn nav(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+    let top = |label: &'static str, right: &'static str, item: NavItem| {
+        let (size, looks) = if item == NavItem::Quit { (NavSize::Quit, NAV_QUIT) } else { (NavSize::Xl, NAV) };
+        (nav_row(fonts, label, right, size, looks, TEAL), NavRow(item), Click(MenuAction::Nav(item)))
+    };
+    let sub = |label: &'static str, which: Sub| {
+        let item = NavItem::sub(which);
+        (
+            Button,
+            Node { height: px(44), column_gap: px(12), align_items: AlignItems::Center, ..default() },
+            Looks::ink(TEXT_MID, TEXT_HI, TEXT_HI),
+            Active(false),
+            NavRow(item),
+            Click(MenuAction::Nav(item)),
             children![
                 (
-                    Node {
-                        height: px(24),
-                        padding: UiRect::horizontal(px(7)),
-                        border: UiRect::all(px(1)),
-                        border_radius: BorderRadius::all(px(3)),
-                        align_items: AlignItems::Center,
-                        ..default()
-                    },
-                    BorderColor::all(console::INK_SOFT),
-                    children![(fonts.role_color(TextRole::Keycap, "Esc", console::INK_SOFT), Ink)],
+                    SubDiamond(which),
+                    Node { width: px(10), height: px(10), border: UiRect::all(px(1)), ..default() },
+                    BackgroundColor(Color::NONE),
+                    BorderColor::all(TEXT_LOW),
+                    UiTransform::from_rotation(Rot2::degrees(45.0)),
                 ),
-                (fonts.role_color(TextRole::Hint, "Close", console::INK_SOFT), Ink),
+                (fonts.role(TextRole::NavSub, label), Ink),
             ],
-        ));
-    });
-}
-
-/// PLAY's side panel: HOST / JOIN, then HOST GAME's settings or JOIN.
-fn side_panel(
-    p: &mut ChildSpawnerCommands,
-    ctx: &Ctx,
-    host: &HostSettings,
-    session: &Session,
-    recent: &RecentServers,
-    state: &MenuState,
-) {
-    let fonts = ctx.fonts;
-    p.spawn((
-        Node {
-            width: px(600),
-            flex_shrink: 0.0,
-            flex_direction: FlexDirection::Column,
-            padding: UiRect::all(px(20)),
-            row_gap: px(16),
-            border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(12)),
-            overflow: Overflow::clip(),
-            ..default()
-        },
-        BackgroundColor(console::PANEL),
-        BorderColor::all(STROKE),
-    ))
-    .with_children(|side| {
-        side.spawn(Node { column_gap: px(8), ..default() }).with_children(|sw| {
-            for (sub, label) in [(Sub::Host, "Host"), (Sub::Join, "Join")] {
-                sw.spawn((
-                    Button,
-                    SideSwitch(sub),
-                    Click(MenuAction::Side(sub)),
-                    Node {
-                        height: px(40),
-                        flex_grow: 1.0,
-                        border: UiRect::all(px(1)),
-                        border_radius: BorderRadius::all(px(8)),
-                        align_items: AlignItems::Center,
-                        justify_content: JustifyContent::Center,
-                        ..default()
-                    },
-                    BackgroundColor(SIDE_LOOKS.idle.bg),
-                    BorderColor::all(SIDE_LOOKS.idle.border),
-                    SIDE_LOOKS,
-                    Active(state.sub == sub),
-                    children![(fonts.role(TextRole::Toggle, label), Ink)],
-                ));
-            }
-        });
-        host::spawn_panel(side, ctx, host, session);
-        join::spawn_flyout(side, ctx, recent, state);
-    });
-}
-
-/// LOADOUT: the player card (callsign, gear points, the loadout, the halo) and EDIT LOADOUT.
-fn loadout_page(p: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
-    let fonts = ctx.fonts;
-    p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(18), max_width: px(820), ..default() })
-        .with_children(|col| {
-            col.spawn(fonts.role(TextRole::FlyoutTitle, "The locker"));
-            col.spawn(fonts.role(
-                TextRole::Help,
-                "What you take down in the pod: the gun and its parts, the halo and the ammo. Every mode shapes it its \
-                 own way (team deathmatch and free-for-all: one armor tier and one ammo type within the points).",
-            ));
-            player_card(col, ctx, session);
-            col.spawn((
-                LoadoutBound(None, Bound::Halo),
-                Node { column_gap: px(10), align_items: AlignItems::Center, ..default() },
-            ));
-            col.spawn(Node { column_gap: px(14), align_items: AlignItems::Center, ..default() }).with_children(|row| {
-                row.spawn((
-                    button(fonts, "Edit loadout", BtnKind::Primary, BtnSize::L),
-                    Click(MenuAction::OpenLoadout),
-                ));
-                row.spawn(keycap(fonts, "Enter", KeyStyle::Solid, 22.0));
+        )
+    };
+    r.spawn(Node { width: px(400), flex_direction: FlexDirection::Column, ..abs(Some(96.0), None, Some(300.0), None) })
+        .with_children(|n| {
+            n.spawn(top("Play", "Host · Join", NavItem::Play));
+            n.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                padding: UiRect { left: px(44), top: px(2), bottom: px(12), right: px(0) },
+                ..default()
+            })
+            .with_children(|s| {
+                s.spawn(sub("Host game", Sub::Host));
+                s.spawn(sub("Join game", Sub::Join));
             });
+            // The range is a listen server too: friends can join it (the mockup's OFFLINE is wrong here).
+            n.spawn(top("Gun range", "Friends can join", NavItem::GunRange));
+            // COMMS: friends (who is online, requests: `social` keeps the label) and match history.
+            n.spawn((top("Friends", "F7", NavItem::Friends), crate::social::FriendsNavRow));
+            n.spawn(top("History", "Your matches", NavItem::History));
+            // No LOADOUT for now (DIRECTION_LOG 17): the lobby's LOADOUT and the ESC menu open it.
+            n.spawn(top("Settings", "", NavItem::Settings));
+            n.spawn(Node { height: px(18), ..default() });
+            n.spawn(top("Quit", "", NavItem::Quit));
         });
 }
 
@@ -678,8 +572,8 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
         column_gap: px(16),
         align_items: AlignItems::Center,
         padding: UiRect { left: px(12), right: px(18), top: px(12), bottom: px(12) },
-        max_width: px(760),
-        ..default()
+        max_width: px(700),
+        ..abs(Some(96.0), None, None, Some(60.0))
     }))
     .with_children(|c| {
         c.spawn((
@@ -693,8 +587,8 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
             ..default()
         })
         .with_children(|col| {
-            // Name, EDIT NAME and the gear budget share a baseline (Bevy has no text baselines in flex, so the
-            // small texts sit on the name's baseline by margin).
+            // Name, EDIT NAME and the gear budget share a baseline (Bevy has no text baselines in flex,
+            // so the small texts sit on the name's baseline by margin).
             col.spawn(Node { align_items: AlignItems::FlexEnd, ..default() }).with_children(|line| {
                 line.spawn((
                     Button,
@@ -727,8 +621,6 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
                             ..default()
                         },
                         BorderColor::all(STROKE_HI),
-                        Interaction::None,
-                        FocusTarget(Focus::EditName),
                     ),
                     |_| {},
                 );
@@ -755,106 +647,39 @@ fn player_card(r: &mut ChildSpawnerCommands, ctx: &Ctx, session: &Session) {
     });
 }
 
-/// FRIENDS and HISTORY: COMMS' panel fills the tab while it shows (`comms_slots`).
-fn comms_page(p: &mut ChildSpawnerCommands, tab: CommsTab) {
-    p.spawn((CommsSlot(tab, false), Node { width: percent(100), height: percent(100), ..default() }));
-}
-
-const SETTINGS_TABS: [(SettingsTab, &str, &str); 6] = [
-    (SettingsTab::Gameplay, "Gameplay", "Field of view, the crosshair, the host port"),
-    (SettingsTab::MouseAim, "Mouse & aim", "Sensitivity, aiming and scopes"),
-    (SettingsTab::Keybinds, "Keybinds", "Every key, two per action"),
-    (SettingsTab::Video, "Video", "Display, quality and shadows"),
-    (SettingsTab::Audio, "Audio", "Volumes and the mix"),
-    (SettingsTab::Hud, "HUD", "What the match shows, and where"),
-];
-
-/// SETTINGS: one card per Settings tab; each opens the Settings screen there (it comes back to the console).
-fn settings_page(p: &mut ChildSpawnerCommands, ctx: &Ctx) {
+fn agent_tag(r: &mut ChildSpawnerCommands, ctx: &Ctx) {
     let fonts = ctx.fonts;
-    p.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(18), width: percent(100), ..default() })
-        .with_children(|col| {
-            col.spawn(fonts.role(TextRole::FlyoutTitle, "Settings"));
-            col.spawn(Node {
-                display: Display::Grid,
-                grid_template_columns: vec![GridTrack::flex(1.0), GridTrack::flex(1.0), GridTrack::flex(1.0)],
-                column_gap: px(14),
-                row_gap: px(14),
-                ..default()
-            })
-            .with_children(|g| {
-                for (tab, title, sub) in SETTINGS_TABS {
-                    g.spawn((
-                        Button,
-                        Click(MenuAction::OpenSettings(tab)),
-                        Node {
-                            height: px(120),
-                            padding: UiRect::all(px(20)),
-                            flex_direction: FlexDirection::Column,
-                            justify_content: JustifyContent::Center,
-                            row_gap: px(6),
-                            border: UiRect::all(px(1)),
-                            border_radius: BorderRadius::all(px(10)),
-                            ..default()
-                        },
-                        BackgroundColor(W04),
-                        BorderColor::all(STROKE),
-                        Looks::new(
-                            Look::new(W04, STROKE, TEXT),
-                            Look::new(W08, STROKE_HI, TEXT_HI),
-                            Look::new(W08, console::VIOLET, TEXT_HI),
-                        ),
-                        children![(fonts.role(TextRole::ListName, title), Ink), fonts.role(TextRole::Help, sub)],
-                    ));
-                }
-            });
-        });
-}
-
-/// QUIT: leave the game, after a second click.
-fn quit_page(p: &mut ChildSpawnerCommands, ctx: &Ctx) {
-    let fonts = ctx.fonts;
-    p.spawn(Node {
-        width: percent(100),
+    r.spawn(Node {
         flex_direction: FlexDirection::Column,
-        align_items: AlignItems::Center,
-        justify_content: JustifyContent::Center,
-        row_gap: px(18),
-        ..default()
+        align_items: AlignItems::FlexEnd,
+        ..abs(None, Some(120.0), None, Some(120.0))
     })
-    .with_children(|col| {
-        col.spawn(fonts.role(TextRole::ModalTitle, "Leave the ship?"));
-        col.spawn(fonts.role(TextRole::Help, "The game closes. Your loadout, friends and history are saved."));
-        col.spawn(Node { column_gap: px(14), margin: UiRect::top(px(10)), ..default() }).with_children(|row| {
-            row.spawn((
-                button(fonts, "Back to Play", BtnKind::Normal, BtnSize::L),
-                Click(MenuAction::Nav(ConsoleTab::Play)),
-            ));
-            row.spawn((button(fonts, "Quit to desktop", BtnKind::Danger, BtnSize::L), Click(MenuAction::Quit)));
-        });
+    .with_children(|a| {
+        // Static until agents exist: the backdrop shows Kestrel.
+        a.spawn(fonts.role(TextRole::RoleLine, "Recon · Mobility"));
+        a.spawn(fonts.role(TextRole::AgentXl, "Kestrel"));
+        a.spawn((
+            LoadoutBound(None, Bound::Halo),
+            Node {
+                margin: UiRect::top(px(10)),
+                column_gap: px(10),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::FlexEnd,
+                ..default()
+            },
+        ));
     });
 }
 
-/// The footer: the key hints on the left, the version and the network on the right.
-fn footer(s: &mut ChildSpawnerCommands, ctx: &Ctx) {
-    let fonts = ctx.fonts;
-    s.spawn((
-        Node {
-            height: px(42),
-            flex_shrink: 0.0,
-            padding: UiRect::horizontal(px(24)),
-            column_gap: px(22),
-            align_items: AlignItems::Center,
-            border: UiRect::top(px(1)),
-            ..default()
-        },
-        BorderColor::all(STROKE),
-    ))
-    .with_children(|f| {
-        f.spawn((HintRow(None), Node { column_gap: px(22), align_items: AlignItems::Center, ..default() }));
-        f.spawn(spacer());
-        f.spawn(fonts.micro(copy::version_line()));
-        f.spawn((NetLine(0), fonts.micro(""))).with_children(|l| {
+fn version(r: &mut ChildSpawnerCommands, fonts: &UiFonts) {
+    r.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::FlexEnd,
+        ..abs(None, Some(40.0), None, Some(28.0))
+    })
+    .with_children(|v| {
+        v.spawn(fonts.micro(copy::version_line()));
+        v.spawn((NetLine(0), fonts.micro(""), Node { margin: UiRect::top(px(3)), ..default() })).with_children(|l| {
             l.spawn((
                 TextSpan::new(""),
                 fonts.role_font(TextRole::Micro),
@@ -867,12 +692,10 @@ fn footer(s: &mut ChildSpawnerCommands, ctx: &Ctx) {
 
 // ---------------------------------------------------------------------------------------------- input
 
-/// `--demo-ui menu-join | menu-join-ip | menu-host`: the console on PLAY with that side panel and a field focused,
-/// for screenshots.
+/// `--demo-ui menu-join | menu-join-ip | menu-host`: open a flyout with a field focused, for screenshots.
 fn demo_ui(
     cli: Res<Cli>,
     mut state: ResMut<MenuState>,
-    mut console: ResMut<ConsoleState>,
     mut editors: Query<(&FieldEditor, &mut EditableText)>,
     roots: Query<(), With<MenuRoot>>,
     mut done: Local<bool>,
@@ -882,35 +705,39 @@ fn demo_ui(
         return;
     }
     *done = true;
-    let (sub, tab, focus) = match demo {
-        "menu-join" => (Sub::Join, JoinTab::Code, Focus::Join(JoinItem::Input)),
-        "menu-join-ip" => (Sub::Join, JoinTab::Ip, Focus::Join(JoinItem::Input)),
-        "menu-host" => (Sub::Host, state.tab, Focus::Host(HostItem::Name)),
-        _ => return,
-    };
-    state.sub = sub;
-    state.tab = tab;
-    state.focus = focus;
-    open_on(&mut console, ConsoleTab::Play);
-    if demo == "menu-join" {
-        // A real-format SL1 internet invite (the field shows it short).
-        let code = crate::iroh_transport::invite(iroh::SecretKey::from_bytes(&[0x3A; 32]).public());
-        for (id, mut ed) in &mut editors {
-            if id.0 == FieldId::JoinCode {
-                field::set_value(&mut ed, &code);
+    match demo {
+        "menu-join" => {
+            state.sub = Sub::Join;
+            state.tab = JoinTab::Code;
+            state.open = true;
+            state.focus = Focus::Join(JoinItem::Input);
+            // A real-format SL1 internet invite (the field shows it short); the mockup's sample is an old
+            // 8-character code.
+            let code = crate::iroh_transport::invite(iroh::SecretKey::from_bytes(&[0x3A; 32]).public());
+            for (id, mut ed) in &mut editors {
+                if id.0 == FieldId::JoinCode {
+                    field::set_value(&mut ed, &code);
+                }
             }
         }
+        "menu-join-ip" => {
+            state.sub = Sub::Join;
+            state.tab = JoinTab::Ip;
+            state.open = true;
+            state.focus = Focus::Join(JoinItem::Input);
+        }
+        "menu-host" => {
+            state.sub = Sub::Host;
+            state.open = true;
+            state.focus = Focus::Host(HostItem::Name);
+        }
+        _ => {}
     }
 }
 
-/// A new error opens the console on PLAY with the panel that shows it: HOST for a hosting failure (a busy port, also
-/// from `--host`), JOIN for anything else.
-fn follow_status(
-    session: Res<Session>,
-    mut state: ResMut<MenuState>,
-    mut console: ResMut<ConsoleState>,
-    mut last: Local<Option<String>>,
-) {
+/// A new error opens the flyout that shows it: HOST GAME for a hosting failure (a busy port, also from
+/// `--host`), JOIN GAME for anything else.
+fn follow_status(session: Res<Session>, mut state: ResMut<MenuState>, mut last: Local<Option<String>>) {
     if session.status == *last {
         return;
     }
@@ -922,9 +749,9 @@ fn follow_status(
     if sub == Sub::Join && state.tab == JoinTab::Lan {
         state.tab = JoinTab::Code;
     }
-    state.sub = sub;
-    if !console.open || console.tab != ConsoleTab::Play {
-        open_on(&mut console, ConsoleTab::Play);
+    if state.sub != sub || !state.open {
+        state.sub = sub;
+        state.enter_flyout();
     }
 }
 
@@ -951,16 +778,14 @@ fn follow_clicked_field(
     }
 }
 
-/// The text field the menu's focus is on gets the keyboard; no field has it while the console is closed or an
-/// overlay is open.
+/// The text field the menu's focus is on gets the keyboard; no field has it while an overlay is open.
 fn sync_input_focus(
     state: Res<MenuState>,
     screens: Res<Screens>,
-    console: Res<ConsoleState>,
     editors: Query<(Entity, &FieldEditor)>,
     mut input: ResMut<InputFocus>,
 ) {
-    let want_id = if screens.is_empty() && console.open { state.focused_field() } else { None };
+    let want_id = if screens.is_empty() { state.focused_field() } else { None };
     let want = want_id.and_then(|id| editors.iter().find(|(_, f)| f.0 == id).map(|(e, _)| e));
     let current = input.get();
     match want {
@@ -1008,128 +833,73 @@ fn clicks(
     }
 }
 
-/// Keys: ESC opens and closes the console (the ship's way in); Q / E switch tabs; ↑↓ select, ←→ change, Enter
-/// confirms, Tab goes into PLAY's side panel.
-#[allow(clippy::too_many_arguments)]
+/// Keyboard: ↑↓ select, Enter confirm, Esc back, Tab / Shift+Tab inside a flyout.
 fn keyboard(
     keys: Res<ButtonInput<KeyCode>>,
     mut esc_press: ResMut<EscPress>,
     mut state: ResMut<MenuState>,
-    mut console: ResMut<ConsoleState>,
     mut actions: MessageWriter<MenuAction>,
     recent: Res<RecentServers>,
     screens: Res<Screens>,
-    input: Res<InputFocus>,
-    editors: Query<(), With<FieldEditor>>,
-    (hub, player, reg, pick): (Res<HubData>, Option<Res<HubPlayer>>, Res<MapRegistry>, Option<ResMut<PlayPick>>),
-    (ship_screens, sockets, data): (Res<ShipScreens>, Res<ShipSockets>, Res<Data>),
     mut live: Local<bool>,
 ) {
-    // Not while an overlay is open, nor on the frame it closes (the Enter or click that closed it must not act on
-    // the console too; Esc cannot, the screen stack used it).
+    // Not while an overlay is open, nor on the frame it closes (the Enter or click that closed it must
+    // not act on the menu too; Esc cannot, the screen stack used it).
     let open = screens.is_empty();
     let was_open = std::mem::replace(&mut *live, open);
     if !open || !was_open {
         return;
     }
-    if esc_press.take() {
-        match esc_action(&console) {
-            // ESC anywhere in the ship: at a station, its screen and tab; elsewhere the last tab on its screen.
-            EscAction::OpenConsole => {
-                let near = crate::hub::esc_near(&hub, player.as_deref(), &sockets, data.interact.reach_m);
-                let (tab, station) =
-                    esc_target(near, console.last_tab, !ship_screens.is_empty(), |t| hub.home_station(t));
-                console.open_at(tab, station);
-            }
-            // The name being edited first, then the console.
-            EscAction::CloseConsole if state.focus == Focus::EditName => {
-                actions.write(MenuAction::CancelName);
-            }
-            EscAction::CloseConsole => {
-                actions.write(MenuAction::CloseConsole);
-            }
-        }
-        return;
-    }
-    if !console.open {
-        return;
-    }
-    // A text field outside the console's own (the friend code) has the keyboard: typing, not navigating.
-    if input.get().is_some_and(|e| !editors.contains(e)) {
-        return;
-    }
-    let typing = state.focused_field().is_some();
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-    let tab_key = keys.just_pressed(KeyCode::Tab);
-    let down = keys.just_pressed(KeyCode::ArrowDown);
-    let up = keys.just_pressed(KeyCode::ArrowUp);
-    let left = keys.just_pressed(KeyCode::ArrowLeft);
-    let right = keys.just_pressed(KeyCode::ArrowRight);
+    let tab = keys.just_pressed(KeyCode::Tab);
+    let next = keys.just_pressed(KeyCode::ArrowDown) || (tab && !shift);
+    let prev = keys.just_pressed(KeyCode::ArrowUp) || (tab && shift);
     let enter = keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter]);
-    if !typing && (keys.just_pressed(KeyCode::KeyQ) || keys.just_pressed(KeyCode::KeyE)) {
-        let tab = console.tab.step(if keys.just_pressed(KeyCode::KeyE) { 1 } else { -1 });
-        actions.write(MenuAction::Nav(tab));
-        state.focus_visible = true;
+    // The menu is the last stop for Esc (name edit: cancel; flyout: back to the nav; nav: nothing).
+    let esc = esc_press.take();
+    let right = keys.just_pressed(KeyCode::ArrowRight);
+    if !(next || prev || enter || esc || right) {
         return;
     }
-    if !(tab_key || down || up || left || right || enter) {
-        return;
-    }
+    let delta = if next { 1 } else { -1 };
     match state.focus {
         Focus::EditName => {
             if enter {
                 actions.write(MenuAction::SaveName);
+            } else if esc {
+                actions.write(MenuAction::CancelName);
             }
             return;
         }
-        Focus::Nav(_) => {
-            if left || right {
-                actions.write(MenuAction::Nav(console.tab.step(if right { 1 } else { -1 })));
-            } else if down || enter || tab_key {
-                match console.tab {
-                    ConsoleTab::Play => state.focus = Focus::Play(PlayItem::Bodies),
-                    ConsoleTab::Loadout if enter => {
-                        actions.write(MenuAction::OpenLoadout);
-                    }
-                    ConsoleTab::Settings if enter => {
-                        actions.write(MenuAction::OpenSettings(SettingsTab::Gameplay));
-                    }
+        Focus::Nav(item) => {
+            if next || prev {
+                let item = item.step(delta);
+                state.focus = Focus::Nav(item);
+                // Moving onto a sub-item picks it (its diamond); Enter opens it.
+                match item {
+                    NavItem::Host => state.sub = Sub::Host,
+                    NavItem::Join => state.sub = Sub::Join,
                     _ => {}
                 }
-            }
-        }
-        Focus::Play(item) => {
-            if tab_key && !shift {
-                state.enter_side();
-            } else if up && item == PlayItem::Bodies {
-                state.focus = Focus::Nav(console.tab);
-            } else if up || down {
-                state.focus = Focus::Play(item.step(if down { 1 } else { -1 }));
-            } else if left || right {
-                if let Some(mut pick) = pick {
-                    play::step_value(item, if right { 1 } else { -1 }, &reg, &mut pick);
-                }
-            } else if enter {
-                if item == PlayItem::Launch {
-                    actions.write(MenuAction::CreateLobby);
-                } else {
-                    state.focus = Focus::Play(item.step(1));
-                }
+            } else if enter || (right && matches!(item, NavItem::Host | NavItem::Join | NavItem::Play)) {
+                actions.write(MenuAction::Nav(item));
             }
         }
         Focus::Host(item) => {
-            if tab_key || up || down {
-                let back = up || (tab_key && shift);
-                state.focus = Focus::Host(host::step(item, if back { -1 } else { 1 }));
+            if esc {
+                state.close_modal();
+            } else if next || prev {
+                state.focus = Focus::Host(host::step(item, delta));
             } else if enter {
                 actions.write(MenuAction::CreateLobby);
             }
         }
         Focus::Join(item) => {
             let rows = join::visible_rows(&recent);
-            if tab_key || up || down {
-                let back = up || (tab_key && shift);
-                state.focus = Focus::Join(join::step(item, if back { -1 } else { 1 }, state.tab, rows));
+            if esc {
+                state.close_modal();
+            } else if next || prev {
+                state.focus = Focus::Join(join::step(item, delta, state.tab, rows));
             } else if enter {
                 match item {
                     JoinItem::Tabs if state.tab != JoinTab::Lan => state.focus = Focus::Join(JoinItem::Input),
@@ -1147,48 +917,51 @@ fn keyboard(
             }
         }
     }
-    if tab_key || up || down || left || right {
+    if next || prev || esc || right {
         state.focus_visible = true;
     }
 }
 
-/// The navbar, the side switch, LOADOUT, SETTINGS, QUIT, ESC CLOSE and the name.
+/// The nav rows' and the name's actions.
 #[allow(clippy::too_many_arguments)]
 fn nav_actions(
     mut actions: MessageReader<MenuAction>,
     mut state: ResMut<MenuState>,
-    mut console: ResMut<ConsoleState>,
+    mut requests: MessageWriter<NetRequest>,
     mut screens: ResMut<Screens>,
     mut exit: MessageWriter<AppExit>,
     mut session: ResMut<Session>,
     mut profile: ResMut<PlayerProfile>,
     mut editors: Query<(&FieldEditor, &mut EditableText)>,
-    (hub, ship_screens): (Res<HubData>, Res<ShipScreens>),
 ) {
     for action in actions.read() {
         match *action {
-            MenuAction::Nav(tab) => {
-                // On the screens a tab lives on its station's screen: the camera goes there.
-                let on_screens = !ship_screens.is_empty();
-                console.station = station_for_tab(console.station, tab, on_screens, |t| hub.home_station(t));
-                console.select(tab);
-                state.focus = Focus::Nav(tab);
+            MenuAction::Nav(NavItem::Play) => state.focus = Focus::Nav(NavItem::sub(state.sub)),
+            MenuAction::Nav(NavItem::Host) => {
+                state.sub = Sub::Host;
+                state.enter_flyout();
             }
-            MenuAction::Side(sub) => {
-                state.sub = sub;
-                if sub == Sub::Join && state.tab == JoinTab::Lan {
-                    state.focus = Focus::Join(JoinItem::Tabs);
-                }
+            MenuAction::Nav(NavItem::Join) => {
+                state.sub = Sub::Join;
+                state.enter_flyout();
             }
-            MenuAction::OpenLoadout => screens.push(Screen::Loadout),
-            MenuAction::OpenSettings(tab) => screens.push(Screen::Settings(tab)),
-            MenuAction::CloseConsole => {
-                console.close();
-                if state.focus == Focus::EditName {
-                    state.focus = state.before_edit;
-                }
+            MenuAction::Nav(NavItem::GunRange) => {
+                state.focus = Focus::Nav(NavItem::GunRange);
+                requests.write(NetRequest::Host { map: "range".into(), lobby: false });
             }
-            MenuAction::Quit => {
+            MenuAction::Nav(NavItem::Friends) => {
+                state.focus = Focus::Nav(NavItem::Friends);
+                screens.push(Screen::Comms(CommsTab::Friends));
+            }
+            MenuAction::Nav(NavItem::History) => {
+                state.focus = Focus::Nav(NavItem::History);
+                screens.push(Screen::Comms(CommsTab::History));
+            }
+            MenuAction::Nav(NavItem::Settings) => {
+                state.focus = Focus::Nav(NavItem::Settings);
+                screens.push(Screen::Settings(SettingsTab::Gameplay));
+            }
+            MenuAction::Nav(NavItem::Quit) => {
                 exit.write(AppExit::Success);
             }
             MenuAction::EditName if state.focus != Focus::EditName => {
@@ -1214,6 +987,7 @@ fn nav_actions(
                 state.focus = state.before_edit;
             }
             MenuAction::CancelName => state.focus = state.before_edit,
+            MenuAction::CloseModal => state.close_modal(),
             _ => {}
         }
     }
@@ -1221,103 +995,53 @@ fn nav_actions(
 
 // ---------------------------------------------------------------------------------------------- visuals
 
-/// The console shows while it is open: the frame (narrower at the locker), the dim behind it (light at a station,
-/// where the camera frames the screen), the tab's page and the lit navbar tab. Opening it puts the keyboard on the
-/// navbar.
 #[allow(clippy::type_complexity)]
-fn console_visuals(
-    console: Res<ConsoleState>,
-    hub: Res<HubData>,
-    screens: Res<ShipScreens>,
-    mut state: ResMut<MenuState>,
-    added: Query<(), Added<MenuRoot>>,
-    mut roots: Query<&mut Node, With<MenuRoot>>,
-    mut frames: Query<&mut Node, (With<ConsoleFrame>, Without<MenuRoot>, Without<TabBody>)>,
-    mut dims: Query<&mut BackgroundColor, With<ConsoleDim>>,
-    mut pages: Query<(&TabBody, &mut Node), (Without<MenuRoot>, Without<ConsoleFrame>)>,
-    mut tabs: Query<(&NavTab, &mut Active)>,
-    mut was_open: Local<bool>,
-) {
-    if !console.is_changed() && added.is_empty() {
-        return;
-    }
-    if console.open && !*was_open {
-        state.focus = Focus::Nav(console.tab);
-        state.focus_visible = false;
-    }
-    *was_open = console.open;
-    for mut n in &mut roots {
-        let want = if console.open { Display::Flex } else { Display::None };
-        if n.display != want {
-            n.display = want;
-        }
-    }
-    // Over the view only (the greybox): the frame takes the right side at the locker, and the view behind is dimmed.
-    if !screens.is_empty() {
-        for (p, mut n) in &mut pages {
-            let want = if p.0 == console.tab { Display::Flex } else { Display::None };
-            if n.display != want {
-                n.display = want;
-            }
-        }
-        for (t, mut on) in &mut tabs {
-            let want = t.0 == console.tab;
-            if on.0 != want {
-                on.0 = want;
-            }
-        }
-        return;
-    }
-    let station = console.station.and_then(|s| hub.stations.get(s));
-    let side = station.is_some_and(|s| s.third_person);
-    for mut n in &mut frames {
-        n.left = if side { percent((1.0 - hub.console.locker_panel_width) * 100.0) } else { px(40) };
-    }
-    let dim = if side {
-        0.0
-    } else if station.is_some() {
-        0.15
-    } else {
-        hub.console.dim_alpha
-    };
-    for mut bg in &mut dims {
-        bg.0 = black(dim);
-    }
-    for (p, mut n) in &mut pages {
-        let want = if p.0 == console.tab { Display::Flex } else { Display::None };
-        if n.display != want {
-            n.display = want;
-        }
-    }
-    for (t, mut on) in &mut tabs {
-        let want = t.0 == console.tab;
-        if on.0 != want {
-            on.0 = want;
-        }
-    }
-}
-
-/// PLAY's side panel shows HOST or JOIN.
-fn side_visuals(
+fn nav_visuals(
     state: Res<MenuState>,
-    mut panels: Query<(&Flyout, &mut Node)>,
-    mut switches: Query<(&SideSwitch, &mut Active)>,
-    added: Query<(), Added<Flyout>>,
+    mut rows: Query<(&NavRow, &mut Active)>,
+    mut diamonds: Query<(&SubDiamond, &mut BackgroundColor, &mut BorderColor, &mut Node), Without<Flyout>>,
+    mut flyouts: Query<(&Flyout, &mut Node), Without<ModalLayer>>,
+    mut layer: Query<&mut Node, (With<ModalLayer>, Without<Flyout>, Without<SubDiamond>)>,
+    mut page: Query<&mut Node, (With<HostPage>, Without<ModalLayer>, Without<Flyout>, Without<SubDiamond>)>,
 ) {
-    if !state.is_changed() && added.is_empty() {
+    if !state.is_changed() {
         return;
     }
-    for (f, mut node) in &mut panels {
-        let want = if f.0 == state.sub { Display::Flex } else { Display::None };
-        if node.display != want {
-            node.display = want;
-        }
-    }
-    for (s, mut on) in &mut switches {
-        let want = s.0 == state.sub;
+    let top = match state.focus {
+        Focus::Nav(item) => item.top(),
+        _ => NavItem::Play,
+    };
+    for (row, mut on) in &mut rows {
+        let want = match row.0 {
+            NavItem::Host => state.sub == Sub::Host,
+            NavItem::Join => state.sub == Sub::Join,
+            item => item == top,
+        };
         if on.0 != want {
             on.0 = want;
         }
+    }
+    for (d, mut bg, mut border, mut node) in &mut diamonds {
+        let on = d.0 == state.sub;
+        bg.0 = if on { TEXT_HI } else { Color::NONE };
+        *border = BorderColor::all(if on { TEXT_HI } else { TEXT_LOW });
+        // The mockup's hollow diamond is a ::before pseudo-element, which the page's `* { box-sizing:
+        // border-box }` does not reach: 10 px plus its 1 px border, so it is 12 px and its label sits 2 px
+        // further right.
+        let size = px(if on { 10 } else { 12 });
+        if node.width != size {
+            node.width = size;
+            node.height = size;
+        }
+    }
+    for (f, mut node) in &mut flyouts {
+        node.display = if f.0 == state.sub { Display::Flex } else { Display::None };
+    }
+    for mut node in &mut layer {
+        node.display = if modal_open(&state) { Display::Flex } else { Display::None };
+    }
+    for mut node in &mut page {
+        node.display = if host_page_open(&state) { Display::Flex } else { Display::None };
     }
 }
 
@@ -1333,8 +1057,7 @@ fn ring_visuals(state: Res<MenuState>, mut rings: Query<(&FocusRing, &mut Outlin
     }
 }
 
-/// The footer's hints: Q E TABS · ↑↓ SELECT · ENTER CONFIRM · ESC CLOSE (ENTER SAVE · ESC CANCEL while editing the
-/// name).
+/// The footer hints: ↑↓ SELECT · ENTER CONFIRM · ESC BACK (ENTER SAVE · ESC CANCEL while editing the name).
 fn hints(
     state: Res<MenuState>,
     mut rows: Query<(Entity, &mut HintRow)>,
@@ -1348,37 +1071,33 @@ fn hints(
             continue;
         }
         row.0 = Some(mode);
-        let items: Vec<(&[&str], &str)> = match mode {
-            HintMode::Nav => {
-                vec![(&["Q", "E"], "Tabs"), (&["↑↓"], "Select"), (&["Enter"], "Confirm"), (&["Esc"], "Close")]
-            }
-            HintMode::Name => vec![(&["Enter"], "Save"), (&["Esc"], "Cancel")],
+        let items: Vec<(&str, &str)> = match mode {
+            HintMode::Nav => vec![("↑↓", "Select"), ("Enter", "Confirm"), ("Esc", "Back")],
+            HintMode::Name => vec![("Enter", "Save"), ("Esc", "Cancel")],
         };
         commands.entity(e).despawn_children().with_children(|h| {
-            for (keys, label) in items {
+            for (key, label) in items {
                 h.spawn(Node { column_gap: px(7), align_items: AlignItems::Center, ..default() }).with_children(|i| {
-                    for key in keys {
-                        if *key == "↑↓" {
-                            // Barlow has no arrows: an icon in a 28-wide ghost cap.
-                            i.spawn((
-                                Node {
-                                    width: px(28),
-                                    height: px(22),
-                                    border: UiRect::all(px(1)),
-                                    border_radius: BorderRadius::all(px(2)),
-                                    align_items: AlignItems::Center,
-                                    justify_content: JustifyContent::Center,
-                                    ..default()
-                                },
-                                BorderColor::all(STROKE_HI),
-                                children![(
-                                    ImageNode::new(images.shape(Shape::KeyUpDown)).with_color(TEXT_HI),
-                                    Node { width: px(12), height: px(16), ..default() },
-                                )],
-                            ));
-                        } else {
-                            i.spawn(keycap(&fonts, key, KeyStyle::Ghost, 22.0));
-                        }
+                    if key == "↑↓" {
+                        // Barlow has no arrows: an icon in a 28-wide ghost cap.
+                        i.spawn((
+                            Node {
+                                width: px(28),
+                                height: px(22),
+                                border: UiRect::all(px(1)),
+                                border_radius: BorderRadius::all(px(2)),
+                                align_items: AlignItems::Center,
+                                justify_content: JustifyContent::Center,
+                                ..default()
+                            },
+                            BorderColor::all(STROKE_HI),
+                            children![(
+                                ImageNode::new(images.shape(Shape::KeyUpDown)).with_color(TEXT_HI),
+                                Node { width: px(12), height: px(16), ..default() },
+                            )],
+                        ));
+                    } else {
+                        i.spawn(keycap(&fonts, key, KeyStyle::Ghost, 22.0));
                     }
                     i.spawn(fonts.role(TextRole::Hint, label));
                 });
@@ -1493,7 +1212,7 @@ fn refresh_bound(
                     if let Some((label, tier)) = copy::agent_halo(&s) {
                         h.spawn(Node { column_gap: px(4), align_items: AlignItems::Center, ..default() })
                             .with_children(|c| {
-                                // Every arc in its own tier colour (the unified halo summary).
+                                // Every arc in its own tier colour (the unified halo summary), not the mockup's N pips.
                                 c.spawn(arc_chip(&images, s.tiers));
                                 c.spawn(fonts.role_color(TextRole::TierText, label, tier_color(tier)));
                             });
@@ -1505,13 +1224,11 @@ fn refresh_bound(
     }
 }
 
-/// The name on the player card and the navbar, and its editor while editing.
-#[allow(clippy::type_complexity)]
+/// The name on the player card, and its editor while editing.
 fn name_visuals(
     state: Res<MenuState>,
     session: Res<Session>,
     mut names: Query<(&mut Text, &ChildOf), With<NameText>>,
-    mut badges: Query<&mut Text, (With<NameBadge>, Without<NameText>)>,
     mut nodes: Query<&mut Node>,
     edits: Query<Entity, With<NameEdit>>,
 ) {
@@ -1527,12 +1244,6 @@ fn name_visuals(
             n.display = if editing { Display::None } else { Display::Flex };
         }
     }
-    let badge = TextRole::Hint.case(session.local_name.clone());
-    for mut t in &mut badges {
-        if t.0 != badge {
-            t.0.clone_from(&badge);
-        }
-    }
     for e in &edits {
         if let Ok(mut n) = nodes.get_mut(e) {
             n.display = if editing { Display::Flex } else { Display::None };
@@ -1540,7 +1251,7 @@ fn name_visuals(
     }
 }
 
-/// The footer's network line: the port to host on and this machine's LAN address.
+/// Version line 2: the port to host on and this machine's LAN address.
 fn net_line(
     host: Res<HostSettings>,
     mut lines: Query<(&mut NetLine, &mut Text, &Children)>,
@@ -1562,143 +1273,33 @@ fn net_line(
     }
 }
 
-/// FRIENDS and HISTORY build COMMS' panel while their tab shows, and drop it when it hides (so the F7 COMMS screen
-/// never has a twin). Opening FRIENDS asks the friends where they are, like COMMS does.
-#[allow(clippy::too_many_arguments)]
-fn comms_slots(
-    console: Res<ConsoleState>,
-    mut slots: Query<(Entity, &mut CommsSlot)>,
-    fonts: Res<UiFonts>,
-    identity: Res<crate::social::identity::Identity>,
-    profile: Res<PlayerProfile>,
-    book: Res<crate::social::book::FriendsBook>,
-    mut cmds: MessageWriter<crate::social::SocialCmd>,
-    mut commands: Commands,
-) {
-    for (e, mut slot) in &mut slots {
-        let tab = match slot.0 {
-            CommsTab::Friends => ConsoleTab::Friends,
-            CommsTab::History => ConsoleTab::History,
-            CommsTab::Profile => continue,
-        };
-        let shown = console.open && console.tab == tab;
-        if shown == slot.1 {
-            continue;
-        }
-        slot.1 = shown;
-        let which = slot.0;
-        let mut ec = commands.entity(e);
-        ec.despawn_children();
-        if shown {
-            ec.with_children(|p| crate::social::spawn_panel(p, which, &fonts, &identity, &profile, &book));
-            if which == CommsTab::Friends {
-                cmds.write(crate::social::SocialCmd::PanelOpened);
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// An Esc press for the test app.
-    #[derive(Resource, Default)]
-    struct TestEsc(bool);
+    #[test]
+    fn the_nav_wraps_and_sub_items_light_play() {
+        assert_eq!(NavItem::Play.step(1), NavItem::Host);
+        assert_eq!(NavItem::Play.step(-1), NavItem::Quit);
+        assert_eq!(NavItem::Quit.step(1), NavItem::Play);
+        assert_eq!(NavItem::Join.top(), NavItem::Play);
+        assert_eq!(NavItem::Settings.top(), NavItem::Settings);
+    }
 
     #[test]
     fn focus_names_the_field_with_the_keyboard() {
         let mut s = MenuState::default();
         assert_eq!(s.focused_field(), None);
         s.sub = Sub::Join;
-        s.enter_side();
+        s.enter_flyout();
         assert_eq!(s.focused_field(), Some(FieldId::JoinCode));
         s.tab = JoinTab::Ip;
         assert_eq!(s.focused_field(), Some(FieldId::JoinIp));
         s.tab = JoinTab::Lan;
-        s.enter_side();
+        s.enter_flyout();
         assert_eq!(s.focus, Focus::Join(JoinItem::Tabs), "nothing to type on ON YOUR NETWORK");
         s.sub = Sub::Host;
-        s.enter_side();
+        s.enter_flyout();
         assert_eq!(s.focused_field(), Some(FieldId::LobbyName));
-    }
-
-    /// A small app with the console's keyboard and actions: ESC opens the console on PLAY (the first time) framed on
-    /// the flight console from the pilot seat, Q / E and the navbar pick tabs, ESC closes it and opens it again on
-    /// the last tab over Rain's own view; a screen opened from it (Settings) takes ESC first and returns to it.
-    #[test]
-    fn esc_opens_the_console_and_tabs_route() {
-        let hub = HubData::embedded();
-        let pilot = hub.station("pilot_seat").unwrap();
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(bevy::state::app::StatesPlugin)
-            .init_state::<AppState>()
-            .init_resource::<ButtonInput<KeyCode>>()
-            .init_resource::<InputFocus>()
-            .add_plugins(crate::screens::ScreensPlugin)
-            .add_message::<MenuAction>()
-            .add_message::<AppExit>()
-            .init_resource::<MenuState>()
-            .init_resource::<ConsoleState>()
-            .init_resource::<RecentServers>()
-            .init_resource::<Session>()
-            .insert_resource(PlayerProfile::default())
-            .insert_resource(MapRegistry::embedded())
-            .insert_resource(HubPlayer::seated(pilot))
-            .insert_resource(ShipScreens::default())
-            .insert_resource(crate::hub::greybox::Greybox::embedded().sockets())
-            .insert_resource(Data(std::sync::Arc::new(vetf_sim::GameData::embedded())))
-            .insert_resource(hub)
-            .init_resource::<TestEsc>()
-            // Esc goes through the screen stack's routing (`EscPress`), as the key does.
-            .add_systems(
-                Update,
-                (|mut t: ResMut<TestEsc>, mut esc: ResMut<EscPress>| {
-                    if std::mem::take(&mut t.0) {
-                        esc.press();
-                    }
-                })
-                .in_set(EscSystems::Top)
-                .before(crate::screens::back_on_esc),
-            )
-            .add_systems(Update, (keyboard.in_set(EscSystems::Base), nav_actions).chain());
-        app.update();
-        let esc = |app: &mut App| {
-            app.world_mut().resource_mut::<TestEsc>().0 = true;
-            app.update();
-            app.update();
-        };
-        let press = |app: &mut App, key: KeyCode| {
-            app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);
-            app.update();
-            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-            keys.release(key);
-            keys.clear();
-            app.update();
-        };
-        let console = |app: &App| app.world().resource::<ConsoleState>().clone();
-        esc(&mut app);
-        let c = console(&app);
-        assert!(c.open);
-        assert_eq!((c.tab, c.station), (ConsoleTab::Play, Some(pilot)), "PLAY, framed on the flight console");
-        press(&mut app, KeyCode::KeyE);
-        assert_eq!(console(&app).tab, ConsoleTab::Loadout, "E: the next tab");
-        app.world_mut().write_message(MenuAction::Nav(ConsoleTab::History));
-        app.update();
-        assert_eq!(console(&app).tab, ConsoleTab::History);
-        esc(&mut app);
-        assert!(!console(&app).open, "ESC again closes it");
-        app.world_mut().resource_mut::<HubPlayer>().view = crate::hub::player::HubView::Walking;
-        esc(&mut app);
-        let c = console(&app);
-        assert_eq!((c.open, c.tab, c.station), (true, ConsoleTab::History, None), "the last tab, over her own view");
-        // A screen over the console (Settings) takes ESC first and returns to it.
-        app.world_mut().write_message(MenuAction::OpenSettings(SettingsTab::Video));
-        app.update();
-        assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Settings(SettingsTab::Video)));
-        esc(&mut app);
-        assert!(app.world().resource::<Screens>().is_empty());
-        assert!(console(&app).open, "back to the console, still open");
     }
 }
