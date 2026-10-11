@@ -334,7 +334,14 @@ def mesh_report(objs):
 
 # ----------------------------------------------------------------------------------------------- export
 def select_only(objs):
+    """Exactly these objects selected. select_all() skips objects in hidden collections, which would otherwise
+    stay selected and ride along into a use_selection export, so every object is cleared by hand."""
     bpy.ops.object.select_all(action="DESELECT")
+    for o in bpy.data.objects:
+        try:
+            o.select_set(False)
+        except RuntimeError:
+            pass
     for o in objs:
         o.hide_set(False)
         o.hide_viewport = False
@@ -345,7 +352,23 @@ def select_only(objs):
 def export_set(path_no_ext, objs, fbx=True):
     """Exactly these objects -> .glb (+ .fbx); custom properties travel as glTF extras / FBX user properties."""
     os.makedirs(os.path.dirname(path_no_ext), exist_ok=True)
+    hidden = []
+
+    def walk(lc):
+        for c in lc.children:
+            if c.hide_viewport:
+                hidden.append(c)
+                c.hide_viewport = False
+            walk(c)
+    walk(bpy.context.view_layer.layer_collection)
+    bpy.context.view_layer.update()
     select_only(objs)
+    # the export must take exactly the requested set (a stray selected object would ride along into the file)
+    sel = {o.name for o in bpy.context.view_layer.objects if o.select_get()}
+    want = {o.name for o in objs}
+    if sel != want:
+        raise SystemExit(f"export {path_no_ext}: selection mismatch, extra {sorted(sel - want)}, "
+                         f"missing {sorted(want - sel)}")
     bpy.ops.export_scene.gltf(filepath=path_no_ext + ".glb", export_format="GLB", use_selection=True,
                               export_apply=True, export_yup=True, export_extras=True)
     if fbx:
@@ -353,6 +376,8 @@ def export_set(path_no_ext, objs, fbx=True):
                                  apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y",
                                  use_mesh_modifiers=True, add_leaf_bones=False, path_mode="COPY",
                                  embed_textures=True, use_custom_props=True)
+    for c in hidden:
+        c.hide_viewport = True
     print("exported", path_no_ext, flush=True)
     return path_no_ext + ".glb"
 
