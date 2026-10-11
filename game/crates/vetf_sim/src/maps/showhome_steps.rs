@@ -1,5 +1,5 @@
 //! Generated from assets/maps/showhome/kit/ground_steps.json. Rebuild with sync_ground_steps.py.
-use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look, Plane};
+use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look, Phys, Plane};
 use glam::Vec3;
 struct Step { footprint: &'static [[f32; 2]], height: f32 }
 const STEPS: &[Step] = &[
@@ -372,7 +372,7 @@ pub(super) fn add(world: &mut CollisionWorld) {
             planes.push(Plane { normal, dist: normal.dot(p) });
         }
         world.brushes.push(Brush { planes, min, max, kind: BrushKind::Solid,
-                                  look: Look::Invisible, ramp: None });
+                                  look: Look::Invisible, ramp: None, phys: Some(Phys::Concrete) });
     }
 }
 
