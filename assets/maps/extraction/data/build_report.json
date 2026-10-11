@@ -6,25 +6,28 @@
  "hay_stacks": 63,
  "pylons": 8,
  "hedgerow_segments": 621,
+ "cover_trees": 149,
  "vegetation": {
-  "total": 11304,
-  "colliding": 5240,
+  "total": 11165,
+  "colliding": 5216,
   "hedgerow_shrubs": 1939,
   "poplar_row": [
    66
   ],
   "by_variant": {
-   "pine_b": 1581,
-   "oak_a": 998,
-   "birch_a": 786,
+   "pine_a": 2094,
+   "oak_a": 970,
+   "pine_b": 1569,
+   "birch_b": 373,
+   "oak_b": 971,
    "oak_snag": 104,
-   "oak_b": 1006,
-   "pine_a": 2106,
-   "birch_b": 384,
-   "hazel": 1592,
-   "hawthorn": 1808,
-   "poplar": 267,
-   "apple": 672
+   "birch_a": 761,
+   "hawthorn": 1725,
+   "hazel": 1516,
+   "poplar": 261,
+   "apple": 672,
+   "beech": 53,
+   "oak_veteran": 96
   }
  },
  "spawns": 24,

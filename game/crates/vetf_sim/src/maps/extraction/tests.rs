@@ -166,3 +166,57 @@ fn loading_is_deterministic() {
     assert_eq!(again.level, map().level);
     assert_eq!(again.plants, map().plants);
 }
+
+/// Cover trees (old oaks and beeches, 1.2-1.8 m across) stand where fights happen, and their trunks stop bullets
+/// and players at the bark: a shot at chest height hits the bark's face, a player walks up to it. Ordinary trees
+/// have solid trunks too.
+#[test]
+fn cover_trees_stop_bullets_and_players_at_the_bark() {
+    let m = map();
+    let w = &m.level.world;
+    let is_cover = |p: &&Plant| m.species.variants[p.variant as usize].cover;
+    let cover: Vec<&Plant> = m.plants.iter().filter(|p| p.collide).filter(is_cover).collect();
+    assert!(cover.len() >= 30, "cover trees across the map: {}", cover.len());
+    let ordinary = m.plants.iter().filter(|p| p.collide && !m.species.variants[p.variant as usize].cover);
+    let mut checked = 0;
+    for p in cover.iter().copied().chain(ordinary.step_by(97)).take(60) {
+        let v = &m.species.variants[p.variant as usize];
+        if v.shrub {
+            continue;
+        }
+        let at = 1.3;
+        let Some(seg) = v.collision.trunk.iter().find(|s| s[0] <= at && s[1] >= at) else {
+            panic!("{} has no trunk at chest height", v.id)
+        };
+        let r = seg[2] * p.scale;
+        if v.cover {
+            assert!(r >= 0.55, "{}: a cover trunk is 1.1 m or more across at chest height ({r})", v.id);
+        }
+        let (cx, cz) = plant_local_to_bevy(p, seg[3], seg[4]);
+        let y = p.pos[2] + at * p.scale;
+        // the trunk alone: a shot from 2 m off the bark, along the octagon's +X face normal, hits the bark
+        let mut trunk = CollisionWorld::default();
+        for b in trunk_brushes(v, p) {
+            trunk.push(b);
+        }
+        let from = Vec3::new(cx + r + 2.0, y, cz);
+        let (d, _) = trunk.raycast(from, Vec3::NEG_X, 6.0).expect("the trunk stops the shot");
+        assert!((d - 2.0).abs() < 0.05, "{}: hit {d:.3} m out, the bark is 2.0 m out", v.id);
+        // and in the map, nothing lets the shot through the trunk (a hedge or a shrub may stop it sooner)
+        let (dw, _) = w.raycast(from, Vec3::NEG_X, 6.0).expect("the map stops the shot");
+        assert!(dw <= d + 0.01, "{}: the map's trunk is missing", v.id);
+        // a player walking up to it stops at the bark (at this height)
+        let half = Vec3::new(0.3, 0.05, 0.3); // a thin slice of a player, so only this piece of trunk counts
+        let t = trunk.trace_box(Vec3::new(cx + r + 2.5, y, cz), Vec3::new(cx, y, cz), half);
+        assert!(t.hit(), "{}: the player is stopped", v.id);
+        let stop = t.end.x - cx;
+        assert!(
+            (stop - (r + 0.3)).abs() < 0.05,
+            "{}: stopped {stop:.3} m from the centre, bark + half = {:.3}",
+            v.id,
+            r + 0.3
+        );
+        checked += 1;
+    }
+    assert!(checked >= 40, "{checked}");
+}

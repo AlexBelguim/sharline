@@ -280,6 +280,8 @@ pub(crate) struct MipJobs {
     running: Vec<(Handle<Image>, Task<Option<(Vec<u8>, u32)>>)>,
     done: HashSet<AssetId<Image>>,
     pub(crate) materials: Vec<Handle<StandardMaterial>>,
+    /// Foliage materials (the tree leaves) to refresh when a chain lands.
+    pub(crate) foliage: Vec<Handle<crate::foliage::FoliageMaterial>>,
 }
 
 impl MipJobs {
@@ -297,8 +299,9 @@ fn finish_mips(
     mut jobs: ResMut<MipJobs>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut foliage: ResMut<Assets<crate::foliage::FoliageMaterial>>,
 ) {
-    let MipJobs { wanted, running, done, materials: users } = &mut *jobs;
+    let MipJobs { wanted, running, done, materials: users, foliage: leaf_users } = &mut *jobs;
     let mut landed = false;
     running.retain_mut(|(handle, task)| {
         let Some(out) = check_ready(task) else { return true };
@@ -324,6 +327,9 @@ fn finish_mips(
         // bind groups made with the single-level view are rebuilt
         for m in users.iter() {
             let _ = materials.get_mut(m);
+        }
+        for m in leaf_users.iter() {
+            let _ = foliage.get_mut(m);
         }
     }
     let mut k = 0;

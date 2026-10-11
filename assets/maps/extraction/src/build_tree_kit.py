@@ -42,6 +42,7 @@ SPEC = json.load(open(os.path.join(HERE, "tree_species.json"), encoding="utf-8")
 GAME = os.path.join(ROOT, "game", "assets", "maps", "extraction")
 ATLAS = os.path.join(GAME, "textures", "tree_atlas.png")
 HEDGE_CARDS = os.path.join(ROOT, "game", "assets", "textures", "foliage", "hedge_cards.png")
+TREE_LEAVES = os.path.join(GAME, "textures", "tree_leaves.png")         # paint_leaves.py: per-species leaf cards
 HEDGE_TINT = (0.8, 0.74, 0.7)          # foliage.ron hedge.tint: the foliage material's base colour
 IMP_ATLAS = os.path.join(GAME, "textures", "tree_impostors.png")
 HEDGE_CORE = os.path.join(ROOT, "game", "assets", "textures", "showhome", "hedge_leaves.png")
@@ -380,6 +381,9 @@ class Tree:
         elif r.random() < v.get("dead", 0.0):
             self.kill_limb()
 
+    def grow_beech(self):
+        self.grow_oak()
+
     def grow_snag(self):
         self.grow_oak(snag=True)
 
@@ -643,6 +647,53 @@ class Tree:
             self.puff_c = self.pos[sel] + jitter + np.array([0, 0, v.get("puff_lift", 0.15)]) * size[:, None]
             self.puff_r = size[:, None] * shape[None] * r.uniform(0.85, 1.15, (m, 3))
 
+    def buttresses(self):
+        """Buttress roots of an old tree (`buttress` = how many): fins from the trunk's foot out and down into the
+        ground, flattened by their own taper."""
+        k = int(self.v.get("buttress", 0))
+        if k == 0:
+            return []
+        r0 = float(self.v["trunk_r"])
+        rng = np.random.default_rng(self.v["seed"] + 5)
+        out = []
+        for i in range(k):
+            a = i * 2 * math.pi / k + rng.uniform(-0.35, 0.35)
+            d = np.array([math.cos(a), math.sin(a), 0.0])
+            reach = r0 * rng.uniform(2.6, 3.6)
+            pts = [d * r0 * 0.4 + [0, 0, 1.1], d * r0 * 1.05 + [0, 0, 0.55], d * (r0 + reach * 0.45) + [0, 0, 0.2],
+                   d * (r0 + reach) + [0, 0, -0.15]]
+            out.append((pts, [r0 * 0.42, r0 * 0.36, r0 * 0.2, r0 * 0.07]))
+        return out
+
+    def trunk_segments(self, top_z):
+        """Collision for the trunk where its bark is: short vertical pieces up the bole (to the first big fork, at
+        most `top_z`), each as wide as the bark in it and centred on it (the trunk leans). [z0, z1, r, x, y]."""
+        if self.shrub:
+            return []
+        bole = [i for i in range(self.n) if self.trunk[i]]
+        bole.sort(key=lambda i: self.pos[i, 2])
+        fork = top_z
+        for i in bole:
+            ks = sorted(self.kids[i], key=lambda c: -self.rad[c])
+            if len(ks) > 1 and self.rad[ks[1]] > 0.5 * self.rad[ks[0]] and self.pos[i, 2] > 1.5:
+                fork = min(fork, float(self.pos[i, 2]) + 0.6)
+                break
+        cuts = [0.0, 0.35, 0.9, 1.8] + list(np.arange(3.3, fork, 1.5)) + [fork]      # finer where the flare is
+        bz = self.pos[bole, 2]
+        segs = []
+        for z0, z1 in zip(cuts[:-1], cuts[1:]):
+            if z1 - z0 < 0.2:
+                continue
+            # the tube between two nodes is linear in radius: sample the bark along the piece
+            zs = np.linspace(z0, z1, 9)
+            r = float(np.interp(zs, bz, self.rad[bole]).max())
+            c = np.array([np.interp(zs, bz, self.pos[bole, 0]).mean(), np.interp(zs, bz, self.pos[bole, 1]).mean()])
+            if z0 == 0.0 and self.v.get("buttress"):
+                r *= 1.35                       # the buttresses' solid core at the foot
+            segs.append([round(z0, 2), round(float(z1), 2), round(r, 3), round(float(c[0]), 3),
+                         round(float(c[1]), 3)])
+        return segs
+
     # -- shape queries
     def crown(self):
         if len(self.puff_c):
@@ -702,6 +753,9 @@ class Tree:
                 sides = 6 if r0 > 0.2 else 4 if r0 > 0.08 else 3
             colour = dead if self.dead[ch[min(1, cut - 1)]] else live
             tube(mb, pts, rr, sides, v["bark"], H, colour)
+        for root in self.buttresses():
+            pts, rr = root
+            tube(mb, [Vector(q) for q in pts], rr, 8 if lod == 0 else 5, v["bark"], H, live)
         if lod == 1:
             # LOD1: a core per foliage mass, in the leaf colour (darkened), so the fewer, bigger cards read solid
             core = mul(v["tint"], 0.6)
@@ -796,7 +850,8 @@ class Tree:
                 size = (cmin + (cmax - cmin) * rv[6]) * scale
                 aspect = 0.85 + 0.3 * rv[7]
                 hw_, hh_ = size * 0.5 * aspect, size * 0.5 / aspect
-                cell_i = int(rv[8] * 16) % 16
+                cells = v.get("cells", list(range(16)))          # the species' own leaf cards
+                cell_i = cells[int(rv[8] * len(cells)) % len(cells)]
                 flip = rv[9] < 0.5
                 value = 1.0 + (rv[9] * 7.31 % 1.0 * 2 - 1) * 0.10
                 hue = (rv[8] * 5.17 % 1.0 * 2 - 1) * 0.06
@@ -930,7 +985,8 @@ def textured_material(name, path, tint=(1.0, 1.0, 1.0), clip=True, cull_back=Fal
 def materials():
     return dict(
         bark=textured_material("M_TREE_Atlas", ATLAS),
-        leaves=textured_material("M_TREE_Leaves", HEDGE_CARDS, HEDGE_TINT),
+        leaves=textured_material("M_TREE_Leaves", TREE_LEAVES),
+        hedge=textured_material("M_HEDGE_Cards", HEDGE_CARDS, HEDGE_TINT),
     )
 
 
@@ -1072,7 +1128,7 @@ def main():
     mats = materials()
     # the impostor capture's unlit twins: albedo x AO, which the game lights again
     capture = dict(bark=textured_material("M_TREE_AtlasCapture", ATLAS, unlit=True),
-                   leaves=textured_material("M_TREE_LeavesCapture", HEDGE_CARDS, HEDGE_TINT, unlit=True))
+                   leaves=textured_material("M_TREE_LeavesCapture", TREE_LEAVES, unlit=True))
     cam = setup_render((IMP_CELL, IMP_CELL))
     bpy.context.scene.cycles.use_denoising = False
     info = []
@@ -1145,12 +1201,14 @@ def main():
         half_w, top, crown_low = t.bounds()
         clear = 2.2 if t.shrub else max(2.5, crown_low)
         out_info["variants"].append(dict(
-            id=var["id"], species=var["species"], shrub=bool(t.shrub), height=round(top, 2),
+            id=var["id"], species=var["species"], shrub=bool(t.shrub), cover=bool(var.get("cover", False)),
+            height=round(top, 2),
             impostor_size=round(size, 3), lod0_tris=bark_tris + leaf_tris, leaves_tris=leaf_tris,
             lod1_tris=lod1.tris(), imp_tris=12, puffs=len(t.puff_c), nodes=t.n,
             collision=dict(
                 trunk_r=round(0.0 if t.shrub else var["trunk_r"] * 1.1, 3),
                 trunk_h=round(min(clear + 1.0, top * 0.7), 2),
+                trunk=t.trunk_segments(min(clear + 1.0, top * 0.7)),
                 canopy_r=round(half_w * 0.75, 2),
                 canopy_z=[round(0.15 if t.shrub else crown_low + 0.4, 2), round(top * 0.95, 2)],
                 canopy_phys="foliage_thin")))
@@ -1380,13 +1438,33 @@ def tree_at(vid, at, yaw=0.0, scale=1.0):
             place(vid + suffix, at, yaw, scale)
 
 
+def figure(at):
+    """A plain 1.8 m mannequin (legs, body, arms, head), for scale."""
+    m = bpy.data.materials.new("M_Figure")
+    m.use_nodes = True
+    bsdf = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (0.16, 0.2, 0.3, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.7
+    mb = MB()
+    x, y, z = at
+    grey = (1.0, 1.0, 1.0)
+    for side in (-1, 1):
+        tube(mb, [Vector((x + side * 0.1, y, z)), Vector((x + side * 0.1, y, z + 0.88))], [0.075, 0.085], 8, 0, 2.0,
+             grey)
+        tube(mb, [Vector((x + side * 0.24, y, z + 1.42)), Vector((x + side * 0.27, y + 0.05, z + 0.86))],
+             [0.05, 0.045], 8, 0, 2.0, grey)
+    tube(mb, [Vector((x, y, z + 0.85)), Vector((x, y, z + 1.45))], [0.17, 0.2], 10, 0, 2.0, grey)
+    ellipsoid(mb, Vector((x, y, z + 1.66)), Vector((0.11, 0.12, 0.13)), 10, 6, grey)
+    return mb.to_object("REVIEW_figure", m)
+
+
 def views(cam):
     """Eye-level review renders: trees and shrubs next to a game hedge, and looking up at an oak from 15 m."""
     sc = bpy.context.scene
     for ob in list(sc.objects):
         if ob.type == "MESH":
             ob.hide_render = True
-    leaves = bpy.data.materials["M_TREE_Leaves"]
+    leaves = bpy.data.materials["M_HEDGE_Cards"]          # the game hedge keeps the hedge sheet
     core_mat = textured_material("M_HEDGE_Core", HEDGE_CORE, HEDGE["core_tint"], clip=False)
     ground_mat = textured_material("M_Meadow", MEADOW, (0.9, 0.9, 0.9), clip=False)
     g = MB()
@@ -1425,8 +1503,13 @@ def views(cam):
     cam.data.lens_unit = "FOV"
     cam.data.angle = math.radians(80.0)
     cam.data.clip_end = 600
+    # a cover oak and a beech, away from the rest, with a player-sized figure behind the oak (peeking)
+    tree_at("oak_veteran", (-40.0, -30.0, 0), 0.8)
+    tree_at("beech", (-53.0, -24.0, 0), 2.6)
+    figure((-41.0, -28.7, 0.0))
     shots = [
         ("tree_kit_hedge_compare.jpg", (-1.0, -6.5, 1.65), (math.radians(94), 0, math.radians(-4))),
+        ("tree_kit_cover_oak.jpg", (-39.0, -43.0, 1.65), (math.radians(93), 0, math.radians(4))),
         # the user's view: standing 15 m from the oak, looking up into its crown
         ("tree_kit_oak_up.jpg", (-3.0, 30.0, 1.6), (math.radians(116), 0, math.radians(180))),
     ]
