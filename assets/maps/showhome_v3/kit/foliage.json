@@ -7,12 +7,12 @@
     "aabb": {
       "min": [
         330.35,
-        621.85,
+        620.55,
         0
       ],
       "max": [
         331.65,
-        671,
+        671.0,
         6
       ]
     }
@@ -25,12 +25,12 @@
     "aabb": {
       "min": [
         408.35,
-        621.85,
+        620.55,
         0
       ],
       "max": [
         409.65,
-        671,
+        671.0,
         6
       ]
     }
@@ -60,13 +60,13 @@
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        331.65,
+        330.35,
         669.7,
         0
       ],
       "max": [
         364.15,
-        671,
+        671.0,
         6
       ]
     }
@@ -83,8 +83,8 @@
         0
       ],
       "max": [
-        408.35,
-        671,
+        409.65,
+        671.0,
         6
       ]
     }
@@ -108,326 +108,146 @@
     }
   },
   {
-    "name": "FOL_hedge_upper_framed_347",
+    "name": "FOL_hedge_framed_nw_gardener",
     "foliage": "hedge",
     "density": 1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        346.4,
+        340.79999999999995,
         646.8,
         0
       ],
       "max": [
-        347.6,
+        342.0,
         655.2,
         2.75
       ]
     }
   },
   {
-    "name": "FOL_bush_upper_bush_347647",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        346.35,
-        646.4,
-        0
-      ],
-      "max": [
-        347.65,
-        647.6,
-        1.2
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_upper_bush_347656",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        346.35,
-        655.4,
-        0
-      ],
-      "max": [
-        347.65,
-        656.6,
-        1.2
-      ]
-    }
-  },
-  {
-    "name": "FOL_hedge_upper_framed_393",
+    "name": "FOL_hedge_framed_ne_neglected",
     "foliage": "hedge",
     "density": 1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        392.4,
+        398.0,
         646.8,
         0
       ],
       "max": [
-        393.6,
+        399.20000000000005,
         655.2,
         2.75
       ]
     }
   },
   {
-    "name": "FOL_bush_upper_bush_393647",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3634_6330",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        392.35,
-        646.4,
+        362.95,
+        633.0,
         0
       ],
       "max": [
-        393.65,
-        647.6,
-        1.2
+        363.84999999999997,
+        641.7,
+        0.85
       ]
     }
   },
   {
-    "name": "FOL_bush_upper_bush_393656",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3634_6442",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        392.35,
-        655.4,
+        362.95,
+        644.2,
         0
       ],
       "max": [
-        393.65,
-        656.6,
-        1.2
+        363.84999999999997,
+        645.8,
+        0.85
       ]
     }
   },
   {
-    "name": "FOL_bush_front_bush_362.0634.2",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3634_6483",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        361.35,
-        633.6500000000001,
+        362.95,
+        648.3,
         0
       ],
       "max": [
-        362.65,
-        634.75,
-        0.7
+        363.84999999999997,
+        657.0,
+        0.85
       ]
     }
   },
   {
-    "name": "FOL_bush_front_bush_362.0638.8",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3766_6330",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        361.35,
-        638.25,
+        376.15000000000003,
+        633.0,
         0
       ],
       "max": [
-        362.65,
-        639.3499999999999,
-        0.7
+        377.05,
+        641.7,
+        0.85
       ]
     }
   },
   {
-    "name": "FOL_bush_front_bush_362.0642.3",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3766_6442",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        361.35,
-        641.75,
+        376.15000000000003,
+        644.2,
         0
       ],
       "max": [
-        362.65,
-        642.8499999999999,
-        0.7
+        377.05,
+        645.8,
+        0.85
       ]
     }
   },
   {
-    "name": "FOL_bush_front_bush_362.0646.2",
-    "foliage": "bush",
-    "density": 1,
+    "name": "FOL_hedge_front_low_3766_6483",
+    "foliage": "hedge",
+    "density": 1.1,
     "tint": "sage_hedge",
     "aabb": {
       "min": [
-        361.35,
-        645.6500000000001,
+        376.15000000000003,
+        648.3,
         0
       ],
       "max": [
-        362.65,
-        646.75,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_362.0650.8",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        361.35,
-        650.25,
-        0
-      ],
-      "max": [
-        362.65,
-        651.3499999999999,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_362.0654.3",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        361.35,
-        653.75,
-        0
-      ],
-      "max": [
-        362.65,
-        654.8499999999999,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0634.2",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        633.6500000000001,
-        0
-      ],
-      "max": [
-        378.65,
-        634.75,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0638.8",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        638.25,
-        0
-      ],
-      "max": [
-        378.65,
-        639.3499999999999,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0642.3",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        641.75,
-        0
-      ],
-      "max": [
-        378.65,
-        642.8499999999999,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0646.2",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        645.6500000000001,
-        0
-      ],
-      "max": [
-        378.65,
-        646.75,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0650.8",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        650.25,
-        0
-      ],
-      "max": [
-        378.65,
-        651.3499999999999,
-        0.7
-      ]
-    }
-  },
-  {
-    "name": "FOL_bush_front_bush_378.0654.3",
-    "foliage": "bush",
-    "density": 1,
-    "tint": "sage_hedge",
-    "aabb": {
-      "min": [
-        377.35,
-        653.75,
-        0
-      ],
-      "max": [
-        378.65,
-        654.8499999999999,
-        0.7
+        377.05,
+        657.0,
+        0.85
       ]
     }
   }

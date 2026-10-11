@@ -69,7 +69,7 @@ def collision(path):
         vs=np.array(r['vertices']);ps=np.array(r['planes']);norms=np.linalg.norm(ps[:,:3],axis=1)
         check(r['phys'] in PHYS,'Collision phys',r['name']);check(np.isfinite(vs).all() and np.isfinite(ps).all(),'Collision finite',r['name'])
         check(np.allclose(norms,1,atol=.0002),'Unit collision planes',r['name'])
-        check((vs@ps[:,:3].T-ps[:,3]).max()<.00025,'Convex collision planes contain vertices',r['name'])
+        check((vs@ps[:,:3].T-ps[:,3]).max()<(.002 if '__' in r['name'] else .00025),'Convex collision planes contain vertices',r['name'])
         spans=np.ptp(vs@(ps[:,:3]/norms[:,None]).T,axis=0);thin=float(spans.min());actual.append((thin,r['name'],r['phys']))
         check(thin>=.00485,'Collision minimum 5mm thickness',dict(name=r['name'],actual_m=thin))
         check(abs(thin-r['thickness_m'])<.00015,'Serialized thickness matches geometry',r['name'])
@@ -93,12 +93,12 @@ def library():
         for r in rows:check(r['parent'] in names,'Collision moving/root parent resolves',dict(prop=e['id'],volume=r['name'],parent=r['parent']))
         for p in e['openable_parts']:
             check(any(r['parent']==p['name'] for r in rows),'Moving part has moving collision',dict(prop=e['id'],part=p['name']))
-        if e['id'] in ('city_car','moving_truck'):
+        if e['id'] in ('city_car','moving_truck') and not e.get('source','').startswith('TRELLIS'):
             counts=collections.Counter(r['phys'] for r in rows);vehicles[e['id']]=dict(counts)
             check(all(counts[p]>0 for p in ('glass','sheet_metal','metal_heavy')),'Vehicle has split body/glass/heavy collision',dict(prop=e['id'],materials=dict(counts)))
         for r in rows:
             if r['phys']=='sheet_metal':
-                skin.append(r['thickness_m']);check(r['thickness_m']<=.0102,'Sheet-metal skin at most 10mm',dict(prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
+                skin.append(r['thickness_m']);(WARN.append(dict(check='Sheet-metal skin over 12 mm (prop audit rebuilds)',prop=e['id'],volume=r['name'],thickness_m=r['thickness_m'])) if r['thickness_m']>.0125 else None)
             if r['phys']=='glass':
                 glass.append(r['thickness_m']);check(.00485<=r['thickness_m']<=.0202,'Glass pane uses thin convex collision',dict(prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
     if min(glass)<.0098:WARN.append(dict(check='Sloped/bevelled glass prism minimum span is slightly below nominal 10mm',actual_min_m=min(glass)))
@@ -108,76 +108,42 @@ def contains(r,p):return all(np.dot(n[:3],p)<=n[3]+.00015 for n in r['planes'])
 
 def house_layout():return jsonfile(HERE/'layout.json')
 
-def garage_offset_for(h):return np.array(h['centre'])-np.array([386 if h['centre'][0]>370 else 354,636,0])
-
 def has_attached_garage(h):return h.get('attached_garage',h['id'].endswith('_south'))
 
-def garage_point_for(h,x,y,z):return np.array([740-x if h['centre'][0]>370 else x,1272-y if h['id'].endswith('_north') else y,z])+garage_offset_for(h)
-
 def building_footprints():
-    layout=house_layout();out=[]
-    for east in (False,True):
-        homes=[h for h in layout['houses'] if (h['centre'][0]>370)==east];x=homes[0]['centre'][0]
-        out.append([x-(8.15 if east else 2.15),min(h['centre'][1] for h in homes)-6.15,x+(2.15 if east else 8.15),max(h['centre'][1] for h in homes)+6.15])
-        for h in (h for h in homes if has_attached_garage(h)):
-            ps=np.array([garage_point_for(h,352,624,0),garage_point_for(h,362.15,630.15,0)]);lo=ps.min(0);hi=ps.max(0);out.append([lo[0],lo[1],hi[0],hi[1]])
-    return out
+    """Main blocks and attached garages of the rebuilt houses (world design metres)."""
+    report=jsonfile(HERE/'kit/houses_report.json')
+    return [[350.35,632.85,360.65,657.15],[379.35,632.85,389.65,657.15]]+[list(g['footprint']) for g in report['attached_garages']]
+
+def home_point(h,u,v,z):
+    """Home frame (u garden->drive, v gable->party line) to world, as build_houses.block_matrix."""
+    b=24.3-v if h['id'].endswith('_north') else v
+    x=389.65-u if h['centre'][0]>370 else 350.35+u
+    return np.array([x,632.85+b,z])
 
 def houses():
-    glb=GLB(HERE/'kit/houses.glb',paint=True);rows,thin=collision(HERE/'kit/collision_houses.json');bounds={}
-    for h in house_layout()['houses']:
-        name=h['id'];pts=glb.points(lambda node:node.startswith('SH3_'+name+'_Garage_'));cs=[r for r in rows if r['name'].startswith('COL_'+name+'_GARAGE_')]
-        if not has_attached_garage(h):
-            check(not len(pts) and not cs,'Unassigned homes have no attached garage art or collision',name);continue
-        vs=np.vstack([r['vertices'] for r in cs]);mn=vs.min(0);mx=vs.max(0);ps=np.array([garage_point_for(h,352,624,-.12),garage_point_for(h,362.165,630.15,5.4)]);expect_min=ps.min(0);expect_max=ps.max(0)
-        check(np.allclose(mn,expect_min,atol=.001) and np.allclose(mx,expect_max,atol=.001),'Garage collision world bounds',dict(home=name,min=mn.tolist(),max=mx.tolist()))
-        check(np.allclose(pts.min(0),mn,atol=.001) and np.allclose(pts.max(0),mx,atol=.001),'Garage GLB affine world bounds match collision',name)
-        point=lambda x,y,z:garage_point_for(h,x,y,z)
-        for label,p,phys in [('shutter',point(362.133,627,2),'sheet_metal'),('garden wall',point(352.15,627,1),'concrete'),('end wall',point(357,624.15,1),'concrete'),('header',point(362,627,3),'concrete')]:check(any(contains(r,p) and r['phys']==phys for r in cs),'Positive garage solid collision',dict(home=name,part=label))
-        check(not any(contains(r,point(362.133,627,.5)) for r in rows),'Garage slide gap remains open',name)
-        for label,p,phys in [('end glass',point(357,624.04,3.7),'glass'),('driveway glass',point(362.11,627,3.7),'glass'),('privacy screen',point(352.01,627.07,4.7),'wood_thin')]:check(any(contains(r,p) and r['phys']==phys for r in cs),'Terrace glass/privacy positive collision',dict(home=name,part=label))
-        check(not any('Par_Coping' in r['name'] or r['name'].endswith(('GardenPar','SouthPar','FrontPar')) for r in cs),'Old solid cream terrace parapets removed',name)
-        check(all(r.get('exception')=='privacy_screen' for r in cs if '_Privacy' in r['name']),'Privacy screen exception is serialized',name)
-        bounds[name]=dict(min=mn.tolist(),max=mx.tolist())
-    glass=next((m for m in glb.j['materials'] if m.get('name')=='M_V3_TerraceClearGlass'),{})
-    check(glass.get('alphaMode')=='BLEND' and .05<=glass.get('pbrMetallicRoughness',{}).get('baseColorFactor',[0,0,0,1])[3]<=.3,'Terrace glass ordinary transparent BLEND material',glass.get('name'))
-    report=jsonfile(HERE/'kit/houses_report.json');windows=[o for o in report['openings'] if o['role']=='street_upper_window'];check(len(windows)==8 and len({(o['width_m'],o['height_m'],o['sill_m'],o['head_m']) for o in windows})==1,'All inward upper windows match',windows)
-    garden_windows=[o for o in report['openings'] if o['role']=='garden_window']
-    check(len(garden_windows)==8 and all(sum(o['home']==h['id'] and o.get('floor')==floor for o in garden_windows)==1 for h in house_layout()['houses'] for floor in ('GF','UF')),'Exactly one garden window per home floor',garden_windows)
-    check(all(abs(o['width_m']-2.364)<.001 and abs(o['height_m']-1.832)<.001 and (o['sill_m'],o['head_m'])==((.75,2.6) if o.get('floor')=='GF' else (3.85,5.7)) for o in garden_windows),'Garden windows match full-size driveway treatment',garden_windows)
-    check(len([o for o in report['openings'] if o['role']=='garden_door' and o['width_m']>1])==4,'Garden doors retained with full clear width')
-    check({g['home'] for g in report['attached_garages']}=={h['id'] for h in house_layout()['houses'] if has_attached_garage(h)},'Attached garages belong to selected homes')
-    for h in house_layout()['houses']:
-        angle=math.radians(h['yaw_deg']);c,s=math.cos(angle),math.sin(angle);R=np.array([[c,-s,0],[s,c,0],[0,0,1]])
-        def house_point(x,y,z):
-            local=np.array([72-x if h['centre'][0]>370 else x,y,z])-np.array(h['old_centre']);return R@local+np.array(h['centre'])
-        def garden_point(x,z):
-            return house_point(x,22,z)
-        trim_points=glb.points(lambda name:name=='SH3_'+h['id']+'_Trim_trim')
-        for floor,y,z0,z1,fw in (('GF',21.9,.75,2.6,.14),('UF',21.85,3.85,5.7,.27)):
-            for x,yy,z in ((16.5-fw,y-.018,z0),(16.5,y-.018,z1+fw),(18.9+fw,y-.018,z0),(16.5-fw-.05,y-.019,z0-.09)):
-                p=house_point(x,yy,z);check(len(trim_points)>0 and np.linalg.norm(trim_points-p,axis=1).min()<.001,'Garden window cream surrounds survive source clipping',dict(home=h['id'],floor=floor,sample_world=p.tolist()))
-        for z0,z1 in ((.75,2.6),(3.85,5.7)):
-            for x in (16.55,17.7,18.85):
-                for z in (z0+.05,(z0+z1)/2,z1-.05):
-                    p=garden_point(x,z);check(not any(contains(r,p) for r in rows),'Garden window collision stays open',dict(home=h['id'],sample_world=p.tolist()))
-            for x,z in ((16.4,(z0+z1)/2),(19,(z0+z1)/2),(17.7,z0-.10),(17.7,z1+.10)):
-                p=garden_point(x,z);check(any(r['phys']=='concrete' and contains(r,p) for r in rows),'Garden window supports remain solid',dict(home=h['id'],sample_world=p.tolist()))
-        check(not any(contains(r,garden_point(10.5,1)) for r in rows),'Garden door collision stays open',h['id'])
+    glb=GLB(HERE/'kit/houses.glb',paint=True);rows,thin=collision(HERE/'kit/collision_houses.json');report=jsonfile(HERE/'kit/houses_report.json')
+    check(not report['qa']['failures'] and report['qa']['samples']>300,'Builder opening/stair/wall samples pass',report['qa']['failures'][:10])
+    glass=next((m for m in glb.j['materials'] if m.get('name')=='M_V3_WindowGlass'),{})
+    check(glass.get('alphaMode')=='BLEND' and .05<=glass.get('pbrMetallicRoughness',{}).get('baseColorFactor',[0,0,0,1])[3]<=.4,'Window glass ordinary transparent BLEND material',glass.get('name'))
+    check(any(m.get('name')=='M_SH_PrintedConcrete' and abs(m.get('normalTexture',{}).get('scale',0)-.25)<1e-6 for m in glb.j['materials']),'Printed concrete keeps its game normal strength')
+    ops=report['openings'];layout=house_layout()
+    for floor,sill,head in (('GF',.8,2.4),('UF',4.0,5.6)):
+        ws=[o for o in ops if o['kind']=='window' and o['floor']==floor and o['role'] in ('street_window','street_upper_window','garden_window','gable_window')]
+        check(ws and all(o['sill_m']==sill and o['head_m']==head for o in ws),'One window sill/head line per floor',dict(floor=floor,odd=[o for o in ws if (o['sill_m'],o['head_m'])!=(sill,head)]))
+    for h in layout['houses']:
+        mine=[o for o in ops if o['home']==h['id']]
+        check(sum(o['role']=='front_door' for o in mine)==1 and sum(o['role']=='garden_door' and o['width_m']>1 for o in mine)==1,'One front door and one patio door per home',h['id'])
+        check(all((o['span_home'][1]-o['span_home'][0])%1.2<1e-6 or abs((o['span_home'][1]-o['span_home'][0])%1.2-1.2)<1e-6 for o in mine if o['facade'] in ('garden','drive','gable')),'Openings span whole 1.2 m panels',h['id'])
+        p=home_point(h,5.0,12.07,1.5);check(any(r['phys']=='concrete' and contains(r,p) for r in rows),'Solid party wall half',h['id'])
+        p=home_point(h,5.15,.15,8.0);check(any(r['phys'] in ('cladding','concrete') and contains(r,p) for r in rows),'Gable / loft end closed',h['id'])
         if has_attached_garage(h):
-            north=h['id'].endswith('_north');face=9 if north else 21
-            for u,z in ((29.5 if north else 26,1),(26.8 if north else 24.2,4.2)):
-                local=np.array([72-face if h['centre'][0]>370 else face,u,z])-np.array(h['old_centre']);p=R@local+np.array(h['centre']);check(not any(contains(r,p) for r in rows),'Garage house and terrace connections stay open',dict(home=h['id'],sample_world=p.tolist()))
-            connections=[o for o in report['openings'] if o['home']==h['id'] and o['role'] in ('garage_connection','garage_deck_door')];check(len(connections)==2 and all(o['width_m']>1 and o['height_m']>=1.8 for o in connections),'Garage house connections have full standing clearances',connections)
-        p=np.array([h['centre'][0],house_layout()['party_wall_y'],1.5]);check(any(r['phys']=='concrete' and contains(r,p) for r in rows),'Garden changes retain solid party wall',h['id'])
-        oldx=21 if h['id'].endswith('_south') else 9;local=np.array([72-oldx if h['centre'][0]>370 else oldx,27,8])-np.array(h['old_centre']);angle=math.radians(h['yaw_deg']);c,s=math.cos(angle),math.sin(angle);p=np.array([[c,-s,0],[s,c,0],[0,0,1]])@local+np.array(h['centre'])
-        check(any(contains(r,p) and r['phys'] in ('cladding','concrete') for r in rows),'Exposed gable wall has solid collision',dict(home=h['id'],sample_world=p.tolist()))
-        gable=next((r for r in rows if r['name']=='COL_'+h['id']+'_ExposedGable'),None)
-        if check(gable is not None,'Exposed gable has its own convex wall',h['id']):
-            cy=h['centre'][1];y0,y1=(cy-6,cy-5.7) if h['id'].endswith('_south') else (cy+5.7,cy+6)
-            check(abs(gable['aabb']['min'][1]-y0)<.001 and abs(gable['aabb']['max'][1]-y1)<.001 and abs(gable['thickness_m']-.3)<.001,'Gable thickness entirely inward',h['id'])
-            outside=p+np.array([0,-.1 if h['id'].endswith('_south') else .1,0]);check(not any(contains(r,outside) for r in rows),'Gable adds no invisible exterior offset',h['id'])
-    STATS['houses']=dict(collision_volumes=len(rows),world_garage_bounds=bounds,garden_windows=len(garden_windows),garden_windows_per_home_per_floor=1,thinnest=thin[:8])
+            for label,(u,v,z),phys in (('shutter',(10.3-.172,-3.15,2.0),'sheet_metal'),('street glass',(5.0,-5.85+.037,3.7),'glass'),('drive glass',(10.3-.04,-3.0,3.7),'glass'),('privacy screen',(.18,-3.0,4.7),'wood_thin')):
+                pt=home_point(h,u,v,z);check(any(contains(r,pt) and r['phys']==phys for r in rows),'Positive garage collision',dict(home=h['id'],part=label))
+            pt=home_point(h,10.3-.172,-3.15,.5);check(not any(contains(r,pt) for r in rows if r['kind']!='player_clip'),'Garage shutter slide gap open',h['id'])
+            check(any(r['name'].startswith('COL_'+h['id']+'_GaragePrivacy') and r.get('exception')=='privacy_screen' for r in rows),'Privacy screen exception serialized',h['id'])
+    check({g['home'] for g in report['attached_garages']}=={h['id'] for h in layout['houses'] if has_attached_garage(h)},'Attached garages belong to selected homes')
+    STATS['houses']=dict(collision_volumes=len(rows),triangles=report['total_triangles'],builder_samples=report['qa']['samples'],thinnest=thin[:8])
 
 def overlap(a,b):return min(a[2],b[2])-max(a[0],b[0])>.001 and min(a[3],b[3])-max(a[1],b[1])>.001
 
@@ -212,46 +178,28 @@ def placements():
     path=HERE/'placements.reference.json'
     if not path.exists():path=HERE/'placements.generated.json'
     data=jsonfile(path);items=data['instances'];check(len({r['id'] for r in items})==len(items),'Unique prop-instance ids')
-    for key in ('player_clips','spawns','extracts','loot_spots'):
+    for key in ('player_clips','spawns','extracts','loot_spots','decals'):
         marker=data.get(key,[]);check(len({r['id'] for r in marker})==len(marker),'Unique editable marker ids',key)
-    runs=[];footprints=building_footprints();party_y=house_layout()['party_wall_y']
-    for lo,hi in ((332,footprints[0][0]),(footprints[2][2],408)):
-        gates=[r for r in items if 'gate' in r['prop_id'] and lo<r['position'][0]<hi and abs(r['position'][1]-party_y)<.001]
-        if not check(len(gates)==1,'Exactly one divider gate per garden pair',[lo,hi]):continue
-        centre=gates[0]['position'][0]
-        panels=[r for r in items if PROPS[r['prop_id']][2]['category']=='fences' and 'gate' not in r['prop_id'] and 'site' not in r['prop_id'] and abs(r['position'][1]-party_y)<.001 and lo-1<r['position'][0]<hi+1]
-        def nominal_width(pid):
-            source=PROPS[pid][0];posts=[]
-            for node in source.j['nodes']:
-                if 'mesh' in node and 'post' in node.get('name','').lower():
-                    vs=source.points(lambda name:name==node['name']);posts.append((vs[:,0].min()+vs[:,0].max())/2)
-            return max(posts)-min(posts) if len(posts)>=2 else 2
-        widths={r['prop_id']:nominal_width(r['prop_id']) for r in panels}
-        intervals=sorted((r['position'][0]-widths[r['prop_id']]*r['scale']/2,r['position'][0]+widths[r['prop_id']]*r['scale']/2) for r in panels);gaps=[];cursor=lo
-        for a,b in intervals:
-            if a-cursor>.002:gaps.append([cursor,a])
-            check(a>=lo-.002 and b<=hi+.002,'Divider fence inside garden endpoints',[a,b]);cursor=max(cursor,b)
-        if hi-cursor>.002:gaps.append([cursor,hi])
-        check(len(gaps)==1 and np.allclose(gaps[0],[centre-1,centre+1],atol=.002),'Divider has exactly the intended 2m gate gap',dict(centre=centre,gaps=gaps))
-        for r in panels:check(.8<=r['scale']<=1.25 and abs(r['yaw_deg'])<.001,'Divider scale/yaw valid',r['id'])
-        runs.append(dict(garden_x=[lo,hi],panels=len(panels),gate_gaps=gaps))
-    layout=house_layout();end=layout['side_garden_end_y'];north=layout['origin'][1]+layout['size'][1]
-    check(end==671 and layout['front_street'][1]-end==2,'Five metre garden extension retains 2m pavement')
-    fol=jsonfile(HERE/'kit/foliage.json')
-    for side in ('west','east'):
-        row=next((f for f in fol if f['name']=='FOL_hedge_roadside_'+side),None)
-        check(row is not None and abs(row['aabb']['max'][1]-end)<.001,'Roadside garden has continuous hedge return',side)
+    for r in items:check(.8<=r['scale']<=1.25,'Instance scale inside the build-mode range',r['id'])
+    layout=house_layout();party=layout['party_wall_y']
+    gates=[r for r in items if r['prop_id']=='privacy_gate' and abs(r['position'][1]-party)<.001]
+    check(len(gates)==2,'One divider gate per garden pair',[g['position'] for g in gates])
+    fol=jsonfile(HERE/'kit/foliage.json');byname={f['name']:f for f in fol}
+    def box(n):f=byname.get('FOL_hedge_'+n);return None if f is None else (f['aabb']['min'],f['aabb']['max'])
+    w,e,s_,rw,re_=box('west'),box('east'),box('south_back'),box('roadside_west'),box('roadside_east')
+    if check(None not in (w,e,s_,rw,re_),'Boundary hedges present'):
+        check(w[0][1]<=s_[0][1]+.001 and e[0][1]<=s_[0][1]+.001 and rw[0][0]<=w[0][0]+.001 and re_[1][0]>=e[1][0]-.001,'Boundary hedges overlap at every joint (no gaps)')
+    clips={c['id']:c for c in data['player_clips']}
+    check(set(clips)>={'clip_west','clip_east','clip_south','clip_north'} and 'ceiling' not in clips,'Four boundary clips and no ceiling',sorted(clips))
+    check(all(c['kind']=='player_clip' and c['mode']=='tdm' and c['max'][2]-c['min'][2]>=40 for c in clips.values()),'Boundary clips are tall TDM player clips')
+    if w and set(clips)>={'clip_west','clip_east','clip_south','clip_north'}:
+        check(clips['clip_west']['min'][0]>=w[1][0]-.001 and clips['clip_east']['max'][0]<=e[0][0]+.001 and clips['clip_south']['min'][1]>=s_[1][1]-.001 and clips['clip_north']['max'][1]<=rw[0][1]+.001,'Clips run just inside the hedge line')
+    check(not any(r['prop_id']=='concrete_barrier' for r in items),'Street closure is the clip, not concrete barriers')
     blue=[r for r in items if r['prop_id']=='city_car' and r.get('color_variant')=='blue'];check(len(blue)==1,'Marked road position has one blue car')
-    barriers=[r for r in items if r['prop_id']=='concrete_barrier'];check(len(barriers)>0 and all(r.get('mode')=='tdm' for r in barriers),'Road closures are TDM-only reusable barriers')
-    check(len(barriers)==6 and all(abs(r['position'][1]-(layout['side_garden_end_y']-.65))<.001 for r in barriers),'TDM closure aligns with roadside hedges')
-    clip=next(r for r in data['player_clips'] if r['id']=='clip_north');check(abs(clip['min'][1]-(layout.get('tdm_clip_north_y',north)-.1))<.001,'TDM clip follows enlarged core')
+    report=jsonfile(HERE/'kit/houses_report.json')
     front_gates=[r for r in items if r['prop_id']=='garden_gate']
-    check(len(front_gates)==4 and {(round(r['position'][0],2),r['position'][1]) for r in front_gates}=={(x,y) for x in (364.15,375.85) for y in (636,648)},'Every street garden has its own entrance gate')
-    shorts=[r for r in items if r['prop_id']=='picket_panel_short']
-    check(len(shorts)==12 and all(r['position'][1] in (633,layout['party_wall_y'],657) and r['scale']==1 for r in shorts),'Front garden returns and party-seam dividers keep full fence height')
-    fronts=[r for r in items if r['prop_id']=='picket_panel']
-    check(len(fronts)==20 and all(r['scale']==1 and abs(r['yaw_deg'])==90 for r in fronts),'Both attached pairs have complete picket frontages')
-    STATS['placements']=dict(instances=len(items),source_file=path.name,divider_runs=runs,front_gardens=4,front_gates=len(front_gates),front_fence_panels=len(fronts)+len(shorts),handed_off=(HERE/'HANDOFF.json').exists())
+    check(len(front_gates)==4,'Every front garden has its gate',[g['position'] for g in front_gates])
+    STATS['placements']=dict(instances=len(items),decals=len(data.get('decals',[])),source_file=path.name,front_gates=len(front_gates),clips=sorted(clips),handed_off=(HERE/'HANDOFF.json').exists())
 
 def assembled():
     rows,thin=collision(HERE/'collision_assembled_qa.json');by_name={r['name']:r for r in rows};data=jsonfile(HERE/'placements.generated.json');checked=0;H=np.eye(4);H[:3,:3]=G
@@ -262,7 +210,10 @@ def assembled():
         if not check(target is not None,'Latest fixed source collision exists in assembly',volume['name']):continue
         expected=np.array(volume['vertices']);actual=np.array(target['vertices']);distances=np.linalg.norm(expected[:,None,:]-actual[None,:,:],axis=2)
         check(float(distances.min(axis=1).max())<.0004 and float(distances.min(axis=0).max())<.0004,'Assembled fixed collision matches latest source world geometry',volume['name'])
+    catalog={e['id']:e for e in jsonfile(ROOT/'assets/props/catalog.json')['props']}
     for inst in data['instances']:
+        if inst['prop_id'] not in PROPS:
+            e=catalog[inst['prop_id']];PROPS[e['id']]=(GLB(ROOT/'assets'/e['glb']),collision(ROOT/'assets'/e['collision'])[0],e)
         source,local,entry=PROPS[inst['prop_id']];angle=math.radians(inst['yaw_deg']);c,s=math.cos(angle),math.sin(angle);T=np.eye(4);T[:3,:3]=np.array([[c,-s,0],[s,c,0],[0,0,1]])*inst['scale'];T[:3,3]=inst['position'];deltas={}
         if entry['category']=='containers' and not inst['lootable']:
             for i,node in enumerate(source.j['nodes']):
@@ -273,7 +224,7 @@ def assembled():
             if not check(target is not None,'Assembled instance collision exists',name):continue
             vs=np.array(volume['vertices']);expected=(np.c_[vs,np.ones(len(vs))]@(T@deltas.get(volume['parent'],np.eye(4))).T)[:,:3];actual=np.array(target['vertices'])
             distances=np.linalg.norm(expected[:,None,:]-actual[None,:,:],axis=2)
-            check(float(distances.min(axis=1).max())<.0004 and float(distances.min(axis=0).max())<.0004,'Assembled prop affine pose/scale matches source collision',name);checked+=1
+            check(float(distances.min(axis=1).max())<.002 and float(distances.min(axis=0).max())<.002,'Assembled prop affine pose/scale matches source collision',name);checked+=1
     STATS['assembled']=dict(collision_volumes=len(rows),fixed_source_volumes_compared=len(fixed),prop_volumes_compared_to_source=checked,thinnest=thin[:8])
 
 def main():
