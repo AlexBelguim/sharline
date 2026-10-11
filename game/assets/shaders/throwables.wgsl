@@ -21,6 +21,13 @@
 // the ground (tilted with it): a ragged char with glowing cracks and embers while it burns, cooling into a burnt
 // mark after (its own mesh, drawn before the flames).
 //
+// EMP (throwables round): a pulse sphere expanding to the stun's reach (a fresnel shell of electric blue-white with
+// crackling bands), lightning arcs flickering out from the blast and sparks thrown outward. Premultiplied, all added
+// light.
+//
+// Gas (throwables round): toxic puff cards over the cells the gas fills (the smoke's puff, green-yellow, sized to stay
+// clear of the walls), each fading in as the spread reaches its cell, and motes drifting in it. Alpha blended.
+//
 // Vertex data: POSITION the card's centre (mesh space, the full-size cloud or fire; a flame's foot), NORMAL its
 // outward normal (smoke: scaled by its opacity; scorch: the ground's normal), UV_0 the corner's unit offset (-1..1;
 // a flame's 0 at the foot, 1 at the tip), UV_1 the corner's offset in metres, COLOR r = sun visibility (smoke) or
@@ -45,7 +52,7 @@ const TAU: f32 = 6.283185307179586;
 const TUNNELS: u32 = 8u;
 
 struct ThrowFx {
-    // x: kind (0 smoke, 1 fire), y: growth (smoke size / fire spread, 0..1), z: alpha (smoke density, the fire's
+    // x: kind (0 smoke, 1 fire, 2 EMP, 3 gas), y: growth (gas: its spread, m) (smoke size / fire spread, 0..1), z: alpha (smoke density, the fire's
     // burn-out, the scorch's fade), w: the area's age (s)
     state: vec4<f32>,
     // smoke: x young puff scale, y drift (m), z swirl (rad/s), w unused
@@ -190,7 +197,7 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         // half size.
         uv_b = vec2<f32>(phase, origin.y + ground_here);
         nrm = vec3<f32>(centre.y, max(half * size, 1e-3), 0.0);
-    } else {
+    } else if fx.state.x < 1.5 {
         // ------------------------------------------------------------------ fire
         // Every card sits on the ground under its place (its height over the fire's ground point, at full spread).
         let kind = data.b;
@@ -244,6 +251,71 @@ fn vertex(vertex: Vertex) -> VertexOutput {
             world = centre + (cam_right * corner.x + cam_up * corner.y) * s;
             let a = fx.smoke2.w * smoothstep(0.0, 0.2, u) * (1.0 - u) * alpha * saturate(size);
             color = vec4<f32>(fx.tint3.rgb, a);
+        }
+    } else if fx.state.x < 2.5 {
+        // ------------------------------------------------------------------ EMP
+        // motion: x the reach (m), y an arc's width (m), z the sparks' speed (m/s), w a spark's size (m);
+        // shape: x the sparks' gravity, y their life (s).
+        let kind = data.b;
+        let origin = (world_from_local * vec4<f32>(0.0, 0.0, 0.0, 1.0)).xyz;
+        let reach = fx.motion.x * growth;
+        uv_b = vec2<f32>(phase, kind);
+        if kind > 3.5 {
+            // The shell: the unit sphere scaled to the pulse's reach now.
+            world = origin + vertex.position * reach;
+            nrm = normalize(vertex.normal);
+            color = vec4<f32>(0.0, 0.0, 0.0, alpha);
+        } else if kind > 0.5 {
+            // An arc: a ribbon from the blast out along its direction (POSITION: the end, a share of the reach),
+            // turned to face the camera about its own length.
+            let end = vertex.position * fx.motion.x * mix(0.35, 1.0, growth);
+            let along = origin + end * corner.y;
+            let side = normalize(cross(end + vec3<f32>(1e-4, 0.0, 0.0), cam - along));
+            world = along + side * corner.x * fx.motion.y * (1.0 + 2.0 * corner.y);
+            let on = select(0.0, 1.0, fract(t * (7.0 + phase * 9.0) + phase) < 0.55);
+            color = vec4<f32>(on * alpha, 0.0, 0.0, 0.0);
+        } else {
+            // A spark: thrown out from the blast, falling, burning out over its life.
+            let life = max(fx.shape.y, 0.05) * mix(0.6, 1.0, phase);
+            let u = saturate(t / life);
+            let p = origin + vertex.position * fx.motion.z * t * mix(0.5, 1.0, phase)
+                - vec3<f32>(0.0, 0.5 * fx.shape.x * t * t, 0.0);
+            let s = fx.motion.w * (1.0 - u);
+            world = p + (cam_right * corner.x + cam_up * corner.y) * s * 2.0;
+            color = vec4<f32>(fx.tint2.rgb * fx.shape.z * (1.0 - u), 0.0);
+        }
+    } else {
+        // ------------------------------------------------------------------ gas
+        // state.y: how far it has spread (m of squashed distance); COLOR b: the puff's distance. motion: x the
+        // fade-in's width (m), y the drift (m), z the swirl (rad/s); a puff's NORMAL length is its opacity.
+        let kind = data.b;
+        let spread = fx.state.y;
+        uv_b = vec2<f32>(phase, 0.0);
+        if data.r > 0.5 {
+            // A mote: a speck drifting about its place in the gas, glinting.
+            let orbit = phase * TAU + t * (0.3 + phase * 0.5);
+            let drift = vec3<f32>(cos(orbit), sin(t * 0.4 + phase * 5.0) * 0.6, sin(orbit * 1.3)) * 0.6;
+            let centre = (world_from_local * vec4<f32>(vertex.position + drift, 1.0)).xyz;
+            let reveal = smoothstep(kind - fx.motion.x, kind, spread);
+            world = centre + (cam_right * corner.x + cam_up * corner.y) * reveal;
+            let glint = 0.6 + 0.4 * sin(t * 3.0 + phase * 17.0);
+            color = vec4<f32>(fx.tint2.rgb, fx.tint2.a * alpha * reveal * glint);
+            uv_b = vec2<f32>(phase, 1.0);
+        } else {
+            // A puff: faces the camera, wanders about its place, fades in as the spread reaches it.
+            let orbit = phase * TAU + t * fx.motion.z * (0.6 + phase * 0.8);
+            let wander = vec3<f32>(cos(orbit), sin(t * 0.21 + phase * 3.3) * 0.3, sin(orbit)) * fx.motion.y;
+            let centre = (world_from_local * vec4<f32>(vertex.position + wander, 1.0)).xyz;
+            let reveal = smoothstep(kind - fx.motion.x, kind, spread);
+            let dist = distance(cam, centre);
+            let near = smoothstep(fx.fade.x, fx.fade.y, dist);
+            let keep = select(0.0, 1.0, dist > fx.fade.x);
+            let breathe = 1.0 + 0.05 * sin(t * 0.8 + phase * 7.0);
+            world = centre + (cam_right * corner.x + cam_up * corner.y) * mix(0.4, 1.0, reveal) * breathe * keep;
+            // Lit from above: the sun's side lighter, light wrapping round.
+            let L = fx.sun_dir.xyz;
+            let lit = max((L.y + 0.6) / 1.6, 0.0) * fx.sun_dir.w;
+            color = vec4<f32>(lit, data.g, 0.0, fx.tint.a * alpha * near * reveal * length(vertex.normal));
         }
     }
 
@@ -321,6 +393,9 @@ fn scorch(q: vec2<f32>, phase: f32, t: f32, heat: f32) -> vec4<f32> {
 fn fragment(in: VertexOutput) -> FragmentOutput {
     var out: FragmentOutput;
     let smoke = fx.state.x < 0.5;
+    let gas = fx.state.x > 2.5;
+    // Smoke and gas blend by their alpha; fire and the EMP are premultiplied (they may glow past it).
+    let blended = smoke || gas;
     let t = fx.state.w;
     let q = in.uv;
     var rgb: vec3<f32>;
@@ -363,6 +438,51 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
             let clear = 1.0 - smoothstep(fx.tunnel.x - fx.tunnel.y, fx.tunnel.x + fx.tunnel.y, d);
             a *= 1.0 - clear * ta.w;
         }
+    } else if gas {
+        let phase = in.uv_b.x;
+        if in.uv_b.y > 0.5 {
+            // A mote: a soft speck.
+            let g = 1.0 - smoothstep(0.2, 1.0, length(q));
+            rgb = in.color.rgb;
+            a = in.color.a * g * g;
+        } else {
+            let p = puff(q, phase, t, fx.smoke.z, fx.smoke.w, fx.smoke2.w);
+            let r = length(q);
+            // Lit as a ball from above, darker underneath and at the rim, a sickly sheen where it is thin.
+            let up = view.world_from_view[1].xyz;
+            let ball = q.y * 0.85 * dot(up, vec3<f32>(0.0, 1.0, 0.0));
+            let shade = mix(0.7, 1.0, saturate(ball * 0.5 + 0.5)) * mix(0.8, 1.0, 1.0 - smoothstep(0.35, 0.95, p.z));
+            let albedo = fx.tint.rgb * in.color.g;
+            rgb = albedo * (fx.ambient.rgb + fx.sun.rgb * in.color.r * shade) + fx.tint2.rgb * 0.15 * (1.0 - p.y);
+            a = in.color.a * p.y * (1.0 - 0.15 * r);
+        }
+    } else if fx.state.x > 1.5 {
+        // The EMP: all added light (premultiplied, alpha 0).
+        let phase = in.uv_b.x;
+        let kind = in.uv_b.y;
+        var c = vec3<f32>(0.0);
+        if kind > 3.5 {
+            // The shell: a fresnel rim with crackling bands running over it.
+            let n = normalize(in.world_normal);
+            let v = normalize(view.world_position.xyz - in.world_position.xyz);
+            let rim = pow(1.0 - abs(dot(n, v)), 3.0);
+            let crackle = smoothstep(0.62, 0.9, fbm2(vec2<f32>(n.x * 3.0 + n.z * 2.0 + t * 2.5, n.y * 4.0 - t * 3.5)));
+            c = (fx.tint.rgb * rim * 1.4 + fx.tint2.rgb * crackle * (0.3 + rim)) * fx.tint.a * in.color.a;
+        } else if kind > 0.5 {
+            // An arc: a jagged bright line along the ribbon, fading toward its ends.
+            let y = saturate(q.y);
+            let jag = (fbm2(vec2<f32>(y * 7.0 + phase * 13.0, t * 24.0 + phase * 7.0)) - 0.5) * 1.1;
+            let d = abs(q.x - jag);
+            let core = 1.0 - smoothstep(0.0, 0.2, d);
+            let halo = 1.0 - smoothstep(0.0, 1.0, d);
+            let ends = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.75, 1.0, y));
+            c = (fx.tint2.rgb * core * 2.0 + fx.tint.rgb * halo * halo * 0.6) * fx.tint2.a * ends * in.color.r;
+        } else {
+            let g = 1.0 - smoothstep(0.15, 1.0, length(q));
+            c = in.color.rgb * g * g;
+        }
+        rgb = c;
+        a = 0.0;
     } else {
         // Premultiplied: rgb may glow past alpha (alpha 0: purely added light).
         let phase = in.uv_b.x;
@@ -392,19 +512,19 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
         let card_z = depth_ndc_to_view_z(in.position.z);
         let k = saturate((card_z - scene_z) / fx.fade.z);
         a *= k;
-        if !smoke {
+        if !blended {
             rgb *= k;
         }
     }
 #endif
 #endif
-    if max(a, select(max(rgb.r, max(rgb.g, rgb.b)), 0.0, smoke)) < 0.003 {
+    if max(a, select(max(rgb.r, max(rgb.g, rgb.b)), 0.0, blended)) < 0.003 {
         discard;
     }
     var pbr_input = pbr_types::pbr_input_new();
     pbr_input.world_position = in.world_position;
     pbr_input.frag_coord = in.position;
-    if smoke {
+    if blended {
         pbr_input.material.flags = pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
     } else {
         pbr_input.material.flags = 0u;
