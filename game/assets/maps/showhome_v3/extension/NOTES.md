@@ -14,7 +14,7 @@ Z up; glTF is `(x, z, -y)`. Built by `build_extension.py` and the modules beside
 | `apartments.py` | Building stages: 0 finished (brick ground floor, rendered upper floors, glazed windows, parapet, interior walls and floors), 1 part done (first upper floor finished, brick courses half laid above, plinth started), 2 skeleton, 3 open foundation. Scaffolding and edge protection per stage. |
 | `worksite.py` | Truck route (lanes the ruts follow), equipment where its work stopped, deck paving zones, the half-poured footing, basement dressing, decal spots. |
 | `parking_basement.py` | The shared basement: epoxy floor fields and polished lanes, board-formed walls, dark soffit, formwork columns with hazard bands, line paint, ramp and cores. |
-| `build_ext_props.py` | New library props (fence bays and feet, tarp variants, brick pallets, mortar tub, wheelbarrows, cement mixer, formwork stack, generator, light tower, debris, BBQ, patio set, washing line, paddling pool, trampoline, wheelie bins, suitcases, compost bin, loose pipes, boards and offcuts). |
+| `build_ext_props.py` | New library props (fence bays and feet, tarp variants, brick pallets, mortar tub, wheelbarrows, cement mixer, formwork stack, generator, light tower, debris, loose pipes, boards and offcuts; garden life under the extension's own ids: `bbq_kettle_grill`, `patio_set_parasol`, `patio_chair_slatted(_tipped)`, `washing_line`, `paddling_pool_ring`, `trampoline_round`, `wheelie_bin_lidded(_tipped)`, `suitcase_roller(_open)`, `compost_bin_cone`; the shared ids belong to the core agent's versions). |
 | `_trellis/` | TRELLIS placeholders: an abandoned hatchback with its boot open, excavator, site dumper, mixer truck, telehandler (Krea2 input, TRELLIS.2, the shared vehicle budget pass). |
 | `textures/` | The extension's own painted texture families (albedo, normal, ORM, 16-bit height), built by `textures/_src/build_textures.py` from Krea2 raws (`textures/_src/generate_raws.py`, prompts and seeds in `textures/PROVENANCE.json`). |
 
@@ -57,6 +57,12 @@ position and species is in data (`residential.TREES`, `site_ground.PARK_TREES`, 
 them for the shared tree kit means replacing that one function; the lists stay.
 
 ## Notes
+
+- Prop ownership: `playground_set` and `raised_green_bed` belong to the props library now
+  (`build_communal_props.py` builds only the bench). The park also places the library's see-saw, roundabout, spring
+  riders and sandpit. Vehicles are TRELLIS placeholders only.
+- No player clips in the extension: the site fence keeps players out with a thin solid sheet in the mesh plane
+  (phys `fabric`), so the extraction map's Showhome slot has no invisible walls.
 
 - The houses are cloned from the core's `kit/houses.blend` at build time. When the core session changes the houses
   (interiors, facades), rebuild the extension: the party-wall finish reads the gable wall's own collision to find its

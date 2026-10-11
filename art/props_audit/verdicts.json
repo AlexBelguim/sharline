@@ -966,7 +966,7 @@
   "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: a post-mounted ribbed green litter bin on a footing, its black liner hanging over the rim, leaves inside",
   "left": ""
  },
- "wheelie_bin": {
+ "wheelie_bin_lootable": {
   "verdict": "NEW",
   "problems": "-",
   "action": "round 3 batch 4 (2026-10-11, build_round3.py): new (barrel, lootable): a tapered 240 l bin, hollow, with a back handle, two wheels on an axle and a front foot; the lid cracked on its back hinge (OPEN_LID_0), LOOT_SLOT_0 on the floor",
@@ -976,6 +976,78 @@
   "verdict": "NEW",
   "problems": "-",
   "action": "round 3 batch 4 (2026-10-11, build_round3.py): new: five steel hoop stands on foot plates, a bent bicycle wheel still D-locked to one",
+  "left": ""
+ },
+ "bin_bag_heap": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: eight tied bin bags (black, grey, one blue) slumped against each other, lumpy with gathered tufts and ears, one split with scraps spilling",
+  "left": ""
+ },
+ "flytip_pile": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: a stained quilted mattress folded over cartons (one open), three bin bags, a kitchen chair with a snapped leg on its side, scattered paper",
+  "left": ""
+ },
+ "skip": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: a green builders' skip with sloped ends, real walls and floor, rolled top rails, pressed side ribs, skids, lifting lugs with their chains, rubble dust and a broken plank inside",
+  "left": ""
+ },
+ "dumpster": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new (barrel, lootable): an 1100 l four-wheel bin with ribbed front, lifting pins, push handles and casters, the split lid cracked on its back hinge (OPEN_LID_0-1), LOOT_SLOT_0-1 on the floor",
+  "left": ""
+ },
+ "scrap_heap": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: a low rusty mound buried under bent sheets, pipes, angle iron, a wheel rim, a radiator panel and a drum lid, a corrugated sheet sliding off",
+  "left": ""
+ },
+ "tyre_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: five stacked tyres with tread lugs, rainwater and leaves in the top one, two lying loose and one standing on its tread",
+  "left": ""
+ },
+ "foresters_hut": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (small building, enterable): a 5 x 4 m log cabin on stone footings, interlocking log courses with proud ends, a plank door standing open inward, framed windows (one pane broken), plank gables, a shingle roof on purlins with a ridge board, a front porch with its own shallow roof, a stove pipe; empty plank floor for furniture; wall, floor, porch and roof collision",
+  "left": ""
+ },
+ "hunting_stand": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: a hunter's high seat: four splayed pole legs with cross braces, a plank box at 3.5 m with a shooting slot on three sides and a missing plank, a felt mono-pitch roof, a walkable floor, a ladder up the back",
+  "left": ""
+ },
+ "woodpile": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: split firewood stacked on rails between end posts under a corrugated lean-to, a chopping block with an axe in it, chips on the ground",
+  "left": ""
+ },
+ "log_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: nine 5 m trunks in a 4-3-2 pyramid on skid logs, stakes, a chain across the top, pale end grain and an orange tally mark",
+  "left": ""
+ },
+ "log_pile_small": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: three loose logs, two side by side and one across them, moss on the bark",
+  "left": ""
+ },
+ "cool_box": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner",
   "left": ""
  }
 }

@@ -910,7 +910,7 @@ def main():
     only=None
     if '--only' in sys.argv:only=set(sys.argv[sys.argv.index('--only')+1].split(','))
     for pid,cat,fn in SPECS:
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in L.OWNED_ELSEWHERE:continue
         root=L.begin(pid,cat);root['source']='project original procedural kit (build_garden_life.py)';fn(root)
         root['abandoned']='stylized: tipped, torn, faded or left behind; no photoreal grime'
         L.save_prop(root,pid,cat,'original procedural v3 garden life (build_garden_life.py, 2026-10-11)')
