@@ -124,8 +124,8 @@ fn update_meter(
     for mut v in &mut root {
         v.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
     }
-    // A new fire (its count went up): the toast says what it was.
-    let fired_now = last_fired.is_some_and(|n| state.fired != n);
+    // A new fire (its count went up; a new frame starts it over at 0, which is no fire): the toast says what it was.
+    let fired_now = last_fired.is_some_and(|n| state.fired > n);
     *last_fired = Some(state.fired);
     *toast_left = if fired_now { TOAST_S } else { (*toast_left - time.delta_secs()).max(0.0) };
     let Some(ult) = ult else { return };

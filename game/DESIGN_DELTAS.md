@@ -1972,6 +1972,117 @@ street block assembled only from the kit, not real Wervik geography: no OSM or o
     HOST GAME offers it, and every name of it loads WERVIK (TEST);
   - `render/interior.rs`: the shops are interiors.
 
+## 72. Frames: the body you pick, each with its own passive and ultimate; REARVIEW's rear-view mirror (2026-10-11)
+DIRECTION_LOG 24: players become robots, and you pick a **frame** (the body), which carries its own passive and
+ultimate. Frames are not role classes: the user adds one whenever there is a good idea for a gimmick. So adding a frame
+is a `frames.ron` entry, plus at most one small ability module. The sim side is `vetf_sim::frame`; the game side is
+`src/frames/`. The halo stays the armour; a frame never changes it.
+- **`frames.ron`:** each frame has an `id` (what a loadout saves and the host checks) and a `name`. It also has a
+  `model`: `rain` for every frame until the robots are modelled. Then come the stat modifiers: `hp_mult` (every zone's
+  `zone_hp` times it) and `move_speed_mult` (walk, jog, sprint and crouch). `hitbox` names a `hitboxes.ron` profile.
+  Last come `passive` and `ultimate`, then `description` (the loadout's line) and `hidden` (out of the loadout, and
+  refused by the host, until the art exists). The file also names the `default` frame: the one a loadout from before
+  frames (with no frame) wears.
+- **Passives and ultimates are typed:** `Passive::RearView(..)`, `UltimateKind::Placeholder`. A frame that names one
+  the code lacks fails to load, naming it. Every number is checked when the data loads.
+- **To add a new gimmick:**
+  1. Add a variant with its numbers in `vetf_sim::frame`.
+  2. Write one module for its behaviour. It goes in `src/frames/` when only its player sees it (like `mirror.rs`), or
+     it is a host system that reads `frames::UltimateFired` when it changes the match.
+- **Hitbox profiles (`hitboxes.ron` `profiles`):** a profile scales the standard boxes about the feet (width, height,
+  depth), or brings boxes of its own. A `hitbox::Pose` now carries its body (`body`: 0 is the standard boxes). So
+  everything that hits a body uses the frame's boxes:
+  - the host's rewound claim check (the pose history);
+  - the shooter's own hit test;
+  - the host's own and its bots' shots;
+  - bots aiming at a head;
+  - knife slashes and thrown knives (`zone_at_height_on`).
+
+  The laser's dot is cosmetic and uses the standard boxes.
+- **The host** checks the picked frame:
+  - An unknown frame is refused (`LoadoutError::UnknownFrame`), and so is a hidden one (`HiddenFrame`), in every mode.
+  - An empty frame is the default.
+  - A life starts at the frame's max HP (`fresh_vitals`).
+  - A variant's own loadout (SKYSHOT) keeps the player's frame: a variant fixes the guns, not the body.
+  - Test bots wear STANDARD.
+
+  The frame rides in `LoadoutChoice::frame` and the life's `Loadout::frame`, so every client sees every player's
+  frame. The move-speed modifier goes through `player::move_modifiers`, so prediction matches the host.
+- **Ultimates (host-authoritative):**
+  - Every player has a `PlayerAbility` (the charge, the seconds it still runs, how often it fired). The host inserts
+    it, and every client sees it.
+  - Each tick the host charges it by what changed in the life's recap totals: `per_s` per second alive, `per_damage`
+    per point of halo and health damage dealt to enemies, and `per_kill` per kill. It charges only in a live match (the
+    range is always live), never while the ultimate runs, and not past `full`. A death ends a running ultimate and
+    keeps or clears the charge (`keep_on_death`). A new frame starts empty.
+  - The host publishes a coarse copy (whole points; exactly full when ready), so the component changes a few times a
+    second, not every tick.
+  - The **Ultimate key (X)**, no longer LATER, sends `UltimateRequest`. The host fires the ultimate if the player is
+    alive and it is full, then writes `UltimateFired`.
+  - The HUD's meter sits at the bottom centre, only for a frame with an ultimate: the key cap, a bar,
+    `ULTIMATE 62%` / `ULTIMATE READY` / `ULTIMATE RUNNING`, and a toast naming the ultimate when it fires.
+  - The keybinds table splits the row into "Ability 1 · Signature" (still LATER) and "Ultimate (your frame's)".
+- **The first frames:**
+  - **STANDARD:** the baseline, with no passive and no ultimate. It is the default.
+  - **REARVIEW (the user's idea):**
+    - Passive: a small rear-view mirror at the top centre of the HUD, under the score and clock, flipped like a car
+      mirror. It comes from a second camera at the head, facing back.
+    - Ultimate: a **placeholder**. It charges (100 points: 0.5/s alive, 0.2 per damage point, 15 per kill; kept
+      through a death) and fires, and does nothing. The toast says NO ULTIMATE YET. Replace `Placeholder` with the real
+      kind when there is one.
+  - **HOVER (stub, hidden):** 80 % HP and the `compact` hitbox profile (x 0.9, y 0.85, z 0.9). It has no passive or
+    ultimate yet and wears Rain. It moves like everyone else. It stays out of the loadout until the hover robot exists;
+    `hidden: false` brings it in.
+- **The mirror is fair by construction:**
+  - The camera sits at the eye itself: the point the view camera uses, which the simulation keeps clear of walls, with
+    the same near plane. It faces straight back and level.
+  - It draws the same world on the same render layers, with the view camera's fog, sky, ambient light and grading. So
+    it sees what the eye would see if turned round: smoke and walls block it, and there is no wallhack.
+  - Its fog closes in by its far plane (`far_m`, 60 m), so it never sees further than the eye.
+  - It is hidden while aiming down sights (from 15 % of the ADS blend), while dead, under a screen or the pause, and
+    with Settings > HUD > REAR-VIEW MIRROR off.
+
+  **The mirror's cost:**
+  - The picture is small (384 x 128) and redrawn 20 times a second, all numbers in `frames.ron`.
+  - It has no MSAA, and its camera is off whenever the mirror is hidden. A frame without the passive has no camera.
+  - One cost remains: each redraw also renders the sun's shadow cascades for the mirror's view (Bevy computes cascades
+    per active camera). Lower `hz` if it shows in the frame time.
+- **The loadout's FRAME row** is `frames::picker::frame_row`. It is self-contained, and the host screen gives each card
+  its click action, so the ship console's LOADOUT tab can host the same row. It has one card per offered frame (name,
+  passive, ultimate) and the picked frame's description.
+  - Team deathmatch and free-for-all put it at the top of the right column, above ARMOR. The gun range puts it under
+    the agents.
+  - Keyboard focus reaches it.
+  - The draft opens an unknown or hidden frame as the default.
+  - The frame is saved in the preset with the rest of the loadout.
+- **Protocol 29** (after bullet penetration's 28): `LoadoutChoice::frame`, `Loadout::frame`, `PlayerAbility`,
+  `UltimateRequest`. Old saved loadouts load with no frame, which is the default.
+- Pinned by tests:
+  - `vetf_sim::frame` tests:
+    - the frames load with known passives and ultimates;
+    - unknown ids, profiles and numbers are refused;
+    - the HP modifier, including a HOVER body dying at its own torso HP;
+    - the host's pick check;
+    - the charge maths and the host tracker (each damage point and kill counted once, life resets, the death edge, a
+      new frame empty, fire only when full, the coarse copy);
+    - the mirror hides while aiming;
+    - the compact hitboxes (a ray over HOVER's head, the knife's zone);
+    - the move-speed modifier.
+  - `server` tests: the host checks the picked frame (and HOVER's 80 % vitals once offered); a variant keeps the
+    player's frame; bots wear STANDARD.
+  - Protocol round trips (`frames_roundtrip`; old saves get the default).
+  - The loadout draft's frame pick, and the FRAME row's cards.
+  - The keyboard focus columns.
+  - The mirror's ADS rule from the player's state, and its fog.
+  - The meter's text.
+  - The HUD settings row.
+- **Not yet:**
+  - Robot models: every frame wears Rain, so HOVER's smaller hitbox would not match its body; it stays hidden.
+  - A real ultimate.
+  - The HUD's per-zone health bars keep `zone_hp`'s segment count, so a frame with less HP reads full at its own max.
+  - The scoreboard and the lobby do not show frames yet.
+  - The ship console's LOADOUT tab is to host `frame_row` once it exists.
+
 ## 73. The ship hub: the menu is Rain's ship, one console UI, PLAY rebuilt on a map registry, the drop-pod launch (2026-10-11)
 DIRECTION_LOG 22 and 23, `art/briefs/ship_hub/LAYOUT.md` v3. Code: `src/hub/` (the ship) and `src/menu/` (the
 console). Numbers: `data/hub.ron`; places: `data/maps.ron` (+ `maps_*.ron`).
