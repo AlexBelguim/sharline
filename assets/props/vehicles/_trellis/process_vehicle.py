@@ -57,6 +57,8 @@ MODES = {"moving_truck": "box_truck", "suv_car": "car", "suv_car_open": "car_doo
          "sedan_car_open": "car_door", "pickup_truck": "pickup", "pickup_truck_open": "pickup_load",
          "semi_tractor": "tractor", "semi_trailer": "trailer", "panel_van": "car_door", "bulldozer": "dozer"}
 MODE = next((a.split("=", 1)[1] for a in argv if a.startswith("--collision=")), MODES.get(PID, "bands"))
+BELT_ZONE = next((tuple(float(v) for v in a.split("=", 1)[1].split(",")) for a in argv if a.startswith("--belt-zone=")),
+                 (0.06, 0.2))
 # Vehicles added on 2026-10-11 (the user: "a car, semi and maybe cement truck, pickup truck, normal cars"); the
 # others replaced procedural vehicles whose sources stay in assets/maps/showhome/build_props.py.
 NEW_SET = {"bulldozer", "suv_car", "suv_car_open", "sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
@@ -574,8 +576,10 @@ def car_collision(ob, root, C, door=False):
     P = S.P
     half = S.half_width(0.6, 0.95)
     ys, t = S.profile(np.linspace(-0.4 * half, 0.4 * half, 5))
-    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it)
-    bonnet = (ys > S.at(0.06)) & (ys < S.at(0.2))
+    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it); a van's short sloped nose
+    # needs a zone nearer the bumper: --belt-zone=0.02,0.08
+    b0, b1 = BELT_ZONE
+    bonnet = (ys > S.at(b0)) & (ys < S.at(b1))
     belt = min(float(t[bonnet].max()) + 0.03, 0.75 * S.h)
     body = np.abs(P[:, 0]) <= half
     STATS["collision_body_half_width"] = round(half, 3)

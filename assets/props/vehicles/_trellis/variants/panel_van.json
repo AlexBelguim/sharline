@@ -1,0 +1,10 @@
+{
+ "_doc": "panel_van colours (recolour.py). Body = the slate paint (blue hue 0.48-0.64, saturation over 0.18); the cream roof, graphite trim, glass, lights and tyres are outside the mask. The bake came out darker than the reference's slate (median sRGB 51,65,73), so panel_van itself is repainted in place to the palette slate.",
+ "body": {"hue": [0.48, 0.64], "sat_min": 0.18, "val": [0.12, 0.6]},
+ "variants": {
+  "panel_van": {"body": [90, 110, 128]},
+  "panel_van_sage": {"body": [104, 122, 100]},
+  "panel_van_clay": {"body": [166, 100, 76]},
+  "panel_van_cream": {"body": [214, 206, 186]}
+ }
+}
