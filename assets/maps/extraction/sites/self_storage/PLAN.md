@@ -320,6 +320,67 @@ As the plant did:
 - **Shared files:** I touch only my own hunks of `build_map_data.py`, `blender_build.py`, `tests.rs` and `NOTES.md`,
   because the container-park agent works in the same files.
 
+## Phase B: as built (2026-10-11)
+
+The site is built: `src/storage.py` (the kit, the dressing, the loot), `src/storage_mats.py` (its materials and
+render views) and `src/paint_storage.py` (the beige and teal render, the curtain atlas in four states of wear, the
+teal sheet metal, the fence mesh). `build_map_data.py` calls it in its own marked blocks and drops the site's
+greybox. Everything follows `plan.json` (the rows, all 226 units and their door states, the block's units, the
+gates and breaches, the loot), except where this list says otherwise.
+
+What changed from the plan, and why:
+- **Cover stations.** The plan's boxes for the cover were too low or too narrow to stop a line at chest height. The
+  build places its own stations instead: 29 of them (four or five per aisle), 116 pieces sized by their chest-height
+  width, each with a 3.5-6 m walking gap on alternate sides. Seven cars stand between the stations, and the pieces
+  at the aisle mouths come from the plan. The 23 vehicles are as planned. A sim test walks every aisle and sweeps it
+  at 1.3 m.
+- **The moving truck in A3** stands at 50 degrees, not straight across, so A3 keeps a walking gap past it. The
+  72 m line from the gate to the truck is gone.
+- **Chest-height lines (exact, from the deployed collision and props, bands 0.75 m wide):** west lane 56 m, A1
+  44 m, A2 50 m, A3 61 m, A4 54 m, A5 53 m, east lane 57 m. The plan had 44-72 m.
+- **The ajar doors** are kit doors (open 0.5 m at the foot, collision above that), because the catalog's
+  `roller_door_ajar` renders off-white next to the teal curtains.
+- **Pallet stacks and condenser stacks** are kit geometry (two boxes per pallet, one collision box per stack)
+  instead of catalog props: hundreds of pallet instances would have cost more than their look is worth.
+- **New props** (camper van, cage trolley, pallet truck) are still stand-ins: panel vans, the hazmat cage and kit
+  pallets. The props agent has not been asked yet.
+- **The layout's hay stack** at (1209, 855.6) stood inside the yard; `build_map_data.py` now skips hay stacks on
+  the site.
+- **The sim test** is six tests in `game/crates/vetf_sim/src/maps/extraction/storage_tests.rs`:
+  - `storage_fence_gates_and_breaches`;
+  - `storage_rows_doors_and_roofs` (roofs at +3.0 and a jump-mantle onto them, a half door a crouching player
+    passes and a standing one does not, a closed curtain that stops players and bullets, the breezeways);
+  - `storage_block_stairs_walkway_and_canopy` (the walkway, block roof, canopies, office, dock heights, every stair
+    and the parapet out of jet reach);
+  - `storage_loot_matches_the_plan`;
+  - `storage_aisles_have_lanes_and_broken_lines` (a walking route down every aisle, no line over 80 m);
+  - `storage_has_no_nest` (nothing walkable above the block roof that a jet and a mantle reach).
+
+Locked L4 units are built shut with their loot spots marked `locked: true` (DIRECTION_LOG answers 2-4). The loot
+is 31 spots, each in a container: 4 L4, 9 L3, 11 L2 and 7 L1, as planned. The tables are named
+(`storage_household`, `storage_common`, `storage_locked`, `storage_valuable`, `storage_weapons`,
+`storage_electronics`, `storage_medical`, `storage_keys`, `storage_safe`); like the plant's, the loot system defines
+their contents later.
+
+| Item | Plan | Built |
+|---|---|---|
+| Architecture, LOD0 | 130k triangles | 161k (the curtains' ridges, the roof decking and the block's interiors) |
+| Collision | 1,400 or fewer volumes | 1,068 |
+| Props | about 300 instances, about 330k triangles at LOD0 | 450 instances (31 loot containers, 419 dressing), 667k at LOD0 if all were in view; the 23 vehicles are 295k of it, the 143 box stacks in the units 68k |
+| Textures | one new 2k atlas | the curtain atlas, the beige and teal render, teal sheet metal and the fence mesh (2k each, with normal maps) |
+
+The props are over the plan. Most of them stand inside units, behind the rows. If `VETF_PERF=1` shows the site too
+heavy, swap vehicles for skips first (answer 6), then thin the box stacks in the closed units.
+
+Renders: `../../renders/extraction_storage_*.jpg` (air, gate, aisle, aisle_mid, block, roofs, unit, office,
+corridor, walkway, garage, hall, moveout). `blender_build.py --render storage_air ...` makes them.
+
+Still to do:
+- an `interiors.ron` entry for the block and the office after a walk-through (answer 9);
+- the roll-up door mover and key items, so that the locked units open (answers 2-3);
+- the camper van, cage trolley and pallet truck from the props agent (answer 8);
+- the map's minimap image predates the site (`make_minimaps -- extraction` redraws it).
+
 ## Open questions for the user (each with a recommendation)
 
 1. **Layout.** Five rows of 8 x 80 m with 12 m aisles (the layout), plus covered breezeways through R2 and R4.

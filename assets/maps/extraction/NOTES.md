@@ -11,7 +11,8 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
 1. `python export_layout.py`: the design layout (+ its derived geometry) into `data/layout_build.json`.
 2. `python terrain.py`: the height field and land cover (`game/assets/maps/extraction/terrain/`).
 3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid;
-   `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...).
+   `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...);
+   `python paint_storage.py`: the storage site's (blockwork, roll-up curtains, teal metal, weld mesh).
 4. `blender -b --factory-startup -P build_tree_kit.py`: the tree kit (`trees/tree_kit.glb`, `trees/species.json`,
    the impostor atlases, `renders/tree_kit_lineup.jpg`). `tree_lod_strip.py` renders the LOD switches of an older kit
    next to the current one (`renders/tree_lod_strip.jpg`; usage in its docstring).
@@ -62,8 +63,16 @@ step 5 rewrites it, so copy edits back first.
   drive-through ring deck at +2.5 over covered bays and an underpass, 16 hollow roll-off skips at its edge, the
   e-waste shed (L3) in the courtyard, the compactor, the gate with its guard hut, barrier and hazmat cage, the
   banks, the site office, a 2.0 m weld-mesh fence a mantle clears; 17 loot spots. A sim test walks it.
-- **POI greyboxes:** farm, Forester's Hut, substation, self-storage (with stair ramps to the roofs),
-  gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 63 hay
+- **The self-storage site** (`src/storage.py` with `storage_mats.py` and `paint_storage.py`, phase B of
+  `sites/self_storage/PLAN.md`): five rows of 226 roll-up units built in the kit (each door at its plan state:
+  closed, locked L4, ajar 0.5 m, half up 1.35 m to crouch under, up, looted), breezeways through R2 and R4, walkable
+  roofs a jump and a mantle reach (caged ladders mark the way up); the two-storey block (drive-up units, corridors of
+  indoor units under weld mesh, the raised goods-in hall, three stairs, the walkway, a parapeted roof); the covered
+  loading bay with its dock and truck; the office and reception (the key cabinet); the vehicle canopy; the gate with
+  its island and kiosk; the palisade with a rear gate and three breaches; cover stations in every aisle (standing
+  lines at most 61 m); 31 loot spots with their catalog containers. Six sim tests walk, mantle, crouch and sight it.
+- **POI greyboxes:** farm, Forester's Hut, substation,
+  gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
 - **Showhome v3** (the real kit, not a greybox): `showhome_full` loaded by its own loader in the world frame (kit
   scenes, props, foliage, collision), drawn by the existing kit, foliage and grass systems.
@@ -181,14 +190,15 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 565 meshes merged per 128 m chunk and material, 309.5k triangles (the treatment plant and the weir
-  deck about 210k of them, the container park 27k). The plant's 269 and the park's 170 catalog props add about 355k and
-  150k triangles at LOD0 if all were in view.
+- Static kit: 640 meshes merged per 128 m chunk and material, 467.7k triangles (the treatment plant and the weir
+  deck about 210k of them, the self-storage site 161k, the container park 27k). The plant's 269, the park's 170 and the
+  storage site's 450 catalog props add about 355k, 150k and 667k triangles at LOD0 if all were in view (the storage
+  site's 23 vehicles are 295k of that, and most of its dressing stands inside units).
 - Trees: 11,189 plants (149 of them cover trees) as about 50,300 entities (bark and leaves of LOD0 and LOD1,
   impostor) but 64 (mesh, material) pairs, so Bevy draws them as about 64 instanced batches (plus shadows). Tree
   triangles drawn: about 0.65M from the map centre, about 1.96M in the North Woods (all directions; LOD0 to 45 m,
   LOD1 to 150 m, a third of it in view; it was 0.44M and 1.32M with the old LOD1 and 40/140 m).
-- Collision: the height field (1.97M samples, 3.9 MB), 3,919 kit volumes, the Showhome v3 volumes, a trunk and a
+- Collision: the height field (1.97M samples, 3.9 MB), 4,966 kit volumes, the Showhome v3 volumes, a trunk and a
   canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
   background tasks.

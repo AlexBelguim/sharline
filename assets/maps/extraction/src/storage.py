@@ -1226,6 +1226,17 @@ def site_lights(rng):
         prop("street_lamp", x, y, Y, yaw=arm)
     for y in np.arange(BY0 + 6.0, BY1, 12.0):
         prop("wall_lantern", BX0 - 0.02, y, Y + 3.6 + 2.4, front=(-1, 0))
+    # steel bollards guarding the rows' corners at the apron, leaf litter blown into the door bays
+    for r in RW["rows"]:
+        for x in (r["x0"] - 0.35, r["x0"] + ROW_W + 0.35):
+            prop("bollard_steel", x, ROW_Y0 - 0.35, Y)
+    for k in range(40):
+        rid = RW["rows"][k % 5]
+        fk = "W" if (k // 5) % 2 else "E"
+        F = Face(rid["x0"] if fk == "W" else rid["x0"] + ROW_W, "y", 1 if fk == "W" else -1)
+        s = rng.uniform(ROW_Y0 + 5, ROW_Y1 - 5)
+        c = F.pt(s, -0.4)
+        K.ground_decal("litter", c, Y + 0.035, rng.uniform(0.8, 1.4), rng.uniform(1.2, 2.2), math.radians(90.0))
     for x, y, a in ((1078.5, 888.5, -45.0), (1215.5, 763.5, 135.0), (1215.5, 888.5, -135.0)):
         cctv(x, y, a)
 
@@ -1422,6 +1433,26 @@ def furnish_office(rng):
     spot("storage_loot_office_lockers", lk, "L2", note="staff room: lockers")
     prop("toilet", 1127.5, 763.0, FL0, front=(-1, 0))
     prop("printer_copier", 1127.4, 773.0, FL0, front=(0, -1))
+    # the shop's padlock wall: a pegboard with rows of padlocks and tape rolls, on the reception's west partition
+    F = Face(1128.0 + 0.05, "y", 1)
+    F.box("PBoard", 763.4, 765.2, 0.0, 0.03, FL0 + 0.9, FL0 + 2.1, collide=False)
+    for r in range(4):
+        for c in range(6):
+            if rng.random() < 0.8:
+                q = F.pt(763.6 + c * 0.28, 0.06)
+                K.palette_box(["yellow", "chrome", "yellow", "grey"][(r + c) % 4], (q[0], q[1], FL0 + 1.05 + r * 0.28),
+                              (0.05, 0.07, 0.09))
+    # fallen ceiling tiles (and the holes they left), a poster frame, cartons
+    CEIL = Y + 3.0
+    for k in range(5):
+        x, y = rng.uniform(x0 + 1.0, x1 - 1.0), rng.uniform(y0 + 1.0, y1 - 1.0)
+        box("SVoid", x - 0.3, y - 0.3, CEIL - 0.004, x + 0.3, y + 0.3, CEIL - 0.002, collide=False)
+        g.emit_box("PCeiling", (x + rng.normal(0, 0.4), y + rng.normal(0, 0.4), FL0 + 0.01), (0.6, 0.6, 0.015),
+                   rng.uniform(0, 3.1), collide=False)
+    K.sign((1136.75 - 0.02, 765.0), (-1, 0), 1.2, 0.8, FL0 + 1.3, 0)
+    K.sign((1119.25 + 0.27, 766.0), (1, 0), 0.9, 0.6, FL0 + 1.4, 3)
+    for k, (x, y) in enumerate(((1129.0, 763.2), (1135.8, 773.0), (1120.4, 773.2))):
+        prop(["box_medium", "box_large", "box_medium_open"][k], x, y, FL0, yaw=rng.uniform(0, 360))
     # papers and leaflets on the floors (decals)
     for k in range(10):
         K.ground_decal("litter", (rng.uniform(x0 + 0.8, x1 - 0.8), rng.uniform(y0 + 0.8, y1 - 0.8)), FL0 + 0.012,
@@ -1725,7 +1756,7 @@ PIECE_W = dict(pipes=4.05, pallets=1.26, boxes2=1.04, ibc2=1.24, van=4.5, suv=4.
 def place_piece(kind, x, y, rng):
     """One station piece centred at (x, y), its chest-height length along x."""
     flip = 180.0 if rng.random() < 0.5 else 0.0
-    jy = rng.normal(0, 0.15)
+    jy = float(np.clip(rng.normal(0, 0.45), -0.8, 0.8))   # the pieces of a station stand out of line
     if kind in ("van", "suv", "suv_open", "sedan", "pickup"):
         ids = dict(van=VEHICLES["panel_van"], suv=VEHICLES["SUV"], suv_open=("suv_car_open",),
                    sedan=VEHICLES["sedan"], pickup=VEHICLES["pickup"])[kind]
@@ -1738,12 +1769,19 @@ def place_piece(kind, x, y, rng):
             prop("concrete_pipe", x + dx, y + jy, Y, yaw=rng.normal(0, 3))
         return None
     if kind == "pallets":
-        pallet_stack(x, y + jy, rng.normal(0, 5), rng.choice([1.65, 1.8, 1.95]), rng)
+        yaw = rng.normal(0, 9)
+        h = float(rng.choice([1.5, 1.65, 1.8, 1.95]))
+        pallet_stack(x, y + jy, yaw, h, rng)
+        if rng.random() < 0.3:                          # a carton left on top (the stack's top: 0.15 m a pallet)
+            prop(rng.choice(["box_medium", "box_large", "box_medium_open"]), x + rng.normal(0, 0.2), y + jy,
+                 Y + 0.15 * round(h / 0.15), yaw=rng.uniform(0, 360))
         return None
     if kind == "boxes2":
         for k in range(2):
-            prop("box_stack" if k or rng.random() < 0.6 else "wood_crate", x + rng.normal(0, 0.03),
-                 y + jy + rng.normal(0, 0.03), Y + k * 1.0, yaw=rng.normal(0, 7))
+            prop("box_stack" if k or rng.random() < 0.9 else "wood_crate", x + rng.normal(0, 0.03),
+                 y + jy + rng.normal(0, 0.03), Y + k * 1.0, yaw=rng.normal(0, 12))
+        if rng.random() < 0.35:
+            prop("box_stack", x + rng.normal(0, 0.05), y + jy, Y + 2.0, yaw=rng.normal(0, 15))
         return None
     if kind == "ibc2":
         prop("ibc_tank", x, y + jy, Y, yaw=rng.normal(0, 4))
@@ -1785,10 +1823,10 @@ def station(aisle, y, gap, kinds, rng, placed):
     cur = b if gap == "w" else a                        # fill from the side away from the gap
     sgn = -1 if gap == "w" else 1
     seq = list(kinds)
-    fill = ["pallets", "boxes2"]
-    k = 0
+    fill = ["pallets", "boxes2", "ibc2", "pallets", "insulation", "boxes2"]
+    k = int(rng.integers(0, len(fill)))
     while True:
-        kind = seq.pop(0) if seq else fill[k % 2]
+        kind = seq.pop(0) if seq else fill[k % len(fill)]
         k += 1
         w = PIECE_W[kind]
         end = cur + sgn * w
@@ -1869,6 +1907,10 @@ def build(module):
     BLOCK_FOUND.clear()
     ROW_FOUND.clear()
     Y = float(g.T.z(1145.0, 826.0))
+
+    def tris():
+        return sum(sum(len(f) for f in e["f"]) for e in g.B.b.values())
+    t0, c0 = tris(), len(g.C.vols)
     for k, r in enumerate(RW["rows"]):
         row(r["id"], r["x0"], r["breezeway"], np.random.default_rng(1100 + k))
     block(np.random.default_rng(1201))
@@ -1881,4 +1923,5 @@ def build(module):
     site_lights(np.random.default_rng(1208))
     furnish(np.random.default_rng(1209))
     cover(np.random.default_rng(1210))
-    g.REPORT["storage"] = dict(yard_z=round(Y, 3), props=len(PROPS), spots=len(SPOTS))
+    g.REPORT["storage"] = dict(yard_z=round(Y, 3), props=len(PROPS), spots=len(SPOTS), kit_triangles=tris() - t0,
+                               collision_volumes=len(g.C.vols) - c0)
