@@ -1,6 +1,6 @@
-//! Our own hands in first person: Rain's arms (her skin, hands and bare forearms and upper arms, from
-//! `characters/rain/rain_arms.glb`, wearing `rain.glb`'s material) on the viewmodel gun. Nothing else of her shows:
-//! no body or legs.
+//! Our own hands in first person: Rain's arms (her skin, hands and bare forearms and upper arms, fuller at the wrist
+//! for the close view, with a knit cuff on each wrist and their own maps, from `characters/rain/rain_arms.glb`) on the
+//! viewmodel gun. Nothing else of her shows: no body or legs.
 //!
 //! The arms hang from two points by the camera (`first_person.shoulder_*`, view axes: +X right, +Y up, -Z ahead,
 //! inside the viewmodel's lens squeeze like the gun) and reach the gun with the two-bone IK of [`super::rain_ik`]:
@@ -12,7 +12,7 @@
 //! magnified optic, with the gun holstered away, dead or in the editor, they hide with it.
 
 use super::rain::{PlayerAnimData, model_file};
-use super::rain_ik::{ArmChain, GunGrips, arm_limb, reach};
+use super::rain_ik::{ArmChain, ArmRoll, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
 use crate::config::{Data, assets_root};
@@ -101,27 +101,19 @@ pub fn shoulder_for(shoulder: Vec3, target: Vec3, length: f32, share: f32) -> Ve
 
 // ---------------------------------------------------------------------------------------------- loading
 
-/// The arms' scene and her material from `rain.glb`.
+/// The arms' scene (with its own material).
 #[derive(Resource)]
 pub struct FpArmsModel {
     scene: Handle<WorldAsset>,
-    material: Handle<StandardMaterial>,
 }
 
 fn load_fp_arms(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
     let arms = &data.first_person.model;
-    for rel in [arms, &data.model] {
-        if let Err(e) = model_file(&assets_root().join(rel)) {
-            warn!("{e}: no first-person arms");
-            return;
-        }
+    if let Err(e) = model_file(&assets_root().join(arms)) {
+        warn!("{e}: no first-person arms");
+        return;
     }
-    // The arms file has no material of its own: `rain.glb`'s first one, as the PBR plugin makes it (`/std`).
-    let material = GltfAssetLabel::Material { index: 0, is_scale_inverted: false };
-    commands.insert_resource(FpArmsModel {
-        scene: server.load(GltfAssetLabel::Scene(0).from_asset(arms.clone())),
-        material: server.load(format!("{}#{material}/std", data.model)),
-    });
+    commands.insert_resource(FpArmsModel { scene: server.load(GltfAssetLabel::Scene(0).from_asset(arms.clone())) });
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
@@ -135,6 +127,8 @@ pub struct FpArms;
 pub struct FpRig {
     right: ArmChain,
     left: ArmChain,
+    /// Their fingers (right, left).
+    hands: [HandRig; 2],
     /// From the arms' root down to each clavicle (the upper arms' parents).
     above_r: Vec<Entity>,
     above_l: Vec<Entity>,
@@ -167,11 +161,12 @@ fn spawn_fp_arms(
 fn fp_arms_ready(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
-    model: Option<Res<FpArmsModel>>,
     tree: Query<&Children>,
     names: Query<&Name>,
     parents: Query<&ChildOf>,
+    transforms: Query<&Transform>,
     meshes: Query<(), With<MeshMaterial3d<StandardMaterial>>>,
+    data: Res<PlayerAnimData>,
 ) {
     let root = ready.entity;
     let mut found: HashMap<&str, Entity> = HashMap::new();
@@ -180,20 +175,28 @@ fn fp_arms_ready(
             found.insert(n.as_str(), e);
         }
         if meshes.contains(e) {
-            let mut m = commands.entity(e);
-            m.insert(NotShadowCaster);
-            if let Some(model) = model.as_ref() {
-                m.insert(MeshMaterial3d(model.material.clone()));
-            }
+            commands.entity(e).insert(NotShadowCaster);
         }
     }
     let chain = |s: &str| -> Option<ArmChain> {
-        Some(ArmChain {
+        let mut arm = ArmChain {
             upper: *found.get(format!("upperarm_{s}").as_str())?,
             lower: *found.get(format!("lowerarm_{s}").as_str())?,
             hand: *found.get(format!("hand_{s}").as_str())?,
             socket: *found.get(if s == "r" { "RAIN_SOCKET_HandR" } else { "RAIN_SOCKET_HandL" })?,
-        })
+            roll: None,
+        };
+        // She faces +Z in her rig's frame.
+        let twist = found.get(format!("lowerarm_twist_01_{s}").as_str()).copied();
+        arm.roll = ArmRoll::new(
+            &arm,
+            twist,
+            Vec3::Z,
+            data.hands.forearm_twist,
+            |e| Some(local_to(e, root, &parents, &transforms)),
+            |e| transforms.get(e).ok().map(|t| t.rotation),
+        );
+        Some(arm)
     };
     let above = |arm: &ArmChain| -> Vec<Entity> {
         let mut v: Vec<Entity> = parents.iter_ancestors(arm.upper).take_while(|a| *a != root).collect();
@@ -201,11 +204,25 @@ fn fp_arms_ready(
         v.reverse();
         v
     };
+    let hand = |side: &str, socket: Entity| {
+        HandRig::new(side, socket, |n| found.get(n).copied(), |e| Some(local_to(e, root, &parents, &transforms)))
+            .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
+    };
     let (Some(right), Some(left)) = (chain("r"), chain("l")) else {
         warn!("rain_arms.glb lacks her arm bones or hand sockets");
         return;
     };
-    commands.entity(root).insert(FpRig { above_r: above(&right), above_l: above(&left), right, left });
+    let (Some(hand_r), Some(hand_l)) = (hand("r", right.socket), hand("l", left.socket)) else {
+        warn!("rain_arms.glb lacks her finger bones");
+        return;
+    };
+    commands.entity(root).insert(FpRig {
+        above_r: above(&right),
+        above_l: above(&left),
+        right,
+        left,
+        hands: [hand_r, hand_l],
+    });
 }
 
 // ---------------------------------------------------------------------------------------------- each frame
@@ -218,13 +235,14 @@ fn pose_fp_arms(
     me: Query<Option<&PlayerWeapon>, With<Controlled>>,
     viewmodel: Query<(&Transform, &Visibility, Option<&Children>), (With<Viewmodel>, Without<FpArms>)>,
     grips: Query<&GunGrips>,
+    parents: Query<&ChildOf>,
     mut arms: Query<(&FpRig, &mut Visibility, &mut Transform), (With<FpArms>, Without<Viewmodel>)>,
     mut transforms: Query<&mut Transform, (Without<FpArms>, Without<Viewmodel>)>,
     mut reload: Local<Option<f32>>,
 ) {
     let f = &data.first_person;
     let Some((vm, vm_vis, children)) = viewmodel.iter().next() else { return };
-    let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, *g)));
+    let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, g)));
     // A reload's length, taken when it starts.
     let left_s = me.iter().next().flatten().and_then(|w| match w.0.action {
         WeaponAction::Reloading { left, .. } => Some(left as f32 * game.tick_dt()),
@@ -246,8 +264,13 @@ fn pose_fp_arms(
         *root_t = Transform { translation: v3(f.body), rotation: face_ahead(), scale: Vec3::splat(f.scale) };
         let root_affine = root_t.compute_affine();
         let g = vm.compute_affine() * transforms.get(gun_root).map_or(Affine3A::IDENTITY, |t| t.compute_affine());
-        let support =
-            grip.left.map_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)), |l| l.compute_affine());
+        // Each hand's grip kind: its socket's place from the gun's socket, and its fingers.
+        let hands = &data.hands;
+        let (grip_r, grip_l) = (hands.grip(&grip.right_kind, true), hands.grip(&grip.support_kind, false));
+        let right_target = g * grip_place(grip_r);
+        let support = support_frame(grip, gun_root, &transforms, &parents)
+            .unwrap_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)))
+            * grip_place(grip_l);
         let left_target = match left_s {
             Some(l) => left_on_reload(&f.reload, 1.0 - l / total.max(1e-3), |at| match at {
                 LeftAt::Hand => g * support,
@@ -262,7 +285,7 @@ fn pose_fp_arms(
             None => g * support,
         };
         for (arm, above, target, shoulder, pole) in [
-            (&rig.right, &rig.above_r, g, v3(f.shoulder_r), v3(f.pole_r)),
+            (&rig.right, &rig.above_r, right_target, v3(f.shoulder_r), v3(f.pole_r)),
             (&rig.left, &rig.above_l, left_target, v3(f.shoulder_l), v3(f.pole_l)),
         ] {
             let parent = above[1..]
@@ -272,6 +295,13 @@ fn pose_fp_arms(
             let Some(limb) = arm_limb(&transforms, parent, arm, Some(shoulder)) else { continue };
             let s = shoulder_for(shoulder, target.translation.into(), limb.reach(), f.reach);
             reach(&mut transforms, parent, arm, target, s + pole, 1.0, Some(s));
+        }
+        // The fingers round what each hand holds (the left hand's reload pose while it is off the gun).
+        let left_pose = if left_s.is_some() { hands.reload_pose.as_str() } else { grip_l.pose.as_str() };
+        for (hand, pose) in rig.hands.iter().zip([grip_r.pose.as_str(), left_pose]) {
+            if let Some(p) = hands.pose(pose) {
+                hand.apply(&mut transforms, p, 1.0);
+            }
         }
     }
 }
@@ -314,6 +344,49 @@ mod tests {
         let moved = shoulder_for(s, far, 0.5, 0.95);
         assert!(((far - moved).length() - 0.475).abs() < 1e-5, "{moved}");
         assert!((moved - s).normalize().abs_diff_eq((far - s).normalize(), 1e-5));
+    }
+
+    /// The arms file is skinned and dressed on its own: one material with base colour, normal and ORM maps (and
+    /// occlusion from the ORM's red), UVs and tangents for the normal map, the arm and finger bones, the cuffs.
+    #[test]
+    fn the_arms_have_their_own_maps() {
+        let path = assets_root().join(&PlayerAnimData::embedded().first_person.model);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if super::super::rain::is_lfs_pointer(&bytes) {
+            eprintln!("{} is a Git LFS pointer; skipped", path.display());
+            return;
+        }
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
+        let mats = json["materials"].as_array().expect("materials");
+        assert_eq!(mats.len(), 1, "one material");
+        let m = &mats[0];
+        let pbr = &m["pbrMetallicRoughness"];
+        for (what, tex) in [
+            ("base colour", &pbr["baseColorTexture"]),
+            ("ORM", &pbr["metallicRoughnessTexture"]),
+            ("normal", &m["normalTexture"]),
+            ("occlusion", &m["occlusionTexture"]),
+        ] {
+            assert!(tex["index"].is_u64(), "{what} map");
+        }
+        assert_eq!(
+            pbr["metallicRoughnessTexture"]["index"], m["occlusionTexture"]["index"],
+            "occlusion in the ORM's red"
+        );
+        let images = json["images"].as_array().expect("images").len();
+        assert!(images >= 3, "{images} images");
+        for prim in json["meshes"].as_array().unwrap().iter().flat_map(|m| m["primitives"].as_array().unwrap()) {
+            let attrs = &prim["attributes"];
+            for a in ["POSITION", "NORMAL", "TANGENT", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"] {
+                assert!(attrs[a].is_u64(), "{a}");
+            }
+        }
+        let names: Vec<&str> = json["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
+        for n in ["lowerarm_twist_01_r", "lowerarm_twist_01_l", "RAIN_SOCKET_HandR", "RAIN_SOCKET_HandL", "thumb_03_l"]
+        {
+            assert!(names.contains(&n), "{n}");
+        }
     }
 
     #[test]
