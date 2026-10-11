@@ -1,0 +1,2328 @@
+{
+  "map_id": "wervik_test",
+  "title": "WERVIK (TEST)",
+  "frame": "design metres east X north Y up Z; Bevy = (x, z, -y)",
+  "note": "a made-up street block from the Wervik town kit; not real Wervik geography",
+  "bounds": [
+    0.0,
+    15.4,
+    119.0,
+    82.225
+  ],
+  "ceiling": 18.0,
+  "kill_z": -10.0,
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "main_street": {
+    "north_facades": 46.0,
+    "south_facades": 33.6,
+    "road": [
+      2.25,
+      38.5,
+      116.75,
+      43.25
+    ],
+    "road_z": -0.12
+  },
+  "lanes": {
+    "north": [
+      55.0,
+      64.0
+    ],
+    "south": [
+      15.4,
+      24.6
+    ]
+  },
+  "square": [
+    82.65,
+    43.9,
+    119.0,
+    82.225
+  ],
+  "side_streets": {
+    "north": [
+      43.050000000000004,
+      49.50000000000001
+    ],
+    "south": [
+      42.375,
+      48.875
+    ]
+  },
+  "car_park": [
+    83.97500000000001,
+    96.725
+  ],
+  "monument": [
+    101.0,
+    63.0
+  ],
+  "houses": [
+    {
+      "tag": "N1",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        12.0,
+        46.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        12.0,
+        46.0,
+        18.075,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "N2",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        18.075,
+        46.0,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        18.075,
+        46.0,
+        22.125,
+        55.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "N3",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        22.125,
+        46.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        22.125,
+        46.0,
+        28.2,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "N4",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        28.2,
+        46.0,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        28.2,
+        46.0,
+        32.25,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "N5",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        32.25,
+        46.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        32.25,
+        46.0,
+        38.325,
+        55.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "N6",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        38.325,
+        46.0,
+        0
+      ],
+      "width": 4.725,
+      "depth": 9.075,
+      "footprint": [
+        38.325,
+        46.0,
+        43.05,
+        55.075
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": true
+    },
+    {
+      "tag": "M1",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        49.50000000000001,
+        46.0,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        49.5,
+        46.0,
+        53.55,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "M2",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        53.55000000000001,
+        46.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        53.55,
+        46.0,
+        59.625,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "M3",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        59.625000000000014,
+        46.0,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        59.625,
+        46.0,
+        63.675,
+        55.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "M4",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        63.67500000000001,
+        46.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        63.675,
+        46.0,
+        69.75,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "M5",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        69.75000000000001,
+        46.0,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        69.75,
+        46.0,
+        73.8,
+        55.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "M6",
+      "kind": "street",
+      "yaw": 0,
+      "loc": [
+        73.80000000000001,
+        46.0,
+        0
+      ],
+      "width": 6.75,
+      "depth": 9.075,
+      "footprint": [
+        73.8,
+        46.0,
+        80.55,
+        55.075
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": true
+    },
+    {
+      "tag": "S1",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        16.05,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        12.0,
+        24.3,
+        16.05,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "S2",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        22.125,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        16.05,
+        24.3,
+        22.125,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "S3",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        26.175,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        22.125,
+        24.3,
+        26.175,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "S4",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        32.25,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        26.175,
+        24.3,
+        32.25,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "S5",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        36.3,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        32.25,
+        24.3,
+        36.3,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "S6",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        42.375,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        36.3,
+        24.3,
+        42.375,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "T1",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        53.6,
+        33.6,
+        0
+      ],
+      "width": 4.725,
+      "depth": 9.075,
+      "footprint": [
+        48.875,
+        24.525,
+        53.6,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "T2",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        59.675000000000004,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        53.6,
+        24.3,
+        59.675,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "T3",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        63.72500000000001,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        59.675,
+        24.3,
+        63.725,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "T4",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        69.80000000000001,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        63.725,
+        24.3,
+        69.8,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "T5",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        73.85000000000001,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        69.8,
+        24.3,
+        73.85,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "T6",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        79.92500000000001,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        73.85,
+        24.3,
+        79.925,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "T7",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        83.97500000000001,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        79.925,
+        24.3,
+        83.975,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "U1",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        102.8,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        96.725,
+        24.3,
+        102.8,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "U2",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        108.875,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        102.8,
+        24.3,
+        108.875,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "U3",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        112.925,
+        33.6,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        108.875,
+        24.3,
+        112.925,
+        33.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "U4",
+      "kind": "street",
+      "yaw": 180,
+      "loc": [
+        119.0,
+        33.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        112.925,
+        24.3,
+        119.0,
+        33.6
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "W1",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        15.4,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        15.4,
+        0.0,
+        21.475
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "W2",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        21.475,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        21.475,
+        0.0,
+        27.55
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "W3",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        27.55,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        27.55,
+        0.0,
+        31.6
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "W4",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        31.6,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        31.6,
+        0.0,
+        37.675
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "W5",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        37.675000000000004,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        37.675,
+        0.0,
+        43.75
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "W6",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        43.75000000000001,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        43.75,
+        0.0,
+        47.8
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "W7",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        47.80000000000001,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        47.8,
+        0.0,
+        53.875
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "W8",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        53.875000000000014,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        53.875,
+        0.0,
+        59.95
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "W9",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        0.0,
+        59.95000000000002,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        59.95,
+        0.0,
+        64.0
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E1",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        76.15,
+        128.3,
+        82.225
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "E2",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        76.14999999999999,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        70.075,
+        128.3,
+        76.15
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E3",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        70.07499999999999,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        64.0,
+        128.3,
+        70.075
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E4",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        63.999999999999986,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        57.925,
+        128.3,
+        64.0
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "E5",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        57.92499999999998,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        51.85,
+        128.3,
+        57.925
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E6",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        51.84999999999998,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        45.775,
+        128.3,
+        51.85
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E7",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        45.77499999999998,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        39.7,
+        128.3,
+        45.775
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "E8",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        39.699999999999974,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        33.625,
+        128.3,
+        39.7
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E9",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        33.62499999999997,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        27.55,
+        128.3,
+        33.625
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "E10",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        27.549999999999972,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        21.475,
+        128.3,
+        27.55
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "E11",
+      "kind": "closing",
+      "yaw": -90,
+      "loc": [
+        119.0,
+        21.474999999999973,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        119.0,
+        15.4,
+        128.3,
+        21.475
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "V1",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        80.55000000000001,
+        64.0,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        71.25,
+        64.0,
+        80.55,
+        70.075
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "V2",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        80.55000000000001,
+        70.075,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        71.25,
+        70.075,
+        80.55,
+        76.15
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "V3",
+      "kind": "closing",
+      "yaw": 90,
+      "loc": [
+        80.55000000000001,
+        76.15,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        71.25,
+        76.15,
+        80.55,
+        82.225
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "Q1",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        80.525,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        80.525,
+        82.225,
+        86.6,
+        91.525
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "Q2",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        86.60000000000001,
+        82.225,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        86.6,
+        82.225,
+        90.65,
+        91.525
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "Q3",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        90.65,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        90.65,
+        82.225,
+        96.725,
+        91.525
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "Q4",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        96.72500000000001,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        96.725,
+        82.225,
+        102.8,
+        91.525
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "Q5",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        102.80000000000001,
+        82.225,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        102.8,
+        82.225,
+        106.85,
+        91.525
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "Q6",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        106.85000000000001,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        106.85,
+        82.225,
+        112.925,
+        91.525
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "Q7",
+      "kind": "closing",
+      "yaw": 0,
+      "loc": [
+        112.92500000000001,
+        82.225,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        112.925,
+        82.225,
+        119.0,
+        91.525
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B1",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        -3.6749999999999856,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.75,
+        64.0,
+        -3.675,
+        73.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "B2",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        2.4000000000000146,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -3.675,
+        64.0,
+        2.4,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B3",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        8.475000000000016,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        2.4,
+        64.0,
+        8.475,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B4",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        14.550000000000015,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        8.475,
+        64.0,
+        14.55,
+        73.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "B5",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        18.600000000000016,
+        73.3,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        14.55,
+        64.0,
+        18.6,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B6",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        24.675000000000015,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        18.6,
+        64.0,
+        24.675,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B7",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        30.750000000000014,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        24.675,
+        64.0,
+        30.75,
+        73.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "B8",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        36.82500000000002,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        30.75,
+        64.0,
+        36.825,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B9",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        42.90000000000002,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        36.825,
+        64.0,
+        42.9,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B10",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        48.97500000000002,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        42.9,
+        64.0,
+        48.975,
+        73.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "B11",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        53.02500000000002,
+        73.3,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        48.975,
+        64.0,
+        53.025,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B12",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        59.10000000000002,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        53.025,
+        64.0,
+        59.1,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "B13",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        65.17500000000003,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        59.1,
+        64.0,
+        65.175,
+        73.3
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "B14",
+      "kind": "back",
+      "yaw": 180,
+      "loc": [
+        71.25000000000003,
+        73.3,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        65.175,
+        64.0,
+        71.25,
+        73.3
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F1",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        -9.3,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -9.3,
+        6.1,
+        -3.225,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F2",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        -3.2250000000000005,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        -3.225,
+        6.1,
+        2.85,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F3",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        2.8499999999999996,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        2.85,
+        6.1,
+        8.925,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F4",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        8.925,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        8.925,
+        6.1,
+        15.0,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F5",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        15.0,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        15.0,
+        6.1,
+        21.075,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F6",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        21.075,
+        6.1,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        21.075,
+        6.1,
+        25.125,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F7",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        25.125,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        25.125,
+        6.1,
+        31.2,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F8",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        31.2,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        31.2,
+        6.1,
+        37.275,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F9",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        37.275,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        37.275,
+        6.1,
+        43.35,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F10",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        43.35,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        43.35,
+        6.1,
+        49.425,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F11",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        49.425000000000004,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        49.425,
+        6.1,
+        55.5,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F12",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        55.50000000000001,
+        6.1,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        55.5,
+        6.1,
+        59.55,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F13",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        59.55000000000001,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        59.55,
+        6.1,
+        65.625,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F14",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        65.62500000000001,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        65.625,
+        6.1,
+        71.7,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F15",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        71.70000000000002,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        71.7,
+        6.1,
+        77.775,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F16",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        77.77500000000002,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        77.775,
+        6.1,
+        83.85,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F17",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        83.85000000000002,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        83.85,
+        6.1,
+        89.925,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F18",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        89.92500000000003,
+        6.1,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        89.925,
+        6.1,
+        93.975,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F19",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        93.97500000000002,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        93.975,
+        6.1,
+        100.05,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F20",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        100.05000000000003,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        100.05,
+        6.1,
+        106.125,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F21",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        106.12500000000003,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        106.125,
+        6.1,
+        112.2,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F22",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        112.20000000000003,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        112.2,
+        6.1,
+        118.275,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    },
+    {
+      "tag": "F23",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        118.27500000000003,
+        6.1,
+        0
+      ],
+      "width": 6.075,
+      "depth": 9.3,
+      "footprint": [
+        118.275,
+        6.1,
+        124.35,
+        15.4
+      ],
+      "wall_top": 9.3,
+      "storeys": 3,
+      "shop": false
+    },
+    {
+      "tag": "F24",
+      "kind": "back",
+      "yaw": 0,
+      "loc": [
+        124.35000000000004,
+        6.1,
+        0
+      ],
+      "width": 4.05,
+      "depth": 9.3,
+      "footprint": [
+        124.35,
+        6.1,
+        128.4,
+        15.4
+      ],
+      "wall_top": 6.3,
+      "storeys": 2,
+      "shop": false
+    }
+  ],
+  "shops": [
+    {
+      "tag": "C1",
+      "interior": [
+        38.625,
+        46.3,
+        0.0,
+        42.75,
+        54.775,
+        3.15
+      ],
+      "paths": [
+        [
+          [
+            41.475,
+            45.2
+          ],
+          [
+            41.475,
+            50.8
+          ]
+        ],
+        [
+          [
+            43.85,
+            49.713
+          ],
+          [
+            41.325,
+            49.713
+          ]
+        ]
+      ]
+    },
+    {
+      "tag": "C2",
+      "interior": [
+        74.1,
+        46.3,
+        0.0,
+        80.25,
+        54.775,
+        3.15
+      ],
+      "paths": [
+        [
+          [
+            76.838,
+            45.2
+          ],
+          [
+            76.838,
+            50.8
+          ]
+        ],
+        [
+          [
+            81.35,
+            49.825
+          ],
+          [
+            77.3,
+            49.825
+          ]
+        ]
+      ]
+    }
+  ],
+  "spawns": [
+    {
+      "id": "spawn_a_0",
+      "position": [
+        6.5,
+        50.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_1",
+      "position": [
+        6.5,
+        59.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_2",
+      "position": [
+        6.5,
+        29.0,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_3",
+      "position": [
+        6.5,
+        19.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_4",
+      "position": [
+        5.0,
+        41.2,
+        -0.12
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_5",
+      "position": [
+        5.5,
+        44.9,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_6",
+      "position": [
+        112.0,
+        77.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_7",
+      "position": [
+        103.0,
+        78.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_8",
+      "position": [
+        117.5,
+        57.0,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_9",
+      "position": [
+        94.0,
+        74.0,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_10",
+      "position": [
+        113.5,
+        48.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_11",
+      "position": [
+        113.0,
+        19.6,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    }
+  ],
+  "counts": {
+    "houses": 97,
+    "piece_instances": 1779,
+    "triangles": 640737,
+    "meshes": {
+      "houses": 668,
+      "ground": 12
+    },
+    "collision_volumes": 3530,
+    "props": 55
+  }
+}

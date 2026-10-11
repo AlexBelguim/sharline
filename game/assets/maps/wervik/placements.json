@@ -1,0 +1,929 @@
+{
+  "schema": 1,
+  "map_id": "wervik_test",
+  "frame": "design metres east X north Y up Z",
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "instances": [
+    {
+      "id": "c1_counter",
+      "prop_id": "shop_counter",
+      "position": [
+        39.875,
+        49.6,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c1_shelf_a",
+      "prop_id": "shop_shelf",
+      "position": [
+        39.575,
+        51.9,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c1_shelf_b",
+      "prop_id": "shop_shelf",
+      "position": [
+        39.575,
+        53.6,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c1_fridge",
+      "prop_id": "drinks_fridge",
+      "position": [
+        39.025,
+        47.9,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c2_counter",
+      "prop_id": "shop_counter",
+      "position": [
+        75.4,
+        49.6,
+        0.0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c2_shelf_a",
+      "prop_id": "shop_shelf",
+      "position": [
+        75.2,
+        52.2,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c2_shelf_b",
+      "prop_id": "shop_shelf",
+      "position": [
+        77.4,
+        52.2,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c2_shelf_c",
+      "prop_id": "shop_shelf",
+      "position": [
+        79.2,
+        53.9,
+        0.0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "c2_fridge",
+      "prop_id": "drinks_fridge",
+      "position": [
+        74.5,
+        47.6,
+        0.0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_red_0",
+      "prop_id": "suv_car_red",
+      "position": [
+        18.5,
+        36.95,
+        -0.11
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_1",
+      "prop_id": "suv_car",
+      "position": [
+        31.0,
+        36.95,
+        -0.11
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_slate_2",
+      "prop_id": "suv_car_slate",
+      "position": [
+        51.5,
+        36.95,
+        -0.11
+      ],
+      "yaw_deg": 270,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_cream_3",
+      "prop_id": "suv_car_cream",
+      "position": [
+        66.5,
+        36.95,
+        -0.11
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_clay_4",
+      "prop_id": "suv_car_clay",
+      "position": [
+        99.0,
+        36.95,
+        -0.11
+      ],
+      "yaw_deg": 270,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "city_car_5",
+      "prop_id": "city_car",
+      "position": [
+        108.5,
+        36.75,
+        -0.11
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "burnt_car_6",
+      "prop_id": "burnt_car",
+      "position": [
+        74.0,
+        41.3,
+        -0.12
+      ],
+      "yaw_deg": 72,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_7",
+      "prop_id": "concrete_barrier",
+      "position": [
+        112.0,
+        39.6,
+        -0.12
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_8",
+      "prop_id": "concrete_barrier",
+      "position": [
+        112.3,
+        42.0,
+        -0.12
+      ],
+      "yaw_deg": 80,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "barricade_furniture_9",
+      "prop_id": "barricade_furniture",
+      "position": [
+        113.5,
+        37.2,
+        -0.11
+      ],
+      "yaw_deg": 95,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_10",
+      "prop_id": "concrete_barrier",
+      "position": [
+        7.5,
+        39.8,
+        -0.12
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_11",
+      "prop_id": "concrete_barrier",
+      "position": [
+        7.5,
+        42.3,
+        -0.12
+      ],
+      "yaw_deg": 95,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "skip_12",
+      "prop_id": "skip",
+      "position": [
+        22.0,
+        61.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "wheelie_bin_13",
+      "prop_id": "wheelie_bin",
+      "position": [
+        15.5,
+        55.8,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "wheelie_bin_lidded_14",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        16.4,
+        55.85,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "bin_bag_heap_15",
+      "prop_id": "bin_bag_heap",
+      "position": [
+        34.0,
+        56.4,
+        0.0
+      ],
+      "yaw_deg": 10,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "tyre_stack_16",
+      "prop_id": "tyre_stack",
+      "position": [
+        57.0,
+        62.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "debris_pile_17",
+      "prop_id": "debris_pile",
+      "position": [
+        70.0,
+        58.8,
+        0.0
+      ],
+      "yaw_deg": 15,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "city_car_open_b_18",
+      "prop_id": "city_car_open_b",
+      "position": [
+        64.5,
+        61.0,
+        0.0
+      ],
+      "yaw_deg": 100,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "barricade_furniture_19",
+      "prop_id": "barricade_furniture",
+      "position": [
+        46.3,
+        51.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "rolloff_skip_rubble_20",
+      "prop_id": "rolloff_skip_rubble",
+      "position": [
+        30.0,
+        17.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "wheelie_bin_lidded_21",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        20.0,
+        23.7,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "wheelie_bin_lidded_tipped_22",
+      "prop_id": "wheelie_bin_lidded_tipped",
+      "position": [
+        52.0,
+        22.6,
+        0.0
+      ],
+      "yaw_deg": 70,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "bin_bag_heap_23",
+      "prop_id": "bin_bag_heap",
+      "position": [
+        61.0,
+        23.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "tyre_stack_24",
+      "prop_id": "tyre_stack",
+      "position": [
+        75.0,
+        16.4,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "estate_car_open_25",
+      "prop_id": "estate_car_open",
+      "position": [
+        100.0,
+        19.5,
+        0.0
+      ],
+      "yaw_deg": 80,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "skip_26",
+      "prop_id": "skip",
+      "position": [
+        108.0,
+        22.8,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "debris_pile_27",
+      "prop_id": "debris_pile",
+      "position": [
+        88.0,
+        17.2,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_28",
+      "prop_id": "concrete_barrier",
+      "position": [
+        45.6,
+        28.0,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "suv_car_open_29",
+      "prop_id": "suv_car_open",
+      "position": [
+        88.0,
+        28.8,
+        0.0
+      ],
+      "yaw_deg": 5,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "city_car_open_30",
+      "prop_id": "city_car_open",
+      "position": [
+        93.5,
+        29.5,
+        0.0
+      ],
+      "yaw_deg": 170,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "wheelie_bin_31",
+      "prop_id": "wheelie_bin",
+      "position": [
+        85.0,
+        31.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "city_car_open_32",
+      "prop_id": "city_car_open",
+      "position": [
+        109.0,
+        52.5,
+        0.0
+      ],
+      "yaw_deg": 30,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "barricade_furniture_33",
+      "prop_id": "barricade_furniture",
+      "position": [
+        92.0,
+        71.0,
+        0.0
+      ],
+      "yaw_deg": 20,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_34",
+      "prop_id": "concrete_barrier",
+      "position": [
+        104.0,
+        70.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_35",
+      "prop_id": "concrete_barrier",
+      "position": [
+        106.2,
+        70.7,
+        0.0
+      ],
+      "yaw_deg": 10,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "rolloff_skip_green_36",
+      "prop_id": "rolloff_skip_green",
+      "position": [
+        114.5,
+        64.0,
+        0.0
+      ],
+      "yaw_deg": 90,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "debris_pile_37",
+      "prop_id": "debris_pile",
+      "position": [
+        89.0,
+        57.0,
+        0.0
+      ],
+      "yaw_deg": 40,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "concrete_barrier_38",
+      "prop_id": "concrete_barrier",
+      "position": [
+        96.0,
+        51.0,
+        0.0
+      ],
+      "yaw_deg": 75,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "litter_bin_39",
+      "prop_id": "litter_bin",
+      "position": [
+        85.0,
+        45.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "litter_bin_40",
+      "prop_id": "litter_bin",
+      "position": [
+        100.0,
+        45.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "debris_pile_41",
+      "prop_id": "debris_pile",
+      "position": [
+        108.5,
+        76.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "skip_42",
+      "prop_id": "skip",
+      "position": [
+        97.0,
+        79.0,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "litter_bin_43",
+      "prop_id": "litter_bin",
+      "position": [
+        15.0,
+        44.25,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "litter_bin_44",
+      "prop_id": "litter_bin",
+      "position": [
+        60.0,
+        44.25,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    },
+    {
+      "id": "litter_bin_45",
+      "prop_id": "litter_bin",
+      "position": [
+        40.0,
+        35.35,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": 1.0,
+      "lootable": false,
+      "locked": true,
+      "mode": "all"
+    }
+  ],
+  "player_clips": [],
+  "spawns": [
+    {
+      "id": "spawn_a_0",
+      "position": [
+        6.5,
+        50.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_1",
+      "position": [
+        6.5,
+        59.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_2",
+      "position": [
+        6.5,
+        29.0,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_3",
+      "position": [
+        6.5,
+        19.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_4",
+      "position": [
+        5.0,
+        41.2,
+        -0.12
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_a_5",
+      "position": [
+        5.5,
+        44.9,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "mode": "all",
+      "team": "A",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_6",
+      "position": [
+        112.0,
+        77.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_7",
+      "position": [
+        103.0,
+        78.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_8",
+      "position": [
+        117.5,
+        57.0,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_9",
+      "position": [
+        94.0,
+        74.0,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_10",
+      "position": [
+        113.5,
+        48.5,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    },
+    {
+      "id": "spawn_b_11",
+      "position": [
+        113.0,
+        19.6,
+        0.0
+      ],
+      "yaw_deg": 180,
+      "mode": "all",
+      "team": "B",
+      "locked": true
+    }
+  ]
+}

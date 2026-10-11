@@ -1,0 +1,30 @@
+{
+  "map_id": "wervik_test",
+  "title": "WERVIK (TEST)",
+  "frame": "design metres east X north Y up Z; Bevy = (x, z, -y)",
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "note": "a made-up street block from the Wervik town kit; not real Wervik geography",
+  "kit_scenes": [
+    "houses.glb",
+    "ground.glb"
+  ],
+  "collision": "collision.json",
+  "placements": "placements.json",
+  "layout": "layout.json",
+  "thumbnail": "thumbnail.png",
+  "texture_manifest": "textures/manifest.json",
+  "ground_arrays": "ground_arrays/arrays.json",
+  "play_bounds_design": [
+    0.0,
+    15.4,
+    119.0,
+    82.225
+  ],
+  "ceiling_m": 18.0,
+  "kill_z": -10.0,
+  "source": "assets/maps/wervik/test_map/build_test_map.py; staged by assets/maps/wervik/deploy.py"
+}
