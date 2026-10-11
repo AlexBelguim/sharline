@@ -1470,6 +1470,62 @@ mod tests {
         assert!(near(got, (7.584, -0.222)), "skink: {got:?}");
     }
 
+    /// Round 5, DIRECTION_LOG 17: standing still the new guns' patterns are fixed. The DM-4 Heron kicks hard and
+    /// nearly straight up on every shot (1.6-1.9 deg, a small fixed nudge that alternates sides), the same at every
+    /// tap rate up to its 300 rpm cap; the HX-9 Hornet climbs gently (under 80 % of the Skink's first second) and
+    /// stays within 0.3 deg of its column.
+    #[test]
+    fn the_dmr_and_smg_patterns_are_fixed_standing() {
+        let d = GameData::embedded();
+        // The Heron: semi-automatic, a fresh pull per shot (fire held and let go every other tick).
+        let heron_taps = |gap: u16| {
+            let (d, l, mut s) = setup("dm4_heron");
+            assert_eq!(s.fire_mode, FireMode::Semi);
+            let mut kicks = vec![];
+            for t in 0..ticks(&d, 6.0) {
+                let bits = if t % gap == 0 { Buttons::FIRE } else { 0 };
+                if let Some(shot) = s.step(&d, &l, &input(bits), &still()).shot {
+                    kicks.push((shot.kick_pitch, shot.kick_yaw));
+                }
+            }
+            kicks
+        };
+        let cap = fire_interval_ticks(d.weapon("dm4_heron").unwrap(), d.net.tick_hz, false);
+        assert!((cap as f32 / d.net.tick_hz as f32 - 0.2).abs() < 1e-6, "300 rpm at most");
+        let fast = heron_taps(2);
+        assert_eq!(fast.len(), 10, "a 10-round magazine");
+        assert_eq!(fast, heron_taps(2), "the same every time");
+        for (n, (p, y)) in fast.iter().enumerate() {
+            assert!((1.6..=1.9).contains(p) && y.abs() <= 0.25, "shot {}: ({p}, {y})", n + 1);
+        }
+        assert!(fast.windows(2).all(|w| w[0].1.signum() != w[1].1.signum()), "the nudge alternates: {fast:?}");
+        let drift: f32 = fast.iter().map(|k| k.1).sum();
+        assert!(drift.abs() < 0.3, "nearly straight up: {drift}");
+        // Slow taps (more than reset_after_s apart) are always the first kick.
+        let slow = heron_taps(ticks(&d, 0.5));
+        assert!(slow.iter().all(|k| *k == fast[0]), "{slow:?}");
+        // The Hornet: low recoil, fixed.
+        let (hp, hy) = spray_kick("hx9_hornet", 20, false);
+        let (sp, _) = spray_kick("sk9_skink", 20, false);
+        assert!(hp < 0.8 * sp && hp > 4.0, "the Hornet climbs {hp} deg in a second (the Skink {sp})");
+        assert!(hy.abs() < 0.3, "{hy}");
+        let pattern = &d.recoil_patterns["hornet_recoil_pattern"];
+        let mut yaw = 0.0_f32;
+        for shot in 1..60 {
+            yaw += pattern.kick(shot).1;
+            assert!(yaw.abs() <= 0.3, "shot {shot}: {yaw} deg off the column");
+        }
+        let hornet = |aimed| {
+            let (d, l, mut s) = setup("hx9_hornet");
+            let shots = spray(&d, &l, &mut s, &still(), aimed, 30);
+            assert!(shots.iter().all(|x| x.spread_deg == 0.0), "exact standing still");
+            shots.iter().map(|x| (x.kick_pitch, x.kick_yaw)).collect::<Vec<_>>()
+        };
+        for aimed in [false, true] {
+            assert_eq!(hornet(aimed), hornet(aimed), "aimed {aimed}: a standing spray is the same every time");
+        }
+    }
+
     /// Every kick of a standing Mako spray (pitch, yaw), fully aimed or from the hip, with `parts` fitted.
     fn mako_spray(parts: &[&str], aimed: bool) -> Vec<(f32, f32)> {
         let d = GameData::embedded();

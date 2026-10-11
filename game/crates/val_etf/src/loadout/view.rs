@@ -805,8 +805,13 @@ impl View<'_> {
         let f = self.fonts;
         let n = self.data.offered_weapons().count().max(1);
         // Two tabs use the mockup's sizes; three need the smaller ones (spec A6).
-        let (name_px, name_em, sub_px, sub_em, sil): (f32, f32, f32, f32, Option<(f32, f32)>) =
-            if n <= 2 { (22.0, 0.08, 12.0, 0.18, None) } else { (20.0, 0.08, 11.0, 0.18, Some((96.0, 26.0))) };
+        let (name_px, name_em, sub_px, sub_em, sil): (f32, f32, f32, f32, Option<(f32, f32)>) = match n {
+            0..=2 => (22.0, 0.08, 12.0, 0.18, None),
+            3 => (20.0, 0.08, 11.0, 0.18, Some((96.0, 26.0))),
+            // Four or more (round 5: Mako, Warden, Hornet, Heron, Bison): names only, smaller.
+            _ => (17.0, 0.06, 10.0, 0.12, Some((0.0, 0.0))),
+        };
+        let silhouettes = n <= 3;
         // A variant's own loadout (SKYSHOT): its gun's tab alone.
         let locked = self.edit.draft.locked.is_some();
         for (i, w) in self.data.offered_weapons().filter(|(_, w)| !locked || w.id == self.edit.draft.weapon) {
@@ -831,7 +836,7 @@ impl View<'_> {
                 Active(on),
             ))
             .with_children(|t| {
-                if let Some(icon_id) = silhouette(&w.id) {
+                if let Some(icon_id) = silhouette(&w.id).filter(|_| silhouettes) {
                     let (iw, ih) = if icon_id == Icon::Warden { (560.0, 128.0) } else { (480.0, 128.0) };
                     let (w_px, h_px) = match sil {
                         Some((bw, bh)) => {

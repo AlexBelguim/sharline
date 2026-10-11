@@ -9,6 +9,7 @@
         assault_rifle: "ASSAULT RIFLE",
         heavy_assault: "HEAVY ASSAULT",
         shotgun: "SHOTGUN",
+        dmr: "MARKSMAN RIFLE",
         bolt_sniper: "HEAVY BOLT-ACTION",
         launcher: "GRENADE LAUNCHER",
     },
@@ -69,6 +70,30 @@
                 (slot: optic, x: 370.0, y: 150.0, side: above),
                 (slot: mag, x: 372.0, y: 250.0, side: right),
                 (slot: side, x: 560.0, y: 194.0, side: right),
+            ],
+        ),
+        // Round 5 (design/systems/ROUND5_GUNS.md): no renders or silhouettes yet (art request), so the Mako's and the
+        // Warden's stand in (laid out like the Skink's and the Warden's), until their 3D models arrive.
+        "hx9_hornet": (
+            image: "", icon: "mako", alpha: 0.35, rect: (205.0, 150.0, 460.0, 123.0),
+            hotspots: [
+                (slot: optic, x: 380.0, y: 152.0, side: above),
+                (slot: stock, x: 230.0, y: 205.0, side: left, model_side: Some(above)),
+                (slot: mag, x: 382.0, y: 252.0, side: below, model_side: Some(left)),
+                (slot: under, x: 520.0, y: 245.0, side: below),
+                (slot: side, x: 560.0, y: 196.0, side: above, model_side: Some(right)),
+                (slot: muzzle, x: 660.0, y: 196.0, side: right, model_side: Some(below)),
+            ],
+        ),
+        "dm4_heron": (
+            image: "", icon: "warden", alpha: 0.35, rect: (110.0, 140.0, 650.0, 149.0),
+            hotspots: [
+                (slot: optic, x: 360.0, y: 152.0, side: above),
+                (slot: stock, x: 160.0, y: 205.0, side: below, model_side: Some(left)),
+                (slot: mag, x: 330.0, y: 245.0, side: below),
+                (slot: under, x: 560.0, y: 258.0, side: right, model_side: Some(below)),
+                (slot: side, x: 470.0, y: 190.0, side: above),
+                (slot: muzzle, x: 750.0, y: 196.0, side: above, model_side: Some(right)),
             ],
         ),
         // The LAUNCHERS GL-6 (no loadout offers it; no render or silhouette yet): the Mako silhouette, smaller.

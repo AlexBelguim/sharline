@@ -53,6 +53,8 @@ pub enum WeaponClass {
     AssaultRifle,
     HeavyAssault,
     Shotgun,
+    /// A semi-automatic marksman rifle (round 5: the DM-4 Heron).
+    Dmr,
     BoltSniper,
     /// A grenade launcher (the LAUNCHERS variant's GL-6).
     Launcher,
@@ -2343,8 +2345,14 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 4);
+        assert_eq!(d.weapons.weapons.len(), 6);
         assert!(d.weapon("ar7_mako").is_some());
+        // Round 5: the HX-9 Hornet SMG and the DM-4 Heron marksman rifle.
+        assert_eq!(d.weapon("hx9_hornet").map(|w| (w.cls, w.hidden)), Some((WeaponClass::Smg, false)));
+        assert_eq!(
+            d.weapon("dm4_heron").map(|w| (w.cls, &w.fire_modes[..])),
+            Some((WeaponClass::Dmr, &[FireMode::Semi][..]))
+        );
         assert_eq!(d.weapon("sk9_skink").map(|w| w.cls), Some(WeaponClass::Smg));
         // The LAUNCHERS gun: a grenade launcher no loadout offers.
         let gl = d.weapon("gl6_bullfrog").expect("the GL-6");
@@ -2466,8 +2474,9 @@ mod tests {
             amounts.dedup();
             assert_eq!(amounts.len(), n, "{}: every stock and every grip has its own amount", w.id);
         }
-        // Per gun: the Mako's tube T1-T3, light and precision, the Warden's folding; three rail grips on the Mako.
-        assert_eq!((stocks, grips), (6, 3), "stocks and grips per gun");
+        // Per gun: the Mako's tube T1-T3, light and precision, the Warden's folding, the Hornet's tube T1-T3, the
+        // Heron's cheek riser; the three rail grips on the Mako, the Hornet and the Heron.
+        assert_eq!((stocks, grips), (10, 9), "stocks and grips per gun");
         // Item B: other parts may RAISE recoil. The laser adds a little sweep, the thermal optic a little climb; a
         // part that raises either is never a stock or a grip, and the drum and the UGL stay recoil-neutral.
         let a = |id: &str| d.attachment(id).unwrap();
@@ -2629,7 +2638,12 @@ mod tests {
         assert!(skink.hidden);
         assert!(d.offered_weapon("sk9_skink").is_none());
         let offered: Vec<(usize, &str)> = d.offered_weapons().map(|(i, w)| (i, w.id.as_str())).collect();
-        assert_eq!(offered, [(0, "ar7_mako"), (1, "vk50_warden")], "indices of the full list");
+        // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
+        assert_eq!(
+            offered,
+            [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron")],
+            "indices of the full list"
+        );
         assert_eq!(d.offered_weapon_or_default("sk9_skink"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("nope"), "ar7_mako");
         assert_eq!(d.offered_weapon_or_default("vk50_warden"), "vk50_warden");
@@ -2678,7 +2692,13 @@ mod tests {
         assert_eq!((sniper.zoom_range(), sniper.start_zoom()), (Some((6.0, 12.0)), 6.0));
         assert_eq!(var.cat, AttachmentCategory::Optic);
         assert_eq!((var.zoom_range(), var.start_zoom()), (Some((1.0, 3.0)), 1.0));
-        assert_eq!(var.fits, fixed.fits, "the 1-3x fits the same guns as the 3x");
+        // The 1-3x fits the guns the 3x fits, and the Hornet too (round 5: the SMG takes no fixed 3x).
+        let mut fits = fixed.fits.clone();
+        fits.push("hx9_hornet".into());
+        fits.sort();
+        let mut var_fits = var.fits.clone();
+        var_fits.sort();
+        assert_eq!(var_fits, fits, "the 1-3x fits the 3x's guns and the Hornet");
         assert!(var.default_for.is_empty(), "an extra pick, never a gun's default");
         assert!(!var.display_name().is_empty() && !var.blurb.is_empty());
         assert_eq!(fixed.zoom, Some(Zoom::Fixed(3.0)), "the fixed 3x stays");

@@ -26,6 +26,8 @@
         assault_rifle: (pen: (1.0, 1.0, 1.0, 1.0)),
         heavy_assault: (pen: (1.25, 1.15, 1.05, 1.0)),
         shotgun: (pen: (1.0, 1.0, 1.0, 1.0)),
+        // The DM-4 Heron (round 5): the Mako's 5.56 in a marksman rifle, neutral like the Mako.
+        dmr: (pen: (1.0, 1.0, 1.0, 1.0)),
         // Neutral as well: 160 damage already breaks any arc up to 160 in one shot, and pen 1.0 keeps every design
         // kill breakpoint (a torso hit at 30 m on a Volt Line leaves 60 HP, as in the design).
         bolt_sniper: (pen: (1.0, 1.0, 1.0, 1.0)),

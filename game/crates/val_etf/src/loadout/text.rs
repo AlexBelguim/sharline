@@ -770,5 +770,7 @@ mod tests {
         assert_eq!(weapon_subtitle(&ui, d.weapon("ar7_mako").unwrap()), "ASSAULT RIFLE · AUTO / SEMI");
         assert_eq!(weapon_subtitle(&ui, d.weapon("vk50_warden").unwrap()), "HEAVY BOLT-ACTION");
         assert_eq!(weapon_subtitle(&ui, d.weapon("sk9_skink").unwrap()), "SMG · AUTO / SEMI");
+        assert_eq!(weapon_subtitle(&ui, d.weapon("hx9_hornet").unwrap()), "SMG · AUTO / SEMI");
+        assert_eq!(weapon_subtitle(&ui, d.weapon("dm4_heron").unwrap()), "MARKSMAN RIFLE");
     }
 }

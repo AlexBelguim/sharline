@@ -1271,3 +1271,39 @@ all"), and the front shield "makes no sense".
   `loadout::model::the_skyshot_draft_picks_the_optic_only`,
   `lobby::the_loadout_button_follows_the_variant_from_one_rule`, `esc_menu::loadout_follows_the_variant` and
   `death::the_loadout_button_follows_the_variant`.
+
+## 55. The HX-9 Hornet SMG and the DM-4 Heron marksman rifle (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md` (the user: "a Vector-style SMG in our style" and "what else to
+start out: a DMR"). Both are new rows in `weapons.ron`, offered on the Loadout screen; the Hornet takes the hidden
+Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (the new guns are appended).
+- **HX-9 Hornet** (`smg`, 9mm): 36 damage to 18 m, then a steep drop (18 at 26 m, 12 from 40 m), head x1.0;
+  **1200 rpm** (the contract's ~1100: 1200 is the nearest rate on whole ticks at 60 and 120 Hz), 900 aimed;
+  a 30-round magazine (`hornet_mag_30`, or `hornet_mag_50` for 1 point); the fastest aim in the game (0.10 s),
+  0.09 s out of a sprint; tighter moving hip cones than the rifles (0.9 / 2.2 / 2.6 deg walking / jogging /
+  sprinting). It kills at least as fast as the Mako at 5-10 m (aimed on a bare torso they tie at 0.2 s; through the
+  default halo it wins), and takes at least 1.25x the Mako's time at 25 m and 1.5x at 40 m. RIP III never one-taps a
+  bare head.
+- **Its recoil** (`hornet_recoil_pattern`, fixed standing still): a short, gentle climb (0.4 deg a round easing to
+  0.19), 5.6 deg over its first second (the Skink's 7.6), with a small fixed zigzag that never strays 0.3 deg from the
+  column; from kick 16 it loops one full zigzag with no net drift.
+- **DM-4 Heron** (`dmr`, a new weapon class, 5.56, neutral against halos like the Mako): semi-automatic, at most 300
+  rpm (a shot every 0.2 s, hip or aimed); 62 damage to 35 m, 52 at 80 m, 46 from 120 m: **two bare-torso hits kill to
+  about 40 m**, three past it and through the default halo; head x1.6 (one hit kills a bare head at any range and
+  through a deathmatch T3 head arc, not through T4). A 10-round magazine (`heron_mag_20` for 1 point), 0.18 s aim.
+- **Its recoil** (`heron_recoil_pattern`): a strong vertical kick on every shot (1.6 rising to 1.9 deg) with a fixed
+  nudge that alternates right and left (net drift under 0.3 deg over ten shots); taps 0.2 s apart follow it, slower
+  ones (0.45 s) are always the first kick. A slow tap lets half the uncompensated climb settle back; rapid fire never.
+- **Parts:** the Hornet takes the red dot (its default), holo, projector and 1-3x; its own folded stock (default) and
+  the tube stocks; the rail grips; laser and flashlight; `supp_9mm` and `comp_9mm_t1/t2/t3`. The Heron takes the rail
+  optics, the 3x, the thermal and its own **4x DMR scope** (`optic_4x`, its default; id chosen here, the contract
+  names none); its standard stock and a T2 cheek riser; the rail grips and the bipod; laser and flashlight; the 5.56
+  suppressor and compensators.
+- **Look and sound** until the art lands: placeholder boxes (no model rows yet), text-only weapon tabs (with five tabs
+  the silhouettes go), shot shake rows in `feel.ron`. Sounds: TODO(art) placeholders copied from the Skink's (Hornet,
+  pitched up) and the Mako's (Heron, pitched down) shots under the guns' own names, with distant tails made by
+  `tools/make_distant_tails.py`; the real H3 shots drop in under the same names.
+- Pinned by `weapon::the_dmr_and_smg_patterns_are_fixed_standing`, `balance` (`two_heron_body_shots_kill_a_bare_target_to_about_40_m`,
+  `the_hornet_wins_close_and_fades_after_18_m`), `data` (the offered guns, the families), `gear` (fits) and the
+  existing per-gun tests (fire intervals at 60 and 120 Hz, punch, recovery, sounds, feel).
+- **Design follow-up (local session):** add the two guns to `weapons.slice.json` and their parts to
+  `attachments_stats.slice.json` (the sync test compares the design's records by id, so new game records pass).

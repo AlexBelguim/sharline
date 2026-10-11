@@ -480,6 +480,14 @@ mod tests {
             "no compensator on the bolt gun"
         );
         assert!(fits("grip_t2", "ar7_mako") && !fits("grip_t2", "vk50_warden"), "the Warden takes a bipod, not a grip");
+        // The round 5 guns: the Hornet (9mm) and the Heron (5.56).
+        assert!(fits("supp_9mm", "hx9_hornet") && !fits("supp_9mm", "ar7_mako"), "a 9mm suppressor");
+        assert!(fits("supp_556", "dm4_heron") && fits("comp_556_t3", "dm4_heron"), "the Heron shares the 5.56 muzzles");
+        assert!(fits("comp_9mm_t2", "hx9_hornet") && !fits("comp_556_t2", "hx9_hornet"));
+        assert!(fits("stock_tube_t3", "hx9_hornet") && !fits("stock_tube_t3", "dm4_heron"), "the tube stocks");
+        assert!(["grip_t1", "grip_t2", "grip_t3"].iter().all(|g| fits(g, "hx9_hornet") && fits(g, "dm4_heron")));
+        assert!(fits("bipod", "dm4_heron") && fits("optic_thermal", "dm4_heron") && fits("optic_4x", "dm4_heron"));
+        assert!(!fits("optic_3x", "hx9_hornet") && fits("optic_1_3x", "hx9_hornet"), "the Hornet: close-range optics");
         for a in &d.attachments.attachments {
             if a.cat == AttachmentCategory::Muzzle {
                 assert!(a.default_for.is_empty(), "{}: a bare muzzle is every gun's default", a.id);

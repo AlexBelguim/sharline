@@ -2804,8 +2804,9 @@ mod tests {
                 assert!(!low_mag(cap - 1, cap, start) || cap < 4, "{}: not from the first shot", gun.id);
                 onsets.insert(onset);
             }
-            // (a magazine too small for the range to span a round, the Warden's five, only cues the last shot)
-            if (jitter.from_frac * cap as f32).ceil() < (jitter.to_frac * cap as f32).ceil() {
+            // (a magazine too small for the range to span a round, the Warden's five, only cues the last shot; the
+            // Heron's ten spans exactly one, 1 to 2 rounds left, so it always starts with one left)
+            if (jitter.from_frac * cap as f32 + 1e-3).ceil() < (jitter.to_frac * cap as f32).ceil() {
                 assert!(onsets.len() >= 2, "{} ({cap} rounds): the cue starts at {onsets:?}", gun.id);
             }
         }

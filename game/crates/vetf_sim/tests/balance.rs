@@ -563,3 +563,67 @@ fn aimed_shots_on_the_move_hit_a_head() {
         assert!(hip_heads < 512 * states.len() / 4, "{weapon}: hip fire on the move hits the head {hip_heads} times");
     }
 }
+
+// ---------------------------------------------------------------------------------------------- round 5 guns
+// design/systems/ROUND5_GUNS.md: the HX-9 Hornet (an SMG that wins up close and fades after 18 m) and the DM-4 Heron
+// (a semi-automatic marksman rifle between the Mako and the Warden: two body shots kill a bare target to ~40 m).
+
+const HORNET: &str = "hx9_hornet";
+const HERON: &str = "dm4_heron";
+
+/// The Heron: two bare-torso hits kill to about 40 m and three past 45 m; three through the default halo; one head
+/// hit kills a bare head at any range and through a T3 head arc, never through a T4 one. Slower than the Mako up
+/// close, the Warden's one-shot stays the Warden's.
+#[test]
+fn two_heron_body_shots_kill_a_bare_target_to_about_40_m() {
+    let d = GameData::embedded();
+    let bare = capped(&d, "arm_none");
+    let std_dmr = std(&d, WeaponClass::Dmr);
+    for range in [5.0, 25.0, 40.0] {
+        assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Torso, range), 2, "{range} m");
+    }
+    for range in [45.0, 80.0, 200.0] {
+        assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Torso, range), 3, "{range} m");
+    }
+    assert_eq!(ttk(&d, HERON, &default_halo(&d), ALL_TORSO, 25.0, true).0, 3, "three through a Mender Scout");
+    for range in [10.0, 150.0, 300.0] {
+        assert_eq!(shots(&d, HERON, &std_dmr, &bare, Zone::Head, range), 1, "a bare head at {range} m");
+    }
+    // The deathmatch armor tiers (one Mender halo for everyone).
+    let tier = |t| d.armor.resolve_halo(&vetf_sim::gear::HaloChoice::of_tier(&d.rules.deathmatch_loadout, t));
+    assert_eq!(ttk(&d, HERON, &tier(3), ALL_HEAD, 25.0, true).0, 1, "through a T3 head");
+    assert_eq!(ttk(&d, HERON, &tier(4), ALL_HEAD, 25.0, true).0, 2, "not through a T4 head");
+    // Between the Mako and the Warden: slower than the Mako at 10 m through the default halo, faster than the
+    // Warden's bolt.
+    let halo = default_halo(&d);
+    let (heron, mako) = (ttk(&d, HERON, &halo, ALL_TORSO, 10.0, true).1, ttk(&d, MAKO, &halo, ALL_TORSO, 10.0, true).1);
+    assert!(heron > mako, "heron {heron} s, mako {mako} s");
+    assert!(ttk(&d, WARDEN, &halo, ALL_TORSO, 10.0, true).1 > heron);
+}
+
+/// The Hornet wins up close and fades after 18 m: it kills at least as fast as the Mako at 5-10 m (aimed on a bare
+/// torso they tie at 0.2 s), and the Hornet takes at least 1.25x the Mako's time at 25 m and 1.5x at 40 m, through
+/// the default halo or bare.
+#[test]
+fn the_hornet_wins_close_and_fades_after_18_m() {
+    let d = GameData::embedded();
+    let hornet = d.weapon(HORNET).unwrap();
+    assert_eq!(falloff(hornet, 18.0), hornet.damage, "full damage to 18 m");
+    assert!(falloff(hornet, 26.0) <= 0.5 * hornet.damage, "then a steep drop");
+    for halo in [default_halo(&d), capped(&d, "arm_none")] {
+        for mix in [ALL_TORSO, BODY_SPRAY] {
+            for aimed in [false, true] {
+                let t = |w: &str, r: f32| ttk(&d, w, &halo, mix, r, aimed).1;
+                for r in [5.0, 10.0] {
+                    assert!(t(HORNET, r) <= t(MAKO, r) + 1e-4, "{} {mix:?} aimed {aimed} at {r} m", halo.id);
+                }
+                for (r, slower) in [(25.0, 1.25), (40.0, 1.5)] {
+                    assert!(t(MAKO, r) * slower <= t(HORNET, r), "{} {mix:?} aimed {aimed} at {r} m", halo.id);
+                }
+            }
+        }
+    }
+    // A spray gun: no Hornet round one-taps a bare head (RIP III's flesh x1.2 included).
+    let rip3 = ammo(&d, WeaponClass::Smg, AmmoKind::Rip, 3);
+    assert!(shots(&d, HORNET, &rip3, &capped(&d, "arm_none"), Zone::Head, 1.0) >= 2);
+}

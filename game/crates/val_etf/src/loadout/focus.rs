@@ -198,7 +198,11 @@ mod tests {
         assert_eq!(cols.cols[1][2].len(), 5, "four mags and the + ADD MAG slot");
         let start = step(&cols, None, Move::Right);
         assert_eq!(start, Some(Act::Weapon(0)));
-        assert_eq!(cols.cols[1][0], vec![Act::Weapon(0), Act::Weapon(1)], "the Mako and the Warden: no Skink");
+        assert_eq!(
+            cols.cols[1][0],
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5)],
+            "the Mako, the Warden, the Hornet and the Heron: no Skink"
+        );
         assert_eq!(step(&cols, start, Move::Right), Some(Act::Weapon(1)));
         assert_eq!(step(&cols, start, Move::Down), Some(Act::Slot(AttachmentCategory::Optic)));
         assert_eq!(step(&cols, Some(Act::Mag(4)), Move::Down), Some(Act::Mag(4)), "the last row stays");
@@ -226,7 +230,11 @@ mod tests {
         assert_eq!(cols.cols.len(), 2, "no agent column");
         assert_eq!(cols.start, 0);
         assert_eq!(cols.cols[0].len(), 2, "weapon tabs and attachment slots: no magazine row");
-        assert_eq!(cols.cols[0][0], vec![Act::Weapon(0), Act::Weapon(1)], "no Skink tab in a deathmatch either");
+        assert_eq!(
+            cols.cols[0][0],
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5)],
+            "no Skink tab in a deathmatch either"
+        );
         assert!(cols.cols.iter().flatten().flatten().all(|a| !matches!(a, Act::MagType(_))));
         let slots = &cols.cols[0][1];
         assert!(slots.contains(&Act::Slot(AttachmentCategory::Mag)), "the MAG slot picks the magazine type");

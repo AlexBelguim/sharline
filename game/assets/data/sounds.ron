@@ -59,6 +59,28 @@
             files: ["weapons/skink_tail_1.ogg", "weapons/skink_tail_2.ogg", "weapons/skink_tail_3.ogg"],
             category: Weapons, volume: 0.75, pitch_jitter: 0.05, class: "gunshot",
         ),
+        // Round 5 guns (design/systems/ROUND5_GUNS.md). TODO(art): placeholders until the art agent's MiniMax H3
+        // shots land: the HX-9 Hornet's are copies of the Skink's (lighter and quicker, pitched up), the DM-4
+        // Heron's copies of the Mako's (heavier, pitched down and a little louder). Drop the real files in under the
+        // same names and re-run `python game/tools/make_distant_tails.py hornet` (and `heron`) for their tails.
+        "weapons/hornet_shot": (
+            files: ["weapons/hornet_shot_1.ogg", "weapons/hornet_shot_2.ogg", "weapons/hornet_shot_3.ogg"],
+            category: Weapons, volume: 0.7, pitch: 1.08, pitch_jitter: 0.05, class: "gunshot",
+            far: Some((sound: "weapons/hornet_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/hornet_tail": (
+            files: ["weapons/hornet_tail_1.ogg", "weapons/hornet_tail_2.ogg", "weapons/hornet_tail_3.ogg"],
+            category: Weapons, volume: 0.7, pitch: 1.08, pitch_jitter: 0.05, class: "gunshot",
+        ),
+        "weapons/heron_shot": (
+            files: ["weapons/heron_shot_1.ogg", "weapons/heron_shot_2.ogg", "weapons/heron_shot_3.ogg"],
+            category: Weapons, volume: 0.9, pitch: 0.86, pitch_jitter: 0.03, class: "gunshot",
+            far: Some((sound: "weapons/heron_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/heron_tail": (
+            files: ["weapons/heron_tail_1.ogg", "weapons/heron_tail_2.ogg", "weapons/heron_tail_3.ogg"],
+            category: Weapons, volume: 0.9, pitch: 0.86, pitch_jitter: 0.03, class: "gunshot",
+        ),
         // A launcher or a blast from far away: a muffled crack and two echoes.
         "weapons/shot_distant": (
             files: ["weapons/shot_distant_1.ogg", "weapons/shot_distant_2.ogg"],
@@ -221,6 +243,8 @@
             bolt_after_empty_reload: true,
         ),
         "sk9_skink": (shot: "weapons/skink_shot"),
+        "hx9_hornet": (shot: "weapons/hornet_shot"),
+        "dm4_heron": (shot: "weapons/heron_shot"),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },
