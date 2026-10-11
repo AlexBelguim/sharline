@@ -3,21 +3,25 @@
   "category": "garden",
   "tags": [
     "garden",
-    "showhome_legacy"
+    "showhome_v3",
+    "roses"
   ],
   "glb": "props/garden/arbour/arbour.glb",
   "lod1": "props/garden/arbour/arbour_lod1.glb",
   "collision": "props/garden/arbour/collision.json",
-  "source": "original assets/maps/showhome procedural Arbour",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): arbour walk with a climbing rose",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    3.0264549255371094,
-    6.020316123962402,
-    2.4085581302642822
+    3.3376669883728027,
+    6.0,
+    2.8787643909454346
   ],
-  "triangles": 5668,
-  "collision_volumes": 1,
+  "triangles": 6104,
+  "collision_volumes": 32,
   "loot_slots": [],
-  "legacy_root": "PROP_Arbour"
+  "foliage_volumes": [
+    "FOL_climber_rose_roof",
+    "FOL_climber_rose_side"
+  ]
 }

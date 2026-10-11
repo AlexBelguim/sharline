@@ -1,0 +1,26 @@
+{
+  "id": "raised_bed_sleeper",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/raised_bed_sleeper/raised_bed_sleeper.glb",
+  "lod1": "props/garden/raised_bed_sleeper/raised_bed_sleeper_lod1.glb",
+  "collision": "props/garden/raised_bed_sleeper/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): sleeper raised bed",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.4000000953674316,
+    1.2000000476837158,
+    1.243476390838623
+  ],
+  "triangles": 1054,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_bed0",
+    "FOL_bush_bed1"
+  ]
+}

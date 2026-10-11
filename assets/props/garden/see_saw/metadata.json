@@ -1,0 +1,23 @@
+{
+  "id": "see_saw",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/see_saw/see_saw.glb",
+  "lod1": "props/garden/see_saw/see_saw_lod1.glb",
+  "collision": "props/garden/see_saw/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): see-saw",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.739999771118164,
+    0.8935354351997375,
+    1.2136163711547852
+  ],
+  "triangles": 1212,
+  "collision_volumes": 12,
+  "loot_slots": []
+}

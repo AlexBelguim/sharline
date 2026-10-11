@@ -1,0 +1,26 @@
+{
+  "id": "rose_bush_small",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "roses"
+  ],
+  "glb": "props/garden/rose_bush_small/rose_bush_small.glb",
+  "lod1": "props/garden/rose_bush_small/rose_bush_small_lod1.glb",
+  "collision": "props/garden/rose_bush_small/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): small rose bush",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7223508954048157,
+    0.6615976691246033,
+    0.6786400079727173
+  ],
+  "triangles": 960,
+  "collision_volumes": 2,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_rose"
+  ]
+}

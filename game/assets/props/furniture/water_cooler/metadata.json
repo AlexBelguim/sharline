@@ -1,0 +1,24 @@
+{
+  "id": "water_cooler",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "office",
+    "extraction"
+  ],
+  "glb": "props/furniture/water_cooler/water_cooler.glb",
+  "lod1": "props/furniture/water_cooler/water_cooler_lod1.glb",
+  "collision": "props/furniture/water_cooler/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bottle water cooler",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.5299999713897705,
+    0.5,
+    1.4500000476837158
+  ],
+  "triangles": 872,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

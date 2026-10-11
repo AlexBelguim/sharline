@@ -8,15 +8,15 @@
   "glb": "props/utilities/utility_pole/utility_pole.glb",
   "lod1": "props/utilities/utility_pole/utility_pole_lod1.glb",
   "collision": "props/utilities/utility_pole/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): concrete utility pole",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    1.399999976158142,
-    0.4399999976158142,
-    6.400000095367432
+    1.559999942779541,
+    0.9092409610748291,
+    6.465000152587891
   ],
-  "triangles": 264,
+  "triangles": 1404,
   "collision_volumes": 3,
   "loot_slots": []
 }
