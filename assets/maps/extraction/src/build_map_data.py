@@ -533,7 +533,7 @@ def crossings():
     emit_box("ConcreteDark", (mid[0], mid[1], WATER_UP - 2.5), (44.0, 4.0, 2.5 + 0.0), yaw, name="c3_sill")
     for k in range(8):
         pp = mid + d * (-21.0 + k * 6.0)
-        emit_box("Concrete", (pp[0], pp[1], WATER_UP - 2.5), (1.0, 4.5, top - (WATER_UP - 2.5) + 2.6), yaw,
+        emit_box("Concrete", (pp[0], pp[1], WATER_UP - 2.5), (1.0, 4.5, top - (WATER_UP - 2.5) - 0.36), yaw,
                  name=f"c3_pier_{k}")
         if k < 7:
             gp = mid + d * (-18.0 + k * 6.0)
@@ -1339,7 +1339,7 @@ def vegetation():
             P = P[point_in_poly(poly, P)]
             P = P[ex.ok(P)]
             ids = pick(dict(pine_a=0.55, pine_b=0.45), len(P))
-            for vid in set(ids):
+            for vid in sorted(set(ids)):
                 sel = np.array([i == vid for i in ids])
                 add(vid, P[sel], rng.uniform(0.85, 1.1, sel.sum()), True)
             strip = poisson(poly, 8.0, rng)
@@ -1347,7 +1347,7 @@ def vegetation():
             strip = strip[ex.ok(strip)]
             forest_pts.append(strip)
             ids = pick(MIX["WEST_WOODS"], len(strip))
-            for vid in set(ids):
+            for vid in sorted(set(ids)):
                 sel = np.array([i == vid for i in ids])
                 add(vid, strip[sel], rng.uniform(0.8, 1.2, sel.sum()), True)
             continue
@@ -1359,7 +1359,7 @@ def vegetation():
         forest_pts.append(P)
         mix = MIX.get(fid, COPSE)
         ids = pick(mix, len(P))
-        for vid in set(ids):
+        for vid in sorted(set(ids)):
             sel = np.array([i == vid for i in ids])
             add(vid, P[sel], rng.uniform(0.8, 1.2, sel.sum()), True)
         # undergrowth
@@ -1370,7 +1370,7 @@ def vegetation():
                 d, _ = cKDTree(P).query(U)
                 U = U[d > 2.5]
             ids = pick(dict(hawthorn=0.5, hazel=0.5), len(U))
-            for vid in set(ids):
+            for vid in sorted(set(ids)):
                 sel = np.array([i == vid for i in ids])
                 add(vid, U[sel], rng.uniform(0.75, 1.25, sel.sum()), True)
     # the poplar row on the west bank: one row along the ribbon's middle (offset -32 from the river centre)

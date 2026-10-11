@@ -61,29 +61,36 @@ def cyl(mat, cx, cy, r, z0, z1, n=16, **kw):
 
 def wall(name, a, b, z0, z1, t, mat, openings=(), glass=None, phys=None, rng=None):
     """A straight wall from a to b with rectangular openings (s0, s1, zb, zt): s along the wall from a, z absolute.
-    `glass` fills window openings (zb above the floor) with panes, some of them broken out."""
+    The solid part is cut into a grid of pieces between the openings' edges, none overlapping another. `glass`
+    fills window openings (zb above the floor) with panes, some of them broken out."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     L = float(np.linalg.norm(b - a))
     d = (b - a) / L
-    k = [0]
-
-    def piece(s0, s1, zb, zt):
-        s0, s1 = max(0.0, s0), min(L, s1)
-        if s1 - s0 < 0.03 or zt - zb < 0.03:
-            return
-        seg_box(mat, a + d * s0, a + d * s1, zb, zt, t, name=f"{name}_{k[0]}", phys=phys)
-        k[0] += 1
-
-    s = 0.0
-    for s0, s1, zb, zt in sorted(openings):
-        piece(s, s0, z0, z1)
-        piece(s0, s1, z0, zb)
-        piece(s0, s1, zt, z1)
-        if glass and zb > z0 + 0.4 and (rng is None or rng.random() > 0.35):
-            seg_box(glass, a + d * s0, a + d * s1, zb, zt, 0.02, name=f"{name}_pane_{k[0]}", phys="glass")
-            k[0] += 1
-        s = max(s, s1)
-    piece(s, L, z0, z1)
+    ops = [(max(0.0, o[0]), min(L, o[1]), o[2], o[3]) for o in openings if o[1] > 0.0 and o[0] < L]
+    cuts = sorted({0.0, L, *[o[0] for o in ops], *[o[1] for o in ops]})
+    k = 0
+    for sa, sb in zip(cuts[:-1], cuts[1:]):
+        if sb - sa < 0.03:
+            continue
+        holes = sorted((o[2], o[3]) for o in ops if o[0] <= sa + 1e-6 and o[1] >= sb - 1e-6)
+        z = z0
+        spans = []
+        for zb, zt in holes:
+            if zb > z:
+                spans.append((z, zb))
+            z = max(z, zt)
+        if z < z1:
+            spans.append((z, z1))
+        for za, zc in spans:
+            if zc - za < 0.03:
+                continue
+            seg_box(mat, a + d * sa, a + d * sb, za, zc, t, name=f"{name}_{k}", phys=phys)
+            k += 1
+    if glass:
+        for s0, s1, zb, zt in ops:
+            if zb > z0 + 0.4 and (rng is None or rng.random() > 0.35):
+                seg_box(glass, a + d * s0, a + d * s1, zb, zt, 0.02, name=f"{name}_pane_{k}", phys="glass")
+                k += 1
 
 
 def rail(a, b, z, h=1.1, mat="PYellow", clip_top=None, name="rail"):
@@ -508,17 +515,17 @@ def digesters():
     gallery = Y + 12.0
     for sid in ("DG1", "DG2"):
         cx, cy, r = S[sid]["at"]
-        prof = egg_profile(Y + 2.0, 18.0, r - 0.2)
+        prof = egg_profile(Y + 2.5, 19.0, r - 1.6)
         # the egg: one curved, non-walkable shell (players slide off it; no flat top to stand on)
         lathe("PEgg", cx, cy, prof, walkable=False, name=f"{sid}_shell")
         cyl("PConcrete", cx, cy, 5.2, Y - 0.3, Y + 1.0, 20, name=f"{sid}_base")
         for k in range(6):
             a = 2 * math.pi * k / 6 + 0.3
             p0 = (cx + 4.6 * math.cos(a), cy + 4.6 * math.sin(a), Y + 1.0)
-            p1 = (cx + 4.2 * math.cos(a), cy + 4.2 * math.sin(a), Y + 4.8)
+            p1 = (cx + 3.8 * math.cos(a), cy + 3.8 * math.sin(a), Y + 5.6)
             pts = [(p[0] + dx, p[1] + dy, p[2]) for p in (p0, p1) for dx in (-0.2, 0.2) for dy in (-0.2, 0.2)]
             g.emit_hull("PSteel", pts, name=f"{sid}_leg")
-        cyl("PSteel", cx, cy, 0.3, Y + 19.6, Y + 22.0, 8, name=f"{sid}_vent", walkable=False)
+        cyl("PSteel", cx, cy, 0.3, Y + 21.1, Y + 23.5, 8, name=f"{sid}_vent", walkable=False)
         # the gallery ring at +12, railed, joined to the stair tower
         ri = egg_radius(prof, gallery) + 0.05
         ring_wall(f"{sid}_gallery", cx, cy, ri, ri + 1.4, gallery - 0.15, gallery, "PSteel", n=28)
@@ -538,8 +545,8 @@ def digesters():
             walkable=False)
     switchback("dg_tower", x0, y0, x1, y1, Y, gallery, 6)
     box("PSteel", x0, y0, gallery - 0.15, x1, y1, gallery, name="dg_tower_top")
-    box("PSteel", x0 + 2.0, y0 - 1.6, gallery - 0.15, x1 - 2.0, y0, gallery, name="dg_bridge_s")
-    box("PSteel", x0 + 2.0, y1, gallery - 0.15, x1 - 2.0, y1 + 1.6, gallery, name="dg_bridge_n")
+    box("PSteel", x0 + 2.0, y0 - 2.8, gallery - 0.15, x1 - 2.0, y0, gallery - 0.005, name="dg_bridge_s")
+    box("PSteel", x0 + 2.0, y1, gallery - 0.15, x1 - 2.0, y1 + 2.8, gallery - 0.005, name="dg_bridge_n")
     pts = [(x0 + 1.0, y0 + 1.4, gallery + 0.2), (x0 + 2.2, y0 + 1.4, gallery + 0.2), (x0 + 1.0, y0 + 4.0, gallery + 1.8),
            (x0 + 2.2, y0 + 4.0, gallery + 1.8), (x0 + 1.0, y0 + 1.4, gallery + 0.35), (x0 + 2.2, y0 + 1.4, gallery + 0.35)]
     g.emit_hull("PSteel", pts, collide=False)                  # the broken stub of the next flight
@@ -691,18 +698,39 @@ def pipe_racks():
 
 
 def roads():
-    """The ring road and the yards: concrete slabs on the gravel pad (visual; the terrain is the floor)."""
-    def strip(pts, w):
-        P = np.asarray(pts, float)
-        for a, b in zip(P[:-1], P[1:]):
-            d = (b - a) / max(np.linalg.norm(b - a), 1e-6)
-            n = np.array([-d[1], d[0]]) * w / 2
-            q = [a - n - d * w / 2, b - n + d * w / 2, b + n + d * w / 2, a + n - d * w / 2]
-            V = np.array([(p[0], p[1], Y + 0.03) for p in q])
-            g.B.add("PSlab", V, [(0, 1, 2, 3)], V[:, :2] / g.mat_uv_scale("PSlab"),
-                    normals=np.tile([0, 0, 1.0], (4, 1)))
-    for r in PLAN["roads"]:
-        strip(r["pts"], r["width"])
+    """The ring road and the yards: concrete ribbons on the gravel pad (visual; the terrain is the floor), mitred at
+    the joints so no two pieces overlap."""
+    for ri, r in enumerate(PLAN["roads"]):
+        P = np.asarray(r["pts"], float)
+        closed = np.allclose(P[0], P[-1])
+        if closed:
+            P = P[:-1]
+        n_pts = len(P)
+        left = []
+        for i in range(n_pts):
+            prev = P[i - 1] if (closed or i > 0) else None
+            nxt = P[(i + 1) % n_pts] if (closed or i < n_pts - 1) else None
+            dirs = []
+            if prev is not None:
+                dirs.append((P[i] - prev) / np.linalg.norm(P[i] - prev))
+            if nxt is not None:
+                dirs.append((nxt - P[i]) / np.linalg.norm(nxt - P[i]))
+            nrm = [np.array([-dd[1], dd[0]]) for dd in dirs]
+            m = sum(nrm) / len(nrm)
+            m = m / np.linalg.norm(m)
+            scale = 1.0 / max(float(m @ nrm[0]), 0.3)
+            left.append(m * r["width"] / 2 * scale)
+        idx = list(range(n_pts)) + ([0] if closed else [])
+        V, F, UV = [], [], []
+        for k in range(len(idx) - 1):
+            i, j = idx[k], idx[k + 1]
+            q = [P[i] - left[i], P[j] - left[j], P[j] + left[j], P[i] + left[i]]
+            base = len(V)
+            V += [(x, y, Y + 0.03 + 0.004 * ri) for x, y in q]       # ribbons that meet never share a plane
+            UV += [(x / g.mat_uv_scale("PSlab"), y / g.mat_uv_scale("PSlab")) for x, y in q]
+            F.append((base, base + 1, base + 2, base + 3))
+        V = np.array(V)
+        g.B.add("PSlab", V, F, np.array(UV), normals=np.tile([0, 0, 1.0], (len(V), 1)))
 
 
 def vehicles(rng):

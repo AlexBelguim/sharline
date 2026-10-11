@@ -16,15 +16,15 @@
    66
   ],
   "by_variant": {
-   "pine_b": 1569,
-   "oak_snag": 104,
-   "oak_a": 970,
-   "pine_a": 2094,
-   "birch_b": 373,
-   "oak_b": 971,
    "birch_a": 761,
-   "hazel": 1516,
+   "birch_b": 373,
+   "oak_a": 970,
+   "oak_b": 971,
+   "oak_snag": 104,
+   "pine_a": 2094,
+   "pine_b": 1569,
    "hawthorn": 1725,
+   "hazel": 1516,
    "poplar": 261,
    "apple": 672,
    "beech": 53,
@@ -37,12 +37,12 @@
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 3744,
+ "collision_volumes": 3680,
  "by_kind": {
-  "solid": 2568,
+  "solid": 2504,
   "player_clip": 1175,
   "bullet_only": 1
  },
- "static_meshes": 451,
- "static_triangles": 154566
+ "static_meshes": 449,
+ "static_triangles": 153798
 }

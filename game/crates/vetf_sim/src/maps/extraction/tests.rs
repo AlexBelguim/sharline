@@ -328,7 +328,7 @@ fn the_treatment_plant_plays_as_planned() {
         w.brushes.iter().filter(|br| br.planes.iter().all(|pl| pl.normal.dot(egg_top) <= pl.dist + 0.01)).collect();
     assert!(!inside.is_empty(), "the egg's shell is there");
     assert!(inside.iter().all(|br| br.kind != BrushKind::Solid), "nobody stands on an egg");
-    let (hit, z) = down(877.0 + 8.4, 325.0, yard + 30.0);
+    let (hit, z) = down(877.0 + 7.2, 325.0, yard + 30.0);
     assert!(hit && (z - (yard + 12.05)).abs() < 0.3, "the gallery ring at +12: {}", z - yard);
 
     // no walkable surface in the plant higher than the tower landing (no jetpack nest)
