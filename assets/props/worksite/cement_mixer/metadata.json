@@ -1,0 +1,22 @@
+{
+  "id": "cement_mixer",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/cement_mixer/cement_mixer.glb",
+  "lod1": "props/worksite/cement_mixer/cement_mixer_lod1.glb",
+  "collision": "props/worksite/cement_mixer/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.0961856842041016,
+    1.6653108596801758,
+    1.4915251731872559
+  ],
+  "triangles": 808,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

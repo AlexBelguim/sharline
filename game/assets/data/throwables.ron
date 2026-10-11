@@ -50,14 +50,18 @@
         // Tap fuse. Charged throws interpolate to charged_fuse_s so the longer arc can land first.
         fuse_s: 2.0,
         charged_fuse_s: 3.5,
-        // The cloud sits on the ground where the smoke popped and grows up and out from it to radius_m across and
-        // twice height_m tall (its centre height_m up) over grow_s, holds for hold_s, then thins out over fade_s.
-        // A smoke popping in the air settles onto ground within lift_m below it; with none, the cloud's base is
-        // lift_m below where it popped.
-        radius_m: 4.5,
-        height_m: 2.2,
+        // The cloud is a low dome on the ground where the smoke popped (playtest round 4: "down on the ground, not an
+        // orb floating above it"): radius_m across at the ground and height_m tall at full size, thickest at its
+        // base. It creeps out along the ground over grow_s, rises (slower) over rise_s, holds for hold_s, then thins
+        // out over fade_s. It reaches skirt_m below its base too, over lower ground around it (a slope, a dip), for
+        // sight and look alike. A smoke popping in the air settles onto ground within lift_m below it; with none,
+        // the cloud's base is lift_m below where it popped.
+        radius_m: 7.5,
+        height_m: 3.5,
         lift_m: 2.5,
-        grow_s: 1.5,
+        skirt_m: 1.5,
+        grow_s: 2.0,
+        rise_s: 4.0,
         hold_s: 15.0,
         fade_s: 3.0,
         // It hides what is behind it from sight (bots, markers) while its density is at least this (0..1), for a
@@ -146,7 +150,7 @@
         // cycle_s to load the next. kick_deg: the view's kick per shot.
         ugl: (rounds: 3, cycle_s: 1.5, kick_deg: 3.0),
     ),
-    // The throwing knife (sidearms round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 63). It
+    // The throwing knife (sidearms round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 65). It
     // leaves the right hand straight along the view (lifted lift_deg), fast and flat, spinning end over end, never
     // charged (LMB throws on the press). The first living body it meets (not its thrower's) takes `damage` on the zone
     // it lands on, through that zone's halo arc first (like a blast), then health: a bare head dies (45 HP), a T3 / T4

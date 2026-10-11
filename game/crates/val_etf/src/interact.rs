@@ -1,4 +1,4 @@
-//! F to interact in a match (weapon slots round, DESIGN_DELTAS.md section 64; the rules are `vetf_sim::interact`).
+//! F to interact in a match (weapon slots round, DESIGN_DELTAS.md section 66; the rules are `vetf_sim::interact`).
 //!
 //! - **The host** ([`host_interact`], in its resolve chain after the throwables): one replicated [`LevelDoor`] per door
 //!   of the level, each player's F press ([`InteractPressed`], from the authoritative step) on what it reaches (a door

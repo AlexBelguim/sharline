@@ -2,34 +2,49 @@
 
 The TDM core has four homes in two attached sage/clay blocks, mirrored across the two-lane driveway. The existing Showhome remains unchanged. World metres use X east, Y north, Z up; map origin (330,620,0), glTF Bevy=(x,z,-y), TDM offset=(-330,0,+620).
 
-## Latest core layout
+## 2026-10-11 polish (DIRECTION_LOG 19): an abandoned, contested, finished POI
 
-The north roadside gardens extend another 5m to y671. The public cross-street is y673-681, with a continuous 2m pavement. The visual kit covers x330-410/y620-685; the playable TDM core ends at y670.35. Side and back hedges are continuous6m volumes. Six concrete barriers span x364.15-375.85, centred at y670.35, aligned with the roadside hedge returns. The public street remains open beyond the TDM closure.
+### Houses (`build_houses.py`)
+One home design, authored in a home frame (u = garden facade 0 to driveway facade 10.3, v = outer gable 0 to the party-wall line 12.15) and placed four times; the north homes are mirrored about the party line, the east block about x 370. Each home builds only its own half of the 300 mm party wall, roof, chimney, seam pilaster and downpipe, so nothing is emitted twice at y 645 (the old overlap/z-fight is gone).
 
-Attached garages serve the north homes, y656.85-663, facing the driveway with the house doors. South standalone garages at y626.9 face north. Garage terraces use 15mm clear glass and dark timber privacy screens. All street upper windows match; each garden facade has one matching full window per floor. Main buildings share 300mm concrete party walls at y645; roofs are not walkable. Hard TDM ceiling is 10m.
+- **Ground floor:** rear kitchen-diner across the garden facade (patio doors, L-kitchen with worktops, sink, hob, hood, wall units and a fridge in the party corner); front living room (two front windows, a gable window on the south homes); hall with a straight stair (18 risers, 1.15 m wide, 35°) against the party wall, rising from the front door toward the garden.
+- **Upper floor:** a gallery landing round the stair well with a balustrade; a front master bedroom; two rear bedrooms; a bathroom over the front door; a corridor to the gable (north homes: the garage-terrace door; south homes: an ensuite).
+- **Partitions:** 120 mm drywall (wallbangable). Outer walls: 300 mm printed concrete.
+- **Facades** sit on a 1.2 m panel module: every window and door spans whole panels; sills/heads share one line per floor (GF 0.8/2.4, UF 4.0/5.6, doors 2.4). The fibre-cement panels, the cream string course at the floor line and the box surrounds line up; gable panels continue the module up the triangle. Rounded printed corners, cream barge boards, soffits, fascia, gutters and downpipes.
+- **The opposite (east) pair** has the timber front: vertical cedar boards on the upper floor (dark aluminium cover trims on the module joints) and on the entrance bay, and a shared timber porch (posts, slatted roof, planters) over the paired front doors. The west pair keeps cream canopies.
+- **Abandoned:** smashed panes with shards (no collision), one cladding panel off per home, torn-down curtains, front doors kicked in or left open, dirty solar modules, a few missing shingles.
+- **Glass:** the game treats `glass` volumes as bullet-only, so every intact pane also carries a coincident `player_clip` volume (bullets pass, players do not).
+- **Furnished and lit (DIRECTION_LOG 21):** living rooms have a sofa, two armchairs, TV unit, coffee table, bookcase (on the hall partition, never in front of a window), a lootable chest of drawers and a rug; kitchens have drawer stacks, worktop clutter (kettle, toaster, chopping board, jars, mugs, dish rack), the rebuilt lootable kitchen island and a dining table with four chairs. Bedrooms keep beds, wardrobes, dressers and nightstands.
+- **Fitted kitchens (user playtest note):** `kitchens.json` lays out one L-kitchen per home on a 60 cm grid: base units flush to the party wall and the garden wall under one continuous worktop (top 0.91 m, 2 cm overhang), a recessed plinth, an end panel, a sink with a real basin under the window, a hob with oven and a chimney hood, an integrated dishwasher, a tall fridge housing, and wall units 0.54 m above the worktop on the same module rhythm, topping out level with the tall unit. The loot unit is the library `kitchen_drawer` (drawers ajar 4 cm) sitting in its own slot in the run under the baked worktop; the island is the only free-standing unit. Any module type mapped in `kitchens.json` `props` is left to a library prop, so the furniture agent's kitchen sets swap in 1:1; `houses_report.json` `kitchens.slots` lists every slot (type, width, world position, yaw).
+- **Lighting:** pendant fixtures in the living room, kitchen (three), hall, landing and bedrooms, flush discs elsewhere, and a floor lamp in the living room. Six warm point lights per home (living, kitchen, hall, landing, master, floor lamp; 35-60 W, 7 m cutoff) are exported as KHR_lights_punctual in `houses.glb` (RAW units), named `SH3_<home>_Light_<room>_<n>`.
+- Furniture and clutter are library props (houses_report `furniture`), placed by build_core.
 
-The truck body is centred in the drive with an 8-degree skew. The user-marked square holds a blue city car. The marked south sage garden has a large framed hedge next to its gable; the clay garden has a 2.2m dark privacy fence. Garden dividers have nearly solid 20mm boards and open gates. Different gardens keep their own greenhouse, shed, patio and planter arrangements.
-
-Only the six aligned entrance barriers remain; obsolete barriers across the public road are removed. Each barrier has mode=tdm and exact concrete collision. Exclude them in extraction mode. Player clips remain separate editable markers, not fixed art collision. There are121 proposed movable instances; the existing user placements remain preserved.
+### Ground and boundary (`build_core.py`, `gardens.json`)
+- Kerbs like the original Showhome: chamfered 1 m units with joints, radiused bellmouth at the drive mouth, dropped kerbs at the garage aprons and the zebra crossing. One edge treatment per boundary (`EDGE_RULES` in build_core / phase1_report).
+- Gravel drip strips with steel edging round the houses; flush edging on pavement/lawn and patios; steel edging on beds.
+- Markings: double yellow lines, worn centre dashes, give-way lines and triangle, a zebra crossing with beacons, patched and cracked asphalt panels, gullies, manholes. Ground blend masks add weeds along the kerbs, worn lawn edges and gravel spill.
+- Boundary hedges overlap at every joint (no gaps); low hedges behind the pickets; framed hedges in the north gardens.
+- **TDM boundary (user note 2026-10-11):** four invisible `player_clip` walls just inside the hedge line (west x331.65-331.85, east x408.15-408.35, south y621.85-622.05, north y669.5-669.7 across the roadside hedges and the drive mouth), 60 m tall, overlapping at the corners, mode tdm. **No ceiling.** The six concrete entrance barriers are gone; the closure is the same clip, marked by a painted line, tape posts and cones (none of them stop bullets or grenades). TDM play bounds: [331.85, 622.05, 408.15, 669.5].
+- Gardens (gardens.json, DIRECTION_LOG 21) each tell a story: SW play garden (trampoline, swing set, slide, washing line, shed, bike); NW vegetable garden (walk-through greenhouse, raised beds, compost, wheelbarrow, tools, framed hedge with rose frames); SE BBQ garden (raised deck with hot tub under a pergola, patio set, brick and kettle BBQs, gas bottle, parasol, loungers, shed, rose arbour); NE overgrown garden (dry lawn, weedy patio with one chair, paddling pool, toys, kid's bike, washing line, rose arbour, framed hedge). No paths cut from garden to garden.
+- **Roses:** rose bushes are small FOL hedges (1.2 x 1.2 x 1.1 m) with `rose_blooms_bush` flowers on top; hedge frames carry `rose_blooms_frame`; the `rose_arbour` prop is the timber frame, lattice and blooms, and build_core adds a FOL hedge on each lattice side for the climbing leaves (the prop itself has no foliage-phys collision, so the promoted-foliage test stays clean).
+- Street dressing: the removal truck and its spilled load, an estate car with its tailgate open on the drive, a burnt-out car, an open hatchback and an open microcar on the cross street, luggage, household barricades, decals (leaves, weeds, oil, tyre marks, cracks, puddles, soot, rust). The four abandoned cars are TRELLIS placeholders (`assets/props/vehicles/_trellis`, review sheet `abandoned_cars_sheet.png`) with hand-specified convex hulls: open boots are real pockets, the burnt car's empty window band has no hull.
 
 ## Ownership and files
 
 - kit/houses.glb and kit/ground.glb: fixed architecture/terrain, UVs, per-material meshes and physical material extras.
 - collision.json: fixed convex collision only, world design axes, inside dot(n,p)<=d.
-- kit/ground_steps.json: existing kerbs included in collision.json; do not add them twice.
-- kit/foliage.json: volumes for the game's existing bushes/hedges; FOL meshes are preview silhouettes, not final leaves.
-- placements.ron: user-owned, preserved. New changes are in placements.proposed.ron and placements.generated.json; runtime deployment names the JSON placements.reference.json.
+- kit/ground_steps.json: kerbs and decks included in collision.json; do not add them twice.
+- kit/foliage.json: volumes for the game's bushes/hedges; FOL meshes are preview silhouettes, not final leaves.
+- placements.ron: user-owned, preserved (it still lists the old clips and ceiling until the user accepts the proposals). New changes are in placements.proposed.ron and placements.generated.json; deployment names the JSON placements.reference.json, which the game loads when no placements.editor.ron exists.
 - assets/props/catalog.json: reusable props, GLB/LOD1, real size, physical materials, convex collision and openable pivots.
 - QA.json and phase1_report.json: measured export and alignment checks.
-- extension/: separately loadable surrounding residential/worksite kit and its collision/placements; built after the TDM core.
-
-After handoff, builders and deploy never overwrite placements.ron. Build mode must show per-item proposal ghosts and allow accept/reject. Mode defaults to all if absent. The blue city_car colour variant replaces only M_CarSilver with linear RGB (.045,.19,.34), leaving wheels, glass and lamps unchanged.
+- extension/: separately loadable surrounding residential/worksite kit (another owner). `deploy.py --core-only` keeps the staged extension section of the map manifest.
 
 ## Collision and containers
 
-Internal house partitions are 200mm drywall, printed outer walls concrete, cladding cladding, terrace glass 15mm glass, shutters 10mm sheet_metal. Garage shutter clearance 1.1m is intentionally slide-only, not crouch/standing. Follow convex planes for entry/exit thickness rather than AABB depth. Moving collision follows its OPEN parent.
+Interior partitions are 120 mm drywall, printed outer walls concrete, cladding cladding, glass 15 mm glass plus a player clip, shutters 10-15 mm sheet_metal. Garage shutter clearance 1.1 m is intentionally slide-only. Follow convex planes for entry/exit thickness rather than AABB depth. Moving collision follows its OPEN parent. Prop instance hulls are rebuilt at world coordinates; build_core/refresh merge points under 1.8 mm and dissolve coplanar triangles so float32 slivers cannot break the convexity checks.
 
-Containers keep OPEN_DOOR/OPEN_DRAWER/OPEN_LID pivots, axis/limits, closed locations and LOOT_SLOT empties. Lootable containers preview ajar; decor containers closed. Structural garden gates keep their authored open pose. Exact loot, spawns, extracts and final clips remain editable user choices.
+Containers keep OPEN_DOOR/OPEN_DRAWER/OPEN_LID pivots, axis/limits, closed locations and LOOT_SLOT empties. Lootable containers preview ajar; decor containers closed.
 
 ## Ground contract and textures
 
@@ -40,22 +55,14 @@ COLOR_0 is independent linear RGBA masks, not albedo or opacity: R=worn_dirt, G=
     w=t*t*(3-2*t); force w=0 for m<=0, w=1 for m>=1
     mix albedo,height,ORM by w; normalize mixed world-space normals
 
-Contrast 2.0; macro multiplier 1+0.12*(macro_ground(worldXY/32)-0.5). Ground UV0 already contains metre repeats; overlay XY uses design world XY or Bevy(world.x,-world.z). ground_blend_contract.json is authoritative; Blender uses the same preview graph. Generic glTF viewers multiply vertex colour and therefore show these masks incorrectly.
+Contrast 2.0; macro multiplier 1+0.12*(macro_ground(worldXY/32)-0.5). ground_blend_contract.json is authoritative.
 
-Textures reuse the existing Krea2-painted v2 library: seamless sRGB albedo, linear OpenGL normal/ORM, 16-bit linear height white=high; material extras/manifest give repeat metres and height range. Images are shared externally by content hash and deployment stages sampled layers only. No new AI mesh, leaf cards or grass blades are authored.
+Textures: the Krea2-painted v2 library plus the 2026-10-11 families (`textures/v2/_src/build_v3_families.py`): six woods (decking, fence boards, cedar cladding, shed shiplap, rough sleeper, worn white paint), asphalt_aged, paving_slabs_weedy, roof_shingle_abandoned, printed_concrete_weathered, plaster_interior_stained, floor_oak_worn, tile_floor_grimy. The ground arrays (`game/assets/maps/showhome/ground_arrays`, `pack_ground_arrays.py`) keep their original 39 layers and append only asphalt_aged and paving_slabs_weedy.
 
 ## Look development
 
-Use concept_showhome for the core and concept_worksite for its surroundings. The warm painted palette, printed beads, cladding grooves and stepped shingles continue the v2 kit. FOL volumes show intended bush locations; final fluffy leaves/grass depend on the existing game shader. Saved renders compare to the supplied concepts and painted cladding reference. These Blender renders do not prove runtime gameplay or final engine fog.
-
-Sun azimuth188/elevation54, linear RGB(1,.84,.66); fog80-420m, sRGB(.66,.76,.86). Existing sky order +X,-X,+Y,-Y,+Z,-Z uses east,west,up,down,south,north; its strip is right-handed and needs the existing Bevy mirror-Z adapter.
-
-## Extension and build mode order
-
-After the core: three standalone road-facing houses with equal gardens, visible pebble drives and a larger front setback. Three five-storey frames and an open foundation share parking, with stairs reaching the first two upper floors. The latest revision calls for a perpendicular gravel junction, straight basement descent near its back and organic printed-concrete planters with integrated benches. These extension revisions are separate from the prioritized playable TDM core.
-
-The user authorized building mode code on 2026-10-09 after completing the core and extension. Follow art/briefs/showhome_rebuild/02_BUILD_MODE.md and the existing game's foliage/depth/audio/decals systems. Runtime wiring is separately validated; until then, the exported kit is an asset handoff.
+Sun azimuth188/elevation54, linear RGB(1,.84,.66); fog80-420m, sRGB(.66,.76,.86). `render_review.py` renders the same named eye-level cameras for before/after sheets (interior shots +1.3 stops: the game lights interiors with the unoccluded sky ambient).
 
 ## Rebuild
 
-Blender5.2 headless: build_library.py (or --only id), build_houses.py, build_core.py --render; python verify.py; render_final_views.py and compare_renders.py; python deploy.py. Original helpers are loaded without running their old main().
+Blender 5.2 headless: build_library.py --only <ids> (never a full run: it would revert the TRELLIS vehicles), build_garden_life.py, build_houses.py, build_core.py; python verify.py; python deploy.py --core-only; refresh_assembled_collision.py; then `cargo run -p vetf_sim --example build_mode_check -- showhome_v3`, `cargo test -p vetf_sim --lib showhome_v3`, `cargo test -p val_etf --bin val_etf showhome`.

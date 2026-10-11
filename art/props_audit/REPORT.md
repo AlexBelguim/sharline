@@ -178,6 +178,118 @@ re-exported and staged into `game/assets`. Per-prop details are in [`PROPS_TABLE
 - **Map data.** `build_mode_check showhome_v3` is still valid: 106 props, 371 instances, unchanged prop collision. The
   `vetf_sim` showhome_v3 tests and the closed-decor container test (which uses the backpack) pass.
 
+## Round 2 (2026-10-11): loot boxes, playground, garden, street
+
+36 props from a sibling builder, `assets/props/rebuilds/build_round2.py` (it reuses `build_rebuilds.py`'s helpers).
+15 are rebuilt under their ids and catalog fields; 21 are new ids. All have glb, lod1, collision.json, metadata and
+QA, and are staged into `game/assets`. Rows are in [`PROPS_TABLE.md`](PROPS_TABLE.md) (new ids have the verdict
+NEW); every prop has a sheet in `sheets_after/<category>/`, and the 15 rebuilt ones also have `before_after/<id>.jpg`.
+
+- **Loot boxes** (`containers`, at the ammo-can bar, 03_LOOT_CONTAINERS): ammo_crate, weapon_crate, weapon_case,
+  toolbox, gang_box, metal_crate, garage_cabinet and the new tool_chest. Lids are cracked 7-8 deg on their real
+  hinge line (`OPEN_LID_*`, axis X, ajar negative), drawers are out 3-5 cm (`OPEN_DRAWER_n`), and every `LOOT_SLOT_n`
+  sits in a real cavity. Every openable has its own `COL_`. Colour codes: ammo is olive steel or olive wood with a
+  yellow band and no stencils, weapons are the long case and the long crate, tools are red or charcoal.
+  tool_chest: a top lid (`OPEN_LID_0`, `LOOT_SLOT_4`) and four drawers (`OPEN_DRAWER_0-3`, `LOOT_SLOT_0-3`) on casters.
+- **Playground** (`garden`, tag `playground`): playground_set rebuilt (a seat hanging by one chain, a slide tower);
+  new see_saw, roundabout, spring_rider (pony) and spring_rider_car, climbing_dome, monkey_bars, basket_swing,
+  sandpit (sleeper edge, sand, a bucket on its side), play_tower (tower, slide, net), safety_tiles_2m (walkable, one
+  tile missing, one lifted). They are abandoned: faded sage, clay and ochre, leaf litter, one ear or rung missing.
+- **Garden** (`garden`): raised_planter and raised_green_bed rebuilt; new raised_bed_sleeper, raised_bed_steel
+  (corten) and raised_bed_brick (real brick courses). All have a soil surface (`soil_top_m` in the catalog) and
+  overgrown planting as `FOL_bush_*` volumes. Roses: rose_bush_small, rose_bush, rose_bush_large, rose_arch,
+  trellis_panel_roses and hedge_frame_roses (the rose hedge on the frame). hedge_frame, pergola and arbour are at the
+  bar; arbour is now an open walk with a bench instead of a solid vine block.
+- **Street** (`utilities`): utility_pole (concrete, crossarm, four pin insulators, fuse box, step bolts, footing),
+  the new utility_pole_transformer (a transformer can and a guy stay) and utility_pylon (the zipline pylon: service
+  pad at Z 4.0, anchor at +X Z 6.3).
+
+**Contracts kept:**
+- Placed props keep their footprint and pivot: garage_cabinet, hedge_frame, pergola, raised_planter and utility_pole
+  are in Showhome v3, and `refresh_assembled_collision.py` has been re-run (3240 assembled volumes).
+- Wire ends: the core map's baked wires end at the pole's top centre, Z 6.4. The top insulator's groove is there
+  (`POLE_SOCKET_Wire_Top`); the crossarm pins are `POLE_SOCKET_Wire_0-3` for future spans. The pylon's zipline
+  anchor is `POLE_SOCKET_Zipline` at (+X, Z 6.3), the old layout.
+- Foliage: `FOL_<kind>_<name>` meshes use `M_V3_FoliageProxy*` materials (the hedge-leaf texture, so the proxy reads
+  in renders); the game dresses them as it does hedges. Catalog entries list them in `foliage_volumes`. Bed plants
+  and the pergola's climber have **no** collision. A placed prop must not add foliage-phys collision outside the
+  foliage layer (the `vetf_sim` test `promoted_fixed_foliage_can_be_moved_or_deleted_without_phantom_collision`).
+  The free-standing rose bushes, the arch, the trellis, hedge_frame_roses and the arbour do have foliage collision; none
+  is placed yet, so a map that places them should check that test.
+
+**Flags.** The 15 rebuilt props went from 9 flags to 25. Across all 36 there are 74, nearly all informational:
+SEAMS (lid and drawer reveals, slat gaps), PIERCE (rails through posts, roses into leaf volumes) and COLLISION
+SMALLER (leaves, chains, ropes and thin parts with no collision). COLLISION GAPS on the five raised beds and the
+pergola are the plants without collision, on purpose.
+
+**heat_pump** (after the user's playtest: a flat white box with a painted fan circle and louvres) is rebuilt in the
+same builder under its id and 2.0 x 1.0 x 1.2 m footprint. It has a recessed round grille with real rings and spokes
+over a shroud, with the fan, hub and motor bracket behind it. The back has the coil behind a wire guard, the sides
+deep louvres, and the front a service panel with screws. It stands on a slab with pads and rails, and brass valves
+feed the line set into a wall collar at the back. Leaves are caught in the grille, and dirt streaks run down the
+front. The four placed heat pumps keep their positions; `build_library.py main` would still overwrite it from the
+old Showhome kit (`models`). Sheet: [`before_after/heat_pump.jpg`](before_after/heat_pump.jpg).
+
+**Things to know:**
+- `extension/build_communal_props.py` still builds playground_set and raised_green_bed. Re-running it would
+  overwrite these versions; it should skip them as `import_legacy_props.py` does.
+- `build_library.py main` would overwrite backpack and duffel_bag (round 1), as before.
+- Checks: `build_mode_check showhome_v3` is valid (127 catalog props, 371 instances); the `vetf_sim` showhome_v3
+  tests and the closed-decor container test pass.
+
+## Round 3 (2026-10-11): props for the extraction map
+
+The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LIST.md). The builder is
+`assets/props/rebuilds/build_round3.py`. Each batch is committed on its own, with sheets in
+`sheets_after/<category>/` and rows in `PROPS_TABLE.md` (verdict NEW). All round-3 props carry the tag
+`extraction`, and wall-hung ones carry `mount: wall` (back face on Y = 0).
+
+- **Batch 1, office and IT (16 props):**
+  - lootable (`containers`): filing_cabinet_2, filing_cabinet_4, office_desk, office_desk_l, pc_tower,
+    server_rack_open, network_cabinet, locker_bank, key_cabinet, first_aid_cabinet, floor_safe;
+  - decor (`furniture`): office_pc, server_rack, printer_copier, water_cooler, office_chair.
+
+  Container types follow 03_LOOT_CONTAINERS: `filing_cabinet`, `pc_case`, `electrical_box`, `site_locker`,
+  `medical` and `safe`. Doors are ajar 10-15 deg on their real hinge (lockers on the front edge so neighbours never
+  collide), and drawers are out 3-5 cm. Every openable has its `COL_`, and every `LOOT_SLOT_n` sits in a real
+  cavity.
+
+## Furniture sets (2026-10-11)
+
+101 props from `assets/props/furniture_sets/` (one parametric builder, three styles), at the second-pass bar. Sheets are
+in [`sets/`](sets/): per set a lineup, an L kitchen run, a bedroom, living and dining, and every piece with its triangles
+and lootable parts; the shared bathroom; the light fixtures lit; the nine upgraded set-A ids before and after.
+
+- **Set A "sage modern"** (plain ids) brings `kitchen_base`, `kitchen_wall`, `kitchen_drawer`, `dining_table`, `bed`,
+  `bookcase`, `wardrobe`, `nightstand` and `dresser` up to the bar with the same ids, OPEN_* parts and loot slots. Set
+  B "warm oak" (`*_oak`) and set C "slate loft" (`*_slate`) complete the kitchens, dining, living and bedrooms. The
+  bathroom and the 17 light fixtures are shared (lamps have per-set colour variants).
+- **Kitchens** use the Showhome v3 fitted-kitchen grid (`kitchens.json` on the core map branch), so they swap into its
+  slots 1:1; `furniture_sets/kitchen_modules.json` maps each module type to the set ids.
+- **Lights:** each fixture carries a KHR_lights_punctual point light `LIGHT_0` (warm, ranged, no shadows) and an
+  emissive bulb, diffuser or shade.
+- **The audit** (`prop_audit.py` now knows ceiling mounts, rugs, the `lighting` category and checks fixtures for a light):
+  every real flag is fixed. What remains is by design: SEAMS on 84 props (the bar-pull clearance, the gaps of ajar doors
+  and drawers, shaker-frame reveals), PIERCE on 37 (joinery, cloth on cloth, plates in racks, hangers in garments),
+  HIDDEN on 8 (crockery and clothes inside closed units, hood undersides that only a camera below would see) and
+  UNDER-DETAILED on the three 18 mm worktop end panels.
+- **Map data.** `build_mode_check showhome_v3` is valid (198 catalog props), `collision_assembled_qa.json` is regenerated
+  for the placed set-A ids, and the `vetf_sim` maps (39) and build_mode (18) tests pass.
+
+- **Batch 2, power (4 props, decor, new category `industrial`):** generator_site (a towable generator on a trailer,
+  its service door hanging open on the engine), generator_standby (a 6 m containerised set with real corrugation and a
+  roof silencer), fuel_tank_bunded (its dispenser cabinet open, the hose trailing to a nozzle in a stain) and
+  jerry_cans. Doors on decor props hang wide open, never 10-15 deg, so they do not read as lootable.
+
+- **Batch 3, farm and industrial (8 props):** new category `farm` with grain_silo (the farm landmark, 9 x 19 m),
+  feed_silo, hay_bale_round, hay_bale_stack and water_trough; in `industrial`, ibc_tank and drum_cluster. oil_drum is
+  a lootable `barrel` (`containers`): its lid is cracked on the back rim. Hay bales collide as `soil`, so they are
+  solid field cover and add no foliage collision.
+
+- **Batch 4, street (8 props, `utilities` with the tag `street`):** fire_hydrant, bollard_steel, bollard_concrete,
+  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin (`barrel`, `containers`, lid
+  cracked on its back hinge).
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

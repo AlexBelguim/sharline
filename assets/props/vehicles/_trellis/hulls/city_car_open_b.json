@@ -1,0 +1,6 @@
+[
+ {"name": "Vehicle_Lower", "phys": "metal_heavy", "box": [-0.83, 0.83, -1.55, 1.55, 0.0, 1.0]},
+ {"name": "Vehicle_Cabin", "phys": "sheet_metal", "box": [-0.81, 0.81, -1.15, 1.55, 0.95, 1.86]},
+ {"name": "Vehicle_Door_L", "phys": "sheet_metal", "box": [0.84, 1.65, -0.55, 0.4, 0.25, 1.86], "merge": 0.02},
+ {"name": "Vehicle_Door_R", "phys": "sheet_metal", "box": [-1.35, -0.84, -0.55, 0.3, 0.25, 1.86], "merge": 0.02}
+]

@@ -39,7 +39,9 @@
     "picket_wood_white",
     "metal_painted_yellow",
     "truck_paint_white",
-    "cardboard"
+    "cardboard",
+    "asphalt_aged",
+    "paving_slabs_weedy"
   ],
   "height_bits": 16,
   "native_height_values_preserved": true,

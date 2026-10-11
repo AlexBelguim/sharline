@@ -1,0 +1,23 @@
+{
+  "id": "monkey_bars",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/monkey_bars/monkey_bars.glb",
+  "lod1": "props/garden/monkey_bars/monkey_bars_lod1.glb",
+  "collision": "props/garden/monkey_bars/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): monkey bars",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.200000047683716,
+    0.912727952003479,
+    2.0880422592163086
+  ],
+  "triangles": 1064,
+  "collision_volumes": 23,
+  "loot_slots": []
+}

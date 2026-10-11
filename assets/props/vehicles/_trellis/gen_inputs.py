@@ -6,7 +6,8 @@ The truck_long_* subjects (2026-10-11) ask for the old mover's 10.5 m rigid truc
 pick, truck_long_f seed 11 at 1536x640, is inputs/PICK_moving_truck_long_f_s11.png. Non-square names get a _WxH suffix.
 
 The style suffix is the one the TRELLIS.2 prop test used (assets/props/_tests/trellis2/inputs/_prompts.json),
-with a front three-quarter view asked for in the subject. Writes inputs/<id>_s<seed>.png and inputs/_prompts.json.
+with a front three-quarter view asked for in the subject (a rear three-quarter view for the abandoned cars with an
+open boot). Writes inputs/<id>_s<seed>.png and inputs/_prompts.json.
 Take the shared gpu_busy flag around this script (see the art lead's GPU rule).
 """
 import argparse
@@ -36,6 +37,31 @@ SUBJECTS = {
     "kerb_pod": "a small driverless parcel delivery pod vehicle seen from the front three-quarter view, rounded boxy cream "
                 "body on four small wheels, a wrap-around dark glass band at the front, a side panel of small light grey "
                 "locker doors in a neat grid, a graphite lower skirt, one thin teal light strip, no logos, no text.",
+    # Abandoned cars (DIRECTION_LOG 19: "cars left with open boots and doors"). A REAR three-quarter view, so the
+    # open boot reads in the input and TRELLIS builds it.
+    "city_car_open": "a small near-future European-style hatchback city car seen from the rear three-quarter view, "
+                     "showing its back and its left side, the rear hatch tailgate raised wide open upward revealing the "
+                     "boot with a packed suitcase and a soft duffel bag inside, the left front driver door swung wide "
+                     "open showing the seat inside, muted terracotta clay-red body paint, dark tinted windows, matte "
+                     "graphite bumpers and wheel-arch trims, slim pale tail-light strips, chunky dark tyres with simple "
+                     "light grey wheel covers, no logos, no text, no number plate.",
+    "estate_car_open": "a near-future estate station wagon car seen from the rear three-quarter view, showing its back "
+                       "and its left side, a long flat roof with slim roof rails, the large rear tailgate raised wide "
+                       "open upward revealing a deep boot with stacked cardboard boxes and a bag inside, the left rear "
+                       "passenger door swung wide open, muted slate blue body paint, dark tinted windows, matte graphite "
+                       "bumpers and wheel-arch trims, slim pale tail-light strip, chunky dark tyres with simple light "
+                       "grey wheel covers, no logos, no text, no number plate.",
+    "burnt_car": "a burnt-out wrecked car shell seen from the rear three-quarter view, showing its back and its left "
+                 "side, a compact sedan body charred matte black and dark charcoal grey all over, scorched faded muted "
+                 "clay-orange paint left only along the lower edges, all windows gone leaving empty black window "
+                 "frames, a sooty blackened empty interior with bare seat frames, the tyres melted flat and burnt "
+                 "away so the car sits low on bare dark steel wheel rims touching the ground, broad flat painted "
+                 "colour shapes, no rust streaks, no logos, no text, no number plate.",
+    "city_car_open_b": "a compact near-future electric city microcar seen from the rear three-quarter view, showing its "
+                       "back and its left side, a short tall rounded boxy body, the left door swung wide open showing "
+                       "the seat inside, muted cream body paint, dark tinted wrap-around windows, matte graphite "
+                       "bumpers and wheel-arch trims, slim pale tail-light strip, chunky dark tyres with simple light "
+                       "grey wheel covers, no logos, no text, no number plate.",
     # 2026-10-11: the first truck came out 6.4 m long. These ask for the old mover's 10.5 m rigid truck, side-on enough
     # that the whole length shows, with clean flat-albedo paint (no grime or rust).
     "truck_long_a": "a long rigid three-axle electric box truck about ten and a half metres long, seen from the side "

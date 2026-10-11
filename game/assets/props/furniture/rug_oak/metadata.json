@@ -1,0 +1,24 @@
+{
+  "id": "rug_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/rug_oak/rug_oak.glb",
+  "lod1": "props/furniture/rug_oak/rug_oak_lod1.glb",
+  "collision": "props/furniture/rug_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.7692999839782715,
+    1.4000245332717896,
+    0.018600061535835266
+  ],
+  "triangles": 2828,
+  "collision_volumes": 0,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "2.0 x 1.4 m kilim-style rug"
+}

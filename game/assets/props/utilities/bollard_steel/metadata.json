@@ -1,0 +1,24 @@
+{
+  "id": "bollard_steel",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/bollard_steel/bollard_steel.glb",
+  "lod1": "props/utilities/bollard_steel/bollard_steel_lod1.glb",
+  "collision": "props/utilities/bollard_steel/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): steel bollard",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.3199999928474426,
+    0.3199999928474426,
+    1.0435951948165894
+  ],
+  "triangles": 420,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

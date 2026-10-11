@@ -1,0 +1,24 @@
+{
+  "id": "dining_table_oak",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/dining_table_oak/dining_table_oak.glb",
+  "lod1": "props/furniture/dining_table_oak/dining_table_oak_lod1.glb",
+  "collision": "props/furniture/dining_table_oak/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.7999999523162842,
+    0.9100000262260437,
+    0.8970000147819519
+  ],
+  "triangles": 1872,
+  "collision_volumes": 7,
+  "loot_slots": [],
+  "furniture_set": "oak",
+  "design": "farmhouse table: oak top with breadboard ends on a cream turned-leg base, 1.8 x 0.9 m"
+}

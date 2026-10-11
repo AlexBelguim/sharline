@@ -1,0 +1,10 @@
+[
+ {"name": "Vehicle_Lower", "phys": "metal_heavy", "box": [-0.92, 0.92, -2.0, 0.92, 0.0, 0.95]},
+ {"name": "Vehicle_BootFloor", "phys": "metal_heavy", "box": [-0.92, 0.92, 0.88, 1.92, 0.0, 0.62]},
+ {"name": "Vehicle_Cabin", "phys": "sheet_metal", "box": [-0.88, 0.88, -1.05, 0.92, 0.92, 1.7]},
+ {"name": "Vehicle_BootWall_L", "phys": "sheet_metal", "box": [0.7, 0.92, 0.88, 1.9, 0.6, 1.5]},
+ {"name": "Vehicle_BootWall_R", "phys": "sheet_metal", "box": [-0.92, -0.7, 0.88, 1.9, 0.6, 1.5]},
+ {"name": "Vehicle_Hatch", "phys": "sheet_metal", "box": [-0.8, 0.8, 1.15, 2.0, 1.62, 2.25], "merge": 0.02},
+ {"name": "Vehicle_Door_L", "phys": "sheet_metal", "box": [0.93, 1.95, -0.9, -0.1, 0.3, 1.68], "merge": 0.02},
+ {"name": "Vehicle_Door_R", "phys": "sheet_metal", "box": [-1.95, -0.93, -0.9, -0.1, 0.3, 1.68], "merge": 0.02}
+]

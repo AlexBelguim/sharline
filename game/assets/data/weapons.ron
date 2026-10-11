@@ -459,7 +459,7 @@
                 recover_s: 0.45,
             ),
         ),
-        // The sidearms (weapon slots round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 61). They go
+        // The sidearms (weapon slots round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 63). They go
         // in the SIDEARM slot (`slot: sidearm`) and come out fast (equip_s is the draw, holster_s putting it away); a
         // pistol aims down its iron sights or a pistol dot (its optic slot may stay empty: `optional_parts`). Original
         // designs; placeholders until playtests tune them.

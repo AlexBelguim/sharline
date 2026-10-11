@@ -4,11 +4,11 @@
 
 Writes into game/assets/maps/extraction/textures/:
 - tree_atlas.png (2048^2, RGBA): the tree kit's single material.
-    top-left quadrant  = the game's own hedge leaf cards (game/assets/textures/foliage/hedge_cards.png, 4 x 4 cells),
-                         so tree canopies and the game's hedges share one leaf look;
+    top-left quadrant  = the trees' own leaf cards (tree_leaves.png from paint_leaves.py, 4 x 4 cells, one set per
+                         species), for LOD1;
     top-right quadrant = pine needle clusters (4 x 4 cells, drawn here);
     bottom half        = 8 vertical bark strips (256 px each): oak, poplar, birch, pine, apple, shrub, canopy core
-                         (opaque dark leaves for the inner volume), spare. Alpha 1 everywhere outside leaf cards.
+                         (opaque dark leaves for the inner volume), beech. Alpha 1 everywhere outside leaf cards.
 - greybox_grid.png: a 1 m proto grid (4 m major lines) multiplied over greybox colours, so scale reads in playtests.
 - road_markings.png: white paint with soft wear, for lane lines.
 - terrain textures (<name>.png + <name>_normal.png) from the Krea2 raws in ../textures/_src/raw/ (gen_textures.sh)
@@ -26,7 +26,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 OUT = os.path.join(ROOT, "game", "assets", "maps", "extraction", "textures")
 RAW = os.path.join(HERE, "..", "textures", "_src", "raw")
 V2 = os.path.join(ROOT, "assets", "maps", "showhome", "textures", "v2")
-HEDGE = os.path.join(ROOT, "game", "assets", "textures", "foliage", "hedge_cards.png")
+LEAVES = os.path.join(ROOT, "game", "assets", "maps", "extraction", "textures", "tree_leaves.png")
 rng = np.random.default_rng(31)
 
 
@@ -67,6 +67,12 @@ def bark(kind, w=256, h=1024, seed=0):
             d.rectangle([cx - L // 2 - w, cy, cx + L // 2 - w, cy + t], fill=col)
         im = im.filter(ImageFilter.GaussianBlur(0.8))
         return np.asarray(im, float) / 255.0
+    if kind == "beech":            # smooth grey bark, faint horizontal marks and darker mottling
+        base = np.array([0.50, 0.50, 0.47])
+        mott = fbm((h, w), (48, 12), (1.0, 0.5), seed + 3)
+        bands = 0.5 + 0.5 * np.sin(y * 140 + 2.0 * n)
+        shade = 1.0 + 0.16 * mott - 0.06 * (bands > 0.93)
+        return np.clip(base[None, None, :] * shade[..., None], 0, 1)
     cols = dict(oak=(0.30, 0.25, 0.20), poplar=(0.42, 0.40, 0.34), pine=(0.42, 0.26, 0.17),
                 apple=(0.33, 0.27, 0.21), shrub=(0.30, 0.26, 0.21))
     base = np.array(cols[kind])
@@ -108,7 +114,7 @@ def needles(cell=256, seed=0):
 
 def tree_atlas():
     A = Image.new("RGBA", (2048, 2048), (0, 0, 0, 0))
-    hedge = Image.open(HEDGE).convert("RGBA").resize((1024, 1024), Image.LANCZOS)
+    hedge = Image.open(LEAVES).convert("RGBA").resize((1024, 1024), Image.LANCZOS)
     A.paste(hedge, (0, 0))
     for k in range(16):
         A.paste(needles(256, seed=100 + k), (1024 + (k % 4) * 256, (k // 4) * 256))
@@ -117,7 +123,7 @@ def tree_atlas():
         img = bark(kind, 256, 1024, seed=10 + i)
         strip = Image.fromarray((img * 255).astype(np.uint8)).convert("RGBA")
         A.paste(strip, (i * 256, 1024))
-    # canopy core: the hedge cards' dense centres, darkened, tiled into an opaque leafy strip
+    # canopy core: the leaf cards' dense centres, darkened, tiled into an opaque leafy strip
     h = np.asarray(hedge, float) / 255.0
     core = np.zeros((1024, 256, 3))
     for k in range(4):
@@ -125,7 +131,8 @@ def tree_atlas():
         tile = np.asarray(Image.fromarray((cell * 255).astype(np.uint8)).resize((256, 256)), float) / 255.0
         core[k * 256:(k + 1) * 256] = tile * 0.62
     A.paste(Image.fromarray((core * 255).astype(np.uint8)).convert("RGBA"), (6 * 256, 1024))
-    A.paste(Image.new("RGBA", (256, 1024), (90, 92, 70, 255)), (7 * 256, 1024))
+    img = bark("beech", 256, 1024, seed=17)
+    A.paste(Image.fromarray((img * 255).astype(np.uint8)).convert("RGBA"), (7 * 256, 1024))
     os.makedirs(OUT, exist_ok=True)
     A.save(os.path.join(OUT, "tree_atlas.png"), optimize=True)
     print("tree_atlas.png")

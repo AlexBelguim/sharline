@@ -1,0 +1,24 @@
+{
+  "id": "toilet",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3"
+  ],
+  "glb": "props/furniture/toilet/toilet.glb",
+  "lod1": "props/furniture/toilet/toilet_lod1.glb",
+  "collision": "props/furniture/toilet/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.42422452569007874,
+    0.7367516756057739,
+    0.9021314382553101
+  ],
+  "triangles": 1356,
+  "collision_volumes": 3,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "design": "close-coupled toilet, lid up"
+}

@@ -1,0 +1,1882 @@
+"""Library props, round 3 (2026-10-11): props for the extraction map's POIs (art/props_audit/ROUND3_LIST.md).
+
+  blender -b --factory-startup -P assets/props/rebuilds/build_round3.py [-- --only id,id]
+
+Same bar and pipeline as round 2 (build_round2.py, DIRECTION_LOG 21): real parts with depth, the v3 palette and
+textures, abandoned touches, no text or logos. Every prop: front at -Y, pivot at the base centre on Z = 0 (wall-hung
+ones: the back face on Y = 0, mount = wall), metres, its own COL_ volumes, glb + lod1 + collision.json + metadata.json
+through build_library.save_prop, and the catalog entry merged in place by id. Lootable props follow
+03_LOOT_CONTAINERS: doors ajar 10-15 deg (OPEN_DOOR_n, axis Z, on the real hinge), drawers out 3-5 cm
+(OPEN_DRAWER_n), lids cracked 5-10 deg (OPEN_LID_n), each with its COL_ and a LOOT_SLOT_n inside.
+
+Batch 1, office and IT: filing_cabinet_2, filing_cabinet_4, office_desk, office_desk_l, office_pc, pc_tower,
+server_rack, server_rack_open, network_cabinet, printer_copier, water_cooler, locker_bank, key_cabinet,
+first_aid_cabinet, floor_safe, office_chair.
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "assets/maps/showhome_v3"))
+import common as C  # noqa: E402
+import build_library as BL  # noqa: E402
+import build_rebuilds as RB  # noqa: E402
+import build_round2 as R2  # noqa: E402
+from build_rebuilds import BOX_FACES, addmat, at, box, colbox, cyl, lathe, obox, prism  # noqa: E402,F401
+from build_round2 import join, attach, drawer, sweep, texmat, tube, leaves, bar  # noqa: E402,F401
+
+
+# ============================================================================================== helpers
+def door(parts, hinge, cols, ajar=12.0, n=0, left=True, open_deg=100):
+    """A door on a vertical hinge (axis Z through `hinge`), exported ajar. left: the hinge is on the door's -X edge
+    (it opens with negative degrees); otherwise on its +X edge (positive)."""
+    ob = join(parts, "Door")
+    if left:
+        ob = BL.movable(ob, str(n), "OPEN_DOOR", tuple(hinge), RB.R, axis="Z", max_deg=0, ajar=-abs(ajar),
+                        min_deg=-open_deg)
+    else:
+        ob = BL.movable(ob, str(n), "OPEN_DOOR", tuple(hinge), RB.R, axis="Z", max_deg=open_deg, ajar=abs(ajar),
+                        min_deg=0)
+    attach(ob, cols, hinge)
+    return ob
+
+
+def slot(pos, n):
+    return BL.slot(RB.R, pos, n)
+
+
+def office_mats():
+    addmat("office_grey", "OfficeGrey", "sheet_metal", "truck_paint_white", (.50, .51, .50), rough=.5)
+    addmat("office_putty", "OfficePutty", "sheet_metal", "truck_paint_white", (.55, .52, .45), rough=.5)
+    addmat("rack_black", "RackBlack", "sheet_metal", "truck_paint_white", (.055, .058, .065), rough=.5)
+    texmat("laminate", "DeskLaminate", "wood_thick", "worn_paint.png", (.62, .58, .50), .6, .8)
+    addmat("plastic_dark", "DarkPlastic", "plastic", None, (.045, .047, .052), rough=.45)
+    addmat("plastic_cream", "CreamPlastic", "plastic", "truck_paint_white", (.66, .64, .59), rough=.45)
+    addmat("key_grey", "KeyGrey", "plastic", None, (.13, .13, .14), rough=.5)
+    addmat("smoked_glass", "SmokedGlass", "glass", None, (.10, .12, .13), rough=.1, alpha=.4)
+    addmat("screen", "Screen", "glass", None, (.012, .016, .02), rough=.12)
+    addmat("screen_crack", "ScreenCrack", "glass", None, (.17, .19, .20), rough=.2)
+    addmat("pcb", "CircuitBoard", "plastic", None, (.06, .16, .10), rough=.5)
+    addmat("led_teal", "LedTeal", "plastic", None, (.20, .62, .55), rough=.3)
+    addmat("led_ochre", "LedOchre", "plastic", None, (.85, .55, .12), rough=.3)
+    addmat("paper", "Paper", "fabric", None, (.80, .78, .72), rough=.85)
+    addmat("manila", "ManilaFolder", "fabric", None, (.62, .50, .30), rough=.8)
+    addmat("folder_green", "GreenFolder", "fabric", None, (.26, .36, .27), rough=.8)
+    addmat("chair_fabric", "ChairFabric", "fabric", "fibercement_panel", (.10, .11, .12), rough=.9)
+    addmat("safe_green", "SafeGreen", "metal_heavy", "truck_paint_white", (.18, .23, .20), rough=.45)
+    addmat("first_aid", "FirstAidWhite", "sheet_metal", "truck_paint_white", (.80, .80, .76), rough=.45)
+    addmat("aid_green", "AidGreen", "sheet_metal", None, (.10, .45, .25), rough=.45)
+    addmat("water_glass", "BottlePlastic", "plastic", None, (.55, .70, .78), rough=.15, alpha=.35)
+    addmat("water", "StaleWater", "water", None, (.30, .45, .42), rough=.1, alpha=.55)
+    addmat("bench_top", "BenchTop", "wood_thick", "wood_boards_stained", (1, .95, .9))
+
+
+def pull_bar(xc, yf, zc, w=.12, mat="steel"):
+    """A bar pull on two stand-offs, in front of a face at y = yf (the face looks toward -Y)."""
+    parts = [box("Pull", (xc - w / 2, yf - .03, zc - .007), (xc + w / 2, yf - .018, zc + .007), mat, .004)]
+    for dx in (-w / 2 + .012, w / 2 - .012):
+        parts.append(box("Pull_Post", (xc + dx - .006, yf - .019, zc - .005), (xc + dx + .006, yf, zc + .005), mat, .0))
+    return parts
+
+
+def office_drawer(n, fx, z0, z1, yb, ix, depth, mat, ajar, front_t=.018, folders=0, seed=0, label=True,
+                  slot_index=None, pull="bar", lock=False):
+    """One drawer: an overlay front (fx = x0, x1) from z0 to z1 in front of y = yb, a body inside ix = (x0, x1)
+    reaching `depth` back. Optional hanging folders in its back two-thirds. Returns the OPEN_DRAWER_n."""
+    rng = random.Random(seed)
+    xc = (fx[0] + fx[1]) / 2
+    parts = [box("Drawer_Front", (fx[0], yb - front_t, z0), (fx[1], yb, z1), mat, .004)]
+    hz = min((z1 - z0) * .8, .28)
+    b0 = z0 + .01
+    parts.append(box("Drawer_Bottom", (ix[0] + .012, yb, b0), (ix[1] - .012, yb + depth, b0 + .01), "lining", .0))
+    for xa, xb in ((ix[0], ix[0] + .012), (ix[1] - .012, ix[1])):
+        parts.append(box("Drawer_Side", (xa, yb, b0), (xb, yb + depth, b0 + hz), mat, .0))
+    parts.append(box("Drawer_Back", (ix[0] + .012, yb + depth - .012, b0), (ix[1] - .012, yb + depth, b0 + hz), mat, .0))
+    zc = z1 - min(.055, (z1 - z0) * .32)
+    if pull == "bar":
+        parts += pull_bar(xc, yb - front_t, zc, min(.14, (fx[1] - fx[0]) * .45))
+    else:
+        # a pressed cup pull: a steel lip under a dark recess
+        parts.append(box("Pull_Recess", (xc - .06, yb - front_t - .002, zc - .014), (xc + .06, yb - front_t + .001,
+                                                                                    zc + .012), "graphite", .0))
+        parts.append(box("Pull_Lip", (xc - .065, yb - front_t - .016, zc - .018), (xc + .065, yb - front_t, zc - .01),
+                         "steel", .003))
+    if lock:
+        parts.append(cyl("Lock", .011, .01, (fx[1] - .045, yb - front_t - .004, z1 - .03), "steel", "Y", 10))
+    if label and z1 - z0 > .12:
+        lz = zc + .028
+        parts.append(box("Label_Frame", (xc - .045, yb - front_t - .004, lz), (xc + .045, yb - front_t, lz + .032),
+                         "steel", .0015))
+        parts.append(box("Label", (xc - .038, yb - front_t - .005, lz + .005), (xc + .038, yb - front_t - .003,
+                                                                                lz + .027), "paper", .0))
+    if folders:
+        # hanging rails and folders in the back two-thirds (the front third is left for the loot)
+        for xa in (ix[0] + .012, ix[1] - .022):
+            parts.append(box("File_Rail", (xa, yb + .02, b0 + hz - .012), (xa + .01, yb + depth - .02, b0 + hz - .004),
+                             "steel", .0))
+        y = yb + depth * .38
+        step = (depth * .58) / folders
+        for k in range(folders):
+            top = b0 + hz - .006 - rng.uniform(0, .03)
+            m = rng.choice(("manila", "manila", "folder_green"))
+            parts.append(box("Folder", (ix[0] + .022, y, b0 + .01), (ix[1] - .022, y + .006, top), m, .0))
+            if rng.random() < .5:
+                tx = rng.uniform(ix[0] + .05, ix[1] - .1)
+                parts.append(box("Folder_Tab", (tx, y, top), (tx + .05, y + .006, top + .018), m, .0))
+            y += step
+    cols = [colbox("Drawer_Front", (fx[0], yb - front_t - .02, z0), (fx[1], yb, z1), "sheet_metal"),
+            colbox("Drawer_Bottom", (ix[0] + .012, yb, b0), (ix[1] - .012, yb + depth, b0 + .01), "sheet_metal")]
+    slot_pos = (xc, yb + min(.12, depth * .25), b0 + .02)
+    return drawer(parts, n, ajar, depth * .85, cols, slot_pos, slot_index)
+
+
+def shell(W, D, z0, H, mat, t=.012, top=True, top_mat=None, inner="lining", phys="sheet_metal", back=True):
+    """Sides, back, base and top of a steel cabinet carcass from z0 to H (front open at y = -D/2)."""
+    hw, hd = W / 2, D / 2
+    box("Side", (-hw, -hd, z0), (-hw + t, hd, H - (t if top else 0)), mat, .003)
+    box("Side", (hw - t, -hd, z0), (hw, hd, H - (t if top else 0)), mat, .003)
+    if back:
+        box("Back", (-hw + t, hd - t, z0), (hw - t, hd, H - (t if top else 0)), mat, .002)
+    box("Base", (-hw + t, -hd, z0), (hw - t, hd - t, z0 + t), inner, .002)
+    if top:
+        box("Top", (-hw - .003, -hd - .003, H - t), (hw + .003, hd + .002, H), top_mat or mat, .004)
+    colbox("Side", (-hw, -hd, 0), (-hw + t, hd, H), phys)
+    colbox("Side", (hw - t, -hd, 0), (hw, hd, H), phys)
+    if back:
+        colbox("Back", (-hw + t, hd - t, 0), (hw - t, hd, H), phys)
+    colbox("Base", (-hw + t, -hd, 0), (hw - t, hd - t, z0 + t), phys)
+    if top:
+        colbox("Top", (-hw - .003, -hd - .003, H - t), (hw + .003, hd + .002, H), phys)
+
+
+def papers(n, area, z, seed, mats=("paper", "paper", "manila")):
+    """Loose sheets lying at height z inside area (x0, y0, x1, y1)."""
+    rng = random.Random(seed)
+    for k in range(n):
+        x, y = rng.uniform(area[0], area[2]), rng.uniform(area[1], area[3])
+        obox("Sheet", (.21, .297, .002), at((x, y, z + .0015 + k * .0025), rng.uniform(-40, 40)), rng.choice(mats), .0)
+
+
+# ============================================================================================== batch 1: office and IT
+def filing_cabinet(n_drawers, H, ajars, seed):
+    """A putty steel filing cabinet: a recessed plinth, overlay drawer fronts with cup pulls and blank label frames,
+    hanging folders inside, a lock at the top; the given drawers pulled out (lootable)."""
+    W, D = .47, .62
+    hw, hd = W / 2, D / 2
+    t, P = .012, .045
+    box("Plinth", (-hw + .02, -hd + .03, 0), (hw - .02, hd - .02, P), "graphite", .003)
+    shell(W, D, P, H, "office_putty", t)
+    # rails between the drawer fronts (the face frame), set back behind the fronts
+    avail = H - t - P - .006
+    hgt = avail / n_drawers
+    for k in range(1, n_drawers):
+        z = H - t - .003 - k * hgt
+        box("Face_Rail", (-hw + t, -hd, z - .006), (hw - t, -hd + .015, z + .003), "office_putty", .0)
+    for k in range(n_drawers):
+        z1 = H - t - .003 - k * hgt
+        z0 = z1 - hgt + .004
+        office_drawer(k, (-hw + .004, hw - .004), z0, z1, -hd, (-hw + t + .001, hw - t - .001), D - t - .04,
+                      "office_putty", ajars[k], folders=7, seed=seed + k, pull="cup", lock=k == 0)
+    papers(2, (-.12, -.15, .12, .15), H, seed)
+
+
+def build_filing_cabinet_2():
+    filing_cabinet(2, .72, [.045, .03], 11)
+
+
+def build_filing_cabinet_4():
+    filing_cabinet(4, 1.32, [.03, .05, .035, .04], 21)
+
+
+def desk_frame(x0, x1, y0, y1, H, top_t=.028, legs=True):
+    """A steel desk frame: square legs on foot bars along Y, a top rail under the top, levelling glides."""
+    for x in (x0 + .03, x1 - .03):
+        if not legs:
+            break
+        box("Foot_Bar", (x - .025, y0 + .02, .012), (x + .025, y1 - .02, .045), "graphite", .006, col="sheet_metal")
+        for y in (y0 + .06, y1 - .06):
+            box("Leg", (x - .02, y - .02, .045), (x + .02, y + .02, H - top_t - .02), "graphite", .004, col="sheet_metal")
+            cyl("Glide", .018, .012, (x, y, .006), "plastic_dark", "Z", 10)
+        box("Top_Rail", (x - .02, y0 + .04, H - top_t - .035), (x + .02, y1 - .04, H - top_t - .001), "graphite", .004)
+
+
+def pedestal(x0, x1, y0, y1, z0, z1, heights, ajars, slot0=0, seed=0):
+    """A steel drawer pedestal hung from the desk top: carcass and drawers (top first), each OPEN_DRAWER_n."""
+    W, D = x1 - x0, y1 - y0
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    t = .012
+    box("Ped_Side", (x0, y0, z0), (x0 + t, y1, z1), "office_grey", .003)
+    box("Ped_Side", (x1 - t, y0, z0), (x1, y1, z1), "office_grey", .003)
+    box("Ped_Back", (x0 + t, y1 - t, z0), (x1 - t, y1, z1), "office_grey", .002)
+    box("Ped_Base", (x0 + t, y0, z0), (x1 - t, y1 - t, z0 + t), "lining", .002)
+    for x in (x0 + .03, x1 - .03):
+        for y in (y0 + .05, y1 - .05):
+            cyl("Ped_Glide", .015, z0, (x, y, z0 / 2), "plastic_dark", "Z", 8)
+    colbox("Pedestal", (x0, y0 + .03, 0), (x1, y1, z1), "sheet_metal")
+    k = (z1 - z0 - t - .004 * len(heights)) / sum(heights)
+    z = z1 - .002
+    for n, h in enumerate(heights):
+        h *= k
+        office_drawer(slot0 + n, (x0 + .003, x1 - .003), z - h, z, y0, (x0 + t + .001, x1 - t - .001), D - t - .03,
+                      "office_grey", ajars[n], folders=6 if h > .22 else 0, seed=seed + n, label=False)
+        z -= h + .004
+    return cx, cy
+
+
+def build_office_desk():
+    """A steel-frame PC desk, 1.4 x 0.7 m: a laminate top with a cable grommet, graphite leg frames on foot bars,
+    a perforated modesty panel, and a three-drawer pedestal on the right (pencil, box and file drawers; lootable)."""
+    W, D, H, tt = 1.40, .70, .74, .028
+    hw, hd = W / 2, D / 2
+    box("Top", (-hw, -hd, H - tt), (hw, hd, H), "laminate", .006, col="wood_thick")
+    box("Top_Edge", (-hw + .002, -hd - .002, H - tt + .004), (hw - .002, -hd + .001, H - .004), "plastic_dark", .0)
+    desk_frame(-hw, hw, -hd, hd, H, tt)
+    box("Modesty", (-hw + .05, hd - .09, .32), (hw - .05, hd - .08, H - tt - .035), "office_grey", .003,
+        col="sheet_metal")
+    for k in range(9):
+        x = -hw + .2 + k * .125
+        box("Modesty_Slot", (x - .035, hd - .0915, .58), (x + .035, hd - .0895, .6), "graphite", .0)
+    pedestal(hw - .5, hw - .07, -hd + .03, hd - .1, .04, H - tt - .004, [.10, .14, .30], [.04, .03, .045], seed=31)
+    cyl("Grommet", .03, .006, (hw - .12, hd - .1, H + .001), "plastic_dark", "Z", 12)
+    papers(3, (-.5, -.2, .1, .15), H, 32)
+    lathe("Mug", [(0, H), (.035, H), (.04, H + .09), (.036, H + .09), (.031, H + .006), (0, H + .006)], "plastic_cream",
+          12, centre=(-.55, .18))
+
+
+def build_office_desk_l():
+    """An L-shaped desk: a 1.6 x 0.8 m main top along the back and a 0.6 m return down the left side, steel legs, a
+    modesty panel, a steel cable tray with a loose cable under the back, and a three-drawer pedestal (lootable)."""
+    H, tt = .74, .028
+    # main top x -0.8..0.8, y -0.4..0.4; return x -0.8..-0.2, y -1.6..-0.4 (front is -Y)
+    box("Top", (-.8, -.4, H - tt), (.8, .4, H), "laminate", .006, col="wood_thick")
+    box("Return_Top", (-.8, -1.6, H - tt), (-.2, -.4, H), "laminate", .006, col="wood_thick")
+    for x in (.77,):
+        box("Foot_Bar", (x - .025, -.38, 0), (x + .025, .38, .045), "graphite", .006, col="sheet_metal")
+        for y in (-.34, .34):
+            box("Leg", (x - .02, y - .02, .045), (x + .02, y + .02, H - tt - .02), "graphite", .004, col="sheet_metal")
+    # the return's outer leg frame (x -0.77) and its far end
+    box("Foot_Bar", (-.795, -1.58, 0), (-.745, .38, .045), "graphite", .006, col="sheet_metal")
+    for y in (-1.54, .34):
+        box("Leg", (-.79, y - .02, .045), (-.75, y + .02, H - tt - .02), "graphite", .004, col="sheet_metal")
+    box("Foot_Bar", (-.6, -1.585, 0), (-.2, -1.535, .045), "graphite", .006, col="sheet_metal")
+    box("Leg", (-.25, -1.58, .045), (-.21, -1.54, H - tt - .02), "graphite", .004, col="sheet_metal")
+    box("Top_Rail", (-.79, -1.56, H - tt - .035), (-.75, .36, H - tt), "graphite", .004)
+    box("Top_Rail", (-.75, -1.58, H - tt - .035), (-.21, -1.54, H - tt), "graphite", .004)
+    box("Modesty", (-.75, .31, .32), (.75, .32, H - tt - .035), "office_grey", .003, col="sheet_metal")
+    # cable tray under the back with a cable hanging out
+    box("Tray_Base", (-.6, .2, .6), (.2, .29, .604), "graphite", .0)
+    for y0, y1 in ((.2, .204), (.286, .29)):
+        box("Tray_Lip", (-.6, y0, .604), (.2, y1, .65), "graphite", .0)
+    for x in (-.55, .15):
+        box("Tray_Hanger", (x - .01, .2, .65), (x + .01, .29, H - tt), "graphite", .0)
+    sweep("Cable", [(-.4, .25, .61), (-.3, .24, .58), (-.2, .2, .4), (-.15, .12, .1), (-.05, .02, .012),
+                    (.2, -.1, .012)], .006, "cable", 6)
+    pedestal(.27, .7, -.37, .28, .04, H - tt - .004, [.10, .14, .30], [.035, .03, .045], seed=41)
+    papers(4, (-.7, -1.3, -.3, -.5), H, 42)
+    cyl("Grommet", .03, .006, (-.5, .3, H + .001), "plastic_dark", "Z", 12)
+
+
+def monitor(x, y, rz=0.0):
+    """A flat 24-inch office monitor on a stand: the panel faces -Y, a crack across the screen."""
+    m = at((x, y, 0), rz)
+    obox("Stand_Base", (.24, .19, .018), m @ Matrix.Translation((0, .03, .009)), "plastic_dark", .006)
+    obox("Stand_Neck", (.06, .03, .3), m @ Matrix.Translation((0, .07, .16)) @ Matrix.Rotation(math.radians(-8), 4, "X"),
+         "plastic_dark", .008)
+    pm = m @ Matrix.Translation((0, .03, .29)) @ Matrix.Rotation(math.radians(-6), 4, "X")
+    obox("Panel", (.56, .035, .34), pm, "plastic_dark", .008)
+    obox("Panel_Back", (.36, .03, .22), pm @ Matrix.Translation((0, .03, -.02)), "plastic_dark", .015)
+    obox("Screen", (.53, .002, .3), pm @ Matrix.Translation((0, -.0185, .012)), "screen", .0)
+    ip = (.09, .03)
+    shards = [(ip, (ip[0] + L * math.cos(math.radians(a)), ip[1] + L * math.sin(math.radians(a))))
+              for a, L in ((10, .12), (75, .07), (140, .1), (200, .15), (255, .08), (310, .11))]
+    shards.append(((ip[0] - .147, ip[1] - .026), (ip[0] - .2, ip[1] + .01)))
+    for a, b in shards:
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        obox("Crack", (L, .001, .0025), pm @ Matrix.Translation(((a[0] + b[0]) / 2, -.0198, (a[1] + b[1]) / 2 + .012))
+             @ Matrix.Rotation(math.radians(-ang), 4, "Y"), "screen_crack", .0)
+    C.col_mesh("Monitor", RB.box_corners((.56, .08, .34), pm @ Matrix.Translation((0, .015, 0))), BOX_FACES,
+               "plastic").parent = RB.R
+    colbox("Monitor_Stand", (x - .12, y - .07, 0), (x + .12, y + .13, .14), "plastic")
+
+
+def keyboard(x, y, rz=0.0):
+    m = at((x, y, 0), rz)
+    obox("Keyboard", (.44, .14, .022), m @ Matrix.Translation((0, 0, .011)), "plastic_dark", .006)
+    for k in range(5):
+        obox("Key_Row", (.40 - (.03 if k == 4 else 0), .02, .006), m @ Matrix.Translation((0, -.05 + k * .025, .024)),
+             "key_grey", .002)
+    obox("Mouse", (.06, .1, .03), at((x + .32, y + .01, .015), rz + 12), "plastic_dark", .014)
+
+
+def pc_tower_body(x, y, H=.42, W=.19, D=.42, open_side=False, interior=False):
+    """A PC tower standing on (x, y, 0): a steel case, a plastic front with drive bays, vents and a power button."""
+    hw, hd = W / 2, D / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("Tower_Foot", .012, .012, (x + sx * (hw - .025), y + sy * (hd - .04), .006), "plastic_dark", "Z", 8)
+    z0 = .012
+    if not open_side:
+        box("Case", (x - hw, y - hd + .02, z0), (x + hw, y + hd, z0 + H), "rack_black", .004)
+    box("Front", (x - hw, y - hd, z0), (x + hw, y - hd + .022, z0 + H), "plastic_dark", .006)
+    for k in range(2):
+        z = z0 + H - .06 - k * .05
+        box("Drive_Bay", (x - hw + .02, y - hd - .002, z), (x + hw - .02, y - hd + .002, z + .04), "graphite", .0)
+    cyl("Power_Button", .012, .006, (x, y - hd - .002, z0 + H - .16), "steel", "Y", 10)
+    box("Power_Led", (x - .004, y - hd - .002, z0 + H - .19), (x + .004, y - hd + .001, z0 + H - .185), "led_teal", .0)
+    for k in range(6):
+        z = z0 + .04 + k * .022
+        box("Front_Vent", (x - hw + .03, y - hd - .002, z), (x + hw - .03, y - hd + .001, z + .01), "graphite", .0)
+    return z0
+
+
+def build_office_pc():
+    """An office PC on a desk: a cracked flat monitor on its stand, a keyboard and mouse, a black tower standing
+    beside the monitor and a cable between them (no loot; pc_tower is the lootable case)."""
+    monitor(-.12, .06)
+    keyboard(-.14, -.2)
+    pc_tower_body(.36, .02, H=.4)
+    colbox("Tower", (.36 - .095, .02 - .21, 0), (.36 + .095, .02 + .21, .42), "sheet_metal")
+    colbox("Keyboard", (-.36, -.27, 0), (.22, -.13, .03), "plastic")
+    sweep("Cable", [(-.12, .14, .2), (-.05, .2, .03), (.15, .2, .005), (.36, .23, .06)], .005, "cable", 6)
+
+
+def build_pc_tower():
+    """A desktop PC tower on the floor with its side panel swung ajar (pc_case, lootable). The open side faces the
+    prop's front (-Y); the PC's own front (drive bays, power button, vents) faces +X. A black steel case, a dark
+    front bezel; inside a motherboard on the far wall, a cooler, RAM, a graphics card, a power supply and a drive cage,
+    with the loot slot on the floor of the case."""
+    W, D, H = .2, .44, .44                       # W across Y (the PC's width), D along X (its depth)
+    hw, hd = W / 2, D / 2
+    t = .008
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("Tower_Foot", .012, .012, (sx * (hd - .04), sy * (hw - .025), .006), "plastic_dark", "Z", 8)
+    z0 = .012
+    xf = hd - .022                               # the case behind the front bezel
+    box("Case_Side", (-hd, hw - t, z0), (xf, hw, z0 + H), "office_putty", .003)
+    box("Case_Top", (-hd, -hw, z0 + H - t), (xf, hw - t, z0 + H), "office_putty", .003)
+    box("Case_Bottom", (-hd, -hw, z0), (xf, hw - t, z0 + t), "office_putty", .003)
+    box("Case_Back", (-hd, -hw, z0 + t), (-hd + t, hw - t, z0 + H - t), "office_putty", .002)
+    box("Front", (xf, -hw, z0), (hd, hw, z0 + H), "plastic_dark", .006)
+    for k in range(2):
+        z = z0 + H - .06 - k * .05
+        box("Drive_Bay", (hd - .002, -hw + .02, z), (hd + .002, hw - .02, z + .04), "graphite", .0)
+    cyl("Power_Button", .012, .006, (hd + .002, 0, z0 + H - .16), "steel", "X", 10)
+    box("Power_Led", (hd - .001, -.004, z0 + H - .19), (hd + .002, .004, z0 + H - .185), "led_teal", .0)
+    for k in range(6):
+        z = z0 + .04 + k * .022
+        box("Front_Vent", (hd - .001, -hw + .03, z), (hd + .002, hw - .03, z + .01), "graphite", .0)
+    for k in range(4):
+        box("Slot_Cover", (-hd - .002, -hw + .04 + k * .028, z0 + .06), (-hd + .002, -hw + .055 + k * .028, z0 + .2),
+            "steel", .0)
+    # inside, on the far wall
+    yw = hw - t
+    box("Motherboard", (-hd + .02, yw - .004, z0 + .1), (xf - .1, yw, z0 + H - .03), "pcb", .0)
+    box("Cooler", (-.02, yw - .09, z0 + .26), (.07, yw - .004, z0 + .35), "steel", .004)
+    for k in range(4):
+        box("Ram", (.09 + k * .012, yw - .04, z0 + .24), (.095 + k * .012, yw - .004, z0 + .37), "plastic_dark", .0)
+    box("Graphics_Card", (-hd + .03, yw - .09, z0 + .17), (xf - .12, yw - .004, z0 + .2), "plastic_dark", .003)
+    box("Psu", (-hd + t, -hw + .01, z0 + t), (-hd + .17, yw, z0 + .1), "graphite", .004)
+    box("Drive_Cage", (xf - .14, -hw + .01, z0 + t), (xf, yw, z0 + .14), "steel", .003)
+    sweep("Psu_Cable", [(-hd + .17, .0, z0 + .07), (-.02, -.01, z0 + .14), (.0, yw - .03, z0 + .22)], .008, "cable", 6)
+    colbox("Case", (-hd, -hw + .002, 0), (hd, hw, z0 + H), "sheet_metal")
+    # the side panel on the -Y face, hinged on its back edge (-X)
+    parts = [box("Side_Panel", (-hd + .002, -hw - .003, z0 + .002), (xf - .002, -hw + .003, z0 + H - .002),
+                 "office_putty", .002),
+             box("Panel_Vent", (-.12, -hw - .004, z0 + .16), (.08, -hw - .003, z0 + .36), "graphite", .0)]
+    pc = colbox("Side_Panel", (-hd, -hw - .006, z0), (xf, -hw + .003, z0 + H), "sheet_metal")
+    door(parts, (-hd + .002, -hw + .003, 0), [pc], ajar=13, n=0, left=True)
+    slot((0, -.02, z0 + t + .01), 0)
+
+
+def rack_frame(W, D, H, closed=True):
+    """A 42U rack frame: corner posts, a top with a fan plate, a plinth with levelling feet, 19-inch rails."""
+    hw, hd = W / 2, D / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Post", (sx * hw - (.04 if sx > 0 else 0), sy * hd - (.04 if sy > 0 else 0), .08),
+                (sx * hw + (0 if sx > 0 else .04), sy * hd + (0 if sy > 0 else .04), H - .03), "rack_black", .004)
+            cyl("Leveller", .022, .03, (sx * (hw - .05), sy * (hd - .06), .015), "steel", "Z", 10)
+    box("Plinth", (-hw, -hd, .03), (hw, hd, .08), "rack_black", .004)
+    box("Top", (-hw, -hd, H - .03), (hw, hd, H), "rack_black", .006)
+    for k in range(2):
+        cyl("Fan_Plate", .055, .004, (-.12 + k * .24, .1, H + .001), "graphite", "Z", 14)
+    for y in (-hd + .09, hd - .12):
+        for sx in (-1, 1):
+            box("Rail", (sx * .235 - .012, y, .08), (sx * .235 + .012, y + .025, H - .03), "steel", .0)
+    if closed:
+        for sx in (-1, 1):
+            box("Side_Panel", (sx * hw - (.012 if sx > 0 else 0), -hd + .04, .08),
+                (sx * hw + (0 if sx > 0 else .012), hd - .04, H - .03), "rack_black", .003)
+        box("Rear_Door", (-hw + .04, hd - .012, .08), (hw - .04, hd, H - .03), "rack_black", .003)
+
+
+def rack_gear(H, seed, pulled=None, full=True):
+    """Servers, a switch, patch panels and a UPS on the rails (bezels in front of the rails at y F); `pulled` slides
+    that unit 6 cm out on its rails and leaves a 2U gap above it. full=False: bezels only (a closed rack, where the
+    chassis would never be seen). Returns (the top of the stack, the pulled unit's (z0, z1))."""
+    rng = random.Random(seed)
+    U = .0445
+    F = -.43
+    z = .12
+    kinds = ["ups", "ups", "blank", "server2", "server2", "server1", "server1", "server2", "gap2", "server1",
+             "storage", "storage", "storage", "switch", "patch", "blank", "patch", "server1", "server2", "blank"]
+    pz = None
+    for k, kind in enumerate(kinds):
+        u = {"ups": 2, "server2": 2, "server1": 1, "storage": 3, "switch": 1, "patch": 1, "blank": 1, "gap2": 2}[kind]
+        h = u * U - .003
+        dy = -.06 if pulled == k else 0.0
+        y0 = F + dy
+        if kind == "gap2":
+            pass
+        elif kind != "blank":
+            depth = {"ups": .6, "server2": .7, "server1": .7, "storage": .7, "switch": .3, "patch": .12}[kind]
+            if full or pulled == k:
+                box("Chassis", (-.22, y0 + .02, z), (.22, y0 + depth, z + h), "graphite", .003)
+            box("Bezel", (-.24, y0, z), (.24, y0 + .02, z + h), "plastic_dark" if kind != "ups" else "rack_black", .003)
+            if kind in ("server1", "server2", "storage"):
+                nb = 6 if kind == "storage" else 4
+                for b in range(nb):
+                    bx = -.17 + b * (.3 / (nb - 1))
+                    box("Drive", (bx - .022, y0 - .002, z + .006), (bx + .022, y0 + .001, z + min(h - .006, .035)),
+                        "graphite", .0)
+                if rng.random() < .7:
+                    box("Led", (.2, y0 - .002, z + h - .012), (.206, y0 + .001, z + h - .006),
+                        rng.choice(("led_teal", "led_ochre")), .0)
+            else:
+                for b in range(12):
+                    bx = -.19 + b * .028
+                    box("Port", (bx, y0 - .002, z + .012), (bx + .018, y0 + .001, z + .03), "graphite", .0)
+            if pulled == k:
+                pz = (z, z + h)
+                for sx in (-1, 1):
+                    box("Slide_Rail", (sx * .226 - .006, y0 + .02, z + .004), (sx * .226 + .006, F + .66, z + .016),
+                        "steel", .0)
+        else:
+            box("Blank", (-.24, F + .015, z), (.24, F + .02, z + h), "rack_black", .0)
+        z += u * U
+    box("Shelf", (-.247, F + .02, z), (.247, F + .62, z + .004), "steel", .0)
+    if full:
+        for dx in (0, .02):
+            sweep("Cable_Bundle", [(.21 - dx, -.36, H - .12), (.21 - dx, -.32, H * .6), (.2 - dx, -.34, .2),
+                                   (.17 - dx, -.24, .1)], .009, "cable", 6)
+    return z, pz
+
+
+def rack_door(W, D, H, hinge_left=True, with_col=True):
+    """The perforated front door: a steel frame with vertical vent slats (the dark interior shows between them), a
+    swing handle and a lock."""
+    hw, hd = W / 2, D / 2
+    y0, y1 = -hd - .02, -hd
+    z0, z1 = .085, H - .035
+    x0, x1 = -hw + .004, hw - .004
+    parts = [box("Door_Frame", (x0, y0, z0), (x0 + .04, y1, z1), "rack_black", .003),
+             box("Door_Frame", (x1 - .04, y0, z0), (x1, y1, z1), "rack_black", .003),
+             box("Door_Frame", (x0 + .04, y0, z1 - .05), (x1 - .04, y1, z1), "rack_black", .003),
+             box("Door_Frame", (x0 + .04, y0, z0), (x1 - .04, y1, z0 + .05), "rack_black", .003)]
+    for k in range(4):
+        z = z0 + .05 + (k + 1) * (z1 - z0 - .1) / 5
+        parts.append(box("Door_Stiffener", (x0 + .04, y0 + .004, z - .012), (x1 - .04, y1, z + .012), "rack_black", .0))
+    n = 15
+    pitch = (x1 - x0 - .08) / n
+    for k in range(n):
+        x = x0 + .04 + (k + .5) * pitch
+        parts.append(box("Door_Slat", (x - pitch * .32, y0 + .006, z0 + .05), (x + pitch * .32, y1 - .004, z1 - .05),
+                         "rack_black", .0))
+    hx = x1 - .02 if hinge_left else x0 + .02
+    parts.append(box("Door_Handle", (hx - .012, y0 - .03, H * .5 - .1), (hx + .012, y0 - .012, H * .5 + .06), "steel",
+                     .004))
+    parts.append(box("Handle_Base", (hx - .018, y0 - .012, H * .5 - .12), (hx + .018, y0, H * .5 + .08), "graphite",
+                     .003))
+    col = colbox("Front_Door", (x0, y0 - .03, z0), (x1, y1, z1), "sheet_metal") if with_col else None
+    return parts, col, (x0 if hinge_left else x1, y1, 0)
+
+
+def build_server_rack():
+    """A closed 42U server rack (decor): black frame and side panels, a perforated front door you can see the dark
+    servers through, a rear door, levelling feet, fan plates on top."""
+    W, D, H = .6, 1.0, 2.0
+    rack_frame(W, D, H, closed=True)
+    rack_gear(H, 51, full=False)
+    rack_door(W, D, H, with_col=False)
+    colbox("Rack", (-W / 2, -D / 2 - .03, 0), (W / 2, D / 2, H), "sheet_metal")
+
+
+def build_server_rack_open():
+    """An open 42U rack (pc_case, lootable): the front door swung ajar, no side panel on the +X side, servers, a
+    switch, patch panels and a UPS on the rails, one server pulled out on its slides, cable bundles and a dangling
+    patch cable. Loot slots on the pulled-out server and on the empty shelf above the gear."""
+    W, D, H = .6, 1.0, 2.0
+    hw, hd = W / 2, D / 2
+    rack_frame(W, D, H, closed=False)
+    box("Side_Panel", (-hw, -hd + .04, .08), (-hw + .012, hd - .04, H - .03), "rack_black", .003)
+    box("Rear_Door", (-hw + .04, hd - .012, .08), (hw - .04, hd, H - .03), "rack_black", .003)
+    top, (pz0, pz1) = rack_gear(H, 52, pulled=7)
+    sweep("Patch_Cable", [(-.1, -.45, 1.1), (-.12, -.5, .9), (-.05, -.47, .6), (.02, -.52, .45)], .004, "led_teal", 6)
+    colbox("Side", (-hw, -hd, 0), (-hw + .04, hd, H), "sheet_metal")
+    colbox("Back", (-hw, hd - .04, 0), (hw, hd, H), "sheet_metal")
+    colbox("Side_Posts", (hw - .04, -hd, 0), (hw, hd, H), "sheet_metal")
+    colbox("Plinth", (-hw, -hd, 0), (hw, hd, .12), "sheet_metal")
+    colbox("Top", (-hw, -hd, H - .03), (hw, hd, H), "sheet_metal")
+    colbox("Gear", (-.24, -.43, .12), (.24, .3, top + .004), "sheet_metal")
+    colbox("Pulled_Server", (-.24, -.49, pz0), (.24, -.43, pz1), "sheet_metal")
+    parts, col, hinge = rack_door(W, D, H)
+    door(parts, hinge, [col], ajar=14, n=0, left=True)
+    slot((0, -.3, pz1 + .01), 0)
+    slot((0, -.15, top + .01), 1)
+
+
+def build_network_cabinet():
+    """A wall-hung 12U network cabinet (electrical_box, lootable): a steel body with vent slots, a glazed door in a
+    steel frame swung ajar, a patch panel, a switch with a few lit ports and a loose cable loop inside. Mount: wall
+    (the back face on Y = 0)."""
+    W, D, H = .6, .45, .64
+    hw = W / 2
+    y0, y1 = -D, 0.0
+    t = .012
+    RB.R["mount"] = "wall"
+    box("Side", (-hw, y0, 0), (-hw + t, y1, H), "rack_black", .003)
+    box("Side", (hw - t, y0, 0), (hw, y1, H), "rack_black", .003)
+    box("Back", (-hw + t, y1 - t, 0), (hw - t, y1, H), "rack_black", .002)
+    box("Bottom", (-hw + t, y0, 0), (hw - t, y1 - t, t), "rack_black", .002)
+    box("Top", (-hw + t, y0, H - t), (hw - t, y1 - t, H), "rack_black", .002)
+    for sx in (-1, 1):
+        for k in range(5):
+            z = .18 + k * .06
+            xa, xb = sorted((sx * (hw - .002), sx * (hw + .001)))
+            box("Side_Vent", (xa, -.32, z), (xb, -.12, z + .012), "graphite", .0)
+    for sx in (-1, 1):
+        box("Rail", (sx * .235 - .01, y0 + .06, t), (sx * .235 + .01, y0 + .08, H - t), "steel", .0)
+    for z, kind in ((.45, "patch"), (.38, "switch")):
+        box("Unit", (-.24, y0 + .06, z), (.24, y0 + (.15 if kind == "patch" else .3), z + .042), "graphite", .003)
+        for b in range(12):
+            bx = -.2 + b * .03
+            box("Port", (bx, y0 + .058, z + .012), (bx + .018, y0 + .061, z + .03),
+                "led_ochre" if kind == "switch" and b % 5 == 1 else "plastic_dark", .0)
+    for k in range(6):
+        x = -.19 + k * .06
+        sweep("Patch_Lead", [(x + .009, y0 + .062, .465), (x + .02, y0 + .035, .44), (x + .03, y0 + .03, .415),
+                             (x + .039, y0 + .062, .395)], .004, ("led_teal", "led_ochre", "bone")[k % 3], 5)
+    for k in range(3):
+        box("Roof_Vent", (-.2 + k * .14, -D + .12, H - .001), (-.1 + k * .14, -.12, H + .002), "graphite", .0)
+    colbox("Body", (-hw, y0 + .02, 0), (hw, y1, H), "sheet_metal")
+    # glazed door, hinged on its -X edge
+    dz0, dz1 = .006, H - .006
+    x0, x1 = -hw + .002, hw - .002
+    yd0, yd1 = y0 - .022, y0
+    parts = [box("Door_Frame", (x0, yd0, dz0), (x0 + .04, yd1, dz1), "rack_black", .003),
+             box("Door_Frame", (x1 - .04, yd0, dz0), (x1, yd1, dz1), "rack_black", .003),
+             box("Door_Frame", (x0 + .04, yd0, dz1 - .04), (x1 - .04, yd1, dz1), "rack_black", .003),
+             box("Door_Frame", (x0 + .04, yd0, dz0), (x1 - .04, yd1, dz0 + .04), "rack_black", .003),
+             box("Door_Glass", (x0 + .04, yd0 + .008, dz0 + .04), (x1 - .04, yd1 - .008, dz1 - .04), "smoked_glass", .0),
+             box("Door_Lock", (x1 - .03, yd0 - .016, H / 2 - .04), (x1 - .012, yd0, H / 2 + .04), "steel", .003)]
+    col = colbox("Door", (x0, yd0 - .016, dz0), (x1, yd1, dz1), "glass")
+    door(parts, (x0, yd1, 0), [col], ajar=12, n=0, left=True)
+    slot((0, y0 + .2, t + .01), 0)
+
+
+def build_printer_copier():
+    """A floor-standing office copier: a base cabinet on casters with two paper trays (the top one pulled out, paper
+    inside), the print body with an output bay, a scanner lid propped up over the glass, a tilted control panel with
+    a dark screen and blank buttons, a side output tray with a few sheets."""
+    W, D = .62, .62
+    hw, hd = W / 2, D / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("Caster", .025, .03, (sx * (hw - .05), sy * (hd - .05), .025), "plastic_dark", "X", 10)
+    box("Base_Lower", (-hw, -hd, .05), (hw, hd, .292), "plastic_cream", .008)
+    for sx in (-1, 1):
+        box("Base_Side", (sx * hw - (.02 if sx > 0 else 0), -hd, .292), (sx * hw + (0 if sx > 0 else .02), hd, .48),
+            "plastic_cream", .004)
+    box("Base_Back", (-hw + .02, .2, .292), (hw - .02, hd, .48), "plastic_cream", .004)
+    box("Base_Top", (-hw, -hd, .48), (hw, hd, .52), "plastic_cream", .008)
+    box("Cavity", (-hw + .02, .19, .292), (hw - .02, .2, .48), "plastic_dark", .0)
+    # the lower tray, closed
+    box("Tray_Front", (-hw + .02, -hd - .015, .1), (hw - .02, -hd + .002, .27), "plastic_cream", .006)
+    box("Tray_Handle", (-.1, -hd - .03, .22), (.1, -hd - .015, .245), "plastic_dark", .004)
+    # the upper tray, pulled out 14 cm with its paper
+    out = .14
+    yf = -hd - out
+    box("Tray_Front", (-hw + .02, yf - .015, .3), (hw - .02, yf + .002, .47), "plastic_cream", .006)
+    box("Tray_Handle", (-.1, yf - .03, .42), (.1, yf - .015, .445), "plastic_dark", .004)
+    box("Tray_Floor", (-hw + .03, yf + .002, .293), (hw - .03, .15, .303), "plastic_dark", .0)
+    for sx in (-1, 1):
+        box("Tray_Side", (sx * (hw - .03) - (.008 if sx > 0 else 0), yf + .002, .303),
+            (sx * (hw - .03) + (0 if sx > 0 else .008), .15, .353), "plastic_dark", .0)
+    box("Paper_Stack", (-.15, yf + .03, .303), (.15, .1, .35), "paper", .002)
+    box("Body", (-hw, -hd + .02, .52), (hw, hd, .66), "plastic_cream", .008)
+    box("Body_Upper", (-hw, -hd + .02, .78), (hw, hd, .9), "plastic_cream", .008)
+    box("Body_Back", (-hw, .1, .66), (hw, hd, .78), "plastic_cream", .006)
+    box("Body_Side", (hw - .1, -hd + .02, .66), (hw, .1, .78), "plastic_cream", .006)
+    box("Exit_Bay", (-hw + .01, -hd + .03, .66), (hw - .1, .1, .662), "plastic_dark", .0)
+    papers(2, (-.15, -.12, .05, .0), .662, 71)
+    box("Scanner_Glass", (-hw + .04, -hd + .06, .9), (hw - .04, hd - .06, .904), "screen", .0)
+    pv = Vector((0, hd - .01, .905))
+    lidm = Matrix.Translation(pv) @ Matrix.Rotation(math.radians(-18), 4, "X") @ Matrix.Translation(-pv)
+    obox("Scanner_Lid", (W - .02, D - .04, .05), lidm @ Matrix.Translation((0, .01, .93)), "plastic_cream", .008)
+    for x in (-.2, .2):
+        box("Lid_Hinge", (x - .03, hd - .045, .895), (x + .03, hd - .005, .935), "plastic_dark", .004)
+    pm = at((.17, -hd + .02 - .062, .87)) @ Matrix.Rotation(math.radians(25), 4, "X")
+    obox("Panel", (.26, .13, .03), pm, "plastic_cream", .006)
+    obox("Panel_Screen", (.1, .06, .004), pm @ Matrix.Translation((-.05, 0, .0165)), "screen", .0)
+    for k in range(6):
+        obox("Panel_Button", (.022, .018, .006), pm @ Matrix.Translation((.04 + (k % 3) * .03, -.025 + (k // 3) * .035,
+                                                                           .018)), "plastic_dark", .002)
+    box("Side_Tray", (-hw - .2, -.18, .7), (-hw, .18, .71), "plastic_cream", .004)
+    papers(3, (-hw - .12, -.06, -hw - .1, .06), .71, 72)
+    colbox("Body", (-hw, -hd, 0), (hw, hd, .9), "plastic")
+    colbox("Tray", (-hw + .02, yf - .03, .3), (hw - .02, -hd, .47), "plastic")
+    colbox("Lid", (-hw, -hd + .02, .9), (hw, hd, .98), "plastic")
+
+
+def build_water_cooler():
+    """A bottle water cooler: a cream cabinet with a recessed tap bay, two taps and a drip grid, a paper-cup tube on
+    the side (empty), the 19 l bottle upside down on top with stale water a third up, a cup knocked over on the floor."""
+    W, D, H = .31, .33, .95
+    hw, hd = W / 2, D / 2
+    box("Cabinet", (-hw, -hd, .02), (hw, hd, H), "plastic_cream", .012)
+    box("Feet", (-hw + .02, -hd + .02, 0), (hw - .02, hd - .02, .02), "plastic_dark", .004)
+    box("Tap_Bay", (-hw + .03, -hd - .001, .72), (hw - .03, -hd + .06, .86), "plastic_dark", .006)
+    box("Drip_Grid", (-hw + .04, -hd - .02, .72), (hw - .04, -hd + .04, .735), "steel", .003)
+    for x, m in ((-.06, "led_teal"), (.06, "pg_clay")):
+        box("Tap", (x - .018, -hd - .03, .79), (x + .018, -hd + .01, .83), m, .008)
+    tube("Cup_Tube", (hw + .04, 0, .45), (hw + .04, 0, .7), .04, "plastic_cream", 12)
+    box("Cup_Bracket", (hw, -.015, .66), (hw + .01, .015, .69), "plastic_cream", .002)
+    lathe("Collar", [(0, H), (.09, H), (.1, H + .03), (0, H + .03)], "plastic_dark", 16)
+    bz = H + .03
+    prof = [(0, bz), (.03, bz), (.035, bz + .06), (.13, bz + .12), (.135, bz + .2), (.13, bz + .35), (.135, bz + .4),
+            (.12, bz + .46), (0, bz + .47)]
+    lathe("Bottle", prof, "water_glass", 20)
+    lathe("Water", [(0, bz + .005), (.025, bz + .005), (.03, bz + .06), (.125, bz + .12), (.128, bz + .16),
+                    (0, bz + .16)], "water", 16)
+    lathe("Cup", [(0, 0), (.025, 0), (.035, .09), (0, .09)], "paper", 12).data.transform(
+        Matrix.Translation((-.25, -.3, .035)) @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -.045)))
+    colbox("Cabinet", (-hw, -hd, 0), (hw, hd, H + .03), "plastic")
+    RB.ngon_prism_col("Bottle", 0, 0, .135, bz, bz + .46, "plastic", 10)
+
+
+def locker_bank_parts(n, W1, D, H, P, ajars):
+    hw = n * W1 / 2
+    hd = D / 2
+    t = .01
+    box("Plinth", (-hw + .02, -hd + .03, 0), (hw - .02, hd - .02, P), "graphite", .003)
+    box("Top", (-hw, -hd, H - t), (hw, hd, H), "office_grey", .004)
+    box("Back", (-hw + t, hd - t, P), (hw - t, hd, H - t), "office_grey", .002)
+    for k in range(n + 1):
+        x = -hw + k * W1
+        xa, xb = (x, x + t) if k == 0 else ((x - t, x) if k == n else (x - t / 2, x + t / 2))
+        box("Divider", (xa, -hd, P), (xb, hd - t, H - t), "office_grey", .002)
+        colbox("Divider", (xa, -hd, 0), (xb, hd, H), "sheet_metal")
+    colbox("Back", (-hw, hd - t, 0), (hw, hd, H), "sheet_metal")
+    colbox("Top", (-hw, -hd, H - t), (hw, hd, H), "sheet_metal")
+    for k in range(n):
+        x0 = -hw + k * W1 + t / 2
+        x1 = x0 + W1 - t
+        box("Floor", (x0, -hd, P), (x1, hd - t, P + t), "lining", .002)
+        colbox("Floor", (x0, -hd, 0), (x1, hd - t, P + t), "sheet_metal")
+        box("Shelf", (x0, -hd + .02, H - .32), (x1, hd - t, H - .305), "office_grey", .002)
+        box("Hook_Rail", (x0, hd - .06, H - .36), (x1, hd - .05, H - .35), "steel", .0)
+        dx0, dx1 = x0 + .003, x1 - .003
+        y0, y1 = -hd - .018, -hd
+        z0, z1 = P + .006, H - t - .006
+        parts = [box("Door", (dx0, y0, z0), (dx1, y1, z1), "office_grey", .003)]
+        for zl in (z1 - .18, z0 + .08):
+            for j in range(4):
+                parts.append(box("Louvre", (dx0 + .05, y0 - .004, zl + j * .022), (dx1 - .05, y0, zl + j * .022 + .01),
+                                 "office_grey", .002))
+        parts.append(box("Number_Plate", ((dx0 + dx1) / 2 - .035, y0 - .003, z1 - .27), ((dx0 + dx1) / 2 + .035, y0,
+                                                                                          z1 - .23), "bone", .0))
+        parts.append(box("Latch", (dx1 - .05, y0 - .025, H * .5 - .06), (dx1 - .03, y0, H * .5 + .06), "steel", .004))
+        parts.append(box("Hasp", (dx1 - .045, y0 - .035, H * .5 + .07), (dx1 - .035, y0, H * .5 + .1), "steel", .002))
+        col = colbox("Door", (dx0, y0 - .025, z0), (dx1, y1, z1), "sheet_metal")
+        door(parts, (dx0, y0, 0), [col], ajar=ajars[k], n=k, left=True)
+        slot(((x0 + x1) / 2, -.1, P + t + .01), 2 * k)
+        slot(((x0 + x1) / 2, -.05, H - .3), 2 * k + 1)
+    return hw, hd
+
+
+def build_locker_bank():
+    """Three steel changing-room lockers (site_locker, lootable): louvred doors each swung ajar on the left hinge, a
+    blank number plate, a latch and a hasp, a shelf and a hook rail inside, a jacket left in the middle one and boots
+    on its floor; a recessed plinth."""
+    W1, D, H, P = .32, .46, 1.82, .1
+    locker_bank_parts(3, W1, D, H, P, [11, 14, 10])
+    # the jacket and boots in the middle locker
+    obox("Jacket", (.24, .1, .5), at((0, .135, H - .6)), "chair_fabric", .03)
+    obox("Jacket_Sleeve", (.06, .08, .42), at((-.1, .1, H - .66), 0, 8), "chair_fabric", .02)
+    for x in (-.06, .06):
+        obox("Boot", (.09, .24, .12), at((x, .07, P + .07)), "rubber", .02)
+
+
+def build_key_cabinet():
+    """A wall key cabinet (filing_cabinet, lootable): a steel box with its door ajar on the left hinge, hook rows inside
+    with a few keys on coloured tags, a lock. Mount: wall."""
+    W, D, H = .38, .08, .46
+    hw = W / 2
+    y0, y1 = -D, 0.0
+    t = .008
+    RB.R["mount"] = "wall"
+    box("Side", (-hw, y0, 0), (-hw + t, y1, H), "office_grey", .002)
+    box("Side", (hw - t, y0, 0), (hw, y1, H), "office_grey", .002)
+    box("Top", (-hw + t, y0, H - t), (hw - t, y1, H), "office_grey", .002)
+    box("Bottom", (-hw + t, y0, 0), (hw - t, y1, t), "office_grey", .002)
+    box("Back", (-hw + t, y1 - t, t), (hw - t, y1, H - t), "lining", .0)
+    rng = random.Random(81)
+    tags = ("ochre", "led_teal", "pg_clay", "bone")
+    for r in range(4):
+        z = H - .07 - r * .095
+        box("Hook_Strip", (-hw + .02, y1 - t - .004, z - .006), (hw - .02, y1 - t, z + .006), "steel", .0)
+        for c in range(4):
+            x = -hw + .07 + c * .08
+            box("Hook", (x - .002, y1 - t - .025, z - .002), (x + .002, y1 - t - .004, z + .002), "steel", .0)
+            if rng.random() < .45:
+                box("Key", (x - .006, y1 - t - .022, z - .045), (x + .006, y1 - t - .018, z - .004), "steel", .001)
+                box("Key_Tag", (x - .01, y1 - t - .016, z - .07), (x + .01, y1 - t - .012, z - .035),
+                    rng.choice(tags), .001)
+    colbox("Body", (-hw, y0, 0), (hw, y1, H), "sheet_metal")
+    parts = [box("Door", (-hw + .002, y0 - .012, .002), (hw - .002, y0, H - .002), "office_grey", .003),
+             box("Lock", (hw - .04, y0 - .02, H / 2 - .02), (hw - .025, y0 - .012, H / 2 + .02), "steel", .002)]
+    col = colbox("Door", (-hw, y0 - .02, 0), (hw, y0, H), "sheet_metal")
+    door(parts, (-hw + .002, y0, 0), [col], ajar=13, n=0, left=True)
+    slot((0, y0 + .04, t + .01), 0)
+
+
+def build_first_aid_cabinet():
+    """A white wall first-aid cabinet (medical, lootable) with a green cross on the door (never a red one), the door
+    ajar, two shelves with boxes and bottles inside. Mount: wall."""
+    W, D, H = .42, .16, .5
+    hw = W / 2
+    y0, y1 = -D, 0.0
+    t = .01
+    RB.R["mount"] = "wall"
+    box("Side", (-hw, y0, 0), (-hw + t, y1, H), "first_aid", .003)
+    box("Side", (hw - t, y0, 0), (hw, y1, H), "first_aid", .003)
+    box("Top", (-hw + t, y0, H - t), (hw - t, y1, H), "first_aid", .003)
+    box("Bottom", (-hw + t, y0, 0), (hw - t, y1, t), "first_aid", .003)
+    box("Back", (-hw + t, y1 - t, t), (hw - t, y1, H - t), "first_aid", .0)
+    box("Shelf", (-hw + t, y0 + .01, .24), (hw - t, y1 - t, .25), "first_aid", .0)
+    box("Pack", (-.15, -.12, t), (-.03, -.03, .1), "first_aid", .004)
+    box("Pack", (.02, -.1, .25), (.16, -.03, .33), "bone", .004)
+    for k in range(3):
+        lathe("Bottle", [(0, 0), (.022, 0), (.022, .08), (.01, .095), (.01, .11), (0, .11)], "led_teal" if k else "bone",
+              10, centre=(-.12 + k * .055, -.07)).data.transform(Matrix.Translation((0, 0, .25)))
+    colbox("Body", (-hw, y0, 0), (hw, y1, H), "sheet_metal")
+    parts = [box("Door", (-hw + .002, y0 - .016, .002), (hw - .002, y0, H - .002), "first_aid", .004),
+             box("Cross_V", (-.035, y0 - .019, H / 2 - .11), (.035, y0 - .016, H / 2 + .11), "aid_green", .0),
+             box("Cross_H", (-.11, y0 - .019, H / 2 - .035), (-.035, y0 - .016, H / 2 + .035), "aid_green", .0),
+             box("Cross_H", (.035, y0 - .019, H / 2 - .035), (.11, y0 - .016, H / 2 + .035), "aid_green", .0),
+             box("Catch", (hw - .04, y0 - .028, H / 2 - .03), (hw - .025, y0 - .016, H / 2 + .03), "steel", .002)]
+    col = colbox("Door", (-hw, y0 - .028, 0), (hw, y0, H), "sheet_metal")
+    door(parts, (-hw + .002, y0, 0), [col], ajar=12, n=0, left=True)
+    slot((.05, y0 + .07, t + .005), 0)
+    slot((-.08, y0 + .07, .255), 1)
+
+
+def build_floor_safe():
+    """A small floor safe (safe, lootable): a thick green-steel body on feet, a heavy door ajar on two barrel hinges,
+    a dial and a three-spoke handle wheel, a shelf inside."""
+    W, D, H = .46, .46, .56
+    hw, hd = W / 2, D / 2
+    t = .05
+    fy = -hd + .05                       # the body's front face; the door slab sits in front of it
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Foot", (sx * (hw - .05) - .025, sy * (hd - .05) - .025, 0), (sx * (hw - .05) + .025,
+                                                                             sy * (hd - .05) + .025, .03), "graphite", .004)
+    z0 = .03
+    box("Side", (-hw, fy, z0), (-hw + t, hd, z0 + H), "safe_green", .01)
+    box("Side", (hw - t, fy, z0), (hw, hd, z0 + H), "safe_green", .01)
+    box("Back", (-hw + t, hd - t, z0), (hw - t, hd, z0 + H), "safe_green", .006)
+    box("Top", (-hw + t, fy, z0 + H - t), (hw - t, hd - t, z0 + H), "safe_green", .006)
+    box("Bottom", (-hw + t, fy, z0), (hw - t, hd - t, z0 + t), "safe_green", .006)
+    box("Inner", (-hw + t, fy + .04, z0 + t), (hw - t, hd - t, z0 + t + .004), "lining", .0)
+    box("Shelf", (-hw + t, fy + .06, z0 + .28), (hw - t, hd - t, z0 + .29), "steel", .0)
+    for z in (z0 + .1, z0 + H - .12):
+        cyl("Hinge_Barrel", .018, .07, (-hw - .006, fy, z), "steel", "Z", 10)
+    colbox("Side", (-hw, fy, 0), (-hw + t, hd, z0 + H), "metal_heavy")
+    colbox("Side", (hw - t, fy, 0), (hw, hd, z0 + H), "metal_heavy")
+    colbox("Back", (-hw + t, hd - t, 0), (hw - t, hd, z0 + H), "metal_heavy")
+    colbox("Top", (-hw + t, fy, z0 + H - t), (hw - t, hd - t, z0 + H), "metal_heavy")
+    colbox("Bottom", (-hw + t, fy, 0), (hw - t, hd - t, z0 + t), "metal_heavy")
+    # the door: a thick slab in front of the body and a stepped plug that fills the opening
+    y0 = -hd
+    parts = [box("Door", (-hw + .004, y0, z0 + .004), (hw - .004, fy - .001, z0 + H - .004), "safe_green", .01),
+             box("Door_Plug", (-hw + t + .004, fy - .001, z0 + t + .004), (hw - t - .004, fy + .04, z0 + H - t - .004),
+                 "graphite", .004)]
+    cx, cz = .04, z0 + H * .58
+    parts.append(cyl("Dial", .045, .02, (cx - .12, y0 - .01, cz), "graphite", "Y", 18, .003))
+    parts.append(cyl("Dial_Ring", .052, .006, (cx - .12, y0 - .002, cz), "steel", "Y", 18))
+    parts.append(cyl("Wheel_Hub", .02, .03, (cx + .06, y0 - .015, cz - .1), "steel", "Y", 10))
+    for k in range(3):
+        a = math.radians(90 + k * 120)
+        b = Vector((cx + .06 + .07 * math.cos(a), y0 - .03, cz - .1 + .07 * math.sin(a)))
+        parts.append(tube("Wheel_Spoke", (cx + .06, y0 - .03, cz - .1), tuple(b), .007, "steel", 6))
+        knob = lathe("Spoke_Knob", [(0, -.012), (.012, -.012), (.012, .012), (0, .012)], "plastic_dark", 8)
+        knob.data.transform(Matrix.Translation(b) @ Matrix.Rotation(math.radians(90), 4, "X"))
+        parts.append(knob)
+    col = colbox("Door", (-hw, y0 - .04, z0), (hw, fy, z0 + H), "metal_heavy")
+    door(parts, (-hw - .006, fy, 0), [col], ajar=12, n=0, left=True)
+    slot((0, .02, z0 + t + .01), 0)
+    slot((0, .02, z0 + .3), 1)
+
+
+def build_office_chair():
+    """A swivel office chair left turned and reclined: a five-star base on casters, a gas lift in a shroud, a padded
+    seat and back on a steel spine, two T armrests."""
+    for k in range(5):
+        a = math.radians(18 + k * 72)
+        e = Vector((.31 * math.cos(a), .31 * math.sin(a), .085))
+        tube("Star_Leg", (0, 0, .11), tuple(e), .022, "plastic_dark", 8)
+        box("Caster_Fork", (e.x - .02, e.y - .02, .05), (e.x + .02, e.y + .02, .085), "plastic_dark", .004)
+        cyl("Caster", .028, .03, (0, 0, 0), "plastic_dark", "X", 12, mtx=at((e.x + .01, e.y, .028), math.degrees(a)))
+    cyl("Hub", .05, .06, (0, 0, .11), "plastic_dark", "Z", 14)
+    cyl("Gas_Lift", .022, .26, (0, 0, .27), "steel", "Z", 12)
+    cyl("Shroud", .032, .14, (0, 0, .2), "plastic_dark", "Z", 12)
+    m = at((0, 0, 0), 24)
+    obox("Seat_Plate", (.3, .3, .04), m @ Matrix.Translation((0, 0, .41)), "plastic_dark", .01)
+    obox("Seat", (.48, .46, .08), m @ Matrix.Translation((0, -.01, .47)), "chair_fabric", .035)
+    back = m @ Matrix.Translation((0, .24, .44)) @ Matrix.Rotation(math.radians(-14), 4, "X")
+    R2.bar("Spine", tuple(m @ Vector((0, .12, .42))), tuple(back @ Vector((0, .04, .32))), .05, "plastic_dark")
+    obox("Back", (.44, .07, .5), back @ Matrix.Translation((0, 0, .46)), "chair_fabric", .03)
+    for sx in (-1, 1):
+        obox("Arm_Post", (.03, .05, .2), m @ Matrix.Translation((sx * .25, .04, .55)), "plastic_dark", .008)
+        obox("Arm_Pad", (.07, .25, .03), m @ Matrix.Translation((sx * .25, .0, .66)), "plastic_dark", .012)
+    tips = [(.33 * math.cos(math.radians(18 + k * 72)), .33 * math.sin(math.radians(18 + k * 72))) for k in range(5)]
+    vs = [(x, y, 0) for x, y in tips] + [(x, y, .12) for x, y in tips]
+    fs = [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9)] + [(k, (k + 1) % 5, 5 + (k + 1) % 5, 5 + k) for k in range(5)]
+    C.col_mesh("Base", vs, fs, "plastic").parent = RB.R
+    C.col_mesh("Seat", RB.box_corners((.5, .48, .14), m @ Matrix.Translation((0, 0, .46))), BOX_FACES, "fabric").parent = RB.R
+    C.col_mesh("Back", RB.box_corners((.46, .08, .52), back @ Matrix.Translation((0, 0, .46))), BOX_FACES,
+               "fabric").parent = RB.R
+
+
+# ============================================================================================== batch 2: power
+def power_mats():
+    addmat("genset_green", "GensetGreen", "sheet_metal", "truck_paint_white", (.30, .40, .32), rough=.55)
+    addmat("genset_frame", "GensetFrame", "sheet_metal", "truck_paint_white", (.15, .17, .16), rough=.55)
+    addmat("tyre", "Tyre", "plastic", None, (.03, .03, .032), rough=.9)
+    addmat("engine", "EngineGrey", "metal_heavy", None, (.20, .21, .22), rough=.5, metal=.3)
+    addmat("dirt_streak", "DirtStreak", "sheet_metal", None, (.36, .33, .27), rough=.9)
+    addmat("rust", "RustStreak", "sheet_metal", None, (.33, .17, .08), rough=.85)
+    addmat("jerry_red", "JerryRed", "sheet_metal", "truck_paint_white", (.55, .11, .07), rough=.5)
+    addmat("jerry_olive", "JerryOlive", "sheet_metal", "truck_paint_white", (.25, .30, .17), rough=.55)
+    addmat("footing", "FootingConcrete", "concrete", "concrete_smooth", (.85, .83, .78))
+    addmat("oil_stain", "OilStain", "concrete", None, (.06, .06, .055), rough=.4)
+
+
+def wheel(x, y, zc, r, w, flat=0.0):
+    """A trailer wheel turning about Y: a tyre with rounded shoulders, a steel rim and a hub (flat: the tyre's
+    bottom pressed flat by that much)."""
+    tyre = cyl("Tyre", r, w, (x, y, zc), "tyre", "Y", 20, .03)
+    if flat:
+        for v in tyre.data.vertices:
+            if v.co.z < zc - r + flat:
+                v.co.z = zc - r + flat
+    cyl("Rim", r * .6, w + .01, (x, y, zc), "steel", "Y", 16, .006)
+    cyl("Hub", r * .2, w + .04, (x, y, zc), "graphite", "Y", 10, .004)
+
+
+def streak(x, top, low, w, yface, mat="dirt_streak", sign=-1):
+    """A dirt or rust run down a face in the XZ plane at y = yface (sign: the side it sits on)."""
+    pts = [(x - w, top), (x + w, top), (x + w * .45, low + .06), (x, low), (x - w * .45, low + .06)]
+    a, b = sorted((yface + sign * .0004, yface + sign * .0016))
+    return prism("Streak", pts, "Y", a, b, mat)
+
+
+def louvre_bank(x0, x1, z0, z1, y, n, mat, sign=-1, depth=.05):
+    """Angled louvre blades in an opening of the XZ plane at y (blades along X), a dark plate behind them."""
+    a, b = sorted((y - sign * depth, y - sign * (depth + .004)))
+    box("Louvre_Back", (x0, a, z0), (x1, b, z1), "graphite", .0)
+    for k in range(n):
+        z = z0 + (k + .5) * (z1 - z0) / n
+        m = Matrix.Translation(((x0 + x1) / 2, y - sign * depth / 2, z)) @ Matrix.Rotation(math.radians(sign * 40), 4, "X")
+        obox("Louvre", (x1 - x0, .005, (z1 - z0) / n * 1.25), m, mat, .0)
+    for x in (x0, x1):
+        box("Louvre_Jamb", (x - .01, min(y, y - sign * depth), z0), (x + .01, max(y, y - sign * depth), z1), mat, .0)
+
+
+def build_generator_site():
+    """A towable site generator (new): a worksite-yellow acoustic canopy on a two-wheel trailer chassis with an A-frame
+    drawbar, a tow eye and a jockey wheel, wind-down rear stands, mudguards, intake louvres along the back, a radiator
+    grille at the rear end, an exhaust stack with a rain cap and a lifting frame on the roof. Abandoned: the service
+    door hangs wide open on the engine and alternator, one tyre is flat, rust and dirt runs, leaves on the roof."""
+    power_mats()
+    zr = .44
+    for y in (-.42, .42):
+        box("Chassis_Rail", (-1.05, y - .04, zr), (1.05, y + .04, zr + .1), "genset_frame", .006)
+    for x in (-.95, .1, .95):
+        box("Cross_Member", (x - .04, -.38, zr), (x + .04, .38, zr + .1), "genset_frame", .006)
+    box("Axle", (.06, -.66, .26), (.14, .66, .34), "graphite", .006)
+    for sy in (-1, 1):
+        box("Spring_Hanger", (.0, sy * .42 - .03, .3), (.2, sy * .42 + .03, zr), "graphite", .004)
+        wheel(.1, sy * .72, .3, .3, .17, flat=.04 if sy > 0 else 0.0)
+        arc_o = [(.1 + .37 * math.cos(math.radians(a)), .3 + .37 * math.sin(math.radians(a))) for a in range(15, 166, 15)]
+        arc_i = [(.1 + .35 * math.cos(math.radians(a)), .3 + .35 * math.sin(math.radians(a))) for a in range(165, 14, -15)]
+        y0, y1 = sorted((sy * .62, sy * .82))
+        prism("Mudguard", arc_o + arc_i, "Y", y0, y1, "genset_frame", .0)
+        box("Guard_Bracket", (.08, min(sy * .46, sy * .62), .62), (.12, max(sy * .46, sy * .62), .66), "graphite", .0)
+    for sy in (-1, 1):
+        bar("Drawbar", (-1.0, sy * .4, zr + .05), (-1.95, 0, zr + .05), .07, "genset_frame")
+    box("Hitch", (-2.1, -.05, zr), (-1.9, .05, zr + .1), "steel", .006)
+    sweep("Tow_Eye", [(-2.17 + .06 * math.cos(2 * math.pi * k / 12), .06 * math.sin(2 * math.pi * k / 12), zr + .05)
+                      for k in range(12)], .016, "steel", 6, closed=True, caps=False)
+    cyl("Jockey_Tube", .03, .62, (-1.62, -.14, .41), "steel", "Z", 10)
+    box("Jockey_Clamp", (-1.67, -.19, zr - .01), (-1.57, -.09, zr + .11), "graphite", .004)
+    cyl("Jockey_Wheel", .08, .05, (-1.62, -.14, .08), "tyre", "Y", 14, .01)
+    for dy in (-.04, .04):
+        box("Jockey_Fork", (-1.635, -.14 + dy - .006, .08), (-1.605, -.14 + dy + .006, .12), "steel", .0)
+    box("Jockey_Fork_Top", (-1.64, -.19, .12), (-1.6, -.09, .14), "steel", .0)
+    tube("Jockey_Crank", (-1.62, -.14, .72), (-1.62, -.3, .72), .012, "steel", 6)
+    for y in (-.36, .36):
+        cyl("Rear_Stand", .025, zr - .02, (.98, y, zr / 2 + .01), "steel", "Z", 8)
+        box("Stand_Foot", (.92, y - .06, 0), (1.04, y + .06, .02), "steel", .002)
+    colbox("Chassis", (-1.05, -.46, zr), (1.05, .46, zr + .1), "sheet_metal")
+    beam_col = R2.beam_col
+    for sy in (-1, 1):
+        beam_col("Drawbar", (-1.0, sy * .4, zr + .05), (-1.95, 0, zr + .05), .07, "sheet_metal")
+        colbox("Wheel", (-.2, sy * .72 - .09, 0), (.4, sy * .72 + .09, .6), "plastic")
+    # the canopy
+    z0, z1 = zr + .18, 1.42
+    box("Skid", (-1.0, -.47, zr + .1), (1.0, .47, z0), "genset_frame", .006)
+    box("Floor", (-.98, -.44, z0), (.98, .44, z0 + .02), "graphite", .0)
+    t = .02
+    dx0, dx1, dz0, dz1 = -.65, .25, z0 + .08, z1 - .08
+    box("Front_Wall", (-1.0, -.46, z0), (dx0, -.46 + t, z1), "yellow", .004)
+    box("Front_Wall", (dx1, -.46, z0), (1.0, -.46 + t, z1), "yellow", .004)
+    box("Front_Wall", (dx0, -.46, z0), (dx1, -.46 + t, dz0), "yellow", .002)
+    box("Front_Wall", (dx0, -.46, dz1), (dx1, -.46 + t, z1), "yellow", .002)
+    for xa, xb, za, zb in ((-1.0, -.8, z0, z1), (.7, 1.0, z0, z1), (-.8, .7, z0, .8), (-.8, .7, 1.25, z1)):
+        box("Back_Wall", (xa, .46 - t, za), (xb, .46, zb), "yellow", .003)
+    louvre_bank(-.8, .7, .8, 1.25, .46, 7, "yellow", sign=1, depth=.05)
+    box("End_Wall", (-1.0, -.46 + t, z0), (-1.0 + t, .46 - t, z1), "yellow", .003)
+    box("End_Wall", (1.0 - t, -.46 + t, z0), (1.0, .46 - t, .72), "yellow", .003)
+    box("End_Wall", (1.0 - t, -.46 + t, 1.32), (1.0, .46 - t, z1), "yellow", .003)
+    for k in range(9):
+        z = .74 + k * .064
+        m = Matrix.Translation((1.0 - .01, 0, z)) @ Matrix.Rotation(math.radians(-38), 4, "Y")
+        obox("Radiator_Louvre", (.005, .88, .07), m, "yellow", .0)
+    box("Radiator", (.86, -.4, z0 + .02), (.92, .4, 1.3), "graphite", .0)
+    box("Control_Door", (-1.012, -.3, .82), (-1.0, .25, 1.3), "yellow", .003)
+    box("Control_Window", (-1.016, -.2, 1.05), (-1.012, .1, 1.24), "screen", .0)
+    box("Roof", (-1.03, -.49, z1), (1.03, .49, z1 + .05), "yellow", .012)
+    for x in (-.25, .25):
+        box("Lift_Post", (x - .03, -.03, z1 + .05), (x + .03, .03, z1 + .2), "genset_frame", .004)
+    box("Lift_Beam", (-.3, -.035, z1 + .2), (.3, .035, z1 + .25), "genset_frame", .004)
+    sweep("Lift_Eye", [(.05 * math.cos(2 * math.pi * k / 10), 0, z1 + .3 + .05 * math.sin(2 * math.pi * k / 10))
+                       for k in range(10)], .012, "steel", 6, closed=True, caps=False)
+    cyl("Exhaust", .045, .3, (.65, .22, z1 + .2), "steel", "Z", 12)
+    obox("Rain_Cap", (.1, .1, .006), Matrix.Translation((.695, .22, z1 + .35)) @ Matrix.Rotation(math.radians(25), 4, "Y")
+         @ Matrix.Translation((-.05, 0, .003)), "graphite", .0)
+    # inside through the open door: the engine, alternator, a fuel cap and a battery
+    box("Engine_Block", (-.55, -.25, z0 + .02), (.05, .2, z0 + .42), "engine", .02)
+    box("Cylinder_Head", (-.5, -.18, z0 + .42), (.0, .14, z0 + .52), "engine", .015)
+    cyl("Air_Filter", .08, .22, (-.25, -.05, z0 + .595), "genset_frame", "X", 14, .01)
+    cyl("Alternator", .17, .32, (.24, -.02, z0 + .19), "genset_green", "X", 18, .015)
+    box("Battery", (-.9, -.38, z0 + .02), (-.68, -.2, z0 + .2), "plastic_dark", .006)
+    cyl("Fuel_Cap", .04, .03, (.6, -.3, z0 + .035), "steel", "Z", 10)
+    # the service door, hanging wide open on its left hinge
+    hm = Matrix.Translation((dx0, -.47, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z") @ \
+        Matrix.Translation((-dx0, .47, 0))
+    W = dx1 - dx0 - .01
+    cx = (dx0 + dx1) / 2
+    obox("Service_Door", (W, .02, dz1 - dz0 - .01), hm @ Matrix.Translation((cx, -.47, (dz0 + dz1) / 2)), "yellow", .004)
+    for k in range(5):
+        obox("Door_Louvre", (W * .6, .012, .025), hm @ Matrix.Translation((cx, -.483, dz0 + .15 + k * .055)), "graphite",
+             .0)
+    obox("Door_Handle", (.03, .03, .12), hm @ Matrix.Translation((dx1 - .08, -.493, (dz0 + dz1) / 2)), "steel", .004)
+    for z in (dz0 + .1, dz1 - .1):
+        cyl("Door_Hinge", .014, .08, (dx0, -.47, z), "steel", "Z", 8)
+    C.col_mesh("Service_Door", RB.box_corners((W, .03, dz1 - dz0), hm @ Matrix.Translation((cx, -.47, (dz0 + dz1) / 2))),
+               BOX_FACES, "sheet_metal").parent = RB.R
+    colbox("Canopy", (-1.0, -.46, zr + .1), (1.0, .46, z1 + .05), "sheet_metal")
+    # abandoned
+    for x, low in ((-.85, 1.05), (.6, 1.12), (.9, .95)):
+        streak(x, z1, low, .025, -.46, "rust" if x > 0 else "dirt_streak")
+    for x, low in ((-.5, 1.0), (.75, 1.08)):
+        streak(x, z1, low, .03, .46, "dirt_streak", sign=1)
+    for k in range(6):
+        leaves(1, (-.95, -.45, .95, .45), 200 + k, z1 + .05 + k * .0008)
+
+
+def corrugated(name, x0, x1, y, z0, z1, depth, pitch, mat, sign=-1, t=.003):
+    """A closed corrugated steel sheet in the XZ plane at y: trapezoid flutes `depth` deep toward sign*Y, run
+    vertically from z0 to z1."""
+    prof = []
+    n = max(1, round((x1 - x0) / pitch))
+    p = (x1 - x0) / n
+    for k in range(n):
+        xa = x0 + k * p
+        prof += [(xa, 0.0), (xa + .15 * p, 0.0), (xa + .35 * p, depth), (xa + .65 * p, depth), (xa + .85 * p, 0.0)]
+    prof.append((x1, 0.0))
+    m = len(prof)
+    verts = []
+    for d0 in (0.0, -t):
+        for z in (z0, z1):
+            verts += [(x, y + sign * (d + d0), z) for x, d in prof]
+    o0, o1, i0, i1 = 0, m, 2 * m, 3 * m
+    faces = []
+    for k in range(m - 1):
+        faces += [(o0 + k, o0 + k + 1, o1 + k + 1, o1 + k), (i0 + k + 1, i0 + k, i1 + k, i1 + k + 1),
+                  (o0 + k + 1, o0 + k, i0 + k, i0 + k + 1), (o1 + k, o1 + k + 1, i1 + k + 1, i1 + k)]
+    faces += [(o0, o1, i1, i0), (o0 + m - 1, i0 + m - 1, i1 + m - 1, o1 + m - 1)]
+    ob = C.mesh(name, verts, faces, BL.M[mat], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=20)
+    return ob
+
+
+def build_generator_standby():
+    """A containerised standby generator (new): a 6 m sage-green steel enclosure on a concrete plinth, corrugated sides
+    and ends between a dark frame with corner castings, a personnel door and a cable box on the front, intake louvres,
+    a big radiator louvre on the +X end, a fuel-fill box, and on the roof a silencer on saddles with its stack and rain
+    cap. Abandoned: rust runs, a missing louvre blade, leaves on the plinth and roof."""
+    power_mats()
+    L, W, H, P = 6.06, 2.44, 2.59, .15
+    hl, hw = L / 2, W / 2
+    box("Plinth", (-hl - .25, -hw - .3, 0), (hl + .25, hw + .3, P), "footing", .02, col="concrete")
+    z0, z1 = P, P + H
+    f = .12
+    # frame: bottom and top rails, corner posts with castings
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hw, sy * (hw - f)))
+        box("Bottom_Rail", (-hl, ya, z0), (hl, yb, z0 + .16), "genset_frame", .006)
+        box("Top_Rail", (-hl, ya, z1 - .12), (hl, yb, z1), "genset_frame", .006)
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * hl, sx * (hl - f)))
+        box("End_Bottom_Rail", (xa, -hw + f, z0), (xb, hw - f, z0 + .16), "genset_frame", .006)
+        box("End_Top_Rail", (xa, -hw + f, z1 - .12), (xb, hw - f, z1), "genset_frame", .006)
+        for sy in (-1, 1):
+            ya, yb = sorted((sy * hw, sy * (hw - f)))
+            box("Corner_Post", (xa, ya, z0 + .16), (xb, yb, z1 - .12), "genset_frame", .006)
+            for z in (z0, z1 - .12):
+                box("Corner_Casting", (min(xa, xb) - .004, min(ya, yb) - .004, z), (max(xa, xb) + .004,
+                                                                                    max(ya, yb) + .004, z + .12),
+                    "graphite", .01)
+    # corrugated sides (front -Y and back +Y) and ends
+    for sy in (-1, 1):
+        corrugated("Side_Wall", -hl + f, hl - f, sy * (hw - .05), z0 + .16, z1 - .12, .04, .28, "genset_green", sy)
+    # the -X end wall runs along Y: build it along X and turn it by -90 deg
+    ob = corrugated("End_Wall", -hw + f, hw - f, 0, z0 + .16, z1 - .12, .04, .28, "genset_green", -1)
+    ob.data.transform(Matrix.Translation((-(hl - .05), 0, 0)) @ Matrix.Rotation(math.radians(-90), 4, "Z"))
+    ry0, ry1, rz0, rz1 = -hw + .3, hw - .3, z0 + .4, z1 - .35
+    for ya, yb, za, zb in ((-hw + f, ry0, z0 + .16, z1 - .12), (ry1, hw - f, z0 + .16, z1 - .12),
+                           (ry0, ry1, z0 + .16, rz0), (ry0, ry1, rz1, z1 - .12)):
+        box("End_Panel", (hl - .06, ya, za), (hl - .02, yb, zb), "genset_green", .002)
+    box("Roof", (-hl + f, -hw + f, z1 - .03), (hl - f, hw - f, z1 - .005), "genset_green", .0)
+    # front: personnel door, cable box, intake louvres, fuel fill
+    yf = -hw
+    box("Door_Frame", (-2.45, yf - .02, z0 + .16), (-1.45, yf + .06, z0 + 2.2), "genset_frame", .006)
+    box("Door", (-2.4, yf - .03, z0 + .2), (-1.5, yf - .015, z0 + 2.15), "genset_green", .006)
+    box("Door_Handle", (-1.62, yf - .06, z0 + 1.0), (-1.58, yf - .03, z0 + 1.16), "steel", .004)
+    for z in (z0 + .5, z0 + 1.8):
+        box("Door_Hinge", (-2.43, yf - .045, z), (-2.39, yf - .02, z + .1), "steel", .002)
+    box("Step", (-2.4, yf - .45, P), (-1.5, yf - .02, P + .14), "steel", .004, col="sheet_metal")
+    box("Cable_Box", (-.9, yf - .18, z0 + .2), (-.3, yf + .02, z0 + .8), "genset_frame", .008)
+    for k in range(3):
+        cyl("Gland", .03, .05, (-.8 + k * .2, yf - .1, z0 + .19), "graphite", "Z", 10)
+    for x0 in (.4, 1.6):
+        for xa, xb, za, zb in ((x0 - .04, x0, z0 + .7, z0 + 2.04), (x0 + 1.0, x0 + 1.04, z0 + .7, z0 + 2.04),
+                               (x0, x0 + 1.0, z0 + .7, z0 + .74), (x0, x0 + 1.0, z0 + 2.0, z0 + 2.04)):
+            box("Louvre_Frame", (xa, yf - .06, za), (xb, yf + .06, zb), "genset_frame", .004)
+        louvre_bank(x0, x0 + 1.0, z0 + .74, z0 + 2.0, yf - .06, 10, "genset_green", sign=-1, depth=.05)
+    box("Fuel_Box", (2.45, yf - .12, z0 + .5), (2.85, yf + .02, z0 + .9), "genset_frame", .006)
+    # radiator louvre on the +X end (one blade missing)
+    for ya, yb, za, zb in ((ry0 - .05, ry0, rz0 - .05, rz1 + .05), (ry1, ry1 + .05, rz0 - .05, rz1 + .05),
+                           (ry0, ry1, rz0 - .05, rz0), (ry0, ry1, rz1, rz1 + .05)):
+        box("Radiator_Frame", (hl - .1, ya, za), (hl + .01, yb, zb), "genset_frame", .004)
+    box("Radiator_Core", (hl - .2, ry0, rz0), (hl - .1, ry1, rz1), "graphite", .0)
+    n = 14
+    for k in range(n):
+        if k == 9:
+            continue
+        z = rz0 + (k + .5) * (rz1 - rz0) / n
+        m = Matrix.Translation((hl - .05, 0, z)) @ Matrix.Rotation(math.radians(-40), 4, "Y")
+        obox("Radiator_Louvre", (.005, ry1 - ry0, (rz1 - rz0) / n * 1.25), m, "genset_green", .0)
+    # roof: silencer on saddles, stack, rain cap
+    zs = z1 + .4
+    for x in (-1.2, .2):
+        box("Saddle", (x - .08, -.3, z1 - .006), (x + .08, .3, zs - .15), "genset_frame", .006)
+    cyl("Silencer", .3, 1.8, (-.5, 0, zs), "steel", "X", 18, .02)
+    for x in (-1.4, .4):
+        cyl("Silencer_Band", .31, .05, (x, 0, zs), "graphite", "X", 18)
+    tube("Exhaust_Riser", (-1.6, 0, z1 - .006), (-1.6, 0, zs - .2), .08, "steel", 10)
+    tube("Exhaust_Elbow", (-1.6, 0, zs - .2), (-1.35, 0, zs), .08, "steel", 10)
+    tube("Stack", (.45, 0, zs), (.7, 0, zs + .1), .09, "steel", 10)
+    tube("Stack_Up", (.7, 0, zs + .1), (.7, 0, zs + .75), .09, "steel", 10)
+    obox("Rain_Cap", (.2, .2, .008), Matrix.Translation((.79, 0, zs + .75)) @ Matrix.Rotation(math.radians(30), 4, "Y")
+         @ Matrix.Translation((-.1, 0, .004)), "graphite", .0)
+    colbox("Container", (-hl - .02, -hw - .06, P), (hl + .04, hw + .06, z1), "sheet_metal")
+    colbox("Silencer", (-1.4, -.31, zs - .31), (.4, .31, zs + .31), "sheet_metal")
+    colbox("Exhaust_Riser", (-1.69, -.09, z1), (-1.51, .09, zs - .1), "sheet_metal")
+    colbox("Stack", (.6, -.1, zs + .1), (.8, .1, zs + .75), "sheet_metal")
+    colbox("Step", (-2.4, yf - .45, P), (-1.5, yf, P + .14), "sheet_metal")
+    for x, low in ((-2.0, z1 - .7), (.9, z1 - .9), (2.2, z1 - .6)):
+        streak(x, z1 - .12, low, .04, yf, "rust")
+    for k in range(6):
+        leaves(1, (-hl - .2, -hw - .28, hl + .2, -hw - .05), 300 + k, P + k * .0008)
+    for k in range(5):
+        leaves(1, (-hl + .2, -hw + .2, hl - .2, hw - .2), 310 + k, z1 - .005 + k * .0008)
+
+
+def build_fuel_tank_bunded():
+    """A bunded site diesel tank (new): a green steel tank on skids with forklift pockets, a manhole, a fill point, a
+    vent with a mushroom cap and a contents gauge on top, lifting eyes, and a dispenser cabinet on the +X end with its
+    door hanging open on the hose reel and pump; the hose trails out to a nozzle lying on the ground in a diesel
+    stain."""
+    power_mats()
+    for y in (-.45, .45):
+        box("Skid", (-1.05, y - .06, 0), (1.05, y + .06, .1), "genset_frame", .006)
+    box("Tank", (-1.0, -.6, .1), (1.0, .6, 1.4), "genset_green", .03, col="sheet_metal")
+    for x in (-.55, .55):
+        box("Fork_Pocket", (x - .14, -.606, .12), (x + .14, .606, .26), "graphite", .0)
+    box("Seam_Band", (-1.004, -.604, .82), (1.004, .604, .86), "genset_green", .004)
+    cyl("Manhole", .22, .03, (-.4, 0, 1.415), "genset_frame", "Z", 18, .006)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        cyl("Manhole_Bolt", .012, .015, (-.4 + .19 * math.cos(a), .19 * math.sin(a), 1.432), "steel", "Z", 6)
+    cyl("Fill_Point", .05, .1, (.3, -.3, 1.45), "steel", "Z", 12)
+    cyl("Fill_Cap", .065, .03, (.3, -.3, 1.515), "graphite", "Z", 12, .005)
+    tube("Vent", (.6, .35, 1.4), (.6, .35, 1.75), .025, "steel", 8)
+    lathe("Vent_Cap", [(0, 1.72), (.08, 1.72), (.08, 1.76), (.03, 1.8), (0, 1.8)], "graphite", 12, centre=(.6, .35))
+    cyl("Gauge", .06, .03, (-.8, -.45, 1.415), "steel", "Z", 16)
+    cyl("Gauge_Face", .05, .006, (-.8, -.45, 1.432), "bone", "Z", 16)
+    obox("Gauge_Needle", (.04, .004, .002), at((-.8, -.45, 1.4365), 60) @ Matrix.Translation((.018, 0, 0)), "jerry_red",
+         .0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            sweep("Lift_Eye", [(sx * .9, sy * .5 + .04 * math.cos(2 * math.pi * k / 10), 1.44 + .04 * math.sin(2 * math.pi * k / 10))
+                               for k in range(10)], .01, "steel", 6, closed=True, caps=False)
+    # the dispenser cabinet on +X, its door swung open toward -Y
+    x0, x1 = 1.0, 1.36
+    box("Cabinet_Back", (x0, -.45, .1), (x1, -.43, 1.25), "genset_frame", .004)
+    box("Cabinet_Side", (x0, .43, .1), (x1, .45, 1.25), "genset_frame", .004)
+    box("Cabinet_Top", (x0, -.45, 1.23), (x1 + .02, .45, 1.26), "genset_frame", .004)
+    box("Cabinet_Floor", (x0, -.43, .1), (x1, .43, .13), "genset_frame", .004)
+    cyl("Hose_Reel", .22, .2, (1.18, .15, .62), "steel", "Y", 18, .01)
+    cyl("Hose_Coil", .2, .16, (1.18, .15, .62), "tyre", "Y", 18, .02)
+    box("Pump", (1.04, -.4, .13), (1.3, -.12, .45), "engine", .01)
+    box("Meter", (1.06, -.38, .45), (1.28, -.16, .6), "graphite", .01)
+    hm = Matrix.Translation((x1, -.45, 0)) @ Matrix.Rotation(math.radians(-95), 4, "Z") @ Matrix.Translation((-x1, .45, 0))
+    obox("Cabinet_Door", (.02, .9, 1.1), hm @ Matrix.Translation((x1 + .01, 0, .67)), "genset_frame", .004)
+    obox("Door_Latch", (.02, .04, .1), hm @ Matrix.Translation((x1 + .025, .38, .7)), "steel", .002)
+    for z in (.3, 1.05):
+        cyl("Door_Hinge", .014, .1, (x1, -.45, z), "steel", "Z", 8)
+    C.col_mesh("Cabinet_Door", RB.box_corners((.03, .9, 1.1), hm @ Matrix.Translation((x1 + .01, 0, .67))), BOX_FACES,
+               "sheet_metal").parent = RB.R
+    colbox("Cabinet", (x0, -.45, .1), (x1, .45, 1.26), "sheet_metal")
+    sweep("Hose", [(1.3, .15, .45), (1.4, .05, .25), (1.45, -.2, .03), (1.35, -.55, .03), (1.0, -.75, .03),
+                   (.7, -.8, .03)], .022, "tyre", 8)
+    m = at((.62, -.82, .035), 160)
+    obox("Nozzle", (.2, .05, .05), m, "graphite", .01)
+    obox("Nozzle_Spout", (.14, .022, .022), m @ Matrix.Translation((-.16, 0, -.01)), "steel", .004)
+    obox("Nozzle_Lever", (.12, .02, .015), m @ Matrix.Translation((.0, 0, -.035)), "jerry_red", .004)
+    prism("Stain", [(.3, -.95), (.75, -1.0), (1.0, -.85), (.9, -.62), (.5, -.6), (.32, -.72)], "Z", .0, .0015,
+          "oil_stain")
+    streak(-.6, 1.4, 1.05, .03, -.6, "rust")
+    streak(.4, 1.4, 1.15, .025, -.6, "dirt_streak")
+
+
+def jerry_can(m, mat):
+    """A 20 l steel jerry can (base centre at the origin of m): pressed X stiffeners on both faces, three handles, a
+    spout with its cap."""
+    W, D, H = .165, .345, .47
+    obox("Can", (W, D, H - .02), m @ Matrix.Translation((0, 0, (H - .02) / 2)), mat, .02)
+    for sx in (-1, 1):
+        for ang, off in ((52, .002), (-52, .003)):
+            mm = m @ Matrix.Translation((sx * (W / 2 + off), 0, (H - .02) / 2)) @ Matrix.Rotation(math.radians(ang), 4, "X")
+            obox("Stiffener", (.008, .03, .4), mm, mat, .004)
+    for y in (-.08, 0, .08):
+        obox("Handle", (W * .8, .016, .016), m @ Matrix.Translation((0, y, H + .012)), mat, .004)
+        for sx in (-1, 1):
+            obox("Handle_Post", (.012, .014, .03), m @ Matrix.Translation((sx * W * .36, y, H - .01)), mat, .0)
+    obox("Spout", (.05, .05, .05), m @ Matrix.Translation((0, -D / 2 + .05, H - .01)), mat, .01)
+    obox("Spout_Cap", (.06, .06, .025), m @ Matrix.Translation((0, -D / 2 + .05, H + .025)), "graphite", .008)
+    C.col_mesh("Can", RB.box_corners((W, D, H), m @ Matrix.Translation((0, 0, H / 2))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_jerry_cans():
+    """Three 20 l jerry cans (new): a red and an olive one standing, a faded green one tipped over on its side."""
+    power_mats()
+    jerry_can(at((-.22, .05, 0), 4), "jerry_red")
+    jerry_can(at((.0, .12, 0), -12), "jerry_olive")
+    jerry_can(at((.32, -.12, .0825), 70, 0, 90), "genset_green")
+
+
+# ============================================================================================== batch 3: farm, industrial
+def farm_mats():
+    power_mats()
+    texmat("straw", "Straw", "soil", "fabric_soft.png", (.80, .62, .30), .95, .35)
+    texmat("straw_end", "StrawEnd", "soil", "fabric_soft.png", (.66, .48, .22), .95, .25)
+    addmat("net_wrap", "NetWrap", "fabric", None, (.74, .70, .58), rough=.7)
+    addmat("silo_concrete", "SiloConcrete", "concrete", "concrete_smooth", (.92, .90, .86))
+    addmat("galv", "Galvanised", "sheet_metal", "truck_paint_white", (.52, .54, .53), rough=.4)
+    addmat("drum_blue", "DrumBlue", "sheet_metal", "truck_paint_white", (.16, .28, .42), rough=.5)
+    addmat("drum_rust", "DrumRust", "sheet_metal", "truck_paint_white", (.36, .17, .08), rough=.7)
+    addmat("ibc_bottle", "IbcBottle", "plastic", None, (.78, .78, .74), rough=.45)
+    addmat("ibc_liquid", "IbcLiquid", "plastic", None, (.42, .45, .30), rough=.3)
+    addmat("water", "StaleWater", "water", None, (.30, .42, .36), rough=.1, alpha=.7)
+
+
+def axis_prism_col(name, centre, r, half_len, axis, phys, n=8):
+    """An n-sided convex prism collision of radius r around a horizontal axis ('X' or 'Y') through centre."""
+    cx, cy, cz = centre
+    verts = []
+    for s in (-1, 1):
+        for k in range(n):
+            a = 2 * math.pi * (k + .5) / n
+            u, w = r * math.cos(a), r * math.sin(a)
+            verts.append((cx + s * half_len, cy + u, cz + w) if axis == "X" else (cx + u, cy + s * half_len, cz + w))
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    co = C.col_mesh(name, verts, faces, phys)
+    co.parent = RB.R
+    return co
+
+
+def round_bale(centre, rz=0.0, R=.75, Wd=1.2, ground=True):
+    """A net-wrapped round bale lying on its side, its axis along the local Y turned by rz: a lathe with rounded
+    shoulders, a pressed spiral on the ends and net bands across the barrel. ground: its bottom is pressed flat on
+    Z = 0 (centre z is then R minus the sag)."""
+    hw = Wd / 2
+    prof = [(0, -hw), (R * .35, -hw - .005), (R * .7, -hw + .005), (R * .93, -hw + .03), (R, -hw + .12), (R, hw - .12),
+            (R * .93, hw - .03), (R * .7, hw - .005), (R * .35, hw + .005), (0, hw)]
+    ob = lathe("Bale", prof, "straw", 20)
+    m = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(rz), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
+    ob.data.transform(m)
+    if ground:
+        for v in ob.data.vertices:
+            v.co.z = max(v.co.z, 0.0)
+    to_world = m @ Matrix.Rotation(math.radians(-90), 4, "X")
+    for s in (-1, 1):
+        for rr in (.22, .42, .6):
+            pts = [(rr * math.cos(2 * math.pi * j / 16), s * (hw + .004), rr * math.sin(2 * math.pi * j / 16)) for j in range(16)]
+            sweep("Bale_Ring", [tuple(to_world @ Vector(p)) for p in pts], .012, "straw_end", 3, closed=True, caps=False)
+    for k in range(3):
+        y = -hw + .2 + k * (Wd - .4) / 2
+        pts = [to_world @ Vector((R * 1.004 * math.cos(2 * math.pi * j / 20), y, R * 1.004 * math.sin(2 * math.pi * j / 20)))
+               for j in range(20)]
+        pts = [Vector((p.x, p.y, max(p.z, .004))) for p in pts] if ground else pts
+        sweep("Net_Band", [tuple(p) for p in pts], .005, "net_wrap", 3, closed=True, caps=False)
+    return m
+
+
+def build_hay_bale_round():
+    """A single net-wrapped round bale lying on its side (new), loose straw at its foot."""
+    farm_mats()
+    R, Wd, sag = .75, 1.2, .05
+    round_bale((0, 0, R - sag), 0, R, Wd)
+    axis_prism_col("Bale", (0, 0, R - sag), R * .97, Wd / 2, "Y", "soil")
+    for k in range(5):
+        leaves(1, (-.9, -.8, .9, -.62), 400 + k, k * .0005, ("straw", "straw_end"))
+
+
+def build_hay_bale_stack():
+    """A pyramid of round bales (new), three on the ground and two nested on top, about 2.8 m high: field cover.
+    One bale has slumped and its net split."""
+    farm_mats()
+    R, Wd, sag = .75, 1.2, .05
+    xs = [-1.45, 0, 1.45]
+    for k, x in enumerate(xs):
+        round_bale((x, 0, R - sag), 0, R, Wd)
+        axis_prism_col("Bale", (x, 0, R - sag), R * .97, Wd / 2, "Y", "soil")
+    zt = R - sag + 2 * R * math.sin(math.radians(60)) - .08
+    for k, x in enumerate((-.725, .725)):
+        round_bale((x, .05 * (-1) ** k, zt), 2 * (-1) ** k, R, Wd, ground=False)
+        axis_prism_col("Bale", (x, .05 * (-1) ** k, zt), R * .97, Wd / 2, "Y", "soil")
+    for k in range(8):
+        leaves(1, (-2.3, -.9, 2.3, -.62), 410 + k, k * .0005, ("straw", "straw_end"))
+
+
+def build_grain_silo():
+    """A tall concrete stave silo (new, the farm's landmark; layout: about 9 m across and 18 m tall): staves bound by
+    steel hoops, a domed steel roof with a vent cap, a caged ladder up the side, a roof rail, a filling pipe on
+    brackets, a base hatch and an unloader chute on a footing ring. Abandoned: rust runs from the hoops, the cage
+    missing a hoop, leaves."""
+    farm_mats()
+    Rs, H = 4.5, 16.5
+    lathe("Footing", [(0, 0), (Rs + .35, 0), (Rs + .3, .35), (0, .35)], "footing", 32)
+    lathe("Staves", [(0, .35), (Rs, .35), (Rs, H), (0, H)], "silo_concrete", 40)
+    for k in range(13):
+        z = 1.0 + k * 1.2
+        lathe("Hoop", [(Rs - .01, z), (Rs + .025, z), (Rs + .025, z + .06), (Rs - .01, z + .06)], "steel", 40)
+    lathe("Roof", [(0, H + 1.9), (.4, H + 1.88), (1.6, H + 1.7), (3.0, H + 1.2), (4.0, H + .6), (Rs + .15, H + .05),
+                   (Rs + .15, H - .05), (Rs - .05, H - .05)], "galv", 40)
+    lathe("Vent_Cap", [(0, H + 1.88), (.45, H + 1.88), (.45, H + 2.2), (.6, H + 2.25), (0, H + 2.5)], "galv", 16)
+    # roof rail round the vent
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        tube("Roof_Rail_Post", (1.2 * math.cos(a), 1.2 * math.sin(a), H + 1.76), (1.2 * math.cos(a), 1.2 * math.sin(a), H + 2.8),
+             .02, "steel", 6)
+    sweep("Roof_Rail", [(1.2 * math.cos(2 * math.pi * k / 20), 1.2 * math.sin(2 * math.pi * k / 20), H + 2.8) for k in range(20)],
+          .02, "steel", 6, closed=True, caps=False)
+    # caged ladder on the -Y side, from 2.5 m to the roof edge
+    ly = -Rs - .25
+    for x in (-.22, .22):
+        tube("Ladder_Stile", (x, ly, 2.5), (x, ly, H + .4), .025, "steel", 6)
+        for z in (3, 7, 11, 15):
+            box("Ladder_Bracket", (x - .03, ly - .03, z), (x + .03, -Rs + .1, z + .04), "steel", .0)
+    for k in range(int((H + .2 - 2.6) / .3)):
+        z = 2.6 + k * .3
+        tube("Ladder_Rung", (-.22, ly, z), (.22, ly, z), .014, "steel", 6)
+    cy = ly - .15
+    for k in range(int((H - 4.0) / .8)):
+        z = 4.0 + k * .8
+        if k == 7:
+            continue                                  # a missing cage hoop
+        pts = [(.22, ly, z)] + [(.36 * math.cos(math.pi * j / 10), cy - .36 * math.sin(math.pi * j / 10), z)
+                                for j in range(11)] + [(-.22, ly, z)]
+        sweep("Cage_Hoop", pts, .014, "steel", 5)
+    for a in (20, 90, 160):
+        x, y = .36 * math.cos(math.radians(a)), cy - .36 * math.sin(math.radians(a))
+        tube("Cage_Bar", (x, y, 4.0), (x, y, H + .3), .012, "steel", 5)
+    # filling pipe on brackets on the +X side
+    px = Rs + .25
+    tube("Fill_Pipe", (px, .6, 1.2), (px, .6, H + .3), .09, "galv", 10)
+    tube("Fill_Elbow", (px, .6, H + .3), (Rs - .4, .6, H + .9), .09, "galv", 10)
+    for z in (2, 6, 10, 14):
+        box("Pipe_Bracket", (Rs - .1, .55, z), (px + .02, .65, z + .05), "steel", .0)
+    # base hatch and unloader chute
+    box("Hatch_Frame", (-.6, -Rs - .08, .35), (.6, -Rs + .3, 1.8), "steel", .01)
+    box("Hatch", (-.52, -Rs - .1, .43), (.52, -Rs - .06, 1.72), "drum_rust", .01)
+    box("Chute", (2.2, -Rs - .4, .35), (2.9, -Rs + .6, 1.1), "galv", .02)
+    obox("Chute_Spout", (.4, .9, .1), at((2.55, -Rs - .65, .9), 0, 25), "galv", .01)
+    for x, low in ((-1.5, 11.0), (1.0, 7.5), (2.8, 13.2)):
+        streak(x, 15.4, low, .05, -math.sqrt(max(Rs * Rs - x * x, 0)) - .005, "rust")
+    RB.ngon_prism_col("Silo", 0, 0, Rs + .02, 0, H, "concrete", 16)
+    RB.frustum_col("Roof", 0, 0, Rs + .15, H, .6, H + 2.2, "sheet_metal", 16)
+    colbox("Chute", (2.2, -Rs - .9, 0), (2.9, -Rs + .6, 1.1), "sheet_metal")
+    for k in range(8):
+        leaves(1, (-3.5, -5.4, 3.5, -5.0), 420 + k, k * .0005)
+
+
+def build_feed_silo():
+    """A galvanised feed hopper silo on four braced legs (new): a 2.5 m bin with a cone roof and lid, a cone hopper
+    into a slide gate, a discharge auger tube running off sideways, a fill pipe down the side, a caged ladder. Dirt and
+    rust runs, a spill heap under the gate."""
+    farm_mats()
+    R, zl, zb, zt = 1.25, 1.9, 3.3, 7.3
+    lathe("Hopper", [(.15, zl), (R, zb), (R + .02, zb + .05), (0, zb + .05)], "galv", 24)
+    lathe("Bin", [(0, zb), (R, zb), (R, zt), (0, zt)], "galv", 28)
+    for k in range(5):
+        z = zb + .4 + k * .8
+        lathe("Bin_Ring", [(R - .005, z), (R + .02, z), (R + .02, z + .05), (R - .005, z + .05)], "steel", 28)
+    lathe("Roof", [(0, zt - .01), (R + .06, zt - .01), (R + .06, zt + .03), (.3, zt + .7), (0, zt + .72)], "galv", 28)
+    cyl("Roof_Lid", .32, .1, (0, 0, zt + .75), "steel", "Z", 16, .01)
+    box("Slide_Gate", (-.2, -.2, zl - .25), (.2, .2, zl), "steel", .01)
+    leg = R * .72
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * leg, sy * leg, 0), (sx * leg, sy * leg, zb + .3), .07, "steel", 8)
+            box("Leg_Foot", (sx * leg - .14, sy * leg - .14, 0), (sx * leg + .14, sy * leg + .14, .04), "steel", .004)
+    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        tube("Brace", (ax * leg, ay * leg, .3), (bx * leg, by * leg, zl - .1), .025, "steel", 6)
+        tube("Brace", (bx * leg, by * leg, .3), (ax * leg, ay * leg, zl - .1), .025, "steel", 6)
+        tube("Ring_Beam", (ax * leg, ay * leg, zb - .05), (bx * leg, by * leg, zb - .05), .05, "steel", 6)
+    # auger from the gate off to +X
+    tube("Auger_Drop", (0, 0, zl - .25), (0, 0, 1.0), .08, "galv", 10)
+    tube("Auger", (0, 0, 1.0), (3.2, 0, 2.2), .09, "galv", 10)
+    box("Auger_Motor", (3.0, -.18, 2.1), (3.4, .18, 2.45), "genset_green", .02)
+    # fill pipe and ladder on the -Y side
+    tube("Fill_Pipe", (.5, -R - .15, .8), (.5, -R - .15, zt + .2), .06, "galv", 8)
+    tube("Fill_Elbow", (.5, -R - .15, zt + .2), (.3, -.5, zt + .5), .06, "galv", 8)
+    for z in (1.0, zb + .5, zb + 2.0, zt - .2):
+        box("Pipe_Bracket", (.47, -R - .17, z), (.53, -math.sqrt(R * R - .25) + .08, z + .04), "steel", .0)
+    ly = -R - .25
+    for x in (-.5, -.1):
+        tube("Ladder_Stile", (x, ly, 1.2), (x, ly, zt + .3), .022, "steel", 6)
+    for k in range(int((zt - 1.3) / .3)):
+        tube("Ladder_Rung", (-.5, ly, 1.3 + k * .3), (-.1, ly, 1.3 + k * .3), .012, "steel", 5)
+    for z in (1.3, zb + .3, 5.0, 7.0):
+        for x in (-.5, -.1):
+            box("Ladder_Bracket", (x - .025, ly - .025, z), (x + .025, -math.sqrt(R * R - x * x) + .08, z + .04), "steel", .0)
+    for k in range(5):
+        z = 3.5 + k * .8
+        pts = [(-.1, ly, z)] + [(-.3 + .3 * math.cos(math.pi * j / 8), ly - .12 - .3 * math.sin(math.pi * j / 8), z)
+                                for j in range(9)] + [(-.5, ly, z)]
+        sweep("Cage_Hoop", pts, .012, "steel", 5)
+    lathe("Spill", [(0, 0), (.6, 0), (.3, .12), (0, .16)], "straw_end", 12)
+    for x, low in ((-.6, 4.6), (.8, 5.2)):
+        streak(x, zt - .1, low, .04, -math.sqrt(R * R - x * x) - .004, "rust")
+    RB.ngon_prism_col("Bin", 0, 0, R + .02, zb, zt + .1, "sheet_metal", 12)
+    RB.frustum_col("Hopper", 0, 0, .2, zl - .25, R, zb, "sheet_metal", 12)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            colbox("Leg", (sx * leg - .07, sy * leg - .07, 0), (sx * leg + .07, sy * leg + .07, zb), "sheet_metal")
+    R2.beam_col("Auger", (0, 0, 1.0), (3.2, 0, 2.2), .18, "sheet_metal")
+
+
+def drum(m, mat, bungs=True):
+    """A 200 l steel drum standing at m (base centre): two rolling hoops, rolled chimes, a tight head with bungs."""
+    r, H = .29, .88
+    prof = [(0, .0), (r - .01, 0), (r + .012, .012), (r, .03), (r, .28), (r + .012, .3), (r, .32), (r, .56), (r + .012, .58),
+            (r, .6), (r, H - .03), (r + .012, H - .012), (r - .01, H), (r - .02, H - .012), (0, H - .012)]
+    ob = lathe("Drum", prof, mat, 24)
+    ob.data.transform(m)
+    if bungs:
+        for (x, y, rr) in ((.17, 0, .035), (-.16, .05, .022)):
+            c = cyl("Bung", rr, .015, (x, y, H - .005), "steel", "Z", 10)
+            c.data.transform(m)
+    return ob
+
+
+def build_drum_cluster():
+    """Four tight-head drums on a timber pallet and a fifth tipped over beside it (new): faded blue, rust-brown and
+    olive, bungs on top, a rust run and an oil stain where the tipped one leaked."""
+    farm_mats()
+    box("Pallet_Top", (-.6, -.6, .1), (.6, .6, .125), "wood", .004)
+    for y in (-.5, 0, .5):
+        box("Pallet_Block", (-.6, y - .05, 0), (.6, y + .05, .1), "wood", .004)
+    cols = ("drum_blue", "drum_rust", "drum_blue", "olivepaint")
+    for k, (x, y) in enumerate(((-.3, -.3), (.3, -.3), (-.3, .3), (.3, .3))):
+        drum(at((x, y, .125), k * 23), cols[k])
+    drum(at((1.0, -.15, .302), 0, 0, 90) @ Matrix.Translation((0, 0, -.44)), "drum_rust")
+    prism("Stain", [(.8, -.9), (1.4, -1.0), (1.6, -.6), (1.25, -.45), (.85, -.55)], "Z", 0, .0015, "oil_stain")
+    streak(-.3, 1.0, .7, .025, -.3 - .29 - .005, "rust")
+    colbox("Drums", (-.6, -.6, 0), (.6, .6, 1.005), "sheet_metal")
+    axis_prism_col("Tipped_Drum", (1.0, -.15, .302), .29, .44, "X", "sheet_metal", 8)
+
+
+def build_oil_drum():
+    """An open-head 200 l drum (barrel, lootable): faded blue with rolling hoops and rolled chimes, its lid with the
+    clamping ring cracked open on the back rim (OPEN_LID_0), dark inside with LOOT_SLOT_0 on the bottom."""
+    farm_mats()
+    r, H = .29, .86
+    prof = [(0, 0), (r - .01, 0), (r + .012, .012), (r, .03), (r, .28), (r + .012, .3), (r, .32), (r, .56),
+            (r + .012, .58), (r, .6), (r, H - .03), (r + .012, H - .012), (r - .006, H), (r - .014, H - .01),
+            (r - .014, .025), (0, .025)]
+    lathe("Drum", prof, "drum_blue", 28)
+    cyl("Drum_Floor", r - .016, .003, (0, 0, .0265), "lining", "Z", 24)
+    colbox("Drum", (-r, -r, 0), (r, r, .025), "sheet_metal")
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        p0 = (math.cos(a) * (r - .01), math.sin(a) * (r - .01))
+        p1 = (math.cos(a + 2 * math.pi / 8) * (r - .01), math.sin(a + 2 * math.pi / 8) * (r - .01))
+        nx, ny = math.cos(a + math.pi / 8), math.sin(a + math.pi / 8)
+        C.col_mesh("Drum_Wall", [(p0[0], p0[1], 0), (p1[0], p1[1], 0), (p1[0] + nx * .015, p1[1] + ny * .015, 0),
+                                  (p0[0] + nx * .015, p0[1] + ny * .015, 0), (p0[0], p0[1], H), (p1[0], p1[1], H),
+                                  (p1[0] + nx * .015, p1[1] + ny * .015, H), (p0[0] + nx * .015, p0[1] + ny * .015, H)],
+                   BOX_FACES, "sheet_metal").parent = RB.R
+    # the lid: a pressed disc with the clamping ring and its lever, hinged on the back (+Y) rim
+    parts = [lathe("Lid", [(0, H + .004), (r + .004, H + .004), (r + .014, H + .012), (r + .01, H + .022),
+                           (r - .04, H + .02), (r - .06, H + .03), (0, H + .03)], "drum_blue", 28),
+             lathe("Clamp_Ring", [(r + .006, H - .008), (r + .02, H - .008), (r + .02, H + .02), (r + .006, H + .02)],
+                   "steel", 28),
+             box("Clamp_Lever", (-.03, -r - .045, H - .005), (.03, -r - .015, H + .015), "steel", .004)]
+    parts.append(cyl("Lid_Bung", .03, .012, (.15, .05, H + .036), "steel", "Z", 10))
+    lc = C.col_mesh("Lid", [(math.cos(2 * math.pi * k / 8) * (r + .02), math.sin(2 * math.pi * k / 8) * (r + .02), z)
+                            for z in (H - .008, H + .035) for k in range(8)],
+                    [tuple(reversed(range(8))), tuple(range(8, 16))] + [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k)
+                                                                         for k in range(8)], "sheet_metal")
+    lc.parent = RB.R
+    R2.lid(parts, Vector((0, r + .02, H - .008)), [lc], ajar=-8)
+    slot((0, -.05, .04), 0)
+    streak(0, H - .03, .5, .02, -r - .002, "rust")
+
+
+def build_ibc_tank():
+    """A caged 1000 l IBC (new): a cloudy white bottle with a filler cap and a bottom tap, inside a galvanised tube
+    cage on a steel pallet; a dark liquid line a third up the bottle, dirt runs."""
+    farm_mats()
+    W, D, H = 1.2, 1.0, 1.16
+    hw, hd = W / 2, D / 2
+    box("Pallet_Deck", (-hw, -hd, .1), (hw, hd, .14), "galv", .006)
+    for x in (-hw + .06, 0, hw - .06):
+        box("Pallet_Foot", (x - .06, -hd, 0), (x + .06, hd, .1), "graphite", .006)
+    box("Bottle", (-hw + .04, -hd + .04, .14), (hw - .04, hd - .04, H - .06), "ibc_bottle", .06)
+    box("Liquid_Line", (-hw + .037, -hd + .037, .14), (hw - .037, hd - .037, .5), "ibc_liquid", .055)
+    cyl("Filler", .075, .05, (0, 0, H - .04), "ibc_bottle", "Z", 16)
+    cyl("Filler_Cap", .09, .03, (0, 0, H - .005), "plastic_dark", "Z", 16, .006)
+    cyl("Tap_Neck", .05, .1, (0, -hd + .02, .22), "ibc_bottle", "Y", 12)
+    box("Tap", (-.06, -hd - .1, .17), (.06, -hd - .03, .27), "plastic_dark", .01)
+    box("Tap_Lever", (-.015, -hd - .12, .27), (.015, -hd - .06, .35), "jerry_red", .004)
+    # the cage: tubes on all four sides and over the top
+    for x in (-hw + .02, hw - .02):
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Post", (x, y, .14), (x, y, H), .016, "galv", 6)
+    for z in (.4, .7, H - .02):
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Rail", (-hw + .02, y, z), (hw - .02, y, z), .012, "galv", 6)
+        for x in (-hw + .02, hw - .02):
+            tube("Cage_Rail", (x, -hd + .02, z), (x, hd - .02, z), .012, "galv", 6)
+    for k in range(1, 5):
+        x = -hw + .02 + k * (W - .04) / 5
+        for y in (-hd + .02, hd - .02):
+            tube("Cage_Bar", (x, y, .14), (x, y, H - .02), .01, "galv", 6)
+        tube("Cage_Top", (x, -hd + .02, H - .02), (x, hd - .02, H - .02), .01, "galv", 6)
+    for k in range(1, 4):
+        y = -hd + .02 + k * (D - .04) / 4
+        for x in (-hw + .02, hw - .02):
+            tube("Cage_Bar", (x, y, .14), (x, y, H - .02), .01, "galv", 6)
+    for x, low in ((-.35, .7), (.2, .8)):
+        streak(x, H - .1, low, .03, -hd + .04, "dirt_streak")
+    colbox("Ibc", (-hw, -hd - .12, 0), (hw, hd, H + .01), "plastic")
+
+
+def build_water_trough():
+    """A galvanised field water trough (new): a rolled rim, four splayed legs, a float-valve box on one end with its
+    pipe, stale green water with a few leaves floating."""
+    farm_mats()
+    L, W, H = 1.8, .62, .55
+    hl, hw = L / 2, W / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * (hl - .15), sy * (hw - .1), .25), (sx * (hl - .1), sy * (hw - .02), 0), .022, "galv", 6)
+    t = .012
+    box("Trough_Bottom", (-hl + t, -hw + t, .2), (hl - t, hw - t, .2 + t), "galv", .0)
+    for s in (-1, 1):
+        prism("Trough_Side", [(s * hw, .2), (s * (hw - t), .2), (s * (hw + .03 - t), H), (s * (hw + .03), H)], "X",
+              -hl + t, hl - t, "galv")
+    for x0, x1 in ((-hl, -hl + t), (hl - t, hl)):
+        prism("Trough_End", [(-hw, .2), (hw, .2), (hw + .03, H), (-hw - .03, H)], "X", x0, x1, "galv")
+    for sy in (-1, 1):
+        tube("Rim", (-hl, sy * (hw + .035), H), (hl, sy * (hw + .035), H), .018, "galv", 6)
+    for sx in (-1, 1):
+        tube("Rim", (sx * hl, -hw - .035, H), (sx * hl, hw + .035, H), .018, "galv", 6)
+    wz = H - .08
+    ww = hw + .03 * (wz - .2) / (H - .2) - t + .002
+    prism("Water", [(-hw + t - .002, .2 + t), (hw - t + .002, .2 + t), (ww, wz), (-ww, wz)], "X", -hl + t - .002,
+          hl - t + .002, "water")
+    box("Float_Box", (hl - .25, -hw + .02, H - .1), (hl + .02, hw - .02, H + .12), "galv", .01)
+    tube("Feed_Pipe", (hl + .02, 0, H), (hl + .25, 0, H), .02, "steel", 6)
+    tube("Feed_Pipe_Down", (hl + .25, 0, H), (hl + .25, 0, 0), .02, "steel", 6)
+    for k in range(4):
+        leaves(1, (-hl + .1, -hw + .05, hl - .3, hw - .05), 430 + k, H - .08 + k * .0008)
+    colbox("Trough", (-hl - .03, -hw - .05, .2), (hl + .02, hw + .05, H + .12), "sheet_metal")
+
+
+# ============================================================================================== batch 4: street
+def street_props_mats():
+    farm_mats()
+    addmat("hydrant_red", "HydrantRed", "metal_heavy", "truck_paint_white", (.50, .12, .08), rough=.5)
+    addmat("hydrant_cream", "HydrantCream", "metal_heavy", "truck_paint_white", (.74, .70, .60), rough=.5)
+    addmat("bollard_grey", "BollardGrey", "metal_heavy", "truck_paint_white", (.20, .22, .23), rough=.5)
+    addmat("reflector", "Reflector", "plastic", None, (.85, .84, .78), rough=.25)
+    addmat("lamp_grey", "LampGrey", "sheet_metal", "truck_paint_white", (.36, .39, .40), rough=.5)
+    addmat("lamp_glass", "LampGlass", "glass", None, (.55, .56, .52), rough=.15)
+    addmat("bin_green", "BinGreen", "plastic", "truck_paint_white", (.15, .25, .18), rough=.55)
+    addmat("bag_black", "BinBagBlack", "fabric", None, (.03, .03, .035), rough=.35)
+
+
+def build_fire_hydrant():
+    """A pillar fire hydrant (new): a faded red barrel on a flanged foot and a ground collar, a cream bonnet with a
+    five-sided operating nut, two side outlets and a larger front outlet with capped ends on chains. Abandoned: one
+    side cap is gone and hangs on its chain, rust runs down from the bonnet."""
+    street_props_mats()
+    lathe("Collar", [(0, 0), (.2, 0), (.19, .04), (0, .04)], "footing", 16)
+    lathe("Barrel", [(0, .04), (.15, .04), (.15, .07), (.11, .09), (.105, .62), (.13, .64), (.13, .67), (0, .67)],
+          "hydrant_red", 20)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        cyl("Flange_Bolt", .012, .025, (.135 * math.cos(a), .135 * math.sin(a), .085), "steel", "Z", 6)
+    lathe("Bonnet", [(0, .67), (.12, .67), (.115, .72), (.08, .77), (.04, .79), (0, .79)], "hydrant_cream", 20)
+    prism("Operating_Nut", [(.025 * math.cos(2 * math.pi * k / 5), .025 * math.sin(2 * math.pi * k / 5)) for k in range(5)],
+          "Z", .785, .82, "steel")
+    # outlets: two side (+X, -X) and one front (-Y), each a neck and a cap on a chain
+    outlets = (((1, 0), .035, .45, True), ((-1, 0), .035, .45, False), ((0, -1), .05, .38, True))
+    for (dx, dy), rr, z, capped in outlets:
+        a, b = Vector((dx * .09, dy * .09, z)), Vector((dx * .17, dy * .17, z))
+        tube("Outlet", tuple(a), tuple(b), rr, "hydrant_red", 12)
+        if capped:
+            c0, c1 = Vector((dx * .17, dy * .17, z)), Vector((dx * .2, dy * .2, z))
+            tube("Outlet_Cap", tuple(c0), tuple(c1), rr + .008, "hydrant_cream", 8)
+            sweep("Cap_Chain", [(dx * .19 + dy * .03, dy * .19 - dx * .03, z - rr), (dx * .15 + dy * .07, dy * .15 - dx * .07, z - .1),
+                                (dx * .11 + dy * .09, dy * .11 - dx * .09, z - .05)], .004, "steel", 4)
+        else:
+            cyl("Outlet_Mouth", rr - .008, .004, (dx * .1705, 0, z), "graphite", "X", 10)
+            sweep("Cap_Chain", [(dx * .16, -.03, z - rr), (dx * .17, -.05, z - .2), (dx * .15, -.04, z - .3)], .004, "steel", 4)
+            lathe("Hanging_Cap", [(0, 0), (.043, 0), (.043, .03), (0, .03)], "hydrant_cream", 8).data.transform(
+                Matrix.Translation((dx * .15, -.06, z - .34)) @ Matrix.Rotation(math.radians(70), 4, "Y"))
+    streak(.0, .64, .4, .02, -.105 - .004, "rust")
+    RB.ngon_prism_col("Hydrant", 0, 0, .14, 0, .82, "metal_heavy", 8)
+
+
+def build_bollard_steel():
+    """A steel tube bollard (new): dark grey with two reflective bands and a domed cap, set in a concrete collar,
+    leaning a little after a knock, scuffs at bumper height."""
+    street_props_mats()
+    lathe("Collar", [(0, 0), (.16, 0), (.15, .03), (0, .03)], "footing", 16)
+    lean = at((0, 0, .02), 0, 3)
+    for prof, mat in (([(0, 0), (.07, 0), (.07, .96), (.06, 1.0), (.03, 1.02), (0, 1.025)], "bollard_grey"),):
+        ob = lathe("Bollard", prof, mat, 16)
+        ob.data.transform(lean)
+    for z in (.72, .84):
+        ob = lathe("Band", [(.068, z), (.0715, z), (.0715, z + .06), (.068, z + .06)], "reflector", 16)
+        ob.data.transform(lean)
+    for k in range(3):
+        obox("Scuff", (.02, .004, .06), lean @ at((.02 * (k - 1), -.071, .45 + k * .03), 0, 0, 30), "steel", .0)
+    C.col_mesh("Bollard", [tuple(lean @ Vector((.075 * math.cos(2 * math.pi * k / 8), .075 * math.sin(2 * math.pi * k / 8), z)))
+                           for z in (-.02, 1.0) for k in range(8)],
+               [tuple(reversed(range(8))), tuple(range(8, 16))] + [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)],
+               "metal_heavy").parent = RB.R
+
+
+def build_bollard_concrete():
+    """A round precast concrete bollard (new): a chamfered top, a dark band, a chip knocked off the top edge, lichen
+    at the foot."""
+    street_props_mats()
+    lathe("Bollard", [(0, 0), (.2, 0), (.2, .52), (.17, .58), (0, .6)], "footing", 20)
+    lathe("Band", [(.198, .38), (.203, .38), (.203, .42), (.198, .42)], "graphite", 20)
+    addmat("moss", "Moss", "concrete", None, (.26, .29, .17), rough=.95)
+    lathe("Lichen", [(.198, 0), (.204, 0), (.204, .05), (.198, .08)], "moss", 20)
+    RB.ngon_prism_col("Bollard", 0, 0, .2, 0, .6, "concrete", 10)
+
+
+def lamp_column(H, base_r=.11, top_r=.06):
+    lathe("Column_Base", [(0, 0), (.2, 0), (.2, .04), (.15, .06), (base_r + .02, .6), (0, .6)], "lamp_grey", 16)
+    lathe("Column", [(0, .5), (base_r, .5), (top_r, H), (0, H)], "lamp_grey", 14)
+    box("Hatch", (-.05, -base_r - .025, .3), (.05, -base_r + .01, .5), "lamp_grey", .004)
+    box("Hatch_Lock", (-.012, -base_r - .032, .38), (.012, -base_r - .024, .42), "steel", .0)
+    RB.frustum_col("Column", 0, 0, base_r + .02, 0, top_r, H, "metal_heavy", 8)
+
+
+def lamp_arm(H, sx, reach=1.3, cracked=False):
+    """A curved outreach arm from the column top toward sx*X with a flat luminaire head (glass underneath)."""
+    pts = [(0, 0, H - .5), (0, 0, H - .1), (sx * .25, 0, H + .15), (sx * .7, 0, H + .3), (sx * reach, 0, H + .35)]
+    sweep("Arm", pts, .04, "lamp_grey", 8)
+    hx = sx * (reach + .2)
+    obox("Luminaire", (.62, .28, .1), at((hx, 0, H + .33), 0, 0, sx * 5), "lamp_grey", .03)
+    obox("Lamp_Glass", (.5, .22, .02), at((hx, 0, H + .27), 0, 0, sx * 5), "graphite" if cracked else "lamp_glass", .005)
+    if cracked:
+        obox("Glass_Shard", (.2, .12, .015), at((hx + .1, .02, H + .278), 25, 0, sx * 5), "lamp_glass", .002)
+    R2.beam_col("Arm", (0, 0, H - .1), (hx, 0, H + .33), .2, "sheet_metal")
+
+
+def build_street_lamp():
+    """A single-arm street lamp (new): a tapered grey column on a flared base with an access hatch, a curved outreach
+    arm and a flat luminaire with a photocell. Abandoned: the glass is cracked, a cable hangs from the hatch."""
+    street_props_mats()
+    H = 6.0
+    lamp_column(H)
+    lamp_arm(H, 1, 1.3, cracked=True)
+    cyl("Photocell", .03, .04, (1.5, 0, H + .4), "plastic_dark" if "plastic_dark" in BL.M else "graphite", "Z", 8)
+    sweep("Loose_Cable", [(0, -.135, .32), (.05, -.2, .25), (.1, -.25, .05), (.25, -.3, .012)], .008, "cable", 5)
+
+
+def build_street_lamp_double():
+    """A double-arm lamp column for the highway median (new): an 8 m column with two outreach arms and luminaires,
+    one head tilted after a knock."""
+    street_props_mats()
+    H = 8.0
+    lamp_column(H, .13, .07)
+    lamp_arm(H, 1, 1.6)
+    lamp_arm(H, -1, 1.6, cracked=True)
+
+
+def build_litter_bin():
+    """A post-mounted street litter bin (new): a round green slatted bin on a steel post with a footing, a rolled rim,
+    its black liner hanging out over the edge, a few leaves inside."""
+    street_props_mats()
+    lathe("Footing", [(0, 0), (.14, 0), (.13, .03), (0, .03)], "footing", 12).data.transform(Matrix.Translation((0, .2, 0)))
+    cyl("Post", .03, .975, (0, .2, .4875), "bollard_grey", "Z", 10)
+    box("Bracket", (-.03, .13, .55), (.03, .2, .75), "bollard_grey", .004)
+    r, z0, z1 = .18, .4, .85
+    prof = [(0, z0), (r - .01, z0), (r, z0 + .02), (r, z1), (r + .012, z1 + .005), (r + .012, z1 + .02), (r - .012, z1 + .02),
+            (r - .012, z0 + .03), (0, z0 + .03)]
+    lathe("Bin", prof, "bin_green", 20)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        obox("Rib", (.012, .02, z1 - z0 - .06), at((r * math.cos(a), r * math.sin(a), (z0 + z1) / 2), math.degrees(a)), "bin_green", .0)
+    # the liner draped over the rim at the front
+    pts = [(-.08, z1 + .02), (.08, z1 + .02), (.09, z1 - .04), (.05, z1 - .11), (.0, z1 - .13), (-.05, z1 - .1),
+           (-.09, z1 - .03)]
+    prism("Liner", pts, "Y", -r - .022, -r - .012, "bag_black", .004)
+    box("Liner_Fold", (-.08, -r - .014, z1 + .012), (.08, -r + .03, z1 + .03), "bag_black", .005)
+    for k in range(3):
+        leaves(1, (-.1, -.1, .1, .1), 500 + k, z0 + .03 + k * .0005)
+    RB.ngon_prism_col("Bin", 0, 0, r + .015, z0, z1 + .02, "plastic", 10)
+    colbox("Post", (-.035, .165, 0), (.035, .235, .975), "metal_heavy")
+
+
+def tapered_box(name, lo_size, hi_size, z0, z1, mat, centre=(0, 0)):
+    """A closed box tapering from lo_size (x, y) at z0 to hi_size at z1."""
+    cx, cy = centre
+    v = []
+    for (sx, sy), z in ((lo_size, z0), (hi_size, z1)):
+        v += [(cx - sx / 2, cy - sy / 2, z), (cx + sx / 2, cy - sy / 2, z), (cx + sx / 2, cy + sy / 2, z), (cx - sx / 2, cy + sy / 2, z)]
+    ob = C.mesh(name, v, BOX_FACES, BL.M[mat], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, .015)
+    return ob, v
+
+
+def build_wheelie_bin():
+    """A 240 l wheelie bin (barrel, lootable): a tapered dark green body with a hollow inside, a back handle bar, two
+    wheels on an axle, the lid cracked open on its back hinge (OPEN_LID_0), LOOT_SLOT_0 on its floor."""
+    street_props_mats()
+    t = .012
+    z0, z1 = .05, 1.0
+    lo, hi = (.48, .56), (.58, .72)
+    yc = .02
+    # walls as four tapered slabs and a floor, so the inside is open
+    def wall(name, a, b):
+        ob = C.mesh(name, a + b, BOX_FACES, BL.M["bin_green"], None)
+        ob.parent = RB.R
+        RB.finish_mesh(ob, .004)
+        C.col_mesh(name, a + b, BOX_FACES, "plastic").parent = RB.R
+    def ring(sx, sy, z, inset=0.0):
+        return [(-sx / 2 + inset, yc - sy / 2 + inset, z), (sx / 2 - inset, yc - sy / 2 + inset, z),
+                (sx / 2 - inset, yc + sy / 2 - inset, z), (-sx / 2 + inset, yc + sy / 2 - inset, z)]
+    ob0, ob1 = ring(*lo, z0), ring(*hi, z1)
+    ib0, ib1 = ring(*lo, z0, t), ring(*hi, z1, t)
+    for i in range(4):
+        j = (i + 1) % 4
+        a = [ob0[i], ob0[j], ib0[j], ib0[i]]
+        b = [ob1[i], ob1[j], ib1[j], ib1[i]]
+        wall("Bin_Wall", a, b)
+    floor = [(x, y, z0) for x, y, _ in ib0]
+    floor2 = [(x, y, z0 + .02) for x, y, _ in ib0]
+    wall("Bin_Floor", floor, floor2)
+    box("Rim", (-hi[0] / 2 - .01, yc - hi[1] / 2 - .02, z1 - .03), (hi[0] / 2 + .01, yc - hi[1] / 2 + .005, z1), "bin_green", .006)
+    # back: handle bar, wheels
+    yb = yc + hi[1] / 2
+    for x in (-.24, .24):
+        box("Handle_Arm", (x - .02, yb - .02, z1 - .08), (x + .02, yb + .06, z1 - .02), "bin_green", .006)
+    tube("Handle", (-.26, yb + .05, z1 - .05), (.26, yb + .05, z1 - .05), .018, "bin_green", 8)
+    tube("Axle", (-.3, yc + lo[1] / 2 + .04, .12), (.3, yc + lo[1] / 2 + .04, .12), .012, "steel", 6)
+    for x in (-.28, .28):
+        cyl("Wheel", .12, .05, (x, yc + lo[1] / 2 + .04, .12), "tyre", "X", 14, .01)
+        box("Wheel_Boss", (x * .82 - .03, yc + lo[1] / 2 - .02, .08), (x * .82 + .03, yc + lo[1] / 2 + .05, .2), "bin_green", .004)
+    box("Front_Foot", (-.2, yc - lo[1] / 2 - .02, 0), (.2, yc - lo[1] / 2 + .08, z0 + .02), "bin_green", .004)
+    # the lid, hinged at the back top
+    parts = [box("Lid", (-hi[0] / 2 - .02, yc - hi[1] / 2 - .035, z1 + .002), (hi[0] / 2 + .02, yb + .01, z1 + .03), "bin_green", .01),
+             box("Lid_Lip", (-.15, yc - hi[1] / 2 - .05, z1 - .01), (.15, yc - hi[1] / 2 - .03, z1 + .03), "bin_green", .004)]
+    lc = colbox("Lid", (-hi[0] / 2 - .02, yc - hi[1] / 2 - .05, z1), (hi[0] / 2 + .02, yb + .01, z1 + .03), "plastic")
+    R2.lid(parts, Vector((0, yb + .01, z1 + .002)), [lc], ajar=-8)
+    slot((0, yc - .05, z0 + .03), 0)
+
+
+def bike_wheel(m):
+    """A bicycle wheel (rim, tyre, hub, spokes) in the local XZ plane at m, its rim bent out of true."""
+    n = 28
+    rim, tyre = [], []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        bend = .05 * max(0.0, math.cos(a - 1.0)) ** 3
+        rim.append(tuple(m @ Vector((.31 * math.cos(a), bend, .31 * math.sin(a)))))
+        tyre.append(tuple(m @ Vector((.335 * math.cos(a), bend, .335 * math.sin(a)))))
+    sweep("Rim", rim, .012, "steel", 4, closed=True, caps=False)
+    sweep("Tyre", tyre, .02, "tyre", 5, closed=True, caps=False)
+    tube("Hub", tuple(m @ Vector((0, -.05, 0))), tuple(m @ Vector((0, .05, 0))), .025, "steel", 8)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        tube("Spoke", tuple(m @ Vector((0, .03 * (-1) ** k, 0))), rim[round(k * n / 12) % n], .0025, "steel", 3)
+
+
+def build_bike_rack():
+    """A row of five steel hoop stands bolted to the paving (new), a bent bicycle wheel still D-locked to one of them,
+    the rest of the bike long gone."""
+    street_props_mats()
+    for k in range(5):
+        x = -1.6 + k * .8
+        pts = [(x, -.35, 0)] + [(x, -.35 + .35 * (1 - math.cos(math.pi * j / 8)), .75 + .1 * math.sin(math.pi * j / 8))
+                                for j in range(9)] + [(x, .35, 0)]
+        sweep("Stand", pts, .03, "bollard_grey", 8)
+        for y in (-.35, .35):
+            box("Foot_Plate", (x - .07, y - .07, 0), (x + .07, y + .07, .012), "steel", .003)
+        R2.beam_col("Stand", (x, -.35, 0), (x, -.35, .8), .07, "metal_heavy")
+        R2.beam_col("Stand", (x, .35, 0), (x, .35, .8), .07, "metal_heavy")
+        R2.beam_col("Stand", (x, -.35, .82), (x, .35, .82), .07, "metal_heavy")
+    # the wheel leaning on the second stand, locked to it
+    m = Matrix.Translation((-.85, -.05, .36)) @ Matrix.Rotation(math.radians(80), 4, "Z") @ Matrix.Rotation(math.radians(-14), 4, "X")
+    bike_wheel(m)
+    pts = [(-.82, -.25, .4), (-.82, -.25, .58), (-.8, -.15, .66), (-.8, -.05, .62), (-.8, -.05, .45)]
+    sweep("D_Lock", pts, .012, "jerry_red", 6)
+    box("Lock_Body", (-.83, -.28, .36), (-.77, -.02, .42), "graphite", .01)
+
+
+# ============================================================================================== driver
+SPECS = {
+    # id: (category, builder, container, size, tags, note)
+    "filing_cabinet_2": ("containers", build_filing_cabinet_2, "filing_cabinet", "medium", ("office",),
+                         "2-drawer steel filing cabinet"),
+    "filing_cabinet_4": ("containers", build_filing_cabinet_4, "filing_cabinet", "large", ("office",),
+                         "4-drawer steel filing cabinet"),
+    "office_desk": ("containers", build_office_desk, "filing_cabinet", "medium", ("office",),
+                    "steel-frame PC desk with a drawer pedestal"),
+    "office_desk_l": ("containers", build_office_desk_l, "filing_cabinet", "large", ("office",),
+                      "L-shaped desk with a drawer pedestal"),
+    "office_pc": ("furniture", build_office_pc, None, None, ("office", "electronics"), "office PC: monitor, tower, keyboard"),
+    "pc_tower": ("containers", build_pc_tower, "pc_case", "small", ("office", "electronics"),
+                 "PC tower with its side panel ajar"),
+    "server_rack": ("furniture", build_server_rack, None, None, ("office", "electronics"), "closed 42U server rack"),
+    "server_rack_open": ("containers", build_server_rack_open, "pc_case", "large", ("office", "electronics"),
+                         "open 42U server rack, door ajar"),
+    "network_cabinet": ("containers", build_network_cabinet, "electrical_box", "small", ("office", "electronics"),
+                        "wall-hung network cabinet"),
+    "printer_copier": ("furniture", build_printer_copier, None, None, ("office",), "floor-standing office copier"),
+    "water_cooler": ("furniture", build_water_cooler, None, None, ("office",), "bottle water cooler"),
+    "locker_bank": ("containers", build_locker_bank, "site_locker", "large", ("office",), "three steel lockers"),
+    "key_cabinet": ("containers", build_key_cabinet, "filing_cabinet", "small", ("office",), "wall key cabinet"),
+    "first_aid_cabinet": ("containers", build_first_aid_cabinet, "medical", "small", ("office",),
+                          "wall first-aid cabinet (green cross)"),
+    "floor_safe": ("containers", build_floor_safe, "safe", "small", ("office",), "small floor safe"),
+    "office_chair": ("furniture", build_office_chair, None, None, ("office",), "swivel office chair"),
+    "generator_site": ("industrial", build_generator_site, None, None, ("power", "worksite"),
+                       "towable site generator on a trailer"),
+    "generator_standby": ("industrial", build_generator_standby, None, None, ("power",),
+                          "containerised standby generator"),
+    "fuel_tank_bunded": ("industrial", build_fuel_tank_bunded, None, None, ("power", "worksite"), "bunded diesel tank"),
+    "jerry_cans": ("industrial", build_jerry_cans, None, None, ("power",), "three jerry cans"),
+    "grain_silo": ("farm", build_grain_silo, None, None, ("landmark",), "tall concrete stave silo"),
+    "feed_silo": ("farm", build_feed_silo, None, None, (), "feed hopper silo on legs"),
+    "ibc_tank": ("industrial", build_ibc_tank, None, None, (), "caged 1000 l IBC"),
+    "oil_drum": ("containers", build_oil_drum, "barrel", "medium", ("industrial",), "open-head drum, lid cracked"),
+    "drum_cluster": ("industrial", build_drum_cluster, None, None, (), "drums on a pallet"),
+    "hay_bale_round": ("farm", build_hay_bale_round, None, None, ("cover",), "round hay bale"),
+    "hay_bale_stack": ("farm", build_hay_bale_stack, None, None, ("cover",), "stack of round hay bales"),
+    "water_trough": ("farm", build_water_trough, None, None, (), "galvanised water trough"),
+    "fire_hydrant": ("utilities", build_fire_hydrant, None, None, ("street",), "pillar fire hydrant"),
+    "bollard_steel": ("utilities", build_bollard_steel, None, None, ("street",), "steel bollard"),
+    "bollard_concrete": ("utilities", build_bollard_concrete, None, None, ("street",), "concrete bollard"),
+    "street_lamp": ("utilities", build_street_lamp, None, None, ("street",), "single-arm street lamp"),
+    "street_lamp_double": ("utilities", build_street_lamp_double, None, None, ("street", "highway"),
+                           "double-arm median lamp"),
+    "litter_bin": ("utilities", build_litter_bin, None, None, ("street",), "post-mounted litter bin"),
+    "wheelie_bin": ("containers", build_wheelie_bin, "barrel", "medium", ("street",), "240 l wheelie bin, lid ajar"),
+    "bike_rack": ("utilities", build_bike_rack, None, None, ("street",), "five-stand bike rack"),
+}
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
+    done = []
+    for pid, (cat, fn, container, size, tags, note) in SPECS.items():
+        if only and pid not in only:
+            continue
+        RB.begin(pid, cat, container, size or "medium")
+        RB.R["rebuilt"] = "2026-10-11 round 3 (art/props_audit/ROUND3_LIST.md), assets/props/rebuilds/build_round3.py"
+        R2.common_mats()
+        R2.play_mats()
+        R2.street_mats()
+        office_mats()
+        R2.FOL_NAMES.clear()
+        fn()
+        RB.merge_static(keep=set(R2.FOL_NAMES))
+        source = "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): " + note
+        entry = RB.save(pid, cat, source, container)
+        for t in tags + ("extraction",):
+            if t not in entry["tags"]:
+                entry["tags"].append(t)
+        if "mount" in RB.R.keys():
+            entry["mount"] = RB.R["mount"]
+        if R2.FOL_NAMES:
+            entry["foliage_volumes"] = sorted(R2.FOL_NAMES)
+        C.write(ROOT / "assets/props" / cat / pid / "metadata.json", entry)
+        done.append(entry)
+        print("ROUND3", pid, entry["triangles"], "tris", entry["collision_volumes"], "volumes",
+              [round(v, 2) for v in entry["size_m"]], flush=True)
+    RB.merge_catalog(done)
+    print("ROUND3_DONE", len(done), flush=True)
+
+
+if __name__ == "__main__":
+    main()

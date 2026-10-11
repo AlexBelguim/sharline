@@ -2,9 +2,9 @@
   "version": 1,
   "width": 1024,
   "height": 1024,
-  "colour_rows": 39,
-  "height_rows": 40,
-  "macro_layer": 39,
+  "colour_rows": 41,
+  "height_rows": 42,
+  "macro_layer": 41,
   "height_format": "R16Uint, manual bilinear /65535, exact PNG16",
   "materials": {
     "fibercement_sage": {
@@ -201,6 +201,16 @@
       "index": 38,
       "repeat_m": 1,
       "height_range_m": 0.001
+    },
+    "asphalt_aged": {
+      "index": 39,
+      "repeat_m": 6,
+      "height_range_m": 0.006
+    },
+    "paving_slabs_weedy": {
+      "index": 40,
+      "repeat_m": 2.4,
+      "height_range_m": 0.012
     }
   }
 }

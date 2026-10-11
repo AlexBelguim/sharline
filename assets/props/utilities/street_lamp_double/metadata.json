@@ -1,0 +1,25 @@
+{
+  "id": "street_lamp_double",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "street",
+    "highway",
+    "extraction"
+  ],
+  "glb": "props/utilities/street_lamp_double/street_lamp_double.glb",
+  "lod1": "props/utilities/street_lamp_double/street_lamp_double_lod1.glb",
+  "collision": "props/utilities/street_lamp_double/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): double-arm median lamp",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.221127033233643,
+    0.4000000059604645,
+    8.404212951660156
+  ],
+  "triangles": 612,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

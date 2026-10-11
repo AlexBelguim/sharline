@@ -1,4 +1,4 @@
-//! The throwing knife and the wheels' picks (DESIGN_DELTAS.md sections 62 and 63).
+//! The throwing knife and the wheels' picks (DESIGN_DELTAS.md sections 64 and 65).
 
 use super::*;
 use crate::GameData;

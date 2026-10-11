@@ -1,0 +1,24 @@
+{
+  "id": "grain_silo",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "landmark",
+    "extraction"
+  ],
+  "glb": "props/farm/grain_silo/grain_silo.glb",
+  "lod1": "props/farm/grain_silo/grain_silo_lod1.glb",
+  "collision": "props/farm/grain_silo/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tall concrete stave silo",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    9.699999809265137,
+    10.42474365234375,
+    19.317319869995117
+  ],
+  "triangles": 7792,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

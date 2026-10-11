@@ -1,0 +1,23 @@
+{
+  "id": "climbing_dome",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3",
+    "playground"
+  ],
+  "glb": "props/garden/climbing_dome/climbing_dome.glb",
+  "lod1": "props/garden/climbing_dome/climbing_dome_lod1.glb",
+  "collision": "props/garden/climbing_dome/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): geodesic climbing dome",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.869999885559082,
+    2.869999885559082,
+    1.459999918937683
+  ],
+  "triangles": 2384,
+  "collision_volumes": 65,
+  "loot_slots": []
+}

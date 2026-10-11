@@ -102,17 +102,46 @@ def bar(name,a,b,width,mat,parent=None,collision=False):
         if parent:parent_keep(co,parent)
         ob['collision']=co.name
     return ob
+def instance_exact(volume,position,yaw_deg,scale,delta=None):
+    """A library prop volume placed in the world, in Python doubles (Blender's mathutils is single precision):
+    world vertices and outward planes (n,d) with inside n.p<=d. delta: optional 4x4 (rows) of an OPEN part pose."""
+    a=math.radians(yaw_deg);c,s=math.cos(a),math.sin(a)
+    T=[[c*scale,-s*scale,0.0,position[0]],[s*scale,c*scale,0.0,position[1]],[0.0,0.0,scale,position[2]],[0.0,0.0,0.0,1.0]]
+    if delta is not None:
+        D=[[float(delta[i][j]) for j in range(4)] for i in range(4)]
+        T=[[sum(T[i][k]*D[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+    def xf(p):return [sum(T[i][k]*p[k] for k in range(3))+T[i][3] for i in range(3)]
+    verts=[xf(v) for v in volume['vertices']];planes=[]
+    for nx,ny,nz,d in volume['planes']:
+        n=[sum(T[i][k]*(nx,ny,nz)[k] for k in range(3)) for i in range(3)];l=math.sqrt(sum(x*x for x in n));n=[x/l for x in n]
+        p0=xf((nx*d,ny*d,nz*d));planes.append([n[0],n[1],n[2],sum(n[i]*p0[i] for i in range(3))])
+    return verts,planes
 def collision_rows(objects):
     bpy.context.view_layer.update()
     rows=[]
     for ob in objects:
         if not ob.name.startswith('COL_'):continue
         phys=ob.get('phys');assert phys in PHYS,(ob.name,phys)
+        if ob.get('exact'):
+            # Placed library volume: exact double-precision transform of the catalog convex (see instance_exact).
+            e=json.loads(ob['exact']);vs=e['v'];planes=e['p']
+            assert max(p[0]*v[0]+p[1]*v[1]+p[2]*v[2]-p[3] for p in planes for v in vs)<.0003,('non-convex',ob.name)
+            spans=[max(p[0]*v[0]+p[1]*v[1]+p[2]*v[2] for v in vs)-min(p[0]*v[0]+p[1]*v[1]+p[2]*v[2] for v in vs) for p in planes]
+            thickness=min(spans);assert thickness>=.004999,('thin',ob.name,thickness)
+            rows.append(dict(name=ob.name,phys=phys,kind=ob.get('kind','solid'),walkable=ob.get('walkable',True),planes=[[round(v,7) for v in p] for p in planes],aabb={'min':[round(min(v[k] for v in vs),6) for k in range(3)],'max':[round(max(v[k] for v in vs),6) for k in range(3)]},thickness_m=round(thickness,6),vertices=vs,parent=ob.parent.name if ob.parent else None))
+            continue
         verts=[ob.matrix_world@v.co for v in ob.data.vertices];centre=sum(verts,Vector())/len(verts);planes=[]
         for face in ob.data.polygons:
-            ps=[verts[i] for i in face.vertices];n=(ps[1]-ps[0]).cross(ps[2]-ps[0]).normalized()
+            # Newell's normal over the whole face: sliver triangles of reconstructed hulls stay accurate.
+            ps=[verts[i] for i in face.vertices];n=Vector()
+            for i,a in enumerate(ps):b=ps[(i+1)%len(ps)];n+=Vector(((a.y-b.y)*(a.z+b.z),(a.z-b.z)*(a.x+b.x),(a.x-b.x)*(a.y+b.y)))
+            # A sliver under 0.2 cm2 (bevel strips) gives a float32-noisy plane at world coordinates; its
+            # neighbours already bound the solid, and its vertices stay in the vertex list.
+            if n.length<4e-5 and len(ob.data.polygons)>6:continue
+            if n.length<1e-12:continue
+            n.normalize()
             if n.dot(sum(ps,Vector())/len(ps)-centre)<0:n=-n
-            d=n.dot(ps[0]);p=[*n,d]
+            d=max(n.dot(q) for q in ps);p=[*n,d]
             if not any(max(abs(a-b) for a,b in zip(p,q))<1e-6 for q in planes):planes.append(p)
             assert max(n.dot(v)-d for v in verts)<.0002,('non-convex',ob.name)
         spans=[max(Vector(p[:3]).dot(v) for v in verts)-min(Vector(p[:3]).dot(v) for v in verts) for p in planes]
@@ -127,11 +156,11 @@ def audit_visuals(obs):
     for ob in obs:
         assert len(ob.data.uv_layers),(ob.name,'no UV')
         for mat in ob.data.materials:assert mat and mat.get('phys') in PHYS,(ob.name,mat.name if mat else None,'no phys')
-def export_glb(path,obs):
+def export_glb(path,obs,lighting='SPEC'):
     audit_visuals([o for o in obs if o.type=='MESH' and not o.name.startswith('COL_')]);bpy.ops.object.select_all(action='DESELECT')
     for ob in obs:ob.select_set(True)
     bpy.context.view_layer.objects.active=obs[0]
-    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_normals=True,export_tangents=True,export_extras=True,export_lights=True,export_image_format='AUTO',export_vertex_color='NAME',export_vertex_color_name='Col',export_all_vertex_colors=False)
+    bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',use_selection=True,export_apply=True,export_yup=True,export_normals=True,export_tangents=True,export_extras=True,export_lights=True,export_image_format='AUTO',export_vertex_color='NAME',export_vertex_color_name='Col',export_all_vertex_colors=False,export_import_convert_lighting_mode=lighting)
 def triangles(obs):
     n=0
     for o in obs:

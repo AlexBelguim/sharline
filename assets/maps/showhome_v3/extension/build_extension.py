@@ -14,6 +14,13 @@ import site_access as ACCESS
 import site_tracks as TRACKS
 import site_material_clusters as CLUTTER
 import parking_basement as PARK
+import ext_common as E
+import residential as R
+import site_ground as SG
+import site_fence as FENCE
+import build_ext_props as XP
+import apartments as APT
+import worksite as WS
 from gltf_shared import read,save,externalize
 ROOT=C.ROOT;PROPS=ROOT/'assets/props';OUT.mkdir(exist_ok=True)
 CACHE=OUT/'_cache';CACHE.mkdir(exist_ok=True)
@@ -21,7 +28,7 @@ spec=importlib.util.spec_from_file_location('extension_backdrop_helpers',ROOT/'a
 B=importlib.util.module_from_spec(spec);spec.loader.exec_module(B)
 INST=[];FOL=[];HOMES=[];STAIRS=[];M={};FIXED=[];PITS=[];MOUNDS=[];BASEMENT={};ACCESS_REPORT={};TRACK_REPORT=[];MATERIAL_CLUSTERS=[];MATERIAL_REQUEST_STATUS=[]
 APARTMENT_YAW_DEG=90
-SOURCE_REVISION='2026-10-10_perpendicular_road_straight_ramp_recessed_homes'
+SOURCE_REVISION='2026-10-11_finished_homes_footed_fence_paved_courtyards'
 APARTMENT_PIVOT=(368,735,0)
 # Preserve10m extra clearance from the nearest street-facing building edge.
 APARTMENT_T=Matrix(((0,-1,0,1093),(1,0,0,409),(0,0,1,0),(0,0,0,1)))
@@ -34,10 +41,11 @@ SITE_BOUNDS=[310,735,480,905]
 SITE_END_Y=908
 SITE_END_X=483
 INSTANCE_TEMPLATES={};INSTANCE_COUNTERS={}
-HOME_SPECS=[('home_west','sage_south',(344,700,0),(352.5,639,0)),('home_middle','clay_south',(370,700,0),(387.5,639,0)),('home_east','sage_south',(396,700,0),(352.5,639,0))]
-HOME_PLOTS=[[332,684,356,728],[358,684,382,728],[384,684,408,728]]
-FOOTPRINTS=[[x-6.15,y-8.15,x+6.15,y+2.15] for _,_,(x,y,z),_ in HOME_SPECS]
-DRIVEWAYS=[[351.8,681,355,710],[377.8,681,381,710],[403.8,681,407,710]]
+HOME_SPECS=R.HOME_SPECS
+HOME_PLOTS=R.PLOTS
+FOOTPRINTS=R.FOOTPRINTS
+DRIVEWAYS=R.DRIVEWAYS
+TREES=[];FURNITURE_QA={};APT_REPORT={};DECK_REPORT={};FOOTING={};DECALS=[];PART_TRIANGLES={};MERGE_REPORT={}
 
 PIT_RECTS=SITE.PIT_RECTS
 NEW_IDS=['tower_crane','scaffold_bay','site_office','portable_toilet','printed_blocks_pallet','timber_pallet','rebar_bundle','temporary_guardrail','site_office_stairs','playground_set','organic_planter_bench']
@@ -140,25 +148,52 @@ def crane(root):
     C.col_box('CraneHook',(-34.28,-.22,14.1),(-33.72,.22,15.1),'metal_heavy',walkable=False,parent=root)
     root['source_helper']='original procedural backdrop crane; independent movable asset'
 
-def scaffold(root):
+def scaffold(root,lifts=3,netted=False,ladder=True):
+    top=lifts*3.2+1.1
     for x in (-2,0,2):
         for y in (-.55,.55):
-            tube('ScaffoldUpright',(x,y,.054),(x,y,10.7),.055,'steel',root)
+            tube('ScaffoldUpright',(x,y,.054),(x,y,top),.055,'steel',root)
             add('ScaffoldFoot',(.20,.20,.055),(x,y,.0275),'steel',root)
-    for z in (.12,3.2,6.4,9.6,10.6):
+    for z in [.12]+[3.2*k for k in range(1,lifts+1)]+[top-.1]:
         for y in (-.55,.55):tube('ScaffoldRail',(-2,y,z),(2,y,z),.05,'steel',root)
         for x in (-2,0,2):tube('ScaffoldCrossrail',(x,-.55,z),(x,.55,z),.05,'steel',root)
-    for z in (3.2,6.4,9.6):
+    for z in [3.2*k for k in range(1,lifts+1)]:
         for k in range(5):add('ScaffoldDeck',(4,.19,.055),(0,-.40+k*.2,z-.0275),'wood',root,.004)
         for y in (-.55,.55):
             for h in (.55,1.05):tube('ScaffoldGuardrail',(-2,y,z+h),(2,y,z+h),.042,'steel',root)
-    for z in (0,3.2,6.4):
+    for z in [3.2*k for k in range(lifts)]:
         for x in (-2,0):
             tube('ScaffoldBrace',(x,-.56,z+.15),(x+2,-.56,z+3.1),.035,'steel',root,False)
             tube('ScaffoldBrace',(x+2,-.57,z+.15),(x,-.57,z+3.1),.035,'steel',root,False)
     # Visible ladder is supplemental; the apartment's real stair route is independent.
-    for x in (1.26,1.72):tube('ScaffoldLadder',(x,-.589,0),(x,-.589,9.9),.03,'steel',root,False)
-    for k in range(33):tube('ScaffoldRung',(1.26,-.589,.18+k*.3),(1.72,-.589,.18+k*.3),.026,'steel',root,False)
+    if ladder:
+        for x in (1.26,1.72):tube('ScaffoldLadder',(x,-.589,0),(x,-.589,lifts*3.2+.3),.03,'steel',root,False)
+        for k in range(int((lifts*3.2)/.3)):tube('ScaffoldRung',(1.26,-.589,.18+k*.3),(1.72,-.589,.18+k*.3),.026,'steel',root,False)
+    if netted:
+        # Debris netting tied over the outer face: a sagging translucent sheet, bullets pass, players do not.
+        # Knitted texture (holes painted as the shadow behind), vertical folds and a sag between tie lines.
+        net=E.tm('ScaffoldNetting','fabric','ext_debris_net')
+        # See-through at every distance: alpha-blended, one sheet, both faces drawn (glTF BLEND, doubleSided).
+        bsdf=next(n for n in net.node_tree.nodes if n.type=='BSDF_PRINCIPLED');bsdf.inputs['Alpha'].default_value=.62
+        net.use_backface_culling=False
+        try:net.surface_render_method='BLENDED'
+        except Exception:pass
+        vs=[];fs=[];nx,nz=24,int(top/.4)
+        for j in range(nz+1):
+            for i in range(nx+1):
+                u=i/nx;z=.3+j*(top-.5)/nz
+                fold=.035*math.sin(u*math.pi*7+j*.4)*(.6+.4*math.sin(j*.9))
+                sag=.05*math.sin(math.pi*u)*(1+.3*math.sin(j*1.7))
+                vs.append((-2.02+u*4.04,-.66-sag-fold,z))
+        for j in range(nz):
+            for i in range(nx):a=j*(nx+1)+i;fs.append((a,a+1,a+nx+2,a+nx+1))
+        ob=E.mesh('ScaffoldNet',vs,fs,net,root,uv=None)
+        layer=ob.data.uv_layers.new(name='UVMap')
+        for f in ob.data.polygons:
+            for li in f.loop_indices:
+                vi=ob.data.loops[li].vertex_index;layer.data[li].uv=((vi%(nx+1))/nx*4.04,vs[vi][2])
+        ob.parent=root
+        C.col_box('ScaffoldNet',(-2,-.72,.3),(2,-.66,top-.2),'fabric',parent=root)
 
 def office(root):
     w,d,h=6,2.8,2.8;t=.008
@@ -175,7 +210,7 @@ def office(root):
     for z in (.95,2.1):add('WindowFrame',(1.635,.035,.035),(1.85,-1.417,z),'steel',root,.003)
     # The leaf hangs on the outside face of the front wall and swings outward about its back hinge edge.
     leaf=add('OfficeDoor',(1.08,.008,2.12),(0,-1.405,1.17),'orange',root,.002)
-    leaf=LIB.movable(leaf,'Office','OPEN_DOOR',(-.54,-1.401,.11),root,ajar=-8,max_deg=0,min_deg=-110)
+    leaf=LIB.movable(leaf,'Office','OPEN_DOOR',(-.54,-1.401,.11),root,ajar=0,max_deg=0,min_deg=-110)
     add('OfficeHandle',(.12,.025,.025),(.91,-.018,1.12),'steel',leaf,.004,False)
     for z in (.25,1.85):add('OfficeHinge',(.03,.02,.07),(-.006,-.004,z),'steel',leaf,.003,False)
     for x in (-2.9,2.9):
@@ -192,7 +227,7 @@ def toilet(root):
     for x in (-.55,.55):add('ToiletDoorJamb',(.065,.065,2.12),(x,-.59,1.18),'plastic',root,.008)
     add('ToiletHeader',(1.12,.045,.12),(0,-.59,2.21),'plastic',root,.008)
     leaf=add('ToiletDoor',(1.10,.025,2.06),(0,-.6365,1.16),'plastic',root,.008)
-    leaf=LIB.movable(leaf,'Toilet','OPEN_DOOR',(-.55,-.624,.13),root,ajar=-4,max_deg=0,min_deg=-100)
+    leaf=LIB.movable(leaf,'Toilet','OPEN_DOOR',(-.55,-.624,.13),root,ajar=0,max_deg=0,min_deg=-100)
     add('ToiletLatch',(.07,.035,.09),(.98,-.04,1.03),'dark',leaf,.005,False)
     for z in (.30,1.80):add('ToiletHinge',(.02,.006,.07),(.012,-.027,z),'dark',leaf,.002,False)  # hinge plates on the leaf face
     add('ToiletTank',(.70,.42,.44),(0,.28,.34),'dark',root,.035)
@@ -216,75 +251,26 @@ def guardrail(root):
     add('GuardrailToeBoard',(4.5,.035,.15),(0,0,.09),'wood',root,.005)
 
 def build_props():
-    funcs=dict(tower_crane=crane,scaffold_bay=scaffold,site_office=office,portable_toilet=toilet,printed_blocks_pallet=lambda r:pallet(r,True),timber_pallet=lambda r:pallet(r,False),rebar_bundle=rebar,temporary_guardrail=guardrail)
+    funcs=dict(tower_crane=crane,scaffold_bay=scaffold,scaffold_bay_netted=lambda r:scaffold(r,3,True),scaffold_bay_low=lambda r:scaffold(r,2,False,False),site_office=office,portable_toilet=toilet,printed_blocks_pallet=lambda r:pallet(r,True),timber_pallet=lambda r:pallet(r,False),rebar_bundle=rebar,temporary_guardrail=guardrail)
     for pid,fn in funcs.items():
         if '--only-props' in sys.argv and pid not in sys.argv[sys.argv.index('--only-props')+1].split(','):continue
         if '--skip-props' in sys.argv and (PROPS/'worksite'/pid/(pid+'.glb')).exists():continue
         root=LIB.begin(pid,'worksite');materials();fn(root);LIB.save_prop(root,pid,'worksite','original procedural phase-2 worksite kit')
         (PROPS/'worksite'/pid/'NOTES.md').write_text('Original reusable Showhome v3 worksite prop. Rebuild with extension/build_extension.py. Metres, Z-up, ground-centre pivot; front -Y. Existing painted texture library; convex collision, UVs, phys extras and LOD1. Movable items are catalog placements, not baked into the extension scene.\n',encoding='utf8')
+    only=set(sys.argv[sys.argv.index('--only-props')+1].split(',')) if '--only-props' in sys.argv else None
+    XP.build(only,'--skip-props' in sys.argv)
     path=PROPS/'catalog.json';data=json.loads(path.read_text(encoding='utf8'));new={r['id']:r for r in LIB.CATALOG}
     data['props']=[r for r in data['props'] if r['id'] not in new]+list(new.values());C.write(path,data)
     C.write(HERE/'library_manifest.json',dict(props=data['props'],texture_storage='shared external images in maps/showhome_v3/textures; no repeated embedded images'))
     return {r['id']:r for r in data['props']}
 
 def inrect(x,y,r):return r[0]-1e-6<=x<=r[2]+1e-6 and r[1]-1e-6<=y<=r[3]+1e-6
-def surface(x,y):
-    if any(inrect(x,y,r) for r in FOOTPRINTS+GROUND_EXCLUSIONS+PIT_RECTS):return None
-    if y<=685.55:return 'paving'
-    if any(inrect(x,y,r) for r in DRIVEWAYS):return 'gravel'
-    for r in HOME_PLOTS:
-        if inrect(x,y,r):
-            cx=(r[0]+r[2])/2
-            if y<701:return 'paving' if 685.7<y<686.0 or (abs(x-(cx+1))<.72 and y<694) else 'grass'
-            if 702<=y<=705 and abs(x-cx)<4.5:return 'paving'
-            return 'grass'
-    return 'soil'
 
 def ground(root):
-    tex={'asphalt':('asphalt',4),'paving':('paving_slabs',2.4),'grass':('grass_lawn',2),'soil':('worksite_packed_dirt',6),'tracks':('worksite_mud_tracks',6),'gravel':('gravel',1)}
-    xs=set(range(310,SITE_END_X,2));xs.add(SITE_END_X);ys=set(range(685,SITE_END_Y,2));ys.add(SITE_END_Y)
-    for _,_,(cx,cy,cz),_ in HOME_SPECS:
-        xs.update((cx-6.15,cx+6.15,cx+.28,cx+1.72,cx-4.5,cx+4.5))
-    ys.update((685,685.55,685.7,685.85,686,691.85,694,701,702.15,702,705,710,728))
-    for r in GROUND_EXCLUSIONS+FOOTPRINTS:xs.update((r[0],r[2]));ys.update((r[1],r[3]))
-    for point in ACCESS.CONTROL:xs.update((point[0]-3.03,point[0]+3.03));ys.add(point[1])
-    for r in HOME_PLOTS+DRIVEWAYS:xs.update((r[0],r[2]));ys.update((r[1],r[3]))
-    for r in PIT_RECTS:xs.update((r[0],r[2]));ys.update((r[1],r[3]))
-    xs=sorted(x for x in xs if 310<=x<=SITE_END_X);ys=sorted(y for y in ys if 685<=y<=SITE_END_Y);acc={k:([],[],[]) for k in tex};rectangles=[];active={}
-    for y0,y1 in zip(ys,ys[1:]):
-        runs=[];last=None
-        for x0,x1 in zip(xs,xs[1:]):
-            k=surface((x0+x1)/2,(y0+y1)/2)
-            if k is None:last=None;continue
-            if last==k:runs[-1][2]=x1
-            else:runs.append([x0,y0,x1,y1,k]);last=k
-            v,f,cs=acc[k];n=len(v);z=0 if k=='asphalt' else .008
-            q=[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)];v.extend(q);f.append(tuple(n+i for i in range(4)))
-            for x,y,z in q:
-                # Independent surface masks follow the shared height-blend contract.
-                track_rgba=TRACKS.masks(x,y)
-                sand=max([max(0,1-math.hypot(x-(r[0]+r[2])/2,y-(r[1]+r[3])/2)/10) for r in PIT_RECTS])*.52
-                verge=max(0,1-ACCESS.distance(x,y)/5)*.25
-                cs.append(track_rgba if k=='soil' else (.0,.0,verge,sand*.15))
-        current={}
-        for r in runs:
-            key=(r[0],r[2],r[4]);old=active.pop(key,None)
-            if old and abs(old[3]-y0)<1e-6:old[3]=y1;r=old
-            current[key]=r
-        rectangles.extend(active.values());active=current
-    rectangles.extend(active.values())
-    for k,(v,f,cs) in acc.items():
-        family,repeat=tex[k];tint=(.93,.91,.86) if k=='soil' else (1,1,1);mat=C.material('ExtGround_'+k,'soil' if k=='tracks' else k,family,tint);mat.name='M_GND_Ext_'+k.title();mat['repeat']=[repeat,repeat]
-        ob=C.mesh('EXT_Ground_'+k,v,f,mat,root);ob['part']='terrain';ob['ground_blend']='showhome_height_blend_v2'
-        layer=ob.data.uv_layers[0];ca=ob.data.color_attributes.new(name='Col',type='FLOAT_COLOR',domain='CORNER')
-        for face in ob.data.polygons:
-            for li in face.loop_indices:
-                ix=ob.data.loops[li].vertex_index;layer.data[li].uv=(v[ix][0]/repeat,v[ix][1]/repeat);ca.data[li].color=cs[ix]
-        ob.data.color_attributes.active_color=ca
-    for n,(x0,y0,x1,y1,k) in enumerate(rectangles):
-        C.col_box('EXT_Surface_'+str(n),(x0,y0,-.18),(x1,y1,0 if k=='asphalt' else .008),'soil' if k=='tracks' else k,parent=root)
+    runs=SG.build_terrain(root,FOOTPRINTS+GROUND_EXCLUSIONS+PIT_RECTS,y_range=(685.0,SITE_END_Y))
     for n,r in enumerate(PIT_RECTS):pit(root,r,n)
-    log('ground',len(rectangles),'surface volumes; no terrain south of y685')
+    edges=SG.edging(root);SG.front_walls(root);SG.garden_deck(root);SG.road_markings(root)
+    log('ground',len(runs),'surface volumes,',edges,'edging runs; no terrain south of y685')
 
 def far_fields(root):
     # Disjoint rectangles cover the outside of the core/extension union. The
@@ -299,7 +285,7 @@ def far_fields(root):
                 mat=mats[(ix+iy*2+n)%3];ob=C.mesh('EXT_FarField_'+str(n)+'_'+str(ix)+'_'+str(iy),[(xa,ya,.008),(xb,ya,.008),(xb,yb,.008),(xa,yb,.008)],[(0,1,2,3)],mat,root)
                 for loop in ob.data.uv_layers[0].data:loop.uv/=2
                 ob['part']='far_fields';ob['render_only']=True;ob['collision_exception']='far presentation skirt outside playable core/extension union'
-    for i,(x,y) in enumerate([(282,611),(280,650),(284,682),(292,711),(286,745),(491,755),(497,811),(487,856),(489,908),(328,917),(376,918),(422,918),(290,854),(297,920)]):tree(root,'far_'+str(i),x,y,7.2+(i%3)*.45)
+    for i,(x,y) in enumerate([(282,611),(280,650),(284,682),(292,711),(286,745),(491,755),(497,811),(487,856),(489,908),(328,917),(376,918),(422,918),(290,854),(297,920)]):TREES.append(R.tree(root,'far_'+str(i),x,y,('broad','columnar','broad')[i%3],100+i,E.tm('TreeBark','wood_thick','ext_bark'),FOL,1.0+(i%3)*.06))
 
 def pit(root,r,index):
     x0,y0,x1,y1=r;inset=1.5;z=-1.4
@@ -315,39 +301,8 @@ def pit(root,r,index):
     PITS.append(dict(bounds=r,depth_m=1.4,walkable_sloping_banks=True,ground_removed=True))
 
 def homes(root):
-    with bpy.data.libraries.load(str(HERE/'kit/houses.blend'),link=False) as (src,dst):
-        dst.objects=[n for n in src.objects if 'sage_south' in n or 'clay_south' in n]
-    source=[o for o in dst.objects if o]
-    for o in source:
-        if not o.users_collection:bpy.context.scene.collection.objects.link(o)
-    bpy.context.view_layer.update()
-    report=json.loads((HERE/'kit/houses_report.json').read_text())
-    for hid,sid,centre,old in HOME_SPECS:
-        yaw=90 if sid.startswith('clay') else -90;T=Matrix.Translation(Vector(centre))@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Translation(-Vector(old))
-        cloned=[]
-        for src in source:
-            if not (src.get('home')==sid or src.name.startswith('COL_'+sid+'_')):continue
-            ob=src.copy();ob.data=src.data.copy();ob.name=('COL_EXT_' if src.name.startswith('COL_') else 'EXT_')+hid+'_'+src.name
-            bpy.context.scene.collection.objects.link(ob);mw=src.matrix_world.copy();ob.parent=None;ob.matrix_world=T@mw;C.apply(ob);C.parent_keep(ob,root)
-            ob['home']=hid;ob['part']='home_'+hid;cloned.append(ob)
-        bounds=C.bc.world_bounds([o for o in cloned if not o.name.startswith('COL_')]);doors=[dict(o,home=hid) for o in report['openings'] if o['home']==sid]
-        HOMES.append(dict(id=hid,source_home=sid,centre=list(centre),front='-Y',source='existing v3 houses.blend meshes and closed collision',bounds=[list(v) for v in bounds],openings=doors))
-        if cloned:
-            # The former party roof end is missing from the attached source. Mirror the
-            # retained exposed gable prism and close it with matching painted cladding.
-            original=next(o for o in cloned if 'ExposedGable' in o.name)
-            verts=[o for o in [original.matrix_world@v.co for v in original.data.vertices]]
-            vs=[(2*centre[0]-v.x,v.y,v.z) for v in verts];fs=[tuple(reversed(p.vertices)) for p in original.data.polygons]
-            cap=C.mesh('EXT_'+hid+'_ClosedGable',vs,fs,(M['sage'] if sid.startswith('sage') else C.material('HomeClayGable','cladding','fibercement_panel',(.73,.28,.13))),root);cap['part']='home_'+hid;C.apply(cap)
-            cap.modifiers.new('Export triangles','TRIANGULATE');C.apply(cap)
-            for loop in cap.data.uv_layers[0].data:loop.uv/=M['sage']['repeat_m']
-            co=C.col_mesh('EXT_'+hid+'_ClosedGable',vs,fs,'cladding',walkable=False,parent=root)
-            HOMES[-1]['added_gable']=dict(visual=cap.name,collision=co.name,vertices=vs,thickness_m=.30)
-            front=sorted(vs,key=lambda p:p[0])[-3:]
-            for a,b in zip(front,front[1:]+front[:1]):tube('EXT_DetachedGableTrim',a,b,.065,'concrete',root,False)['part']='home_'+hid
-        HOMES[-1].update(plot=HOME_PLOTS[len(HOMES)-1],plot_size_m=[24,44],attached_garage=False,source_rotation_deg=yaw)
-    for o in source:bpy.data.objects.remove(o,do_unlink=True)
-    log('finished standalone source homes',len(HOMES),'fronts south; all former-party gables capped')
+    HOMES.extend(R.build_homes(root,M))
+    log('finished standalone source homes',len(HOMES),'fronts south; party walls finished as gable facades')
 
 def hedge(root,name,lo,hi):
     ob=box('FOL_hedge_EXT_'+name,lo,hi,'hedge',root,.12);ob['foliage']='hedge';ob['density']=1;ob['tint']='sage_hedge';ob['render_proxy']='runtime leaf volume';ob['part']='foliage'
@@ -363,21 +318,9 @@ def tree(root,name,x,y,h):
         FOL.append(dict(name=ob.name,foliage='tree',density=1,tint='sage_tree',aabb=dict(min=list(mn),max=list(mx))))
 
 def gardens(root):
-    gravel=C.material('PebbleDriveApron','gravel','gravel',(.9,.91,.9))
-    for index,(x0,y0,x1,y1) in enumerate(DRIVEWAYS):
-        # Only the entrance finish extends over the existing north-side skirt.
-        # Bulk extension terrain still begins at y685; this is outside the core.
-        ob=C.mesh('EXT_PebbleDriveEntrance_'+str(index),[(x0,y0,.020),(x1,y0,.020),(x1,685,.020),(x0,685,.020)],[(0,1,2,3)],gravel,root)
-        ob['part']='residential/driveway_aprons';ob['intentional_roadside_finish']=True
-        for loop in ob.data.uv_layers[0].data:loop.uv/=gravel.get('repeat_m',1)
-        co=C.col_box('EXT_PebbleDriveEntrance_'+str(index),(x0,y0,-.02),(x1,685,.020),'gravel',parent=root);ob['collision']=co.name
-    for index,(x0,y0,x1,y1) in enumerate(HOME_PLOTS):
-        hedge(root,'home_'+str(index)+'_west',(x0,y0,0),(x0+.7,y1,2.5))
-        hedge(root,'home_'+str(index)+'_east',(x1-.7,y0,0),(x1,y1,2.5))
-        hedge(root,'home_'+str(index)+'_back',(x0+.7,y1-.7,0),(x1-.7,y1,2.5))
-        cx=(x0+x1)/2
-        for x in (cx-4.7,cx-2.3):hedge(root,'home_'+str(index)+'_front_bush_'+str(x),(x-.55,685.3,0),(x+.55,686.3,.65))
-        tree(root,'garden_'+str(index),cx,y1-8,5.5)
+    TREES.extend(R.build_gardens(root,FOL,SG.PARK_TREES+WS.DECK_TREES))
+    SG.park_features(root,FOL)
+    SG.polygon_slabs(root,[[418.6,689.2,419.6,697.0],[431.9,700.0,432.9,723.4],[392.4,685.7,393.6,691.5]])
     hedge(root,'site_back_west',(339,903.8,0),(377,905,3.4));hedge(root,'site_back_east',(394,903.8,0),(429,905,3.4))
 
 def communal_greens(root):
@@ -437,14 +380,7 @@ def apartment(root):
             for y in ys:box('EXT_Column_'+str(level),(x-.225,y-.225,z),(x+.225,y+.225,z+2.98),'concrete',root,.018)['part']='apartment_frame'
         for y in ys:box('EXT_FrontRearBeam_'+str(level),(341,y-.20,z+2.60),(395,y+.20,z+2.98),'concrete',root,.01)['part']='apartment_frame'
         for x in xs:box('EXT_DepthBeam_'+str(level),(x-.18,722.45,z+2.60),(x+.18,747.55,z+2.98),'concrete',root,.01)['part']='apartment_frame'
-    # A partially closed rear row suggests ongoing printed wall construction.
-    for x0 in (350.3,359.3,368.3,377.3,386.3):
-        for level,height in ((0,2.55),(1,1.65),(2,.85)):
-            z=level*3.2
-            box('EXT_PartPrintedRearWall',(x0,747.48,z),(x0+7.8,747.72,z+height),'printed',root,.012)['part']='apartment_wall'
-            box('EXT_RearWindowSill',(x0,739.3,z),(x0+7.8,739.54,z+.70),'printed',root,.012)['part']='apartment_wall'
-            for xa,xb in ((x0,x0+2.1),(x0+3.5,x0+7.8)):
-                box('EXT_PartitionDoorPier',(xa,739.3,z+.7),(xb,739.54,z+min(height,2.5)),'printed',root,.012)['part']='apartment_wall'
+    # Walls are no longer printed: each building gets its own brick and render stage in apartments.py.
     for x in xs:
         for y in ys:
             for dx in (-.1,.1):tube('EXT_ColumnStarterRebar',(x+dx,y,16),(x+dx,y,16.7),.025,'steel',root,False)['part']='apartment_detail'
@@ -477,7 +413,11 @@ def apartment(root):
                 lo=(lo[0]+dx,lo[1]+dy,lo[2]);hi=(hi[0]+dx,hi[1]+dy,hi[2]);ob=box('EXT_LiftShaft_'+str(index)+'_'+str(floor)+'_'+name,lo,hi,'concrete',root,.008);ob['part']='apartment_shafts';ob['building_id']='apartment_'+str(index)
     log('three standing frames and one open-foundation footprint over shared parking')
 
+CATALOG_IDS=set();MISSING_PROPS={}
 def place(pid,pos,yaw=0,scale=1,lootable=False,locked=False):
+    if CATALOG_IDS and pid not in CATALOG_IDS:
+        # A placeholder still being made (e.g. a TRELLIS vehicle): leave its spot empty and report it.
+        MISSING_PROPS[pid]=MISSING_PROPS.get(pid,0)+1;return dict(id=None,prop_id=pid)
     number=INSTANCE_COUNTERS.get(pid,0);INSTANCE_COUNTERS[pid]=number+1
     row=dict(id='ext_'+pid+'_'+str(number),prop_id=pid,position=list(pos),yaw_deg=yaw,scale=scale,color_variant=None,lootable=lootable,locked=locked,mode='extraction');INST.append(row);return row
 
@@ -490,61 +430,52 @@ def fence_run(a,b):
             continue
         place('site_mesh_panel',p,angle,step/2.5)
 
+def place_rows(rows):
+    for r in rows:
+        pid,x,y,z,yaw,loot=r[:6];scale=r[6] if len(r)>6 and not isinstance(r[6],str) else 1
+        place(pid,(x,y,z),yaw,scale,loot)
+
+def furniture(catalog):
+    """Interior furniture per home, checked against the finished houses' real openings and walls."""
+    cols=[o for o in bpy.context.scene.objects if o.name.startswith('COL_EXT_home_')]
+    rows=C.collision_rows(cols)
+    for h in HOMES:h['all_openings']=R.all_openings(rows,h)
+    wanted=R.furniture_rows();problems=R.validate_furniture(wanted,catalog,rows,HOMES)
+    bad={(p['prop'],tuple(p['position'])) for p in problems}
+    kept=[r for r in wanted if (r['prop_id'],tuple(r['position'])) not in bad]
+    for r in kept:place(r['prop_id'],r['position'],r['yaw_deg'],1,r['lootable'])
+    FURNITURE_QA.update(placed=len(kept),rejected=problems,openings={h['id']:h['all_openings'] for h in HOMES},
+                        rule='no prop taller than a sill within 0.9 m of a window, none in front of a door, none inside a wall or the stair')
+    for h in HOMES:h.pop('all_openings',None)
+    log('interior furniture',len(kept),'placed,',len(problems),'rejected by the window/door check')
+
 def placements(root,catalog):
+    CATALOG_IDS.update(catalog)
     place('tower_crane',(466,850,0))
-    for x in (359,371,383):place('scaffold_bay',(x,720.95,0))
-    for level in range(1,5):
-        for x in (344,350,365,377,389,392.4):place('temporary_guardrail',(x,721.90,level*3.2))
-    for level in range(1,5):
-        for y in (726,735,744):place('temporary_guardrail',(394.9,y,level*3.2),90)
+    # Each building at its own stage: scaffolding and edge protection only where work is still going on.
+    for pid,x,y,z,yaw in APT.scaffold_rows()+APT.guardrail_rows():place(pid,(x,y,z),yaw)
+    place_rows(APT.furniture_rows())
     place('site_office',(456,869,0));place('site_office',(456,869,2.8))
     for x,y in ((471,866),(469.5,866),(471,872),(472.5,872)):place('portable_toilet',(x,y,0))
     for i,(x,y) in enumerate([(316,752),(324,756),(316,766),(324,774),(316,781),(330,785),(330,750),(330,762)]):
-        place('printed_blocks_pallet',(x,y,0),90 if i%2 else 0)
-        place('printed_blocks_pallet',(x-1.65,y+.25,0),90 if i%2 else 0)
+        place('brick_pallet',(x,y,0),90 if i%2 else 0)
+        place('brick_pallet_used' if i%3==0 else 'brick_pallet',(x-1.65,y+.25,0),90 if i%2 else 0)
         place('timber_pallet',(x+1.7,y+.4,0),15)
     for x,y in ((317,757),(329,769),(317,776),(329,779)):place('rebar_bundle',(x,y,0),0)
-    place('moving_truck',(471,774,0),180);place('moving_truck',(456,741,0),180)
-    for a,b in (((310,735,0),(430,735,0)),((448,735,0),(480,735,0)),((310,735,0),(310,780,0)),((480,735,0),(480,780,0)),((310,905,0),(480,905,0))):fence_run(a,b)
-    for index,(hid,sid,centre,old) in enumerate(HOME_SPECS):
-        x,y,_=centre;place('dining_table',(x,y+5,0));place('raised_planter',(x-4,y+13,0),90)
-        place('city_car',(x+9.4,705,0),0)
-        for xx in (x-11,x-9,x-7,x-5,x-3,x+4,x+6):place('picket_panel',(xx,684.2,0),0)
-        place('garden_gate',(x+1,684.2,0),0)
-    # Attached scaffold/edge protection follow the same building rotation.
-    for row in INST:
-        if row['prop_id'] in ('scaffold_bay','temporary_guardrail'):
-            row['position']=list(APARTMENT_T@Vector(row['position']))
-            row['yaw_deg']=(row['yaw_deg']+APARTMENT_YAW_DEG)%360
-    # Three standing superstructures; foundation edges get separate safety rails.
-    originals=[r for r in INST if r['prop_id'] in ('scaffold_bay','temporary_guardrail')]
-    for shift in APARTMENT_SHIFTS[1:3]:
-        for row in originals:
-            position=[row['position'][k]+shift[k] for k in range(3)]
-            place(row['prop_id'],position,row['yaw_deg'],row['scale'],row['lootable'],row['locked'])
-    # Extend perimeter side runs without renumbering existing panels.
-    fence_run((310,780,0),(310,905,0));fence_run((480,780,0),(480,905,0))
-    # Existing furniture is placed in the actual cloned room frame.
-    local=[('kitchen_base',(351.5,644.25,0),0),('dining_table',(356,641.7,0),-90),('sofa',(357.5,636.2,0),90),('bookcase',(351,636,0),90),('bed',(352.5,636,3.2),-90),('wardrobe',(355.5,633.7,3.2),0)]
-    for hid,sid,centre,old in HOME_SPECS:
-        yaw=90 if sid.startswith('clay') else -90
-        base=(387.5,639,0) if sid.startswith('clay') else (352.5,639,0)
-        T=Matrix.Translation(Vector(centre))@Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Translation(-Vector(base))
-        for pid,pos,angle in local:
-            if sid.startswith('clay'):pos=(740-pos[0],pos[1],pos[2])
-            place(pid,T@Vector(pos),angle+yaw)
-    # Original crane keeps its exact placement; the second covers the west build row.
+    # The footed site fence, panel by panel, with tarp screening and blown-over panels.
+    for pid,x,y,z,yaw,run in FENCE.placements():place(pid,(x,y,z),yaw)
+    # The three homes: interiors, gardens, belongings; the park with the relocated playground.
+    furniture(catalog)
+    place_rows(R.garden_placements());place_rows(SG.park_placements())
     place('tower_crane',(321,875,0),90)
     for x,y in ((444,880),(462,889)):
         place('site_office',(x,y,0));place('site_office',(x-1.2 if x==462 else x,y,2.8));place('site_office_stairs',(x,y,0))
     place('site_office',(456,889,0))
     place('site_office_stairs',(456,869,0))
-    for x,y,yaw in ((322,790,0),(323,835,25),(465,797,180)):
-        place('moving_truck',(x,y,0),yaw)
-    for car in BASEMENT['suggested_parked_cars']:place('city_car',car['position'],car['yaw_deg'])
-    for x,y,yaw in ACCESS.iron_fence_positions():place('site_mesh_panel',(x,y,0),yaw)
-    for x,y in ((326,753),(327,766),(326,782)):place('printed_blocks_pallet',(x,y,0));place('timber_pallet',(x+2,y+.5,0))
-    place('playground_set',(357,822,0))
+    for x,y,yaw in WS.TRUCKS:place('moving_truck',(x,y,0),yaw)
+    place_rows(WS.EQUIPMENT)
+    place_rows(WS.basement_dressing(BASEMENT['parking_bays']))
+    for x,y in ((326,753),(327,766),(326,782)):place('brick_pallet',(x,y,0));place('timber_pallet',(x+2,y+.5,0))
     for pos in COMMUNAL_PLANTERS:place('organic_planter_bench',pos,90)
     MATERIAL_CLUSTERS.extend(CLUTTER.place_clusters(place))
     MATERIAL_REQUEST_STATUS.extend(CLUTTER.place_ready_requests(place,catalog))
@@ -632,6 +563,7 @@ def ron(data):
 def setup_ground_preview():
     sys.path.insert(0,str(ROOT/'assets/maps/showhome'));import ground_blend as GB
     for name,family,rep,kind in [('Asphalt','asphalt',4,'hard'),('Paving','paving_slabs',2.4,'hard'),('Grass','grass_lawn',2,'lawn'),('Soil','worksite_packed_dirt',6,'earth'),('Tracks','worksite_mud_tracks',6,'earth'),('TrackedEarth','worksite_mud_tracks',6,'earth'),('Gravel','gravel',1,'hard'),('HaulGravel','gravel',1,'earth')]:GB.BASES['M_GND_Ext_'+name]=(family,rep,kind)
+    GB.BASES.update(SG.gb_bases())
     writer=GB.write_contract;GB.write_contract=lambda path=None:writer(OUT/'ground_blend_contract.json')
     # Keep canonical PBR materials alongside the used preview materials in the
     # saved .blend, so a later saved-scene export can safely restore them.
@@ -662,19 +594,90 @@ def context_scene():
             ob['context_only']=True
     bpy.context.view_layer.update()
 
+LAMP_RANGE_M=24.0
+LAMP_WATTS=300
+
+def lamp_positions():
+    """About forty work lamps along the lanes, on the column grid: the central lane, under each standing building,
+    the west and east strips, the cross lane between the rows, the south and north strips and by the ramp.
+    Each keeps at least 1 m from walls, lift shafts, stair holes and columns (05_BASEMENT_FIXES item 2)."""
+    pts=[(384,y) for y in (752,764,776,788,800,812,824,836,848,860,872,884)]
+    for dx,dy in ((0,0),(52,0),(0,88)):
+        pts+=[(358+dx,y+dy) for y in (764,782,800)]
+    pts+=[(342,y) for y in (760,790,820,850,880)]
+    pts+=[(431,y) for y in (760,785,810,835,860,885)]+[(446,y) for y in (760,785,810,835)]
+    pts+=[(x,821) for x in (350,366,402,418)]
+    pts+=[(x,747) for x in (360,410)]+[(x,894) for x in (360,436)]
+    shafts=[[373+dx,741+dy,376+dx,744+dy] for dx,dy in ((-10,18),(42,18),(-10,106),(42,106))]
+    holes=[[373+dx,734+dy,377.8+dx,739+dy] for dx,dy in ((-10,18),(42,18),(-10,106),(42,106))]
+    out=[]
+    for x,y in pts:
+        near=[r for r in shafts+holes if r[0]-1<=x<=r[2]+1 and r[1]-1<=y<=r[3]+1]
+        if near or x<340.3 or x>449.7 or y<745.3 or y>894.7:continue
+        if PARK.RAMP_EXCAVATION[0]-1<=x<=PARK.RAMP_EXCAVATION[2]+1 and PARK.RAMP_EXCAVATION[1]-1<=y<=PARK.RAMP_EXCAVATION[3]+1:continue
+        if 397-1<=x<=423+1 and 838-1<=y<=892+1:continue   # the open foundation has no ceiling
+        out.append((x,y))
+    return out
+
+def ceiling_at(x,y):
+    # Under the three standing buildings the ceiling is their ground-floor slab (-0.22); elsewhere the deck (-0.25).
+    return -.22 if any(r[0]<=x<=r[2] and r[1]<=y<=r[3] for r in APARTMENT_BOUNDS[:3]) else -.25
+
 def parking_lighting(root):
     lamp=C.material('ParkingWorkLight','plastic',None,(.8,.75,.60),rough=.55)
-    shader=lamp.node_tree.nodes.get('Principled BSDF');shader.inputs['Emission Color'].default_value=(1,.87,.68,1);shader.inputs['Emission Strength'].default_value=3
+    shader=lamp.node_tree.nodes.get('Principled BSDF');shader.inputs['Emission Color'].default_value=(1,.87,.68,1);shader.inputs['Emission Strength'].default_value=4
     rows=[]
-    for x in (349,385,415):
-        for y in (761,788,815,850,883):
-            if x>397 and y>838:continue
-            box('EXT_ParkingLightHousing',(x-.32,y-.11,-.35),(x+.32,y+.11,-.25),'steel',root,.012)['part']='parking_basement/lights'
-            ob=C.box('EXT_ParkingLightLens',(.54,.16,.008),(x,y,-.354),lamp,.002,root,collision=True);ob['part']='parking_basement/lights'
-            data=bpy.data.lights.new('ParkingWorkLamp','POINT');data.energy=120;data.color=(1,.87,.68);data.shadow_soft_size=.28
-            ob=bpy.data.objects.new('EXT_ParkingWorkLamp',data);bpy.context.scene.collection.objects.link(ob);ob.location=(x,y,-.55);ob.parent=root;ob['part']='parking_basement/lights'
-            rows.append(dict(position=[x,y,-.55],type='point',source_watts=120,export='KHR_lights_punctual'))
-    BASEMENT['temporary_work_lights']=rows;BASEMENT['minimum_under_fixture_clearance_m']=2.842
+    for x,y in lamp_positions():
+        top=ceiling_at(x,y)
+        # Housings are mounted flush to their local ceiling: no slot of light above them.
+        box('EXT_ParkingLightHousing',(x-.32,y-.11,top-.10),(x+.32,y+.11,top),'steel',root,.012)['part']='parking_basement/lights'
+        ob=C.box('EXT_ParkingLightLens',(.54,.16,.008),(x,y,top-.104),lamp,.002,root,collision=True);ob['part']='parking_basement/lights'
+        data=bpy.data.lights.new('ParkingWorkLamp','POINT');data.energy=LAMP_WATTS;data.color=(1,.87,.68);data.shadow_soft_size=.28
+        data.use_custom_distance=True;data.cutoff_distance=LAMP_RANGE_M
+        ob=bpy.data.objects.new('EXT_ParkingWorkLamp',data);bpy.context.scene.collection.objects.link(ob);ob.location=(x,y,top-.30);ob.parent=root;ob['part']='parking_basement/lights'
+        rows.append(dict(position=[x,y,round(top-.30,3)],housing_top_z_m=top,type='point',source_watts=LAMP_WATTS,range_m=LAMP_RANGE_M,export='KHR_lights_punctual'))
+    BASEMENT['temporary_work_lights']=rows;BASEMENT['work_light_count']=len(rows)
+    BASEMENT['minimum_under_fixture_clearance_m']=round(min(r['housing_top_z_m']-.104 for r in rows)-PARK.FLOOR_Z,3)
+
+def set_light_ranges(path):
+    """The Blender exporter leaves KHR range unset (Bevy then uses 20 m); write the authored range."""
+    j,buf=read(path);n=0
+    for light in j.get('extensions',{}).get('KHR_lights_punctual',{}).get('lights',[]):
+        if light.get('name','').startswith('ParkingWorkLamp'):light['range']=LAMP_RANGE_M;n+=1
+    # Ground decals are alpha-clipped painted patches, whatever blend mode the exporter inferred.
+    for m in j.get('materials',[]):
+        if m.get('name','').startswith('M_EXT_GroundDecals'):m['alphaMode']='MASK';m['alphaCutoff']=.5
+    save(path,j,buf);return n
+
+PROTECTED=('EXT_Stair','EXT_B1_Stair','EXT_B2_Stair','EXT_ApartmentFloor','EXT_B1_ApartmentFloor','EXT_B2_ApartmentFloor','EXT_B3_ApartmentFloor','EXT_FoundationStarter','EXT_TrackedEarth','EXT_GravelHaulRoad')
+KEEP=('EXT_Ground_','EXT_GroundDecals','EXT_Puddles','EXT_Deck_','EXT_ParkingFloor_')
+
+def part_triangles(fixed):
+    parts={}
+    for ob in fixed:parts.setdefault(ob.get('part','other'),[]).append(ob)
+    return {k:C.triangles(v) for k,v in parts.items()}
+
+def merge_static(fixed):
+    """Join small static meshes that share their materials within 40 m cells (one draw instead of hundreds).
+    Ground-blend surfaces keep their own meshes; names the QA reads keep their own groups."""
+    import re
+    groups={}
+    for ob in fixed:
+        if ob.type!='MESH' or ob.name.startswith(KEEP) or ob.get('ground_blend') or not ob.data.materials or any(m is None for m in ob.data.materials):continue
+        if ob.data.color_attributes:continue
+        c=ob.matrix_world@(sum((Vector(b) for b in ob.bound_box),Vector())/8)
+        prot=next((p for p in PROTECTED if ob.name.startswith(p)),'')
+        fol='FOL' if ob.name.startswith('FOL_') else ''
+        key=(tuple(m.name for m in ob.data.materials),int(c.x//40),int(c.y//40),c.z<-.6,prot,fol)
+        groups.setdefault(key,[]).append(ob)
+    before=len(fixed);joined=0
+    for key,obs in groups.items():
+        if len(obs)<2:continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in obs:o.select_set(True)
+        bpy.context.view_layer.objects.active=obs[0]
+        bpy.ops.object.join();joined+=len(obs)-1
+    return dict(meshes_before=before,meshes_joined=joined,meshes_after=before-joined,cell_m=40)
 
 def render_views(selected=None):
     context_scene();cam=C.stage();sc=bpy.context.scene;sc.cycles.samples=12
@@ -708,10 +711,11 @@ def render_views(selected=None):
 def main():
     catalog=build_props()
     if '--only-props' in sys.argv:return
-    C.bc.reset_scene();materials();root=C.empty('EXTENSION_Phase2_Origin');root['frame']='design world XYZ metres';root['phase']=2
-    ground(root);TRACK_REPORT.extend(TRACKS.build(root,FOOTPRINTS+HOME_PLOTS+APARTMENT_BOUNDS+PIT_RECTS+[PARK.RAMP_EXCAVATION]));far_fields(root);homes(root);gardens(root);communal_greens(root);apartment(root);BASEMENT.update(PARK.build_basement(root,M,APARTMENT_BOUNDS));
-    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog);MOUNDS.extend(SITE.build_mounds(root,M));parking_lighting(root)
+    C.bc.reset_scene();E.reset();materials();root=C.empty('EXTENSION_Phase2_Origin');root['frame']='design world XYZ metres';root['phase']=2
+    ground(root);TRACK_REPORT.extend(TRACKS.build(root,FOOTPRINTS+HOME_PLOTS+APARTMENT_BOUNDS+PIT_RECTS+[PARK.RAMP_EXCAVATION,[443.9,681,450.1,847],SG.PARK]));far_fields(root);homes(root);gardens(root);communal_greens(root);apartment(root);BASEMENT.update(PARK.build_basement(root,M,APARTMENT_BOUNDS));APT_REPORT.update(APT.build(root));DECK_REPORT.update(SG.deck_surfaces(root,BASEMENT['roof_rectangles'],WS.DECK_ZONES));DECK_REPORT.update(SG.paver_wear(root,FOL));FOOTING.update(WS.half_poured_footing(root,PIT_RECTS[3]));
+    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog);MOUNDS.extend(SITE.build_mounds(root,M));parking_lighting(root);DECALS.append(SG.decals(root,WS.decal_spots()+WS.basement_decals()+WS.paver_decals()))
     fixed=C.visuals();C.audit_visuals(fixed);cols=[o for o in bpy.context.scene.objects if o.name.startswith('COL_')]
+    PART_TRIANGLES.update(part_triangles(fixed));MERGE_REPORT.update(merge_static(fixed));fixed=C.visuals()
     rows=C.export_collision(OUT/'collision.json',cols,'design world XYZ metres; phase2 fixed geometry only; instance collisions remain in reusable prop catalog')
     route=stair_qa(rows);routes=[dict(building_id='apartment_'+str(i),**stair_qa(rows,shift)) for i,shift in enumerate(APARTMENT_SHIFTS[:3])];route['building_routes']=routes;route['total_route_samples']=sum(r['route_samples'] for r in routes);C.write(OUT/'stairs_route.json',route);BASEMENT['integrated_route_qa']=PARK.validate_basement_routes(BASEMENT,rows,include_gf_exits=True)
     BASEMENT['vehicle_ramp']['integrated_two_way_vehicle_qa']=[dict(direction=lane['direction'],**PARK.validate_basement_routes(dict(access_cores=[],vehicle_ramp=dict(route_samples=lane['route_samples'])),rows,radius=1.2,height=2.4)) for lane in BASEMENT['vehicle_ramp']['lanes']]
@@ -721,10 +725,10 @@ def main():
     placement=dict(schema=1,map_id='showhome_v3_extension',phase=2,frame='design world XYZ metres',origin=[330,620,0],instances=C.plain(INST),player_clips=[],spawns=[],extracts=[],loot_spots=[])
     C.write(OUT/'placements.generated.json',placement);(OUT/'placements.proposed.ron').write_text(ron(placement),encoding='utf8')
     GB=setup_ground_preview();GB.prepare_export()
-    C.export_glb(OUT/'extension.glb',[root]+fixed+[o for o in bpy.context.scene.objects if o.type=='LIGHT']);externalize(OUT/'extension.glb',HERE/'textures');finalize_ground_contract();GB.restore_preview()
+    C.export_glb(OUT/'extension.glb',[root]+fixed+[o for o in bpy.context.scene.objects if o.type=='LIGHT']);externalize(OUT/'extension.glb',HERE/'textures');finalize_ground_contract();BASEMENT['exported_light_ranges']=set_light_ranges(OUT/'extension.glb');GB.restore_preview()
     parts={}
     for ob in fixed:parts.setdefault(ob.get('part','other'),[]).append(ob)
-    report=dict(schema=1,source_revision=SOURCE_REVISION,phase=2,frame='design world XYZ metres; glTF=(x,z,-y)',homes=HOMES,residential_plots=HOME_PLOTS,driveways=DRIVEWAYS,house_attached_garages=0,site_bounds=SITE_BOUNDS,cabin_stacks=CABIN_STACKS,communal_courtyard=dict(bounds=COMMUNAL_BOUNDS,playground_position_m=[357,822,0],organic_planter_positions_m=COMMUNAL_PLANTERS,planter_yaw_deg=90,integrated_timber_benches=True,foliage='existing runtime volumes; no leaf cards'),apartment=dict(bounds=APARTMENT_BOUNDS[0],building_bounds=APARTMENT_BOUNDS,count=4,standing_count=3,foundation_count=1,foundation_building_index=3,yaw_deg=APARTMENT_YAW_DEG,source_pivot_m=list(APARTMENT_PIVOT),centre_m=[358,777,0],nearest_edge_setback_delta_m=28,front="+X",stair_entry_m=[371.6,753.1,0],copy_shift_m=list(APARTMENT_COPY_SHIFT),storeys=5,floor_elevations_m=[0,3.2,6.4,9.6,12.8],roof_elevation_m=16,stairs=STAIRS),stairs=route,parking_basement=BASEMENT,gravel_access=ACCESS_REPORT,tracked_paths=TRACK_REPORT,material_clusters=MATERIAL_CLUSTERS,material_request_status=MATERIAL_REQUEST_STATUS,pending_loose_material_meshes=[r for r in json.loads((OUT/'loose_material_requests.json').read_text())['assets'] if not catalog.get(r['requested_id'])],pits=PITS,mounds=MOUNDS,fixed_triangles=C.triangles(fixed),triangles_per_part={k:C.triangles(v) for k,v in parts.items()},fixed_meshes=len(fixed),fixed_collision_volumes=len(rows),foliage_volumes=len(FOL),prop_instances=len(INST),prop_ids=sorted({r['prop_id'] for r in INST}),new_reusable_props=[catalog[pid] for pid in NEW_IDS],terrain_bounds=[310,685,SITE_END_X,SITE_END_Y],core_overlap=False,roadside_driveway_finish_aprons_y=[681,685],original_builders_executed=False,source='existing v3 source homes plus original procedural construction helpers',user_placements_preserved=True,runtime='asset handoff; no new game runtime')
+    report=dict(schema=1,source_revision=SOURCE_REVISION,phase=2,frame='design world XYZ metres; glTF=(x,z,-y)',homes=HOMES,residential_plots=HOME_PLOTS,driveways=DRIVEWAYS,house_attached_garages=0,site_bounds=SITE_BOUNDS,cabin_stacks=CABIN_STACKS,trees=TREES,interior_furniture_qa=FURNITURE_QA,building_stages=APT_REPORT,deck_surfaces=DECK_REPORT,half_poured_footing=FOOTING,ground_decals=DECALS,truck_route=WS.LANES,missing_placeholder_props=MISSING_PROPS,park=dict(bounds=SG.PARK,playground_position_m=[425.5,709,0],surfaces=[dict(kind=k,rect=r) for k,r in SG.PARK_SURFACES]),communal_courtyard=dict(bounds=COMMUNAL_BOUNDS,organic_planter_positions_m=COMMUNAL_PLANTERS,planter_yaw_deg=90,integrated_timber_benches=True,foliage='existing runtime volumes; no leaf cards'),apartment=dict(bounds=APARTMENT_BOUNDS[0],building_bounds=APARTMENT_BOUNDS,count=4,standing_count=3,foundation_count=1,foundation_building_index=3,yaw_deg=APARTMENT_YAW_DEG,source_pivot_m=list(APARTMENT_PIVOT),centre_m=[358,777,0],nearest_edge_setback_delta_m=28,front="+X",stair_entry_m=[371.6,753.1,0],copy_shift_m=list(APARTMENT_COPY_SHIFT),storeys=5,floor_elevations_m=[0,3.2,6.4,9.6,12.8],roof_elevation_m=16,stairs=STAIRS),stairs=route,parking_basement=BASEMENT,gravel_access=ACCESS_REPORT,tracked_paths=TRACK_REPORT,material_clusters=MATERIAL_CLUSTERS,material_request_status=MATERIAL_REQUEST_STATUS,pending_loose_material_meshes=[r for r in json.loads((OUT/'loose_material_requests.json').read_text())['assets'] if not catalog.get(r['requested_id'])],pits=PITS,mounds=MOUNDS,fixed_triangles=C.triangles(fixed),triangles_per_part=PART_TRIANGLES,fixed_meshes=len(fixed),static_merge=MERGE_REPORT,fixed_collision_volumes=len(rows),foliage_volumes=len(FOL),prop_instances=len(INST),prop_ids=sorted({r['prop_id'] for r in INST}),new_reusable_props=[catalog[pid] for pid in NEW_IDS],terrain_bounds=[310,685,SITE_END_X,SITE_END_Y],core_overlap=False,roadside_driveway_finish_aprons_y=[681,685],original_builders_executed=False,source='existing v3 source homes plus original procedural construction helpers',user_placements_preserved=True,runtime='asset handoff; no new game runtime')
     C.write(OUT/'report.json',report)
     jj,_=read(OUT/'extension.glb');assert all('uri' in i and 'bufferView' not in i for i in jj.get('images',[]));assert all(m.get('extras',{}).get('phys') in C.PHYS for m in jj['materials']);assert all('TEXCOORD_0' in p['attributes'] for m in jj['meshes'] for p in m['primitives'])
     C.write(OUT/'QA.json',dict(passed=True,phys_ok=True,uv_ok=True,external_images_ok=True,convex_collision_ok=True,min_collision_thickness_m=min(r['thickness_m'] for r in rows),stairs_route_ok=True,stairs_capsule_height_m=1.9,stairs_capsule_diameter_m=.64,stairs_clear_width_m=1.4,door_clearances_ok=True,detached_gable_closed=True,core_fixed_geometry_unchanged=True,user_placements_preserved=True,triangles_per_part=report['triangles_per_part']))

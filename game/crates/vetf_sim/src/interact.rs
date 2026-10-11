@@ -1,4 +1,4 @@
-//! F to interact (weapon slots round, DESIGN_DELTAS.md section 64): doors that swing open and shut, and things lying
+//! F to interact (weapon slots round, DESIGN_DELTAS.md section 66): doors that swing open and shut, and things lying
 //! in the world that a player picks up (the thrown knife now; loot later). Everything here is engine-free and
 //! deterministic; the host decides (it owns the doors and the pick-ups) and every client mirrors it.
 //!

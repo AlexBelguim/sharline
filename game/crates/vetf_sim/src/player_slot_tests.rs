@@ -1,4 +1,4 @@
-//! Weapon slots (DESIGN_DELTAS.md section 61): swapping guns through the player's step.
+//! Weapon slots (DESIGN_DELTAS.md section 63): swapping guns through the player's step.
 
 use super::*;
 use crate::input::Buttons;

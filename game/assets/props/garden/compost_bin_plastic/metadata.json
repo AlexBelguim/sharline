@@ -1,0 +1,22 @@
+{
+  "id": "compost_bin_plastic",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/compost_bin_plastic/compost_bin_plastic.glb",
+  "lod1": "props/garden/compost_bin_plastic/compost_bin_plastic_lod1.glb",
+  "collision": "props/garden/compost_bin_plastic/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.800000011920929,
+    0.801527738571167,
+    0.9730806946754456
+  ],
+  "triangles": 752,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

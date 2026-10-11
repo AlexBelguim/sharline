@@ -1453,3 +1453,137 @@ block the heat read the way they block vision, and the code decides how smoke in
 - Pinned by `render::thermal` (`the_thermal_picture_needs_the_thermal_sight_fully_aimed`,
   `the_world_goes_cold_and_comes_back`, `players_glow_hot_and_get_their_own_look_back`) and the popover tag test.
 - **Not yet:** a hot barrel after firing, cooling bodies after death, a scope noise or a white-hot / black-hot toggle.
+
+## 60. A peer-to-peer launcher keeps friends' installs up to date (2026-10-11)
+User (DIRECTION_LOG 22): "a version to make builds and push them" for the user, and for friends "a version with
+update that pulls it from mine or any other with the launcher open". New crate `crates/vetf_launcher` (exe
+`shardline_launcher`, a small egui window); no game code changed. How to use it: `crates/vetf_launcher/README.md`.
+- **One exe, two modes:** publisher only where `%APPDATA%\SHARDLINE\launcher\release_key` exists (created by
+  Publish → Create release key; never in the repo, `.gitignore` blocks `release_key`). Start it from the repo with
+  `game\Launcher - publisher.cmd`. Friends get `dist\SHARDLINE-Launcher.zip` once (Build friend launcher); after
+  that the launcher updates the game and itself.
+- **Trust:** the release public key and the publisher's endpoint id are built in from
+  `crates/vetf_launcher/release/{release_pubkey,bootstrap_peers}` (written by the key step; commit them). A release
+  is a manifest (version, notes, git commit, every file's BLAKE3 hash and size, minimum launcher version, the
+  launcher exe) signed with ed25519. Launchers install only manifests that verify, check every file before the
+  switch, and refuse older releases unless the player rolls back. Other launchers can pass data on but cannot forge
+  a release.
+- **Network:** iroh 1.3 like Host and Join, on its own ALPN `shardline/launcher/1`: pings swap status and known
+  peers (peer exchange, plus a `peers.json` cache, so friends find each other while the publisher is offline);
+  manifests and files (by hash, from an offset) come from any open launcher with the release, several at once.
+- **Install:** `%LOCALAPPDATA%\SHARDLINE\versions\<version>\` = `SHARDLINE.exe` + `assets\` (the game finds
+  `assets` next to its exe; PLAY also sets `VETF_ASSETS` and the working folder). A version is assembled in a
+  staging folder and renamed into place; `current.json` switches atomically; the previous version stays for
+  rollback. Only changed hashes are downloaded and interrupted downloads resume. Releases leave out `_*` folders,
+  `test_props.ron`, `*.md` and source files, like `make_dist.cmd`, and refuse Git LFS pointer files.
+- **UI:** while updating, progress, size, a smoothed speed (about 4 s), ETA, seeds (launchers with the whole
+  release) and peers (launchers still downloading it); while sharing, upload speed and the session total; a
+  per-launcher list with progress and the speed to and from each; the same counters in one status line.
+- **Workspace:** the launcher is a member but not in `default-members`, so a bare `cargo build` / `cargo test`
+  builds the game as before; use `-p vetf_launcher` or `--workspace`.
+- Pinned by the crate's unit tests (signing and tampering, versions, delta, atomic switch, rollback, rate and ETA
+  maths) and `tests/swarm.rs` (three launcher cores on localhost: A pulls from the publisher with a resumed and a
+  delta download, the publisher goes offline, B installs from A; a peer with a corrupted file cannot get it
+  installed). An opt-in internet test runs with `-- --ignored`.
+
+## 61. Friends, a player profile and match history; WHO CAN JOIN gets Friends only (2026-10-11)
+DIRECTION_LOG 22: a permanent player ID, friend codes, adding players from matches, online / in-lobby / in-match
+status, one-click JOIN and INVITE ("no more pasted invite links"), reachable from the menu, the ESC menu and the lobby;
+a local profile; match history per player. Code: `src/social/`. Protocol 26.
+- **Profile:** the game makes an Iroh secret key on first launch (`identity.ron` in the config folder,
+  `VETF_CONFIG_DIR` respected; a broken file is kept as `identity.ron.broken`). Its public key is the player ID; the
+  **friend code** is `SLF-` and 54 Crockford base-32 characters (the 32 key bytes and a 10-bit check: case, dashes,
+  spaces and the look-alikes O/0 and I/L/1 do not matter; a cut-off or mistyped code is refused). A code that carries
+  the whole key cannot be much shorter (there is no server to look a short one up in), so screens show
+  `SLF-7Q3M…K2PD` and COPY copies the whole code. The callsign stays in `profile.ron` (default `UNKNOWN`; the OS user
+  name is never read).
+- **Presence endpoint** (`social::service`): a second, always-on Iroh endpoint with the profile key, on its own ALPN
+  `shardline/friends/1`; one small JSON request and answer per QUIC stream (`social::wire`), connections kept for
+  reuse. Iroh proves who is asking, and the answer depends only on that (`wire::answer`):
+  - friends get presence (name; menu, lobby or match with mode, map, players / seats), invites, and the way into our
+    game;
+  - strangers can only send a friend request; everything else gets `not_friends`;
+  - blocked players get `not_friends`, and their requests look delivered but are dropped.
+
+  Friends' games poll each other (`social.ron` `presence`): an online friend every 20 s; a silent one after 30 s,
+  then doubling up to 5 min; ±20 % jitter. Opening FRIENDS asks again (at most every 8 s); a friend who asks us while
+  we thought them offline is asked back at once. 100 friends at most.
+- **Friend requests** (`social::book`, `friends.ron`): ADD FRIEND files an outgoing request and sends it (again, with
+  the same backoff, until their game has it, so an offline friend gets it later). Their game shows a toast and keeps
+  the request in FRIENDS: ACCEPT makes them a friend and sends our ACCEPT (again until it lands); DECLINE drops it
+  without telling them; crossed requests make friends at once. REMOVE tells their game (best effort); a friend whose
+  game answers `not_friends` shows as "not friends on their side". BLOCK takes them off every list.
+- **JOIN** asks the friend's endpoint for the way in, with a fresh session key. It answers the session invite (or the
+  LAN / direct address) its game was hosted or joined with, and our game joins by the existing path
+  (`NetRequest::JoinFriend`; a client leaves its current game first; a host must stop hosting first). A host still
+  preparing its invite answers `not_ready` and is asked again (every 2 s, 12 times). **INVITE** (from a game) pops up
+  on an online friend's screen; its JOIN does the same.
+- **WHO CAN JOIN = Friends only** (new, between Join code and LAN only): an internet session whose bridge only lets
+  in the session keys a friend's JOIN announced (`iroh_transport::Gate`). Anyone else, even with the invite, is
+  closed with "friends only" and told why. The invite is never shown (`invite::JoinInfo::FriendsOnly`).
+- **Profile keys in matches** (protocol 25 -> 26): each client sends `ProfileHello { key }` as it connects; the host
+  puts `PlayerKey` on its player, replicated to the match. Bots have none.
+- **Match history** (`social::history`, `history.ron`, newest first, the last 200: `social.ron` `history`): when a
+  team deathmatch or free-for-all ends, every player's game records the mode, map, end time, duration (the match
+  clock), result (victory / defeat / draw; place of N in free-for-all), your K / D / A, and every other player with
+  name, key, team and K / D / A, from the scoreboard it already has. Damage is not tracked by the match yet (shown as
+  such). A match first seen already over (joined in the intermission) is not recorded.
+- **Screens** (`social::ui`): COMMS (`Screen::Comms`: FRIENDS, HISTORY, PROFILE) opens with **F7** anywhere, from the
+  main menu's new FRIENDS (with who is online) and HISTORY rows, and from a FRIENDS button the lobby and the ESC menu
+  get when they open. Toasts (friend request: ACCEPT / DECLINE; invite: JOIN / DISMISS; news) show on the right edge
+  over any screen for 8 s. Players of this match (or the last one) and of every history record can be added. The
+  panels fill any parent node, so the spaceship hub's comms console can show the same ones.
+- **Privacy:** only friends see what we are doing; our name and key go only to players we ask, accept or play with.
+  The presence key is published to the n0 discovery service (as every session invite's key already is), never with
+  the name. PROFILE > ONLINE off (and `VETF_FRIENDS=0`, and scripted runs) keeps the game off the friends network.
+- Unchanged, and still the fallback: SL1 invites, JOIN GAME by invite or `ip:port`, LAN only and Direct IP.
+- Pinned by `social::identity` (persistence, the code's round trip and refusals), `social::book` (request, accept,
+  decline, crossed requests, block, limits, the file), `social::wire` (presence only answers friends; strangers and
+  blocked players; the way in; message round trips), `social::presence` (backoff, join offers), `social::history`
+  (records, place, limit, load and save), `social::service` (two local endpoints: request, accept, presence, a
+  stranger refused, invite, a friends-only join through the gate), `iroh_transport`
+  (`a_gated_host_only_admits_listed_keys`), `invite` (`a_friends_only_host_shows_no_invite`) and `vetf_net`
+  (`profile_keys_roundtrip`).
+
+## 62. Smoke is a low, fluffy dome on the ground; fire follows the ground (2026-10-11)
+- **The user (playtest of section 47):** "smokes don't look fluffy still, and they should be down on the ground,
+  not an orb floating above it". Their screenshot showed a mint blob with its bottom about 1.5 m over the grass,
+  made of big flat discs with hard round edges, stacked like coins.
+- **Why it floated:** the ground lookup was not the problem. A smoke's ground point comes from the same traces that
+  clip the height-field terrain. A new test throws 40 smokes and molotovs over rolling terrain, and every cloud's
+  base lands within 0.2 m of the terrain under the canister. The cloud was an orb: an ellipsoid that touched the
+  ground at one point, with few puffs low down. Grass and the soft depth fade hid its thin bottom, and its puffs
+  were painted discs with dark rims.
+- **The shape (supersedes section 47's ellipsoid):** the cloud is half an ellipsoid standing on its ground point.
+  It is `radius_m` 7.5 m across at the ground and `height_m` 3.5 m tall (it was 4.5 by 4.4 m). It creeps out along
+  the ground over `grow_s` (2 s), rises more slowly over `rise_s` (4 s), so a young cloud is a low blanket, then
+  holds and thins as before. It reaches `skirt_m` (1.5 m) below its base for lower ground around it. The
+  simulation's sight blocker (`Smoke::clip`: bots, markers, bullet tunnels) and dousing use the same dome, so what
+  hides you is still what you see.
+- **On the ground:** each puff rests on the ground under its own place, found by a ray down per puff when the cloud
+  appears (brushes and terrain alike, kept within the skirt below and a quarter of the height above). Puffs fade out
+  over the last `ground_fade_m` (0.4 m) above that ground, so no hard line shows where the cloud meets it, with or
+  without a depth prepass. The molotov's flames, embers and burning ground follow the ground under each card the
+  same way (within 0.6 m), so a fire on a slope lies on it.
+- **Fluffy:** the shader draws each puff procedurally, with no painted disc. It has a soft round falloff, its edge
+  broken by 3-octave value noise that turns slowly (`spin`) and drifts. It is lit as a ball: its sun side is
+  lighter, and its far side (`self_shadow`), underside (`under_shade`) and rim (`rim_dark` 0.8, softer than
+  before) are darker. The cloud is lit too: light wraps over the dome, light shows through toward the sun, and
+  level shadow is baked per puff. The puffs sit on a Halton sequence: evenly spread, with no clumps or holes. Most
+  of them are low (`base_bias`), so the cloud is thickest at its base. They get smaller and thinner toward the top
+  and rim (`top_thin`, `rim_thin`), which makes a ragged, lumpy silhouette. Each puff breathes a little and circles
+  its place. Team and neutral tints go 45 % toward smoke grey-white (`desaturate`).
+- **Cost:** 150, 190, 230 or 270 puffs (LOW to ULTRA), 1.2 to 2.1 m, smaller up top and at the rim. Their total area
+  stays under the old 104 puffs of 3.6 m (the data test bounds it at about 1,000 m² against 1,350). Each fragment
+  now runs 12 hashes plus about 60 ALU operations instead of one texture sample. That is about two to three times the
+  old per-pixel cost on a similar overdraw, which matters mostly when the screen is full of smoke. Puffs at the
+  camera still vanish. A cloud's creation casts two rays per puff, once.
+- New numbers: `throwables.ron` `smoke` (`skirt_m`, `rise_s`; `radius_m` and `height_m` re-meant) and
+  `throwable_fx.ron` `smoke` (`base_bias`, `top_thin`, `rim_thin`, `noise_scale`, `edge_noise`, `self_shadow`,
+  `under_shade`, `ground_fade_m`, `desaturate`). A 40 mm blast's smoke is a small dome too, with no ground fade
+  because it may burst in the air. Nothing changes on the wire.
+- Pinned by `vetf_sim::throwable` (`the_blocker_is_a_low_dome_on_the_ground`,
+  `smoke_and_fire_start_on_height_field_terrain`, the updated sight and douse tests) and `render::throw_fx`
+  (`puffs_fill_the_cloud`, `the_puffs_follow_the_ground_under_them`,
+  `the_cloud_sits_on_the_ground_and_matches_its_sight_blocking`, the fire-on-a-slope check, the uniform's new
+  lanes and the shader compile check).

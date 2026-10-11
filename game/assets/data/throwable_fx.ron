@@ -1,27 +1,45 @@
 // The look of smoke grenades and molotovs (val_etf/src/render/throw_fx.rs, assets/shaders/throwables.wgsl). Visual
 // only: sizes, times, sight and damage are gameplay numbers in throwables.ron. Built the way the hedges are
-// (foliage.rs): soft painted cards filling the volume, one mesh per cloud or fire, lit with light wrap. Groups of
+// (foliage.rs): soft cards filling the volume (smoke puffs drawn in the shader, flames painted in an atlas), one
+// mesh per cloud or fire, lit with light wrap. Groups of
 // four follow the VIDEO quality preset [LOW, MEDIUM, HIGH, ULTRA]; every preset hides what is behind a cloud
 // alike (fewer, bigger puffs on LOW). Lengths are metres, colours linear RGB.
 (
     smoke: (
-        // Puff cards per cloud, merged into one mesh. Each faces the camera; the cloud's puffs fill its volume, from
-        // the ground it sits on up (playtest round 4: "smaller orbs"): many small puffs rather than a few big ones.
-        cards: (100, 130, 160, 190),
+        // Puff cards per cloud, merged into one mesh. Each faces the camera; together they fill the cloud's low dome
+        // (throwables.ron: radius_m across at the ground, height_m tall), from the ground it sits on up (playtest
+        // round 4: "smaller orbs", "down on the ground, not an orb floating above it"): many small puffs, most of
+        // them low (base_bias: the share of the height to this power), so it is thickest at its base.
+        cards: (150, 190, 230, 270),
         // Puff edge length at full size with `cards[HIGH]` cards, smallest and largest (other presets scale the
         // size so the cloud stays as covered).
-        card_size: (1.2, 2.0),
-        // The puff centres fill this share of the cloud's radii (the rim puffs reach past it by half a card).
-        fill: 0.82,
+        card_size: (1.2, 2.1),
+        // The puff centres fill this share of the dome (the rim puffs reach past it by half a card).
+        fill: 0.9,
+        base_bias: 1.8,
+        // Puffs at the dome's top and at its rim are this much thinner than at its base: a ragged silhouette.
+        top_thin: 0.3,
+        rim_thin: 0.45,
         // A new cloud's puffs start at this share of their size and grow with the cloud.
         min_card_scale: 0.35,
-        // The painted puffs' colour, per-puff brightness jitter, and the darkening toward the bottom and the core.
-        // rim_dark: each puff is painted darker toward its edge, this much of its middle's value (1: a flat disc).
+        // The puffs' colour (a natural smoke grey-white), per-puff brightness jitter, and the darkening toward the
+        // bottom and the core of the cloud. A team's (or the neutral) tint goes desaturate of the way to it.
         tint: (0.80, 0.81, 0.82),
-        rim_dark: 0.62,
+        desaturate: 0.45,
         value_jitter: 0.07,
-        ao_bottom: 0.66,
-        ao_core: 0.82,
+        ao_bottom: 0.74,
+        ao_core: 0.84,
+        // Each puff is drawn in the shader ("fluffy"): a soft round falloff broken by value noise of noise_scale
+        // over the puff, which also breaks its edge (edge_noise) and turns slowly (spin); lit as a ball, its far side
+        // from the sun self_shadow darker, its underside under_shade of its top, its rim rim_dark of its middle.
+        noise_scale: 2.2,
+        edge_noise: 0.55,
+        self_shadow: 0.35,
+        under_shade: 0.72,
+        rim_dark: 0.8,
+        // A puff fades out over this height above the ground under it: soft where the cloud meets the ground (with
+        // or without a depth prepass).
+        ground_fade_m: 0.4,
         // Light: wrap past the terminator, light through the smoke toward the sun (a share of its diffuse light)
         // and its tightness, and the ambient's weight. A puff the level shadows from the sun gets sun_shade of it.
         wrap: 0.7,
@@ -31,11 +49,11 @@
         sun_shade: 0.2,
         // The alpha of a puff in a full-density cloud (the density thins it out at the end).
         opacity: 0.92,
-        // Slow drift: each puff wanders this far around its place, the cloud turns this fast (rad/s), each puff
-        // rolls this fast (rad/s), and a thinning cloud spreads out by fade_spread of its size.
+        // Slow drift: each puff circles this far around its place at about swirl rad/s, its fluff turns at about
+        // spin rad/s (each puff its own way), and a thinning cloud spreads out by fade_spread of its size.
         drift_m: 0.3,
-        swirl: 0.04,
-        spin: 0.10,
+        swirl: 0.15,
+        spin: 0.25,
         fade_spread: 0.18,
         // Puffs this close to the camera fade out (from near_fade.1 to near_fade.0 m) and then vanish: inside a
         // cloud the screen fills with the puffs ahead, not one card in the face.

@@ -1,0 +1,574 @@
+{
+  "version": 1,
+  "frame": "metre UVs; V up on walls; OpenGL normals; ORM = AO, roughness, metalness; height 16-bit linear, white = high",
+  "materials": {
+    "ext_concrete_fresh": {
+      "repeat_m": 6.0,
+      "height_range_m": 0.002,
+      "roughness": 0.74,
+      "metalness": 0.0,
+      "target_linear": [
+        0.43,
+        0.41,
+        0.38
+      ],
+      "use": "Fresh poured slab, trowel swirls",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_concrete_fresh.png",
+        "normal": "ext_concrete_fresh_normal.png",
+        "orm": "ext_concrete_fresh_orm.png",
+        "height": "ext_concrete_fresh_height.png"
+      }
+    },
+    "ext_concrete_stained": {
+      "repeat_m": 4.0,
+      "height_range_m": 0.003,
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "target_linear": [
+        0.27,
+        0.26,
+        0.245
+      ],
+      "use": "Old slab: water, rust, oil",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_concrete_stained.png",
+        "normal": "ext_concrete_stained_normal.png",
+        "orm": "ext_concrete_stained_orm.png",
+        "height": "ext_concrete_stained_height.png"
+      }
+    },
+    "ext_concrete_cracked": {
+      "repeat_m": 6.0,
+      "height_range_m": 0.005,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.31,
+        0.3,
+        0.28
+      ],
+      "use": "Cracked slab, repair patches",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_concrete_cracked.png",
+        "normal": "ext_concrete_cracked_normal.png",
+        "orm": "ext_concrete_cracked_orm.png",
+        "height": "ext_concrete_cracked_height.png"
+      }
+    },
+    "ext_concrete_formwork": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.004,
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "target_linear": [
+        0.37,
+        0.365,
+        0.35
+      ],
+      "use": "Plywood formwork panels 1.2 x 2.4 m with tie holes; walls, columns, deck edges",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_concrete_formwork.png",
+        "normal": "ext_concrete_formwork_normal.png",
+        "orm": "ext_concrete_formwork_orm.png",
+        "height": "ext_concrete_formwork_height.png"
+      }
+    },
+    "ext_concrete_soffit": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.003,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.15,
+        0.145,
+        0.14
+      ],
+      "use": "Dark rough ceiling, panel lines",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_concrete_soffit.png",
+        "normal": "ext_concrete_soffit_normal.png",
+        "orm": "ext_concrete_soffit_orm.png",
+        "height": "ext_concrete_soffit_height.png"
+      }
+    },
+    "ext_epoxy_floor": {
+      "repeat_m": 8.0,
+      "height_range_m": 0.0015,
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "target_linear": [
+        0.17,
+        0.2,
+        0.185
+      ],
+      "use": "Worn epoxy garage floor, tyre scuffs",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_epoxy_floor.png",
+        "normal": "ext_epoxy_floor_normal.png",
+        "orm": "ext_epoxy_floor_orm.png",
+        "height": "ext_epoxy_floor_height.png"
+      }
+    },
+    "ext_board_formed": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.004,
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "target_linear": [
+        0.35,
+        0.345,
+        0.33
+      ],
+      "use": "Board-formed wall, 150 mm planks",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_board_formed.png",
+        "normal": "ext_board_formed_normal.png",
+        "orm": "ext_board_formed_orm.png",
+        "height": "ext_board_formed_height.png"
+      }
+    },
+    "ext_tarp_blue": {
+      "repeat_m": 1.5,
+      "height_range_m": 0.003,
+      "roughness": 0.62,
+      "metalness": 0.0,
+      "target_linear": [
+        0.035,
+        0.12,
+        0.42
+      ],
+      "use": "Blue woven site tarp with creases",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_tarp_blue.png",
+        "normal": "ext_tarp_blue_normal.png",
+        "orm": "ext_tarp_blue_orm.png",
+        "height": "ext_tarp_blue_height.png"
+      }
+    },
+    "ext_mud_wet": {
+      "repeat_m": 3.0,
+      "height_range_m": 0.01,
+      "roughness": 0.38,
+      "metalness": 0.0,
+      "target_linear": [
+        0.085,
+        0.062,
+        0.044
+      ],
+      "use": "Wet rutted site mud",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_mud_wet.png",
+        "normal": "ext_mud_wet_normal.png",
+        "orm": "ext_mud_wet_orm.png",
+        "height": "ext_mud_wet_height.png"
+      }
+    },
+    "ext_dirt_gravel": {
+      "repeat_m": 2.0,
+      "height_range_m": 0.014,
+      "roughness": 0.92,
+      "metalness": 0.0,
+      "target_linear": [
+        0.29,
+        0.235,
+        0.18
+      ],
+      "use": "Packed dirt mixed with gravel",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_dirt_gravel.png",
+        "normal": "ext_dirt_gravel_normal.png",
+        "orm": "ext_dirt_gravel_orm.png",
+        "height": "ext_dirt_gravel_height.png"
+      }
+    },
+    "ext_dirt_dry": {
+      "repeat_m": 3.0,
+      "height_range_m": 0.006,
+      "roughness": 0.95,
+      "metalness": 0.0,
+      "target_linear": [
+        0.43,
+        0.34,
+        0.23
+      ],
+      "use": "Dry sun-cracked sandy dirt",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_dirt_dry.png",
+        "normal": "ext_dirt_dry_normal.png",
+        "orm": "ext_dirt_dry_orm.png",
+        "height": "ext_dirt_dry_height.png"
+      }
+    },
+    "ext_bark": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.012,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.11,
+        0.09,
+        0.072
+      ],
+      "use": "Stylized tree bark, vertical furrows (V up)",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_bark.png",
+        "normal": "ext_bark_normal.png",
+        "orm": "ext_bark_orm.png",
+        "height": "ext_bark_height.png"
+      }
+    },
+    "ext_line_paint": {
+      "repeat_m": 2.0,
+      "height_range_m": 0.001,
+      "roughness": 0.7,
+      "metalness": 0.0,
+      "target_linear": [
+        0.72,
+        0.71,
+        0.67
+      ],
+      "use": "Worn white line paint; tint for yellow",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_line_paint.png",
+        "normal": "ext_line_paint_normal.png",
+        "orm": "ext_line_paint_orm.png",
+        "height": "ext_line_paint_height.png"
+      }
+    },
+    "ext_rubber": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.001,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.028,
+        0.028,
+        0.03
+      ],
+      "use": "Black recycled rubber",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_rubber.png",
+        "normal": "ext_rubber_normal.png",
+        "orm": "ext_rubber_orm.png",
+        "height": "ext_rubber_height.png"
+      }
+    },
+    "ext_debris_net": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.004,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.03,
+        0.075,
+        0.06
+      ],
+      "use": "Green knitted scaffold debris netting: diamond knit, the shadowed building showing through the holes, faded and dirty in patches, a tie line every 0.5 m (U across, V up)",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_debris_net.png",
+        "normal": "ext_debris_net_normal.png",
+        "orm": "ext_debris_net_orm.png",
+        "height": "ext_debris_net_height.png"
+      }
+    },
+    "ext_hazard_band": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.001,
+      "roughness": 0.6,
+      "metalness": 0.0,
+      "target_linear": [
+        0.3,
+        0.21,
+        0.03
+      ],
+      "use": "Worn yellow and black column band, U around",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_hazard_band.png",
+        "normal": "ext_hazard_band_normal.png",
+        "orm": "ext_hazard_band_orm.png",
+        "height": "ext_hazard_band_height.png"
+      }
+    },
+    "ext_ground_decals": {
+      "repeat_m": 4.0,
+      "height_range_m": 0.012,
+      "roughness": 0.7,
+      "metalness": 0.0,
+      "target_linear": [
+        0.2,
+        0.17,
+        0.13
+      ],
+      "use": "Alpha-masked ground decal atlas 2 x 2: wet mud, gravel spill, concrete washout, oil stain",
+      "size": 1024,
+      "alpha": true,
+      "maps": {
+        "albedo": "ext_ground_decals.png",
+        "normal": "ext_ground_decals_normal.png",
+        "orm": "ext_ground_decals_orm.png",
+        "height": "ext_ground_decals_height.png"
+      }
+    },
+    "ext_brick": {
+      "repeat_m": 0.9,
+      "height_range_m": 0.01,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.27,
+        0.12,
+        0.075
+      ],
+      "use": "Stretcher bond, 215 x 65 mm bricks, 10 mm recessed mortar; 4 bricks x 12 courses per repeat",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_brick.png",
+        "normal": "ext_brick_normal.png",
+        "orm": "ext_brick_orm.png",
+        "height": "ext_brick_height.png"
+      }
+    },
+    "ext_brick_stack": {
+      "repeat_m": 0.9,
+      "height_range_m": 0.006,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.25,
+        0.11,
+        0.07
+      ],
+      "use": "Bricks stacked on a pallet: stack bond, 3 mm dark gaps (faces and ends)",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_brick_stack.png",
+        "normal": "ext_brick_stack_normal.png",
+        "orm": "ext_brick_stack_orm.png",
+        "height": "ext_brick_stack_height.png"
+      }
+    },
+    "ext_paver_diamond": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.012,
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "target_linear": [
+        0.27,
+        0.27,
+        0.265
+      ],
+      "use": "Tumbling-block rhombus pavers (200 mm sides) in three greys, bevelled, 8 mm joints; repeat 2.771 x 2.4 m",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_diamond.png",
+        "normal": "ext_paver_diamond_normal.png",
+        "orm": "ext_paver_diamond_orm.png",
+        "height": "ext_paver_diamond_height.png"
+      },
+      "repeat_uv": [
+        2.77128,
+        2.4
+      ]
+    },
+    "ext_paver_diamond_worn": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.014,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.25,
+        0.25,
+        0.24
+      ],
+      "use": "The same pavers left: moss and dirt in the joints, a few stones missing or cracked, stains",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_diamond_worn.png",
+        "normal": "ext_paver_diamond_worn_normal.png",
+        "orm": "ext_paver_diamond_worn_orm.png",
+        "height": "ext_paver_diamond_worn_height.png"
+      },
+      "repeat_uv": [
+        2.77128,
+        2.4
+      ]
+    },
+    "ext_paver_polygon": {
+      "repeat_m": 6.0,
+      "height_range_m": 0.014,
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "target_linear": [
+        0.4,
+        0.4,
+        0.385
+      ],
+      "use": "Large irregular stone slabs, 15 mm joints, bevelled, per-slab shade and tilt",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_polygon.png",
+        "normal": "ext_paver_polygon_normal.png",
+        "orm": "ext_paver_polygon_orm.png",
+        "height": "ext_paver_polygon_height.png"
+      }
+    },
+    "ext_paver_polygon_worn": {
+      "repeat_m": 6.0,
+      "height_range_m": 0.016,
+      "roughness": 0.88,
+      "metalness": 0.0,
+      "target_linear": [
+        0.37,
+        0.37,
+        0.35
+      ],
+      "use": "The same slabs left: grass and moss in the joints, a few slabs missing or cracked, stains",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_polygon_worn.png",
+        "normal": "ext_paver_polygon_worn_normal.png",
+        "orm": "ext_paver_polygon_worn_orm.png",
+        "height": "ext_paver_polygon_worn_height.png"
+      }
+    },
+    "ext_paver_basket": {
+      "repeat_m": 1.6,
+      "height_range_m": 0.01,
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "target_linear": [
+        0.2,
+        0.195,
+        0.19
+      ],
+      "use": "Basket-weave clay pavers 200 x 100 mm in charcoal and warm grey, bevelled; entrances",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_basket.png",
+        "normal": "ext_paver_basket_normal.png",
+        "orm": "ext_paver_basket_orm.png",
+        "height": "ext_paver_basket_height.png"
+      }
+    },
+    "ext_stone_cladding": {
+      "repeat_m": 1.2,
+      "height_range_m": 0.025,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.22,
+        0.2,
+        0.175
+      ],
+      "use": "Split-face stacked stone feature wall",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_stone_cladding.png",
+        "normal": "ext_stone_cladding_normal.png",
+        "orm": "ext_stone_cladding_orm.png",
+        "height": "ext_stone_cladding_height.png"
+      }
+    },
+    "ext_soil_rich": {
+      "repeat_m": 1.5,
+      "height_range_m": 0.02,
+      "roughness": 0.95,
+      "metalness": 0.0,
+      "target_linear": [
+        0.07,
+        0.05,
+        0.036
+      ],
+      "use": "Dark planting soil with mulch chips",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_soil_rich.png",
+        "normal": "ext_soil_rich_normal.png",
+        "orm": "ext_soil_rich_orm.png",
+        "height": "ext_soil_rich_height.png"
+      }
+    },
+    "ext_wood_weathered": {
+      "repeat_m": 1.2,
+      "height_range_m": 0.012,
+      "roughness": 0.78,
+      "metalness": 0.0,
+      "target_linear": [
+        0.16,
+        0.11,
+        0.075
+      ],
+      "use": "Weathered hardwood boards along V, 120 mm boards with 6 mm gaps",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_wood_weathered.png",
+        "normal": "ext_wood_weathered_normal.png",
+        "orm": "ext_wood_weathered_orm.png",
+        "height": "ext_wood_weathered_height.png"
+      }
+    },
+    "ext_wood_grain": {
+      "repeat_m": 1.2,
+      "height_range_m": 0.009,
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "target_linear": [
+        0.15,
+        0.105,
+        0.072
+      ],
+      "use": "Weathered hardwood grain without board gaps (slats, posts, decks cut per board); grain along V",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_wood_grain.png",
+        "normal": "ext_wood_grain_normal.png",
+        "orm": "ext_wood_grain_orm.png",
+        "height": "ext_wood_grain_height.png"
+      }
+    }
+  }
+}

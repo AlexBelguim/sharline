@@ -1,0 +1,25 @@
+{
+  "id": "server_rack",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "office",
+    "electronics",
+    "extraction"
+  ],
+  "glb": "props/furniture/server_rack/server_rack.glb",
+  "lod1": "props/furniture/server_rack/server_rack_lod1.glb",
+  "collision": "props/furniture/server_rack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): closed 42U server rack",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6000000238418579,
+    1.0499999523162842,
+    2.003000020980835
+  ],
+  "triangles": 3352,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

@@ -1,0 +1,24 @@
+{
+  "id": "generator_standby",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "power",
+    "extraction"
+  ],
+  "glb": "props/industrial/generator_standby/generator_standby.glb",
+  "lod1": "props/industrial/generator_standby/generator_standby_lod1.glb",
+  "collision": "props/industrial/generator_standby/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): containerised standby generator",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.559999942779541,
+    3.18999981880188,
+    3.9969284534454346
+  ],
+  "triangles": 5292,
+  "collision_volumes": 7,
+  "loot_slots": []
+}

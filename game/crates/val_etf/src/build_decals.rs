@@ -5,6 +5,7 @@
 //! forward decals (which need the camera's depth prepass, added while any decal is in the world).
 use crate::build_editor::EditorState;
 use bevy::core_pipeline::prepass::DepthPrepass;
+use bevy::light::NotShadowCaster;
 use bevy::pbr::decal::{ForwardDecal, ForwardDecalMaterial, ForwardDecalMaterialExt};
 use bevy::prelude::*;
 use serde::Deserialize;
@@ -53,14 +54,19 @@ pub fn texture_path(id: &str) -> String {
     format!("decals/{id}.png")
 }
 
-/// Where a decal goes in Bevy: its quad (1 x 1 in local xz, facing local +y) on the surface, its +y along the
-/// surface normal, turned `yaw_deg` about it, `size_m` wide and long and as deep as it is wide (the projection).
+/// How far a decal's quad sits off its surface (metres, along the normal). The click lands on the collision
+/// surface, but the drawn surface can be a few centimetres higher (paver bevels, kerb lips, relief), and a quad
+/// below it is hidden by the depth test: the decal showed as cut-off slivers. The depth fade blends the gap away.
+pub const DECAL_LIFT_M: f32 = 0.04;
+
+/// Where a decal goes in Bevy: its quad (1 x 1 in local xz, facing local +y) just off the surface, its +y along
+/// the surface normal, turned `yaw_deg` about it, `size_m` wide and long and as deep as it is wide (the projection).
 pub fn decal_transform(d: &DecalInstance, origin: [f64; 3]) -> Transform {
     let pos = vetf_sim::build_mode::collision::design_to_bevy(d.position, origin).map(|v| v as f32);
     let n = Vec3::new(d.normal[0] as f32, d.normal[2] as f32, -d.normal[1] as f32).normalize_or(Vec3::Y);
     let align = Quat::from_rotation_arc(Vec3::Y, n);
     let depth = (d.size_m[0].min(d.size_m[1]) as f32 * 0.5).clamp(0.2, 1.0);
-    Transform::from_translation(Vec3::from_array(pos))
+    Transform::from_translation(Vec3::from_array(pos) + n * DECAL_LIFT_M)
         .with_rotation(align * Quat::from_rotation_y(d.yaw_deg.to_radians() as f32))
         .with_scale(Vec3::new(d.size_m[0] as f32, depth, d.size_m[1] as f32))
 }
@@ -119,6 +125,8 @@ pub fn render_decals(
             .clone();
         commands.spawn((
             ForwardDecal,
+            // A decal is paint on a surface: its quad must not cast a shadow (it drew a dark rim).
+            NotShadowCaster,
             MeshMaterial3d(material),
             decal_transform(d, origin),
             DecalId(d.id.clone()),
@@ -158,11 +166,12 @@ mod tests {
         // On the ground: its quad faces up, at its place, two metres by one.
         let t = decal_transform(&decal([0.0, 0.0, 1.0], 0.0), [0.0; 3]);
         assert!((t.rotation * Vec3::Y).distance(Vec3::Y) < 1e-5);
-        assert!(t.translation.distance(Vec3::new(10.0, 1.0, -20.0)) < 1e-5);
+        assert!(t.translation.distance(Vec3::new(10.0, 1.0 + DECAL_LIFT_M, -20.0)) < 1e-5, "just above it");
         assert_eq!((t.scale.x, t.scale.z), (2.0, 1.0));
         // On a wall facing east: its quad faces east.
         let t = decal_transform(&decal([1.0, 0.0, 0.0], 0.0), [0.0; 3]);
         assert!((t.rotation * Vec3::Y).distance(Vec3::X) < 1e-5);
+        assert!((t.translation.x - (10.0 + DECAL_LIFT_M)).abs() < 1e-5, "off the wall, not in it");
         // On a wall facing north (design +y is Bevy -z).
         let t = decal_transform(&decal([0.0, 1.0, 0.0], 30.0), [0.0; 3]);
         assert!((t.rotation * Vec3::Y).distance(Vec3::NEG_Z) < 1e-5, "turning keeps it on the wall");

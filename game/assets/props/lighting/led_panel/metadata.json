@@ -1,0 +1,45 @@
+{
+  "id": "led_panel",
+  "category": "lighting",
+  "tags": [
+    "lighting",
+    "showhome_v3"
+  ],
+  "glb": "props/lighting/led_panel/led_panel.glb",
+  "lod1": "props/lighting/led_panel/led_panel_lod1.glb",
+  "collision": "props/lighting/led_panel/collision.json",
+  "source": "original procedural, furniture sets 2026-10-11 (assets/props/furniture_sets/build_furniture_sets.py)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.2000000476837158,
+    0.31199997663497925,
+    0.04800000041723251
+  ],
+  "triangles": 264,
+  "collision_volumes": 1,
+  "loot_slots": [],
+  "furniture_set": "shared",
+  "mount": "ceiling",
+  "design": "1.2 x 0.3 m garage LED panel",
+  "lights": [
+    {
+      "name": "LIGHT_0",
+      "type": "point",
+      "position": [
+        0.0,
+        0.0,
+        -0.12
+      ],
+      "source_watts": 120.0,
+      "color": [
+        1.0,
+        0.92,
+        0.8
+      ],
+      "range_m": 10.0,
+      "shadows": false,
+      "export": "KHR_lights_punctual"
+    }
+  ]
+}

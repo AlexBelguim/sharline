@@ -1,0 +1,22 @@
+{
+  "id": "laundry_basket",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/laundry_basket/laundry_basket.glb",
+  "lod1": "props/clutter/laundry_basket/laundry_basket_lod1.glb",
+  "collision": "props/clutter/laundry_basket/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6048108339309692,
+    0.46454542875289917,
+    0.3364342153072357
+  ],
+  "triangles": 1032,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

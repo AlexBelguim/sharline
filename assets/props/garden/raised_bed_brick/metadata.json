@@ -1,0 +1,26 @@
+{
+  "id": "raised_bed_brick",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/raised_bed_brick/raised_bed_brick.glb",
+  "lod1": "props/garden/raised_bed_brick/raised_bed_brick_lod1.glb",
+  "collision": "props/garden/raised_bed_brick/collision.json",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): brick raised bed",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.840000033378601,
+    1.0399999618530273,
+    1.403768539428711
+  ],
+  "triangles": 2768,
+  "collision_volumes": 5,
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_bed0",
+    "FOL_bush_bed1"
+  ]
+}

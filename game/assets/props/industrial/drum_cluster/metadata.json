@@ -1,0 +1,23 @@
+{
+  "id": "drum_cluster",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/industrial/drum_cluster/drum_cluster.glb",
+  "lod1": "props/industrial/drum_cluster/drum_cluster_lod1.glb",
+  "collision": "props/industrial/drum_cluster/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): drums on a pallet",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.202000141143799,
+    1.6019539833068848,
+    1.0074999332427979
+  ],
+  "triangles": 3688,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

@@ -45,6 +45,9 @@ pub enum JoinInfo {
     Unavailable { error: String, lan: Option<SocketAddr> },
     /// Direct IP or LAN-only hosting, or a client that joined by address or a legacy LAN code.
     Address { addr: SocketAddr, lan_only: bool },
+    /// Hosting with WHO CAN JOIN = Friends only: friends join from their Friends list (F7); there is no invite to
+    /// share (it would let nobody else in). `ready`: the internet session is up.
+    FriendsOnly { ready: bool },
 }
 
 /// What kind of state, for the colour of the headline.
@@ -55,6 +58,7 @@ pub enum JoinState {
     Ready,
     Unavailable,
     Address,
+    FriendsOnly,
 }
 
 impl JoinInfo {
@@ -62,6 +66,12 @@ impl JoinInfo {
     pub fn of(session: &Session, default_port: u16) -> Self {
         match session.role {
             Role::Offline => JoinInfo::None,
+            Role::Host if session.access == JoinAccess::FriendsOnly => match &session.internet_error {
+                Some(error) => JoinInfo::Unavailable { error: error.clone(), lan: session.lan_addr },
+                None => JoinInfo::FriendsOnly {
+                    ready: session.join_code.as_deref().and_then(iroh_transport::parse_invite).is_some(),
+                },
+            },
             Role::Host if session.access == JoinAccess::JoinCode => {
                 let lan = session.lan_addr;
                 match (&session.join_code, &session.internet_error) {
@@ -96,6 +106,7 @@ impl JoinInfo {
             JoinInfo::Ready { .. } => JoinState::Ready,
             JoinInfo::Unavailable { .. } => JoinState::Unavailable,
             JoinInfo::Address { .. } => JoinState::Address,
+            JoinInfo::FriendsOnly { .. } => JoinState::FriendsOnly,
         }
     }
 
@@ -107,6 +118,7 @@ impl JoinInfo {
             JoinInfo::Unavailable { .. } => "INTERNET INVITE UNAVAILABLE",
             JoinInfo::Address { lan_only: true, .. } => "LAN ADDRESS",
             JoinInfo::Address { lan_only: false, .. } => "DIRECT IP",
+            JoinInfo::FriendsOnly { .. } => "FRIENDS ONLY",
         }
     }
 
@@ -119,6 +131,8 @@ impl JoinInfo {
             JoinInfo::Unavailable { lan: Some(lan), .. } => format!("LAN {lan}"),
             JoinInfo::Unavailable { lan: None, .. } => "—".into(),
             JoinInfo::Address { addr, .. } => addr.to_string(),
+            JoinInfo::FriendsOnly { ready: false } => "PREPARING…".into(),
+            JoinInfo::FriendsOnly { ready: true } => "FRIENDS JOIN FROM F7".into(),
         }
     }
 
@@ -137,6 +151,9 @@ impl JoinInfo {
                 "Over the internet friends need your public IP with UDP {} forwarded, or a shared VPN.",
                 addr.port()
             )),
+            JoinInfo::FriendsOnly { .. } => {
+                Some("Only your friends get in: they press JOIN on you in FRIENDS (F7), or accept your INVITE.".into())
+            }
         }
     }
 
@@ -154,6 +171,8 @@ impl JoinInfo {
     pub fn copy_label(&self) -> &'static str {
         match self {
             JoinInfo::Ready { .. } | JoinInfo::Preparing { .. } => "COPY INVITE",
+            // Nothing to copy: the lobby's button just says why.
+            JoinInfo::FriendsOnly { .. } => "FRIENDS ONLY",
             _ => "COPY ADDRESS",
         }
     }
@@ -278,6 +297,23 @@ mod tests {
         let lan = JoinInfo::of(&host(JoinAccess::LanOnly), 47820);
         assert_eq!(lan.label(), "LAN ADDRESS");
         assert_eq!(lan.copy_text().as_deref(), Some("192.168.1.23:47820"));
+    }
+
+    /// WHO CAN JOIN = Friends only: no invite to show or copy (it would let nobody else in); friends join from
+    /// their Friends list.
+    #[test]
+    fn a_friends_only_host_shows_no_invite() {
+        let mut s = host(JoinAccess::FriendsOnly);
+        assert_eq!(JoinInfo::of(&s, 47820), JoinInfo::FriendsOnly { ready: false });
+        s.join_code = Some(invite());
+        let info = JoinInfo::of(&s, 47820);
+        assert_eq!(info, JoinInfo::FriendsOnly { ready: true });
+        assert_eq!((info.label(), info.copy_text()), ("FRIENDS ONLY", None), "nothing to copy");
+        assert!(!info.headline().contains("SL1"), "the invite is never shown");
+        assert!(JoinAccess::FriendsOnly.internet() && JoinAccess::JoinCode.internet());
+        assert!(!JoinAccess::LanOnly.internet() && !JoinAccess::DirectIp.internet());
+        s.internet_error = Some("no internet".into());
+        assert_eq!(JoinInfo::of(&s, 47820).state(), JoinState::Unavailable, "the LAN fallback, as for an invite");
     }
 
     #[test]

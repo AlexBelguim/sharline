@@ -2,11 +2,15 @@
 // volumes. One mesh per cloud or fire, a StandardMaterial extension whose own vertex and fragment stages replace
 // the PBR ones (alpha blended smoke, additive fire; neither is in a prepass or casts a shadow).
 //
-// Smoke: soft painted puff cards facing the camera fill the cloud. The vertex stage grows the cloud, drifts and
-// rolls the puffs and lights each corner (light wrap, light through the smoke toward the sun, the ambient, and a
-// sun visibility per puff baked on the CPU against the level), so the fragment stage only samples the atlas, cuts
-// the bullet tunnels and softens where a puff meets the level. Puffs right at the camera vanish (no card in the
-// face; GPU work bounded).
+// Smoke: a low dome of puff cards facing the camera, on the ground (playtest round 4: "down on the ground, not an
+// orb floating above it", "fluffy"). The vertex stage spreads the dome out along the ground and raises it (slower),
+// keeps each puff on the ground under its place (the CPU's ground height per puff; a plane through the base while
+// it spreads), drifts the puffs and lights each one for the cloud (light wrap on the dome's normal, light through
+// the smoke toward the sun, a sun visibility per puff baked on the CPU against the level). The fragment stage draws
+// the puff itself, procedurally (no painted disc): a soft round falloff broken by a little value-noise fbm that turns
+// and drifts slowly, lit as a ball (its sun side lighter, its far side and its underside darker, a slightly darker
+// rim); then it cuts the bullet tunnels and fades the puff out toward the ground under it (and, with a depth prepass,
+// where it meets any surface). Puffs right at the camera vanish (no card in the face; GPU work bounded).
 //
 // Fire: a patch of burning ground (flat glowing blobs lying on it, covering the whole burning disc), flame cards
 // standing up from it and turning to the camera, flickering, and small ember sparks rising and fading. Unlit and
@@ -14,7 +18,8 @@
 //
 // Vertex data: POSITION the card's centre (mesh space, the full-size cloud or fire), NORMAL its outward normal,
 // UV_0 the atlas, UV_1 the corner's offset from the centre in metres (flames: from the foot), COLOR r = sun
-// visibility (smoke) or heat (fire), g = shade, b = 0 puff / flame, 1 ember, 2 burning ground, a = a random phase.
+// visibility (smoke) or heat (fire), g = shade, b = the ground under the puff over the base (smoke) or 0 flame,
+// 1 ember, 2 burning ground (fire), a = a random phase. A smoke puff's NORMAL is scaled by its opacity.
 
 #import bevy_pbr::{
     mesh_functions,
@@ -58,6 +63,10 @@ struct ThrowFx {
     fade: vec4<f32>,
     // x: tunnel radius (m), y: its soft edge (m)
     tunnel: vec4<f32>,
+    // smoke: x the dome's rise (0..1), y the ground fade (m), z the puff noise's frequency, w its turning (rad/s)
+    smoke: vec4<f32>,
+    // smoke: x the rim's darkness, y the self-shadow, z the underside's shade, w the edge's noise
+    smoke2: vec4<f32>,
     // a bullet line through the cloud: xyz its ends, w (of a) how open it is
     tunnel_a: array<vec4<f32>, 8>,
     tunnel_b: array<vec4<f32>, 8>,
@@ -67,10 +76,41 @@ struct ThrowFx {
 @group(#{MATERIAL_BIND_GROUP}) @binding(101) var atlas_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(102) var atlas_sampler: sampler;
 
-fn rotate_y(p: vec3<f32>, a: f32) -> vec3<f32> {
+fn rotate2(p: vec2<f32>, a: f32) -> vec2<f32> {
     let s = sin(a);
     let c = cos(a);
-    return vec3<f32>(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
+    return vec2<f32>(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
+fn hash2(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(0.1031, 0.1030));
+    let r = q + dot(q, q.yx + 33.33);
+    return fract((r.x + r.y) * r.x);
+}
+
+// Smooth value noise (0..1).
+fn noise2(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash2(i);
+    let b = hash2(i + vec2<f32>(1.0, 0.0));
+    let c = hash2(i + vec2<f32>(0.0, 1.0));
+    let d = hash2(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+// Three octaves of it (0..1).
+fn fbm2(p: vec2<f32>) -> f32 {
+    var sum = 0.0;
+    var amp = 0.5;
+    var q = p;
+    for (var i = 0; i < 3; i = i + 1) {
+        sum += amp * noise2(q);
+        q = q * 2.03 + vec2<f32>(17.1, 9.2);
+        amp *= 0.5;
+    }
+    return sum / 0.875;
 }
 
 @vertex
@@ -89,47 +129,54 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     var world: vec3<f32>;
     var color: vec4<f32>;
+    var uv = vertex.uv;
+    var uv_b = vertex.uv_b;
+    var nrm = vec3<f32>(0.0, 1.0, 0.0);
     if fx.state.x < 0.5 {
         // ------------------------------------------------------------------ smoke
-        // The cloud grows, turns slowly and spreads a little as it thins; each puff wanders around its place.
+        // The dome spreads out along the ground (growth) and rises slower (rise), and spreads a little as it thins.
+        // Each puff keeps to the ground under its place (data.b at full size; a plane through the base while it
+        // spreads) and wanders slowly around its place; it never sinks below resting on that ground.
         let spread = 1.0 + fx.shape.w * (1.0 - alpha);
-        var local = rotate_y(vertex.position * growth * spread, t * fx.motion.z * (0.6 + phase * 0.8));
-        let wander = vec3<f32>(
-            sin(t * 0.37 + phase * 6.1),
-            sin(t * 0.23 + phase * 4.3) * 0.5,
-            cos(t * 0.31 + phase * 5.2),
-        );
-        local += wander * fx.motion.y * growth;
+        let rise = fx.smoke.x;
+        let half = abs(corner.x);
+        let breathe = 1.0 + 0.06 * sin(t * 0.7 + phase * 9.0);
+        let scale = mix(fx.motion.x, 1.0, growth) * spread * breathe;
+        let out_by = growth * spread;
+        let ground_here = data.b * out_by;
+        let above = max((vertex.position.y - data.b) * rise, half * 0.6 * scale);
+        let orbit = phase * TAU + t * fx.motion.z * (0.6 + phase * 0.8);
+        let wander = vec3<f32>(cos(orbit), sin(t * 0.23 + phase * 4.3) * 0.25, sin(orbit)) * fx.motion.y * growth;
+        let local = vec3<f32>(vertex.position.x * out_by, ground_here + above, vertex.position.z * out_by) + wander;
         let centre = (world_from_local * vec4<f32>(local, 1.0)).xyz;
         let origin = (world_from_local * vec4<f32>(0.0, 0.0, 0.0, 1.0)).xyz;
         let dist = distance(cam, centre);
         // Close to the camera a puff fades out, then vanishes (a degenerate card draws nothing).
         let near = smoothstep(fx.fade.x, fx.fade.y, dist);
         let keep = select(0.0, 1.0, dist > fx.fade.x);
-        let size = mix(fx.motion.x, 1.0, growth) * spread * keep;
-        let roll = phase * TAU + t * fx.motion.w * (phase * 2.0 - 1.0);
-        let s = sin(roll);
-        let c = cos(roll);
-        let o = vec2<f32>(corner.x * c - corner.y * s, corner.x * s + corner.y * c) * size;
-        world = centre + cam_right * o.x + cam_up * o.y;
+        let size = scale * keep;
+        world = centre + (cam_right * corner.x + cam_up * corner.y) * size;
 
-        // Lit per corner: the puff's outward normal, rounded toward its corner, with light wrap and light
-        // through the smoke toward the sun; the puff's sun visibility and shade come from the CPU.
-        let n_card = normalize((world_from_local * vec4<f32>(vertex.normal, 0.0)).xyz);
-        let n = normalize(n_card + normalize(world - centre + (centre - origin) * 0.05) * 0.45);
+        // Lit for the cloud, per puff: the dome's outward normal with light wrap, light through the smoke toward the
+        // sun, the puff's sun visibility (CPU); the fragment stage lights the puff itself as a ball.
+        let opacity = length(vertex.normal);
+        let n = normalize((world_from_local * vec4<f32>(vertex.normal, 0.0)).xyz + vec3<f32>(0.0, 1e-4, 0.0));
         let wrap = fx.shape.x;
         let L = fx.sun_dir.xyz;
-        let ndl = dot(n, L);
-        let diffuse = max((ndl + wrap) / (1.0 + wrap), 0.0);
-        let v = normalize(cam - world);
+        let diffuse = max((dot(n, L) + wrap) / (1.0 + wrap), 0.0);
+        let v = normalize(cam - centre);
         let back = pow(saturate(dot(-v, L)), fx.shape.z) * fx.shape.y;
-        let sun = fx.sun.rgb * (diffuse + back) * data.r * fx.sun_dir.w;
-        let albedo = fx.tint.rgb * data.g;
-        color = vec4<f32>(albedo * (fx.ambient.rgb + sun), fx.tint.a * alpha * near);
+        let lit = data.r * fx.sun_dir.w;
+        color = vec4<f32>(diffuse * lit, data.g, back * lit, fx.tint.a * alpha * near * opacity);
+        // The fragment stage's puff: its corner (-1..1, screen aligned), its phase and the ground under it (world
+        // height), its middle's height and its half size.
+        uv = sign(corner);
+        uv_b = vec2<f32>(phase, origin.y + ground_here);
+        nrm = vec3<f32>(centre.y, max(half * size, 1e-3), 0.0);
     } else {
         // ------------------------------------------------------------------ fire
-        var local = vertex.position;
-        local = vec3<f32>(local.x * growth, local.y, local.z * growth);
+        // Every card sits on the ground under its place (its height over the fire's ground point, at full spread).
+        let local = vertex.position * vec3<f32>(growth, growth, growth);
         if data.b < 0.5 {
             // A flame: stands up from the ground and turns to the camera about the vertical, flickering.
             let hz = mix(fx.motion.y, fx.motion.z, phase);
@@ -146,8 +193,8 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         } else if data.b < 1.5 {
             // An ember: rises from the flames and burns out.
             let up = fract(t / max(fx.shape.y, 0.05) + phase);
-            local += vec3<f32>(sin(up * 5.0 + phase * 9.0) * 0.15, up * fx.shape.x, cos(up * 4.0 + phase * 7.0) * 0.15);
-            let centre = (world_from_local * vec4<f32>(local, 1.0)).xyz;
+            let rising = local + vec3<f32>(sin(up * 5.0 + phase * 9.0) * 0.15, up * fx.shape.x, cos(up * 4.0 + phase * 7.0) * 0.15);
+            let centre = (world_from_local * vec4<f32>(rising, 1.0)).xyz;
             let size = fx.motion.w * (1.0 - up) * alpha;
             world = centre + (cam_right * corner.x + cam_up * corner.y) * size;
             color = vec4<f32>(fx.tint2.rgb * fx.shape.w, alpha * (1.0 - up));
@@ -167,12 +214,16 @@ fn vertex(vertex: Vertex) -> VertexOutput {
 
     out.world_position = vec4<f32>(world, 1.0);
     out.position = position_world_to_clip(world);
-    out.world_normal = normalize(cam - world);
+    if fx.state.x < 0.5 {
+        out.world_normal = nrm;
+    } else {
+        out.world_normal = normalize(cam - world);
+    }
 #ifdef VERTEX_UVS_A
-    out.uv = vertex.uv;
+    out.uv = uv;
 #endif
 #ifdef VERTEX_UVS_B
-    out.uv_b = vertex.uv_b;
+    out.uv_b = uv_b;
 #endif
 #ifdef VERTEX_COLORS
     out.color = color;
@@ -193,12 +244,44 @@ fn segment_distance(p: vec3<f32>, a: vec3<f32>, b: vec3<f32>) -> f32 {
 @fragment
 fn fragment(in: VertexOutput) -> FragmentOutput {
     var out: FragmentOutput;
+    // Sampled for every card (uniform control flow); the smoke's puffs do not use it.
     let tex = textureSample(atlas_texture, atlas_sampler, in.uv);
     let smoke = fx.state.x < 0.5;
     var rgb: vec3<f32>;
     var a = tex.a * in.color.a;
     if smoke {
-        rgb = in.color.rgb * tex.rgb;
+        // The puff: a soft round falloff, its edge broken by noise that turns (each puff its own way) and drifts.
+        let q = in.uv;
+        let phase = in.uv_b.x;
+        let t = fx.state.w;
+        let turn = phase * TAU + t * fx.smoke.w * (phase * 2.0 - 1.0);
+        let np = rotate2(q, turn) * fx.smoke.z + vec2<f32>(phase * 37.0 + t * 0.05, phase * 91.0 - t * 0.03);
+        let fluff = fbm2(np);
+        let r = length(q);
+        let edge = r + (fluff - 0.5) * fx.smoke2.w;
+        let body = (1.0 - smoothstep(0.45, 0.95, edge)) * (1.0 - smoothstep(0.8, 1.0, r));
+        let dens = body * (0.75 + 0.25 * fluff);
+        // Lit as a ball: lighter toward the sun, darker on its far side (self-shadow), underneath and at its rim.
+        let right = view.world_from_view[0].xyz;
+        let up = view.world_from_view[1].xyz;
+        let toward_cam = view.world_from_view[2].xyz;
+        let L = fx.sun_dir.xyz;
+        let ball = vec3<f32>(q * 0.85, sqrt(saturate(1.0 - r * r)));
+        let facing = dot(ball, vec3<f32>(dot(L, right), dot(L, up), dot(L, toward_cam))) + (fluff - 0.5) * 0.5;
+        let self_lit = mix(1.0 - fx.smoke2.y, 1.0, saturate(facing * 0.5 + 0.5));
+        let mid_y = in.world_normal.x;
+        let half = in.world_normal.y;
+        let under = mix(fx.smoke2.z, 1.0, smoothstep(mid_y - half, mid_y + half * 0.4, in.world_position.y));
+        let rim = mix(fx.smoke2.x, 1.0, 1.0 - smoothstep(0.35, 0.95, edge));
+        let shade = self_lit * under * rim;
+        let albedo = fx.tint.rgb * in.color.g;
+        let sun = fx.sun.rgb * (in.color.r * shade + in.color.b * (1.0 - 0.6 * dens));
+        rgb = albedo * (fx.ambient.rgb * mix(0.7, 1.0, under * rim) + sun);
+        a = in.color.a * dens;
+        // Fades out toward the ground under it: no hard line where the cloud meets the ground.
+        if fx.smoke.y > 0.0 {
+            a *= smoothstep(0.0, fx.smoke.y, in.world_position.y - in.uv_b.y);
+        }
         // Bullet tunnels: puffs near a recent bullet line fade away, a clear tube along it.
         let n = min(u32(fx.fade.w), TUNNELS);
         let p = in.world_position.xyz;
