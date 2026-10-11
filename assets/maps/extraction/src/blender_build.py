@@ -115,6 +115,11 @@ import storage_mats  # noqa: E402  (pure data: the site's materials, flags and r
 MATS.update(storage_mats.MATS)
 FLAGS.update(storage_mats.FLAGS)
 # --- end storage ---
+# --- fill (the extraction fill: art/briefs/extraction_fill/PLAN.md) ---
+import fill_mats  # noqa: E402  (pure data: the fill's materials, flags and review views)
+MATS.update(fill_mats.MATS)
+FLAGS.update(fill_mats.FLAGS)
+# --- end fill ---
 
 
 def image(name):
@@ -619,6 +624,9 @@ VIEWS = {
 # --- storage (self-storage, phase B) ---
 VIEWS.update(storage_mats.VIEWS)
 # --- end storage ---
+# --- fill ---
+VIEWS.update(fill_mats.VIEWS)
+# --- end fill ---
 
 
 def ground_z(x, y):

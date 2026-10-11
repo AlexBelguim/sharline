@@ -11,6 +11,8 @@ lean and asymmetry, and for the abandoned world some dead limbs, broken tops and
 - pine: a bare trunk with dead stubs, then tiers of near-flat branches carrying flat-topped clumps;
 - apple: a short twisted trunk, crooked limbs, a low irregular crown;
 - hawthorn and hazel: multi-stem shrubs (crooked and dense / a straight fan).
+- pollard willow: a short thick bole cut at head height, a knotted head, a fountain of straight leafy whips
+  (the ditch-side willow of the Flemish fields).
 
 Meshes per variant (trunk base at the origin, Z up):
 - <id>_LOD0: bark tubes (atlas bark strips);
@@ -524,6 +526,30 @@ class Tree:
         attr = sample(r, v.get("points", 700), inside, lo, hi, lumps(r, lo, hi, 10, W * 0.2), 0.3)
         up = 0.3 if fan else 0.12
         self.colonize(attr, 0.24, v.get("di", 2.2), v.get("dk", 0.55), lambda p, d: unit(d + np.array([0, 0, up])))
+
+    def grow_willow(self):
+        """A pollard willow (the Flemish ditch-side tree): a short, thick, leaning bole cut back at head height for
+        generations, so it ends in a knotted head (the bolling) of short stubs, and from them a fountain of straight
+        thin shoots (whips) that rise and lean out a little, leafed along most of their length."""
+        v, r = self.v, self.rng
+        H, W, clear = v["height"], v["crown_w"], v["clear"]
+        head = self.chain((0, 0, 0), np.array([0, 0, 1.0]) + self.lean() * 2.0, clear, 0.3, -1, 0.07)
+        hp = self.pos[head].copy()
+        reach = max(H - hp[2], 1.0)
+        spread = W * 0.5 / reach                         # how far a whip leans out per metre it rises
+        # the bolling: knuckles where the old shoots were cut, each a short stub off the head; from each a sheaf of
+        # straight whips (built as chains, not grown toward points: pollard shoots barely branch)
+        for k in range(int(r.integers(8, 12))):
+            a = k * 2 * math.pi / 10 + r.uniform(-0.3, 0.3)
+            el = math.radians(r.uniform(20, 60))
+            d = (math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
+            kn = self.chain(hp, d, r.uniform(0.15, 0.35), 0.15, head, 0.1)
+            for j in range(int(r.integers(4, 8))):
+                a2 = a + r.uniform(-0.6, 0.6)
+                out = spread * r.uniform(0.25, 0.75)
+                d2 = np.array([math.cos(a2) * out, math.sin(a2) * out, 1.0])
+                bend = np.array([math.cos(a2), math.sin(a2), 0.0]) * r.uniform(0.004, 0.014)
+                self.chain(self.pos[kn], d2, reach * r.uniform(0.55, 1.0), 0.3, kn, 0.03, bend=bend)
 
     # -- dead wood
     def children(self):

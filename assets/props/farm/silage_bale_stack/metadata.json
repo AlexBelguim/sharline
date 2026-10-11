@@ -1,0 +1,24 @@
+{
+  "id": "silage_bale_stack",
+  "category": "farm",
+  "tags": [
+    "farm",
+    "showhome_v3",
+    "silage",
+    "extraction"
+  ],
+  "glb": "props/farm/silage_bale_stack/silage_bale_stack.glb",
+  "lod1": "props/farm/silage_bale_stack/silage_bale_stack_lod1.glb",
+  "collision": "props/farm/silage_bale_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of wrapped silage bales",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.260942459106445,
+    2.7465028762817383,
+    2.630000114440918
+  ],
+  "triangles": 7932,
+  "collision_volumes": 12,
+  "loot_slots": []
+}

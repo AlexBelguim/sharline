@@ -1565,5 +1565,47 @@
   "problems": "-",
   "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a stored camper van for the self-storage yard, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (cream over sage two-tone, a high living body with small windows, a roof rack with a rolled awning, a rear ladder; pick s23 of four, refs in vehicles/camper_van_refs.jpg), TRELLIS.2 at 1536 upsample, cut to 13k tris with a 4k rebake, fitted to 3.1 m high (2.34 x 4.58 m), front -Y, two convex hulls split at the 1.25 m bonnet line (car mode)",
   "left": ""
+ },
+ "beehive": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a single wooden bee hive (original design) on a four-leg timber stand: a floor with a sloped landing board and the entrance slot, a blue brood box and two supers (cream and green, the paint worn to the wood) with hand-hold recesses, a crown board, a roof with a galvanised cap, moss on the cap and a concrete block weighing it down; leaves round the legs; entrance at -Y; decor, box collision",
+  "left": ""
+ },
+ "beehive_row": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: an apiary row: four hives (the beehive design) on two timber rails over three concrete blocks, each a different height and paint; one roof askew, one hive without its roof (frame top bars and old comb show) with that roof leaning against the front rail; leaves under the rails; entrances at -Y; a box per hive, the rails and blocks and the loose roof collide",
+  "left": ""
+ },
+ "silage_bale_wrapped": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a round silage bale lying on its side in black film: rounded shoulders and slightly bulged ends, the overlapping film bands as a star over each end and laps round the barrel, sagging a little out of round; a ragged rip shows the dark silage with the torn film peeled down below it, two pecked holes, silage spilt on the ground; one 12-sided convex collision",
+  "left": ""
+ },
+ "silage_bale_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: wrapped silage bales stored on end in black and green film: two rows of three on the ground, the back row two high and one more on the front left (about 2.4 m, field cover), an old tyre on a top bale, the sixth top bale fallen and lying torn at the end, silage spilt; lighter bales (16 segments, three bands) to stay in budget; one convex cylinder collision per bale",
+  "left": ""
+ },
+ "bale_trailer": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a flatbed bale trailer for the tractor: a 6 m timber deck (one board missing) on a red steel frame and two box beams, rope hooks, a ladder headboard, a tandem axle on leaf springs with one flat tyre, an A-frame drawbar on its parking jack with the hitch eye (empty VEH_SOCKET_DRAWBAR_EYE at the eye), rear lamps, rust on the tail; three round bales lying across with the rear slot empty, a loose rope, hay scraps; collision: deck, beams, springs, octagonal wheel sets, headboard, a drawbar wedge, the jack and one hull per bale",
+  "left": ""
+ },
+ "tractor": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a 2060s electric farm tractor, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (sage green body, cream roof and hubs, graphite chassis, a battery bonnet with a light bar, no exhaust, no brand; pick s11 of four, refs in vehicles/tractor_refs.jpg), TRELLIS.2 at 1536 upsample, 14k tris with a 4k rebake, fitted 2.85 m high (2.53 x 4.05 m), front -Y; three convex hulls from hulls/tractor.json (front wheels and bonnet, rear wheels and body, cab)",
+  "left": ""
+ },
+ "caravan": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a touring caravan in the camper van's style, a TRELLIS.2 placeholder: an original Krea2 reference (cream over sage two-tone with a clay-orange stripe, a wide dark front window, a side door, a roof vent, a tandem axle, an A-frame drawbar with a jockey wheel and a gas box; pick s37 of four, refs in vehicles/caravan_refs.jpg), TRELLIS.2 at 1536 upsample; the underside levelled on the main wheels (ground_fix.py: the jockey wheel sat 7 cm lower and the four-corner tyre check would have sunk the model 19 cm), 13k tris with a 4k rebake, fitted 2.6 m high (2.38 x 5.28 m), front (drawbar) -Y; six convex hulls from hulls/caravan.json (the body in four, the running gear, the drawbar)",
+  "left": ""
  }
 }

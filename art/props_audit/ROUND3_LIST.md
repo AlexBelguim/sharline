@@ -257,6 +257,22 @@ ladder ends level with the roof edge. Three new stand-ins dress the storage yard
 | `pallet_truck` | a hand pallet truck, parked with its forks lowered and its tiller dropped back | loading bay, storage yard | P1 | no | done |
 | `camper_van` | a stored camper van (TRELLIS placeholder from a Krea2 reference) | storage yard | P1 | no | done |
 
+## Batch 17: extraction fill, farm props (`farm`, `vehicles`, added 2026-10-11)
+
+The new props ordered for the extraction fill (DIRECTION_LOG 26). The terrain agent swaps them in for its stand-ins.
+The tractor and the caravan are TRELLIS placeholders from clean Krea2 references, like the vehicle set and
+`camper_van`.
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `beehive` | a wooden hive on its stand: brood box, two supers, roof with a block on it | Line Farm, market garden | P1 | no | done |
+| `beehive_row` | an apiary row: four hives on rails over blocks, one roof off | Line Farm, market garden | P1 | no | done |
+| `silage_bale_wrapped` | one round silage bale in black film, torn | farms, field edges | P1 | no | done |
+| `silage_bale_stack` | wrapped bales stored on end in black and green, two high, one fallen | farms (cover) | P1 | no | done |
+| `bale_trailer` | a flatbed bale trailer with three round bales, on its jack | farms, with the tractor | P1 | no | done |
+| `tractor` | a 2060s electric farm tractor (TRELLIS placeholder) | farms | P1 | no | done |
+| `caravan` | a touring caravan in the camper van's style (TRELLIS placeholder) | embankment camp, lay-by | P1 | no | done |
+
 ## Notes from the concept art
 
 - **Worksite** (`01`): brick and block pallets, timber piles, rebar, pipes and mesh fencing on concrete feet. Batch 7
