@@ -144,7 +144,7 @@ def decal_spots():
     concrete washout where the mixers stood, gravel spill at the haul-road mouths."""
     rng = random.Random(53)
     spots = []
-    for lane in LANES:
+    for li, lane in enumerate(LANES):
         pts = lane['controls']
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             length = math.hypot(bx - ax, by - ay)
@@ -153,7 +153,7 @@ def decal_spots():
                 x, y = ax + (bx - ax) * t / length, ay + (by - ay) * t / length
                 side = rng.choice((-1, 1)) * .95
                 nx, ny = -(by - ay) / length, (bx - ax) / length
-                z = 0.0 if 339 < x < 451 and 744 < y < 896 else .014
+                z = .014 + .003 * li          # on its own lane (site_tracks.lane_z)
                 spots.append((0, x + nx * side, y + ny * side, rng.uniform(1.4, 3.2), z))
                 t += rng.uniform(5, 11)
     for x, y, yaw in TRUCKS:

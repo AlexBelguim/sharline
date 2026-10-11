@@ -12780,6 +12780,691 @@
       "triangles": 15000,
       "collision_volumes": 4,
       "loot_slots": []
+    },
+    {
+      "id": "tent_dome",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/tent_dome/tent_dome.glb",
+      "lod1": "props/camp/tent_dome/tent_dome_lod1.glb",
+      "collision": "props/camp/tent_dome/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pitched dome tent",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.0199999809265137,
+        2.2200000286102295,
+        1.1285594701766968
+      ],
+      "triangles": 784,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "tent_dome_collapsed",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/tent_dome_collapsed/tent_dome_collapsed.glb",
+      "lod1": "props/camp/tent_dome_collapsed/tent_dome_collapsed_lod1.glb",
+      "collision": "props/camp/tent_dome_collapsed/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): collapsed dome tent",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.0199999809265137,
+        2.4215991497039795,
+        0.9039777517318726
+      ],
+      "triangles": 526,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "tarp_lean_to",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/tarp_lean_to/tarp_lean_to.glb",
+      "lod1": "props/camp/tarp_lean_to/tarp_lean_to_lod1.glb",
+      "collision": "props/camp/tarp_lean_to/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tarp lean-to against a wall",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.240000009536743,
+        2.809999942779541,
+        1.8399999141693115
+      ],
+      "triangles": 1604,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "cardboard_shelter",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/cardboard_shelter/cardboard_shelter.glb",
+      "lod1": "props/camp/cardboard_shelter/cardboard_shelter_lod1.glb",
+      "collision": "props/camp/cardboard_shelter/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): cardboard A-frame shelter",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.200000047683716,
+        1.5,
+        0.9094769358634949
+      ],
+      "triangles": 1072,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "sleeping_bag_pile",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/sleeping_bag_pile/sleeping_bag_pile.glb",
+      "lod1": "props/camp/sleeping_bag_pile/sleeping_bag_pile_lod1.glb",
+      "collision": "props/camp/sleeping_bag_pile/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pile of sleeping bags",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.066880702972412,
+        1.3802099227905273,
+        0.3998602032661438
+      ],
+      "triangles": 452,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "mattress_dirty",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/mattress_dirty/mattress_dirty.glb",
+      "lod1": "props/camp/mattress_dirty/mattress_dirty_lod1.glb",
+      "collision": "props/camp/mattress_dirty/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): dirty floor mattress with bedding",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.234999895095825,
+        1.100000023841858,
+        0.3138640224933624
+      ],
+      "triangles": 456,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "fire_barrel",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "light",
+        "extraction"
+      ],
+      "glb": "props/camp/fire_barrel/fire_barrel.glb",
+      "lod1": "props/camp/fire_barrel/fire_barrel_lod1.glb",
+      "collision": "props/camp/fire_barrel/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fire barrel with embers",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6039999723434448,
+        0.6039999723434448,
+        1.0780000686645508
+      ],
+      "triangles": 1664,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "camp_stove",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/camp_stove/camp_stove.glb",
+      "lod1": "props/camp/camp_stove/camp_stove_lod1.glb",
+      "collision": "props/camp/camp_stove/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): camping stove on a crate",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.8100000023841858,
+        0.4399999976158142,
+        0.7576084733009338
+      ],
+      "triangles": 632,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "cooking_pot_rack",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "light",
+        "extraction"
+      ],
+      "glb": "props/camp/cooking_pot_rack/cooking_pot_rack.glb",
+      "lod1": "props/camp/cooking_pot_rack/cooking_pot_rack_lod1.glb",
+      "collision": "props/camp/cooking_pot_rack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fire pit with a cooking tripod",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.3204461336135864,
+        1.346287488937378,
+        1.5913196802139282
+      ],
+      "triangles": 884,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "shopping_trolley",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "camp",
+        "extraction"
+      ],
+      "glb": "props/junk/shopping_trolley/shopping_trolley.glb",
+      "lod1": "props/junk/shopping_trolley/shopping_trolley_lod1.glb",
+      "collision": "props/junk/shopping_trolley/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): shopping trolley",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6000000238418579,
+        1.037500023841858,
+        1.0198081731796265
+      ],
+      "triangles": 1004,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "shopping_trolley_tipped",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "camp",
+        "extraction"
+      ],
+      "glb": "props/junk/shopping_trolley_tipped/shopping_trolley_tipped.glb",
+      "lod1": "props/junk/shopping_trolley_tipped/shopping_trolley_tipped_lod1.glb",
+      "collision": "props/junk/shopping_trolley_tipped/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tipped shopping trolley",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.0430712699890137,
+        1.0498230457305908,
+        0.6000001430511475
+      ],
+      "triangles": 1172,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "crate_table",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/crate_table/crate_table.glb",
+      "lod1": "props/camp/crate_table/crate_table_lod1.glb",
+      "collision": "props/camp/crate_table/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): crate table with stools",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0,
+        2.077648162841797,
+        1.002000093460083
+      ],
+      "triangles": 836,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "camp_sofa_wrecked",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/camp_sofa_wrecked/camp_sofa_wrecked.glb",
+      "lod1": "props/camp/camp_sofa_wrecked/camp_sofa_wrecked_lod1.glb",
+      "collision": "props/camp/camp_sofa_wrecked/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wrecked sofa on pallets",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.2414581775665283,
+        1.2000000476837158,
+        1.0273736715316772
+      ],
+      "triangles": 2400,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "laundry_line_camp",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/camp/laundry_line_camp/laundry_line_camp.glb",
+      "lod1": "props/camp/laundry_line_camp/laundry_line_camp_lod1.glb",
+      "collision": "props/camp/laundry_line_camp/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): camp washing line",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.408371925354004,
+        0.90065598487854,
+        1.899999976158142
+      ],
+      "triangles": 652,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "generator_camp",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "power",
+        "extraction"
+      ],
+      "glb": "props/camp/generator_camp/generator_camp.glb",
+      "lod1": "props/camp/generator_camp/generator_camp_lod1.glb",
+      "collision": "props/camp/generator_camp/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): small portable generator",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.535177230834961,
+        0.7500100135803223,
+        0.5213564038276672
+      ],
+      "triangles": 1096,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "string_lights",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "light",
+        "extraction"
+      ],
+      "glb": "props/camp/string_lights/string_lights.glb",
+      "lod1": "props/camp/string_lights/string_lights_lod1.glb",
+      "collision": "props/camp/string_lights/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): string lights between poles",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        6.300000190734863,
+        0.30000001192092896,
+        2.700000047683716
+      ],
+      "triangles": 1116,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "barricade_car_doors",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "barricade",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/camp/barricade_car_doors/barricade_car_doors.glb",
+      "lod1": "props/camp/barricade_car_doors/barricade_car_doors_lod1.glb",
+      "collision": "props/camp/barricade_car_doors/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall of car doors",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.300000190734863,
+        0.3400000035762787,
+        2.450000047683716
+      ],
+      "triangles": 5060,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "barricade_sheet_metal",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "barricade",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/camp/barricade_sheet_metal/barricade_sheet_metal.glb",
+      "lod1": "props/camp/barricade_sheet_metal/barricade_sheet_metal_lod1.glb",
+      "collision": "props/camp/barricade_sheet_metal/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): corrugated barricade",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999713897705,
+        0.9939067959785461,
+        2.411177158355713
+      ],
+      "triangles": 2236,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "barricade_pallet_wall",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "barricade",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/camp/barricade_pallet_wall/barricade_pallet_wall.glb",
+      "lod1": "props/camp/barricade_pallet_wall/barricade_pallet_wall_lod1.glb",
+      "collision": "props/camp/barricade_pallet_wall/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pallet wall",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.6999998092651367,
+        0.6719750761985779,
+        2.5
+      ],
+      "triangles": 2460,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "watchtower_scrap",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "barricade",
+        "extraction"
+      ],
+      "glb": "props/camp/watchtower_scrap/watchtower_scrap.glb",
+      "lod1": "props/camp/watchtower_scrap/watchtower_scrap_lod1.glb",
+      "collision": "props/camp/watchtower_scrap/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): scrap lookout tower",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.402170419692993,
+        2.4021668434143066,
+        5.599999904632568
+      ],
+      "triangles": 4700,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "loot_stash_tarped",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "hidden_stash",
+        "camp",
+        "extraction"
+      ],
+      "glb": "props/containers/loot_stash_tarped/loot_stash_tarped.glb",
+      "lod1": "props/containers/loot_stash_tarped/loot_stash_tarped_lod1.glb",
+      "collision": "props/containers/loot_stash_tarped/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stash under a tarp",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -10,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        2.0,
+        1.3266773223876953,
+        0.9243465065956116
+      ],
+      "triangles": 1640,
+      "collision_volumes": 4,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ]
+    },
+    {
+      "id": "spikes_tyre_wall",
+      "category": "camp",
+      "tags": [
+        "camp",
+        "showhome_v3",
+        "barricade",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/camp/spikes_tyre_wall/spikes_tyre_wall.glb",
+      "lod1": "props/camp/spikes_tyre_wall/spikes_tyre_wall_lod1.glb",
+      "collision": "props/camp/spikes_tyre_wall/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tyre wall with spikes",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.8400001525878906,
+        1.0999999046325684,
+        1.1055305004119873
+      ],
+      "triangles": 7584,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_door_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_door_loose/car_door_loose.glb",
+      "lod1": "props/junk/car_door_loose/car_door_loose_lod1.glb",
+      "collision": "props/junk/car_door_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car door",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2206571102142334,
+        1.202236294746399,
+        0.1763012558221817
+      ],
+      "triangles": 404,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_bonnet_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_bonnet_loose/car_bonnet_loose.glb",
+      "lod1": "props/junk/car_bonnet_loose/car_bonnet_loose_lod1.glb",
+      "collision": "props/junk/car_bonnet_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car bonnet",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.4500000476837158,
+        1.2158241271972656,
+        0.43162256479263306
+      ],
+      "triangles": 700,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_wheel_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_wheel_loose/car_wheel_loose.glb",
+      "lod1": "props/junk/car_wheel_loose/car_wheel_loose_lod1.glb",
+      "collision": "props/junk/car_wheel_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): two loose car wheels",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.1112737655639648,
+        0.8140400052070618,
+        0.6600000262260437
+      ],
+      "triangles": 1768,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "car_seat_loose",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_seat_loose/car_seat_loose.glb",
+      "lod1": "props/junk/car_seat_loose/car_seat_loose_lod1.glb",
+      "collision": "props/junk/car_seat_loose/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): loose car seat",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7311102151870728,
+        1.1080474853515625,
+        0.8719774484634399
+      ],
+      "triangles": 464,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "broken_glass_scatter",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "decal",
+        "extraction"
+      ],
+      "glb": "props/junk/broken_glass_scatter/broken_glass_scatter.glb",
+      "lod1": "props/junk/broken_glass_scatter/broken_glass_scatter_lod1.glb",
+      "collision": "props/junk/broken_glass_scatter/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): broken glass scatter",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.3596055507659912,
+        0.9424673318862915,
+        0.007600000128149986
+      ],
+      "triangles": 828,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "car_on_blocks_kit",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "car_parts",
+        "extraction"
+      ],
+      "glb": "props/junk/car_on_blocks_kit/car_on_blocks_kit.glb",
+      "lod1": "props/junk/car_on_blocks_kit/car_on_blocks_kit_lod1.glb",
+      "collision": "props/junk/car_on_blocks_kit/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): cinder blocks and a jack for a car",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0334010124206543,
+        3.0399999618530273,
+        0.612964391708374
+      ],
+      "triangles": 916,
+      "collision_volumes": 4,
+      "loot_slots": []
     }
   ]
 }

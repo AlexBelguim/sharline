@@ -233,7 +233,7 @@ fn a_slash_meets_what_is_in_reach() {
     let level = yard();
     let eye = Vec3::new(0.0, 1.55, 0.0);
     let east = -std::f32::consts::FRAC_PI_2;
-    let pose = |x: f32, z: f32| Pose { pos: Vec3::new(x, 0.0, z), yaw: 0.0, stance: Stance::Stand };
+    let pose = |x: f32, z: f32| Pose::new(Vec3::new(x, 0.0, z), 0.0, Stance::Stand);
     let reach = d.throwables.knife.slash.range_m;
     let near = [(5, pose(reach - 0.6, 0.0))];
     let hit = slash_target(&d, &level, eye, east, 0.0, &near).expect("in reach");

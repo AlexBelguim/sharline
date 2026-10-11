@@ -100,11 +100,15 @@ MATS = {
     "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
     "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
     "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
+    # the container park (container_park.py)
+    "PMesh": ((1.0, 1.0, 1.0), "weld_mesh", 1.0, 0.5, 0.5, "metal_heavy"),
+    "PStack": ((1.0, 1.0, 1.0), "ewaste_stack", 1.6, 0.6, 0.0, "plastic"),
+    "PSignR": ((1.0, 1.0, 1.0), "recycle_signs", 1.0, 0.5, 0.2, "sheet_metal"),
 }
 # Alpha and emission (glTF: the texture's alpha straight into Alpha exports BLEND, through Math Round MASK).
 # Weed cards are single-sided, emitted in both windings with up normals: a double-sided material would flip the
 # normals of the back faces in the game and shade half the cards from below.
-FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True),
+FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True), PMesh=dict(alpha="mask", cull=True),
              PScreen=dict(emit=((0.35, 0.95, 0.75), 1.6)))
 
 
@@ -586,6 +590,13 @@ VIEWS = {
     "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=0.0)),
     "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=0.0)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
+    # the container park (container_park.py): its pad is at +1.2, the deck at +3.7
+    "cp_air": ((757.0, 540.0, 72.0, "abs"), (860.0, 636.0, 0.0), 28),
+    "cp_gate": ((857.0, 571.0, 1.7), (857.0, 630.0, 3.0), 26),
+    "cp_deck": ((817.0, 659.5, 5.3, "abs"), (872.0, 660.0, 4.4, "abs"), 22),
+    "cp_courtyard": ((832.5, 624.0, 2.85, "abs"), (864.0, 637.0, 2.6, "abs"), 19),
+    "cp_bays": ((830.5, 650.4, 2.75, "abs"), (876.0, 649.2, 2.3, "abs"), 18, dict(exposure=0.6)),
+    "cp_lane": ((897.0, 672.5, 2.9, "abs"), (830.0, 666.0, 2.4, "abs"), 22),
     "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
     "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }

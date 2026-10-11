@@ -1,0 +1,63 @@
+// The minimap image next to this file and where it sits in the world (vetf_sim::minimap::MinimapBounds).
+// GENERATED from the map's collision and layout data: do not edit; run the generator instead:
+//   cd game && cargo run -p vetf_sim --example make_minimaps --release
+(
+    schema: 1,
+    map_id: "range",
+    image: "minimap.png",
+    size: (820, 1620),
+    min: (-90.0, -335.0),
+    max: (115.0, 70.0),
+    playable: (-80.0, -325.0, 105.0, 60.0),
+    pois: [
+        (
+            id: "READY_ROOM",
+            name: "READY ROOM",
+            kind: Practice,
+            at: (0.0, 25.0),
+        ),
+        (
+            id: "RANGE_DECK",
+            name: "RANGE DECK",
+            kind: Practice,
+            at: (5.0, 5.0),
+        ),
+        (
+            id: "RECOIL_LAB",
+            name: "RECOIL LAB",
+            kind: Practice,
+            at: (26.0, -14.5),
+        ),
+        (
+            id: "100_M",
+            name: "100 M",
+            kind: Practice,
+            at: (0.0, -100.0),
+        ),
+        (
+            id: "200_M",
+            name: "200 M",
+            kind: Practice,
+            at: (0.0, -200.0),
+        ),
+        (
+            id: "300_M",
+            name: "300 M",
+            kind: Practice,
+            at: (0.0, -300.0),
+        ),
+        (
+            id: "AIM_LAB",
+            name: "AIM LAB",
+            kind: Practice,
+            at: (-48.0, 1.0),
+        ),
+        (
+            id: "MOVEMENT_COURSE",
+            name: "MOVEMENT COURSE",
+            kind: Practice,
+            at: (62.0, 16.0),
+        ),
+    ],
+    generator: "cd game && cargo run -p vetf_sim --example make_minimaps --release",
+)

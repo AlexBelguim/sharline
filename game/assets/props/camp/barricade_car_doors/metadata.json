@@ -1,0 +1,25 @@
+{
+  "id": "barricade_car_doors",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "barricade",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/camp/barricade_car_doors/barricade_car_doors.glb",
+  "lod1": "props/camp/barricade_car_doors/barricade_car_doors_lod1.glb",
+  "collision": "props/camp/barricade_car_doors/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall of car doors",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.300000190734863,
+    0.3400000035762787,
+    2.450000047683716
+  ],
+  "triangles": 5060,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

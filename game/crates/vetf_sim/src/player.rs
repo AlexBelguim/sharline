@@ -32,6 +32,9 @@ pub struct Loadout {
     /// Throwables each life starts with (the mode's, `rules.ron` `throwables`).
     #[serde(default)]
     pub throws: ThrowKit,
+    /// The frame (the body: `frames.ron`, see [`crate::frame`]) the host checked; empty: the default frame.
+    #[serde(default)]
+    pub frame: String,
 }
 
 impl Loadout {
@@ -45,12 +48,28 @@ impl Loadout {
             weight: armor.weight_class,
             kit,
             throws: ThrowKit::default(),
+            frame: String::new(),
         }
     }
 
     /// The same loadout carrying `throws` each life.
     pub fn with_throws(self, throws: ThrowKit) -> Self {
         Self { throws, ..self }
+    }
+
+    /// The same loadout on frame `frame` (an id the host checked: [`crate::frame::check_pick`]).
+    pub fn with_frame(self, frame: impl Into<String>) -> Self {
+        Self { frame: frame.into(), ..self }
+    }
+
+    /// The frame this loadout's body is (the default for an empty or unknown id).
+    pub fn frame<'a>(&self, data: &'a GameData) -> &'a crate::frame::FrameSpec {
+        data.frame(&self.frame)
+    }
+
+    /// This loadout's hitbox profile ([`crate::hitbox::Pose::body`]).
+    pub fn body(&self, data: &GameData) -> u8 {
+        data.body_of(&self.frame)
     }
 
     /// The same loadout with these extra guns (PRIMARY 2 and the SIDEARM).
@@ -199,8 +218,8 @@ pub struct ThrowEvents {
     pub slashed: bool,
 }
 
-/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty and the halo's
-/// weight. Aiming and firing never do (user direction 2026-10-08).
+/// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty, the halo's
+/// weight and the frame (its `move_speed_mult`). Aiming and firing never do (user direction 2026-10-08).
 pub fn move_modifiers(
     data: &GameData,
     loadout: &Loadout,
@@ -211,7 +230,7 @@ pub fn move_modifiers(
     let held = loadout.held(ws);
     let spec = held.spec(data);
     let gear = spec.move_mult_held * held.mods.move_mult;
-    let mut speed = gear;
+    let mut speed = gear * loadout.frame(data).move_speed_mult;
     if items.using.is_some() {
         speed *= data.items.use_move_mult;
     }

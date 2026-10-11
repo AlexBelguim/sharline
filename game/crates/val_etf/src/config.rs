@@ -71,6 +71,9 @@ pub fn level_by_name(name: &str) -> Level {
             .expect("Showhome v3 authored preview is available")
             .level;
     }
+    if crate::showhome_v3::is_wervik(name) {
+        return vetf_sim::maps::wervik::load(assets_root()).expect("WERVIK (TEST) is deployed").level;
+    }
     vetf_sim::maps::by_name(name).unwrap_or_else(|| {
         warn!("unknown map {name}; using Showhome");
         vetf_sim::maps::showhome()
@@ -381,6 +384,7 @@ pub fn loadout_choice(cli: &Cli, data: &GameData) -> vetf_net::LoadoutChoice {
         agent: DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: vetf_net::default_sidearm().filter(|_| d.sidearm.is_some()),
+        frame: data.frames.default.clone(),
     }
 }
 

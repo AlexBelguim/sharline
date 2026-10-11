@@ -19,7 +19,7 @@ fn leaf(ajar: f32) -> DoorSpec {
         ajar_deg: 0.0,
         min_deg: -100.0,
         max_deg: 0.0,
-        pieces: vec![DoorPiece { planes: b.planes, vertices, kind: BrushKind::Solid, look: Look::Prop }],
+        pieces: vec![DoorPiece { planes: b.planes, vertices, kind: BrushKind::Solid, look: Look::Prop, phys: None }],
     };
     // The same leaf authored at `ajar`: its pieces turned there.
     let posed = spec.posed(ajar);
@@ -35,6 +35,7 @@ fn leaf(ajar: f32) -> DoorSpec {
                 vertices: p.vertices.iter().map(|v| q * *v).collect(),
                 kind: p.kind,
                 look: p.look,
+                phys: p.phys,
             })
             .collect(),
         ..spec

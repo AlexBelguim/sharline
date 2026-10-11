@@ -144,9 +144,27 @@ pub fn pick_target(
     heads: impl IntoIterator<Item = (u64, Vec3)>,
     current: Option<u64>,
 ) -> Option<Seen> {
+    pick_target_through(t, world, veiled, eye, heads, current, |_, _| false)
+}
+
+/// [`pick_target`], and the enemy the bot is already on stays its target behind cover its bullets go through
+/// (`through(eye, head)`, bullet penetration, DESIGN_DELTAS 69): it knows they are there and shoots through. A new
+/// target still has to be seen.
+pub fn pick_target_through(
+    t: &BotTuning,
+    world: &CollisionWorld,
+    veiled: impl Fn(Vec3, Vec3) -> bool,
+    eye: Vec3,
+    heads: impl IntoIterator<Item = (u64, Vec3)>,
+    current: Option<u64>,
+    through: impl Fn(Vec3, Vec3) -> bool,
+) -> Option<Seen> {
     let visible: Vec<Seen> = heads
         .into_iter()
-        .filter(|(_, h)| h.distance(eye) <= t.range_m && world.line_of_sight(eye, *h) && !veiled(eye, *h))
+        .filter(|(id, h)| {
+            let line = world.line_of_sight(eye, *h) || (Some(*id) == current && through(eye, *h));
+            h.distance(eye) <= t.range_m && line && !veiled(eye, *h)
+        })
         .map(|(id, head)| Seen { id, head })
         .collect();
     visible
@@ -510,6 +528,30 @@ mod tests {
         assert_eq!(pick(&[open, walled, far, near], None).map(|s| s.id), Some(4), "the nearest");
         assert_eq!(pick(&[open, near], Some(1)).map(|s| s.id), Some(1), "the one it is on");
         assert_eq!(pick(&[open, near], Some(2)).map(|s| s.id), Some(4), "its old one is gone");
+    }
+
+    /// Bullet penetration (DESIGN_DELTAS 69): the enemy a bot is on stays its target behind an interior wall its
+    /// rifle shoots through, never behind concrete, and it never picks up a new target through a wall.
+    #[test]
+    fn a_bot_keeps_shooting_its_target_through_thin_cover() {
+        use crate::penetration::Phys;
+        let d = GameData::embedded();
+        let t = tuning();
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        let head = (1, Vec3::new(0.0, 1.6, -12.0));
+        let round = d.penetration.round("ar7_mako", crate::data::AmmoChoice::STANDARD);
+        for (phys, keeps) in [(Phys::Drywall, true), (Phys::Concrete, false)] {
+            let mut world = CollisionWorld::default();
+            let (a, b) = (Vec3::new(-3.0, 0.0, -6.12), Vec3::new(3.0, 3.0, -6.0));
+            world.push(Brush::cuboid(a, b, BrushKind::Solid).with_phys(phys));
+            let through = |from: Vec3, to: Vec3| {
+                let len = from.distance(to);
+                d.penetration.trace(&world, from, (to - from) / len, len, round).alive_at(len)
+            };
+            let pick = |cur| pick_target_through(&t, &world, |_, _| false, eye, [head], cur, through).map(|s| s.id);
+            assert_eq!(pick(Some(1)), keeps.then_some(1), "{phys:?}: the one it is on");
+            assert_eq!(pick(None), None, "{phys:?}: nobody new through a wall");
+        }
     }
 
     /// Smoke hides a head from the bot like a wall does: a cloud between them and it sees nothing (and keeps to

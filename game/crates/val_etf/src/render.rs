@@ -129,7 +129,7 @@ pub fn vfov_of(projection: &Projection) -> f32 {
 
 /// UI-only camera for the menus.
 #[derive(Component)]
-struct MenuCamera;
+pub(crate) struct MenuCamera;
 
 /// The first-person camera.
 #[derive(Component)]
@@ -208,6 +208,18 @@ impl SmoothedAds {
 
     pub fn record(&mut self, ads: f32) {
         (self.prev, self.curr) = (self.curr, ads);
+    }
+
+    /// Where the blend is going: 1 while the gun comes up (or is up), 0 while it goes down (or is down), else
+    /// where it holds. The LOD follows the zoom it will end at (`view_distance`).
+    pub fn heading(&self) -> f32 {
+        if self.curr > self.prev || self.curr >= 1.0 {
+            1.0
+        } else if self.curr < self.prev || self.curr <= 0.0 {
+            0.0
+        } else {
+            self.curr
+        }
     }
 }
 
@@ -346,7 +358,7 @@ fn spawn_level(
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
         // still uses these brushes for collision; drawing them too would obscure the kit with boxes.
         commands.spawn((
-            if crate::showhome_v3::is_v3(&level.name) {
+            if crate::showhome_v3::is_v3(&level.name) || crate::showhome_v3::is_wervik(&level.name) {
                 crate::showhome_v3::preview_sun()
             } else {
                 DirectionalLight {

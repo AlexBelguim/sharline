@@ -1772,3 +1772,201 @@ forearms were thin and the skin flat. Visual only; nothing new on the wire.
     - `a_rolled_arm_hinges_its_elbow_and_shares_the_twist`;
     - `the_wrist_twist_goes_on_past_half_a_turn`;
   - `render/fp_arms.rs`: `the_arms_have_their_own_maps`.
+
+## 69. Bullet penetration by material (2026-10-11)
+User (DIRECTION_LOG 18 and 21): glass, fences and thin bushes let bullets through; interior drywall too, with a big
+damage loss; walls, concrete, house outer walls and vehicles stay solid; AP loses less; guns stay hitscan. The material
+ids are `art/briefs/MAP_MATERIALS_SPEC.md`'s. Numbers: `assets/data/penetration.ron` (that spec names the file
+`materials.ron`; it is `penetration.ron` here). Rules in `vetf_sim::penetration`.
+- **Materials.** Every collision brush has a `phys` material:
+  - Showhome v3 volumes, props and doors carry their authored one;
+  - extraction trees: trunks `wood_thick`, canopies their `canopy_phys`;
+  - maps built in code fall back to their look: glass, hedges, fences, water and metal are what they look like, and
+    everything else stops bullets as before.
+- **Each material** has a cost to break its surface (`surface`), a cost per metre inside it (`per_m`) and the share of
+  the damage it lets through (`exit_mult`, plus `loss_per_m`).
+
+  | material | standard 5.56 gets through | damage kept |
+  | --- | --- | --- |
+  | glass, fabric | anything | 95 %, 97 % |
+  | wood_thin (fence boards, doors, sheds) | about 19 cm (a 9 mm about 11 cm) | 85 % |
+  | wood_thick (posts, beams) | about 15 cm | 70 % |
+  | sheet_metal | about 1.5 cm (a car's cabin is a thick volume: it stops) | 75 % |
+  | drywall (interior walls) | one 12 cm wall at any angle, not two | 60 % |
+  | foliage_thin / foliage_dense | about 70 cm / 33 cm of leaves | 95 % / 85 %, less per metre |
+  | plastic, water | about 8 cm, about 55 cm | 90 %, 60 % |
+  | concrete, brick, cladding, metal_heavy, the ground (soil, grass, gravel, sand, asphalt, paving) | never, any round | - |
+
+  The show homes' outer walls are printed concrete, so they stop everything.
+- **Rounds.** A bullet's power is its calibre's times its ammo tier's `power_mult`:
+  - calibres: .338 20, .50 14, 5.56 11, 5.7 9, 9 mm 7, 12 gauge pellet 3.5;
+  - the guns: the Warden .338, the Mastiff .50, the Mako and the Heron 5.56, the Wren 5.7, the Hornet and the Skink
+    9 mm, the Bison 12 gauge; the GL-6 fires grenades, not bullets;
+  - ammo: AP I / II / III x1.3 / 1.5 / 1.7 power, and each surface takes 80 / 65 / 50 % of its usual damage loss;
+    RIP x0.6 power, x1.3 loss; Shrapnel x0.5, x1.5; Slug I / II x2.5 / 2.8 power, x0.8 / 0.75 loss.
+  - So interior drywall stops pellets but not a slug, the 9 mm passes one wall straight on, AP 5.56 or the .338 two.
+- **The trace.** A shot flies on while it can pay. The thickness is measured along the ray, entry to exit, so a
+  slanted shot pays more. Volumes that touch or overlap along the ray (within `join_gap_m`, 1 cm) are one surface,
+  and where pieces overlap the hardest one counts. The bullet stops:
+  - at a stopping material (at its face);
+  - inside a material where its power runs out;
+  - at the 4th surface: a bullet crosses at most `max_surfaces` 3 (the brief's number; the art spec says two).
+
+  The damage multiplies by each surface's share. The halo is not a surface and keeps its own rules.
+- **Network.**
+  - The shooter's client traces each bullet and each Bison pellet with its round, and claims a body anywhere before
+    the bullet stopped.
+  - Each fired shot keeps its round on the host (`FiredShot::round`). The host re-traces every claim, pellet by
+    pellet, with the same rules and collision up to the claimed point. Through what the round can pay for, the claim
+    lands with the walls' share of the damage (`Verdict::Hit` `wall_mult`, `walls`; `PelletLanded::wall_mult`).
+    Against concrete or too much material it is refused (`Reject::Blocked`).
+  - `claim_slack_m` (5 cm) absorbs float noise between the two traces. Lag compensation is unchanged.
+  - Bots' shots are claimed the same way.
+  - Claims are unchanged on the wire. The kill feed line gains `through` (protocol 28).
+- **Feedback.**
+  - Tracers continue through what the shot passed.
+  - Every client draws an entry and an exit hole for each surface a shot went through, from the shot's two ends
+    alone (`PenetrationFile::marks`, `client::shot_marks`), plus the usual hole where it stopped. The exit hole is an
+    ordinary impact on the far face, so it throws the surface's debris puff there.
+  - Hit markers are unchanged.
+  - A kill by a shot that came through a wall is tagged THROUGH WALL in the kill feed (HEADSHOT THROUGH WALL with a
+    head hit).
+- **Bots.** The enemy a bot is on stays its target behind cover its bullets go through, so it keeps shooting through
+  an interior wall or a fence. It never does through concrete, and never picks up a new target through a wall
+  (`bot::pick_target_through`).
+- Pinned by:
+  - `vetf_sim::penetration::tests`: every material passes or stops with its share; AP and the calibres; the thickness
+    along the ray; the 3-surface cap; joined pieces and the hardest material; a shorter trace for a body inside a
+    bush; the look fallback; marks; indexed worlds and doors trace the same; the table's loading and checks;
+  - `maps::showhome_v3::tests::interior_walls_let_a_rifle_through_and_outer_walls_and_cars_stop_it` (the real map);
+  - `hitbox::tests::a_claim_through_a_wall_is_re_traced_with_the_shots_round` (a forged claim through concrete is
+    refused) and `pellets_are_re_traced_through_walls_one_by_one` (the Bison);
+  - `combat::tests::a_hit_through_a_wall_does_the_share_the_wall_left`;
+  - `server::shot_tests::a_bots_shot_through_an_interior_wall_is_claimed_and_lands_with_the_walls_share`;
+  - `bot::tests::a_bot_keeps_shooting_its_target_through_thin_cover`;
+  - `hud::tests::a_kill_through_a_wall_is_tagged`, the protocol roundtrips.
+- **Not yet:**
+  - see-through holes in glass and thin materials;
+  - exit holes on doors (decals find faces on static brushes only);
+  - a distinct exit-hole decal (it uses the surface's normal hole);
+  - wallbang sounds;
+  - the extraction mode's own numbers.
+- **Design follow-up (local session):** add the penetration table to `design/systems`, and drop "a bullet crosses at
+  most two volumes" from `MAP_MATERIALS_SPEC.md` or move this cap back to 2.
+
+## 70. A minimap: map pictures drawn from map data, a turning HUD minimap, the full map on M, gunfire pings (2026-10-11)
+User: "would like a minimap in the HUD, can be stylized". `vetf_sim::minimap` holds the data, the maths, the rules and
+the renderer; `src/minimap.rs` the HUD. Numbers: `minimap.ron` (look, zoom, sizes, colours, the image style) and
+`rules.ron` `minimap` (what each mode shows).
+- **Pictures from map data, not drawn by hand:** `cd game && cargo run -p vetf_sim --example make_minimaps --release`
+  draws every hostable map and writes `assets/maps/<map>/minimap.png` with its bounds file `minimap.ron` (the world
+  rectangle, the playable area, the place names). Showhome v3's core and full variants share `maps/showhome_v3/`
+  (`minimap`, `minimap_full`). The sources: every brush's footprint and the height of its top (all maps), the
+  extraction terrain (heights and land cover), and the extraction layout (`design/maps/extraction/data/`: tracks and
+  place names). The look: flat palette colours on the HUD's dark panel; buildings the lightest thing on the map
+  (lighter the taller, roofs shaded by their slope, a soft outline, a drop shadow to the south-east); roads with an edge
+  line; water with a bank line; hedges, canopies and forests merged into vegetation masses; hill shading, contour lines
+  and an elevation tint on the terrain; a line where the ground steps (berms); a badge at each place; everything outside
+  the playable area dimmed behind a dashed line. A structure's height counts from the local ground level (the median
+  ground height over 8 m cells), so a deck over a basement reads as ground, not as a building. The generator also
+  writes the marker icons (`assets/ui/minimap/`).
+- **A map with no cached picture** (one added since) gets one drawn from its collision when the match starts
+  (plainer: 2x supersampling, no place names), and the log names the command to run. A new map goes into the
+  generator's `MAPS` list; any map `vetf_sim::maps::by_name` builds is drawn from its brushes as it is.
+- **The HUD minimap:** top left (the HUD mockup's free corner), 232 px, a rounded square that fades into the panel
+  colour with a thin rim, scaled and placed with the HUD (HUD SCALE, SAFE AREA). Player-centred; ROTATE by default
+  (your facing up, an N riding the rim) or NORTH UP. Zoom per mode: 72 m across in team deathmatch and free-for-all,
+  110 m in the range, 240 m on the extraction map. A footer names the map and ROTATING / NORTH UP.
+- **Markers:** your arrow and a soft view cone; teammates as arrows in the ally colour (TEAM COLOURS), named within
+  30 m; team deathmatch's spawn areas (yours in the ally colour, theirs in the enemy colour); the extracts (green when
+  always open, amber otherwise: timed, paid, conditional); a free-for-all bounty (already shown through walls);
+  objectives through `MinimapObjectives` (no mode has any yet). Extracts, pings and teammates beyond the edge ride the
+  rim, pointing the way.
+- **Enemies never show**, except as a red ping (a dot and a growing ring for 2 s) when one fires an unsuppressed gun
+  within 50 m of you; a suppressor hides it (the host's shot fx already carry who fired; the client reads the shooter's
+  parts). One ping per shooter: another shot moves it. Pings are on in team deathmatch and free-for-all, off in the
+  range (no enemies) and on the extraction map (there, sound is the information).
+- **The full map (M, a toggle; a new Map binding on the Keybinds tab):** the same picture north up, 860 px tall, the
+  same markers a quarter larger, the place names, a legend for the rules in play and, with extracts, a list: how each
+  opens (ALWAYS OPEN, TIMED · OPENS AT 20:00, PAID, CONDITIONAL), its condition, which spawns it serves and how far it
+  is. A hub screen over the match closes it; the scoreboard and the death screen draw over it.
+- **Per mode (`rules.ron` `minimap`):** team deathmatch, free-for-all and the range have the minimap. The extraction map
+  always plays by the `extraction` rules, whatever mode it is hosted in. There the minimap is **on by default as a host
+  setting** (`host_setting: true`; the row goes into the extraction lobby, which is not built yet): the map is 1.3 km of
+  fields and woods and the extracts are the point of a raid, so a raid without a map would mostly be a raid spent lost.
+  A host who wants the harder, EFT-like raid switches it off. Extracts on, pings off, spawn areas off.
+- **The EMP hook:** `minimap::HudScramble`, a resource: `hit(strength, secs)` (a stronger or longer hit wins), it runs
+  down by itself and eases off over its last 0.8 s. While it is on, the minimap and the full map tear into sideways
+  bands and fill with static (the shader), their markers jump by up to 10 px and vanish above strength 0.55. The EMP
+  grenade only has to call `hit`. `--demo-ui minimap-emp` scrambles 3 s in every 6; `--demo-ui map` holds the full map
+  open.
+- **Settings:** HUD & ACCESSIBILITY gets SHOW MINIMAP (on) and MINIMAP ROTATE / NORTH UP (no longer LATER). Spec 12
+  had NORTH UP as the default; it is ROTATE now (the minimap brief). Settings file version 3 moves a saved NORTH UP to
+  ROTATE once (the row was disabled, so a saved NORTH UP is the old default, never a choice).
+- Pinned by `vetf_sim::minimap` tests (world-to-widget transforms with rotation and zoom, rim clamping, bounds files
+  and their validation, the rules per mode, pings: hostile, unsuppressed, inside the radius, for their duration, one per
+  shooter; the renderer: columns through brushes, masks, a building lighter than the lawn with its shadow to the
+  south-east, dimming outside the playable area, the fallback for every built-in level) and `minimap::tests` (an enemy
+  is never a marker; names when close; the rim; north and the arrow when turning; rules per mode; the scramble; every
+  hostable map has a cached picture whose PNG matches its bounds, or a fallback; the shader validates; the systems'
+  queries; the settings defaults and their migration).
+- **Not yet:** the extraction lobby's MINIMAP row (no extraction lobby yet), extracts that really open (their colour is
+  by kind), names on hover (the cursor is captured in a match; the full map always names teammates), the FPS overlay
+  and the minimap share the top-left corner (they touch at HUD scale 100 %), the lobby's GUNFIRE ON MINIMAP row (hub
+  spec 05; pings are a `rules.ron` rule per mode for now, so the row can come alive as a host match setting).
+- **Design follow-up (local session):** hub spec 12 (`game/docs/hub_spec/12_...`) still has MINIMAP default NORTH UP and
+  no SHOW MINIMAP row; the HUD mockup's minimap corner (top left, 240 px) is where it went.
+
+## 71. WERVIK (TEST): a made-up town street from the Wervik kit, playable in TDM and FFA (2026-10-11)
+
+The Wervik town kit (`assets/maps/wervik/kit/`) is in the game, with a first test map on it: **WERVIK (TEST)**,
+map id `wervik` (`wervik_test` works too), team deathmatch and free-for-all, up to 10 players. It is an invented
+street block assembled only from the kit, not real Wervik geography: no OSM or other downloaded data.
+
+- **The block** (`assets/maps/wervik/test_map/build_test_map.py`, Blender headless, about 40 s; deterministic):
+  - The main street runs east-west on the demo's cross-section: footpaths, granite kerbs (the carriageway is 0.12 m
+    lower), gutters, patched and worn asphalt, a cobbled parking strip with parked SUVs, painted markings and a zebra
+    crossing.
+  - Terraces line both sides (red, yellow, painted, sooty and rendered skins; stepped, spout and pitched gables;
+    cornices; boarded and broken windows).
+  - A side street cuts each row. Back lanes run behind both rows with bins, skips and wrecks. A car park opens the
+    south row near the east end.
+  - The market square is the north-east corner: border-banded slabs, fan setts, a railed lost monument, lamps,
+    benches, planters, bollards.
+  - Closing terraces shut the west end, the east end and the square, so no street ends in the void.
+  - About 119 x 67 m of play space (about 138 x 85 m with the closing terraces); 97 houses, 641k triangles, 3530
+    collision volumes, 55 catalog props.
+- **Two open shops.** The corner shops on the side street and on the square have a shop front whose door hangs open
+  (the kit's broken state, without its built-in counter and wall shelving), and a second shop front on the side street
+  or the square, so neither is a dead end. Inside: a `shop_counter`, `shop_shelf` gondolas and a `drinks_fridge`. A
+  ceiling slab closes the ground floor. Each has an interior light volume (`interiors.ron`).
+- **Every other house is shut.** A player clip fills it from its brick face to its back wall and up to the map's
+  ceiling (18 m). Bullets still stop at the brick, glass, doors and boards of the kit's collision.
+- **Spawns.** Team A has six at the west end, team B six in the square. FFA uses all twelve.
+- **Collision** (`collision.json`, the build mode's convex-volume format) is every kit piece's `COL_` volumes placed in
+  the world: brick walls with real openings, glass, door leaves, shop fronts, street iron. Added to it: ground slabs
+  (the kerb step), the house clips, the shops' ceilings, the map bounds and the ceiling. Catalog props bring their own.
+  Traces use the grid broad phase.
+- **Game support for the kit's materials:**
+  - The kit depth (`showhome_kit.rs`) compiles in both texture manifests: Showhome v2's and the Wervik kit's.
+  - The Wervik road families are packed into their own ground arrays (`pack_ground_arrays.py --overlays`: 13 road
+    families, the five overlay layers the shader blends, the macro mask; heights bit-exact). `showhome_ground.rs`
+    loads the set of the current map.
+  - `assets/maps/wervik/deploy.py` stages the GLBs, the family textures they use, the heights, arrays, collision,
+    placements, layout report and thumbnail into `game/assets/maps/wervik/`.
+- **Map registry.** The map is the ship hub's registry entry `wervik` (its slot on the planet): `data/maps_wervik.ron`,
+  read after `maps.ron` (`hub/maps.rs`), replaces the slot in place with TDM and FFA, 10 players, the card
+  `maps/wervik/thumbnail.jpg` (400 x 225, made by the deploy from a render of the main street) and `requires` the
+  staged `maps/wervik/map_manifest.json`. HOST GAME's map list offers it too.
+- Build mode (F8, solo) edits this map in its own `game/assets/maps/wervik/placements.editor.ron`.
+- Pinned by:
+  - `vetf_sim/src/maps/wervik_tests.rs`: the map loads with its scenes, collision and props; every spawn is inside the
+    bounds, grounded and clear; the facades stop bullets and players at the brick face; the kerb step, bounds and
+    ceiling hold; both shops are walkable through two entrances and have a ceiling and furniture; every other house
+    is shut;
+  - `showhome_kit.rs`: the kit depth reads both manifests and every deployed Wervik height resolves;
+  - `showhome_ground.rs`: the Wervik arrays hold the road families and the overlays, and every ground-blend material
+    resolves in them;
+  - `menu/host.rs`: the registry's `wervik` card (TDM, FFA, 10 players, its thumbnail, available) is the one map,
+    HOST GAME offers it, and every name of it loads WERVIK (TEST);
+  - `render/interior.rs`: the shops are interiors.

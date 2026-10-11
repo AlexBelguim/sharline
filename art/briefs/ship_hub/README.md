@@ -28,6 +28,7 @@ cockpit. Round 1b made everything else in A. Round 1c made the chosen exterior.
 | `_planets.jpg` | The planet set: sky view, big planet, ocean / ice / desert / range moons, twin suns. |
 | `_exterior.jpg` | Three ship silhouettes and the drop-pod launch. |
 | `_round1_cockpits.jpg`, `_round1_{A,B,C}_*.jpg` | Round 1: the cockpit in three directions (A, B, C). |
+| `_built_vs_concept.jpg` | The built interior (`assets/maps/ship/`, procedural Blender) beside each style-A concept. |
 
 ## 2. Round 1b picks (direction A)
 

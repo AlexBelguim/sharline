@@ -1,0 +1,15 @@
+// WERVIK (TEST) in the map registry (maps.ron's schema; read after it, game/crates/val_etf/src/hub/maps.rs).
+//
+// It fills maps.ron's `wervik` slot on the planet (same id, so it replaces that entry in place): the made-up street
+// block from the Wervik town kit (assets/maps/wervik/test_map/, staged into game/assets/maps/wervik/ by
+// assets/maps/wervik/deploy.py; loaded by vetf_sim::maps::wervik, which also answers to `wervik_test`). The card is
+// the deploy's render of the main street. Hostable once the staged map is there (`requires`).
+(
+    maps: [
+        (
+            id: "wervik", name: "WERVIK (TEST)", body: "planet", thumbnail: "maps/wervik/thumbnail.jpg",
+            modes: ["tdm", "ffa"], max_players: 10, tag: Some("TEST"), requires: Some("maps/wervik/map_manifest.json"),
+            blurb: "A made-up Flemish town block: terraced streets, back lanes, a market square and two open corner shops.",
+        ),
+    ],
+)

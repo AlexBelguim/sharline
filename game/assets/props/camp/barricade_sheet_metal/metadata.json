@@ -1,0 +1,25 @@
+{
+  "id": "barricade_sheet_metal",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "barricade",
+    "cover",
+    "extraction"
+  ],
+  "glb": "props/camp/barricade_sheet_metal/barricade_sheet_metal.glb",
+  "lod1": "props/camp/barricade_sheet_metal/barricade_sheet_metal_lod1.glb",
+  "collision": "props/camp/barricade_sheet_metal/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): corrugated barricade",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.299999713897705,
+    0.9939067959785461,
+    2.411177158355713
+  ],
+  "triangles": 2236,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

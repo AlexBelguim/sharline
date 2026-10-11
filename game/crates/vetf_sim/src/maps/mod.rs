@@ -9,6 +9,7 @@ pub mod extraction;
 pub mod range;
 pub mod showhome;
 pub mod showhome_v3;
+pub mod wervik;
 
 pub use range::{RangeTarget, RangeTargetKind, range, range_targets};
 pub use showhome::showhome;

@@ -203,7 +203,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     if map == "range" || mode == Some(MatchMode::Range) {
         return "Gun range".into();
     }
-    let name = if crate::showhome_v3::is_v3(&map) {
+    let name = if crate::showhome_v3::is_v3(&map) || crate::showhome_v3::is_wervik(&map) {
         crate::showhome_v3::map_title(&map).to_owned()
     } else {
         let mut c = map.chars();
@@ -330,6 +330,7 @@ mod tests {
             agent: crate::config::DEFAULT_AGENT.into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         }
     }
 

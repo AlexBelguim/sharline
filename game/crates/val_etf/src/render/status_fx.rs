@@ -4,7 +4,8 @@
 //! - **EMP stun** (our replicated `Wounds::emp_s`, the host's): the HUD is scrambled. Static noise flickers over the
 //!   screen, glitch bars tear across it and SYSTEMS JAMMED stutters at the top, all as strong as the stun and fading
 //!   out over its last half second; a glitch sting plays as it hits. The view sways (`vetf_sim::emp::sway`, added to
-//!   our look angles, so the shots go where we look). The minimap is not in the game yet, so there is none to hide.
+//!   our look angles, so the shots go where we look). The minimap is scrambled too (its own EMP hook,
+//!   [`crate::minimap::HudScramble`]: the picture tears and fills with static, the markers jump and vanish).
 //! - **In gas** ([`crate::throwables::ThrowView::in_gas`] at the eye): the view is impaired. A sickly green-yellow
 //!   tint, grime blotched over the screen and a blur past arm's length (Bevy's depth of field on the view camera),
 //!   easing in over `gas_in_s` and out over `gas_out_s`.
@@ -276,6 +277,7 @@ fn update_overlay(
     camera: Query<(Entity, &GlobalTransform), With<ViewCamera>>,
     mut state: ResMut<StatusState>,
     mut sfx: Sfx,
+    mut minimap: Option<ResMut<crate::minimap::HudScramble>>,
     mut parts: ParamSet<(
         Query<(&mut ImageNode, &mut Visibility), With<EmpStatic>>,
         Query<(&EmpBar, &mut Node, &mut BackgroundColor, &mut Visibility)>,
@@ -291,6 +293,10 @@ fn update_overlay(
     let jammed = k > 0.0;
     if jammed && !state.jammed {
         sfx.play(Play::new(cue::EMP_JAMMED));
+    }
+    // The minimap's own scramble, kept as strong and as long as the stun.
+    if let (Some(v), Some(m)) = (v.filter(|_| jammed), minimap.as_mut()) {
+        m.hit(v.wounds.emp_power, v.wounds.emp_s);
     }
     state.jammed = jammed;
     let tick = (time.elapsed_secs() * s.emp_flicker_hz.max(1.0)) as u32;

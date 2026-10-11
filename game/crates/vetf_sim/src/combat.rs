@@ -324,8 +324,28 @@ pub fn resolve_hit(
     health: &mut Health,
     bypass_roll: f32,
 ) -> HitReport {
-    // A slug carries its damage further: the gun's falloff, stretched by the round's `range_mult`.
-    let raw = raw_damage(weapon, range_m / ammo.range_mult.max(1e-3), zone) * ammo.damage_mult;
+    let raw = bullet_damage(weapon, ammo, range_m, zone);
+    resolve_damage(raw, ammo, zone, spill, halo_spec, halo, health, bypass_roll)
+}
+
+/// A bullet's damage on `zone` at `range_m` with this ammo, before the halo. A slug carries its damage further: the
+/// gun's falloff, stretched by the round's `range_mult`.
+fn bullet_damage(weapon: &WeaponSpec, ammo: &AmmoSpec, range_m: f32, zone: Zone) -> f32 {
+    raw_damage(weapon, range_m / ammo.range_mult.max(1e-3), zone) * ammo.damage_mult
+}
+
+/// `raw` damage (falloff, zone, ammo and walls applied) through the halo, then to health.
+#[allow(clippy::too_many_arguments)]
+fn resolve_damage(
+    raw: f32,
+    ammo: &AmmoSpec,
+    zone: Zone,
+    spill: &SpillToTorso,
+    halo_spec: &HaloSpec,
+    halo: &mut HaloState,
+    health: &mut Health,
+    bypass_roll: f32,
+) -> HitReport {
     let a = halo.absorb(halo_spec, zone, raw, ammo, bypass_roll);
     let hp = health.apply(zone, a.to_hp, &ammo.spill(spill));
     let bleed_added = match ammo.bleed {
@@ -346,18 +366,28 @@ pub fn resolve_hit(
     }
 }
 
-/// One pellet of a shot that landed (round 5): its zone, range and shield-bypass roll.
+/// One pellet of a shot that landed (round 5): its zone, range and shield-bypass roll, and the share of its damage the
+/// walls it went through left it (bullet penetration, DESIGN_DELTAS 69; 1 in the open).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PelletLanded {
     pub zone: Zone,
     pub range_m: f32,
     pub bypass_roll: f32,
+    pub wall_mult: f32,
+}
+
+impl PelletLanded {
+    /// A pellet (or bullet) that met nothing on the way.
+    pub fn open(zone: Zone, range_m: f32, bypass_roll: f32) -> Self {
+        Self { zone, range_m, bypass_roll, wall_mult: 1.0 }
+    }
 }
 
 /// The pellets of one shotgun shot that hit one player, landed one after another ([`resolve_hit`] each, so the
 /// first pellets break an arc and the rest reach flesh) and reported as one hit: the damage summed, the zone the
 /// head if any pellet found it (else the first pellet's), an arc broken or a bleed started by any. Pellets after
-/// the one that kills do nothing. A bullet is a shot of one pellet.
+/// the one that kills do nothing. A bullet is a shot of one pellet. A pellet that came through a wall does the share
+/// of its damage the wall left it (`wall_mult`), shield and flesh alike.
 #[allow(clippy::too_many_arguments)]
 pub fn resolve_pellets(
     weapon: &WeaponSpec,
@@ -373,7 +403,8 @@ pub fn resolve_pellets(
         if health.dead {
             break;
         }
-        let r = resolve_hit(weapon, ammo, p.range_m, p.zone, spill, halo_spec, halo, health, p.bypass_roll);
+        let raw = bullet_damage(weapon, ammo, p.range_m, p.zone) * p.wall_mult;
+        let r = resolve_damage(raw, ammo, p.zone, spill, halo_spec, halo, health, p.bypass_roll);
         if total.zone.is_none() || p.zone == Zone::Head {
             total.zone = Some(p.zone);
         }
@@ -691,7 +722,7 @@ mod tests {
         let w = d.weapon("bk12_bison").unwrap();
         let std = ammo(&d, "bk12_bison", AmmoKind::Standard, 1);
         let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
-        let landed = |zone, range_m| PelletLanded { zone, range_m, bypass_roll: NEVER };
+        let landed = |zone, range_m| PelletLanded::open(zone, range_m, NEVER);
         let pellets =
             [landed(Zone::Torso, 9.0), landed(Zone::Torso, 9.0), landed(Zone::Head, 9.0), landed(Zone::Legs, 9.0)];
         let spill = &d.weapons.spill_to_torso;
@@ -722,5 +753,27 @@ mod tests {
         let r = resolve_pellets(w, &slug, &[landed(Zone::Torso, 25.0)], spill, &bare, &mut halo, &mut hp);
         let close = raw_damage(w, 10.0, Zone::Torso) * slug.damage_mult;
         assert!((r.raw - close).abs() < 1e-3, "a slug at 25 m hits like pellets at 10 m, x{}", slug.damage_mult);
+    }
+
+    /// A bullet through a wall (DESIGN_DELTAS 69) does the share of its damage the wall left it, to the shield and to
+    /// flesh alike: the halo keeps its own rules on what arrives.
+    #[test]
+    fn a_hit_through_a_wall_does_the_share_the_wall_left() {
+        let d = GameData::embedded();
+        let w = d.weapon("ar7_mako").unwrap();
+        let std = ammo(&d, "ar7_mako", AmmoKind::Standard, 1);
+        let spill = &d.weapons.spill_to_torso;
+        let bare = HaloSpec::NONE;
+        let open = PelletLanded::open(Zone::Torso, 10.0, NEVER);
+        let through = PelletLanded { wall_mult: 0.6, ..open };
+        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let full = resolve_pellets(w, &std, &[open], spill, &bare, &mut halo, &mut hp);
+        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let walled = resolve_pellets(w, &std, &[through], spill, &bare, &mut halo, &mut hp);
+        assert!((walled.raw - full.raw * 0.6).abs() < 1e-3 && (walled.to_hp - full.to_hp * 0.6).abs() < 1e-3);
+        let spec = HaloSpec::from_armor(&d.armor.resolve_id("arm_mender_scout").unwrap());
+        let (mut halo, mut hp) = (HaloState::full(&spec), Health::new(d.armor.zone_hp));
+        let shielded = resolve_pellets(w, &std, &[through], spill, &spec, &mut halo, &mut hp);
+        assert!((shielded.absorbed + shielded.to_hp - full.raw * 0.6).abs() < 1e-3, "{shielded:?}");
     }
 }
