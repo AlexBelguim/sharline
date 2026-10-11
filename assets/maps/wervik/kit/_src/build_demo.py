@@ -28,7 +28,7 @@ W4, W6 = 6 * G, 9 * G
 ROW = [
     dict(width=W4, storeys=2, skin='red_flemish', damp=True, gf=['door', '1w'], uf=['2w'], top='gable_stepped',
          roof='pantile_moss', windows=['sash', 'sash_broken', 'sash'], door='door_front', door_paint='green_faded',
-         chimney='left'),
+         chimney='left', exposed=['left']),
     dict(width=W6, storeys=3, skin='yellow_flemish', gf=['1w', 'door', '1w'], uf=['3w'], top='cornice', roof='slate',
          windows=['casement', 'casement', 'sash_curtain', 'casement_broken', 'casement', 'casement', 'casement',
                   'sash_curtain', 'casement'],
@@ -52,14 +52,14 @@ ROW = [
 ]
 ACROSS = [
     dict(width=W6, storeys=2, skin='yellow_stretcher', gf=['1w', 'door', '1w'], uf=['3w'], top='cornice', roof='pantile',
-         windows=['sash', 'sash', 'boarded'], door='door_front', door_paint='green'),
+         windows=['sash', 'sash', 'boarded'], door='door_front', door_paint='green', exposed=['right']),
     dict(width=W4, storeys=3, skin='red_stretcher', gf=['door', '1w'], uf=['2w'], top='gable_stepped', roof='slate',
          windows=['casement', 'casement_broken'], door='door_front_red', door_paint='oxblood'),
     dict(width=W6, storeys=2, skin='painted_sage', gf=['carriage', 'door', '1g'], uf=['3w'], top='gable_pitched',
          roof='pantile_moss', windows=['sash', 'sash_curtain', 'sash'], carriage='door_shutter_half',
          door='door_front', door_paint='cream'),
     dict(width=W4, storeys=2, skin='render', gf=['1w', 'door'], uf=['2w'], top='gable_spout', roof='pantile',
-         windows=['boarded', 'boarded'], door='door_front_boarded'),
+         windows=['boarded', 'boarded'], door='door_front_boarded', exposed=['left']),
 ]
 VIEWS = {
     'street': ((-4.5, -9.6, 1.7), (24.0, 0.5, 5.0), 22),
@@ -75,7 +75,7 @@ def ground(B, x_end):
     X0, X1 = -14.0, x_end + 26
     road_z = -.12
     yk, yg, yr = -2.1, -2.25, -2.75   # kerb face, gutter / road edge
-    P.box('wv_concrete_tiles', (X0, yk, -.25), (x_end, 0.02, 0.0), faces=('+z',))
+    P.box('wv_concrete_tiles', (X0, yk, -.25), (x_end + .03, -.03, 0.0), faces=('+z',))  # meets the plinth face
     P.box('wv_kerb_granite', (X0, yg, -.3), (X1, yk, 0.0), c=.02)
     P.box('wv_gutter_channel', (X0, yr, -.3), (X1, yg, road_z + .005), faces=('+z',))
     P.box('wv_asphalt_patched', (X0, -7.5, -.4), (X0 + 26, yr, road_z), faces=('+z',))
@@ -85,8 +85,7 @@ def ground(B, x_end):
     P.box('wv_kerb_granite', (X0, -10.35, -.3), (X1, -10.2, 0.0), c=.02)
     P.box('wv_concrete_tiles', (X0, -12.4, -.25), (X1, -10.35, 0.0), faces=('+z',))
     # the corner: footpath round the corner shop, then the market square
-    P.box('wv_concrete_tiles', (x_end, yk, -.25), (x_end + 2.1, 9.5, 0.0), faces=('+z',))
-    P.box('wv_kerb_granite', (x_end - .02, yg, -.3), (x_end + 2.1, yk, 0.0), c=.02)
+    P.box('wv_concrete_tiles', (x_end + .03, yk, -.25), (x_end + 2.1, 9.5, 0.0), faces=('+z',))
     P.box('wv_market_slabs', (x_end + 2.1, yk, -.25), (X1, 22.0, 0.0), faces=('+z',))
     P.box('wv_setts_fan', (x_end + 8.4, 3.0, -.25), (x_end + 18.0, 15.0, 0.004), faces=('+z',))
     P.box('wv_concrete_tiles', (X0, 9.5, -.25), (x_end + 2.1, 22.0, 0.0), faces=('+z',))

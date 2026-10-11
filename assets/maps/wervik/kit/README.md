@@ -125,6 +125,11 @@ the low slot takes the skin's damp strip. Roofs swap between pantile, mossy pant
 frames between the painted joinery families. Skins, plinths and roof skins get world-space UVs after assembly
 (`assemble.world_uv`), so the bond and the tile courses run across every seam.
 
+**No coplanar faces.** No face may lie on another face (a wall end on a facade, a slab end on a party wall, two
+overlapping boxes): Cycles self-shadows them black and the game rasterizer z-fights. Pieces therefore have no end
+caps at seams, slabs stop 10 mm short of walls, quoins are built from non-overlapping blocks, and the corner
+cornice runs past the corner while the side cornice starts behind it.
+
 **Collision.** Each piece carries convex `COL_` volumes with a `phys` id and real thicknesses, the Showhome v3
 contract (`assets/maps/showhome_v3/common.py`, `art/briefs/MAP_MATERIALS_SPEC.md`): brick walls with real gaps at
 openings, `glass` panes where glass is intact (broken sashes leave the opening climbable at sill height), `wood_thin`
@@ -239,11 +244,24 @@ A.world_uv([o for o in bpy.data.objects if o.type == 'MESH'])
    `casement_broken`, `boarded`) on every window socket, the chosen door on the door socket, a carriage door or
    roller shutter on the carriage socket.
 6. Dressing: chimney on the ridge or party line, downpipe with shoe and hopper, wall lantern, projecting sign.
-7. Shell: back wall with dark windows, floors and the exposed party walls close the house.
+7. Shell: back wall with dark windows and floors; party walls on both sides (plain where a neighbour stands);
+   with `exposed=['left']` / `['right']` the row-end wall is dressed: small windows (one boarded), a ghost sign
+   (faded painted-brick panels and a band, no lettering), iron wall anchors, the plinth and the damp strip slot.
+   Rendered houses get brick end walls.
 8. Skins and weathering, then `world_uv`.
 
 By hand in Blender the same works with the GLBs: place pieces on the grid, snap inserts to the opening sockets, and
 re-run `world_uv` on the joined facade.
+
+## Demo
+
+`_src/build_demo.py` assembles six terraced houses and a corner shop in one row, four houses across the street,
+the street (patched and worn asphalt, granite kerbs, gutters, footpath tiles, a weedy setts parking strip, painted
+markings with a zebra crossing) and a market-square corner (border-banded paving, fan setts, a church-style railing
+round a lost monument's plinth, lamps, bollards, benches, planters, a bike rack), only from kit pieces and town
+families. Views: `_preview/demo_street.png`, `demo_three_quarter.png`, `demo_aerial.png`,
+`demo_market_corner.png`; `style_match_vs_showhome_v3.png` puts them next to a Showhome v3 render and the v3 family
+sheet under the same lighting.
 
 ## Rebuild
 

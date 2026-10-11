@@ -16,7 +16,7 @@ courses run on across every piece seam (the kit's piece UVs are only local).
                door='door_front', top='cornice' | 'gable_pitched' | 'gable_stepped' | 'gable_spout' | 'hip',
                roof='pantile' | 'pantile_moss' | 'slate' | 'slate_moss', door_paint='green', frame=None,
                chimney='left' | 'right', dormer='dormer_pitched', downpipe='right', lamp=False, awning=None,
-               sign=False, party_ends=['left'], side=dict(gf=[...], uf=[...]) for a corner house)
+               sign=False, exposed=['left'] (dressed row-end walls), side=dict(gf=[...], uf=[...]) for a corner)
 """
 import math
 
@@ -153,9 +153,13 @@ def house(B, spec, tag, loc=(0, 0, 0), yaw=0.0):
     style = spec.get('top', 'cornice')
     Wt = W + (K.G if side else 0.0)
     if style in ('cornice', 'hip'):
-        B.place(None, (0, 0, top), 0, swap, piece=KP.cornice(f'cornice_{tag}', Wt), parent=hr, tag=tag)
+        # corner houses: the front cornice runs on past the corner over the side cornice's projection, and the
+        # side cornice starts behind it (no overlapping volumes, so no coplanar faces)
+        B.place(None, (0, 0, top), 0, swap, piece=KP.cornice(f'cornice_{tag}', Wt + (.48 if side else 0)),
+                parent=hr, tag=tag)
         if side:
-            B.place(None, (Wt, -.48, top), 90, swap, piece=KP.cornice(f'cornice_side_{tag}', D + .48), parent=hr, tag=tag)
+            B.place(None, (Wt, K.WALL_T, top), 90, swap, piece=KP.cornice(f'cornice_side_{tag}', D - K.WALL_T),
+                    parent=hr, tag=tag)
         if style == 'hip':
             B.place(None, (0, 0, top + .6), 0, swap, piece=hip_roof(f'roof_hip_{tag}', Wt, D), parent=hr, tag=tag)
         else:
@@ -186,6 +190,31 @@ def house(B, spec, tag, loc=(0, 0, 0), yaw=0.0):
     if spec.get('sign'):
         B.place('shop_sign_projecting', (spec.get('sign_x', .45), 0, K.GF_H + .55), 0, swap, parent=hr, tag=tag)
     B.place(None, (0, 0, 0), 0, swap, piece=shell(f'shell_{tag}', Wt, D, top, style, spec), parent=hr, tag=tag)
+    # party / end walls: plain where a neighbour stands, dressed where the row ends (spec 'exposed')
+    L = D + K.WALL_T
+    if style in ('cornice', 'hip'):
+        def ztop(y):
+            return top + .6 - .27 + min(y, D - y)
+        brk = [D / 2]
+    else:
+        def ztop(y):
+            return top
+        brk = []
+    eswap = dict(swap)
+    if skin in ('wv_render_smooth', 'wv_render_spalled'):
+        eswap['brick'] = eswap['brick_low'] = 'wv_brick_red_stretcher'
+    rng = __import__('random').Random(len(tag) * 7 + int(W * 10))
+    for sd in ('left', 'right'):
+        if sd == 'right' and side:
+            continue
+        exposed = sd in spec.get('exposed', [])
+        if sd == 'left':
+            P = end_wall(f'end_{tag}_L', L, lambda x: ztop(L - x), [L - b for b in brk], top, spec['storeys'],
+                         exposed, rng)
+            B.place(None, (0, L, 0), -90, eswap if exposed else swap, piece=P, parent=hr, tag=tag)
+        else:
+            P = end_wall(f'end_{tag}_R', L, ztop, brk, top, spec['storeys'], exposed, rng)
+            B.place(None, (Wt, 0, 0), 90, eswap if exposed else swap, piece=P, parent=hr, tag=tag)
     return hr, top
 
 
@@ -200,7 +229,8 @@ def YZ_LEFT(x):
 
 
 def shell(name, W, D, top, style, spec):
-    """Back wall with dark window holes, floors and ceilings, and the exposed party walls at row ends."""
+    """Back wall with dark window holes, floors and ceilings. Slabs stop short of every wall plane: a face lying on
+    another face (a slab end on a party wall, a wall end on a facade) self-shadows in Cycles and z-fights in game."""
     P = K.Piece(name, 'shell')
     holes = []
     n = max(1, round(W / 2.025))
@@ -215,23 +245,68 @@ def shell(name, W, D, top, style, spec):
     for h in holes:
         P.box('interior', (W - h[1], D + .08, h[2]), (W - h[0], D + .12, h[3]))
     zf = 0.0
+    a, b = K.WALL_T + .01, W - K.WALL_T - .01
     for s in range(spec['storeys']):
         hgt = K.GF_H if s == 0 else K.UF_H
-        P.box('interior', (.0, K.WALL_T, zf), (W, D, zf + .02))
-        P.box('interior', (.0, K.WALL_T, zf + hgt - .15), (W, D, zf + hgt))
+        P.box('interior', (a, K.WALL_T + .01, zf + .005), (b, D - .01, zf + .025))
+        P.box('interior', (a, K.WALL_T + .01, zf + hgt - .15), (b, D - .01, zf + hgt - .005))
         zf += hgt
-    if style in ('cornice', 'hip'):
-        prof = [(0, top + .55), (D / 2, top + .55 + D / 2), (D, top + .55)]
-    else:
-        prof = [(0, top), (D, top)]
-    for sd in spec.get('party_ends', ['left', 'right']):
-        if sd == 'left':
-            P.wall_profile('brick', [(-y, z) for y, z in prof][::-1], 0, [], back='interior', M=YZ_LEFT(0.0))
-            P.col_box('PartyLeft', (0, 0, 0), (K.WALL_T, D, top), 'brick')
-        elif not spec.get('side'):
-            P.wall_profile('brick', prof, 0, [], back='interior', M=YZ_RIGHT(W))
-            P.col_box('PartyRight', (W - K.WALL_T, 0, 0), (W, D, top), 'brick')
     P.col_box('Back', (0, D, 0), (W, D + K.WALL_T, top), 'brick')
+    return P
+
+
+def end_wall(name, L, top_fn, breaks, top, storeys, exposed, rng):
+    """A party / end wall in its own facade frame (x along the wall from the corner seen on the left, y = 0 on the
+    outer face, z up), length L, top following top_fn(x). Exposed row ends get small windows (one boarded), a ghost
+    sign (faded painted-brick panels and a band, no lettering), iron wall anchors and the damp strip slot; no end
+    caps, so nothing lies on the facade or back-wall planes."""
+    P = K.Piece(name, 'shell')
+    xs = sorted({0.0, L, *[x for x in breaks if 0 < x < L]})
+    tl = [(x, top_fn(x)) for x in xs]
+    holes, wins = [], []
+    if exposed:
+        for k in range(storeys):
+            z0 = 1.2 if k == 0 else K.GF_H + (k - 1) * K.UF_H + 1.0
+            for f in ((.8,) if k == 0 else (.14, .8)):
+                xc = L * f
+                if z0 + .9 < top_fn(xc) - .3:
+                    holes.append((xc - .3, xc + .3, z0, z0 + .9))
+                    wins.append((xc, z0, 'boarded' if (k + int(f * 10)) % 3 == 0 else rng.choice(['glass', 'broken'])))
+    P.wall_profile('brick', tl, 0, holes, back='interior', reveal='brick', ends=False, split_z=1.35,
+                   mk_low='brick_low')
+    P.beam_x('plinth', 0, L, -.03, K.WALL_T, 0, K.PLINTH - .06, caps=False)
+    P.beam_x('bluestone', 0, L, -.05, K.WALL_T, K.PLINTH - .06, K.PLINTH, c=.012, caps=False)
+    for xc, z0, st in wins:
+        if st == 'boarded':
+            KP.attic_window(P, xc, z0, .6, .9, 'broken')
+            for k in range(5):
+                zb = z0 - .05 + k * .2
+                P.box('boards', (xc - .4, -.045, zb), (xc + .4, -.02, zb + .17), c=.004,
+                      M=KP.roty(rng.choice([-5, 0, 0, 4]), (xc, -.03, zb + .08)))
+        else:
+            KP.attic_window(P, xc, z0, .6, .9, st)
+        P.box('interior', (xc - .3, .2, z0), (xc + .3, .24, z0 + .9))
+
+    def q(mk, a, b, c, d, y):
+        P.poly(mk, [(a, y, c), (b, y, c), (b, y, d), (a, y, d)], outward=((a + b) / 2, 1, (c + d) / 2))
+    if exposed and storeys >= 2:
+        # ghost sign: a faded painted field on the brick, a band and a thin border (made-up, no lettering)
+        x0, x1 = L * .3, L * .66
+        z0, z1 = K.GF_H + .35, min(K.GF_H + 2.65, top_fn((x0 + x1) / 2) - .4)
+        q('wv_brick_painted_bone_peeling', x0, x1, z0, z1, -.003)
+        zm = (z0 + z1) / 2
+        q('wv_brick_painted_sage', x0 + .15, x1 - .15, zm - .32, zm + .32, -.005)
+        for a, b, c, d in ((x0 + .06, x1 - .06, z1 - .12, z1 - .08), (x0 + .06, x1 - .06, z0 + .08, z0 + .12),
+                           (x0 + .06, x0 + .1, z0 + .08, z1 - .08), (x1 - .1, x1 - .06, z0 + .08, z1 - .08)):
+            q('wv_brick_painted_white', a, b, c, d, -.005)
+    if exposed:
+        for k in range(1, storeys):  # iron S wall anchors at each floor
+            zf = K.GF_H + (k - 1) * K.UF_H + .1
+            for xa in (L * .25, L * .55):
+                P.box('iron', (xa - .02, -.03, zf - .3), (xa + .02, -.005, zf + .3), c=.006)
+                P.box('iron', (xa - .1, -.03, zf + .26), (xa + .02, -.005, zf + .3), c=.006)
+                P.box('iron', (xa - .02, -.03, zf - .3), (xa + .1, -.005, zf - .26), c=.006)
+    P.col_box('Wall', (0, 0, 0), (L, K.WALL_T, max(z for _, z in tl)), 'brick')
     return P
 
 

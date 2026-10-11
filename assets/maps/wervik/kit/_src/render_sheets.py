@@ -305,7 +305,7 @@ def kit_sheet():
     print('kit sheet', PREVIEW / 'kit_lineup.png', flush=True)
 
 
-def style(v3_render, v3_sheet):
+def style(v3_render, v3_sheet, label='Showhome v3 render'):
     """Side by side: Wervik demo renders next to Showhome v3 renders and sheets, same lighting setups."""
     W = 1600
 
@@ -328,8 +328,7 @@ def style(v3_render, v3_sheet):
            'look for scenes; same Cycles swatch setup for the material sheets.', fill=(236, 227, 210), font=font(16))
     y = 40
     d.text((10, y + 6), 'Wervik demo, street level (kit pieces + town families only)', fill=(214, 180, 120), font=font(14))
-    d.text((W // 2 + 6, y + 6), 'Showhome v3 core render (branch worktree-agent-a9edf02d...)', fill=(214, 180, 120),
-           font=font(14))
+    d.text((W // 2 + 6, y + 6), label, fill=(214, 180, 120), font=font(14))
     y += 30
     out.paste(a, (0, y))
     out.paste(b, (W // 2 + 6, y))
@@ -358,4 +357,4 @@ if __name__ == '__main__':
     elif cmd == 'kit':
         kit_sheet()
     elif cmd == 'style':
-        style(sys.argv[2], sys.argv[3])
+        style(*sys.argv[2:5])
