@@ -1326,8 +1326,8 @@ Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (
 - **Parts:** the Hornet takes the red dot (its default), holo, projector and 1-3x; its own folded stock (default) and
   the tube stocks; the rail grips; laser and flashlight; `supp_9mm` and `comp_9mm_t1/t2/t3`. The Heron takes the rail
   optics, the 3x, the thermal and its own **4x DMR scope** (`optic_4x`, its default; id chosen here, the contract
-  names none); its standard stock and a T2 cheek riser; the rail grips and the bipod; laser and flashlight; the 5.56
-  suppressor and compensators.
+  names none; its ADS sensitivity shares the thermal's row in `settings.ron`); its standard stock and a T2 cheek
+  riser; the rail grips and the bipod; laser and flashlight; the 5.56 suppressor and compensators.
 - **Look:** the art agent's models (revision 2, `assets/weapons/round5/NOTES.md`) in `weapon_models.ron`: the
   bases, the Hornet's 30 and 45-round magazines (the long one is `hornet_mag_45`, 45 rounds, after the art; it was
   sketched as a 50), the Heron's 10 and 20-round magazines and its two stocks, and every round 5 part: the shared tube
