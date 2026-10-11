@@ -1,0 +1,548 @@
+{
+  "closed_home_sage": {
+    "id": "closed_home_sage",
+    "source_home": "sage_south",
+    "colourway": "sage",
+    "lod0_triangles": 42032,
+    "lod1_triangles": 4058,
+    "collision_volumes": 73,
+    "footprint": [
+      -6.15,
+      -5.15,
+      6.15,
+      5.15
+    ],
+    "openings": [
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -3.85,
+        "u1": -1.45,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -0.25,
+        "u1": 2.15,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "door",
+        "finish": "locked door",
+        "u0": 3.35,
+        "u1": 4.55,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -3.85,
+        "u1": -1.45,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -0.25,
+        "u1": 2.15,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 3.35,
+        "u1": 4.55,
+        "z0": 4.4,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "door",
+        "finish": "curtain",
+        "u0": -2.65,
+        "u1": -0.25,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": 2.15,
+        "u1": 4.55,
+        "z0": 1.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -2.65,
+        "u1": -0.25,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 2.15,
+        "u1": 4.55,
+        "z0": 4.0,
+        "z1": 5.6
+      }
+    ],
+    "party_wall": {
+      "openings": 4,
+      "boarded": 0
+    }
+  },
+  "closed_home_clay": {
+    "id": "closed_home_clay",
+    "source_home": "sage_south",
+    "colourway": "clay",
+    "lod0_triangles": 41384,
+    "lod1_triangles": 4058,
+    "collision_volumes": 73,
+    "footprint": [
+      -6.15,
+      -5.15,
+      6.15,
+      5.15
+    ],
+    "openings": [
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": -3.85,
+        "u1": -1.45,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -0.25,
+        "u1": 2.15,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "door",
+        "finish": "locked door",
+        "u0": 3.35,
+        "u1": 4.55,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.85,
+        "u1": -1.45,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -0.25,
+        "u1": 2.15,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 3.35,
+        "u1": 4.55,
+        "z0": 4.4,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "door",
+        "finish": "curtain",
+        "u0": -2.65,
+        "u1": -0.25,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": 2.15,
+        "u1": 4.55,
+        "z0": 1.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -2.65,
+        "u1": -0.25,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 2.15,
+        "u1": 4.55,
+        "z0": 4.0,
+        "z1": 5.6
+      }
+    ],
+    "party_wall": {
+      "openings": 4,
+      "boarded": 0
+    }
+  },
+  "closed_home_cedar": {
+    "id": "closed_home_cedar",
+    "source_home": "clay_south",
+    "colourway": "clay + cedar",
+    "lod0_triangles": 43310,
+    "lod1_triangles": 3787,
+    "collision_volumes": 73,
+    "footprint": [
+      -6.15,
+      -5.15,
+      6.15,
+      5.15
+    ],
+    "openings": [
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "blackout",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain + boarded",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "west",
+        "kind": "window",
+        "finish": "blind + boarded",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blind + boarded",
+        "u0": 1.8,
+        "u1": 3.0,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -3.0,
+        "u1": -0.6,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "east",
+        "kind": "window",
+        "finish": "blind + boarded",
+        "u0": 3.0,
+        "u1": 4.2,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "door",
+        "finish": "locked door",
+        "u0": -4.55,
+        "u1": -3.35,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -2.15,
+        "u1": 0.25,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 1.45,
+        "u1": 3.85,
+        "z0": 0.8,
+        "z1": 2.4
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -4.55,
+        "u1": -3.35,
+        "z0": 4.4,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -2.15,
+        "u1": 0.25,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "front",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": 1.45,
+        "u1": 3.85,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "curtain",
+        "u0": -4.55,
+        "u1": -2.15,
+        "z0": 1.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "door",
+        "finish": "curtain",
+        "u0": 0.25,
+        "u1": 2.65,
+        "z0": 0.05,
+        "z1": 2.4
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blind",
+        "u0": -4.55,
+        "u1": -2.15,
+        "z0": 4.0,
+        "z1": 5.6
+      },
+      {
+        "facade": "garden",
+        "kind": "window",
+        "finish": "blind",
+        "u0": 0.25,
+        "u1": 2.65,
+        "z0": 4.0,
+        "z1": 5.6
+      }
+    ],
+    "party_wall": {
+      "openings": 4,
+      "boarded": 0
+    }
+  }
+}

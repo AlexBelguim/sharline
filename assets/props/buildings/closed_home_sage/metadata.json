@@ -1,0 +1,23 @@
+{
+  "id": "closed_home_sage",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3"
+  ],
+  "glb": "props/buildings/closed_home_sage/closed_home_sage.glb",
+  "lod1": "props/buildings/closed_home_sage/closed_home_sage_lod1.glb",
+  "collision": "props/buildings/closed_home_sage/collision.json",
+  "source": "Showhome v3 street home (sage_south) closed: kit/houses.blend via extension/build_closed_homes.py",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    12.80999755859375,
+    11.7650146484375,
+    13.255000114440918
+  ],
+  "triangles": 42032,
+  "collision_volumes": 73,
+  "loot_slots": [],
+  "lod1_triangles": 4058
+}
