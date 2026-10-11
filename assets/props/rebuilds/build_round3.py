@@ -2030,7 +2030,8 @@ def build_scrap_heap():
     def surf(x, y):
         q = 1 - (x / A) ** 2 - (y / B) ** 2
         return Hm * math.sqrt(q) if q > 0 else 0.0
-    blob("Mound", (0, 0, 0), (2 * A, 2 * B, 2 * Hm), "rust", 82, rough=.1)
+    addmat("scrap_mound", "ScrapMound", "metal_heavy", None, (.17, .11, .07), rough=.85)
+    blob("Mound", (0, 0, 0), (2 * A, 2 * B, 2 * Hm), "scrap_mound", 82, rough=.1)
     for k in range(16):
         a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .9
         x, y = A * r * math.cos(a), B * r * math.sin(a)

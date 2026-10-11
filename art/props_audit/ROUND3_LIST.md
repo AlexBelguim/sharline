@@ -100,12 +100,12 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `bin_bag_heap` | heap of black and grey bin bags, split open | gas station, storage, houses | P1 | no | - |
-| `flytip_pile` | fly-tipped pile: a mattress, cartons, bags, a broken chair | roadsides, forest tracks, underpass | P1 | no | - |
-| `skip` | 6 x 2.5 m open-top skip, empty, chained lifting lugs | worksite, container park (base for the variants) | P1 | no | - |
-| `dumpster` | 1100 L four-wheel bin, one of its two lids up | gas station, storage, plant | P1 | yes (L1), lid | - |
-| `scrap_heap` | scrap metal heap: sheets, pipes, a wheel rim | container park, farm, worksite | P2 | no | - |
-| `tyre_stack` | stacked and loose tyres | gas station, farm, container park | P2 | no | - |
+| `bin_bag_heap` | heap of black and grey bin bags, split open | gas station, storage, houses | P1 | no | done |
+| `flytip_pile` | fly-tipped pile: a mattress, cartons, bags, a broken chair | roadsides, forest tracks, underpass | P1 | no | done |
+| `skip` | builders' skip (3.7 m, tapered), empty, chained lifting lugs | worksite, streets, the farm | P1 | no | done |
+| `dumpster` | 1100 L four-wheel bin, split lid cracked (the brief's `barrel`) | gas station, storage, plant | P1 | yes (L1), lids | done |
+| `scrap_heap` | scrap metal heap: sheets, pipes, a wheel rim | container park, farm, worksite | P2 | no | done |
+| `tyre_stack` | stacked and loose tyres | gas station, farm, container park | P2 | no | done |
 
 ## Batch 6: forest (`buildings`, `forest`)
 
@@ -121,7 +121,7 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | - |
+| `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | exists (worksite agent's `brick_pallet`, `brick_pallet_used`): dropped here |
 | `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | - |
 | `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | - |
 | `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | - |
@@ -161,12 +161,12 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `skip_rubble`, `skip_wood`, `skip_green`, `skip_metal` | the skip filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
+| `rolloff_skip`, `rolloff_skip_rubble`, `rolloff_skip_wood`, `rolloff_skip_green`, `rolloff_skip_metal` | 6 x 2.5 m roll-off skip, empty and filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
 | `bottle_bank` | bottle bank (igloo) | gate area, roadsides | P2 | no | - |
 | `textile_bank` | clothes bank, its flap ajar | gate area | P2 | no | - |
 | `hazmat_cage` | mesh cage with drums and gas bottles, gate ajar | by the gate | P2 | no | - |
 | `ewaste_cage` | roll cage stacked with old PCs, monitors and TVs | e-waste shed (L3 pocket) | P1 | yes (L3), cage gate | - |
-| `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | - |
+| `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | exists (core agent's `tv_old`): dropped here |
 | `guard_hut` | gate guard hut (2.4 x 2 m): a door, a window, a desk shelf, enterable | container park gate K9, plant gate | P2 | no | - |
 | `boom_barrier` | gate barrier arm, raised | container park, plant, storage | P2 | no | - |
 
