@@ -25,6 +25,7 @@ import numpy as np
 from scipy.spatial import ConvexHull, cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plant  # noqa: E402  (the water treatment plant: procedural architecture, phase B)
 from xgeo import (BOX_FACES, GAME, HERE, ROOT, Buckets, Collision, Terrain, box_uv, circle, normals2d,  # noqa: E402
                   obox_corners, point_in_poly, prism_corners, resample)
 
@@ -87,6 +88,26 @@ MATERIALS = {
     "Lawn": ((0.80, 0.90, 0.62), "grass_lawn", 2.0, 0.92, 0.0, "grass"),
     "Hedge": ((0.16, 0.26, 0.12), None, 1.0, 0.9, 0.0, "foliage_dense"),
     "Clad": ((0.60, 0.62, 0.50), "greybox_grid", 4.0, 0.85, 0.0, "cladding"),
+    # the water treatment plant (plant.py): Showhome v2/v3 texture families, tinted
+    "PConcrete": ((1.25, 1.3, 1.34), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    "PConcreteDark": ((0.85, 0.88, 0.9), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    "PConcreteStain": ((1.08, 1.1, 1.06), "printed_concrete_weathered", 2.56, 0.85, 0.0, "concrete"),
+    "PSlab": ((1.0, 1.0, 1.0), "foundation_slab", 2.4, 0.85, 0.0, "concrete"),
+    "PBrick": ((1.0, 1.0, 1.0), "brick_red", 1.2, 0.85, 0.0, "brick"),
+    "PSteel": ((2.6, 2.6, 2.6), "metal_scaffold_tube", 1.0, 0.5, 0.6, "metal_heavy"),
+    "PYellow": ((1.0, 1.0, 1.0), "metal_painted_yellow", 2.0, 0.55, 0.0, "metal_heavy"),
+    "PPanel": ((1.02, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
+    "PPanelBlue": ((0.42, 0.55, 0.66), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
+    "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
+    "PSheet": ((0.95, 1.0, 1.05), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
+    "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
+    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PEgg": ((0.80, 0.82, 0.86), None, 1.0, 0.25, 0.9, "metal_heavy"),
+    "PAlgae": ((0.10, 0.17, 0.09), None, 1.0, 0.08, 0.0, "water"),
+    "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
+    "PWoodDesk": ((0.45, 0.33, 0.22), "greybox_grid", 4.0, 0.8, 0.0, "wood_thick"),
+    "PPlastic": ((0.86, 0.86, 0.84), None, 1.0, 0.6, 0.0, "plastic"),
+    "PSandbag": ((0.62, 0.55, 0.40), None, 1.0, 0.95, 0.0, "sand"),
 }
 
 
@@ -242,7 +263,7 @@ def dashes(P, s, off, width, dash, gap, lift):
 
 def all_roads():
     """The layout's roads plus the Showhome street links (smoothed polylines, 2 m stations)."""
-    out = list(L["roads"])
+    out = [r for r in L["roads"] if r["id"] != "PLANT_RING"]
     for link in STREET_LINKS:
         P, _ = resample(link["pts"], 2.0)
         out.append(dict(link, line=P.tolist(), width=6.5, surface="asphalt", verge=2.0, kerb=True, markings=True))
@@ -412,7 +433,13 @@ def river():
     for cid in ("C1", "C2", "C3"):
         c = CROSS[cid]
         w = (c["deck_w"] or 4.0) / 2 + 1.0
-        spans.append((np.array(c["at"]), np.array(c["dir"]), w, cid))
+        at = np.array(c["at"])
+        if cid == "C3":          # the plant's 3.2 m weir deck, 3.3 m downstream of the pier line
+            dr = np.array(c["dir"])
+            up = np.array([-dr[1], dr[0]]) * (1.0 if dr[0] > 0 else -1.0)
+            at = at + up * plant.PLAN["weir"]["catwalk_offset"]
+            w = plant.PLAN["weir"]["deck_w"] / 2 + 1.0
+        spans.append((at, np.array(c["dir"]), w, cid))
     Pc, sc = resample(extend(L["river"]["line"], 30.0), 6.0)
     nc, tc = normals2d(Pc)
     for side in (-1, 1):
@@ -512,17 +539,8 @@ def crossings():
             gp = mid + d * (-18.0 + k * 6.0)
             emit_box("Metal", (gp[0], gp[1], WATER_DN - 0.2), (5.0, 0.3, WATER_UP + 0.4 - WATER_DN + 0.2), yaw,
                      name=f"c3_gate_{k}")
-            emit_box("Metal", (gp[0], gp[1], top + 2.2), (5.0, 0.5, 0.4), yaw, collide=False)
-    cw = mid + flow * 3.3
-    emit_box("Concrete", (cw[0], cw[1], top - 0.35), (L_, 1.4, 0.35), yaw, name="c3_catwalk")
-    for side in (-1, 1):
-        p = cw + nn * side * 0.75
-        emit_box("Metal", (p[0], p[1], top + 1.0), (L_, 0.06, 0.06), yaw, collide=False)
-        emit_box("Metal", (p[0], p[1], top), (L_, 0.06, 1.1), yaw, name=f"c3_rail_{side}", visual=False)
-        for k in range(int(L_ // 2.0) + 1):
-            pp = p + d * (k * 2.0 - L_ / 2)
-            emit_box("Metal", (pp[0], pp[1], top), (0.06, 0.06, 1.05), yaw, collide=False)
-    side_clips("C3", 0.0, top, centre=cw, half=0.8)
+    cw, half = plant.weir_deck(sys.modules[__name__], top)
+    side_clips("C3", 0.0, top, centre=cw, half=half + 0.1)
     overpass_and_underpass()
 
 
@@ -785,6 +803,8 @@ def pois():
                                                                                   "bldg"):
             continue                                  # the layout's worksite sketch inside the v3 footprint
         poi = poi_of(cx, cy)
+        if poi == "PLANT":
+            continue                                  # plant.py builds the water treatment plant
         st = s["style"]
         name = f"{(poi or 'field').lower()}_{st}_{k}"
         key = tuple(round(v, 0) for v in s.get("rect", (0, 0, 0, 0)))
@@ -835,6 +855,7 @@ def pois():
             continue
         n += 1
     REPORT["poi_structures"] = n
+    plant.build(sys.modules[__name__])
     poi_extras()
 
 
@@ -908,7 +929,6 @@ def poi_extras():
     pois_ = {p["id"]: p for p in L["pois"]}
     # perimeter fences with their gates
     plant = pois_["PLANT"]["poly"]
-    fence("plant_fence", plant, 2.4, gaps=[((857.0, 397.0), 8.0), (tuple(CROSS["C3"]["b"]), 6.0)])
     cp = rect_poly(pois_["CONTAINER"]["rect"])
     fence("container_fence", cp, 2.0, gaps=[((857.0, 586.0), 10.0)])
     st = rect_poly(pois_["STORAGE"]["rect"])
@@ -1532,6 +1552,24 @@ def placements():
     for cid, lo, hi in clips:
         lines.append(f'        (id: "{cid}", min: ({lo[0]}, {lo[1]}, {lo[2]}), max: ({hi[0]}, {hi[1]}, {hi[2]}), '
                      f'mode: "all", locked: true),')
+    # the water treatment plant's loot (L3 site): catalog containers placed as props, and the loot spots
+    spots, props = plant.loot()
+    lines += ["    ],", "    // The water treatment plant's catalog containers (plant.py; sites/treatment_plant/PLAN.md).",
+              "    instances: ["]
+    for pr in props:
+        x, y, z = pr["position"]
+        lines.append(f'        (id: "{pr["id"]}", prop_id: "{pr["prop_id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), '
+                     f'yaw_deg: {pr["yaw_deg"]:.1f}, lootable: true, locked: {str(pr["locked"]).lower()}, '
+                     f'mode: "extraction"),')
+    lines += ["    ],", "    // Its loot spots; a spot without a container waits for a prop not in the catalog yet (PLAN.md).",
+              "    loot_spots: ["]
+    for sp in spots:
+        x, y, z = sp["position"]
+        cont = f'Some("{sp["container_id"]}")' if sp["container_id"] else "None"
+        lines.append(f'        (id: "{sp["id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), loot_table: "{sp["loot_table"]}", '
+                     f'tier: Some("{sp["tier"]}"), container_id: {cont}, locked: {str(sp["locked"]).lower()}, '
+                     f'mode: "extraction"),')
+    REPORT["plant_loot"] = dict(spots=len(spots), containers=len(props))
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

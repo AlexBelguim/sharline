@@ -238,10 +238,24 @@ architecture), in the Showhome v3 material families.
 7. The basin lanes get the same no-entry clips as the tanks.
 8. The fence: no vaulting; three gates and five breaches; jetpackers may hop it.
 
+## Phase B: built (2026-10-11)
+
+`assets/maps/extraction/src/plant.py` builds everything above as procedural architecture into the map's static
+kit and collision (run `build_map_data.py`, then the Blender export); `terrain.py` cuts the pump house's wet well
+and the outfall channel. It adds about 83k triangles to the static kit (155k in all) and about 1,600 collision
+volumes, inside the budget. The yard sits at -0.68 m. The loot spots and catalog containers go to the map's
+`placements.ron` (22 spots, 17 containers; spots for the new kinds of containers wait without one), and the sim
+loads the containers with the Showhome v3 props. `the_treatment_plant_plays_as_planned` (sim test) checks the
+no-entry tanks, every weir cover piece stopping a shot with a clear lane past it, the fence (stops a player, a jet
+clears it, the gate is open), the control roof and tower landing heights, the non-walkable eggs and the walkable
+gallery, no walkable top above 14 m anywhere in the plant, and the loot.
+
+Renders: `assets/maps/extraction/renders/extraction_plant_*.jpg` (aerial, the weir deck, the north gate, a
+clarifier bridge, the eggs, the control room).
+
 ## Concept art
 
-The extra concept art (the control room, a clarifier walkway at eye level, the pump-house hall, the digester area,
-the abandoned basin and the weir crossing with its cover) is set up but not generated yet: ComfyUI on
-127.0.0.1:8188 stopped answering during this session (every request timed out), and it must not be restarted by an
-agent. Prompts: `art/briefs/extraction_sites/treatment_plant/_prompts.json`; generator: `gen_concepts.py` here
-(claims the GPU flag per subject, two seeds each).
+`art/briefs/extraction_sites/treatment_plant/` (README and `_sheet.jpg`): the weir crossing with its cover pieces,
+the control room, a clarifier bridge at eye level, the pump-house hall, the digester eggs and the abandoned basin
+with its collapsed gantry. Krea2 Turbo, two seeds each, the better one kept; `gen_concepts.py` regenerates them
+(it claims the GPU flag per subject).
