@@ -33,6 +33,10 @@
         bolt_sniper: (pen: (1.0, 1.0, 1.0, 1.0)),
         // The LAUNCHERS GL-6: its 40 mm grenades blast through the halo as throwables.ron says; neutral.
         launcher: (pen: (1.0, 1.0, 1.0, 1.0)),
+        // The sidearms (weapon slots round): the FP-57 Wren's 5.7 bites T1 and T2 arcs a little like an SMG round; the
+        // HC-50 Mastiff's .50 hits arcs a little harder up to T3.
+        pistol: (pen: (1.1, 1.05, 1.0, 1.0)),
+        hand_cannon: (pen: (1.15, 1.1, 1.05, 1.0)),
     },
     types: {
         // The baseline round.

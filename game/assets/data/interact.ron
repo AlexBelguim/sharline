@@ -1,0 +1,25 @@
+// F to interact (weapon slots round, game/DESIGN_DELTAS.md section 64): what F reaches, the pick-ups lying in the world
+// (the thrown knife now, loot later) and the doors. The host decides every interaction (vetf_sim interact.rs); each
+// client shows the prompt ("F: Open door", "F: Pick up knife") from the same rules. Placeholders until playtests tune
+// them.
+(
+    // F reaches this far from the eye: a door on the view ray, or a pick-up within aim_cone_deg of the view.
+    reach_m: 2.2,
+    aim_cone_deg: 25.0,
+    pickup: (
+        // Walking over a pick-up takes it too (if there is room for it): its point within walk_radius_m of the
+        // feet across and walk_height_m up or down.
+        walk_radius_m: 0.7,
+        walk_height_m: 1.0,
+        // A knife nobody picks up lies there this long (s; 0: for the match), and at most max_items lie in the world
+        // at once (past it the oldest goes).
+        life_s: 120.0,
+        max_items: 64,
+    ),
+    doors: (
+        // A door (a placed prop's OPEN_DOOR_* pivot: the site office, the portable toilets, sheds, greenhouses,
+        // gates) swings this fast. It starts as the map was authored (often ajar); F opens it to its far limit, or
+        // shuts it when it is more than half open. It stops where it would cut into a player.
+        speed_deg_s: 260.0,
+    ),
+)

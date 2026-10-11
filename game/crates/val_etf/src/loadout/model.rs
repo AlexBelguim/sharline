@@ -102,6 +102,8 @@ impl Draft {
             attachments: fixed.attachments_with(data, &picked),
             halo: HaloChoice::default(),
             agent: agent.into(),
+            primary2: None,
+            sidearm: None,
         };
         Self { locked: Some(fixed.choose.clone()), ..Self::from_choice(&c, remembered, data, None) }
     }
@@ -119,6 +121,8 @@ impl Draft {
             attachments: self.parts.get(&self.weapon).cloned().unwrap_or_default(),
             halo: self.halo,
             agent: self.agent.clone(),
+            primary2: None,
+            sidearm: None,
         }
     }
 
@@ -610,6 +614,8 @@ mod tests {
             attachments: vec!["optic_reddot".into(), "skink_mag_60".into()],
             halo: crate::config::halo_from_armor("arm_mender_scout", &d),
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         for fixed in [None, d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned()] {
             let dr = Draft::from_choice(&old, &BTreeMap::new(), &d, fixed.clone());
@@ -659,6 +665,8 @@ mod tests {
             attachments: vec!["grip_vertical".into(), "shield_front".into()],
             halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         let mut dr = Draft::from_choice(&old, &BTreeMap::new(), &d, Some(kit));
         assert_eq!(dr.equipped(AttachmentCategory::Under, &d).map(|a| a.id.as_str()), Some("grip_t3"));
@@ -759,6 +767,8 @@ mod tests {
             attachments: vec!["mag_45".into()],
             halo: HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 2, torso: 3, arms: 1, legs: 0 } },
             agent: "solace".into(),
+            primary2: None,
+            sidearm: None,
         };
         for mode in [vetf_net::MatchMode::Tdm, vetf_net::MatchMode::Ffa] {
             let kit = d.rules.fixed_loadout(mode).cloned();
@@ -827,6 +837,8 @@ mod tests {
             attachments: vec!["optic_holo".into(), "mag_drum60".into()],
             halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         let kit = d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned().unwrap();
         let mut dr = Draft::from_choice(&c, &BTreeMap::new(), &d, Some(kit.clone()));
@@ -860,6 +872,8 @@ mod tests {
                 attachments: vec![],
                 halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
                 agent: "kestrel".into(),
+                primary2: None,
+                sidearm: None,
             };
             let mut dr = Draft::from_choice(&c, &BTreeMap::new(), &d, Some(kit.clone()));
             let optics: Vec<&str> =
@@ -885,6 +899,8 @@ mod tests {
             attachments: vec!["optic_1_3x".into()],
             halo: HaloChoice { core: Core::Mender, tiers: ZoneTable::splat(1) },
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         let s = super::super::summary(&c, &d, vetf_net::MatchMode::Tdm);
         assert_eq!((s.optic_cost, s.halo_cost(), s.gear_cost), (1, 1, 2));

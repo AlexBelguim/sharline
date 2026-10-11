@@ -44,6 +44,7 @@ mod showhome_kit;
 mod showhome_v3;
 mod sound;
 mod streaks;
+mod interact;
 mod throwables;
 mod ui_kit;
 mod user_config;
@@ -148,6 +149,8 @@ fn main() -> AppExit {
     app.add_plugins(bots::BotsPlugin);
     // Smoke grenades and molotovs: each client's view of them (the host's side runs in the server's chain).
     app.add_plugins(throwables::ThrowablesPlugin);
+    // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
+    app.add_plugins(interact::InteractPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).
     app.add_plugins(foliage::FoliagePlugin);
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.

@@ -325,6 +325,8 @@ mod tests {
             attachments: l.attachments.clone(),
             halo: crate::config::halo_from_armor(&l.armor, d),
             agent: crate::config::DEFAULT_AGENT.into(),
+            primary2: None,
+            sidearm: None,
         }
     }
 

@@ -167,6 +167,10 @@ pub enum MoveWhen {
     Pump,
     /// While a tube is loaded shell by shell: the loading gate pushed up.
     Shell,
+    /// A pistol's slide (weapon slots round): back for `hold_s` after each shot, and held back on an empty magazine.
+    Cycle,
+    /// A hammer (the Mastiff's): cocked, except for `hold_s` after a shot drops it.
+    Cocked,
 }
 
 /// What a moving node reads from its holder's gun besides its state: where in the fire cycle the pump is worked
@@ -218,6 +222,8 @@ impl MovingNode {
                 w.cooldown <= mark && w.cooldown + hold > mark
             }),
             MoveWhen::Shell => matches!(w.action, WeaponAction::Reloading { kind: ReloadKind::Shell, .. }),
+            MoveWhen::Cycle => w.mag() == 0 || just_fired(w, self.hold_s, clock.tick_hz),
+            MoveWhen::Cocked => !just_fired(w, self.hold_s, clock.tick_hz),
         };
         if on { 1.0 } else { 0.0 }
     }
@@ -241,6 +247,11 @@ impl MovingNode {
             scale: rest.scale,
         }
     }
+}
+
+/// The gun fired within the last `hold_s` (its slide is back, its hammer down).
+fn just_fired(w: &WeaponState, hold_s: f32, tick_hz: u32) -> bool {
+    w.shot_seq > 0 && w.since_shot <= vetf_sim::weapon::secs_to_ticks(hold_s, tick_hz).max(1)
 }
 
 /// A moving node of a gun in the world: its data, its exported place, how far it is now, and whether the gun is
@@ -758,7 +769,7 @@ fn drive_mag_windows(
     mut places: Query<&mut Transform>,
 ) {
     let Some((weapon, loadout)) = me.iter().next() else { return };
-    let capacity = loadout.0.weapon.mag_capacity;
+    let capacity = loadout.0.held(&weapon.0).mag_capacity;
     let est = MagEstimate::from_rounds(weapon.0.mag(), capacity);
     let shown = window_rounds(est, capacity, &models.data.mag_window);
     for mut w in &mut windows {
@@ -834,7 +845,7 @@ fn drive_moving_nodes(
         } else {
             parents.iter_ancestors(e).find_map(|a| weapons.get(a).ok())
         };
-        let target = weapon.map_or(0.0, |(w, lo)| part.spec.target(&w.0, GunClock::of(&data, &lo.0.weapon)));
+        let target = weapon.map_or(0.0, |(w, lo)| part.spec.target(&w.0, GunClock::of(&data, lo.0.held(&w.0))));
         let at = part.spec.ease(part.at, target, dt);
         part.at = at;
         t.set_if_neq(part.spec.pose(part.rest, at));

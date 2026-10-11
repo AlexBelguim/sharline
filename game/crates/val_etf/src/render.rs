@@ -629,14 +629,15 @@ fn sync_held_guns(
     mut commands: Commands,
     data: Res<Data>,
     models: Res<WeaponModels>,
-    players: Query<(&PlayerLoadout, &Children), With<PlayerVisual>>,
+    players: Query<(&PlayerLoadout, Option<&PlayerWeapon>, &Children), With<PlayerVisual>>,
     mut held: Query<(Entity, &mut HeldGun)>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut box_material: Local<Option<Handle<StandardMaterial>>>,
 ) {
-    for (loadout, children) in &players {
-        let look = models.look(&data, &loadout.0.weapon);
+    for (loadout, weapon, children) in &players {
+        // The gun in their hands (weapon slots round).
+        let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
         let mut iter = held.iter_many_mut(children);
         while let Some((e, mut gun)) = iter.fetch_next() {
             if gun.look.as_ref() == Some(&look) {
@@ -955,14 +956,15 @@ fn sync_viewmodel(
     mut commands: Commands,
     data: Res<Data>,
     models: Res<WeaponModels>,
-    me: Query<&PlayerLoadout, With<Controlled>>,
+    me: Query<(&PlayerLoadout, Option<&PlayerWeapon>), With<Controlled>>,
     mut viewmodel: Query<(Entity, &mut Viewmodel)>,
     mut rig: ResMut<ViewmodelRig>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let Some(loadout) = me.iter().next() else { return };
-    let look = models.look(&data, &loadout.0.weapon);
+    let Some((loadout, weapon)) = me.iter().next() else { return };
+    // The gun in hand: a swap rebuilds the viewmodel once the old gun is put away.
+    let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
     for (e, mut vm) in &mut viewmodel {
         if vm.0.as_ref() == Some(&look) {
             continue;
@@ -1031,7 +1033,7 @@ fn update_camera(
     feel: Res<camera_fx::ViewFeel>,
     view_fx: (Res<inspect::ViewInspect>, Res<dry_fire::ViewDryFire>, Res<holster::ViewHolster>),
     data: Res<feel::FeelData>,
-    me: Query<(&PlayerMove, Option<&Smoothed>, &PlayerLoadout, &Vitals), With<Controlled>>,
+    me: Query<(&PlayerMove, Option<&Smoothed>, &PlayerLoadout, &Vitals, Option<&PlayerWeapon>), With<Controlled>>,
     mut camera: Query<
         (&mut Transform, &mut Projection),
         (With<ViewCamera>, Without<Viewmodel>, Without<ViewmodelLens>),
@@ -1046,7 +1048,8 @@ fn update_camera(
     ),
     mut logged: Local<Option<(f32, f32)>>,
 ) {
-    let Some((mv, smoothed, loadout, vitals)) = me.iter().next() else { return };
+    let Some((mv, smoothed, loadout, vitals, weapon)) = me.iter().next() else { return };
+    let held = weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0));
     let (game, level, death, editor) = world;
     if editor.is_some_and(|e| e.0) {
         for (_, mut v) in &mut viewmodel {
@@ -1070,7 +1073,7 @@ fn update_camera(
     // Blended between ticks (the sim's ADS steps at the tick rate), as the eye's position is.
     let ads = smoothed_ads.at(fixed.overstep_fraction());
     // A variable scope's live zoom (`scope_zoom`), blended by the ADS like any optic's.
-    let zoom = control.scope.of(&loadout.0.weapon);
+    let zoom = control.scope.of(held);
     let fov = death_cam.map_or_else(|| camera_fov(m, zoom, ads), |d| d.fov_deg);
     for (_, mut projection) in &mut camera {
         let want = fov.to_radians();

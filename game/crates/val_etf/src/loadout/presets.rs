@@ -37,6 +37,8 @@ impl Preset {
                 attachments: Vec::new(),
                 halo: HaloChoice::default(),
                 agent: String::new(),
+                primary2: None,
+                sidearm: None,
             },
         }
     }
@@ -145,6 +147,8 @@ pub fn default_presets(data: &GameData, agent: &str) -> Vec<Preset> {
         attachments: d.attachments.clone(),
         halo: halo_of(&d.armor),
         agent: agent.into(),
+        primary2: None,
+        sidearm: d.sidearm.as_deref().map(vetf_net::GunChoice::new),
     };
     let long_gun = data
         .weapons

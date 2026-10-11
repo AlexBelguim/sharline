@@ -1,22 +1,29 @@
 //! One player's full fixed-tick step (movement + weapon), shared by the host and predicting clients.
 
 use crate::combat::{Bleeding, HaloSpec, Health};
-use crate::data::{ArmorStats, Ballistics, GameData, Mode, Ruleset, WeightClass};
+use crate::data::{AmmoChoice, ArmorStats, Ballistics, GameData, Mode, Ruleset, WeightClass};
 use crate::grenade;
 use crate::input::InputFrame;
 use crate::items::{ItemEvents, ItemState, KitSlot};
 use crate::level::Level;
 use crate::movement::{self, MoveEvents, MoveMode, MoveModifiers, MoveState, Stance};
 use crate::throwable::{self, Launch, ThrowKind, ThrowKit, ThrowStyle};
-use crate::weapon::{WeaponAction, WeaponEnv, WeaponEvents, WeaponLoadout, WeaponState};
+use crate::weapon::{WeaponAction, WeaponEnv, WeaponEvents, WeaponLoadout, WeaponSlot, WeaponState};
 use crate::zone::ZoneSet;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-/// Everything fixed for one life: gun, magazines, attachments, halo and the mode's healing kit.
+/// Everything fixed for one life: guns, magazines, attachments, halo and the mode's healing kit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Loadout {
+    /// The PRIMARY: every loadout carries one, and each life starts with it in hand.
     pub weapon: WeaponLoadout,
+    /// A second main gun (PRIMARY 2), where the mode allows one (`rules.ron` `weapon_slots`).
+    #[serde(default)]
+    pub primary2: Option<WeaponLoadout>,
+    /// The SIDEARM, where the mode allows one.
+    #[serde(default)]
+    pub sidearm: Option<WeaponLoadout>,
     pub armor_id: String,
     pub halo: HaloSpec,
     pub weight: WeightClass,
@@ -31,6 +38,8 @@ impl Loadout {
     pub fn new(weapon: WeaponLoadout, armor: &ArmorStats, kit: Vec<KitSlot>) -> Self {
         Self {
             weapon,
+            primary2: None,
+            sidearm: None,
             armor_id: armor.id.clone(),
             halo: HaloSpec::from_armor(armor),
             weight: armor.weight_class,
@@ -44,11 +53,66 @@ impl Loadout {
         Self { throws, ..self }
     }
 
+    /// The same loadout with these extra guns (PRIMARY 2 and the SIDEARM).
+    pub fn with_arms(self, primary2: Option<WeaponLoadout>, sidearm: Option<WeaponLoadout>) -> Self {
+        Self { primary2, sidearm, ..self }
+    }
+
+    /// The default loadout of `mode`: `rules.ron`'s, with its sidearm where the mode carries one.
     pub fn default_for(data: &GameData, mode: Mode) -> Self {
         let armor = data.armor.resolve_id(&data.rules.default_loadout.armor).expect("valid default armor");
+        let l = &data.rules.default_loadout;
+        let sidearm = l
+            .sidearm
+            .as_deref()
+            .filter(|_| data.rules.weapon_slots.get(mode).sidearm)
+            .and_then(|id| extra_gun(data, id, &[], &[AmmoChoice::STANDARD], data.rules.weapon_slots.sidearm_mags));
         Self::new(WeaponLoadout::default_for(data), &armor, data.items.kit(mode))
             .with_throws(data.rules.throw_kit(mode))
+            .with_arms(None, sidearm)
     }
+
+    /// The gun in weapon slot `slot`, if the loadout carries one there.
+    pub fn gun(&self, slot: WeaponSlot) -> Option<&WeaponLoadout> {
+        match slot {
+            WeaponSlot::Primary => Some(&self.weapon),
+            WeaponSlot::Primary2 => self.primary2.as_ref(),
+            WeaponSlot::Sidearm => self.sidearm.as_ref(),
+        }
+    }
+
+    /// The gun in hand (the slot the weapon state is on; the PRIMARY if that slot is empty).
+    pub fn held(&self, ws: &WeaponState) -> &WeaponLoadout {
+        self.gun(ws.slot).unwrap_or(&self.weapon)
+    }
+
+    /// The slots this loadout carries a gun in, in order (the PRIMARY always).
+    pub fn slots(&self) -> impl Iterator<Item = WeaponSlot> + '_ {
+        WeaponSlot::ALL.into_iter().filter(|s| self.gun(*s).is_some())
+    }
+
+    /// The next carried slot after `from`, wrapping (`back`: the one before): the scroll wheel's cycle.
+    pub fn cycle(&self, from: WeaponSlot, back: bool) -> WeaponSlot {
+        let slots: Vec<WeaponSlot> = self.slots().collect();
+        let i = slots.iter().position(|s| *s == from).unwrap_or(0);
+        let n = slots.len().max(1);
+        slots[if back { (i + n - 1) % n } else { (i + 1) % n }]
+    }
+}
+
+/// An extra gun (PRIMARY 2, the SIDEARM) with `mags` magazines of `ammo` (its first entry: the loadout's one ammo type
+/// where the gun can load it, else standard). `None` for an unknown gun.
+pub fn extra_gun(
+    data: &GameData,
+    id: &str,
+    attachments: &[String],
+    ammo: &[AmmoChoice],
+    mags: u8,
+) -> Option<WeaponLoadout> {
+    let spec = data.weapon(id)?;
+    let want = ammo.first().copied().unwrap_or(AmmoChoice::STANDARD);
+    let choice = if data.ammo_for(spec, want).is_some_and(|a| a.player_loadout) { want } else { AmmoChoice::STANDARD };
+    WeaponLoadout::resolve(data, id, &vec![choice; mags.max(1) as usize], attachments)
 }
 
 /// Conditions from the host's damage model (and a kill streak's bounty) that change how a player moves and
@@ -84,6 +148,9 @@ pub struct PlayerEvents {
     pub items: ItemEvents,
     pub throw: ThrowEvents,
     pub grenade: GrenadeEvents,
+    /// F (Interact) was pressed this tick and grabbed no zipline: the host looks for a door or a pick-up
+    /// ([`crate::interact::target`]).
+    pub interact: bool,
 }
 
 /// What the player's 40 mm grenades did this tick.
@@ -104,13 +171,25 @@ pub struct ThrowEvents {
     pub started: Option<ThrowKind>,
     /// A grenade left the hand (the host flies it; the thrower's client flies its own at once).
     pub launched: Option<Launch>,
+    /// A knife slash began (its sound and swing).
+    pub slash_started: bool,
+    /// A knife slash lands this tick: the host looks for what it meets ([`crate::interact`]'s neighbour
+    /// `slash_target` on the host).
+    pub slashed: bool,
 }
 
 /// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty and the halo's
 /// weight. Aiming and firing never do (user direction 2026-10-08).
-pub fn move_modifiers(data: &GameData, loadout: &Loadout, items: &ItemState, wounds: &Wounds) -> MoveModifiers {
-    let spec = loadout.weapon.spec(data);
-    let gear = spec.move_mult_held * loadout.weapon.mods.move_mult;
+pub fn move_modifiers(
+    data: &GameData,
+    loadout: &Loadout,
+    ws: &WeaponState,
+    items: &ItemState,
+    wounds: &Wounds,
+) -> MoveModifiers {
+    let held = loadout.held(ws);
+    let spec = held.spec(data);
+    let gear = spec.move_mult_held * held.mods.move_mult;
     let mut speed = gear;
     if items.using.is_some() {
         speed *= data.items.use_move_mult;
@@ -163,10 +242,27 @@ pub fn step(
 ) -> PlayerEvents {
     let dt = data.tick_dt();
     let input = input.sanitized();
-    let mods = move_modifiers(data, loadout, items, wounds);
+    let mods = move_modifiers(data, loadout, ws, items, wounds);
+    let interact_press = input.buttons.pressed(ws.prev_buttons, crate::input::Buttons::INTERACT);
     let movement = movement::step(data, level, ms, &input, &mods, dt);
     let mut env = weapon_env(data, ms, wounds);
     let lowered = env.sprinting || env.mode == MoveMode::Mantle;
+    // A weapon slot picked (1/2/3, the wheel): a throwable in hand (not yet thrown) is put away for it, and the gun
+    // goes away for the new one unless an item or a throw keeps the hands busy, or a mantle.
+    let mut holster_started = None;
+    if let Some(to) = input.slot_pick().filter(|s| loadout.gun(*s).is_some()) {
+        if items.throw.selected.is_some() && items.throw.windup.is_none() && items.throw.slash == 0 {
+            items.throw.selected = None;
+            items.throw.charge_ticks = 0;
+        }
+        if items.using.is_none() && !items.throw.busy() && ms.mode != MoveMode::Mantle {
+            let was = ws.action;
+            ws.request_switch(data, loadout.held(ws), to);
+            if !matches!(was, WeaponAction::Holstering { .. }) && ws.swapping() {
+                holster_started = Some(to);
+            }
+        }
+    }
     let hands_free = matches!(ws.action, WeaponAction::Ready | WeaponAction::MagChecking { .. });
     // No item while a throw is in hand.
     let throwing = items.throw.busy();
@@ -180,18 +276,16 @@ pub fn step(
         && item_ev.finished.is_none()
         && !reload_request
         && ms.mode != MoveMode::Mantle;
-    let hand = items.throw.step(&data.throwables.throw, input.buttons, can_throw, data.net.tick_hz);
+    let t = &data.throwables;
+    let hand =
+        items.throw.step_with(&t.throw, Some(&t.knife), input.buttons, input.throw_pick, can_throw, data.net.tick_hz);
     let launched = hand.released.map(|(kind, seq, style, charge)| {
-        let (origin, vel) = throwable::launch_charged(
-            &data.throwables.throw,
-            &level.world,
-            ms.eye_pos(),
-            ms.vel,
-            input.yaw,
-            input.pitch,
-            style,
-            charge,
-        );
+        let (eye, vel, (yaw, pitch)) = (ms.eye_pos(), ms.vel, (input.yaw, input.pitch));
+        let (origin, vel) = if kind == ThrowKind::Knife {
+            throwable::launch_knife(t, &level.world, eye, vel, yaw, pitch)
+        } else {
+            throwable::launch_charged(&t.throw, &level.world, eye, vel, yaw, pitch, style, charge)
+        };
         Launch { kind, seq, origin, vel, style, charge, team: None }
     });
     env.hands_busy = items.using.is_some()
@@ -204,13 +298,23 @@ pub fn step(
     }
     // The UGL: a press waits for the gun to come up (it raises the gun from a sprint as a trigger pull does).
     env.raise = items.gl.press(input.buttons);
-    let weapon = ws.step(data, &loadout.weapon, &weapon_input, &env);
+    let held = loadout.held(ws).clone();
+    let mut weapon = ws.step(data, &held, &weapon_input, &env);
+    weapon.holster_started = holster_started;
+    // The gun is away: the one picked comes out.
+    if let Some(to) = weapon.holstered
+        && let Some(gun) = loadout.gun(to)
+    {
+        ws.draw(data, gun, to);
+        weapon.drawn = Some(to);
+    }
+    let held = loadout.held(ws);
     let mut grenade = GrenadeEvents::default();
     // It fires with the gun up and idle and the hands free; a reload, a mantle or anything in hand drops the press.
     let ugl_busy = env.hands_busy || matches!(ws.action, WeaponAction::Reloading { .. }) || ms.mode == MoveMode::Mantle;
     let g = &data.throwables.grenade;
     // A launcher gun's shot is a 40 mm grenade, along the shot's aim.
-    if loadout.weapon.spec(data).ballistics == Ballistics::Grenade
+    if held.spec(data).ballistics == Ballistics::Grenade
         && let Some(shot) = weapon.shot
     {
         let (yaw, pitch) = shot.aim(input.yaw, input.pitch);
@@ -226,7 +330,8 @@ pub fn step(
             ..Default::default()
         });
     }
-    let ugl_ready = ws.is_ready() && !ws.lowered() && grenade.fired.is_none();
+    // Only the gun that carries the UGL fires it (a sidearm in hand does not).
+    let ugl_ready = ws.is_ready() && !ws.lowered() && grenade.fired.is_none() && held.ugl_rounds > 0;
     if items.gl.fire(&g.ugl, ugl_ready, ugl_busy, data.net.tick_hz) {
         grenade.ugl = true;
         let (origin, vel) = grenade::launch(g, &level.world, ms.eye_pos(), ms.vel, input.yaw, input.pitch);
@@ -256,8 +361,14 @@ pub fn step(
     }
     wounds.tag_slow_s = (wounds.tag_slow_s - dt).max(0.0);
     wounds.volt_slow_s = (wounds.volt_slow_s - dt).max(0.0);
-    PlayerEvents { movement, weapon, items: item_ev, throw: ThrowEvents { started: hand.started, launched }, grenade }
+    let throw = ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
+    let interact = interact_press && !movement.zip_attached;
+    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact }
 }
+
+#[cfg(test)]
+#[path = "player_slot_tests.rs"]
+mod slot_tests;
 
 #[cfg(test)]
 mod tests {
@@ -499,7 +610,7 @@ mod tests {
         let d = GameData::embedded();
         for mode in [Mode::Tdm, Mode::Ffa] {
             let l = Loadout::default_for(&d, mode);
-            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0 }, "{mode:?}");
+            assert_eq!(l.throws, ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 2 }, "{mode:?}");
             assert_eq!(l.throws, d.rules.throw_kit(mode));
             let items = ItemState::for_loadout(&l);
             assert_eq!(items.throw.left, l.throws);
@@ -521,7 +632,7 @@ mod tests {
         let level = flat();
         // One of each, whatever the mode carries (10 and 10 while testing).
         let l =
-            Loadout { throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0 }, ..Loadout::default_for(&d, Mode::Tdm) };
+            Loadout { throws: ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 }, ..Loadout::default_for(&d, Mode::Tdm) };
         let mut ms = MoveState::spawn(Vec3::ZERO, 1.6);
         let mut ws = WeaponState::new(&d, &l.weapon);
         let mut items = ItemState::for_loadout(&l);

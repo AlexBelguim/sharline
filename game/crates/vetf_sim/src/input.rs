@@ -63,7 +63,19 @@ pub struct InputFrame {
     pub use_item: u8,
     /// The region for a region item: 1..=4 in `Zone::ALL` order, 0 for none.
     pub use_zone: u8,
+    /// A weapon slot picked (the 1/2/3 keys, the scroll wheel, the weapon wheel): 1..=3 in
+    /// [`crate::weapon::WeaponSlot`] order, 0 for none. Sent for one tick.
+    #[serde(default)]
+    pub slot: u8,
+    /// A throwable picked on the grenade wheel or the weapon wheel ([`crate::throwable::encode_throw_pick`]): the
+    /// kind in the low bits (1 + its index in [`crate::throwable::ThrowKind::ALL`]), and [`THROW_QUICK`] to throw it
+    /// at once (the wheel's tap). 0 for none. Sent for one tick.
+    #[serde(default)]
+    pub throw_pick: u8,
 }
+
+/// [`InputFrame::throw_pick`]'s flag: throw the picked kind at once (a tap of the grenade wheel).
+pub const THROW_QUICK: u8 = 0x80;
 
 impl InputFrame {
     pub fn view_rotation(&self) -> Quat {
@@ -90,7 +102,18 @@ impl InputFrame {
             self.use_item = 0;
             self.use_zone = 0;
         }
+        if crate::weapon::WeaponSlot::from_number(self.slot).is_none() {
+            self.slot = 0;
+        }
+        if crate::throwable::decode_throw_pick(self.throw_pick).is_none() {
+            self.throw_pick = 0;
+        }
         self
+    }
+
+    /// The weapon slot picked this tick, if any.
+    pub fn slot_pick(&self) -> Option<crate::weapon::WeaponSlot> {
+        crate::weapon::WeaponSlot::from_number(self.slot)
     }
 }
 
@@ -147,10 +170,16 @@ mod tests {
             reload_slot: 7,
             use_item: 9,
             use_zone: 1,
+            slot: 4,
+            throw_pick: 0x7f,
         }
         .sanitized();
         assert_eq!(f.movement, Vec2::ZERO);
         assert_eq!((f.reload_slot, f.use_item, f.use_zone), (0, 0, 0));
+        assert_eq!((f.slot, f.throw_pick), (0, 0), "no fourth weapon slot, no such throwable");
         assert!(f.yaw >= 0.0 && f.pitch == MAX_PITCH);
+        let ok = InputFrame { slot: 3, throw_pick: 4 | THROW_QUICK, ..Default::default() }.sanitized();
+        assert_eq!((ok.slot, ok.throw_pick), (3, 4 | THROW_QUICK));
+        assert_eq!(ok.slot_pick(), Some(crate::weapon::WeaponSlot::Sidearm));
     }
 }

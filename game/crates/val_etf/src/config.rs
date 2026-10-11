@@ -379,6 +379,8 @@ pub fn loadout_choice(cli: &Cli, data: &GameData) -> vetf_net::LoadoutChoice {
         attachments,
         halo: halo_from_armor(cli.armor.as_deref().unwrap_or(&d.armor), data),
         agent: DEFAULT_AGENT.into(),
+        primary2: None,
+        sidearm: vetf_net::default_sidearm().filter(|_| d.sidearm.is_some()),
     }
 }
 

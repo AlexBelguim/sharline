@@ -355,7 +355,8 @@ pub(crate) fn drive_bots(
         }
         let eye = mv.0.eye_pos();
         // It engages no further than its gun's range (`bots.ron` `guns`: the Bison only close in).
-        let engage = t.engage_m(&loadout.0.weapon.spec(&data).id);
+        let gun = loadout.0.held(&weapon.0);
+        let engage = t.engage_m(&gun.spec(&data).id);
         let close;
         let t = if engage < t.range_m {
             close = BotTuning { range_m: engage, ..t.clone() };
@@ -369,7 +370,7 @@ pub(crate) fn drive_bots(
         let veiled = |a, b| throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b));
         let seen = if armed { pick_target(t, &level.world, veiled, eye, enemies, bot.brain.target) } else { None };
         // With a grenade launcher (LAUNCHERS) it lobs: the arc onto the target's feet.
-        let lob = (loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
+        let lob = (gun.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
             .then(|| Lob::of(&data.throwables.grenade));
         ctl.frame = bot.brain.think_with(t, eye, seen, &weapon.0, lob, dt);
     }

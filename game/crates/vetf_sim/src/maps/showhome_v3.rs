@@ -1,8 +1,12 @@
 //! Current authored Showhome v3 core and full-campus map snapshots.
 //! Loading never writes source/user placements; editor overlays are explicit.
-use crate::build_mode::collision::{CollisionDocument, ConvexVolume, design_to_bevy, instantiate_props};
+use crate::build_mode::collision::{
+    CollisionDocument, ConvexVolume, design_basis, design_to_bevy, design_to_bevy_matrix, glb_node_world_matrices_lenient,
+    instance_design_matrix, instantiate_props,
+};
 use crate::build_mode::foliage::{FoliageExport, export_foliage};
 use crate::build_mode::{BuildError, FoliageVolume, Placements, PlayerClip, PropCatalog};
+use crate::interact::{DoorPiece, DoorSpec};
 use crate::level::{Level, SpawnPoint, Team};
 use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Look, Plane, SKIN};
 use glam::Vec3;
@@ -182,8 +186,12 @@ pub fn load_with_placements(
     fixed_document.foliage_volumes = fixed.clone();
     let mut foliage = if p.replaced_fixed_foliage { vec![] } else { export_foliage(&fixed_document, None)? };
     foliage.extend(editable);
+    // The doors (F to interact): the pieces under a structural prop's OPEN_DOOR_* pivot move, so they are the level's
+    // movers, not static brushes.
+    let doors = doors_of(assets_root, &catalog, &p, &volumes)?;
+    let door_piece = |v: &ConvexVolume| doors.iter().any(|d| d.0.contains(&v.name));
     let mut world = CollisionWorld::default();
-    for v in &volumes {
+    for v in volumes.iter().filter(|v| !door_piece(v)) {
         world.push(brush(v))
     }
     for clip in &p.player_clips {
@@ -196,7 +204,9 @@ pub fn load_with_placements(
     } else {
         manifest.tdm_play_bounds_design.unwrap_or([330., 620., 410., 670.35])
     };
-    let mut level = Level { name: id.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10. };
+    let doors = doors.into_iter().map(|(_, d)| d).collect();
+    let mut level = Level { name: id.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10., doors };
+    level.pose_doors(&[]);
     level.spawns = distributed_spawns(&level.world, &p, bounds, full)?;
     Ok(CorePreview {
         level,
@@ -211,6 +221,74 @@ pub fn load_with_placements(
         foliage,
         asset_mode: mode.into(),
     })
+}
+
+/// The doors of the placed props: every structural (not `containers`) prop's `OPEN_DOOR_*` node with the collision
+/// volumes under it, as a [`DoorSpec`] (its pieces in the authored pose, its hinge through the node's point, its swing
+/// from the prop's `openable_parts`), with the names of its volumes. Sorted by instance and node.
+fn doors_of(
+    assets_root: &Path,
+    catalog: &PropCatalog,
+    p: &Placements,
+    volumes: &[ConvexVolume],
+) -> Result<Vec<(Vec<String>, DoorSpec)>, BuildError> {
+    use std::collections::BTreeMap;
+    let mut groups: BTreeMap<(String, String), Vec<&ConvexVolume>> = BTreeMap::new();
+    for v in volumes {
+        let Some(node) = v.parent.as_deref().filter(|n| n.starts_with("OPEN_DOOR_")) else { continue };
+        let Some(instance) = v.extras.get("instance_id").and_then(|i| i.as_str()) else { continue };
+        groups.entry((instance.to_string(), node.to_string())).or_default().push(v);
+    }
+    let mut graphs = BTreeMap::new();
+    let mut out = Vec::new();
+    for ((instance_id, node), pieces) in groups {
+        let Some(instance) = p.instances.iter().find(|r| r.id == instance_id) else { continue };
+        let descriptor = catalog.get(&instance.prop_id)?;
+        if descriptor.category == "containers" {
+            continue;
+        }
+        if !graphs.contains_key(&descriptor.id) {
+            let path = crate::build_mode::asset_path(assets_root, Path::new(&descriptor.glb))?;
+            graphs.insert(descriptor.id.clone(), glb_node_world_matrices_lenient(&fs::read(path)?)?);
+        }
+        let Some(node_glb) = graphs[&descriptor.id].get(&node) else { continue };
+        let basis = design_basis();
+        let local = basis.inverse() * *node_glb * basis;
+        let to_bevy = design_to_bevy_matrix(p.origin) * instance_design_matrix(instance);
+        let pivot = to_bevy.transform_point3(local.w_axis.truncate()).as_vec3();
+        let part = descriptor.openable_parts.iter().find(|o| o.name == node);
+        let num = |k: &str| part.and_then(|o| o.properties.extras.get(k)).and_then(|v| v.as_f64()).map(|v| v as f32);
+        let pieces_out = pieces
+            .iter()
+            .map(|v| {
+                let b = brush(v);
+                DoorPiece {
+                    planes: v
+                        .planes
+                        .iter()
+                        .map(|q| Plane { normal: Vec3::new(q[0] as f32, q[1] as f32, q[2] as f32), dist: q[3] as f32 })
+                        .collect(),
+                    vertices: v.vertices.iter().map(|x| Vec3::new(x[0] as f32, x[1] as f32, x[2] as f32)).collect(),
+                    kind: b.kind,
+                    look: b.look,
+                }
+            })
+            .collect();
+        out.push((
+            pieces.iter().map(|v| v.name.clone()).collect(),
+            DoorSpec {
+                key: format!("{instance_id}/{node}"),
+                instance: instance_id.clone(),
+                node: node.clone(),
+                pivot,
+                ajar_deg: num("ajar").unwrap_or(0.0),
+                min_deg: num("min_deg").unwrap_or(0.0),
+                max_deg: num("max_deg").unwrap_or(100.0),
+                pieces: pieces_out,
+            },
+        ));
+    }
+    Ok(out)
 }
 
 fn full_boundary(p: &mut Placements) {

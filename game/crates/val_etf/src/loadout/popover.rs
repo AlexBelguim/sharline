@@ -506,6 +506,8 @@ mod tests {
             attachments: d.rules.default_loadout.attachments.clone(),
             halo: crate::config::halo_from_armor(&d.rules.default_loadout.armor, d),
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         };
         // The gun range's draft: its magazines have their own ammo.
         Draft::from_choice(&c, &BTreeMap::new(), d, None)

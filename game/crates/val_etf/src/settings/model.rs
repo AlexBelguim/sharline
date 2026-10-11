@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 1;
+pub const SETTINGS_VERSION: u32 = 2;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -731,6 +731,26 @@ const V1_KEYS: [(Action, KeyCode); 4] = [
     (Action::Heal, KeyCode::KeyH),
 ];
 
+/// Version 2 (weapon slots round): the bindings that leave their old default key for the weapon keys and the wheels.
+const V2_KEYS: [(Action, KeyCode); 5] = [
+    (Action::Melee, KeyCode::Digit3),
+    (Action::Ability1, KeyCode::KeyQ),
+    (Action::ThrowSmoke, KeyCode::Digit4),
+    (Action::ThrowMolotov, KeyCode::Digit5),
+    (Action::ThrowGrenade, KeyCode::Digit6),
+];
+
+/// Version 2's new actions, which take their defaults once the old ones made room.
+const V2_NEW: [Action; 7] = [
+    Action::WeaponPrimary,
+    Action::WeaponPrimary2,
+    Action::WeaponSidearm,
+    Action::WeaponNext,
+    Action::WeaponWheel,
+    Action::ThrowWheel,
+    Action::ThrowKnife,
+];
+
 /// The crosshair lines before version 1, (length, gap, width) px. They move as one shape.
 const V1_CROSSHAIR: (f32, f32, f32) = (7.0, 5.0, 2.0);
 
@@ -746,8 +766,33 @@ impl Settings {
         if self.version < 1 {
             self.migrate_v1(defaults);
         }
+        if self.version < 2 {
+            self.migrate_v2(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 2 (weapon slots round): 1 / 2 / 3 draw the weapons (melee leaves 3), Q opens the weapon wheel (the
+    /// ability placeholder leaves it) and 4 the throwable wheel (the smoke, molotov and grenade keys leave 4 / 5 / 6:
+    /// one button picks them all now). Each old default moves only while the file still holds it; then the new actions
+    /// take their defaults where nothing else of the player's holds them.
+    fn migrate_v2(&mut self, d: &Settings) {
+        for (a, old) in V2_KEYS {
+            if self.keybinds.get(a) == [Some(Binding::Key(old)), None] {
+                self.keybinds.0.insert(a, d.keybinds.get(a));
+            }
+        }
+        for a in V2_NEW {
+            if self.keybinds.get(a) != [None, None] {
+                continue;
+            }
+            let before = self.keybinds.clone();
+            self.keybinds.0.insert(a, d.keybinds.get(a));
+            if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == a) {
+                self.keybinds = before;
+            }
+        }
     }
 
     fn migrate_v1(&mut self, d: &Settings) {
@@ -1136,7 +1181,7 @@ mod tests {
         s.crosshair.length = 7.0;
         s.crosshair.gap = 5.0;
         let text = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
-        assert!(text.contains("version: 1"), "{text}");
+        assert!(text.contains(&format!("version: {SETTINGS_VERSION}")), "{text}");
         let (back, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(back, s);

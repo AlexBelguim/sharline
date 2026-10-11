@@ -270,6 +270,21 @@
             class: "blast",
             far: Some((sound: "weapons/shot_distant", from_m: 60.0, full_m: 160.0)),
         ),
+        // The throwing knife (weapon slots round; the art agent's H3 picks, assets/weapons/round5/NOTES.md). Your own
+        // throw and slash are not spatial; the hit on a player is heard where it lands. The slash is the throw's whoosh,
+        // pitched up and shorter, until a slash of its own comes.
+        "weapons/knife_throw": (
+            files: ["weapons/knife_throw_1.ogg", "weapons/knife_throw_2.ogg"], category: Weapons, volume: 0.5,
+            pitch_jitter: 0.06,
+        ),
+        "weapons/knife_hit": (
+            files: ["weapons/knife_hit_1.ogg", "weapons/knife_hit_2.ogg"], category: Weapons, volume: 0.8,
+            pitch_jitter: 0.06, class: "impact",
+        ),
+        "weapons/knife_slash": (
+            files: ["weapons/knife_throw_1.ogg", "weapons/knife_throw_2.ogg"], category: Weapons, volume: 0.45,
+            pitch: 1.25, pitch_jitter: 0.06,
+        ),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),

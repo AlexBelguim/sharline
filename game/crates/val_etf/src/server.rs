@@ -37,6 +37,9 @@ impl Plugin for ServerPlugin {
             .add_message::<FeedOut>()
             .add_message::<StreakOut>()
             .add_message::<crate::throwables::ThrowLaunched>()
+            .add_message::<crate::throwables::KnifeSlashed>()
+            .add_message::<crate::interact::InteractPressed>()
+            .init_resource::<crate::interact::HostPickups>()
             .init_resource::<crate::throwables::HostThrows>()
             .add_observer(on_new_link)
             .add_observer(on_link_connected)
@@ -472,6 +475,8 @@ pub fn default_choice(data: &GameData) -> LoadoutChoice {
         attachments: d.attachments.clone(),
         halo: crate::config::halo_from_armor(&d.armor, data),
         agent: crate::config::DEFAULT_AGENT.into(),
+        primary2: None,
+        sidearm: d.sidearm.as_deref().map(GunChoice::new),
     }
 }
 
@@ -569,6 +574,8 @@ pub enum LoadoutError {
         cost: u32,
         budget: u32,
     },
+    /// A gun in a slot it does not go in (a sidearm as a main gun, a rifle as the sidearm).
+    WrongSlot,
 }
 
 /// Build a loadout from a client's choice (the Loadout screen checks the same rules before CONFIRM).
@@ -624,16 +631,51 @@ fn build_loadout(
         }
         cats.push(a.cat);
     }
+    if spec.is_sidearm() {
+        return Err(LoadoutError::WrongSlot);
+    }
     let weapon = WeaponLoadout::resolve(data, &choice.weapon, &choice.mags, &choice.attachments)
         .ok_or(LoadoutError::UnknownWeapon)?;
-    let cost = loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments).total();
+    // The extra guns the mode carries (the choice is shaped to them): each in its own slot, its parts fitting it, its
+    // magazines the slot's count with the loadout's ammo where it can load it.
+    let slots = &data.rules.weapon_slots;
+    let arm = |c: &GunChoice, sidearm: bool, mags: u8| -> Result<(WeaponLoadout, &vetf_sim::data::WeaponSpec), LoadoutError> {
+        let s = data.weapon(&c.weapon).ok_or(LoadoutError::UnknownWeapon)?;
+        if s.hidden && !hidden_ok {
+            return Err(LoadoutError::HiddenWeapon);
+        }
+        if s.is_sidearm() != sidearm {
+            return Err(LoadoutError::WrongSlot);
+        }
+        let mut cats = Vec::new();
+        for id in &c.attachments {
+            let a = data.attachment(id).filter(|a| a.fits.contains(&c.weapon)).ok_or(LoadoutError::Attachment)?;
+            if cats.contains(&a.cat) {
+                return Err(LoadoutError::Attachment);
+            }
+            cats.push(a.cat);
+        }
+        let gun = player::extra_gun(data, &c.weapon, &c.attachments, &choice.mags, mags).ok_or(LoadoutError::UnknownWeapon)?;
+        Ok((gun, s))
+    };
+    let primary2 = choice.primary2.as_ref().map(|c| arm(c, false, slots.primary2_mags)).transpose()?;
+    let sidearm = choice.sidearm.as_ref().map(|c| arm(c, true, slots.sidearm_mags)).transpose()?;
+    let extra: Vec<(&vetf_sim::data::WeaponSpec, &[String])> = [(&primary2, &choice.primary2), (&sidearm, &choice.sidearm)]
+        .into_iter()
+        .filter_map(|(g, c)| Some((g.as_ref()?.1, c.as_ref()?.attachments.as_slice())))
+        .collect();
+    let cost = (loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments)
+        + vetf_sim::gear::arms_cost(data, mode, &extra))
+    .total();
     if let Some(budget) = budget
         && cost > budget
     {
         return Err(LoadoutError::OverBudget { cost, budget });
     }
     let armor = data.armor.resolve_halo(&choice.halo);
-    Ok(Loadout::new(weapon, &armor, data.items.kit(mode)).with_throws(data.rules.throw_kit(mode)))
+    Ok(Loadout::new(weapon, &armor, data.items.kit(mode))
+        .with_throws(data.rules.throw_kit(mode))
+        .with_arms(primary2.map(|g| g.0), sidearm.map(|g| g.0)))
 }
 
 /// The running match's rules (full rules before the match entity exists).
@@ -689,6 +731,8 @@ pub fn variant_loadout(
         attachments: fixed.attachments_with(data, picked),
         halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
         agent: crate::config::DEFAULT_AGENT.into(),
+        primary2: None,
+        sidearm: None,
     };
     match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
@@ -1242,7 +1286,11 @@ pub(crate) fn simulate_authoritative(
     mut feedback: ResMut<crate::client::Feedback>,
     mut claims: ResMut<PendingClaims>,
     infos: Query<&PlayerInfo>,
-    mut launches: MessageWriter<crate::throwables::ThrowLaunched>,
+    (mut launches, mut interacts, mut slashes): (
+        MessageWriter<crate::throwables::ThrowLaunched>,
+        MessageWriter<crate::interact::InteractPressed>,
+        MessageWriter<crate::throwables::KnifeSlashed>,
+    ),
 ) {
     if editor.is_some_and(|e| e.0) {
         return;
@@ -1270,6 +1318,17 @@ pub(crate) fn simulate_authoritative(
         let mut wounds = vitals.wounds;
         let ev = player::step(&data, &level, &loadout.0, &mut mv.0, &mut weapon.0, &mut items.0, &mut wounds, &frame);
         vitals.wounds = wounds;
+        // F and a knife slash: the host's interactions (`interact.rs`) and the knife (`throwables.rs`).
+        if ev.interact {
+            interacts.write(crate::interact::InteractPressed { player: entity });
+        }
+        if ev.throw.slashed {
+            let team = infos.get(entity).ok().and_then(|i| i.team);
+            let (eye, yaw, pitch) = (mv.0.eye_pos(), frame.yaw, frame.pitch);
+            slashes.write(crate::throwables::KnifeSlashed { attacker: id.0, team, eye, yaw, pitch });
+        }
+        // The gun the shot came from (its slot rides on the shot).
+        let held = ev.weapon.shot.and_then(|s| loadout.0.gun(s.slot)).unwrap_or_else(|| loadout.0.held(&weapon.0)).clone();
         if let Some(b) = bot.as_mut() {
             // Its recoil and burst (next tick, in its brain).
             b.last_shot = ev.weapon.shot;
@@ -1331,7 +1390,7 @@ pub(crate) fn simulate_authoritative(
 
         // A launcher's shot is its grenade (above): no bullet, no claim, only our own recoil.
         if let Some(shot) = ev.weapon.shot
-            && loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade
+            && held.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade
         {
             if local {
                 let origin = mv.0.eye_pos();
@@ -1345,15 +1404,15 @@ pub(crate) fn simulate_authoritative(
             let (aim_yaw, aim_pitch) = shot.aim(frame.yaw, frame.pitch);
             let aim = view_dir(aim_yaw, aim_pitch);
             // A shotgun's pellets (round 5): how many and their cone, kept with the shot for the claims' check.
-            let (pellets, cone_deg) = pellet_pattern(&data, &loadout.0.weapon, shot.ammo_slot).unwrap_or((1, 0.0));
+            let (pellets, cone_deg) = pellet_pattern(&data, &held, shot.ammo_slot).unwrap_or((1, 0.0));
             let fired_shot = FiredShot::bullet(shot.seq, tick, origin, aim, shot.spread_deg, shot.ammo_slot);
-            sp.shots.push_back(FiredShot { pellets, cone_deg, ..fired_shot });
+            sp.shots.push_back(FiredShot { pellets, cone_deg, slot: shot.slot, ..fired_shot });
             while sp.shots.len() > 64 {
                 sp.shots.pop_front();
             }
             let seed = shot_seed(id.0, shot.seq);
             let dir = shot_direction(aim_yaw, aim_pitch, shot.spread_deg, seed);
-            let range = loadout.0.weapon.spec(&data).max_range_m;
+            let range = held.spec(&data).max_range_m;
             fired.push(HostShot {
                 shooter: entity,
                 id: id.0,
@@ -1362,11 +1421,11 @@ pub(crate) fn simulate_authoritative(
                 seq: shot.seq,
                 origin,
                 dir,
-                dirs: shot_dirs(&data, &loadout.0.weapon, shot.ammo_slot, dir, seed),
+                dirs: shot_dirs(&data, &held, shot.ammo_slot, dir, seed),
                 range,
                 local,
                 bot: bot.is_some(),
-                sig: loadout.0.weapon.signature(&data),
+                sig: held.signature(&data),
             });
             if local {
                 local_shots.write(LocalShot { shot, player: id.0, origin, yaw: frame.yaw, pitch: frame.pitch });
@@ -1595,7 +1654,9 @@ fn resolve_claims(
         {
             continue;
         }
-        let weapon = shooter.loadout.weapon.spec(&data);
+        // The gun that fired the shot (its slot was kept with it), whatever is in hand now.
+        let gun = shooter.loadout.gun(shooter.shot.slot).unwrap_or(&shooter.loadout.weapon);
+        let weapon = gun.spec(&data);
         // A bullet is checked as one; a shotgun shot's claim pellet by pellet (round 5), each pellet where the
         // shot's seed sends it. What lands: (pellet, zone, range).
         let (world, history, max_range) = (&level.world, &vsp.history, weapon.max_range_m);
@@ -1636,7 +1697,7 @@ fn resolve_claims(
         let (mut halo, mut health) = (vitals.halo, vitals.health);
         let mut report = resolve_pellets(
             weapon,
-            shooter.loadout.weapon.ammo(shooter.shot.ammo_slot),
+            gun.ammo(shooter.shot.ammo_slot),
             &pellets,
             &data.weapons.spill_to_torso,
             &halo_spec,
@@ -1816,7 +1877,8 @@ fn handle_deaths(
             {
                 // Every kill tops up a magazine (user direction), so a good run keeps going.
                 if let Ok((mut w, l, _)) = weapons.get_mut(k) {
-                    w.0.refill_mags(m.settings.kill_refill_mags, l.0.weapon.mag_capacity);
+                    let cap = l.0.held(&w.0).mag_capacity;
+                    w.0.refill_mags(m.settings.kill_refill_mags, cap);
                 }
                 // One more in a row, unless the killer is already dead (a trade: that life is over).
                 if !kv.health.dead {
@@ -1825,6 +1887,7 @@ fn handle_deaths(
                     kv.wounds.bounty_speed = data.rules.streaks.bounty_speed(m.mode, kscore.streak);
                     if let Some(tier) = data.rules.streaks.tier(kscore.streak) {
                         if let Ok((mut w, l, mut items)) = weapons.get_mut(k) {
+                            let cap = l.0.held(&w.0).mag_capacity;
                             let Vitals { health, halo, wounds, .. } = &mut *kv;
                             // A grenade reward goes to the hand (the HUD shows its line while there is one).
                             let mut no_hand = vetf_sim::throwable::ThrowKit::default();
@@ -1837,7 +1900,7 @@ fn handle_deaths(
                                 halo,
                                 halo_spec: &l.0.halo,
                                 weapon: &mut w.0,
-                                mag_capacity: l.0.weapon.mag_capacity,
+                                mag_capacity: cap,
                                 throws,
                             };
                             streak::apply_rewards(&tier.rewards, target);
@@ -3567,6 +3630,8 @@ mod tests {
             attachments: vec![],
             halo: halo(&d, armor),
             agent: "kestrel".into(),
+            primary2: None,
+            sidearm: None,
         }
     }
 
@@ -3581,6 +3646,8 @@ mod tests {
             attachments: parts.iter().map(|p| p.to_string()).collect(),
             halo: HaloChoice::of_tier(kit, armor),
             agent: String::new(),
+            primary2: None,
+            sidearm: None,
         }
     }
 
@@ -3955,6 +4022,8 @@ mod bot_tests {
         app.add_message::<PlayerDied>().add_message::<LocalShot>().add_message::<LocalPlayerEvents>();
         app.add_message::<FeedOut>().add_message::<StreakOut>();
         app.add_message::<crate::throwables::ThrowLaunched>().init_resource::<crate::throwables::HostThrows>();
+        app.add_message::<crate::throwables::KnifeSlashed>().add_message::<crate::interact::InteractPressed>();
+        app.init_resource::<crate::interact::HostPickups>();
         let d = GameData::embedded();
         let rules = d.rules.deathmatch(mode);
         app.world_mut().spawn(MatchState {
