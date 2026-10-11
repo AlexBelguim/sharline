@@ -297,6 +297,7 @@ fn join_lines(join: &JoinInfo) -> (String, String) {
         JoinInfo::Unavailable { lan: Some(lan), .. } => (lan.to_string(), "INVITE UNAVAILABLE · LAN".into()),
         JoinInfo::Unavailable { lan: None, .. } => ("—".into(), "INTERNET INVITE UNAVAILABLE".into()),
         JoinInfo::Address { addr, .. } => (addr.to_string(), join.label().into()),
+        JoinInfo::FriendsOnly { .. } => (join.headline(), "FRIENDS ONLY · NO INVITE TO SHARE".into()),
     }
 }
 

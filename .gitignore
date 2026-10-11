@@ -42,3 +42,7 @@ game/assets/maps/showhome/test_props.ron
 game/assets/props/_thumbs/
 game/builder_inbox/
 game/assets/decals/_raw/
+
+# The launcher's release signing key never goes into the repo (it lives in %APPDATA%\SHARDLINE\launcher)
+release_key
+release_key.*

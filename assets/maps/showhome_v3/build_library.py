@@ -1158,6 +1158,11 @@ def save_prop(root,pid,category,source='original procedural v3',container=None):
                     else:o.rotation_euler['XYZ'.index(o['axis'])]=math.radians(0 if pose=='closed' else o['ajar'] if pose=='ajar' else o['min_deg'] if o['min_deg']<0 else o['max_deg'])
                 C.render(cam,dest/('renders/'+pose+'.png'),centre+Vector((s*1.5,-s*2,s*1.1)),centre,s*1.65)
 
+# Rebuilt and owned by the props agent since 2026-10-11 (main cdbc088): this library never writes them again, even on
+# a full run, so a rebuild cannot overwrite the new versions. The soft TRELLIS bags are built in assets/props/containers.
+OWNED_ELSEWHERE={'heat_pump','pergola','hedge_frame','raised_planter','raised_green_bed','utility_pole','utility_pole_transformer',
+                 'utility_pylon','arbour','garage_cabinet','ammo_crate','weapon_case','weapon_crate','metal_crate','toolbox',
+                 'backpack','duffel_bag','office_chair'}
 def main():
     only=None
     if '--only' in sys.argv:only=set(sys.argv[sys.argv.index('--only')+1].split(','))
@@ -1171,14 +1176,14 @@ def main():
      ('garage_cabinet','containers','toolbox',(1.4,.60,.92,'drawers','olive')),
     ]
     for pid,cat,cnt,dims in specs:
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,cat,cnt,mount='wall' if pid=='kitchen_wall' else None);cabinet(root,*dims,wall=pid=='kitchen_wall')
         if pid=='kitchen_wall':
             for ob in root.children:ob.location.y-=dims[1]/2
         save_prop(root,pid,cat,container=cnt)
     specs=[('ammo_box','ammo_box',.52,.25,.38,'olive',False),('ammo_crate','ammo_box',.65,.42,.38,'wood',True),('weapon_case','weapon_case',1.12,.34,.16,'olive',False),('weapon_crate','weapon_case',1.25,.44,.32,'wood',True),('metal_crate','metal_crate',.85,.55,.55,'olive',False),('toolbox','toolbox',.48,.24,.26,'redsteel',False),('gang_box','toolbox',1.2,.65,.72,'yellow',False)]
     for pid,cnt,w,d,h,mat,wood in specs:
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,'containers',cnt,'small' if w<.6 else 'large');chest(root,w,d,h,mat,wood=wood);save_prop(root,pid,'containers',container=cnt)
     # backpack and duffel_bag are soft TRELLIS bags built by assets/props/containers/{backpack,duffel_bag}/build_*.py
     # (2026-10-11); the old open_bag() tubs are never rebuilt here.
@@ -1188,7 +1193,7 @@ def main():
             'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7)),
             'rose_arbour':('garden',rose_arbour)}
     for pid,(cat,fn) in models.items():
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,cat);fn(root);save_prop(root,pid,cat)
     # hot_tub was a reused legacy cover block until the 2026-10-10 audit; it is now built by hot_tub() above.
     if not only or 'hot_tub' in only:
@@ -1196,11 +1201,7 @@ def main():
     # sofa was a reused legacy box-with-cartons until the 2026-10-10 audit; it is now built by sofa() above.
     if not only or 'sofa' in only:
         root=begin('sofa','furniture');sofa(root);save_prop(root,'sofa','furniture','original procedural v3 (rebuilt 2026-10-10 prop audit)')
-    # moving_truck and city_car are TRELLIS vehicles now (assets/props/vehicles/_trellis); only the heat pump is reused.
-    models={'heat_pump':('utilities','HeatPump')}
-    for pid,(cat,old) in models.items():
-        if only and pid not in only:continue
-        root=begin(pid,cat);reuse(root,ROOT/'assets/maps/showhome/kit/props.glb','PROP_'+old+'_Root');reused_collision(root,pid);save_prop(root,pid,cat,'original assets/maps/showhome procedural '+old)
+    # moving_truck and city_car are TRELLIS vehicles (assets/props/vehicles/_trellis); the heat pump is the props agent's.
     if not only or 'armchair' in only:
         root=begin('armchair','furniture');reuse(root,PROPS/'armchair_procedural/armchair.glb');reused_collision(root,'armchair');save_prop(root,'armchair','furniture','original assets/props/armchair_procedural')
     # Merge by id; do not discard other sessions' catalog entries.

@@ -1,0 +1,24 @@
+{
+  "id": "office_chair",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "office",
+    "extraction"
+  ],
+  "glb": "props/furniture/office_chair/office_chair.glb",
+  "lod1": "props/furniture/office_chair/office_chair_lod1.glb",
+  "collision": "props/furniture/office_chair/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): swivel office chair",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6996643543243408,
+    0.7905954122543335,
+    1.1322968006134033
+  ],
+  "triangles": 1072,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

@@ -9,7 +9,7 @@
   "glb": "props/containers/ammo_crate/ammo_crate.glb",
   "lod1": "props/containers/ammo_crate/ammo_crate_lod1.glb",
   "collision": "props/containers/ammo_crate/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): olive wooden ammunition crate",
   "licence": "project original",
   "openable_parts": [
     {
@@ -26,12 +26,12 @@
     }
   ],
   "size_m": [
-    0.6700000166893005,
-    0.47999998927116394,
-    0.45572954416275024
+    0.7007846236228943,
+    0.4551185071468353,
+    0.43604063987731934
   ],
-  "triangles": 792,
-  "collision_volumes": 10,
+  "triangles": 1316,
+  "collision_volumes": 8,
   "loot_slots": [
     "LOOT_SLOT_0"
   ]

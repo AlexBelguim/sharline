@@ -8,15 +8,20 @@
   "glb": "props/garden/raised_planter/raised_planter.glb",
   "lod1": "props/garden/raised_planter/raised_planter_lod1.glb",
   "collision": "props/garden/raised_planter/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): timber raised planter",
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    2.3999998569488525,
-    1.2000000476837158,
-    0.47999998927116394
+    2.4240000247955322,
+    1.2239999771118164,
+    1.4534419775009155
   ],
-  "triangles": 220,
+  "triangles": 1450,
   "collision_volumes": 5,
-  "loot_slots": []
+  "loot_slots": [],
+  "foliage_volumes": [
+    "FOL_bush_bed0",
+    "FOL_bush_bed1",
+    "FOL_bush_bed2"
+  ]
 }

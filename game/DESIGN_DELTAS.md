@@ -1453,3 +1453,94 @@ block the heat read the way they block vision, and the code decides how smoke in
 - Pinned by `render::thermal` (`the_thermal_picture_needs_the_thermal_sight_fully_aimed`,
   `the_world_goes_cold_and_comes_back`, `players_glow_hot_and_get_their_own_look_back`) and the popover tag test.
 - **Not yet:** a hot barrel after firing, cooling bodies after death, a scope noise or a white-hot / black-hot toggle.
+
+## 60. A peer-to-peer launcher keeps friends' installs up to date (2026-10-11)
+User (DIRECTION_LOG 22): "a version to make builds and push them" for the user, and for friends "a version with
+update that pulls it from mine or any other with the launcher open". New crate `crates/vetf_launcher` (exe
+`shardline_launcher`, a small egui window); no game code changed. How to use it: `crates/vetf_launcher/README.md`.
+- **One exe, two modes:** publisher only where `%APPDATA%\SHARDLINE\launcher\release_key` exists (created by
+  Publish → Create release key; never in the repo, `.gitignore` blocks `release_key`). Start it from the repo with
+  `game\Launcher - publisher.cmd`. Friends get `dist\SHARDLINE-Launcher.zip` once (Build friend launcher); after
+  that the launcher updates the game and itself.
+- **Trust:** the release public key and the publisher's endpoint id are built in from
+  `crates/vetf_launcher/release/{release_pubkey,bootstrap_peers}` (written by the key step; commit them). A release
+  is a manifest (version, notes, git commit, every file's BLAKE3 hash and size, minimum launcher version, the
+  launcher exe) signed with ed25519. Launchers install only manifests that verify, check every file before the
+  switch, and refuse older releases unless the player rolls back. Other launchers can pass data on but cannot forge
+  a release.
+- **Network:** iroh 1.3 like Host and Join, on its own ALPN `shardline/launcher/1`: pings swap status and known
+  peers (peer exchange, plus a `peers.json` cache, so friends find each other while the publisher is offline);
+  manifests and files (by hash, from an offset) come from any open launcher with the release, several at once.
+- **Install:** `%LOCALAPPDATA%\SHARDLINE\versions\<version>\` = `SHARDLINE.exe` + `assets\` (the game finds
+  `assets` next to its exe; PLAY also sets `VETF_ASSETS` and the working folder). A version is assembled in a
+  staging folder and renamed into place; `current.json` switches atomically; the previous version stays for
+  rollback. Only changed hashes are downloaded and interrupted downloads resume. Releases leave out `_*` folders,
+  `test_props.ron`, `*.md` and source files, like `make_dist.cmd`, and refuse Git LFS pointer files.
+- **UI:** while updating, progress, size, a smoothed speed (about 4 s), ETA, seeds (launchers with the whole
+  release) and peers (launchers still downloading it); while sharing, upload speed and the session total; a
+  per-launcher list with progress and the speed to and from each; the same counters in one status line.
+- **Workspace:** the launcher is a member but not in `default-members`, so a bare `cargo build` / `cargo test`
+  builds the game as before; use `-p vetf_launcher` or `--workspace`.
+- Pinned by the crate's unit tests (signing and tampering, versions, delta, atomic switch, rollback, rate and ETA
+  maths) and `tests/swarm.rs` (three launcher cores on localhost: A pulls from the publisher with a resumed and a
+  delta download, the publisher goes offline, B installs from A; a peer with a corrupted file cannot get it
+  installed). An opt-in internet test runs with `-- --ignored`.
+
+## 61. Friends, a player profile and match history; WHO CAN JOIN gets Friends only (2026-10-11)
+DIRECTION_LOG 22: a permanent player ID, friend codes, adding players from matches, online / in-lobby / in-match
+status, one-click JOIN and INVITE ("no more pasted invite links"), reachable from the menu, the ESC menu and the lobby;
+a local profile; match history per player. Code: `src/social/`. Protocol 26.
+- **Profile:** the game makes an Iroh secret key on first launch (`identity.ron` in the config folder,
+  `VETF_CONFIG_DIR` respected; a broken file is kept as `identity.ron.broken`). Its public key is the player ID; the
+  **friend code** is `SLF-` and 54 Crockford base-32 characters (the 32 key bytes and a 10-bit check: case, dashes,
+  spaces and the look-alikes O/0 and I/L/1 do not matter; a cut-off or mistyped code is refused). A code that carries
+  the whole key cannot be much shorter (there is no server to look a short one up in), so screens show
+  `SLF-7Q3M…K2PD` and COPY copies the whole code. The callsign stays in `profile.ron` (default `UNKNOWN`; the OS user
+  name is never read).
+- **Presence endpoint** (`social::service`): a second, always-on Iroh endpoint with the profile key, on its own ALPN
+  `shardline/friends/1`; one small JSON request and answer per QUIC stream (`social::wire`), connections kept for
+  reuse. Iroh proves who is asking, and the answer depends only on that (`wire::answer`):
+  - friends get presence (name; menu, lobby or match with mode, map, players / seats), invites, and the way into our
+    game;
+  - strangers can only send a friend request; everything else gets `not_friends`;
+  - blocked players get `not_friends`, and their requests look delivered but are dropped.
+
+  Friends' games poll each other (`social.ron` `presence`): an online friend every 20 s; a silent one after 30 s,
+  then doubling up to 5 min; ±20 % jitter. Opening FRIENDS asks again (at most every 8 s); a friend who asks us while
+  we thought them offline is asked back at once. 100 friends at most.
+- **Friend requests** (`social::book`, `friends.ron`): ADD FRIEND files an outgoing request and sends it (again, with
+  the same backoff, until their game has it, so an offline friend gets it later). Their game shows a toast and keeps
+  the request in FRIENDS: ACCEPT makes them a friend and sends our ACCEPT (again until it lands); DECLINE drops it
+  without telling them; crossed requests make friends at once. REMOVE tells their game (best effort); a friend whose
+  game answers `not_friends` shows as "not friends on their side". BLOCK takes them off every list.
+- **JOIN** asks the friend's endpoint for the way in, with a fresh session key. It answers the session invite (or the
+  LAN / direct address) its game was hosted or joined with, and our game joins by the existing path
+  (`NetRequest::JoinFriend`; a client leaves its current game first; a host must stop hosting first). A host still
+  preparing its invite answers `not_ready` and is asked again (every 2 s, 12 times). **INVITE** (from a game) pops up
+  on an online friend's screen; its JOIN does the same.
+- **WHO CAN JOIN = Friends only** (new, between Join code and LAN only): an internet session whose bridge only lets
+  in the session keys a friend's JOIN announced (`iroh_transport::Gate`). Anyone else, even with the invite, is
+  closed with "friends only" and told why. The invite is never shown (`invite::JoinInfo::FriendsOnly`).
+- **Profile keys in matches** (protocol 25 -> 26): each client sends `ProfileHello { key }` as it connects; the host
+  puts `PlayerKey` on its player, replicated to the match. Bots have none.
+- **Match history** (`social::history`, `history.ron`, newest first, the last 200: `social.ron` `history`): when a
+  team deathmatch or free-for-all ends, every player's game records the mode, map, end time, duration (the match
+  clock), result (victory / defeat / draw; place of N in free-for-all), your K / D / A, and every other player with
+  name, key, team and K / D / A, from the scoreboard it already has. Damage is not tracked by the match yet (shown as
+  such). A match first seen already over (joined in the intermission) is not recorded.
+- **Screens** (`social::ui`): COMMS (`Screen::Comms`: FRIENDS, HISTORY, PROFILE) opens with **F7** anywhere, from the
+  main menu's new FRIENDS (with who is online) and HISTORY rows, and from a FRIENDS button the lobby and the ESC menu
+  get when they open. Toasts (friend request: ACCEPT / DECLINE; invite: JOIN / DISMISS; news) show on the right edge
+  over any screen for 8 s. Players of this match (or the last one) and of every history record can be added. The
+  panels fill any parent node, so the spaceship hub's comms console can show the same ones.
+- **Privacy:** only friends see what we are doing; our name and key go only to players we ask, accept or play with.
+  The presence key is published to the n0 discovery service (as every session invite's key already is), never with
+  the name. PROFILE > ONLINE off (and `VETF_FRIENDS=0`, and scripted runs) keeps the game off the friends network.
+- Unchanged, and still the fallback: SL1 invites, JOIN GAME by invite or `ip:port`, LAN only and Direct IP.
+- Pinned by `social::identity` (persistence, the code's round trip and refusals), `social::book` (request, accept,
+  decline, crossed requests, block, limits, the file), `social::wire` (presence only answers friends; strangers and
+  blocked players; the way in; message round trips), `social::presence` (backoff, join offers), `social::history`
+  (records, place, limit, load and save), `social::service` (two local endpoints: request, accept, presence, a
+  stranger refused, invite, a friends-only join through the gate), `iroh_transport`
+  (`a_gated_host_only_admits_listed_keys`), `invite` (`a_friends_only_host_shows_no_invite`) and `vetf_net`
+  (`profile_keys_roundtrip`).

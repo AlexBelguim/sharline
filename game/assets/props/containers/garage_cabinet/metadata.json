@@ -9,7 +9,7 @@
   "glb": "props/containers/garage_cabinet/garage_cabinet.glb",
   "lod1": "props/containers/garage_cabinet/garage_cabinet_lod1.glb",
   "collision": "props/containers/garage_cabinet/collision.json",
-  "source": "original procedural v3",
+  "source": "original procedural, round 2 rebuild 2026-10-11 (assets/props/rebuilds/build_round2.py): workshop drawer cabinet",
   "licence": "project original",
   "openable_parts": [
     {
@@ -19,7 +19,7 @@
         "ajar": 0.04,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.44639999999999996,
+        "travel_m": 0.4416,
         "closed_location": [
           0.0,
           0.0,
@@ -31,10 +31,10 @@
       "name": "OPEN_DRAWER_1",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.03,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.44639999999999996,
+        "travel_m": 0.4416,
         "closed_location": [
           0.0,
           0.0,
@@ -46,10 +46,10 @@
       "name": "OPEN_DRAWER_2",
       "properties": {
         "axis": "-Y",
-        "ajar": 0.04,
+        "ajar": 0.05,
         "pose": "ajar",
         "pose_unit": "metres",
-        "travel_m": 0.44639999999999996,
+        "travel_m": 0.4416,
         "closed_location": [
           0.0,
           0.0,
@@ -59,12 +59,12 @@
     }
   ],
   "size_m": [
-    1.399999976158142,
-    0.6840000152587891,
-    0.9199999570846558
+    1.4619998931884766,
+    0.6920000314712524,
+    0.9200000762939453
   ],
-  "triangles": 1452,
-  "collision_volumes": 24,
+  "triangles": 868,
+  "collision_volumes": 11,
   "loot_slots": [
     "LOOT_SLOT_0",
     "LOOT_SLOT_1",

@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
-members = ["crates/vetf_sim", "crates/vetf_net", "crates/val_etf"]
+members = ["crates/vetf_sim", "crates/vetf_net", "crates/val_etf", "crates/vetf_launcher"]
+# A bare `cargo build` / `cargo test` stays on the game; the launcher (its own GUI stack) builds with
+# `-p vetf_launcher` or `--workspace`.
+default-members = ["crates/vetf_sim", "crates/vetf_net", "crates/val_etf"]
 
 [workspace.package]
 version = "0.1.0"

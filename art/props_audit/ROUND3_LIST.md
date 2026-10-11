@@ -1,0 +1,220 @@
+# Round 3 prop list (2026-10-11)
+
+This is the prop list for the extraction map's POIs. It comes from the area concept art
+(`art/briefs/showhome_v3_handoff/concept_areas/*.png`) and `design/maps/extraction/LAYOUT.md` section 3, plus the
+backlog the coordinator named. Everything is built at the round-2 bar (DIRECTION_LOG 21): real parts with depth, the
+v3 palette and textures, abandoned touches (faded paint, rust, leaves, a door left ajar), no text or logos.
+
+**How the props are built:**
+- **Builder:** `assets/props/rebuilds/build_round3.py`, a procedural Blender builder that shares the round-1 and
+  round-2 helpers.
+- **TRELLIS:** only for soft or organic small props (bags). Never for buildings or architecture.
+- **Every prop has:**
+  - its own `COL_` volumes;
+  - for lootables, `OPEN_DRAWER_n`, `OPEN_DOOR_n` or `OPEN_LID_n` on the real hinge or runner, cracked open per
+    03_LOOT_CONTAINERS, with a `LOOT_SLOT_n` inside.
+- **Sheets:** in `sheets_after/<category>/`.
+
+**Columns:**
+- **Priority:**
+  - P1: a POI needs it for cover, loot or a landmark, or the coordinator named it.
+  - P2: dressing that sells the place.
+  - P3: nice to have.
+- **Loot:** the lootable props say so, with the tier they suit (the user places the loot spots in build mode).
+
+**Out of scope here (other owners):**
+- **Vehicles**, the vehicle agent: the lorry, the stalled cars, the tractor, the tipper and the cement mixer.
+- **Buildings and civil works**, the map agents: bridges, the weir, the sluice, clarifiers, digesters, the shop,
+  the car-wash tunnel, the storage rows, the farm wings, the overpass and the underpass.
+- **Clutter boxes:** the core map agent's `assets/props/clutter/`.
+- **House furniture sets and lights:** the furniture agent.
+
+Small buildings are mine: the forester's hut, the guard hut and the control kiosk. Each is a closed shell with a door,
+windows and collision, enterable when small.
+
+Status: `-` = to do, `done` = built, deployed to `game/assets`, and given a sheet.
+
+## Batch 1: office and IT (`containers`, `furniture`)
+
+Used in:
+- the treatment plant's control building: the control room, offices, a lab, lockers and a possible L4 server room;
+- the self-storage office, with the key cabinet;
+- the site manager's office (worksite), the gas station's back office and the substation's control kiosk;
+- the container park's e-waste shed (PCs, TVs).
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `filing_cabinet_2` | 2-drawer steel filing cabinet, a drawer out | plant offices, storage office, site office | P1 | yes (L2-L3), 2 drawers | done |
+| `filing_cabinet_4` | 4-drawer steel filing cabinet, one drawer out, a dent | plant offices, storage office | P1 | yes (L2-L3), 4 drawers | done |
+| `office_desk` | steel-frame PC desk with a drawer pedestal | every office | P1 | yes (L2), pedestal drawers | done |
+| `office_desk_l` | L-shaped desk with a pedestal and a cable tray | control room, storage office | P1 | yes (L2-L3), pedestal drawers | done |
+| `office_pc` | PC tower, monitor, keyboard and mouse (sits on a desk) | desks, e-waste shed | P1 | no | done |
+| `pc_tower` | PC tower on the floor, side panel ajar (the brief's `pc_case`) | offices, e-waste shed | P2 | yes (L2-L3), side panel | done |
+| `server_rack` | closed 42U rack, perforated doors | plant server room | P1 | no | done |
+| `server_rack_open` | 42U rack, front door ajar, a server half out | plant server room (L4) | P1 | yes (L3-L4), door | done |
+| `network_cabinet` | wall-hung 12U network cabinet, glass door ajar | offices, the substation kiosk | P2 | yes (L2), door | done |
+| `printer_copier` | floor copier with a paper tray out | plant offices, storage office | P2 | no | done |
+| `water_cooler` | bottle water cooler, the bottle half empty | offices | P2 | no | done |
+| `locker_bank` | three steel lockers, one door ajar | plant lockers, site office | P1 | yes (L2-L3), door | done |
+| `key_cabinet` | wall key cabinet, door ajar, hooks with tags | storage office (the key cabinet) | P2 | yes (L3), door | done |
+| `first_aid_cabinet` | white wall first-aid cabinet, green cross, door ajar (the brief's `medical`) | plant, site office, gas station | P2 | yes (L2), door | done |
+| `floor_safe` | small floor safe, door ajar (the brief's `safe`) | gas station back office, storage office | P2 | yes (L3-L4), door | done |
+| `office_chair` | swivel office chair, a tilted back | offices (only if the core agent's chair does not fit) | P3 | no | done |
+
+## Batch 2: power (`industrial`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `generator_site` | site generator on a two-wheel trailer, a service door ajar | worksite office compound, the farm | P1 | no | - |
+| `generator_standby` | containerised standby generator (6 m), louvres, an exhaust stack, a door ajar | plant, substation, self-storage | P1 | no | - |
+| `fuel_tank_bunded` | bunded diesel tank on skids, a hose reel | worksite compound, the farm | P2 | no | - |
+| `jerry_cans` | three jerry cans, one tipped over | compounds, the farm, the gas station | P2 | no | - |
+
+## Batch 3: farm and industrial (`farm`, `industrial`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `grain_silo` | tall concrete-stave silo, about 9 m across and 18 m tall, a caged ladder and a dome roof | farm (landmark) | P1 | no | - |
+| `feed_silo` | feed hopper silo on four legs, a discharge auger | farm, the machine shed | P1 | no | - |
+| `ibc_tank` | caged 1000 L IBC on its pallet, a cloudy bottle and a tap | farm, plant, worksite | P1 | no | - |
+| `oil_drum` | single 200 L steel drum | everywhere | P1 | no | - |
+| `drum_cluster` | four drums on a pallet, one tipped | plant, farm, container park | P1 | no | - |
+| `hay_bale_round` | round bale with a net wrap | farm, open fields (cover rhythm) | P1 | no | - |
+| `hay_bale_stack` | pyramid of round bales, 3 m high | open fields (cover), farm | P1 | no | - |
+| `water_trough` | galvanised field water trough | farm, fields | P3 | no | - |
+
+## Batch 4: street (`utilities`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `fire_hydrant` | pillar fire hydrant, faded paint, a cap chain | Old Road, plant, storage, gas station | P1 | no | - |
+| `bollard_steel` | steel bollard, a reflective band | gas station, storage, container park | P1 | no | - |
+| `bollard_concrete` | round concrete bollard | Old Road, plant gate | P2 | no | - |
+| `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | - |
+| `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | - |
+| `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | - |
+| `wheelie_bin` | 240 L wheelie bin, lid ajar | houses, storage, gas station | P2 | yes (L1), lid | - |
+| `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | - |
+
+## Batch 5: junk (`junk`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `bin_bag_heap` | heap of black and grey bin bags, split open | gas station, storage, houses | P1 | no | - |
+| `flytip_pile` | fly-tipped pile: a mattress, cartons, bags, a broken chair | roadsides, forest tracks, underpass | P1 | no | - |
+| `skip` | 6 x 2.5 m open-top skip, empty, chained lifting lugs | worksite, container park (base for the variants) | P1 | no | - |
+| `dumpster` | 1100 L four-wheel bin, one of its two lids up | gas station, storage, plant | P1 | yes (L1), lid | - |
+| `scrap_heap` | scrap metal heap: sheets, pipes, a wheel rim | container park, farm, worksite | P2 | no | - |
+| `tyre_stack` | stacked and loose tyres | gas station, farm, container park | P2 | no | - |
+
+## Batch 6: forest (`buildings`, `forest`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `foresters_hut` | log cabin, about 5 x 4 m: a porch, a door ajar, two windows, a stove pipe; enterable, with an empty interior for furniture | Forester's Hut POI (260, 975) | P1 | no (loot goes on the furniture inside) | - |
+| `hunting_stand` | hunter's high seat: a closed box on four legs at 3.5 m, a ladder, a walkable floor | forester's clearing edge, woods, fields | P1 | no | - |
+| `woodpile` | split firewood stacked between posts under a small roof | hut, farm | P1 | no | - |
+| `log_stack` | felled logs (5 m) on skid logs, chained | forest tracks, the clearing | P1 | no | - |
+| `log_pile_small` | three loose logs | woods | P2 | no | - |
+
+## Batch 7: building materials (`worksite`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `brick_pallet` | strapped bricks on a pallet, the wrap torn | worksite material yard | P1 | no | - |
+| `block_pallet` | grey concrete blocks on a pallet | worksite | P1 | no | - |
+| `timber_stack` | sawn timber in bearers, banded | worksite, the farm | P1 | no | - |
+| `plasterboard_stack` | plasterboard sheets on bearers, the top sheet broken | worksite (in the Shells) | P2 | no | - |
+| `insulation_rolls` | wrapped insulation rolls on a pallet | worksite | P2 | no | - |
+| `pipe_stack` | stacked PVC drain pipes in a timber cradle | worksite material yard | P1 | no | - |
+| `concrete_pipe` | 1.2 m concrete culvert ring, crawl-through cover | worksite, the dike, fields | P1 | no | - |
+| `cable_drum` | large wooden cable drum, cable on it | worksite, substation | P1 | no | - |
+| `tarped_stack` | a pallet stack under a roped tarp | worksite, the farm | P1 | no | - |
+
+## Batch 8: gas station (`utilities`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `fuel_pump` | old fuel dispenser, faded panels, a hose on the ground | pump islands | P1 | no | - |
+| `pump_island` | island kerb with two pumps, end bollards, a bin and a screen stand | forecourt (three islands, hard cover) | P1 | no | - |
+| `canopy_bay` | one 8 x 10 m canopy module: a roof slab, fascia, lights, walkable top | forecourt canopy (32 x 20 m from 2 x 4 bays) | P1 | no | - |
+| `canopy_column` | clad canopy column with a footing | forecourt | P1 | no | - |
+| `price_pylon` | 12 m price pylon, faded blank panels | gas station landmark | P1 | no | - |
+| `air_water_stand` | air and water stand, its hose coiled | forecourt | P2 | no | - |
+| `shop_shelf` | gondola shelf unit, half stocked, a shelf down | shop | P2 | no | - |
+| `shop_counter` | till counter, a cash drawer out | shop (tills) | P2 | yes (L2), drawer | - |
+| `drinks_fridge` | upright drinks fridge, glass door ajar | shop | P2 | yes (L1-L2), door | - |
+
+## Batch 9: treatment plant (`industrial`, `fences`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `railing_2m` | galvanised handrail section with a toe board, yellow top rail | catwalks, clarifier rims, the pump house | P1 | no | - |
+| `railing_corner` | corner section | same | P2 | no | - |
+| `pipe_run_6m` | 0.4 m steel pipe on two supports, flanged | between tanks, along the plant road | P1 | no | - |
+| `pipe_elbow` | 90-degree elbow with a riser to the ground | pipe runs | P1 | no | - |
+| `pipe_valve` | gate valve with a handwheel, flanged | pipe runs, the pump house | P1 | no | - |
+| `control_cabinet` | outdoor electrical control cabinet on a plinth, door ajar | plant, substation, the weir | P2 | yes (L2), door | - |
+| `palisade_fence_panel` | 2.4 m steel palisade panel and post, green | plant, self-storage, substation | P1 | no | - |
+
+## Batch 10: container park (`junk`, `utilities`, `buildings`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `skip_rubble`, `skip_wood`, `skip_green`, `skip_metal` | the skip filled by type (rubble, timber, green waste, metal) | the 16 skips along the deck ring | P1 | no | - |
+| `bottle_bank` | bottle bank (igloo) | gate area, roadsides | P2 | no | - |
+| `textile_bank` | clothes bank, its flap ajar | gate area | P2 | no | - |
+| `hazmat_cage` | mesh cage with drums and gas bottles, gate ajar | by the gate | P2 | no | - |
+| `ewaste_cage` | roll cage stacked with old PCs, monitors and TVs | e-waste shed (L3 pocket) | P1 | yes (L3), cage gate | - |
+| `crt_tv` | old CRT TV | e-waste shed, houses | P2 | no | - |
+| `guard_hut` | gate guard hut (2.4 x 2 m): a door, a window, a desk shelf, enterable | container park gate K9, plant gate | P2 | no | - |
+| `boom_barrier` | gate barrier arm, raised | container park, plant, storage | P2 | no | - |
+
+## Batch 11: substation (`industrial`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `power_transformer` | yard transformer: a tank with radiator banks, bushings, a conservator, on a plinth | the 12-transformer grid (`metal_heavy` cover) | P1 | no | - |
+| `substation_gantry` | lattice gantry (12 m span) with insulator strings | the yard | P1 | no | - |
+| `isolator_switch` | disconnector on a steel stand, post insulators | the yard rows | P2 | no | - |
+| `substation_fence_panel` | 2.4 m chain-link panel with barbed wire | the yard fence | P1 | no | - |
+| `control_kiosk` | small concrete kiosk (3 x 2.5 m), a door ajar, the breaker panel inside | X4 breaker | P1 | no (the breaker is a map object) | - |
+
+## Batch 12: self-storage (`buildings`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `roller_door` | 3 m roll-up unit door in its frame, closed, a padlock | storage rows | P1 | no | - |
+| `roller_door_ajar` | the same door raised 0.5 m, a padlock on the ground (a lootable unit; the loot sits inside the unit) | storage rows | P1 | no | - |
+| `roller_door_strip` | 5-unit facade strip: doors, pilasters and a gutter, one door ajar | storage rows (quick dressing) | P1 | no | - |
+| `wall_ladder` | 3 m caged wall ladder with grab hoops | row ends (roof access) | P1 | no | - |
+
+## Batch 13: highway (`utilities`)
+
+| id | what | where | P | loot | status |
+|---|---|---|---|---|---|
+| `median_barrier` | 4 m concrete median barrier | highway deck | P1 | no | - |
+| `guardrail` | 4 m steel W-beam guardrail on posts | deck edges, the overpass | P1 | no | - |
+| `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | - |
+| `road_sign_post` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | - |
+| `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | - |
+
+## Notes from the concept art
+
+- **Worksite** (`01`): brick and block pallets, timber piles, rebar, pipes and mesh fencing on concrete feet. Batch 7
+  covers the materials. The fences exist already (`site_mesh_panel`).
+- **Bridges, the weir and the dike** (`02`, `03`, `04`, `12`): mostly civil works. The props there are railings (batch
+  9), street lamps (batch 4), a jetty and a call post (map objects; X3 is an extract).
+- **Treatment plant** (`05`): yellow railings, big silver pipes and grey cabinets. Batch 9.
+- **Container park** (`06`): rusty skips in four colours, a hazardous cage with black bags, a guard hut and a barrier
+  gate. Batches 5 and 10.
+- **Self-storage** (`07`): teal roller doors, row-end ladders, cartons inside. Batches 12 and 1.
+- **Gas station** (`08`): a faded canopy with grass on it, pumps on islands, a price pylon with blank panels, ivy.
+  Batch 8.
+- **Highway** (`09`): blank dark-green gantry signs, a concrete median, mesh fences and stalled cars. Batch 13; the
+  cars belong to the vehicle agent.
+- **Farm** (`10`): a concrete silo, round bales, a wooden cart and a tractor. Batch 3; the tractor belongs to the
+  vehicle agent.
+- **Forester's hut** (`11`): a log cabin with a porch, two high seats, log piles and a rail fence. Batch 6.
+- **Substation** (`11`): transformers with radiator fins and brown bushings, lattice gantries, a kiosk and a
+  chain-link fence. Batch 11.
