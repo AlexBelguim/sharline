@@ -482,7 +482,8 @@ fn apply_preview_prop_pose(
             && let Ok((name, mut transform)) = nodes.get_mut(entity)
             && let Some(part) = prop.descriptor.openable_parts.iter().find(|p| p.name == name.as_str())
         {
-            if part.properties.axis == "DRAWER" {
+            // Drawers slide (their `axis` is a direction such as "-Y", not "DRAWER"): they carry a closed location.
+            if part.properties.closed_location.is_some() || part.name.starts_with("OPEN_DRAWER") {
                 if let Some(position) = part.properties.closed_location {
                     let p = vetf_sim::build_mode::collision::design_to_bevy(position, [0.; 3]);
                     transform.translation = Vec3::from_array(p.map(|v| v as f32));
