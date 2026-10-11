@@ -236,8 +236,8 @@ def finish_flat(root, M, f, level, set_id, rng, rows, lights):
             warm_light(root, (x, y, ceil - h - .15), 45 if name in ('living', 'dining') else 30, 6.0)
             lights.append(name)
     # Abandoned: boxes, a mattress on the floor, bags, laundry, rubbish; loot in a few spots.
-    clutter = [('box_medium_open', 1.2, 4.6), ('box_small', 1.6, 4.9), ('laundry_basket', 3.8, v1 - 2.0),
-               ('bin_bag_heap', cu - .9, .9), ('holdall', 1.4, v1 - 2.4), ('box_large', ru + .6, 5.0)]
+    clutter = [('box_medium_open', .8, 4.9), ('box_small', .7, 4.2), ('laundry_basket', 3.8, v1 - 2.0),
+               ('bin_bag_heap', ru + .9, bv - .9), ('holdall', 4.6, v1 - .6), ('box_large', ru + .6, 5.0)]
     for pid, cu_, cv in clutter:
         if rng.random() < .7:
             P(pid, cu_ + rng.uniform(-.2, .2), cv + rng.uniform(-.2, .2), rng.uniform(0, 360))

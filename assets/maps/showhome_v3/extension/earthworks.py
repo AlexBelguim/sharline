@@ -102,7 +102,10 @@ def pit(root, spec, F, rng):
             j = (s + 1) % 4
             quad = [oa[s], oa[j], ob_[j], ob_[s]]
             # Skip zero-area strips (a side without a bench at this level).
-            if math.dist(quad[0], quad[3]) < .02 and math.dist(quad[1], quad[2]) < .02:
+            ux, uy, uz = (quad[2][k] - quad[0][k] for k in range(3))
+            vx, vy, vz = (quad[3][k] - quad[1][k] for k in range(3))
+            area = .5 * math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2)
+            if area < .02:
                 continue
             _strip(root, 'EXT_Pit_%s_Face_%d_%d' % (spec['name'], k, s), quad, bank, rep)
             faces += 1

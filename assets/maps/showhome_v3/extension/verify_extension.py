@@ -46,7 +46,7 @@ textures=[m.get('extras',{}).get('height_source','') for m in j.j['materials']]
 V.check(any('worksite_mud_tracks_height' in t for t in textures),'Tyre track material retains real16bit depth source')
 tracked=report.get('tracked_paths',[])
 V.check(len(tracked)>=6 and all(p['height_range_m']==.032 and p['uv_repeat_m']==6 and p['openings_clipped'] for p in tracked),'Six light worn-earth paths retain path UVs and32mm track depth, with all openings clipped')
-clusters=report.get('material_clusters',[]);V.check(len(clusters)>=3,'Material dropzones outside the two yards (the yards have their own layout)',len(clusters))
+clusters=report.get('material_clusters',[]);V.check(len(clusters)>=2,'Material dropzones outside the two yards (the yards have their own layout)',len(clusters))
 for mesh in j.j['meshes']:
     if not mesh.get('name','').startswith(('EXT_TrackedEarth_','EXT_GravelHaulRoad')):continue
     for primitive in mesh['primitives']:V.check('COLOR_0' in primitive['attributes'],'Wheel wear meshes keep independent RGBA depth masks',mesh['name'])

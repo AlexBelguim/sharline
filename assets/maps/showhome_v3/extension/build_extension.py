@@ -484,8 +484,8 @@ def placements(root,catalog):
     place_rows(WS.EQUIPMENT)
     place_rows(CAMP_ROWS);place_rows(RZ.placements());place_rows(R.TREE_ROWS)
     for pos in COMMUNAL_PLANTERS:place('organic_planter_bench',pos,90)
-    MATERIAL_CLUSTERS.extend(CLUTTER.place_clusters(place,[MY.LAYDOWN,MY.REBAR]))
-    MATERIAL_REQUEST_STATUS.extend(CLUTTER.place_ready_requests(place,catalog,[MY.LAYDOWN,MY.REBAR]))
+    MATERIAL_CLUSTERS.extend(CLUTTER.place_clusters(place,[MY.LAYDOWN,MY.REBAR,CAMPS.RAIDER]))
+    MATERIAL_REQUEST_STATUS.extend(CLUTTER.place_ready_requests(place,catalog,[MY.LAYDOWN,MY.REBAR,CAMPS.RAIDER]))
 
 def import_instance(row,catalog,root):
     pid=row['prop_id']

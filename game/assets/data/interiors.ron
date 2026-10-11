@@ -47,11 +47,13 @@
                         (name: "open foundation (building 3)", min: (397.0, 838.0, -4.0), max: (423.0, 892.0, 2.0)),
                         (name: "vehicle ramp", min: (443.85, 847.0, -4.0), max: (450.15, 873.0, 2.0)),
                     ],
-                    // Inside, this fraction of the outdoor ambient: 0.12 x 900 = 108 cd/m² (the look-dev proposal
-                    // used 110). The lamp pass is in: 44 work lamps on the column grid along the lanes, 300 W each
-                    // with an exported 24 m range (extension/parking_report.json `temporary_work_lights`). No AO is
-                    // baked into the extension yet, so this is the only darkening of the covered space.
-                    ambient: 0.12,
+                    // Inside, this fraction of the outdoor ambient: 0.10 x 900 = 90 cd/m², the low end of the range
+                    // the interior test allows, so the lit aisles stand out from dim bays and dark corners (user
+                    // feedback 2026-10-11). The light comes
+                    // from batten rows between the beams: about 120 real lights, 11 m range, dense along the aisles,
+                    // sparse and partly dead in the bays (extension/report.json `parking_basement.battens`). Tune
+                    // this number first if the bays read too dark in play. No AO is baked into the extension yet.
+                    ambient: 0.10,
                     // The ambient light's colour inside (sRGB): a neutral, slightly warm bounce off concrete under
                     // warm work lamps, instead of the outdoor sky-blue.
                     ambient_srgb: Some((0.96, 0.94, 0.90)),
