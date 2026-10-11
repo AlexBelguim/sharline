@@ -110,6 +110,25 @@
             files: ["weapons/heron_charge_1.ogg", "weapons/heron_charge_2.ogg"], category: Weapons, volume: 0.61,
             pitch_jitter: 0.03, class: "reload",
         ),
+        // Suppressed shots per calibre (round 5; the art agent's H3 picks): about 12 dB under the unsuppressed shot of
+        // the calibre (the Mako's, the Hornet's, the Bison's, the Warden's), in the `suppressed` class: heard at half a
+        // gunshot's distance, with no distant tail. A gun's row below names its own (`suppressed`).
+        "weapons/supp_556_shot": (
+            files: ["weapons/supp_556_shot_1.ogg", "weapons/supp_556_shot_2.ogg"], category: Weapons, volume: 0.1,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
+        "weapons/supp_9mm_shot": (
+            files: ["weapons/supp_9mm_shot_1.ogg", "weapons/supp_9mm_shot_2.ogg"], category: Weapons, volume: 0.08,
+            pitch_jitter: 0.04, class: "suppressed",
+        ),
+        "weapons/supp_12g_shot": (
+            files: ["weapons/supp_12g_shot_1.ogg", "weapons/supp_12g_shot_2.ogg"], category: Weapons, volume: 0.16,
+            pitch_jitter: 0.03, class: "suppressed",
+        ),
+        "weapons/supp_338_shot": (
+            files: ["weapons/supp_338_shot_1.ogg", "weapons/supp_338_shot_2.ogg"], category: Weapons, volume: 0.21,
+            pitch_jitter: 0.03, class: "suppressed",
+        ),
         // A launcher or a blast from far away: a muffled crack and two echoes.
         "weapons/shot_distant": (
             files: ["weapons/shot_distant_1.ogg", "weapons/shot_distant_2.ogg"],
@@ -264,21 +283,28 @@
     // Shot sounds per weapon id (weapons.ron). A gun without a row uses `default_weapon`. A bolt gun works its
     // bolt `bolt_delay_s` after each shot, and after a reload from empty when `bolt_after_empty_reload`. The bolt
     // sound is cut to end as the gun can fire again: bolt_delay_s + its length = weapons.ron bolt_cycle_s (tested),
-    // so a change to either needs the sound re-cut (assets/audio/h3_round2).
+    // so a change to either needs the sound re-cut (assets/audio/h3_round2). `suppressed`: its shot through a
+    // suppressor (round 5; every gun a suppressor fits has one, tested). A T3 compensator plays the shot louder (its
+    // attachments.ron `loudness`).
     weapons: {
-        "ar7_mako": (shot: "weapons/mako_shot"),
+        "ar7_mako": (shot: "weapons/mako_shot", suppressed: Some("weapons/supp_556_shot")),
         "vk50_warden": (
             shot: "weapons/warden_shot", bolt: Some("weapons/bolt_cycle"), bolt_delay_s: 0.35,
-            bolt_after_empty_reload: true,
+            bolt_after_empty_reload: true, suppressed: Some("weapons/supp_338_shot"),
         ),
         "sk9_skink": (shot: "weapons/skink_shot"),
         // Round 5. The Hornet and the Heron work their charging handle after a reload from empty (`charge`). The
         // Bison's pump is worked at weapons.ron's pump.delay_s after each shot (the simulation's own moment); a shell
         // clicks in per shell of the tube reload.
-        "hx9_hornet": (shot: "weapons/hornet_shot", charge: Some("weapons/hornet_charge")),
-        "dm4_heron": (shot: "weapons/heron_shot", charge: Some("weapons/heron_charge")),
+        "hx9_hornet": (
+            shot: "weapons/hornet_shot", charge: Some("weapons/hornet_charge"), suppressed: Some("weapons/supp_9mm_shot"),
+        ),
+        "dm4_heron": (
+            shot: "weapons/heron_shot", charge: Some("weapons/heron_charge"), suppressed: Some("weapons/supp_556_shot"),
+        ),
         "bk12_bison": (
             shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell_insert"),
+            suppressed: Some("weapons/supp_12g_shot"),
         ),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
@@ -355,6 +381,8 @@
         // Every gun: -5.5 dB at 30 m, -9 dB at 60 m, -12.5 dB at 120 m, -16 dB at 240 m, silent from 320 m (and from
         // 45 m on, its distant tail takes over: see `far` above).
         "gunshot": (min_m: 10.0, max_m: 320.0, rolloff_db: 3.5),
+        // A suppressed shot (round 5): heard at half a gunshot's distance (silent from 160 m), falling off faster.
+        "suppressed": (min_m: 5.0, max_m: 160.0, rolloff_db: 4.5),
         // The 40 mm launcher's thump.
         "launcher": (min_m: 6.0, max_m: 220.0, rolloff_db: 4.0),
         // The grenade blast (and the far crack of blasts and launchers): heard furthest.

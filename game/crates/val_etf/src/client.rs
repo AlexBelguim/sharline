@@ -6,6 +6,7 @@ use crate::config::{Cli, CurrentLevel, Data};
 use crate::net::{NetRequest, Role, Session};
 use crate::radial::{HealMenu, HealOption, REGION_ORDER, Radial, heal_options};
 use crate::render::hit_fx::ClaimedHit;
+use crate::render::muzzle_flash::MuzzleFlash;
 use crate::render::{ViewmodelRig, ads_zoom, camera_fov, own_tracer_start, viewmodel_lens};
 use crate::scope_zoom::ScopeZoom;
 use crate::screens::{EscPress, EscSystems, Screens};
@@ -23,7 +24,7 @@ use lightyear::prelude::input::native::{ActionState, InputMarker};
 use lightyear::prelude::*;
 use std::sync::Arc;
 use vetf_net::*;
-use vetf_sim::data::AttachmentCategory;
+use vetf_sim::data::{AttachmentCategory, ShotSignature};
 use vetf_sim::hitbox::{self, HitClaim, PelletHit, Pose};
 use vetf_sim::input::{Buttons, MAX_PITCH};
 use vetf_sim::items::{ItemScope, encode_pick};
@@ -144,8 +145,11 @@ pub struct Feedback {
     pub streak_banner: Option<crate::streaks::Banner>,
     /// Your own streak reward toast, while it shows.
     pub streak_toast: Option<crate::streaks::Toast>,
-    /// New tracers: (from, to, seconds since the shot, own shot); `render::tracer_fx` flies them.
-    pub tracers: Vec<(Vec3, Vec3, f32, bool)>,
+    /// New tracers: (from, to, seconds since the shot, own shot, brightness: 1, or a suppressor's dimmer);
+    /// `render::tracer_fx` flies them.
+    pub tracers: Vec<(Vec3, Vec3, f32, bool, f32)>,
+    /// New muzzle flashes (round 5); `render::muzzle_flash` shows them.
+    pub flashes: Vec<crate::render::muzzle_flash::MuzzleFlash>,
     /// New bullet impacts on the level (point, surface normal); `impacts` turns them into marks and debris.
     pub impacts: Vec<(Vec3, Vec3)>,
     /// New bullet lines (from, to), every shot seen; `throwables` cuts see-through tunnels in smoke along them.
@@ -801,6 +805,12 @@ fn fire_claims(
             settings.mouse.viewmodel_fov,
         );
         let start = s.origin + vetf_sim::input::view_rotation(s.yaw, s.pitch) * own_tracer_start(&rig, ads, lens);
+        // The gun's parts (round 5): a suppressor hides the flash and dims the tracer, a T3 compensator flashes
+        // bigger. Through a magnified scope the gun is hidden, and so is its flash.
+        let sig = loadout.0.weapon.signature(&data);
+        if !crate::weapon_models::scoped(&rig, ads) {
+            feedback.flashes.push(MuzzleFlash { at: start, dir, size: sig.flash, own: true });
+        }
         // What each bullet or pellet hit: (pellet, victim, zone, point, their pose).
         let mut hits: Vec<(u8, u64, vetf_sim::Zone, Vec3, Pose)> = Vec::new();
         for (i, &dir) in dirs.iter().enumerate() {
@@ -823,7 +833,7 @@ fn fire_claims(
                 s.shot.seq, s.shot.spread_deg, best
             );
             let end_t = best.map_or(world_t, |b| b.2);
-            feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true));
+            feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true, sig.tracer));
             // From the eye: the line you look along is the one cleared through smoke.
             feedback.bullet_paths.push((s.origin, s.origin + dir * end_t));
             if let (None, Some((d, normal))) = (best, world_hit) {
@@ -909,8 +919,10 @@ fn receive_feedback(
     mut kills: Query<&mut MessageReceiver<KillFeed>, With<Client>>,
     mut fx: Query<&mut MessageReceiver<ShotFx>, With<Client>>,
     players: Query<(&PlayerId, &PlayerInfo)>,
+    loadouts: Query<(&PlayerId, &PlayerLoadout)>,
     me: Query<&PlayerId, With<Controlled>>,
     level: Option<Res<CurrentLevel>>,
+    data: Res<Data>,
     mut feedback: ResMut<Feedback>,
     mut sounds: MessageWriter<crate::sound::FeedbackSound>,
 ) {
@@ -953,9 +965,15 @@ fn receive_feedback(
     }
     for mut rx in &mut fx {
         for s in rx.receive() {
+            // How the shooter's gun shows (round 5): a suppressor hides the flash and dims the tracer.
+            let sig = loadouts
+                .iter()
+                .find(|(id, _)| id.0 == s.shooter)
+                .map_or_else(ShotSignature::default, |(_, lo)| lo.0.weapon.signature(&data));
+            feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
-                feedback.tracers.push((s.origin, end, 0.0, false));
+                feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
                 feedback.bullet_paths.push((s.origin, end));
                 // The host sends where the shot met the level; find the surface it hit for the decal.
                 let len = s.origin.distance(end);

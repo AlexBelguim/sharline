@@ -3,6 +3,7 @@
 
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::net::{Role, Session};
+use crate::render::muzzle_flash::MuzzleFlash;
 use crate::shared::{LocalPlayerEvents, LocalShot, SimSystems};
 use bevy::prelude::*;
 use lightyear::prelude::input::native::ActionState;
@@ -1365,6 +1366,7 @@ pub(crate) fn simulate_authoritative(
                 range,
                 local,
                 bot: bot.is_some(),
+                sig: loadout.0.weapon.signature(&data),
             });
             if local {
                 local_shots.write(LocalShot { shot, player: id.0, origin, yaw: frame.yaw, pitch: frame.pitch });
@@ -1414,7 +1416,10 @@ pub(crate) fn simulate_authoritative(
             // Our own client never receives the shot fx sent to the clients, so the host draws other players'
             // tracers and bullet holes here (its own shots go through `LocalShot` like everyone's).
             if !s.local {
-                feedback.tracers.push((s.origin, end, 0.0, false));
+                feedback.tracers.push((s.origin, end, 0.0, false, s.sig.tracer));
+                if i == 0 {
+                    feedback.flashes.push(MuzzleFlash::of_other(s.origin, end, s.sig.flash));
+                }
                 feedback.bullet_paths.push((s.origin, end));
                 if let Some(normal) = impact {
                     feedback.impacts.push((end, normal));
@@ -1465,6 +1470,8 @@ struct HostShot {
     local: bool,
     /// A test bot's shot (`bots.rs`).
     bot: bool,
+    /// How it shows (round 5): a suppressor hides the flash and dims the tracer.
+    sig: vetf_sim::data::ShotSignature,
 }
 
 /// What a test bot's shot hit, as a claim for the host's normal check (`resolve_claims`): the first enemy

@@ -67,7 +67,7 @@ use vetf_net::{
     Vitals,
 };
 use vetf_sim::Zone;
-use vetf_sim::data::FireMode;
+use vetf_sim::data::{FireMode, ShotSignature};
 use vetf_sim::input::Buttons;
 use vetf_sim::movement::MoveMode;
 use vetf_sim::movement::collision::{CollisionWorld, Look};
@@ -207,6 +207,29 @@ pub struct WeaponSounds {
     /// The charging handle, worked after a reload from empty (round 5: the Hornet, the Heron).
     #[serde(default)]
     pub charge: Option<String>,
+    /// Its shot through a suppressor (round 5): a sound of its own in the `suppressed` class, which carries half as
+    /// far as a gunshot and has no distant tail.
+    #[serde(default)]
+    pub suppressed: Option<String>,
+    /// The shot's volume from the gun's parts (a T3 compensator's louder shot): never in the data, set by
+    /// [`WeaponSounds::worn`].
+    #[serde(skip, default = "unit")]
+    pub loudness: f32,
+}
+
+fn unit() -> f32 {
+    1.0
+}
+
+impl WeaponSounds {
+    /// The gun's sounds as its parts make them (round 5, [`ShotSignature`]): behind a suppressor the suppressed shot
+    /// (the loud one if the gun has none, at the parts' loudness), otherwise the shot at the parts' loudness.
+    pub fn worn(&self, sig: ShotSignature) -> WeaponSounds {
+        match (&self.suppressed, sig.suppressed) {
+            (Some(quiet), true) => WeaponSounds { shot: quiet.clone(), loudness: 1.0, ..self.clone() },
+            _ => WeaponSounds { loudness: sig.loudness, ..self.clone() },
+        }
+    }
 }
 
 /// Footstep sounds per surface, and how fast and loud steps come at a ground speed.
@@ -330,6 +353,7 @@ impl SoundData {
             ids.extend(w.pump.as_deref());
             ids.extend(w.shell.as_deref());
             ids.extend(w.charge.as_deref());
+            ids.extend(w.suppressed.as_deref());
         }
         ids.extend(self.ambience.values().map(String::as_str));
         ids.extend(self.sounds.values().filter_map(|s| s.far.as_ref().map(|f| f.sound.as_str())));
@@ -1352,6 +1376,7 @@ struct Later {
     id: String,
     at: Option<Vec3>,
     follow: Option<(Entity, f32)>,
+    volume: f32,
 }
 
 #[derive(Resource, Default)]
@@ -1359,7 +1384,11 @@ struct Delayed(Vec<Later>);
 
 impl Delayed {
     fn push(&mut self, left_s: f32, id: &str, at: Option<Vec3>, follow: Option<(Entity, f32)>) {
-        self.0.push(Later { left_s, id: id.to_string(), at, follow });
+        self.push_at(left_s, id, at, follow, 1.0);
+    }
+
+    fn push_at(&mut self, left_s: f32, id: &str, at: Option<Vec3>, follow: Option<(Entity, f32)>, volume: f32) {
+        self.0.push(Later { left_s, id: id.to_string(), at, follow, volume });
     }
 }
 
@@ -1376,7 +1405,7 @@ fn play_delayed(time: Res<Time>, mut delayed: ResMut<Delayed>, mut sfx: Sfx) {
     });
     for l in due {
         // A followed player who left takes the sound with them (`update_voices`).
-        sfx.play(Play::new(&l.id).at(l.at).follow(l.follow));
+        sfx.play(Play::new(&l.id).at(l.at).follow(l.follow).volume(l.volume));
     }
 }
 
@@ -1494,7 +1523,8 @@ fn player_sounds(
         let body = (!local).then_some(m.pos + Vec3::Y * 1.0);
         let follow = (!local).then_some((entity, 1.0));
         let spec = lo.0.weapon.spec(&data);
-        let ws = sfx.data().weapon(&spec.id).clone();
+        // As the gun's parts make it: a suppressor's quiet shot, a T3 compensator's louder one.
+        let ws = sfx.data().weapon(&spec.id).worn(lo.0.weapon.signature(&data));
 
         // Footsteps: from the speed over the ground, whatever keys made it.
         let speed = Vec2::new(m.vel.x, m.vel.z).length();
@@ -1635,9 +1665,9 @@ fn shot(
     delayed: &mut Delayed,
 ) {
     if after_s > 0.0 {
-        delayed.push(after_s, &ws.shot, at, None);
+        delayed.push_at(after_s, &ws.shot, at, None, ws.loudness);
     } else {
-        sfx.play(Play::new(&ws.shot).at(at));
+        sfx.play(Play::new(&ws.shot).at(at).volume(ws.loudness));
     }
     if let Some(bolt) = &ws.bolt {
         delayed.push(after_s + ws.bolt_delay_s, bolt, at, follow);
@@ -2713,6 +2743,36 @@ mod tests {
         assert_eq!(action_cues(empty, A::Ready, hornet), [cue::MAG_IN, "weapons/hornet_charge"]);
         assert_eq!(action_cues(tac, A::Ready, hornet), [cue::MAG_IN]);
         assert!(reload_done_cues(ReloadKind::Shell, bison).is_empty());
+    }
+
+    /// Round 5, the suppressor: every gun a suppressor fits has its own quiet shot, in a class heard at half a
+    /// gunshot's distance with no distant tail, well under the loud shot; the gun's parts pick it (`worn`). A T3
+    /// compensator plays the loud shot louder; a gun with neither plays it as it is.
+    #[test]
+    fn a_suppressor_makes_a_quiet_shot_heard_half_as_far() {
+        let (d, g) = (data(), game());
+        let gunshot = d.falloff_of(&d.sounds["weapons/mako_shot"]).unwrap();
+        let mut guns = 0;
+        for a in g.attachments.attachments.iter().filter(|a| a.suppressor) {
+            for gun in &a.fits {
+                guns += 1;
+                let ws = d.weapon(gun);
+                let quiet = ws.suppressed.as_deref().unwrap_or_else(|| panic!("{gun}: a suppressed shot"));
+                let s = &d.sounds[quiet];
+                assert!(s.spatial() && s.far.is_none(), "{quiet}: heard from the shooter, no distant tail");
+                let f = d.falloff_of(s).unwrap();
+                assert!(f.max_m <= gunshot.max_m * 0.5 + 1e-3, "{quiet}: heard half as far ({} m)", f.max_m);
+                let (q, l) = (played_level_db(quiet), played_level_db(&ws.shot));
+                assert!(q < l - 8.0, "{gun}: suppressed {q:.1} dB, the shot {l:.1} dB");
+                let worn = ws.worn(ShotSignature::of([a]));
+                assert_eq!((worn.shot.as_str(), worn.loudness), (quiet, 1.0), "{gun}");
+            }
+        }
+        assert!(guns >= 5, "every gun takes a suppressor");
+        let mako = d.weapon("ar7_mako");
+        let loud = mako.worn(ShotSignature::of([g.attachment("comp_556_t3").unwrap()]));
+        assert!(loud.shot == mako.shot && loud.loudness > 1.0, "{loud:?}");
+        assert_eq!(mako.worn(ShotSignature::default()), *mako);
     }
 
     #[test]

@@ -178,6 +178,12 @@
         // first `skip_own_m` (it would hang in front of the gun).
         smoke: (life_s: 0.45, width_m: 0.025, grow_m: 0.12, min_px: 1.5, max_px: 6.0, color: (0.92, 0.92, 0.9, 0.15), skip_own_m: 2.5),
     ),
+    // Every shot's muzzle flash (round 5, src/render/muzzle_flash.rs): a hot star at the muzzle that shrinks away
+    // over `life_s`, with a short light. Scaled by the gun's parts (attachments.ron `flash`): none behind a
+    // suppressor, x1.7 off a T3 compensator. Our own leaves the viewmodel's muzzle (none through a magnified scope);
+    // another player's sits `ahead_m` along their shot from their eye. A suppressor also dims the tracer (its
+    // `tracer`: x0.3).
+    muzzle_flash: (life_s: 0.05, size_m: 0.11, color: (9.0, 5.4, 1.8), light_lm: 40000.0, light_range_m: 5.0, ahead_m: 0.75),
     // The LASER side-rail part (attachments.ron `laser`): a thin red beam from the part's emitter (its GLB's
     // `*_SOCKET_Beam` node) to where its holder aims, and a dot where that aim meets the world or a player. Our own
     // comes from the first-person gun, everyone else's from the gun in their hand along their aim. The beam shows

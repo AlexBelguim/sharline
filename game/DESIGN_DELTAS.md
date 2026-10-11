@@ -1407,3 +1407,25 @@ Loadout screen (index 6; the indices of the other guns are kept).
 - **Copy:** the slug's ammo row reads DAMAGE x4.00 / RANGE x2.50 (`loadout::text::ammo_deltas`).
 - **Design follow-up (local session):** add the Bison and its parts to `weapons.slice.json` and
   `attachments_stats.slice.json`; the cone (2.6) and falloff differ from the contract's sketch as above.
+
+## 58. The suppressor works: no flash, a quiet shot heard half as far, a dim tracer; muzzle flashes (2026-10-11)
+The contract (`design/systems/ROUND5_GUNS.md`, "Suppressor"): no muzzle flash, quieter (about -12 dB, heard at half
+the distance), a dimmer tracer, a slight cost; it never hides the hit sound or the kill feed. Visual and audio only:
+nothing on the wire (everyone reads the shooter's parts from their replicated loadout, `ShotSignature`).
+- **Muzzle flashes** (new, `render/muzzle_flash.rs`, `feel.ron` `muzzle_flash`): every shot flashes a hot star at
+  the muzzle for 0.05 s with a short light (no shadows). Ours leaves the viewmodel's muzzle (none through a magnified
+  scope, where the gun is hidden); another player's sits 0.75 m along their shot from their eye. Its size is the
+  parts' `flash`: **none behind a suppressor**, x1.7 off a T3 compensator. One flash per shotgun shot.
+- **Sound:** each gun names its suppressed shot (`sounds.ron` weapons `suppressed`): the art agent's H3 picks per
+  calibre (`supp_556`, `supp_9mm`, `supp_12g`, `supp_338`), about 12 dB under the loud shot, in a new falloff class
+  **`suppressed`: silent from 160 m, half a gunshot's 320 m**, with no distant tail. A T3 compensator plays the loud
+  shot x1.3 (its `loudness`). `WeaponSounds::worn` picks the shot from the gun's parts, for our own shots and
+  everyone else's. Hit sounds, the kill feed and other players' near-miss cracks are unchanged.
+- **Tracer:** x0.3 (`tracer`): the streak and its smoke trail are drawn that much dimmer, for everyone.
+- **Cost:** +4 % aim time and 1 point (`rules.ron` `part_points`), no damage cost.
+- The popover's suppressor and T3 compensator effects are no longer marked NOT IN THE GAME YET.
+- Pinned by `sound::a_suppressor_makes_a_quiet_shot_heard_half_as_far`, `render::tracer_fx::a_suppressed_tracer_is_dimmer`,
+  `render::muzzle_flash::{a_flash_shrinks_dims_and_ends, flashes_come_and_go}`.
+- **Art follow-up:** the flash leaves the gun's muzzle socket, not the end of a fitted compensator or choke
+  (`ATT_<id>_SOCKET_Muzzle`, a few centimetres further out); the Mako's and the Warden's sockets sit on their
+  built-in flash hider and brake (NOTES.md).
