@@ -122,7 +122,7 @@ So the jetpack adds the shed roof and the small roofs, and makes the pit less of
 | Hazmat cage | `metal_crate` | L2 |
 | Site office | `filing_cabinet_2` | L2 |
 | Bays (north, west, east, by the underpass) | `gang_box`, `toolbox`, `garage_cabinet`, `metal_crate` | L1-L2 |
-| Inside skips N4 (wood), N8 (metal), W2 (rubble) | `backpack`, `toolbox`, `ammo_box` | L1-L2 |
+| Inside skips N4 (rubble), N8 (green waste), W2 (metal) | `backpack`, `toolbox`, `ammo_box` | L1-L2 |
 | The estate car on the south deck | `duffel_bag` in the boot | L2 |
 | Compactor | `control_cabinet` | L2 |
 | By the textile banks | `backpack` | L1 |
@@ -131,7 +131,7 @@ So the jetpack adds the shed roof and the small roofs, and makes the pit less of
 
 ## Props
 
-From the container-park batch: 16 `rolloff_skip` (4 rubble, 3 wood, 3 green, 3 metal, 3 empty), 3 `bottle_bank`,
+From the container-park batch: 16 `rolloff_skip` (3 rubble, 3 wood, 3 green, 3 metal, 4 empty), 3 `bottle_bank`,
 2 `textile_bank`, `hazmat_cage`, `guard_hut`, `boom_barrier`, 2 `ewaste_cage`. Junk: `flytip_pile`, `bin_bag_heap`,
 `scrap_heap`, `tyre_stack`, small `skip`s in the courtyard. Earlier batches: `site_office`, `estate_car_open`,
 `suv_car_open`, `concrete_barrier`, `water_barrier`, `pallet_empty`, `timber_pallet`, `wheelie_bin`,
@@ -180,6 +180,25 @@ ground (concrete deck, asphalt yard and lanes, gravel margins, weeds, puddles, t
    four.** Fewer would make K9 a choke into an L2 site.
 9. **The compactor** (no catalog prop): build it in the kit under the east deck edge by the down-ramp, its hopper at
    deck level, its top non-walkable. **Recommendation: yes.**
+
+## Phase B: built (2026-10-11; the user: yes to all nine)
+
+`assets/maps/extraction/src/container_park.py` builds the park from `plan.json` into the static kit and collision,
+with the plant's primitives and art kit, and writes its loot and dressing to `placements.ron`
+(`build_map_data.py` skips the park's greyboxes and the gate's greybox hut, and cuts the east hedgerow at the
+gates). What is in it: the ring deck (fill, retaining walls with coping and pilasters, slab and columns over the
+bays, the underpass, ramps, kerbs, railings, markings, pictogram signs at every skip), the courtyard stair, the
+e-waste shed with its racks and stacks, the compactor, the hook-lift lorry in the north lane, the 2.0 m weld-mesh
+fence with its four entries, the ground (asphalt, concrete, gravel, weeds, puddles, tyre marks, glass) and 170
+catalog props (153 dressing: the 16 skips, the gate's hut, barrier and hazmat cage, banks, the site office, cars, barriers, junk,
+shelving, lamps; and 17 loot containers with their spots, two L3).
+
+Numbers: about 27k kit triangles and 240 collision volumes for the park; its props about 150k triangles at LOD0
+if all were in view (the skips and the three cars are most of it).
+`the_container_park_plays_as_planned` (sim test) checks the deck and ramp heights, the open underpass, the bays'
+head room, a hollow skip, the stair, the walkable shed roof, the non-walkable compactor, the fence (stops a walker,
+a mantle clears it, bullets pass), the open entries and the loot. Renders: `renders/extraction_cp_*.jpg` (air, gate,
+deck, courtyard, bays, lane).
 
 ## Concept art
 
