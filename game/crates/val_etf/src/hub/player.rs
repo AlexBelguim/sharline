@@ -122,12 +122,15 @@ fn enter_ship(
     players: Query<(&vetf_net::PlayerId, &vetf_net::PlayerInfo, Has<lightyear::prelude::Controlled>)>,
     mut blend: ResMut<CameraBlend>,
 ) {
-    let Some(lobby) = edges.read().find_map(|e| match e {
+    let read: Vec<ShipEdge> = edges.read().copied().collect();
+    let Some(lobby) = read.iter().find_map(|e| match e {
         ShipEdge::Shown { lobby } => Some(*lobby),
         ShipEdge::Hidden { .. } => None,
     }) else {
         return;
     };
+    // One showing straight after another (CREATE LOBBY, LEAVE): the camera moves on from where it was.
+    let reshow = read.iter().any(|e| matches!(e, ShipEdge::Hidden { .. }));
     let boot = hub.station(&hub.boot.station).unwrap_or(0);
     let mut player = HubPlayer::seated(boot);
     if lobby && session.role != Role::Host {
@@ -149,7 +152,9 @@ fn enter_ship(
     }
     commands.insert_resource(player);
     commands.insert_resource(HubWalkData(Arc::new(walk_data(&data, &hub))));
-    *blend = CameraBlend::default();
+    if !reshow {
+        *blend = CameraBlend::default();
+    }
 }
 
 /// The ship goes: the pointer is the match's again.
@@ -403,6 +408,8 @@ pub struct CameraBlend {
     t: f32,
     /// This move is a fade through black (too far to fly).
     fade: bool,
+    /// The view last drawn and its field of view: a move starts there (also across a new showing's new camera).
+    last: Option<(Transform, f32)>,
 }
 
 /// The camera's move `t` seconds in: how far toward the target (0..1) and how black the view is (0..1). A move
@@ -484,9 +491,10 @@ fn place_camera(
     if blend.key != Some(key) {
         // The first framing is a cut; every later change eases from wherever the camera is (or fades, if far).
         let first = blend.key.is_none();
-        blend.fade = !first && cam.translation.distance(target.translation) > hub.camera.fade_travel_m;
-        blend.from = if first { target } else { *cam };
-        blend.from_fov = if first { fov } else { lens.fov };
+        let (was, was_fov) = blend.last.unwrap_or((*cam, lens.fov));
+        blend.fade = !first && was.translation.distance(target.translation) > hub.camera.fade_travel_m;
+        blend.from = if first { target } else { was };
+        blend.from_fov = if first { fov } else { was_fov };
         blend.key = Some(key);
         blend.t = if first { f32::MAX } else { 0.0 };
     }
@@ -510,6 +518,7 @@ fn place_camera(
     if (lens.fov - next_fov).abs() > 1e-5 {
         lens.fov = next_fov;
     }
+    blend.last = Some((next, next_fov));
     for (mut sky, mut p) in &mut skies {
         sky.rotation = next.rotation;
         if let Projection::Perspective(s) = &mut *p
