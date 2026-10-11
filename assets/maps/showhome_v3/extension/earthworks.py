@@ -273,8 +273,8 @@ def placements():
         ('rubble_cluster', 318.0, 740.2, -1.8, 0, False), ('rock_cluster', 319.4, 810.4, -2.4, 50, False),
         ('rock_cluster', 458.6, 755.4, -3.0, 20, False),
         # Ladders against a pit wall (the ladder leans toward its front -Y; yaw turns that toward the wall).
-        ('pit_ladder', 318.0, 738.6, -1.8, 0, False), ('pit_ladder', 464.9, 757.0, -3.0, 90, False),
-        ('pit_ladder', 335.4, 855.5, -1.4, 90, False), ('pit_ladder', 459.0, 895.5, -2.2, 0, False),
+        ('pit_ladder', 318.0, 738.6, -1.8, 0, False), ('pit_ladder', 464.2, 755.3, -3.0, 90, False),
+        ('pit_ladder', 335.4, 855.5, -1.4, 90, False), ('pit_ladder', 460.4, 896.6, -2.2, 0, False),
         ('dewatering_pump', 464.6, 744.4, 0, 90, False), ('dewatering_pump', 465.6, 904.2, 0, 0, False),
     ]
     return rows

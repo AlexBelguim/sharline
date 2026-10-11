@@ -66,7 +66,7 @@ family('ext_corrugated', None, 1.2, .03, .55, (.25, .25, .24),
 family('ext_clay_wet', 'mud_wet', 3.0, .02, .5, (.2, .12, .07),
        'Wet excavated clay: smooth orange-brown faces cut by the bucket teeth (parallel scrapes), shrinkage cracks '
        'where it dried, darker wet seams')
-family('ext_rubble', None, 2.0, .06, .9, (.22, .2, .18),
+family('ext_rubble', None, 1.1, .06, .9, (.22, .2, .18),
        'Spoil rubble: broken concrete and brick lumps of every size packed in dirt, each lump its own height and tilt')
 family('ext_wall_streaks', None, 2.0, .002, .7, (.1, .09, .08),
        'Alpha-masked water streaks and efflorescence running down from a ceiling joint (V up, top = ceiling)',

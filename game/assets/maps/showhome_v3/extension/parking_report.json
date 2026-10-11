@@ -463,36 +463,468 @@
       891.775
     ],
     [
-      438,
-      756
+      345.225,
+      810.0
     ],
     [
-      438,
-      774
+      345.225,
+      817.0
     ],
     [
-      438,
-      792
+      345.225,
+      825.0
     ],
     [
-      438,
-      810
+      345.225,
+      832.0
     ],
     [
-      438,
-      828
+      353.75,
+      810.0
     ],
     [
-      438,
-      846
+      353.75,
+      817.0
     ],
     [
-      438,
-      864
+      353.75,
+      825.0
     ],
     [
-      438,
-      882
+      353.75,
+      832.0
+    ],
+    [
+      362.25,
+      810.0
+    ],
+    [
+      362.25,
+      817.0
+    ],
+    [
+      362.25,
+      825.0
+    ],
+    [
+      362.25,
+      832.0
+    ],
+    [
+      370.775,
+      810.0
+    ],
+    [
+      370.775,
+      817.0
+    ],
+    [
+      370.775,
+      825.0
+    ],
+    [
+      370.775,
+      832.0
+    ],
+    [
+      380.0,
+      750.225
+    ],
+    [
+      380.0,
+      759.0
+    ],
+    [
+      380.0,
+      768.0
+    ],
+    [
+      380.0,
+      777.0
+    ],
+    [
+      380.0,
+      786.0
+    ],
+    [
+      380.0,
+      795.0
+    ],
+    [
+      380.0,
+      803.775
+    ],
+    [
+      380.0,
+      810.0
+    ],
+    [
+      380.0,
+      817.0
+    ],
+    [
+      380.0,
+      825.0
+    ],
+    [
+      380.0,
+      832.0
+    ],
+    [
+      380.0,
+      838.225
+    ],
+    [
+      380.0,
+      847.0
+    ],
+    [
+      380.0,
+      856.0
+    ],
+    [
+      380.0,
+      865.0
+    ],
+    [
+      380.0,
+      874.0
+    ],
+    [
+      380.0,
+      883.0
+    ],
+    [
+      380.0,
+      891.775
+    ],
+    [
+      388.0,
+      750.225
+    ],
+    [
+      388.0,
+      759.0
+    ],
+    [
+      388.0,
+      768.0
+    ],
+    [
+      388.0,
+      777.0
+    ],
+    [
+      388.0,
+      786.0
+    ],
+    [
+      388.0,
+      795.0
+    ],
+    [
+      388.0,
+      803.775
+    ],
+    [
+      388.0,
+      810.0
+    ],
+    [
+      388.0,
+      817.0
+    ],
+    [
+      388.0,
+      825.0
+    ],
+    [
+      388.0,
+      832.0
+    ],
+    [
+      388.0,
+      838.225
+    ],
+    [
+      388.0,
+      847.0
+    ],
+    [
+      388.0,
+      856.0
+    ],
+    [
+      388.0,
+      865.0
+    ],
+    [
+      388.0,
+      874.0
+    ],
+    [
+      388.0,
+      883.0
+    ],
+    [
+      388.0,
+      891.775
+    ],
+    [
+      397.225,
+      810.0
+    ],
+    [
+      397.225,
+      817.0
+    ],
+    [
+      397.225,
+      825.0
+    ],
+    [
+      397.225,
+      832.0
+    ],
+    [
+      405.75,
+      810.0
+    ],
+    [
+      405.75,
+      817.0
+    ],
+    [
+      405.75,
+      825.0
+    ],
+    [
+      405.75,
+      832.0
+    ],
+    [
+      414.25,
+      810.0
+    ],
+    [
+      414.25,
+      817.0
+    ],
+    [
+      414.25,
+      825.0
+    ],
+    [
+      414.25,
+      832.0
+    ],
+    [
+      422.775,
+      810.0
+    ],
+    [
+      422.775,
+      817.0
+    ],
+    [
+      422.775,
+      825.0
+    ],
+    [
+      422.775,
+      832.0
+    ],
+    [
+      430.5,
+      750.225
+    ],
+    [
+      430.5,
+      759.0
+    ],
+    [
+      430.5,
+      768.0
+    ],
+    [
+      430.5,
+      777.0
+    ],
+    [
+      430.5,
+      786.0
+    ],
+    [
+      430.5,
+      795.0
+    ],
+    [
+      430.5,
+      803.775
+    ],
+    [
+      430.5,
+      810.0
+    ],
+    [
+      430.5,
+      817.0
+    ],
+    [
+      430.5,
+      825.0
+    ],
+    [
+      430.5,
+      832.0
+    ],
+    [
+      430.5,
+      838.225
+    ],
+    [
+      430.5,
+      847.0
+    ],
+    [
+      430.5,
+      856.0
+    ],
+    [
+      430.5,
+      865.0
+    ],
+    [
+      430.5,
+      874.0
+    ],
+    [
+      430.5,
+      883.0
+    ],
+    [
+      430.5,
+      891.775
+    ],
+    [
+      438.0,
+      750.225
+    ],
+    [
+      438.0,
+      759.0
+    ],
+    [
+      438.0,
+      768.0
+    ],
+    [
+      438.0,
+      777.0
+    ],
+    [
+      438.0,
+      786.0
+    ],
+    [
+      438.0,
+      795.0
+    ],
+    [
+      438.0,
+      803.775
+    ],
+    [
+      438.0,
+      810.0
+    ],
+    [
+      438.0,
+      817.0
+    ],
+    [
+      438.0,
+      825.0
+    ],
+    [
+      438.0,
+      832.0
+    ],
+    [
+      438.0,
+      838.225
+    ],
+    [
+      438.0,
+      847.0
+    ],
+    [
+      438.0,
+      856.0
+    ],
+    [
+      438.0,
+      865.0
+    ],
+    [
+      438.0,
+      874.0
+    ],
+    [
+      438.0,
+      883.0
+    ],
+    [
+      438.0,
+      891.775
+    ],
+    [
+      444.5,
+      750.225
+    ],
+    [
+      444.5,
+      759.0
+    ],
+    [
+      444.5,
+      768.0
+    ],
+    [
+      444.5,
+      777.0
+    ],
+    [
+      444.5,
+      786.0
+    ],
+    [
+      444.5,
+      795.0
+    ],
+    [
+      444.5,
+      803.775
+    ],
+    [
+      444.5,
+      810.0
+    ],
+    [
+      444.5,
+      817.0
+    ],
+    [
+      444.5,
+      825.0
+    ],
+    [
+      444.5,
+      832.0
+    ],
+    [
+      444.5,
+      838.225
     ]
   ],
   "building_bounds": [
@@ -8488,7 +8920,7 @@
     }
   ],
   "triangles": 7589,
-  "collision_volumes": 308,
+  "collision_volumes": 300,
   "min_collision_thickness_m": 0.03,
   "uv_ok": true,
   "phys_ok": true,
@@ -11926,535 +12358,3153 @@
   "temporary_work_lights": [
     {
       "position": [
-        384,
-        752,
-        -0.55
+        342.11,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        384,
-        764,
-        -0.55
+        349.49,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        776,
-        -0.55
+        358.0,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        788,
-        -0.55
+        366.51,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        800,
-        -0.55
+        375.39,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        812,
-        -0.55
+        384.0,
+        747.11,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        384,
-        824,
-        -0.55
+        392.61,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        836,
-        -0.55
+        401.49,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        848,
-        -0.55
+        410.0,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        860,
-        -0.55
+        418.51,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        872,
-        -0.55
+        426.64,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        384,
-        884,
-        -0.55
+        434.25,
+        747.11,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        358,
-        764,
-        -0.52
+        441.25,
+        747.11,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        447.75,
+        747.11,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        754.61,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        754.61,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        358,
-        782,
-        -0.52
+        358.0,
+        754.61,
+        -0.34
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        358,
-        800,
-        -0.52
+        375.39,
+        754.61,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        754.61,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        754.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        754.61,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        410,
-        764,
-        -0.52
+        410.0,
+        754.61,
+        -0.34
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        410,
-        782,
-        -0.52
+        426.64,
+        754.61,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        754.61,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        754.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        754.61,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        763.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        763.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        410,
-        800,
-        -0.52
+        358.0,
+        763.5,
+        -0.34
       ],
+      "kind": "bay",
+      "working": true,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        358,
-        852,
-        -0.52
+        366.51,
+        763.5,
+        -0.34
       ],
+      "kind": "bay",
+      "working": true,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        358,
-        870,
-        -0.52
+        375.39,
+        763.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        763.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        763.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        763.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        358,
-        888,
-        -0.52
+        410.0,
+        763.5,
+        -0.34
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.22,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        342,
-        760,
-        -0.55
+        418.51,
+        763.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        342,
-        790,
-        -0.55
+        426.64,
+        763.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        342,
-        820,
-        -0.55
+        434.25,
+        763.5,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        342,
-        850,
-        -0.55
+        441.25,
+        763.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        342,
-        880,
-        -0.55
+        447.75,
+        763.5,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        431,
-        760,
-        -0.55
+        342.11,
+        772.5,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        431,
-        785,
-        -0.55
+        349.49,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        431,
-        810,
-        -0.55
+        358.0,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
     },
     {
       "position": [
-        431,
-        835,
-        -0.55
+        366.51,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        431,
-        860,
-        -0.55
+        375.39,
+        772.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        431,
-        885,
-        -0.55
+        384.0,
+        772.5,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        446,
-        760,
-        -0.55
+        392.61,
+        772.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        446,
-        785,
-        -0.55
+        401.49,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        446,
-        810,
-        -0.55
+        410.0,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
     },
     {
       "position": [
-        446,
-        835,
-        -0.55
+        418.51,
+        772.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        350,
-        821,
-        -0.55
+        426.64,
+        772.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        366,
-        821,
-        -0.55
+        434.25,
+        772.5,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true
     },
     {
       "position": [
-        402,
-        821,
-        -0.55
+        441.25,
+        772.5,
+        -0.37
       ],
+      "kind": "bay",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        418,
-        821,
-        -0.55
+        447.75,
+        772.5,
+        -0.37
       ],
+      "kind": "strip",
+      "working": false,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
     },
     {
       "position": [
-        360,
-        747,
-        -0.55
+        341.0,
+        781.5,
+        -0.37
       ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": true,
+      "flicker": true
     },
     {
       "position": [
-        410,
-        747,
-        -0.55
+        345.25,
+        781.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        360,
-        894,
-        -0.55
+        349.5,
+        781.5,
+        -0.34
       ],
-      "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
     },
     {
       "position": [
-        436,
-        894,
-        -0.55
+        353.75,
+        781.5,
+        -0.34
       ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        358.0,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        362.25,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        366.5,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        370.75,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        375.0,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
       "housing_top_z_m": -0.25,
-      "type": "point",
-      "source_watts": 300,
-      "range_m": 24.0,
-      "export": "KHR_lights_punctual"
+      "light": false
+    },
+    {
+      "position": [
+        379.25,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        383.5,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        387.75,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.0,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        396.25,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        400.5,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        404.75,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        409.0,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        413.25,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        417.5,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        421.75,
+        781.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        426.0,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        430.25,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        434.5,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        438.75,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        443.0,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        447.25,
+        781.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        342.11,
+        790.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        366.51,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        790.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        790.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        790.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        410.0,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        790.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        790.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        790.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        790.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        790.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        342.11,
+        799.39,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        366.51,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        799.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        799.39,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        799.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        401.49,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        410.0,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        418.51,
+        799.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        799.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        799.39,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true,
+      "flicker": true
+    },
+    {
+      "position": [
+        441.25,
+        799.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        799.39,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        806.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        806.89,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        410.0,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        426.64,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        806.89,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        806.89,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        806.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        813.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        375.39,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        813.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        401.49,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        410.0,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        813.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        441.25,
+        813.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        813.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        341.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true,
+      "flicker": true
+    },
+    {
+      "position": [
+        345.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        353.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        358.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        362.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        366.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        370.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        375.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        379.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        383.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        387.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        396.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        400.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        404.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        409.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        413.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        417.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        421.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        430.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.5,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        438.75,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        443.0,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.25,
+        821.0,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        828.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        366.51,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        375.39,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        828.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        410.0,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        828.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        828.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        447.75,
+        828.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        342.11,
+        835.11,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        835.11,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        401.49,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        410.0,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        434.25,
+        835.11,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        835.11,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        447.75,
+        835.11,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        842.61,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        842.61,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        842.61,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        842.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        842.61,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        842.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        426.64,
+        842.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        434.25,
+        842.61,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        842.61,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        842.61,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        851.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        851.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        851.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        366.51,
+        851.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        851.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        851.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        851.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        851.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        851.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        851.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        860.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        860.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        860.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        860.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        860.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        860.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        860.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        860.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        860.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        860.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        341.0,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        345.25,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        349.5,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        353.75,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        362.25,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        366.5,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        370.75,
+        869.5,
+        -0.34
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.0,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        379.25,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        383.5,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        387.75,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.0,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        426.0,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        430.25,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.5,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        438.75,
+        869.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true,
+      "flicker": true
+    },
+    {
+      "position": [
+        342.11,
+        878.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        349.49,
+        878.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        878.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        878.5,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        878.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        384.0,
+        878.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        878.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        426.64,
+        878.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        878.5,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        878.5,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        878.5,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        887.39,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        349.49,
+        887.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        358.0,
+        887.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.22,
+      "light": false
+    },
+    {
+      "position": [
+        366.51,
+        887.39,
+        -0.34
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.22,
+      "light": true
+    },
+    {
+      "position": [
+        375.39,
+        887.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        887.39,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        392.61,
+        887.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        426.64,
+        887.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        887.39,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        887.39,
+        -0.37
+      ],
+      "kind": "bay",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        887.39,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        342.11,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true,
+      "flicker": true
+    },
+    {
+      "position": [
+        349.49,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        358.0,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        366.51,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        375.39,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        384.0,
+        893.89,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        392.61,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        401.49,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        410.0,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        418.51,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        426.64,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
+    },
+    {
+      "position": [
+        434.25,
+        893.89,
+        -0.37
+      ],
+      "kind": "aisle",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        441.25,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": true,
+      "housing_top_z_m": -0.25,
+      "light": true
+    },
+    {
+      "position": [
+        447.75,
+        893.89,
+        -0.37
+      ],
+      "kind": "strip",
+      "working": false,
+      "housing_top_z_m": -0.25,
+      "light": false
     }
   ],
-  "work_light_count": 44,
-  "minimum_under_fixture_clearance_m": 2.846,
+  "work_light_count": 109,
+  "minimum_under_fixture_clearance_m": 2.872,
+  "structure": {
+    "grid_x": [
+      345.225,
+      353.75,
+      362.25,
+      370.775,
+      380.0,
+      388.0,
+      397.225,
+      405.75,
+      414.25,
+      422.775,
+      430.5,
+      438.0,
+      444.5
+    ],
+    "grid_y": [
+      750.225,
+      759.0,
+      768.0,
+      777.0,
+      786.0,
+      795.0,
+      803.775,
+      810.0,
+      817.0,
+      825.0,
+      832.0,
+      838.225,
+      847.0,
+      856.0,
+      865.0,
+      874.0,
+      883.0,
+      891.775
+    ],
+    "added_columns": 116,
+    "beams": 28,
+    "beam_underside_z_m": -0.7,
+    "clear_under_beams_m": 2.5,
+    "max_bay_m": 9.23
+  },
+  "services": {
+    "duct": 10,
+    "tray": 24,
+    "sprinkler": 26,
+    "conduit": 52
+  },
+  "battens": {
+    "fixtures": 273,
+    "working": 136,
+    "real_lights": 109,
+    "flicker": 5,
+    "range_m": 11.0
+  },
+  "exit_signs": 10,
+  "bay_numbers": 228,
+  "floor_details": {
+    "wheel_stops": 24,
+    "kerb_runs": 5,
+    "channel_drains": 17,
+    "gullies": 31
+  },
+  "wall_streak_panels": 47,
+  "ramp_zone": {
+    "portal": true,
+    "ribbed_surface": true,
+    "handrails": true,
+    "arrows": 4,
+    "column_extinguishers": 9,
+    "fire_exit_door": true,
+    "sign_gantry": true
+  },
+  "camps": {
+    "raider_camp": {
+      "bounds": [
+        398.4,
+        852.4,
+        413.0,
+        890.6
+      ],
+      "barricade_pieces": 24,
+      "entries": [
+        "south gate x 404.0-407.6",
+        "east gap y 867.8-871.2",
+        "west breach y 876.0-879.4"
+      ],
+      "open_to_sky": true,
+      "watchtower": [
+        410.4,
+        886.6,
+        0.2999999999999998
+      ],
+      "stash": [
+        401.4,
+        888.0,
+        -3.2
+      ],
+      "lights": 7
+    },
+    "squatter_camps": {
+      "camps": [
+        [
+          339.3,
+          757.5,
+          345.0,
+          775.0
+        ],
+        [
+          372.0,
+          786.0,
+          379.6,
+          799.0
+        ],
+        [
+          346.0,
+          826.0,
+          362.0,
+          837.0
+        ],
+        [
+          423.0,
+          889.5,
+          432.0,
+          895.7
+        ],
+        [
+          440.0,
+          752.0,
+          450.4,
+          795.0
+        ]
+      ],
+      "lights": 6
+    },
+    "cars": 19,
+    "kit": "props batches 14 and 15"
+  },
   "integrated_route_qa": {
     "passed": true,
     "supported_samples": 746,

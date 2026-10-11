@@ -204,7 +204,8 @@ def finish_flat(root, M, f, level, set_id, rng, rows, lights):
     P(S['chair'], du + 1.2, 1.9, 200 + rng.uniform(-10, 10))     # one pushed away from the table
     # Living room (outer room, v 0..5.4): media unit on the party wall, sofa facing it, coffee table, armchair.
     P(S['media'], 2.9, .3, 180)
-    P('tv_old', 2.9, .32, 180, .88 if S['media'] == 'tv_unit' else 1.18)
+    if S['media'] == 'tv_unit':          # the media units carry their own TV; the low unit gets an old set on top
+        P('tv_old', 2.6, .3, 180, .5)
     P(S['rug'], 2.9, 2.2, 0)
     P(S['sofa'], 2.9, 3.9, 0)
     P('coffee_table', 2.9, 2.2, 0)

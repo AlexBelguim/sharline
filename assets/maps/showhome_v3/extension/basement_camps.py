@@ -86,12 +86,12 @@ def raider_camp(root, rng):
         ('camp_sofa_wrecked', 401.6, 860.4, Z, 75, False),
         # Cover inside: a spiked tyre wall, the car on blocks, a burnt car, barriers, tyres.
         ('spikes_tyre_wall', 405.6, 877.6, Z, 0, False), ('car_on_blocks_kit', 409.4, 868.6, Z, 90, False),
-        ('burnt_car', 402.4, 880.4, Z, 12, False), ('concrete_barrier', 406.0, 864.6, Z, 90, False),
+        ('burnt_car', 402.4, 880.4, Z, 12, False), ('concrete_barrier', 407.6, 864.0, Z, 90, False),
         ('tyre_stack', 410.6, 874.4, Z, 20, False),
         ('fire_barrel', 402.6, 866.0, Z, 0, False), ('fire_barrel', 404.4, 858.4, Z, 0, False),
         ('fire_barrel', 407.6, 882.4, Z, 0, False),
         ('string_lights', 407.6, 872.4, Z, 90, False), ('string_lights', 405.8, 858.6, Z, 0, False),
-        ('laundry_line_camp', 408.4, 854.0, Z, 0, False), ('bin_bag_heap', 412.0, 853.8, Z, 0, False),
+        ('laundry_line_camp', 408.4, 854.0, Z, 0, False), ('bin_bag_heap', 410.8, 854.8, Z, 0, False),
     ]
     lights = 0
     for row in rows:

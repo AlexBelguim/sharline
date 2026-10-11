@@ -67,7 +67,7 @@ def laydown():
 def rebar_yard():
     r = []
     # South entry (y 790): scaffold bundles either side.
-    r += [('scaffold_bundle', 455.0, 793.0, 0, 0, False), ('scaffold_bundle', 455.0, 793.0, .62, 2, False),
+    r += [('scaffold_bundle', 455.0, 793.0, 0, 0, False), ('scaffold_bundle', 455.0, 793.0, .62, 2, False), ('scaffold_bundle', 455.0, 793.0, 1.24, -2, False),
           ('scaffold_bundle', 464.4, 792.6, 0, 0, False)]
     # Racks and cages (the yard's spine, staggered).
     r += [('rebar_rack', 455.4, 799.0, 0, 0, False), ('rebar_cage', 463.8, 798.4, 0, 0, False),
@@ -86,7 +86,7 @@ def rebar_yard():
           ('rebar_rack', 461.4, 837.0, 0, 0, False)]
     # Jogs and a second store container: the yard's two lanes swap sides twice.
     r += [('site_container_rust', 455.6, 810.8, 0, 0, False), ('scaffold_bundle', 465.0, 809.4, 0, 90, False),
-          ('scaffold_bundle', 465.0, 809.4, .62, 92, False), ('drum_cluster', 458.4, 796.2, 0, 0, False),
+          ('scaffold_bundle', 465.0, 809.4, .62, 92, False), ('scaffold_bundle', 465.0, 809.4, 1.24, 89, False), ('drum_cluster', 458.4, 796.2, 0, 0, False),
           ('rebar_bundle_6m', 459.6, 829.8, 0, 0, False), ('formwork_stack', 465.2, 822.6, 0, 90, False),
           ('formwork_stack', 465.2, 822.6, .25, 92, False), ('formwork_stack', 465.2, 822.6, .5, 88, False),
           ('block_pallet', 454.4, 819.2, 0, 0, False), ('block_pallet', 454.4, 819.2, 1.23, 0, False),

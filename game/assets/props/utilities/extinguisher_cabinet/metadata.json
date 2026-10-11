@@ -1,0 +1,22 @@
+{
+  "id": "extinguisher_cabinet",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3"
+  ],
+  "glb": "props/utilities/extinguisher_cabinet/extinguisher_cabinet.glb",
+  "lod1": "props/utilities/extinguisher_cabinet/extinguisher_cabinet_lod1.glb",
+  "collision": "props/utilities/extinguisher_cabinet/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.4000000059604645,
+    0.25,
+    0.75
+  ],
+  "triangles": 292,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

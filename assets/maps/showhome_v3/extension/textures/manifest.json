@@ -383,7 +383,7 @@
       }
     },
     "ext_rubble": {
-      "repeat_m": 2.0,
+      "repeat_m": 1.1,
       "height_range_m": 0.06,
       "roughness": 0.9,
       "metalness": 0.0,
