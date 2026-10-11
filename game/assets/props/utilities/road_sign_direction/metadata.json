@@ -1,0 +1,25 @@
+{
+  "id": "road_sign_direction",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/road_sign_direction/road_sign_direction.glb",
+  "lod1": "props/utilities/road_sign_direction/road_sign_direction_lod1.glb",
+  "collision": "props/utilities/road_sign_direction/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank direction sign",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.2000000476837158,
+    0.2282535582780838,
+    2.630000114440918
+  ],
+  "triangles": 288,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

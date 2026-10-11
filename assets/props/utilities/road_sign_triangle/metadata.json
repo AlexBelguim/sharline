@@ -1,0 +1,25 @@
+{
+  "id": "road_sign_triangle",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/road_sign_triangle/road_sign_triangle.glb",
+  "lod1": "props/utilities/road_sign_triangle/road_sign_triangle_lod1.glb",
+  "collision": "props/utilities/road_sign_triangle/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank warning sign",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7789590358734131,
+    0.3031274676322937,
+    2.629822254180908
+  ],
+  "triangles": 216,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

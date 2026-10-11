@@ -194,11 +194,11 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `median_barrier` | 4 m concrete median barrier | highway deck | P1 | no | - |
-| `guardrail` | 4 m steel W-beam guardrail on posts | deck edges, the overpass | P1 | no | - |
-| `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | - |
-| `road_sign_post` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | - |
-| `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | - |
+| `median_barrier` | 4 m concrete median barrier | highway deck | P1 | no | done |
+| `guardrail` | 4 m steel W-beam guardrail on posts | deck edges, the overpass | P1 | no | done |
+| `sign_gantry` | sign gantry spanning the 34 m deck: lattice columns and a truss, blank dark-green panels, a walkway | three gantries (landmarks) | P1 | no | done |
+| `road_sign_round`, `road_sign_triangle`, `road_sign_direction` | blank road signs on posts (round, triangle, rectangle) | Old Road, the farm lane | P2 | no | done |
+| `highway_fence` | 2 m mesh motorway fence, 4 m bay | slope tops and feet | P2 | no | done |
 
 ## Notes from the concept art
 

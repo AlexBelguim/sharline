@@ -4087,6 +4087,205 @@ def build_wall_ladder():
         cyl("Shutter_Hinge", .015, .08, (-.22, y - .03, z), "steel", "Z", 8)
 
 
+# ============================================================================================== batch 13: highway
+def highway_mats():
+    storage_mats()
+    addmat("barrier_concrete", "BarrierConcrete", "concrete", "concrete_smooth", (.86, .84, .80), rough=.9)
+    addmat("tyre_mark", "TyreMark", "concrete", None, (.12, .12, .12), rough=.8)
+    addmat("sign_green", "SignGreen", "sheet_metal", "truck_paint_white", (.10, .26, .20), rough=.45)
+    addmat("sign_blue", "SignBlue", "sheet_metal", "truck_paint_white", (.14, .28, .52), rough=.45)
+    addmat("sign_white", "SignWhite", "sheet_metal", "truck_paint_white", (.82, .82, .78), rough=.45)
+    addmat("sign_red", "SignRed", "sheet_metal", "truck_paint_white", (.62, .12, .10), rough=.45)
+    addmat("grating", "Grating", "sheet_metal", "metal_corrugated_site", (.45, .46, .45), rough=.5)
+
+
+def build_median_barrier():
+    """A 4 m concrete median barrier (new): a stepped safety profile with chamfered joint ends, a lifting recess, black
+    tyre scuffs along its face, weeds at the foot."""
+    highway_mats()
+    L = 4.0
+    prof = [(-.3, 0), (.3, 0), (.3, .07), (.2, .1), (.08, .33), (.075, .81), (-.075, .81), (-.08, .33), (-.2, .1), (-.3, .07)]
+    prism("Barrier", prof, "X", -L / 2 + .02, L / 2 - .02, "barrier_concrete", .006)
+    hull = [(-.3, 0), (.3, 0), (.3, .07), (.075, .81), (-.075, .81), (-.3, .07)]
+    n = len(hull)
+    vs = [(-L / 2, y, z) for y, z in hull] + [(L / 2, y, z) for y, z in hull]
+    fs = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    C.col_mesh("Barrier", vs, fs, "concrete").parent = RB.R
+    for sy in (-1, 1):
+        box("Lift_Recess", (-.15, sy * .078 - .004, .6), (.15, sy * .078 + .004, .66), "void", .0)
+    rng = random.Random(131)
+    for k in range(5):
+        x = rng.uniform(-1.6, 1.6)
+        w = rng.uniform(.4, 1.0)
+        box("Tyre_Scuff", (x - w / 2, -.3025 - k * .0007, .015), (x + w / 2, -.3005 - k * .0007, .055), "tyre_mark", .0)
+    for k in range(6):
+        x = -1.8 + k * .7
+        for sy in (-1, 1):
+            prism("Weed", [(-.06, 0), (.06, 0), (.02, .14), (0, .22), (-.03, .12)], "X", -.004, .004, "grass_tuft").data.transform(
+                Matrix.Translation((x + rng.uniform(-.2, .2), sy * .31, 0)))
+
+
+def build_guardrail():
+    """A 4 m steel W-beam guardrail section (new): the corrugated beam on blockout spacers and two C-posts (the next
+    section brings the next post), reflectors, a dent where something hit it, rust at the post feet. Tiles every 4 m."""
+    highway_mats()
+    L = 4.0
+    w = [(0, .45), (.04, .5), (.04, .55), (0, .605), (.04, .66), (.04, .71), (0, .76)]
+    prof = w + [(y - .004, z) for y, z in reversed(w)]
+    ob = prism("W_Beam", [(-.2 - y, z) for y, z in prof], "X", -L / 2, L / 2, "galv", .0)
+    for v in ob.data.vertices:
+        d = max(0.0, 1 - abs(v.co.x - 1.0) / .7)
+        v.co.y += .06 * d * d
+    for x in (-L / 2 + .1, 0.1):
+        box("Post", (x - .05, -.08, 0), (x + .05, .0, 1.0), "galv", .004, col="metal_heavy")
+        box("Post_Flange", (x - .056, -.08, 0), (x - .046, .02, 1.0), "galv", .0)
+        box("Blockout", (x - .04, -.2, .48), (x + .04, -.08, .74), "galv", .003)
+        box("Reflector", (x - .03, -.244, .78), (x + .03, -.24, .84), "st_ochre", .0)
+        box("Reflector_Arm", (x - .01, -.24, .74), (x + .01, -.2, .84), "galv", .0)
+        streak(x, .25, .02, .03, -.08, "rust")
+    colbox("Beam", (-L / 2, -.25, .45), (L / 2, -.2, .76), "metal_heavy")
+
+
+def build_sign_gantry():
+    """A motorway sign gantry spanning the 34 m deck (new, a landmark): two lattice columns on footings at +-18 m, a
+    box truss at 6.5 m, four blank dark-green sign panels with white borders on its front, a service walkway with a
+    rail along the back; one panel hangs askew from a broken bracket."""
+    highway_mats()
+    S, H = 18.0, 6.5
+    for x in (-S, S):
+        lattice_column(x, 0, H + 1.0, .8)
+    edges = []
+    for y in (-.5, .5):
+        for z in (H, H + 1.0):
+            edges.append(((-S, y, z), (S, y, z)))
+    n = 36
+    for k in range(n + 1):
+        x = -S + k * 2 * S / n
+        edges += [((x, -.5, H), (x, .5, H)), ((x, -.5, H + 1.0), (x, .5, H + 1.0)), ((x, -.5, H), (x, -.5, H + 1.0)),
+                  ((x, .5, H), (x, .5, H + 1.0))]
+        if k < n:
+            x1 = x + 2 * S / n
+            edges += [((x, -.5, H), (x1, -.5, H + 1.0)), ((x, .5, H + 1.0), (x1, .5, H)), ((x, -.5, H), (x1, .5, H))]
+    R2.struts("Truss", edges, .035, "lattice", 4)
+    colbox("Truss", (-S, -.5, H), (S, .5, H + 1.0), "metal_heavy")
+    # walkway at the back
+    box("Walkway", (-S + .5, .5, H - .05), (S - .5, 1.3, H), "grating", .0, col="sheet_metal")
+    for k in range(int((2 * S - 1) / 2) + 1):
+        x = -S + .5 + k * 2.0
+        tube("Walk_Post", (x, 1.28, H), (x, 1.28, H + 1.1), .02, "galv", 6)
+    tube("Walk_Rail", (-S + .5, 1.28, H + 1.1), (S - .5, 1.28, H + 1.1), .022, "galv", 6)
+    tube("Walk_Rail", (-S + .5, 1.28, H + .55), (S - .5, 1.28, H + .55), .018, "galv", 6)
+    # sign panels on the front
+    for k, x in enumerate((-11.5, -4.0, 4.0, 11.5)):
+        w, h = 5.0, 2.6
+        m = at((x, -.62, H + .5))
+        if k == 3:
+            m = Matrix.Translation((x - w / 2, -.62, H + .5 + h / 2)) @ Matrix.Rotation(math.radians(9), 4, "Y") @ Matrix.Translation((w / 2, 0, -h / 2))
+        obox("Sign_Panel", (w, .06, h), m, "sign_green", .02)
+        for (sx, sz, dx, dz) in ((w - .1, .06, 0, h / 2 - .1), (w - .1, .06, 0, -h / 2 + .1), (.06, h - .2, w / 2 - .1, 0), (.06, h - .2, -w / 2 + .1, 0)):
+            obox("Sign_Border", (sx, .01, sz), m @ Matrix.Translation((dx, -.035, dz)), "sign_white", .0)
+        for dx in (-w / 3, w / 3):
+            if k == 3 and dx > 0:
+                continue
+            obox("Sign_Bracket", (.12, .12, h + .3), m @ Matrix.Translation((dx, .07, .15)), "lattice", .004)
+        C.col_mesh("Sign", RB.box_corners((w, .08, h), m), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def road_sign(kind):
+    """A blank road sign on a galvanised post: 'round' (blue disc), 'triangle' (white with a red border) or
+    'direction' (a dark-green panel with a white border)."""
+    H = 2.6
+    lean = at((0, 0, 0), 0, 3, 2) if kind == "triangle" else Matrix.Identity(4)
+    ob = cyl("Post", .038, H, (0, 0, H / 2), "galv", "Z", 10)
+    ob.data.transform(lean)
+    c = cyl("Post_Cap", .042, .03, (0, 0, H + .015), "graphite", "Z", 10)
+    c.data.transform(lean)
+    lathe("Post_Collar", [(0, 0), (.12, 0), (.1, .05), (0, .05)], "concrete", 10)
+    zc = H - .45
+    if kind == "round":
+        for mat, r, y in (("sign_white", .32, -.05), ("sign_blue", .29, -.056)):
+            s = cyl("Sign_Disc", r, .006, (0, y, zc), mat, "Y", 28)
+            s.data.transform(lean)
+    elif kind == "triangle":
+        for mat, r, y in (("sign_red", .45, -.05), ("sign_white", .32, -.056)):
+            pts = [(r * math.cos(math.radians(90 + 120 * k)), zc + r * math.sin(math.radians(90 + 120 * k))) for k in range(3)]
+            p = prism("Sign_Triangle", pts, "Y", y - .003, y + .003, mat)
+            p.data.transform(lean)
+    else:
+        for mat, w, h, y in (("sign_white", 1.2, .7, -.05), ("sign_green", 1.12, .62, -.056)):
+            b = box("Sign_Plate", (-w / 2 + .3, y - .003, zc - h / 2), (w / 2 + .3, y + .003, zc + h / 2), mat, .01)
+            b.data.transform(lean)
+    for dz in (-.15, .15):
+        b = box("Clamp", (-.06, -.047, zc + dz - .02), (.06, .04, zc + dz + .02), "steel", .004)
+        b.data.transform(lean)
+    C.col_mesh("Post", RB.box_corners((.08, .08, H), lean @ Matrix.Translation((0, 0, H / 2))), BOX_FACES, "metal_heavy").parent = RB.R
+
+
+def build_road_sign_round():
+    """A blank round road sign on a post (new): a blue disc with a white rim, clamps, a concrete collar."""
+    highway_mats()
+    road_sign("round")
+
+
+def build_road_sign_triangle():
+    """A blank warning triangle on a post (new): white with a red border, the post knocked a little off true."""
+    highway_mats()
+    road_sign("triangle")
+
+
+def build_road_sign_direction():
+    """A blank direction sign on a post (new): a dark-green panel with a white border, offset on its clamps."""
+    highway_mats()
+    road_sign("direction")
+
+
+def build_highway_fence():
+    """A 4 m motorway boundary fence bay (new): a galvanised post at its -X end on a footing, a top strained wire and
+    a top rail, 2 m chain-link mesh and a bottom wire, the mesh torn open at one corner. Tiles along X every 4 m."""
+    highway_mats()
+    L, H = 4.0, 2.0
+    x0 = -L / 2
+    cyl("Post", .035, H + .1, (x0, 0, (H + .1) / 2), "galv", "Z", 10)
+    cyl("Post_Cap", .04, .03, (x0, 0, H + .115), "graphite", "Z", 10)
+    lathe("Post_Footing", [(0, 0), (.14, 0), (.12, .07), (0, .07)], "concrete", 10, centre=(x0, 0))
+    tube("Top_Rail", (x0, 0, H - .03), (-x0, 0, H - .03), .02, "galv", 8)
+    tube("Bottom_Wire", (x0, 0, .08), (-x0, 0, .08), .005, "galv", 4)
+    edges = []
+    step = .12
+    zb, zt = .08, H - .03
+    nh = int((zt - zb) / step) + 1
+    for k in range(-nh, int(L / step) + nh + 1):
+        for sgn in (1, -1):
+            xa = x0 + k * step
+            za, zb2 = zb, zt
+            xa0, xb0 = xa, xa + sgn * (zt - zb)
+            if sgn > 0:
+                if xb0 > -x0:
+                    zb2 = zb + (-x0 - xa)
+                    xb0 = -x0
+                if xa0 < x0:
+                    za = zb + (x0 - xa)
+                    xa0 = x0
+            else:
+                if xb0 < x0:
+                    zb2 = zb + (xa - x0)
+                    xb0 = x0
+                if xa0 > -x0:
+                    za = zb + (xa - (-x0))
+                    xa0 = -x0
+            inside = all(x0 - 1e-6 <= v <= -x0 + 1e-6 for v in (xa0, xb0))
+            if not (inside and zb2 - za > .05):
+                continue
+            # the torn corner: skip mesh near the bottom right
+            mx, mz = (xa0 + xb0) / 2, (za + zb2) / 2
+            if mx > 1.2 and mz < .8:
+                continue
+            edges.append(((xa0, 0, za), (xb0, 0, zb2)))
+    R2.struts("Chain_Link", edges, .003, "galv", 3)
+    sweep("Torn_Flap", [(1.2, 0, .8), (1.5, -.15, .5), (1.7, -.3, .2), (1.9, -.25, .1)], .004, "galv", 3)
+    colbox("Fence", (x0 - .04, -.04, 0), (-x0, .04, H), "sheet_metal")
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -4206,6 +4405,13 @@ SPECS = {
     "roller_door_ajar": ("buildings", build_roller_door_ajar, None, None, ("self_storage",), "unit door raised 0.5 m"),
     "roller_door_strip": ("buildings", build_roller_door_strip, None, None, ("self_storage",), "five-unit facade strip"),
     "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
+    "median_barrier": ("utilities", build_median_barrier, None, None, ("highway", "cover"), "4 m concrete median barrier"),
+    "guardrail": ("utilities", build_guardrail, None, None, ("highway",), "4 m W-beam guardrail"),
+    "sign_gantry": ("utilities", build_sign_gantry, None, None, ("highway", "landmark"), "motorway sign gantry, 36 m"),
+    "road_sign_round": ("utilities", build_road_sign_round, None, None, ("highway", "street"), "blank round road sign"),
+    "road_sign_triangle": ("utilities", build_road_sign_triangle, None, None, ("highway", "street"), "blank warning sign"),
+    "road_sign_direction": ("utilities", build_road_sign_direction, None, None, ("highway", "street"), "blank direction sign"),
+    "highway_fence": ("fences", build_highway_fence, None, None, ("highway",), "4 m motorway mesh fence bay"),
 }
 
 

@@ -338,6 +338,14 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - roller_door_strip: five units between pilasters under a fascia and gutter.
   - wall_ladder: a caged ladder to the 3 m roofs.
 
+- **Batch 13, highway (7 props, tag `highway`):**
+  - `utilities`: median_barrier (cover), guardrail (tiles every 4 m) and sign_gantry (a 36 m landmark with blank
+    panels).
+  - Blank road signs: road_sign_round, road_sign_triangle and road_sign_direction. These three ids replace the list's
+    single road_sign_post.
+  - `fences`: highway_fence (tiles every 4 m).
+  - The stalled cars and the lorry stay with the vehicle agent.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

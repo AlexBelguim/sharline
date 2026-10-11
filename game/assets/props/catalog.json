@@ -12161,6 +12161,179 @@
       "triangles": 1754,
       "collision_volumes": 1,
       "loot_slots": []
+    },
+    {
+      "id": "median_barrier",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/utilities/median_barrier/median_barrier.glb",
+      "lod1": "props/utilities/median_barrier/median_barrier_lod1.glb",
+      "collision": "props/utilities/median_barrier/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m concrete median barrier",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.9600000381469727,
+        0.7400000095367432,
+        0.8100000023841858
+      ],
+      "triangles": 384,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "guardrail",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "extraction"
+      ],
+      "glb": "props/utilities/guardrail/guardrail.glb",
+      "lod1": "props/utilities/guardrail/guardrail_lod1.glb",
+      "collision": "props/utilities/guardrail/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m W-beam guardrail",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.0,
+        0.2639999985694885,
+        1.0
+      ],
+      "triangles": 332,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "sign_gantry",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "landmark",
+        "extraction"
+      ],
+      "glb": "props/utilities/sign_gantry/sign_gantry.glb",
+      "lod1": "props/utilities/sign_gantry/sign_gantry_lod1.glb",
+      "collision": "props/utilities/sign_gantry/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): motorway sign gantry, 36 m",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        37.20000076293945,
+        1.9600000381469727,
+        8.600000381469727
+      ],
+      "triangles": 4920,
+      "collision_volumes": 8,
+      "loot_slots": []
+    },
+    {
+      "id": "road_sign_round",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/road_sign_round/road_sign_round.glb",
+      "lod1": "props/utilities/road_sign_round/road_sign_round_lod1.glb",
+      "collision": "props/utilities/road_sign_round/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank round road sign",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6399999856948853,
+        0.2282535582780838,
+        2.630000114440918
+      ],
+      "triangles": 416,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "road_sign_triangle",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/road_sign_triangle/road_sign_triangle.glb",
+      "lod1": "props/utilities/road_sign_triangle/road_sign_triangle_lod1.glb",
+      "collision": "props/utilities/road_sign_triangle/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank warning sign",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7789590358734131,
+        0.3031274676322937,
+        2.629822254180908
+      ],
+      "triangles": 216,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "road_sign_direction",
+      "category": "utilities",
+      "tags": [
+        "utilities",
+        "showhome_v3",
+        "highway",
+        "street",
+        "extraction"
+      ],
+      "glb": "props/utilities/road_sign_direction/road_sign_direction.glb",
+      "lod1": "props/utilities/road_sign_direction/road_sign_direction_lod1.glb",
+      "collision": "props/utilities/road_sign_direction/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): blank direction sign",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2000000476837158,
+        0.2282535582780838,
+        2.630000114440918
+      ],
+      "triangles": 288,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "highway_fence",
+      "category": "fences",
+      "tags": [
+        "fences",
+        "showhome_v3",
+        "highway",
+        "extraction"
+      ],
+      "glb": "props/fences/highway_fence/highway_fence.glb",
+      "lod1": "props/fences/highway_fence/highway_fence_lod1.glb",
+      "collision": "props/fences/highway_fence/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m motorway mesh fence bay",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.141837120056152,
+        0.43688082695007324,
+        2.130000114440918
+      ],
+      "triangles": 682,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ]
 }

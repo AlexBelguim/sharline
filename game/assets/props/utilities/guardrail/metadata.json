@@ -1,0 +1,24 @@
+{
+  "id": "guardrail",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "highway",
+    "extraction"
+  ],
+  "glb": "props/utilities/guardrail/guardrail.glb",
+  "lod1": "props/utilities/guardrail/guardrail_lod1.glb",
+  "collision": "props/utilities/guardrail/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4 m W-beam guardrail",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.0,
+    0.2639999985694885,
+    1.0
+  ],
+  "triangles": 332,
+  "collision_volumes": 3,
+  "loot_slots": []
+}
