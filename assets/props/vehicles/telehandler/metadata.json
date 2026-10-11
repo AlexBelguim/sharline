@@ -1,0 +1,23 @@
+{
+  "id": "telehandler",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "trellis_placeholder"
+  ],
+  "glb": "props/vehicles/telehandler/telehandler.glb",
+  "lod1": "props/vehicles/telehandler/telehandler_lod1.glb",
+  "collision": "props/vehicles/telehandler/collision.json",
+  "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.2966604232788086,
+    5.47566032409668,
+    2.542773962020874
+  ],
+  "triangles": 12000,
+  "collision_volumes": 8,
+  "loot_slots": []
+}

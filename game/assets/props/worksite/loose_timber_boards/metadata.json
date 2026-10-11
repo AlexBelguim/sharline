@@ -1,0 +1,22 @@
+{
+  "id": "loose_timber_boards",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/loose_timber_boards/loose_timber_boards.glb",
+  "lod1": "props/worksite/loose_timber_boards/loose_timber_boards_lod1.glb",
+  "collision": "props/worksite/loose_timber_boards/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.434786319732666,
+    1.1733672618865967,
+    0.10300000011920929
+  ],
+  "triangles": 144,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

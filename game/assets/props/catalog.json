@@ -1445,7 +1445,7 @@
           "properties": {
             "part": "orange",
             "axis": "Z",
-            "ajar": -8,
+            "ajar": 0,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -110,
@@ -1456,7 +1456,7 @@
       ],
       "size_m": [
         6.0,
-        2.974201202392578,
+        2.8425002098083496,
         2.799999952316284
       ],
       "triangles": 2156,
@@ -1481,7 +1481,7 @@
           "properties": {
             "part": "plastic",
             "axis": "Z",
-            "ajar": -4,
+            "ajar": 0,
             "pose": "ajar",
             "pose_unit": "degrees",
             "min_deg": -100,
@@ -1492,7 +1492,7 @@
       ],
       "size_m": [
         1.2200000286102295,
-        1.397162675857544,
+        1.3264999389648438,
         2.359999895095825
       ],
       "triangles": 748,
@@ -1601,12 +1601,12 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        5.100000381469727,
+        5.099999904632568,
         6.150000095367432,
         3.903120756149292
       ],
-      "triangles": 5460,
-      "collision_volumes": 75,
+      "triangles": 5504,
+      "collision_volumes": 76,
       "loot_slots": [],
       "mount": "site_office",
       "pivot": "lower office ground-centre mounting datum",
@@ -8381,6 +8381,847 @@
       "mount": "wall",
       "mount_z_m": 1.45,
       "design": "narrow 1-door wall unit, 0.3 m, black-framed glass door"
+    },
+    {
+      "id": "bbq_kettle_grill",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/bbq_kettle_grill/bbq_kettle_grill.glb",
+      "lod1": "props/garden/bbq_kettle_grill/bbq_kettle_grill_lod1.glb",
+      "collision": "props/garden/bbq_kettle_grill/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.7838309407234192,
+        0.7527214288711548,
+        0.8424996137619019
+      ],
+      "triangles": 612,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "brick_pallet",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/brick_pallet/brick_pallet.glb",
+      "lod1": "props/worksite/brick_pallet/brick_pallet_lod1.glb",
+      "collision": "props/worksite/brick_pallet/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.2000000476837158,
+        1.0,
+        0.8799999952316284
+      ],
+      "triangles": 552,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "brick_pallet_used",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/brick_pallet_used/brick_pallet_used.glb",
+      "lod1": "props/worksite/brick_pallet_used/brick_pallet_used_lod1.glb",
+      "collision": "props/worksite/brick_pallet_used/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.4531514644622803,
+        1.185464859008789,
+        0.6419999599456787
+      ],
+      "triangles": 608,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "car_boot_open",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/car_boot_open/car_boot_open.glb",
+      "lod1": "props/vehicles/car_boot_open/car_boot_open_lod1.glb",
+      "collision": "props/vehicles/car_boot_open/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.8983818292617798,
+        3.7148380279541016,
+        1.9948196411132812
+      ],
+      "triangles": 11999,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "cement_mixer",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/cement_mixer/cement_mixer.glb",
+      "lod1": "props/worksite/cement_mixer/cement_mixer_lod1.glb",
+      "collision": "props/worksite/cement_mixer/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.0961856842041016,
+        1.6653108596801758,
+        1.4915251731872559
+      ],
+      "triangles": 808,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "compost_bin_cone",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/compost_bin_cone/compost_bin_cone.glb",
+      "lod1": "props/garden/compost_bin_cone/compost_bin_cone_lod1.glb",
+      "collision": "props/garden/compost_bin_cone/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.8399999737739563,
+        0.8399999737739563,
+        1.0
+      ],
+      "triangles": 128,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "debris_pile",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/debris_pile/debris_pile.glb",
+      "lod1": "props/worksite/debris_pile/debris_pile_lod1.glb",
+      "collision": "props/worksite/debris_pile/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.9700000286102295,
+        2.38071346282959,
+        0.731843113899231
+      ],
+      "triangles": 238,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "excavator",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/excavator/excavator.glb",
+      "lod1": "props/vehicles/excavator/excavator_lod1.glb",
+      "collision": "props/vehicles/excavator/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.4982972145080566,
+        5.593843460083008,
+        4.209051132202148
+      ],
+      "triangles": 15999,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "formwork_stack",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/formwork_stack/formwork_stack.glb",
+      "lod1": "props/worksite/formwork_stack/formwork_stack_lod1.glb",
+      "collision": "props/worksite/formwork_stack/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.557405471801758,
+        1.4491820335388184,
+        0.24799999594688416
+      ],
+      "triangles": 360,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "light_tower",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/light_tower/light_tower.glb",
+      "lod1": "props/worksite/light_tower/light_tower_lod1.glb",
+      "collision": "props/worksite/light_tower/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.5199999809265137,
+        3.7440810203552246,
+        7.050000190734863
+      ],
+      "triangles": 732,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "loose_construction_pipes",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/loose_construction_pipes/loose_construction_pipes.glb",
+      "lod1": "props/worksite/loose_construction_pipes/loose_construction_pipes_lod1.glb",
+      "collision": "props/worksite/loose_construction_pipes/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.9685864448547363,
+        1.111875295639038,
+        0.17999999225139618
+      ],
+      "triangles": 768,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "loose_timber_boards",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/loose_timber_boards/loose_timber_boards.glb",
+      "lod1": "props/worksite/loose_timber_boards/loose_timber_boards_lod1.glb",
+      "collision": "props/worksite/loose_timber_boards/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.434786319732666,
+        1.1733672618865967,
+        0.10300000011920929
+      ],
+      "triangles": 144,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "mixer_truck",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/mixer_truck/mixer_truck.glb",
+      "lod1": "props/vehicles/mixer_truck/mixer_truck_lod1.glb",
+      "collision": "props/vehicles/mixer_truck/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.495934247970581,
+        5.9300665855407715,
+        3.097400426864624
+      ],
+      "triangles": 14999,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "mortar_tub",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/mortar_tub/mortar_tub.glb",
+      "lod1": "props/worksite/mortar_tub/mortar_tub_lod1.glb",
+      "collision": "props/worksite/mortar_tub/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.8766481876373291,
+        0.8399999737739563,
+        0.3100000023841858
+      ],
+      "triangles": 328,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "paddling_pool_ring",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/paddling_pool_ring/paddling_pool_ring.glb",
+      "lod1": "props/garden/paddling_pool_ring/paddling_pool_ring_lod1.glb",
+      "collision": "props/garden/paddling_pool_ring/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.7999999523162842,
+        1.7999999523162842,
+        0.20000000298023224
+      ],
+      "triangles": 560,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "patio_chair_slatted",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/patio_chair_slatted/patio_chair_slatted.glb",
+      "lod1": "props/garden/patio_chair_slatted/patio_chair_slatted_lod1.glb",
+      "collision": "props/garden/patio_chair_slatted/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.5223459601402283,
+        0.5703199505805969,
+        0.9808109998703003
+      ],
+      "triangles": 216,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "patio_chair_slatted_tipped",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/patio_chair_slatted_tipped/patio_chair_slatted_tipped.glb",
+      "lod1": "props/garden/patio_chair_slatted_tipped/patio_chair_slatted_tipped_lod1.glb",
+      "collision": "props/garden/patio_chair_slatted_tipped/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.5223459601402283,
+        1.0208797454833984,
+        0.503868043422699
+      ],
+      "triangles": 216,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "patio_set_parasol",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/patio_set_parasol/patio_set_parasol.glb",
+      "lod1": "props/garden/patio_set_parasol/patio_set_parasol_lod1.glb",
+      "collision": "props/garden/patio_set_parasol/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.5,
+        2.4883952140808105,
+        2.486304759979248
+      ],
+      "triangles": 364,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "printed_block_offcuts",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/printed_block_offcuts/printed_block_offcuts.glb",
+      "lod1": "props/worksite/printed_block_offcuts/printed_block_offcuts_lod1.glb",
+      "collision": "props/worksite/printed_block_offcuts/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.289375901222229,
+        1.1166820526123047,
+        0.4838849604129791
+      ],
+      "triangles": 96,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "scaffold_bay_low",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/scaffold_bay_low/scaffold_bay_low.glb",
+      "lod1": "props/worksite/scaffold_bay_low/scaffold_bay_low_lod1.glb",
+      "collision": "props/worksite/scaffold_bay_low/collision.json",
+      "source": "original procedural phase-2 worksite kit",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.199999809265137,
+        1.3000000715255737,
+        7.5
+      ],
+      "triangles": 1208,
+      "collision_volumes": 50,
+      "loot_slots": []
+    },
+    {
+      "id": "scaffold_bay_netted",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/scaffold_bay_netted/scaffold_bay_netted.glb",
+      "lod1": "props/worksite/scaffold_bay_netted/scaffold_bay_netted_lod1.glb",
+      "collision": "props/worksite/scaffold_bay_netted/collision.json",
+      "source": "original procedural phase-2 worksite kit",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.199999809265137,
+        1.4083733558654785,
+        10.699999809265137
+      ],
+      "triangles": 3240,
+      "collision_volumes": 65,
+      "loot_slots": []
+    },
+    {
+      "id": "site_dumper",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/site_dumper/site_dumper.glb",
+      "lod1": "props/vehicles/site_dumper/site_dumper_lod1.glb",
+      "collision": "props/vehicles/site_dumper/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.6998400688171387,
+        3.0172839164733887,
+        2.5466246604919434
+      ],
+      "triangles": 9000,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_bay",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_bay/site_fence_bay.glb",
+      "lod1": "props/worksite/site_fence_bay/site_fence_bay_lod1.glb",
+      "collision": "props/worksite/site_fence_bay/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.8494014739990234,
+        0.2199999988079071,
+        2.059999942779541
+      ],
+      "triangles": 528,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_bay_rubber",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_bay_rubber/site_fence_bay_rubber.glb",
+      "lod1": "props/worksite/site_fence_bay_rubber/site_fence_bay_rubber_lod1.glb",
+      "collision": "props/worksite/site_fence_bay_rubber/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.879401683807373,
+        0.25999999046325684,
+        2.059999942779541
+      ],
+      "triangles": 616,
+      "collision_volumes": 6,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_bay_tarp",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_bay_tarp/site_fence_bay_tarp.glb",
+      "lod1": "props/worksite/site_fence_bay_tarp/site_fence_bay_tarp_lod1.glb",
+      "collision": "props/worksite/site_fence_bay_tarp/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.8494014739990234,
+        0.2199999988079071,
+        2.059999942779541
+      ],
+      "triangles": 1196,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_bay_tarp_torn",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_bay_tarp_torn/site_fence_bay_tarp_torn.glb",
+      "lod1": "props/worksite/site_fence_bay_tarp_torn/site_fence_bay_tarp_torn_lod1.glb",
+      "collision": "props/worksite/site_fence_bay_tarp_torn/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.879401683807373,
+        0.25999999046325684,
+        2.059999942779541
+      ],
+      "triangles": 1204,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_foot",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_foot/site_fence_foot.glb",
+      "lod1": "props/worksite/site_fence_foot/site_fence_foot_lod1.glb",
+      "collision": "props/worksite/site_fence_foot/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6600000262260437,
+        0.2199999988079071,
+        0.15199999511241913
+      ],
+      "triangles": 36,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "site_fence_panel_down",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_fence_panel_down/site_fence_panel_down.glb",
+      "lod1": "props/worksite/site_fence_panel_down/site_fence_panel_down_lod1.glb",
+      "collision": "props/worksite/site_fence_panel_down/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.449401378631592,
+        2.189422130584717,
+        0.15199999511241913
+      ],
+      "triangles": 384,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "site_generator",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/site_generator/site_generator.glb",
+      "lod1": "props/worksite/site_generator/site_generator_lod1.glb",
+      "collision": "props/worksite/site_generator/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3899998664855957,
+        0.8999999761581421,
+        1.350000023841858
+      ],
+      "triangles": 712,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "suitcase_roller",
+      "category": "clutter",
+      "tags": [
+        "clutter",
+        "showhome_v3"
+      ],
+      "glb": "props/clutter/suitcase_roller/suitcase_roller.glb",
+      "lod1": "props/clutter/suitcase_roller/suitcase_roller_lod1.glb",
+      "collision": "props/clutter/suitcase_roller/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.47999998927116394,
+        0.25999999046325684,
+        0.8277163505554199
+      ],
+      "triangles": 144,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "suitcase_roller_open",
+      "category": "clutter",
+      "tags": [
+        "clutter",
+        "showhome_v3"
+      ],
+      "glb": "props/clutter/suitcase_roller_open/suitcase_roller_open.glb",
+      "lod1": "props/clutter/suitcase_roller_open/suitcase_roller_open_lod1.glb",
+      "collision": "props/clutter/suitcase_roller_open/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.1570242643356323,
+        1.2798452377319336,
+        0.44371360540390015
+      ],
+      "triangles": 152,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "telehandler",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "trellis_placeholder"
+      ],
+      "glb": "props/vehicles/telehandler/telehandler.glb",
+      "lod1": "props/vehicles/telehandler/telehandler_lod1.glb",
+      "collision": "props/vehicles/telehandler/collision.json",
+      "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.2966604232788086,
+        5.47566032409668,
+        2.542773962020874
+      ],
+      "triangles": 12000,
+      "collision_volumes": 8,
+      "loot_slots": []
+    },
+    {
+      "id": "trampoline_round",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/trampoline_round/trampoline_round.glb",
+      "lod1": "props/garden/trampoline_round/trampoline_round_lod1.glb",
+      "collision": "props/garden/trampoline_round/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.511958122253418,
+        3.5,
+        0.8059580326080322
+      ],
+      "triangles": 600,
+      "collision_volumes": 7,
+      "loot_slots": []
+    },
+    {
+      "id": "washing_line",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/washing_line/washing_line.glb",
+      "lod1": "props/garden/washing_line/washing_line_lod1.glb",
+      "collision": "props/garden/washing_line/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.9283168315887451,
+        1.9283168315887451,
+        1.9500000476837158
+      ],
+      "triangles": 344,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "wheelbarrow",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/wheelbarrow/wheelbarrow.glb",
+      "lod1": "props/worksite/wheelbarrow/wheelbarrow_lod1.glb",
+      "collision": "props/worksite/wheelbarrow/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.8799999952316284,
+        1.9666616916656494,
+        0.69183349609375
+      ],
+      "triangles": 352,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "wheelbarrow_tipped",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3"
+      ],
+      "glb": "props/worksite/wheelbarrow_tipped/wheelbarrow_tipped.glb",
+      "lod1": "props/worksite/wheelbarrow_tipped/wheelbarrow_tipped_lod1.glb",
+      "collision": "props/worksite/wheelbarrow_tipped/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.694521188735962,
+        1.9666616916656494,
+        0.9817473888397217
+      ],
+      "triangles": 448,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "wheelie_bin_lidded",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/wheelie_bin_lidded/wheelie_bin_lidded.glb",
+      "lod1": "props/garden/wheelie_bin_lidded/wheelie_bin_lidded_lod1.glb",
+      "collision": "props/garden/wheelie_bin_lidded/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.699999988079071,
+        0.8765925765037537,
+        1.0465924739837646
+      ],
+      "triangles": 200,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "wheelie_bin_lidded_tipped",
+      "category": "garden",
+      "tags": [
+        "garden",
+        "showhome_v3"
+      ],
+      "glb": "props/garden/wheelie_bin_lidded_tipped/wheelie_bin_lidded_tipped.glb",
+      "lod1": "props/garden/wheelie_bin_lidded_tipped/wheelie_bin_lidded_tipped_lod1.glb",
+      "collision": "props/garden/wheelie_bin_lidded_tipped/collision.json",
+      "source": "original procedural extension prop",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.9537237882614136,
+        1.8987330198287964,
+        0.8365925550460815
+      ],
+      "triangles": 272,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ]
 }

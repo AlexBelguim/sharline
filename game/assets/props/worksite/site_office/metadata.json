@@ -16,7 +16,7 @@
       "properties": {
         "part": "orange",
         "axis": "Z",
-        "ajar": -8,
+        "ajar": 0,
         "pose": "ajar",
         "pose_unit": "degrees",
         "min_deg": -110,
@@ -27,7 +27,7 @@
   ],
   "size_m": [
     6.0,
-    2.974201202392578,
+    2.8425002098083496,
     2.799999952316284
   ],
   "triangles": 2156,

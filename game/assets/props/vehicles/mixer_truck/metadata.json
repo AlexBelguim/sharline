@@ -1,0 +1,23 @@
+{
+  "id": "mixer_truck",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "trellis_placeholder"
+  ],
+  "glb": "props/vehicles/mixer_truck/mixer_truck.glb",
+  "lod1": "props/vehicles/mixer_truck/mixer_truck_lod1.glb",
+  "collision": "props/vehicles/mixer_truck/collision.json",
+  "source": "TRELLIS.2 placeholder from an original Krea2 concept (extension/_trellis); remake properly later",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.495934247970581,
+    5.9300665855407715,
+    3.097400426864624
+  ],
+  "triangles": 14999,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

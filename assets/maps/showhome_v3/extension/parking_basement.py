@@ -18,6 +18,29 @@ HERE = Path(__file__).resolve().parent.parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 import common as C
+import ext_common as E
+
+# Distinct basement surfaces (05_BASEMENT_FIXES item 1), made per build so the scene's material cache stays valid.
+BM = {}
+
+
+def basement_materials():
+    BM.clear()
+    BM.update(
+        floor=[E.tm('GarageFloor', 'concrete', 'ext_epoxy_floor'),
+               E.tm('GarageFloorWorn', 'concrete', 'ext_epoxy_floor', (1.12, 1.06, 1.0)),
+               E.tm('GarageFloorDark', 'concrete', 'ext_epoxy_floor', (.82, .86, .84))],
+        lane=E.tm('GarageLane', 'concrete', 'ext_concrete_stained', (.78, .78, .8)),
+        wall=E.tm('GarageWall', 'concrete', 'ext_board_formed'),
+        soffit=E.tm('GarageSoffit', 'concrete', 'ext_concrete_soffit'),
+        column=E.tm('GarageColumn', 'concrete', 'ext_concrete_formwork'),
+        band=E.tm('GarageColumnBand', 'concrete', 'ext_hazard_band'),
+        ramp=E.tm('GarageRamp', 'concrete', 'ext_concrete_stained'),
+        core=E.tm('GarageCore', 'concrete', 'ext_concrete_formwork', (.92, .92, .94)),
+        paint_white=E.tm('GarageLineWhite', 'concrete', 'ext_line_paint'),
+        paint_yellow=E.tm('GarageLineYellow', 'concrete', 'ext_line_paint', (1.0, .78, .18)),
+    )
+    return BM
 
 FLOOR_Z = -3.2
 DECK_Z = 0.0
@@ -216,10 +239,67 @@ def _vehicle_ramp(root, materials, basement_bounds):
                 recommended_service_road_connection=[x0,cut_y0-6,x1,cut_y0])
 
 
+def deck(root, name, lo, hi):
+    """Roof deck slab: soffit underneath, board-formed edges, no top (the paved or poured deck surface sits there)."""
+    a, b, z0 = lo
+    c, d, z1 = hi
+    ob = E.mesh(name + "_Soffit", [(a, b, z0), (c, b, z0), (c, d, z0), (a, d, z0)], [(3, 2, 1, 0)], BM['soffit'], root)
+    ob["part"] = "parking_basement"
+    verts = E.box_verts(lo, hi)
+    sides = E.mesh(name + "_Edge", verts, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], BM['wall'], root)
+    sides["part"] = "parking_basement"
+    co = C.col_box(name, lo, hi, "concrete", parent=root)
+    ob["collision"] = co.name
+    return ob
+
+
+def band(root, x, y):
+    """Painted hazard band round a column foot (visual skin 6 mm proud of the column)."""
+    ob = E.box("EXT_ParkingColumnBand", (x - .231, y - .231, FLOOR_Z), (x + .231, y + .231, FLOOR_Z + 1.1), BM['band'], root, repeat=1.0)
+    ob["part"] = "parking_basement/columns"
+
+
+def floor_surfaces(root, bounds, lanes):
+    """Epoxy floor in 12 m fields (three worn shades, each with its own UV offset and turn, so no 6 m repeat lines
+    up) and darker tyre-polished concrete in the driving lanes."""
+    import random
+    rng = random.Random(31)
+    x0, y0, x1, y1 = bounds
+    xs = sorted({x0, x1} | {v for r in lanes for v in (r[0], r[2])} | set(range(int(x0 // 12 * 12 + 12), int(x1), 12)))
+    ys = sorted({y0, y1} | {v for r in lanes for v in (r[1], r[3])} | set(range(int(y0 // 12 * 12 + 12), int(y1), 12)))
+    groups = {}
+    for a, c in zip(xs, xs[1:]):
+        for b, d in zip(ys, ys[1:]):
+            cx, cy = (a + c) / 2, (b + d) / 2
+            lane = any(r[0] <= cx <= r[2] and r[1] <= cy <= r[3] for r in lanes)
+            key = 'lane' if lane else rng.randrange(3)
+            groups.setdefault(key, []).append((a, b, c, d))
+    for key, quads in groups.items():
+        mat = BM['lane'] if key == 'lane' else BM['floor'][key]
+        rep = mat.get('repeat_m', 6)
+        verts, faces, uvs = [], [], []
+        for a, b, c, d in quads:
+            n = len(verts)
+            ou, ov, turn = rng.random(), rng.random(), rng.randrange(4)
+            for x, y in ((a, b), (c, b), (c, d), (a, d)):
+                u, v = x / rep, y / rep
+                for _ in range(turn):
+                    u, v = -v, u
+                verts.append((x, y, FLOOR_Z))
+                uvs.append((u + ou, v + ov))
+            faces.append((n, n + 1, n + 2, n + 3))
+        ob = E.mesh("EXT_ParkingFloor_" + str(key), verts, faces, mat, root, uv=None)
+        layer = ob.data.uv_layers.new(name="UVMap")
+        for f in ob.data.polygons:
+            for li in f.loop_indices:
+                layer.data[li].uv = uvs[ob.data.loops[li].vertex_index]
+        ob["part"] = "parking_basement/floor"
+
+
 def _parking_markings(root, materials, building_bounds, basement_bounds, lane_x):
-    paint = materials.get("cream", materials["concrete"]).copy()
-    paint.name = "M_V3_BasementParkingPaint"
-    paint["phys"] = "concrete"
+    # Dedicated worn line paint (item 4): white bays, yellow lane dashes, about 2.5x the floor's value.
+    paint = BM['paint_white']
+    yellow = BM['paint_yellow']
     z = FLOOR_Z + .006
     bays = []
     for block, (footprint, y_offset) in enumerate(zip(building_bounds, (12.7, 39.7, 15.7, 34.7))):
@@ -231,7 +311,7 @@ def _parking_markings(root, materials, building_bounds, basement_bounds, lane_x)
             _paint(root, "EXT_ParkingBayBack", [(x, y0 + 5, z), (x + 2.565, y0 + 5, z), (x + 2.565, y0 + 5.065, z), (x, y0 + 5.065, z)], paint)
             bays.append(dict(block=block, slot=k, bounds=[x, y0, x + 2.5, y0 + 5], centre=[x + 1.25, y0 + 2.5, FLOOR_Z]))
     for y in range(math.ceil(basement_bounds[1] + 4), math.floor(basement_bounds[3] - 3), 5):
-        _paint(root, "EXT_ParkingThroughLaneDash", [(lane_x - .05, y, z), (lane_x + .05, y, z), (lane_x + .05, y + 2, z), (lane_x - .05, y + 2, z)], paint)
+        _paint(root, "EXT_ParkingThroughLaneDash", [(lane_x - .06, y, z), (lane_x + .06, y, z), (lane_x + .06, y + 2, z), (lane_x - .06, y + 2, z)], yellow)
     for x, y in [(lane_x, basement_bounds[1] + (basement_bounds[3] - basement_bounds[1]) * t) for t in (.18, .52, .84)]:
         points = [(x - .13, y - .75, z), (x + .13, y - .75, z), (x + .13, y + .1, z), (x + .42, y + .1, z), (x, y + .80, z), (x - .42, y + .1, z), (x - .13, y + .1, z)]
         _paint(root, "EXT_ParkingDirectionArrow", points, paint)
@@ -248,20 +328,26 @@ def build_basement(root, materials, building_bounds):
     for key, phys in (("concrete", "concrete"), ("steel", "metal_heavy")):
         assert materials[key].get("phys") == phys, (key, phys)
     before = set(bpy.context.scene.objects)
-    concrete = materials["concrete"]
+    basement_materials()
+    concrete = BM['column']
     bounds = [min(r[0] for r in building_bounds) - 6, min(r[1] for r in building_bounds) - 6,
               max(r[2] for r in building_bounds) + 28, max(r[3] for r in building_bounds) + 4]
     assert all(r[2] - r[0] >= 22.8 and r[3] - r[1] >= 12 for r in building_bounds), "Footprints must contain their local stair and shaft cores"
     assert bounds[0] < RAMP_EXCAVATION[0] < RAMP_EXCAVATION[2] < bounds[2] and bounds[1] < RAMP_EXCAVATION[1] < RAMP_EXCAVATION[3] < bounds[3], "Direct ramp must lie inside the east basement wing"
     x0, y0, x1, y1 = bounds
-    _box(root, "EXT_ParkingSharedFloor", (x0, y0, FLOOR_Z - .28), (x1, y1, FLOOR_Z), concrete)
-    _box(root, "EXT_ParkingWallWest", (x0, y0, FLOOR_Z), (x0 + .30, y1, 0), concrete)
-    _box(root, "EXT_ParkingWallSouth", (x0 + .30, y0, FLOOR_Z), (x1, y0 + .30, 0), concrete)
-    _box(root, "EXT_ParkingWallNorth", (x0 + .30, y1 - .30, FLOOR_Z), (x1, y1, 0), concrete)
-    _box(root, "EXT_ParkingWallEast", (x1-.30,y0+.30,FLOOR_Z), (x1,y1-.30,0), concrete)
+    lane_x = (building_bounds[0][2] + building_bounds[1][0]) / 2
+    lanes = [[lane_x - 3.5, y0 + .3, lane_x + 3.5, y1 - .3], [x0 + .3, building_bounds[0][3], x1 - .3, building_bounds[2][1]],
+             [building_bounds[1][2], y0 + .3, x1 - .3, y1 - .3]]
+    floor_surfaces(root, bounds, lanes)
+    C.col_box("EXT_ParkingSharedFloor", (x0, y0, FLOOR_Z - .28), (x1, y1, FLOOR_Z), "concrete", parent=root)
+    # Wall tops stop 2 mm under the deck top, so the paved deck surface never shares their plane.
+    _box(root, "EXT_ParkingWallWest", (x0, y0, FLOOR_Z), (x0 + .30, y1, -.002), BM['wall'])
+    _box(root, "EXT_ParkingWallSouth", (x0 + .30, y0, FLOOR_Z), (x1, y0 + .30, -.002), BM['wall'])
+    _box(root, "EXT_ParkingWallNorth", (x0 + .30, y1 - .30, FLOOR_Z), (x1, y1, -.002), BM['wall'])
+    _box(root, "EXT_ParkingWallEast", (x1-.30,y0+.30,FLOOR_Z), (x1,y1-.30,-.002), BM['wall'])
     deck_rectangles = _deck_rectangles(bounds, building_bounds + [RAMP_EXCAVATION])
     for index, (a, b, c, d) in enumerate(deck_rectangles):
-        _box(root, "EXT_ParkingRoofDeck_" + str(index), (a, b, -DECK_THICKNESS), (c, d, DECK_Z), concrete)
+        deck(root, "EXT_ParkingRoofDeck_" + str(index), (a, b, -DECK_THICKNESS), (c, d, DECK_Z))
     columns = []
     for index, r in enumerate(building_bounds):
         # Match the rotated upper-frame column grid. The common central lane
@@ -274,6 +360,7 @@ def build_basement(root, materials, building_bounds):
                 # columns continue to their +0m starter stubs without an air gap.
                 top_z = -.22 if index < 3 else 0
                 _box(root, "EXT_ParkingColumn_" + str(index), (x - .225, y - .225, FLOOR_Z), (x + .225, y + .225, top_z), concrete)
+                band(root, x, y)
                 columns.append([x, y])
                 if index == 3:
                     _box(root, "EXT_FoundationStarter", (x - .225, y - .225, 0), (x + .225, y + .225, .48), concrete, part="parking_basement/foundation")
@@ -283,10 +370,10 @@ def build_basement(root, materials, building_bounds):
     # the direct x447 road/ramp axis open above and below the deck.
     for y in (756,774,792,810,828,846,864,882):
         _box(root,"EXT_ParkingEastWingColumn",(437.775,y-.225,FLOOR_Z),(438.225,y+.225,-DECK_THICKNESS),concrete)
+        band(root, 438, y)
         columns.append([438,y])
-    cores = [_access_core(root, materials, i, r, i == 3) for i, r in enumerate(building_bounds)]
-    ramp = _vehicle_ramp(root, materials, bounds)
-    lane_x = (building_bounds[0][2] + building_bounds[1][0]) / 2
+    cores = [_access_core(root, dict(materials, concrete=BM['core']), i, r, i == 3) for i, r in enumerate(building_bounds)]
+    ramp = _vehicle_ramp(root, dict(materials, concrete=BM['ramp']), bounds)
     bays = _parking_markings(root, materials, building_bounds, bounds, lane_x)
     parked = [dict(position=next(b["centre"] for b in bays if b["block"] == index and b["slot"] == slot), yaw_deg=0 if index % 2 == 0 else 180) for index, slot in ((0, 0), (1, 1), (2, 1), (3, 1))]
     new = [o for o in bpy.context.scene.objects if o not in before]

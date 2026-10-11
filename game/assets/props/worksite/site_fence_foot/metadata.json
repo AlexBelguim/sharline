@@ -1,0 +1,22 @@
+{
+  "id": "site_fence_foot",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/site_fence_foot/site_fence_foot.glb",
+  "lod1": "props/worksite/site_fence_foot/site_fence_foot_lod1.glb",
+  "collision": "props/worksite/site_fence_foot/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.6600000262260437,
+    0.2199999988079071,
+    0.15199999511241913
+  ],
+  "triangles": 36,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

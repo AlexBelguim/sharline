@@ -1,0 +1,22 @@
+{
+  "id": "site_generator",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/site_generator/site_generator.glb",
+  "lod1": "props/worksite/site_generator/site_generator_lod1.glb",
+  "collision": "props/worksite/site_generator/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.3899998664855957,
+    0.8999999761581421,
+    1.350000023841858
+  ],
+  "triangles": 712,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

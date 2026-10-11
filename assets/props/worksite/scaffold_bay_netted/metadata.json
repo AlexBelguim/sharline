@@ -1,0 +1,22 @@
+{
+  "id": "scaffold_bay_netted",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/scaffold_bay_netted/scaffold_bay_netted.glb",
+  "lod1": "props/worksite/scaffold_bay_netted/scaffold_bay_netted_lod1.glb",
+  "collision": "props/worksite/scaffold_bay_netted/collision.json",
+  "source": "original procedural phase-2 worksite kit",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    4.199999809265137,
+    1.4083733558654785,
+    10.699999809265137
+  ],
+  "triangles": 3240,
+  "collision_volumes": 65,
+  "loot_slots": []
+}
