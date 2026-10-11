@@ -1689,7 +1689,9 @@ mod tests {
             // their bolt open on an empty magazine.
             let pump = clock.pump_mark.is_some();
             assert!(when.contains(&MoveWhen::Trigger), "{}", gun.weapon);
-            assert_eq!(when.contains(&MoveWhen::HoldOpen), !pump, "{}", gun.weapon);
+            // A pistol's slide cycles on each shot and holds open on empty (weapon slots round).
+            let holds = when.contains(&MoveWhen::HoldOpen) || when.contains(&MoveWhen::Cycle);
+            assert_eq!(holds, !pump, "{}", gun.weapon);
             assert_eq!(when.contains(&MoveWhen::Pump) && when.contains(&MoveWhen::Shell), pump, "{}", gun.weapon);
             let mut w = WeaponState::new(&d, &lo);
             let is = |n: &MovingNode, when: MoveWhen| (n.when == when) as u8 as f32;
@@ -1697,13 +1699,30 @@ mod tests {
                 assert!(n.move_s > 0.0 && n.move_s <= 0.2, "{} {}: quick", gun.weapon, n.node);
                 w.rounds[w.loaded as usize] = 3;
                 w.prev_buttons = Buttons(0);
-                assert_eq!(n.target(&w, clock), 0.0, "{} {}: at rest with rounds and no trigger", gun.weapon, n.node);
+                // A hammer rests cocked (its target 1); everything else at 0.
+                let cocked = is(n, MoveWhen::Cocked);
+                assert_eq!(
+                    n.target(&w, clock),
+                    cocked,
+                    "{} {}: at rest with rounds and no trigger",
+                    gun.weapon,
+                    n.node
+                );
                 w.prev_buttons = Buttons(Buttons::FIRE);
-                assert_eq!(n.target(&w, clock), is(n, MoveWhen::Trigger), "{} {}", gun.weapon, n.node);
+                assert_eq!(n.target(&w, clock), is(n, MoveWhen::Trigger) + cocked, "{} {}", gun.weapon, n.node);
                 w.prev_buttons = Buttons(0);
                 w.rounds[w.loaded as usize] = 0;
-                assert_eq!(n.target(&w, clock), is(n, MoveWhen::HoldOpen), "{} {}", gun.weapon, n.node);
+                let held = is(n, MoveWhen::HoldOpen) + is(n, MoveWhen::Cycle) + cocked;
+                assert_eq!(n.target(&w, clock), held, "{} {}", gun.weapon, n.node);
                 w.rounds[w.loaded as usize] = 3;
+                // Right after a shot the slide is back and the hammer down; later both are home.
+                (w.shot_seq, w.since_shot) = (1, 0);
+                let after = is(n, MoveWhen::Cycle);
+                if matches!(n.when, MoveWhen::Cycle | MoveWhen::Cocked) {
+                    assert_eq!(n.target(&w, clock), after, "{} {}: just fired", gun.weapon, n.node);
+                }
+                w.since_shot = u16::MAX;
+                w.shot_seq = 0;
                 if let Some(mark) = clock.pump_mark {
                     // The pump goes back as the simulation works it, stays back for hold_s, then goes forward.
                     let hold = vetf_sim::weapon::secs_to_ticks(n.hold_s, clock.tick_hz).max(1);

@@ -37,9 +37,9 @@
     // older settings file. The label names every optic of its row.
     optic_rows: [
         (
-            label: "Holo / red dot / projector",
-            sub: Some("1× sights, zoom 1.15–1.25×"),
-            optics: ["optic_holo", "optic_reddot", "optic_projector"],
+            label: "Holo / red dot / projector / pistol dot",
+            sub: Some("1× sights, zoom 1.1–1.25×"),
+            optics: ["optic_holo", "optic_reddot", "optic_projector", "optic_pistol_dot"],
         ),
         // The 1-3x shares the 3x's row (the tab has room for five rows); its value is still saved per optic.
         (label: "3× prism · 1–3× variable", sub: Some("The 1–3× follows its zoom"), optics: ["optic_3x", "optic_1_3x"]),
@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 1,
+        version: 2,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).

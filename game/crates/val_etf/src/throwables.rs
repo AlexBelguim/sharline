@@ -852,7 +852,7 @@ fn own_throws(
             sfx.play(Play::new(if l.kind == ThrowKind::Knife { cue::KNIFE_THROW } else { cue::THROW }));
         }
         if e.events.throw.slash_started {
-            sfx.play(Play::new(cue::KNIFE_SLASH));
+            sfx.play(Play::new(cue::KNIFE_THROW).volume(0.7));
         }
         if let Some(mut l) = e.events.grenade.fired {
             l.team = team;

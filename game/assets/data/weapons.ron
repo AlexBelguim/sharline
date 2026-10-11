@@ -541,7 +541,7 @@
             reload_tactical_s: 1.4,
             reload_empty_s: 1.8,
             reload_fast_drop_s: 1.1,
-            mag_check_s: 0.7,
+            mag_check_s: 0.75,
             equip_s: 0.3,
             holster_s: 0.2,
             ads_s: 0.11,

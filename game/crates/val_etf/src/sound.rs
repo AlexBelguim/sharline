@@ -473,12 +473,11 @@ pub mod cue {
     /// 40 mm grenades: the UGL's shot (a launcher gun's is its weapon row) and the blast.
     pub const UGL_LAUNCH: &str = "weapons/ugl_launch";
     pub const GRENADE_BLAST: &str = "throw/grenade_blast";
-    /// The throwing knife (weapon slots round): the throw, a hit on a player, a slash.
+    /// The throwing knife (weapon slots round): the throw (and, quieter, the slash) and a hit on a player.
     pub const KNIFE_THROW: &str = "weapons/knife_throw";
     pub const KNIFE_HIT: &str = "weapons/knife_hit";
-    pub const KNIFE_SLASH: &str = "weapons/knife_slash";
 
-    pub const ALL: [&str; 36] = [
+    pub const ALL: [&str; 35] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -514,7 +513,6 @@ pub mod cue {
         GRENADE_BLAST,
         KNIFE_THROW,
         KNIFE_HIT,
-        KNIFE_SLASH,
     ];
 }
 

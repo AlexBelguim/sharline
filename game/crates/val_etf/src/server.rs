@@ -639,7 +639,10 @@ fn build_loadout(
     // The extra guns the mode carries (the choice is shaped to them): each in its own slot, its parts fitting it, its
     // magazines the slot's count with the loadout's ammo where it can load it.
     let slots = &data.rules.weapon_slots;
-    let arm = |c: &GunChoice, sidearm: bool, mags: u8| -> Result<(WeaponLoadout, &vetf_sim::data::WeaponSpec), LoadoutError> {
+    let arm = |c: &GunChoice,
+               sidearm: bool,
+               mags: u8|
+     -> Result<(WeaponLoadout, &vetf_sim::data::WeaponSpec), LoadoutError> {
         let s = data.weapon(&c.weapon).ok_or(LoadoutError::UnknownWeapon)?;
         if s.hidden && !hidden_ok {
             return Err(LoadoutError::HiddenWeapon);
@@ -655,15 +658,17 @@ fn build_loadout(
             }
             cats.push(a.cat);
         }
-        let gun = player::extra_gun(data, &c.weapon, &c.attachments, &choice.mags, mags).ok_or(LoadoutError::UnknownWeapon)?;
+        let gun = player::extra_gun(data, &c.weapon, &c.attachments, &choice.mags, mags)
+            .ok_or(LoadoutError::UnknownWeapon)?;
         Ok((gun, s))
     };
     let primary2 = choice.primary2.as_ref().map(|c| arm(c, false, slots.primary2_mags)).transpose()?;
     let sidearm = choice.sidearm.as_ref().map(|c| arm(c, true, slots.sidearm_mags)).transpose()?;
-    let extra: Vec<(&vetf_sim::data::WeaponSpec, &[String])> = [(&primary2, &choice.primary2), (&sidearm, &choice.sidearm)]
-        .into_iter()
-        .filter_map(|(g, c)| Some((g.as_ref()?.1, c.as_ref()?.attachments.as_slice())))
-        .collect();
+    let extra: Vec<(&vetf_sim::data::WeaponSpec, &[String])> =
+        [(&primary2, &choice.primary2), (&sidearm, &choice.sidearm)]
+            .into_iter()
+            .filter_map(|(g, c)| Some((g.as_ref()?.1, c.as_ref()?.attachments.as_slice())))
+            .collect();
     let cost = (loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments)
         + vetf_sim::gear::arms_cost(data, mode, &extra))
     .total();
@@ -1328,7 +1333,8 @@ pub(crate) fn simulate_authoritative(
             slashes.write(crate::throwables::KnifeSlashed { attacker: id.0, team, eye, yaw, pitch });
         }
         // The gun the shot came from (its slot rides on the shot).
-        let held = ev.weapon.shot.and_then(|s| loadout.0.gun(s.slot)).unwrap_or_else(|| loadout.0.held(&weapon.0)).clone();
+        let held =
+            ev.weapon.shot.and_then(|s| loadout.0.gun(s.slot)).unwrap_or_else(|| loadout.0.held(&weapon.0)).clone();
         if let Some(b) = bot.as_mut() {
             // Its recoil and burst (next tick, in its brain).
             b.last_shot = ev.weapon.shot;
@@ -4406,7 +4412,7 @@ mod bot_tests {
     /// per-pellet check: 6 m away it kills the host in a few pumps, with the Bison on the death recap.
     #[test]
     fn a_bison_bot_kills_close_in_through_the_pellet_claims() {
-        let bison = || vetf_sim::bot::BotGun { weapon: "bk12_bison".into(), range_m: 12.0 };
+        let bison = || vetf_sim::bot::BotGun { weapon: "bk12_bison".into(), range_m: 12.0, sidearm: None };
         // Far: it holds its fire.
         let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
         app.world_mut().resource_mut::<Tuning>().0.guns = vec![bison()];

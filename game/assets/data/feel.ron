@@ -69,6 +69,16 @@
             pitch_deg: 1.00, yaw_deg: 0.35, roll_deg: 0.90, back_m: 0.020, settle_hz: 5.0,
             gun_back_m: 0.060, gun_pitch_deg: 4.5, gun_settle_hz: 4.5,
         ),
+        // The sidearms (weapon slots round): the HC-50 Mastiff a hard jolt that snaps up and settles before its next
+        // shot (0.4 s); the FP-57 Wren a light, quick tap.
+        "hc50_mastiff": (
+            pitch_deg: 0.90, yaw_deg: 0.25, roll_deg: 0.70, back_m: 0.010, settle_hz: 6.0,
+            gun_back_m: 0.035, gun_pitch_deg: 6.5, gun_settle_hz: 6.0,
+        ),
+        "fp57_wren": (
+            pitch_deg: 0.14, yaw_deg: 0.06, roll_deg: 0.12, back_m: 0.003, settle_hz: 11.0,
+            gun_back_m: 0.012, gun_pitch_deg: 1.6, gun_settle_hz: 12.0,
+        ),
         // The LAUNCHERS GL-6: a heavy, slow thump.
         "gl6_bullfrog": (
             pitch_deg: 0.90, yaw_deg: 0.15, roll_deg: 0.50, back_m: 0.020, settle_hz: 5.0,
