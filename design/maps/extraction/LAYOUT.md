@@ -118,6 +118,14 @@ can only be reached through **U1**, through **O1**, or by scrambling over the de
 | Self-Storage | L3 | x 1077..1217, y 762..890 (140 × 128) | 1.79 ha | (1145, 826) |
 | Gas Station | L2 | x 1193..1279, y 580..648 (86 × 68) | 0.58 ha | (1235, 611) |
 | Sluice House | L2 | x 736..778, y 12..50 (42 × 38) | 0.16 ha | (756, 32) |
+| Bridge Checkpoint | L1 | x 690..796, y 548..584 (106 × 36) | 0.38 ha | (735, 566) |
+| Line Farm | L1 | x 998..1074, y 400..452 (76 × 52) | 0.40 ha | (1030, 426) |
+| Dike Farm | L1 | x 346..416, y 62..112 (70 × 50) | 0.35 ha | (378, 88) |
+| Embankment Camp | L1 | x 958..1012, y 614..672 (54 × 58) | 0.31 ha | (985, 645) |
+| Market Garden | L1 | x 136..212, y 622..708 (76 × 86) | 0.65 ha | (180, 665) |
+| Line Junction | L1 | x 886..932, y 92..130 (46 × 38) | 0.17 ha | (909, 111) |
+| Logging Camp | L1 | clearing r 24 at (738, 942) | 0.18 ha | (745, 948) |
+| Chapel Crossroads | L1 | x 205..292, y 490..530 (87 × 40) | 0.35 ha | (255, 510) |
 <!-- /AUTO:pois -->
 
 Loot tiers run from **L1** (low) to **L4** (highest), and the user places the actual loot spots in build mode.
@@ -345,7 +353,7 @@ corridor. For each point of open ground, the check measures the distance to the 
 <!-- AUTO:cover -->
 | Open ground | Within 20 m of cover | Within 30 m | Within 40 m | Farthest point from cover |
 |---|---|---|---|---|
-| 71 ha (49 % of the map) | 73 % | 94 % | 99.7 % | 45 m at (692, 596) |
+| 68 ha (48 % of the map) | 75 % | 95 % | 99.7 % | 43 m at (1292, 196) |
 <!-- /AUTO:cover -->
 
 ### Small POIs

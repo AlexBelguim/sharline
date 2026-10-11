@@ -1,0 +1,39 @@
+{
+  "map_id": "wervik_town",
+  "title": "WERVIK TOWN (WIP)",
+  "frame": "design metres east X north Y up Z; Bevy = (x, z, -y)",
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "note": "the real Wervik centre at 1:1 (GRB, OSM, DHMV II; DIRECTION_LOG 26), phase B round 1",
+  "kit_scenes": [
+    "houses_lod0.glb",
+    "houses_lod1.glb",
+    "houses_lod2.glb",
+    "landmarks.glb",
+    "ground.glb"
+  ],
+  "collision": "collision.json",
+  "placements": "placements.json",
+  "layout": "layout.json",
+  "thumbnail": "thumbnail.jpg",
+  "texture_manifest": "../wervik/textures/manifest.json",
+  "ground_arrays": "../wervik/ground_arrays/arrays.json",
+  "play_bounds_design": [
+    -238.0,
+    -252.0,
+    136.0,
+    300.0
+  ],
+  "ceiling_m": 45.0,
+  "kill_z": -14.0,
+  "source": "assets/maps/wervik/town/plan_town.py + build_town.py; staged by assets/maps/wervik/deploy.py --town",
+  "terrain": "terrain.json",
+  "lod": {
+    "cell_m": 40.0,
+    "lod0_end_m": 75.0,
+    "lod1_end_m": 240.0
+  }
+}

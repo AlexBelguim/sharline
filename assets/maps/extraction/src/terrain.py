@@ -330,9 +330,10 @@ def build():
         dist, *_ = g.line_field(d, 4.0)
         cut = 1.0 * (1.0 - smoothstep(0.6, 2.4, np.nan_to_num(dist, nan=99.0)))
         H -= cut * (1.0 - pad_w) * (1.0 - zone_w)
+    cut_w = fill_layout.hedge_cut_weight(X, Y)                # --- fill: where it cuts through a hedgerow
     for h in L["hedgerows"]:
         dist, *_ = g.line_field(h, 4.0)
-        H += 0.35 * (1.0 - smoothstep(0.4, 2.6, np.nan_to_num(dist, nan=99.0))) * (1.0 - zone_w)
+        H += 0.35 * (1.0 - smoothstep(0.4, 2.6, np.nan_to_num(dist, nan=99.0))) * (1.0 - zone_w) * (1.0 - cut_w)
     # --- fill: Dike Farm's pond, a bowl `depth` deep in the middle, its rim at the ground
     px, py, pr, pdepth = fill_layout.POND
     H -= pdepth * (1.0 - smoothstep(pr * 0.45, pr + 1.2, np.hypot(X - px, Y - py))) * (1.0 - zone_w)
@@ -478,9 +479,10 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
         cov[q.inside(to_grid_edge(f["poly"]))] = C["forest"]
     for cx, cy, r in L["clearings"]:
         cov[np.hypot(q.X - cx, q.Y - cy) < r] = C["clearing"]
+    uncut = fill_layout.hedge_cut_weight(q.X, q.Y) < 0.5      # --- fill: no bank where it cuts through a hedgerow
     for h in L["hedgerows"]:
         dist, *_ = q.line_field(h, 3.0)
-        cov[np.nan_to_num(dist, nan=99.0) < 2.2] = C["hedge_bank"]
+        cov[(np.nan_to_num(dist, nan=99.0) < 2.2) & uncut] = C["hedge_bank"]
     for d in L["ditches"]:
         dist, *_ = q.line_field(d, 3.0)
         cov[np.nan_to_num(dist, nan=99.0) < 2.0] = C["ditch"]

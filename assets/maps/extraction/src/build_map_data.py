@@ -1167,6 +1167,7 @@ def hedgerows():
             for g in range(m):
                 gaps.append((L_ * (g + 0.5) / m + rng.uniform(-6, 6), 3.5))
         gaps += container_park.hedge_gaps(a, d, L_)          # the park's gates through a hedge on its fence line
+        gaps += fill_layout.hedge_cuts(a, d, L_)             # --- fill: its cuts through a hedgerow
         HEDGE_GAPS.append((a, d, L_, gaps))
         # the hedge minus its gaps, in pieces of at most 8 m
         spans = [(0.0, L_)]

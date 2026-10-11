@@ -65,10 +65,12 @@ pub enum ShowhomeKitPart {
     Extension,
 }
 
-/// The part a Showhome v3 kit scene is: the houses, the extension, or the ground.
+/// The part a Showhome v3 kit scene is: the houses (WERVIK TOWN's three house LODs and its landmarks too), the
+/// extension, or the ground.
 pub fn kit_scene_part(path: &str) -> ShowhomeKitPart {
-    let path = path.to_ascii_lowercase();
-    if path.ends_with("houses.glb") {
+    let path = path.to_ascii_lowercase().replace('\\', "/");
+    let file = path.rsplit('/').next().unwrap_or(&path);
+    if file == "houses.glb" || file.starts_with("houses_lod") || file == "landmarks.glb" {
         ShowhomeKitPart::Houses
     } else if path.ends_with("extension.glb") {
         ShowhomeKitPart::Extension
@@ -363,6 +365,20 @@ fn spawn_test_props(mut commands: Commands, level: Res<CurrentLevel>, server: Re
     }
 }
 
+/// The distances a WERVIK TOWN house mesh shows at, from its name: `LOD<k>_<from>_<to>_...` (metres from the
+/// camera to its LOD cell's centre, `inf` = never hidden).
+pub fn lod_range(name: &str) -> Option<(f32, f32)> {
+    let rest = name.strip_prefix("LOD")?;
+    let mut it = rest.split('_');
+    it.next()?.parse::<u8>().ok()?;
+    let from = it.next()?.parse::<f32>().ok()?;
+    let to = match it.next()? {
+        "inf" => f32::INFINITY,
+        t => t.parse::<f32>().ok()?,
+    };
+    (from >= 0.0 && to > from).then_some((from, to))
+}
+
 fn mark_scene_meshes(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
@@ -370,6 +386,7 @@ fn mark_scene_meshes(
     tree: Query<&Children>,
     meshes: Query<(), With<Mesh3d>>,
     names: Query<(&Name, Option<&GltfMeshName>, Option<&GltfMaterialName>)>,
+    view: Option<Res<crate::view_distance::ViewDistanceData>>,
 ) {
     let Ok((&part, strengths)) = roots.get(ready.entity) else { return };
     let mut count = 0;
@@ -379,6 +396,12 @@ fn mark_scene_meshes(
         }
         count += 1;
         commands.entity(entity).insert(ShowhomeKitMesh(part));
+        // WERVIK TOWN's house LODs: each mesh shows over its range, crossfading at the switches
+        if let (Some(view), Ok((name, mesh, _))) = (view.as_deref(), names.get(entity))
+            && let Some((from, to)) = mesh.and_then(|m| lod_range(&m.0)).or_else(|| lod_range(name.as_str()))
+        {
+            commands.entity(entity).insert(view.fade.range(from, to));
+        }
         if let Some(strengths) = strengths
             && let Ok((_, _, Some(material))) = names.get(entity)
             && let Some(scale) = strengths.0.get(&material.0)
@@ -642,13 +665,19 @@ fn attach_sky(
         return;
     }
     let Some(handle) = assets.sky.as_ref() else { return };
+    // WERVIK TOWN is half a kilometre of real town seen from a 30 m belfry: its fog starts further out
+    let (start, end) = if vetf_sim::maps::wervik::by_name(&level.name) == Some(vetf_sim::maps::wervik::TOWN) {
+        (220.0, 900.0)
+    } else {
+        (80.0, 420.0)
+    };
     // ViewCamera is created by a different OnEnter system. Update sees it after deferred commands apply.
     for camera in &cameras {
         commands.entity(camera).insert((
             Skybox { image: Some(handle.clone()), brightness: SKY_BRIGHTNESS, rotation: Quat::IDENTITY },
             DistanceFog {
                 color: Color::srgb(0.66, 0.76, 0.86),
-                falloff: FogFalloff::Linear { start: 80.0, end: 420.0 },
+                falloff: FogFalloff::Linear { start, end },
                 ..default()
             },
         ));
@@ -1442,6 +1471,40 @@ mod tests {
         assert!(spec.real_geometry);
         assert_eq!(spec.path, "maps/showhome/textures/v2/fibercement_panel_height.png");
         assert!((spec.uv_depth() - 0.00035 / 2.4).abs() < 1e-7);
+    }
+
+    /// WERVIK TOWN's house LODs: the scenes are house parts, and every mesh in them carries the range it shows at
+    /// in its name; the ranges of a cell's LOD0, LOD1 and LOD2 meet without a gap or an overlap.
+    #[test]
+    fn the_town_house_lods_show_by_distance() {
+        for f in
+            ["maps/wervik_town/houses_lod0.glb", "maps/wervik_town/houses_lod2.glb", "maps/wervik_town/landmarks.glb"]
+        {
+            assert_eq!(kit_scene_part(f), ShowhomeKitPart::Houses, "{f}");
+        }
+        assert_eq!(kit_scene_part("maps/wervik_town/ground.glb"), ShowhomeKitPart::Ground);
+        assert_eq!(lod_range("LOD0_0_75_c0_1_Frame"), Some((0.0, 75.0)));
+        assert_eq!(lod_range("LOD2_240_inf_c-3_-2"), Some((240.0, f32::INFINITY)));
+        assert_eq!(lod_range("LMK_church_Iron"), None);
+        assert_eq!(lod_range("LOD1_9_3_x"), None, "an empty range");
+        let root = crate::config::assets_root();
+        let mut ends = [None; 3];
+        for (k, f) in ["houses_lod0.glb", "houses_lod1.glb", "houses_lod2.glb"].into_iter().enumerate() {
+            let json = vetf_sim::build_mode::collision::glb_json(
+                &std::fs::read(root.join("maps/wervik_town").join(f)).unwrap(),
+            )
+            .unwrap();
+            for mesh in json["meshes"].as_array().unwrap() {
+                let name = mesh["name"].as_str().unwrap();
+                let range = lod_range(name).unwrap_or_else(|| panic!("{f}: {name} has no range"));
+                if name.contains("_c") {
+                    assert!(ends[k].is_none_or(|r| r == range), "{f}: one range per LOD");
+                    ends[k] = Some(range);
+                }
+            }
+        }
+        let [Some(l0), Some(l1), Some(l2)] = ends else { panic!("three LODs") };
+        assert!(l0.0 == 0.0 && l0.1 == l1.0 && l1.1 == l2.0 && l2.1.is_infinite(), "{l0:?} {l1:?} {l2:?}");
     }
 
     /// The kit depth reads both texture manifests: Showhome v2's and the Wervik town kit's. A deployed Wervik facade

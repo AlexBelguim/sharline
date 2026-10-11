@@ -65,8 +65,15 @@ pub struct OnBar;
 
 pub const DISABLED_ALPHA: f32 = 0.35;
 
+/// The looks' systems (the cut corners' shapes are added before them, `cut.rs`).
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct LookSystems;
+
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(PostUpdate, (sync_disabled, apply_looks).chain().before(bevy::ui::UiSystems::Prepare));
+    app.add_systems(
+        PostUpdate,
+        (sync_disabled, apply_looks).chain().in_set(LookSystems).before(bevy::ui::UiSystems::Prepare),
+    );
 }
 
 /// Keep bevy's InteractionDisabled marker in step with ours (no hover or press while disabled).
@@ -93,10 +100,14 @@ fn apply_looks(
     >,
     mut removed: RemovedComponents<Disabled>,
     all: Query<(Entity, &Looks, Option<&Interaction>, Option<&Active>, Has<Disabled>)>,
-    mut boxes: Query<(Option<&mut BackgroundColor>, Option<&mut BorderColor>)>,
+    // A cut element's own box stays clear: its shape children carry the look (`cut.rs`).
+    mut boxes: Query<(Option<&mut BackgroundColor>, Option<&mut BorderColor>), Without<super::cut::Cut>>,
     children: Query<&Children>,
     mut inks: Query<(&mut TextColor, Option<&LookOwner>), With<Ink>>,
-    mut icon_inks: Query<&mut ImageNode, (With<Ink>, Without<TextColor>)>,
+    mut images: Query<
+        (&mut ImageNode, Has<Ink>, Has<super::cut::CutFill>, Has<super::cut::CutLine>),
+        Without<TextColor>,
+    >,
     mut bars: Query<&mut Visibility, With<OnBar>>,
     owners: Query<(), With<Looks>>,
 ) {
@@ -142,8 +153,15 @@ fn apply_looks(
             {
                 c.0 = look.ink;
             }
-            if let Ok(mut img) = icon_inks.get_mut(e) {
-                img.color = look.ink;
+            // Icons take the ink; a cut element's shape takes the background and the border.
+            if let Ok((mut img, ink, fill, line)) = images.get_mut(e) {
+                if fill {
+                    img.color = look.bg;
+                } else if line {
+                    img.color = look.border;
+                } else if ink {
+                    img.color = look.ink;
+                }
             }
             if let Ok(mut vis) = bars.get_mut(e) {
                 *vis = if on { Visibility::Inherited } else { Visibility::Hidden };
@@ -170,12 +188,9 @@ pub const BTN: Looks = Looks::new(
     Look::new(W12, white_on(0.32, 0.12), TEXT_HI),
     Look::new(W12, white_on(0.32, 0.12), TEXT_HI),
 );
-/// `.btn.primary`: TEXT_HI fill and border, BG0 text; hover white.
-pub const BTN_PRIMARY: Looks = Looks::new(
-    Look::new(TEXT_HI, TEXT_HI, BG0),
-    Look::new(Color::WHITE, Color::WHITE, BG0),
-    Look::new(PRIMARY_PRESSED, PRIMARY_PRESSED, BG0),
-);
+/// `.btn.primary` (Night hangar): the optic teal, dark text; hover brighter.
+pub const BTN_PRIMARY: Looks =
+    Looks::new(Look::new(TEAL, TEAL, BG0), Look::new(TEAL_HI, TEAL_HI, BG0), Look::new(TEAL_DEEP, TEAL_DEEP, BG0));
 /// `.btn.danger`: ENEMY text and a .45 ENEMY border.
 pub const BTN_DANGER: Looks = Looks::new(
     Look::new(W06, stroke_on_fill(0xFF4D5A, 0.45, 0xFFFFFF, 0.06, DARK_REF), ENEMY),
@@ -200,29 +215,35 @@ pub const TILE: Looks = Looks::new(
     Look::new(W06, white_on(0.32, 0.06), TEXT_HI),
     Look::new(hexa(0x00DACE, 0.08), TEAL, TEAL),
 );
-/// Segments (settings / lobby): STROKE_MID border; on TEXT_HI fill, BG0 ink.
+/// Segments (settings / lobby): STROKE_MID border; on the optic teal's glass, teal ink (Night hangar).
 pub const SEG: Looks = Looks::new(
     Look::new(Color::NONE, STROKE_MID, TEXT_MID),
     Look::new(Color::NONE, STROKE_HI, TEXT_HI),
-    Look::new(TEXT_HI, TEXT_HI, BG0),
+    Look::new(TEAL_GLASS, TEAL, TEAL_INK),
 );
 /// The main-menu toggle's segments (no borders).
 pub const TOGGLE: Looks = Looks::new(
     Look::new(Color::NONE, Color::NONE, TEXT_MID),
     Look::new(Color::NONE, Color::NONE, TEXT_HI),
-    Look::new(TEXT_HI, TEXT_HI, BG0),
+    Look::new(TEAL_GLASS, TEAL_GLASS, TEAL_INK),
 );
 /// Preset chips (Loadout A/B/C).
 pub const CHIP: Looks = Looks::new(
     Look::new(Color::NONE, STROKE_MID, TEXT_MID),
     Look::new(W12, white_on(0.32, 0.12), TEXT_HI),
-    Look::new(TEXT_HI, TEXT_HI, BG0),
+    Look::new(TEAL_GLASS, TEAL, TEAL_INK),
 );
-/// List rows: hover W05, selected W08.
+/// List rows: hover W05, selected a teal glass.
 pub const LIST_ROW: Looks = Looks::new(
     Look::new(Color::NONE, STROKE, TEXT_HI),
     Look::new(W05, white_on(0.09, 0.05), TEXT_HI),
-    Look::new(W08, white_on(0.09, 0.08), TEXT_HI),
+    Look::new(TEAL_GLASS, white_on(0.09, 0.08), TEXT_HI),
+);
+/// Cards (map, mode and frame cards): slate glass, a teal border and glow when picked.
+pub const CARD: Looks = Looks::new(
+    Look::new(CARD_GLASS, white_on(0.12, 0.06), TEXT_HI),
+    Look::new(CARD_GLASS_HI, white_on(0.32, 0.10), TEXT_HI),
+    Look::new(CARD_GLASS_HI, TEAL, TEXT_HI),
 );
 /// Nav rows and text tabs: TEXT_MID, hover / on TEXT_HI.
 pub const NAV: Looks = Looks::ink(TEXT_MID, TEXT_HI, TEXT_HI);

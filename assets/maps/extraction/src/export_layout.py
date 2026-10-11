@@ -105,6 +105,8 @@ def main():
     out["structures"] = structs
     pois = []
     for p in D.POIS:
+        if p.get("fill"):
+            continue                       # the fill's places: named in the design, built by fill.py
         d = dict(id=p["id"], name=p["name"], tier=p["tier"], kind=p["kind"], group=p["group"], node=pt(p["node"]),
                  poly=arr(M.poi_poly(p)))
         if "rect" in p:
