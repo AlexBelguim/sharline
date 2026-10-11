@@ -5,7 +5,9 @@
 //
 // Fields of a frame:
 // - id: the stable key a loadout saves and the host checks; name: what the loadout shows.
-// - model: the body it wears. Every frame is Rain (`rain`) until the robot models exist.
+// - model: the body it wears: `characters/<model>/<model>.glb` (third person, with its own clips) and
+//   `characters/<model>/<model>_arms.glb` (first person). A model whose file is missing or fails to load falls back to
+//   Rain (`rain`). The robots are built in `assets/characters/robots/` (REARVIEW's R6, WORKFRAME's C3).
 // - hp_mult: every zone's max HP times this (armor.ron zone_hp). move_speed_mult: walk, jog, sprint and crouch speed
 //   times this.
 // - hitbox: the hitbox profile (hitboxes.ron: `standard`, or one of its `profiles`).
@@ -34,7 +36,8 @@
         (
             id: "rearview",
             name: "REARVIEW",
-            model: "rain",
+            // R6, the V-frame: huge shoulders, a hammerhead sensor bar, the teal-ringed rear camera on its back.
+            model: "r6",
             hp_mult: 1.0,
             move_speed_mult: 1.0,
             hitbox: "standard",
@@ -82,6 +85,19 @@
             description: "Built to hover: a smaller body with less HP. No passive or ultimate yet.",
             // Out of the loadout until the hover robot is modelled (it would wear Rain with a smaller hitbox).
             hidden: true,
+        ),
+        (
+            id: "workframe",
+            name: "WORKFRAME",
+            // C3: a salvaged work robot in slate and safety yellow with caged twin lamp eyes. STANDARD's numbers for
+            // now; its passive and ultimate come later.
+            model: "c3",
+            hp_mult: 1.0,
+            move_speed_mult: 1.0,
+            hitbox: "standard",
+            passive: None,
+            ultimate: None,
+            description: "A salvaged work frame. No passive, no ultimate yet.",
         ),
     ],
 )

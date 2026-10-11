@@ -1,0 +1,72 @@
+{
+ "frame": "c3",
+ "prefix": "C3",
+ "skeleton_edits": {
+  "clavicle": 0.05,
+  "upperarm": 0.01,
+  "lowerarm": 0.015
+ },
+ "lod0_tris": 32412,
+ "lod1_tris": 8000,
+ "tris_by_bone": {
+  "spine_03": 5068,
+  "calf_l": 3904,
+  "thigh_l": 3832,
+  "fingers": 3248,
+  "head": 2648,
+  "clavicle_l": 2452,
+  "foot_l": 2112,
+  "lowerarm_l": 2088,
+  "upperarm_l": 1696,
+  "pelvis": 1548,
+  "hand_l": 960,
+  "spine_01": 800,
+  "ball_l": 760,
+  "spine_02": 600,
+  "lowerarm_twist_01_l": 440,
+  "neck_01": 256
+ },
+ "head_top_m": 1.7,
+ "bounds": [
+  [
+   -0.806,
+   -0.212,
+   -0.0
+  ],
+  [
+   0.806,
+   0.226,
+   1.7
+  ]
+ ],
+ "sockets": {
+  "C3_SOCKET_Back": [
+   0.0,
+   0.215,
+   1.28
+  ],
+  "C3_SOCKET_Halo": [
+   0.0,
+   -0.022,
+   1.92
+  ],
+  "C3_SOCKET_HandL": [
+   0.6698,
+   -0.0055,
+   1.2667
+  ],
+  "C3_SOCKET_HandR": [
+   -0.6726,
+   -0.026,
+   1.2764
+  ],
+  "C3_SOCKET_HeadTop": [
+   0.0,
+   -0.022,
+   1.7
+  ]
+ },
+ "arms_tris": 8432,
+ "glb_mb": 6.34,
+ "arms_glb_mb": 2.48
+}

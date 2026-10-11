@@ -974,19 +974,27 @@ mod tests {
         eprintln!("{checked} guns and grips checked");
     }
 
-    /// On her real arms (`rain_arms.glb`), each hand's fingers posed round a grip close toward the palm (the side
-    /// its socket's normal points to), the thumb too.
+    /// On every body's real arms (Rain's `rain_arms.glb`, each robot frame's `<model>_arms.glb`), each hand's fingers
+    /// posed round a grip close toward the palm (the side its socket's normal points to), the thumb too.
     #[test]
-    fn her_fingers_close_toward_the_palm() {
+    fn the_fingers_close_toward_the_palm() {
         let anim = PlayerAnimData::embedded();
-        let Some(nodes) = glb_nodes(&anim.first_person.model) else { return };
+        for (_, file) in super::super::fp_arms::arms_files(anim, &vetf_sim::GameData::embedded().frames) {
+            if crate::config::assets_root().join(&file).exists() {
+                fingers_close_toward_the_palm(anim, &file);
+            }
+        }
+    }
+
+    fn fingers_close_toward_the_palm(anim: &PlayerAnimData, file: &str) {
+        use super::super::rain::{SOCKET_HAND_L, SOCKET_HAND_R, rig_key};
+        let Some(nodes) = glb_nodes(file) else { return };
         let mut world = World::new();
         let root = world.spawn(Transform::default()).id();
         let found = spawn_nodes(&mut world, &nodes, root);
-        for (side, socket, pose) in
-            [("r", "RAIN_SOCKET_HandR", "rifle_grip"), ("l", "RAIN_SOCKET_HandL", "vertical_wrap")]
-        {
-            let socket = found[socket];
+        for (side, socket, pose) in [("r", SOCKET_HAND_R, "rifle_grip"), ("l", SOCKET_HAND_L, "vertical_wrap")] {
+            let socket =
+                *found.iter().find(|(n, _)| rig_key(n) == socket).unwrap_or_else(|| panic!("{file}: {socket}")).1;
             let tips: Vec<Entity> = ["index", "middle", "ring", "pinky", "thumb"]
                 .iter()
                 .map(|f| found[&format!("{f}_03_{side}")])
@@ -1018,7 +1026,7 @@ mod tests {
                 .unwrap();
             for (k, (b, a)) in before.iter().zip(&after).enumerate() {
                 let toward = (*a - *b).dot(normal);
-                assert!(toward > 0.004, "{side} finger {k}: {toward} toward the palm");
+                assert!(toward > 0.004, "{file}: {side} finger {k}: {toward} toward the palm");
             }
         }
     }

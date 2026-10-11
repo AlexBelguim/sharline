@@ -1,6 +1,8 @@
-//! Our own hands in first person: Rain's arms (her skin, hands and bare forearms and upper arms, fuller at the wrist
-//! for the close view, with a knit cuff on each wrist and their own maps, from `characters/rain/rain_arms.glb`) on the
-//! viewmodel gun. Nothing else of her shows: no body or legs.
+//! Our own hands in first person: the arms of the body our frame wears (a robot frame's `characters/<model>/
+//! <model>_arms.glb`: its forearms and five-finger hands with their own maps), else Rain's (her skin, hands and bare
+//! forearms and upper arms, fuller at the wrist for the close view, with a knit cuff on each wrist and their own maps,
+//! from `characters/rain/rain_arms.glb`), on the viewmodel gun. Nothing else of the body shows: no torso or legs. A
+//! new frame brings its own arms.
 //!
 //! The arms hang from two points by the camera (`first_person.shoulder_*`, view axes: +X right, +Y up, -Z ahead,
 //! inside the viewmodel's lens squeeze like the gun) and reach the gun with the two-bone IK of [`super::rain_ik`]:
@@ -11,7 +13,10 @@
 //! is too far for its hand moves toward it (it is out of view). The arms show only when the gun does: through a
 //! magnified optic, with the gun holstered away, dead or in the editor, they hide with it.
 
-use super::rain::{PlayerAnimData, model_file};
+use super::rain::{
+    FALLBACK_MODEL, PlayerAnimData, SOCKET_HAND_L, SOCKET_HAND_R, body_files, frame_model, model_file, model_files,
+    pick_model, rig_key,
+};
 use super::rain_ik::{ArmChain, ArmRoll, GunGrips, HandRig, arm_limb, grip_place, local_to, reach, support_frame};
 use super::{Viewmodel, ViewmodelLens};
 use crate::AppState;
@@ -24,7 +29,7 @@ use bevy::world_serialization::WorldInstanceReady;
 use lightyear::prelude::*;
 use serde::Deserialize;
 use std::collections::HashMap;
-use vetf_net::PlayerWeapon;
+use vetf_net::{PlayerLoadout, PlayerWeapon};
 use vetf_sim::weapon::WeaponAction;
 
 pub struct FpArmsPlugin;
@@ -101,26 +106,45 @@ pub fn shoulder_for(shoulder: Vec3, target: Vec3, length: f32, share: f32) -> Ve
 
 // ---------------------------------------------------------------------------------------------- loading
 
-/// The arms' scene (with its own material).
+/// Each body's first-person arms (each with its own material), by model id.
 #[derive(Resource)]
 pub struct FpArmsModel {
-    scene: Handle<WorldAsset>,
+    scenes: HashMap<String, Handle<WorldAsset>>,
 }
 
-fn load_fp_arms(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
-    let arms = &data.first_person.model;
-    if let Err(e) = model_file(&assets_root().join(arms)) {
-        warn!("{e}: no first-person arms");
-        return;
+/// The first-person arms files: Rain's (`player_anim.ron` `first_person.model`) and each frame model's
+/// (`characters/<model>/<model>_arms.glb`).
+pub fn arms_files(data: &PlayerAnimData, frames: &vetf_sim::frame::FramesFile) -> Vec<(String, String)> {
+    body_files(data, frames)
+        .into_iter()
+        .map(|(id, _)| {
+            let arms = if id == FALLBACK_MODEL { data.first_person.model.clone() } else { model_files(&id).1 };
+            (id, arms)
+        })
+        .collect()
+}
+
+fn load_fp_arms(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>, game: Option<Res<Data>>) {
+    let frames = game.map(|g| g.frames.clone()).unwrap_or_else(|| vetf_sim::GameData::embedded().frames.clone());
+    let mut scenes = HashMap::new();
+    for (id, path) in arms_files(&data, &frames) {
+        match model_file(&assets_root().join(&path)) {
+            Ok(()) => {
+                scenes.insert(id, server.load(GltfAssetLabel::Scene(0).from_asset(path)));
+            }
+            Err(e) => warn!("{e}: `{id}` shows Rain's arms in first person"),
+        }
     }
-    commands.insert_resource(FpArmsModel { scene: server.load(GltfAssetLabel::Scene(0).from_asset(arms.clone())) });
+    commands.insert_resource(FpArmsModel { scenes });
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
 
-/// The arms' scene root, under the viewmodel's lens.
+/// The arms' scene root, under the viewmodel's lens, with the model they are.
 #[derive(Component)]
-pub struct FpArms;
+pub struct FpArms {
+    pub model: String,
+}
 
 /// Her arms, found once their scene is in.
 #[derive(Component, Debug, Clone)]
@@ -134,21 +158,37 @@ pub struct FpRig {
     above_l: Vec<Entity>,
 }
 
+/// The arms of the body our frame wears (else Rain's) on each viewmodel lens; new arms when the frame changes.
 fn spawn_fp_arms(
     mut commands: Commands,
     model: Option<Res<FpArmsModel>>,
+    game: Res<Data>,
+    me: Query<&PlayerLoadout, With<Controlled>>,
     lenses: Query<Entity, With<ViewmodelLens>>,
-    arms: Query<&ChildOf, With<FpArms>>,
+    arms: Query<(Entity, &ChildOf, &FpArms)>,
 ) {
     let Some(model) = model else { return };
+    let wanted = frame_model(&game, me.iter().next());
+    let Some(id) = pick_model(wanted, |k| model.scenes.contains_key(k)) else { return };
     for lens in &lenses {
-        if arms.iter().any(|c| c.parent() == lens) {
+        let mut worn = false;
+        for (e, child_of, a) in &arms {
+            if child_of.parent() != lens {
+                continue;
+            }
+            if a.model == id {
+                worn = true;
+            } else {
+                commands.entity(e).despawn();
+            }
+        }
+        if worn {
             continue;
         }
         commands
             .spawn((
-                FpArms,
-                WorldAssetRoot(model.scene.clone()),
+                FpArms { model: id.to_string() },
+                WorldAssetRoot(model.scenes[id].clone()),
                 Transform::default(),
                 Visibility::Hidden,
                 ChildOf(lens),
@@ -172,7 +212,7 @@ fn fp_arms_ready(
     let mut found: HashMap<&str, Entity> = HashMap::new();
     for e in tree.iter_descendants(root) {
         if let Ok(n) = names.get(e) {
-            found.insert(n.as_str(), e);
+            found.insert(rig_key(n.as_str()), e);
         }
         if meshes.contains(e) {
             commands.entity(e).insert(NotShadowCaster);
@@ -183,7 +223,7 @@ fn fp_arms_ready(
             upper: *found.get(format!("upperarm_{s}").as_str())?,
             lower: *found.get(format!("lowerarm_{s}").as_str())?,
             hand: *found.get(format!("hand_{s}").as_str())?,
-            socket: *found.get(if s == "r" { "RAIN_SOCKET_HandR" } else { "RAIN_SOCKET_HandL" })?,
+            socket: *found.get(if s == "r" { SOCKET_HAND_R } else { SOCKET_HAND_L })?,
             roll: None,
         };
         // She faces +Z in her rig's frame.
@@ -209,11 +249,11 @@ fn fp_arms_ready(
             .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
     };
     let (Some(right), Some(left)) = (chain("r"), chain("l")) else {
-        warn!("rain_arms.glb lacks her arm bones or hand sockets");
+        warn!("the first-person arms lack their arm bones or hand sockets");
         return;
     };
     let (Some(hand_r), Some(hand_l)) = (hand("r", right.socket), hand("l", left.socket)) else {
-        warn!("rain_arms.glb lacks her finger bones");
+        warn!("the first-person arms lack their finger bones");
         return;
     };
     commands.entity(root).insert(FpRig {
@@ -346,46 +386,58 @@ mod tests {
         assert!((moved - s).normalize().abs_diff_eq((far - s).normalize(), 1e-5));
     }
 
-    /// The arms file is skinned and dressed on its own: one material with base colour, normal and ORM maps (and
-    /// occlusion from the ORM's red), UVs and tangents for the normal map, the arm and finger bones, the cuffs.
+    /// Every body's arms file (Rain's, and each frame model's) is there or the frame shows Rain's arms; each that is
+    /// there is skinned and dressed on its own: one material with base colour and ORM maps (occlusion from the ORM's
+    /// red; Rain's also a normal map, with tangents), UVs, the arm and finger bones and both hand sockets.
     #[test]
     fn the_arms_have_their_own_maps() {
-        let path = assets_root().join(&PlayerAnimData::embedded().first_person.model);
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        if super::super::rain::is_lfs_pointer(&bytes) {
-            eprintln!("{} is a Git LFS pointer; skipped", path.display());
-            return;
-        }
-        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
-        let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
-        let mats = json["materials"].as_array().expect("materials");
-        assert_eq!(mats.len(), 1, "one material");
-        let m = &mats[0];
-        let pbr = &m["pbrMetallicRoughness"];
-        for (what, tex) in [
-            ("base colour", &pbr["baseColorTexture"]),
-            ("ORM", &pbr["metallicRoughnessTexture"]),
-            ("normal", &m["normalTexture"]),
-            ("occlusion", &m["occlusionTexture"]),
-        ] {
-            assert!(tex["index"].is_u64(), "{what} map");
-        }
-        assert_eq!(
-            pbr["metallicRoughnessTexture"]["index"], m["occlusionTexture"]["index"],
-            "occlusion in the ORM's red"
-        );
-        let images = json["images"].as_array().expect("images").len();
-        assert!(images >= 3, "{images} images");
-        for prim in json["meshes"].as_array().unwrap().iter().flat_map(|m| m["primitives"].as_array().unwrap()) {
-            let attrs = &prim["attributes"];
-            for a in ["POSITION", "NORMAL", "TANGENT", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"] {
-                assert!(attrs[a].is_u64(), "{a}");
+        let anim = PlayerAnimData::embedded();
+        for (id, rel) in arms_files(anim, &vetf_sim::GameData::embedded().frames) {
+            let path = assets_root().join(&rel);
+            let Ok(bytes) = std::fs::read(&path) else {
+                assert_ne!(id, FALLBACK_MODEL, "Rain's arms are the fallback: they must be there");
+                assert_eq!(pick_model(&id, |k| k == FALLBACK_MODEL), Some(FALLBACK_MODEL), "{id}: Rain's arms");
+                continue;
+            };
+            if super::super::rain::is_lfs_pointer(&bytes) {
+                eprintln!("{} is a Git LFS pointer; skipped", path.display());
+                continue;
             }
-        }
-        let names: Vec<&str> = json["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
-        for n in ["lowerarm_twist_01_r", "lowerarm_twist_01_l", "RAIN_SOCKET_HandR", "RAIN_SOCKET_HandL", "thumb_03_l"]
-        {
-            assert!(names.contains(&n), "{n}");
+            let rain = id == FALLBACK_MODEL;
+            let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+            let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
+            let mats = json["materials"].as_array().expect("materials");
+            assert_eq!(mats.len(), 1, "{id}: one material");
+            let m = &mats[0];
+            let pbr = &m["pbrMetallicRoughness"];
+            for (what, tex) in [
+                ("base colour", &pbr["baseColorTexture"]),
+                ("ORM", &pbr["metallicRoughnessTexture"]),
+                ("occlusion", &m["occlusionTexture"]),
+            ] {
+                assert!(tex["index"].is_u64(), "{id}: {what} map");
+            }
+            assert!(!rain || m["normalTexture"]["index"].is_u64(), "Rain's normal map");
+            assert_eq!(
+                pbr["metallicRoughnessTexture"]["index"], m["occlusionTexture"]["index"],
+                "{id}: occlusion in the ORM's red"
+            );
+            let images = json["images"].as_array().expect("images").len();
+            assert!(images >= 2, "{id}: {images} images");
+            for prim in json["meshes"].as_array().unwrap().iter().flat_map(|m| m["primitives"].as_array().unwrap()) {
+                let attrs = &prim["attributes"];
+                for a in ["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"] {
+                    assert!(attrs[a].is_u64(), "{id}: {a}");
+                }
+                assert!(!rain || attrs["TANGENT"].is_u64(), "Rain's tangents");
+            }
+            let names: Vec<&str> =
+                json["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str().map(rig_key)).collect();
+            for n in
+                ["lowerarm_twist_01_r", "lowerarm_twist_01_l", SOCKET_HAND_R, SOCKET_HAND_L, "thumb_03_l", "pinky_03_r"]
+            {
+                assert!(names.contains(&n), "{id}: {n}");
+            }
         }
     }
 

@@ -12,17 +12,18 @@ fn data() -> GameData {
 const PASSIVES: [&str; 1] = ["rear_view"];
 const ULTIMATES: [&str; 1] = ["placeholder"];
 
-/// `frames.ron` loads and checks out: STANDARD, REARVIEW and HOVER (hidden until its art exists), every frame's
-/// passive and ultimate is one the code has, and the default is STANDARD.
+/// `frames.ron` loads and checks out: STANDARD, REARVIEW, HOVER (hidden until its art exists) and WORKFRAME, every
+/// frame's passive and ultimate is one the code has, and the default is STANDARD. REARVIEW wears the R6 robot,
+/// WORKFRAME the C3, the others Rain.
 #[test]
 fn the_frames_load_with_known_passives_and_ultimates() {
     let d = data();
     let f = &d.frames;
     let ids: Vec<&str> = f.frames.iter().map(|f| f.id.as_str()).collect();
-    assert_eq!(ids, ["standard", "rearview", "hover"]);
+    assert_eq!(ids, ["standard", "rearview", "hover", "workframe"]);
     assert_eq!(f.default, "standard");
     let offered: Vec<&str> = f.offered_frames().map(|f| f.id.as_str()).collect();
-    assert_eq!(offered, ["standard", "rearview"], "HOVER stays out of the loadout until its art exists");
+    assert_eq!(offered, ["standard", "rearview", "workframe"], "HOVER stays out of the loadout until its art exists");
     for frame in &f.frames {
         if let Some(p) = &frame.passive {
             assert!(PASSIVES.contains(&p.id()), "{}: {}", frame.id, p.id());
@@ -30,7 +31,12 @@ fn the_frames_load_with_known_passives_and_ultimates() {
         if let Some(u) = &frame.ultimate {
             assert!(ULTIMATES.contains(&u.kind.id()), "{}: {}", frame.id, u.kind.id());
         }
-        assert_eq!(frame.model, "rain", "every frame wears Rain until the robots exist");
+        let model = match frame.id.as_str() {
+            "rearview" => "r6",
+            "workframe" => "c3",
+            _ => "rain",
+        };
+        assert_eq!(frame.model, model, "{}", frame.id);
         assert!(d.hitboxes.body_index(&frame.hitbox).is_some(), "{}: its hitbox profile exists", frame.id);
     }
     let standard = f.get("standard").unwrap();
@@ -42,6 +48,11 @@ fn the_frames_load_with_known_passives_and_ultimates() {
     assert!(rear.ultimate.is_some_and(|u| u.kind == UltimateKind::Placeholder && !u.kind.has_effect()));
     let hover = f.get("hover").unwrap();
     assert!(hover.hidden && hover.ultimate.is_none() && hover.hp_mult < 1.0 && hover.hitbox == "compact");
+    // WORKFRAME: STANDARD's numbers, no passive or ultimate yet.
+    let work = f.get("workframe").unwrap();
+    assert!(!work.hidden && work.passive.is_none() && work.ultimate.is_none() && !work.description.is_empty());
+    assert_eq!((work.hp_mult, work.move_speed_mult, work.hitbox.as_str()), (1.0, 1.0, "standard"));
+    assert_eq!(work.name, "WORKFRAME");
 }
 
 /// A frame with a passive or ultimate the code does not have fails to load, naming it; and the checks the type cannot

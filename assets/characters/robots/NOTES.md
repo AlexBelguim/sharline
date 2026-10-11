@@ -1,0 +1,60 @@
+# Robot player frames: build notes
+
+The first two playable robot bodies (DIRECTION_LOG 24, `art/briefs/player_robots/README.md`): **R6** (the V-frame,
+REARVIEW's body) and **C3** (the work-frame, WORKFRAME's body). Original designs, built procedurally in Blender; no
+TRELLIS, nothing copied.
+
+## Rebuild
+```
+B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+$B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- r6   # ~2.5 min
+$B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- c3
+```
+Flags: `--quick` (flat zone colours, no bake, no export), `--no-export`, `--no-render`, `--views turnaround,hero,poses`
+(the default) or `arms`, `--tex 2048`, `--samples 24`. Everything renders and bakes on the CPU (Cycles).
+
+Writes `game/assets/characters/<id>/<id>.glb` and `<id>_arms.glb`, `<id>/<id>.blend`, `<id>/stats.json` (triangles
+per LOD and per bone, sockets, bounds) and `art/briefs/player_robots/models/<id>_*.jpg`.
+
+## How a frame is built
+- **Rain's skeleton** (`assets/characters/rain/rain.blend`: 78 bones, UE5 mannequin names, her 16 clips): her meshes
+  are dropped, the rig renamed `<P>_Rig`. Every part is a closed rigid shell bound 100 % to one bone, so her clips, the
+  hand IK, the finger poses and the springs drive the robot with no skin weighting.
+- **Skeleton edits** (`SKELETON` in the frame file): only bone lengths, never names. The concepts hang the arms from
+  under the shoulder armour, far wider than Rain's shoulders, so the clavicles grow (R6 +7.5 cm, C3 +5 cm) and the
+  arms a little (R6 +3.5 cm, C3 +2.5 cm) so the hand IK still reaches a rifle's handguard. The clips are rotations,
+  so they play the same.
+- **The kit** (`robot_lib.py`): frames (an origin and three axes), lofts of chamfered sections, prisms, cylinders,
+  tubes, spheres, hex bolts; convex-edge bevels whose crest vertices become the painted edge highlight; panel seams
+  (V-grooves) on the big faces. Left parts mirror to the right bones. Joint drums, ball joints and socket housings
+  sit at every pivot so no gap opens through the clips.
+- **LOD1**: the small details dropped, the rest collapsed to 8k triangles, on the same atlas.
+- **Paint** (baked, Cycles): zone colours with a per-panel tone, the brush-stroke multiply (`art/textures/
+  worn_paint.png`, box-projected), soft value blotches, top light, AO in the creases, light edges along the bevel
+  crests, chipped paint showing dark metal with a lighter rim, rust streaks and dirt toward the feet, diagonal hazard
+  stripes on `hazard` zones (C3's forearm bands). Maps: base colour and ORM (AO, roughness, metallic) 2048,
+  emissive 1024 (R6's teal optics, C3's warm lamps; glTF emissive strength 4).
+- **Sockets**: `<P>_SOCKET_Halo` 0.22 m over the head top (1.924 m on both), `<P>_SOCKET_HeadTop` (for head props;
+  the halo rises by a prop's height), `<P>_SOCKET_HandR/HandL` (where Rain's are relative to the hand bones, so every
+  gun's grip and the IK fit), `<P>_SOCKET_Back` (the jetpack mount), R6's `R6_SOCKET_RearCam` (the mirror's lens).
+- **First-person arms** (`<id>_arms.glb`): the arm, hand and finger shells on the same skeleton, with their own
+  2048 atlas (the hands favoured), no clips, the hand sockets.
+- Nothing rises above the head top: the build stops if anything does (the halo goes there). R6's shoulder stalk tops
+  out at 1.62 m.
+
+## Numbers
+| | R6 | C3 |
+|---|---|---|
+| LOD0 / LOD1 / arms triangles | 35,704 / 8,000 / 9,032 | 32,412 / 8,000 / 8,432 |
+| head top, halo socket | 1.704 m, 1.924 m | 1.700 m, 1.920 m |
+| widest (head, shoulders) | hammerhead 0.43 m, pauldrons 0.75 m | head 0.30 m, caps 0.56 m |
+
+## Hitboxes (unchanged)
+The shells are bulkier than Rain; the hitboxes (`hitboxes.ron` `standard`) stay. R6's hammerhead is 0.43 m wide against
+the 0.22 m head box, so shots on its outer ends miss; the pauldrons reach past the arm boxes. A decision for the user
+(widen the head box for R6, or count the bar's ends as torso).
+
+## Renders (`art/briefs/player_robots/models/`)
+`<id>_vs_concept.jpg` (the concept turnaround above ours at its three views), `<id>_turnaround.jpg`, `<id>_hero.jpg`
+(Rain's jog), `<id>_poses.jpg` (run, aim, crouch, reload from the front and from behind), `<id>_arms.jpg` (the
+first-person arms on the gun).

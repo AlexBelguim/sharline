@@ -536,10 +536,13 @@ fn attach_player_visuals(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut bodies: ResMut<Assets<friend_foe::BodyMaterial>>,
-    rain: Option<Res<rain::RainModel>>,
+    models: Option<Res<rain::BodyModels>>,
+    game: Res<Data>,
 ) {
-    let rain = rain.filter(|r| r.usable());
     for (e, loadout) in &players {
+        // The body the player's frame wears (its own robot, else Rain; `frames.ron` `model`).
+        let model = rain::frame_model(&game, Some(loadout));
+        let rain = models.as_deref().filter(|m| m.get(model).is_some());
         // Everyone in the same plain colours: a body tells nothing about its side (teammates glow, `friend_foe`).
         let look = friend_foe::BodyLook::new(&looks, &mut bodies);
         let (body_mat, head_mat) = (look.body.clone(), look.head.clone());
@@ -547,7 +550,7 @@ fn attach_player_visuals(
         commands.entity(e).insert(look);
         commands.entity(e).insert((PlayerVisual, Transform::default(), Visibility::default())).with_children(|p| {
             p.spawn((Body, halo, Transform::default(), Visibility::default())).with_children(|b| {
-                // Rain wears the body material (`rain::rain_ready`); without her, a capsule and a head stand in.
+                // The body wears the body material (`rain::rain_ready`); without one, a capsule and a head stand in.
                 if rain.is_none() {
                     b.spawn((
                         BodyPart,
@@ -564,8 +567,8 @@ fn attach_player_visuals(
                 }
                 spawn_halo_arcs(b, halo, &mut meshes, &mut materials);
             });
-            if let Some(model) = rain.as_deref() {
-                rain::spawn_rain(p, model);
+            if let Some(models) = rain {
+                rain::spawn_rain(p, models, model);
             }
             // The gun is built by `sync_held_guns` (and rebuilt when the loadout changes).
             p.spawn((
