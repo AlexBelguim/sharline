@@ -1138,3 +1138,63 @@ viewmodel. The capsule stays as the stand-in when `characters/rain/rain.glb` is 
 - Pinned by `render/rain.rs` tests: the clip from the move state, the cycle keeping pace with the run, strafing and
   turning in place, the aim offset and gun lock maths, the gun and halo on her sockets after the animation, the mask
   group's node paths, and the GLB's clips, UE5 bones and sockets.
+
+## 52. Directional sound: you hear the shooter, not the bullets (2026-10-11)
+User (playtest): "The directional sound is still pretty bad, and I think you hear the bullets and not the shots."
+- **What was wrong:**
+  - Bevy's spatial audio (rodio 0.22's `Spatial`) gives the louder channel to the ear *farther* from the sound,
+    so every sound was panned to the wrong side. It also pans at most 6 dB, and front and back sound the same.
+  - Other players' gunshots played at their eye with a quadratic fall-off and no distance cue. Far away, the
+    generic `shot_distant` crack replaced every gun.
+  - Being hit played `combat/damage_taken` (a non-spatial bass thud) at 0.8. That is about 5 dB over a rifle shot
+    from 30 m, so the hit drowned out the shot.
+- **Now, every spatial sound is rendered to two ears in `sound/spatial.rs`, not by Bevy's spatial audio.** Each
+  file is decoded once, off the main thread. The listener is the view camera as drawn each frame: your view, the
+  death cam, the builder's free camera. All numbers are in `sounds.ron` `listener`:
+  - left and right: the far ear is up to 12 dB quieter, 0.65 ms later and low-passed to 4.5 kHz (the head's
+    shadow), at constant power;
+  - behind you: 4 dB quieter and low-passed to 3.5 kHz; below you: low-passed to 8 kHz;
+  - air: highs fade from 20 m (3 kHz at 200 m);
+  - walls: four rays per sound through the level's bullet-blocking collision (to the sound, 0.7 m to each side
+    and above). Fully blocked is 7 dB quieter and low-passed to 1 kHz. A playing sound checks again every 0.1 s.
+- **Distance per sound class** (`sounds.ron` `falloff`; each spatial sound names its `class`). Each class is full
+  volume up to `min_m`, then `rolloff_db` quieter per doubling, then fades to silence over the last quarter before
+  `max_m`:
+
+  | class | min_m | max_m | rolloff_db |
+  |---|---|---|---|
+  | gunshot | 10 | 320 | 3.5 |
+  | launcher | 6 | 220 | 4.0 |
+  | blast | 10 | 360 | 3.5 |
+  | impact | 1 | 20 | 8.0 |
+  | crack | 0.5 | 6 | 6.0 |
+  | step | 3 | 26 | 4.5 |
+  | movement | 2 | 32 | 5.0 |
+  | gear_loop | 3 | 60 | 4.5 |
+  | reload | 2 | 20 | 5.0 |
+  | handling | 1 | 10 | 6.0 |
+  | item | 1.5 | 15 | 6.0 |
+  | throwable | 2 | 35 | 5.0 |
+  | burst | 4 | 80 | 4.5 |
+
+  A gunshot is -5.5 dB at 30 m, -12.5 dB at 120 m and -16 dB at 240 m. A running step is -10 dB at 15 m and gone
+  by 26 m. Walking and crouching stay silent (`footsteps.silent_below_mps`, the design's "walk 2.6 m/s (silent)").
+- **Gunshots:**
+  - another player's shot is heard from their muzzle: 0.7 m ahead of their eye in their view
+    (`muzzle_offset_m`);
+  - from 45 m the gun's own distant tail fades in, at equal power, until only the tail plays from 130 m;
+  - each tail is made from that gun's own shot by `tools/make_distant_tails.py`: highs off, three echoes, a low
+    roll, as loud as the shot (`weapons/<gun>_tail_<n>.ogg`);
+  - your own shots stay non-spatial and unchanged.
+- **Bullets near you** (`sounds.ron` `bullets`):
+  - a supersonic crack plays where another player's bullet passes within 2 m of your head, but not for one that
+    hit you or stopped short of you;
+  - an impact plays where one stops on the level near you;
+  - both are kept at least 6 dB under the gunshot as you hear it, unless within 1 m of you;
+  - the crack and the impacts are new placeholders (`tools/make_placeholder_sounds.py`);
+  - `combat/damage_taken` is now 0.5 (was 0.8).
+- **Unchanged:** your own sounds, hits, the announcer, menus and ambience stay non-spatial.
+- Pinned by `sound::spatial` (`the_pan_follows_the_listener_orientation`,
+  `the_voice_renders_level_time_and_filter`, `the_distance_curves_per_class`, `occlusion_on_and_off`) and `sound`
+  (`remote_shots_play_a_spatial_gunshot_at_the_shooter`, `the_near_miss_crack_plays_only_within_its_radius`,
+  `far_shots_fade_into_their_tail`, `the_listener_follows_the_view_camera`).
