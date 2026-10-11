@@ -1,0 +1,18 @@
+{
+ "collision_volumes": 134,
+ "walkable_volumes": 10,
+ "player_clips": 15,
+ "foliage_volumes": 7,
+ "nodes": 142,
+ "meshes": 105,
+ "primitives": 111,
+ "triangles": 81216,
+ "lights": 6,
+ "materials": 41,
+ "images": 19,
+ "materials_without_phys": [],
+ "glb_mb": 8.35,
+ "sockets": 17,
+ "shadowed_lights": [],
+ "problems": []
+}

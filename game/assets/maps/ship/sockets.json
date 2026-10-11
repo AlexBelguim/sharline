@@ -1,0 +1,594 @@
+{
+ "schema": 1,
+ "frame": "design (Blender) and bevy = (x, z, -y). Every socket node's Bevy Transform::forward() (-Z) is forward_bevy and its +Y is up.",
+ "sockets": [
+  {
+   "name": "SPAWN_PAD_0",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    0.5,
+    20.9,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.5,
+    0.0,
+    -20.9
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 0,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_1",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    -0.5,
+    20.9,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    -0.5,
+    0.0,
+    -20.9
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 1,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_2",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    0.5,
+    19.6,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.5,
+    0.0,
+    -19.6
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 2,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_3",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    -0.5,
+    19.6,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    -0.5,
+    0.0,
+    -19.6
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 3,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_4",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    0.5,
+    18.3,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.5,
+    0.0,
+    -18.3
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 4,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_5",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    -0.5,
+    18.3,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    -0.5,
+    0.0,
+    -18.3
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 5,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_6",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    0.5,
+    17.0,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0.5,
+    0.0,
+    -17.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 6,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "SPAWN_PAD_7",
+   "kind": "spawn_pad",
+   "room": "aisle",
+   "position_design": [
+    -0.5,
+    17.0,
+    0.0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    -0.5,
+    0.0,
+    -17.0
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "index": 7,
+   "wave": "first; a second wave reuses the pads 1 s later"
+  },
+  {
+   "name": "BOOT_CAM",
+   "kind": "camera",
+   "room": "cockpit",
+   "position_design": [
+    0.0,
+    2.42,
+    1.15
+   ],
+   "forward_design": [
+    0.0,
+    -0.9962,
+    0.0872
+   ],
+   "position_bevy": [
+    0.0,
+    1.15,
+    -2.42
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0872,
+    0.9962
+   ],
+   "fov_h_deg": 90.0,
+   "note": "first person in the pilot seat, 5 deg up, no UI"
+  },
+  {
+   "name": "STATION_pilot_seat",
+   "kind": "station",
+   "room": "cockpit",
+   "position_design": [
+    0,
+    2.55,
+    0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    0,
+    0,
+    -2.55
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "key": "F",
+   "tab": "PLAY",
+   "sit": true,
+   "cam": "CAM_pilot_seat",
+   "eye_design": [
+    0.0,
+    2.42,
+    1.15
+   ],
+   "host_only": true
+  },
+  {
+   "name": "CAM_pilot_seat",
+   "kind": "camera",
+   "room": "cockpit",
+   "position_design": [
+    0,
+    2.38,
+    1.13
+   ],
+   "forward_design": [
+    0.0,
+    -0.9455,
+    -0.3256
+   ],
+   "position_bevy": [
+    0,
+    1.13,
+    -2.38
+   ],
+   "forward_bevy": [
+    0.0,
+    -0.3256,
+    0.9455
+   ],
+   "fov_v_deg": 50.0,
+   "note": "tilt down onto the console screen (SCREEN_pilot, lower ~60 percent); canopy and planet above it"
+  },
+  {
+   "name": "STATION_copilot_seat",
+   "kind": "station",
+   "room": "cockpit",
+   "position_design": [
+    -1.85,
+    2.85,
+    0
+   ],
+   "forward_design": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "position_bevy": [
+    -1.85,
+    0,
+    -2.85
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "key": "F",
+   "sit": true,
+   "cam": "CAM_copilot_seat",
+   "tab": ""
+  },
+  {
+   "name": "CAM_copilot_seat",
+   "kind": "camera",
+   "room": "cockpit",
+   "position_design": [
+    -1.85,
+    2.72,
+    1.15
+   ],
+   "forward_design": [
+    0.0,
+    -0.9986,
+    0.0523
+   ],
+   "position_bevy": [
+    -1.85,
+    1.15,
+    -2.72
+   ],
+   "forward_bevy": [
+    0.0,
+    0.0523,
+    0.9986
+   ],
+   "note": "ride-along view out of the canopy"
+  },
+  {
+   "name": "STATION_comms",
+   "kind": "station",
+   "room": "cockpit",
+   "position_design": [
+    -2.62,
+    4.42,
+    0
+   ],
+   "forward_design": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    -2.62,
+    0,
+    -4.42
+   ],
+   "forward_bevy": [
+    -1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "C",
+   "tab": "FRIENDS",
+   "cam": "CAM_comms",
+   "sit": false
+  },
+  {
+   "name": "CAM_comms",
+   "kind": "camera",
+   "room": "cockpit",
+   "position_design": [
+    -2.42,
+    4.42,
+    1.5
+   ],
+   "forward_design": [
+    -0.9995,
+    0.0,
+    -0.0322
+   ],
+   "position_bevy": [
+    -2.42,
+    1.5,
+    -4.42
+   ],
+   "forward_bevy": [
+    -0.9995,
+    -0.0322,
+    -0.0
+   ],
+   "fov_v_deg": 45.0,
+   "note": "square on to SCREEN_comms, about 70 percent of the view"
+  },
+  {
+   "name": "STATION_log",
+   "kind": "station",
+   "room": "cockpit",
+   "position_design": [
+    2.62,
+    4.42,
+    0
+   ],
+   "forward_design": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "position_bevy": [
+    2.62,
+    0,
+    -4.42
+   ],
+   "forward_bevy": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "key": "L",
+   "tab": "HISTORY",
+   "cam": "CAM_log",
+   "sit": false
+  },
+  {
+   "name": "CAM_log",
+   "kind": "camera",
+   "room": "cockpit",
+   "position_design": [
+    2.42,
+    4.42,
+    1.5
+   ],
+   "forward_design": [
+    0.9995,
+    0.0,
+    -0.0322
+   ],
+   "position_bevy": [
+    2.42,
+    1.5,
+    -4.42
+   ],
+   "forward_bevy": [
+    0.9995,
+    -0.0322,
+    -0.0
+   ],
+   "fov_v_deg": 45.0,
+   "note": "square on to SCREEN_log, about 70 percent of the view"
+  }
+ ],
+ "lights": [
+  {
+   "name": "LIGHT_aisle_0",
+   "room": "aisle",
+   "type": "point",
+   "position_design": [
+    0,
+    8.0,
+    2.55
+   ],
+   "watts": 30,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_aisle_1",
+   "room": "aisle",
+   "type": "point",
+   "position_design": [
+    0,
+    13.0,
+    2.55
+   ],
+   "watts": 30,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_aisle_2",
+   "room": "aisle",
+   "type": "point",
+   "position_design": [
+    0,
+    19.0,
+    2.55
+   ],
+   "watts": 30,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_cockpit_cab",
+   "room": "cockpit",
+   "type": "point",
+   "position_design": [
+    0,
+    4.9,
+    2.95
+   ],
+   "watts": 25,
+   "range_m": 6.0,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_cockpit_comms",
+   "room": "cockpit",
+   "type": "point",
+   "position_design": [
+    -2.7,
+    4.42,
+    2.05
+   ],
+   "watts": 10,
+   "range_m": 3.5,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  },
+  {
+   "name": "LIGHT_cockpit_log",
+   "room": "cockpit",
+   "type": "point",
+   "position_design": [
+    2.7,
+    4.42,
+    2.05
+   ],
+   "watts": 10,
+   "range_m": 3.5,
+   "color": [
+    1.0,
+    0.8,
+    0.58
+   ],
+   "shadows": false,
+   "spot_deg": null
+  }
+ ]
+}
