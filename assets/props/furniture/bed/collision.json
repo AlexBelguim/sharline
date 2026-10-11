@@ -105,20 +105,20 @@
     },
     {
       "name": "COL_Bed_Leg",
-      "phys": "wood_thick",
+      "phys": "wood_thin",
       "kind": "solid",
       "walkable": true,
       "planes": [
         [
           0.0,
           0.0,
-          -1.0,
+          -0.9999999,
           -0.0
         ],
         [
           0.0,
           0.0,
-          1.0,
+          0.9999999,
           0.09
         ],
         [
@@ -205,20 +205,20 @@
     },
     {
       "name": "COL_Bed_Leg.001",
-      "phys": "wood_thick",
+      "phys": "wood_thin",
       "kind": "solid",
       "walkable": true,
       "planes": [
         [
           0.0,
           0.0,
-          -1.0,
+          -0.9999999,
           -0.0
         ],
         [
           0.0,
           0.0,
-          1.0,
+          0.9999999,
           0.09
         ],
         [
@@ -305,20 +305,20 @@
     },
     {
       "name": "COL_Bed_Leg.002",
-      "phys": "wood_thick",
+      "phys": "wood_thin",
       "kind": "solid",
       "walkable": true,
       "planes": [
         [
           0.0,
           0.0,
-          -1.0,
+          -0.9999999,
           -0.0
         ],
         [
           0.0,
           0.0,
-          1.0,
+          0.9999999,
           0.09
         ],
         [
@@ -405,20 +405,20 @@
     },
     {
       "name": "COL_Bed_Leg.003",
-      "phys": "wood_thick",
+      "phys": "wood_thin",
       "kind": "solid",
       "walkable": true,
       "planes": [
         [
           0.0,
           0.0,
-          -1.0,
+          -0.9999999,
           -0.0
         ],
         [
           0.0,
           0.0,
-          1.0,
+          0.9999999,
           0.09
         ],
         [

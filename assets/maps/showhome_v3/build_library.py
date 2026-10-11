@@ -11,6 +11,21 @@ import common as C
 from gltf_shared import read,save,externalize
 ROOT=C.ROOT;HERE=C.HERE;PROPS=ROOT/'assets/props';TEXTURES=HERE/'textures';CACHE=HERE/'_cache';CACHE.mkdir(exist_ok=True)
 CATALOG=[];M={};PARTS=[]
+# Stand-in base colours for the 2026-10-11 wood families while their PNGs are still being generated. Once a family is
+# on disk the texture carries the colour and the tint only shifts it (rebuild the props that use it).
+WOOD_FALLBACK={'wood_rough_sleeper':(.15,.10,.065),'wood_fence_boards':(.14,.10,.07),'wood_painted_white_worn':(.62,.58,.50),
+               'wood_decking_weathered':(.26,.22,.18),'floor_oak_worn':(.36,.22,.11),'wood_shed_shiplap':(.24,.15,.09)}
+def family(name,phys,fam,tint=(1,1,1),rough=.8):
+    """Material from a v2 texture family. Wood families get grain-following UVs in add()/grain()."""
+    if (C.V2/(fam+'.png')).exists():m=C.material(name,phys,fam,tint,rough)
+    else:
+        m=C.material(name,phys,fam,tuple(a*b for a,b in zip(WOOD_FALLBACK.get(fam,(.2,.15,.1)),tint)),rough);m['texture_pending']=fam
+    m['grain']=fam in WOOD_FALLBACK or fam in ('timber_pallets','wood_boards_stained','picket_wood_white');m['family']=fam
+    return m
+# Board-structured families (boards along V, `pitch` metres apart across U): a board, slat or rail is centred on one
+# painted board so no texture seam runs down the middle of a modelled board.
+BOARD_PITCH={'wood_fence_boards':.15,'wood_decking_weathered':.145,'floor_oak_worn':2.0/14}
+BOARD_RNG=random.Random(7)
 def mats():
     global M
     M={
@@ -36,9 +51,96 @@ def mats():
       'darkwood':C.material('DarkPrivacyWood','wood_thin','wood_boards_stained',(.35,.30,.25)),
       'darkpost':C.material('DarkPrivacyPosts','wood_thick','wood_boards_stained',(.35,.30,.25)),
       'printed':C.material('PrintedGardenGarage','concrete','printed_concrete_layers'),
+      # 2026-10-11 wood variety (user: "all wood textures are the same and have no depth").
+      'sleeper':family('RoughSleeper','wood_thick','wood_rough_sleeper'),
+      'sleeper_dark':family('RoughSleeperDark','wood_thick','wood_rough_sleeper',(.62,.58,.55)),
+      'fence_dark':family('FenceBoardsDark','wood_thin','wood_fence_boards',(.18,.17,.2)),
+      'fence_dark_post':family('FencePostsDark','wood_thick','wood_fence_boards',(.15,.14,.17)),
+      'picket':family('PicketWhiteWorn','wood_thin','wood_painted_white_worn'),
+      'picket_post':family('PicketPostWhiteWorn','wood_thick','wood_painted_white_worn',(.94,.93,.9)),
+      'oak_table':family('OakTable','wood_thin','floor_oak_worn'),
+      'oak_table_leg':family('OakTableLeg','wood_thick','floor_oak_worn',(.74,.68,.62)),
+      'oak_bed':family('OakBed','wood_thin','floor_oak_worn',(.84,.76,.70)),
+      'oak_bookcase':family('OakBookcase','wood_thin','floor_oak_worn',(1,.96,.9)),
+      'oak_dresser':family('OakDresser','wood_thin','floor_oak_worn',(.64,.57,.52)),
+      'oak_nightstand':family('OakNightstand','wood_thin','floor_oak_worn',(.64,.57,.52)),
+      'oak_wardrobe':family('OakWardrobe','wood_thin','floor_oak_worn',(.92,.88,.82)),
+      'terracotta':C.material('Terracotta','brick','fibercement_panel',(.70,.30,.15),rough=.85),
+      'pot_soil':C.material('PotSoil','soil','garden_soil',(.9,.85,.8)),
+      'deadplant':C.material('DeadPlant','foliage_thin',None,(.20,.13,.06),rough=.95),
+      'crack':C.material('GlassCrack','glass',None,(.80,.86,.86),rough=.3),
     }
+def grain(ob,axis,rep=None):
+    """UVs in metres with V along `axis` (the timber length), so board textures run with the board."""
+    me=ob.data;axis=Vector(axis).normalized();m0=me.materials[0] if me.materials else None
+    rep=rep or (m0.get('repeat_m',1) if m0 else 1);pitch=BOARD_PITCH.get(m0.get('family') if m0 else None)
+    e1=axis.orthogonal().normalized();e2=axis.cross(e1)
+    if not me.uv_layers:me.uv_layers.new(name='UVMap')
+    layer=me.uv_layers[0];centre=sum((v.co for v in me.vertices),Vector())/max(1,len(me.vertices))
+    # Only parts about one board wide are fitted; wide panels keep the painted board seams.
+    if pitch and max(_span(me,e1),_span(me,e2))>pitch*1.25:pitch=None
+    u0=(BOARD_RNG.randrange(int(round(rep/pitch)))+.5)*pitch if pitch else 0
+    for f in me.polygons:
+        n=f.normal
+        if abs(n.dot(axis))>.7:a,b=e1,e2
+        else:a,b=n.cross(axis).normalized(),axis
+        for li in f.loop_indices:
+            co=me.vertices[me.loops[li].vertex_index].co
+            u=((co-centre).dot(a)*min(1,(pitch-.012)/max(.001,_span(me,a)))+u0) if pitch else co.dot(a)
+            layer.data[li].uv=(u/rep,co.dot(b)/rep)
+def _span(me,a):
+    d=[v.co.dot(a) for v in me.vertices];return max(d)-min(d)
+def poly_prism(poly,O,U,V,N,n0,n1):
+    """Closed prism: 2D polygon (u,v) in the plane O+uU+vV, extruded from n0 to n1 along N."""
+    O,U,V,N=(Vector(a) for a in (O,U,V,N));k=len(poly)
+    verts=[tuple(O+u*U+v*V+n*N) for n in (n0,n1) for u,v in poly]
+    faces=[tuple(reversed(range(k))),tuple(range(k,2*k))]+[(i,(i+1)%k,k+(i+1)%k,k+i) for i in range(k)]
+    return verts,faces
+def solid(name,verts,faces,mat,parent,smooth=None,repeat=True):
+    """Closed mesh with outward normals and metre UVs scaled by the material repeat."""
+    ob=C.mesh(name,verts,faces,M[mat],parent)
+    bm=bmesh.new();bm.from_mesh(ob.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(ob.data);bm.free()
+    r=M[mat].get('repeat_m',1)
+    if repeat and r!=1:
+        for l in ob.data.uv_layers[0].data:l.uv/=r
+    if smooth:C.bc.shade_smooth(ob,smooth)
+    return ob
+def set_uv(ob,fn):
+    me=ob.data;layer=me.uv_layers[0]
+    for f in me.polygons:
+        for li in f.loop_indices:layer.data[li].uv=fn(me.vertices[me.loops[li].vertex_index].co,f.normal)
+def plank(name,a,b,w,t,nrm,mat,parent,col=None,kind='solid',walkable=True):
+    """Rectangular bar from a to b: w across, t along nrm (made perpendicular to the bar). Grain runs along it."""
+    a,b=Vector(a),Vector(b);d=(b-a).normalized();n=Vector(nrm);n=n-d*n.dot(d)
+    if n.length<1e-4:n=d.orthogonal()
+    n.normalize();sd=d.cross(n)
+    vs=[tuple(p+sd*(x*w/2)+n*(y*t/2)) for p in (a,b) for x,y in ((-1,-1),(1,-1),(1,1),(-1,1))]
+    fs=[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
+    ob=solid(name,vs,fs,mat,parent);grain(ob,d)
+    if col:ob['collision']=C.col_mesh(name,vs,fs,col,kind=kind,walkable=walkable,parent=parent).name
+    return ob
+def hull2d(points):
+    pts=sorted(set((round(u,6),round(v,6)) for u,v in points))
+    if len(pts)<3:return pts
+    def half(seq):
+        h=[]
+        for p in seq:
+            while len(h)>=2 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(p[0]-h[-2][0])<=1e-9:h.pop()
+            h.append(p)
+        return h
+    lo=half(pts);hi=half(reversed(pts));return lo[:-1]+hi[:-1]
+def join(objs,name):
+    objs=[o for o in objs if o.type=='MESH']
+    for o in objs:
+        for mod in list(o.modifiers):C.apply(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:o.select_set(True)
+    bpy.context.view_layer.objects.active=objs[0];bpy.ops.object.join();ob=bpy.context.view_layer.objects.active;ob.name=name;return ob
 def add(name,size,loc,mat,parent,bevel=.008,collision=True):
-    return C.box(name,size,loc,M[mat],bevel,parent,collision,local=True)
+    ob=C.box(name,size,loc,M[mat],bevel,parent,collision,local=True)
+    # Wood families: the grain runs along the longest side of the board, not along world X.
+    if M[mat].get('grain'):grain(ob,[(1,0,0),(0,1,0),(0,0,1)][max(range(3),key=lambda i:size[i])])
+    return ob
 def begin(pid,category,container=None,size='medium',mount=None):
     C.bc.reset_scene();mats();root=C.empty('PROP_'+pid);root['id']=pid;root['category']=category;root['front']='design -Y';root['source']='project original procedural kit';root['licence']='project original'
     if container:
@@ -187,46 +289,260 @@ def open_bag(root,backpack=False):
         # Duffel: a bone end panel on each end and a shoulder strap over the top.
         for sx in (-1,1):C.box('End_Panel',(.03,d*.66,h*.62),(sx*w*.5,0,h*.42),M['cloth_sand'],.012,root,False)
     slot(root,(0,0,.06))
+def lathe(name,prof,bands,parent,steps=12,loc=(0,0,0),rot=None,smooth=45,rmod=None,ring=False):
+    """Revolve (r,z) around Z; one material key per profile band. Start and end the profile on the axis to close it,
+    or pass ring=True for a closed cross-section (a torus-like band; one more band joins the last point to the first).
+    rmod(i) scales the radius of the i-th segment vertex (pleats, ribs)."""
+    verts=[];rows=[]
+    for r,z in prof:
+        if r<1e-6:rows.append([len(verts)]*steps);verts.append((0,0,z))
+        else:
+            rows.append(list(range(len(verts),len(verts)+steps)))
+            verts+=[(r*(rmod(i) if rmod else 1)*math.cos(2*math.pi*i/steps),r*(rmod(i) if rmod else 1)*math.sin(2*math.pi*i/steps),z) for i in range(steps)]
+    if ring:rows.append(rows[0])
+    faces=[];mi=[]
+    for j in range(len(rows)-1):
+        for i in range(steps):
+            f=[]
+            for v in (rows[j][i],rows[j][(i+1)%steps],rows[j+1][(i+1)%steps],rows[j+1][i]):
+                if v not in f:f.append(v)
+            if len(f)>=3:faces.append(tuple(f));mi.append(bands[j])
+    m4=Matrix.Translation(Vector(loc))@(rot.to_4x4() if rot is not None else Matrix.Identity(4))
+    verts=[tuple(m4@Vector(v)) for v in verts]
+    me=bpy.data.meshes.new(name);me.from_pydata(verts,[],faces);me.update();keys=sorted(set(mi))
+    for k in keys:me.materials.append(M[k])
+    for p,m in zip(me.polygons,mi):p.material_index=keys.index(m)
+    bm=bmesh.new();bm.from_mesh(me);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(me);bm.free()
+    ob=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(ob);C.uv(ob)
+    r=M[keys[0]].get('repeat_m',1)
+    if r!=1:
+        for l in ob.data.uv_layers[0].data:l.uv/=r
+    C.parent_keep(ob,parent)
+    if smooth:C.bc.shade_smooth(ob,smooth)
+    return ob
+def tube(name,pts,r,mat,parent,sides=6,closed=False,up=None,smooth=50):
+    """Round tube along a polyline (radius per point allowed). Closed loops need no caps; open ends are capped."""
+    pts=[Vector(p) for p in pts];n=len(pts);rs=list(r) if isinstance(r,(list,tuple)) else [r]*n;T=[]
+    for i in range(n):
+        if closed:d=(pts[(i+1)%n]-pts[i]).normalized()+(pts[i]-pts[i-1]).normalized()
+        elif i==0:d=pts[1]-pts[0]
+        elif i==n-1:d=pts[-1]-pts[-2]
+        else:d=(pts[i+1]-pts[i]).normalized()+(pts[i]-pts[i-1]).normalized()
+        T.append(d.normalized())
+    ref=Vector(up) if up else T[0].orthogonal();verts=[]
+    for i in range(n):
+        ref=ref-T[i]*ref.dot(T[i])
+        if ref.length<1e-6:ref=T[i].orthogonal()
+        ref.normalize();b=T[i].cross(ref)
+        c=max(.5,T[i].dot((pts[(i+1)%n]-pts[i]).normalized())) if (closed or 0<i<n-1) else 1
+        for k in range(sides):
+            a=2*math.pi*k/sides;verts.append(tuple(pts[i]+(ref*math.cos(a)+b*math.sin(a))*rs[i]/c))
+    faces=[]
+    for i in range(n if closed else n-1):
+        j=(i+1)%n
+        for k in range(sides):faces.append((i*sides+k,i*sides+(k+1)%sides,j*sides+(k+1)%sides,j*sides+k))
+    if not closed:faces+=[tuple(reversed(range(sides))),tuple(range((n-1)*sides,n*sides))]
+    return solid(name,verts,faces,mat,parent,smooth)
+def torus(name,R,r,mat,parent,seg=24,sides=6,loc=(0,0,0),rot=None,squash=None,smooth=50):
+    """Ring around local Z. `squash(angle)->(radial scale, z offset)` deforms it (sagging inflatables)."""
+    verts=[];faces=[]
+    for i in range(seg):
+        a=2*math.pi*i/seg;rr,dz=(1,0) if squash is None else squash(a)
+        for k in range(sides):
+            b=2*math.pi*k/sides;rad=R+r*math.cos(b);verts.append((rad*math.cos(a),rad*math.sin(a),dz+r*rr*math.sin(b)))
+    for i in range(seg):
+        for k in range(sides):
+            j=(i+1)%seg;faces.append((i*sides+k,j*sides+k,j*sides+(k+1)%sides,i*sides+(k+1)%sides))
+    m4=Matrix.Translation(Vector(loc))@(rot.to_4x4() if rot is not None else Matrix.Identity(4))
+    return solid(name,[tuple(m4@Vector(v)) for v in verts],faces,mat,parent,smooth)
+def stalks(name,base,h,parent,rng,n=5,spread=.5,r=.006,mat='deadplant'):
+    """A dead plant: n dry stalks that lean out and droop, joined into one object."""
+    obs=[];base=Vector(base)
+    for i in range(n):
+        a=rng.uniform(0,2*math.pi)+i*2*math.pi/n;lean=rng.uniform(.25,1)*spread;L=h*rng.uniform(.55,1)
+        d=Vector((math.cos(a),math.sin(a),0))
+        mid=base+d*lean*L*.35+Vector((0,0,L*.62));tip=mid+d*lean*L*.75+Vector((0,0,L*rng.uniform(-.12,.3)))
+        obs.append(tube(name,[base,mid,tip],[r,r*.8,r*.35],mat,parent,sides=3,smooth=None))
+        if rng.random()<.6:
+            # a curled dry leaf hanging off the stalk
+            p=mid+(tip-mid)*rng.uniform(.2,.6);lv=[tuple(p),tuple(p+d*.05+Vector((0,0,-.035))),tuple(p+d.cross(Vector((0,0,1)))*.03+Vector((0,0,-.05)))]
+            vs=lv+[tuple(Vector(v)+Vector((0,0,.004))) for v in lv];obs.append(solid(name,vs,[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],mat,parent))
+    return join(obs,name)
+def pot(name,loc,h,rt,parent,soil=True,mat='terracotta',steps=10,rot=None):
+    """Tapered garden pot with a rolled rim, real inside wall and a soil top (or an empty inside)."""
+    rb=rt*.74
+    inner=[(rt-.02,h-.045),(0,h-.045)] if soil else [(rb-.012,.028),(0,.028)]
+    prof=[(0,0),(rb,0),(rt,h-.034),(rt+.012,h-.034),(rt+.012,h),(rt-.008,h)]+inner
+    bands=[mat]*6+['pot_soil' if soil else mat]
+    return lathe(name,prof,bands,parent,steps,loc,rot)
+def crack_star(name,O,U,V,N,cu,cv,box,parent,rng,rays=5):
+    """Painted crack lines on a pane: thin opaque bars that straddle the glass, so they read from both sides."""
+    O,U,V,N=(Vector(a) for a in (O,U,V,N));obs=[];u0,u1,v0,v1=box
+    for i in range(rays):
+        a=2*math.pi*i/rays+rng.uniform(-.4,.4);L=rng.uniform(.18,.42)
+        eu=min(max(cu+math.cos(a)*L,u0+.03),u1-.03);ev=min(max(cv+math.sin(a)*L,v0+.03),v1-.03)
+        mu=cu+(eu-cu)*.5+rng.uniform(-.03,.03);mv=cv+(ev-cv)*.5+rng.uniform(-.03,.03)
+        for (pu,pv),(qu,qv) in (((cu,cv),(mu,mv)),((mu,mv),(eu,ev))):
+            obs.append(plank(name,O+pu*U+pv*V,O+qu*U+qv*V,.007,.011,N,'crack',parent))
+    return join(obs,name)
 def greenhouse(root):
-    w,d=4.0,5.6;h=1.85;r=w/2
-    add('Foundation',(w,d,.08),(0,0,.04),'concrete',root)
-    for x in (-w/2,w/2):add('Lower_Rail',(.08,d,.10),(x,0,.13),'cream',root)
-    # Glazed barrel panels are 15mm convex prisms, individually collidable.
-    n=12
-    for k in range(n):
-        a,b=k*math.pi/n,(k+1)*math.pi/n
-        p=Vector((r*math.cos(a),0,h+r*.48*math.sin(a)));q=Vector((r*math.cos(b),0,h+r*.48*math.sin(b)))
-        normal=Vector((q.z-p.z,0,p.x-q.x)).normalized()*.0075
-        vs=[tuple(v+Vector((0,y,0))+s*normal) for s in (-1,1) for y in (-d/2,d/2) for v in (p,q)]
-        fs=[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)]
-        ob=C.mesh('Glazed_Roof_'+str(k),vs,fs,M['glass'],root);co=C.col_mesh('Glass_Roof_'+str(k),vs,fs,'glass',parent=root);ob['collision']=co.name
-    for y in (-d/2,-d/4,0,d/4,d/2):
-        points=[(r*math.cos(k*math.pi/n),y,h+r*.48*math.sin(k*math.pi/n)) for k in range(n+1)]
-        for p,q in zip(points,points[1:]):C.bar('Cream_Arch',p,q,.055,M['cream'],root)
-    for x in (-w/2,w/2):
-        add('Side_Glass',(.015,d,h-.17),(x,0,(h+.17)/2),'glass',root,.002)
-        for y in (-d/2,0,d/2):add('Upright',(.06,.06,h),(x,y,h/2),'cream',root)
-    # Front 1.1m walk-through door, with glazing above and on either side.
-    for y in (-d/2,d/2):
-        for x in (-1.275,1.275):add('End_Glass',(1.45,.015,1.80),(x,y,1.0),'glass',root,.002)
-        for x in (-.55,.55):add('Door_Frame',(.065,.065,2.05),(x,y,1.025),'cream',root)
-        add('Door_Header',(1.165,.07,.07),(0,y,2.025),'cream',root)
-    # The leaf hangs 22 mm inside the frame's inner face, so its rails clear the frame through the whole swing.
-    ow=.55-.0325;lx0=-ow+.022;lw=ow-.006-lx0
-    zb=.081;lh=1.90
-    leaf=add('Door_Glass',(lw-.05,.012,lh-.06),(lx0+lw/2,-d/2-.01,zb+lh/2),'glass',root,.002)
-    leaf=movable(leaf,'Greenhouse','OPEN_DOOR',(lx0,-d/2-.01,zb),root,ajar=95,max_deg=110)
-    for x in (.0175,lw-.0175):add('Door_Rail',(.035,.035,lh),(x,0,lh/2),'cream',leaf,.003,False)
-    for z in (.0175,lh-.0175):add('Door_Rail',(lw,.035,.035),(lw/2,0,z),'cream',leaf,.003,False)
-    for z in (.30,1.62):add('Door_Hinge',(.03,.02,.05),(-.006,0,z),'steel',leaf,.002,False)
-    leaf['ajar']=12;leaf['pose']='open';pull(leaf,(lw-.0175,-.0175,.96),.12,vertical=True)
+    """Rebuilt 2026-10-11 (user: "the greenhouse looks really bad", "you can walk through the greenhouses").
+    An aluminium apex greenhouse on a concrete kerb: dark sage powder-coated frame (studs, mid rails, gutters, roof
+    bars, ridge), glass panes set in the frame, a sliding door slid open on its track, slab path, soil beds, two
+    aluminium staging benches with dead plants in pots, a grow bag with canes. Abandoned: three panes gone (a shard
+    left in the frame), five cracked, a pot knocked onto the path, dry leaves.
+    Collision: every glazed run gets a 15 mm `glass` volume (bullets pass) plus a coincident `player_clip` volume
+    (players stop); runs break at missing panes. Same 4.0 x 5.6 m footprint, door at -Y (1.055 m x 1.915 m clear: the 1.0 m minimum for doors)."""
+    root['pivot']='ground centre';root['rebuilt']='2026-10-11: aluminium apex greenhouse, player-proof glazing, staging, abandoned'
+    M['gh_frame']=C.material('GreenhouseFrame','sheet_metal','fibercement_panel',(.17,.25,.19),rough=.5)
+    M['crack']=C.material('GlassCrack','glass',None,(.80,.86,.86),rough=.3)
+    M['gh_soil']=C.material('GreenhouseSoil','soil','garden_soil')
+    M['slab']=C.material('GreenhouseSlab','paving','concrete_smooth',(.95,.92,.88))
+    M['growbag']=C.material('GrowBag','plastic','fibercement_panel',(.30,.37,.20),rough=.6)
+    M['tray']=C.material('SeedTray','plastic',None,(.03,.035,.035),rough=.6)
+    M['cane']=C.material('BambooCane','wood_thin',None,(.45,.35,.17),rough=.7)
+    M['can']=C.material('WateringCan','plastic','fibercement_panel',(.30,.45,.42),rough=.55)
+    W2,D2,He=2.0,2.8,1.75;th=math.radians(23);s=math.tan(th);ct,st=math.cos(th),math.sin(th);Hr=He+W2*s;Lr=W2/ct
+    zr=lambda x:He+(W2-abs(x))*s
+    rng=random.Random(311)
+    planes={'L':((-W2,0,0),(0,1,0),(0,0,1),(-1,0,0)),'R':((W2,0,0),(0,1,0),(0,0,1),(1,0,0)),
+            'RL':((-W2,0,He),(0,1,0),(ct,0,st),(-st,0,ct)),'RR':((W2,0,He),(0,1,0),(-ct,0,st),(st,0,ct)),
+            'F':((0,-D2,0),(1,0,0),(0,0,1),(0,-1,0)),'B':((0,D2,0),(1,0,0),(0,0,1),(0,1,0))}
+    ys=[-D2+.8*k for k in range(8)];zb,zm=.16,.85;dx=.55;Dt=1.97
+    panes=[]
+    for pl in ('L','R'):
+        for b in range(7):
+            panes.append((pl,'low',b,[(ys[b],zb),(ys[b+1],zb),(ys[b+1],zm),(ys[b],zm)]))
+            panes.append((pl,'up',b,[(ys[b],zm),(ys[b+1],zm),(ys[b+1],He),(ys[b],He)]))
+    for pl in ('RL','RR'):
+        for b in range(7):panes.append((pl,'roof',b,[(ys[b],0),(ys[b+1],0),(ys[b+1],Lr),(ys[b],Lr)]))
+    def gable(pl,xs,tag):
+        for b in range(len(xs)-1):
+            x0,x1=xs[b],xs[b+1]
+            panes.append((pl,'low'+tag,b,[(x0,zb),(x1,zb),(x1,zm),(x0,zm)]))
+            panes.append((pl,'up'+tag,b,[(x0,zm),(x1,zm),(x1,zr(x1))]+([(0,Hr)] if x0<0<x1 else [])+[(x0,zr(x0))]))
+    gable('B',[-2,-1.2,-.4,.4,1.2,2],'');gable('F',[-2,-1.2,-dx],'_l');gable('F',[dx,1.2,2],'_r')
+    panes.append(('F','transom',0,[(-dx,Dt),(dx,Dt),(dx,zr(dx)),(0,Hr),(-dx,zr(dx))]))
+    missing={('RR','roof',4),('R','up',5),('F','low_r',1)}
+    cracked={('F','up_l',0),('R','low',1),('RL','roof',2),('B','up',3),('R','up',2),('F','transom',0)}
+    for pl,g,i,poly in panes:
+        O,U,V,N=planes[pl]
+        if (pl,g,i) in missing:
+            (u0,v0),(u1,_)=poly[0],poly[1];su=1 if u1>u0 else -1
+            sh=[(u0,v0),(u0+su*.27,v0),(u0+su*.10,v0+.13),(u0+su*.05,v0+.30),(u0,v0+.36)]
+            vs,fs=poly_prism(sh,O,U,V,N,-.003,.003);solid('Glass_Shard',vs,fs,'glass',root);continue
+        vs,fs=poly_prism(poly,O,U,V,N,-.003,.003);solid('Glazing_'+pl,vs,fs,'glass',root)
+        if (pl,g,i) in cracked:
+            us=[p[0] for p in poly];vv=[p[1] for p in poly];box=(min(us),max(us),min(vv),max(vv))
+            crack_star('Glass_Crack',O,U,V,N,box[0]+(box[1]-box[0])*rng.uniform(.3,.7),box[2]+(box[3]-box[2])*rng.uniform(.3,.65),box,root,rng)
+    # Collision: one glass + one coincident player-clip prism per contiguous run of panes; missing panes split runs.
+    groups={}
+    for pl,g,i,poly in panes:groups.setdefault((pl,g),[]).append((i,poly))
+    for (pl,g),items in groups.items():
+        run=[]
+        for i,poly in sorted(items,key=lambda t:t[0])+[(None,None)]:
+            if poly is not None and (pl,g,i) not in missing:run.append(poly);continue
+            if run:
+                O,U,V,N=planes[pl];vs,fs=poly_prism(hull2d([p for q in run for p in q]),O,U,V,N,-.0075,.0075)
+                C.col_mesh('Glass_'+pl+'_'+g,vs,fs,'glass',parent=root)
+                C.col_mesh('Glass_'+pl+'_'+g+'_PlayerClip',vs,fs,'glass',kind='player_clip',parent=root)
+            run=[]
+    def bar(name,a,b,w,d,nrm,col=False):return plank(name,a,b,w,d,nrm,'gh_frame',root,col='sheet_metal' if col else None)
+    # Kerb and base rails (split at the door).
+    for sx in (-1,1):
+        add('GH_Kerb',(.14,2*D2+.14,.10),(sx*W2,0,.05),'concrete',root,.012)
+        add('GH_BaseRail',(.05,2*D2,.06),(sx*W2,0,.13),'gh_frame',root,0,False)
+    add('GH_Kerb',(2*W2-.14,.14,.10),(0,D2,.05),'concrete',root,.012);add('GH_BaseRail',(2*W2-.05,.05,.06),(0,D2,.13),'gh_frame',root,0,False)
+    fl=W2-.07-dx-.0225
+    for sx in (-1,1):
+        add('GH_Kerb',(fl,.14,.10),(sx*(dx+.0225+fl/2),-D2,.05),'concrete',root,.012)
+        add('GH_BaseRail',(W2-.025-dx-.0225,.05,.06),(sx*(dx+.0225+(W2-.025-dx-.0225)/2),-D2,.13),'gh_frame',root,0,False)
+    add('GH_Threshold',(2*dx-.045,.06,.015),(0,-D2,.0075),'gh_frame',root,.003,False)
+    for sx in (-1,1):
+        for sy in (-1,1):add('GH_CornerPost',(.055,.055,He-.08),(sx*W2,sy*D2,.10+(He-.08)/2),'gh_frame',root,.004)
+        for b in range(1,7):bar('GH_Stud',(sx*W2,ys[b],zb),(sx*W2,ys[b],He),.035,.044,(1,0,0))
+        bar('GH_MidRail',(sx*W2,-D2,zm),(sx*W2,D2,zm),.03,.036,(1,0,0))
+        add('GH_Gutter',(.10,2*D2+.12,.075),(sx*(W2+.02),0,He),'gh_frame',root,.006)
+        for b in range(8):bar('GH_RoofBar',(sx*W2,ys[b],He),(0,ys[b],Hr),.05 if b in (0,7) else .035,.044,(sx*st,0,ct))
+    add('GH_Ridge',(.07,2*D2+.06,.09),(0,0,Hr),'gh_frame',root,.006)
+    for x in (-1.2,-.4,.4,1.2):bar('GH_GablePost',(x,D2,zb),(x,D2,zr(x)),.035,.044,(0,1,0))
+    for x in (-1.2,1.2):bar('GH_GablePost',(x,-D2,zb),(x,-D2,zr(x)),.035,.044,(0,1,0))
+    for x in (-dx,dx):bar('GH_DoorPost',(x,-D2,0),(x,-D2,zr(x)),.045,.05,(0,1,0),col=True)
+    for z in (zm,He):
+        bar('GH_GableRail',(-W2,D2,z),(W2,D2,z),.03,.036,(0,1,0))
+        for a,b in ((-W2,-dx),(dx,W2)):bar('GH_GableRail',(a,-D2,z),(b,-D2,z),.03,.036,(0,1,0))
+    bar('GH_DoorHeader',(-dx,-D2,Dt-.02),(dx,-D2,Dt-.02),.04,.044,(0,1,0))
+    # Sliding door, slid open in front of the left bays on its top track (static: garden props never animate).
+    yd=-D2-.05;lx0,lx1=-1.58,-.58;lz0,lz1=.02,Dt-.045
+    add('GH_DoorTrack',(2.2,.03,.025),(-.5,yd,Dt-.0075),'gh_frame',root,.003,False)
+    for x in (-1.2,-dx,dx):add('GH_TrackBracket',(.03,.045,.022),(x,-D2-.0335,Dt-.0075),'gh_frame',root,.002,False)
+    for x in (lx0+.12,lx1-.12):add('GH_DoorHanger',(.03,.012,Dt-.02-lz1),(x,yd,(lz1+Dt-.02)/2),'gh_frame',root,.002,False)
+    for x in (lx0+.02,lx1-.02):bar('GH_DoorStile',(x,yd,lz0),(x,yd,lz1),.04,.03,(0,1,0))
+    for z in (lz0+.02,zm,lz1-.02):bar('GH_DoorRail',(lx0+.04,yd,z),(lx1-.04,yd,z),.04,.026,(0,1,0))
+    dpl=((0,yd,0),(1,0,0),(0,0,1),(0,-1,0))
+    for z0,z1 in ((lz0+.02,zm),(zm,lz1-.02)):
+        vs,fs=poly_prism([(lx0+.02,z0),(lx1-.02,z0),(lx1-.02,z1),(lx0+.02,z1)],*dpl,-.003,.003);solid('Glazing_Door',vs,fs,'glass',root)
+    vs,fs=poly_prism([(lx0+.02,lz0+.02),(lx1-.02,lz0+.02),(lx1-.02,lz1-.02),(lx0+.02,lz1-.02)],*dpl,-.0075,.0075)
+    C.col_mesh('Glass_Door',vs,fs,'glass',parent=root);C.col_mesh('Glass_Door_PlayerClip',vs,fs,'glass',kind='player_clip',parent=root)
+    # Floor: slab path (a little uneven) between soil beds.
+    for sx in (-1,1):add('GH_Bed',(W2-.07-.30,2*D2-.14,.025),(sx*(.30+(W2-.07-.30)/2),0,.0125),'gh_soil',root,.004,False)
+    for k in range(9):
+        sl=add('GH_Slab',(.58,.58,.035),(0,0,0),'slab',root,.008,False)
+        sl.data.transform(Matrix.Translation((rng.uniform(-.02,.02),-2.4+.6*k,.0175+rng.uniform(-.006,.004)))@Matrix.Rotation(math.radians(rng.uniform(-2.5,2.5)),4,'Z'))
+    # Staging: aluminium legs and rails, slatted top and a lower shelf.
+    def staging(xa,xb,ya,yb,zt=.78):
+        ny=3 if yb-ya>3 else 2
+        for x in (xa+.02,xb-.02):
+            for k in range(ny):
+                y=ya+.02+(yb-ya-.04)*k/(ny-1);add('Staging_Leg',(.03,.03,zt-.03),(x,y,(zt-.03)/2),'gh_frame',root,0,False)
+            add('Staging_Rail',(.035,yb-ya,.03),(x,(ya+yb)/2,zt-.015),'gh_frame',root,0,False)
+            add('Staging_ShelfRail',(.025,yb-ya-.03,.025),(x,(ya+yb)/2,.30),'gh_frame',root,0,False)
+        for y in (ya+.02,yb-.02):add('Staging_End',(xb-xa-.075,.03,.025),((xa+xb)/2,y,zt-.0125),'gh_frame',root,0,False)
+        n=7;pitch=(xb-xa)/n
+        for k in range(n):add('Staging_Slat',(pitch-.016,yb-ya,.012),(xa+pitch*(k+.5),(ya+yb)/2,zt+.006),'gh_frame',root,0,False)
+        ns=max(4,int((yb-ya)/.45))
+        for k in range(ns):add('Staging_ShelfSlat',(xb-xa-.012,.07,.01),((xa+xb)/2,ya+.08+(yb-ya-.16)*k/(ns-1),.3175),'gh_frame',root,0,False)
+        C.col_box('Staging_Top',(xa,ya,zt-.03),(xb,yb,zt+.012),'sheet_metal',parent=root)
+        C.col_box('Staging_Frame',(xa,ya,0),(xb,yb,zt-.03),'sheet_metal',kind='player_clip',parent=root)
+        return zt+.012
+    zt=staging(-1.92,-1.37,-2.2,2.45)
+    for k,y in enumerate((-1.9,-1.45,-.9,-.35,.4,1.05,1.7)):
+        if k in (2,5):
+            tr=add('Seed_Tray',(.34,.22,.05),(-1.645,y,zt+.025),'tray',root,.006,False);add('Tray_Soil',(.32,.20,.012),(-1.645,y,zt+.044),'pot_soil',root,.003,False)
+            for j in range(3):stalks('Seedling',(-1.645+rng.uniform(-.12,.12),y+rng.uniform(-.07,.07),zt+.05),.09,root,rng,n=2,spread=.8,r=.003)
+            continue
+        h=rng.uniform(.14,.22);rt=h*.55;x=-1.645+rng.uniform(-.06,.06)
+        pot('Pot',(x,y,zt),h,rt,root,steps=10)
+        stalks('Dead_Plant',(x,y,zt+h-.045),rng.uniform(.25,.5),root,rng,n=rng.choice((3,4,5)))
+    # watering can left on the bench
+    can=C.bc.cylinder('Watering_Can',.08,.2,loc=(-1.66,2.15,zt+.10),verts=10,mat=M['can'],bevel=.01,segments=1,smooth=40);C.apply(can);C.parent_keep(can,root)
+    plank('Watering_Spout',(-1.66,2.07,zt+.07),(-1.66,1.86,zt+.24),.02,.02,(1,0,0),'can',root)
+    tube('Watering_Handle',[(-1.66,2.22,zt+.18),(-1.66,2.2,zt+.27),(-1.66,2.08,zt+.27),(-1.66,2.08,zt+.2)],.011,'can',root,sides=5)
+    zt=staging(1.37,1.92,.2,2.45)
+    for y in (.5,1.15):
+        h=.18;pot('Pot',(1.645,y,zt),h,h*.55,root);stalks('Dead_Plant',(1.645,y,zt+h-.045),.42,root,rng,n=4)
+    for j in range(3):pot('Pot_Stack',(1.645,1.85,zt+j*.035),.14,.08,root,soil=False,steps=10)
+    # Grow bag on the right bed with three dead tomato plants on canes.
+    gb=C.bc.box('Grow_Bag',(.40,1.05,.11),loc=(1.0,-1.55,.025+.055),mat=M['growbag'],bevel=.045,segments=2,smooth=40);C.apply(gb);C.parent_keep(gb,root)
+    for k,y in enumerate((-1.9,-1.55,-1.2)):
+        lean=(-.05+.05*k,.04*(k-1))
+        plank('Cane',(1.0,y,.08),(1.0+lean[0],y+lean[1],1.45),.012,.012,(1,0,0),'cane',root)
+        stalks('Dead_Tomato',(1.0,y,.135),.95,root,rng,n=4,spread=.3,r=.008)
+    # A pot knocked onto the path, soil spilled.
+    fallen=pot('Pot_Fallen',(0,0,0),.2,.11,root,rot=Matrix.Rotation(math.radians(90),3,'Y'));fallen.data.transform(Matrix.Translation((.12,.85,.035+.12))@Matrix.Rotation(math.radians(35),4,'Z'))
+    sp=C.bc.sphere('Spilled_Soil',.16,loc=(-.08,.75,.035),scale=(1,.75,.12),segments=10,rings=5,mat=M['pot_soil']);C.apply(sp);C.parent_keep(sp,root)
+    for k in range(12):
+        x,y=rng.uniform(-1.8,1.8),rng.uniform(-2.6,2.6);z=.04 if abs(x)<.3 else .03
+        a=rng.uniform(0,6.3);d=Vector((math.cos(a),math.sin(a),0));e=Vector((-d.y,d.x,0));p=Vector((x,y,z))
+        lv=[p,p+d*.07+e*.02,p+d*.11,p+d*.06-e*.025];vs=[tuple(v) for v in lv]+[tuple(v+Vector((0,0,.003))) for v in lv]
+        solid('Dry_Leaf',vs,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'deadplant',root)
 def carport(root,pergola=False):
     w,d,h=(5.0,4.0,2.6) if pergola else (7.6,5.6,3.0765)
     for x in (-w/2+.10,w/2-.10):
-        for y in (-d/2+.10,d/2-.10):add('Post',(.18,.18,h),(x,y,h/2),'post',root,.012)
-    for y in (-d/2+.08,d/2-.08):add('Beam',(w,.20,.23),(0,y,h-.05),'post',root)
+        for y in (-d/2+.10,d/2-.10):add('Post',(.18,.18,h),(x,y,h/2),'sleeper',root,.012)
+    for y in (-d/2+.08,d/2-.08):add('Beam',(w,.20,.23),(0,y,h-.05),'sleeper',root)
     if pergola:
-        for k in range(11):add('Rafter',(.12,d+.3,.16),(-w/2+k*w/10,0,h+.08),'post',root,.008)
+        for k in range(11):add('Rafter',(.12,d+.3,.16),(-w/2+k*w/10,0,h+.08),'sleeper',root,.008)
     else:
         add('Coping',(w+.18,d+.18,.18),(0,0,h),'cream',root)
         add('Roof',(w-.10,d-.10,.035),(0,0,h+.106),'flat_roof',root,.005)
@@ -235,12 +551,12 @@ def carport(root,pergola=False):
         for x in (-w/2,w/2):add('Screen',(.10,d*.35,h-.3),(x,d*.325,h/2),'wood',root)
 def fence(root,mesh_site=False,gate=False,width_override=None):
     width=width_override if width_override is not None else (2 if gate else (2.5 if mesh_site else 2))
-    for x in (-width/2,width/2):add('Post',(.07,.07,2 if mesh_site else 1.2),(x,0,(2 if mesh_site else 1.2)/2),'tube' if mesh_site else 'cream',root)
+    for x in (-width/2,width/2):add('Post',(.07,.07,2 if mesh_site else 1.2),(x,0,(2 if mesh_site else 1.2)/2),'tube' if mesh_site else 'picket_post',root)
     leaf=C.empty('GateLeaf') if gate else root
     # A gate leaf stops 25 mm short of the hinge post and 10 mm short of the latch post, so it swings clear.
     lx0,lx1=(-width/2+.06,width/2-.045) if gate else (-width/2,width/2)
     for z in ((.10,1.90) if mesh_site else (.25,.80)):
-        add('Rail',(lx1-lx0,.022 if mesh_site else .030,.035 if mesh_site else .065),((lx0+lx1)/2,0,z),'tube' if mesh_site else 'cream',leaf)
+        add('Rail',(lx1-lx0,.022 if mesh_site else .030,.035 if mesh_site else .065),((lx0+lx1)/2,0,z),'tube' if mesh_site else 'picket',leaf)
     if mesh_site:
         # Real open lattice: 5mm wires, no opaque backing sheet.
         for k in range(13):add('Mesh_Wire',(.005,.005,1.8),(-width/2+k*width/12,0,1),'steel',leaf,.001,False)
@@ -248,7 +564,7 @@ def fence(root,mesh_site=False,gate=False,width_override=None):
     else:
         for k in range(15):
             x=lx0+.07+k*(lx1-lx0-.14)/14
-            add('Picket',(.065,.020,1.03),(x,-.016,.62),'cream',leaf,.005)
+            add('Picket',(.065,.020,1.03),(x,-.016,.62),'picket',leaf,.005)
     if gate:
         # All leaves remain independent; attach the hinge to an actual mesh.
         kids=[o for o in C.visuals() if o.parent==leaf]
@@ -267,33 +583,33 @@ def fence(root,mesh_site=False,gate=False,width_override=None):
         for z in (.25,.80):add('Hinge_Pin',(lx0+.002-(-width/2+.032),.02,.045),((lx0+.002-width/2+.032)/2,0,z),'steel',root,.003,False)
 def planter(root):
     w,d,h=2.4,1.2,.48
-    for x in (-w/2+.05,w/2-.05):add('Planter_End',(.10,d,h),(x,0,h/2),'post',root)
-    for y in (-d/2+.05,d/2-.05):add('Planter_Wall',(w-.20,.10,h),(0,y,h/2),'post',root)
+    for x in (-w/2+.05,w/2-.05):add('Planter_End',(.10,d,h),(x,0,h/2),'sleeper',root)
+    for y in (-d/2+.05,d/2-.05):add('Planter_Wall',(w-.20,.10,h),(0,y,h/2),'sleeper',root)
     add('Soil',(w-.20,d-.20,.08),(0,0,h-.12),'soil',root)
 def bookcase(root):
-    shell(root,1.3,.36,1.9,'wood',bottom=.06)
+    shell(root,1.3,.36,1.9,'oak_bookcase',bottom=.06)
     rng=random.Random(63)
     for n,z in enumerate((.10,.46,.82,1.18,1.54)):
-        add('Shelf',(1.25,.335,.022),(0,-.0125,z),'wood',root,.004)
+        add('Shelf',(1.25,.335,.022),(0,-.0125,z),'oak_bookcase',root,.004)
         x=-.57
         while x<.55:
             w=rng.uniform(.045,.10);h=rng.uniform(.20,.30)
             add('Book',(w,.20,h),(x+w/2,-.04,z+.0105+h/2),rng.choice(('sage','clay','cream','fabric')),root,.004,False);x+=w+.015
 def furniture(root,pid):
     if pid=='dining_table':
-        add('Table_Top',(1.8,.9,.055),(0,0,.765),'wood',root)
+        add('Table_Top',(1.8,.9,.055),(0,0,.765),'oak_table',root)
         for x in (-.73,.73):
-            for y in (-.32,.32):add('Table_Leg',(.085,.085,.7375),(x,y,.36875),'post',root)
+            for y in (-.32,.32):add('Table_Leg',(.085,.085,.7375),(x,y,.36875),'oak_table_leg',root)
         # Aprons under the top tie the legs together (the legs used to stop 17 mm short of the top).
-        for y in (-.345,.345):add('Table_Apron',(1.46,.025,.08),(0,y,.6975),'post',root,.004)
-        for x in (-.755,.755):add('Table_Apron',(.025,.64,.08),(x,0,.6975),'post',root,.004)
+        for y in (-.345,.345):add('Table_Apron',(1.46,.025,.08),(0,y,.6975),'oak_table_leg',root,.004)
+        for x in (-.755,.755):add('Table_Apron',(.025,.64,.08),(x,0,.6975),'oak_table_leg',root,.004)
     elif pid=='bed':
-        add('Bed_Frame',(1.7,2.1,.24),(0,0,.21),'wood',root)
+        add('Bed_Frame',(1.7,2.1,.24),(0,0,.21),'oak_bed',root)
         # Legs carry the frame; it used to float 9 cm above the floor.
         for x in (-.78,.78):
-            for y in (-.98,.98):add('Bed_Leg',(.08,.08,.09),(x,y,.045),'post',root,.006)
+            for y in (-.98,.98):add('Bed_Leg',(.08,.08,.09),(x,y,.045),'oak_bed',root,.006)
         add('Mattress',(1.6,2.0,.22),(0,0,.44),'cloth_sand',root,.05)
-        add('Headboard',(1.74,.065,.82),(0,1.0275,.50),'wood',root)
+        add('Headboard',(1.74,.065,.82),(0,1.0275,.50),'oak_bed',root)
         for x in (-.40,.40):add('Pillow',(.62,.43,.12),(x,.68,.59),'cream',root,.05,False)
         add('Blanket',(1.62,1.1,.035),(0,-.30,.5665),'fabric',root,.012,False)
     else:bookcase(root)
@@ -345,22 +661,22 @@ def concrete_barrier(root):
 
 def hedge_frame(root):
     # Posts stop under the header (their sides were coplanar with it) and the base sits on the ground.
-    for x in (-2,0,2):add('Frame_Post',(.16,.16,2.71),(x,0,1.355),'darkpost',root)
-    add('Frame_Header',(4.16,.16,.20),(0,0,2.81),'darkpost',root)
-    add('Frame_Base',(4.0,.10,.12),(0,0,.06),'darkpost',root)
+    for x in (-2,0,2):add('Frame_Post',(.16,.16,2.71),(x,0,1.355),'sleeper_dark',root)
+    add('Frame_Header',(4.16,.16,.20),(0,0,2.81),'sleeper_dark',root)
+    add('Frame_Base',(4.0,.10,.12),(0,0,.06),'sleeper_dark',root)
 def privacy(root,gate=False):
     root['privacy_screen']=True;root['exception']='User requested tall dark timber garden dividers, 2026-10-09'
     w,h=2,2.2
-    for x in (-1,1):add('Privacy_Post',(.09,.09,h),(x,0,h/2),'darkpost',root)
+    for x in (-1,1):add('Privacy_Post',(.09,.09,h),(x,0,h/2),'fence_dark_post',root)
     group=C.empty('PrivacyLeaf') if gate else root
     # Boards are fixed to the face of the rails (they used to hang 1 cm in front of them). A gate leaf stops short of
     # both posts so it swings clear of them.
     lx0,lx1=(-.895,.943) if gate else (-1,1)
-    for z in (.22,1.80):add('Privacy_Rail',(lx1-lx0,.055,.09),((lx0+lx1)/2,.0275,z),'darkpost',group)
+    for z in (.22,1.80):add('Privacy_Rail',(lx1-lx0,.055,.09),((lx0+lx1)/2,.0275,z),'fence_dark_post',group)
     n=19 if gate else 20;pitch=(lx1-lx0-.006)/n if gate else .10
     for k in range(n):
         x=(lx0+.003+pitch/2+k*pitch) if gate else (-1+.05+k*.10)
-        add('Privacy_Board',(pitch-.003,.020,h-.12),(x,-.0095,h/2),'darkwood',group,.002)
+        add('Privacy_Board',(pitch-.003,.020,h-.12),(x,-.0095,h/2),'fence_dark',group,.002)
     if gate:
         kids=[o for o in C.visuals() if o.parent==group]
         bpy.ops.object.select_all(action='DESELECT')
@@ -386,39 +702,166 @@ def prism_mesh(name,verts,mat,parent):
     ob=C.mesh(name,verts,fs,M[mat],parent)
     bm=bmesh.new();bm.from_mesh(ob.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(ob.data);bm.free()
     return ob,fs
+SHIPLAP_TEX_PITCH=.15   # course pitch painted into wood_shed_shiplap (8 courses per 1.2 m tile)
 def shed(root):
-    w,d,h=2.8,3.4,2.2;t=.06;rise=.44;over=.10;thk=.065
-    # Back and front sit between the sides, so no outside faces overlap at the corners.
-    for x in (-w/2+t/2,w/2-t/2):add('Shed_Side',(t,d,h),(x,0,h/2),'wood',root)
-    add('Shed_Back',(w-2*t,t,h),(0,d/2-t/2,h/2),'wood',root)
-    fw=w/2-t-.55
-    for sx in (-1,1):add('Shed_Front',(fw,t,h),(sx*(.55+fw/2),-d/2+t/2,h/2),'wood',root)
-    add('Shed_Lintel',(1.1,t,.20),(0,-d/2+t/2,h-.10),'wood',root)
-    add('Shed_Floor',(w-2*t,d-2*t,.05),(0,0,.025),'wood',root)
-    for k in range(19):
-        x=-w/2+k*w/18
-        if .56<abs(x)<w/2-t-.01:add('Board_Joint',(.013,.012,h-.06),(x,-d/2-.004,h/2),'post',root,.002,False)
-    # Both roof slabs hang the same way (top surface plus a 65 mm slab below it), rest on the walls and meet under a
-    # ridge cap. The gables close the triangles above the front and back walls.
-    xe=w/2+over;slope=rise/xe
+    """Rebuilt 2026-10-11 (user: "the shed looks really bad"). A timber apex shed on bearers: horizontal shiplap
+    boards (each a tilted board with a real shadow line), sage-painted corner trims, architraves, bargeboards, fascia
+    and finials, a felt-shingle roof with real overhang and a ridge cap, a ledged-and-braced door (OPEN_DOOR, hung
+    open outward), a cracked four-light window, a T-hinged door with an open padlock on its staple, and inside
+    studs, rafters, a ridge board and a shelf. Abandoned: a slipped board and moss on the roof.
+    Same 2.8 x 3.4 m footprint and door at -Y. Doorway: 1.014 m clear between the linings, 1.875 m above the floor."""
+    root['pivot']='ground centre';root['rebuilt']='2026-10-11: timber apex shed, shiplap, felt roof, ledged door, window'
+    M['shiplap']=family('ShedShiplap','wood_thin','wood_shed_shiplap')
+    M['shed_liner']=family('ShedLiner','wood_thin','wood_fence_boards',(.58,.56,.6))
+    M['shed_paint']=family('ShedPaintCream','wood_thin','wood_painted_white_worn',(.97,.94,.86))
+    M['bearer']=family('ShedBearer','wood_thick','wood_rough_sleeper',(.75,.72,.7))
+    M['felt']=C.material('ShedFelt','cladding','roof_shingle_dark_lichen')
+    M['ridge']=C.material('ShedRidge','cladding','roof_ridge_verge')
+    M['iron']=C.material('BlackIron','sheet_metal',None,(.035,.035,.038),rough=.5,metal=.6)
+    M['moss']=C.material('RoofMoss','foliage_thin',None,(.085,.12,.035),rough=.95)
+    M['crack']=C.material('GlassCrack','glass',None,(.80,.86,.86),rough=.3)
+    M['tin']=C.material('PaintTin','sheet_metal','metal_scaffold_tube')
+    W2,D2,ct,Zf,Ze=1.40,1.70,.045,.095,2.0;xi=W2-ct;yi=D2-ct;deg=math.radians(25)
+    s=math.tan(deg);XU=1.425;zu=lambda x:Ze+(XU-abs(x))*s;apex=zu(0)
+    p,z0=.15,.02;D=z0+13*p;dw=.525;wy0,wy1,wz0,wz1=-.75,.15,z0+7*p,z0+11*p
+    rep=M['shiplap'].get('repeat_m',1);tp=SHIPLAP_TEX_PITCH or p;rng=random.Random(57)
+    XZ=((0,0,0),(1,0,0),(0,0,1),(0,1,0));YZ=((0,0,0),(0,1,0),(0,0,1),(1,0,0))
+    # Bearers, floor deck; one walkable floor collision box.
+    for x in (-1.25,0,1.25):add('Shed_Bearer',(.075,3.36,.07),(x,0,.035),'bearer',root,.006,False)
+    add('Shed_Floor',(2.8,3.4,.025),(0,0,Zf-.0125),'shed_liner',root,.003,False)
+    C.col_box('Shed_Floor',(-W2-.022,-D2-.022,0),(W2+.022,D2+.022,Zf),'wood_thick',parent=root)
+    # Wall cores (framing + sheathing seen from inside); tops follow the roof underside.
+    def core(name,poly,frame,n0,n1,col=None):
+        vs,fs=poly_prism(poly,*frame,n0,n1);solid(name,vs,fs,'shed_liner',root)
+        if col:C.col_mesh(name,vs,fs,col,parent=root)
+    side=lambda a,b,lo,top:[(a,lo),(b,lo),(b,top(b)),(a,top(a))]
     for sx in (-1,1):
-        top=[(0,-d/2-.12,h+rise),(sx*xe,-d/2-.12,h),(sx*xe,d/2+.12,h),(0,d/2+.12,h+rise)]
-        verts=top+[(x,y,z-thk) for x,y,z in top]
-        ob,fs=prism_mesh('Shed_Roof',verts,'roof',root)
-        C.col_mesh('Shed_Roof',verts,fs,'cladding',parent=root)
-    add('Shed_RidgeCap',(.18,d+.26,.05),(0,0,h+rise-.012),'post',root,.006)
-    apex=h+rise-thk+.007
-    for y0,y1 in ((-d/2,-d/2+t),(d/2-t,d/2)):
-        g=[(-w/2,y0,h),(w/2,y0,h),(0,y0,apex)];gv=g+[(x,y1,z) for x,_,z in g]
-        gob=C.mesh('Shed_Gable',gv,[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(2,5,3,0)],M['wood'],root)
-        bm=bmesh.new();bm.from_mesh(gob.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(gob.data);bm.free()
-        C.col_mesh('Shed_Gable',gv,[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(2,5,3,0)],'wood_thin',parent=root)
-    # The leaf sits inside the opening and hinges on its inner face, so it swings inward clear of the wall.
-    lt=.035;yi=-d/2+t-.012
-    leaf=add('Shed_Door',(1.04,lt,1.94),(0,yi-lt/2,.052+.97),'sage',root)
-    leaf=movable(leaf,'Shed','OPEN_DOOR',(-.52,yi,.052),root,ajar=100,max_deg=110);leaf['ajar']=12;leaf['pose']='open'
-    pull(leaf,(.95,-lt,.92),.14,vertical=True)
-    for z in (.25,1.70):add('Door_Hinge',(.04,.02,.06),(-.012,-lt/2,z),'steel',leaf,.003,False)
+        a,b=sorted((sx*xi,sx*W2));wall=lambda lo,hi:side(a,b,lo,hi)
+        if sx<0:core('Shed_Wall_Side',wall(Zf,zu),XZ,-D2,D2,'wood_thin')
+        else:
+            core('Shed_Wall_Side',wall(Zf,lambda x:wz0),XZ,-D2,D2,'wood_thin');core('Shed_Wall_Side',wall(wz1,zu),XZ,-D2,D2,'wood_thin')
+            core('Shed_Wall_Side',wall(wz0,lambda x:wz1),XZ,-D2,wy0,'wood_thin');core('Shed_Wall_Side',wall(wz0,lambda x:wz1),XZ,wy1,D2,'wood_thin')
+    core('Shed_Wall_Back',[(-xi,Zf),(xi,Zf),(xi,Ze),(-xi,Ze)],XZ,yi,D2,'wood_thin')
+    core('Shed_Gable_Back',[(-xi,Ze),(xi,Ze),(xi,zu(xi)),(0,apex),(-xi,zu(xi))],XZ,yi,D2,'wood_thin')
+    for sx in (-1,1):core('Shed_Wall_Front',side(*sorted((sx*xi,sx*dw)),Zf,lambda x:Ze),XZ,-D2,-yi,'wood_thin')
+    core('Shed_Header',[(-dw,D),(dw,D),(dw,Ze),(-dw,Ze)],XZ,-D2,-yi,'wood_thin')
+    core('Shed_Gable_Front',[(-xi,Ze),(xi,Ze),(xi,zu(xi)),(0,apex),(-xi,zu(xi))],XZ,-D2,-yi,'wood_thin')
+    # Shiplap: every board is tilted (22 mm proud at its foot, 11 mm at its head) so each course casts a shadow line.
+    def board(wall,sign,us,zb,zt,k,lift=None):
+        base=W2 if wall=='x' else D2;ua,ub,uc,ud=us
+        P=lambda u,z,o:(sign*(base+o),u,z) if wall=='x' else (u,sign*(base+o),z)
+        if abs(ud-uc)<1e-4:
+            m=(uc+ud)/2;vs=[P(ua,zb,0),P(ub,zb,0),P(m,zt,0),P(ua,zb,.022),P(ub,zb,.022),P(m,zt,.011)]
+            fs=[(0,2,1),(3,4,5),(0,1,4,3),(1,2,5,4),(2,0,3,5)]
+        else:
+            vs=[P(ua,zb,0),P(ub,zb,0),P(ud,zt,0),P(uc,zt,0),P(ua,zb,.022),P(ub,zb,.022),P(ud,zt,.011),P(uc,zt,.011)]
+            fs=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
+        ob=solid('Shiplap_Board',vs,fs,'shiplap',root,repeat=False)
+        along=Vector((0,1,0)) if wall=='x' else Vector((1,0,0))
+        set_uv(ob,lambda co,n:((co.x if wall=='x' else co.y)/rep if abs(n.dot(along))>.7 else (co.y if wall=='x' else co.x)/rep,
+                               (k*tp+(co.z-zb)*tp/p)/rep if abs(n.z)<.7 else (co.x if wall=='x' else co.y)/rep))
+        if lift:ob.data.transform(lift)
+        return ob
+    for sx in (-1,1):
+        for k in range(14):
+            zb=z0+k*p;zt=min(zb+p,Ze)
+            if sx>0 and wz0<=zb<wz1:spans=[(-D2,wy0),(wy1,D2)]
+            elif sx>0 and k==4:spans=[(-D2,.45),(.45,D2)]
+            else:spans=[(-D2,D2)]
+            for ua,ub in spans:
+                lift=None
+                if sx>0 and k==4 and ua==.45:
+                    # Abandoned: one board has lost its front nails and hangs from the last one at the back.
+                    pv=Vector((W2,D2-.06,zb+p/2));lift=Matrix.Translation((.02,0,0))@Matrix.Translation(pv)@Matrix.Rotation(math.radians(8),4,'X')@Matrix.Translation(-pv)
+                board('x',sx,(ua,ub,ua,ub),zb,zt,k,lift)
+    hl=lambda z:min(W2+.022,XU-(z-Ze)/s) if z>Ze else W2+.022
+    for sy in (-1,1):
+        k=0
+        while z0+k*p<apex-.01:
+            zb=z0+k*p;zt=min(zb+p,apex);hb,ht=hl(zb),hl(zt) if zt<apex-1e-6 else 0
+            if sy<0 and zb<D:
+                for a,b in ((-hb,-dw),(dw,hb)):board('y',sy,(a,b,a,b),zb,zt,k)
+            else:board('y',sy,(-hb,hb,-ht,ht),zb,zt,k)
+            k+=1
+    # Sage-painted corner trims, door architraves and jamb linings.
+    for sx in (-1,1):
+        for sy in (-1,1):
+            add('Corner_Trim',(.09,.022,Ze-z0),(sx*(W2+.022-.045+.022),sy*(D2+.033),(z0+Ze)/2),'shed_paint',root,.004,False)
+            add('Corner_Trim',(.022,.09,Ze-z0),(sx*(W2+.033),sy*(D2+.022-.045),(z0+Ze)/2),'shed_paint',root,.004,False)
+        add('Door_Architrave',(.07,.022,D+.07-z0),(sx*(dw+.035),-(D2+.033),(z0+D+.07)/2),'shed_paint',root,.004,False)
+        add('Door_Jamb',(.018,.067,D-Zf),(sx*(dw-.009),-(D2+.022)+.0335,(Zf+D)/2),'shed_paint',root,.002,False)
+    add('Door_Head_Trim',(2*dw,.022,.07),(0,-(D2+.033),D+.035),'shed_paint',root,.004,False)
+    # Window on the +X wall: glass in the middle of the wall, mullion and transom, painted frame and sill outside.
+    xg=W2-ct/2;wy,wz=(wy0+wy1)/2,(wz0+wz1)/2
+    add('Window_Glass',(.006,wy1-wy0+.03,wz1-wz0+.03),(xg,wy,wz),'glass',root,.001,False)
+    C.col_box('Shed_Window',(xg-.0075,wy0,wz0),(xg+.0075,wy1,wz1),'glass',parent=root)
+    add('Window_Mullion',(.034,.03,wz1-wz0),(xg,wy,wz),'shed_paint',root,.003,False)
+    add('Window_Transom',(.03,wy1-wy0,.03),(xg,wy,wz),'shed_paint',root,.003,False)
+    xo=W2+.022
+    for y in (wy0-.03,wy1+.03):add('Window_Stile',(.022,.06,wz1-wz0),(xo+.011,y,wz),'shed_paint',root,.004,False)
+    add('Window_Head',(.022,wy1-wy0+.12,.06),(xo+.011,wy,wz1+.03),'shed_paint',root,.004,False)
+    add('Window_Sill',(.075,wy1-wy0+.18,.045),(W2+.0375,wy,wz0-.0225),'shed_paint',root,.006,False)
+    crack_star('Window_Crack',(xg,0,0),(0,1,0),(0,0,1),(1,0,0),wy0+.2,wz0+.42,(wy0,wy1,wz0,wz1),root,rng,rays=6)
+    # Roof: sarking slab with felt-shingle top, real eave and verge overhang.
+    T=.03/math.cos(deg);xe=XU+.16;Yr=D2+.022+.12;rf=M['felt'].get('repeat_m',1)
+    for sx in (-1,1):
+        vs,fs=poly_prism([(0,apex),(sx*xe,zu(xe)),(sx*xe,zu(xe)+T),(0,apex+T)],*XZ,-Yr,Yr)
+        ob=solid('Shed_Roof',vs,fs,'shed_liner',root);ob.data.materials.append(M['felt']);ob.data.polygons[4].material_index=1
+        def ruv(co,n):
+            if n.z>.5:return (co.y/rf,(xe-abs(co.x))/math.cos(deg)/rf)
+            if abs(n.y)>.7:return (co.x/2,co.z/2)
+            return (co.y/2,(co.x if abs(n.z)>.5 else co.z)/2)
+        set_uv(ob,ruv)
+        C.col_mesh('Shed_Roof',vs,fs,'cladding',parent=root)
+        vs,fs=poly_prism([(0,apex+T),(sx*.13,apex+T-.13*s),(sx*.13,apex+T-.13*s+.014),(0,apex+T+.014)],*XZ,-Yr-.012,Yr+.012)
+        ob=solid('Ridge_Cap',vs,fs,'ridge',root);set_uv(ob,lambda co,n:(co.y/2,abs(co.x)/2))
+        add('Fascia',(.022,2*Yr,zu(xe)+T+.005-(zu(xe)-.10)),(sx*(xe+.011),0,(zu(xe)+T+.005+zu(xe)-.10)/2),'shed_paint',root,.004,False)
+        for sy in (-1,1):
+            x2=xe+.022;vs,fs=poly_prism([(0,apex+T+.025),(sx*x2,zu(x2)+T+.025),(sx*x2,zu(x2)+T-.12),(0,apex+T-.12)],*XZ,*sorted((sy*Yr,sy*(Yr+.024))))
+            ob=solid('Bargeboard',vs,fs,'shed_paint',root);grain(ob,(sx*math.cos(deg),0,-math.sin(deg)))
+        # Moss cushions on the felt: irregular clusters of low pads, densest near the eaves.
+        for a,b,r in ((1.25,-1.3,.17),(1.1,.55,.14),(.45,1.35,.10),(1.3,1.5,.12))[:4 if sx>0 else 2]:
+            for j in range(4):
+                ra=r*rng.uniform(.45,1);aa=min(xe-.05,max(.12,a+rng.uniform(-.12,.12)));bb=b*sx+rng.uniform(-.18,.18)
+                mo=C.bc.sphere('Roof_Moss',ra,scale=(1,rng.uniform(.6,.9),.15),segments=8,rings=4,mat=M['moss']);C.apply(mo)
+                mo.data.transform(Matrix.Translation((sx*aa,bb,zu(aa)+T+.002))@Matrix.Rotation(sx*deg,4,'Y')@Matrix.Rotation(rng.uniform(0,3),4,'Z'));C.parent_keep(mo,root)
+    for sy in (-1,1):add('Finial',(.05,.03,.36),(0,sy*(Yr+.039),apex+T+.03),'shed_paint',root,.006,False)
+    # Inside: studs, rafters on a ridge board, a shelf with pots and a tin.
+    for sx in (-1,1):
+        for y in ((-1.2,-.8,.2,.75,1.25) if sx>0 else (-1.2,-.6,0,.6,1.2)):
+            add('Stud',(.045,.045,zu(xi-.045)-.004-Zf),(sx*(xi-.0225),y,(Zf+zu(xi-.045)-.004)/2),'shed_liner',root,.004,False)
+    for x in (-.95,.95):
+        for sy in (-1,1):add('Stud',(.045,.045,zu(abs(x)+.0225)-.004-Zf),(x,sy*(yi-.0225),(Zf+zu(abs(x)+.0225)-.004)/2),'shed_liner',root,.004,False)
+    add('Ridge_Board',(.03,2*yi,.12),(0,0,apex-.008-.06),'shed_liner',root,.004,False)
+    for y in (-1.25,-.62,0,.62,1.25):
+        for sx in (-1,1):plank('Rafter',(sx*(xi-.05),y,zu(xi-.05)-.026),(sx*.015,y,apex-.026),.045,.045,(0,1,0),'shed_liner',root)
+    add('Shelf',(1.7,.24,.022),(0,yi-.12,1.15),'shed_liner',root,.004,False)
+    for x in (-.6,.6):plank('Shelf_Bracket',(x,yi-.01,1.109),(x,yi-.2,1.109),.022,.06,(0,0,1),'shed_liner',root)
+    pot('Shelf_Pot',(-.55,yi-.12,1.161),.16,.085,root,soil=False);pot('Shelf_Pot',(-.38,yi-.13,1.161),.13,.07,root,soil=False)
+    tin=C.bc.cylinder('Paint_Tin',.085,.16,loc=(.35,yi-.12,1.161+.08),verts=12,mat=M['tin'],bevel=.006,segments=1,smooth=40);C.apply(tin);C.parent_keep(tin,root)
+    # Ledged-and-braced door: seven boards, three ledges, two braces (rising from the hinge side), T-hinge straps,
+    # a D-handle and a hasp. Hung on the -X jamb, it opens outward with negative angles; exported hanging open.
+    lx0=-dw+.018+.003;lw=2*abs(lx0);yo=-(D2+.022);bz0,bz1=Zf+.008,D-.006;bw=lw/7;parts=[]
+    for i in range(7):parts.append(add('Door_Board',(bw-.002,.022,bz1-bz0),(lx0+bw*(i+.5),yo+.011,(bz0+bz1)/2),'shed_paint',root,.004,False))
+    ly=yo+.033;zl=(bz0+.2,(bz0+bz1)/2,bz1-.2)
+    for z in zl:parts.append(add('Door_Ledge',(lw-.08,.022,.11),(0,ly,z),'shed_paint',root,.004,False))
+    for za,zb in ((zl[0],zl[1]),(zl[1],zl[2])):parts.append(plank('Door_Brace',(lx0+.11,ly-.002,za+.05),(-lx0-.11,ly-.002,zb-.05),.09,.018,(0,1,0),'shed_paint',root))
+    for z in (zl[0],zl[2]):
+        parts.append(add('Hinge_Strap',(.44,.005,.034),(lx0+.22,yo-.0025,z),'iron',root,.0015,False))
+        parts.append(add('Hinge_Strap_Tip',(.05,.007,.05),(lx0+.44,yo-.0035,z),'iron',root,.0015,False))
+    parts.append(add('Door_Handle',(.018,.018,.16),(-lx0-.09,yo-.03,Zf+1.0),'iron',root,.004,False))
+    for dz in (-.065,.065):parts.append(add('Door_Handle_Post',(.012,.03,.012),(-lx0-.09,yo-.015,Zf+1.0+dz),'iron',root,.002,False))
+    parts.append(add('Hasp',(.13,.005,.034),(-lx0-.07,yo-.0025,Zf+1.22),'iron',root,.0015,False))
+    leaf=join(parts,'Shed_Door');leaf['collision']=C.col_box('Shed_Door',(lx0,yo,bz0),(-lx0,yo+.044,bz1),'wood_thin',parent=root).name
+    leaf=movable(leaf,'Shed','OPEN_DOOR',(-dw+.018,yo,bz0),root,ajar=-12,max_deg=0,min_deg=-105)
+    leaf.rotation_euler.z=math.radians(-72);leaf['pose']='open'
+    # Static ironmongery on the architraves: hinge plates and knuckles, the staple with an open padlock.
+    for z in (zl[0],zl[2]):
+        add('Hinge_Plate',(.055,.005,.11),(-dw-.035,yo-.0245,z),'iron',root,.0015,False)
+        add('Hinge_Knuckle',(.018,.02,.07),(-dw+.008,yo-.012,z),'iron',root,.004,False)
+    add('Staple',(.02,.026,.03),(dw+.035,yo-.035,Zf+1.22),'iron',root,.003,False)
+    add('Padlock',(.045,.02,.05),(dw+.035,yo-.045,Zf+1.22-.075),'iron',root,.008,False)
+    tube('Padlock_Shackle',[(dw+.02,yo-.045,Zf+1.22-.05),(dw+.02,yo-.045,Zf+1.22-.005),(dw+.05,yo-.045,Zf+1.22+.01)],.004,'iron',root,sides=4)
 def rounded_square_loop(half_x,half_y,r,z,seg=5):
     """Counter-clockwise rounded rectangle at height z, the same vertex count for any size (loops can be lofted)."""
     r=max(.03,min(r,half_x-.01,half_y-.01));pts=[]
@@ -449,7 +892,7 @@ def hot_tub(root):
     stained-wood cabinet skirt on a dark plinth, a thick cream rim, an inner wall down to a seat ledge on all four
     sides, a footwell, and a water surface 12 cm under the rim. Same 2.5 m footprint as before, 0.98 m tall."""
     root['pivot']='ground centre';root['rebuilt']='2026-10-10 prop audit: open basin with depth, seat ledge, rim and skirt'
-    M['skirt']=C.material('HotTubSkirt','wood_thin','wood_boards_stained',(.62,.52,.44))
+    M['skirt']=family('HotTubSkirt','wood_thin','wood_decking_weathered',(.85,.8,.75))
     M['plinth']=C.material('HotTubPlinth','plastic',None,(.035,.04,.045),rough=.7)
     M['rim']=C.material('HotTubRim','plastic','fibercement_panel',(.86,.84,.78),rough=.5)
     M['shell']=C.material('HotTubShell','plastic','fibercement_panel',(.62,.80,.82),rough=.35)
@@ -650,9 +1093,9 @@ def main():
      ('kitchen_base','containers','kitchen_cabinet',(.9,.60,.90,'doors','sage')),
      ('kitchen_wall','containers','kitchen_cabinet',(.9,.34,.75,'doors','cream')),
      ('kitchen_drawer','containers','kitchen_cabinet',(.60,.60,.90,'drawers','sage')),
-     ('dresser','containers','dresser',(1.25,.50,1.0,'drawers','wood')),
-     ('nightstand','containers','dresser',(.5,.40,.55,'drawers','wood')),
-     ('wardrobe','containers','dresser',(1.4,.6,2.05,'doors','wood')),
+     ('dresser','containers','dresser',(1.25,.50,1.0,'drawers','oak_dresser')),
+     ('nightstand','containers','dresser',(.5,.40,.55,'drawers','oak_nightstand')),
+     ('wardrobe','containers','dresser',(1.4,.6,2.05,'doors','oak_wardrobe')),
      ('garage_cabinet','containers','toolbox',(1.4,.60,.92,'drawers','olive')),
     ]
     for pid,cat,cnt,dims in specs:

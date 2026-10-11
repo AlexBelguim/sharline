@@ -1,0 +1,22 @@
+{
+  "id": "bicycle",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/bicycle/bicycle.glb",
+  "lod1": "props/garden/bicycle/bicycle_lod1.glb",
+  "collision": "props/garden/bicycle/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.566993236541748,
+    1.7499690055847168,
+    0.9885746836662292
+  ],
+  "triangles": 1614,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

@@ -1,0 +1,22 @@
+{
+  "id": "suitcase",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/suitcase/suitcase.glb",
+  "lod1": "props/clutter/suitcase/suitcase_lod1.glb",
+  "collision": "props/clutter/suitcase/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.7673253417015076,
+    0.5044999718666077,
+    0.27800002694129944
+  ],
+  "triangles": 760,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

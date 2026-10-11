@@ -1,0 +1,22 @@
+{
+  "id": "plant_pots",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/plant_pots/plant_pots.glb",
+  "lod1": "props/garden/plant_pots/plant_pots_lod1.glb",
+  "collision": "props/garden/plant_pots/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.483004093170166,
+    1.1871905326843262,
+    0.9847726821899414
+  ],
+  "triangles": 1694,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

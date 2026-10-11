@@ -1,0 +1,22 @@
+{
+  "id": "paddling_pool",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/paddling_pool/paddling_pool.glb",
+  "lod1": "props/garden/paddling_pool/paddling_pool_lod1.glb",
+  "collision": "props/garden/paddling_pool/collision.json",
+  "source": "original procedural v3 garden life (build_garden_life.py, 2026-10-11)",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.4600000381469727,
+    1.4600000381469727,
+    0.38999998569488525
+  ],
+  "triangles": 1624,
+  "collision_volumes": 7,
+  "loot_slots": []
+}
