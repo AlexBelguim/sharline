@@ -20,6 +20,8 @@ pub mod holster;
 pub mod inspect;
 pub mod interior;
 mod laser_fx;
+pub mod muzzle_flash;
+pub mod thermal;
 pub mod rain;
 pub mod rain_ik;
 pub mod rain_springs;
@@ -69,6 +71,8 @@ impl Plugin for RenderPlugin {
             .add_plugins(streak_aura::StreakAuraPlugin)
             .add_plugins(bounty_reveal::BountyRevealPlugin)
             .add_plugins(laser_fx::LaserPlugin)
+            .add_plugins(muzzle_flash::MuzzleFlashPlugin)
+            .add_plugins(thermal::ThermalPlugin)
             .add_plugins(throw_fx::ThrowFxPlugin)
             .add_plugins(interior::InteriorPlugin)
             .add_plugins(rain::RainPlugin)
@@ -331,6 +335,10 @@ fn spawn_level(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
+    if crate::extraction::is_extraction(&level.name) {
+        // Its terrain, kit, trees and sun come from ExtractionPlugin; its thousands of brushes are collision only.
+        return;
+    }
     let showhome = crate::showhome_kit::is_showhome(&level);
     if showhome {
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation

@@ -18,6 +18,10 @@
     // A longer reach draws more of the map into the shadow maps and spreads their texels thinner.
     sun_shadows: (max_distance_m: (150.0, 150.0, 150.0), first_cascade_far_m: (10.0, 10.0, 10.0)),
     maps: {
+        // The extraction map (1.3 x 1.1 km): long outdoor sight lines, no interiors yet.
+        "extraction": (
+            sun_shadows: Some((max_distance_m: (200.0, 260.0, 320.0), first_cascade_far_m: (12.0, 14.0, 16.0))),
+        ),
         // ShowhomeFull: the basement parking under the extension (extension/parking_report.json).
         "showhome_full": (
             // Each SHADOWS level has to cover the whole 152 m garage, so its far end does not light up in full sun

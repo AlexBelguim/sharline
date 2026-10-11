@@ -43,7 +43,8 @@
         ),
         // The 1-3x shares the 3x's row (the tab has room for five rows); its value is still saved per optic.
         (label: "3× prism · 1–3× variable", sub: Some("The 1–3× follows its zoom"), optics: ["optic_3x", "optic_1_3x"]),
-        (label: "Thermal 4×", optics: ["optic_thermal"]),
+        // The Heron's 4x DMR scope (round 5) shares the thermal's row: the same zoom.
+        (label: "4× DMR scope · thermal 4×", optics: ["optic_4x", "optic_thermal"]),
         (label: "Sniper 6–12×", sub: Some("Follows the zoom as you scroll"), optics: ["optic_sniper"]),
     ],
     // Variable scopes (attachments.ron `zoom: Some([min, max])`): aimed, each wheel notch of Zoom in / Zoom out

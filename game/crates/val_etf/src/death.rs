@@ -50,6 +50,7 @@ impl Plugin for DeathScreenPlugin {
                     spawn_root,
                     keep_esc.in_set(EscSystems::Top).run_if(screen_on_top(Screen::Death)),
                     actions,
+                    loadout_btn_follows_variant,
                     bot_respawn,
                     track_killer,
                     refresh,
@@ -356,6 +357,7 @@ pub(crate) fn respawn_left(v: &Vitals) -> f32 {
 }
 
 /// RESPAWN (click, Enter, Space once the timer is out) and LOADOUT (click, L), while the death screen is on top.
+#[allow(clippy::too_many_arguments)]
 fn actions(
     btns: Query<(&Interaction, &DeathBtn), Changed<Interaction>>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -364,6 +366,7 @@ fn actions(
     mut state: ResMut<DeathState>,
     mut senders: Query<&mut MessageSender<RespawnRequest>, With<Client>>,
     mut was_top: Local<bool>,
+    (data, matches): (Res<Data>, Query<&MatchState>),
 ) {
     // Keys count only when the screen was on top the frame before too: the Enter that closed the ESC menu
     // over it must not respawn as well.
@@ -379,10 +382,27 @@ fn actions(
     } else if keys_on && keys.just_pressed(KeyCode::KeyL) {
         act = Some(DeathBtn::Loadout);
     }
+    let loadout = loadout_open(&data, &matches);
     match act {
         Some(DeathBtn::Respawn) if ready => ask_respawn(&mut state, &mut senders),
-        Some(DeathBtn::Loadout) => screens.push(Screen::Loadout),
+        Some(DeathBtn::Loadout) if loadout => screens.push(Screen::Loadout),
         _ => {}
+    }
+}
+
+/// The Loadout screen has something to pick in this match: a variant whose loadout is all its own (LAUNCHERS) has
+/// not (SKYSHOT has: the optic).
+fn loadout_open(data: &GameData, matches: &Query<&MatchState>) -> bool {
+    matches.iter().next().is_none_or(|m| !m.mode.is_deathmatch() || data.rules.loadout_screen(m.settings.variant))
+}
+
+/// The LOADOUT button shows only where the Loadout screen has something to pick (the only system that sets it).
+fn loadout_btn_follows_variant(data: Res<Data>, matches: Query<&MatchState>, mut btns: Query<(&DeathBtn, &mut Node)>) {
+    let want = if loadout_open(&data, &matches) { Display::Flex } else { Display::None };
+    for (b, mut node) in &mut btns {
+        if *b == DeathBtn::Loadout && node.display != want {
+            node.display = want;
+        }
     }
 }
 
@@ -1599,6 +1619,43 @@ mod tests {
         assert!((0.0..=1.0).contains(&cam.aim_height));
     }
 
+    /// The death screen's LOADOUT shows where the Loadout screen has something to pick: Standard and SKYSHOT (its
+    /// optic), not LAUNCHERS.
+    #[test]
+    fn the_loadout_button_follows_the_variant() {
+        use bevy::ecs::system::RunSystemOnce;
+        use vetf_sim::data::Variant;
+        let d = GameData::embedded();
+        let mut world = World::new();
+        world.insert_resource(Data(std::sync::Arc::new(d.clone())));
+        let btn = world.spawn((DeathBtn::Loadout, Node::default())).id();
+        let m = world
+            .spawn(MatchState {
+                mode: MatchMode::Tdm,
+                map: "showhome".into(),
+                score_a: 0,
+                score_b: 0,
+                score_limit: 50,
+                time_left_s: 600.0,
+                phase: MatchPhase::Live,
+                lobby_name: String::new(),
+                max_players: 10,
+                rules: d.rules.rulesets.tdm,
+                mag_check: Default::default(),
+                tick_hz: 120,
+                snapshot_hz: 60,
+                settings: d.rules.tdm.settings(),
+            })
+            .id();
+        for (variant, want) in
+            [(Variant::Launchers, Display::None), (Variant::Skyshot, Display::Flex), (Variant::Standard, Display::Flex)]
+        {
+            world.get_mut::<MatchState>(m).unwrap().settings.variant = variant;
+            world.run_system_once(loadout_btn_follows_variant).unwrap();
+            assert_eq!(world.get::<Node>(btn).unwrap().display, want, "{variant:?}");
+        }
+    }
+
     /// Every system's queries can run side by side (Bevy panics on conflicting access when a system is first
     /// set up; the missing resources only make these runs return an error).
     #[test]
@@ -1609,6 +1666,7 @@ mod tests {
         let _ = world.run_system_once(follow_death);
         let _ = world.run_system_once(spawn_root);
         let _ = world.run_system_once(actions);
+        let _ = world.run_system_once(loadout_btn_follows_variant);
         let _ = world.run_system_once(bot_respawn);
         let _ = world.run_system_once(track_killer);
         let _ = world.run_system_once(refresh);

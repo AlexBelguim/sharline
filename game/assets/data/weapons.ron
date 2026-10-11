@@ -269,6 +269,196 @@
                 recover_s: 0.4,
             ),
         ),
+        // HX-9 Hornet (round 5, design/systems/ROUND5_GUNS.md): a compact boxy SMG with a low, in-line bore. It takes
+        // the hidden Skink's place in the loadout (the Skink stays hidden). Very fast fire and very little recoil, a
+        // 30-round magazine, fast to aim, but a steep falloff after 18 m. Placeholders until playtests tune them.
+        (
+            id: "hx9_hornet",
+            name: "HX-9 Hornet",
+            cls: smg,
+            ballistics: hitscan,
+            // It wins up close: 5 torso hits through a Mender Scout (0.20 s at 1200 rpm; the Mako 4 in 0.25 s), 4 on a
+            // bare torso (0.15 s). Then a steep drop: 18 at 26 m, 12 from 40 m (the Mako's 46 holds to 35 m).
+            damage: 36.0,
+            falloff: [(0.0, 36.0), (18.0, 36.0), (26.0, 18.0), (40.0, 12.0)],
+            min_damage: 12.0,
+            max_range_m: 150.0,
+            // Head x1.0: a spray gun. Keeps every Hornet round (RIP III: 36 x 1.2 = 43.2) under a bare head's 45 HP.
+            zone_mult: (head: 1.0, torso: 1.0, arms: 0.8, legs: 0.85),
+            // About 1100 rpm in the contract; 1200 is the nearest rate that lands on whole ticks at 60 and 120 Hz
+            // (0.05 s). Aimed x0.75: 900 rpm.
+            rpm: 1200.0,
+            ads_rpm_mult: 0.75,
+            fire_modes: [auto, semi],
+            mag_default: "hornet_mag_30",
+            reload_tactical_s: 1.7,
+            reload_empty_s: 2.2,
+            reload_fast_drop_s: 1.3,
+            mag_check_s: 0.9,
+            equip_s: 0.45,
+            holster_s: 0.3,
+            // Fast to aim: the quickest gun in the game.
+            ads_s: 0.1,
+            sprint_to_fire_s: 0.09,
+            move_mult_held: 1.0,
+            // Tighter on the move than the rifles (an SMG's strength), the same bloom per second as the Skink.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 0.9,
+                move_full_hip: 2.2,
+                sprint_hip: 2.6,
+                air: 3.4,
+                slide: 2.6,
+                zipline: 2.6,
+                jetpack: 2.6,
+                ads_move_mult: 0.04,
+                bloom_max_ads: 0.04,
+                bloom_per_shot_hip: 0.06,
+                bloom_max_hip: 1.4,
+                bloom_decay_delay_s: 0.15,
+                bloom_decay_deg_per_s: 3.0,
+            ),
+            recoil: (
+                pattern: "hornet_recoil_pattern",
+                ads_mult: 0.7,
+                hip_mult: 1.0,
+                crouch_mult: 0.9,
+                // Rewinds after the aimed interval (900 rpm: 0.067 s), back at bullet 1 after 0.2 s.
+                reset_after_s: 0.2,
+                recover_frac: 0.5,
+                recover_delay_s: 0.15,
+                recover_deg_per_s: 20.0,
+                // Back before the next shot (1200 rpm = 0.05 s apart).
+                view_punch_visual_deg: 0.3,
+                view_punch_return_s: 0.045,
+            ),
+        ),
+        // DM-4 Heron (round 5): a semi-automatic marksman rifle in 5.56, between the Mako and the Warden. Two body
+        // shots kill a bare target to about 40 m, a 10-round magazine, a strong vertical kick on every shot.
+        (
+            id: "dm4_heron",
+            name: "DM-4 Heron",
+            cls: dmr,
+            ballistics: hitscan,
+            // 62 to 35 m, 52 at 80 m, 46 from 120 m: two bare-torso hits (120 HP) to about 40 m, three past it; three
+            // through a Mender Scout. Head x1.6: one hit kills a bare head at any range and through a T3 head arc,
+            // not through T4.
+            damage: 62.0,
+            falloff: [(0.0, 62.0), (35.0, 62.0), (80.0, 52.0), (120.0, 46.0)],
+            min_damage: 46.0,
+            max_range_m: 400.0,
+            zone_mult: (head: 1.6, torso: 1.0, arms: 0.8, legs: 0.85),
+            // A shot every 0.2 s at most (semi-automatic), hip or aimed.
+            rpm: 300.0,
+            ads_rpm_mult: 1.0,
+            fire_modes: [semi],
+            mag_default: "heron_mag_10",
+            reload_tactical_s: 2.3,
+            reload_empty_s: 2.8,
+            reload_fast_drop_s: 1.8,
+            mag_check_s: 1.0,
+            equip_s: 0.8,
+            holster_s: 0.45,
+            ads_s: 0.18,
+            sprint_to_fire_s: 0.16,
+            move_mult_held: 0.97,
+            // Exact standing still like every gun but the Warden; wide from the hip on the move, small aimed.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 2.0,
+                move_full_hip: 4.0,
+                sprint_hip: 4.8,
+                air: 6.0,
+                slide: 4.8,
+                zipline: 4.8,
+                jetpack: 5.0,
+                ads_move_mult: 0.02,
+                bloom_max_ads: 0.02,
+                bloom_per_shot_hip: 0.4,
+                bloom_max_hip: 1.6,
+                bloom_decay_delay_s: 0.25,
+                bloom_decay_deg_per_s: 3.0,
+            ),
+            recoil: (
+                pattern: "heron_recoil_pattern",
+                ads_mult: 0.75,
+                hip_mult: 1.0,
+                crouch_mult: 0.9,
+                // Shots 0.2 s apart follow the pattern; it is back at the first kick 0.45 s after the last shot.
+                reset_after_s: 0.45,
+                // A slow tap lets the gun settle back half the climb you did not pull down; rapid fire never does.
+                recover_frac: 0.5,
+                recover_delay_s: 0.24,
+                recover_deg_per_s: 14.0,
+                // A big visible kick, back before the next shot.
+                view_punch_visual_deg: 0.9,
+                view_punch_return_s: 0.12,
+            ),
+        ),
+        // BK-12 Bison (round 5): a 12-gauge pump shotgun. Eight pellets a shot in a cone (`pellets`, laid out from the
+        // shot's seed; the chokes tighten or open the cone), damage per pellet; a pump between shots (`bolt_cycle_s`,
+        // the pump worked `pump.delay_s` in); a six-shell tube loaded shell by shell (`tube`; the trigger stops the
+        // reload). Lethal at 0-8 m, poor past 15 m. Placeholders until playtests tune them.
+        (
+            id: "bk12_bison",
+            name: "BK-12 Bison",
+            cls: shotgun,
+            ballistics: hitscan,
+            // Per pellet: 25 to 8 m, 14 at 13 m, 8 at 18 m, 5 from 26 m. Point blank all eight land: 200, a kill
+            // through a T2 halo. Aimed at a bare torso (tests/balance.rs): one shot kills every time to 6 m and about
+            // half the time at 8 m; at 10 m about 100 damage, at 15 m about 25 (a few pellets), at 25 m a scratch.
+            damage: 25.0,
+            falloff: [(0.0, 25.0), (8.0, 25.0), (13.0, 14.0), (18.0, 8.0), (26.0, 5.0)],
+            min_damage: 5.0,
+            max_range_m: 80.0,
+            // Two head pellets kill a bare head (2 x 31.25).
+            zone_mult: (head: 1.25, torso: 1.0, arms: 0.8, legs: 0.85),
+            // The pump sets the pace: a shot every 1.2 s (`bolt_cycle_s`); rpm is only its label.
+            rpm: 50.0,
+            ads_rpm_mult: 1.0,
+            bolt_cycle_s: Some(1.2),
+            fire_modes: [pump],
+            mag_default: "bison_tube_6",
+            // A full tube from empty (the gate, then six shells: `tube` below); shown on the Loadout screen.
+            reload_tactical_s: 3.05,
+            reload_empty_s: 3.05,
+            reload_fast_drop_s: 3.05,
+            mag_check_s: 0.9,
+            equip_s: 0.7,
+            holster_s: 0.45,
+            ads_s: 0.16,
+            sprint_to_fire_s: 0.12,
+            move_mult_held: 0.98,
+            // The shot's own spread on the move (the pellets' cone comes on top). One shot per pump: no bloom.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 1.0,
+                move_full_hip: 2.0,
+                sprint_hip: 2.5,
+                air: 3.0,
+                slide: 2.5,
+                zipline: 2.5,
+                jetpack: 2.5,
+                ads_move_mult: 0.3,
+            ),
+            // Eight pellets in a 2.6 deg cone (half-angle; a body's width at about 8 m): one near the middle, seven
+            // round a ring (vetf_sim weapon::pellet_dir). The chokes scale the cone (attachments.ron `cone`).
+            pellets: Some((count: 8, cone_deg: 2.6)),
+            // The pump is worked 0.3 s after the shot (its sound and the slide in the hands follow it).
+            pump: Some((delay_s: 0.3)),
+            // The loading gate opens (0.35 s), then a shell every 0.45 s.
+            tube: Some((open_s: 0.35, shell_s: 0.45)),
+            // One big kick per shot, the same every time: 4.5 deg up and 0.4 deg right, most of it back in 0.45 s.
+            recoil: (
+                kick_pitch_deg: 4.5,
+                kick_yaw_deg: 0.4,
+                recover_frac: 0.75,
+                recover_s: 0.45,
+            ),
+        ),
     ],
     // Damage that hits an already-broken limb flows to the torso at this factor.
     spill_to_torso: (arms: 0.6, legs: 0.7),

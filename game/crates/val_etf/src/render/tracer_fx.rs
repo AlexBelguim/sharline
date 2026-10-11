@@ -37,6 +37,8 @@ pub struct Tracer {
     /// Seconds since the shot.
     pub age: f32,
     pub own: bool,
+    /// Its brightness: 1, or a suppressor's dimmer streak (round 5, attachments.ron `tracer`).
+    pub bright: f32,
 }
 
 impl Tracer {
@@ -206,7 +208,7 @@ fn build_into(g: &mut Geometry, cuts: &mut Vec<f32>, tracers: &[Tracer], f: &Tra
             let (a, b) = (t.from + dir * start, t.from + dir * head);
             g.ribbon(cuts, view, a, b, |k| {
                 let age = smoke_age(start + (head - start) * k);
-                (s.width_m + s.grow_m * age, s.min_px, s.max_px, mul_alpha(color(s.color), 1.0 - age))
+                (s.width_m + s.grow_m * age, s.min_px, s.max_px, mul_alpha(color(s.color), (1.0 - age) * t.bright))
             });
         }
     }
@@ -218,6 +220,7 @@ fn build_into(g: &mut Geometry, cuts: &mut Vec<f32>, tracers: &[Tracer], f: &Tra
             }
             let Ribbon { width_m, min_px, max_px, own, other } = *ribbon;
             let c = color(if t.own { own } else { other });
+            let c = [c[0] * t.bright, c[1] * t.bright, c[2] * t.bright, c[3] * t.bright.min(1.0)];
             let dir = t.dir();
             // Bright at the head, gone at the tail.
             g.ribbon(cuts, view, t.from + dir * tail, t.from + dir * head, |k| {
@@ -324,8 +327,8 @@ pub(crate) fn draw_tracers(
     for t in &mut tracers.0 {
         t.age += dt;
     }
-    for (from, to, age, own) in feedback.tracers.drain(..) {
-        tracers.0.push(Tracer { from, to, age, own });
+    for (from, to, age, own, bright) in feedback.tracers.drain(..) {
+        tracers.0.push(Tracer { from, to, age, own, bright });
     }
     tracers.0.retain(|t| t.alive(f));
     let extra = tracers.0.len().saturating_sub(MAX_TRACERS);
@@ -355,7 +358,7 @@ mod tests {
     }
 
     fn shot(len: f32, age: f32, own: bool) -> Tracer {
-        Tracer { from: Vec3::ZERO, to: Vec3::NEG_Z * len, age, own }
+        Tracer { from: Vec3::ZERO, to: Vec3::NEG_Z * len, age, own, bright: 1.0 }
     }
 
     /// The streak flies at the tracer speed, a streak's length long, and stops at the end; the smoke outlasts it.
@@ -388,7 +391,13 @@ mod tests {
         assert!((px(near, view.width(near, 0.02, 2.0, 4.0)) - 4.0).abs() < 1e-3);
 
         // A tracer crossing the view left to right, mid flight.
-        let t = Tracer { from: Vec3::new(-50.0, 0.0, -20.0), to: Vec3::new(50.0, 0.0, -20.0), age: 0.12, own: false };
+        let t = Tracer {
+            from: Vec3::new(-50.0, 0.0, -20.0),
+            to: Vec3::new(50.0, 0.0, -20.0),
+            age: 0.12,
+            own: false,
+            bright: 1.0,
+        };
         let g = build(&[t], &f, &view, true);
         assert!(!g.indices.is_empty() && g.indices.iter().all(|&i| (i as usize) < g.positions.len()));
         // Side by side across the ribbon (y), not in depth: the quads face the camera.
@@ -480,5 +489,27 @@ mod tests {
         let other = build(&[Tracer { own: false, ..t }], &f, &view, true);
         let nearest = other.positions.iter().map(|p| -p[2]).fold(f32::MAX, f32::min);
         assert!(nearest < 0.1, "another player's starts at their muzzle");
+    }
+
+    /// Round 5: a suppressed shot's streak (attachments.ron `tracer`) is drawn dimmer, in the same place.
+    #[test]
+    fn a_suppressed_tracer_is_dimmer() {
+        let f = feel();
+        let view = View::new(Vec3::new(5.0, 2.0, 0.0), 70f32.to_radians());
+        let t = shot(200.0, 0.1, false);
+        let dim = d_tracer(&f);
+        let (bright, faint) = (build(&[t], &f, &view, true), build(&[Tracer { bright: dim, ..t }], &f, &view, true));
+        assert_eq!(bright.positions, faint.positions, "the same streak");
+        let sum = |g: &Geometry| g.colors.iter().map(|c| (c[0] + c[1] + c[2]) * c[3]).sum::<f32>();
+        assert!(sum(&faint) < sum(&bright) * 0.5, "dimmer: {} vs {}", sum(&faint), sum(&bright));
+    }
+
+    /// A suppressor's tracer brightness (every suppressor dims it the same).
+    fn d_tracer(_f: &TracerFeel) -> f32 {
+        let d = vetf_sim::GameData::embedded();
+        let supp = d.attachments.attachments.iter().find(|a| a.suppressor).unwrap();
+        let sig = vetf_sim::data::ShotSignature::of([supp]);
+        assert!(sig.suppressed && sig.flash == 0.0 && sig.tracer < 1.0, "{sig:?}");
+        sig.tracer
     }
 }

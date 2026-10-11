@@ -129,8 +129,11 @@ const SKY_STRIP_RIGHT_HANDED: bool = true;
 /// Physical brightness, following Bevy's PNG cube-sky example, with the look-dev's 0.65 sky strength.
 const SKY_BRIGHTNESS: f32 = 650.0;
 
+/// Maps that show a Showhome kit: Showhome, the v3 maps, and the extraction map (v3 in its Showhome slot).
 pub fn is_showhome(level: &CurrentLevel) -> bool {
-    level.name.eq_ignore_ascii_case("showhome") || crate::showhome_v3::is_v3(&level.name)
+    level.name.eq_ignore_ascii_case("showhome")
+        || crate::showhome_v3::is_v3(&level.name)
+        || crate::extraction::is_extraction(&level.name)
 }
 
 #[derive(Component)]
@@ -280,6 +283,9 @@ fn spawn_kit(
             );
         }
         return;
+    }
+    if crate::extraction::is_extraction(&level.name) {
+        return; // its Showhome is v3 (the preview above); never the original kit
     }
     if assets.scenes.is_empty() {
         assets.scenes = SCENES
@@ -662,7 +668,7 @@ fn reuse_hedge_materials(
         if ((mesh.0.starts_with("PROP_Hedge") || mesh.0.starts_with("PROP_Arbour"))
             && matches!(material.0.as_str(), "M_Hedge" | "M_Vine"))
             || (mesh.0.starts_with("FOL_") && material.0.starts_with("M_V3_FoliageProxy"))
-            || (crate::showhome_v3::is_v3(&level.name)
+            || ((crate::showhome_v3::is_v3(&level.name) || crate::extraction::is_extraction(&level.name))
                 && matches!(material.0.as_str(), "M_V3_ExtensionHedge" | "M_V3_ExtensionTreeCanopy"))
         {
             // Reinsert the component so the foliage plugin's Added filter notices async scene arrivals.
