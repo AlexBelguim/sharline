@@ -6,17 +6,22 @@
 //! the gun and its parts (the magazine type among them), ONE armor tier and ONE ammo type for all six
 //! magazines. The draft is shaped to them when it opens, exactly as the host shapes what it receives, so a
 //! loadout saved by an older build opens as its nearest picks.
+//!
+//! Weapon slots (DESIGN_DELTAS.md section 63): besides the PRIMARY a loadout may carry PRIMARY 2 and a SIDEARM, as the
+//! mode allows (`rules.ron` `weapon_slots`). The gun tabs and the attachment cards edit one slot at a time
+//! ([`Draft::editing`]); the magazines and the ammo stay the PRIMARY's (the extra guns load the loadout's ammo).
 
 use std::collections::BTreeMap;
-use vetf_net::LoadoutChoice;
+use vetf_net::{GunChoice, LoadoutChoice, MatchMode};
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
 use vetf_sim::data::{
-    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, VariantLoadout, WeaponSpec, Zoom,
+    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, SlotKind, SlotRule,
+    VariantLoadout, WeaponSpec, Zoom,
 };
-use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_cost};
-use vetf_sim::weapon::MAX_MAGS;
+use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_arms_cost, kit_cost};
+use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 
 /// The edit in progress.
 #[derive(Debug, Clone, PartialEq)]
@@ -37,6 +42,15 @@ pub struct Draft {
     /// A variant's own loadout that lets players choose some slots (SKYSHOT: the Warden's optic): only these slots
     /// can change; the gun and everything else are the variant's. None: the full screen.
     pub locked: Option<Vec<AttachmentCategory>>,
+    /// The extra guns (weapon slots round): PRIMARY 2 and the SIDEARM, None = that slot is empty. Their parts live
+    /// in `parts` like every gun's (the same gun in two slots wears the same parts).
+    pub primary2: Option<String>,
+    pub sidearm: Option<String>,
+    /// The slots this mode carries besides the PRIMARY ([`Draft::for_mode`]); a slot it does not carry keeps its
+    /// gun in the saved loadout, but the screen does not show it and the points do not count it.
+    pub slots: SlotRule,
+    /// The slot the gun tabs and the attachment cards edit (the PRIMARY when the screen opens).
+    pub editing: WeaponSlot,
 }
 
 /// Why CONFIRM is off.
@@ -66,9 +80,21 @@ impl Draft {
         let c = &c.shaped(fixed.as_ref());
         // An unknown or hidden gun (the SK-9 Skink, out for now) opens as the default gun.
         let weapon = data.offered_weapon_or_default(&c.weapon).to_string();
+        // The extra guns: offered ones in their own kind of slot (else the slot opens empty).
+        let arm = |g: &Option<GunChoice>, kind: SlotKind| {
+            g.as_ref().filter(|g| data.offered_weapon(&g.weapon).is_some_and(|w| w.slot == kind)).cloned()
+        };
+        let (primary2, sidearm) = (arm(&c.primary2, SlotKind::Primary), arm(&c.sidearm, SlotKind::Sidearm));
         let mut parts = BTreeMap::new();
         for w in &data.weapons.weapons {
-            let wanted = if w.id == weapon { Some(c.attachments.clone()) } else { remembered.get(&w.id).cloned() };
+            let extra = [&primary2, &sidearm].into_iter().flatten().find(|g| g.weapon == w.id);
+            let wanted = if w.id == weapon {
+                Some(c.attachments.clone())
+            } else if let Some(g) = extra {
+                Some(g.attachments.clone())
+            } else {
+                remembered.get(&w.id).cloned()
+            };
             parts.insert(w.id.clone(), normalize_parts(data, &w.id, wanted.as_deref()));
         }
         let spec = data.weapon(&weapon).expect("checked above");
@@ -83,7 +109,37 @@ impl Draft {
         }
         let halo = c.halo.capped(data.armor.loadout_tier_caps);
         let last_tiers = halo.tiers.map(|_, t| (*t).max(1));
-        Self { agent: c.agent.clone(), weapon, parts, mags, halo, last_tiers, fixed, locked: None }
+        // The deathmatch modes' slots until the screen says which mode it is in (`for_mode`), else the gun range's.
+        let rules = &data.rules.weapon_slots;
+        let slots = if fixed.is_some() { rules.tdm } else { rules.range };
+        Self {
+            agent: c.agent.clone(),
+            weapon,
+            parts,
+            mags,
+            halo,
+            last_tiers,
+            fixed,
+            locked: None,
+            primary2: primary2.map(|g| g.weapon),
+            sidearm: sidearm.map(|g| g.weapon),
+            slots,
+            editing: WeaponSlot::Primary,
+        }
+    }
+
+    /// The weapon slots `mode` carries (`rules.ron` `weapon_slots`).
+    pub fn for_mode(self, data: &GameData, mode: MatchMode) -> Self {
+        self.with_slots(data.rules.weapon_slots.get(mode))
+    }
+
+    /// These weapon slots (back to editing the PRIMARY when the edited slot is not among them).
+    pub fn with_slots(mut self, slots: SlotRule) -> Self {
+        self.slots = slots;
+        if !self.carries(self.editing) {
+            self.editing = WeaponSlot::Primary;
+        }
+        self
     }
 
     /// The Loadout screen in a variant whose own loadout lets players choose some slots (SKYSHOT: the Warden's
@@ -113,6 +169,79 @@ impl Draft {
         self.locked.as_ref().is_none_or(|l| l.contains(&cat))
     }
 
+    // ------------------------------------------------------------------------------------------ weapon slots
+
+    /// The mode carries this slot (the PRIMARY always).
+    pub fn carries(&self, slot: WeaponSlot) -> bool {
+        match slot {
+            WeaponSlot::Primary => true,
+            WeaponSlot::Primary2 => self.slots.primary2,
+            WeaponSlot::Sidearm => self.slots.sidearm,
+        }
+    }
+
+    /// The slots the screen switches between (none in a variant's own loadout, which has one gun).
+    pub fn edit_slots(&self) -> Vec<WeaponSlot> {
+        if self.locked.is_some() {
+            return Vec::new();
+        }
+        WeaponSlot::ALL.into_iter().filter(|s| self.carries(*s)).collect()
+    }
+
+    /// Edit another slot. False when the mode does not carry it (or in a variant's own loadout).
+    pub fn set_editing(&mut self, slot: WeaponSlot) -> bool {
+        if !self.edit_slots().contains(&slot) {
+            return false;
+        }
+        self.editing = slot;
+        true
+    }
+
+    /// The gun in a slot (None: an empty PRIMARY 2 or SIDEARM).
+    pub fn slot_gun(&self, slot: WeaponSlot) -> Option<&str> {
+        match slot {
+            WeaponSlot::Primary => Some(&self.weapon),
+            WeaponSlot::Primary2 => self.primary2.as_deref(),
+            WeaponSlot::Sidearm => self.sidearm.as_deref(),
+        }
+    }
+
+    /// The gun being edited: its id, or "" for an empty slot (no tab, part or model has that id).
+    pub fn gun(&self) -> &str {
+        self.slot_gun(self.editing).unwrap_or("")
+    }
+
+    /// The gun being edited (None: an empty slot).
+    pub fn gun_spec<'a>(&self, data: &'a GameData) -> Option<&'a WeaponSpec> {
+        data.weapon(self.gun())
+    }
+
+    /// The kind of gun the edited slot takes (its tabs).
+    pub fn editing_kind(&self) -> SlotKind {
+        if self.editing == WeaponSlot::Sidearm { SlotKind::Sidearm } else { SlotKind::Primary }
+    }
+
+    /// Magazines the edited gun carries in a mode with picks: the kit's for the PRIMARY, the slot's own count
+    /// (`rules.ron` `weapon_slots`) for the others.
+    pub fn slot_mags(&self, data: &GameData, kit_mags: u8) -> u8 {
+        let rules = &data.rules.weapon_slots;
+        match self.editing {
+            WeaponSlot::Primary => kit_mags,
+            WeaponSlot::Primary2 => rules.primary2_mags,
+            WeaponSlot::Sidearm => rules.sidearm_mags,
+        }
+    }
+
+    /// NONE on an extra slot: leave it empty. False for the PRIMARY (always carried) or an empty slot.
+    pub fn clear_slot(&mut self) -> bool {
+        let slot = match self.editing {
+            WeaponSlot::Primary => return false,
+            WeaponSlot::Primary2 => &mut self.primary2,
+            WeaponSlot::Sidearm => &mut self.sidearm,
+        };
+        slot.take().is_some()
+    }
+
     /// The loadout to send to the host.
     pub fn choice(&self) -> LoadoutChoice {
         LoadoutChoice {
@@ -121,20 +250,26 @@ impl Draft {
             attachments: self.parts.get(&self.weapon).cloned().unwrap_or_default(),
             halo: self.halo,
             agent: self.agent.clone(),
-            primary2: None,
-            sidearm: None,
+            primary2: self.arm_choice(&self.primary2),
+            sidearm: self.arm_choice(&self.sidearm),
         }
     }
 
+    fn arm_choice(&self, id: &Option<String>) -> Option<GunChoice> {
+        let id = id.as_ref()?;
+        Some(GunChoice { weapon: id.clone(), attachments: self.parts.get(id).cloned().unwrap_or_default() })
+    }
+
+    /// The PRIMARY (its magazines and ammo are the loadout's).
     pub fn spec<'a>(&self, data: &'a GameData) -> &'a WeaponSpec {
         data.weapon(&self.weapon).unwrap_or(&data.weapons.weapons[0])
     }
 
     // ------------------------------------------------------------------------------------------ attachments
 
-    /// The part in a slot of the current gun (None = empty, or no part fits).
+    /// The part in a slot of the gun being edited (None = empty, or no part fits).
     pub fn equipped<'a>(&self, cat: AttachmentCategory, data: &'a GameData) -> Option<&'a AttachmentSpec> {
-        self.parts.get(&self.weapon)?.iter().filter_map(|id| data.attachment(id)).find(|a| a.cat == cat)
+        self.parts.get(self.gun())?.iter().filter_map(|id| data.attachment(id)).find(|a| a.cat == cat)
     }
 
     /// Every equipped part of the current gun.
@@ -144,33 +279,48 @@ impl Draft {
 
     /// Equip `id` in its slot, or empty the slot (`None`; only optional slots can be empty).
     pub fn set_part(&mut self, cat: AttachmentCategory, id: Option<&str>, data: &GameData) {
-        if !self.can_pick(cat) {
+        let gun = self.gun().to_string();
+        if !self.can_pick(cat) || gun.is_empty() {
             return;
         }
-        let list = self.parts.entry(self.weapon.clone()).or_default();
+        let list = self.parts.entry(gun.clone()).or_default();
         list.retain(|p| data.attachment(p).is_none_or(|a| a.cat != cat));
         if let Some(id) = id
-            && data.attachment(id).is_some_and(|a| a.cat == cat && a.fits.contains(&self.weapon))
+            && data.attachment(id).is_some_and(|a| a.cat == cat && a.fits.contains(&gun))
         {
             list.push(id.to_string());
         }
-        let normalized = normalize_parts(data, &self.weapon, Some(list));
+        let normalized = normalize_parts(data, &gun, Some(list));
         *list = normalized;
     }
 
     /// R on a slot: back to the gun's default part (or empty for an optional slot without one).
     pub fn reset_part(&mut self, cat: AttachmentCategory, data: &GameData) {
-        let def = default_part(data, &self.weapon, cat).map(|a| a.id.clone());
+        let def = default_part(data, self.gun(), cat).map(|a| a.id.clone());
         self.set_part(cat, def.as_deref(), data);
     }
 
-    /// Switch the gun (not to a hidden one). Its attachments come back as it had them last (or its defaults); magazines it
-    /// cannot load turn to STANDARD. Returns the slots (0-based) that changed, for the warning flash.
+    /// Switch the edited slot's gun (not to a hidden one, nor to a gun of another kind of slot). Its attachments come
+    /// back as it had them last (or its defaults); for the PRIMARY, magazines it cannot load turn to STANDARD. Returns
+    /// the magazine slots (0-based) that changed, for the warning flash.
     pub fn switch_weapon(&mut self, id: &str, data: &GameData) -> Vec<usize> {
-        let Some(spec) = data.offered_weapon(id).filter(|_| self.locked.is_none()) else { return Vec::new() };
-        self.weapon = id.to_string();
+        let kind = self.editing_kind();
+        let Some(spec) = data.offered_weapon(id).filter(|w| self.locked.is_none() && w.slot == kind) else {
+            return Vec::new();
+        };
         if !self.parts.contains_key(id) {
             self.parts.insert(id.to_string(), normalize_parts(data, id, None));
+        }
+        match self.editing {
+            WeaponSlot::Primary => self.weapon = id.to_string(),
+            WeaponSlot::Primary2 => {
+                self.primary2 = Some(id.to_string());
+                return Vec::new();
+            }
+            WeaponSlot::Sidearm => {
+                self.sidearm = Some(id.to_string());
+                return Vec::new();
+            }
         }
         let mut changed = Vec::new();
         for (i, m) in self.mags.iter_mut().enumerate() {
@@ -323,7 +473,7 @@ impl Draft {
     /// The magazine types this gun takes, in data order (the standard one first): the MAG slot's popover.
     #[cfg(test)]
     pub fn mag_options<'a>(&self, data: &'a GameData) -> Vec<&'a AttachmentSpec> {
-        parts_for(data, &self.weapon, AttachmentCategory::Mag)
+        parts_for(data, self.gun(), AttachmentCategory::Mag)
     }
 
     /// Team deathmatch and free-for-all: the points of part `id` (None: an empty slot). A magazine type
@@ -350,10 +500,24 @@ impl Draft {
         match (&self.fixed, self.armor_tier()) {
             (Some(kit), Some(tier)) => {
                 let parts = self.parts.get(&self.weapon).cloned().unwrap_or_default();
-                kit_cost(data, kit, spec, tier, self.ammo(), &parts)
+                kit_cost(data, kit, spec, tier, self.ammo(), &parts) + self.arms_gear(data, kit)
             }
             _ => gear_cost(data, spec, &self.halo, &self.mags),
         }
+    }
+
+    /// The parts of the extra guns this mode carries, priced as the PRIMARY's are (as the host prices them).
+    fn arms_gear(&self, data: &GameData, kit: &DeathmatchLoadout) -> GearCost {
+        let carried = [(WeaponSlot::Primary2, &self.primary2), (WeaponSlot::Sidearm, &self.sidearm)];
+        let arms: Vec<(&WeaponSpec, &[String])> = carried
+            .into_iter()
+            .filter(|(slot, _)| self.carries(*slot))
+            .filter_map(|(_, id)| {
+                let id = id.as_ref()?;
+                Some((data.weapon(id)?, self.parts.get(id).map_or(&[][..], Vec::as_slice)))
+            })
+            .collect();
+        kit_arms_cost(data, kit, &arms)
     }
 
     /// The points with one pick changed (`f` changes a copy): what a card shows before it is picked.
@@ -419,7 +583,7 @@ pub fn default_part<'a>(data: &'a GameData, weapon: &str, cat: AttachmentCategor
         .iter()
         .find(|a| a.default_for.iter().any(|w| w == weapon))
         .copied()
-        .or_else(|| if data.attachments.is_optional(cat) { None } else { parts.first().copied() })
+        .or_else(|| if data.part_optional(weapon, cat) { None } else { parts.first().copied() })
 }
 
 /// A clean attachment list for a gun: parts that fit, one per slot, and a part in every required slot
@@ -443,7 +607,7 @@ pub fn normalize_parts(data: &GameData, weapon: &str, wanted: Option<&[String]>)
             continue;
         }
         // Optional slots stay empty when a list was given (NONE was picked); defaults otherwise.
-        if wanted.is_some() && data.attachments.is_optional(cat) {
+        if wanted.is_some() && data.part_optional(weapon, cat) {
             continue;
         }
         if let Some(a) = default_part(data, weapon, cat) {
@@ -547,6 +711,85 @@ mod tests {
         assert_eq!(c.attachments, vec!["optic_holo", "mako_stock_standard", "mag_30"]);
         assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None), dr);
         assert!(dr.problems(&d, Some(d.rules.tdm.gear_budget)).is_empty());
+    }
+
+    /// Weapon slots (DESIGN_DELTAS.md section 63): the SIDEARM and PRIMARY 2 edit their own guns and parts; the
+    /// magazines stay the PRIMARY's; NONE empties an extra slot; the choice carries them and opens again the same.
+    #[test]
+    fn the_extra_slots_edit_their_own_guns() {
+        let (d, mut dr) = draft();
+        assert_eq!(dr.edit_slots(), WeaponSlot::ALL.to_vec(), "the gun range carries all three");
+        assert_eq!((dr.editing, dr.gun()), (WeaponSlot::Primary, "ar7_mako"));
+        assert_eq!(dr.sidearm.as_deref(), Some("fp57_wren"), "the default sidearm");
+        assert!(dr.set_editing(WeaponSlot::Sidearm));
+        assert_eq!(dr.gun(), "fp57_wren");
+        assert_eq!(dr.equipped(AttachmentCategory::Mag, &d).map(|a| a.id.as_str()), Some("wren_mag_20"));
+        let mags = dr.mags.clone();
+        assert!(dr.switch_weapon("vk50_warden", &d).is_empty() && dr.gun() == "fp57_wren", "no rifle in the SIDEARM");
+        dr.switch_weapon("hc50_mastiff", &d);
+        assert_eq!((dr.gun(), dr.weapon.as_str()), ("hc50_mastiff", "ar7_mako"), "the PRIMARY stays");
+        assert_eq!(dr.mags, mags, "the magazines are the PRIMARY's");
+        dr.set_part(AttachmentCategory::Optic, Some("optic_holo"), &d);
+        assert_eq!(dr.equipped(AttachmentCategory::Optic, &d), None, "the holo does not fit a pistol");
+        dr.set_part(AttachmentCategory::Optic, Some("optic_pistol_dot"), &d);
+        let c = dr.choice();
+        let side = c.sidearm.clone().unwrap();
+        assert_eq!(side.weapon, "hc50_mastiff");
+        assert!(side.attachments.contains(&"optic_pistol_dot".to_string()));
+        assert_eq!(
+            c.attachments,
+            vec!["optic_holo", "mako_stock_standard", "mag_30"],
+            "the PRIMARY's parts as they were"
+        );
+        // PRIMARY 2: empty, then the Warden; NONE empties it again.
+        assert!(dr.set_editing(WeaponSlot::Primary2));
+        assert_eq!((dr.gun(), dr.gun_spec(&d)), ("", None), "an empty slot");
+        assert!(dr.switch_weapon("fp57_wren", &d).is_empty() && dr.primary2.is_none(), "no pistol in PRIMARY 2");
+        dr.switch_weapon("vk50_warden", &d);
+        assert_eq!(dr.choice().primary2.map(|g| g.weapon).as_deref(), Some("vk50_warden"));
+        let again = Draft::from_choice(&dr.choice(), &BTreeMap::new(), &d, None);
+        assert_eq!((again.primary2.as_deref(), again.sidearm.as_deref()), (Some("vk50_warden"), Some("hc50_mastiff")));
+        assert_eq!(again.choice(), dr.choice(), "the extra guns and their parts open as they were");
+        assert!(dr.clear_slot() && dr.primary2.is_none() && dr.choice().primary2.is_none());
+        assert!(dr.set_editing(WeaponSlot::Primary) && !dr.clear_slot(), "the PRIMARY is always carried");
+        // A gun in the wrong kind of slot opens empty.
+        let mut odd = dr.choice();
+        odd.sidearm = Some(GunChoice::new("ar7_mako"));
+        assert_eq!(Draft::from_choice(&odd, &BTreeMap::new(), &d, None).sidearm, None);
+    }
+
+    /// Team deathmatch carries the SIDEARM but no PRIMARY 2 (`rules.ron` `weapon_slots`): the SIDEARM's priced parts
+    /// count against the points as the host counts them; a PRIMARY 2 kept in the saved loadout costs nothing here.
+    #[test]
+    fn the_deathmatch_points_count_the_sidearms_parts() {
+        let d = GameData::embedded();
+        let kit = d.rules.fixed_loadout(MatchMode::Tdm).cloned().unwrap();
+        let mut c = crate::config::loadout_choice(&crate::loadout::tests::plain_cli(), &d);
+        c.primary2 = Some(GunChoice { weapon: "bk12_bison".into(), attachments: vec!["supp_12g".into()] });
+        let mut dr = Draft::from_choice(&c, &BTreeMap::new(), &d, Some(kit.clone())).for_mode(&d, MatchMode::Tdm);
+        assert_eq!(dr.edit_slots(), vec![WeaponSlot::Primary, WeaponSlot::Sidearm]);
+        assert!(!dr.set_editing(WeaponSlot::Primary2));
+        let before = dr.gear(&d);
+        assert!(dr.set_editing(WeaponSlot::Sidearm));
+        dr.set_part(AttachmentCategory::Muzzle, Some("supp_57"), &d);
+        dr.set_part(AttachmentCategory::Mag, Some("wren_mag_30"), &d);
+        let after = dr.gear(&d);
+        let supp = kit.part_points(d.attachment("supp_57").unwrap());
+        let mag = kit.part_points(d.attachment("wren_mag_30").unwrap());
+        assert!(supp > 0 && mag > 0, "priced parts");
+        assert_eq!((after.parts, after.mags), (before.parts + supp, before.mags + mag));
+        // The host's price for the same choice, and the summary's.
+        let choice = dr.choice();
+        let primary =
+            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, dr.spec(&d), &dr.halo, &dr.mags, &choice.attachments);
+        let side = choice.sidearm.clone().unwrap();
+        let arms = vetf_sim::gear::arms_cost(
+            &d,
+            MatchMode::Tdm,
+            &[(d.weapon(&side.weapon).unwrap(), side.attachments.as_slice())],
+        );
+        assert_eq!(after.total(), (primary + arms).total());
+        assert_eq!(crate::loadout::summary(&choice, &d, MatchMode::Tdm).gear_cost, after.total());
     }
 
     /// SKYSHOT's Loadout screen (user: "flying scoutsman should allow you to choose a visor, and that's all"): the

@@ -148,7 +148,11 @@ pub fn default_presets(data: &GameData, agent: &str) -> Vec<Preset> {
         halo: halo_of(&d.armor),
         agent: agent.into(),
         primary2: None,
-        sidearm: d.sidearm.as_deref().map(vetf_net::GunChoice::new),
+        // The default sidearm with its default parts (as the Loadout screen opens and saves it).
+        sidearm: d.sidearm.as_deref().map(|id| vetf_net::GunChoice {
+            weapon: id.into(),
+            attachments: super::model::normalize_parts(data, id, None),
+        }),
     };
     let long_gun = data
         .weapons
