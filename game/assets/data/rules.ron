@@ -138,7 +138,7 @@
         // weight_effects) for these points.
         no_halo_points: 0,
         // Each gun's standard magazine (mag_30, mag_5, skink_mag_40) is free.
-        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_50": 1, "heron_mag_20": 1, "bison_tube_8": 1},
+        mag_points: {"mag_45": 1, "mag_8": 1, "skink_mag_60": 1, "mag_drum60": 2, "hornet_mag_45": 1, "heron_mag_20": 1, "bison_tube_8": 1},
         // Optics are free except the variable 1-3x (item 8d: the extra, dearer one next to the free fixed 3x).
         optic_points: {"optic_1_3x": 1},
         // Round 5 (design/systems/ROUND5_GUNS.md): tiered parts (stocks, rail grips, compensators) cost their tier's

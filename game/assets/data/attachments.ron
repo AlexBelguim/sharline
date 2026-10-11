@@ -87,7 +87,7 @@
         (id: "mag_8", cat: mag, fits: ["vk50_warden"], name: "8-RND", blurb: "Three more rounds, slower reload.", capacity: Some(8), reload: Some(1.15), ads_time: Some(1.06)),
         (id: "skink_mag_40", cat: mag, fits: ["sk9_skink"], name: "40-RND", blurb: "Standard capacity.", capacity: Some(40), default_for: ["sk9_skink"]),
         (id: "hornet_mag_30", cat: mag, fits: ["hx9_hornet"], name: "30-RND", blurb: "Standard capacity.", capacity: Some(30), default_for: ["hx9_hornet"]),
-        (id: "hornet_mag_50", cat: mag, fits: ["hx9_hornet"], name: "50-RND", blurb: "Long sprays. Slower to reload and to aim.", capacity: Some(50), reload: Some(1.15), ads_time: Some(1.04), move: Some(0.99)),
+        (id: "hornet_mag_45", cat: mag, fits: ["hx9_hornet"], name: "45-RND", blurb: "Long sprays. Slower to reload and to aim.", capacity: Some(45), reload: Some(1.15), ads_time: Some(1.04), move: Some(0.99)),
         (id: "heron_mag_10", cat: mag, fits: ["dm4_heron"], name: "10-RND", blurb: "Standard capacity.", capacity: Some(10), default_for: ["dm4_heron"]),
         (id: "heron_mag_20", cat: mag, fits: ["dm4_heron"], name: "20-RND", blurb: "Ten more rounds, slower reload.", capacity: Some(20), reload: Some(1.15), ads_time: Some(1.06), move: Some(0.99)),
         // The Bison's tube (loaded shell by shell: weapons.ron `tube`). The long tube holds two more, a little

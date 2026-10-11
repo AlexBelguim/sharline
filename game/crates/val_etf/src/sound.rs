@@ -204,6 +204,9 @@ pub struct WeaponSounds {
     /// A shell going into a tube (round 5): one per shell of a shell-by-shell reload.
     #[serde(default)]
     pub shell: Option<String>,
+    /// The charging handle, worked after a reload from empty (round 5: the Hornet, the Heron).
+    #[serde(default)]
+    pub charge: Option<String>,
 }
 
 /// Footstep sounds per surface, and how fast and loud steps come at a ground speed.
@@ -326,6 +329,7 @@ impl SoundData {
             ids.extend(w.bolt.as_deref());
             ids.extend(w.pump.as_deref());
             ids.extend(w.shell.as_deref());
+            ids.extend(w.charge.as_deref());
         }
         ids.extend(self.ambience.values().map(String::as_str));
         ids.extend(self.sounds.values().filter_map(|s| s.far.as_ref().map(|f| f.sound.as_str())));
@@ -831,18 +835,20 @@ fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str>
     }
 }
 
-/// A reload finishing: the magazine seated, then the bolt worked when the gun ran empty and needs it. A tube's
-/// shells were heard one by one: nothing more.
+/// A reload finishing: the magazine seated, then the bolt worked (or the charging handle) when the gun ran empty
+/// and needs it. A tube's shells were heard one by one: nothing more.
 fn reload_done_cues(kind: ReloadKind, ws: &WeaponSounds) -> Vec<&str> {
     if kind == ReloadKind::Shell {
         return vec![];
     }
     let mut out = vec![cue::MAG_IN];
-    if kind == ReloadKind::Empty
-        && ws.bolt_after_empty_reload
-        && let Some(bolt) = &ws.bolt
-    {
-        out.push(bolt);
+    if kind == ReloadKind::Empty {
+        if ws.bolt_after_empty_reload
+            && let Some(bolt) = &ws.bolt
+        {
+            out.push(bolt);
+        }
+        out.extend(ws.charge.as_deref());
     }
     out
 }
@@ -2088,7 +2094,7 @@ mod tests {
             assert!(s.spatial() && s.far.is_some(), "{} is heard from the shooter and has a distant layer", gun.shot);
         }
         // a rifle's distant layer is its own tail (made from its own shot: make_distant_tails.py)
-        for gun in ["mako", "warden", "skink"] {
+        for gun in ["mako", "warden", "skink", "hornet", "heron", "bison"] {
             let far = d.sounds[&format!("weapons/{gun}_shot")].far.clone().unwrap();
             assert_eq!(far.sound, format!("weapons/{gun}_tail"));
             let (shot, tail) = (&d.sounds[&format!("weapons/{gun}_shot")], &d.sounds[&far.sound]);
@@ -2648,7 +2654,8 @@ mod tests {
     fn far_shots_fade_into_their_tail() {
         let d = data();
         let mut far_levels = Vec::new();
-        for gun in ["weapons/skink_shot", "weapons/mako_shot", "weapons/warden_shot"] {
+        let guns = ["skink", "mako", "warden", "hornet", "heron", "bison"].map(|g| format!("weapons/{g}_shot"));
+        for gun in guns.iter().map(String::as_str) {
             let far = d.sounds[gun].far.clone().unwrap();
             assert!(20.0 <= far.from_m && far.from_m < far.full_m && far.full_m <= 200.0, "{gun}: {far:?}");
             assert_eq!(far.weights(5.0), (1.0, 0.0), "{gun} up close: the shot alone");
@@ -2673,7 +2680,10 @@ mod tests {
             assert!(highs(&far.sound) < highs(gun) - 6.0, "{gun}: the tail has lost its highs");
             far_levels.push(tail + spatial::to_db(d.falloff_of(&d.sounds[&far.sound]).unwrap().gain(150.0)));
         }
-        assert!(far_levels[0] < far_levels[1] && far_levels[0] < far_levels[2], "the SMG far away: {far_levels:?}");
+        // the SMGs (the Skink, the Hornet) are lighter far away than the rifles (the Mako, the Warden)
+        for smg in [0, 3] {
+            assert!(far_levels[smg] < far_levels[1] && far_levels[smg] < far_levels[2], "far away: {far_levels:?}");
+        }
         // several shots of another player in one frame: a few play, a counter reset plays none
         let cap = d.max_heard_shots_per_frame;
         assert_eq!(heard_shots(0, cap), 0);
@@ -2697,6 +2707,12 @@ mod tests {
         assert_eq!(action_cues(A::Ready, A::MagChecking, mako), [cue::MAG_CHECK]);
         assert_eq!(action_cues(A::MagChecking, A::Ready, mako), Vec::<&str>::new());
         assert_eq!(action_cues(A::Equipping, A::Ready, mako), Vec::<&str>::new());
+        // Round 5: the Hornet works its charging handle after a reload from empty; the Bison's tube was heard shell
+        // by shell, so its reload ends with nothing more.
+        let (hornet, bison) = (d.weapon("hx9_hornet"), d.weapon("bk12_bison"));
+        assert_eq!(action_cues(empty, A::Ready, hornet), [cue::MAG_IN, "weapons/hornet_charge"]);
+        assert_eq!(action_cues(tac, A::Ready, hornet), [cue::MAG_IN]);
+        assert!(reload_done_cues(ReloadKind::Shell, bison).is_empty());
     }
 
     #[test]

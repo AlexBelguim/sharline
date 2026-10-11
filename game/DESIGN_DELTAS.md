@@ -1239,7 +1239,7 @@ all"), and the front shield "makes no sense".
   - **Tube stocks** `stock_tube_t1/t2/t3` (shared by the guns with a tube receiver; today the Mako).
   - **Rail grips** `grip_t1/t2/t3` (shared). They replace the stub, angled and brace grips: `attachments.ron`
     `renamed` maps the old ids, so a saved loadout or preset opens with grip T1 / T2 / T3 (`GameData::attachment`
-    follows it). They wear the old grips' models until the art side exports their own.
+    follows it). They wear their own models (section 56).
   - **Muzzle:** a suppressor per caliber (`supp_556` Mako, `supp_338` Warden) and compensators per caliber
     (`comp_556_t1/t2/t3`, Mako). The Warden takes no compensator.
   - Gun-specific parts stay and are re-tiered: the Mako's LIGHT stock T2, PRECISION T3; the Warden's FOLDING T1.
@@ -1265,8 +1265,8 @@ all"), and the front shield "makes no sense".
 - **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
   the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 58 makes them real).
 - **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
-- **Models:** `weapon_models.ron` `no_model` lists the parts that wait on the art side (tube stocks, suppressors,
-  compensators); the gun shows without them, and the muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
+- **Models:** every part has its model since the art landed (section 56: `weapon_models.ron`, `no_model` empty); the
+  muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
 - Wire: `ModTotals::cone` (protocol 25, with section 57).
 - Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
   `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
@@ -1308,7 +1308,7 @@ start out: a DMR"). Both are new rows in `weapons.ron`, offered on the Loadout s
 Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (the new guns are appended).
 - **HX-9 Hornet** (`smg`, 9mm): 36 damage to 18 m, then a steep drop (18 at 26 m, 12 from 40 m), head x1.0;
   **1200 rpm** (the contract's ~1100: 1200 is the nearest rate on whole ticks at 60 and 120 Hz), 900 aimed;
-  a 30-round magazine (`hornet_mag_30`, or `hornet_mag_50` for 1 point); the fastest aim in the game (0.10 s),
+  a 30-round magazine (`hornet_mag_30`, or `hornet_mag_45` for 1 point); the fastest aim in the game (0.10 s),
   0.09 s out of a sprint; tighter moving hip cones than the rifles (0.9 / 2.2 / 2.6 deg walking / jogging /
   sprinting). It kills at least as fast as the Mako at 5-10 m (aimed on a bare torso they tie at 0.2 s; through the
   default halo it wins), and takes at least 1.25x the Mako's time at 25 m and 1.5x at 40 m. RIP III never one-taps a
@@ -1328,10 +1328,17 @@ Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (
   optics, the 3x, the thermal and its own **4x DMR scope** (`optic_4x`, its default; id chosen here, the contract
   names none); its standard stock and a T2 cheek riser; the rail grips and the bipod; laser and flashlight; the 5.56
   suppressor and compensators.
-- **Look and sound** until the art lands: placeholder boxes (no model rows yet), text-only weapon tabs (with five tabs
-  the silhouettes go), shot shake rows in `feel.ron`. Sounds: TODO(art) placeholders copied from the Skink's (Hornet,
-  pitched up) and the Mako's (Heron, pitched down) shots under the guns' own names, with distant tails made by
-  `tools/make_distant_tails.py`; the real H3 shots drop in under the same names.
+- **Look:** the art agent's models (revision 2, `assets/weapons/round5/NOTES.md`) in `weapon_models.ron`: the
+  bases, the Hornet's 30 and 45-round magazines (the long one is `hornet_mag_45`, 45 rounds, after the art; it was
+  sketched as a 50), the Heron's 10 and 20-round magazines and its two stocks, and every round 5 part: the shared tube
+  stocks and rail grips T1-T3 (the grips no longer wear the old stub, angled and brace models), the suppressors,
+  compensators, chokes and the 4x DMR scope (`scope: rifle`). The Hornet's own folded stock and the Bison's standard
+  stock (both the plain pattern, free) wear the T1 and T2 tube stocks' models, as the art lines the guns up.
+  `no_model` is empty. Moving nodes: the Hornet's bolt and charging handle and the Heron's bolt stay back on an empty
+  magazine. Text-only weapon tabs (with five tabs the silhouettes go), shot shake rows in `feel.ron`.
+- **Sound:** the art agent's H3 shots at its in-game balance (the Hornet 1.5 dB(A) under the Mako, the Heron 2.5
+  over), distant tails remade from them by `tools/make_distant_tails.py`; after a reload from empty each works its
+  charging handle (`sounds.ron` `charge`). The bolt-release sounds wait for a hold-open release in the code.
 - Pinned by `weapon::the_dmr_and_smg_patterns_are_fixed_standing`, `balance` (`two_heron_body_shots_kill_a_bare_target_to_about_40_m`,
   `the_hornet_wins_close_and_fades_after_18_m`), `data` (the offered guns, the families), `gear` (fits) and the
   existing per-gun tests (fire intervals at 60 and 120 Hz, punch, recovery, sounds, feel).
@@ -1379,9 +1386,13 @@ Loadout screen (index 6; the indices of the other guns are kept).
   move -2 %.
 - **Parts:** red dot (default) or holo; its own stock (default) and the tube stocks; the rail grips; laser and
   flashlight; `supp_12g` (section 58) and the two chokes; no compensator.
-- **Sound:** `bk12_bison` in `sounds.ron`: shot (with its distant tail from `tools/make_distant_tails.py bison`),
-  the pump at the simulation's own `pump.delay_s` (cut to end as the next shot can go, like the Warden's bolt), a
-  click per shell. TODO(art) placeholders until the real files land under the same names. Shot shake in `feel.ron`.
+- **Sound:** `bk12_bison` in `sounds.ron`: the art agent's H3 shot (4 dB(A) over the Mako, its distant tail from
+  `tools/make_distant_tails.py bison`), the pump at the simulation's own `pump.delay_s` (over before the next shot can
+  go), `weapons/bison_shell_insert` per shell. Shot shake in `feel.ron`.
+- **Look:** its model (revision 2: a real receiver) with the 6 and 8-shell tubes (one shell node per round in the
+  window). New moving-node motions (`weapon_models.rs` `MoveWhen`): `pump` slides the pump and its bolt back 0.09 m
+  when the simulation works the pump and forward after `hold_s`; `shell` swings the loading gate up while shells go
+  in. The Under and LeftHand sockets ride the pump, so a grip (and the support hand) moves with it.
 - Pinned by `weapon` (`the_bison_pumps_between_shots`, `the_tube_loads_shell_by_shell_and_the_trigger_stops_it`,
   `pellets_are_deterministic_and_fill_the_cone`, `the_chokes_and_the_slug_change_the_pattern`), `hitbox`
   (`pellet_claims_are_checked_pellet_by_pellet`), `combat::the_pellets_of_a_shot_land_as_one_hit`, `balance`

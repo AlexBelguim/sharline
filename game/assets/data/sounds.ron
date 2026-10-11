@@ -59,48 +59,56 @@
             files: ["weapons/skink_tail_1.ogg", "weapons/skink_tail_2.ogg", "weapons/skink_tail_3.ogg"],
             category: Weapons, volume: 0.75, pitch_jitter: 0.05, class: "gunshot",
         ),
-        // Round 5 guns (design/systems/ROUND5_GUNS.md). TODO(art): placeholders until the art agent's MiniMax H3
-        // shots land: the HX-9 Hornet's are copies of the Skink's (lighter and quicker, pitched up), the DM-4
-        // Heron's copies of the Mako's (heavier, pitched down and a little louder). Drop the real files in under the
-        // same names and re-run `python game/tools/make_distant_tails.py hornet` (and `heron`) for their tails.
+        // Round 5 guns (design/systems/ROUND5_GUNS.md): the art agent's MiniMax H3 picks (assets/audio/h3_round5,
+        // assets/weapons/round5/NOTES.md), at its in-game balance against the Mako: the HX-9 Hornet -1.5 dB(A), the
+        // DM-4 Heron +2.5, the BK-12 Bison +4. Each gun's distant tail is made from its own shots by
+        // `python game/tools/make_distant_tails.py <gun>`.
         "weapons/hornet_shot": (
             files: ["weapons/hornet_shot_1.ogg", "weapons/hornet_shot_2.ogg", "weapons/hornet_shot_3.ogg"],
-            category: Weapons, volume: 0.7, pitch: 1.08, pitch_jitter: 0.05, class: "gunshot",
+            category: Weapons, volume: 0.43, pitch_jitter: 0.04, class: "gunshot",
             far: Some((sound: "weapons/hornet_tail", from_m: 45.0, full_m: 130.0)),
         ),
         "weapons/hornet_tail": (
             files: ["weapons/hornet_tail_1.ogg", "weapons/hornet_tail_2.ogg", "weapons/hornet_tail_3.ogg"],
-            category: Weapons, volume: 0.7, pitch: 1.08, pitch_jitter: 0.05, class: "gunshot",
+            category: Weapons, volume: 0.43, pitch_jitter: 0.04, class: "gunshot",
         ),
         "weapons/heron_shot": (
             files: ["weapons/heron_shot_1.ogg", "weapons/heron_shot_2.ogg", "weapons/heron_shot_3.ogg"],
-            category: Weapons, volume: 0.9, pitch: 0.86, pitch_jitter: 0.03, class: "gunshot",
+            category: Weapons, volume: 0.68, pitch_jitter: 0.03, class: "gunshot",
             far: Some((sound: "weapons/heron_tail", from_m: 45.0, full_m: 130.0)),
         ),
         "weapons/heron_tail": (
             files: ["weapons/heron_tail_1.ogg", "weapons/heron_tail_2.ogg", "weapons/heron_tail_3.ogg"],
-            category: Weapons, volume: 0.9, pitch: 0.86, pitch_jitter: 0.03, class: "gunshot",
+            category: Weapons, volume: 0.68, pitch_jitter: 0.03, class: "gunshot",
         ),
-        // The BK-12 Bison (round 5). TODO(art): placeholders until the real 12-gauge lands: the shot is the Warden's
-        // pitched down to a broad boom, the pump the Warden's bolt (a pump must be over by the time the next shot can
-        // go: sound.rs the_bolt_sound_ends_as_the_gun_can_fire_again checks it), a shell the mag-in click pitched up.
-        // Re-run `python game/tools/make_distant_tails.py bison` for its tail.
         "weapons/bison_shot": (
             files: ["weapons/bison_shot_1.ogg", "weapons/bison_shot_2.ogg", "weapons/bison_shot_3.ogg"],
-            category: Weapons, volume: 0.8, pitch: 0.8, class: "gunshot",
+            category: Weapons, volume: 0.65, pitch_jitter: 0.03, class: "gunshot",
             far: Some((sound: "weapons/bison_tail", from_m: 45.0, full_m: 130.0)),
         ),
         "weapons/bison_tail": (
             files: ["weapons/bison_tail_1.ogg", "weapons/bison_tail_2.ogg", "weapons/bison_tail_3.ogg"],
-            category: Weapons, volume: 0.8, pitch: 0.8, class: "gunshot",
+            category: Weapons, volume: 0.65, pitch_jitter: 0.03, class: "gunshot",
         ),
+        // The Bison's pump (as loud as the Warden's bolt), worked at weapons.ron's pump.delay_s after the shot and
+        // over before the next shot can go (sound.rs the_bolt_sound_ends_as_the_gun_can_fire_again). No pitch jitter.
         "weapons/bison_pump": (
-            files: ["weapons/bison_pump_1.ogg", "weapons/bison_pump_2.ogg"], category: Weapons, volume: 0.8,
+            files: ["weapons/bison_pump_1.ogg", "weapons/bison_pump_2.ogg"], category: Weapons, volume: 0.52,
             class: "reload",
         ),
-        "weapons/bison_shell": (
-            files: ["weapons/bison_shell.ogg"], category: Weapons, volume: 0.6, pitch: 1.25, pitch_jitter: 0.05,
-            class: "reload",
+        // A shell pushed into the tube, once per shell of a shell-by-shell reload (mag_in -3 dB).
+        "weapons/bison_shell_insert": (
+            files: ["weapons/bison_shell_insert_1.ogg", "weapons/bison_shell_insert_2.ogg"], category: Weapons,
+            volume: 0.56, pitch_jitter: 0.04, class: "reload",
+        ),
+        // The Hornet's and the Heron's charging handle, worked after a reload from empty.
+        "weapons/hornet_charge": (
+            files: ["weapons/hornet_charge_1.ogg", "weapons/hornet_charge_2.ogg"], category: Weapons, volume: 0.55,
+            pitch_jitter: 0.03, class: "reload",
+        ),
+        "weapons/heron_charge": (
+            files: ["weapons/heron_charge_1.ogg", "weapons/heron_charge_2.ogg"], category: Weapons, volume: 0.61,
+            pitch_jitter: 0.03, class: "reload",
         ),
         // A launcher or a blast from far away: a muffled crack and two echoes.
         "weapons/shot_distant": (
@@ -264,11 +272,14 @@
             bolt_after_empty_reload: true,
         ),
         "sk9_skink": (shot: "weapons/skink_shot"),
-        "hx9_hornet": (shot: "weapons/hornet_shot"),
-        "dm4_heron": (shot: "weapons/heron_shot"),
-        // The pump is worked at weapons.ron's pump.delay_s after each shot (the simulation's own moment); a shell
+        // Round 5. The Hornet and the Heron work their charging handle after a reload from empty (`charge`). The
+        // Bison's pump is worked at weapons.ron's pump.delay_s after each shot (the simulation's own moment); a shell
         // clicks in per shell of the tube reload.
-        "bk12_bison": (shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell")),
+        "hx9_hornet": (shot: "weapons/hornet_shot", charge: Some("weapons/hornet_charge")),
+        "dm4_heron": (shot: "weapons/heron_shot", charge: Some("weapons/heron_charge")),
+        "bk12_bison": (
+            shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell_insert"),
+        ),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },
