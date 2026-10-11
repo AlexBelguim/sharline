@@ -716,7 +716,10 @@ mod tests {
         assert_eq!(tags("optic_1_3x")[0].text, "1–3× ZOOM · SCROLL");
         assert_eq!(tags("optic_3x")[0].text, "3× ZOOM");
         assert_eq!(tags("optic_reddot")[0].text, "1.15× ZOOM");
-        assert!(tags("optic_thermal").iter().any(|t| t.text.starts_with("HEAT VIEW") && t.not_yet));
+        assert!(
+            tags("optic_thermal").iter().any(|t| t.text.starts_with("HEAT VIEW") && !t.not_yet),
+            "real since round 5"
+        );
         let laser = tags("laser");
         assert!(laser.iter().any(|t| t.text == "EVERYONE SEES ITS BEAM WITHIN 25 M" && !t.not_yet), "{laser:?}");
         for id in ["bipod", "flashlight"] {

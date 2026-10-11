@@ -56,7 +56,7 @@
             other: Some("scope glint >= 35 m"), effects: [(text: "Lens glints to enemies past 35 m", not_yet: true)]),
         (id: "optic_thermal", cat: optic, fits: ["vk50_warden", "dm4_heron"], name: "THERMAL", blurb: "4× thermal screen. A heavy sight: more climb.", zoom: Some(4.0), ads_time: Some(1.2), sway: Some(1.1), move: Some(0.99),
             recoil_v: Some(1.08), other: Some("white-hot view: bodies bright, world desaturated; no glint"),
-            effects: [(text: "Heat view: bodies glow, the world greys out", not_yet: true)]),
+            effects: [(text: "Heat view: bodies glow, the world greys out"), (text: "Smoke hides less heat")]),
         // stocks: only the climb (recoil_v). The shared tube stocks fit every gun with a tube receiver.
         (id: "mako_stock_standard", cat: stock, fits: ["ar7_mako"], name: "STANDARD", blurb: "Balanced.", default_for: ["ar7_mako"]),
         (id: "stock_tube_t1", cat: stock, tier: Some(1), fits: ["ar7_mako", "hx9_hornet", "bk12_bison"], name: "T1 TUBE STOCK", short: "T1 TUBE", blurb: "A little less climb. A touch more sway.",

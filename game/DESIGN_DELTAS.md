@@ -1429,3 +1429,27 @@ nothing on the wire (everyone reads the shooter's parts from their replicated lo
 - **Art follow-up:** the flash leaves the gun's muzzle socket, not the end of a fitted compensator or choke
   (`ATT_<id>_SOCKET_Muzzle`, a few centimetres further out); the Mako's and the Warden's sockets sit on their
   built-in flash hider and brake (NOTES.md).
+
+## 59. The thermal sight works: a cold world, hot bodies, smoke that hides less heat (2026-10-11)
+The contract (`design/systems/ROUND5_GUNS.md`, "Thermal sight"): through the thermal optic the world renders a cold
+monochrome (dark blue to grey) and living players and bots glow hot white to yellow; the halo and the smoke do not
+block the heat read the way they block vision, and the code decides how smoke interacts. Visual only
+(`render/thermal.rs`, `feel.ron` `thermal`); nothing on the wire.
+- **When:** fully aimed through `optic_thermal` (the Warden's or the Heron's), exactly while its scope picture shows
+  (`weapon_models::scoped`), and only while we live. It goes off the moment the sight comes down.
+- **The world:** the view camera's colour grading: shadows and midtones lose their colour (saturation 0) and dim
+  (gain 0.55) under a blue white balance (temperature -0.45); the highlights keep theirs. The video settings' exposure
+  is left alone, and everything is put back when it ends.
+- **Bodies:** every mesh under a player's `PlayerVisual` root wears one hot, unlit material (linear 6.0 / 5.2 / 2.6:
+  white-yellow, glowing through the bloom), whatever the model is (Rain's body material or the stand-in capsule),
+  keyed on the root and not on named meshes, so Rain's v2 model and any later one need nothing. The gun in their
+  hands and a dead body show cold (near black). The halo's arcs keep their own look: they sit over the head and do not
+  hide the body. Each mesh gets its own material back when the picture ends.
+- **Smoke (decided here):** in the thermal picture a cloud shows at 20 % of its density, so the heat behind it reads
+  through. Only the picture changes: smoke still blocks bots' sight (`ThrowWorld::sight_blocked`) and nothing about
+  shots or claims changes, so a thermal user sees through smoke and can shoot what they see, at the price of the
+  sight's +20 % aim time, sway and climb (section 54).
+- The popover's HEAT VIEW tag is no longer NOT IN THE GAME YET, with a new tag: SMOKE HIDES LESS HEAT.
+- Pinned by `render::thermal` (`the_thermal_picture_needs_the_thermal_sight_fully_aimed`,
+  `the_world_goes_cold_and_comes_back`, `players_glow_hot_and_get_their_own_look_back`) and the popover tag test.
+- **Not yet:** a hot barrel after firing, cooling bodies after death, a scope noise or a white-hot / black-hot toggle.

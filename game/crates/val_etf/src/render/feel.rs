@@ -17,6 +17,8 @@ pub struct FeelData {
     pub gun: GunFeel,
     pub tracers: TracerFeel,
     pub muzzle_flash: MuzzleFlashFeel,
+    /// The thermal sight's picture (round 5, `render::thermal`).
+    pub thermal: super::thermal::ThermalFeel,
     pub laser: LaserFeel,
     pub hits: HitFeel,
     pub halo: HaloFeel,
