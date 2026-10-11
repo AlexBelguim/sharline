@@ -343,6 +343,8 @@ section!(HudSettings from defaults.hud {
     text_size: TextSize,
     /// Sprint and crouch.
     hold_toggle: HoldToggle,
+    /// REARVIEW's rear-view mirror (a frame's passive, `frames.ron`): off hides it and stops its camera.
+    rear_view: bool,
 });
 
 section!(

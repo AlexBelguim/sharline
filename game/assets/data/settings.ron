@@ -217,6 +217,8 @@
             reduce_flashing: false,
             text_size: M,
             hold_toggle: Hold,
+            // REARVIEW's rear-view mirror at the top centre (frames.ron); off hides it and stops its camera.
+            rear_view: true,
         ),
         // Each variable scope's last zoom (optic id: zoom), saved as the player scrolls and restored when they aim
         // with it again. None yet: a scope starts at its attachments.ron zoom_default.
