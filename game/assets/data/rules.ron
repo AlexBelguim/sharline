@@ -198,7 +198,9 @@
             air_accel_mult: 2.0,
             jetpack: false,
             fall_damage: false,
-            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false)),
+            // The user ("flying scoutsman should allow you to choose a visor, and that's all in the loadout"): each
+            // player picks the Warden's optic on the Loadout screen; the 6-12x until they do. Nothing else changes.
+            fixed_loadout: Some((weapon: "vk50_warden", attachments: ["optic_sniper"], halo: false, choose: [optic])),
             one_shot_kill: true,
             throwables: (smoke: 0, molotov: 0),
         ),

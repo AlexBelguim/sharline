@@ -43,6 +43,11 @@ pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) ->
     // The last row of the last column: BACK and CONFIRM (Enter on CONFIRM is a click: off while the loadout
     // has a problem).
     let finish = vec![Act::Back, Act::Confirm];
+    // A variant's own loadout (SKYSHOT): only the slots it lets players pick, then the buttons.
+    if draft.locked.is_some() {
+        let picks = slots.into_iter().filter(|a| matches!(a, Act::Slot(c) if draft.can_pick(*c))).collect();
+        return Columns { cols: vec![vec![picks], vec![finish]], start: 0 };
+    }
     if let Some(kit) = &draft.fixed {
         // Deathmatch: the gun and its parts (the MAG slot's popover picks the magazine type: no row of its
         // own); then the armor tiers, the ammo row and the buttons.

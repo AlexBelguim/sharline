@@ -83,6 +83,16 @@ impl View<'_> {
     pub(super) fn armor(&self, p: &mut ChildSpawnerCommands) {
         let f = self.fonts;
         let d = &self.edit.draft;
+        // A variant's own loadout (SKYSHOT): what everyone carries besides the picks, and no points.
+        if let Some((v, own)) = self.ctx.variant.zip(self.ctx.variant_loadout(self.data)) {
+            let throws = self.data.rules.variant(v).map_or(0, |r| r.throwables.total());
+            let halo = if own.halo { "HALO" } else { "NO HALO" };
+            let throws = if throws == 0 { " · NO THROWABLES" } else { "" };
+            p.spawn(col_header(f, "THE VARIANT'S OWN", v.label(), TextRole::H2, 10.0));
+            p.spawn(f.role(TextRole::Desc, format!("{halo} · STANDARD AMMO{throws}")));
+            p.spawn(f.role(TextRole::Micro, "THE SAME FOR EVERYONE · NO POINTS"));
+            return;
+        }
         let Some(kit) = &d.fixed else { return };
         let current = d.armor_tier();
         let halo = d.halo;
@@ -164,6 +174,9 @@ impl View<'_> {
 
     /// AMMO: every round this gun loads, one pick for all six magazines (priced once); then what it does.
     pub(super) fn ammo(&self, p: &mut ChildSpawnerCommands) {
+        if self.ctx.variant.is_some() {
+            return; // the variant's own: standard (said under THE VARIANT'S OWN)
+        }
         let f = self.fonts;
         let d = &self.edit.draft;
         let spec = d.spec(self.data);
@@ -218,6 +231,9 @@ impl View<'_> {
 
     /// RESULT: the weight class, the halo's figures and the points used against the mode's total.
     pub(super) fn kit_result(&self, p: &mut ChildSpawnerCommands) {
+        if self.ctx.variant.is_some() {
+            return; // no halo and no points to show
+        }
         let halo = self.edit.draft.halo;
         let armor = self.data.armor.resolve_halo(&halo);
         self.result(p, &halo, &armor);

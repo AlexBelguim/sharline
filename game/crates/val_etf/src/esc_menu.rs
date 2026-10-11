@@ -29,7 +29,7 @@ use lightyear::prelude::Controlled;
 use std::collections::VecDeque;
 use std::time::Instant;
 use vetf_net::*;
-use vetf_sim::data::WeightClass;
+use vetf_sim::data::{Variant, WeightClass};
 use vetf_sim::level::Team;
 
 pub struct EscMenuPlugin;
@@ -109,6 +109,14 @@ fn rows(host: bool, range: bool) -> Vec<RowSpec> {
         v.push(row(Item::Danger, "Leave match", "BACK TO MAIN MENU", Group::Danger));
     }
     v
+}
+
+/// LOADOUT is dimmed in a variant whose loadout is all its own (LAUNCHERS): there is nothing to pick.
+fn loadout_row_for(rows: &mut [RowSpec], allowed: bool) {
+    for r in rows.iter_mut().filter(|r| r.item == Item::Loadout) {
+        r.enabled = allowed;
+        r.hint = if allowed { "NEXT SPAWN" } else { "THE VARIANT'S OWN" };
+    }
 }
 
 /// The next enabled row after `from` (`delta` +1 down, -1 up), wrapping.
@@ -335,6 +343,7 @@ fn spawn_menu(
     roots: Query<&ScreenRoot>,
     session: Res<Session>,
     matches: Query<&MatchState>,
+    data: Res<Data>,
     fonts: Res<UiFonts>,
     images: Res<UiImages>,
     mut ui: ResMut<EscUi>,
@@ -345,7 +354,12 @@ fn spawn_menu(
     }
     let host = session.role == Role::Host;
     let range = matches.iter().next().is_none_or(|m| m.mode == MatchMode::Range);
-    *ui = EscUi { rows: rows(host, range), sel: Item::Resume };
+    let mut rows = rows(host, range);
+    // A variant with nothing to choose (LAUNCHERS) has no Loadout screen: its row is dimmed.
+    let variant =
+        matches.iter().next().filter(|m| m.mode.is_deathmatch()).map_or(Variant::Standard, |m| m.settings.variant);
+    loadout_row_for(&mut rows, data.rules.loadout_screen(variant));
+    *ui = EscUi { rows, sel: Item::Resume };
     let depth = screens.iter().position(|s| *s == Screen::Esc).unwrap_or(0) as i32;
     let fonts = &*fonts;
     // The live match shows through: darkest on the left, under the menu.
@@ -1095,6 +1109,22 @@ mod tests {
         assert_eq!(items(&client), vec![Item::Resume, Item::Loadout, Item::Settings, Item::Controls, Item::Danger]);
         assert_eq!(client.last().map(|r| (r.label, r.hint)), Some(("Leave match", "BACK TO MAIN MENU")));
         assert!(client.iter().all(|r| r.group != Group::Host));
+    }
+
+    /// LOADOUT opens the screen in SKYSHOT (its optic is the players' pick) and is dimmed in LAUNCHERS (nothing to
+    /// pick), never hidden; the arrows skip it there.
+    #[test]
+    fn loadout_follows_the_variant() {
+        let d = vetf_sim::GameData::embedded();
+        for (variant, allowed) in [(Variant::Standard, true), (Variant::Skyshot, true), (Variant::Launchers, false)] {
+            let mut r = rows(false, false);
+            loadout_row_for(&mut r, d.rules.loadout_screen(variant));
+            let row = r.iter().find(|x| x.item == Item::Loadout).unwrap();
+            assert_eq!(row.enabled, allowed, "{variant:?}");
+            if !allowed {
+                assert_eq!(step(&r, Item::Resume, 1), Item::Settings, "{variant:?}: the arrows skip it");
+            }
+        }
     }
 
     #[test]

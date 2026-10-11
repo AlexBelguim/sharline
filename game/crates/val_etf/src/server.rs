@@ -108,6 +108,8 @@ pub struct ServerPlayer {
     pub history: PoseHistory,
     pub shots: VecDeque<FiredShot>,
     pub choice: Option<LoadoutChoice>,
+    /// The player's pick for a variant's own gun (SKYSHOT's optic), kept apart from `choice`.
+    pub variant_pick: Option<LoadoutChoice>,
     /// Who last damaged this player (kill credit for bleeding out).
     pub last_attacker: Option<Entity>,
     /// When this player reached their kill count (a host-wide kill number; lower is earlier): breaks a
@@ -131,6 +133,7 @@ impl ServerPlayer {
             history: PoseHistory::default(),
             shots: VecDeque::new(),
             choice: None,
+            variant_pick: None,
             last_attacker: None,
             kill_seq: 0,
             life: LifeLog::default(),
@@ -437,7 +440,7 @@ pub(crate) fn new_player(
     sp: ServerPlayer,
 ) -> impl Bundle {
     // The match's variant may hand out its own (the session's data carries the match's variant).
-    let loadout = variant_loadout(data, data.variant, mode).unwrap_or_else(|| default_loadout(data, mode));
+    let loadout = variant_loadout(data, data.variant, mode, None).unwrap_or_else(|| default_loadout(data, mode));
     (
         Name::new(format!("Player {id:x}")),
         PlayerId(id),
@@ -665,14 +668,21 @@ fn match_variant(matches: &Query<&MatchState>) -> Variant {
 
 /// The loadout a variant gives everyone (SKYSHOT: the Warden with its 6-12x scope; LAUNCHERS: the GL-6, a gun no
 /// loadout offers; standard ammo, no halo, no throwables), whatever they picked; `None`: the variant leaves the picks
-/// to the players.
-pub fn variant_loadout(data: &GameData, variant: Variant, mode: MatchMode) -> Option<Loadout> {
+/// to the players. `pick`: the player's own pick for the variant's gun (SKYSHOT's optic, from its Loadout screen):
+/// only the slots the variant lets players choose are taken from it.
+pub fn variant_loadout(
+    data: &GameData,
+    variant: Variant,
+    mode: MatchMode,
+    pick: Option<&LoadoutChoice>,
+) -> Option<Loadout> {
     let rules = data.rules.variant(variant)?;
     let fixed = rules.fixed_loadout.as_ref()?;
+    let picked = pick.filter(|p| p.weapon == fixed.weapon).map_or(&[][..], |p| p.attachments.as_slice());
     let choice = LoadoutChoice {
         weapon: fixed.weapon.clone(),
         mags: vec![vetf_sim::data::AmmoChoice::STANDARD; (data.rules.deathmatch_loadout.mags as usize).max(1)],
-        attachments: fixed.attachments.clone(),
+        attachments: fixed.attachments_with(data, picked),
         halo: if fixed.halo { default_choice(data).halo } else { vetf_sim::gear::HaloChoice::default() },
         agent: crate::config::DEFAULT_AGENT.into(),
     };
@@ -756,7 +766,7 @@ fn receive_hellos(
                 match loadout_within(&data, &hello.loadout, mode, budget) {
                     Ok(l) => {
                         // A variant with its own loadout (SKYSHOT) overrides the pick; the pick is kept for later.
-                        let l = variant_loadout(&data, variant, mode).unwrap_or(l);
+                        let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref()).unwrap_or(l);
                         info!("{}: loadout {}", info.name, loadout_words(&data, &l));
                         equip(&data, l, mode, (lo, w, it, v, mv));
                         // Kept for every respawn (a LoadoutUpdate replaces it).
@@ -792,11 +802,28 @@ fn receive_loadout_updates(
     let mode = match_mode(&matches);
     let budget = match_budget(&data, &matches);
     let lobby = matches.iter().next().is_some_and(|m| m.phase == MatchPhase::Lobby);
-    let fixed = variant_loadout(&data, match_variant(&matches), mode);
+    let variant = match_variant(&matches);
+    let fixed = data.rules.variant(variant).and_then(|r| r.fixed_loadout.as_ref());
     for (link, mut rx) in &mut links {
         for update in rx.receive() {
             for (info, mut sp, lo, w, it, v, mv) in &mut players {
                 if sp.link != link {
+                    continue;
+                }
+                // A pick for the variant's own gun (SKYSHOT's optic, from its Loadout screen): kept apart from the
+                // player's own loadout, and only its chosen slots count (`variant_loadout`).
+                if let Some(f) = fixed.filter(|f| !f.choose.is_empty() && f.weapon == update.loadout.weapon) {
+                    sp.variant_pick = Some(update.loadout.clone());
+                    let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref());
+                    info!(
+                        "{}: {} pick {:?}",
+                        info.name,
+                        variant.label(),
+                        f.attachments_with(&data, &update.loadout.attachments)
+                    );
+                    if let Some(l) = l.filter(|_| lobby && !v.health.dead) {
+                        equip(&data, l, mode, (lo, w, it, v, mv));
+                    }
                     continue;
                 }
                 match loadout_within(&data, &update.loadout, mode, budget) {
@@ -2868,7 +2895,7 @@ fn respawn_players(
         }
         // The variant's own loadout (SKYSHOT), else the player's choice as this mode takes it (a lobby mode change
         // reshapes it), else the default.
-        if let Some(l) = variant_loadout(&data, variant, mode) {
+        if let Some(l) = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref()) {
             lo.0 = l;
         } else {
             match sp.choice.as_ref().map(|c| loadout_within(&data, c, mode, budget)) {
@@ -3539,7 +3566,7 @@ mod tests {
         let base = GameData::embedded();
         let d = base.with_variant(Variant::Skyshot);
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
-            let l = variant_loadout(&d, Variant::Skyshot, mode).expect("SKYSHOT carries its own loadout");
+            let l = variant_loadout(&d, Variant::Skyshot, mode, None).expect("SKYSHOT carries its own loadout");
             assert_eq!(l.weapon.spec(&d).id, "vk50_warden", "{mode:?}");
             assert!(l.weapon.attachments.iter().any(|a| a == "optic_sniper"), "{:?}", l.weapon.attachments);
             assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");
@@ -3547,8 +3574,8 @@ mod tests {
             assert_eq!(l.throws, vetf_sim::throwable::ThrowKit::default(), "no throwables");
             assert_eq!(loadout_fuel(&d, &l), 0.0, "no jetpack fuel");
         }
-        assert!(variant_loadout(&d, Variant::Standard, MatchMode::Tdm).is_none());
-        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm).unwrap();
+        assert!(variant_loadout(&d, Variant::Standard, MatchMode::Tdm, None).is_none());
+        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, None).unwrap();
         let hit = |data: &GameData, zone: Zone| {
             let warden = l.weapon.spec(data);
             let mut health = Health::new(data.armor.zone_hp);
@@ -3573,6 +3600,36 @@ mod tests {
         assert_eq!(hit(&base, Zone::Arms), (false, false), "Standard: an arm hit at 400 m does not kill");
     }
 
+    /// SKYSHOT optic choice (user: "flying scoutsman should allow you to choose a visor, and that's all"): a pick for
+    /// the Warden changes its optic and nothing else; a pick for another gun, or of another slot, changes nothing;
+    /// LAUNCHERS takes no pick at all.
+    #[test]
+    fn a_skyshot_pick_changes_only_the_optic() {
+        let d = GameData::embedded().with_variant(Variant::Skyshot);
+        let pick = |weapon: &str, parts: &[&str]| LoadoutChoice {
+            weapon: weapon.into(),
+            attachments: parts.iter().map(|s| s.to_string()).collect(),
+            ..default_choice(&d)
+        };
+        let worn = |p: Option<&LoadoutChoice>| {
+            let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, p).unwrap();
+            let optic = vetf_sim::gear::optic_type(&d, l.weapon.spec(&d), &l.weapon.attachments).map(str::to_string);
+            (l.weapon.spec(&d).id.clone(), optic, l.weapon.mag_capacity, l.halo.tiers, l.weapon.mods.ads_time)
+        };
+        let plain = worn(None);
+        assert_eq!((plain.0.as_str(), plain.1.as_deref()), ("vk50_warden", Some("optic_sniper")));
+        let thermal = worn(Some(&pick("vk50_warden", &["optic_thermal", "mag_8", "warden_stock_folding", "supp_338"])));
+        assert_eq!(thermal.1.as_deref(), Some("optic_thermal"), "the optic is theirs");
+        assert_eq!((thermal.2, thermal.3), (plain.2, plain.3), "the magazine and the halo stay the variant's");
+        let folding = d.attachment("warden_stock_folding").and_then(|a| a.ads_time).unwrap();
+        let thermal_ads = d.attachment("optic_thermal").and_then(|a| a.ads_time).unwrap();
+        assert!((thermal.4 - thermal_ads).abs() < 1e-6 && (thermal.4 - thermal_ads * folding).abs() > 1e-3, "no stock");
+        assert_eq!(worn(Some(&pick("ar7_mako", &["optic_3x"]))), plain, "a pick for another gun changes nothing");
+        let launchers = GameData::embedded().with_variant(Variant::Launchers);
+        let l = variant_loadout(&launchers, Variant::Launchers, MatchMode::Tdm, Some(&pick("gl6_bullfrog", &[])));
+        assert_eq!(l.unwrap().weapon.spec(&launchers).id, "gl6_bullfrog");
+    }
+
     /// LAUNCHERS (playtest round 4): the host gives everyone the GL-6 (a gun no loadout offers, and the host still
     /// refuses it as a pick), no halo, no throwables and no jetpack, in team deathmatch and free-for-all, a fresh
     /// player (a bot added mid-match) too; hits are not one-shot kills.
@@ -3581,7 +3638,7 @@ mod tests {
         let base = GameData::embedded();
         let d = base.with_variant(Variant::Launchers);
         for mode in [MatchMode::Tdm, MatchMode::Ffa] {
-            let l = variant_loadout(&d, Variant::Launchers, mode).expect("LAUNCHERS carries its own loadout");
+            let l = variant_loadout(&d, Variant::Launchers, mode, None).expect("LAUNCHERS carries its own loadout");
             let spec = l.weapon.spec(&d);
             assert_eq!((spec.id.as_str(), spec.ballistics), ("gl6_bullfrog", vetf_sim::data::Ballistics::Grenade));
             assert_eq!(l.halo.tiers, ZoneTable::splat(0), "no halo");

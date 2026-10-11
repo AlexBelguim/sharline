@@ -1547,6 +1547,42 @@ pub struct VariantLoadout {
     pub attachments: Vec<String>,
     /// false: NO HALO (no armor).
     pub halo: bool,
+    /// The slots each player picks for themselves on the Loadout screen (SKYSHOT: the optic); everything else is
+    /// the variant's. Empty: no Loadout screen in this variant.
+    #[serde(default)]
+    pub choose: Vec<AttachmentCategory>,
+}
+
+impl VariantLoadout {
+    /// The variant's parts with a player's picks in the slots it lets them choose: a picked part counts only when it
+    /// exists, fits the variant's gun and sits in one of `choose`'s slots (the host's check); anything else is the
+    /// variant's own.
+    pub fn attachments_with(&self, data: &GameData, picked: &[String]) -> Vec<String> {
+        let mut out: Vec<String> = self.attachments.clone();
+        for a in picked.iter().filter_map(|id| data.attachment(id)) {
+            if !self.choose.contains(&a.cat) || !a.fits.contains(&self.weapon) {
+                continue;
+            }
+            out.retain(|id| data.attachment(id).is_none_or(|o| o.cat != a.cat));
+            out.push(a.id.clone());
+        }
+        out
+    }
+}
+
+impl VariantRules {
+    /// The Loadout screen opens in this variant: it has no loadout of its own, or its own lets players choose
+    /// some parts (SKYSHOT's optic).
+    pub fn loadout_screen(&self) -> bool {
+        self.fixed_loadout.as_ref().is_none_or(|l| !l.choose.is_empty())
+    }
+}
+
+impl RulesFile {
+    /// The Loadout screen opens in a match of variant `v` (see [`VariantRules::loadout_screen`]).
+    pub fn loadout_screen(&self, v: Variant) -> bool {
+        self.variant(v).is_none_or(VariantRules::loadout_screen)
+    }
 }
 
 /// The match settings the host edits in a deathmatch lobby, beside the score limit and MAX PLAYERS (which the
@@ -2094,6 +2130,13 @@ impl GameData {
                     l.attachments.iter().find(|a| !self.attachment(a).is_some_and(|a| a.fits.contains(&gun.id)))
                 {
                     return bad(format!("variant {v:?}: {a} does not fit {}", gun.id));
+                }
+                // A slot players choose has something to choose from.
+                let parts = |c: &AttachmentCategory| {
+                    self.attachments.attachments.iter().filter(|a| a.cat == *c && a.fits.contains(&gun.id)).count()
+                };
+                if let Some(c) = l.choose.iter().find(|c| parts(c) < 2) {
+                    return bad(format!("variant {v:?}: players choose {c:?}, but {} has no choice there", gun.id));
                 }
             }
         }
@@ -2708,6 +2751,30 @@ mod tests {
         assert_eq!(k.tier_for(t(0, 0, 3, 2)), 1, "no head or torso arc");
         assert_eq!(k.mag_points("mag_30"), 0);
         assert_eq!(k.mag_points("mag_drum60"), 2);
+    }
+
+    /// SKYSHOT lets each player choose the Warden's optic and nothing else (user: "flying scoutsman should allow you
+    /// to choose a visor"); LAUNCHERS has no choice and so no Loadout screen; Standard keeps the full one.
+    #[test]
+    fn skyshot_players_choose_the_optic_only() {
+        let d = GameData::embedded();
+        let sky = d.rules.variant(Variant::Skyshot).and_then(|r| r.fixed_loadout.as_ref()).unwrap();
+        assert_eq!(sky.choose, [AttachmentCategory::Optic]);
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(sky.attachments_with(&d, &[]), ids(&["optic_sniper"]), "the 6-12x until they pick");
+        assert_eq!(sky.attachments_with(&d, &ids(&["optic_3x"])), ids(&["optic_3x"]));
+        // Only the optic: a stock, a magazine, a suppressor or a part of another gun stay the variant's.
+        let picked = ids(&["warden_stock_folding", "mag_8", "supp_338", "optic_thermal"]);
+        assert_eq!(sky.attachments_with(&d, &picked), ids(&["optic_thermal"]));
+        assert_eq!(sky.attachments_with(&d, &ids(&["optic_holo", "nope"])), ids(&["optic_holo"]));
+        assert_eq!(sky.attachments_with(&d, &ids(&["comp_556_t3"])), ids(&["optic_sniper"]), "not a Warden part");
+        assert!(d.rules.loadout_screen(Variant::Standard) && d.rules.loadout_screen(Variant::Skyshot));
+        assert!(!d.rules.loadout_screen(Variant::Launchers), "LAUNCHERS has nothing to choose");
+        // The data check: a chosen slot must offer a choice.
+        let mut bad = d.clone();
+        let l = bad.rules.variants.get_mut(&Variant::Launchers).unwrap().fixed_loadout.as_mut().unwrap();
+        l.choose = vec![AttachmentCategory::Stock];
+        assert!(bad.validate().is_err(), "the GL-6 has one stock at most");
     }
 
     /// Spread tuning can never make moving as accurate as standing still, a faster state tighter than a slower one,

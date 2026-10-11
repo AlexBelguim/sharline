@@ -13,7 +13,7 @@ use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
 use vetf_sim::data::{
-    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, WeaponSpec, Zoom,
+    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, VariantLoadout, WeaponSpec, Zoom,
 };
 use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_cost};
 use vetf_sim::weapon::MAX_MAGS;
@@ -34,6 +34,9 @@ pub struct Draft {
     /// The picks and points of team deathmatch and free-for-all: one armor tier on the one halo core, and
     /// six magazines with one ammo type. None in the gun range (any core, a tier per arc, ammo per magazine).
     pub fixed: Option<DeathmatchLoadout>,
+    /// A variant's own loadout that lets players choose some slots (SKYSHOT: the Warden's optic): only these slots
+    /// can change; the gun and everything else are the variant's. None: the full screen.
+    pub locked: Option<Vec<AttachmentCategory>>,
 }
 
 /// Why CONFIRM is off.
@@ -80,7 +83,32 @@ impl Draft {
         }
         let halo = c.halo.capped(data.armor.loadout_tier_caps);
         let last_tiers = halo.tiers.map(|_, t| (*t).max(1));
-        Self { agent: c.agent.clone(), weapon, parts, mags, halo, last_tiers, fixed }
+        Self { agent: c.agent.clone(), weapon, parts, mags, halo, last_tiers, fixed, locked: None }
+    }
+
+    /// The Loadout screen in a variant whose own loadout lets players choose some slots (SKYSHOT: the Warden's
+    /// optic): the variant's gun and parts, with the player's last picks for that gun (`remembered`) in the slots it
+    /// lets them choose. Nothing else can change ([`Draft::set_part`] refuses other slots, the gun stays).
+    pub fn for_variant(
+        fixed: &VariantLoadout,
+        remembered: &BTreeMap<String, Vec<String>>,
+        data: &GameData,
+        agent: &str,
+    ) -> Self {
+        let picked = remembered.get(&fixed.weapon).cloned().unwrap_or_default();
+        let c = LoadoutChoice {
+            weapon: fixed.weapon.clone(),
+            mags: vec![AmmoChoice::STANDARD],
+            attachments: fixed.attachments_with(data, &picked),
+            halo: HaloChoice::default(),
+            agent: agent.into(),
+        };
+        Self { locked: Some(fixed.choose.clone()), ..Self::from_choice(&c, remembered, data, None) }
+    }
+
+    /// Slot `cat` can change: every slot, or in a variant only the ones it lets players choose.
+    pub fn can_pick(&self, cat: AttachmentCategory) -> bool {
+        self.locked.as_ref().is_none_or(|l| l.contains(&cat))
     }
 
     /// The loadout to send to the host.
@@ -112,6 +140,9 @@ impl Draft {
 
     /// Equip `id` in its slot, or empty the slot (`None`; only optional slots can be empty).
     pub fn set_part(&mut self, cat: AttachmentCategory, id: Option<&str>, data: &GameData) {
+        if !self.can_pick(cat) {
+            return;
+        }
         let list = self.parts.entry(self.weapon.clone()).or_default();
         list.retain(|p| data.attachment(p).is_none_or(|a| a.cat != cat));
         if let Some(id) = id
@@ -132,7 +163,7 @@ impl Draft {
     /// Switch the gun (not to a hidden one). Its attachments come back as it had them last (or its defaults); magazines it
     /// cannot load turn to STANDARD. Returns the slots (0-based) that changed, for the warning flash.
     pub fn switch_weapon(&mut self, id: &str, data: &GameData) -> Vec<usize> {
-        let Some(spec) = data.offered_weapon(id) else { return Vec::new() };
+        let Some(spec) = data.offered_weapon(id).filter(|_| self.locked.is_none()) else { return Vec::new() };
         self.weapon = id.to_string();
         if !self.parts.contains_key(id) {
             self.parts.insert(id.to_string(), normalize_parts(data, id, None));
@@ -512,6 +543,39 @@ mod tests {
         assert_eq!(c.attachments, vec!["optic_holo", "mako_stock_standard", "mag_30"]);
         assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None), dr);
         assert!(dr.problems(&d, Some(d.rules.tdm.gear_budget)).is_empty());
+    }
+
+    /// SKYSHOT's Loadout screen (user: "flying scoutsman should allow you to choose a visor, and that's all"): the
+    /// Warden with the variant's parts and the player's last optic for it; only the optic changes, the gun stays,
+    /// and the choice it sends is what the host takes.
+    #[test]
+    fn the_skyshot_draft_picks_the_optic_only() {
+        let d = GameData::embedded();
+        let fixed = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.clone()).unwrap();
+        let mut remembered = BTreeMap::new();
+        remembered.insert("vk50_warden".to_string(), vec!["optic_3x".to_string(), "warden_stock_folding".to_string()]);
+        let mut dr = Draft::for_variant(&fixed, &remembered, &d, "kestrel");
+        assert_eq!(dr.weapon, "vk50_warden");
+        let id = |dr: &Draft, c| dr.equipped(c, &d).map(|a| a.id.clone());
+        assert_eq!(id(&dr, AttachmentCategory::Optic).as_deref(), Some("optic_3x"), "their last optic");
+        assert_eq!(id(&dr, AttachmentCategory::Stock).as_deref(), Some("warden_stock_standard"), "the variant's stock");
+        dr.set_part(AttachmentCategory::Optic, Some("optic_thermal"), &d);
+        dr.set_part(AttachmentCategory::Stock, Some("warden_stock_folding"), &d);
+        dr.set_part(AttachmentCategory::Muzzle, Some("supp_338"), &d);
+        assert_eq!(id(&dr, AttachmentCategory::Optic).as_deref(), Some("optic_thermal"));
+        assert_eq!(id(&dr, AttachmentCategory::Stock).as_deref(), Some("warden_stock_standard"), "locked");
+        assert_eq!(id(&dr, AttachmentCategory::Muzzle), None, "locked");
+        assert!(dr.switch_weapon("ar7_mako", &d).is_empty() && dr.weapon == "vk50_warden", "the gun stays");
+        assert!(dr.can_pick(AttachmentCategory::Optic) && !dr.can_pick(AttachmentCategory::Mag));
+        assert!(dr.problems(&d, Some(d.rules.tdm.gear_budget)).is_empty());
+        let picked = fixed.attachments_with(&d, &dr.choice().attachments);
+        assert_eq!(picked, ["optic_thermal"], "what the host takes from it");
+        // A fresh player with nothing remembered starts on the variant's 6-12x.
+        let fresh = Draft::for_variant(&fixed, &BTreeMap::new(), &d, "kestrel");
+        assert_eq!(id(&fresh, AttachmentCategory::Optic).as_deref(), Some("optic_sniper"));
+        // The full screen never locks.
+        let (_, full) = draft();
+        assert!(full.locked.is_none() && full.can_pick(AttachmentCategory::Stock));
     }
 
     #[test]

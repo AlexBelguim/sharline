@@ -1173,14 +1173,41 @@ all"), and the front shield "makes no sense".
   the climb needs a pull. It costs 6 points: with a budget of 8 it fits NO HALO and AP II, T1 and AP I, or T2 and standard ammo, and
   never T3 or T4 armour with AP, nor T4 at all. LIGHT is now −20 % climb (was −22 %), PRECISION −45 % (was −40 %).
 - **The popover shows every effect:** a new stat line PELLET SPREAD (`cone`, for the chokes); the suppressor's and
-  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 55 makes them real).
+  the T3 compensator's effects are tags (marked NOT IN THE GAME YET until section 56 makes them real).
 - **No muzzle icon yet:** the MUZZLE card wears the side rail's glyph until `icons.svg` gets `i-muzzle` (art).
 - **Models:** `weapon_models.ron` `no_model` lists the parts that wait on the art side (tube stocks, suppressors,
   compensators); the gun shows without them, and the muzzle hotspot sits on `<PREFIX>_SOCKET_Muzzle`.
-- Wire: `ModTotals::cone` (protocol 25, with sections 53-55).
+- Wire: `ModTotals::cone` (protocol 25, with section 55).
 - Pinned by `gear` tests (`tiered_parts_pay_their_tier_and_a_full_t3_build_is_a_trade_off`,
   `families_fit_some_guns_and_the_shield_is_gone`), `data` (`t3_is_dramatic_and_every_tier_has_a_weight`,
   `stocks_lower_the_climb_and_grips_the_sweep`), `weapon` (`a_full_t3_mako_is_near_a_laser_at_mid_range`), the
   Loadout model, popover and text tests, and `design_sync` (the shield and the three grips are retired there).
 - **Design follow-up (local session):** in `attachments_stats.slice.json` drop `shield_front` and the three grips,
   add the round 5 families; then delete `retired_round_5()` in `design_sync.rs`.
+
+## 53. SKYSHOT: each player picks the Warden's optic; the LOADOUT button stops flickering (2026-10-11)
+- **The user:** "flying scoutsman should allow you to choose a visor, and that's all in the loadout."
+- **The pick:** a variant's own loadout may list slots players choose (`rules.ron` `fixed_loadout.choose`; SKYSHOT:
+  `[optic]`). Everything else stays the variant's: the Warden, its stock and magazine, standard ammo, no halo, no
+  throwables. A chosen slot must offer at least two parts (the data check).
+  - **The Loadout screen** in SKYSHOT opens on the variant's Warden with the player's last optic for it (remembered
+    with each gun's parts in `loadouts.ron`; the 6-12x until they pick). Only the optic card and hotspot open; the
+    other slots show the variant's parts and stay shut; there are no other gun tabs, presets, points, armor or ammo
+    rows, only a note "THE VARIANT'S OWN: NO HALO · STANDARD AMMO · NO THROWABLES". CONFIRM (or Esc, or each edit
+    while dead) sends the pick; the player's own loadout and presets are left alone.
+  - **The host** keeps the pick apart from the player's loadout (`ServerPlayer::variant_pick`) and takes from it only
+    the chosen slots of the variant's gun (`VariantLoadout::attachments_with`): a pick for another gun or another
+    slot changes nothing. In the lobby it is worn at once; in a match at the next spawn. No wire change.
+  - LAUNCHERS chooses nothing, so it still has no Loadout screen.
+- **The bug** ("in this mode the loadout button bugs in the menu"): in the lobby a variant's LOADOUT button had two
+  owners. One system hid it every frame while `refresh` showed it again four times a second, so in SKYSHOT and
+  LAUNCHERS it flickered and could be clicked into the full Loadout screen. Now one rule (`lobby_btn_shown`) decides
+  every lobby button, and LOADOUT shows wherever the Loadout screen has something to pick
+  (`RulesFile::loadout_screen`): Standard and SKYSHOT, not LAUNCHERS. The ESC menu dims LOADOUT in LAUNCHERS ("THE
+  VARIANT'S OWN"), the death screen hides it there, and the screen itself refuses to open there.
+- **Not yet:** the pick reaches the host when the player confirms it on the screen; a player who joins a SKYSHOT
+  match carries the 6-12x until they open the screen once.
+- Pinned by `data::skyshot_players_choose_the_optic_only`, `server::a_skyshot_pick_changes_only_the_optic`,
+  `loadout::model::the_skyshot_draft_picks_the_optic_only`,
+  `lobby::the_loadout_button_follows_the_variant_from_one_rule`, `esc_menu::loadout_follows_the_variant` and
+  `death::the_loadout_button_follows_the_variant`.
