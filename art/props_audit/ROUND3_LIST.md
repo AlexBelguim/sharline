@@ -111,11 +111,12 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `foresters_hut` | log cabin, about 5 x 4 m: a porch, a door ajar, two windows, a stove pipe; enterable, with an empty interior for furniture | Forester's Hut POI (260, 975) | P1 | no (loot goes on the furniture inside) | - |
-| `hunting_stand` | hunter's high seat: a closed box on four legs at 3.5 m, a ladder, a walkable floor | forester's clearing edge, woods, fields | P1 | no | - |
-| `woodpile` | split firewood stacked between posts under a small roof | hut, farm | P1 | no | - |
-| `log_stack` | felled logs (5 m) on skid logs, chained | forest tracks, the clearing | P1 | no | - |
-| `log_pile_small` | three loose logs | woods | P2 | no | - |
+| `foresters_hut` | log cabin, about 5 x 4 m: a porch, a door ajar, two windows, a stove pipe; enterable, with an empty interior for furniture | Forester's Hut POI (260, 975) | P1 | no (loot goes on the furniture inside) | done |
+| `hunting_stand` | hunter's high seat: a closed box on four legs at 3.5 m, a ladder, a walkable floor | forester's clearing edge, woods, fields | P1 | no | done |
+| `woodpile` | split firewood stacked between posts under a small roof | hut, farm | P1 | no | done |
+| `log_stack` | felled logs (5 m) on skid logs, chained | forest tracks, the clearing | P1 | no | done |
+| `log_pile_small` | three loose logs | woods | P2 | no | done |
+| `cool_box` | camping cool box, lid cracked (the brief's `cooler`) | the hut, the farm | P2 | yes (L1-L2), lid | done |
 
 ## Batch 7: building materials (`worksite`)
 
