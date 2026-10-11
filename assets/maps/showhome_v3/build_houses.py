@@ -372,7 +372,8 @@ class Home:
         else:s.door(o,axis,cin,sin,f)
     def window(s,o,axis,cm):
         """Slim dark frame at the wall centre, a mullion on 2.4 m windows, glass panes (with a player-blocking
-        clip, since glass alone is bullet-only in the game) or a broken pane with shards left in the frame."""
+        clip, since glass alone is bullet-only in the game) or a broken pane with shards left in the frame: the
+        smashed windows are the vault routes the TDM layout asks for."""
         ua=1-axis;acc=s.acc['trim'];e=.045;d0,d1=cm-.035,cm+.035
         def fr(a,b,z0,z1,along):
             mn=[0,0,z0];mx=[0,0,z1];mn[axis],mx[axis]=d0,d1;mn[ua],mx[ua]=a,b
@@ -598,7 +599,7 @@ class Home:
         for k in range(n):
             a,b=k,(k+1)%n;q=[lo[a],lo[b],hi[b],hi[a]];mid=(lo[a]+lo[b])/2-V((u,v,z+1.46))
             acc.poly(q,'fabric',S.uv_box(1.0),srgb(230,210,172),want=mid);acc.poly(list(reversed(q)),'lamp',S.uv_box(1.0),WHITE)
-        s.solid('FloorLamp',(u-.16,v-.16,z),(u+.16,v+.16,z+1.62),'sheet_metal',kind='player_clip')
+        s.solid('FloorLamp',(u-.16,v-.16,z),(u+.16,v+.16,z+1.62),'sheet_metal',walkable=False)
         s.light(u,v,z+1.45,35,'living')
     def radiators(s):
         """Panel radiators under the windows, on the room side of the wall."""
@@ -916,16 +917,53 @@ class Home:
         S.box(s.acc['trim'],(a0-.05,b0-.05,zt),(a1+.05,PC,zt+.1),'trim',S.C_TRIM,S.trim_box_uv('coping_cream',0),skip=((1,1),))
         S.box(s.acc['trim'],(D/2-.09,PC-.38,zt+.1),(D/2+.09,PC-.2,zt+.42),'trim',WHITE,S.trim_box_uv('plain_dark',2))
         S.box(s.acc['trim'],(a0-.02,b0-.02,zb),(a1+.02,PC,RIDGE-.3),'trim',WHITE,S.trim_box_uv('flashing_dark',0),skip=((2,-1),(2,1),(1,1)))
+    def tube(s,acc,pts,r,mat,col,uv,n=10,cap=False):
+        """Round pipe along a polyline in a vertical u-z plane (constant v): rings at every point, the joints mitred
+        on the bisector; `cap` closes the first end (the open mouth of a shoe reads dark)."""
+        P=[V(p) for p in pts];Y=V((0,1,0));rings=[]
+        for i,p in enumerate(P):
+            d0=(P[i]-P[i-1]).normalized() if i>0 else None;d1=(P[i+1]-P[i]).normalized() if i+1<len(P) else None
+            a_=d0 if d0 is not None else d1;b_=d1 if d1 is not None else d0;t=(a_+b_).normalized();e1=t.cross(Y).normalized()
+            k=1.0/max(.5,(d0.dot(t) if d0 else 1.0))                     # keep the pipe round through the mitre
+            rings.append([p+(e1*math.cos(2*math.pi*j/n)*k+Y*math.sin(2*math.pi*j/n))*r for j in range(n)])
+        for i in range(len(P)-1):
+            for j in range(n):
+                q=[rings[i][j],rings[i][(j+1)%n],rings[i+1][(j+1)%n],rings[i+1][j]]
+                acc.poly(q,mat,uv,col,want=(q[0]+q[1]+q[2]+q[3])/4-(P[i]+P[i+1])/2)
+        if cap:acc.poly(list(rings[0]),'dark',S.uv_box(1.0),(1,1,1),want=P[0]-P[1])
     def downpipes(s):
-        """Gutter downpipes at the outer corners and a shared one on the party pilaster (half per home)."""
-        acc=s.acc['trim']
+        """Real downpipes (user playtest note): a round 68 mm pipe standing 35 mm off the wall on band brackets, a
+        45-degree swan neck up to the gutter outlet, and at the foot either a kicked-out shoe over a gully grate (outer
+        corners) or a ground collar (the party seam). The seam pipe belongs to the south home and hides the join."""
+        acc=s.acc['trim'];r=.034;off=.035+r;uv=S.trim_box_uv('gutter_dark',2);tuv=S.uv_trim('gutter_dark',2,None,vsub=(.5,.5))
         for u,sgn in ((0.0,-1),(D,1)):
-            for v,half in ((.45,False),(PC,True)):
-                c=u+sgn*.065
-                lo=(min(u,c),v-.045,0.0 if not (s.north and v<1) else ZU)
-                hi=(max(u,c),PC if half else v+.045,roof_bot(u)-.03)
-                if half:lo=(min(u,c),PC-.045,lo[2])
-                S.box(acc,lo,hi,'trim',WHITE,S.trim_box_uv('gutter_dark',2),skip=((1,1),) if half else ())
+            ue=-OVER if sgn<0 else D+OVER;gx=ue+sgn*.08;zg=roof_bot(ue)-.095   # gutter centre line and bottom (roof())
+            for v in (.45,PC):
+                if v==PC and s.north:continue
+                up=u+sgn*off;zb=0.0;seam=v==PC
+                zn=zg-.10;zt=zn-abs(gx-up)
+                if seam:pts=[(up,v,zb-.02),(up,v,zt),(gx,v,zn),(gx,v,zg+.03)]
+                else:pts=[(up+sgn*.14,v,zb+.06),(up,v,zb+.20),(up,v,zt),(gx,v,zn),(gx,v,zg+.03)]
+                s.tube(acc,pts,r,'trim',WHITE,tuv,cap=not seam)
+                # outlet socket into the gutter and a short collar where the neck meets the pipe
+                s.tube(acc,[(gx,v,zg-.03),(gx,v,zg+.03)],r+.008,'trim',WHITE,tuv)
+                s.tube(acc,[(up,v,zt-.06),(up,v,zt+.005)],r+.006,'trim',WHITE,tuv)
+                # band brackets: a ring round the pipe and a flat strap back to the wall
+                z=zb+1.1
+                while z<zt-.35:
+                    s.tube(acc,[(up,v,z-.018),(up,v,z+.018)],r+.006,'trim',WHITE,tuv)
+                    S.box(acc,(min(u,up-sgn*r),v-.012,z-.018),(max(u,up-sgn*r),v+.012,z+.018),'trim',WHITE,uv)
+                    z+=1.6
+                if zb>0:continue
+                if seam:   # square ground collar
+                    S.box(acc,(up-.06,v-.06,0.0),(up+.06,v+.06,.06),'concrete',(.75,.74,.72),uvw(1.0,s.blk))
+                else:      # gully: concrete kerb and a dark grate under the shoe
+                    gc=up+sgn*.22
+                    S.box(acc,(gc-.17,v-.17,0.0),(gc+.17,v+.17,.035),'concrete',(.72,.71,.69),uvw(1.0,s.blk),skip=((2,1),))
+                    for a0,a1,b0,b1 in ((gc-.17,gc+.17,v-.17,v-.13),(gc-.17,gc+.17,v+.13,v+.17),(gc-.17,gc-.13,v-.13,v+.13),(gc+.13,gc+.17,v-.13,v+.13)):
+                        hquad(acc,a0,b0,a1,b1,.035,'concrete',uvw(1.0,s.blk),(.72,.71,.69))
+                    S.box(acc,(gc-.13,v-.13,.0),(gc+.13,v+.13,.03),'metal',(.16,.16,.17),S.uv_box(1.0))
+                    for k in range(5):S.box(acc,(gc-.12+k*.06,v-.12,.03),(gc-.10+k*.06,v+.12,.032),'metal',(.3,.3,.31),S.uv_box(1.0))
     # ------------------------------------------------------------------ fronts: canopies, porch, details
     def entrance(s):
         o=next(o for o in s.ops if o.role=='front_door')
@@ -996,17 +1034,18 @@ class Home:
         for side_,(a,b,c,d) in (('n',(u0,g0,D,g0+.06)),('d',(D-.06,g0,D,0.0)),('g',(u0,g0,u0+.06,0.0))):
             S.box(s.acc['trim'],(a,b,ZU-.02),(c,d,ZU+.05),'trim',S.C_TRIM,S.trim_box_uv('coping_cream',0 if side_=='n' else 1))
         s.solid('GarageDeck',(u0+.06,g0+.06,ZU),(D-.06,-.01,ZU+.03),'wood_thin')
-        # glass balustrades (glass is bullet-only in the game: a player clip goes with each pane)
+        # glass balustrades: the glass is bullet-only, the steel handrail on top is what stops players
         for name,lo,hi in (('StreetGlass',(u0+.08,g0+.03,ZU+.06),(D-.08,g0+.045,ZU+1.0)),('DriveGlass',(D-.045,g0+.08,ZU+.06),(D-.03,-.05,ZU+1.0))):
             S.box(s.acc['glass'],lo,hi,'wglass',WHITE,S.uv_box(1.5))
-            s.solid('Garage'+name,lo,hi,'glass');s.solid('Garage'+name+'Clip',lo,hi,'glass',kind='player_clip')
+            s.solid('Garage'+name,lo,hi,'glass')
         for k in range(6):
             u=u0+.06+(D-u0-.12)*k/5;S.box(s.acc['trim'],(u-.02,g0+.02,ZU),(u+.02,g0+.06,ZU+1.05),'metal',S.C_STEEL,S.uv_box(1.0))
         for k in range(1,4):
             v=g0+(-g0)*k/4;S.box(s.acc['trim'],(D-.06,v-.02,ZU),(D-.02,v+.02,ZU+1.05),'metal',S.C_STEEL,S.uv_box(1.0))
         S.box(s.acc['trim'],(u0,g0+.02,ZU+1.02),(D,g0+.06,ZU+1.06),'metal',S.C_STEEL,S.uv_box(1.0))
         S.box(s.acc['trim'],(D-.06,g0,ZU+1.02),(D-.02,0.0,ZU+1.06),'metal',S.C_STEEL,S.uv_box(1.0))
-        s.solid('GarageRail',(u0,g0+.02,ZU),(D,g0+.06,ZU+1.06),'metal_heavy')
+        s.solid('GarageRail',(u0,g0+.02,ZU+1.02),(D,g0+.06,ZU+1.06),'metal_heavy',walkable=False)
+        s.solid('GarageRailDrive',(D-.06,g0,ZU+1.02),(D-.02,0.0,ZU+1.06),'metal_heavy',walkable=False)
         # dark fence-board privacy screen on the garden edge (2.2 m)
         n=40
         for k in range(n):

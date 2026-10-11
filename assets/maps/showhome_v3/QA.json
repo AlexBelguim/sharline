@@ -714,8 +714,8 @@
       "glass_max_m": 0.02
     },
     "houses": {
-      "collision_volumes": 510,
-      "triangles": 166758,
+      "collision_volumes": 508,
+      "triangles": 169926,
       "builder_samples": 499,
       "thinnest": [
         [
@@ -827,8 +827,8 @@
       "handed_off": true
     },
     "assembled": {
-      "collision_volumes": 3780,
-      "fixed_source_volumes_compared": 1073,
+      "collision_volumes": 3778,
+      "fixed_source_volumes_compared": 1071,
       "prop_volumes_compared_to_source": 2707,
       "thinnest": [
         [
@@ -1206,16 +1206,16 @@
     "assets\\props\\garden\\rose_arbour\\rose_arbour.glb": "c8640294d584cd0759cb9492e09bce7a9e579b60e8ff898bfe7ed91549cc698e",
     "assets\\props\\garden\\rose_arbour\\rose_arbour_lod1.glb": "65bae1ea411649413b72043f6c63f386fb8a9e095c70d43554769984a2caf88f",
     "assets\\props\\garden\\rose_arbour\\collision.json": "b86c82daed184769f8a26cb76086a8b7a1854a8da7ed89eed9f8cc75b31d24f1",
-    "assets\\maps\\showhome_v3\\kit\\houses.glb": "dc88d0e7ae574bfeede86213390164f6b297ea9624562cab62c8d528820b1302",
-    "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "59d9f4238921b6cbeb97644cc6a8aaa5c5c8c20d3f00ba315ef9a7a6b7aba345",
-    "assets\\maps\\showhome_v3\\kit\\houses_report.json": "563149e536f8dcf7ae8664b59eb3c28ef63d864f334b5d8f1a127378f59b2955",
+    "assets\\maps\\showhome_v3\\kit\\houses.glb": "8ac3a2b8f87a59ca8e82b9e4bae48022e8812a2ef6c97d7b00a1d9871e2325f6",
+    "assets\\maps\\showhome_v3\\kit\\collision_houses.json": "bd778cfa5e009b9abcd1f3de1c6e40b03d8864179b9cfab9081d0db94912af14",
+    "assets\\maps\\showhome_v3\\kit\\houses_report.json": "26a0e6f02aa9d7d5eb54028cba97c60917b99c6c938b5d0c95963711840f67b2",
     "assets\\maps\\showhome_v3\\layout.json": "eae5eb605752e2b68431e1d4a86ed5a9bcfa5c36d1fba366082a2794783d5f70",
-    "assets\\maps\\showhome_v3\\kit\\ground.glb": "382e9f8f992a47140402a496550a0c19df5b5d1030b1495f4a339fa63976d6f6",
+    "assets\\maps\\showhome_v3\\kit\\ground.glb": "c5c4d828367fd6266dec3ffd314f9b6411cf9f7d2dfd76bf647b51ee9cf27420",
     "assets\\maps\\showhome_v3\\kit\\collision_ground.json": "8246503b6bfa6354bcce5ac2ed3eb2d2f30a8a792739c9c46701e6cfba417db0",
-    "assets\\maps\\showhome_v3\\placements.generated.json": "446dbd5bf9ed905102284fcf252b9017c4c78040f65c3039a272e707f9fb8e28",
+    "assets\\maps\\showhome_v3\\placements.generated.json": "3df722a9ee530ef849b7b67d9aa32290f4519a0f377b8ec67cf1d992411fd04c",
     "assets\\maps\\showhome_v3\\kit\\foliage.json": "238ee063e5ab54d5eb9b638d7d704103170030120c1611c381838f8b716c6777",
-    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "c08d39731e564adffd6b4f397ef2edbd179f79493874355498f0ef2e8d374158",
-    "assets\\maps\\showhome_v3\\collision.json": "ddf871570823367ab2c57ea11bf380c851fd367fececb767e5195edba0589e4f",
+    "assets\\maps\\showhome_v3\\collision_assembled_qa.json": "bfe6b1b86e763ffdb3c33d6b31cd94fd80eb0d23a1aee144c5bdb5195ffa52e4",
+    "assets\\maps\\showhome_v3\\collision.json": "aae6f2a01ad3d77ea36868511ab5a45dd91f93e58fc7eba6507229979c45dac3",
     "assets\\props\\clutter\\box_medium_open\\box_medium_open.glb": "4f52eac02cd28753a47cb00cba883b3ffc67cc7c62912b2af5d6207690918b7e",
     "assets\\props\\clutter\\box_medium_open\\collision.json": "6a1b85b628a9937197463187c37cff05d1c284e541eb8638ef912267b4cea072",
     "assets\\props\\clutter\\box_large\\box_large.glb": "a20262c2490aeb0dce0a2c2911ce80c8bcf36b5bcf2e016c347c0aeba72e8afe",

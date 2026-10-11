@@ -1510,12 +1510,12 @@
       "id": "privacy_panel_2",
       "prop_id": "privacy_panel",
       "position": [
-        339.5792,
+        339.5667,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1524,12 +1524,12 @@
       "id": "privacy_panel_3",
       "prop_id": "privacy_panel",
       "position": [
-        341.5375,
+        341.5,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1538,12 +1538,12 @@
       "id": "privacy_panel_4",
       "prop_id": "privacy_panel",
       "position": [
-        343.4958,
+        343.4333,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1552,12 +1552,12 @@
       "id": "privacy_panel_5",
       "prop_id": "privacy_panel",
       "position": [
-        345.4542,
+        345.3667,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1566,12 +1566,12 @@
       "id": "privacy_panel_6",
       "prop_id": "privacy_panel",
       "position": [
-        347.4125,
+        347.3,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1580,12 +1580,12 @@
       "id": "privacy_panel_7",
       "prop_id": "privacy_panel",
       "position": [
-        349.3708,
+        349.2333,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1608,12 +1608,12 @@
       "id": "privacy_panel_8",
       "prop_id": "privacy_panel",
       "position": [
-        390.6292,
+        390.7667,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1622,12 +1622,12 @@
       "id": "privacy_panel_9",
       "prop_id": "privacy_panel",
       "position": [
-        392.5875,
+        392.7,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1636,12 +1636,12 @@
       "id": "privacy_panel_10",
       "prop_id": "privacy_panel",
       "position": [
-        394.5458,
+        394.6333,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1650,12 +1650,12 @@
       "id": "privacy_panel_11",
       "prop_id": "privacy_panel",
       "position": [
-        396.5042,
+        396.5667,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1664,12 +1664,12 @@
       "id": "privacy_panel_12",
       "prop_id": "privacy_panel",
       "position": [
-        398.4625,
+        398.5,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -1678,12 +1678,12 @@
       "id": "privacy_panel_13",
       "prop_id": "privacy_panel",
       "position": [
-        400.4208,
+        400.4333,
         645,
         0
       ],
       "yaw_deg": 0,
-      "scale": 0.9791666666666666,
+      "scale": 0.9666666666666638,
       "color_variant": null,
       "lootable": false,
       "locked": false
@@ -2070,12 +2070,12 @@
       "id": "picket_panel_9",
       "prop_id": "picket_panel",
       "position": [
-        361.775,
+        361.9,
         645.0,
         0
       ],
       "yaw_deg": 0,
-      "scale": 1.125,
+      "scale": 1.0,
       "color_variant": null,
       "lootable": false,
       "locked": false

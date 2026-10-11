@@ -50,11 +50,15 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
         let t = w.trace_box(b(from.0, from.1, 0.95), b(to.0, to.1, 0.95), half);
         assert!(!t.hit(), "walled off between {from:?} and {to:?} at {} ({})", t.end, t.normal);
     }
+    // Small clips belong to the kit and its props (glass panes, trampoline nets, thin furniture: bullets pass,
+    // players do not) and stay. An invisible wall is what must not be here: no player clip in the slot taller than
+    // a storey or longer than a garage.
     let clips_in_showhome = w
         .brushes
         .iter()
         .filter(|b| b.kind == BrushKind::PlayerClip)
         .filter(|b| b.max.x > 285.0 && b.min.x < 490.0 && -b.min.z > 595.0 && -b.max.z < 915.0)
+        .filter(|b| b.max.y - b.min.y > 3.0 || (b.max.x - b.min.x).max(b.max.z - b.min.z) > 8.0)
         .count();
     assert_eq!(clips_in_showhome, 0, "no invisible walls in the Showhome slot");
     assert!(trees > 6000, "trunks and canopies: {trees}");
