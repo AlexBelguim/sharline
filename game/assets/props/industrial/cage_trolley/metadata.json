@@ -1,0 +1,25 @@
+{
+  "id": "cage_trolley",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "self_storage",
+    "warehouse",
+    "extraction"
+  ],
+  "glb": "props/industrial/cage_trolley/cage_trolley.glb",
+  "lod1": "props/industrial/cage_trolley/cage_trolley_lod1.glb",
+  "collision": "props/industrial/cage_trolley/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll cage trolley with cartons",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.826610803604126,
+    0.7679996490478516,
+    1.7984956502914429
+  ],
+  "triangles": 3960,
+  "collision_volumes": 9,
+  "loot_slots": []
+}

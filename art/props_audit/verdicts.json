@@ -1305,25 +1305,25 @@
  "roller_door": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m teal roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a storage unit door: a 2.6 m roll-up curtain in concrete jambs and a lintel, roll housing, guide rails, a bottom rail with a handle and a padlocked hasp, a blank unit plate; set its back into a wall. Batch 16: the slats use the self-storage kit's own teal paint texture (storage_teal_metal, factor 1, with its normal map), as the old tint rendered off-white",
   "left": ""
  },
  "roller_door_ajar": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: the unit door raised 0.5 m on a dark unit volume with cartons and its own walls (a unit to loot: the loot spot goes inside), the padlock lying on the ground. Batch 16: kit teal paint, as roller_door",
   "left": ""
  },
  "roller_door_strip": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a five-unit facade strip for the storage rows: doors between concrete pilasters under a teal fascia and gutter with downpipes, the fourth unit raised on its cartons, rust runs. Batch 16: doors and fascia in the kit teal paint, as roller_door",
   "left": ""
  },
  "wall_ladder": {
   "verdict": "NEW",
   "problems": "-",
-  "action": "round 3 batch 12 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, grab hoops over the roof edge, a cage from 2.2 m, the anti-climb shutter hanging open",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a caged roof ladder for the 3 m storage roofs: galvanised stiles and rungs on wall brackets, a cage from 2 m, the anti-climb shutter hanging open. Batch 16 (playtest: the stiles rose 1.1 m above the roof edge into grab hoops and blocked the mantle): the stile tops now bend back into the wall on bolted brackets just under the roof edge; mesh and collision end at Z = 3.0, level with the roof; the walkable ladder collision stays as before",
   "left": ""
  },
  "median_barrier": {
@@ -1534,6 +1534,36 @@
   "verdict": "NEW",
   "problems": "-",
   "action": "round 3 batch 15 (2026-10-11, build_round3.py): new: four two-high cinder block stacks at a car's jacking points (2.6 m wheelbase, 1.5 m track, tops at 0.4 m), a trolley jack under one side, a wheel brace and lug nuts; place a car on top",
+  "left": ""
+ },
+ "roller_door_orange": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded orange (the kit teal paint texture recoloured; chips and rust kept); its padlock was cut and lies at the foot, the hasp hangs empty",
+  "left": ""
+ },
+ "roller_door_blue": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: colour variant of roller_door in faded blue (the kit teal paint texture recoloured), padlocked",
+  "left": ""
+ },
+ "cage_trolley": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a roll cage trolley left in a storage corridor: a galvanised base frame with a slatted deck on four castors (fixed at the back, swivel at the front, one turned across), mesh sides and back between square posts, the middle shelf folded up against the back, five cartons on the deck (the top one open), an orange load strap hanging loose from the front post, a torn scrap of stretch wrap on the side rail, rust runs on the base; open front at -Y",
+  "left": ""
+ },
+ "pallet_truck": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a hand pallet truck left in the yard: pressed channel forks (lowered) with tip and entry rollers, the heel frame with the hydraulic pump on a steering turntable over two wheels, the tiller with a loop grip and a release lever dropped back 25 deg; worn yellow paint scraped to bare metal on the fork tops, stretch wrap caught on a fork, an oil stain under the pump; forks to -Y",
+  "left": ""
+ },
+ "camper_van": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 16 (2026-10-11, build_round3.py): new: a stored camper van for the self-storage yard, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (cream over sage two-tone, a high living body with small windows, a roof rack with a rolled awning, a rear ladder; pick s23 of four, refs in vehicles/camper_van_refs.jpg), TRELLIS.2 at 1536 upsample, cut to 13k tris with a 4k rebake, fitted to 3.1 m high (2.34 x 4.58 m), front -Y, two convex hulls split at the 1.25 m bonnet line (car mode)",
   "left": ""
  }
 }
