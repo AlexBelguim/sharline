@@ -1163,5 +1163,47 @@
   "problems": "-",
   "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (fridge, lootable): an upright slate drinks fridge with a blank header, its glass door ajar on the left hinge (OPEN_DOOR_0), wire shelves of bottles and cans with gaps, LOOT_SLOT_0-2",
   "left": ""
+ },
+ "railing_2m": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 2 m galvanised handrail section, one post on a bolted base plate at its -X end, a yellow top rail, a knee rail and a yellow toe board; tiles along X every 2 m",
+  "left": ""
+ },
+ "railing_corner": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a handrail corner post with 1 m runs along +X and +Y",
+  "left": ""
+ },
+ "pipe_run_6m": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 6 m run of 0.5 m silver process pipe at 0.8 m centre height, flanged at both ends and in the middle, on two saddle stands, rust weeping from the joint",
+  "left": ""
+ },
+ "pipe_elbow": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 90 degree elbow from a flanged horizontal run at 0.8 m down into a concrete plinth with a flange",
+  "left": ""
+ },
+ "pipe_valve": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a flanged gate valve on a stand: a heavy body, bonnet and rising stem with a red handwheel, a lock chain",
+  "left": ""
+ },
+ "control_cabinet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new (electrical_box, lootable): an outdoor control cabinet on a plinth with a rain hood, side vents and a blank yellow warning triangle, its door ajar (OPEN_DOOR_0) on rows of breakers and trunking, LOOT_SLOT_0-1",
+  "left": ""
+ },
+ "palisade_fence_panel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 2.75 m steel palisade bay, 2.4 m high: an I-section post on a footing, two angle rails and nineteen triple-pointed W pales in faded green, one pale knocked askew; tiles along X",
+  "left": ""
  }
 }

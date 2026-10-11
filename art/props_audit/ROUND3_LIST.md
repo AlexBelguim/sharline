@@ -150,13 +150,13 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `railing_2m` | galvanised handrail section with a toe board, yellow top rail | catwalks, clarifier rims, the pump house | P1 | no | - |
-| `railing_corner` | corner section | same | P2 | no | - |
-| `pipe_run_6m` | 0.4 m steel pipe on two supports, flanged | between tanks, along the plant road | P1 | no | - |
-| `pipe_elbow` | 90-degree elbow with a riser to the ground | pipe runs | P1 | no | - |
-| `pipe_valve` | gate valve with a handwheel, flanged | pipe runs, the pump house | P1 | no | - |
-| `control_cabinet` | outdoor electrical control cabinet on a plinth, door ajar | plant, substation, the weir | P2 | yes (L2), door | - |
-| `palisade_fence_panel` | 2.4 m steel palisade panel and post, green | plant, self-storage, substation | P1 | no | - |
+| `railing_2m` | galvanised handrail section with a toe board, yellow top rail | catwalks, clarifier rims, the pump house | P1 | no | done |
+| `railing_corner` | corner section | same | P2 | no | done |
+| `pipe_run_6m` | 0.4 m steel pipe on two supports, flanged | between tanks, along the plant road | P1 | no | done |
+| `pipe_elbow` | 90-degree elbow with a riser to the ground | pipe runs | P1 | no | done |
+| `pipe_valve` | gate valve with a handwheel, flanged | pipe runs, the pump house | P1 | no | done |
+| `control_cabinet` | outdoor electrical control cabinet on a plinth, door ajar | plant, substation, the weir | P2 | yes (L2), door | done |
+| `palisade_fence_panel` | 2.4 m steel palisade panel and post, green | plant, self-storage, substation | P1 | no | done |
 
 ## Batch 10: container park (`junk`, `utilities`, `buildings`)
 
