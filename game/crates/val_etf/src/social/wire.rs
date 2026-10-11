@@ -1,0 +1,361 @@
+//! The friends protocol on the presence endpoint's own ALPN ([`ALPN`]): one request and one answer per QUIC
+//! stream, as small JSON objects (at most [`MAX_MESSAGE`] bytes). Iroh proves who is on the other end (the
+//! connection's remote id is their profile key), so every answer is decided by [`answer`] from who asks:
+//!
+//! - **Friends** get presence ([`Request::Presence`]: name and what they are doing), invites, and the way into
+//!   our current game ([`Request::Join`]).
+//! - **Strangers** only get to send a friend request (and are told nothing else: [`Response::NotFriends`]).
+//! - **Blocked** players get [`Response::NotFriends`] for everything; their friend requests are dropped while
+//!   looking delivered.
+
+use super::book::{Policy, clean_name};
+use super::identity::PeerKey;
+use serde::{Deserialize, Serialize};
+
+pub const ALPN: &[u8] = b"shardline/friends/1";
+pub const MAX_MESSAGE: usize = 4096;
+
+/// A game we are in, as friends see it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct Room {
+    /// "tdm", "ffa", "range".
+    pub mode: String,
+    /// The map id ("showhome").
+    pub map: String,
+    pub players: u32,
+    pub max: u32,
+    /// A friend can JOIN: a seat is free and we know a way in (the host's invite or address).
+    pub joinable: bool,
+}
+
+/// What a player is doing.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "at", rename_all = "snake_case")]
+pub enum Activity {
+    Menu,
+    Lobby { room: Room },
+    Match { room: Room },
+}
+
+impl Activity {
+    pub fn room(&self) -> Option<&Room> {
+        match self {
+            Activity::Menu => None,
+            Activity::Lobby { room } | Activity::Match { room } => Some(room),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Request {
+    /// How are you (friends only)?
+    Presence,
+    /// Be my friend (anyone may ask): `name` is the asker's.
+    Befriend { name: String },
+    /// I accepted your request.
+    Accept { name: String },
+    /// I removed you (or took my request back).
+    Unfriend,
+    /// Come and play (friends only): the asker's game.
+    Invite { name: String, room: Room },
+    /// Let me into your game (friends only): `session_key` (hex) is the key my game will connect with, which a
+    /// friends-only host lets in.
+    Join { session_key: String },
+}
+
+/// Why there is no way in.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum NoJoin {
+    /// On the menu.
+    NotInGame,
+    /// The host's internet invite is still being prepared: ask again in a moment.
+    NotReady,
+    Full,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Response {
+    Status {
+        name: String,
+        activity: Activity,
+    },
+    /// Not a friend (or blocked): nothing more to say.
+    NotFriends,
+    /// The friend request is waiting for an answer.
+    Pending,
+    /// We are friends (they had asked us too, or already were): `name` is ours.
+    Accepted {
+        name: String,
+    },
+    Ok,
+    /// The way into our game: a session invite (`SL1-…`) or an address, as JOIN GAME takes it.
+    Join {
+        address: String,
+        friends_only: bool,
+    },
+    NoJoin {
+        why: NoJoin,
+    },
+    /// The request did not parse.
+    Bad,
+}
+
+/// How a friend gets into our current game (kept up to date by the game; read by the endpoint).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum JoinOffer {
+    #[default]
+    NotInGame,
+    NotReady,
+    Full,
+    /// Anyone with this invite or address gets in.
+    Open {
+        address: String,
+    },
+    /// Friends only: the friend's session key is let in first ([`Answer::admit`]).
+    FriendsOnly {
+        address: String,
+    },
+}
+
+/// What the endpoint tells friends about us.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Me {
+    pub name: String,
+    pub activity: Activity,
+    pub join: JoinOffer,
+}
+
+impl Default for Me {
+    fn default() -> Self {
+        Me { name: crate::config::UNNAMED.into(), activity: Activity::Menu, join: JoinOffer::NotInGame }
+    }
+}
+
+/// What reaches the game when another player's request changed something.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A friend request (show the pop-up).
+    Request {
+        name: String,
+    },
+    /// They asked and we had asked them too, or a friend asked again: friends now.
+    Mutual {
+        name: String,
+    },
+    /// They accepted our request.
+    Accepted {
+        name: String,
+    },
+    /// They removed us, or took their request back.
+    Unfriended,
+    Invited {
+        name: String,
+        room: Room,
+    },
+    /// A friend asked how we are: they are online (worth asking them back soon if we thought them offline).
+    Seen,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    pub response: Response,
+    pub notice: Option<Notice>,
+    /// A session key to let into our friends-only game before the friend gets the invite.
+    pub admit: Option<PeerKey>,
+}
+
+impl Answer {
+    fn just(response: Response) -> Answer {
+        Answer { response, notice: None, admit: None }
+    }
+
+    fn with(response: Response, notice: Notice) -> Answer {
+        Answer { response, notice: Some(notice), admit: None }
+    }
+}
+
+/// Our answer to `from`'s request (see the module docs for who gets what).
+pub fn answer(policy: &Policy, me: &Me, from: PeerKey, req: &Request) -> Answer {
+    let friend = policy.friends.contains(&from);
+    if policy.blocked.contains(&from) {
+        // A blocked player's request looks delivered, and nothing else is answered.
+        let r = if matches!(req, Request::Befriend { .. }) { Response::Pending } else { Response::NotFriends };
+        return Answer::just(r);
+    }
+    match req {
+        Request::Presence if friend => {
+            Answer::with(Response::Status { name: me.name.clone(), activity: me.activity.clone() }, Notice::Seen)
+        }
+        Request::Befriend { name } if friend || policy.outgoing.contains(&from) => {
+            Answer::with(Response::Accepted { name: me.name.clone() }, Notice::Mutual { name: clean_name(name) })
+        }
+        Request::Befriend { name } => Answer::with(Response::Pending, Notice::Request { name: clean_name(name) }),
+        Request::Accept { name } if policy.outgoing.contains(&from) => {
+            Answer::with(Response::Ok, Notice::Accepted { name: clean_name(name) })
+        }
+        // Their ACCEPT came again (our answer to the first one was lost): nothing changes.
+        Request::Accept { .. } if friend => Answer::just(Response::Ok),
+        Request::Unfriend => Answer::with(Response::Ok, Notice::Unfriended),
+        Request::Invite { name, room } if friend => {
+            Answer::with(Response::Ok, Notice::Invited { name: clean_name(name), room: room.clone() })
+        }
+        Request::Join { session_key } if friend => {
+            let Some(key) = PeerKey::from_hex(session_key) else { return Answer::just(Response::Bad) };
+            match &me.join {
+                JoinOffer::NotInGame => Answer::just(Response::NoJoin { why: NoJoin::NotInGame }),
+                JoinOffer::NotReady => Answer::just(Response::NoJoin { why: NoJoin::NotReady }),
+                JoinOffer::Full => Answer::just(Response::NoJoin { why: NoJoin::Full }),
+                JoinOffer::Open { address } => {
+                    Answer::just(Response::Join { address: address.clone(), friends_only: false })
+                }
+                JoinOffer::FriendsOnly { address } => Answer {
+                    response: Response::Join { address: address.clone(), friends_only: true },
+                    notice: None,
+                    admit: Some(key),
+                },
+            }
+        }
+        // Presence, ACCEPT, invites and joins from strangers.
+        _ => Answer::just(Response::NotFriends),
+    }
+}
+
+pub fn encode<T: Serialize>(value: &T) -> Vec<u8> {
+    serde_json::to_vec(value).unwrap_or_default()
+}
+
+pub fn decode<'a, T: Deserialize<'a>>(bytes: &'a [u8]) -> Option<T> {
+    if bytes.len() > MAX_MESSAGE {
+        return None;
+    }
+    serde_json::from_slice(bytes).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn k(n: u8) -> PeerKey {
+        PeerKey([n; 32])
+    }
+
+    fn room() -> Room {
+        Room { mode: "tdm".into(), map: "showhome".into(), players: 3, max: 10, joinable: true }
+    }
+
+    fn me() -> Me {
+        Me { name: "WREN".into(), activity: Activity::Lobby { room: room() }, join: JoinOffer::NotInGame }
+    }
+
+    fn policy() -> Policy {
+        let mut p = Policy::default();
+        p.friends.insert(k(1));
+        p.blocked.insert(k(6));
+        p.outgoing.insert(k(4));
+        p
+    }
+
+    /// Presence (and everything else but a friend request) is for friends only.
+    #[test]
+    fn presence_only_answers_friends() {
+        let (p, me) = (policy(), me());
+        let a = answer(&p, &me, k(1), &Request::Presence);
+        assert_eq!(a.response, Response::Status { name: "WREN".into(), activity: me.activity.clone() });
+        assert_eq!(a.notice, Some(Notice::Seen));
+        for stranger in [k(2), k(4), k(6)] {
+            let a = answer(&p, &me, stranger, &Request::Presence);
+            assert_eq!(a.response, Response::NotFriends, "{stranger:?} learns nothing");
+            assert_eq!(a.notice, None);
+        }
+        let invite = Request::Invite { name: "X".into(), room: room() };
+        assert_eq!(answer(&p, &me, k(2), &invite).response, Response::NotFriends, "strangers cannot invite");
+        assert_eq!(answer(&p, &me, k(2), &invite).notice, None);
+        let join = Request::Join { session_key: k(9).hex() };
+        assert_eq!(answer(&p, &me, k(2), &join).response, Response::NotFriends, "nor ask for the way in");
+    }
+
+    #[test]
+    fn strangers_may_ask_to_be_friends_and_blocked_players_are_ignored() {
+        let (p, me) = (policy(), me());
+        let ask = Request::Befriend { name: "ASH\u{7}".into() };
+        let a = answer(&p, &me, k(2), &ask);
+        assert_eq!((a.response, a.notice), (Response::Pending, Some(Notice::Request { name: "ASH".into() })));
+        // We had asked them: friends at once.
+        let a = answer(&p, &me, k(4), &ask);
+        assert_eq!(a.response, Response::Accepted { name: "WREN".into() });
+        assert_eq!(a.notice, Some(Notice::Mutual { name: "ASH".into() }));
+        // Blocked: it looks delivered, and the game never hears of it.
+        let a = answer(&p, &me, k(6), &ask);
+        assert_eq!((a.response, a.notice), (Response::Pending, None));
+        assert_eq!(answer(&p, &me, k(6), &Request::Unfriend).notice, None);
+    }
+
+    #[test]
+    fn accepts_count_only_for_our_requests() {
+        let (p, me) = (policy(), me());
+        let accept = Request::Accept { name: "LARK".into() };
+        let a = answer(&p, &me, k(4), &accept);
+        assert_eq!((a.response, a.notice), (Response::Ok, Some(Notice::Accepted { name: "LARK".into() })));
+        assert_eq!(answer(&p, &me, k(2), &accept).response, Response::NotFriends, "we never asked them");
+        assert_eq!(answer(&p, &me, k(1), &accept), Answer::just(Response::Ok), "a friend's repeat changes nothing");
+    }
+
+    #[test]
+    fn friends_get_the_way_in_as_the_host_allows() {
+        let p = policy();
+        let mut me = me();
+        let join = Request::Join { session_key: k(9).hex() };
+        assert_eq!(answer(&p, &me, k(1), &join).response, Response::NoJoin { why: NoJoin::NotInGame });
+        me.join = JoinOffer::NotReady;
+        assert_eq!(answer(&p, &me, k(1), &join).response, Response::NoJoin { why: NoJoin::NotReady });
+        me.join = JoinOffer::Full;
+        assert_eq!(answer(&p, &me, k(1), &join).response, Response::NoJoin { why: NoJoin::Full });
+        me.join = JoinOffer::Open { address: "SL1-AB".into() };
+        let a = answer(&p, &me, k(1), &join);
+        assert_eq!(a.response, Response::Join { address: "SL1-AB".into(), friends_only: false });
+        assert_eq!(a.admit, None, "an open game needs no gate");
+        me.join = JoinOffer::FriendsOnly { address: "SL1-CD".into() };
+        let a = answer(&p, &me, k(1), &join);
+        assert_eq!(a.response, Response::Join { address: "SL1-CD".into(), friends_only: true });
+        assert_eq!(a.admit, Some(k(9)), "the friend's session key is let in first");
+        let bad = Request::Join { session_key: "nope".into() };
+        assert_eq!(answer(&p, &me, k(1), &bad).response, Response::Bad);
+    }
+
+    /// The wire format: every request and answer survives JSON, and the tags are stable words.
+    #[test]
+    fn messages_round_trip() {
+        let requests = [
+            Request::Presence,
+            Request::Befriend { name: "ASH".into() },
+            Request::Accept { name: "WREN".into() },
+            Request::Unfriend,
+            Request::Invite { name: "WREN".into(), room: room() },
+            Request::Join { session_key: k(3).hex() },
+        ];
+        for r in &requests {
+            assert_eq!(decode::<Request>(&encode(r)).as_ref(), Some(r));
+        }
+        let responses = [
+            Response::Status { name: "WREN".into(), activity: Activity::Menu },
+            Response::Status { name: "WREN".into(), activity: Activity::Match { room: room() } },
+            Response::NotFriends,
+            Response::Pending,
+            Response::Accepted { name: "WREN".into() },
+            Response::Ok,
+            Response::Join { address: "SL1-AB".into(), friends_only: true },
+            Response::NoJoin { why: NoJoin::NotReady },
+            Response::Bad,
+        ];
+        for r in &responses {
+            assert_eq!(decode::<Response>(&encode(r)).as_ref(), Some(r));
+        }
+        assert_eq!(String::from_utf8(encode(&Request::Presence)).unwrap(), r#"{"kind":"presence"}"#);
+        assert_eq!(decode::<Request>(br#"{"kind":"launch_missiles"}"#), None, "unknown requests do not parse");
+        assert_eq!(decode::<Request>(&vec![b' '; MAX_MESSAGE + 1]), None, "too big");
+        assert!(encode(&Request::Invite { name: "W".repeat(16), room: room() }).len() < MAX_MESSAGE);
+    }
+}

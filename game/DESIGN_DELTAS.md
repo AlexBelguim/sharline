@@ -1485,3 +1485,62 @@ update that pulls it from mine or any other with the launcher open". New crate `
   maths) and `tests/swarm.rs` (three launcher cores on localhost: A pulls from the publisher with a resumed and a
   delta download, the publisher goes offline, B installs from A; a peer with a corrupted file cannot get it
   installed). An opt-in internet test runs with `-- --ignored`.
+
+## 61. Friends, a player profile and match history; WHO CAN JOIN gets Friends only (2026-10-11)
+DIRECTION_LOG 22: a permanent player ID, friend codes, adding players from matches, online / in-lobby / in-match
+status, one-click JOIN and INVITE ("no more pasted invite links"), reachable from the menu, the ESC menu and the lobby;
+a local profile; match history per player. Code: `src/social/`. Protocol 26.
+- **Profile:** the game makes an Iroh secret key on first launch (`identity.ron` in the config folder,
+  `VETF_CONFIG_DIR` respected; a broken file is kept as `identity.ron.broken`). Its public key is the player ID; the
+  **friend code** is `SLF-` and 54 Crockford base-32 characters (the 32 key bytes and a 10-bit check: case, dashes,
+  spaces and the look-alikes O/0 and I/L/1 do not matter; a cut-off or mistyped code is refused). A code that carries
+  the whole key cannot be much shorter (there is no server to look a short one up in), so screens show
+  `SLF-7Q3M…K2PD` and COPY copies the whole code. The callsign stays in `profile.ron` (default `UNKNOWN`; the OS user
+  name is never read).
+- **Presence endpoint** (`social::service`): a second, always-on Iroh endpoint with the profile key, on its own ALPN
+  `shardline/friends/1`; one small JSON request and answer per QUIC stream (`social::wire`), connections kept for
+  reuse. Iroh proves who is asking, and the answer depends only on that (`wire::answer`):
+  - friends get presence (name; menu, lobby or match with mode, map, players / seats), invites, and the way into our
+    game;
+  - strangers can only send a friend request; everything else gets `not_friends`;
+  - blocked players get `not_friends`, and their requests look delivered but are dropped.
+
+  Friends' games poll each other (`social.ron` `presence`): an online friend every 20 s; a silent one after 30 s,
+  then doubling up to 5 min; ±20 % jitter. Opening FRIENDS asks again (at most every 8 s); a friend who asks us while
+  we thought them offline is asked back at once. 100 friends at most.
+- **Friend requests** (`social::book`, `friends.ron`): ADD FRIEND files an outgoing request and sends it (again, with
+  the same backoff, until their game has it, so an offline friend gets it later). Their game shows a toast and keeps
+  the request in FRIENDS: ACCEPT makes them a friend and sends our ACCEPT (again until it lands); DECLINE drops it
+  without telling them; crossed requests make friends at once. REMOVE tells their game (best effort); a friend whose
+  game answers `not_friends` shows as "not friends on their side". BLOCK takes them off every list.
+- **JOIN** asks the friend's endpoint for the way in, with a fresh session key. It answers the session invite (or the
+  LAN / direct address) its game was hosted or joined with, and our game joins by the existing path
+  (`NetRequest::JoinFriend`; a client leaves its current game first; a host must stop hosting first). A host still
+  preparing its invite answers `not_ready` and is asked again (every 2 s, 12 times). **INVITE** (from a game) pops up
+  on an online friend's screen; its JOIN does the same.
+- **WHO CAN JOIN = Friends only** (new, between Join code and LAN only): an internet session whose bridge only lets
+  in the session keys a friend's JOIN announced (`iroh_transport::Gate`). Anyone else, even with the invite, is
+  closed with "friends only" and told why. The invite is never shown (`invite::JoinInfo::FriendsOnly`).
+- **Profile keys in matches** (protocol 25 -> 26): each client sends `ProfileHello { key }` as it connects; the host
+  puts `PlayerKey` on its player, replicated to the match. Bots have none.
+- **Match history** (`social::history`, `history.ron`, newest first, the last 200: `social.ron` `history`): when a
+  team deathmatch or free-for-all ends, every player's game records the mode, map, end time, duration (the match
+  clock), result (victory / defeat / draw; place of N in free-for-all), your K / D / A, and every other player with
+  name, key, team and K / D / A, from the scoreboard it already has. Damage is not tracked by the match yet (shown as
+  such). A match first seen already over (joined in the intermission) is not recorded.
+- **Screens** (`social::ui`): COMMS (`Screen::Comms`: FRIENDS, HISTORY, PROFILE) opens with **F7** anywhere, from the
+  main menu's new FRIENDS (with who is online) and HISTORY rows, and from a FRIENDS button the lobby and the ESC menu
+  get when they open. Toasts (friend request: ACCEPT / DECLINE; invite: JOIN / DISMISS; news) show on the right edge
+  over any screen for 8 s. Players of this match (or the last one) and of every history record can be added. The
+  panels fill any parent node, so the spaceship hub's comms console can show the same ones.
+- **Privacy:** only friends see what we are doing; our name and key go only to players we ask, accept or play with.
+  The presence key is published to the n0 discovery service (as every session invite's key already is), never with
+  the name. PROFILE > ONLINE off (and `VETF_FRIENDS=0`, and scripted runs) keeps the game off the friends network.
+- Unchanged, and still the fallback: SL1 invites, JOIN GAME by invite or `ip:port`, LAN only and Direct IP.
+- Pinned by `social::identity` (persistence, the code's round trip and refusals), `social::book` (request, accept,
+  decline, crossed requests, block, limits, the file), `social::wire` (presence only answers friends; strangers and
+  blocked players; the way in; message round trips), `social::presence` (backoff, join offers), `social::history`
+  (records, place, limit, load and save), `social::service` (two local endpoints: request, accept, presence, a
+  stranger refused, invite, a friends-only join through the gate), `iroh_transport`
+  (`a_gated_host_only_admits_listed_keys`), `invite` (`a_friends_only_host_shows_no_invite`) and `vetf_net`
+  (`profile_keys_roundtrip`).
