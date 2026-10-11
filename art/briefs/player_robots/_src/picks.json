@@ -10,7 +10,7 @@
        [["raw/PH_turn_s11", "H_hover_turnaround_s11", "H hover s11 (H2 body): single aperture-lens face"],
         ["raw/PH_turn_s12", "H_hover_turnaround_s12", "H s12"]],
        [["raw/PC_turn_s11", "C3_workframe_turnaround_s11", "C3 work-frame s11: slate + safety yellow, caged twin lamps"],
-        ["raw/PC_turn_s12", "C3_workframe_turnaround_s12", "C3 s12 (antenna: drop it, the halo goes there)"]]
+        ["clean/PC_turn_s12", "C3_workframe_turnaround_s12", "C3 s12 (its antenna painted out: the halo goes there)"]]
      ]},
     {"out": "_P_colourways", "folder": "painted",
      "title": "Round 4 colourways: signature first, then three alternates in the game palette",
@@ -20,7 +20,22 @@
        [["raw/PR_col_s11", "R_colourways_s11", "R s11: gunmetal/teal, charcoal/coral, bone/teal, sand/coral"],
         ["raw/PR_col_s12", "R_colourways_s12", "R s12"]],
        [["raw/PH_col_s11", "H_colourways_s11", "H s11: ivory/coral, graphite/teal, sand/coral, charcoal/ice"],
-        ["raw/PH_col_s12", "H_colourways_s12", "H s12"]]
+        ["clean/PH_col_s12", "H_colourways_s12", "H s12"]],
+       [["clean/PC_col_s11", "C3_colourways_s11", "C3 s11: slate/yellow, clay/graphite, bone/coral, charcoal/teal (antennas painted out)"],
+        ["clean/PC_col_s12", "C3_colourways_s12", "C3 s12"]]
+     ]},
+    {"out": "_P_skins", "folder": "painted",
+     "title": "Skins on F1: socketed props (head top, face, neck, back) plus texture swaps",
+     "rows": [
+       [["raw/SK1_s11", "F1_skins_A_s11", "s11: outlaw (cowboy hat, bandana), punk (mohawk crest, graffiti), hot rod (flames), roadworks (cone hat, hazard tape)"]],
+       [["raw/SK2_s11", "F1_skins_B_s11", "s11: woodland (camo, scarf), racer (stripes), sticker bomb (stickers, antenna bobbles), trinkets (backpack)"]],
+       [["raw/SK1_s12", "F1_skins_A_s12", "SK1 s12"], ["raw/SK2_s12", "F1_skins_B_s12", "SK2 s12"]]
+     ]},
+    {"out": "_P_heads_upgrade", "folder": "painted",
+     "title": "Upgrade levels on A: plain frame (primer) -> painted -> upgraded trim and lights, same silhouette",
+     "rows": [
+       [["raw/M2_upgrade_s11", "A_upgrade_levels_s11", "s11: level 1 grey primer, level 2 painted, level 3 trim + teal lights"],
+        ["raw/M2_upgrade_s12", "A_upgrade_levels_s12", "s12"]]
      ]},
     {"out": "_A_android", "folder": "A_android",
      "title": "A, android: sleek ivory shell over graphite joints, teal accent (halo painted out; s11/s12 turnarounds, then front 3/4, side, back)",
