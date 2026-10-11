@@ -102,7 +102,7 @@ MATERIALS = {
     "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
     "PSheet": ((0.95, 0.97, 1.0), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
     "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
-    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PTile": ((0.34, 0.34, 0.33), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
     "PEgg": ((1.0, 1.0, 1.0), "egg_plates", 1.0, 0.38, 0.55, "metal_heavy"),
     "PAlgae": ((1.0, 1.0, 1.0), "water_scum", 8.0, 0.1, 0.0, "water"),
     "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
@@ -1573,7 +1573,9 @@ def placements():
                      f'mode: "all", locked: true),')
     # the water treatment plant's loot (L3 site): catalog containers placed as props, and the loot spots
     spots, props = plant.loot()
-    lines += ["    ],", "    // The water treatment plant's catalog containers (plant.py; sites/treatment_plant/PLAN.md).",
+    containers = len(props)
+    props = props + plant.dressing()
+    lines += ["    ],", "    // The water treatment plant's catalog containers and dressing (plant.py; sites/treatment_plant/PLAN.md).",
               "    instances: ["]
     for pr in props:
         x, y, z = pr["position"]
@@ -1598,7 +1600,7 @@ def placements():
         lines.append(f'        (id: "{sp["id"]}", position: ({x:.2f}, {y:.2f}, {z:.2f}), loot_table: "{sp["loot_table"]}", '
                      f'tier: Some("{sp["tier"]}"), container_id: {cont}, locked: {str(sp["locked"]).lower()}, '
                      f'mode: "extraction"),')
-    REPORT["plant_loot"] = dict(spots=len(spots), containers=len(props))
+    REPORT["plant_loot"] = dict(spots=len(spots), containers=containers, dressing=len(props) - containers)
     lines += ["    ],", ")", ""]
     path = os.path.join(GAME, "placements.ron")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

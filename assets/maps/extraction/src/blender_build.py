@@ -74,7 +74,7 @@ MATS = {
     "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
     "PSheet": ((0.95, 0.97, 1.0), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
     "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
-    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PTile": ((0.34, 0.34, 0.33), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
     "PEgg": ((1.0, 1.0, 1.0), "egg_plates", 1.0, 0.38, 0.55, "metal_heavy"),
     "PAlgae": ((1.0, 1.0, 1.0), "water_scum", 8.0, 0.1, 0.0, "water"),
     "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
@@ -463,7 +463,7 @@ def set_lod(instances, colls, cam_pos, near=110.0):
 
 # Catalog lights: a Cycles lamp at each lighting prop in the renders (the game shows their emissive parts).
 # prop id: (kind, size m, watts, offset below the prop's origin m)
-PROP_LIGHTS = dict(led_panel=("AREA", (1.1, 0.26), 55.0, 0.03), flush_light=("AREA", (0.28, 0.28), 22.0, 0.03),
+PROP_LIGHTS = dict(led_panel=("AREA", (1.1, 0.26), 20.0, 0.03), flush_light=("AREA", (0.28, 0.28), 12.0, 0.03),
                    pendant_cage=("POINT", 0.05, 45.0, 0.25), wall_lantern=("POINT", 0.05, 18.0, -0.25))
 
 
@@ -576,8 +576,10 @@ VIEWS = {
     "plant_gate": ((857.0, 418.0, 1.7), (850.0, 366.0, 6.0), 26),
     "plant_tanks": ((707.5, 293.0, 2.5, "abs"), (877.0, 311.0, 9.0), 24),
     "plant_eggs": ((893.0, 262.0, 1.7), (877.0, 311.0, 10.0), 22),
-    "plant_control": ((850.0, 368.0, 8.15, "abs"), (829.0, 352.0, 7.6, "abs"), 18),
+    "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=-0.6)),
+    "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=-0.6)),
     "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
+    "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
     "plant_pump_in": ((682.5, 357.5, 4.5, "abs"), (664.0, 336.0, 0.4, "abs"), 18, dict(exposure=0.8)),
 }
 

@@ -34,6 +34,7 @@ CLIP_TOP = 6.5            # no-entry clips reach this far above a tank rim or ca
 g = None                  # the build_map_data module (set by build)
 Y = 0.0                   # the yard level
 WEIR = None               # (deck centre, deck top, upstream unit vector, span direction) once weir_deck has run
+PROPS = []                # catalog dressing (placements instances, not lootable unless said), filled by build()
 
 
 # ------------------------------------------------------------------ primitives
@@ -250,6 +251,30 @@ def water(cx_poly, z, mat="PAlgae"):
     poly = np.asarray(cx_poly, float)
     V = np.column_stack([poly, np.full(len(poly), z)])
     g.B.add(mat, V, [tuple(range(len(poly)))], poly / 6.0, normals=np.tile([0, 0, 1.0], (len(poly), 1)))
+
+
+# ------------------------------------------------------------------ catalog dressing
+def prop(pid, x, y, z, front=None, yaw=None, tilt=None, lootable=False, locked=False, scale=1.0):
+    """Places a catalog prop (bottom centre at x, y, z; its front, -Y in the prop, turned to face `front`, or
+    `yaw` degrees)."""
+    if yaw is None:
+        fx, fy = front if front is not None else (0.0, -1.0)
+        yaw = math.degrees(math.atan2(fx, -fy))
+    n = sum(1 for q in PROPS if q["prop_id"] == pid)
+    rec = dict(id=f"plant_{pid}_d{n:02d}", prop_id=pid, position=[round(float(x), 3), round(float(y), 3),
+                                                                     round(float(z), 3)],
+               yaw_deg=round(float(yaw), 1), lootable=lootable, locked=locked)
+    if tilt is not None:
+        rec["tilt_deg"] = [float(tilt[0]), float(tilt[1])]
+    if scale != 1.0:
+        rec["scale"] = float(scale)
+    PROPS.append(rec)
+    return rec
+
+
+def dressing():
+    """The catalog dressing placed by build() (placements.ron instances)."""
+    return list(PROPS)
 
 
 # ------------------------------------------------------------------ building dressing
@@ -526,30 +551,270 @@ def control_building():
     # partitions (drywall: bullets go through), per floor
     P = "PPlaster"
     pz = [(F[0], F[1] - 0.3), (F[1], F[2] - 0.3), (F[2], R - 0.3)]
+    inner = dict(floors=F, sill=None, leaf="PPanelBlue", leaf_p=0.75)
+
+    def pwall(*a, **kw):                                     # the partitions: framed doors with leaves
+        return wall(*a, rng=rng, dress=inner, **kw)
     gf, f1, f2 = pz
-    wall("cb_p0a", (846, y0), (846, y1), *gf, 0.12, P, [(5.0, 6.0, gf[0], gf[0] + 2.2), (21.0, 22.0, gf[0], gf[0] + 2.2)])
-    wall("cb_p0b", (x0, 366), (846, 366), *gf, 0.12, P, [(8.0, 9.0, gf[0], gf[0] + 2.2)])
-    wall("cb_p0c", (846, 370), (860, 370), *gf, 0.12, P, [(5.0, 6.2, gf[0], gf[0] + 2.2)])
-    wall("cb_p1a", (x0, 362), (860, 362), *f1, 0.12, P,
+    pwall("cb_p0a", (846, y0), (846, y1), *gf, 0.12, P, [(5.0, 6.0, gf[0], gf[0] + 2.2), (21.0, 22.0, gf[0], gf[0] + 2.2)])
+    pwall("cb_p0b", (x0, 366), (846, 366), *gf, 0.12, P, [(8.0, 9.0, gf[0], gf[0] + 2.2)])
+    pwall("cb_p0c", (846, 370), (860, 370), *gf, 0.12, P, [(5.0, 6.2, gf[0], gf[0] + 2.2)])
+    pwall("cb_p1a", (x0, 362), (860, 362), *f1, 0.12, P,
          [(4.0, 5.0, f1[0], f1[0] + 2.2), (14.0, 15.0, f1[0], f1[0] + 2.2), (25.0, 26.0, f1[0], f1[0] + 2.2)])
-    wall("cb_p1b", (838, y0), (838, 362), *f1, 0.12, P)
-    wall("cb_p1c", (849, y0), (849, 362), *f1, 0.12, P)
-    wall("cb_p1d", (846, 362), (846, y1), *f1, 0.12, P, [(3.0, 4.0, f1[0], f1[0] + 2.2)])
-    wall("cb_p1e", (846, 370), (860, 370), *f1, 0.12, P, [(9.0, 10.2, f1[0], f1[0] + 2.2)])
-    wall("cb_p2a", (852, y0), (852, y1), *f2, 0.12, P, [(14.0, 15.2, f2[0], f2[0] + 2.2)])
-    wall("cb_p2b", (852, 362), (860, 362), *f2, 0.12, P, [(3.0, 4.2, f2[0], f2[0] + 2.2)])
-    # furniture (cover): lab benches, lockers, desks, server racks, the control desk and mimic panel
-    for bx in (831.0, 836.0, 841.0):
-        box("PSteel", bx, 371, F[0], bx + 3.0, 372.0, F[0] + 0.95, name="cb_bench")
-    box("PPanelBlue", 849.0, 351.4, F[0], 857.0, 352.0, F[0] + 1.9, name="cb_lockers")
-    for dx in (830.0, 840.5, 851.0):
-        box("PWoodDesk", dx, 354.0, F[1], dx + 1.8, 354.9, F[1] + 0.75, name="cb_desk")
-    for rx in (850.0, 852.0):
-        box("MetalDark", rx, 378.0, F[1], rx + 0.7, 379.1, F[1] + 2.0, name="cb_rack")
-    for k in range(3):
-        a = math.radians(-20 + 20 * k)
-        c = (838.0 + 3.0 * math.sin(a), 366.0 - 3.0 * math.cos(a) + 3.0)
-        obox("PPanelBlue", c, 2.4, 0.9, F[2], 1.0, a, name="cb_console")
+    pwall("cb_p1b", (838, y0), (838, 362), *f1, 0.12, P)
+    pwall("cb_p1c", (849, y0), (849, 362), *f1, 0.12, P)
+    pwall("cb_p1d", (846, 362), (846, y1), *f1, 0.12, P, [(3.0, 4.0, f1[0], f1[0] + 2.2)])
+    pwall("cb_p1e", (846, 370), (860, 370), *f1, 0.12, P, [(9.0, 10.2, f1[0], f1[0] + 2.2)])
+    pwall("cb_p2a", (852, y0), (852, y1), *f2, 0.12, P, [(14.0, 15.2, f2[0], f2[0] + 2.2)])
+    pwall("cb_p2b", (852, 362), (860, 362), *f2, 0.12, P, [(3.0, 4.2, f2[0], f2[0] + 2.2)])
+    furnish_control_building(F, R, rng)
+
+
+def console(c, ang, length=2.6, rng=None, name="cb_console"):
+    """A control desk: a cabinet on a kick plinth, a writing ledge with keyboards, a sloped switch panel and a
+    screen housing with three screens (some dead). Its operator side faces direction `ang` (rad); one collision
+    hull (metal: cover for a crouching player)."""
+    f = np.array([math.cos(ang), math.sin(ang)])
+    u = np.array([-f[1], f[0]])
+    cz = c[2]
+
+    def P(s_, t_, z_):
+        q = np.array(c[:2]) + u * s_ + f * t_
+        return (q[0], q[1], cz + z_)
+
+    L = length / 2
+    yaw_u = math.atan2(u[1], u[0])
+    base = np.array(c[:2]) + f * 0.0
+    K.chamfer_box("PConsole", (base[0], base[1], cz + 0.08), (length, 0.8, 0.66), yaw_u, 0.025, collide=False)
+    g.emit_box("PWinFrame", (base[0], base[1], cz), (length - 0.1, 0.7, 0.08), yaw_u, collide=False)
+    led = np.array(c[:2]) + f * 0.33
+    g.emit_box("PConsole", (led[0], led[1], cz + 0.74), (length + 0.04, 0.26, 0.035), yaw_u, collide=False)
+    g.emit_hull("PConsole", [P(sx, t_, z_) for sx in (-L, L) for t_, z_ in ((0.2, 0.775), (0.2, 0.74), (-0.1, 1.0),
+                                                                              (-0.1, 0.74))], collide=False)
+    g.emit_hull("PConsole", [P(sx, t_, z_) for sx in (-L, L) for t_, z_ in ((-0.1, 0.98), (-0.42, 0.98),
+                                                                              (-0.12, 1.5), (-0.42, 1.5))],
+                collide=False)
+    for k, sx in enumerate((-0.84, 0.0, 0.84)):
+        dead = rng is not None and rng.random() < 0.35
+        nrm = np.array([*f, 0.0])
+        q0, q1 = np.array(P(sx - 0.3, -0.095, 1.06)), np.array(P(sx + 0.3, -0.095, 1.06))
+        Q = [q1, q0, q0 + [0, 0, 0.38], q1 + [0, 0, 0.38]]
+        if np.dot(np.cross(Q[1] - Q[0], Q[3] - Q[0]), nrm) < 0:
+            Q = [Q[1], Q[0], Q[3], Q[2]]
+        K.quad("PWinFrame" if dead else "PScreen", [q + nrm * 0.004 for q in Q], np.zeros((4, 2)), nrm)
+        kb = np.array(c[:2]) + u * sx + f * 0.33
+        K.palette_box("black", (kb[0], kb[1], cz + 0.775), (0.46, 0.15, 0.025), yaw_u + (rng.normal(0, 0.08)
+                                                                                        if rng is not None else 0))
+    g.emit_hull("PConsole", [P(sx, t_, z_) for sx in (-L, L) for t_ in (-0.42, 0.46) for z_ in (0.0, 1.5)],
+                name=name, visual=False, phys="metal_heavy")
+
+
+def mimic_wall(x, ya, yb, z0, name="cb_mimic"):
+    """The mimic board along a wall at x (facing west): a low switch cabinet and the painted process board."""
+    box("PConsole", x - 0.45, ya, z0, x, yb, z0 + 0.9, name=name)
+    g.emit_hull("PConsole", [(xx, yy, zz) for yy in (ya, yb) for xx, zz in ((x - 0.45, z0 + 0.9), (x - 0.45, z0 + 0.93),
+                                                                          (x - 0.14, z0 + 1.0), (x, z0 + 1.0),
+                                                                          (x, z0 + 0.9))], collide=False)
+    box("PConsole", x - 0.14, ya, z0 + 1.0, x, yb, z0 + 2.8, name=name)
+    za, zb = z0 + 1.05, z0 + 2.72
+    Q = [(x - 0.141, yb, za), (x - 0.141, ya, za), (x - 0.141, ya, zb), (x - 0.141, yb, zb)]
+    uv = [((yb - yy) / 6.0, (zz - za) / (zb - za)) for _, yy, zz in Q]
+    K.quad("PMimic", Q, uv, (-1.0, 0.0, 0.0))
+
+
+def ceiling(x0, y0, x1, y1, z, rng, holes=0.07, fallen_z=None, skip=()):
+    """A suspended ceiling of 600 mm tiles (faces down), some missing, a few of those lying on the floor below."""
+    xs = np.arange(math.floor(x0 / 0.6) * 0.6, x1, 0.6)
+    ys = np.arange(math.floor(y0 / 0.6) * 0.6, y1, 0.6)
+    for xa in xs:
+        for ya in ys:
+            xa_, xb_ = max(xa, x0), min(xa + 0.6, x1)
+            ya_, yb_ = max(ya, y0), min(ya + 0.6, y1)
+            if xb_ - xa_ < 0.02 or yb_ - ya_ < 0.02:
+                continue
+            if any(sx0 < (xa_ + xb_) / 2 < sx1 and sy0 < (ya_ + yb_) / 2 < sy1 for sx0, sy0, sx1, sy1 in skip):
+                continue
+            if rng.random() < holes:
+                if fallen_z is not None and rng.random() < 0.25:
+                    cx, cy = (xa_ + xb_) / 2 + rng.normal(0, 0.4), (ya_ + yb_) / 2 + rng.normal(0, 0.4)
+                    lift = rng.uniform(0.0, 0.25)
+                    K.chamfer_box("PCeiling", (cx, cy, fallen_z + 0.003), (0.6, 0.6, 0.015), rng.uniform(0, 3.1), 0.003,
+                                  collide=False) if lift < 0.12 else g.emit_hull(
+                        "PCeiling", [(cx + dx, cy + dy, fallen_z + 0.003 + (lift if dx > 0 else 0.0) + dz)
+                                     for dx in (-0.3, 0.3) for dy in (-0.3, 0.3) for dz in (0.0, 0.015)], collide=False)
+                continue
+            Q = [(xa_, ya_, z), (xa_, yb_, z), (xb_, yb_, z), (xb_, ya_, z)]
+            K.quad("PCeiling", Q, [(q[0] / 2.4, q[1] / 2.4) for q in Q], (0, 0, -1.0))
+
+
+def litter_floor(x0, y0, x1, y1, z, rng, binders=10, papers=24):
+    """Binders (lying open or shut) and loose papers on a floor, and a dirt decal or two."""
+    cols = ["red", "blue", "green", "yellow", "black", "blue"]
+    for _ in range(binders):
+        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        a = rng.uniform(0, math.pi)
+        col = cols[rng.integers(0, len(cols))]
+        if rng.random() < 0.4:                    # open, splayed
+            for sgn in (-1, 1):
+                q = (x + math.cos(a) * 0.16 * sgn, y + math.sin(a) * 0.16 * sgn)
+                K.palette_box(col, (q[0], q[1], z), (0.3, 0.31, 0.012), a)
+            K.palette_box("white", (x, y, z + 0.012), (0.56, 0.28, 0.02), a)
+        else:
+            K.palette_box(col, (x, y, z), (0.31, 0.29, 0.055), a)
+    for _ in range(papers):
+        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        K.palette_box("white", (x, y, z), (0.21, 0.297, 0.002), rng.uniform(0, math.pi))
+    for _ in range(2):
+        K.ground_decal("litter", (rng.uniform(x0 + 1, x1 - 1), rng.uniform(y0 + 1, y1 - 1)), z + 0.004, 2.0, 2.0,
+                       rng.uniform(0, 3.0))
+
+
+def binder_shelf(x, y, z, ang, rng, n=8):
+    """A row of binders standing on a surface, along direction ang."""
+    cols = ["red", "blue", "green", "yellow", "black", "blue", "white"]
+    d = np.array([math.cos(ang), math.sin(ang)])
+    for k in range(n):
+        q = np.array([x, y]) + d * (k * 0.065 - n * 0.0325)
+        K.palette_box(cols[rng.integers(0, len(cols))], (q[0], q[1], z), (0.058, 0.29, 0.32), ang)
+
+
+def furnish_control_building(F, R, rng):
+    """The control building's rooms (area 2 of the art pass): catalog furniture, lights and loot containers come
+    as placements instances (prop()); desks, the mimic board, ceilings, binders and papers are kit geometry.
+
+    Ground floor: the lab (south-west), the mess and workshop room (north-west), the locker room (south-east), the
+    lobby with the reception (north-east). First floor: three offices along the south, the open office (north-west),
+    the server room (north-east, the locked rack). Second floor: the control room (west, big windows), the
+    supervisor's office (south-east) and the east hall."""
+    x0, y0, x1, y1 = S["CB"]["at"]
+    W, E, So, N = x0 + 0.15, x1 - 0.15, y0 + 0.15, y1 - 0.15        # inner faces of the outer walls
+    f0, f1, f2 = F
+    rng2 = np.random.default_rng(41)
+
+    # ---- the control room (2F, x 828-852): consoles facing the west windows, the mimic board on the east wall
+    for k, (cy, a) in enumerate(((361.4, -0.18), (365.8, 0.0), (370.2, 0.18))):
+        console((836.6, cy, f2), a, rng=rng2, name=f"cb_console{k}")
+        ch = prop("office_chair", 837.9 + rng2.normal(0, 0.15), cy + rng2.normal(0, 0.4), f2,
+                  yaw=-90 + rng2.normal(0, 25))
+    prop("office_chair", 842.6, 375.4, f2, yaw=37.0, tilt=(90.0, 0.0))                 # one knocked over
+    prop("office_chair", 846.2, 357.8, f2, yaw=150.0)
+    prop("office_desk", 845.0, 366.0, f2, front=(1, 0))                             # the shift supervisor's desk
+    prop("office_pc", 845.0, 366.0, f2 + 0.74, front=(1, 0))
+    prop("office_chair", 846.1, 366.3, f2, yaw=-80.0)
+    mimic_wall(852.0 - 0.06, 352.6, 364.6, f2, name="cb_mimic_s")
+    mimic_wall(852.0 - 0.06, 367.6, 375.4, f2, name="cb_mimic_n")
+    for k in range(4):
+        prop("locker_bank", 851.6, 376.3 + 0.97 * k, f2, front=(-1, 0))
+    for k in range(4):
+        prop("filing_cabinet_2", 838.6 + 0.52 * k, N - 0.32, f2, front=(0, -1))
+    binder_shelf(839.4, N - 0.4, f2 + 0.72, 0.0, rng2, n=12)
+    prop("bookcase", 830.4, N - 0.2, f2, front=(0, -1))
+    prop("water_cooler", 850.8, 364.0 - 0.6, f2, front=(-1, 0))
+    prop("printer_copier", 847.8, N - 0.35, f2, front=(0, -1))
+    litter_floor(831.0, 354.0, 849.0, 378.0, f2 + 0.001, rng2, binders=14, papers=40)
+    ceiling(W, So, 851.94, N, f2 + 2.95, rng2, holes=0.05, fallen_z=f2)
+    # the shift office corner: two desks with their screens, a meeting table, boxes of files
+    for k, yy in enumerate((355.6, 357.4)):
+        prop("office_desk", 847.6, yy, f2, front=(-1, 0))
+        prop("office_pc", 847.6, yy, f2 + 0.74, front=(-1, 0))
+        prop("office_chair", 846.6 + rng2.normal(0, 0.2), yy + rng2.normal(0, 0.2), f2, yaw=90.0 + rng2.normal(0, 30))
+    prop("dining_table", 843.0, 377.6, f2, yaw=90.0)
+    for dx, dy, yw in ((-0.6, -0.9, 0.0), (0.6, -0.9, 0.0), (-0.6, 0.9, 180.0), (0.7, 0.95, 160.0)):
+        prop("dining_chair", 843.0 + dx, 377.6 + dy, f2, yaw=yw)
+    prop("box_stack", 849.6, 358.9, f2, yaw=12.0)
+    prop("box_medium_open", 848.9, 360.6, f2, yaw=-30.0)
+    prop("box_small", 843.0, 377.6, f2 + 0.76, yaw=20.0)
+    for xx in (832.0, 838.0, 844.0, 849.4):
+        for yy in (355.0, 361.0, 367.0, 373.0, 378.5):
+            if (xx, yy) in ((838.0, 367.0), (849.4, 355.0)):
+                continue                                                           # two fittings fell out
+            dangling = (xx, yy) in ((844.0, 373.0), (832.0, 361.0))
+            prop("led_panel", xx, yy, f2 + 2.95 - (0.25 if dangling else 0.0), front=(0, -1),
+                 tilt=(18.0, 0.0) if dangling else None)
+    K.palette_box("white", (845.0 - 0.25, 366.4, f2 + 0.74), (0.21, 0.297, 0.002), 0.3)
+
+    # ---- the supervisor's office (2F, x 852-860, y 351-362) and the east hall
+    prop("office_desk", 856.0, 357.6, f2, front=(0, -1))
+    prop("office_chair", 856.2, 356.6, f2, yaw=170.0)
+    prop("filing_cabinet_4", 859.5, 360.5, f2, front=(-1, 0))
+    prop("bookcase", 852.3, 356.0, f2, front=(1, 0))
+    litter_floor(853.0, 352.0, 859.5, 361.5, f2 + 0.001, rng2, binders=4, papers=10)
+    for yy in (354.0, 359.0):
+        prop("flush_light", 856.0, yy, R - 0.3, front=(0, -1))
+    for xx, yy in ((856.0, 366.0), (856.0, 372.0), (867.0, 380.0), (868.0, 362.0)):
+        prop("flush_light", xx, yy, R - 0.3, front=(0, -1))
+
+    # ---- first floor: offices along the south, the open office, the server room (the locked rack)
+    for k, (xa, xb) in enumerate(((828.0, 838.0), (838.0, 849.0), (849.0, 860.0))):
+        cx = (xa + xb) / 2
+        prop("office_desk", cx - 1.5, 354.2, f1, front=(0, 1))
+        prop("office_chair", cx - 1.5 + rng2.normal(0, 0.2), 355.3, f1, yaw=rng2.normal(0, 30))
+        prop("office_pc", cx - 1.5, 354.2, f1 + 0.74, front=(0, 1))
+        prop("filing_cabinet_4", xb - 0.45, 360.9, f1, front=(-1, 0))
+        prop("flush_light", cx, 356.5, f2 - 0.3, front=(0, -1))
+        litter_floor(xa + 0.6, So + 0.6, xb - 0.6, 361.4, f1 + 0.001, rng2, binders=3, papers=8)
+    for r_, yy in enumerate((365.5, 369.0, 372.5)):
+        for k, xx in enumerate((831.5, 835.0, 838.5)):
+            if (r_, k) == (1, 2):
+                continue
+            prop("office_desk", xx, yy, f1, front=(0, 1))
+            prop("office_chair", xx + rng2.normal(0, 0.2), yy + 0.9 + rng2.normal(0, 0.15), f1,
+                 yaw=rng2.normal(0, 35), tilt=(90.0, 0.0) if (r_, k) == (2, 0) else None)
+            if rng2.random() < 0.6:
+                prop("office_pc", xx, yy, f1 + 0.74, front=(0, 1))
+    for k in range(2):
+        prop("filing_cabinet_4", 845.5, 374.0 + 0.52 * k, f1, front=(-1, 0))
+    for xx in (832.0, 838.0, 843.5):
+        for yy in (366.0, 373.0, 378.5):
+            prop("flush_light", xx, yy, f2 - 0.3, front=(0, -1))
+    litter_floor(829.0, 363.0, 845.0, 380.0, f1 + 0.001, rng2, binders=8, papers=26)
+    # the server room (x 846-860, y 370-381): two rows of racks, the open one locked (keycard), cable trays
+    for k in range(5):
+        prop("server_rack", 848.0 + 0.62 * k, 379.6, f1, front=(0, -1))
+    for k in range(4):
+        prop("server_rack", 848.0 + 0.62 * k, 375.2, f1, front=(0, 1))
+    prop("network_cabinet", 859.7, 372.5, f1 + 1.2, front=(-1, 0))
+    prop("flush_light", 850.0, 377.4, f2 - 0.3, front=(0, -1))
+    prop("flush_light", 855.0, 374.0, f2 - 0.3, front=(0, -1))
+    for yy in (377.4, 373.0):
+        box("PGalv", 847.0, yy - 0.2, f2 - 0.75, 858.5, yy + 0.2, f2 - 0.7, collide=False)
+        for xx in (847.5, 853.0, 858.0):
+            box("PGalv", xx - 0.02, yy - 0.02, f2 - 0.7, xx + 0.02, yy + 0.02, f2 - 0.3, collide=False)
+        for k in range(6):
+            K.palette_tube(["blue", "yellow", "grey", "red"][k % 4], [(847.0, yy - 0.15 + 0.06 * k, f2 - 0.68),
+                                                                     (858.5, yy - 0.15 + 0.06 * k, f2 - 0.68)], 0.018, 5)
+    box("PPanel", 857.6, 379.6, f1, 859.8, 380.8, f1 + 1.9, name="cb_server_ac")
+    K.louvre((857.6, 380.2), (-1, 0), 1.0, 0.6, f1 + 1.0)
+    K.sign((855.6, 370.0 - 0.07), (0, -1), 0.35, 0.35, f1 + 1.5, 2)                  # the keycard door's board
+    K.palette_box("black", (857.0, 370.0 - 0.1, f1 + 1.2), (0.12, 0.04, 0.16), 0.0)  # its card reader
+    K.palette_box("lamp_red", (857.0, 370.0 - 0.122, f1 + 1.33), (0.03, 0.005, 0.03), 0.0)
+
+    # ---- ground floor: the lab, the mess and workshop room, the locker room, the lobby
+    for bx in (830.0, 834.2, 838.4):                      # lab benches with their upstands (the lab, south-west)
+        K.chamfer_box("PConsole", (bx + 1.5, 353.0, f0), (3.0, 0.75, 0.9), 0.0, 0.02, name="cb_bench",
+                      phys="metal_heavy")
+        box("PPanel", bx, 352.62, f0 + 0.9, bx + 3.0, 353.38, f0 + 0.94, collide=False)
+        K.palette_box("chrome", (bx + 0.6, 353.0, f0 + 0.94), (0.4, 0.3, 0.12), 0.0)
+        binder_shelf(bx + 2.2, 352.8, f0 + 0.94, 0.0, rng2, n=6)
+    for bx in (831.0, 836.0, 841.0):                      # the old benches, now the workshop room's
+        K.chamfer_box("PSteel", (bx + 1.5, 371.5, f0), (3.0, 1.0, 0.95), 0.0, 0.02, name="cb_bench")
+        K.palette_box("grey", (bx + 0.8, 371.5, f0 + 0.95), (0.5, 0.35, 0.3), 0.2)
+    prop("first_aid_cabinet", 845.9, 358.0, f0 + 1.2, front=(-1, 0))
+    prop("locker_bank", 847.1, 369.6, f0, front=(0, -1))
+    for k, xx in enumerate((848.1, 849.1, 850.1, 853.3, 854.3, 855.3, 856.3, 858.3)):
+        prop("locker_bank", xx, 369.6, f0, front=(0, -1))
+    prop("office_chair", 851.8, 375.3, f0, yaw=170.0)
+    prop("water_cooler", 846.6, 380.4, f0, front=(0, -1))
+    for xx, yy in ((837.0, 358.0), (837.0, 362.0), (837.0, 374.0), (852.0, 356.0), (852.0, 362.0), (852.0, 374.0),
+                   (857.0, 378.5), (867.5, 358.0)):
+        prop("flush_light", xx, yy, f1 - 0.3, front=(0, -1))
+    litter_floor(847.0, 371.0, 859.5, 380.5, f0 + 0.001, rng2, binders=2, papers=12)
+    litter_floor(829.0, 352.0, 845.0, 365.0, f0 + 0.001, rng2, binders=3, papers=10)
+    K.ground_decal("litter", (857.0, 379.0), f0 + 0.004, 3.0, 3.0, 0.4)
+    # wall lanterns at the doors outside
+    prop("wall_lantern", 857.0, y1 + 0.15, f0 + 2.7, front=(0, 1))
+    prop("wall_lantern", x1 + 0.15, 363.5, f0 + 2.6, front=(1, 0))
+    prop("wall_lantern", 846.5, y0 - 0.15, f0 + 2.6, front=(0, -1))
 
 
 def stair_tower(name, x0, y0, x1, y1, levels, top, clad=()):
@@ -1291,6 +1556,16 @@ def loot():
     special = {"server": "plant_server", "lab": "plant_medical", "chemical": "plant_medical", "supervisor": "plant_safe"}
     catalog_words = ["weapon_case", "metal_crate", "ammo_crate", "ammo_box", "garage_cabinet", "gang_box", "toolbox",
                      "backpack", "duffel_bag", "workbench"]
+    # the containers that were new when the plan was written (PLAN.md), now in the catalog: (word in the plan's
+    # line, catalog id, position and front in the furnished rooms, or None to keep the plan's spot)
+    new = [("medical cabinet", "first_aid_cabinet", (845.9, 360.0, 0.15 + 1.2), (-1, 0)),
+           ("steel lockers", "locker_bank", (857.3, 369.6, 0.15), (0, -1)),
+           ("reception desk", "office_desk_l", (852.4, 376.0, 0.15), (0, -1)),
+           ("filing cabinets", "filing_cabinet_4", (845.5, 376.0, 3.65), (-1, 0)),
+           ("server racks", "server_rack_open", (851.2, 375.2, 3.65), (0, 1)),
+           ("console drawers", "control_cabinet", (851.4, 367.0, 7.15), (-1, 0)),
+           ("floor safe", "floor_safe", (858.9, 352.2, 7.15), (0, 1)),
+           ("first-aid cabinet", "first_aid_cabinet", (747.8, 263.0, 0.15 + 1.2), (-1, 0))]
     z_of = dict(CB={"1F": 3.65, "2F": 7.15, "roof": 10.65}, PH={"basement": -3.2, "mezzanine": 3.5},
                 DG_T={"gallery": 12.0}, P2={"": 1.5}, AB={"": 1.5})
     for k, l in enumerate(PLAN["loot"]):
@@ -1316,11 +1591,18 @@ def loot():
         table = next((v for k2, v in special.items() if k2 in what), tables.get(tier[:2], "plant_tools"))
         found = [w for w in catalog_words if w in what]
         locked = "server" in what
+        yaw = 0.0
+        nw = next((n_ for n_ in new if n_[0] in what), None)
+        if nw is not None:
+            found = [nw[1]]
+            if nw[2] is not None:
+                pos = [nw[2][0], nw[2][1], round(Y + nw[2][2], 2)]
+                yaw = math.degrees(math.atan2(nw[3][0], -nw[3][1]))
         spot = dict(id=f"plant_loot_{k:02d}", position=pos, loot_table=table, tier=tier[:2],
                     container_id=None, locked=locked, note=what)
         if found:
             cid = f"plant_{found[0]}_{k:02d}"
-            props.append(dict(id=cid, prop_id=found[0], position=pos, yaw_deg=0.0, lootable=True, locked=locked))
+            props.append(dict(id=cid, prop_id=found[0], position=pos, yaw_deg=yaw, lootable=True, locked=locked))
             spot["container_id"] = cid
         spots.append(spot)
     return spots, props
@@ -1331,6 +1613,7 @@ def build(module):
     global g, Y
     g = module
     K.g = module
+    PROPS.clear()
     poly = np.asarray(next(p for p in g.L["pois"] if p["id"] == "PLANT")["poly"], float)
     Y = float(g.T.z(780.0, 300.0))
     rng = np.random.default_rng(7)
