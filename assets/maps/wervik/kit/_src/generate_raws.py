@@ -56,10 +56,12 @@ BATCHES = {
                        'grey grime blotches, tiny chips and faint tyre smudges, ' + STYLE),
     },
     'facades': {
-        'brick_red': (420101, 'Uniform close-up of fired clay brick, ' + ONE + 'warm red brown with orange, deep purple '
-                      'brown and soft sooty patches, sandy rough texture, ' + STYLE),
-        'brick_yellow': (420111, 'Uniform close-up of pale yellow fired clay brick, ' + ONE + 'buff sandy yellow ochre '
-                         'with soft cream, light grey and faint orange patches, sandy rough texture, ' + STYLE),
+        'brick_red': (420103, 'Extreme close-up of the flat face of one fired clay brick, the clay surface fills the '
+                      'entire frame edge to edge, ' + ONE + 'warm red brown with orange, deep purple brown and soft '
+                      'sooty patches, sandy rough texture, ' + STYLE),
+        'brick_yellow': (420113, 'Extreme close-up of the flat face of one pale yellow fired clay brick, the clay '
+                         'surface fills the entire frame edge to edge, ' + ONE + 'buff sandy yellow ochre with soft '
+                         'cream, light grey and faint orange patches, sandy rough texture, ' + STYLE),
         'limewash': (420121, 'Uniform close-up of old white lime wash paint on a rough wall, ' + ONE + 'chalky off-white '
                      'with soft cream and pale grey patches, thin worn areas, ' + STYLE),
         'render': (420131, 'Uniform close-up of a smooth old cement render wall, ' + ONE + 'soft warm cream off-white, '
@@ -78,12 +80,14 @@ BATCHES = {
         'boards_weathered': (420181, 'Uniform close-up of weathered rough sawn timber, ' + WOOD + 'sun-bleached silver '
                              'grey and warm brown, rough grain running vertically from top to bottom, dark rain stains, '
                              + STYLE),
-        'plinth_stone': (420191, 'Uniform close-up of a rough dressed grey sandstone surface, ' + ONE + 'warm grey with '
-                         'ochre and faint greenish tints, soft chisel marks, ' + STYLE),
+        'plinth_stone': (420193, 'Extreme close-up of the flat dressed face of one grey sandstone block, the stone '
+                         'surface fills the entire frame edge to edge, ' + ONE + 'warm grey with ochre and faint '
+                         'greenish tints, soft chisel marks, ' + STYLE),
     },
     'roofs': {
-        'pantile_clay': (430101, 'Uniform close-up of weathered red clay roof tile material, ' + ONE + 'warm orange red '
-                         'and brown terracotta with darker burnt patches and faint pale lime bloom, ' + STYLE),
+        'pantile_clay': (430103, 'Extreme close-up of the face of one weathered red clay roof tile, the clay surface '
+                         'fills the entire frame edge to edge, ' + ONE + 'warm orange red and brown terracotta with '
+                         'darker burnt patches and faint pale lime bloom, ' + STYLE),
         'slate_dark': (430111, 'Uniform close-up of natural roof slate, ' + ONE + 'dark blue grey black slate with faint '
                        'cleft ridges and subtle purple and grey tones, ' + STYLE),
         'zinc': (430121, 'Uniform close-up of weathered grey zinc sheet metal, ' + ONE + 'matte blue grey patina with soft '
@@ -103,6 +107,9 @@ BATCHES = {
     },
 }
 ALL = {k: v for b in BATCHES.values() for k, v in b.items()}
+# Re-prompted after the first pass drew their own joints (kept as one small batch so the GPU is shared fairly).
+BATCHES['fix'] = {k: ALL[k] for k in ('sett_stone', 'clay_paver', 'market_stone', 'brick_red', 'brick_yellow',
+                                      'plinth_stone', 'pantile_clay')}
 
 
 def main():

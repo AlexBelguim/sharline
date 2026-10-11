@@ -119,6 +119,186 @@
         "height": "wv_asphalt_repaired_height.png"
       }
     },
+    "wv_setts_rows": {
+      "use": "Belgian cobblestone setts (porphyry/granite kasseien) in rows across U: 150 mm rows, 130-210 mm setts, 14 mm sand joints, domed and polished tops, a little moss",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1559,
+        0.1384,
+        0.1384
+      ],
+      "target_linear": [
+        0.1542,
+        0.1391,
+        0.1378
+      ],
+      "roughness": 0.78,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.03,
+      "height_range_m": 0.03,
+      "structure": "setts_rows",
+      "brush": "painted_roads",
+      "variant": "rows",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_setts_rows.png",
+        "normal": "wv_setts_rows_normal.png",
+        "orm": "wv_setts_rows_orm.png",
+        "height": "wv_setts_rows_height.png"
+      }
+    },
+    "wv_setts_rows_weedy": {
+      "use": "The same setts as wv_setts_rows (identical stones) with grass, weeds and moss grown up in the joints and leaves (abandoned street)",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1441,
+        0.1384,
+        0.1221
+      ],
+      "target_linear": [
+        0.1455,
+        0.1378,
+        0.1241
+      ],
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.03,
+      "height_range_m": 0.03,
+      "structure": "setts_rows",
+      "brush": "painted_roads",
+      "variant": "weedy",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_setts_rows_weedy.png",
+        "normal": "wv_setts_rows_weedy_normal.png",
+        "orm": "wv_setts_rows_weedy_orm.png",
+        "height": "wv_setts_rows_weedy_height.png"
+      }
+    },
+    "wv_setts_fan": {
+      "use": "Setts laid in a fan (segmental arc) pattern: 1.2 m arcs on a half-offset lattice, 120 mm rings, 140 mm setts, sand joints; for squares, crossings and old lanes",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.162,
+        0.1441,
+        0.1384
+      ],
+      "target_linear": [
+        0.1582,
+        0.1448,
+        0.1445
+      ],
+      "roughness": 0.78,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.03,
+      "height_range_m": 0.03,
+      "structure": "setts_fan",
+      "brush": "painted_roads",
+      "variant": "fan",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_setts_fan.png",
+        "normal": "wv_setts_fan_normal.png",
+        "orm": "wv_setts_fan_orm.png",
+        "height": "wv_setts_fan_height.png"
+      }
+    },
+    "wv_pavers_herringbone": {
+      "use": "Clay brick pavers (klinkers) in 90 degree herringbone: 200 x 100 mm, 3 mm sand joints, worn, a few sunk, weeds in places",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2384,
+        0.0844,
+        0.0545
+      ],
+      "target_linear": [
+        0.2557,
+        0.0802,
+        0.0461
+      ],
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "herringbone",
+      "brush": "painted_roads",
+      "variant": "herringbone",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_pavers_herringbone.png",
+        "normal": "wv_pavers_herringbone_normal.png",
+        "orm": "wv_pavers_herringbone_orm.png",
+        "height": "wv_pavers_herringbone_height.png"
+      }
+    },
+    "wv_pavers_stretcher": {
+      "use": "Clay brick pavers in stretcher (running) bond, rows across U: 200 x 100 mm, 3 mm sand joints, worn and settled",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2462,
+        0.0887,
+        0.0578
+      ],
+      "target_linear": [
+        0.2666,
+        0.0837,
+        0.0489
+      ],
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "pavers_rows",
+      "brush": "painted_roads",
+      "variant": "stretcher",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_pavers_stretcher.png",
+        "normal": "wv_pavers_stretcher_normal.png",
+        "orm": "wv_pavers_stretcher_orm.png",
+        "height": "wv_pavers_stretcher_height.png"
+      }
+    },
     "wv_concrete_tiles": {
       "use": "Grey 300 x 300 mm concrete pavement tiles (the Belgian footpath tile): 5 mm joints, chamfered edges, cracked and settled units, weeds, gum spots, leaves",
       "repeat_m": 2.4,
@@ -227,6 +407,78 @@
         "height": "wv_gutter_channel_height.png"
       }
     },
+    "wv_market_slabs": {
+      "use": "Market-square paving: large-format natural stone slabs in random-course ashlar (400-600 mm courses, 400-900 mm slabs, 8 mm joints) framed by a 300 mm dark blue-stone border band along U = 0 and V = 0 of every 3.6 m repeat; align the band with the square edge",
+      "repeat_m": 3.6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.305,
+        0.2789,
+        0.2384
+      ],
+      "target_linear": [
+        0.3128,
+        0.2781,
+        0.221
+      ],
+      "roughness": 0.72,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "slabs_band",
+      "brush": "painted_roads",
+      "variant": "slabs",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_market_slabs.png",
+        "normal": "wv_market_slabs_normal.png",
+        "orm": "wv_market_slabs_orm.png",
+        "height": "wv_market_slabs_height.png"
+      }
+    },
+    "wv_market_slabs_plain": {
+      "use": "The market-square slabs without the border band (fills the field between bands, or plain pedestrian zones)",
+      "repeat_m": 3.6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3325,
+        0.2961,
+        0.2462
+      ],
+      "target_linear": [
+        0.3322,
+        0.297,
+        0.238
+      ],
+      "roughness": 0.72,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "slabs",
+      "brush": "painted_roads",
+      "variant": "plain",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_market_slabs_plain.png",
+        "normal": "wv_market_slabs_plain_normal.png",
+        "orm": "wv_market_slabs_plain_orm.png",
+        "height": "wv_market_slabs_plain_height.png"
+      }
+    },
     "wv_road_markings": {
       "use": "Worn painted road-marking decal atlas (RGBA, alpha = paint): 3 m centre dash, tiling edge line, stop line, tiling yellow kerb dashes, zebra bars (fresh and worn), yield teeth, straight and turn arrows; white paint, yellow by its own cell; 4 m atlas, cells in manifest",
       "repeat_m": 4.0,
@@ -318,6 +570,1124 @@
           3.9,
           3.95
         ]
+      }
+    },
+    "wv_brick_red_flemish": {
+      "use": "Red-brown Flemish brick in Flemish bond (215 x 102.5 x 65 mm, 10 mm joints; stretcher, header in every course, darker burnt headers); 4 bond units x 18 courses",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2623,
+        0.0844,
+        0.0545
+      ],
+      "target_linear": [
+        0.2029,
+        0.1001,
+        0.0734
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "flemish",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_red_flemish.png",
+        "normal": "wv_brick_red_flemish_normal.png",
+        "orm": "wv_brick_red_flemish_orm.png",
+        "height": "wv_brick_red_flemish_height.png"
+      }
+    },
+    "wv_brick_red_stretcher": {
+      "use": "Red-brown brick in stretcher (half) bond, same brick and joint module; 6 bricks x 18 courses",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2623,
+        0.0844,
+        0.0545
+      ],
+      "target_linear": [
+        0.2182,
+        0.0963,
+        0.0665
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_stretcher",
+      "brush": "painted_facades",
+      "variant": "stretcher",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_red_stretcher.png",
+        "normal": "wv_brick_red_stretcher_normal.png",
+        "orm": "wv_brick_red_stretcher_orm.png",
+        "height": "wv_brick_red_stretcher_height.png"
+      }
+    },
+    "wv_brick_yellow_flemish": {
+      "use": "Pale yellow Flemish brick (the Boom/Kempen yellow), Flemish bond, ochre and grey headers",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5271,
+        0.3515,
+        0.162
+      ],
+      "target_linear": [
+        0.4961,
+        0.3562,
+        0.2055
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "flemish",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_yellow_flemish.png",
+        "normal": "wv_brick_yellow_flemish_normal.png",
+        "orm": "wv_brick_yellow_flemish_orm.png",
+        "height": "wv_brick_yellow_flemish_height.png"
+      }
+    },
+    "wv_brick_yellow_stretcher": {
+      "use": "Pale yellow brick in stretcher bond",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5271,
+        0.3515,
+        0.162
+      ],
+      "target_linear": [
+        0.4999,
+        0.3562,
+        0.1953
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_stretcher",
+      "brush": "painted_facades",
+      "variant": "stretcher",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_yellow_stretcher.png",
+        "normal": "wv_brick_yellow_stretcher_normal.png",
+        "orm": "wv_brick_yellow_stretcher_orm.png",
+        "height": "wv_brick_yellow_stretcher_height.png"
+      }
+    },
+    "wv_brick_red_soot": {
+      "use": "Red Flemish-bond brick blackened by soot and traffic grime: run-down streaks, darkened brick faces in broad patches, black mortar (same bond as wv_brick_red_flemish)",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1384,
+        0.0513,
+        0.0369
+      ],
+      "target_linear": [
+        0.122,
+        0.0558,
+        0.0402
+      ],
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "soot",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_red_soot.png",
+        "normal": "wv_brick_red_soot_normal.png",
+        "orm": "wv_brick_red_soot_orm.png",
+        "height": "wv_brick_red_soot_height.png"
+      }
+    },
+    "wv_brick_yellow_stained": {
+      "use": "Yellow Flemish-bond brick with rain streaks, white salt bloom on some bricks, green algae patches and rust runs below old wall anchors",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.4125,
+        0.2874,
+        0.1441
+      ],
+      "target_linear": [
+        0.3991,
+        0.2893,
+        0.1651
+      ],
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "stained",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_yellow_stained.png",
+        "normal": "wv_brick_yellow_stained_normal.png",
+        "orm": "wv_brick_yellow_stained_orm.png",
+        "height": "wv_brick_yellow_stained_height.png"
+      }
+    },
+    "wv_brick_red_damp": {
+      "use": "STRIP (not periodic in V): wv_brick_red_flemish with rising damp for the lowest 1.35 m of a wall above a 0.45 m plinth: dark wet band, white salt tide line, algae, eroded mortar; the top rows are identical to the base family",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2623,
+        0.0844,
+        0.0545
+      ],
+      "target_linear": [
+        0.1658,
+        0.0841,
+        0.0613
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "damp",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "u_only",
+      "maps": {
+        "albedo": "wv_brick_red_damp.png",
+        "normal": "wv_brick_red_damp_normal.png",
+        "orm": "wv_brick_red_damp_orm.png",
+        "height": "wv_brick_red_damp_height.png"
+      },
+      "shares_structure_with": "wv_brick_red_flemish"
+    },
+    "wv_brick_yellow_damp": {
+      "use": "STRIP (not periodic in V): wv_brick_yellow_flemish with rising damp (see wv_brick_red_damp)",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5271,
+        0.3515,
+        0.162
+      ],
+      "target_linear": [
+        0.4005,
+        0.2896,
+        0.1627
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "damp",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "u_only",
+      "maps": {
+        "albedo": "wv_brick_yellow_damp.png",
+        "normal": "wv_brick_yellow_damp_normal.png",
+        "orm": "wv_brick_yellow_damp_orm.png",
+        "height": "wv_brick_yellow_damp_height.png"
+      },
+      "shares_structure_with": "wv_brick_yellow_flemish"
+    },
+    "wv_brick_painted_white": {
+      "use": "Whitewashed Flemish brick: chalky lime white over brick and mortar, thin where the brick shows through, small flakes, faint streaks",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.7305,
+        0.7011,
+        0.6172
+      ],
+      "target_linear": [
+        0.745,
+        0.6987,
+        0.6146
+      ],
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "white",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_painted_white.png",
+        "normal": "wv_brick_painted_white_normal.png",
+        "orm": "wv_brick_painted_white_orm.png",
+        "height": "wv_brick_painted_white_height.png"
+      }
+    },
+    "wv_brick_painted_bone": {
+      "use": "Painted Flemish brick in the palette bone (STYLE_GUIDE bone), small flakes",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5149,
+        0.4793,
+        0.3916
+      ],
+      "target_linear": [
+        0.5257,
+        0.475,
+        0.39
+      ],
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "bone",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_painted_bone.png",
+        "normal": "wv_brick_painted_bone_normal.png",
+        "orm": "wv_brick_painted_bone_orm.png",
+        "height": "wv_brick_painted_bone_height.png"
+      }
+    },
+    "wv_brick_painted_sage": {
+      "use": "Painted Flemish brick in a light Showhome sage, small flakes",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3325,
+        0.3712,
+        0.2159
+      ],
+      "target_linear": [
+        0.3486,
+        0.3658,
+        0.2221
+      ],
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "sage",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_painted_sage.png",
+        "normal": "wv_brick_painted_sage_normal.png",
+        "orm": "wv_brick_painted_sage_orm.png",
+        "height": "wv_brick_painted_sage_height.png"
+      }
+    },
+    "wv_brick_painted_bone_peeling": {
+      "use": "Abandoned: bone paint faded, chalky and peeling off in big flakes to red brick (faded-paint variant)",
+      "repeat_m": 1.35,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.4342,
+        0.3325,
+        0.2384
+      ],
+      "target_linear": [
+        0.394,
+        0.3409,
+        0.2724
+      ],
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "brick_flemish",
+      "brush": "painted_facades",
+      "variant": "peeling",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_brick_painted_bone_peeling.png",
+        "normal": "wv_brick_painted_bone_peeling_normal.png",
+        "orm": "wv_brick_painted_bone_peeling_orm.png",
+        "height": "wv_brick_painted_bone_peeling_height.png"
+      }
+    },
+    "wv_render_smooth": {
+      "use": "Smooth cream cement render / plaster: trowel marks, repair patches, hairline cracks, faint rain streaks",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.6724,
+        0.6038,
+        0.4793
+      ],
+      "target_linear": [
+        0.6701,
+        0.6053,
+        0.4851
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.002,
+      "height_range_m": 0.002,
+      "structure": "render",
+      "brush": "painted_facades",
+      "variant": "smooth",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_render_smooth.png",
+        "normal": "wv_render_smooth_normal.png",
+        "orm": "wv_render_smooth_orm.png",
+        "height": "wv_render_smooth_height.png"
+      }
+    },
+    "wv_render_spalled": {
+      "use": "Abandoned render: the cream plaster has fallen off in patches down to red stretcher brick (same brick module), with a raised broken edge, damp staining and cracks",
+      "repeat_m": 2.7,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.5029,
+        0.3515,
+        0.2462
+      ],
+      "target_linear": [
+        0.4377,
+        0.3684,
+        0.2726
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.02,
+      "height_range_m": 0.02,
+      "structure": "render",
+      "brush": "painted_facades",
+      "variant": "spalled",
+      "group": "facades",
+      "phys": "brick",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_render_spalled.png",
+        "normal": "wv_render_spalled_normal.png",
+        "orm": "wv_render_spalled_orm.png",
+        "height": "wv_render_spalled_height.png"
+      }
+    },
+    "wv_stone_plinth": {
+      "use": "Natural stone plinth / base course: grey sandstone ashlar, 0.45 m courses (one course = the kit plinth height), 0.45-0.9 m blocks, tooled faces with a smooth drafted margin, 8 mm lime joints, green and dirt splash at the course foot",
+      "repeat_m": 1.8,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2789,
+        0.2623,
+        0.2159
+      ],
+      "target_linear": [
+        0.2865,
+        0.2617,
+        0.2072
+      ],
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "ashlar",
+      "brush": "painted_facades",
+      "variant": "plinth",
+      "group": "facades",
+      "phys": "concrete",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_stone_plinth.png",
+        "normal": "wv_stone_plinth_normal.png",
+        "orm": "wv_stone_plinth_orm.png",
+        "height": "wv_stone_plinth_height.png"
+      }
+    },
+    "wv_bluestone": {
+      "use": "Dressed Belgian blue stone for sills, lintels, thresholds, copings and quoins: chiselled parallel lines across U (the classic tooled finish), pale fossil flecks, weathered paler patches; no joints (pieces are separate geometry)",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.107,
+        0.117,
+        0.1384
+      ],
+      "target_linear": [
+        0.1031,
+        0.1176,
+        0.1434
+      ],
+      "roughness": 0.66,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.003,
+      "height_range_m": 0.003,
+      "structure": "stone_trim",
+      "brush": "painted_facades",
+      "variant": "bluestone",
+      "group": "facades",
+      "phys": "concrete",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_bluestone.png",
+        "normal": "wv_bluestone_normal.png",
+        "orm": "wv_bluestone_orm.png",
+        "height": "wv_bluestone_height.png"
+      }
+    },
+    "wv_wood_paint_green": {
+      "use": "Painted joinery (doors, window frames, shopfronts, benches): deep bottle green over timber, grain along V, cracks and small flakes to grey wood",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.0343,
+        0.0762,
+        0.0482
+      ],
+      "target_linear": [
+        0.0362,
+        0.0761,
+        0.0463
+      ],
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "painted_facades",
+      "variant": "green",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_paint_green.png",
+        "normal": "wv_wood_paint_green_normal.png",
+        "orm": "wv_wood_paint_green_orm.png",
+        "height": "wv_wood_paint_green_height.png"
+      }
+    },
+    "wv_wood_paint_oxblood": {
+      "use": "Painted joinery in oxblood red",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1559,
+        0.0296,
+        0.0232
+      ],
+      "target_linear": [
+        0.1516,
+        0.0307,
+        0.0241
+      ],
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "painted_facades",
+      "variant": "oxblood",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_paint_oxblood.png",
+        "normal": "wv_wood_paint_oxblood_normal.png",
+        "orm": "wv_wood_paint_oxblood_orm.png",
+        "height": "wv_wood_paint_oxblood_height.png"
+      }
+    },
+    "wv_wood_paint_cream": {
+      "use": "Painted joinery in cream (sash windows, fascias)",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.6724,
+        0.6038,
+        0.4564
+      ],
+      "target_linear": [
+        0.6712,
+        0.6073,
+        0.4517
+      ],
+      "roughness": 0.52,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "painted_facades",
+      "variant": "cream",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_paint_cream.png",
+        "normal": "wv_wood_paint_cream_normal.png",
+        "orm": "wv_wood_paint_cream_orm.png",
+        "height": "wv_wood_paint_cream_height.png"
+      }
+    },
+    "wv_wood_paint_green_faded": {
+      "use": "Abandoned: the bottle green faded chalky and peeling to grey wood",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1221,
+        0.162,
+        0.1221
+      ],
+      "target_linear": [
+        0.1004,
+        0.1693,
+        0.1139
+      ],
+      "roughness": 0.66,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "painted_facades",
+      "variant": "faded",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_paint_green_faded.png",
+        "normal": "wv_wood_paint_green_faded_normal.png",
+        "orm": "wv_wood_paint_green_faded_orm.png",
+        "height": "wv_wood_paint_green_faded_height.png"
+      }
+    },
+    "wv_wood_paint_oxblood_faded": {
+      "use": "Abandoned: the oxblood faded chalky pink-brown and peeling",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2307,
+        0.0931,
+        0.0723
+      ],
+      "target_linear": [
+        0.2823,
+        0.0786,
+        0.0649
+      ],
+      "roughness": 0.66,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "timber_v",
+      "brush": "painted_facades",
+      "variant": "faded",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_paint_oxblood_faded.png",
+        "normal": "wv_wood_paint_oxblood_faded_normal.png",
+        "orm": "wv_wood_paint_oxblood_faded_orm.png",
+        "height": "wv_wood_paint_oxblood_faded_height.png"
+      }
+    },
+    "wv_wood_boarding": {
+      "use": "Boarded-up window / door timber: weathered sawn boards of mixed width (90-200 mm) running along U, dark gaps, butt joints, rusty nails on two battens, odd old painted boards",
+      "repeat_m": 1.2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2159,
+        0.1746,
+        0.1274
+      ],
+      "target_linear": [
+        0.2113,
+        0.1757,
+        0.1328
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.014,
+      "height_range_m": 0.014,
+      "structure": "courses_u",
+      "brush": "painted_facades",
+      "variant": "boarding",
+      "group": "facades",
+      "phys": "wood_thin",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_wood_boarding.png",
+        "normal": "wv_wood_boarding_normal.png",
+        "orm": "wv_wood_boarding_orm.png",
+        "height": "wv_wood_boarding_height.png"
+      }
+    },
+    "wv_shutter_rusted": {
+      "use": "Rusted steel roller shutter: 75 mm slats along U (16 per repeat) with an interlock groove, faded grey-green paint, rust runs from every joint, dents",
+      "repeat_m": 1.2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1559,
+        0.1746,
+        0.1384
+      ],
+      "target_linear": [
+        0.1571,
+        0.1746,
+        0.1376
+      ],
+      "roughness": 0.6,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.012,
+      "height_range_m": 0.012,
+      "structure": "slats_u",
+      "brush": "painted_facades",
+      "variant": "rusted",
+      "group": "facades",
+      "phys": "sheet_metal",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_shutter_rusted.png",
+        "normal": "wv_shutter_rusted_normal.png",
+        "orm": "wv_shutter_rusted_orm.png",
+        "height": "wv_shutter_rusted_height.png"
+      }
+    },
+    "wv_awning_canvas": {
+      "use": "Faded striped awning canvas: 150 mm stripes along V (bottle green and cream), fine weave, sun-bleached, dirty; torn edges are geometry",
+      "repeat_m": 1.2,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.305,
+        0.3231,
+        0.2307
+      ],
+      "target_linear": [
+        0.322,
+        0.3177,
+        0.2365
+      ],
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.0015,
+      "height_range_m": 0.0015,
+      "structure": "fabric",
+      "brush": "painted_facades",
+      "variant": "canvas",
+      "group": "facades",
+      "phys": "fabric",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_awning_canvas.png",
+        "normal": "wv_awning_canvas_normal.png",
+        "orm": "wv_awning_canvas_orm.png",
+        "height": "wv_awning_canvas_height.png"
+      }
+    },
+    "wv_roof_pantile": {
+      "use": "Red clay pantiles (S tiles): 240 mm cover width along U, 300 mm gauge up the slope (V up), pan and roll, butt shadows, faint lime bloom; 10 x 8 tiles",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3515,
+        0.0931,
+        0.0452
+      ],
+      "target_linear": [
+        0.3554,
+        0.0918,
+        0.0471
+      ],
+      "roughness": 0.74,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.035,
+      "height_range_m": 0.035,
+      "structure": "pantiles",
+      "brush": "painted_roofs",
+      "variant": "pantile",
+      "group": "roofs",
+      "phys": "cladding",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_roof_pantile.png",
+        "normal": "wv_roof_pantile_normal.png",
+        "orm": "wv_roof_pantile_orm.png",
+        "height": "wv_roof_pantile_height.png"
+      }
+    },
+    "wv_roof_pantile_moss": {
+      "use": "Abandoned pantiles: moss cushions in the pans along the butts, lichen on the rolls, dirt runs down the pans, a slipped and a broken tile, leaves (same tiles as wv_roof_pantile)",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2462,
+        0.107,
+        0.0545
+      ],
+      "target_linear": [
+        0.2875,
+        0.096,
+        0.0441
+      ],
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.035,
+      "height_range_m": 0.035,
+      "structure": "pantiles",
+      "brush": "painted_roofs",
+      "variant": "moss",
+      "group": "roofs",
+      "phys": "cladding",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_roof_pantile_moss.png",
+        "normal": "wv_roof_pantile_moss_normal.png",
+        "orm": "wv_roof_pantile_moss_orm.png",
+        "height": "wv_roof_pantile_moss_height.png"
+      }
+    },
+    "wv_roof_slate": {
+      "use": "Dark natural slate (Belgian town roofs): 250 mm slates, 200 mm gauge, half bond, galvanised hooks at each butt, a few chipped corners; 8 x 10 slates, V up the slope",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.0482,
+        0.0513,
+        0.0685
+      ],
+      "target_linear": [
+        0.0475,
+        0.0515,
+        0.0681
+      ],
+      "roughness": 0.66,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.008,
+      "height_range_m": 0.008,
+      "structure": "slates",
+      "brush": "painted_roofs",
+      "variant": "slate",
+      "group": "roofs",
+      "phys": "cladding",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_roof_slate.png",
+        "normal": "wv_roof_slate_normal.png",
+        "orm": "wv_roof_slate_orm.png",
+        "height": "wv_roof_slate_height.png"
+      }
+    },
+    "wv_roof_slate_moss": {
+      "use": "Abandoned slate: moss along the butts, white lichen, two missing slates showing the dark battens, leaves (same slates as wv_roof_slate)",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.0545,
+        0.0612,
+        0.0612
+      ],
+      "target_linear": [
+        0.0549,
+        0.0607,
+        0.0657
+      ],
+      "roughness": 0.72,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.008,
+      "height_range_m": 0.008,
+      "structure": "slates",
+      "brush": "painted_roofs",
+      "variant": "moss",
+      "group": "roofs",
+      "phys": "cladding",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_roof_slate_moss.png",
+        "normal": "wv_roof_slate_moss_normal.png",
+        "orm": "wv_roof_slate_moss_orm.png",
+        "height": "wv_roof_slate_moss_height.png"
+      }
+    },
+    "wv_zinc_seam": {
+      "use": "Pre-weathered zinc: standing seams every 0.5 m along U (V up), matte blue-grey patina, white oxidation runs, slight oil-canning; flashing, dormer cheeks, box gutter linings, bay roofs",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.2159,
+        0.2462,
+        0.2705
+      ],
+      "target_linear": [
+        0.2166,
+        0.2472,
+        0.2704
+      ],
+      "roughness": 0.55,
+      "metalness": 0.7,
+      "height_min_m": 0,
+      "height_max_m": 0.02,
+      "height_range_m": 0.02,
+      "structure": "standing_seam",
+      "brush": "painted_roofs",
+      "variant": "seam",
+      "group": "roofs",
+      "phys": "sheet_metal",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_zinc_seam.png",
+        "normal": "wv_zinc_seam_normal.png",
+        "orm": "wv_zinc_seam_orm.png",
+        "height": "wv_zinc_seam_height.png"
+      }
+    },
+    "wv_iron_painted": {
+      "use": "Painted cast iron for lamp posts, railings, bollards and bench legs: very dark green paint chipped to rust at edges, faint runs",
+      "repeat_m": 1.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.0212,
+        0.0319,
+        0.0273
+      ],
+      "target_linear": [
+        0.0237,
+        0.0315,
+        0.0241
+      ],
+      "roughness": 0.5,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.002,
+      "height_range_m": 0.002,
+      "structure": "painted_metal",
+      "brush": "painted_street",
+      "variant": "painted",
+      "group": "street",
+      "phys": "metal_heavy",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_iron_painted.png",
+        "normal": "wv_iron_painted_normal.png",
+        "orm": "wv_iron_painted_orm.png",
+        "height": "wv_iron_painted_height.png"
+      }
+    },
+    "wv_concrete_cast": {
+      "use": "Cast concrete for planters, bollards, copings and steps: smooth light grey, bug holes, faint form lines, rain stains and moss at the foot",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3515,
+        0.3419,
+        0.314
+      ],
+      "target_linear": [
+        0.3493,
+        0.3413,
+        0.314
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.003,
+      "height_range_m": 0.003,
+      "structure": "smooth",
+      "brush": "painted_street",
+      "variant": "cast",
+      "group": "street",
+      "phys": "concrete",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_concrete_cast.png",
+        "normal": "wv_concrete_cast_normal.png",
+        "orm": "wv_concrete_cast_orm.png",
+        "height": "wv_concrete_cast_height.png"
       }
     }
   }

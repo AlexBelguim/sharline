@@ -1051,25 +1051,49 @@ def bluestone(rng, seed):
     return dict(alb=base, h=h, rough=.66 + .1 * pale, cav=np.zeros((S, S), np.float32))
 
 
-def blended_strips(src, n, rng, wmin, wmax, blend=.14):
-    """Continuous face from n strips per repeat (v3): each strip samples its own column of the raw, cross-faded."""
+def blended_strips(src, n, rng, wmin, wmax, intervals, blend=.14):
+    """Continuous face from n strips per repeat (v3): each strip samples its own column range from INSIDE one painted
+    plank of the raw (intervals from plank_intervals), and a half-shifted second set cross-fades the joins."""
+    widths = np.array([b - a for a, b in intervals])
     outs = []
     for shift in (0.0, .5):
         u = (X / S * n + shift) % n
         bid = np.floor(u).astype(int)
         s = u - np.floor(u)
-        x0 = rng.uniform(8, S - 9 - wmax, n)
-        wpx = rng.uniform(wmin, wmax, n)
+        x0 = np.zeros(n)
+        wpx = np.zeros(n)
+        for i in range(n):
+            a, b = intervals[rng.choice(len(intervals), p=widths / widths.sum())]
+            wpx[i] = min(rng.uniform(wmin, wmax), b - a)
+            x0[i] = rng.uniform(a, b - wpx[i])
         v0 = rng.uniform(0, S, n)
         flip = rng.random(n) < .5
         ss = np.where(flip[bid], 1 - s, s)
-        sx = (x0[bid] + ss * wpx[bid]) % S
+        sx = x0[bid] + ss * wpx[bid]
         sy = (Y + v0[bid]) % S
         outs.append(np.stack([W.ndi.map_coordinates(src[..., c], [sy, sx], order=1, mode='grid-wrap')
                               for c in range(3)], 2))
     sa = X / S * n % 1
     w = sstep(0, blend, np.minimum(sa, 1 - sa))[..., None]
     return outs[0] * w + outs[1] * (1 - w)
+
+
+def board_strips(src, L, rng, intervals):
+    """Each board samples a strip of the raw inside one painted plank, squeezed across to the board's width."""
+    widths = np.array([b - a for a, b in intervals])
+    n = L['n']
+    px = S / L['rep']
+    x0 = np.zeros(n)
+    wpx = np.zeros(n)
+    for i in range(n):
+        a, b = intervals[rng.choice(len(intervals), p=widths / widths.sum())]
+        wpx[i] = min(rng.uniform(90, 170), b - a)
+        x0[i] = rng.uniform(a, b - wpx[i])
+    v0 = rng.uniform(0, S, n)
+    t = np.clip(L['a'] / np.maximum(L['L'], 1e-4), 0, 1)
+    sx = x0[L['id']] + t * wpx[L['id']]
+    sy = (L['b'] * px + v0[L['id']]) % S
+    return np.stack([W.ndi.map_coordinates(src[..., c], [sy, sx], order=1, mode='grid-wrap') for c in range(3)], 2)
 
 
 def grain_lines(seed, lines=40, warp=3.0, width=.14):
@@ -1080,7 +1104,7 @@ def grain_lines(seed, lines=40, warp=3.0, width=.14):
 
 def painted_wood(rng, seed, raw_name, colour, faded=False):
     src = raw(raw_name)
-    Wd = blended_strips(src, 5, rng, 140, 190)
+    Wd = blended_strips(src, 5, rng, 140, 190, W.plank_intervals(raw_name, margin=20))
     lumr = lum(rel(Wd))
     paint = lin(colour) * (1 + .55 * (rel(Wd) - 1))
     lines = grain_lines(seed + 2, 30, 2.6, .16)
@@ -1172,7 +1196,7 @@ def wood_boarding(rng, seed):
     # Each board samples its own raw window: across the board -> raw x, along it (the grain) -> raw y.
     L = dict(id=bid, a=a.astype(np.float32), b=v.astype(np.float32), L=wcol.astype(np.float32),
              H=np.full((S, S), rep, np.float32), inner=inner, n=nb * 2, rep=rep)
-    G = sample_cells(src, L, rng, 1.0)
+    G = board_strips(src, L, rng, W.plank_intervals('boards_weathered', margin=14))
     bt, _ = board_colours(rng, nb * 2, [(136, 124, 108), (120, 110, 98), (148, 140, 128), (112, 98, 84),
                                         (130, 118, 100)], None, .06)
     base = bt[bid] * (1 + .6 * (G / src.mean((0, 1)) - 1))
@@ -1248,8 +1272,9 @@ def awning_canvas(rng, seed):
     u = X / S * rep
     stripe = (np.floor(u / .15).astype(int) % 2).astype(np.float32)
     edge = sstep(.004, 0, np.minimum(u % .15, .15 - u % .15))
-    ac = rel(raw('awning_canvas'))
-    base = mix(lin((44, 82, 64)), lin((222, 212, 184)), stripe) * (1 + .3 * (lum(ac)[..., None] - 1))
+    la = lum(rel(raw('awning_canvas')))
+    la = la - blur(la, 40) + 1  # high-pass: the raw's own stripes must not fight the 150 mm procedural ones
+    base = mix(lin((44, 82, 64)), lin((222, 212, 184)), stripe) * (1 + .5 * (la[..., None] - 1))
     weave = np.sin(2 * np.pi * X / S * rep / .0025) * np.sin(2 * np.pi * Y / S * rep / .0025)
     base *= (1 + .04 * weave)[..., None]
     sun = sstep(-.6, 1.2, noise(seed + 1, aniso=(200, 80)))

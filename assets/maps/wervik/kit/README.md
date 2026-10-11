@@ -51,10 +51,48 @@ PNG y down); `edge_line_4m_tiling` and `kerb_line_yellow_tiling` tile along U.
 | `wv_asphalt_worn` | roads | Worn town street asphalt: stylized aggregate, polish, ravelled patches, oil, sealed cracks; calm over a whole street (the v3 asphalt recipe, a little warmer and darker) | 6 | 6 | asphalt |
 | `wv_asphalt_patched` | roads | Worn asphalt with square repair patches and a sealed utility trench strip running along V (newer dark asphalt, tar-sealed edges, 1 mm proud) | 6 | 6 | asphalt |
 | `wv_asphalt_repaired` | roads | Old asphalt crazed with tar-sealed cracks, round pothole fills and one open, ravelled pothole (abandoned street) | 6 | 10 | asphalt |
+| `wv_setts_rows` | roads | Belgian cobblestone setts (porphyry/granite kasseien) in rows across U: 150 mm rows, 130-210 mm setts, 14 mm sand joints, domed and polished tops, a little moss | 2.4 | 30 | paving |
+| `wv_setts_rows_weedy` | roads | The same setts as wv_setts_rows (identical stones) with grass, weeds and moss grown up in the joints and leaves (abandoned street) | 2.4 | 30 | paving |
+| `wv_setts_fan` | roads | Setts laid in a fan (segmental arc) pattern: 1.2 m arcs on a half-offset lattice, 120 mm rings, 140 mm setts, sand joints; for squares, crossings and old lanes | 2.4 | 30 | paving |
+| `wv_pavers_herringbone` | roads | Clay brick pavers (klinkers) in 90 degree herringbone: 200 x 100 mm, 3 mm sand joints, worn, a few sunk, weeds in places | 2 | 10 | paving |
+| `wv_pavers_stretcher` | roads | Clay brick pavers in stretcher (running) bond, rows across U: 200 x 100 mm, 3 mm sand joints, worn and settled | 2 | 10 | paving |
 | `wv_concrete_tiles` | roads | Grey 300 x 300 mm concrete pavement tiles (the Belgian footpath tile): 5 mm joints, chamfered edges, cracked and settled units, weeds, gum spots, leaves | 2.4 | 10 | paving |
 | `wv_kerb_granite` | roads | Flamed grey granite kerb: U along the kerb, one metre units with joints at 0.5 and 1.5 m of the 2 m repeat (as kerb_concrete), salt-and-pepper speckle; faces and chamfers are geometry | 2 | 4 | concrete |
 | `wv_gutter_channel` | roads | Precast concrete gutter: four 0.5 m lanes across V (map one 0.5 m wide gutter to a V quarter), 0.5 m units along U, a dished profile, a dark wet flow line, silt and leaves in the dish | 2 | 16 | concrete |
+| `wv_market_slabs` | roads | Market-square paving: large-format natural stone slabs in random-course ashlar (400-600 mm courses, 400-900 mm slabs, 8 mm joints) framed by a 300 mm dark blue-stone border band along U = 0 and V = 0 of every 3.6 m repeat; align the band with the square edge | 3.6 | 10 | paving |
+| `wv_market_slabs_plain` | roads | The market-square slabs without the border band (fills the field between bands, or plain pedestrian zones) | 3.6 | 10 | paving |
 | `wv_road_markings` | roads | Worn painted road-marking decal atlas (RGBA, alpha = paint): 3 m centre dash, tiling edge line, stop line, tiling yellow kerb dashes, zebra bars (fresh and worn), yield teeth, straight and turn arrows; white paint, yellow by its own cell; 4 m atlas, cells in manifest | 4 | 3 | asphalt |
+| `wv_brick_red_flemish` | facades | Red-brown Flemish brick in Flemish bond (215 x 102.5 x 65 mm, 10 mm joints; stretcher, header in every course, darker burnt headers); 4 bond units x 18 courses | 1.35 | 12 | brick |
+| `wv_brick_red_stretcher` | facades | Red-brown brick in stretcher (half) bond, same brick and joint module; 6 bricks x 18 courses | 1.35 | 12 | brick |
+| `wv_brick_yellow_flemish` | facades | Pale yellow Flemish brick (the Boom/Kempen yellow), Flemish bond, ochre and grey headers | 1.35 | 12 | brick |
+| `wv_brick_yellow_stretcher` | facades | Pale yellow brick in stretcher bond | 1.35 | 12 | brick |
+| `wv_brick_red_soot` | facades | Red Flemish-bond brick blackened by soot and traffic grime: run-down streaks, darkened brick faces in broad patches, black mortar (same bond as wv_brick_red_flemish) | 1.35 | 12 | brick |
+| `wv_brick_yellow_stained` | facades | Yellow Flemish-bond brick with rain streaks, white salt bloom on some bricks, green algae patches and rust runs below old wall anchors | 1.35 | 12 | brick |
+| `wv_brick_red_damp` | facades (V strip) | STRIP (not periodic in V): wv_brick_red_flemish with rising damp for the lowest 1.35 m of a wall above a 0.45 m plinth: dark wet band, white salt tide line, algae, eroded mortar; the top rows are identical to the base family | 1.35 | 12 | brick |
+| `wv_brick_yellow_damp` | facades (V strip) | STRIP (not periodic in V): wv_brick_yellow_flemish with rising damp (see wv_brick_red_damp) | 1.35 | 12 | brick |
+| `wv_brick_painted_white` | facades | Whitewashed Flemish brick: chalky lime white over brick and mortar, thin where the brick shows through, small flakes, faint streaks | 1.35 | 10 | brick |
+| `wv_brick_painted_bone` | facades | Painted Flemish brick in the palette bone (STYLE_GUIDE bone), small flakes | 1.35 | 10 | brick |
+| `wv_brick_painted_sage` | facades | Painted Flemish brick in a light Showhome sage, small flakes | 1.35 | 10 | brick |
+| `wv_brick_painted_bone_peeling` | facades | Abandoned: bone paint faded, chalky and peeling off in big flakes to red brick (faded-paint variant) | 1.35 | 10 | brick |
+| `wv_render_smooth` | facades | Smooth cream cement render / plaster: trowel marks, repair patches, hairline cracks, faint rain streaks | 2 | 2 | brick |
+| `wv_render_spalled` | facades | Abandoned render: the cream plaster has fallen off in patches down to red stretcher brick (same brick module), with a raised broken edge, damp staining and cracks | 2.7 | 20 | brick |
+| `wv_stone_plinth` | facades | Natural stone plinth / base course: grey sandstone ashlar, 0.45 m courses (one course = the kit plinth height), 0.45-0.9 m blocks, tooled faces with a smooth drafted margin, 8 mm lime joints, green and dirt splash at the course foot | 1.8 | 12 | concrete |
+| `wv_bluestone` | facades | Dressed Belgian blue stone for sills, lintels, thresholds, copings and quoins: chiselled parallel lines across U (the classic tooled finish), pale fossil flecks, weathered paler patches; no joints (pieces are separate geometry) | 1 | 3 | concrete |
+| `wv_wood_paint_green` | facades | Painted joinery (doors, window frames, shopfronts, benches): deep bottle green over timber, grain along V, cracks and small flakes to grey wood | 1 | 4 | wood_thin |
+| `wv_wood_paint_oxblood` | facades | Painted joinery in oxblood red | 1 | 4 | wood_thin |
+| `wv_wood_paint_cream` | facades | Painted joinery in cream (sash windows, fascias) | 1 | 4 | wood_thin |
+| `wv_wood_paint_green_faded` | facades | Abandoned: the bottle green faded chalky and peeling to grey wood | 1 | 4 | wood_thin |
+| `wv_wood_paint_oxblood_faded` | facades | Abandoned: the oxblood faded chalky pink-brown and peeling | 1 | 4 | wood_thin |
+| `wv_wood_boarding` | facades | Boarded-up window / door timber: weathered sawn boards of mixed width (90-200 mm) running along U, dark gaps, butt joints, rusty nails on two battens, odd old painted boards | 1.2 | 14 | wood_thin |
+| `wv_shutter_rusted` | facades | Rusted steel roller shutter: 75 mm slats along U (16 per repeat) with an interlock groove, faded grey-green paint, rust runs from every joint, dents | 1.2 | 12 | sheet_metal |
+| `wv_awning_canvas` | facades | Faded striped awning canvas: 150 mm stripes along V (bottle green and cream), fine weave, sun-bleached, dirty; torn edges are geometry | 1.2 | 1.5 | fabric |
+| `wv_roof_pantile` | roofs | Red clay pantiles (S tiles): 240 mm cover width along U, 300 mm gauge up the slope (V up), pan and roll, butt shadows, faint lime bloom; 10 x 8 tiles | 2.4 | 35 | cladding |
+| `wv_roof_pantile_moss` | roofs | Abandoned pantiles: moss cushions in the pans along the butts, lichen on the rolls, dirt runs down the pans, a slipped and a broken tile, leaves (same tiles as wv_roof_pantile) | 2.4 | 35 | cladding |
+| `wv_roof_slate` | roofs | Dark natural slate (Belgian town roofs): 250 mm slates, 200 mm gauge, half bond, galvanised hooks at each butt, a few chipped corners; 8 x 10 slates, V up the slope | 2 | 8 | cladding |
+| `wv_roof_slate_moss` | roofs | Abandoned slate: moss along the butts, white lichen, two missing slates showing the dark battens, leaves (same slates as wv_roof_slate) | 2 | 8 | cladding |
+| `wv_zinc_seam` | roofs | Pre-weathered zinc: standing seams every 0.5 m along U (V up), matte blue-grey patina, white oxidation runs, slight oil-canning; flashing, dormer cheeks, box gutter linings, bay roofs | 2 | 20 | sheet_metal |
+| `wv_iron_painted` | street | Painted cast iron for lamp posts, railings, bollards and bench legs: very dark green paint chipped to rust at edges, faint runs | 1 | 2 | metal_heavy |
+| `wv_concrete_cast` | street | Cast concrete for planters, bollards, copings and steps: smooth light grey, bug holes, faint form lines, rain stains and moss at the foot | 2 | 3 | concrete |
 <!-- families:end -->
 
 ## The facade kit

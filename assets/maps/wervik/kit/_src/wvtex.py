@@ -88,7 +88,10 @@ def kuwahara(img, r=3):
 # ---------------------------------------------------------------------------------------------- Krea2 raws
 RAWC = {}
 WOOD_RAWS = {'paint_green', 'paint_oxblood', 'paint_cream', 'boards_weathered'}
-RAW_BOX = {}
+# Crop boxes (x0, y0, x1, y1): skip the dark framing edges Krea paints round a single brick or stone face.
+RAW_BOX = {'brick_red': (40, 40, 985, 985), 'brick_yellow': (40, 30, 1000, 980), 'clay_paver': (40, 30, 990, 990),
+           'market_stone': (30, 30, 990, 990), 'sett_stone': (50, 40, 960, 600), 'plinth_stone': (40, 60, 980, 520),
+           'pantile_clay': (30, 30, 994, 994)}
 
 
 def raw(name, kuwa=3):
@@ -102,13 +105,33 @@ def raw(name, kuwa=3):
     a = np.asarray(im.resize((S, S), Image.Resampling.LANCZOS), np.float32) / 255
     a = np.clip(T.flatten(a, 170, .75), 0, 1)
     a = T.xfade(a, .24, axes=(0,) if name in WOOD_RAWS else (1, 0))
-    if name in WOOD_RAWS:
-        a = T.xfade(a, .12, axes=(1,))
     if kuwa:
         a = kuwahara(np.clip(a, 0, 1), kuwa)
     a = T.to_lin(np.clip(a, 0, 1))
     RAWC[(name, kuwa)] = a
     return a
+
+
+def plank_intervals(name, margin=11, min_width=48):
+    """Usable column ranges inside the Krea raw's own painted planks (the v3 method): seams are found as dark column
+    minima, then traced as the darkest top-to-bottom path so wavy seams are avoided along their whole length."""
+    lsr = T.luminance(T.to_srgb(raw(name, kuwa=0)))
+    p = lsr.mean(0)
+    hp = p - ndi.gaussian_filter1d(p, 18, mode='nearest')
+    thr = -2.0 * hp.std()
+    cols = [x for x in range(8, S - 8) if hp[x] < thr and hp[x] == hp[max(0, x - 8):x + 9].min()]
+    cost = blur(lsr, 2.0)
+    bounds = [np.zeros(S)]
+    for c in cols:
+        lo, hi = max(c - 40, 0), min(c + 41, S)
+        bounds.append(T._min_path(cost[:, lo:hi]).astype(np.float32) + lo)
+    bounds.append(np.full(S, S - 1.0))
+    out = []
+    for left, right in zip(bounds[:-1], bounds[1:]):
+        a, b = float(left.max()) + margin, float(right.min()) - margin
+        if b - a >= min_width:
+            out.append((a, b))
+    return out or [(8.0, S - 9.0)]
 
 
 # ---------------------------------------------------------------------------------------------- stamps, lines
