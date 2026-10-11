@@ -10529,9 +10529,9 @@
         "street",
         "extraction"
       ],
-      "glb": "props/containers/wheelie_bin/wheelie_bin.glb",
-      "lod1": "props/containers/wheelie_bin/wheelie_bin_lod1.glb",
-      "collision": "props/containers/wheelie_bin/collision.json",
+      "glb": "props/containers/wheelie_bin_lootable/wheelie_bin_lootable.glb",
+      "lod1": "props/containers/wheelie_bin_lootable/wheelie_bin_lootable_lod1.glb",
+      "collision": "props/containers/wheelie_bin_lootable/collision.json",
       "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 240 l wheelie bin, lid ajar",
       "licence": "project original",
       "openable_parts": [

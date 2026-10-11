@@ -1792,6 +1792,317 @@ def build_bike_rack():
     box("Lock_Body", (-.83, -.28, .36), (-.77, -.02, .42), "graphite", .01)
 
 
+# ============================================================================================== batch 5: junk
+def junk_mats():
+    street_props_mats()
+    addmat("bag_grey", "BinBagGrey", "fabric", None, (.10, .11, .12), rough=.35)
+    addmat("bag_blue", "BinBagBlue", "fabric", None, (.10, .16, .24), rough=.4)
+    texmat("mattress", "Mattress", "fabric", "fabric_soft.png", (.66, .62, .52), .9, .3)
+    addmat("mattress_stain", "MattressStain", "fabric", None, (.42, .35, .22), rough=.9)
+    addmat("skip_green", "SkipGreen", "sheet_metal", "truck_paint_white", (.20, .30, .21), rough=.6)
+    addmat("skip_yellow", "SkipYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.6)
+    addmat("scrap_dark", "ScrapDark", "sheet_metal", None, (.17, .15, .13), rough=.75)
+    addmat("dumpster_grey", "DumpsterGrey", "plastic", "truck_paint_white", (.22, .25, .27), rough=.55)
+
+
+def blob(name, centre, size, mat, seed, floor=None, rough=.06, sub=2):
+    """A soft lumpy body (a bin bag, a heap): an icosphere scaled to size, jittered along its normals, its bottom
+    pressed flat on `floor` (default: z 0)."""
+    import bmesh
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    for v in bm.verts:
+        n = v.co.normalized()
+        v.co = n * (1 + rng.uniform(-rough, rough))
+        v.co.x *= size[0] / 2
+        v.co.y *= size[1] / 2
+        v.co.z *= size[2] / 2
+        v.co += Vector(centre)
+    fl = 0.0 if floor is None else floor
+    for v in bm.verts:
+        if v.co.z < fl:
+            v.co.z = fl
+    uvl = bm.loops.layers.uv.new("UVMap")
+    c = Vector(centre)
+    for f in bm.faces:
+        for lp in f.loops:
+            d = lp.vert.co - c
+            lp[uvl].uv = (math.atan2(d.y, d.x) / (2 * math.pi) * size[0] * 2, d.z)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BL.M[mat])
+    ob.parent = RB.R
+    C.bc.shade_smooth(ob, 60)
+    return ob
+
+
+def bin_bag(centre, size, mat, seed, tilt=0.0, floor=None, split=False):
+    """A tied bin bag slumped under its own weight: a lumpy body, a gathered tuft and two tied ears on top; split ones
+    spill a few scraps."""
+    rng = random.Random(seed)
+    ob = blob("Bin_Bag", centre, size, mat, seed, floor, rough=.11)
+    top = Vector(centre) + Vector((rng.uniform(-.04, .04), rng.uniform(-.04, .04), size[2] / 2 - .03))
+    neck = Matrix.Translation(top) @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    lathe("Bag_Neck", [(0, 0), (.04, 0), (.018, .04), (.025, .06), (0, .065)], mat, 6).data.transform(neck)
+    for s_ in (-1, 1):
+        obox("Bag_Ear", (.07, .012, .05), neck @ at((s_ * .04, 0, .07), s_ * 25, 0, s_ * 35), mat, .006)
+    if split:
+        for k in range(4):
+            obox("Scrap", (rng.uniform(.06, .12), rng.uniform(.05, .1), .004),
+                 at((centre[0] + rng.uniform(-.35, .35), centre[1] - size[1] / 2 - rng.uniform(.02, .2), .002 + k * .0006),
+                    rng.uniform(0, 180)), rng.choice(("paper", "manila", "cardboard")), .0)
+    return ob
+
+
+def build_bin_bag_heap():
+    """A heap of tied bin bags (new): black, dark grey and one blue, slumped against each other, one split open with
+    scraps spilling out."""
+    junk_mats()
+    rng = random.Random(51)
+    bags = [((-.38, -.12, .15), (.62, .52, .34), "bag_black"), ((.18, -.16, .16), (.66, .56, .36), "bag_grey"),
+            ((.66, .06, .14), (.56, .5, .3), "bag_black"), ((-.1, .32, .16), (.6, .54, .34), "bag_blue"),
+            ((.4, .38, .15), (.58, .5, .32), "bag_black"), ((-.68, .28, .13), (.52, .46, .28), "bag_grey"),
+            ((.02, .1, .4), (.56, .5, .3), "bag_black"), ((-.36, .14, .42), (.5, .46, .28), "bag_grey")]
+    for k, (c, sz, mat) in enumerate(bags):
+        floor = None if c[2] < .3 else c[2] - sz[2] * .36
+        bin_bag(c, sz, mat, 60 + k, rng.uniform(-20, 20), floor, split=(k == 1))
+        lo = (c[0] - sz[0] * .45, c[1] - sz[1] * .45, max(0, c[2] - sz[2] / 2))
+        hi = (c[0] + sz[0] * .45, c[1] + sz[1] * .45, c[2] + sz[2] / 2)
+        colbox("Bag", lo, hi, "fabric")
+
+
+def broken_chair(m):
+    """A wooden kitchen chair with one leg snapped off, at m (seat centre over the origin)."""
+    obox("Chair_Seat", (.42, .4, .03), m @ Matrix.Translation((0, 0, .45)), "wood", .006)
+    for sx, sy, ok in ((-1, -1, True), (1, -1, True), (-1, 1, True), (1, 1, False)):
+        h = .45 if ok else .16
+        obox("Chair_Leg", (.035, .035, h), m @ Matrix.Translation((sx * .17, sy * .16, .45 - h / 2)), "wood", .004)
+    for sx in (-1, 1):
+        obox("Chair_Back_Post", (.035, .035, .45), m @ Matrix.Translation((sx * .17, .18, .69)), "wood", .004)
+    for z in (.72, .86):
+        obox("Chair_Rail", (.34, .02, .06), m @ Matrix.Translation((0, .18, z)), "wood", .004)
+
+
+def build_flytip_pile():
+    """A fly-tipped pile on a verge (new): a stained mattress folded over cartons, bin bags, a broken chair on its
+    side, a split carton, scattered paper."""
+    junk_mats()
+    # cartons under the mattress
+    RB.carton("Carton", (-.6, -.2, 0), (-.05, .3, .42), 8)
+    RB.carton("Carton", (-.45, -.15, .42), (-.1, .2, .7), -12, open_flaps=True)
+    RB.carton("Carton", (.35, .25, 0), (.85, .7, .35), 30)
+    # the mattress: one half flat on the ground, the other folded up over the cartons
+    obox("Mattress", (.9, .95, .18), at((.15, -.65, .09), 6), "mattress", .05, "fabric")
+    fold = at((.0, -.18, .2), 6) @ Matrix.Rotation(math.radians(38), 4, "X") @ Matrix.Translation((0, .47, .0))
+    obox("Mattress_Fold", (.9, .95, .18), fold, "mattress", .05, "fabric")
+    obox("Stain", (.3, .22, .004), at((.25, -.6, .181), 20), "mattress_stain", .0)
+    for k in range(4):
+        obox("Quilt_Line", (.86, .012, .004), at((.15, -.95 + k * .2, .181), 6), "mattress_stain", .0)
+    bin_bag((.85, -.3, .15), (.62, .52, .34), "bag_black", 71)
+    bin_bag((1.3, .05, .14), (.56, .5, .32), "bag_grey", 72, split=True)
+    bin_bag((-.95, .45, .14), (.54, .5, .3), "bag_blue", 73)
+    broken_chair(at((-1.1, -.5, .2), 30, 0, 90) @ Matrix.Translation((0, 0, -.2)))
+    papers(5, (-1.2, -1.2, 1.4, -.9), 0, 74, ("paper", "manila", "cardboard"))
+    for (cx, cy), (sx, sy, sz) in (((.85, -.3), (.62, .52, .34)), ((1.3, .05), (.56, .5, .32)), ((-.95, .45), (.54, .5, .3))):
+        colbox("Bag", (cx - sx * .42, cy - sy * .42, 0), (cx + sx * .42, cy + sy * .42, sz * .95), "fabric")
+
+
+def build_skip():
+    """A builders' skip (new): a tapered green steel body with sloped ends, rolled top rails, pressed side ribs, four
+    lifting lugs with their chains hanging, skids underneath; empty but for rubble dust and a broken plank, rust on the
+    rails."""
+    junk_mats()
+    Lt, Lb, Wt, Wb, H = 3.7, 2.6, 1.8, 1.6, 1.25
+    z0 = .1
+    t = .02
+    # body: floor plus four walls as closed slabs between the bottom and top outlines
+    def outline(L, W, z, inset=0.0):
+        return [(-L / 2 + inset, -W / 2 + inset, z), (L / 2 - inset, -W / 2 + inset, z), (L / 2 - inset, W / 2 - inset, z),
+                (-L / 2 + inset, W / 2 - inset, z)]
+    ob0, ob1 = outline(Lb, Wb, z0), outline(Lt, Wt, z0 + H)
+    ib0, ib1 = outline(Lb, Wb, z0, t), outline(Lt, Wt, z0 + H, t)
+    for i in range(4):
+        j = (i + 1) % 4
+        vs = [ob0[i], ob0[j], ib0[j], ib0[i], ob1[i], ob1[j], ib1[j], ib1[i]]
+        ob = C.mesh("Skip_Wall", vs, BOX_FACES, BL.M["skip_green"], None)
+        ob.parent = RB.R
+        RB.finish_mesh(ob, .004)
+        C.col_mesh("Skip_Wall", vs, BOX_FACES, "sheet_metal").parent = RB.R
+    fl = [(x, y, z0) for x, y, _ in ib0] + [(x, y, z0 + .03) for x, y, _ in ib0]
+    ob = C.mesh("Skip_Floor", fl, BOX_FACES, BL.M["skip_green"], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0)
+    C.col_mesh("Skip_Floor", [(x, y, 0) for x, y, _ in ib0] + [(x, y, z0 + .03) for x, y, _ in ib0], BOX_FACES,
+               "sheet_metal").parent = RB.R
+    # top rails
+    zt = z0 + H
+    for sy in (-1, 1):
+        tube("Top_Rail", (-Lt / 2, sy * Wt / 2, zt), (Lt / 2, sy * Wt / 2, zt), .035, "skip_green", 8)
+    for sx in (-1, 1):
+        tube("Top_Rail", (sx * Lt / 2, -Wt / 2, zt), (sx * Lt / 2, Wt / 2, zt), .035, "skip_green", 8)
+    # side ribs: vertical pressings following the side slope
+    for sy in (-1, 1):
+        for k in range(5):
+            x = -1.0 + k * .5
+            a = (x * Lb / Lt, sy * (Wb / 2 + .02), z0 + .05)
+            b = (x, sy * (Wt / 2 + .02), zt - .06)
+            bar("Side_Rib", a, b, .05, "skip_green")
+    # skids and lugs with chains
+    for sy in (-1, 1):
+        box("Skid", (-Lb / 2, sy * .55 - .06, 0), (Lb / 2, sy * .55 + .06, z0), "graphite", .006)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (Lb / 2 + .25), sy * (Wb / 2 + .06)
+            box("Lug_Plate", (x - .08, y - .02 * sy - .02, .45), (x + .08, y + .02, .65), "skip_green", .004)
+            tube("Lug_Pin", (x, y, .55), (x, y + sy * .1, .55), .03, "steel", 8)
+            sweep("Lug_Chain", [(x, y + sy * .1, .55), (x + sx * .02, y + sy * .12, .4), (x - sx * .04, y + sy * .1, .3),
+                                (x - sx * .08, y + sy * .06, .33)], .012, "steel", 5)
+    obox("Plank", (1.4, .2, .03), at((.2, .1, z0 + .2), 25, 0, -8), "wood", .004)
+    lathe("Rubble_Dust", [(0, z0 + .03), (.5, z0 + .03), (.25, z0 + .08), (0, z0 + .09)], "concrete", 10).data.transform(
+        Matrix.Translation((-.5, -.2, 0)))
+
+
+def build_dumpster():
+    """A 1100 l four-wheel bin (barrel, lootable): a dark grey body with ribbed sides, side lifting pins and push
+    handles, a split lid on a back hinge with one half cracked open (OPEN_LID_0) and the other just off its seat
+    (OPEN_LID_1), four casters; dirty inside, LOOT_SLOT_0-1 on the floor."""
+    junk_mats()
+    W, D, H, z0 = 1.37, 1.07, 1.2, .2
+    t = .02
+    hw, hd = W / 2, D / 2
+
+    def slab(name, vs):
+        ob = C.mesh(name, vs, BOX_FACES, BL.M["dumpster_grey"], None)
+        ob.parent = RB.R
+        RB.finish_mesh(ob, .004)
+        C.col_mesh(name, vs, BOX_FACES, "plastic").parent = RB.R
+    lo, hi = (W - .1, D - .1), (W, D)
+
+    def ring(sx, sy, z, inset=0.0):
+        return [(-sx / 2 + inset, -sy / 2 + inset, z), (sx / 2 - inset, -sy / 2 + inset, z), (sx / 2 - inset, sy / 2 - inset, z),
+                (-sx / 2 + inset, sy / 2 - inset, z)]
+    o0, o1, i0, i1 = ring(*lo, z0), ring(*hi, z0 + H), ring(*lo, z0, t), ring(*hi, z0 + H, t)
+    for i in range(4):
+        j = (i + 1) % 4
+        slab("Bin_Wall", [o0[i], o0[j], i0[j], i0[i], o1[i], o1[j], i1[j], i1[i]])
+    slab("Bin_Floor", [(x, y, z0) for x, y, _ in i0] + [(x, y, z0 + .03) for x, y, _ in i0])
+    zt = z0 + H
+    box("Rim", (-hw - .015, -hd - .03, zt - .05), (hw + .015, -hd + .01, zt), "dumpster_grey", .006)
+    for k in range(5):
+        x = -.5 + k * .25
+        box("Front_Rib", (x - .03, -hd - .01, z0 + .1), (x + .03, -hd + .03, zt - .08), "dumpster_grey", .006)
+    for sx in (-1, 1):
+        tube("Lift_Pin", (sx * (hw - .03), 0, zt - .25), (sx * (hw + .09), 0, zt - .25), .04, "steel", 10)
+        for y in (-.3, .3):
+            xa, xb = sorted((sx * (hw - .04), sx * (hw + .06)))
+            box("Handle_Mount", (xa, y - .03, zt - .5), (xb, y + .03, zt - .44), "dumpster_grey", .004)
+        tube("Push_Handle", (sx * (hw + .05), -.33, zt - .47), (sx * (hw + .05), .33, zt - .47), .02, "steel", 8)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (hw - .15), sy * (hd - .15)
+            box("Caster_Plate", (x - .06, y - .06, z0 - .02), (x + .06, y + .06, z0), "steel", .003)
+            box("Caster_Fork", (x - .035, y - .015, .1), (x + .035, y + .015, z0 - .02), "steel", .003)
+            cyl("Caster_Wheel", .1, .05, (x, y, .1), "tyre", "X", 14, .01)
+    # split lid: two halves on the back hinge line
+    yb = hd + .01
+    for k, (xa, xb, aj) in enumerate(((-hw - .02, -.005, -8), (.005, hw + .02, -5))):
+        parts = [box("Lid", (xa, -hd - .04, zt + .002), (xb, yb, zt + .04), "dumpster_grey", .01),
+                 box("Lid_Grip", ((xa + xb) / 2 - .12, -hd - .06, zt + .005), ((xa + xb) / 2 + .12, -hd - .04, zt + .035),
+                     "dumpster_grey", .004)]
+        lc = colbox("Lid", (xa, -hd - .06, zt), (xb, yb, zt + .04), "plastic")
+        R2.lid(parts, Vector(((xa + xb) / 2 * 0, yb, zt + .002)), [lc], ajar=aj, name=str(k))
+    slot((-.3, -.1, z0 + .04), 0)
+    slot((.3, -.1, z0 + .04), 1)
+    lathe("Grime", [(0, z0 + .03), (.35, z0 + .03), (0, z0 + .035)], "oil_stain", 10)
+
+
+def build_scrap_heap():
+    """A heap of scrap metal (new): a low rusty mound buried under bent sheets, pipes, angle iron, a wheel rim, a
+    radiator panel and a drum lid, a corrugated sheet sliding off the side."""
+    junk_mats()
+    rng = random.Random(81)
+    A, B, Hm = 1.3, 1.0, .75
+
+    def surf(x, y):
+        q = 1 - (x / A) ** 2 - (y / B) ** 2
+        return Hm * math.sqrt(q) if q > 0 else 0.0
+    blob("Mound", (0, 0, 0), (2 * A, 2 * B, 2 * Hm), "rust", 82, rough=.1)
+    for k in range(16):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .9
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        obox("Scrap_Sheet", (rng.uniform(.5, 1.0), rng.uniform(.35, .6), .012),
+             at((x, y, surf(x, y) - .04), rng.uniform(0, 180), rng.uniform(-30, 30), rng.uniform(-30, 30)),
+             rng.choice(("rust", "drum_rust", "steel", "scrap_dark", "drum_blue")), .003)
+    for k in range(8):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .8
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        p = Vector((x, y, surf(x, y)))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-.25, .25))).normalized() * rng.uniform(.4, .8)
+        tube("Scrap_Pipe", tuple(p - d), tuple(p + d), rng.uniform(.02, .05), rng.choice(("steel", "rust", "galv")), 8)
+    for k in range(5):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .7
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        p = Vector((x, y, surf(x, y) + .02))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)).normalized() * .55
+        bar("Angle_Iron", tuple(p - d), tuple(p + d), .05, "drum_rust")
+    lathe("Wheel_Rim", [(.12, -.09), (.2, -.09), (.2, -.06), (.24, -.05), (.24, .05), (.2, .06), (.2, .09), (.12, .09),
+                        (.12, -.09)], "steel", 16).data.transform(at((1.05, -.55, .22), 30, 70))
+    box("Radiator_Panel", (-.35, -.02, -.3), (.35, .02, .3), "drum_blue", .006).data.transform(at((-.75, -.55, .38), -20, -35))
+    lathe("Drum_Lid", [(0, 0), (.29, 0), (.3, .02), (0, .02)], "drum_blue", 20).data.transform(
+        at((-.2, .45, surf(-.2, .45) - .02), 40, 20))
+    corrugated("Corrugated_Sheet", -.8, .8, 0, 0, .9, .03, .1, "galv", 1, .002).data.transform(
+        at((1.15, .25, .02), 80, 0, -64))
+    RB.frustum_col("Heap", 0, 0, 1.15, 0, .45, Hm, "metal_heavy", 10)
+
+
+def tyre(name, m, r_out=.32, r_in=.19, w=.2):
+    """A car tyre at m (axis Z through the origin, lying flat), tread lugs on the crown."""
+    prof = [(r_in + .02, -w / 2 + .01), (r_in + .05, -w / 2), (r_out - .03, -w / 2 + .005), (r_out, -w / 2 + .04),
+            (r_out, w / 2 - .04), (r_out - .03, w / 2 - .005), (r_in + .05, w / 2), (r_in + .02, w / 2 - .01), (r_in, 0)]
+    verts, faces = [], []
+    n = 20
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        for rr, z in prof:
+            verts.append((rr * math.cos(a), rr * math.sin(a), z + w / 2))
+    m_ = len(prof)
+    for k in range(n):
+        q = (k + 1) % n
+        for j in range(m_):
+            jj = (j + 1) % m_
+            faces.append((k * m_ + j, q * m_ + j, q * m_ + jj, k * m_ + jj))
+    ob = C.mesh(name, [tuple(m @ Vector(v)) for v in verts], faces, BL.M["tyre"], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=50)
+    return ob
+
+
+def build_tyre_stack():
+    """A stack of five old tyres leaning a little, two lying loose and one standing on its tread (new), rainwater and
+    leaves in the top one."""
+    junk_mats()
+    rng = random.Random(91)
+    x, y = 0.0, 0.0
+    for k in range(5):
+        x += rng.uniform(-.03, .03)
+        y += rng.uniform(-.03, .03)
+        tyre("Tyre", at((x, y, k * .2), rng.uniform(0, 90)))
+    cyl("Stack_Water", .2, .004, (x, y, 4 * .2 + .03), "water", "Z", 16)
+    tyre("Tyre", at((.72, -.3, 0), 20))
+    tyre("Tyre", at((.85, .35, 0), 70))
+    tyre("Tyre", at((-.7, .1, .32), 70, 90) @ Matrix.Translation((0, 0, -.1)))
+    for k in range(3):
+        leaves(1, (x - .12, y - .12, x + .12, y + .12), 600 + k, 4 * .2 + .034 + k * .0005)
+    RB.ngon_prism_col("Stack", 0, 0, .33, 0, 1.0, "plastic", 10)
+    RB.ngon_prism_col("Loose", .72, -.3, .32, 0, .2, "plastic", 8)
+    RB.ngon_prism_col("Loose", .85, .35, .32, 0, .2, "plastic", 8)
+    axis_prism_col("Standing_Tyre", (-.7, .1, .32), .32, .1, "X", "plastic", 10)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -1840,8 +2151,15 @@ SPECS = {
     "street_lamp_double": ("utilities", build_street_lamp_double, None, None, ("street", "highway"),
                            "double-arm median lamp"),
     "litter_bin": ("utilities", build_litter_bin, None, None, ("street",), "post-mounted litter bin"),
-    "wheelie_bin": ("containers", build_wheelie_bin, "barrel", "medium", ("street",), "240 l wheelie bin, lid ajar"),
+    "wheelie_bin_lootable": ("containers", build_wheelie_bin, "barrel", "medium", ("street",),
+                             "240 l wheelie bin, lid ajar"),
     "bike_rack": ("utilities", build_bike_rack, None, None, ("street",), "five-stand bike rack"),
+    "bin_bag_heap": ("junk", build_bin_bag_heap, None, None, (), "heap of bin bags"),
+    "flytip_pile": ("junk", build_flytip_pile, None, None, (), "fly-tipped pile with a mattress"),
+    "skip": ("junk", build_skip, None, None, ("worksite",), "builders' skip"),
+    "dumpster": ("containers", build_dumpster, "barrel", "large", ("junk",), "1100 l four-wheel bin, lids ajar"),
+    "scrap_heap": ("junk", build_scrap_heap, None, None, (), "heap of scrap metal"),
+    "tyre_stack": ("junk", build_tyre_stack, None, None, (), "stack of old tyres"),
 }
 
 

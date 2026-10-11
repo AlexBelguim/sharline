@@ -93,7 +93,7 @@ Used in:
 | `street_lamp` | single-arm street lamp on a base | Old Road, container park, weir, underpass | P1 | no | done |
 | `street_lamp_double` | double-arm lamp for the highway median | highway | P2 | no | done |
 | `litter_bin` | post-mounted litter bin, the liner hanging out | roads, bus stops | P2 | no | done |
-| `wheelie_bin` | 240 L wheelie bin, lid ajar (the brief's `barrel`) | houses, storage, gas station | P2 | yes (L1), lid | done |
+| `wheelie_bin_lootable` | 240 L wheelie bin, lid ajar (the brief's `barrel`) | houses, storage, gas station | P2 | yes (L1), lid | done |
 | `bike_rack` | five-stand bike rack with a bent rear wheel locked to it | gas station, plant | P2 | no | done |
 
 ## Batch 5: junk (`junk`)

@@ -287,7 +287,7 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   solid field cover and add no foliage collision.
 
 - **Batch 4, street (8 props, `utilities` with the tag `street`):** fire_hydrant, bollard_steel, bollard_concrete,
-  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin (`barrel`, `containers`, lid
+  street_lamp, street_lamp_double, litter_bin, bike_rack, and the lootable wheelie_bin_lootable (`barrel`, `containers`, lid
   cracked on its back hinge).
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
