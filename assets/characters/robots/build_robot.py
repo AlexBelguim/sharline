@@ -4,18 +4,17 @@
     blender -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- c3
 
 Flags: --quick (no bake, flat zone colours, small renders, nothing exported), --no-render, --no-export,
---views turnaround,hero,poses, --tex 2048, --samples 24.
+--views turnaround, --tex 2048, --samples 24.
 
 Renders: the concept sheets' three views (front three-quarter, side, back) side by side and stacked under the concept
-(`<id>_vs_concept.jpg`), a hero shot in Rain's jog, and a pose sheet (run, aim, crouch, reload from the front and
-from behind) to check that no gap opens between the rigid parts.
+(`<id>_vs_concept.jpg`). The renders with a gun (the hero shot, the pose sheet, the first-person arms and the gun-hold
+sheets) come from `render_hold.py` on the saved .blend, which holds the guns the way the game seats them.
 
 Reads `assets/characters/rain/rain.blend` (her skeleton, clips and sockets; her meshes are dropped) and the frame's
 `frame_<id>.py`. Writes `game/assets/characters/<id>/<id>.glb` and `<id>_arms.glb`,
 `assets/characters/robots/<id>/<id>.blend` and `stats.json`, and `art/briefs/player_robots/models/<id>_*.jpg`.
 """
 import importlib
-import math
 import os
 import sys
 from pathlib import Path
@@ -161,48 +160,6 @@ def res(w, h):
     return (int(w * scale), int(h * scale))
 
 
-# The Mako for the posed shots (this checkout's, else the main checkout's: an unfetched LFS file is a pointer).
-def main_checkout():
-    dotgit = R.REPO / ".git"
-    if dotgit.is_file():
-        line = dotgit.read_text(encoding="utf-8").strip()
-        if line.startswith("gitdir:") and "/.git/worktrees/" in line.replace("\\", "/"):
-            return Path(line.split(":", 1)[1].strip().replace("\\", "/").split("/.git/worktrees/")[0])
-    return R.REPO
-
-
-gun = None
-MAKO = "game/assets/models/weapons/mako/mako_base.glb"
-for root in (R.REPO, main_checkout()):
-    p = root / MAKO
-    if p.exists() and p.read_bytes()[:4] == b"glTF":
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=str(p))
-        parts = [o for o in set(bpy.data.objects) - before if o.type == "MESH"]
-        for o in parts:
-            mw = o.matrix_world.copy()
-            o.parent = None
-            o.matrix_world = mw
-        for o in set(bpy.data.objects) - before:
-            if o.type != "MESH":
-                bpy.data.objects.remove(o)
-        R.activate(parts)
-        bpy.ops.object.join()
-        gun = bpy.context.view_layer.objects.active
-        gun.name = "_Gun"
-        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        break
-hand_r = bpy.data.objects[f"{P}_SOCKET_HandR"]
-
-
-def hold_gun(show):
-    if gun is None:
-        return
-    gun.hide_render = not show
-    bpy.context.view_layer.update()
-    gun.matrix_world = hand_r.matrix_world.copy()
-
-
 done = []
 CENTER = Vector((0, 0, 0.88))
 turn = []
@@ -210,7 +167,6 @@ turn = []
 for v, d in (("front34", (0.36, -1, 0.07)), ("side", (1, -0.06, 0.05)), ("back", (0, 1, 0.06))):
     if "turnaround" in views:
         R.a_pose(rig)
-        hold_gun(False)
         turn.append(R.shoot(tmp / f"{FID}_{v}.png", d, CENTER, 1.86, res=res(800, 1060), lens=85, samples=smp))
 if turn:
     sh = R.sheet(turn, out / f"{FID}_turnaround.jpg", cols=len(turn))
@@ -218,49 +174,5 @@ if turn:
     concept = getattr(mod, "CONCEPT", None)
     if concept and Path(concept).exists() and not quick:
         done.append(R.compare(concept, sh, out / f"{FID}_vs_concept.jpg"))
-if "hero" in views:
-    clip, t, d = mod.HERO
-    R.pose_clip(rig, clip, t)
-    hold_gun(True)
-    done.append(R.shoot(tmp / f"{FID}_hero.png", d, Vector((0, -0.05, 0.9)), 1.95, res=res(1100, 1400), lens=50,
-                        samples=smp))
-    R.save_jpeg(R.load_pixels(done[-1]), out / f"{FID}_hero.jpg")
-    done[-1] = out / f"{FID}_hero.jpg"
-if "poses" in views:
-    shots = []
-    # Run, aim (the rifle-ready hold every clip lays over its arms), crouch and reload, from the front right (the
-    # gun's side) and from behind on the left.
-    for side, d in (("front", (-0.75, -1, 0.28)), ("back", (0.75, 1, 0.3))):
-        for clip, t, label in (("Jog_F", 0.3, "run"), ("Idle", 0.0, "aim"), ("Crouch_F", 0.3, "crouch"),
-                               ("Reload", 0.45, "reload")):
-            R.pose_clip(rig, clip, t)
-            hold_gun(True)
-            c = Vector((0, 0, 0.62 if clip == "Crouch_F" else 0.88))
-            shots.append(R.shoot(tmp / f"{FID}_pose_{label}_{side}.png", d, c, 1.9, res=res(600, 700), lens=50,
-                                 samples=max(16, smp // 2)))
-    done.append(R.sheet(shots, out / f"{FID}_poses.jpg", cols=4))
-if "arms" in views:
-    # The first-person arms (their own mesh and maps) in the rifle-ready hold: both hands on the gun from the front
-    # on the left, and the right hand on the grip from the side. (The game hangs these arms from points below the
-    # view, so the shoulders never show; these views look at the forearms and hands it does show.)
-    R.pose_clip(rig, "Idle", 0.0)
-    hold_gun(True)
-    lod0.hide_render = True
-    arms.hide_render = False
-    pb = rig.pose.bones["head"]
-    eye = rig.matrix_world @ (pb.head + (pb.tail - pb.head) * 0.7) + Vector((0.0, -0.08, 0.0))
-    hand_l = bpy.data.objects[f"{P}_SOCKET_HandL"].matrix_world.translation
-    grip = hand_r.matrix_world.translation
-    mid = (grip + hand_l) * 0.5
-    ahead = -hand_r.matrix_world.to_3x3().col[1].normalized()
-    ahead = Vector((ahead.x, ahead.y, 0.0)).normalized()
-    view = mid + ahead * 0.55 + Vector((0.38, 0.0, 0.22))
-    fp = R.shoot_at(tmp / f"{FID}_arms_fp.png", view, mid, res=res(1600, 900), fov_deg=42.0,
-                    samples=max(16, smp // 2))
-    side = R.shoot_at(tmp / f"{FID}_arms_side.png", grip + Vector((-0.42, -0.22, 0.12)), grip, res=res(1600, 900),
-                      fov_deg=40.0, samples=max(16, smp // 2))
-    done.append(R.sheet([fp, side], out / f"{FID}_arms.jpg", cols=2))
-    lod0.hide_render = False
-    arms.hide_render = True
 R.rest_pose(rig)
 R.log("renders:", [str(p) for p in done])

@@ -51,7 +51,15 @@ pub struct FrameSpec {
     /// Kept out of the loadout, and refused by the host, until the frame's art exists (HOVER).
     #[serde(default)]
     pub hidden: bool,
+    /// Where the third-person gun sits for this body, added to the shoulder pocket (m, in the gun's axes: +X to
+    /// the frame's right, +Y up, +Z back): a broad chest pushes the stock out to the shoulder plate. Rain: zero.
+    /// Only how the gun looks to others; first person and the shot are unchanged.
+    #[serde(default)]
+    pub gun_offset: (f32, f32, f32),
 }
+
+/// The largest `gun_offset` along any axis (m): further and the hands no longer reach the gun.
+pub const MAX_GUN_OFFSET_M: f32 = 0.25;
 
 /// A frame's passive: always on, nothing to press. Each variant is one gimmick with its numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -256,6 +264,10 @@ impl FramesFile {
             }
             if hitboxes.body_index(&f.hitbox).is_none() {
                 return Err(format!("frames.ron {}: unknown hitbox profile {}", f.id, f.hitbox));
+            }
+            let (x, y, z) = f.gun_offset;
+            if ![x, y, z].iter().all(|v| v.is_finite() && v.abs() <= MAX_GUN_OFFSET_M) {
+                return Err(format!("frames.ron {}: gun_offset within {MAX_GUN_OFFSET_M} m on each axis", f.id));
             }
             if let Some(p) = &f.passive {
                 p.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;

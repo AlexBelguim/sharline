@@ -7,9 +7,10 @@ optics. A short sensor stalk on the left shoulder stays under the head top; noth
 goes there).
 
 The arms hang from under the pauldrons as in the concept: the clavicles are 7.5 cm longer than Rain's (shoulder
-joints 0.39 m apart instead of 0.24 m), and the arms 3.5 cm longer so the hands still reach a rifle's handguard.
+joints 0.39 m apart instead of 0.24 m), and the arms 13.5 cm longer (long arms, as drawn) so both hands reach a
+rifle held with its stock outside the deep chest (frames.ron `gun_offset`).
 A shoulder drum, a socket housing under each pad, elbow drums and an inner graphite frame fill every gap the clips
-open. The hitboxes stay as they are; the hammerhead (0.42 m) is wider than the head box (0.22 m).
+open. REARVIEW wears the `hammerhead` hitbox profile, whose head box covers the whole 0.44 m bar.
 
 Every coordinate is in metres on the frame's rest skeleton (Rain's T-pose with those edits, 1.70 m, facing -Y, the
 robot's RIGHT at -X); the left side is drawn and mirrored. `front` coordinates in the WX/WZ frames point to -Y.
@@ -27,7 +28,7 @@ FRONT_ = -R.Y
 PREFIX = "R6"
 LOD1_TRIS = 8000
 EMIT_STRENGTH = 4.0
-SKELETON = {"clavicle": 0.075, "upperarm": 0.015, "lowerarm": 0.02}
+SKELETON = {"clavicle": 0.075, "upperarm": 0.055, "lowerarm": 0.08}
 CONCEPT = str(R.REPO / "art" / "briefs" / "player_robots" / "painted" / "R6_vframe_turnaround_s11.jpg")
 # The hero: Rain's jog, seen from behind on its left (the rear camera and the stalk read).
 HERO = ("Jog_F", 0.3, (0.8, 1.0, 0.22))

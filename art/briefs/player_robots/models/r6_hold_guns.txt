@@ -1,0 +1,36 @@
+R6 gun_offset (0.16, -0.1, 0.06): slide (m), miss_r / miss_l (m), stock points in the torso (of 45), torso shell boxes the stock's box overlaps
+MAKO        IDLE       slide 0.092 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MAKO        AIM UP 20  slide 0.092 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MAKO        RUN        slide 0.090 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        CROUCH     slide 0.085 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO        RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+HORNET      IDLE       slide 0.027 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      AIM UP 20  slide 0.027 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      RUN        slide 0.025 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      CROUCH     slide 0.025 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HORNET      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+BISON       IDLE       slide 0.176 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+BISON       AIM UP 20  slide 0.176 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+BISON       RUN        slide 0.175 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+BISON       CROUCH     slide 0.167 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+BISON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+WARDEN      IDLE       slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WARDEN      AIM UP 20  slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WARDEN      RUN        slide 0.200 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+WARDEN      CROUCH     slide 0.197 miss_r 0.000 miss_l 0.000 in  0 boxes 2
+WARDEN      RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 3
+HERON       IDLE       slide 0.188 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HERON       AIM UP 20  slide 0.188 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HERON       RUN        slide 0.186 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HERON       CROUCH     slide 0.176 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+HERON       RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MASTIFF     IDLE       slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     AIM UP 20  slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     RUN        slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     CROUCH     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MAKO + UGL  IDLE       slide 0.052 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MAKO + UGL  AIM UP 20  slide 0.051 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MAKO + UGL  RUN        slide 0.052 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  CROUCH     slide 0.055 miss_r 0.000 miss_l 0.000 in  0 boxes 1
+MAKO + UGL  RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 1
