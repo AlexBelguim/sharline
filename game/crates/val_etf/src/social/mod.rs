@@ -848,25 +848,39 @@ fn receive_profile_hellos(
     waiting.retain(|link, _| links.contains(*link));
 }
 
-/// When a deathmatch ends, write it into the history (from the final scoreboard this game has). A match first
-/// seen already over (joined during the intermission) is not ours to record.
+/// After the end, the record is written again this much later from the scoreboard as it is then: a client may get
+/// the last kill's score a snapshot after the end itself.
+const HISTORY_SETTLE_S: f64 = 1.5;
+
+/// When a deathmatch ends, write it into the history (from the final scoreboard this game has), and once more a
+/// moment later ([`HISTORY_SETTLE_S`]). A match first seen already over (joined during the intermission) is not
+/// ours to record.
+#[allow(clippy::too_many_arguments)]
 fn record_history(
     matches: Query<&MatchState>,
     players: Query<(&PlayerId, &PlayerInfo, &Score, Option<&PlayerKey>, Has<Controlled>)>,
     session: Res<Session>,
     data: Res<SocialData>,
+    time: Res<Time<Real>>,
     mut history: ResMut<MatchHistory>,
     mut social: ResMut<Social>,
     mut was_over: Local<Option<bool>>,
+    mut settle: Local<Option<(f64, u64)>>,
 ) {
+    let now = time.elapsed_secs_f64();
     let Some(m) = matches.iter().next() else {
         *was_over = None;
+        *settle = None;
         return;
     };
     let over = matches!(m.phase, MatchPhase::Ended { .. });
     let first_end = *was_over == Some(false) && over;
     *was_over = Some(over);
-    if !first_end {
+    if !over {
+        *settle = None;
+    }
+    let settled = settle.filter(|(at, _)| now >= *at).map(|(_, ended_at)| ended_at);
+    if !first_end && settled.is_none() {
         return;
     }
     let seen: Vec<history::Seen> = players
@@ -886,9 +900,19 @@ fn record_history(
             },
         })
         .collect();
-    let Some(record) = history::build_record(m, &seen, session.role == Role::Host, unix_now()) else { return };
-    info!("history: {} on {} · {}", record.result.label(), record.map, history::duration_text(record.duration_s));
-    history.record(record, data.history.max_records);
+    let ended_at = settled.unwrap_or_else(unix_now);
+    let Some(record) = history::build_record(m, &seen, session.role == Role::Host, ended_at) else { return };
+    if first_end {
+        info!("history: {} on {} · {}", record.result.label(), record.map, history::duration_text(record.duration_s));
+        history.record(record, data.history.max_records);
+        *settle = Some((now + HISTORY_SETTLE_S, ended_at));
+    } else {
+        *settle = None;
+        match history.records.first_mut() {
+            Some(newest) if newest.ended_at == ended_at && *newest != record => *newest = record,
+            _ => return,
+        }
+    }
     if let Err(e) = history.save_to(&crate::user_config::config_dir()) {
         warn!("cannot save the match history: {e}");
     }
