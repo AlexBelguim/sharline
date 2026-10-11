@@ -1,0 +1,65 @@
+// The map registry: every map HOST GAME can open, with what a map card shows (vetf_sim::maps::registry).
+//
+// - `id`: the map name on the wire and in `--host <id>` (any case).
+// - `title`: the card's name.
+// - `thumbnail`: the card's picture, a path under game/assets (None: the card shows its title only).
+// - `modes`: the modes it plays: `tdm`, `ffa`, `range` (the gun range plays only itself).
+// - `max_players`: the most players it is laid out for. A mode's own cap in rules.ron still applies (FFA: 8).
+// - `blurb`: one line for the card.
+// - `wip`: a test or work-in-progress map.
+//
+// Adding a map is one entry here plus its loader (game/crates/vetf_sim/src/maps/); the order is the menu order.
+(
+    maps: [
+        (
+            id: "showhome",
+            title: "Showhome",
+            thumbnail: None,
+            modes: [tdm, ffa],
+            max_players: 10,
+            blurb: "The original Showhome: two show homes and a building site.",
+        ),
+        (
+            id: "showhome_v3",
+            title: "Showhome v3 Core",
+            thumbnail: None,
+            modes: [tdm, ffa],
+            max_players: 10,
+            blurb: "The rebuilt Showhome core: houses, gardens and the street.",
+        ),
+        (
+            id: "showhome_full",
+            title: "ShowhomeFull",
+            thumbnail: None,
+            modes: [tdm, ffa],
+            max_players: 10,
+            blurb: "Showhome v3 with its campus, basement parking and far field.",
+        ),
+        (
+            id: "extraction",
+            title: "EXTRACTION (WIP)",
+            thumbnail: None,
+            modes: [tdm, ffa],
+            max_players: 10,
+            blurb: "The whole extraction map, greybox pass.",
+            wip: true,
+        ),
+        (
+            id: "wervik_test",
+            title: "WERVIK (TEST)",
+            thumbnail: Some("maps/wervik/thumbnail.png"),
+            modes: [tdm, ffa],
+            max_players: 10,
+            blurb: "A made-up Flemish street block from the Wervik town kit: terraces, a market square, two open shops.",
+            wip: true,
+        ),
+        (
+            id: "range",
+            title: "Gun range",
+            thumbnail: None,
+            modes: [range],
+            max_players: 10,
+            blurb: "Practice and targets.",
+        ),
+    ],
+)
