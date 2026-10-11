@@ -1,0 +1,24 @@
+{
+  "id": "tractor",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3",
+    "farm",
+    "extraction"
+  ],
+  "glb": "props/vehicles/tractor/tractor.glb",
+  "lod1": "props/vehicles/tractor/tractor_lod1.glb",
+  "collision": "props/vehicles/tractor/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept (assets/props/rebuilds/_trellis/inputs/PICK_tractor_s11.png), 2026-10-11 extraction fill (batch 17), a placeholder like the vehicle set",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.53000545501709,
+    4.046260356903076,
+    2.853755235671997
+  ],
+  "triangles": 13998,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

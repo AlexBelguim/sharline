@@ -387,6 +387,39 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     fitted to 3.1 m high, 2.34 x 4.58 m, because fitting it to a 5.4 m length made it 3.66 m tall. The audit flags
     13 tiny loose TRELLIS fragments (FLOATING), like the other TRELLIS vehicles.
 
+- **Batch 17, extraction fill farm props (DIRECTION_LOG 26):** the props ordered for the fill; the terrain
+  agent swaps them in for its stand-ins.
+  - `beehive` (`farm`, tag `apiary`): a wooden hive of original design on a timber stand. It has a floor with a
+    landing board and an entrance slot, a blue brood box and two supers (cream and green, worn painted wood) with
+    hand-hold recesses, a crown board, and a roof with a galvanised cap, moss and a concrete block on top.
+  - `beehive_row`: four of those hives on two timber rails over concrete blocks, each a different height and
+    colour. One roof sits askew; one hive has lost its roof, so its frame top bars and old comb show, and that
+    roof leans against the rail.
+  - `silage_bale_wrapped`: a round silage bale in black film, lying on its side. The film bands show as a star
+    on each end and laps round the barrel. A ragged rip shows the silage, with the torn film peeled down below
+    it and two pecked holes.
+  - `silage_bale_stack`: wrapped bales stored on end in black and green, two rows of three with the back row
+    two high (about 2.4 m, field cover). An old tyre sits on a top bale, and one top bale has fallen and lies
+    torn at the end. The bales are a lighter version of the single one, to stay under 8k triangles.
+  - `bale_trailer`: a flatbed bale trailer for the tractor. It has a 6 m timber deck (one board missing) on a
+    red frame, a ladder headboard, a tandem axle with one flat tyre, and an A-frame drawbar parked on its jack.
+    The empty `VEH_SOCKET_DRAWBAR_EYE` marks the hitch eye. It carries three round bales across the deck; the
+    fourth slot is empty.
+  - `tractor` (`vehicles`, tags `farm` and `extraction`): a TRELLIS.2 placeholder like the vehicle set. The
+    Krea2 reference (`assets/props/rebuilds/_trellis/gen_refs.py`, pick s11 in `vehicles/tractor_refs.jpg`) is an
+    original 2060s electric tractor: sage green, a cream roof and hubs, a battery bonnet with a light bar, no
+    exhaust and no brand. It went through TRELLIS.2 at upsample 1536, then `process_vehicle.py` (14k triangles,
+    a 4k rebake), and is 2.53 x 4.05 x 2.85 m. Its collision is three hulls from `_trellis/hulls/tractor.json`:
+    the front wheels and bonnet, the rear wheels and body, and the cab. The audit flags tiny TRELLIS fragments
+    (FLOATING) and a stray point 2 cm below the ground (PIVOT); the tyres themselves sit on Z = 0.
+  - `caravan` (`vehicles`, tags `camp` and `extraction`): a touring caravan in the camper van's style (cream
+    over sage with the clay-orange stripe), a TRELLIS.2 placeholder; the pick is s37 in
+    `vehicles/caravan_refs.jpg`. Its axles sit in the middle and its jockey wheel at the drawbar, so the vehicle
+    script's four-corner tyre check would have sunk it 19 cm into the ground. `_trellis/ground_fix.py` levels
+    the underside on the main wheels first, and `_trellis/run_vehicle.py` runs `process_vehicle.py` unchanged
+    but without that shift. It is 2.38 x 5.28 x 2.60 m. Its collision is six hulls: the body in four, so the
+    rounded box is not shaved, plus the running gear and the drawbar.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

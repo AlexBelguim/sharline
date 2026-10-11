@@ -1241,14 +1241,14 @@ def axis_prism_col(name, centre, r, half_len, axis, phys, n=8):
     return co
 
 
-def round_bale(centre, rz=0.0, R=.75, Wd=1.2, ground=True):
+def round_bale(centre, rz=0.0, R=.75, Wd=1.2, ground=True, lite=False):
     """A net-wrapped round bale lying on its side, its axis along the local Y turned by rz: a lathe with rounded
     shoulders, a pressed spiral on the ends and net bands across the barrel. ground: its bottom is pressed flat on
-    Z = 0 (centre z is then R minus the sag)."""
+    Z = 0 (centre z is then R minus the sag). lite: fewer segments, rings and net bands (a load of bales)."""
     hw = Wd / 2
     prof = [(0, -hw), (R * .35, -hw - .005), (R * .7, -hw + .005), (R * .93, -hw + .03), (R, -hw + .12), (R, hw - .12),
             (R * .93, hw - .03), (R * .7, hw - .005), (R * .35, hw + .005), (0, hw)]
-    ob = lathe("Bale", prof, "straw", 20)
+    ob = lathe("Bale", prof, "straw", 16 if lite else 20)
     m = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(rz), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "X")
     ob.data.transform(m)
     if ground:
@@ -1256,13 +1256,14 @@ def round_bale(centre, rz=0.0, R=.75, Wd=1.2, ground=True):
             v.co.z = max(v.co.z, 0.0)
     to_world = m @ Matrix.Rotation(math.radians(-90), 4, "X")
     for s in (-1, 1):
-        for rr in (.22, .42, .6):
+        for rr in ((.3, .55) if lite else (.22, .42, .6)):
             pts = [(rr * math.cos(2 * math.pi * j / 16), s * (hw + .004), rr * math.sin(2 * math.pi * j / 16)) for j in range(16)]
             sweep("Bale_Ring", [tuple(to_world @ Vector(p)) for p in pts], .012, "straw_end", 3, closed=True, caps=False)
-    for k in range(3):
-        y = -hw + .2 + k * (Wd - .4) / 2
-        pts = [to_world @ Vector((R * 1.004 * math.cos(2 * math.pi * j / 20), y, R * 1.004 * math.sin(2 * math.pi * j / 20)))
-               for j in range(20)]
+    nn = 16 if lite else 20
+    for k in range(2 if lite else 3):
+        y = -hw + .2 + k * (Wd - .4) / (1 if lite else 2)
+        pts = [to_world @ Vector((R * 1.004 * math.cos(2 * math.pi * j / nn), y, R * 1.004 * math.sin(2 * math.pi * j / nn)))
+               for j in range(nn)]
         pts = [Vector((p.x, p.y, max(p.z, .004))) for p in pts] if ground else pts
         sweep("Net_Band", [tuple(p) for p in pts], .005, "net_wrap", 3, closed=True, caps=False)
     return m
@@ -4318,7 +4319,371 @@ def build_pallet_truck():
     prism("Oil_Stain", stain, "Z", .0003, .0009, "oil_stain")
 
 
-# ============================================================================================== batch 13: highway
+# =================================================================== batch 17: extraction fill (beehives, silage, trailer)
+def fill_mats():
+    yard_mats()
+    addmat("wrap_black", "SilageWrapBlack", "plastic", None, (.022, .024, .026), rough=.28)
+    addmat("wrap_black_ridge", "SilageWrapBlackRidge", "plastic", None, (.036, .038, .04), rough=.4)
+    addmat("wrap_green", "SilageWrapGreen", "plastic", None, (.06, .15, .06), rough=.3)
+    addmat("wrap_green_ridge", "SilageWrapGreenRidge", "plastic", None, (.08, .18, .075), rough=.42)
+    addmat("silage", "Silage", "soil", None, (.085, .075, .028), rough=.95)
+    addmat("hive_blue", "HiveBlue", "wood_thin", "wood_painted_white_worn", (.46, .62, .74), rough=.8)
+    addmat("hive_cream", "HiveCream", "wood_thin", "wood_painted_white_worn", (.86, .78, .58), rough=.8)
+    addmat("hive_green", "HiveGreen", "wood_thin", "wood_painted_white_worn", (.50, .64, .46), rough=.8)
+    addmat("hive_clay", "HiveClay", "wood_thin", "wood_painted_white_worn", (.80, .52, .40), rough=.8)
+    addmat("comb", "OldComb", "wood_thin", None, (.40, .28, .10), rough=.7)
+    addmat("trailer_red", "TrailerRed", "sheet_metal", "truck_paint_white", (.36, .10, .07), rough=.55)
+    addmat("deck_wood", "TrailerDeck", "wood_thick", "wood_decking_weathered", (1, 1, 1), rough=.85)
+    addmat("lamp_red", "LampRed", "plastic", None, (.45, .04, .03), rough=.3)
+    addmat("moss", "Moss", "concrete", None, (.26, .29, .17), rough=.95)
+
+
+WRAP = {"black": ("wrap_black", "wrap_black_ridge"), "green": ("wrap_green", "wrap_green_ridge")}
+
+
+def wrapped_bale(m, R=.62, Wd=1.2, colour="black", seed=0, torn=False, tail=True, lite=False, ground=True):
+    """A film-wrapped silage bale. Local frame: axis Z, centre at the origin (stand it on end with m = at((x, y, Wd / 2)),
+    or lay it on its side with a 90 deg turn about X). The film rounds the shoulders and bulges the ends a little; the
+    overlapping film bands run over both ends through the centre (the star on each end) and across the barrel. torn: a
+    rip in the barrel showing the silage, its flap hanging, and two pecked holes. tail: a loose film tail. lite: fewer
+    segments and bands (for stacks). ground: nothing dips below Z = 0."""
+    film, ridge = WRAP[colour]
+    rng = random.Random(seed)
+    hw = Wd / 2
+    m = m @ Matrix.Diagonal((1 + rng.uniform(.01, .03), 1, 1, 1))  # a little out of round (it sags)
+    prof = [(0, -hw - .012), (R * .5, -hw - .006), (R * .8, -hw + .006), (R * .93, -hw + .035), (R * .985, -hw + .09),
+            (R, -hw + .18), (R * 1.015, 0), (R, hw - .18), (R * .985, hw - .09), (R * .93, hw - .035), (R * .8, hw - .006),
+            (R * .5, hw + .006), (0, hw + .012)]
+    segs, nb = (16, 3) if lite else (28, 5)
+    if lite:
+        prof = [p for k, p in enumerate(prof) if k not in (2, 4, 8, 10)]
+
+    def rad(z):  # the film radius at height z along the axis (the barrel part)
+        pts = [p for p in prof if p[0] > R * .9]
+        for (r0, z0_), (r1, z1_) in zip(pts, pts[1:]):
+            if z0_ <= z <= z1_:
+                return r0 + (r1 - r0) * (z - z0_) / (z1_ - z0_)
+        return R
+    ob = lathe("Bale_Film", prof, film, segs)
+    ob.data.transform(m)
+    made = [ob]
+    out = [(r * 1.006 + .002 if r else 0, z * 1.004) for r, z in prof]
+    for k in range(nb):
+        phi = math.pi * (k / nb + rng.uniform(-.03, .03))
+        a = [(r * math.cos(phi), r * math.sin(phi), z) for r, z in out]
+        b = [(r * math.cos(phi + math.pi), r * math.sin(phi + math.pi), z) for r, z in reversed(out[1:-1])]
+        made.append(sweep("Film_Band", [tuple(m @ Vector(p)) for p in a + b], .006, ridge, 3, closed=True, caps=False))
+    for z in ((0,) if lite else (-hw + .3, 0, hw - .3)):  # the barrel laps
+        pts = []
+        for j in range(segs):
+            zz = z + .04 * math.sin(2 * math.pi * j / segs)
+            rr = rad(zz) * 1.004 + .001
+            pts.append((rr * math.cos(2 * math.pi * j / segs), rr * math.sin(2 * math.pi * j / segs), zz))
+        made.append(sweep("Film_Lap", [tuple(m @ Vector(p)) for p in pts], .005, ridge, 3, closed=True, caps=False))
+    if torn:
+        # a ragged rip across the barrel (on a bale lying on its side the angle runs up and down), the film peeled down
+        # below it and lying on the barrel, two pecked holes above it
+        a0, z0 = math.radians(rng.uniform(25, 45)), rng.uniform(-.2, -.05)
+
+        def rip(u, v):
+            a = a0 + (v - .5) * .6 * (.55 + .45 * math.sin(math.pi * u) + .08 * math.sin(13 * u))
+            z = z0 + (u - .5) * .42 * (.6 + .4 * math.sin(math.pi * v)) + .02 * math.sin(7 * v)
+            r = rad(z) + .004
+            return tuple(m @ Vector((r * math.cos(a), r * math.sin(a), z)))
+        sheet_mesh("Silage_Rip", .3, .4, rip, "silage", 8, 6, .003)
+
+        def flap(u, v):
+            a = a0 - .28 - v * .45
+            z = z0 + (u - .5) * (.3 - .08 * v) + .02 * math.sin(5 * u + 2 * v)
+            r = rad(z) + .007 + .025 * v
+            return tuple(m @ Vector((r * math.cos(a), r * math.sin(a), z)))
+        sheet_mesh("Film_Flap", .3, .3, flap, film, 5, 5, .002)
+        for k in range(2):
+            a = a0 + math.radians(40 + 25 * k)
+            z = z0 + .3 - .22 * k
+            mm = m @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((rad(z) + .001, 0, z)) @ Matrix.Rotation(math.radians(90), 4, "Y")
+            cyl("Peck_Hole", .016 + .006 * k, .006, (0, 0, 0), "silage", "Z", 8, mtx=mm)
+    if tail:
+        a = math.radians(rng.uniform(100, 140))
+
+        def tl(u, v):
+            z = hw - .25 - .3 * v
+            r = rad(z) + .001 + .05 * v * v
+            return tuple(m @ Vector((r * math.cos(a + (u - .5) * .25 + .2 * v), r * math.sin(a + (u - .5) * .25 + .2 * v), z)))
+        sheet_mesh("Film_Tail", .12, .3, tl, film, 3, 5, .002)
+    if ground:
+        for o in made:
+            for v in o.data.vertices:
+                v.co.z = max(v.co.z, 0.0)
+    return ob
+
+
+def build_silage_bale_wrapped():
+    """A wrapped silage bale lying on its side (new): black film with its overlapping bands (a star over each end, laps
+    round the barrel), sagging a little out of round; a ragged rip shows the dark silage, the torn film peeled down
+    below it, two pecked holes above it, silage spilt on the ground."""
+    fill_mats()
+    R, Wd = .62, 1.2
+    m = Matrix.Translation((0, 0, R)) @ Matrix.Rotation(math.radians(90), 4, "X")
+    wrapped_bale(m, R, Wd, "black", seed=171, torn=True, tail=False)
+    axis_prism_col("Bale", (0, 0, R), R * .99, Wd / 2 + .01, "Y", "soil", 12)
+    leaves(10, (.45, -.5, .85, .4), 172, 0, ("silage",))
+
+
+def build_silage_bale_stack():
+    """A block of wrapped silage bales stored on end (new, field cover about 2.4 m high): two rows of three on the
+    ground, the back row stacked two high and one more on the front left, black and green film; the sixth top bale has
+    fallen and lies torn at the end, an old tyre weighs a top bale, silage spilt in the grass."""
+    fill_mats()
+    R, Wd = .62, 1.2
+    pitch = 2 * R + .02
+    cols = [-pitch, 0.0, pitch]
+    rows = [-R - .01, R + .01]
+    plan = {(0, 0): "black", (1, 0): "green", (2, 0): "black", (0, 1): "black", (1, 1): "black", (2, 1): "green"}
+    top = {(0, 1): "green", (1, 1): "black", (2, 1): "black", (0, 0): "black"}
+    rng = random.Random(175)
+    k = 0
+    for (i, j), colour in plan.items():
+        x, y = cols[i] + rng.uniform(-.015, .015), rows[j] + rng.uniform(-.015, .015)
+        wrapped_bale(at((x, y, Wd / 2), rng.uniform(0, 90)), R, Wd, colour, seed=176 + k, tail=k % 3 == 0, lite=True)
+        RB.frustum_col("Bale", x, y, R * .99, 0, R * .99, Wd, "soil", 12)
+        k += 1
+    zt = Wd * 1.5 + .024
+    for (i, j), colour in top.items():
+        x, y = cols[i] + rng.uniform(-.02, .02), rows[j] + rng.uniform(-.02, .02)
+        wrapped_bale(at((x, y, zt), rng.uniform(0, 90)), R, Wd, colour, seed=186 + k, tail=k % 2 == 0, lite=True, ground=False)
+        RB.frustum_col("Bale", x, y, R * .99, zt - Wd / 2 - .012, R * .99, zt + Wd / 2 + .012, "soil", 12)
+        k += 1
+        if (i, j) == (0, 0):
+            tm = at((x + .05, y - .05, zt + Wd / 2 + .006))
+            tyre("Old_Tyre", tm, .34, .2, .2, 16)
+            RB.frustum_col("Tyre", x + .05, y - .05, .34, zt + Wd / 2, .34, zt + Wd / 2 + .2, "plastic", 12)
+    # the fallen sixth top bale, torn, on its side at the right end
+    xf = cols[2] + R + .05 + R
+    m = Matrix.Translation((xf, .15, R)) @ Matrix.Rotation(math.radians(90), 4, "X")
+    wrapped_bale(m, R, Wd, "green", seed=199, torn=True, tail=False, lite=True)
+    axis_prism_col("Bale", (xf, .15, R), R * .99, Wd / 2 + .01, "Y", "soil", 12)
+    leaves(8, (xf + .3, -.6, xf + .75, .7), 200, 0, ("silage",))
+    leaves(4, (-2.0, -1.5, 2.0, -1.3), 201, 0, ("silage", "straw_end"))
+
+
+def hive(m, supers=("hive_cream",), brood="hive_blue", roof=True, roof_rz=0.0, block=False, seed=0):
+    """A wooden bee hive (original design) placed by the 4x4 m, standing at local z = 0, entrance at -Y: a floor with
+    a sloped landing board and the entrance slot, the brood box, the `supers` (each a paint colour), a crown board and
+    a telescoping roof with a galvanised cap (turned by roof_rz). Each box has hand-hold recesses on its sides. Without
+    a roof the frame top bars show, old comb between them. Returns the top z."""
+    rng = random.Random(seed)
+    W = .46
+    hw = W / 2
+
+    def ob(name, size, loc, mat, bevel=.004, mtx=None):
+        return obox(name, size, m @ (mtx or Matrix.Identity(4)) @ Matrix.Translation(loc), mat, bevel)
+    ob("Hive_Floor", (W + .02, W + .02, .055), (0, 0, .0275), "wood", .004)
+    lb = Matrix.Translation((0, -hw - .01, .05)) @ Matrix.Rotation(math.radians(14), 4, "X")
+    ob("Landing_Board", (W - .06, .11, .018), (0, -.055, -.009), "wood", .003, lb)
+    z = .055
+    boxes = [(brood, .25)] + [(s, .165) for s in supers]
+    for k, (mat, h) in enumerate(boxes):
+        if k == len(boxes) - 1 and not roof:
+            # the open top box: four walls round the frames, its floor dark
+            t = .02
+            for sx in (-1, 1):
+                ob("Hive_Wall", (t, W, h - .003), (sx * (hw - t / 2), 0, z + h / 2), mat, .004)
+            for sy in (-1, 1):
+                ob("Hive_Wall", (W - 2 * t, t, h - .003), (0, sy * (hw - t / 2), z + h / 2), mat, .004)
+            ob("Hive_Inside", (W - 2 * t, W - 2 * t, .006), (0, 0, z + .004), "lining", .0)
+            for j in range(10):
+                x = -hw + t + .012 + j * (W - 2 * t - .024) / 9
+                ob("Frame_Bar", (.022, W - .004, .012), (x, 0, z + h - .016), "wood", .002)
+                if j % 3 == 1:
+                    ob("Old_Comb", (.012, W - .12, .1), (x + .02, 0, z + h - .07), "comb", .003)
+        else:
+            ob("Hive_Box", (W, W, h - .003), (rng.uniform(-.004, .004), rng.uniform(-.004, .004), z + h / 2), mat, .005)
+        for sx in (-1, 1):
+            ob("Hand_Hold", (.004, .13, .035), (sx * (hw + .0015), 0, z + h * .62), "lining", .0)
+        if k == 0:
+            ob("Entrance", (.22, .004, .018), (0, -hw - .0015, z + .012), "lining", .0)
+        z += h
+    if roof:
+        ob("Crown_Board", (W, W, .012), (0, 0, z + .006), "wood", .002)
+        z += .012
+        rm = Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(roof_rz), 4, "Z")
+        ob("Roof_Rim", (W + .05, W + .05, .085), (0, 0, .0425 - .03), "wood", .004, rm)
+        ob("Roof_Cap", (W + .065, W + .065, .012), (0, 0, .0615), "galv", .003, rm)
+        for k in range(3):
+            ob("Roof_Moss", (rng.uniform(.05, .1), rng.uniform(.04, .08), .002), (rng.uniform(-.18, .18), rng.uniform(-.18, .18), .0686 + .0005 * k),
+               "moss", .0, rm)
+        z += .0675
+        if block:
+            ob("Roof_Block", (.215, .1, .065), (rng.uniform(-.05, .05), rng.uniform(-.05, .05), .0325), "block_grey", .004,
+               Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(rng.uniform(-30, 30)), 4, "Z"))
+            z += .065
+    return z
+
+
+def hive_stand(m):
+    """A small timber stand for one hive: four legs and two bearers, top at local z .38."""
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            obox("Stand_Leg", (.05, .05, .33), m @ Matrix.Translation((sx * .2, sy * .2, .165)), "post", .004)
+        obox("Stand_Bearer", (.07, .52, .05), m @ Matrix.Translation((sx * .2, 0, .355)), "post", .004)
+    obox("Stand_Brace", (.42, .03, .03), m @ Matrix.Translation((0, -.2, .12)), "post", .003)
+
+
+def build_beehive():
+    """A single wooden bee hive on its timber stand (new): the floor with a landing board, a blue brood box and two
+    supers (cream and green, the faded paint worn to the wood), a crown board and a roof with a galvanised cap, moss on
+    the cap, a concrete block weighing it down; leaves round the legs. Entrance at -Y. Decor (no loot)."""
+    fill_mats()
+    m = Matrix.Identity(4)
+    hive_stand(m)
+    top = hive(Matrix.Translation((0, 0, .38)), ("hive_cream", "hive_green"), "hive_blue", True, 4, True, seed=301)
+    colbox("Stand", (-.26, -.26, 0), (.26, .26, .38), "wood_thick")
+    colbox("Hive", (-.26, -.3, .38), (.26, .26, .38 + top), "wood_thick")
+    leaves(12, (-.38, -.4, .38, .38), 302)
+
+
+def build_beehive_row():
+    """An apiary row (new): four hives on two timber rails over concrete blocks, each a different height and paint.
+    The second hive's roof sits askew, the third lost its roof (the frame tops and old comb show) and the roof lies
+    against the rail, the fourth leans a little; leaves under the rails. Entrances at -Y."""
+    fill_mats()
+    L = 3.4
+    for x in (-1.45, 0, 1.45):
+        box("Stand_Block", (x - .22, -.2, 0), (x + .22, .2, .215), "block_grey", .006, col="concrete")
+    for y in (-.16, .16):
+        box("Stand_Rail", (-L / 2, y - .05, .215), (L / 2, y + .05, .315), "sleeper", .006, col="wood_thick")
+    spec = [(-1.2, ("hive_cream", "hive_green"), "hive_blue", True, 0, True),
+            (-.4, ("hive_clay",), "hive_cream", True, 9, False),
+            (.4, (), "hive_green", False, 0, False),
+            (1.2, ("hive_cream",), "hive_blue", True, -3, False)]
+    for k, (x, sup, brood, roof, rz, blk) in enumerate(spec):
+        m = Matrix.Translation((x, 0, .315)) @ Matrix.Rotation(math.radians((-1.5, 2, 0, -2)[k]), 4, "Z")
+        top = hive(m, sup, brood, roof, rz, blk, seed=310 + k)
+        colbox("Hive", (x - .26, -.3, .315), (x + .26, .26, .315 + top), "wood_thick")
+    # the third hive's roof, leaning against the front rail
+    rm = at((.45, -.444, .184), 0, 36)
+    obox("Roof_Rim", (.51, .51, .085), rm, "wood", .004, "wood_thick")
+    obox("Roof_Cap", (.525, .525, .012), rm @ Matrix.Translation((0, 0, .048)), "galv", .003)
+    leaves(30, (-1.8, -.6, 1.8, .5), 320)
+
+
+def farm_wheel(x, y, r, w, flat=0.0, name="Trailer"):
+    """A trailer road wheel turning about X (rolling along Y): a lugged tyre with its bottom on Z = 0 (flat: pressed
+    flat by that much), a painted rim and a hub with studs."""
+    zc = r - flat * .5
+    t = cyl(name + "_Tyre", r, w, (x, y, zc), "tyre", "X", 16, .04)
+    if flat:
+        for v in t.data.vertices:
+            v.co.z = max(v.co.z, 0.0)
+    for k in range(10):  # tread lugs, alternating across the crown
+        a = 2 * math.pi * (k + .5) / 10
+        side = .25 if k % 2 else -.25
+        m = Matrix.Translation((x + side * w, y, zc)) @ Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, 0, r - .01))
+        if (m @ Vector((0, 0, 0))).z > .03:
+            obox("Tyre_Lug", (w * .42, .06, .035), m, "tyre", .0)
+    sx = 1 if x > 0 else -1
+    cyl(name + "_Rim", r * .58, w + .01, (x, y, zc), "trailer_red", "X", 16, .006)
+    cyl(name + "_Hub", r * .2, w + .05, (x, y, zc), "steel", "X", 10, .004)
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        cyl("Wheel_Stud", .014, .03, (x + sx * (w / 2 + .03), y + r * .13 * math.cos(a), zc + r * .13 * math.sin(a)), "steel", "X", 6)
+
+
+def build_bale_trailer():
+    """A flatbed bale trailer left in the field (new, for the tractor): a 6 m timber deck on a red steel frame and two
+    box beams, a ladder headboard, a tandem axle on leaf springs (one tyre flat), an A-frame drawbar on its parking jack
+    with the hitch eye (empty VEH_SOCKET_DRAWBAR_EYE at the eye), rear lamps. Loaded with three round bales lying
+    across; the fourth slot is empty (that bale fell off), a deck board is missing, a rope hangs loose, rust runs on the
+    tail, hay scraps under it. Front (drawbar) at -Y."""
+    fill_mats()
+    L, W, zd = 6.0, 2.4, 1.05
+    y0, y1 = -L / 2, L / 2
+    hw = W / 2
+    # chassis: two box beams, cross bearers, the perimeter frame
+    for sx in (-1, 1):
+        box("Main_Beam", (sx * .5 - .06, y0 + .1, .74), (sx * .5 + .06, y1 - .05, .94), "trailer_red", .006)
+    for k in range(9):
+        y = y0 + .2 + k * (L - .4) / 8
+        box("Cross_Bearer", (-hw + .06, y - .04, .94), (hw - .06, y + .04, zd - .05), "trailer_red", .0)
+    for sx in (-1, 1):
+        box("Side_Frame", (sx * hw - (.06 if sx > 0 else 0), y0, .94), (sx * hw + (0 if sx > 0 else .06), y1, zd), "trailer_red", .005)
+    for y in (y0, y1 - .06):
+        box("End_Frame", (-hw + .06, y, .94), (hw - .06, y + .06, zd), "trailer_red", .005)
+    # deck boards along the length, one missing
+    n = 15
+    pitch = (W - .12) / n
+    for k in range(n):
+        if k == 9:
+            continue
+        x = -hw + .06 + (k + .5) * pitch
+        box("Deck_Board", (x - pitch / 2 + .006, y0 + .06, zd - .05), (x + pitch / 2 - .006, y1 - .06, zd), "deck_wood", .0)
+    # rope hooks along the side frames
+    for sx in (-1, 1):
+        for k in range(6):
+            y = y0 + .5 + k * (L - 1.0) / 5
+            box("Rope_Hook", (sx * (hw + .002) - .01, y - .02, .955), (sx * (hw + .002) + .01, y + .02, .99), "steel", .0)
+    # ladder headboard at the front
+    hb0, hb1 = y0 + .06, y0 + .12
+    for sx in (-1, 1):
+        box("Headboard_Post", (sx * (hw - .03) - .04, hb0, zd), (sx * (hw - .03) + .04, hb1, zd + 1.3), "trailer_red", .005)
+    for z in (zd + .02, zd + 1.25):
+        box("Headboard_Rail", (-hw + .07, hb0, z), (hw - .07, hb1, z + .05), "trailer_red", .004)
+    for k in range(7):
+        x = -hw + .35 + k * (W - .7) / 6
+        tube("Headboard_Bar", (x, (hb0 + hb1) / 2, zd + .07), (x, (hb0 + hb1) / 2, zd + 1.25), .018, "trailer_red", 8)
+    # running gear: tandem axle on leaf springs
+    R, tw = .42, .3
+    for ya in (.55, 1.45):
+        tube("Axle", (-.95, ya, R), (.95, ya, R), .045, "graphite", 10)
+        for sx in (-1, 1):
+            farm_wheel(sx * .85, ya, R, tw, flat=.1 if (sx, ya) == (1, 1.45) else 0.0)
+    for sx in (-1, 1):
+        box("Leaf_Spring", (sx * .5 - .04, .25, R + .03), (sx * .5 + .04, 1.75, R + .09), "graphite", .006)
+        for ya in (.25, 1.0, 1.75):
+            box("Spring_Hanger", (sx * .5 - .03, ya - .04, R + .09), (sx * .5 + .03, ya + .04, .74), "graphite", .0)
+    # A-frame drawbar, hitch eye and parking jack
+    ey, ez = y0 - 1.45, .5
+    for sx in (-1, 1):
+        tube("Drawbar", (sx * .5, y0 + .15, .84), (sx * .06, ey + .12, ez), .05, "trailer_red", 10)
+    box("Drawbar_Head", (-.08, ey + .05, ez - .05), (.08, ey + .22, ez + .05), "trailer_red", .006)
+    sweep("Hitch_Eye", [(.06 * math.cos(2 * math.pi * j / 14), ey - .03 + .06 * math.sin(2 * math.pi * j / 14), ez) for j in range(14)],
+          .02, "steel", 8, closed=True, caps=False)
+    jy = y0 - .7
+    jz = .84 + (ez - .84) * ((y0 + .15 - jy) / (y0 + .15 - ey - .12))
+    tube("Jack_Tube", (.25, jy, jz + .25), (.25, jy, .08), .04, "graphite", 10)
+    box("Jack_Clamp", (.15, jy - .05, jz - .06), (.31, jy + .05, jz + .06), "graphite", .004)
+    box("Jack_Foot", (.16, jy - .09, 0), (.34, jy + .09, .02), "steel", .004)
+    tube("Jack_Leg", (.25, jy, .02), (.25, jy, .1), .028, "steel", 8)
+    sweep("Jack_Crank", [(.25, jy, jz + .25), (.25, jy, jz + .32), (.38, jy, jz + .32), (.38, jy - .1, jz + .32)], .01, "steel", 6)
+    C.empty("VEH_SOCKET_DRAWBAR_EYE", (0, ey - .03, ez), RB.R)
+    # rear lamps and a rust run on the tail
+    for sx in (-1, 1):
+        box("Lamp_Housing", (sx * (hw - .2) - .12, y1, .875), (sx * (hw - .2) + .12, y1 + .05, .945), "graphite", .004)
+        box("Lamp_Lens", (sx * (hw - .2) - .1, y1 + .05, .885), (sx * (hw - .2) + .02, y1 + .056, .935), "lamp_red", .002)
+    for x in (-.7, .3, .95):
+        streak(x, zd - .005, .955, .03, y1, "rust", sign=1)
+    # the load: three round bales lying across, the rear slot empty
+    Rb, Wb = .7, 1.2
+    for k, y in enumerate((y0 + .14 + Rb, y0 + .14 + 3 * Rb + .02, y0 + .14 + 5 * Rb + .04)):
+        round_bale((.02 * (-1) ** k, y, zd + Rb - .02), 90 + 3 * (-1) ** k, Rb, Wb, ground=False, lite=True)
+        axis_prism_col("Bale", (.02 * (-1) ** k, y, zd + Rb - .02), Rb * .97, Wb / 2, "X", "soil")
+    # a loose rope off the side, hay scraps under the trailer
+    sweep("Loose_Rope", [(hw + .01, -.4, .97), (hw + .06, -.3, .7), (hw + .1, -.15, .3), (hw + .14, .05, .02), (hw + .3, .3, .015)], .012,
+          "rope_yellow", 6)
+    leaves(30, (-1.4, -2.6, 1.4, 2.6), 330, 0, ("straw", "straw_end"))
+    # collision: the deck, the running gear, the headboard, the drawbar wedge, the jack
+    colbox("Deck", (-hw, y0, .94), (hw, y1 + .06, zd), "metal_heavy")
+    colbox("Beams", (-.56, y0 + .1, .74), (.56, y1 - .05, .94), "metal_heavy", walkable=False)
+    colbox("Springs", (-.56, .21, .42), (.56, 1.79, .74), "metal_heavy", walkable=False)
+    for ya in (.55, 1.45):
+        axis_prism_col("Wheels", (0, ya, R), R * 1.05, 1.0, "X", "metal_heavy")
+    colbox("Headboard", (-hw, y0 + .06, zd), (hw, y0 + .12, zd + 1.3), "sheet_metal")
+    v = [(-.1, ey - .1, ez - .07), (.1, ey - .1, ez - .07), (.56, y0, .76), (-.56, y0, .76),
+         (-.1, ey - .1, ez + .07), (.1, ey - .1, ez + .07), (.56, y0, .92), (-.56, y0, .92)]
+    C.col_mesh("Drawbar", v, BOX_FACES, "metal_heavy").parent = RB.R
+    colbox("Jack", (.15, jy - .09, 0), (.35, jy + .09, jz), "metal_heavy", walkable=False)
+
 def highway_mats():
     storage_mats()
     addmat("barrier_concrete", "BarrierConcrete", "concrete", "concrete_smooth", (.86, .84, .80), rough=.9)
@@ -5467,6 +5832,11 @@ SPECS = {
     "roller_door_blue": ("buildings", build_roller_door_blue, None, None, ("self_storage",), "unit door, faded blue"),
     "cage_trolley": ("industrial", build_cage_trolley, None, None, ("self_storage", "warehouse"), "roll cage trolley with cartons"),
     "pallet_truck": ("industrial", build_pallet_truck, None, None, ("self_storage", "warehouse"), "hand pallet truck"),
+    "beehive": ("farm", build_beehive, None, None, ("apiary",), "wooden bee hive on a stand"),
+    "beehive_row": ("farm", build_beehive_row, None, None, ("apiary",), "row of four hives on rails"),
+    "silage_bale_wrapped": ("farm", build_silage_bale_wrapped, None, None, ("silage",), "wrapped silage bale"),
+    "silage_bale_stack": ("farm", build_silage_bale_stack, None, None, ("silage",), "stack of wrapped silage bales"),
+    "bale_trailer": ("farm", build_bale_trailer, None, None, ("trailer",), "flatbed bale trailer with bales"),
     "wall_ladder": ("buildings", build_wall_ladder, None, None, ("self_storage",), "caged roof ladder"),
     "median_barrier": ("utilities", build_median_barrier, None, None, ("highway", "cover"), "4 m concrete median barrier"),
     "guardrail": ("utilities", build_guardrail, None, None, ("highway",), "4 m W-beam guardrail"),
