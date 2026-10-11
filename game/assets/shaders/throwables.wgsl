@@ -466,8 +466,10 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
             let n = normalize(in.world_normal);
             let v = normalize(view.world_position.xyz - in.world_position.xyz);
             let rim = pow(1.0 - abs(dot(n, v)), 3.0);
-            let crackle = smoothstep(0.62, 0.9, fbm2(vec2<f32>(n.x * 3.0 + n.z * 2.0 + t * 2.5, n.y * 4.0 - t * 3.5)));
-            c = (fx.tint.rgb * rim * 1.4 + fx.tint2.rgb * crackle * (0.3 + rim)) * fx.tint.a * in.color.a;
+            // Its front along the ground (the blast's height) burns brightest: a shock ring.
+            let band = exp(-abs(n.y) * 10.0);
+            let crackle = smoothstep(0.55, 0.85, fbm2(vec2<f32>(n.x * 3.0 + n.z * 2.0 + t * 2.5, n.y * 4.0 - t * 3.5)));
+            c = (fx.tint.rgb * (rim * 1.4 + band * 0.8) + fx.tint2.rgb * crackle * (0.45 + rim)) * fx.tint.a * in.color.a;
         } else if kind > 0.5 {
             // An arc: a jagged bright line along the ribbon, fading toward its ends.
             let y = saturate(q.y);

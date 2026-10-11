@@ -54,7 +54,7 @@ use lightyear::prelude::Controlled;
 use serde::Deserialize;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use vetf_net::PlayerId;
-use vetf_sim::gas::Cell as GasCell;
+use vetf_sim::gas::{Cell as GasCell, cell_centre};
 use vetf_sim::level::Team;
 use vetf_sim::movement::collision::{Brush, CollisionWorld};
 use vetf_sim::rng::SplitMix;
@@ -1766,42 +1766,60 @@ fn gas_neighbours(c: GasCell) -> impl Iterator<Item = GasCell> {
         .map(move |d: [i8; 3]| [c[0].saturating_add(d[0]), c[1].saturating_add(d[1]), c[2].saturating_add(d[2])])
 }
 
-/// How much room each cell of the gas has: its distance (in cells, 1 at the edge) to the nearest cell outside the
-/// gas (a wall, a shut door, the open air past the cloud).
-pub fn gas_room(cells: &[GasCell]) -> std::collections::HashMap<GasCell, u32> {
+/// How much room each cell of the gas has, in cells: (to the nearest wall, to the gas's edge). A wall is a neighbour
+/// outside the gas that `walled(cell, neighbour)` says is behind something solid (a wall, a shut door, the ground);
+/// the edge is any neighbour outside the gas (the open air past the cloud too). 1 next to it; a cell no wall bounds
+/// has a wall room past any cloud's size.
+pub fn gas_room(
+    cells: &[GasCell],
+    walled: impl Fn(GasCell, GasCell) -> bool,
+) -> std::collections::HashMap<GasCell, (u32, u32)> {
     use std::collections::{HashMap, HashSet, VecDeque};
     let set: HashSet<GasCell> = cells.iter().copied().collect();
-    let mut room: HashMap<GasCell, u32> = HashMap::new();
-    let mut queue = VecDeque::new();
-    for c in cells {
-        if gas_neighbours(*c).any(|n| !set.contains(&n)) {
-            room.insert(*c, 1);
-            queue.push_back(*c);
-        }
-    }
-    while let Some(c) = queue.pop_front() {
-        let d = room[&c];
-        for n in gas_neighbours(c) {
-            if set.contains(&n) && !room.contains_key(&n) {
-                room.insert(n, d + 1);
-                queue.push_back(n);
+    let spread = |seeds: Vec<GasCell>| {
+        let mut room: HashMap<GasCell, u32> = seeds.iter().map(|c| (*c, 1)).collect();
+        let mut queue: VecDeque<GasCell> = seeds.into();
+        while let Some(c) = queue.pop_front() {
+            let d = room[&c];
+            for n in gas_neighbours(c) {
+                if set.contains(&n) && !room.contains_key(&n) {
+                    room.insert(n, d + 1);
+                    queue.push_back(n);
+                }
             }
         }
-    }
-    room
+        room
+    };
+    let outside = |c: &GasCell| gas_neighbours(*c).filter(|n| !set.contains(n)).collect::<Vec<_>>();
+    let edge = spread(cells.iter().copied().filter(|c| !outside(c).is_empty()).collect());
+    let wall = spread(cells.iter().copied().filter(|c| outside(c).iter().any(|n| walled(*c, *n))).collect());
+    cells
+        .iter()
+        .map(|c| (*c, (wall.get(c).copied().unwrap_or(u32::MAX / 4), edge.get(c).copied().unwrap_or(1))))
+        .collect()
 }
 
 /// The puffs and motes of a gas cloud (mesh space: its pop point at the origin), over the cells it fills. A puff is as
-/// big as its cell's room allows (`(2 x room - 1)` cells across: it stays clear of the walls), within `card_size`;
+/// big as its cell's room allows ([`gas_room`]: `2 x room - 1` cells across to the nearest wall, so it stays clear of
+/// walls and shut doors, and at most `2 x room + 1` to the open edge, so it ends softly there), within `card_size`;
 /// the biggest go first (the middle), then smaller ones fill in toward the walls, each at least `spacing` of their
 /// sizes from the rest, up to `cards[q]`. Per puff: COLOR g a shade (jittered), b its cell's distance from the pop (the
 /// spread reveals it), a a phase; a mote has r 1. Deterministic.
-pub fn gas_cards(look: &GasLook, spec: &vetf_sim::gas::GasSpec, cells: &[GasCell], q: usize, seed: u64) -> Cards {
+pub fn gas_cards(
+    look: &GasLook,
+    spec: &vetf_sim::gas::GasSpec,
+    cells: &[GasCell],
+    q: usize,
+    seed: u64,
+    walled: impl Fn(GasCell, GasCell) -> bool,
+) -> Cards {
     use std::collections::HashMap;
     let q = q.min(3);
     let c = spec.cell_m;
-    let room = gas_room(cells);
-    let size_of = |cell: &GasCell| ((2 * room[cell] - 1) as f32 * c).clamp(look.card_size.0, look.card_size.1);
+    let rooms = gas_room(cells, walled);
+    let room: HashMap<GasCell, u32> =
+        rooms.iter().map(|(k, (wall, edge))| (*k, (2 * wall - 1).min(2 * edge + 1))).collect();
+    let size_of = |cell: &GasCell| (room[cell] as f32 * c).clamp(look.card_size.0, look.card_size.1);
     let key = |cell: &GasCell| SplitMix::from_parts(&[seed, cell[0] as u64, cell[1] as u64, cell[2] as u64]).next_f32();
     let mut order: Vec<GasCell> = cells.to_vec();
     order.sort_by(|a, b| room[b].cmp(&room[a]).then(key(a).total_cmp(&key(b))));
@@ -1951,6 +1969,7 @@ fn sync_gases(
     data: Res<Data>,
     fx: Res<ThrowFxData>,
     view: Res<ThrowView>,
+    level: Option<Res<CurrentLevel>>,
     settings: Option<Res<Settings>>,
     suns: Query<(&DirectionalLight, &GlobalTransform)>,
     ambient: Option<Res<GlobalAmbientLight>>,
@@ -1991,7 +2010,13 @@ fn sync_gases(
             }
             None => {
                 let seed = cloud.id.owner ^ ((cloud.id.seq as u64) << 48) ^ 0x6a5;
-                let cards = gas_cards(look, spec, &cloud.cells, preset_index(settings.as_deref()), seed);
+                // A wall between a cell and a neighbour outside the gas: something solid there, or in the way.
+                let walled = |a: GasCell, b: GasCell| {
+                    let (pa, pb) = (cell_centre(cloud.at, spec.cell_m, a), cell_centre(cloud.at, spec.cell_m, b));
+                    level.as_ref().is_none_or(|l| l.world.solid_at(pb) || !l.world.line_of_sight(pa, pb))
+                };
+                let q = preset_index(settings.as_deref());
+                let cards = gas_cards(look, spec, &cloud.cells, q, seed, walled);
                 let centres = cards.centres.clone();
                 let mesh = meshes.add(cards.into_mesh(card_indices(back_to_front(&centres, eye - cloud.at))));
                 let material = materials
@@ -2491,9 +2516,14 @@ mod tests {
         let at = Vec3::new(-1.0, 0.0, 0.3);
         let cells = flood_fill(spec, &w, at);
         assert!(cells.len() > 100);
-        let room = gas_room(&cells);
-        let cards = gas_cards(look, spec, &cells, 2, 4);
-        assert_eq!(gas_cards(look, spec, &cells, 2, 4).positions, cards.positions, "deterministic");
+        let walled = |a: GasCell, b: GasCell| {
+            let (pa, pb) = (cell_centre(at, spec.cell_m, a), cell_centre(at, spec.cell_m, b));
+            w.solid_at(pb) || !w.line_of_sight(pa, pb)
+        };
+        let room: std::collections::HashMap<GasCell, u32> =
+            gas_room(&cells, walled).into_iter().map(|(k, (wall, _))| (k, wall)).collect();
+        let cards = gas_cards(look, spec, &cells, 2, 4, walled);
+        assert_eq!(gas_cards(look, spec, &cells, 2, 4, walled).positions, cards.positions, "deterministic");
         let puffs: Vec<usize> = (0..cards.count()).filter(|i| cards.colors[i * 4][0] < 0.5).collect();
         assert!(!puffs.is_empty() && puffs.len() <= look.cards[2]);
         let c = spec.cell_m;
