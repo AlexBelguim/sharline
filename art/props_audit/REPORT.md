@@ -237,6 +237,23 @@ old Showhome kit (`models`). Sheet: [`before_after/heat_pump.jpg`](before_after/
 - Checks: `build_mode_check showhome_v3` is valid (127 catalog props, 371 instances); the `vetf_sim` showhome_v3
   tests and the closed-decor container test pass.
 
+## Round 3 (2026-10-11): props for the extraction map
+
+The list, with ids, places, priorities and loot, is [`ROUND3_LIST.md`](ROUND3_LIST.md). The builder is
+`assets/props/rebuilds/build_round3.py`. Each batch is committed on its own, with sheets in
+`sheets_after/<category>/` and rows in `PROPS_TABLE.md` (verdict NEW). All round-3 props carry the tag
+`extraction`, and wall-hung ones carry `mount: wall` (back face on Y = 0).
+
+- **Batch 1, office and IT (16 props):**
+  - lootable (`containers`): filing_cabinet_2, filing_cabinet_4, office_desk, office_desk_l, pc_tower,
+    server_rack_open, network_cabinet, locker_bank, key_cabinet, first_aid_cabinet, floor_safe;
+  - decor (`furniture`): office_pc, server_rack, printer_copier, water_cooler, office_chair.
+
+  Container types follow 03_LOOT_CONTAINERS: `filing_cabinet`, `pc_case`, `electrical_box`, `site_locker`,
+  `medical` and `safe`. Doors are ajar 10-15 deg on their real hinge (lockers on the front edge so neighbours never
+  collide), and drawers are out 3-5 cm. Every openable has its `COL_`, and every `LOOT_SLOT_n` sits in a real
+  cavity.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

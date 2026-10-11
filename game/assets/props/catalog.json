@@ -3768,6 +3768,746 @@
       "triangles": 2032,
       "collision_volumes": 4,
       "loot_slots": []
+    },
+    {
+      "id": "filing_cabinet_2",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "filing_cabinet",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/filing_cabinet_2/filing_cabinet_2.glb",
+      "lod1": "props/containers/filing_cabinet_2/filing_cabinet_2_lod1.glb",
+      "collision": "props/containers/filing_cabinet_2/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 2-drawer steel filing cabinet",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.47600001096725464,
+        0.7010000944137573,
+        0.7249999642372131
+      ],
+      "triangles": 1032,
+      "collision_volumes": 9,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "filing_cabinet_4",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "filing_cabinet",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/filing_cabinet_4/filing_cabinet_4.glb",
+      "lod1": "props/containers/filing_cabinet_4/filing_cabinet_4_lod1.glb",
+      "collision": "props/containers/filing_cabinet_4/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 4-drawer steel filing cabinet",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.05,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_3",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.48279999999999995,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        0.47600001096725464,
+        0.7060000896453857,
+        1.3250000476837158
+      ],
+      "triangles": 1788,
+      "collision_volumes": 13,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3"
+      ]
+    },
+    {
+      "id": "office_desk",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "filing_cabinet",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/office_desk/office_desk.glb",
+      "lod1": "props/containers/office_desk/office_desk_lod1.glb",
+      "collision": "props/containers/office_desk/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): steel-frame PC desk with a drawer pedestal",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.04,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.4487999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.4487999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.4487999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        1.399999976158142,
+        0.7630000114440918,
+        0.8299999833106995
+      ],
+      "triangles": 1780,
+      "collision_volumes": 15,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ]
+    },
+    {
+      "id": "office_desk_l",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "filing_cabinet",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/office_desk_l/office_desk_l.glb",
+      "lod1": "props/containers/office_desk_l/office_desk_l_lod1.glb",
+      "collision": "props/containers/office_desk_l/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): L-shaped desk with a drawer pedestal",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DRAWER_0",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.035,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.5167999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_1",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.03,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.5167999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "name": "OPEN_DRAWER_2",
+          "properties": {
+            "axis": "-Y",
+            "ajar": 0.045,
+            "pose": "ajar",
+            "pose_unit": "metres",
+            "travel_m": 0.5167999999999999,
+            "closed_location": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "size_m": [
+        1.6390366554260254,
+        2.0,
+        0.75
+      ],
+      "triangles": 1680,
+      "collision_volumes": 18,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2"
+      ]
+    },
+    {
+      "id": "office_pc",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3",
+        "office",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/furniture/office_pc/office_pc.glb",
+      "lod1": "props/furniture/office_pc/office_pc_lod1.glb",
+      "collision": "props/furniture/office_pc/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): office PC: monitor, tower, keyboard",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.8550000190734863,
+        0.5048449635505676,
+        0.4600617289543152
+      ],
+      "triangles": 968,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "pc_tower",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "pc_case",
+        "office",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/containers/pc_tower/pc_tower.glb",
+      "lod1": "props/containers/pc_tower/pc_tower_lod1.glb",
+      "collision": "props/containers/pc_tower/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): PC tower with its side panel ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.44700002670288086,
+        0.2969503104686737,
+        0.4520000219345093
+      ],
+      "triangles": 848,
+      "collision_volumes": 2,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ]
+    },
+    {
+      "id": "server_rack",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3",
+        "office",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/furniture/server_rack/server_rack.glb",
+      "lod1": "props/furniture/server_rack/server_rack_lod1.glb",
+      "collision": "props/furniture/server_rack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): closed 42U server rack",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6000000238418579,
+        1.0499999523162842,
+        2.003000020980835
+      ],
+      "triangles": 3352,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "server_rack_open",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "pc_case",
+        "office",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/containers/server_rack_open/server_rack_open.glb",
+      "lod1": "props/containers/server_rack_open/server_rack_open_lod1.glb",
+      "collision": "props/containers/server_rack_open/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): open 42U server rack, door ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -14,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.6080961227416992,
+        1.19173264503479,
+        2.003000020980835
+      ],
+      "triangles": 4144,
+      "collision_volumes": 8,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "network_cabinet",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "electrical_box",
+        "office",
+        "electronics",
+        "extraction"
+      ],
+      "glb": "props/containers/network_cabinet/network_cabinet.glb",
+      "lod1": "props/containers/network_cabinet/network_cabinet_lod1.glb",
+      "collision": "props/containers/network_cabinet/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall-hung network cabinet",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.606900691986084,
+        0.6110849976539612,
+        0.6420000195503235
+      ],
+      "triangles": 1224,
+      "collision_volumes": 2,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "mount": "wall"
+    },
+    {
+      "id": "printer_copier",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/furniture/printer_copier/printer_copier.glb",
+      "lod1": "props/furniture/printer_copier/printer_copier_lod1.glb",
+      "collision": "props/furniture/printer_copier/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): floor-standing office copier",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.9137193560600281,
+        0.7929787039756775,
+        1.128086805343628
+      ],
+      "triangles": 1388,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "water_cooler",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/furniture/water_cooler/water_cooler.glb",
+      "lod1": "props/furniture/water_cooler/water_cooler_lod1.glb",
+      "collision": "props/furniture/water_cooler/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bottle water cooler",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.5299999713897705,
+        0.5,
+        1.4500000476837158
+      ],
+      "triangles": 872,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "locker_bank",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "site_locker",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/locker_bank/locker_bank.glb",
+      "lod1": "props/containers/locker_bank/locker_bank_lod1.glb",
+      "collision": "props/containers/locker_bank/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three steel lockers",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -11,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        },
+        {
+          "name": "OPEN_DOOR_1",
+          "properties": {
+            "axis": "Z",
+            "ajar": -14,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        },
+        {
+          "name": "OPEN_DOOR_2",
+          "properties": {
+            "axis": "Z",
+            "ajar": -10,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.9599999785423279,
+        0.5855045914649963,
+        1.820000171661377
+      ],
+      "triangles": 2272,
+      "collision_volumes": 12,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1",
+        "LOOT_SLOT_2",
+        "LOOT_SLOT_3",
+        "LOOT_SLOT_4",
+        "LOOT_SLOT_5"
+      ]
+    },
+    {
+      "id": "key_cabinet",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "filing_cabinet",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/key_cabinet/key_cabinet.glb",
+      "lod1": "props/containers/key_cabinet/key_cabinet_lod1.glb",
+      "collision": "props/containers/key_cabinet/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall key cabinet",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -13,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.38249900937080383,
+        0.18406899273395538,
+        0.46000000834465027
+      ],
+      "triangles": 1220,
+      "collision_volumes": 2,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ],
+      "mount": "wall"
+    },
+    {
+      "id": "first_aid_cabinet",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "medical",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/first_aid_cabinet/first_aid_cabinet.glb",
+      "lod1": "props/containers/first_aid_cabinet/first_aid_cabinet_lod1.glb",
+      "collision": "props/containers/first_aid_cabinet/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wall first-aid cabinet (green cross)",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.42382150888442993,
+        0.27387940883636475,
+        0.5
+      ],
+      "triangles": 652,
+      "collision_volumes": 2,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ],
+      "mount": "wall"
+    },
+    {
+      "id": "floor_safe",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "safe",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/containers/floor_safe/floor_safe.glb",
+      "lod1": "props/containers/floor_safe/floor_safe_lod1.glb",
+      "collision": "props/containers/floor_safe/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): small floor safe",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_DOOR_0",
+          "properties": {
+            "axis": "Z",
+            "ajar": -12,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -100,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.48311904072761536,
+        0.5960447788238525,
+        0.5899999737739563
+      ],
+      "triangles": 980,
+      "collision_volumes": 6,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "office_chair",
+      "category": "furniture",
+      "tags": [
+        "furniture",
+        "showhome_v3",
+        "office",
+        "extraction"
+      ],
+      "glb": "props/furniture/office_chair/office_chair.glb",
+      "lod1": "props/furniture/office_chair/office_chair_lod1.glb",
+      "collision": "props/furniture/office_chair/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): swivel office chair",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        0.6996643543243408,
+        0.7905954122543335,
+        1.1322968006134033
+      ],
+      "triangles": 1072,
+      "collision_volumes": 3,
+      "loot_slots": []
     }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "id": "office_pc",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "office",
+    "electronics",
+    "extraction"
+  ],
+  "glb": "props/furniture/office_pc/office_pc.glb",
+  "lod1": "props/furniture/office_pc/office_pc_lod1.glb",
+  "collision": "props/furniture/office_pc/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): office PC: monitor, tower, keyboard",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.8550000190734863,
+    0.5048449635505676,
+    0.4600617289543152
+  ],
+  "triangles": 968,
+  "collision_volumes": 4,
+  "loot_slots": []
+}

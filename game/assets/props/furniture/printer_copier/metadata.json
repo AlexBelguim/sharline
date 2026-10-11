@@ -1,0 +1,24 @@
+{
+  "id": "printer_copier",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "office",
+    "extraction"
+  ],
+  "glb": "props/furniture/printer_copier/printer_copier.glb",
+  "lod1": "props/furniture/printer_copier/printer_copier_lod1.glb",
+  "collision": "props/furniture/printer_copier/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): floor-standing office copier",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.9137193560600281,
+    0.7929787039756775,
+    1.128086805343628
+  ],
+  "triangles": 1388,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

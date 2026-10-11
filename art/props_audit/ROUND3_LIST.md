@@ -44,19 +44,22 @@ Used in:
 
 | id | what | where | P | loot | status |
 |---|---|---|---|---|---|
-| `filing_cabinet_2` | 2-drawer steel filing cabinet, a drawer out | plant offices, storage office, site office | P1 | yes (L2-L3), 2 drawers | - |
-| `filing_cabinet_4` | 4-drawer steel filing cabinet, one drawer out, a dent | plant offices, storage office | P1 | yes (L2-L3), 4 drawers | - |
-| `office_desk` | steel-frame PC desk with a drawer pedestal | every office | P1 | yes (L2), pedestal drawers | - |
-| `office_desk_l` | L-shaped desk with a pedestal and a cable tray | control room, storage office | P1 | yes (L2-L3), pedestal drawers | - |
-| `office_pc` | PC tower, monitor, keyboard and mouse (sits on a desk) | desks, e-waste shed | P1 | no | - |
-| `server_rack` | closed 42U rack, perforated doors | plant server room | P1 | no | - |
-| `server_rack_open` | 42U rack, front door ajar, a server half out | plant server room (L4) | P1 | yes (L3-L4), door | - |
-| `network_cabinet` | wall-hung 12U network cabinet, glass door ajar | offices, the substation kiosk | P2 | yes (L2), door | - |
-| `printer_copier` | floor copier with a paper tray out | plant offices, storage office | P2 | no | - |
-| `water_cooler` | bottle water cooler, the bottle half empty | offices | P2 | no | - |
-| `locker_bank` | three steel lockers, one door ajar | plant lockers, site office | P1 | yes (L2-L3), door | - |
-| `key_cabinet` | wall key cabinet, door ajar, hooks with tags | storage office (the key cabinet) | P2 | yes (L3), door | - |
-| `office_chair` | swivel office chair, a tilted back | offices (only if the core agent's chair does not fit) | P3 | no | - |
+| `filing_cabinet_2` | 2-drawer steel filing cabinet, a drawer out | plant offices, storage office, site office | P1 | yes (L2-L3), 2 drawers | done |
+| `filing_cabinet_4` | 4-drawer steel filing cabinet, one drawer out, a dent | plant offices, storage office | P1 | yes (L2-L3), 4 drawers | done |
+| `office_desk` | steel-frame PC desk with a drawer pedestal | every office | P1 | yes (L2), pedestal drawers | done |
+| `office_desk_l` | L-shaped desk with a pedestal and a cable tray | control room, storage office | P1 | yes (L2-L3), pedestal drawers | done |
+| `office_pc` | PC tower, monitor, keyboard and mouse (sits on a desk) | desks, e-waste shed | P1 | no | done |
+| `pc_tower` | PC tower on the floor, side panel ajar (the brief's `pc_case`) | offices, e-waste shed | P2 | yes (L2-L3), side panel | done |
+| `server_rack` | closed 42U rack, perforated doors | plant server room | P1 | no | done |
+| `server_rack_open` | 42U rack, front door ajar, a server half out | plant server room (L4) | P1 | yes (L3-L4), door | done |
+| `network_cabinet` | wall-hung 12U network cabinet, glass door ajar | offices, the substation kiosk | P2 | yes (L2), door | done |
+| `printer_copier` | floor copier with a paper tray out | plant offices, storage office | P2 | no | done |
+| `water_cooler` | bottle water cooler, the bottle half empty | offices | P2 | no | done |
+| `locker_bank` | three steel lockers, one door ajar | plant lockers, site office | P1 | yes (L2-L3), door | done |
+| `key_cabinet` | wall key cabinet, door ajar, hooks with tags | storage office (the key cabinet) | P2 | yes (L3), door | done |
+| `first_aid_cabinet` | white wall first-aid cabinet, green cross, door ajar (the brief's `medical`) | plant, site office, gas station | P2 | yes (L2), door | done |
+| `floor_safe` | small floor safe, door ajar (the brief's `safe`) | gas station back office, storage office | P2 | yes (L3-L4), door | done |
+| `office_chair` | swivel office chair, a tilted back | offices (only if the core agent's chair does not fit) | P3 | no | done |
 
 ## Batch 2: power (`industrial`)
 
