@@ -1,6 +1,6 @@
-//! Our own hands in first person: Rain's arms (her skin, hands and bare forearms and upper arms, from
-//! `characters/rain/rain_arms.glb`, wearing `rain.glb`'s material) on the viewmodel gun. Nothing else of her shows:
-//! no body or legs.
+//! Our own hands in first person: Rain's arms (her skin, hands and bare forearms and upper arms, fuller at the wrist
+//! for the close view, with a knit cuff on each wrist and their own maps, from `characters/rain/rain_arms.glb`) on the
+//! viewmodel gun. Nothing else of her shows: no body or legs.
 //!
 //! The arms hang from two points by the camera (`first_person.shoulder_*`, view axes: +X right, +Y up, -Z ahead,
 //! inside the viewmodel's lens squeeze like the gun) and reach the gun with the two-bone IK of [`super::rain_ik`]:
@@ -101,27 +101,19 @@ pub fn shoulder_for(shoulder: Vec3, target: Vec3, length: f32, share: f32) -> Ve
 
 // ---------------------------------------------------------------------------------------------- loading
 
-/// The arms' scene and her material from `rain.glb`.
+/// The arms' scene (with its own material).
 #[derive(Resource)]
 pub struct FpArmsModel {
     scene: Handle<WorldAsset>,
-    material: Handle<StandardMaterial>,
 }
 
 fn load_fp_arms(mut commands: Commands, server: Res<AssetServer>, data: Res<PlayerAnimData>) {
     let arms = &data.first_person.model;
-    for rel in [arms, &data.model] {
-        if let Err(e) = model_file(&assets_root().join(rel)) {
-            warn!("{e}: no first-person arms");
-            return;
-        }
+    if let Err(e) = model_file(&assets_root().join(arms)) {
+        warn!("{e}: no first-person arms");
+        return;
     }
-    // The arms file has no material of its own: `rain.glb`'s first one, as the PBR plugin makes it (`/std`).
-    let material = GltfAssetLabel::Material { index: 0, is_scale_inverted: false };
-    commands.insert_resource(FpArmsModel {
-        scene: server.load(GltfAssetLabel::Scene(0).from_asset(arms.clone())),
-        material: server.load(format!("{}#{material}/std", data.model)),
-    });
+    commands.insert_resource(FpArmsModel { scene: server.load(GltfAssetLabel::Scene(0).from_asset(arms.clone())) });
 }
 
 // ---------------------------------------------------------------------------------------------- spawning
@@ -169,7 +161,6 @@ fn spawn_fp_arms(
 fn fp_arms_ready(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
-    model: Option<Res<FpArmsModel>>,
     tree: Query<&Children>,
     names: Query<&Name>,
     parents: Query<&ChildOf>,
@@ -184,11 +175,7 @@ fn fp_arms_ready(
             found.insert(n.as_str(), e);
         }
         if meshes.contains(e) {
-            let mut m = commands.entity(e);
-            m.insert(NotShadowCaster);
-            if let Some(model) = model.as_ref() {
-                m.insert(MeshMaterial3d(model.material.clone()));
-            }
+            commands.entity(e).insert(NotShadowCaster);
         }
     }
     let chain = |s: &str| -> Option<ArmChain> {
@@ -357,6 +344,49 @@ mod tests {
         let moved = shoulder_for(s, far, 0.5, 0.95);
         assert!(((far - moved).length() - 0.475).abs() < 1e-5, "{moved}");
         assert!((moved - s).normalize().abs_diff_eq((far - s).normalize(), 1e-5));
+    }
+
+    /// The arms file is skinned and dressed on its own: one material with base colour, normal and ORM maps (and
+    /// occlusion from the ORM's red), UVs and tangents for the normal map, the arm and finger bones, the cuffs.
+    #[test]
+    fn the_arms_have_their_own_maps() {
+        let path = assets_root().join(&PlayerAnimData::embedded().first_person.model);
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if super::super::rain::is_lfs_pointer(&bytes) {
+            eprintln!("{} is a Git LFS pointer; skipped", path.display());
+            return;
+        }
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json: serde_json::Value = serde_json::from_slice(&bytes[20..20 + len]).unwrap();
+        let mats = json["materials"].as_array().expect("materials");
+        assert_eq!(mats.len(), 1, "one material");
+        let m = &mats[0];
+        let pbr = &m["pbrMetallicRoughness"];
+        for (what, tex) in [
+            ("base colour", &pbr["baseColorTexture"]),
+            ("ORM", &pbr["metallicRoughnessTexture"]),
+            ("normal", &m["normalTexture"]),
+            ("occlusion", &m["occlusionTexture"]),
+        ] {
+            assert!(tex["index"].is_u64(), "{what} map");
+        }
+        assert_eq!(
+            pbr["metallicRoughnessTexture"]["index"], m["occlusionTexture"]["index"],
+            "occlusion in the ORM's red"
+        );
+        let images = json["images"].as_array().expect("images").len();
+        assert!(images >= 3, "{images} images");
+        for prim in json["meshes"].as_array().unwrap().iter().flat_map(|m| m["primitives"].as_array().unwrap()) {
+            let attrs = &prim["attributes"];
+            for a in ["POSITION", "NORMAL", "TANGENT", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"] {
+                assert!(attrs[a].is_u64(), "{a}");
+            }
+        }
+        let names: Vec<&str> = json["nodes"].as_array().unwrap().iter().filter_map(|n| n["name"].as_str()).collect();
+        for n in ["lowerarm_twist_01_r", "lowerarm_twist_01_l", "RAIN_SOCKET_HandR", "RAIN_SOCKET_HandL", "thumb_03_l"]
+        {
+            assert!(names.contains(&n), "{n}");
+        }
     }
 
     #[test]
