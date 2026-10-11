@@ -1,0 +1,33 @@
+{
+ "files": [
+  "d12680c1_s501.flac",
+  "d12680c1_s502.flac",
+  "d12680c1_s503.flac",
+  "d12680c1_s504.flac"
+ ],
+ "tag": "d12680c1",
+ "prompt": "summary: Close-up of hands on a black pump-action shotgun on a workbench in a quiet room: the pump is racked back and pushed forward once, fast.\n\ndetailed_description:\n[Shot 1] Close-up of hands on a black pump-action shotgun on a workbench in a quiet room: the pump is racked back and pushed forward once, fast. The camera is static and locked-off.\n\noverall_soundscape: Foley recording, close microphone, isolated sound: the hard metallic chk-chk of a shotgun pump racked back and slammed forward once, then silence. Nothing else is heard: no music, no speech, no voices.\n\nnon_diegetic_music: N/A",
+ "settings": {
+  "w": 128,
+  "h": 128,
+  "frames": 73,
+  "steps": 6,
+  "lora": "turbo4",
+  "shift_video": 12.0,
+  "shift_audio": 3.0,
+  "sampler": "res_multistep",
+  "scheduler": "simple",
+  "style": "structured"
+ },
+ "params": {
+  "preroll": 0.01,
+  "tail_db": 40.0,
+  "hold": 0.06,
+  "max_len": 0.9,
+  "min_gap": 0.8,
+  "per_clip": 1,
+  "stereo": false,
+  "attack_max": 0.2,
+  "kind": "oneshot"
+ }
+}
