@@ -473,8 +473,11 @@ pub mod cue {
     /// 40 mm grenades: the UGL's shot (a launcher gun's is its weapon row) and the blast.
     pub const UGL_LAUNCH: &str = "weapons/ugl_launch";
     pub const GRENADE_BLAST: &str = "throw/grenade_blast";
+    /// The throwing knife (weapon slots round): the throw (and, quieter, the slash) and a hit on a player.
+    pub const KNIFE_THROW: &str = "weapons/knife_throw";
+    pub const KNIFE_HIT: &str = "weapons/knife_hit";
 
-    pub const ALL: [&str; 33] = [
+    pub const ALL: [&str; 35] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -508,6 +511,8 @@ pub mod cue {
         DOUSE,
         UGL_LAUNCH,
         GRENADE_BLAST,
+        KNIFE_THROW,
+        KNIFE_HIT,
     ];
 }
 
@@ -832,6 +837,8 @@ enum ActionKind {
     Equipping,
     Reloading(ReloadKind),
     MagChecking,
+    /// Putting the gun away for another (weapon slots round).
+    Holstering,
 }
 
 impl ActionKind {
@@ -841,6 +848,7 @@ impl ActionKind {
             WeaponAction::Equipping { .. } => Self::Equipping,
             WeaponAction::Reloading { kind, .. } => Self::Reloading(*kind),
             WeaponAction::MagChecking { .. } => Self::MagChecking,
+            WeaponAction::Holstering { .. } => Self::Holstering,
         }
     }
 }
@@ -854,6 +862,8 @@ fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str>
         (_, ActionKind::Reloading(ReloadKind::Shell)) => vec![],
         (_, ActionKind::Reloading(_)) => vec![cue::MAG_OUT],
         (_, ActionKind::MagChecking) => vec![cue::MAG_CHECK],
+        // A swap: the next gun comes out.
+        (ActionKind::Holstering, ActionKind::Equipping) => vec![cue::EQUIP],
         (ActionKind::Reloading(kind), ActionKind::Ready) => reload_done_cues(kind, ws),
         _ => vec![],
     }
@@ -1427,6 +1437,8 @@ struct Heard {
     dry: DryFire,
     /// Your own magazines, by slot: where the LOW-MAG CUE starts in each (drawn when it is first fired from full).
     low_mag_start: Vec<Option<f32>>,
+    /// The weapon slot whose magazines `low_mag_start` are (a swap starts afresh).
+    gun_slot: vetf_sim::weapon::WeaponSlot,
     using: bool,
     items_left: u32,
     /// UGL grenades left (another player's shot is heard when it drops).
@@ -1522,9 +1534,11 @@ fn player_sounds(
         let feet = (!local).then_some(m.pos);
         let body = (!local).then_some(m.pos + Vec3::Y * 1.0);
         let follow = (!local).then_some((entity, 1.0));
-        let spec = lo.0.weapon.spec(&data);
+        // The gun in hand (weapon slots round).
+        let gun = lo.0.held(&w.0);
+        let spec = gun.spec(&data);
         // As the gun's parts make it: a suppressor's quiet shot, a T3 compensator's louder one.
-        let ws = sfx.data().weapon(&spec.id).worn(lo.0.weapon.signature(&data));
+        let ws = sfx.data().weapon(&spec.id).worn(gun.signature(&data));
 
         // Footsteps: from the speed over the ground, whatever keys made it.
         let speed = Vec2::new(m.vel.x, m.vel.z).length();
@@ -1540,7 +1554,12 @@ fn player_sounds(
         // One-shots: yours from the events, theirs from the state.
         if local {
             // A magazine seen full (fresh, or refilled) gets a new LOW-MAG CUE start when it is fired from.
-            let cap = lo.0.weapon.mag_capacity;
+            let cap = gun.mag_capacity;
+            // Another gun drawn: its magazines start their own cues.
+            if h.gun_slot != w.0.slot {
+                h.gun_slot = w.0.slot;
+                h.low_mag_start.clear();
+            }
             h.low_mag_start.resize(w.0.rounds.len(), None);
             for (start, rounds) in h.low_mag_start.iter_mut().zip(&w.0.rounds) {
                 if *rounds >= cap {
@@ -1707,6 +1726,8 @@ fn local_one_shots(
         (wev.laser_toggled, cue::FIRE_MODE),
         (wev.reload_started.is_some_and(|k| k != ReloadKind::Shell), cue::MAG_OUT),
         (wev.mag_check_started, cue::MAG_CHECK),
+        // A swap: the next gun comes out.
+        (wev.drawn.is_some(), cue::EQUIP),
         (ev.movement.jumped, cue::JUMP),
         (ev.movement.landed, cue::LAND),
         (ev.grenade.ugl, cue::UGL_LAUNCH),
@@ -1725,7 +1746,7 @@ fn local_one_shots(
             let jitter = sfx.data().low_mag_cue;
             let start = *h.low_mag_start[slot].get_or_insert_with(|| jitter.start(sfx.random()));
             let rounds = w.0.rounds.get(slot).copied().unwrap_or(0);
-            if low_mag(rounds, lo.0.weapon.mag_capacity, start) {
+            if low_mag(rounds, lo.0.held(&w.0).mag_capacity, start) {
                 sfx.play(Play::new(cue::LOW_MAG));
             }
         }
@@ -1763,7 +1784,7 @@ fn bullet_sounds(
     mut sfx: Sfx,
     data: Res<Data>,
     feedback: Option<ResMut<crate::client::Feedback>>,
-    players: Query<(&PlayerId, &PlayerLoadout)>,
+    players: Query<(&PlayerId, &PlayerLoadout, Option<&PlayerWeapon>)>,
 ) {
     let Some(mut feedback) = feedback else { return };
     if feedback.heard_bullets.is_empty() {
@@ -1772,7 +1793,10 @@ fn bullet_sounds(
     let bullets = std::mem::take(&mut feedback.heard_bullets);
     let Some(l) = sfx.listener() else { return };
     for b in bullets {
-        let gun = players.iter().find(|(p, _)| p.0 == b.shooter).map(|(_, lo)| lo.0.weapon.spec(&data).id.clone());
+        let gun = players
+            .iter()
+            .find(|(p, ..)| p.0 == b.shooter)
+            .map(|(_, lo, w)| w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).spec(&data).id.clone());
         let shot = sfx.data().weapon(gun.as_deref().unwrap_or_default()).shot.clone();
         let cues: Vec<(String, Vec3, f32)> =
             bullet_cues(sfx.data(), l.pos, &b, &shot).into_iter().map(|c| (c.id.to_string(), c.at, c.volume)).collect();
@@ -2007,7 +2031,7 @@ fn demo_dry_fire(
     }
     for (mut w, lo) in &mut me {
         let rounds = w.0.mag();
-        if w.0.is_ready() && rounds > 0 && rounds < lo.0.weapon.mag_capacity {
+        if w.0.is_ready() && rounds > 0 && rounds < lo.0.held(&w.0).mag_capacity {
             let slot = w.0.loaded as usize;
             w.0.rounds[slot] = 0;
             *last = Some(t);

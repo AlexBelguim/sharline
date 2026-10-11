@@ -53,9 +53,28 @@ pub struct Level {
     pub spawns: Vec<SpawnPoint>,
     /// Falling below this height kills / resets the player.
     pub kill_y: f32,
+    /// The doors (F to interact, [`crate::interact`]): their pieces are not in `world.brushes` but in its movers, posed
+    /// by [`Level::pose_doors`].
+    #[serde(default)]
+    pub doors: Vec<crate::interact::DoorSpec>,
 }
 
 impl Level {
+    /// Put every door's collision where `states` (one per door, in order) says it is. A door without a state stays
+    /// in its authored pose.
+    pub fn pose_doors(&self, states: &[crate::interact::DoorState]) {
+        let brushes = self
+            .doors
+            .iter()
+            .enumerate()
+            .flat_map(|(i, d)| {
+                let angle = states.get(i).map_or(d.ajar_deg, |s| s.angle_deg);
+                d.posed(angle)
+            })
+            .collect();
+        self.world.set_movers(brushes);
+    }
+
     pub fn nearest_zipline(&self, p: Vec3, radius: f32) -> Option<(usize, f32)> {
         self.ziplines
             .iter()

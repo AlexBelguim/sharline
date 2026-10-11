@@ -1,0 +1,24 @@
+{
+  "id": "canopy_bay_corner",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "extraction"
+  ],
+  "glb": "props/utilities/canopy_bay_corner/canopy_bay_corner.glb",
+  "lod1": "props/utilities/canopy_bay_corner/canopy_bay_corner_lod1.glb",
+  "collision": "props/utilities/canopy_bay_corner/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy corner module with fascia",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    8.246358871459961,
+    10.180000305175781,
+    1.7694909572601318
+  ],
+  "triangles": 1742,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

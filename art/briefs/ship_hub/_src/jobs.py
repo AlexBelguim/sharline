@@ -184,6 +184,23 @@ def all_jobs():
                     f"slightly flat materials, soft colour gradients, grounded near-future design, original "
                     f"design. No people, no text, no letters, no logos."),
             w=W16, h=H16)
+    # Round 1c: the user's exterior pick = 02's tug body + 01's bubble canopy, unarmed.
+    merged = ("a chunky tug-like unarmed civilian explorer ship: a big round glass bubble canopy at the nose "
+              "wrapping around the cockpit, a long glass greenhouse strip along its back, two big round engine "
+              "pods on short side pylons near the rear, a closed cargo ramp at the flat tail and a small drop pod "
+              "docked in a hatch under its belly; smooth clean hull with no weapons; " + EXT_A_PAINT)
+    ext_style = ("Stylized 3D game vehicle concept art in the style of a modern hero shooter: clean planar "
+                 "hard-surface shapes, generous bevels, chunky readable silhouette, painted slightly flat materials, "
+                 "soft colour gradients, grounded near-future design, original design. No people, no text, no "
+                 "letters, no logos.")
+    jobs["A1c_ext_merged_side"] = dict(
+        prompt=(f"Side profile of a mid-sized personal starship about 35 metres long, flying in space above a "
+                f"blue-green alien ocean planet, clear readable silhouette, the whole ship in frame: {merged}. "
+                f"{ext_style}"), w=W16, h=H16)
+    jobs["A1c_ext_merged_34"] = dict(
+        prompt=(f"Three-quarter front view from slightly above of a mid-sized personal starship about 35 metres "
+                f"long, flying in space above a blue-green alien ocean planet, one big white sun and a small "
+                f"orange companion sun in the sky, the whole ship in frame: {merged}. {ext_style}"), w=W16, h=H16)
     jobs["P_sky_v2"] = dict(
         prompt=("Space view from high orbit: " + WORLD + ", fills the lower half of the picture. Around it hang "
                 "four moons at different distances: a smaller green-and-blue ocean moon with islands, a white icy "

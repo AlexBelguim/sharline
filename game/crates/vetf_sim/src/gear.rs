@@ -207,6 +207,42 @@ pub fn loadout_cost(
     }
 }
 
+impl std::ops::Add for GearCost {
+    type Output = GearCost;
+    fn add(self, o: GearCost) -> GearCost {
+        GearCost {
+            halo: self.halo + o.halo,
+            ammo: self.ammo + o.ammo,
+            mags: self.mags + o.mags,
+            optic: self.optic + o.optic,
+            parts: self.parts + o.parts,
+        }
+    }
+}
+
+/// The points of a loadout's extra guns (weapon slots round: PRIMARY 2, the SIDEARM) in a mode with picks: each gun's
+/// parts priced as the PRIMARY's are (its magazine type, its optic, its other parts); the guns themselves and their
+/// ammo (the loadout's one type, paid once) cost nothing more. Nothing in the gun range.
+pub fn arms_cost(data: &GameData, mode: Mode, arms: &[(&WeaponSpec, &[String])]) -> GearCost {
+    data.rules.fixed_loadout(mode).map(|kit| kit_arms_cost(data, kit, arms)).unwrap_or_default()
+}
+
+/// [`arms_cost`] with the mode's picks (the Loadout screen's draft holds them).
+pub fn kit_arms_cost(data: &GameData, kit: &DeathmatchLoadout, arms: &[(&WeaponSpec, &[String])]) -> GearCost {
+    let mut cost = GearCost::default();
+    for (weapon, attachments) in arms {
+        for part in fitted_parts(data, weapon, attachments) {
+            let points = kit.part_points(part);
+            match part.cat {
+                AttachmentCategory::Mag => cost.mags += points,
+                AttachmentCategory::Optic => cost.optic += points,
+                _ => cost.parts += points,
+            }
+        }
+    }
+    cost
+}
+
 /// The gear budget of a mode: the deathmatches have one, the gun range has no limit.
 pub fn gear_budget(data: &GameData, mode: Mode) -> Option<u32> {
     match mode {

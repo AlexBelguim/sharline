@@ -1,0 +1,24 @@
+{
+  "id": "air_water_stand",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "extraction"
+  ],
+  "glb": "props/utilities/air_water_stand/air_water_stand.glb",
+  "lod1": "props/utilities/air_water_stand/air_water_stand_lod1.glb",
+  "collision": "props/utilities/air_water_stand/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): air and water stand",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.0,
+    1.25,
+    1.2599999904632568
+  ],
+  "triangles": 872,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

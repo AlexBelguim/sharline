@@ -1,4 +1,5 @@
 use super::*;
+use glam::Vec2;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -34,7 +35,9 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
     let sh = m.showhome.as_ref().expect("Showhome v3 is in the map");
     assert_eq!(sh.origin, [0.0; 3]);
     assert!(sh.volumes.len() > 3000 && sh.placements.instances.len() > 100 && sh.kit_scenes.len() == 3);
-    let (lo, hi) = sh.volumes.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
+    // (the map's own catalog props ride along with the kit's: the plant's containers stand elsewhere)
+    let kit = sh.volumes.iter().filter(|v| !v.name.starts_with("plant_"));
+    let (lo, hi) = kit.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
         let a = Vec3::from_array(v.aabb.min.map(|x| x as f32));
         let b = Vec3::from_array(v.aabb.max.map(|x| x as f32));
         (lo.min(a), hi.max(b))
@@ -223,4 +226,128 @@ fn cover_trees_stop_bullets_and_players_at_the_bark() {
         checked += 1;
     }
     assert!(checked >= 40, "{checked}");
+}
+
+/// The water treatment plant (plant.py, sites/treatment_plant/PLAN.md): its no-entry tanks, the weir's cover with
+/// a clear lane past every piece, the fence a jetpack hops but nobody walks through, the control roof on its
+/// stairs, the digester eggs nobody can stand on, nothing walkable high enough to be a nest, and its loot.
+#[test]
+fn the_treatment_plant_plays_as_planned() {
+    let m = map();
+    let w = &m.level.world;
+    let root = assets().join("../../assets/maps/extraction");
+    let plan: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("sites/treatment_plant/plan.json")).expect("plan.json"))
+            .expect("plan.json parses");
+    let layout: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(root.join("data/layout_build.json")).expect("layout"))
+            .expect("layout parses");
+    let yard = ground(780.0, 300.0);
+    let pt = |v: &serde_json::Value| (v[0].as_f64().unwrap() as f32, v[1].as_f64().unwrap() as f32);
+    let player = Vec3::new(0.32, 0.9, 0.32);
+    let down = |x: f32, y: f32, from: f32| {
+        let t = w.trace_box(b(x, y, from), b(x, y, yard - 6.0), Vec3::new(0.2, 0.05, 0.2));
+        (t.hit(), t.end.y)
+    };
+
+    // tanks: from a clarifier rim nobody steps or jets into the water (the clip ring), the bridge stays open
+    let p1 = plan["structures"].as_array().unwrap().iter().find(|s| s["id"] == "P1").unwrap();
+    let (cx, cy) = pt(&p1["at"]);
+    let r = p1["at"][2].as_f64().unwrap() as f32;
+    let rim = yard + 1.5;
+    let (hit, z) = down(cx, cy - r + 0.3, rim + 3.0);
+    assert!(hit && (z - (rim + 0.05)).abs() < 0.2, "the rim is walkable at +1.5: {z} vs {rim}");
+    for lift in [0.0, 3.0, 5.6] {
+        let a = b(cx, cy - r + 0.15, rim + 1.0 + lift);
+        let t = w.trace_box(a, b(cx, cy - r + 6.0, rim + 1.0 + lift), player);
+        assert!(t.hit() && t.fraction < 0.3, "no way off the rim into the tank, {lift} m up");
+    }
+    let t = w.trace_box(b(cx - r + 1.0, cy, rim + 1.0), b(cx - 3.0, cy, rim + 1.0), Vec3::new(0.25, 0.9, 0.25));
+    assert!(!t.hit(), "the bridge to the drive housing is open");
+
+    // the weir: every cover piece stops a shot along the deck on its side, and a player gets past it on the other
+    let c3 = &layout["crossings"]["C3"];
+    let (ax, ay) = pt(&c3["a"]);
+    let (bx, by) = pt(&c3["b"]);
+    let d = Vec2::new(bx - ax, by - ay).normalize();
+    let up = Vec2::new(-d.y, d.x) * if d.x > 0.0 { 1.0 } else { -1.0 };
+    let off = plan["weir"]["catwalk_offset"].as_f64().unwrap() as f32;
+    let half_w = plan["weir"]["deck_w"].as_f64().unwrap() as f32 / 2.0;
+    let at = |s: f32, lateral: f32| Vec2::new(ax, ay) + d * s + up * (off + lateral);
+    let deck_mid = at(30.0, 0.0);
+    let (hit, deck_top) = down(deck_mid.x, deck_mid.y, yard + 8.0);
+    assert!(hit, "the weir deck is there");
+    let deck_top = deck_top - 0.05;
+    let cover = plan["weir"]["cover"].as_array().unwrap();
+    assert_eq!(cover.len(), 7);
+    let mut last = 0.0f32;
+    for c in cover {
+        let s = c["s"].as_f64().unwrap() as f32;
+        let side = c["side"].as_f64().unwrap() as f32;
+        let ly = c["size"][1].as_f64().unwrap() as f32;
+        assert!(s - last <= 7.6, "cover at most 7.5 m apart");
+        last = s;
+        // the shot, at knee height along the piece's side, stops at the piece
+        let lane = side * (half_w - 0.12 - ly / 2.0);
+        let from = at(s - 4.0, lane);
+        let to = at(s + 4.0, lane);
+        let o = Vec3::new(from.x, deck_top + 0.6, -from.y);
+        let dir = (Vec3::new(to.x, deck_top + 0.6, -to.y) - o).normalize();
+        let (dist, _) = w.raycast(o, dir, 8.0).unwrap_or_else(|| panic!("cover at {s} m stops a shot"));
+        assert!(dist < 4.0, "the shot stops at the piece at {s} m ({dist})");
+        // the free lane on the other side
+        let free = -side * (ly + 0.02) / 2.0;
+        let a2 = at(s - 3.0, free);
+        let b2 = at(s + 3.0, free);
+        let t = w.trace_box(
+            Vec3::new(a2.x, deck_top + 1.0, -a2.y),
+            Vec3::new(b2.x, deck_top + 1.0, -b2.y),
+            Vec3::new(0.3, 0.9, 0.3),
+        );
+        assert!(!t.hit(), "a player gets past the cover at {s} m on the other side");
+    }
+
+    // the fence: a player is stopped at 1 m, a jetpacker clears it at 4 m; the north gate is open
+    let probe = |x: f32, y0: f32, y1: f32, lift: f32| {
+        let g0 = ground(x, y0);
+        w.trace_box(b(x, y0, g0 + lift), b(x, y1, g0 + lift), Vec3::new(0.3, 0.3, 0.3)).hit()
+    };
+    assert!(probe(802.0, 404.0, 388.0, 1.0), "the north fence stops a player");
+    assert!(!probe(802.0, 404.0, 388.0, 4.0), "a jetpacker hops it: no ceiling over the fence");
+    assert!(!probe(857.0, 406.0, 391.0, 1.0), "the north gate K7 is open");
+
+    // the control building: its roof is reachable by stairs and walkable; the stair tower's top landing too
+    let (hit, z) = down(845.0, 366.0, yard + 30.0);
+    assert!(hit && (z - (yard + 10.7)).abs() < 0.25, "the control roof at +10.65: {}", z - yard);
+    let (hit, z) = down(824.0, 355.0, yard + 30.0);
+    assert!(hit && (z - (yard + 13.7)).abs() < 0.25, "the stair tower's top landing at +13.65: {}", z - yard);
+
+    // the digester eggs: nobody stands on them (non-walkable shells), the gallery at +12 is walkable
+    let egg_top = b(877.0, 325.0, yard + 19.8);
+    let inside: Vec<_> =
+        w.brushes.iter().filter(|br| br.planes.iter().all(|pl| pl.normal.dot(egg_top) <= pl.dist + 0.01)).collect();
+    assert!(!inside.is_empty(), "the egg's shell is there");
+    assert!(inside.iter().all(|br| br.kind != BrushKind::Solid), "nobody stands on an egg");
+    let (hit, z) = down(877.0 + 8.4, 325.0, yard + 30.0);
+    assert!(hit && (z - (yard + 12.05)).abs() < 0.3, "the gallery ring at +12: {}", z - yard);
+
+    // no walkable surface in the plant higher than the tower landing (no jetpack nest)
+    let lo = b(640.0, 397.0, yard + 14.0);
+    let hi = b(902.0, 181.0, yard + 40.0);
+    let nest = w.brushes.iter().find(|br| {
+        br.kind == BrushKind::Solid
+            && br.max.y > yard + 14.0
+            && br.max.x > lo.x
+            && br.min.x < hi.x
+            && br.max.z > lo.z
+            && br.min.z < hi.z
+            && br.planes.iter().any(|pl| pl.normal.y > 0.7)
+    });
+    assert!(nest.is_none(), "a walkable top above +14 m in the plant: {:?}", nest.map(|b| (b.min, b.max)));
+
+    // loot: the plant's spots and containers ride with the Showhome v3 props
+    let sh = m.showhome.as_ref().unwrap();
+    let spots = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("plant_loot")).count();
+    let props = sh.placements.instances.iter().filter(|i| i.id.starts_with("plant_") && i.lootable).count();
+    assert!(spots >= 20 && props >= 10, "{spots} loot spots, {props} containers");
 }

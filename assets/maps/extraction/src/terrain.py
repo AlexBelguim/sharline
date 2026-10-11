@@ -410,6 +410,10 @@ def build():
     # --- 11. Showhome zone exact, and holes where the v3 kit has its own ground below grade
     H = np.where(zone, 0.0, H)
     holes = v3_holes(g)
+    # the water treatment plant (plant.py builds floors over these): the pump house's wet-well basement and the
+    # outfall channel, both below the yard
+    holes |= g.rect((658.6, 336.6, 671.4, 345.4))
+    holes |= g.rect((645.0, 271.2, 762.0, 272.8))
     H = np.clip(H, H_OFFSET + 0.01, H_OFFSET + H_SCALE * 65000)
 
     cover = classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, dike_mask, basin)

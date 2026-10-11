@@ -157,6 +157,18 @@
         round_color: (0.18, 0.2, 0.12),
         round_glow: 2.5,
     ),
+    // The throwing knife (weapon slots round): its first-person poses from assets/weapons/knife_throw/poses.json (the
+    // grip at pos in view space, +X right, +Y up, -Z ahead; then yaw, pitch, roll degrees after the model faces ahead):
+    // held in the right hand, raised beside the head to throw, and a slash swinging from out right to low left. The
+    // flight model (knife_throw_flight.glb) spins end over end at throwables.ron knife.spin_rps. Proposals until tuned
+    // in game.
+    knife: (
+        held: (pos: (0.17, -0.19, -0.3), yaw: 8.0, pitch: 28.0, roll: -12.0),
+        windup: (pos: (0.22, -0.06, -0.2), yaw: 4.0, pitch: 70.0, roll: -20.0),
+        slash_start: (pos: (0.26, -0.1, -0.26), yaw: 35.0, pitch: 10.0, roll: -75.0),
+        slash_end: (pos: (-0.12, -0.22, -0.34), yaw: -40.0, pitch: -5.0, roll: -85.0),
+        scale: 1.0,
+    ),
     // A 40 mm grenade's blast (playtest round 4, item I): the same painted cards as the fire and the smoke, short
     // lived. Sizes are metres, times seconds from the blast.
     blast: (

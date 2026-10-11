@@ -1049,5 +1049,119 @@
   "problems": "-",
   "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner",
   "left": ""
+ },
+ "block_pallet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: five courses of grey concrete blocks on a timber pallet, the top course showing the cores, two steel straps, one block missing and lying broken on the ground",
+  "left": ""
+ },
+ "timber_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: 4.8 m sawn pine in six layers separated by sticks on three bearers, two steel bands, one board slipped out",
+  "left": ""
+ },
+ "plasterboard_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: plasterboard on bearers with paper edges, the top sheet's corner snapped off and lying across it, dust",
+  "left": ""
+ },
+ "insulation_rolls": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: four wrapped insulation rolls standing on a pallet, a fifth lying beside with its wrap torn open on the end",
+  "left": ""
+ },
+ "pipe_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: fifteen 3 m PVC drain pipes stacked 6-5-4 in a timber cradle on bearers, dark insides, one pipe pulled half out",
+  "left": ""
+ },
+ "concrete_pipe": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new (cover): a 1.2 m concrete culvert ring lying on its socket, a lifting hole, mud at its foot; collision is a ring of slabs so players can crawl through",
+  "left": ""
+ },
+ "cable_drum": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: a wooden cable drum on its plank flanges with bolts, wound with black cable, the end trailing, chocks under the flanges",
+  "left": ""
+ },
+ "tarped_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: pallets of stock under a draped blue tarp sagging between corners, roped to blocks on the hem, one corner blown back",
+  "left": ""
+ },
+ "fuel_pump": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a fuel dispenser: faded cream cabinet on a plinth, a head with blank dark displays and keypads on both faces (one cracked), a clay band and cap, holsters and hoses on both ends, one nozzle lying on the ground",
+  "left": ""
+ },
+ "pump_island": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (hard cover): a 6 m kerbed island with yellow nose ends, two dispensers, yellow end bollards, a bin and a screen-wash stand with its bucket, grass in the cracks",
+  "left": ""
+ },
+ "canopy_bay": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: one 8 x 10 m forecourt canopy module with its walkable top at 5 m (the jetpack perch): deck, soffit with recessed lights (one fallen, hanging by its cable), membrane with dirt and grass tufts; sits on canopy_column",
+  "left": "it sits on canopy_column (deck at 4.6-5.0 m), so the audit calls it floating on its own"
+ },
+ "canopy_bay_edge": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: canopy_bay with the faded cream, clay and ochre fascia along its -Y side, peeling",
+  "left": "it sits on canopy_column, so the audit calls it floating on its own"
+ },
+ "canopy_bay_corner": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: canopy_bay with the fascia along its -Y and -X sides",
+  "left": "it sits on canopy_column, so the audit calls it floating on its own"
+ },
+ "canopy_column": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a clad square canopy column on a plinth with a yellow crash collar, seams, a cap plate, a rust run",
+  "left": ""
+ },
+ "price_pylon": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (landmark): a 12 m price pylon: a slate blade on a concrete base, a rounded cream head with a clay panel, five blank price panels (one cracked and hanging askew), a service ladder up the back",
+  "left": ""
+ },
+ "air_water_stand": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: an air and water stand: a slate post cabinet on a plinth with a blank gauge and coin slot, the air hose coiled on its hook, the water hose hanging to the ground in a puddle stain",
+  "left": ""
+ },
+ "shop_shelf": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a double-sided gondola shelf half stocked with blank-labelled boxes and cans, gaps where it was looted, one shelf collapsed with its stock spilled",
+  "left": ""
+ },
+ "shop_counter": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (cash_register, lootable): a till counter with an open shelf on the cashier side, a till with its cash drawer out 4 cm (OPEN_DRAWER_0, LOOT_SLOT_0 inside), papers, a glass display box with a cracked pane",
+  "left": ""
+ },
+ "drinks_fridge": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (fridge, lootable): an upright slate drinks fridge with a blank header, its glass door ajar on the left hinge (OPEN_DOOR_0), wire shelves of bottles and cans with gaps, LOOT_SLOT_0-2",
+  "left": ""
  }
 }

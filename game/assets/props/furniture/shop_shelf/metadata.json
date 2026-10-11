@@ -1,0 +1,25 @@
+{
+  "id": "shop_shelf",
+  "category": "furniture",
+  "tags": [
+    "furniture",
+    "showhome_v3",
+    "gas_station",
+    "shop",
+    "extraction"
+  ],
+  "glb": "props/furniture/shop_shelf/shop_shelf.glb",
+  "lod1": "props/furniture/shop_shelf/shop_shelf_lod1.glb",
+  "collision": "props/furniture/shop_shelf/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): gondola shop shelf",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.2899999618530273,
+    1.3646206855773926,
+    1.6200000047683716
+  ],
+  "triangles": 2336,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

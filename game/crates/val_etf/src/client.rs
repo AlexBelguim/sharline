@@ -4,7 +4,10 @@
 use crate::AppState;
 use crate::config::{Cli, CurrentLevel, Data};
 use crate::net::{NetRequest, Role, Session};
-use crate::radial::{HealMenu, HealOption, REGION_ORDER, Radial, heal_options};
+use crate::radial::{
+    HealMenu, HealOption, REGION_ORDER, Radial, WeaponOption, Wheel, WheelKeys, WheelOutcome, heal_options, throw_tap,
+    weapon_options, weapon_tap,
+};
 use crate::render::hit_fx::ClaimedHit;
 use crate::render::muzzle_flash::MuzzleFlash;
 use crate::render::{ViewmodelRig, ads_zoom, camera_fov, own_tracer_start, viewmodel_lens};
@@ -102,6 +105,16 @@ pub struct LocalControl {
     pub throw_block: bool,
     /// The variable scope in hand and its live zoom (`scope_zoom`).
     pub scope: ScopeZoom,
+    /// The weapon wheel (Q by default; weapon slots round): hold, steer, release to pick; a tap: the last weapon.
+    pub weapon_wheel: Wheel,
+    /// The throwable wheel (4 by default): hold, steer, release to take one in hand; a tap throws the last one picked.
+    pub throw_wheel: Wheel,
+    /// A weapon slot picked (1..=3), sent with the next tick's input.
+    pub slot_pick: u8,
+    /// A throwable picked on a wheel ([`vetf_sim::throwable::encode_throw_pick`]), sent with the next tick's input.
+    pub throw_pick: u8,
+    /// The kind last picked on the throwable wheel: its tap throws it.
+    pub last_throw: Option<vetf_sim::throwable::ThrowKind>,
 }
 
 impl Default for LocalControl {
@@ -124,7 +137,19 @@ impl Default for LocalControl {
             mouse_block: false,
             throw_block: false,
             scope: ScopeZoom::default(),
+            weapon_wheel: Wheel::default(),
+            throw_wheel: Wheel::default(),
+            slot_pick: 0,
+            throw_pick: 0,
+            last_throw: None,
         }
+    }
+}
+
+impl LocalControl {
+    /// Any ring menu is open (the heal ring, the reload radial, a wheel).
+    pub fn ring_open(&self) -> bool {
+        self.heal.is_some() || self.reload_radial.is_some() || self.weapon_wheel.is_open() || self.throw_wheel.is_open()
     }
 }
 
@@ -253,7 +278,9 @@ fn reset_control(mut control: ResMut<LocalControl>, me: Query<&PlayerLook, With<
     let yaw = cli.yaw.map_or(look.yaw, f32::to_radians);
     // A mouse button still held from the menu click that started the match (GUN RANGE, CREATE LOBBY) must
     // not fire the first shot: buttons stay off until released.
-    *control = LocalControl { yaw, pitch: look.pitch, mouse_block: true, ..default() };
+    // The last throwable picked is kept from match to match.
+    let last_throw = control.last_throw;
+    *control = LocalControl { yaw, pitch: look.pitch, mouse_block: true, last_throw, ..default() };
 }
 
 /// The click that focuses the window again must not fire or aim: mouse buttons stay off until released.
@@ -280,7 +307,10 @@ fn esc_in_match(
         // Esc closes an open ring menu first (and forgets a reload hold, so it does not reopen).
         let heal = control.heal.take().is_some();
         let radial = control.reload_radial.take().is_some();
-        if heal || radial {
+        let wheels = control.weapon_wheel.is_open() || control.throw_wheel.is_open();
+        control.weapon_wheel.reset();
+        control.throw_wheel.reset();
+        if heal || radial || wheels {
             control.reload_held_s = None;
             control.mouse_block = true;
             return;
@@ -439,6 +469,10 @@ fn gather_input(
         control.reload_held_s = None;
         control.reload_radial = None;
         control.heal = None;
+        control.weapon_wheel.reset();
+        control.throw_wheel.reset();
+        control.slot_pick = 0;
+        control.throw_pick = 0;
         // The click on RESUME (or on a screen's CONFIRM) is still down when play resumes: not a shot.
         control.mouse_block = true;
         return;
@@ -454,21 +488,34 @@ fn gather_input(
         control.heal = None;
         control.reload_radial = None;
         control.reload_held_s = None;
+        control.weapon_wheel.reset();
+        control.throw_wheel.reset();
         control.toggles = Toggles::default();
     }
-    let mags = me.map_or(1, |(l, ..)| l.0.weapon.mags.len());
+    // The gun in hand (its magazines on the reload radial).
+    let held = me.map(|(l, _, _, w)| w.map_or(&l.0.weapon, |w| l.0.held(&w.0)));
+    let mags = held.map_or(1, |g| g.mags.len());
     let kit: Vec<HealOption> = me.map(|(l, it, v, _)| heal_options(&data, &l.0, &it.0, v)).unwrap_or_default();
     // Screenshot and demo runs ignore the desktop's mouse: it must not turn the view.
     let mouse_delta = if cli.ignores_desktop_input() { Vec2::ZERO } else { motion.delta };
     // The ring menus steer an on-screen cursor in pixels, the same hand distance at any DPI.
     let tuning = tables.radial;
     let ring_delta = mouse_delta * crate::radial::px_per_count(m.dpi, &tuning);
-    let ring_before = control.heal.is_some() || control.reload_radial.is_some();
-    heal_input(&mut control, kb, &input, ring_delta, &kit, &tuning);
+    let ring_before = control.ring_open();
+    let wheels_open = control.weapon_wheel.is_open() || control.throw_wheel.is_open();
+    // The heal ring or the reload radial was open at the start of the frame: its keys (1-6, Fire) are its own.
+    let other_before = control.heal.is_some() || control.reload_radial.is_some();
+    if !wheels_open {
+        heal_input(&mut control, kb, &input, ring_delta, &kit, &tuning);
+    }
     let dt = time.delta_secs();
     let ring = RingSettings { hold_s: g.radial_hold_s, pick: g.radial_pick, tuning };
-    let tap_reload = control.heal.is_none() && reload_input(&mut control, kb, &input, ring_delta, dt, mags, ring);
-    let ring_open = control.heal.is_some() || control.reload_radial.is_some();
+    let tap_reload =
+        control.heal.is_none() && !wheels_open && reload_input(&mut control, kb, &input, ring_delta, dt, mags, ring);
+    if let Some((l, it, _, w)) = me {
+        weapon_input(&mut control, kb, &input, ring_delta, dt, ring, other_before, (&l.0, &it.0, w.map(|w| &w.0)));
+    }
+    let ring_open = control.ring_open();
     if ring_open || ring_before {
         control.mouse_block = true;
         control.toggles.ads = false;
@@ -484,8 +531,7 @@ fn gather_input(
         control.throw_block = false;
     }
     if !ring_open {
-        let (optic, zoom) =
-            me.map_or((None, 1.0), |(l, ..)| (optic_of(&data, &l.0.weapon), control.scope.of(&l.0.weapon)));
+        let (optic, zoom) = held.map_or((None, 1.0), |g| (optic_of(&data, g), control.scope.of(g)));
         let ads = me.and_then(|(.., w)| w).map_or(0.0, |w| w.0.ads);
         let s = look_per_count(&settings, optic, zoom, ads);
         let dy = if m.invert_y { -mouse_delta.y } else { mouse_delta.y };
@@ -636,6 +682,108 @@ fn heal_input(
     }
 }
 
+/// The weapon keys and the two wheels (weapon slots round): 1 / 2 / 3 draw a slot, the wheel (Next / Previous weapon)
+/// cycles the carried slots, the Knife key takes a knife in hand; the weapon wheel picks a slot or the knife (a tap: the
+/// last weapon) and the throwable wheel a kind to take in hand (a tap throws the last one picked at once). None of it
+/// while another ring has the mouse; a wheel opening closes the heal ring and the reload radial.
+#[allow(clippy::type_complexity)]
+fn weapon_input(
+    control: &mut LocalControl,
+    kb: &Keybinds,
+    input: &BindInput,
+    mouse_delta: Vec2,
+    dt: f32,
+    ring: RingSettings,
+    other_before: bool,
+    (loadout, items, ws): (
+        &vetf_sim::player::Loadout,
+        &vetf_sim::items::ItemState,
+        Option<&vetf_sim::weapon::WeaponState>,
+    ),
+) {
+    use vetf_sim::throwable::{ThrowKind, encode_throw_pick};
+    use vetf_sim::weapon::{WeaponAction, WeaponSlot};
+    let other_ring = other_before || control.heal.is_some() || control.reload_radial.is_some();
+    let keys = |a: Action| WheelKeys {
+        down: kb.just_pressed(a, input),
+        held: kb.pressed(a, input),
+        up: kb.just_released(a, input),
+        fire: kb.just_pressed(Action::Fire, input),
+        ads: kb.just_pressed(Action::Ads, input),
+    };
+    // Where the weapon is going (a pick mid-swap counts from it).
+    let at = ws.map_or(WeaponSlot::Primary, |w| match w.action {
+        WeaponAction::Holstering { to, .. } => to,
+        _ => w.slot,
+    });
+    if !other_ring && !control.throw_wheel.is_open() {
+        let opts = weapon_options(loadout, items);
+        let k = keys(Action::WeaponWheel);
+        let RingSettings { hold_s, pick, tuning } = ring;
+        match control.weapon_wheel.step(k, mouse_delta, dt, opts.len(), hold_s, pick, &tuning) {
+            WheelOutcome::Tap => {
+                if let Some(s) = ws.and_then(|w| weapon_tap(loadout, w)) {
+                    control.slot_pick = s.number();
+                }
+            }
+            WheelOutcome::Pick(i) => match opts.get(i) {
+                Some(WeaponOption::Slot(s)) => control.slot_pick = s.number(),
+                Some(WeaponOption::Knife) => control.throw_pick = encode_throw_pick(ThrowKind::Knife, false),
+                None => {}
+            },
+            WheelOutcome::Nothing | WheelOutcome::Closed => {}
+        }
+    }
+    if !other_ring && !control.weapon_wheel.is_open() {
+        let k = keys(Action::ThrowWheel);
+        let RingSettings { hold_s, pick, tuning } = ring;
+        let kinds = ThrowKind::ALL;
+        match control.throw_wheel.step(k, mouse_delta, dt, kinds.len(), hold_s, pick, &tuning) {
+            WheelOutcome::Tap => {
+                if let Some(kind) = throw_tap(control.last_throw, &items.throw.left) {
+                    control.throw_pick = encode_throw_pick(kind, true);
+                }
+            }
+            WheelOutcome::Pick(i) => {
+                if let Some(kind) = kinds.get(i).copied().filter(|k| items.throw.left.get(*k) > 0) {
+                    control.throw_pick = encode_throw_pick(kind, false);
+                    control.last_throw = Some(kind);
+                }
+            }
+            WheelOutcome::Nothing | WheelOutcome::Closed => {}
+        }
+    }
+    if control.weapon_wheel.is_open() || control.throw_wheel.is_open() {
+        control.heal = None;
+        control.reload_radial = None;
+        control.reload_held_s = None;
+        return;
+    }
+    if other_ring {
+        return;
+    }
+    for (a, s) in [
+        (Action::WeaponPrimary, WeaponSlot::Primary),
+        (Action::WeaponPrimary2, WeaponSlot::Primary2),
+        (Action::WeaponSidearm, WeaponSlot::Sidearm),
+    ] {
+        if kb.just_pressed(a, input) && loadout.gun(s).is_some() {
+            control.slot_pick = s.number();
+        }
+    }
+    for (a, back) in [(Action::WeaponNext, false), (Action::WeaponPrev, true)] {
+        if kb.just_pressed(a, input) {
+            let next = loadout.cycle(at, back);
+            if next != at {
+                control.slot_pick = next.number();
+            }
+        }
+    }
+    if kb.just_pressed(Action::ThrowKnife, input) && items.throw.left.knife > 0 {
+        control.throw_pick = encode_throw_pick(ThrowKind::Knife, false);
+    }
+}
+
 /// How the ring menus open and pick: the Gameplay tab's radial hold time and pick mode, and the cursor's tuning
 /// (settings.ron).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -726,11 +874,15 @@ fn write_inputs(
             reload_slot: control.reload_pick,
             use_item: control.item_pick.0,
             use_zone: control.item_pick.1,
+            slot: control.slot_pick,
+            throw_pick: control.throw_pick,
         };
     }
     control.latched = 0;
     control.reload_pick = 0;
     control.item_pick = (0, 0);
+    control.slot_pick = 0;
+    control.throw_pick = 0;
 }
 
 fn record_smoothing(
@@ -773,19 +925,21 @@ fn fire_claims(
     let Some(level) = level else { return };
     let Some((loadout, my_info, weapon)) = me.iter().next() else { return };
     let ads = weapon.map_or(0.0, |w| w.0.ads);
-    let spec = loadout.0.weapon.spec(&data);
     let view_tick = match (&session.role, interp) {
         (Role::Client, Some(i)) if i.is_synced() => i.tick().0 as f32 + i.overstep().to_f32(),
         _ => timeline.tick().0 as f32,
     };
     for s in shots.read() {
+        // The gun that fired it (its slot rides on the shot).
+        let gun = loadout.0.gun(s.shot.slot).unwrap_or(&loadout.0.weapon);
+        let spec = gun.spec(&data);
         // Recoil: the kick rotates our view (yaw right = negative yaw).
         let pitch_deg = control.pitch.to_degrees();
         control.recoil.on_shot(spec, pitch_deg, s.shot.kick_pitch);
         control.pitch = (control.pitch + s.shot.kick_pitch.to_radians()).clamp(-MAX_PITCH, MAX_PITCH);
         control.yaw -= s.shot.kick_yaw.to_radians();
         // The punch is a vertical kick: a stock calms it like the climb (attachments.ron `recoil_v`).
-        control.punch = vetf_sim::recoil::view_punch(spec) * loadout.0.weapon.mods.recoil_v;
+        control.punch = vetf_sim::recoil::view_punch(spec) * gun.mods.recoil_v;
 
         // A launcher's shot is a grenade (`throwables.rs` flies it): the recoil only.
         if spec.ballistics == vetf_sim::data::Ballistics::Grenade {
@@ -795,19 +949,17 @@ fn fire_claims(
         let seed = shot_seed(s.player, s.shot.seq);
         let dir = shot_direction(aim_yaw, aim_pitch, s.shot.spread_deg, seed);
         // A bullet flies along `dir`; a shotgun's pellets around it, each where the shot's seed puts it (round 5).
-        let dirs = shot_dirs(&data, &loadout.0.weapon, s.shot.ammo_slot, dir, seed);
+        let dirs = shot_dirs(&data, gun, s.shot.ammo_slot, dir, seed);
         let range = spec.max_range_m;
         // From the viewmodel's muzzle (lower right on screen), not from under the eye: a tracer from a point
         // straight below the camera drew a vertical line hanging under the crosshair (playtest 2026-10-07).
         // Through a scope the gun is hidden, so it leaves the scope's centre instead.
-        let lens = viewmodel_lens(
-            camera_fov(&settings.mouse, control.scope.of(&loadout.0.weapon), ads),
-            settings.mouse.viewmodel_fov,
-        );
+        let lens =
+            viewmodel_lens(camera_fov(&settings.mouse, control.scope.of(gun), ads), settings.mouse.viewmodel_fov);
         let start = s.origin + vetf_sim::input::view_rotation(s.yaw, s.pitch) * own_tracer_start(&rig, ads, lens);
         // The gun's parts (round 5): a suppressor hides the flash and dims the tracer, a T3 compensator flashes
         // bigger. Through a magnified scope the gun is hidden, and so is its flash.
-        let sig = loadout.0.weapon.signature(&data);
+        let sig = gun.signature(&data);
         if !crate::weapon_models::scoped(&rig, ads) {
             feedback.flashes.push(MuzzleFlash { at: start, dir, size: sig.flash, own: true });
         }
@@ -898,11 +1050,11 @@ fn ugl_kick(
 fn recoil_recovery(
     time: Res<Time>,
     data: Res<Data>,
-    me: Query<&PlayerLoadout, With<Controlled>>,
+    me: Query<(&PlayerLoadout, Option<&PlayerWeapon>), With<Controlled>>,
     mut control: ResMut<LocalControl>,
 ) {
-    let Some(loadout) = me.iter().next() else { return };
-    let spec = loadout.0.weapon.spec(&data);
+    let Some((loadout, w)) = me.iter().next() else { return };
+    let spec = w.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)).spec(&data);
     let dt = time.delta_secs();
     let pitch_deg = control.pitch.to_degrees();
     let down = control.recoil.tick(spec, pitch_deg, dt);
@@ -919,7 +1071,7 @@ fn receive_feedback(
     mut kills: Query<&mut MessageReceiver<KillFeed>, With<Client>>,
     mut fx: Query<&mut MessageReceiver<ShotFx>, With<Client>>,
     players: Query<(&PlayerId, &PlayerInfo)>,
-    loadouts: Query<(&PlayerId, &PlayerLoadout)>,
+    loadouts: Query<(&PlayerId, &PlayerLoadout, Option<&PlayerWeapon>)>,
     me: Query<&PlayerId, With<Controlled>>,
     level: Option<Res<CurrentLevel>>,
     data: Res<Data>,
@@ -966,10 +1118,10 @@ fn receive_feedback(
     for mut rx in &mut fx {
         for s in rx.receive() {
             // How the shooter's gun shows (round 5): a suppressor hides the flash and dims the tracer.
-            let sig = loadouts
-                .iter()
-                .find(|(id, _)| id.0 == s.shooter)
-                .map_or_else(ShotSignature::default, |(_, lo)| lo.0.weapon.signature(&data));
+            let sig =
+                loadouts.iter().find(|(id, ..)| id.0 == s.shooter).map_or_else(ShotSignature::default, |(_, lo, w)| {
+                    w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
+                });
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
@@ -1100,7 +1252,7 @@ fn automation(
     {
         match demo {
             "reload" => {
-                let mut radial = Radial::new(lo.0.weapon.mags.len(), &tuning);
+                let mut radial = Radial::new(lo.0.weapon.mags.len().max(1), &tuning);
                 on_option(&mut radial, 1);
                 control.reload_radial = Some(radial);
             }
@@ -1384,37 +1536,46 @@ mod tests {
         (c.held, c.movement, (c.yaw - yaw + PI).rem_euclid(TAU) - PI, c.pitch - pitch)
     }
 
-    /// 4 throws a smoke and 5 a molotov by default. A number that picks a magazine on the open reload radial
-    /// throws nothing, nor while it stays held after the pick; pressed again, it throws.
+    /// The number keys draw the weapons (1 the primary, 3 the sidearm; 2 nothing without a PRIMARY 2), and 4 is the
+    /// throwable wheel: a tap throws the first kind with any left at once. A number that picks a magazine on the open
+    /// reload radial does nothing else, and its release is no tap.
     #[test]
-    fn the_number_keys_throw_unless_they_pick_on_a_ring() {
+    fn the_number_keys_draw_weapons_and_4_is_the_throwable_wheel_unless_a_ring_has_them() {
+        use vetf_sim::throwable::{ThrowKind, encode_throw_pick};
         let mut app = input_app();
         let data = vetf_sim::GameData::embedded();
         let lo = vetf_sim::player::Loadout::default_for(&data, vetf_sim::data::Mode::Tdm);
         assert!(lo.weapon.mags.len() >= 4);
         let items = vetf_sim::items::ItemState::for_loadout(&lo);
         app.world_mut().spawn((PlayerLoadout(lo), PlayerItems(items), Controlled));
-        let throws = Buttons::THROW_SMOKE | Buttons::THROW_MOLOTOV;
-        assert_eq!(frame(&mut app, &[KeyCode::Digit4], Vec2::ZERO).0 & throws, Buttons::THROW_SMOKE);
-        assert_eq!(frame(&mut app, &[KeyCode::Digit5], Vec2::ZERO).0 & throws, Buttons::THROW_MOLOTOV);
-        assert_eq!(frame(&mut app, &[], Vec2::ZERO).0 & throws, 0);
-        let tuning = app.world().resource::<SettingsData>().radial;
-        app.world_mut().resource_mut::<LocalControl>().reload_radial = Some(Radial::new(4, &tuning));
-        let step = |app: &mut App, down: bool| {
+        // One frame with `k` going down or up; what it sent (slot, throwable, magazine), cleared as `write_inputs` does.
+        let key = |app: &mut App, k: KeyCode, down: bool| {
             {
                 let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-                if down { keys.press(KeyCode::Digit4) } else { keys.release(KeyCode::Digit4) }
+                if down { keys.press(k) } else { keys.release(k) }
             }
             app.update();
             app.world_mut().resource_mut::<ButtonInput<KeyCode>>().clear();
-            let c = app.world().resource::<LocalControl>();
-            (c.held & throws, c.reload_pick)
+            let mut c = app.world_mut().resource_mut::<LocalControl>();
+            let out = (c.slot_pick, c.throw_pick, c.reload_pick);
+            (c.slot_pick, c.throw_pick, c.reload_pick) = (0, 0, 0);
+            out
         };
-        assert_eq!(step(&mut app, true), (0, 4), "4 picked magazine 4 and threw nothing");
-        app.world_mut().resource_mut::<LocalControl>().reload_pick = 0;
-        assert_eq!(step(&mut app, true).0, 0, "still held after the pick: no throw");
-        assert_eq!(step(&mut app, false).0, 0);
-        assert_eq!(step(&mut app, true), (Buttons::THROW_SMOKE, 0), "pressed again, it throws");
+        assert_eq!(key(&mut app, KeyCode::Digit3, true), (3, 0, 0), "3: the sidearm");
+        key(&mut app, KeyCode::Digit3, false);
+        assert_eq!(key(&mut app, KeyCode::Digit2, true), (0, 0, 0), "no PRIMARY 2 in team deathmatch");
+        key(&mut app, KeyCode::Digit2, false);
+        assert_eq!(key(&mut app, KeyCode::Digit1, true), (1, 0, 0));
+        key(&mut app, KeyCode::Digit1, false);
+        assert_eq!(key(&mut app, KeyCode::Digit4, true), (0, 0, 0), "nothing on the press");
+        let quick_smoke = encode_throw_pick(ThrowKind::Smoke, true);
+        assert_eq!(key(&mut app, KeyCode::Digit4, false), (0, quick_smoke, 0), "a tap throws");
+        let tuning = app.world().resource::<SettingsData>().radial;
+        app.world_mut().resource_mut::<LocalControl>().reload_radial = Some(Radial::new(4, &tuning));
+        assert_eq!(key(&mut app, KeyCode::Digit4, true), (0, 0, 4), "4 picked magazine 4 and nothing else");
+        assert_eq!(key(&mut app, KeyCode::Digit4, false), (0, 0, 0), "its release is no tap");
+        assert_eq!(key(&mut app, KeyCode::Digit4, true), (0, 0, 0));
+        assert_eq!(key(&mut app, KeyCode::Digit4, false), (0, quick_smoke, 0), "pressed again, it throws");
     }
 
     /// Item 8d in the running input: aimed through the Warden's 6-12x scope the wheel zooms (wheel down no longer

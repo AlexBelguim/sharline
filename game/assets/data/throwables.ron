@@ -29,6 +29,9 @@
         // Where it leaves from, in view space from the eye: right, up, forward (the right hand, just ahead).
         // Out of a wall's way: a hand inside a wall throws from the eye instead.
         hand: (0.18, -0.12, 0.35),
+        // A tap of the grenade wheel (weapon slots round) throws the last-picked kind at once, overhand, at this charge
+        // (0 a tap's soft lob .. 1 a full hold): about 15 m on a level look.
+        quick_charge: 0.35,
     ),
     projectile: (
         // A grenade is a small ball: it bounces off anything that stops players or bullets (not players).
@@ -149,5 +152,29 @@
         // with the gun up and idle (a press while the gun comes up from a sprint waits for it), then it takes
         // cycle_s to load the next. kick_deg: the view's kick per shot.
         ugl: (rounds: 3, cycle_s: 1.5, kick_deg: 3.0),
+    ),
+    // The throwing knife (sidearms round, design/systems/ROUND5_GUNS.md "Sidearms"; DESIGN_DELTAS.md section 65). It
+    // leaves the right hand straight along the view (lifted lift_deg), fast and flat, spinning end over end, never
+    // charged (LMB throws on the press). The first living body it meets (not its thrower's) takes `damage` on the zone
+    // it lands on, through that zone's halo arc first (like a blast), then health: a bare head dies (45 HP), a T3 / T4
+    // head arc (48 / 60 shield on the deathmatch halo) keeps its wearer alive; a bare torso takes two (120 HP).
+    // Teammates take nothing (it drops off them). Then it falls and lies where it comes to rest until someone walks
+    // over it or presses F on it (interact.ron `pickup`); a player carries at most carry_max. In hand, RMB slashes:
+    // `slash` lands hit_s into its total_s on the first enemy within range_m of the eye (on the view, or fan_deg either
+    // side). Placeholders until playtests tune them.
+    knife: (
+        speed_mps: 26.0,
+        lift_deg: 2.0,
+        gravity: 6.0,
+        radius_m: 0.04,
+        windup_s: 0.15,
+        recover_s: 0.25,
+        max_flight_s: 3.0,
+        restitution: 0.15,
+        friction: 0.3,
+        damage: (head: 88.0, torso: 65.0, arms: 45.0, legs: 45.0),
+        spin_rps: 2.5,
+        carry_max: 2,
+        slash: (total_s: 0.45, hit_s: 0.15, range_m: 2.2, fan_deg: 12.0, damage: (head: 60.0, torso: 50.0, arms: 40.0, legs: 40.0)),
     ),
 )

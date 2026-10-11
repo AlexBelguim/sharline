@@ -89,6 +89,70 @@ pub struct ThrowFxData {
     pub fire: FireLook,
     pub grenade: GrenadeLook,
     pub blast: BlastLook,
+    pub knife: KnifeLook,
+}
+
+/// A pose of the knife in first person (`assets/weapons/knife_throw/poses.json`): its grip at `pos` in view space
+/// (+X right, +Y up, -Z ahead), turned `yaw` (Y), `pitch` (X) and `roll` (Z) degrees after the model is turned to face
+/// ahead.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct KnifePose {
+    pub pos: (f32, f32, f32),
+    pub yaw: f32,
+    pub pitch: f32,
+    pub roll: f32,
+}
+
+impl KnifePose {
+    pub fn transform(&self, scale: f32) -> Transform {
+        let (x, y, z) = self.pos;
+        let turn = Quat::from_rotation_y(self.yaw.to_radians())
+            * Quat::from_rotation_x(self.pitch.to_radians())
+            * Quat::from_rotation_z(self.roll.to_radians());
+        Transform::from_xyz(x, y, z).with_rotation(turn * Quat::from_rotation_y(PI)).with_scale(Vec3::splat(scale))
+    }
+
+    /// Between this pose and `to` (`t` 0..1).
+    pub fn lerp(&self, to: &KnifePose, t: f32) -> KnifePose {
+        let t = t.clamp(0.0, 1.0);
+        let m = |a: f32, b: f32| a + (b - a) * t;
+        KnifePose {
+            pos: (m(self.pos.0, to.pos.0), m(self.pos.1, to.pos.1), m(self.pos.2, to.pos.2)),
+            yaw: m(self.yaw, to.yaw),
+            pitch: m(self.pitch, to.pitch),
+            roll: m(self.roll, to.roll),
+        }
+    }
+}
+
+/// The throwing knife's look (weapon slots round): its first-person poses (held, raised to throw, the slash's swing)
+/// and its models' scale.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct KnifeLook {
+    pub held: KnifePose,
+    pub windup: KnifePose,
+    pub slash_start: KnifePose,
+    pub slash_end: KnifePose,
+    pub scale: f32,
+}
+
+/// The knife's first-person pose now: raised while it winds up, swinging through a slash (`slash` 0..1 of it), else
+/// held.
+pub fn knife_pose(look: &KnifeLook, winding: bool, slash: Option<f32>) -> KnifePose {
+    match slash {
+        Some(t) => look.slash_start.lerp(&look.slash_end, t),
+        None if winding => look.windup,
+        None => look.held,
+    }
+}
+
+/// A knife in flight: end over end about the axis across its flight (`spin` radians), its blade along it (the flight
+/// model spins about its glTF X at its balance point; its tip lies along -Y).
+pub fn knife_rotation(vel: Vec3, spin: f32) -> Quat {
+    let dir = vel.try_normalize().unwrap_or(Vec3::NEG_Z);
+    let across = dir.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
+    let up = across.cross(-dir);
+    Quat::from_mat3(&Mat3::from_cols(across, -dir, up)) * Quat::from_rotation_x(spin)
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1241,18 +1305,21 @@ fn sync_fires(
 #[derive(Component)]
 struct HeldGrenade(ThrowKind);
 
+#[allow(clippy::too_many_arguments)]
 fn sync_held_grenade(
     mut commands: Commands,
     data: Res<Data>,
     fx: Res<ThrowFxData>,
     assets: Option<Res<FxAssets>>,
+    server: Res<AssetServer>,
     me: Query<(&vetf_net::PlayerItems, &vetf_net::Vitals), With<Controlled>>,
     camera: Query<Entity, With<ViewCamera>>,
     mut held: Query<(Entity, &HeldGrenade, &mut Transform)>,
 ) {
     let Some(assets) = assets else { return };
     let hand = me.iter().next().filter(|(_, v)| !v.health.dead).map(|(it, _)| it.0.throw);
-    let kind = hand.and_then(|h| h.selected.or(h.windup.map(|w| w.kind)));
+    // The knife stays in hand through a slash.
+    let kind = hand.and_then(|h| h.selected.or(h.windup.map(|w| w.kind)).or((h.slash > 0).then_some(ThrowKind::Knife)));
     let camera = camera.iter().next();
     for (entity, current, _) in &held {
         if kind != Some(current.0) || camera.is_none() {
@@ -1260,6 +1327,27 @@ fn sync_held_grenade(
         }
     }
     let (Some(kind), Some(camera), Some(hand)) = (kind, camera, hand) else { return };
+    if kind == ThrowKind::Knife {
+        let k = &data.throwables.knife;
+        let total = vetf_sim::weapon::secs_to_ticks(k.slash.total_s, data.net.tick_hz).max(1) as f32;
+        let slash = (hand.slash > 0).then(|| 1.0 - hand.slash as f32 / total);
+        let pose = knife_pose(&fx.knife, hand.windup.is_some(), slash).transform(fx.knife.scale);
+        if let Some((_, _, mut transform)) = held.iter_mut().find(|(_, h, _)| h.0 == kind) {
+            *transform = pose;
+            return;
+        }
+        commands.spawn((
+            Name::new("Knife in hand"),
+            HeldGrenade(kind),
+            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset("models/weapons/knife/knife_throw.glb"))),
+            pose,
+            Visibility::Inherited,
+            ChildOf(camera),
+            NotShadowCaster,
+            DespawnOnExit(AppState::InGame),
+        ));
+        return;
+    }
     let charge = hand.charge_fraction(&data.throwables.throw, data.net.tick_hz);
     let (r, u, f) = data.throwables.throw.hand;
     let pose = Transform::from_translation(Vec3::new(r, u, -f) + rgb(fx.grenade.held_charge_offset) * charge)
@@ -1298,6 +1386,8 @@ fn grenade_mesh(assets: &FxAssets, kind: ThrowKind, launched: bool) -> (Handle<M
         ThrowKind::Grenade if launched => (assets.round.clone(), assets.round_material.clone()),
         // The streak's hand grenade: a small round body.
         ThrowKind::Grenade => (assets.frag.clone(), assets.round_material.clone()),
+        // A knife is its model (`sync_grenades`); this is never drawn.
+        ThrowKind::Knife => (assets.frag.clone(), assets.round_material.clone()),
     }
 }
 
@@ -1320,6 +1410,7 @@ fn sync_grenades(
     fx: Res<ThrowFxData>,
     view: Res<ThrowView>,
     assets: Option<Res<FxAssets>>,
+    server: Res<AssetServer>,
     mut grenades: Query<(Entity, &GrenadeFx, &mut Transform)>,
 ) {
     let Some(assets) = assets else { return };
@@ -1335,11 +1426,28 @@ fn sync_grenades(
         // Tumbling end over end about an axis across its flight; lying on its side once it rests.
         let still = f.p.resting || f.landed;
         let turns = if still { 0.25 } else { (f.p.age as f32 + blend) * dt * fx.grenade.tumble_rps };
-        let rot = grenade_rotation(f.p.launched, f.p.vel, still, turns);
+        let rot = if f.p.kind == ThrowKind::Knife {
+            let spin = if still { 0.0 } else { (f.p.age as f32 + blend) * dt * data.throwables.knife.spin_rps * TAU };
+            knife_rotation(if still { f.launch.vel } else { f.p.vel }, spin)
+        } else {
+            grenade_rotation(f.p.launched, f.p.vel, still, turns)
+        };
         match grenades.iter_mut().find(|(_, g, _)| g.0 == f.p.id) {
             Some((_, _, mut t)) => {
                 t.translation = pos;
                 t.rotation = rot;
+            }
+            None if f.p.kind == ThrowKind::Knife => {
+                let path = "models/weapons/knife/knife_throw_flight.glb";
+                commands.spawn((
+                    Name::new("Knife"),
+                    GrenadeFx(f.p.id),
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    Transform::from_translation(pos).with_rotation(rot).with_scale(Vec3::splat(fx.knife.scale)),
+                    Visibility::Inherited,
+                    NotShadowCaster,
+                    DespawnOnExit(AppState::InGame),
+                ));
             }
             None => {
                 let (mesh, material) = grenade_mesh(&assets, f.p.kind, f.p.launched);
