@@ -12207,6 +12207,100 @@
       "collision_volumes": 4,
       "loot_slots": [],
       "variant_of": "suv_car"
+    },
+    {
+      "id": "sedan_car",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3"
+      ],
+      "glb": "props/vehicles/sedan_car/sedan_car.glb",
+      "lod1": "props/vehicles/sedan_car/sedan_car_lod1.glb",
+      "collision": "props/vehicles/sedan_car/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "sedan_car_slate",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_slate/sedan_car_slate.glb",
+      "lod1": "props/vehicles/sedan_car_slate/sedan_car_slate_lod1.glb",
+      "collision": "props/vehicles/sedan_car_slate/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
+    },
+    {
+      "id": "sedan_car_sage",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_sage/sedan_car_sage.glb",
+      "lod1": "props/vehicles/sedan_car_sage/sedan_car_sage_lod1.glb",
+      "collision": "props/vehicles/sedan_car_sage/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
+    },
+    {
+      "id": "sedan_car_graphite",
+      "category": "vehicles",
+      "tags": [
+        "vehicles",
+        "showhome_v3",
+        "colour_variant"
+      ],
+      "glb": "props/vehicles/sedan_car_graphite/sedan_car_graphite.glb",
+      "lod1": "props/vehicles/sedan_car_graphite/sedan_car_graphite_lod1.glb",
+      "collision": "props/vehicles/sedan_car_graphite/collision.json",
+      "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set; colour variant of sedan_car (recolour.py)",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.1323442459106445,
+        4.599803924560547,
+        1.5933253765106201
+      ],
+      "triangles": 11999,
+      "collision_volumes": 2,
+      "loot_slots": [],
+      "variant_of": "sedan_car"
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
