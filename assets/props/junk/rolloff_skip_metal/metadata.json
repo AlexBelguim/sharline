@@ -1,0 +1,24 @@
+{
+  "id": "rolloff_skip_metal",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "container_park",
+    "extraction"
+  ],
+  "glb": "props/junk/rolloff_skip_metal/rolloff_skip_metal.glb",
+  "lod1": "props/junk/rolloff_skip_metal/rolloff_skip_metal_lod1.glb",
+  "collision": "props/junk/rolloff_skip_metal/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): roll-off skip of scrap metal",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    6.181591510772705,
+    2.6754989624023438,
+    2.7899999618530273
+  ],
+  "triangles": 2596,
+  "collision_volumes": 6,
+  "loot_slots": []
+}

@@ -1,0 +1,24 @@
+{
+  "id": "substation_fence_panel",
+  "category": "fences",
+  "tags": [
+    "fences",
+    "showhome_v3",
+    "substation",
+    "extraction"
+  ],
+  "glb": "props/fences/substation_fence_panel/substation_fence_panel.glb",
+  "lod1": "props/fences/substation_fence_panel/substation_fence_panel_lod1.glb",
+  "collision": "props/fences/substation_fence_panel/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 3 m chain-link bay with barbed wire",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.151841163635254,
+    0.51033616065979,
+    2.7176778316497803
+  ],
+  "triangles": 1384,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

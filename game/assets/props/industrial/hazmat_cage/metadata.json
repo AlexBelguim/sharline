@@ -1,0 +1,24 @@
+{
+  "id": "hazmat_cage",
+  "category": "industrial",
+  "tags": [
+    "industrial",
+    "showhome_v3",
+    "container_park",
+    "extraction"
+  ],
+  "glb": "props/industrial/hazmat_cage/hazmat_cage.glb",
+  "lod1": "props/industrial/hazmat_cage/hazmat_cage_lod1.glb",
+  "collision": "props/industrial/hazmat_cage/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hazardous-waste cage",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.407900810241699,
+    3.201829433441162,
+    2.0299997329711914
+  ],
+  "triangles": 3660,
+  "collision_volumes": 5,
+  "loot_slots": []
+}

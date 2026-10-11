@@ -1692,3 +1692,41 @@ clients. Numbers: `interact.ron`.
 - Pinned by `vetf_sim::interact::tests` (numbers, hinge rotation, the door state machine and its stop for a player,
   door collision for players and bullets, F reaching the nearer target, first come first served, ageing out).
 - **Not yet:** door sounds, doors on the other maps (only placed props with `OPEN_DOOR_*` pivots have them), loot.
+
+## 67. A proper flame pass: painted molotov fire, embers, smoke wisps and a burnt mark (2026-10-11)
+- **The user:** "the flames look kind of bad still". The fire was the old placeholder: additive atlas teardrops
+  over flat glowing blobs. It is now stylized, painted fire in the game's style (`render/throw_fx.rs`,
+  `throwables.wgsl`, `throwable_fx.ron` `fire`), all drawn in the shader. The card atlas is gone.
+- **Flames:** layered flame tongues spread evenly over the burning disc. They are tall and wide in the middle, low
+  and licking at the edge, and each is 0.7 to 1.3 times as tall as the next.
+  - **Shape:** each tongue turns to the camera. Its noise climbs it, swaying it and breaking its tip into licks.
+    Its foot is wide enough to merge with its neighbours and sinks a little into the ground, so the flames read as
+    one fire, not a row of candles.
+  - **Colour:** crisp painted bands run from a small white-yellow core, low in the middle, through yellow and
+    orange to a deep red rim (`bands`). The flames blend premultiplied, so they cover what is behind them and the
+    core still glows and blooms.
+- **Over the burn** (`fire_intensity`): the flames catch small and flare up to 1.35 times their size by about
+  0.5 s. They settle by 1.5 s, sag to 0.85 and die down to 0.3 over the last 1.6 s. The flicker rides on top.
+- **Embers:** they rise and burn out, and 30 % of them ride the wind farther and longer. The wind (`wind`, about
+  0.9 m/s) also drifts the smoke and leans the flames a little.
+- **Smoke:** a few thin, dark smoke wisps (the smoke's own puff, small and dark) rise 3.5 m from just over the
+  flames, growing and thinning out.
+- **Scorch:** under the fire is a ragged char with glowing cracks and embers. It lies on the ground, tilted with
+  it, and spreads with the fire. After the fire its glow cools over 4 s, and the burnt mark stays 20 s, then fades
+  over 6 s. It has its own entity, drawn just before the flames, and at most 8 marks show at once.
+- **Light:** the warm point light (no shadows) now follows the burn's size, with a three-frequency flicker.
+- **Heat haze:** skipped. It needs a screen-copy pass we do not have, and the fire reads without it.
+- **What burns is what shows:** the molotov gets `follow_m` (0.6 m, in `throwables.ron`).
+  - **Gameplay:** feet burn within the radius, from `follow_m` below the burst point to `height_m` (1.2 m) above it
+    (`Fire::burns`, which allowed 0.5 m below before).
+  - **Look:** every flame, ember, wisp and scorch card sits on the ground under its own place in that same range
+    (`fire_ground`, a ray per card). There is no fire off a drop or inside a wall, and there is fire down a small
+    step and on a low ledge, exactly where feet burn there.
+- **The 40 mm blast's fireball:** it uses the same painted flames, in its own hotter tint.
+- **Cost:** 36 to 72 flame cards, 14 to 36 embers, 4 to 10 wisps and about 50 scorch cards per fire. Each flame
+  fragment runs 2 noise lookups (about 16 hashes), each scorch fragment 3 (about 28). That is small next to a
+  smoke cloud.
+- Pinned by `render::throw_fx` (`flames_stand_on_the_fire_and_embers_rise_from_it`, `what_burns_is_what_shows`
+  with a level of a drop, a step, a ledge and a wall, `the_flames_flare_up_settle_and_die_down` for the curve, the
+  scorch's timeline and the uniform's fire lanes, and the shader compile check) and `vetf_sim::throwable`
+  (`fire_spreads_and_burns_out`: down the slope it follows, not off a drop, on a low ledge).
