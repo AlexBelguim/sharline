@@ -8,8 +8,8 @@
  "storage_gate_z": 3.976,
  "storage": {
   "yard_z": 3.498,
-  "props": 102,
-  "spots": 0
+  "props": 221,
+  "spots": 27
  },
  "hay_stacks": 63,
  "pylons": 8,
@@ -49,18 +49,18 @@
   "dressing": 153
  },
  "storage_loot": {
-  "spots": 0,
-  "containers": 0,
-  "dressing": 102
+  "spots": 27,
+  "containers": 27,
+  "dressing": 194
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 4879,
+ "collision_volumes": 4877,
  "by_kind": {
-  "solid": 3433,
+  "solid": 3431,
   "player_clip": 1445,
   "bullet_only": 1
  },
- "static_meshes": 636,
- "static_triangles": 444716
+ "static_meshes": 637,
+ "static_triangles": 445300
 }

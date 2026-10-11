@@ -177,6 +177,34 @@ fn storage_block_stairs_walkway_and_canopy() {
     assert!((feet(&st) - 0.1).abs() < 0.1 && -st.pos.z > 820.0, "down into the corridor: {} {}", st.pos, feet(&st));
 }
 
+/// The loot: every spot of the plan has a lootable catalog container in the placements, the four L4 units are
+/// locked (closed until keys and crowbars exist), the unit keys hang in the office.
+#[test]
+fn storage_loot_matches_the_plan() {
+    let sh = map().showhome.as_ref().unwrap();
+    let spots: Vec<_> = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("storage_loot")).collect();
+    assert!(spots.len() >= 27, "{} storage loot spots", spots.len());
+    let inst = |id: &str| sh.placements.instances.iter().find(|i| i.id == id);
+    for s in &spots {
+        let cid = s.container_id.as_deref().unwrap_or_else(|| panic!("{} has no container", s.id));
+        let c = inst(cid).unwrap_or_else(|| panic!("{}'s container {cid} is placed", s.id));
+        assert!(c.lootable, "{cid} is lootable");
+        let d = ((c.position[0] - s.position[0]).powi(2) + (c.position[1] - s.position[1]).powi(2)).sqrt();
+        assert!(d < 0.05 && s.position[0] > 1077.0 && s.position[0] < 1217.0, "{} sits at its container", s.id);
+    }
+    let locked: Vec<_> = spots.iter().filter(|s| s.locked).map(|s| s.id.as_str()).collect();
+    assert_eq!(locked.len(), 4, "the four L4 units are locked: {locked:?}");
+    assert!(spots.iter().filter(|s| s.tier.as_deref() == Some("L4")).all(|s| s.locked));
+    assert!(spots.iter().any(|s| s.loot_table == "storage_keys"), "the office's key cabinet");
+    // every L3 open unit of the plan is furnished with its container
+    for u in plan()["units"].as_array().unwrap() {
+        if u["tier"].is_string() {
+            let id = format!("storage_loot_{}", u["id"].as_str().unwrap());
+            assert!(spots.iter().any(|s| s.id == id), "{id} is placed");
+        }
+    }
+}
+
 #[test]
 fn storage_has_no_nest() {
     // nothing walkable more than 1.6 m above the block roof (its HVAC units) anywhere in the site

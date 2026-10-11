@@ -47,6 +47,7 @@ g = None                       # the build_map_data module (set by build)
 Y = 3.5                        # the yard level
 PROPS = []                     # catalog props placed by build() (placements instances)
 SPOTS = []                     # loot spots added by build()
+ROW_FOUND = {}                 # every row unit as built: {id: (state, face, centre s)}
 
 
 # ------------------------------------------------------------------ frames and primitives
@@ -240,6 +241,8 @@ def row(rid, x0, breeze, rng):
         F = faces[fk]
         bl = bays()
         st = {k: UNITS.get(f"{rid}{fk}{k:02d}", dict(state="breeze"))["state"] for k, _ in bl}
+        for k, s in bl:
+            ROW_FOUND[f"{rid}{fk}{k:02d}"] = (st[k], F, s)
         # piers between the openings, one lintel over them
         edges = [ROW_Y0 + 0.2]
         for k, s in bl:
@@ -296,6 +299,7 @@ def row(rid, x0, breeze, rng):
         F = faces[fk]
         u = UNITS[f"{rid}{fk}00"]
         sc = x0 + ROW_W / 2
+        ROW_FOUND[f"{rid}{fk}00"] = (u["state"], F, sc)
         F.box("SRender", x0 + PIER_T[0], sc - 2.3, *PIER_T, Y, Y + DOOR_H, name=f"st_{rid}{fk}_pier")
         F.box("SRender", sc + 2.3, x1 - PIER_T[0], *PIER_T, Y, Y + DOOR_H, name=f"st_{rid}{fk}_pier")
         F.box("SRender", x0 + PIER_T[0], x1 - PIER_T[0], *PIER_T, Y + DOOR_H, Y + LINTEL, name=f"st_{rid}{fk}_lintel")
@@ -310,7 +314,11 @@ def row(rid, x0, breeze, rng):
                 Face(xx, "y", nn).vquad("SSheet", ya, yb, 0.006, Y, Y + LINTEL,
                                         [(ya / 2, Y / 2), (yb / 2, Y / 2), (yb / 2, (Y + LINTEL) / 2),
                                          (ya / 2, (Y + LINTEL) / 2)], out=False)
-            c =((x0 + x1) / 2, (ya + yb) / 2)
+            yc = yb - 0.006 if fk == "S" else ya + 0.006   # the back: the cross wall's face
+            Face(yc, "x", -1 if fk == "S" else 1).vquad(
+                "SSheet", x0 + PIER_T[1], x1 - PIER_T[1], 0.0, Y, Y + LINTEL,
+                [(x0 / 2, Y / 2), (x1 / 2, Y / 2), (x1 / 2, (Y + LINTEL) / 2), (x0 / 2, (Y + LINTEL) / 2)], out=False)
+            c = ((x0 + x1) / 2, (ya + yb) / 2)
             prop("flush_light", c[0], c[1], Y + LINTEL - 0.12, yaw=0.0)
     # the roof: a walkable corrugated deck (ridges across the row), its underside, eaves, fascia, gutters
     rx0, rx1, ry0, ry1 = x0 - 0.15, x1 + 0.15, ROW_Y0 - 0.15, ROW_Y1 + 0.15
@@ -528,13 +536,14 @@ def groups_bays(groups, pitch, margin=0.2):
     return out
 
 
-def block_unit_state(floor, col, s):
-    """The plan's block units (BLOCK_UNITS) by floor and position; everything else is closed."""
+def block_unit_state(floor, col, s, pitch):
+    """The plan's block units (BLOCK_UNITS) by floor and position (the bay whose centre is nearest); everything
+    else is closed."""
     for bu in PLAN["block_units"]:
         if bu["floor"] != floor:
             continue
         x, y = bu["at"]
-        if col(x) and abs(y - s) < 1.6:
+        if col(x) and -pitch / 2 <= y - s < pitch / 2:
             return bu["state"], bu["id"]
     return "closed", None
 
@@ -546,7 +555,7 @@ def unit_row(F, centres, w, h, z0, pitch, depth, rng, floor, col, name, plate=Tr
     found = {}
     runs, cur = [], []
     for k, s in enumerate(centres):
-        st, uid = block_unit_state(floor, col, s)
+        st, uid = block_unit_state(floor, col, s, pitch)
         door(F, s, w, st, rng, plate=plate, name=f"{name}_{k}", z0=z0, h=h)
         if st in ("closed", "locked"):
             if cur and abs(s - cur[-1] - pitch) > 0.01:
@@ -568,7 +577,7 @@ def unit_row(F, centres, w, h, z0, pitch, depth, rng, floor, col, name, plate=Tr
         c = F.pt(s, depth / 2)
         if st != "locked":
             prop("flush_light", c[0], c[1], z0 + 3.18, yaw=0.0)
-        found[uid] = (st, c, F, s)
+        found[uid] = (st, z0, F, s, pitch, depth)
     if cur:
         runs.append(cur)
     for r in runs:
@@ -866,6 +875,8 @@ def office(rng):
         w=[(770.2, 771.6, FL0 + 1.1, FL0 + 2.1)])
     for F, a, b, k in ((FS, x0, x1, "s"), (FE, y0 + t, y1 - t, "e"), (FN, x0, x1, "n"), (FW, y0 + t, y1 - t, "w")):
         banded_wall(F, a, b, Y - 0.3, Y + 1.0, RFZ - 0.25, ops[k], f"st_off_{k}", t=t)
+        ia, ib = (x0 + t, x1 - t) if k in ("s", "n") else (y0 + t, y1 - t)
+        wall(F, ia, ib, t, t + 0.012, FL0, CEIL, ops[k], "PPlaster", "st_off_lining", collide=False)
         aa, bb = (x0, x1) if k in ("s", "n") else (y0, y1)
         F.box("STeal", aa - 0.04, bb + 0.04, -0.05, t + 0.02, RFZ - 0.25, RFZ + 0.15, collide=False)
         strip(F, aa, bb, -0.04, 0.0, Y + 1.0, Y + 1.06, ops[k], "STeal")
@@ -1215,6 +1226,230 @@ def site_lights(rng):
         cctv(x, y, a)
 
 
+# ------------------------------------------------------------------ interiors and loot
+TABLES = dict(L1="storage_common", L2="storage_household", L3="storage_valuable", L4="storage_locked")
+
+
+def uput(F, s, t, pid, z, face="out", spin=0.0, **kw):
+    """A catalog prop in a unit (face frame F): its front toward the door ('out'), the back ('in'), along the face
+    ('left' = +s, 'right' = -s), turned a further `spin` degrees."""
+    p = F.pt(s, t)
+    fr = dict(out=-F.n, inside=F.n, left=F.d, right=-F.d)[face]
+    yaw = math.degrees(math.atan2(fr[0], -fr[1])) + spin
+    return prop(pid, p[0], p[1], z, yaw=yaw, **kw)
+
+
+def spot(sid, rec, tier, table=None, note="", locked=False):
+    """A loot spot at a container (a lootable catalog prop already placed) or at a bare position (x, y, z)."""
+    if isinstance(rec, dict):
+        pos, cid, locked = rec["position"], rec["id"], rec.get("locked", locked)
+    else:
+        pos, cid = list(rec), None
+    SPOTS.append(dict(id=sid, position=[round(float(v), 2) for v in pos], loot_table=table or TABLES[tier],
+                      tier=tier, container_id=cid, locked=locked, note=note))
+
+
+def box_pile(F, s, t, z, rng, n=2, high=2, kinds=("box_stack",)):
+    """Cartons stacked in a unit: n columns along the face, `high` tall."""
+    for i in range(n):
+        for j in range(high):
+            uput(F, s + (i - (n - 1) / 2) * 1.02 + rng.normal(0, 0.03), t + rng.normal(0, 0.03), kinds[(i + j) % len(kinds)],
+                 z + 1.0 * j, spin=rng.normal(0, 5))
+
+
+def shelving(F, s0, s1, t0, t1, z0, rng, levels=(0.15, 0.75, 1.35, 1.95), top=2.2):
+    """Grey steel shelving along a unit wall: uprights, shelves, one collision box (sheet metal)."""
+    for s in (s0, s1):
+        for t in (t0, t1):
+            F.box("PSteel", s - 0.025, s + 0.025, t - 0.025, t + 0.025, z0, z0 + top, collide=False)
+    for lv in levels:
+        F.box("PGalv", s0, s1, t0, t1, z0 + lv, z0 + lv + 0.03, collide=False)
+    F.box("PSteel", s0, s1, t0, t1, z0, z0 + top, name="st_shelving", visual=False, phys="sheet_metal")
+
+
+def theme(uid, rng):
+    """Furnishes one of the plan's open, locked or ajar row units and places its loot container and spot."""
+    st, F, s = ROW_FOUND[uid]
+    u = UNITS[uid]
+    tier = u["tier"]
+    z = Y
+    sid = f"storage_loot_{uid}"
+    note = f"{st}: {u['theme']}"
+    if uid == "R1W17":                                   # a contractor's unit
+        uput(F, s - 0.1, 3.35, "workbench", z)
+        c = uput(F, s - 1.05, 1.5, "tool_chest", z, face="left", lootable=True, cid=f"storage_tool_chest_{uid}")
+        uput(F, s + 0.85, 2.1, "gang_box", z, spin=-8)
+        uput(F, s + 1.1, 0.9, "jerry_cans", z, spin=20)
+        uput(F, s - 1.1, 2.7, "cement_bag_pallet", z, spin=4)
+        spot(sid, c, tier, note=note)
+    elif uid == "R2E04":                                 # a move-out left half done
+        c = uput(F, s - 0.85, 3.4, "wardrobe", z, lootable=True, cid=f"storage_wardrobe_{uid}")
+        uput(F, s + 0.85, 3.5, "chest_of_drawers", z, spin=-5)
+        uput(F, s + 1.35, 2.2, "mattress", z, face="left", tilt=(78.0, 0.0))
+        box_pile(F, s + 0.4, 1.4, z, rng, n=1, high=2)
+        uput(F, s - 1.0, 1.7, "tv_old", z, spin=30)
+        uput(F, s - 0.2, 0.8, "suitcase", z, face="left", spin=10)
+        spot(sid, c, tier, note=note)
+    elif uid == "R3W16":                                 # a prepper's stash, under the half door
+        shelving(F, s - 1.45, s + 1.45, 3.35, 3.85, z, rng)
+        for k, (ds, lv) in enumerate(((-0.95, 0.15), (0.0, 0.15), (0.95, 0.75), (-0.6, 1.35), (0.5, 1.35), (-0.3, 0.75))):
+            uput(F, s + ds, 3.6, ["ammo_crate", "ammo_crate", "box_medium", "ammo_crate", "box_medium", "jerry_cans"][k],
+                 z + lv + 0.03, spin=rng.normal(0, 4))
+        c = uput(F, s - 0.35, 2.3, "weapon_crate", z, spin=6, lootable=True, cid=f"storage_weapon_crate_{uid}")
+        uput(F, s - 1.2, 1.1, "jerry_cans", z, face="left")
+        uput(F, s + 1.0, 1.6, "cool_box", z, spin=-14)
+        uput(F, s + 1.1, 2.6, "box_stack", z, spin=3)
+        K.palette_tube("green", [(*F.pt(s + 0.2, 0.75), z + 0.13), (*F.pt(s + 0.85, 0.75), z + 0.13)], 0.13, 10)
+        spot(sid, c, tier, table="storage_weapons", note=note)
+    elif uid == "R4E09":                                 # an electronics reseller's stock
+        c = uput(F, s - 1.0, 3.25, "server_rack_open", z, lootable=True, cid=f"storage_server_rack_{uid}")
+        uput(F, s + 0.15, 3.5, "network_cabinet", z)
+        for k, t in enumerate((3.45, 2.95, 2.45)):
+            uput(F, s + 1.1, t, "pc_tower", z, face="right", spin=rng.normal(0, 6))
+        box_pile(F, s + 1.0, 1.3, z, rng, n=1, high=2)
+        uput(F, s - 0.4, 1.8, "tv_old", z, spin=-20)
+        uput(F, s - 0.9, 1.7, "tv_old", z, spin=15)
+        spot(sid, c, tier, table="storage_electronics", note=note)
+    elif uid == "R5W03":                                 # a hoarder's unit, boxes to the ceiling
+        box_pile(F, s, 3.3, z, rng, n=3, high=2, kinds=("box_stack", "box_stack", "wood_crate"))
+        box_pile(F, s - 1.0, 2.25, z, rng, n=1, high=2)
+        uput(F, s + 0.9, 2.3, "laundry_basket", z, spin=25)
+        uput(F, s + 1.1, 1.5, "suitcase_open", z, spin=-40)
+        uput(F, s - 0.2, 1.4, "mattress", z, face="left", spin=8)
+        c = uput(F, s + 0.6, 0.9, "duffel_bag", z, spin=33, lootable=True, cid=f"storage_duffel_bag_{uid}")
+        spot(sid, c, tier, note=note)
+    elif uid == "R5N00":                                 # a classic-car garage (the end unit, 7.6 x 4.2)
+        uput(F, s - 0.9, 2.1, "sedan_car_graphite", z, face="left", spin=2)
+        uput(F, s + 2.6, 3.5, "workbench", z)
+        c = uput(F, s - 2.6, 3.85, "tool_chest", z, lootable=True, cid=f"storage_tool_chest_{uid}")
+        uput(F, s + 2.7, 1.1, "tyre_stack", z, spin=5)
+        uput(F, s + 0.9, 3.75, "jerry_cans", z, spin=-6)
+        spot(sid, c, tier, note=note)
+    elif st == "locked":                                 # L4 behind a disc lock (closed until keys / crowbars)
+        pid = dict(R1E10="weapon_crate", R3E05="floor_safe", R4W18="weapon_crate")[uid]
+        c = uput(F, s - 0.3, 2.7, pid, z, lootable=True, locked=True, cid=f"storage_{pid}_{uid}")
+        uput(F, s + 0.9, 3.3, dict(R1E10="box_stack", R3E05="metal_crate", R4W18="ammo_crate")[uid], z, spin=-7)
+        spot(sid, c, tier, table="storage_locked", note=note, locked=True)
+    elif st == "ajar":                                   # a bag pulled half out under the 0.5 m gap
+        pid = "backpack" if tier == "L1" else "duffel_bag"
+        c = uput(F, s + rng.uniform(-0.6, 0.6), 0.02, pid, z, face="left", spin=rng.uniform(-25, 25), lootable=True,
+                 cid=f"storage_{pid}_{uid}")
+        spot(sid, c, tier, note=note)
+    elif uid == "R2W08":                                 # a squatter's camp
+        uput(F, s + 0.3, 2.7, "mattress", z, face="left", spin=4)
+        c = uput(F, s - 1.1, 1.5, "cool_box", z, spin=20, lootable=True, cid=f"storage_cool_box_{uid}")
+        uput(F, s - 1.2, 3.4, "gas_bottle", z)
+        uput(F, s + 1.0, 1.0, "box_medium_open", z, spin=-30)
+        uput(F, s - 0.7, 3.4, "box_small", z, spin=10)
+        spot(sid, c, tier, note=note)
+    elif st == "looted" and tier is None:
+        uput(F, s + rng.uniform(-0.8, 0.8), rng.uniform(1.2, 2.8), "box_medium_open", z, spin=rng.uniform(0, 360))
+        if uid == "R1S00":
+            K.ground_decal("oil", F.pt(s, 2.2), Y + 0.02, 2.0, 3.6, 0.0)
+            uput(F, s + 2.4, 3.2, "tyre_stack", z, spin=8)
+
+
+def block_theme(uid, rng):
+    st, z0, F, s, pitch, depth = BLOCK_FOUND[uid]
+    bu = next(b for b in PLAN["block_units"] if b["id"] == uid)
+    sid = f"storage_loot_{uid}"
+    note = f"{st}: {bu['theme']}"
+    if uid == "H0_pharm":                                # pharmacy stock
+        c = uput(F, s - 0.55, depth - 0.16, "first_aid_cabinet", z0 + 1.2, lootable=True, cid=f"storage_first_aid_{uid}")
+        uput(F, s + 0.55, depth - 0.16, "first_aid_cabinet", z0 + 1.2)
+        uput(F, s - 0.3, depth - 1.0, "metal_crate", z0, spin=6)
+        box_pile(F, s + 0.5, 1.6, z0, rng, n=1, high=2)
+        spot(sid, c, bu["tier"], table="storage_medical", note=note)
+    elif uid == "H1_guns":                               # a gun collector's unit off the walkway
+        box_pile(F, s - 0.8, 3.0, z0, rng, n=1, high=1)
+        c = uput(F, s - 0.8, 3.0, "weapon_case", z0 + 1.0, spin=-4, lootable=True, cid=f"storage_weapon_case_{uid}")
+        uput(F, s + 0.6, 3.3, "ammo_crate", z0, spin=8)
+        uput(F, s + 0.8, 2.4, "ammo_box", z0, spin=-12)
+        uput(F, s + 0.2, 1.4, "ammo_box", z0, spin=30)
+        spot(sid, c, bu["tier"], table="storage_weapons", note=note)
+    elif uid == "H1_lock":                               # locked (L4)
+        c = uput(F, s - 0.3, 4.5, "weapon_crate", z0, lootable=True, locked=True, cid=f"storage_weapon_crate_{uid}")
+        uput(F, s + 0.7, 6.7, "floor_safe", z0, spin=-5)
+        box_pile(F, s - 0.6, 6.6, z0, rng, n=1, high=2)
+        spot(sid, c, bu["tier"], table="storage_locked", note=note, locked=True)
+    elif uid == "H0_loot":
+        uput(F, s, 1.8, "box_medium_open", z0, spin=40)
+
+
+def furnish_office(rng):
+    FL0 = Y + 0.15
+    x0, y0, x1, y1 = OFFICE
+    # reception and shop: the counter facing the glass door, the retail shelves, the till
+    till = prop("shop_counter", 1131.8, 765.6, FL0, front=(-1, 0), lootable=True, cid="storage_shop_counter_till")
+    prop("shop_counter", 1131.8, 767.5, FL0, front=(-1, 0))
+    prop("office_chair", 1130.6, 766.4, FL0, yaw=200.0)
+    for x in (1133.4, 1134.75):
+        prop("shop_shelf", x, 762.25 + 0.7, FL0, front=(0, 1))
+    prop("water_cooler", 1129.0, 773.3, FL0, front=(0, -1))
+    prop("box_stack", 1136.1, 764.0, FL0, yaw=8.0)
+    prop("box_medium_open", 1134.6, 766.4, FL0, yaw=40.0)
+    spot("storage_loot_office_till", till, "L1", note="reception: the till")
+    # the manager's office: the desk, the key cabinet (the unit keys), the floor safe, filing cabinets
+    prop("office_desk", 1121.7, 771.1, FL0, front=(1, 0))
+    prop("office_pc", 1121.7, 771.4, FL0 + 0.83, front=(1, 0))
+    prop("office_chair", 1120.7, 771.0, FL0, yaw=95.0)
+    keys = prop("key_cabinet", 1123.6, 768.6 + 0.05 + 0.09, FL0 + 1.2, front=(0, 1), lootable=True,
+                cid="storage_key_cabinet")
+    safe = prop("floor_safe", 1119.75, 769.25, FL0, front=(1, 0), lootable=True, cid="storage_floor_safe_office")
+    fil = prop("filing_cabinet_4", 1124.5, 773.35, FL0, front=(0, -1), lootable=True, cid="storage_filing_office")
+    prop("filing_cabinet_4", 1123.95, 773.35, FL0, front=(0, -1))
+    spot("storage_loot_office_keys", keys, "L3", table="storage_keys", note="manager's office: the unit keys")
+    spot("storage_loot_office_safe", safe, "L3", table="storage_safe", note="manager's office: the floor safe")
+    spot("storage_loot_office_files", fil, "L2", note="manager's office: filing cabinets")
+    # the CCTV and staff room: the monitor desk, the recorder cabinet, lockers, a kitchenette
+    prop("office_desk_l", 1122.3, 765.4, FL0, front=(0, 1))
+    for dx in (-0.5, 0.45):
+        prop("office_pc", 1121.9 + dx, 765.2, FL0 + 0.75, front=(0, 1))
+    for k in range(4):                                    # the CCTV monitor shelf on the partition (dark screens)
+        box("PWinFrame", 1120.3 + k * 0.62, 768.42, FL0 + 1.35, 1120.86 + k * 0.62, 768.55, FL0 + 1.75, collide=False)
+        box("PScreen", 1120.34 + k * 0.62, 768.405, FL0 + 1.39, 1120.82 + k * 0.62, 768.42, FL0 + 1.71, collide=False)
+    rec = prop("network_cabinet", 1124.45, 763.0, FL0, front=(-1, 0), lootable=True, cid="storage_cctv_recorder")
+    lk = prop("locker_bank", 1119.6, 764.0, FL0, front=(1, 0), lootable=True, cid="storage_staff_lockers")
+    prop("locker_bank", 1119.6, 765.0, FL0, front=(1, 0))
+    prop("kitchen_base", 1124.4, 767.9, FL0, front=(-1, 0))
+    prop("kitchen_sink", 1124.4, 766.95, FL0, front=(-1, 0))
+    prop("office_chair", 1122.4, 766.6, FL0, yaw=150.0, tilt=(0.0, 85.0))
+    spot("storage_loot_office_cctv", rec, "L2", note="CCTV room: the recorder cabinet")
+    spot("storage_loot_office_lockers", lk, "L2", note="staff room: lockers")
+    prop("toilet", 1127.5, 763.0, FL0, front=(-1, 0))
+    prop("printer_copier", 1127.4, 773.0, FL0, front=(0, -1))
+    # papers and leaflets on the floors (decals)
+    for k in range(10):
+        K.ground_decal("litter", (rng.uniform(x0 + 0.8, x1 - 0.8), rng.uniform(y0 + 0.8, y1 - 0.8)), FL0 + 0.012,
+                       rng.uniform(0.8, 1.6), rng.uniform(0.8, 1.6), rng.uniform(0, 3.1))
+
+
+def furnish(rng):
+    for uid in sorted(ROW_FOUND):
+        if uid in UNITS and (UNITS[uid]["tier"] or UNITS[uid]["state"] == "looted"):
+            theme(uid, rng)
+    for uid in sorted(BLOCK_FOUND):
+        if uid:
+            block_theme(uid, rng)
+    furnish_office(rng)
+    HALL, RF = Y + 1.2, Y + 7.2
+    for x in (1193.0, 1201.0):                              # the goods-in hall's high-bay lamps
+        for y in (809.0, 813.5):
+            prop("pendant_cage", x, y, RF - 0.3 - 0.5, front=(0, -1))
+    for k, (x, y) in enumerate(((1196.0, 812.0), (1198.6, 808.4), (1192.8, 811.2))):
+        prop(["pallet_empty", "box_stack", "cable_drum"][k], x, y, HALL, yaw=[rng.uniform(0, 360), 12.0, 90.0][k])
+    c = prop("garage_cabinet", 1203.25, 809.6, HALL, front=(-1, 0), lootable=True, cid="storage_garage_cabinet_hall")
+    spot("storage_loot_hall", c, "L2", note="goods-in hall: the maintenance cabinet")
+    c = prop("gang_box", 1199.8, 804.5, HALL, front=(0, -1), lootable=True, cid="storage_gang_box_dock")
+    spot("storage_loot_dock", c, "L2", note="loading dock: a contractor's gang box")
+    c = prop("duffel_bag", 1195.1, 803.3, HALL, yaw=25.0, lootable=True, cid="storage_duffel_bag_dock")
+    spot("storage_loot_dock_bag", c, "L2", note="unloaded from the box truck")
+    c = prop("ammo_crate", 1198.6, 834.0, RF, yaw=80.0, lootable=True, cid="storage_ammo_crate_roof")
+    spot("storage_loot_block_roof", c, "L2", note="the block's roof, by the HVAC (exposed)")
+    c = prop("backpack", 1133.4, 846.2, Y + ROOF, yaw=140.0, lootable=True, cid="storage_backpack_r3roof")
+    spot("storage_loot_r3_roof", c, "L2", note="R3's roof: a lookout's pack (exposed)")
+
+
 # ------------------------------------------------------------------ loot and props
 def loot():
     """Loot spots (placements.ron loot_spots) and the catalog containers placed with them (instances)."""
@@ -1234,6 +1469,7 @@ def build(module):
     PROPS.clear()
     SPOTS.clear()
     BLOCK_FOUND.clear()
+    ROW_FOUND.clear()
     Y = float(g.T.z(1145.0, 826.0))
     for k, r in enumerate(RW["rows"]):
         row(r["id"], r["x0"], r["breezeway"], np.random.default_rng(1100 + k))
@@ -1245,4 +1481,5 @@ def build(module):
     fence(np.random.default_rng(1206))
     ground(np.random.default_rng(1207))
     site_lights(np.random.default_rng(1208))
+    furnish(np.random.default_rng(1209))
     g.REPORT["storage"] = dict(yard_z=round(Y, 3), props=len(PROPS), spots=len(SPOTS))

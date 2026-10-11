@@ -46,7 +46,7 @@ def blockwork(n, base, seed, chip=None):
     col = col * (1 - 0.08 * fleck[..., None])
     height = 0.6 + 0.05 * noise - 0.35 * mortar
     if chip is not None:                             # chips in the paint showing the colour under it
-        c = smooth(1.0, 1.08, fbm((n, n), (48, 12, 4), (1.0, 0.6, 0.3), seed + 4))
+        c = smooth(1.25, 1.33, fbm((n, n), (48, 12, 4), (1.0, 0.6, 0.3), seed + 4))
         col = col * (1 - c[..., None]) + np.array(chip) * c[..., None]
         height = height - 0.08 * c
     return col, height
@@ -132,8 +132,8 @@ def teal_metal():
     n = 512
     noise = fbm((n, n), (128, 32, 8), (1.0, 0.5, 0.25), 901)
     col = np.array([0.15, 0.43, 0.40]) * (0.92 + 0.07 * noise[..., None])
-    chips = smooth(1.0, 1.08, fbm((n, n), (32, 8, 3), (1.0, 0.6, 0.3), 902))
-    rust = smooth(1.05, 1.15, fbm((n, n), (64, 16, 4), (1.0, 0.5, 0.3), 903))
+    chips = smooth(1.25, 1.33, fbm((n, n), (32, 8, 3), (1.0, 0.6, 0.3), 902))
+    rust = smooth(1.25, 1.35, fbm((n, n), (64, 16, 4), (1.0, 0.5, 0.3), 903))
     col = col * (1 - chips[..., None]) + np.array([0.52, 0.53, 0.52]) * chips[..., None]
     col = col * (1 - 0.7 * rust[..., None]) + np.array([0.4, 0.2, 0.1]) * 0.7 * rust[..., None]
     save(to_img(col), "storage_teal_metal")
