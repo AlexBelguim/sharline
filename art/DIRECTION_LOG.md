@@ -343,7 +343,11 @@
       - the defaults stand: L1-L2 loot at the new spots, keep the one long scoped lane (container deck to the road
         bridge), order the new props (beehives, tractor with bale trailer, wrapped bales, caravan, pollard willow), and only
         three new high spots;
-      - the showhome surroundings are being redesigned per item 25.
+      - **Showhome surroundings: V2, the south row** (user's pick from the redo, `estate_V2.jpg`). The estate continues
+        with 7 closed copies of the extension's street home in a compact row across the south, facing a footpath and a
+        green by the Old Road. One 154 m road link runs from the street's east end to the Old Road at the bus stop. The
+        ring road, its stubs and the black far-field pad go. The mixer truck X2 moves about 50 m to the street's west end,
+        and the old West Gate road becomes a tree-lined footpath.
     - **Full Wervik** (`art/briefs/wervik_full/PLAN.md`):
       - **Scale:** none of the offered options. The user: "corp the top the old cemetary and so should not be in it,
         liek the top of the new could be the edge from there a good road too the trainstation". Crop the top: the old
