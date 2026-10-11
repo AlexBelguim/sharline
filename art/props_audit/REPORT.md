@@ -398,6 +398,9 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `silage_bale_wrapped`: a round silage bale in black film, lying on its side. The film bands show as a star
     on each end and laps round the barrel. A ragged rip shows the silage, with the torn film peeled down below
     it and two pecked holes.
+  - `silage_bale_stack`: wrapped bales stored on end in black and green, two rows of three with the back row
+    two high (about 2.4 m, field cover). An old tyre sits on a top bale, and one top bale has fallen and lies
+    torn at the end. The bales are a lighter version of the single one, to stay under 8k triangles.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

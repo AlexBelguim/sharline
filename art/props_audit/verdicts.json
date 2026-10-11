@@ -1583,5 +1583,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a round silage bale lying on its side in black film: rounded shoulders and slightly bulged ends, the overlapping film bands as a star over each end and laps round the barrel, sagging a little out of round; a ragged rip shows the dark silage with the torn film peeled down below it, two pecked holes, silage spilt on the ground; one 12-sided convex collision",
   "left": ""
+ },
+ "silage_bale_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: wrapped silage bales stored on end in black and green film: two rows of three on the ground, the back row two high and one more on the front left (about 2.4 m, field cover), an old tyre on a top bale, the sixth top bale fallen and lying torn at the end, silage spilt; lighter bales (16 segments, three bands) to stay in budget; one convex cylinder collision per bale",
+  "left": ""
  }
 }
