@@ -1,0 +1,104 @@
+{
+ "id": "bulldozer",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/dozerA_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y6.2",
+ "target_tris": 15000,
+ "yaw_applied_deg": 0.0,
+ "scale": 6.188404590683417,
+ "size_m": [
+  3.076,
+  6.2,
+  2.885
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0216,
+  0.0215,
+  0.0516,
+  0.051
+ ],
+ "tyre_contact_shift_m": -0.0363,
+ "tyre_contact_z_m": 0.0,
+ "full_tris": 693873,
+ "hidden_of_proxy": [
+  91281,
+  119999
+ ],
+ "budget_tris": 15000,
+ "collision_mode": "dozer",
+ "collision_dozer": {
+  "track_front_y": -1.352,
+  "track_top_z": 1.081,
+  "hood_z": 2.16,
+  "cab_y": [
+   -0.077,
+   1.421
+  ],
+  "blade_back_y": -2.212
+ },
+ "hulls": {
+  "Vehicle_Blade": {
+   "points": 702,
+   "phys": "metal_heavy",
+   "y": [
+    -3.102,
+    -2.182
+   ],
+   "z": [
+    -0.029,
+    1.495
+   ]
+  },
+  "Vehicle_Tracks": {
+   "points": 7283,
+   "phys": "metal_heavy",
+   "y": [
+    -1.683,
+    3.093
+   ],
+   "z": [
+    -0.037,
+    1.111
+   ]
+  },
+  "Vehicle_Body": {
+   "points": 1731,
+   "phys": "metal_heavy",
+   "y": [
+    -2.034,
+    3.1
+   ],
+   "z": [
+    1.051,
+    2.206
+   ]
+  },
+  "Vehicle_Cab": {
+   "points": 173,
+   "phys": "metal_heavy",
+   "y": [
+    -0.074,
+    1.404
+   ],
+   "z": [
+    2.136,
+    2.845
+   ]
+  }
+ },
+ "hull_dropped_vertices": {
+  "Vehicle_Blade": 0,
+  "Vehicle_Tracks": 1,
+  "Vehicle_Body": 2,
+  "Vehicle_Cab": 0
+ },
+ "hull_aabb_shrink_m": {
+  "Vehicle_Blade": 0.02,
+  "Vehicle_Tracks": 0.035,
+  "Vehicle_Body": 0.021,
+  "Vehicle_Cab": 0.008
+ },
+ "reference": "inputs/PICK_bulldozer_b_s37.png",
+ "trellis": "TRELLIS.2 seed 42, upsample 1024 (ComfyUI crashed in the remesh at 1536), 4096 atlas; repainted in place to the site fleet's mustard (variants/bulldozer.json)"
+}
