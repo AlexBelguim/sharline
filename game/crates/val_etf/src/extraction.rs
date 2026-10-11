@@ -74,7 +74,9 @@ impl Plugin for ExtractionPlugin {
             .add_systems(OnEnter(AppState::InGame), spawn_world)
             .add_systems(
                 Update,
-                (trees::spawn_trees, view_settings, finish_mips).run_if(in_state(AppState::InGame)).run_if(on_map),
+                (trees::spawn_trees, view_settings, finish_mips, hide_v3_backdrop)
+                    .run_if(in_state(AppState::InGame))
+                    .run_if(on_map),
             );
     }
 }
@@ -210,6 +212,16 @@ fn spawn_world(
 
 fn load_image(server: &AssetServer, path: &str, srgb: bool) -> Handle<Image> {
     server.load_builder().with_settings(move |s: &mut ImageLoaderSettings| s.is_srgb = srgb).load(path.to_owned())
+}
+
+/// Showhome v3's extension scene carries a far-field backdrop ground (`EXT_FarField_*` tiles at z 0) for its
+/// standalone map; here the terrain is the ground, and those tiles would cover the river valley and the ditches.
+fn hide_v3_backdrop(mut commands: Commands, added: Query<(Entity, &Name), Added<Name>>) {
+    for (entity, name) in &added {
+        if name.as_str().starts_with("EXT_FarField") {
+            commands.entity(entity).insert(Visibility::Hidden);
+        }
+    }
 }
 
 /// Collects the static kit's material textures for mips once its scene has spawned.
