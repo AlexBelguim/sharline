@@ -1,0 +1,23 @@
+{
+  "id": "tent_dome",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/tent_dome/tent_dome.glb",
+  "lod1": "props/camp/tent_dome/tent_dome_lod1.glb",
+  "collision": "props/camp/tent_dome/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): pitched dome tent",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.0199999809265137,
+    2.2200000286102295,
+    1.1285594701766968
+  ],
+  "triangles": 784,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

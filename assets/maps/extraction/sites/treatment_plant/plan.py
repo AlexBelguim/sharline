@@ -147,7 +147,7 @@ LOOT = [
     ("BH", (853, 303), "boiler house: metal_crate", "L2"),
     ("DG_T", (877, 311), "digester gallery (+12): weapon_case", "L3"),
     ("P2", (718, 293), "P2 drive housing (bridge centre): backpack", "L2"),
-    ("AB", (785, 373), "basin north gantry: ammo_box", "L1"),
+    ("AB", (785, 374.2), "basin north gantry: ammo_box", "L1"),
 ]
 PERCHES = [  # (where, x, y, eye height above the yard): at the edge that faces the weir
     ("control roof", 829.5, 366, 12.1), ("stair tower top", 821, 355, 15.1), ("digester gallery", 870, 311, 13.6),

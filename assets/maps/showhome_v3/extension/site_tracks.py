@@ -91,15 +91,20 @@ def geometry(path,exclusions):
             polygons.extend(parts)
     return polygons
 
+def lane_z(index):
+    return .014+.003*index
+
 def build(root,exclusions):
     import common as C
     mat=C.material('TrackedEarth','soil','worksite_mud_tracks',(1,.99,.97),rough=.9)
     mat.name='M_GND_Ext_TrackedEarth';mat['repeat']=[6,6];mat['showhome_ground_tint']=[1,.99,.97]
     result=[]
-    for path in PATHS:
+    for index,path in enumerate(PATHS):
+        # Each lane 3 mm above the one before: where two lanes cross, the later one lies on top (no coplanar fight).
+        z=lane_z(index)
         polygons=geometry(path,exclusions);verts=[];faces=[];attributes=[]
         for poly in polygons:
-            n=len(verts);verts.extend((p[0],p[1],.014) for p in poly);attributes.extend(poly)
+            n=len(verts);verts.extend((p[0],p[1],z) for p in poly);attributes.extend(poly)
             faces.extend((n,n+k,n+k+1) for k in range(1,len(poly)-1))
         ob=C.mesh('EXT_TrackedEarth_'+path['name'],verts,faces,mat,root);ob['part']='terrain/tracked_paths';ob['ground_blend']='showhome_height_blend_v2';ob['thin_finish_over_existing_support']=True
         ca=ob.data.color_attributes.new(name='Col',type='FLOAT_COLOR',domain='CORNER')
@@ -107,5 +112,5 @@ def build(root,exclusions):
             for li in face.loop_indices:
                 p=attributes[ob.data.loops[li].vertex_index];ob.data.uv_layers[0].data[li].uv=p[2:4];ca.data[li].color=p[4:8]
         ob.data.color_attributes.active_color=ca
-        result.append(dict(**path,polygons=len(polygons),triangles=len(faces),phys='soil',collision='existing terrain or roof deck',surface_z_m=.014,uv_repeat_m=6,height_range_m=.032,rgba_semantics='shared height-blend masks; localized wet dirt',base_tint=[1,.99,.97],openings_clipped=True))
+        result.append(dict(**path,polygons=len(polygons),triangles=len(faces),phys='soil',collision='existing terrain or roof deck',surface_z_m=round(z,4),uv_repeat_m=6,height_range_m=.032,rgba_semantics='shared height-blend masks; localized wet dirt',base_tint=[1,.99,.97],openings_clipped=True))
     return result

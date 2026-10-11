@@ -1,0 +1,95 @@
+{
+ "id": "panel_van",
+ "source": "C:/Users/alexw/AppData/Local/Temp/claude/F--git-val-etf/2097aa01-5216-40bf-b3f2-abfa2a86e2fa/scratchpad/propaudit/veh/vanC_full.glb",
+ "yaw_deg": 0.0,
+ "fit": "y4.8",
+ "target_tris": 13000,
+ "yaw_applied_deg": 0.0,
+ "scale": 4.791578502934216,
+ "size_m": [
+  3.726,
+  4.8,
+  2.426
+ ],
+ "welded": 0,
+ "tyre_contact_corners_m": [
+  0.0034,
+  0.0034,
+  0.0019,
+  0.0018
+ ],
+ "tyre_contact_z_m": 0.0027,
+ "full_tris": 693363,
+ "hidden_of_proxy": [
+  95475,
+  120000
+ ],
+ "budget_tris": 13000,
+ "collision_mode": "car_door",
+ "collision_body_half_width": 1.226,
+ "collision_belt_m": 1.37,
+ "hulls": {
+  "Vehicle_Lower": {
+   "points": 6458,
+   "phys": "metal_heavy",
+   "y": [
+    -2.4,
+    2.399
+   ],
+   "z": [
+    -0.0,
+    1.39
+   ]
+  },
+  "Vehicle_Cabin": {
+   "points": 2223,
+   "phys": "metal_heavy",
+   "y": [
+    -1.958,
+    2.385
+   ],
+   "z": [
+    1.35,
+    2.425
+   ]
+  },
+  "Vehicle_Door_L": {
+   "points": 245,
+   "phys": "sheet_metal",
+   "y": [
+    -1.302,
+    -0.402
+   ],
+   "z": [
+    0.361,
+    2.192
+   ]
+  },
+  "Vehicle_Door_R": {
+   "points": 184,
+   "phys": "sheet_metal",
+   "y": [
+    -1.303,
+    -0.393
+   ],
+   "z": [
+    0.361,
+    2.192
+   ]
+  }
+ },
+ "hull_dropped_vertices": {
+  "Vehicle_Lower": 0,
+  "Vehicle_Cabin": 2,
+  "Vehicle_Door_L": 0,
+  "Vehicle_Door_R": 0
+ },
+ "hull_aabb_shrink_m": {
+  "Vehicle_Lower": 0.049,
+  "Vehicle_Cabin": 0.015,
+  "Vehicle_Door_L": 0.007,
+  "Vehicle_Door_R": 0.029
+ },
+ "reference": "inputs/PICK_panel_van_b_s37.png",
+ "trellis": "TRELLIS.2 seed 42, upsample 1024 (ComfyUI crashed at 1536 earlier in the session), 4096 atlas; --belt-zone=0.02,0.08; body repainted to the palette slate (variants/panel_van.json)"
+}

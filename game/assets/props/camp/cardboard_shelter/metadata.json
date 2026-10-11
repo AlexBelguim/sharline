@@ -1,0 +1,23 @@
+{
+  "id": "cardboard_shelter",
+  "category": "camp",
+  "tags": [
+    "camp",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/camp/cardboard_shelter/cardboard_shelter.glb",
+  "lod1": "props/camp/cardboard_shelter/cardboard_shelter_lod1.glb",
+  "collision": "props/camp/cardboard_shelter/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): cardboard A-frame shelter",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.200000047683716,
+    1.5,
+    0.9094769358634949
+  ],
+  "triangles": 1072,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

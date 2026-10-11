@@ -145,6 +145,7 @@ the west spawns contest it across the weir. Without GE the S6 squad has to walk 
 | -1.3 | outfall channel |
 | +1.5 | tank rims, clarifier bridges, basin catwalks and gantry |
 | +2.5 / +3 / +3.5 | press platform, workshop mezzanine, pump-house mezzanine |
+| +7.3 / +10.3 | pump-house eaves and ridge (a walkable gable roof since the art pass) |
 | +3.5 / +7 / +10.5 | control building floors and roof |
 | +12 | digester gallery and gas-pipe bridge (the flight above collapsed) |
 | +13.5 | the control building's stair-tower top landing |
@@ -163,7 +164,7 @@ where they took off. Every height in the plant against that:
 | Clarifier rims, catwalks | 1.5 | steps | yes | intended |
 | Tank water | -0.6 | no | no | clip walls ring each tank's water and the basin lanes up to 6.5 m over the rims (more than a jet from the rim reaches), with gaps where the bridges meet the rim; bullets and grenades pass |
 | Blower, boiler, store roofs | 4.5-6 | no | yes | intended: low roofs, exposed to the control roof and the gallery |
-| Pump-house roof | 7 | ladders | yes, from the ground | intended: more ways onto the weir's overwatch |
+| Pump-house roof | 7.3 eaves, 10.3 ridge | the hatch stair from the mezzanine, the outside stair to the east eave | to the eaves from the ground, then up the slope | intended: more ways onto the weir's overwatch; the ridge (10.3) is an exposed 11-degree slope, still below the control roof |
 | Control building roof | 10.5 | two stairs | not from the ground (7.8 < 10.5) | stairs only, as planned |
 | Stair tower | 13.5 | stairs | from the roof: the landing only | **no roof over the top landing**: nothing to stand on above 13.5 |
 | Digester gallery | 12 | stairs | from the ground: no | the stairs above it have collapsed |
@@ -252,6 +253,54 @@ gallery, no walkable top above 14 m anywhere in the plant, and the loot.
 
 Renders: `assets/maps/extraction/renders/extraction_plant_*.jpg` (aerial, the weir deck, the north gate, a
 clarifier bridge, the eggs, the control room).
+
+## Art pass (2026-10-11)
+
+The look moved from blockout to the concept art and the props' bar, area by area (`plant.py` with
+`plant_kit.py`, textures from `paint_plant.py`; one commit per area):
+
+1. **Buildings.** Control building: dark plinth, blue-grey spandrels, concrete floor bands and fins, framed
+   windows with sills and mullions (some boarded: a player clip fills those), door leaves, an entrance canopy
+   (walkable at +3.3), parapet coping, signboard blanks, louvres, AC units, downpipes, soot streaks, rust runs,
+   grime; roof plant (fans, ducts, a cable tray, a radio mast); stair-tower cladding strips (sheet metal, never
+   walkable). Pump house: brick piers and corner piers, plinth, corbel course, tall small-paned windows with
+   lintels, a **gable roof** (eaves +7.3, ridge +10.3, walkable sheet slabs, rooflights) with steel trusses, an
+   overhead crane with its hook, pump sets with pipework, a grating mezzanine and the roof stair through a hatch.
+   The gate house, boiler house, blower house, chemical store and sheds get frames, plinths, louvres, roller
+   shutter boxes, downpipes, signs and weathering.
+2. **Control room and the rest of the interior**, lit (LED panels, flush lights; the renders give each fixture a
+   lamp) and furnished: three kit-built control desks with screens facing the windows, the mimic board, lockers,
+   filing cabinets and binders, a supervisor desk, a meeting table, chairs, a suspended ceiling with fallen tiles,
+   papers; the server room (the locked rack, cable trays, a card reader), offices, the lab, the locker room and the
+   lobby. Every loot spot now has a catalog container (22 and 22).
+3. **Weir cover pieces** as the concept's things: two gearbox housings with handwheels and gate stems, a
+   sandbag wall, the catalog cable drum with a toppled railing panel, the control booth, the maintenance cart,
+   a debris pile. Same footprints and heights: the test's shots and free lanes hold.
+4. **Tanks and basins:** grating scraper bridges on trusses, centre drives and feed wells, V-notch weirs and
+   launders, scum and algae, skimmer arms, end carriages; in the basin two lanes of scummy water and two drained to
+   mud and weeds, penstock wheels and drop pipes on the gantry, and a collapse that reads (hanging catwalk, bent
+   railing, rubble, rebar, hazard tape and boards).
+5. **Eggs:** painted stainless plates mapped once round each egg (seams, welds, rust and grime runs),
+   insulation straps and a clad band, a caged ladder, a manway, pipes into the base, leg bracing, the gas main.
+6. **Ground:** patched asphalt roads with kerbs, concrete yards with joints, coarse gravel strips, weeds in the
+   cracks, puddles, oil, drive marks to the gates, covered channels between the tanks, overgrown drying beds.
+7. **Dressing** (catalog, 269 instances with the containers): round 3 batch 9's pipe runs, elbows, valves,
+   control cabinets, palisade panels at the breaches and loose railing panels; IBC tanks, drums, generators, a fuel
+   tank, pallets, cars, a skip, tyres, scrap, gas bottles, bins, bollards, street lamps, hydrants, lamps.
+
+Notes:
+- The catalog's `railing_2m` and `palisade_fence_panel` collide as solid metal (they stop bullets); the kit's
+  railings and fence let bullets pass. So the catalog pieces are used only where that is right (the toppled and
+  loose railings, the breach panels); the tank, catwalk and fence lines keep their kit railings and clips.
+- In the game the fixtures glow (emissive) but cast no light; interiors take the outdoor ambient. An
+  `interiors.ron` entry for the control building and the pump house (darker, warmer inside) is the follow-up once
+  someone has walked them.
+- Numbers: the static kit is 282.2k triangles (the plant and weir about 210k), 3,684 collision volumes; the
+  catalog dressing is about 355k triangles at LOD0 if every instance were in view (cars, lockers, racks and desks
+  are most of it), over the 120k planned for props: the props' own LOD1 and the rooms' walls keep what is drawn
+  well below that.
+- Renders (`renders/extraction_plant_*.jpg`): air, weir, weir_mid, gate, tanks, basin, eggs, pump, pump_in,
+  control, control_desk, server.
 
 ## Concept art
 
