@@ -103,6 +103,8 @@ fn spawn_world(
     let Some(map) = map.filter(|_| is_extraction(&level.name)) else { return };
     let map = map.0.clone();
     let m = &map.manifest;
+    // a fresh match: forget the last one's materials and jobs (images that kept their mips are skipped again)
+    *mips = MipJobs::default();
     // sun
     let (az, el) = (m.sun.azimuth_deg.to_radians(), m.sun.elevation_deg.to_radians());
     let toward_sun = Vec3::new(az.sin() * el.cos(), el.sin(), -az.cos() * el.cos());
