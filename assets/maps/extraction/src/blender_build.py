@@ -337,29 +337,44 @@ def terrain_material(f, row):
     return m
 
 
-# ------------------------------------------------------------------ trees (renders)
+# ------------------------------------------------------------------ trees and Showhome v3 (renders)
 def tree_collections():
-    from build_tree_kit import atlas_material
+    """One collection per variant and LOD: LOD0 = bark + the foliage-system leaf cards, LOD1, IMP."""
+    from build_tree_kit import ATLAS, HEDGE_CARDS, HEDGE_TINT, IMP_ATLAS, textured_material
     bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, "trees", "tree_kit.glb"))
-    atlas = atlas_material("M_TREE_AtlasR", os.path.join(TEX, "tree_atlas.png"))
+    mats = dict(bark=textured_material("M_TREE_AtlasR", ATLAS),
+                leaves=textured_material("M_TREE_LeavesR", HEDGE_CARDS, HEDGE_TINT),
+                imp=textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True))
     colls = {}
     root = bpy.data.collections.new("TREE_KIT")
     bpy.context.scene.collection.children.link(root)
     for ob in list(bpy.context.scene.objects):
-        if ob.type != "MESH" or not ("_LOD" in ob.name or "_IMP" in ob.name):
+        if ob.type != "MESH":
+            continue
+        name = ob.name
+        for suffix, key, mat in (("_LEAVES", "_LOD0", "leaves"), ("_LOD0", "_LOD0", "bark"), ("_LOD1", "_LOD1", "bark"),
+                                 ("_IMP", "_IMP", "imp")):
+            if name.endswith(suffix):
+                vid = name[: -len(suffix)]
+                break
+        else:
             continue
         ob.data.materials.clear()
-        ob.data.materials.append(atlas)
-        c = bpy.data.collections.new("K_" + ob.name)
-        root.children.link(c)
+        ob.data.materials.append(mats[mat])
+        ca = ob.data.color_attributes
+        if "Col" not in ca and len(ca):
+            ca[0].name = "Col"                     # the glTF importer names COLOR_0 "Color"
+        c = colls.get(vid + key)
+        if c is None:
+            c = bpy.data.collections.new("K_" + vid + key)
+            root.children.link(c)
+            colls[vid + key] = c
         for uc in list(ob.users_collection):
             uc.objects.unlink(ob)
         c.objects.link(ob)
         ob.location = (0, 0, 0)
-        colls[ob.name] = c
     root.hide_render = True
-    layer = bpy.context.view_layer.layer_collection.children["TREE_KIT"]
-    layer.exclude = True
+    bpy.context.view_layer.layer_collection.children["TREE_KIT"].exclude = True
     return colls
 
 
@@ -387,15 +402,85 @@ def set_lod(instances, colls, cam_pos, near=110.0):
         e.instance_collection = colls[vid + ("_LOD0" if d < near else "_LOD1")]
 
 
+def showhome_v3():
+    """The real Showhome v3 in its slot, as the game loads it (showhome_full: core + extension kit scenes and their
+    props from the reference placements; TDM-only instances left out). Authored in the world frame."""
+    v3 = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
+    coll = bpy.data.collections.new("SHOWHOME_V3")
+    bpy.context.scene.collection.children.link(coll)
+    before = set(bpy.data.objects)
+    for glb in ("houses.glb", "ground.glb", os.path.join("extension", "extension.glb")):
+        path = os.path.join(v3, glb)
+        if os.path.exists(path):
+            bpy.ops.import_scene.gltf(filepath=path)
+    for ob in set(bpy.data.objects) - before:
+        if ob.name.startswith("EXT_FarField"):
+            bpy.data.objects.remove(ob)        # the standalone map's far-field ground; our terrain is the ground
+            continue
+        for uc in list(ob.users_collection):
+            uc.objects.unlink(ob)
+        coll.objects.link(ob)
+    catalog = {p["id"]: p for p in json.load(open(os.path.join(ROOT, "game", "assets", "props", "catalog.json"),
+                                                  encoding="utf-8"))["props"]}
+    rows = []
+    for f in ("placements.reference.json", os.path.join("extension", "placements.reference.json")):
+        path = os.path.join(v3, f)
+        if os.path.exists(path):
+            rows += json.load(open(path, encoding="utf-8"))["instances"]
+    kits = {}
+    lib = bpy.data.collections.new("V3_PROPS")
+    bpy.context.scene.collection.children.link(lib)
+    placed = 0
+    for row in rows:
+        if row.get("mode", "all") not in ("all", "extraction"):
+            continue
+        desc = catalog.get(row["prop_id"])
+        if not desc:
+            continue
+        if row["prop_id"] not in kits:
+            before = set(bpy.data.objects)
+            try:
+                bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "game", "assets", desc["glb"]))
+            except Exception as e:
+                print("prop failed", row["prop_id"], e)
+                kits[row["prop_id"]] = None
+                continue
+            c = bpy.data.collections.new("P_" + row["prop_id"])
+            lib.children.link(c)
+            for ob in set(bpy.data.objects) - before:
+                for uc in list(ob.users_collection):
+                    uc.objects.unlink(ob)
+                c.objects.link(ob)
+            kits[row["prop_id"]] = c
+        c = kits[row["prop_id"]]
+        if c is None:
+            continue
+        e = bpy.data.objects.new("p", None)
+        e.instance_type = "COLLECTION"
+        e.instance_collection = c
+        e.location = tuple(row["position"])
+        tilt = row.get("tilt_deg") or [0.0, 0.0]
+        e.rotation_euler = (math.radians(tilt[0]), math.radians(tilt[1]), math.radians(row.get("yaw_deg", 0.0)))
+        sc_ = row.get("scale", 1.0)
+        e.scale = (sc_, sc_, sc_)
+        coll.objects.link(e)
+        placed += 1
+    bpy.context.view_layer.layer_collection.children["V3_PROPS"].exclude = True
+    print("Showhome v3:", len(coll.objects), "objects,", placed, "props placed", flush=True)
+
+
 # ------------------------------------------------------------------ render
 VIEWS = {
     # name: (eye (x, y, z above ground or absolute 'abs'), target (x, y, z above ground), lens mm)
     "aerial": ((-260.0, -330.0, 560.0, "abs"), (640.0, 560.0, 0.0), 30),
-    "fields": ((70.0, 612.0, 1.7), (230.0, 440.0, 4.0), 30),
-    "river": ((598.0, 470.0, 1.7), (650.0, 720.0, -1.0), 28),
-    "highway": ((1030.0, 515.0, 1.7), (1116.0, 562.0, 4.0), 28),
+    "fields": ((120.0, 560.0, 1.7), (245.0, 385.0, 5.0), 30),
+    "river": ((661.0, 557.0, 1.25, "abs"), (626.0, 380.0, -3.2), 30),
+    "highway": ((1092.0, 596.0, 1.7), (1020.0, 705.0, 2.5), 32),
     "forest": ((228.0, 905.0, 1.7), (300.0, 1010.0, 3.0), 26),
-    "overpass": ((899.0, 931.0, 1.7), (1020.0, 700.0, -6.0), 30),
+    "overpass": ((901.0, 929.0, 4.2, "abs"), (1012.0, 716.0, 1.0), 30),
+    "road": ((150.0, 494.5, 1.7), (420.0, 528.0, 2.0), 32),
+    "showhome": ((258.0, 676.0, 1.7), (372.0, 664.0, 3.0), 26),
+    "showhome_air": ((560.0, 470.0, 120.0, "abs"), (390.0, 720.0, 0.0), 30),
 }
 
 
@@ -457,6 +542,7 @@ def setup_world(samples, res):
 def render(views, samples, res):
     objs = static_objects()
     terrain_object(2)
+    showhome_v3()
     colls = tree_collections()
     inst = tree_instances(colls)
     cam = setup_world(samples, res)

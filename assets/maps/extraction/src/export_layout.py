@@ -115,7 +115,11 @@ def main():
     out["pois"] = pois
     out["tdm"] = dict(rect=pt(D.TDM["rect"]))
     out["inset"] = pt(D.INSET_EXT)
-    out["spawns"] = [dict(s, rect=pt(s["rect"])) for s in D.SPAWNS]
+    # DIRECTION_LOG 21 (2026-10-11): extraction raids hold 16 players and use all eight zones, so S7 and S8 are
+    # always open (the v0.2 layout still marks them "16 players only").
+    out["raid_players"] = 16
+    out["spawns"] = [dict({k: v for k, v in s.items() if k != "only16"}, rect=pt(s["rect"]), open="always")
+                     for s in D.SPAWNS]
     out["extracts"] = [dict(id=e["id"], name=e["name"], kind=e["kind"], cond=e["cond"], for_side=e["for_side"],
                             note=e["note"], at=pt(X["ext"][e["id"]]), radius=D.EXTRACT_R) for e in D.EXTRACTS]
     out["landmarks"] = [{k: (pt(v) if isinstance(v, tuple) else v) for k, v in lm.items()} for lm in D.LANDMARKS]

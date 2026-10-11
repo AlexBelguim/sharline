@@ -1,5 +1,6 @@
 // Extraction map markers (build mode format, design metres). Generated once by build_map_data.py;
 // edit freely: the game reads spawns (mode ffa / all), the extracts and the player clips from here.
+// Raids hold 16 players and all eight spawn zones are open, S7 and S8 included (DIRECTION_LOG 21).
 (
     schema: 1,
     map_id: "extraction",

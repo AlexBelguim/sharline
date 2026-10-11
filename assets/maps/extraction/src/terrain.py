@@ -84,7 +84,7 @@ CLASSES = [
     (10, "wheat", "wheat", (1.0, 1.0, 1.0), "soil"),
     (11, "maize", "maize", (1.0, 1.0, 1.0), "soil"),
     (12, "ploughed", "plough", (1.0, 1.0, 1.0), "soil"),
-    (13, "forest", "forest", (1.0, 1.0, 1.0), "soil"),
+    (13, "forest", "forest", (0.74, 0.70, 0.56), "soil"),
     (14, "dirt", "soil", (1.0, 1.0, 1.0), "soil"),
     (15, "site", "soil", (1.12, 1.06, 0.96), "soil"),
     (16, "riverbed", "soil", (0.62, 0.62, 0.58), "soil"),
@@ -500,7 +500,10 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
     cov[(dr > 25.0) & (dr <= 27.5)] = C["bank_grass"]
     cov[(dr > 20.0) & (dr <= 25.0)] = C["riprap"]
     cov[dr <= 20.0] = C["riverbed"]
-    cov[at_q(zone.astype(float)) > 0.5] = C["site"]
+    # the Showhome slot: lawns and verges around the show homes, worksite dirt around the campus (y > 685)
+    zq = at_q(zone.astype(float)) > 0.5
+    cov[zq & (q.Y < 685.0)] = C["verge"]
+    cov[zq & (q.Y >= 685.0)] = C["site"]
     if basin:
         cov[q.rect(basin)] = C["pad_concrete"]
     return cov

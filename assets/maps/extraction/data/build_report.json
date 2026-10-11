@@ -1,12 +1,11 @@
 {
- "road_quads": 5037,
+ "road_quads": 5267,
  "highway_vehicles": 34,
  "u1_clearance_m": 4.96,
- "poi_structures": 90,
+ "poi_structures": 92,
  "hay_stacks": 63,
  "pylons": 8,
  "hedgerow_segments": 621,
- "showhome_v3_volumes_drawn": 3467,
  "vegetation": {
   "total": 11304,
   "colliding": 5240,
@@ -15,25 +14,26 @@
    66
   ],
   "by_variant": {
-   "oak_b": 1040,
-   "birch_a": 796,
-   "pine_b": 1600,
-   "pine_a": 2121,
-   "oak_a": 1030,
-   "birch_b": 378,
-   "hawthorn": 1808,
+   "pine_b": 1581,
+   "oak_a": 998,
+   "birch_a": 786,
+   "oak_snag": 104,
+   "oak_b": 1006,
+   "pine_a": 2106,
+   "birch_b": 384,
    "hazel": 1592,
+   "hawthorn": 1808,
    "poplar": 267,
    "apple": 672
   }
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 2134,
+ "collision_volumes": 2135,
  "by_kind": {
-  "solid": 1498,
+  "solid": 1499,
   "player_clip": 636
  },
- "static_meshes": 452,
- "static_triangles": 110690
+ "static_meshes": 415,
+ "static_triangles": 71724
 }

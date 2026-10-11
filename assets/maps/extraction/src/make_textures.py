@@ -254,6 +254,26 @@ def procedural(name, n=1024):
     return img.filter(ImageFilter.GaussianBlur(0.6))
 
 
+def demirror(im):
+    """comfy_gen's --tileable can return a four-way mirrored image (kaleidoscope diamonds). Keep one quadrant and
+    make it tile by blending it with its half-offset copy under a smooth mask (seams hidden in the blend)."""
+    a = np.asarray(im, float)
+    n = a.shape[0] // 2
+    q = np.asarray(Image.fromarray(a[:n, :n].astype(np.uint8)).resize((2 * n, 2 * n), Image.LANCZOS), float)
+    h = q.shape[0]
+    t = (np.arange(h) + 0.5) / h
+    w = np.outer(np.sin(np.pi * t), np.sin(np.pi * t)) ** 0.6
+    rolled = np.roll(np.roll(q, h // 2, 0), h // 2, 1)
+    out = q * w[..., None] + rolled * (1 - w[..., None])
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+# Which source each terrain texture uses: the Krea2 raw as is, the raw de-mirrored, or the procedural drawing
+# (wheat rows and riprap came out as mirrored diamonds, which the procedural versions avoid).
+SOURCE = dict(meadow="demirror", wheat_rows="procedural", maize_rows="krea", ploughed="krea", forest_floor="demirror",
+              riprap="procedural")
+
+
 def terrain():
     os.makedirs(OUT, exist_ok=True)
     # name: (source, desaturation, normal strength, target brightness of the 60th percentile)
@@ -268,11 +288,18 @@ def terrain():
         yard=(os.path.join(V2, "gravel_compacted.png"), 0.6, 1.5, 0.58),
     )
     for name, (src, desat, strength, target) in jobs.items():
-        if os.path.exists(src):
+        how = SOURCE.get(name, "krea")
+        if how != "procedural" and os.path.exists(src):
             im = Image.open(src).convert("RGB").resize((1024, 1024), Image.LANCZOS)
-        else:
-            print("no Krea2 raw yet for", name, "- procedural stand-in")
+            if how == "demirror":
+                im = demirror(im)
+        elif name in SOURCE:
+            if how != "procedural":
+                print("no Krea2 raw yet for", name, "- procedural stand-in")
             im = procedural(name)
+        else:
+            print("missing source for", name)
+            continue
         a = np.asarray(im, float) / 255.0
         if desat > 0:
             # pull toward neutral (keep luminance) so the per-class tint carries the hue; normalise brightness

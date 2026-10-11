@@ -22,7 +22,7 @@
  "cover": {
   "file": "cover.bin",
   "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
-  "sha256": "d4859e0b3dde7dc7b6d22df11eb9bfa8272241187bc57f181ccbba3db0316b39"
+  "sha256": "e01e05a84b52246675b9b75b58c6d12bd9d3dc8cbc34047352ffe82644e35865"
  },
  "playable": [
   0.0,
@@ -251,9 +251,9 @@
    "name": "forest",
    "family": "forest",
    "tint": [
-    1.0,
-    1.0,
-    1.0
+    0.74,
+    0.7,
+    0.56
    ],
    "phys": "soil"
   },

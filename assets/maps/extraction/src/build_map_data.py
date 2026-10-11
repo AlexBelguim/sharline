@@ -43,7 +43,18 @@ WATER_DN = TJ["water"]["downstream"]
 BANK = TJ["water"]["bank_top"]
 CREST = TJ["dike_crest"]
 V3_DIR = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
-V3_RECTS = [(290.0, 600.0, 450.0, 685.0), (279.8, 610.8, 497.2, 920.2)]     # core, extension (their AABBs)
+# Showhome v3's own ground (its kit draws it): the core's homes and gardens, its public street with pavements, the
+# extension campus. Roads and greybox stop at these; the street links below join the public street's ends.
+V3_RECTS = [(330.0, 620.0, 410.0, 671.0), (290.0, 671.0, 450.0, 685.0), (310.0, 685.0, 483.0, 908.0)]
+# Our additions to the layout's roads: the v3 public street (y 673-681) has open ends at x 290 and x 450; these
+# links join them to the layout's front street and the West Gate road (the front street then runs on to the Old
+# Road at Bridgehead West).
+STREET_LINKS = [
+    dict(id="SH_LINK_W", name="Showhome public street, west link", kind="street",
+         pts=[(289.9, 677.0), (266.0, 677.0), (254.0, 668.0), (252.0, 640.0), (252.0, 612.0)]),
+    dict(id="SH_LINK_E", name="Showhome public street, east link", kind="street",
+         pts=[(450.1, 677.0), (476.0, 677.0), (489.0, 664.0), (490.0, 630.0), (482.0, 612.0), (472.0, 610.0)]),
+]
 FLAT = TJ["showhome_flat"]
 
 # ------------------------------------------------------------------ materials of the static kit
@@ -208,7 +219,7 @@ def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None):
     for k in range(m - 1):
         if keep is not None and not (keep[k] and keep[k + 1]):
             continue
-        faces.append((k, m + k, m + k + 1, k + 1))
+        faces.append((k, k + 1, m + k + 1, m + k))          # counter-clockwise from above: faces up
     if not faces:
         return 0
     # split into chunk-sized pieces so the per-chunk merge stays local
@@ -229,17 +240,26 @@ def dashes(P, s, off, width, dash, gap, lift):
     return ribbon("Marking", P, s, off - width / 2, off + width / 2, lift, uv_scale=2.0, keep=keep)
 
 
+def all_roads():
+    """The layout's roads plus the Showhome street links (smoothed polylines, 2 m stations)."""
+    out = list(L["roads"])
+    for link in STREET_LINKS:
+        P, _ = resample(link["pts"], 2.0)
+        out.append(dict(link, line=P.tolist(), width=6.5, surface="asphalt", verge=2.0, kerb=True, markings=True))
+    return out
+
+
 def roads():
     surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt")
     count = 0
-    for r in L["roads"]:
+    for r in all_roads():
         P, s = resample(r["line"], 2.0)
         if len(P) < 2:
             continue
         x, y = P[:, 0], P[:, 1]
         d_r, _, _ = RIVER.query(P)
         _, _, o_hw = HW.query(P)
-        keep = in_grid(x, y) & ~in_v3(x, y, 1.0) & (d_r > 26.0)
+        keep = in_grid(x, y) & ~in_v3(x, y, 0.0) & (d_r > 26.0)
         if r["id"] == "OLD_ROAD":
             u1 = np.array(CROSS["U1"]["at"])
             keep &= (np.abs(o_hw) > 30.0) | (np.linalg.norm(P - u1, axis=1) < 45.0)
@@ -385,7 +405,7 @@ def river():
             k1 = min(k0 + 41, m)
             sel = list(range(k0, k1)) + list(range(m + k0, m + k1))
             remap = {o: i for i, o in enumerate(sel)}
-            faces = [(remap[k], remap[m + k], remap[m + k + 1], remap[k + 1]) for k in range(k0, k1 - 1)]
+            faces = [(remap[k], remap[k + 1], remap[m + k + 1], remap[m + k]) for k in range(k0, k1 - 1)]
             B.add("Water", V[sel], faces, UV[sel], normals=np.tile([0, 0, 1.0], (len(sel), 1)))
     # player clips along both water edges, closed under the crossings (bridge decks, the weir catwalk)
     spans = []
@@ -923,8 +943,8 @@ def poi_extras():
     emit_box("Wall", (cx, cy, zc - 0.3), (4.0, 5.0, 3.8), name="chapel")
     emit_hull("Roof", [(cx - 2.3, cy - 2.8, zc + 3.5), (cx + 2.3, cy - 2.8, zc + 3.5), (cx - 2.3, cy + 2.8, zc + 3.5),
                        (cx + 2.3, cy + 2.8, zc + 3.5), (cx, cy - 2.8, zc + 5.6), (cx, cy + 2.8, zc + 5.6)], name="chapel_roof")
-    # the cranes (Showhome landmarks): mast, jib and counter-jib
-    for cid in ("CRANE1", "CRANE2"):
+    # the cranes are Showhome v3 props now (its placements); none of our own
+    for cid in ():
         c = lm[cid]
         x, y = c["at"]
         z = T.z(x, y)
@@ -1147,14 +1167,14 @@ def showhome_v3():
 VARIANTS = [v["id"] for v in SPECIES["variants"]]
 VI = {v: i for i, v in enumerate(VARIANTS)}
 MIX = {
-    "NORTH_WOODS": dict(oak_a=0.22, oak_b=0.18, birch_a=0.15, birch_b=0.1, pine_a=0.2, pine_b=0.15),
-    "RIVERSIDE_WOODS": dict(oak_a=0.2, oak_b=0.2, birch_a=0.2, birch_b=0.15, poplar=0.25),
+    "NORTH_WOODS": dict(oak_a=0.21, oak_b=0.17, oak_snag=0.03, birch_a=0.15, birch_b=0.1, pine_a=0.2, pine_b=0.14),
+    "RIVERSIDE_WOODS": dict(oak_a=0.2, oak_b=0.18, oak_snag=0.03, birch_a=0.2, birch_b=0.14, poplar=0.25),
     "WEST_WOODS": dict(pine_a=0.45, pine_b=0.35, birch_a=0.1, oak_b=0.1),
-    "SOUTH_WOODS": dict(oak_a=0.35, oak_b=0.3, birch_a=0.2, birch_b=0.15),
+    "SOUTH_WOODS": dict(oak_a=0.34, oak_b=0.28, oak_snag=0.04, birch_a=0.2, birch_b=0.14),
     "PLANTWOOD": dict(oak_b=0.3, birch_a=0.3, birch_b=0.2, poplar=0.2),
     "PYLONWOOD": dict(pine_a=0.3, pine_b=0.3, birch_a=0.2, oak_b=0.2),
     "SE_WOOD": dict(oak_a=0.3, oak_b=0.3, pine_a=0.2, birch_a=0.2),
-    "NE_WOOD": dict(oak_a=0.25, oak_b=0.2, pine_a=0.2, pine_b=0.15, birch_a=0.2),
+    "NE_WOOD": dict(oak_a=0.24, oak_b=0.19, oak_snag=0.03, pine_a=0.2, pine_b=0.14, birch_a=0.2),
     "EAST_WOODS": dict(oak_a=0.3, oak_b=0.3, birch_a=0.2, birch_b=0.2),
 }
 COPSE = dict(oak_a=0.35, oak_b=0.35, birch_a=0.15, birch_b=0.15)
@@ -1216,7 +1236,7 @@ class Exclusion:
     def __init__(self):
         pts = []
         rad = []
-        for r in L["roads"]:
+        for r in all_roads():
             P, _ = resample(r["line"], 1.0)
             pts.append(P)
             rad.append(np.full(len(P), r["width"] / 2 + (2.5 if r["kind"] in ("main", "street", "gravel") else 1.2)))
@@ -1418,6 +1438,7 @@ def vegetation():
 def placements():
     lines = ["// Extraction map markers (build mode format, design metres). Generated once by build_map_data.py;",
              "// edit freely: the game reads spawns (mode ffa / all), the extracts and the player clips from here.",
+             "// Raids hold 16 players and all eight spawn zones are open, S7 and S8 included (DIRECTION_LOG 21).",
              "(", "    schema: 1,", '    map_id: "extraction",', "    origin: (0.0, 0.0, 0.0),", "    spawns: ["]
     cx, cy = 650.0, 550.0
     for s in L["spawns"]:
@@ -1467,12 +1488,13 @@ def manifest(v3_files):
         terrain="terrain/terrain.json",
         kit_scenes=["kit/static.glb"],
         collision="collision.json",
-        showhome_v3_collision=["maps/showhome_v3/" + f for f in v3_files],
+        showhome_v3="showhome_full",
         vegetation="vegetation.json",
         tree_kit="trees/tree_kit.glb",
         species="trees/species.json",
         placements="placements.ron",
         play_bounds_design=[0.0, 0.0, 1300.0, 1100.0],
+        raid_players=L.get("raid_players", 16),
         kill_z=round(float(np.nanmin(T.H)) - 25.0, 1),
         sun=dict(azimuth_deg=188, elevation_deg=48, linear_rgb=[1.0, 0.86, 0.7], illuminance=9500.0),
         fog=dict(start_m=180.0, end_m=1600.0, srgb=[0.70, 0.78, 0.86]),
@@ -1493,7 +1515,7 @@ def main():
     powerline()
     boundary()
     hedgerows()
-    v3_files = showhome_v3()
+    v3_files = []                      # the real Showhome v3 kit is loaded by the game in its slot (map_manifest)
     vegetation()
     placements()
     C.write(os.path.join(GAME, "collision.json"))
