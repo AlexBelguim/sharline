@@ -1,0 +1,22 @@
+{
+  "id": "loose_construction_pipes",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/loose_construction_pipes/loose_construction_pipes.glb",
+  "lod1": "props/worksite/loose_construction_pipes/loose_construction_pipes_lod1.glb",
+  "collision": "props/worksite/loose_construction_pipes/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.9685864448547363,
+    1.111875295639038,
+    0.17999999225139618
+  ],
+  "triangles": 768,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mortar_tub",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3"
+  ],
+  "glb": "props/worksite/mortar_tub/mortar_tub.glb",
+  "lod1": "props/worksite/mortar_tub/mortar_tub_lod1.glb",
+  "collision": "props/worksite/mortar_tub/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.8766481876373291,
+    0.8399999737739563,
+    0.3100000023841858
+  ],
+  "triangles": 328,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

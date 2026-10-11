@@ -1,0 +1,22 @@
+{
+  "id": "patio_table",
+  "category": "garden",
+  "tags": [
+    "garden",
+    "showhome_v3"
+  ],
+  "glb": "props/garden/patio_table/patio_table.glb",
+  "lod1": "props/garden/patio_table/patio_table_lod1.glb",
+  "collision": "props/garden/patio_table/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.5,
+    2.4883952140808105,
+    2.486304759979248
+  ],
+  "triangles": 364,
+  "collision_volumes": 3,
+  "loot_slots": []
+}

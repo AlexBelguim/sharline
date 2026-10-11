@@ -1,0 +1,22 @@
+{
+  "id": "suitcase_open",
+  "category": "clutter",
+  "tags": [
+    "clutter",
+    "showhome_v3"
+  ],
+  "glb": "props/clutter/suitcase_open/suitcase_open.glb",
+  "lod1": "props/clutter/suitcase_open/suitcase_open_lod1.glb",
+  "collision": "props/clutter/suitcase_open/collision.json",
+  "source": "original procedural extension prop",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.1570242643356323,
+    1.2798452377319336,
+    0.44371360540390015
+  ],
+  "triangles": 152,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

@@ -10,8 +10,9 @@ from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
 HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE.parent))
+sys.path.insert(0,str(HERE.parent));sys.path.insert(0,str(HERE))
 import common as C
+import ext_common as E
 import build_library as LIB
 from gltf_shared import read
 
@@ -178,12 +179,13 @@ def foliage(poly,offset):
 
 def build():
     global M
-    root=LIB.begin(PID,'garden')
+    root=LIB.begin(PID,'garden');E.reset()
     M={
         'printed':C.material('OrganicCreamPrintedConcrete','concrete','printed_concrete_layers',(1,1,.96)),
         'coping':C.material('OrganicCreamCoping','concrete','concrete_smooth',(1,1,.98)),
-        'wood':C.material('OrganicDarkSeatWood','wood_thin','wood_boards_stained',(.38,.32,.27)),
-        'soil':C.material('OrganicPlanterSoil','soil','garden_soil',(.86,.9,.8)),
+        # Seats and soil carry real depth: weathered hardwood grain and dark mulched soil with height maps.
+        'wood':E.tm('OrganicSeatWood','wood_thin','ext_wood_grain',(1.0,.9,.82)),
+        'soil':E.tm('OrganicPlanterSoil','soil','ext_soil_rich'),
     }
     points=sample();lowpoints=sample(36)
     wall=sweep('Planter_RealPrintedCourses',points,bead_profile(-.22,0,.60,.04),'printed',root,
@@ -200,7 +202,7 @@ def build():
     for i,poly in enumerate(soilparts):
         count=len(poly);vs=[(p.x,p.y,z) for z in (0,.53) for p in poly]
         fs=[tuple(reversed(range(count))),tuple(range(count,2*count))]+[(j,(j+1)%count,(j+1)%count+count,j+count) for j in range(count)]
-        ob=C.mesh('Planter_SoilInset_%02d'%i,vs,fs,M['soil'],root);C.uv(ob,M['soil']['repeat_m'])
+        ob=C.mesh('Planter_SoilInset_%02d'%i,vs,fs,M['soil'],root)
         for loop in ob.data.uv_layers[0].data:loop.uv/=M['soil']['repeat_m']
         prism('Planter_Soil_%02d'%i,poly,0,.53,'soil',root)
     lengths=[bench_arc(3.67,5.75,root,0),bench_arc(.34,1.14,root,1)]
