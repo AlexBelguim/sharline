@@ -1,0 +1,269 @@
+// Loot (game/DESIGN_DELTAS.md section 76; vetf_sim loot.rs): the tables the maps' loot spots name, and the keys that
+// open locked doors. Every value here is a PLACEHOLDER to tune in playtests.
+//
+// - A loot spot (placements.ron `loot_spots`) names a table and a tier, L1 (low) to L4 (highest). It rolls the
+//   table's entries whose `tier` is at or below its own, weighted by `weight`, `rolls[its tier]` times; `count` is
+//   (min, max) in one stack. `always` is in the container every raid, before the rolls.
+// - Items come from the game's own lists: Heal (items.ron), Weapon (weapons.ron, never one that is out of the game),
+//   Armor (an armor.ron halo), Part (attachments.ron), Ammo(weapon class, type, tier) as a loadout picks rounds
+//   (ammo.ron), Throwable (throwables.ron) and Key (below). The game refuses anything else.
+// - Nothing carries looted guns, halos or rounds yet (there is no inventory). The keys spawn in the world today.
+(
+    // A key opens the door whose lock names it (`door`: the level's door, a locked unit's roll-up door). A player
+    // picks one up with F (or by walking over it) and holds it until they die; then it drops where they fell. At most
+    // 64 keys.
+    keys: [
+        (id: "key_storage_r1e10", label: "UNIT R1-E10 KEY", door: "storage_R1E10"),
+        (id: "key_storage_r3e05", label: "UNIT R3-E05 KEY", door: "storage_R3E05"),
+        (id: "key_storage_r4w18", label: "UNIT R4-W18 KEY", door: "storage_R4W18"),
+        (id: "key_storage_h1_lock", label: "BLOCK UNIT 2-14 KEY", door: "storage_H1_lock"),
+    ],
+    // How many picks a container makes, (min, max) by its spot's tier.
+    rolls: (l1: (1, 2), l2: (1, 3), l3: (2, 3), l4: (2, 4)),
+    tables: [
+        // ------------------------------------------------------------------ the water treatment plant
+        // Desks, lockers and shelves in the control building and the stores.
+        (
+            id: "plant_common",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 6, count: (1, 2)),
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 5, count: (20, 45)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 4, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 2),
+                (item: Part("flashlight"), tier: L1, weight: 2),
+                (item: Part("mag_30"), tier: L1, weight: 2),
+            ],
+        ),
+        // Tool chests, workbenches and gang boxes in the workshop and the pump halls.
+        (
+            id: "plant_tools",
+            entries: [
+                (item: Part("grip_t1"), tier: L1, weight: 4),
+                (item: Part("stock_tube_t1"), tier: L1, weight: 3),
+                (item: Part("flashlight"), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 3),
+                (item: Ammo(shotgun, Standard, 1), tier: L1, weight: 3, count: (6, 14)),
+                (item: Part("grip_t2"), tier: L2, weight: 3),
+                (item: Part("stock_tube_t2"), tier: L2, weight: 2),
+                (item: Part("comp_556_t1"), tier: L2, weight: 2),
+                (item: Part("comp_9mm_t1"), tier: L2, weight: 2),
+                (item: Part("bipod"), tier: L2, weight: 1),
+                (item: Throwable(Molotov), tier: L2, weight: 3),
+                (item: Ammo(assault_rifle, ArmorPiercing, 1), tier: L2, weight: 2, count: (15, 30)),
+            ],
+        ),
+        // First-aid cabinets (an L2 and an L3 one).
+        (
+            id: "plant_medical",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 6, count: (1, 3)),
+                (item: Heal("field_dressing"), tier: L2, weight: 5, count: (1, 2)),
+                (item: Heal("arc_patch"), tier: L2, weight: 4, count: (1, 2)),
+                (item: Heal("trauma_kit"), tier: L3, weight: 3),
+                (item: Heal("halo_cell"), tier: L4, weight: 2),
+            ],
+        ),
+        // The plant manager's safe.
+        (
+            id: "plant_safe",
+            entries: [
+                (item: Weapon("fp57_wren"), tier: L2, weight: 3),
+                (item: Ammo(pistol, ArmorPiercing, 1), tier: L2, weight: 3, count: (15, 30)),
+                (item: Weapon("hc50_mastiff"), tier: L3, weight: 3),
+                (item: Ammo(hand_cannon, ArmorPiercing, 2), tier: L3, weight: 3, count: (7, 14)),
+                (item: Part("optic_holo"), tier: L3, weight: 2),
+                (item: Heal("trauma_kit"), tier: L3, weight: 2),
+                (item: Armor("arm_mender_scout"), tier: L3, weight: 1),
+            ],
+        ),
+        // The control room's server racks.
+        (
+            id: "plant_server",
+            entries: [
+                (item: Part("laser"), tier: L2, weight: 4),
+                (item: Part("optic_reddot"), tier: L2, weight: 3),
+                (item: Part("optic_projector"), tier: L3, weight: 3),
+                (item: Part("optic_1_3x"), tier: L3, weight: 2),
+                (item: Throwable(Emp), tier: L3, weight: 3),
+                (item: Part("optic_thermal"), tier: L4, weight: 1),
+            ],
+        ),
+        // The lab's and offices' lockable cabinets.
+        (
+            id: "plant_valuable",
+            entries: [
+                (item: Part("optic_reddot"), tier: L2, weight: 3),
+                (item: Ammo(assault_rifle, ArmorPiercing, 2), tier: L3, weight: 3, count: (15, 30)),
+                (item: Part("optic_3x"), tier: L3, weight: 2),
+                (item: Part("supp_9mm"), tier: L3, weight: 2),
+                (item: Throwable(Grenade), tier: L3, weight: 2),
+                (item: Armor("arm_volt_line"), tier: L3, weight: 1),
+                (item: Heal("trauma_kit"), tier: L3, weight: 2),
+            ],
+        ),
+        // ------------------------------------------------------------------ the container park
+        // Site offices and stacked boxes.
+        (
+            id: "cp_common",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 5, count: (1, 2)),
+                (item: Ammo(smg, Standard, 1), tier: L1, weight: 4, count: (20, 45)),
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 4, count: (20, 45)),
+                (item: Throwable(Smoke), tier: L1, weight: 3),
+                (item: Part("mag_30"), tier: L1, weight: 2),
+                (item: Part("flashlight"), tier: L1, weight: 2),
+            ],
+        ),
+        // Gang boxes, tool chests and workbenches in the bays.
+        (
+            id: "cp_tools",
+            entries: [
+                (item: Part("grip_t1"), tier: L1, weight: 4),
+                (item: Part("stock_tube_t1"), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 3),
+                (item: Ammo(shotgun, Standard, 1), tier: L1, weight: 3, count: (6, 14)),
+                (item: Part("grip_t2"), tier: L2, weight: 3),
+                (item: Part("comp_9mm_t1"), tier: L2, weight: 2),
+                (item: Part("choke_tight"), tier: L2, weight: 1),
+                (item: Part("choke_wide"), tier: L2, weight: 1),
+                (item: Throwable(Molotov), tier: L2, weight: 3),
+                (item: Ammo(shotgun, Slug, 1), tier: L2, weight: 2, count: (5, 10)),
+            ],
+        ),
+        // The e-waste shed's racks.
+        (
+            id: "cp_electronics",
+            entries: [
+                (item: Part("laser"), tier: L2, weight: 4),
+                (item: Part("optic_holo"), tier: L2, weight: 3),
+                (item: Part("optic_projector"), tier: L3, weight: 2),
+                (item: Throwable(Emp), tier: L3, weight: 3),
+                (item: Part("optic_1_3x"), tier: L3, weight: 2),
+            ],
+        ),
+        // ------------------------------------------------------------------ the self-storage site
+        // Boxes in the open units, the aisles' skips and dumpsters.
+        (
+            id: "storage_common",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 6, count: (1, 2)),
+                (item: Ammo(assault_rifle, Standard, 1), tier: L1, weight: 4, count: (20, 45)),
+                (item: Ammo(smg, Standard, 1), tier: L1, weight: 3, count: (20, 45)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 3, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 2),
+                (item: Part("flashlight"), tier: L1, weight: 2),
+            ],
+        ),
+        // The tenants' things: chests of drawers, wardrobes, suitcases, the move-out.
+        (
+            id: "storage_household",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 5, count: (1, 2)),
+                (item: Ammo(pistol, Standard, 1), tier: L1, weight: 3, count: (15, 30)),
+                (item: Throwable(Smoke), tier: L1, weight: 2),
+                (item: Heal("field_dressing"), tier: L2, weight: 4),
+                (item: Throwable(Molotov), tier: L2, weight: 3),
+                (item: Weapon("fp57_wren"), tier: L2, weight: 2),
+                (item: Ammo(shotgun, Standard, 1), tier: L2, weight: 2, count: (6, 14)),
+                (item: Part("optic_pistol_dot"), tier: L2, weight: 2),
+                (item: Armor("arm_phase_runner"), tier: L2, weight: 1),
+            ],
+        ),
+        // The hoarder's and the collector's units: cases, crates and safes.
+        (
+            id: "storage_valuable",
+            entries: [
+                (item: Part("optic_reddot"), tier: L2, weight: 3),
+                (item: Ammo(assault_rifle, ArmorPiercing, 1), tier: L2, weight: 3, count: (15, 30)),
+                (item: Ammo(assault_rifle, ArmorPiercing, 2), tier: L3, weight: 3, count: (15, 30)),
+                (item: Part("optic_3x"), tier: L3, weight: 2),
+                (item: Part("supp_556"), tier: L4, weight: 1),
+                (item: Weapon("hc50_mastiff"), tier: L3, weight: 2),
+                (item: Throwable(Grenade), tier: L3, weight: 2),
+                (item: Armor("arm_mender_scout"), tier: L3, weight: 1),
+                (item: Heal("trauma_kit"), tier: L3, weight: 2),
+            ],
+        ),
+        // The e-waste unit and the block's network cabinet.
+        (
+            id: "storage_electronics",
+            entries: [
+                (item: Part("laser"), tier: L2, weight: 4),
+                (item: Part("optic_holo"), tier: L2, weight: 3),
+                (item: Part("optic_projector"), tier: L3, weight: 3),
+                (item: Throwable(Emp), tier: L3, weight: 3),
+                (item: Part("optic_thermal"), tier: L4, weight: 1),
+            ],
+        ),
+        // The block's pharmacy store.
+        (
+            id: "storage_medical",
+            entries: [
+                (item: Heal("gauze"), tier: L1, weight: 5, count: (2, 4)),
+                (item: Heal("field_dressing"), tier: L2, weight: 5, count: (1, 3)),
+                (item: Heal("arc_patch"), tier: L2, weight: 4, count: (1, 2)),
+                (item: Heal("trauma_kit"), tier: L3, weight: 4, count: (1, 2)),
+                (item: Heal("halo_cell"), tier: L4, weight: 2),
+            ],
+        ),
+        // The gun nut's unit and the weapon cases.
+        (
+            id: "storage_weapons",
+            entries: [
+                (item: Weapon("fp57_wren"), tier: L2, weight: 3),
+                (item: Weapon("hx9_hornet"), tier: L3, weight: 3),
+                (item: Weapon("bk12_bison"), tier: L3, weight: 3),
+                (item: Weapon("ar7_mako"), tier: L3, weight: 2),
+                (item: Part("hornet_mag_45"), tier: L3, weight: 2),
+                (item: Part("mag_45"), tier: L3, weight: 2),
+                (item: Ammo(smg, Rip, 1), tier: L2, weight: 2, count: (20, 45)),
+                (item: Ammo(shotgun, Slug, 1), tier: L2, weight: 2, count: (5, 10)),
+                (item: Ammo(assault_rifle, ArmorPiercing, 2), tier: L3, weight: 2, count: (15, 30)),
+            ],
+        ),
+        // The office's key cabinet: the spare keys of three locked units, every raid (the fourth is in the floor
+        // safe), and what else hangs there.
+        (
+            id: "storage_keys",
+            always: [Key("key_storage_r1e10"), Key("key_storage_r3e05"), Key("key_storage_r4w18")],
+            entries: [
+                (item: Part("flashlight"), tier: L1, weight: 3),
+                (item: Throwable(Knife), tier: L1, weight: 2),
+            ],
+        ),
+        // The office's floor safe: the block's locked upstairs unit's key, every raid, and the takings.
+        (
+            id: "storage_safe",
+            always: [Key("key_storage_h1_lock")],
+            entries: [
+                (item: Ammo(pistol, ArmorPiercing, 1), tier: L2, weight: 3, count: (15, 30)),
+                (item: Weapon("hc50_mastiff"), tier: L3, weight: 2),
+                (item: Ammo(hand_cannon, ArmorPiercing, 2), tier: L3, weight: 2, count: (7, 14)),
+                (item: Heal("trauma_kit"), tier: L3, weight: 2),
+                (item: Part("optic_3x"), tier: L3, weight: 1),
+            ],
+        ),
+        // The four locked units (L4): behind a disc lock, opened by their key.
+        (
+            id: "storage_locked",
+            entries: [
+                (item: Weapon("ar7_mako"), tier: L3, weight: 3),
+                (item: Weapon("dm4_heron"), tier: L4, weight: 2),
+                (item: Weapon("vk50_warden"), tier: L4, weight: 1),
+                (item: Ammo(assault_rifle, ArmorPiercing, 3), tier: L4, weight: 3, count: (20, 40)),
+                (item: Ammo(dmr, ArmorPiercing, 2), tier: L4, weight: 2, count: (10, 20)),
+                (item: Ammo(bolt_sniper, ArmorPiercing, 2), tier: L4, weight: 1, count: (5, 10)),
+                (item: Part("optic_4x"), tier: L4, weight: 2),
+                (item: Part("optic_sniper"), tier: L4, weight: 1),
+                (item: Part("supp_556"), tier: L4, weight: 2),
+                (item: Armor("arm_bulwark_assault"), tier: L4, weight: 2),
+                (item: Armor("arm_bulwark_vanguard"), tier: L4, weight: 1),
+                (item: Armor("arm_bulwark_jugg"), tier: L4, weight: 1),
+                (item: Heal("halo_cell"), tier: L4, weight: 2),
+                (item: Throwable(Gas), tier: L4, weight: 1),
+            ],
+        ),
+    ],
+)
