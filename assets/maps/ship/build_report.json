@@ -2,7 +2,7 @@
  "triangles": 208470,
  "draw_calls_mesh_primitives": 348,
  "mesh_nodes": 270,
- "lights": 20,
+ "lights": 24,
  "shadowed_lights": [
   "LIGHT_locker_key",
   "LIGHT_lounge_main"
@@ -357,6 +357,6 @@
    ]
   }
  ],
- "glb_bytes": 15179324,
- "build_seconds": 16.6
+ "glb_bytes": 15180660,
+ "build_seconds": 6.4
 }

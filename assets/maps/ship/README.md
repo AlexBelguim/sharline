@@ -101,20 +101,23 @@ The pads sit 0.3 m nose-ward of the LAYOUT rows (17.0 to 20.9), so pad 0 clears 
 
 ## Lights
 
-There are 20 KHR_lights_punctual lights. They are exported in RAW units: the intensity is the Blender watts, so
-Bevy lumens = 4π × watts. Bevy spawns glTF lights unshadowed. The node extra `shadows: true` marks the two that
-should cast shadows: `LIGHT_lounge_main` and `LIGHT_locker_key` (a spot on the mirror pad). All the others are
-unshadowed:
+There are 24 KHR_lights_punctual lights, LAYOUT's budget. They are exported in RAW units: the intensity is the
+Blender watts, so Bevy lumens = 4π × watts. Bevy spawns glTF lights unshadowed. The node extra `shadows: true` marks
+the two that should cast shadows: `LIGHT_lounge_main` and `LIGHT_locker_key` (a spot on the mirror pad). All the
+others are unshadowed:
 - three in the aisle;
 - the cockpit cab, comms and log;
 - the lounge lamp;
 - two in the galley;
 - the bunk's reading light and main light;
 - the locker fill;
-- four in the hold, the target spot and the table light.
+- four in the hold, the target spot and the table light;
+- two in each reserved bay: `LIGHT_workbench_main` and `_bench`, and `LIGHT_hydroponics_main` and `_grow` (the grow
+  bars glow).
 
-The reserved bays have no light sources while their doors are shut; only their ceiling panels are emissive. The
-suns are the game's: the big white one is the only shadowed directional light (LAYOUT section 7).
+The bay lights carry the node extra `bay`, so the hub can switch a bay off while its door is shut. The suns are the
+game's: the big white one is the only shadowed directional light (LAYOUT section 7). `verify_ship.py` fails if the
+ship goes over 24 lights or 2 shadowed ones.
 
 ## Collision
 
@@ -149,7 +152,7 @@ as they are.
 |---|---|---|
 | Triangles | 208k | about 350k |
 | Mesh primitives (draw calls) | 347, of which 47 are `FOL_` plant nodes | under 400 |
-| Lights | 20, 2 shadowed | about 24, at most 4 shadowed (the brief asks for one or two) |
+| Lights | 24, 2 shadowed | about 24, at most 4 shadowed (the brief asks for one or two) |
 | GLB | 15 MB of geometry with tangents, plus 9 MB of textures beside it | |
 
 The heaviest rooms are the hold (39k triangles), the galley (25k, mostly the library units), the lounge (17k) and
@@ -157,8 +160,8 @@ the cockpit (17k).
 
 ## Renders
 
-The renders are in `renders/`, in Cycles. The space outside (planet, moons, the twin suns and stars) and the soft
-fill in the two closed bays are render-only.
+The renders are in `renders/`, in Cycles. Only the space outside (planet, moons, the twin suns and stars) is
+render-only; every interior light in them is an exported game light.
 - `01_boot_view`
 - `02_cockpit`
 - `03_console`

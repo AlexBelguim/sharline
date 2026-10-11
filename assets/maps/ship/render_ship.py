@@ -166,15 +166,6 @@ def backdrop(scene):
         ob = bpy.data.objects.new(name, d)
         col.objects.link(ob)
         ob.rotation_euler = (-Vector(direction)).normalized().to_track_quat("-Z", "Y").to_euler()
-    # the reserved bays have no light sources in the export (doors shut); a soft render-only fill shows them
-    for name, loc in (("R_Fill_workbench", (3.0, 19.0, 2.7)), ("R_Fill_hydroponics", (-3.0, 19.0, 2.7))):
-        d = bpy.data.lights.new(name, "AREA")
-        d.energy = 160
-        d.size = 2.5
-        d.color = (1.0, 0.9, 0.78)
-        ob = bpy.data.objects.new(name, d)
-        col.objects.link(ob)
-        ob.location = loc
     cam_data = bpy.data.cameras.new("R_Camera")
     cam = bpy.data.objects.new("R_Camera", cam_data)
     col.objects.link(cam)

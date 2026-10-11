@@ -174,6 +174,10 @@ def main():
                materials_without_phys=mats_no_phys, glb_mb=round((GAME / "ship_interior.glb").stat().st_size / 1e6, 2),
                sockets=len(sockets["sockets"]),
                shadowed_lights=[n.get("name") for n in nodes if n.get("extras", {}).get("shadows")])
+    if len(lights) > 24:
+        problems.append("light budget: %d lights (LAYOUT: about 24)" % len(lights))
+    if len(rep["shadowed_lights"]) > 2:
+        problems.append("shadow budget: %d shadowed lights (brief: one or two)" % len(rep["shadowed_lights"]))
     rep["problems"] = problems
     (HERE / "verify_report.json").write_text(json.dumps(rep, indent=1) + "\n", encoding="utf8", newline="\n")
     print(json.dumps({k: v for k, v in rep.items() if k != "problems"}, indent=1))
