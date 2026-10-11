@@ -405,6 +405,13 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
     red frame, a ladder headboard, a tandem axle with one flat tyre, and an A-frame drawbar parked on its jack.
     The empty `VEH_SOCKET_DRAWBAR_EYE` marks the hitch eye. It carries three round bales across the deck; the
     fourth slot is empty.
+  - `tractor` (`vehicles`, tags `farm` and `extraction`): a TRELLIS.2 placeholder like the vehicle set. The
+    Krea2 reference (`assets/props/rebuilds/_trellis/gen_refs.py`, pick s11 in `vehicles/tractor_refs.jpg`) is an
+    original 2060s electric tractor: sage green, a cream roof and hubs, a battery bonnet with a light bar, no
+    exhaust and no brand. It went through TRELLIS.2 at upsample 1536, then `process_vehicle.py` (14k triangles,
+    a 4k rebake), and is 2.53 x 4.05 x 2.85 m. Its collision is three hulls from `_trellis/hulls/tractor.json`:
+    the front wheels and bonnet, the rear wheels and body, and the cab. The audit flags tiny TRELLIS fragments
+    (FLOATING) and a stray point 2 cm below the ground (PIVOT); the tyres themselves sit on Z = 0.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

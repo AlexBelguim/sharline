@@ -270,7 +270,7 @@ The tractor and the caravan are TRELLIS placeholders from clean Krea2 references
 | `silage_bale_wrapped` | one round silage bale in black film, torn | farms, field edges | P1 | no | done |
 | `silage_bale_stack` | wrapped bales stored on end in black and green, two high, one fallen | farms (cover) | P1 | no | done |
 | `bale_trailer` | a flatbed bale trailer with three round bales, on its jack | farms, with the tractor | P1 | no | done |
-| `tractor` | a 2060s electric farm tractor (TRELLIS placeholder) | farms | P1 | no | - |
+| `tractor` | a 2060s electric farm tractor (TRELLIS placeholder) | farms | P1 | no | done |
 | `caravan` | a touring caravan in the camper van's style (TRELLIS placeholder) | embankment camp, lay-by | P1 | no | - |
 
 ## Notes from the concept art

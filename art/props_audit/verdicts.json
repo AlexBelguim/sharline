@@ -1595,5 +1595,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a flatbed bale trailer for the tractor: a 6 m timber deck (one board missing) on a red steel frame and two box beams, rope hooks, a ladder headboard, a tandem axle on leaf springs with one flat tyre, an A-frame drawbar on its parking jack with the hitch eye (empty VEH_SOCKET_DRAWBAR_EYE at the eye), rear lamps, rust on the tail; three round bales lying across with the rear slot empty, a loose rope, hay scraps; collision: deck, beams, springs, octagonal wheel sets, headboard, a drawbar wedge, the jack and one hull per bale",
   "left": ""
+ },
+ "tractor": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a 2060s electric farm tractor, a TRELLIS.2 placeholder like the vehicle set: an original Krea2 reference (sage green body, cream roof and hubs, graphite chassis, a battery bonnet with a light bar, no exhaust, no brand; pick s11 of four, refs in vehicles/tractor_refs.jpg), TRELLIS.2 at 1536 upsample, 14k tris with a 4k rebake, fitted 2.85 m high (2.53 x 4.05 m), front -Y; three convex hulls from hulls/tractor.json (front wheels and bonnet, rear wheels and body, cab)",
+  "left": ""
  }
 }
