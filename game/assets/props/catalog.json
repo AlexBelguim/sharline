@@ -14057,6 +14057,30 @@
       "triangles": 7932,
       "collision_volumes": 12,
       "loot_slots": []
+    },
+    {
+      "id": "bale_trailer",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "trailer",
+        "extraction"
+      ],
+      "glb": "props/farm/bale_trailer/bale_trailer.glb",
+      "lod1": "props/farm/bale_trailer/bale_trailer_lod1.glb",
+      "collision": "props/farm/bale_trailer/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): flatbed bale trailer with bales",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.901442050933838,
+        7.6139936447143555,
+        2.4377870559692383
+      ],
+      "triangles": 7272,
+      "collision_volumes": 11,
+      "loot_slots": []
     }
   ]
 }

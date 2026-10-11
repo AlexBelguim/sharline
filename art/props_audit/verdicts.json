@@ -1589,5 +1589,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: wrapped silage bales stored on end in black and green film: two rows of three on the ground, the back row two high and one more on the front left (about 2.4 m, field cover), an old tyre on a top bale, the sixth top bale fallen and lying torn at the end, silage spilt; lighter bales (16 segments, three bands) to stay in budget; one convex cylinder collision per bale",
   "left": ""
+ },
+ "bale_trailer": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a flatbed bale trailer for the tractor: a 6 m timber deck (one board missing) on a red steel frame and two box beams, rope hooks, a ladder headboard, a tandem axle on leaf springs with one flat tyre, an A-frame drawbar on its parking jack with the hitch eye (empty VEH_SOCKET_DRAWBAR_EYE at the eye), rear lamps, rust on the tail; three round bales lying across with the rear slot empty, a loose rope, hay scraps; collision: deck, beams, springs, octagonal wheel sets, headboard, a drawbar wedge, the jack and one hull per bale",
+  "left": ""
  }
 }

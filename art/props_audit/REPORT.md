@@ -401,6 +401,10 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `silage_bale_stack`: wrapped bales stored on end in black and green, two rows of three with the back row
     two high (about 2.4 m, field cover). An old tyre sits on a top bale, and one top bale has fallen and lies
     torn at the end. The bales are a lighter version of the single one, to stay under 8k triangles.
+  - `bale_trailer`: a flatbed bale trailer for the tractor. It has a 6 m timber deck (one board missing) on a
+    red frame, a ladder headboard, a tandem axle with one flat tyre, and an A-frame drawbar parked on its jack.
+    The empty `VEH_SOCKET_DRAWBAR_EYE` marks the hitch eye. It carries three round bales across the deck; the
+    fourth slot is empty.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
