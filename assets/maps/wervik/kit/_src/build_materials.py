@@ -165,7 +165,7 @@ def asphalt_patched(rng, seed):
     res = add_tar(res, rng, seed, p, w, hair_n=3)
     px = px_of(6)
     pr = raw('asphalt_patch', kuwa=2)
-    patch_col = lin((86, 84, 90)) * (1 + .4 * (rel(np.tile(pr.reshape(256, 4, 256, 4, 3).mean((1, 3)),
+    patch_col = lin((92, 90, 96)) * (1 + .22 * (rel(np.tile(pr.reshape(256, 4, 256, 4, 3).mean((1, 3)),
                                                               (4, 4, 1))) - 1))
     rects = [patch_rect(rng.uniform(60, 300), rng.uniform(80, 360), 1.6 * px, 1.1 * px, 3, rng),
              patch_rect(rng.uniform(520, 800), rng.uniform(560, 800), 1.0 * px, 1.4 * px, 3, rng),
@@ -490,7 +490,7 @@ def concrete_tiles(rng, seed):
     px = px_of(rep)
     L = rows_layout(rep, .3, [[.3] * 8] * 8, .005)
     face = face_from_inner(L['inner'], .004)
-    pal = [(170, 168, 162), (160, 158, 152), (176, 174, 168), (152, 150, 146), (166, 162, 154)]
+    pal = [(168, 166, 160), (162, 160, 154), (172, 170, 164), (158, 156, 150), (166, 162, 154)]
     base, G, _ = paint_units(L, rng, raw('concrete_paver'), pal, None, .03, .5)
     stain = sstep(.3, 1.5, noise(seed + 1, 70))
     base = mix(base, base * np.array([.84, .82, .78]), .4 * stain)
@@ -737,10 +737,10 @@ def road_markings(rng, seed):
     # Wear: tyre-worn holes, chips at edges, a heavily worn zebra bar and a faded patch on the stop line.
     x0, y0, x1, y1 = MARK_CELLS['zebra_bar_worn']
     worncell = ((X / px >= x0) & (X / px < x1) & (Y / px >= y0) & (Y / px < y1)).astype(np.float32)
-    w = .25 * noise(seed + 1, 4) + .7 * noise(seed + 2, 16) + .4 * noise(seed + 3, aniso=(40, 6))
-    holes = sstep(1.25, 1.35, w + 1.0 * worncell)
+    w = .15 * noise(seed + 1, 5) + .75 * noise(seed + 2, 22) + .4 * noise(seed + 3, aniso=(50, 8))
+    holes = sstep(1.45, 1.55, w + 1.1 * worncell)
     edge = np.clip(blur(paint, 2.5) * (1 - paint) + paint * (1 - blur(paint, 2.5)), 0, 1)
-    chips_ = sstep(1.6, 1.75, noise(seed + 4, 4) + 1.6 * edge) * paint
+    chips_ = sstep(1.9, 2.05, noise(seed + 4, 5) + 1.5 * edge) * paint
     alpha = np.clip(paint - holes - chips_, 0, 1)
     alpha = sstep(.35, .65, blur(alpha, .7))
     rp = raw('road_paint')

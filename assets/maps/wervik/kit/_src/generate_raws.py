@@ -35,19 +35,21 @@ BATCHES = {
                          'oil blotches, slightly polished worn smooth areas, ' + STYLE),
         'asphalt_patch': (410111, 'Uniform close-up of a newer dark charcoal asphalt repair, dense dark tar surface with '
                           'fine dark aggregate and a few lighter grey chips, faint dusty patches, ' + STYLE),
-        'sett_stone': (410121, 'Uniform close-up of rough split porphyry stone, ' + ONE + 'cool blue grey with purple '
-                       'brown and rusty ochre tints, soft crystalline speckles, a few darker worn polished areas, '
-                       + STYLE),
-        'clay_paver': (410131, 'Uniform close-up of fired clay paving brick surface, ' + ONE + 'warm red brown and dark '
-                       'purple brown tones with orange and dusty patches, slightly sandy texture, ' + STYLE),
+        'sett_stone': (410123, 'Extreme close-up of the flat face of one large porphyry stone, the stone surface fills '
+                       'the entire frame edge to edge, ' + ONE + 'cool blue grey with purple brown and rusty ochre '
+                       'tints, soft crystalline speckles, a few darker worn polished areas, ' + STYLE),
+        'clay_paver': (410133, 'Extreme close-up of the flat face of one fired clay brick, the clay surface fills the '
+                       'entire frame edge to edge, ' + ONE + 'warm red brown and dark purple brown tones with orange '
+                       'and dusty patches, slightly sandy texture, ' + STYLE),
         'concrete_paver': (410141, 'Uniform close-up of a smooth grey precast concrete surface, ' + ONE + 'cool light '
                            'grey with soft darker blotches, faint fine speckles and pale dusty areas, ' + STYLE),
         'granite': (410151, 'Uniform close-up of flamed grey granite stone, ' + ONE + 'salt and pepper speckles in light '
                     'grey, charcoal and faint pink, soft worn patches, ' + STYLE),
         'bluestone': (410161, 'Uniform close-up of dark blue grey limestone, ' + ONE + 'fine pale fossil flecks, faint '
                       'parallel chisel marks, soft lighter weathered blotches, ' + STYLE),
-        'market_stone': (410171, 'Uniform close-up of worn sandstone paving, ' + ONE + 'warm beige grey and soft ochre '
-                         'tones, smooth foot-worn surface with soft darker blotches and faint pale dust, ' + STYLE),
+        'market_stone': (410173, 'Extreme close-up of the flat face of one large worn sandstone slab, the stone surface '
+                         'fills the entire frame edge to edge, ' + ONE + 'warm beige grey and soft ochre tones, smooth '
+                         'foot-worn surface with soft darker blotches and faint pale dust, ' + STYLE),
         'moss': (410181, 'Uniform close-up of a dense mat of soft green moss with tiny clover and small weed leaves, '
                  'fresh green and olive tones with a few yellow green highlights, ' + STYLE),
         'road_paint': (410191, 'Uniform close-up of thick white road marking paint, ' + ONE + 'creamy white with soft '

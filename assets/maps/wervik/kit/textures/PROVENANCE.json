@@ -1,0 +1,361 @@
+{
+  "method": "Krea2 Turbo text-to-image raws (no LoRA) give painted colour; every joint, unit, crack and the height channel is procedural (build_materials.py). No photographs, no downloads, no brands.",
+  "families": {
+    "wv_asphalt_worn": {
+      "raws": [
+        "asphalt_town"
+      ],
+      "seed": 7101
+    },
+    "wv_asphalt_patched": {
+      "raws": [
+        "asphalt_patch",
+        "asphalt_town"
+      ],
+      "seed": 7131
+    },
+    "wv_asphalt_repaired": {
+      "raws": [
+        "asphalt_patch",
+        "asphalt_town"
+      ],
+      "seed": 7161
+    },
+    "wv_setts_rows": {
+      "raws": [
+        "moss",
+        "sett_stone"
+      ],
+      "seed": 7201
+    },
+    "wv_setts_rows_weedy": {
+      "raws": [
+        "moss",
+        "sett_stone"
+      ],
+      "seed": 7201
+    },
+    "wv_setts_fan": {
+      "raws": [
+        "moss",
+        "sett_stone"
+      ],
+      "seed": 7231
+    },
+    "wv_pavers_herringbone": {
+      "raws": [
+        "clay_paver",
+        "moss"
+      ],
+      "seed": 7301
+    },
+    "wv_pavers_stretcher": {
+      "raws": [
+        "clay_paver",
+        "moss"
+      ],
+      "seed": 7331
+    },
+    "wv_concrete_tiles": {
+      "raws": [
+        "concrete_paver",
+        "moss"
+      ],
+      "seed": 7361
+    },
+    "wv_kerb_granite": {
+      "raws": [
+        "granite"
+      ],
+      "seed": 7401
+    },
+    "wv_gutter_channel": {
+      "raws": [
+        "concrete_paver"
+      ],
+      "seed": 7431
+    },
+    "wv_market_slabs": {
+      "raws": [
+        "bluestone",
+        "market_stone",
+        "moss"
+      ],
+      "seed": 7461
+    },
+    "wv_market_slabs_plain": {
+      "raws": [
+        "bluestone",
+        "market_stone",
+        "moss"
+      ],
+      "seed": 7491
+    },
+    "wv_road_markings": {
+      "raws": [
+        "road_paint"
+      ],
+      "seed": 7521
+    },
+    "wv_brick_red_flemish": {
+      "raws": [],
+      "seed": 8101
+    },
+    "wv_brick_red_stretcher": {
+      "raws": [],
+      "seed": 8131
+    },
+    "wv_brick_yellow_flemish": {
+      "raws": [],
+      "seed": 8161
+    },
+    "wv_brick_yellow_stretcher": {
+      "raws": [],
+      "seed": 8191
+    },
+    "wv_brick_red_soot": {
+      "raws": [],
+      "seed": 8221
+    },
+    "wv_brick_yellow_stained": {
+      "raws": [],
+      "seed": 8251
+    },
+    "wv_brick_red_damp": {
+      "raws": [],
+      "seed": 8101
+    },
+    "wv_brick_yellow_damp": {
+      "raws": [],
+      "seed": 8161
+    },
+    "wv_brick_painted_white": {
+      "raws": [],
+      "seed": 8301
+    },
+    "wv_brick_painted_bone": {
+      "raws": [],
+      "seed": 8331
+    },
+    "wv_brick_painted_sage": {
+      "raws": [],
+      "seed": 8361
+    },
+    "wv_brick_painted_bone_peeling": {
+      "raws": [],
+      "seed": 8391
+    },
+    "wv_render_smooth": {
+      "raws": [],
+      "seed": 8501
+    },
+    "wv_render_spalled": {
+      "raws": [],
+      "seed": 8531
+    },
+    "wv_stone_plinth": {
+      "raws": [],
+      "seed": 8601
+    },
+    "wv_bluestone": {
+      "raws": [
+        "bluestone"
+      ],
+      "seed": 8631
+    },
+    "wv_wood_paint_green": {
+      "raws": [],
+      "seed": 8701
+    },
+    "wv_wood_paint_oxblood": {
+      "raws": [],
+      "seed": 8731
+    },
+    "wv_wood_paint_cream": {
+      "raws": [],
+      "seed": 8761
+    },
+    "wv_wood_paint_green_faded": {
+      "raws": [],
+      "seed": 8791
+    },
+    "wv_wood_paint_oxblood_faded": {
+      "raws": [],
+      "seed": 8821
+    },
+    "wv_wood_boarding": {
+      "raws": [],
+      "seed": 8851
+    },
+    "wv_shutter_rusted": {
+      "raws": [],
+      "seed": 8901
+    },
+    "wv_awning_canvas": {
+      "raws": [],
+      "seed": 8931
+    },
+    "wv_roof_pantile": {
+      "raws": [],
+      "seed": 9101
+    },
+    "wv_roof_pantile_moss": {
+      "raws": [],
+      "seed": 9101
+    },
+    "wv_roof_slate": {
+      "raws": [],
+      "seed": 9201
+    },
+    "wv_roof_slate_moss": {
+      "raws": [],
+      "seed": 9201
+    },
+    "wv_zinc_seam": {
+      "raws": [],
+      "seed": 9301
+    },
+    "wv_iron_painted": {
+      "raws": [],
+      "seed": 9501
+    },
+    "wv_concrete_cast": {
+      "raws": [
+        "concrete_paver"
+      ],
+      "seed": 9531
+    }
+  },
+  "raws": {
+    "asphalt_town": {
+      "seed": 410101,
+      "prompt": "Uniform close-up of old town street asphalt, worn warm grey with a faint blue violet cast, visible stylized rounded aggregate chips in pale grey and dark charcoal, soft darker oil blotches, slightly polished worn smooth areas, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/asphalt_town.png",
+      "secs": 15.1
+    },
+    "asphalt_patch": {
+      "seed": 410111,
+      "prompt": "Uniform close-up of a newer dark charcoal asphalt repair, dense dark tar surface with fine dark aggregate and a few lighter grey chips, faint dusty patches, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/asphalt_patch.png",
+      "secs": 10.8
+    },
+    "sett_stone": {
+      "seed": 410121,
+      "prompt": "Uniform close-up of rough split porphyry stone, one continuous surface with no joints, no gaps and no lines, cool blue grey with purple brown and rusty ochre tints, soft crystalline speckles, a few darker worn polished areas, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/sett_stone.png",
+      "secs": 12.1
+    },
+    "clay_paver": {
+      "seed": 410131,
+      "prompt": "Uniform close-up of fired clay paving brick surface, one continuous surface with no joints, no gaps and no lines, warm red brown and dark purple brown tones with orange and dusty patches, slightly sandy texture, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/clay_paver.png",
+      "secs": 10.6
+    },
+    "concrete_paver": {
+      "seed": 410141,
+      "prompt": "Uniform close-up of a smooth grey precast concrete surface, one continuous surface with no joints, no gaps and no lines, cool light grey with soft darker blotches, faint fine speckles and pale dusty areas, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/concrete_paver.png",
+      "secs": 10.6
+    },
+    "granite": {
+      "seed": 410151,
+      "prompt": "Uniform close-up of flamed grey granite stone, one continuous surface with no joints, no gaps and no lines, salt and pepper speckles in light grey, charcoal and faint pink, soft worn patches, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/granite.png",
+      "secs": 10.7
+    },
+    "bluestone": {
+      "seed": 410161,
+      "prompt": "Uniform close-up of dark blue grey limestone, one continuous surface with no joints, no gaps and no lines, fine pale fossil flecks, faint parallel chisel marks, soft lighter weathered blotches, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/bluestone.png",
+      "secs": 10.6
+    },
+    "market_stone": {
+      "seed": 410171,
+      "prompt": "Uniform close-up of worn sandstone paving, one continuous surface with no joints, no gaps and no lines, warm beige grey and soft ochre tones, smooth foot-worn surface with soft darker blotches and faint pale dust, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/market_stone.png",
+      "secs": 13.8
+    },
+    "moss": {
+      "seed": 410181,
+      "prompt": "Uniform close-up of a dense mat of soft green moss with tiny clover and small weed leaves, fresh green and olive tones with a few yellow green highlights, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/moss.png",
+      "secs": 17.0
+    },
+    "road_paint": {
+      "seed": 410191,
+      "prompt": "Uniform close-up of thick white road marking paint, one continuous surface with no joints, no gaps and no lines, creamy white with soft grey grime blotches, tiny chips and faint tyre smudges, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text",
+      "model": "krea2_turbo_fp8_scaled.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler/simple",
+      "loras": [],
+      "workflow": "tools/comfy_gen.py text-to-image",
+      "seamless": "made periodic in build_materials.py (variance-preserving cross-fade)",
+      "output": "raw/road_paint.png",
+      "secs": 10.7
+    }
+  }
+}

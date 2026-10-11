@@ -46,6 +46,15 @@ an RGBA decal atlas (alpha = paint); its cells are listed in the manifest (`atla
 PNG y down); `edge_line_4m_tiling` and `kerb_line_yellow_tiling` tile along U.
 
 <!-- families:begin (written by _src/build_materials.py) -->
+| Family | Group | Use | Repeat m | Relief mm | phys |
+|---|---|---|---:|---:|---|
+| `wv_asphalt_worn` | roads | Worn town street asphalt: stylized aggregate, polish, ravelled patches, oil, sealed cracks; calm over a whole street (the v3 asphalt recipe, a little warmer and darker) | 6 | 6 | asphalt |
+| `wv_asphalt_patched` | roads | Worn asphalt with square repair patches and a sealed utility trench strip running along V (newer dark asphalt, tar-sealed edges, 1 mm proud) | 6 | 6 | asphalt |
+| `wv_asphalt_repaired` | roads | Old asphalt crazed with tar-sealed cracks, round pothole fills and one open, ravelled pothole (abandoned street) | 6 | 10 | asphalt |
+| `wv_concrete_tiles` | roads | Grey 300 x 300 mm concrete pavement tiles (the Belgian footpath tile): 5 mm joints, chamfered edges, cracked and settled units, weeds, gum spots, leaves | 2.4 | 10 | paving |
+| `wv_kerb_granite` | roads | Flamed grey granite kerb: U along the kerb, one metre units with joints at 0.5 and 1.5 m of the 2 m repeat (as kerb_concrete), salt-and-pepper speckle; faces and chamfers are geometry | 2 | 4 | concrete |
+| `wv_gutter_channel` | roads | Precast concrete gutter: four 0.5 m lanes across V (map one 0.5 m wide gutter to a V quarter), 0.5 m units along U, a dished profile, a dark wet flow line, silt and leaves in the dish | 2 | 16 | concrete |
+| `wv_road_markings` | roads | Worn painted road-marking decal atlas (RGBA, alpha = paint): 3 m centre dash, tiling edge line, stop line, tiling yellow kerb dashes, zebra bars (fresh and worn), yield teeth, straight and turn arrows; white paint, yellow by its own cell; 4 m atlas, cells in manifest | 4 | 3 | asphalt |
 <!-- families:end -->
 
 ## The facade kit

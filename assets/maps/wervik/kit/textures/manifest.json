@@ -1,0 +1,324 @@
+{
+  "version": 2,
+  "axes": "Blender design x=east y=north z=up; glTF=(x,z,-y); kit front faces -Y",
+  "normal_convention": "OpenGL: red +U, green +V (toward top of PNG)",
+  "colour_spaces": {
+    "albedo": "sRGB",
+    "normal": "linear",
+    "orm": "linear",
+    "height": "linear16"
+  },
+  "uv": "metre UVs divided by repeat_m; walls: U along the facade, V up; roofs: V up the slope; ground: U/V on the plan; see README for each structure",
+  "source": "assets/maps/wervik/kit/_src/build_materials.py (Krea2 raws in _src/raw, KREA_PROVENANCE.json)",
+  "materials": {
+    "wv_asphalt_worn": {
+      "use": "Worn town street asphalt: stylized aggregate, polish, ravelled patches, oil, sealed cracks; calm over a whole street (the v3 asphalt recipe, a little warmer and darker)",
+      "repeat_m": 6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1384,
+        0.1274,
+        0.1441
+      ],
+      "target_linear": [
+        0.1385,
+        0.1275,
+        0.1435
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.006,
+      "height_range_m": 0.006,
+      "structure": "asphalt",
+      "brush": "painted_roads",
+      "variant": "worn",
+      "group": "roads",
+      "phys": "asphalt",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_asphalt_worn.png",
+        "normal": "wv_asphalt_worn_normal.png",
+        "orm": "wv_asphalt_worn_orm.png",
+        "height": "wv_asphalt_worn_height.png"
+      }
+    },
+    "wv_asphalt_patched": {
+      "use": "Worn asphalt with square repair patches and a sealed utility trench strip running along V (newer dark asphalt, tar-sealed edges, 1 mm proud)",
+      "repeat_m": 6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1274,
+        0.117,
+        0.1329
+      ],
+      "target_linear": [
+        0.1267,
+        0.1172,
+        0.1325
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.006,
+      "height_range_m": 0.006,
+      "structure": "asphalt",
+      "brush": "painted_roads",
+      "variant": "patched",
+      "group": "roads",
+      "phys": "asphalt",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_asphalt_patched.png",
+        "normal": "wv_asphalt_patched_normal.png",
+        "orm": "wv_asphalt_patched_orm.png",
+        "height": "wv_asphalt_patched_height.png"
+      }
+    },
+    "wv_asphalt_repaired": {
+      "use": "Old asphalt crazed with tar-sealed cracks, round pothole fills and one open, ravelled pothole (abandoned street)",
+      "repeat_m": 6,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.1329,
+        0.1221,
+        0.1384
+      ],
+      "target_linear": [
+        0.1328,
+        0.1222,
+        0.1377
+      ],
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "asphalt",
+      "brush": "painted_roads",
+      "variant": "repaired",
+      "group": "roads",
+      "phys": "asphalt",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_asphalt_repaired.png",
+        "normal": "wv_asphalt_repaired_normal.png",
+        "orm": "wv_asphalt_repaired_orm.png",
+        "height": "wv_asphalt_repaired_height.png"
+      }
+    },
+    "wv_concrete_tiles": {
+      "use": "Grey 300 x 300 mm concrete pavement tiles (the Belgian footpath tile): 5 mm joints, chamfered edges, cracked and settled units, weeds, gum spots, leaves",
+      "repeat_m": 2.4,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3515,
+        0.3419,
+        0.314
+      ],
+      "target_linear": [
+        0.3546,
+        0.3413,
+        0.3067
+      ],
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.01,
+      "height_range_m": 0.01,
+      "structure": "tiles",
+      "brush": "painted_roads",
+      "variant": "tiles",
+      "group": "roads",
+      "phys": "paving",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_concrete_tiles.png",
+        "normal": "wv_concrete_tiles_normal.png",
+        "orm": "wv_concrete_tiles_orm.png",
+        "height": "wv_concrete_tiles_height.png"
+      }
+    },
+    "wv_kerb_granite": {
+      "use": "Flamed grey granite kerb: U along the kerb, one metre units with joints at 0.5 and 1.5 m of the 2 m repeat (as kerb_concrete), salt-and-pepper speckle; faces and chamfers are geometry",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.305,
+        0.2961,
+        0.2874
+      ],
+      "target_linear": [
+        0.3062,
+        0.2957,
+        0.2901
+      ],
+      "roughness": 0.78,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.004,
+      "height_range_m": 0.004,
+      "structure": "kerb",
+      "brush": "painted_roads",
+      "variant": "granite",
+      "group": "roads",
+      "phys": "concrete",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_kerb_granite.png",
+        "normal": "wv_kerb_granite_normal.png",
+        "orm": "wv_kerb_granite_orm.png",
+        "height": "wv_kerb_granite_height.png"
+      }
+    },
+    "wv_gutter_channel": {
+      "use": "Precast concrete gutter: four 0.5 m lanes across V (map one 0.5 m wide gutter to a V quarter), 0.5 m units along U, a dished profile, a dark wet flow line, silt and leaves in the dish",
+      "repeat_m": 2.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.3325,
+        0.305,
+        0.2623
+      ],
+      "target_linear": [
+        0.3312,
+        0.3056,
+        0.2592
+      ],
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.016,
+      "height_range_m": 0.016,
+      "structure": "gutter",
+      "brush": "painted_roads",
+      "variant": "channel",
+      "group": "roads",
+      "phys": "concrete",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_gutter_channel.png",
+        "normal": "wv_gutter_channel_normal.png",
+        "orm": "wv_gutter_channel_orm.png",
+        "height": "wv_gutter_channel_height.png"
+      }
+    },
+    "wv_road_markings": {
+      "use": "Worn painted road-marking decal atlas (RGBA, alpha = paint): 3 m centre dash, tiling edge line, stop line, tiling yellow kerb dashes, zebra bars (fresh and worn), yield teeth, straight and turn arrows; white paint, yellow by its own cell; 4 m atlas, cells in manifest",
+      "repeat_m": 4.0,
+      "tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "palette": [
+        0.7605,
+        0.7305,
+        0.6445
+      ],
+      "target_linear": [
+        0.7726,
+        0.7379,
+        0.6477
+      ],
+      "roughness": 0.62,
+      "metalness": 0.0,
+      "height_min_m": 0,
+      "height_max_m": 0.003,
+      "height_range_m": 0.003,
+      "structure": "decal_atlas",
+      "brush": "painted_roads",
+      "variant": "markings",
+      "group": "roads",
+      "phys": "asphalt",
+      "tiling": "uv",
+      "maps": {
+        "albedo": "wv_road_markings.png",
+        "normal": "wv_road_markings_normal.png",
+        "orm": "wv_road_markings_orm.png",
+        "height": "wv_road_markings_height.png"
+      },
+      "alpha": true,
+      "atlas_cells_m": {
+        "centre_dash_3m": [
+          0.5,
+          0.15,
+          3.5,
+          0.3
+        ],
+        "edge_line_4m_tiling": [
+          0,
+          0.55,
+          4.0,
+          0.7
+        ],
+        "stop_line": [
+          0.25,
+          0.9,
+          3.75,
+          1.3
+        ],
+        "kerb_line_yellow_tiling": [
+          0,
+          1.55,
+          4.0,
+          1.65
+        ],
+        "zebra_bar": [
+          0.1,
+          2.0,
+          0.6,
+          3.9
+        ],
+        "zebra_bar_worn": [
+          0.8,
+          2.0,
+          1.3,
+          3.9
+        ],
+        "yield_teeth": [
+          1.6,
+          2.0,
+          3.9,
+          2.7
+        ],
+        "arrow_straight": [
+          1.6,
+          2.85,
+          2.55,
+          3.95
+        ],
+        "arrow_turn": [
+          2.75,
+          2.85,
+          3.9,
+          3.95
+        ]
+      }
+    }
+  }
+}

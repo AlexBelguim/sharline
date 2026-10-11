@@ -1,0 +1,135 @@
+{
+  "wv_asphalt_worn": {
+    "mean_linear": [
+      0.1385,
+      0.1275,
+      0.1435
+    ],
+    "albedo_seam_ratio": [
+      1.082,
+      1.048
+    ],
+    "height_seam_ratio": [
+      1.253,
+      1.204
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0046
+  },
+  "wv_asphalt_patched": {
+    "mean_linear": [
+      0.1267,
+      0.1172,
+      0.1325
+    ],
+    "albedo_seam_ratio": [
+      1.434,
+      1.444
+    ],
+    "height_seam_ratio": [
+      1.78,
+      1.697
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0047
+  },
+  "wv_asphalt_repaired": {
+    "mean_linear": [
+      0.1328,
+      0.1222,
+      0.1377
+    ],
+    "albedo_seam_ratio": [
+      1.024,
+      1.184
+    ],
+    "height_seam_ratio": [
+      1.138,
+      1.261
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0051
+  },
+  "wv_concrete_tiles": {
+    "mean_linear": [
+      0.3546,
+      0.3413,
+      0.3067
+    ],
+    "albedo_seam_ratio": [
+      1.64,
+      1.473
+    ],
+    "height_seam_ratio": [
+      0.875,
+      0.153
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.006
+  },
+  "wv_kerb_granite": {
+    "mean_linear": [
+      0.3062,
+      0.2957,
+      0.2901
+    ],
+    "albedo_seam_ratio": [
+      1.286,
+      5.955
+    ],
+    "height_seam_ratio": [
+      1.014,
+      1.1
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0054
+  },
+  "wv_gutter_channel": {
+    "mean_linear": [
+      0.3312,
+      0.3056,
+      0.2592
+    ],
+    "albedo_seam_ratio": [
+      0.182,
+      22.125
+    ],
+    "height_seam_ratio": [
+      0.634,
+      2.708
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0056
+  },
+  "wv_road_markings": {
+    "mean_linear": [
+      0.7726,
+      0.7379,
+      0.6477
+    ],
+    "albedo_seam_ratio": [
+      4.429,
+      0.671
+    ],
+    "height_seam_ratio": [
+      1.734,
+      0.0
+    ],
+    "height_min": 0.0,
+    "height_max": 1.0,
+    "tiling": "uv",
+    "normal_length_max_error": 0.0055
+  }
+}
