@@ -17,17 +17,28 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 - **Picked:** the hover frame **H2** (egg core, tapered thruster, exhaust) and the work-frame **C3** (slate and
   safety yellow, caged twin-lamp head).
 - **The hover frame may be smaller** than the others. It balances with less HP (decided later), not a matching
-  hitbox; its size is noted below so HP can be tuned against it.
+  hitbox; its size is noted below so HP can be tuned against it. It moves like everyone else and is **as loud as
+  footsteps** (its thruster sound stands in for them).
 - **Faces vary across frames**: a full screen face on only one or two frames.
 - **The finish is the game's painted style**, with a signature colourway and alternates per frame, and skins made
   of socketed props plus texture swaps.
+- **Build rules (DIRECTION_LOG 24):** legged frames are **about 1.70 m** to the top of the head (today's hitboxes
+  fit), hands are **full five-finger** rigid hands, **upgrades may add bulk**, and the **halo is raised per head
+  prop** (a tall hat lifts it by its own height).
+- **Kept as they are: A, F1, H2 and C3.** F2 and R "looked too similar to the others; body style and shape can
+  change", so round 5 gives each its own body plan (section 5): **F2 two-tone charcoal and pale ice blue** (the only
+  blue frame) and **R olive drab** (the only green one), so colour separates them too.
 
 ## 1. Sheets (all JPG, under 1 MB)
 
 | Sheet | What |
 |---|---|
-| **`_P_lineup.jpg`** | **The frame family now:** A, F1, F2, R, H2 and C3 side by side in the painted style, at their design heights (assembled from each frame's own turnaround). |
-| **`_P_frames.jpg`** | Round 4: each frame in the painted game style and its signature colourway, as a turnaround (front 3/4, side, back). |
+| **`_P_lineup.jpg`** | **The frame family now:** A, F1, F2a, R6, H2 and C3 side by side in the painted style at their design heights, with their silhouettes below (assembled from each frame's own turnaround). F2a and R6 are my picks among the round-5 options. |
+| **`_P_lineup_options.jpg`** | The same, with all three round-5 options for F2 (a, b, c) and for R (5, 6, 7) between the kept frames. |
+| **`_P5_rearview.jpg`** | Round 5: R redesigned, three body plans (R6 V-frame, R5 periscope, R7 crouched sprinter), turnarounds and back three-quarter heroes. |
+| **`_P5_lantern.jpg`** | Round 5: F2 redesigned, three body plans (F2a stocky, F2b slender, F2c heavy-shouldered), turnarounds and heroes. |
+| `_P_lineup_round4.jpg` | The round-4 lineup with its silhouettes, for comparison: A, F2 and R share one silhouette. |
+| **`_P_frames.jpg`** | Round 4: each frame in the painted game style and its signature colourway, as a turnaround (front 3/4, side, back). F2 and R here are the round-4 designs, now replaced. |
 | **`_P_colourways.jpg`** | Round 4: A, F1, F2, R, H2 and C3, each in its signature colourway plus three alternates. |
 | **`_P_skins.jpg`** | Round 4: the skin sheet on F1 (8 skins: paint jobs plus socketed props). |
 | **`_P_heads_upgrade.jpg`** | Round 4: the six face types as swappable heads, and the upgrade levels on A (plain frame to upgraded frame). |
@@ -42,7 +53,7 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 | `_H_hover.jpg` | Round 2: H v1, **superseded** ("a normal one with its legs chopped off"). |
 | `_lineup_generated.jpg` | Round 2 lineups straight from the generator: mood only (cartoon heads, fins over the head, no rear camera). |
 
-Single images are in `painted/` (round 4), `frames/` (rounds 2-3), `A_android/` and `C_workframe/` (rounds 1 and
+Single images are in `painted/` (rounds 4-5), `frames/` (rounds 2-3), `A_android/` and `C_workframe/` (rounds 1 and
 3), named `<frame>_<view>_s<seed>.jpg`.
 
 ## 2. Why robots are easier to make than humans
@@ -57,8 +68,9 @@ Single images are in `painted/` (round 4), `frames/` (rounds 2-3), `A_android/` 
   weapons (`assets/weapons/round5/`). A frame is closer to a gun than to Rain.
 - **Variants are cheap.** Heads, colourways and skins are swaps on a shared skeleton: a different head mesh on the
   `head` bone, a different texture atlas, a prop on a socket. A new frame mostly reuses the limbs.
-- **The UAL animations still work** because every legged frame keeps human proportions and the mannequin bone
-  names (the same retarget path Rain uses today, `assets/characters/rain/build_rain_anims.py`).
+- **The UAL animations still work** because every legged frame keeps the mannequin bone names and a humanoid
+  joint layout (the same retarget path Rain uses today, `assets/characters/rain/build_rain_anims.py`). Frames with
+  other proportions (F2a's short legs and long arms, R6's wide shoulders) only change bone lengths.
 
 ## 3. Mapping a frame to the game skeleton
 
@@ -87,9 +99,22 @@ Export it like Rain: one skinned mesh per LOD with 1.0 weights (each vertex on o
 the sockets and the clip set work as they are. Swappable parts (heads, props) are separate meshes bound the same
 way, shown or hidden per loadout.
 
-**Height:** the hitboxes (`game/assets/data/hitboxes.ron`) were fitted to Rain at 1.70 m (head box 1.405-1.665 m).
-Build legged frames to **about 1.70-1.72 m to the top of the head** (the brief's 1.8 m would put the top of the
-head above the head box), or move the head box up in data.
+**Height (decided):** the hitboxes (`game/assets/data/hitboxes.ron`) were fitted to Rain at 1.70 m (head box
+1.405-1.665 m), so legged frames are built to **about 1.70 m to the top of the head**.
+
+### Round-5 body plans on the same skeleton
+- **F2a (stocky):** short legs and long arms are only different bone lengths; the UAL clips retarget to them as they
+  do for Rain. Check the rifle hold: long forearms push the hands past the grip, so the hand IK must pull them in.
+- **F2b (slender):** thin shells leave visible gaps at the joints; the joint pieces fill them.
+- **F2c (heavy shoulders, low head):** the head sits low on a short `neck_01`; the head box must follow it down or
+  the frame gets a free head-shot advantage. Keep the head top at ~1.70 m by making the head taller.
+- **R6 (V-frame):** the big shoulder shells ride on the clavicles and must be cut away under the arm so aim poses
+  do not clip. The hammerhead is wide, so the head box grows sideways (or the hammerhead counts as torso).
+- **R5 (periscope):** the tall box head is ~0.35 m tall; the head hitbox has to cover it, which makes R5 easier to
+  head-shot. That is a balance cost of the design.
+- **R7 (crouched sprinter):** the crouch is a posture offset (a layer on the spine and knees over every clip).
+  Real digitigrade (reverse-knee) legs were asked for twice and never drawn; they would also need an extra leg bone
+  per side, which the UAL clips do not drive.
 
 ### Hover and roller frames
 - **H2 (hover):** no legs. The upper body uses the same bones (`spine_*`, `neck_01`, `head`, arms, hands); the core,
@@ -100,15 +125,15 @@ head above the head box), or move the head box up in data.
   acceleration.
 
 ## 4. What is still hard
-- **Hands.** 15 rigid phalanges per hand that must not clip in a grip. The game already poses fingers per grip kind
-  (`player_anim.ron` `hands`), so the poses exist; the work is shaping the segments so a closed fist does not
-  intersect. A cheaper hand (thumb + two fused finger blocks, bound to the index and ring bones) is a fallback.
+- **Hands (five-finger, decided).** 15 rigid phalanges per hand that must not clip in a grip. The game already
+  poses fingers per grip kind (`player_anim.ron` `hands`), so the poses exist; the work is shaping the segments so
+  a closed fist does not intersect. Model one hand kit and rescale it per frame (F2a's big hands, F2b's thin ones).
 - **Shoulders and hips.** Rigid shells collide with the chest in aim and reload poses and with the pelvis in
   crouch and slide. Keep the shoulder cap on the clavicle, cut the chest shell away under the arm, and keep hip
   plates short. Bulky frames (C3's lifting housing) need checking against the rifle hold.
 - **The waist.** Three spine bones bend; overlapping abdomen rings (one per spine bone) hide it.
-- **Hover/roller motion** is procedural code, not clips (above). **Footsteps:** the hover frame has none, so it
-  needs its own hum and thruster audio for fairness.
+- **Hover/roller motion** is procedural code, not clips (above). **Footsteps:** the hover frame has none, so its
+  thruster sound plays on the footstep cadence and at footstep loudness (decided: as loud as footsteps).
 - **The rear-view mirror** (R's gimmick) is a second camera rendered to a small texture each frame (Bevy
   render-to-texture, about 320x180), which costs one extra low-res render.
 - **Generated sheets are not exact model sheets.** Turnaround views agree closely but not perfectly; details like
@@ -123,12 +148,21 @@ head above the head box), or move the head box up in data.
 |---|---|---|---|---|---|
 | **A android** | slim, athletic, legged | **visor slit** (one horizontal light strip) + a side sensor ring | bone-white, graphite trim, teal | graphite/coral, sand/olive/teal, charcoal/ice | the baseline frame; a short sprint overclock |
 | **F1 screen-face** | rounder, friendly, legged | **full screen** with glyph eyes (`_F1_expressions.jpg`) | sand, charcoal trim, coral | bone/teal, olive/coral, charcoal/ice | its face shows a team-visible ping or the direction of the last enemy it hit |
-| **F2 lantern** | friendly, legged, ear fins | **eye bar + mouth bar** (reads on the head sheet, s12; the F2 turnarounds kept drawing two eye lights) | charcoal and ivory, ice-blue | bone/teal, coral/charcoal, sand/teal | "audio meter": its bar face pulses with nearby footsteps; footstep pips on the HUD within ~15 m |
-| **R rear-view** | lean scout, legged | **three-optic cluster** | gunmetal, bone trim, teal | charcoal/coral, bone/teal, sand/coral | a rear-view mirror window in the HUD (the user's idea). The rear camera is a bold teal-ringed lens on the upper back |
-| **H2 hover** | egg core, tapered thruster, no legs, **compact** | **full screen** (as picked); a **single aperture lens** head also fits (`_P_frames.jpg`, last row) | ivory, sand trim, coral | graphite/teal, sand/coral, charcoal/ice | no footsteps (a hum instead), hovers over gaps, slow fall; less HP |
+| **F2 lantern** (round 5) | **F2a stocky** (my pick): barrel chest, short legs, long arms, boxy head low on the shoulders. Options: F2b slender, F2c heavy shoulders | **eye bars + mouth bar** (reads on F2a's heroes: two bar eyes and a mouth line) | charcoal torso, pale ice-blue limb plates, bone trim, ice-blue face | round 4's alternates no longer apply (new body); colourways to follow once a body is picked | "audio meter": its bar face pulses with nearby footsteps; footstep pips on the HUD within ~15 m |
+| **R rear-view** (round 5) | **R6 V-frame** (my pick): huge shoulders, wasp waist, low hammerhead sensor bar. Options: R5 periscope (tall box head), R7 crouched sprinter (wedge head) | **three optics** spread along the hammerhead (R5 and R7: a three-optic cluster) | olive drab, sand trim, gunmetal joints, teal | to follow once a body is picked | a rear-view mirror window in the HUD (the user's idea). The rear camera is a bold teal-ringed lens on the upper back (R6 s11 drew two) |
+| **H2 hover** | egg core, tapered thruster, no legs, **compact** | **full screen** (as picked); a **single aperture lens** head also fits (`_P_frames.jpg`, last row) | ivory, sand trim, coral | graphite/teal, sand/coral, charcoal/ice | hovers over gaps, slow fall; as loud as footsteps; less HP |
 | **C3 work-frame** | salvaged, legged, asymmetric lifting shoulder | **caged twin lamps** | slate, graphite trim, safety yellow | clay/graphite, bone/coral, charcoal/teal | carries more (extra loot capacity) and lifts heavy loot crates; slower |
 
+**Why F2a and R6:** in the silhouette row of `_P_lineup_options.jpg`, F2a (a wide block with long arms) and R6
+(an inverted triangle under a flat bar head) are the two shapes no other frame comes near. F2b reads close to A
+(both slim and upright), F2c close to F2a, R5 close to A apart from its head, and R7's crouch is a posture more than
+a body. The round-4 lineup (`_P_lineup_round4.jpg`) shows the problem they fix: A, F2 and R had one silhouette.
+
 Notes on the picks:
+- **R6:** its back view shows the rear camera on s11 (two teal lenses) but not on s12; the back three-quarter heroes
+  show it on both. Its shoulder sensor stalk must stay below the head top (the hero s12 stalk reaches head height).
+- **F2:** the neckless dome (F2c) was asked for twice and both times grew a head on a short neck; it is shown as the
+  heavy-shouldered, low-head option instead. F2b's swept fins rose above the head and are trimmed to the head top.
 - **H2, gyro ring:** the round-3 hero **s12** (`frames/H2_hover_hero_s12.jpg`) shows the gyro ring at the nozzle best;
   s11 has none. The painted round-4 sheets lean toward a fuller pod again; when building, keep round 3's taper.
 - **C3:** most seeds add a small antenna on the head. It is painted out (`_src/deantenna.py`) where the images are
@@ -167,8 +201,8 @@ shows how the first hover frame's pod would map to the legs zone.
 | Sticker bomb | antenna bobbles (`EarL/R`, small springs) | sticker-bombed plating |
 | Trinkets | backpack with dangling trinkets (`Back`, trinkets on springs) | teal |
 
-- **Head-top props must stay under about 0.18 m tall**, or the halo (0.22 m over the scalp) has to rise by the
-  prop's height (`<P>_SOCKET_Halo` can take a per-prop offset). The cone hat is the one most likely to need it.
+- **The halo rises per head prop (decided).** It sits 0.22 m over the scalp; a head-top prop taller than ~0.18 m
+  lifts it by the difference through a per-prop offset on `<P>_SOCKET_Halo`. The cone hat and the cowboy hat need it.
 - **The back socket is the jetpack mount.** A backpack skin has to sit on the jetpack or replace its housing.
 - **Texture swaps** reuse the frame's UVs: one base-colour atlas per skin, or a decal layer over the colourway.
 - **Cheap to make:** each prop is a small rigid mesh on one socket; no prop deforms.
@@ -177,24 +211,24 @@ shows how the first hover frame's pod would map to the legs zone.
 **Build the frames as one family of rigid robots on Rain's skeleton, starting with A (the android) as the base
 frame.** It has human proportions, so the UAL clips, the rifle IK and the hitboxes work unchanged. Its slim
 build keeps rigid shells from clipping in the rifle hold, it reads as a neutral silhouette, so the halo still
-carries the weight class, and its shell language is the guns'. Every other frame (F1, F2, R, C3) is A's skeleton
-and joint set with new shells, a new head and a new colourway. H2 comes last, because it needs procedural motion
-code.
+carries the weight class, and its shell language is the guns'. Every other legged frame (F1, F2a, R6, C3) is A's
+skeleton and joint set with new shells, a new head, new bone lengths where its proportions differ, and a new
+colourway. H2 comes last, because it needs procedural motion code.
 
 Order: A in its painted signature colourway, then the six-face head kit (`_P_heads_upgrade.jpg`) to prove head
-swaps, then R (only the rear camera pod is new), F1, C3, F2, then H2.
+swaps, then F1 and C3 (human proportions, new shells), then R6 and F2a (new proportions: check the rifle hold and
+the hitboxes), then H2.
 
 ## 8. Questions for the user
-1. **Height:** build legged frames to ~1.70 m to match today's hitboxes, or 1.8 m and raise the head box?
-2. **Hands:** full five-finger rigid hands, or a cheaper three-block hand on the same bones?
+Answered already: height (~1.70 m), hands (five-finger), upgrades (may add bulk), tall head props (the halo rises).
+
+1. **F2's body:** F2a stocky (my pick), F2b slender or F2c heavy-shouldered? (`_P5_lantern.jpg`)
+2. **R's body:** R6 V-frame (my pick), R5 periscope or R7 crouched sprinter? (`_P5_rearview.jpg`)
 3. **Face for H2:** keep the picked screen face, or the single aperture lens from the painted sheets?
-4. **Upgrades:** should levelling change only finish and trim (same silhouette, fair hitboxes; `_P_heads_upgrade.jpg`)
-   or may it add bulk?
-5. **Tall head props** (cone hat): raise the halo per prop, or cap head props at 0.18 m?
-6. **C3:** two round lamp eyes side by side is a common robot trope (several famous robots have binocular eyes); keep
+4. **C3:** two round lamp eyes side by side is a common robot trope (several famous robots have binocular eyes); keep
    the caged pair, or try a single wide caged lamp bar to make it more its own?
-7. **F2's face:** the eye bar + mouth bar reads on the head sheet but not on the F2 bodies; keep chasing it, or let
-   F2 have plain eye lights and give the bar face to a later frame?
+5. **R5's tall head** would be an easy head shot. If R5 is picked, accept that as its cost, or count the upper part
+   of the periscope as a non-crit zone?
 
 ## 9. Prompts, seeds and settings
 - **Generator:** local ComfyUI, Krea2 Turbo (`krea2_turbo_fp8_scaled`, Qwen3-VL 4B text encoder, Qwen image VAE),
@@ -210,6 +244,13 @@ swaps, then R (only the rear camera pod is new), F1, C3, F2, then H2.
   `_H_hover_hitbox.jpg`; `make_lineup.py` assembles `_P_lineup.jpg` from the frames' turnarounds.
 - **Re-rolls:** A's painted turnarounds s11/s12 drew digits on the plates (dropped; s13/s14 used after the style
   text banned them); F2 s13/s14 retried the bar face; `PHs_*` is the H2 hover with its picked screen face.
+- **Round 5** (`R5`/`R6`/`R7`, `F2a`/`F2b`/`F2c` in `jobs.py`, built on `BODY_RIG`, which drops `BODY`'s "normal adult
+  human proportions"): v1 ran first and was reviewed but is not on the sheets (no bar faces, all-black F2, R6's mast
+  over the head, the lens on R5's head back never drawn). The sheets use **v2** (`*v2`), which pushes each shape
+  harder, takes the head sheet's wording for the bar face and makes F2 two-tone. Turnarounds and R heroes are
+  antenna-cleaned (`clean/`); the F2 heroes are raw because `deantenna.py` clips a raised waving hand.
+- **Lineups:** `make_lineup.py <scratch> <out> family|options|round4`; the silhouette row is the cut-out mask with
+  the floor shadow removed.
 - **Prompt lessons:** the model draws a halo, antennas and digits unless told not to, and still adds a small
   antenna on some seeds; "number plates" become real digits (round-4 v2 style bans them); a camera "on the back of
   the head" never showed in a turnaround until it moved to the upper back; "no legs" in a turnaround can still give

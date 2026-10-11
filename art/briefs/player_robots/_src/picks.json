@@ -1,5 +1,31 @@
 {
   "sheets": [
+    {"out": "_P5_rearview", "folder": "painted", "width": 1800,
+     "title": "Round 5, R rear-view redesign: three body plans, olive drab + teal, the rear camera on the upper back",
+     "rows": [
+       [["clean/R6v2_turn_s11", "R6_vframe_turnaround_s11", "R6 V-frame s11 (recommended): huge shoulders, wasp waist, hammerhead sensor bar, twin rear lenses"],
+        ["clean/R6v2_turn_s12", "R6_vframe_turnaround_s12", "R6 s12"]],
+       [["clean/R5v2_turn_s11", "R5_periscope_turnaround_s11", "R5 periscope s11: lanky, tall box head with three optics (the hunch came out mild)"],
+        ["clean/R5v2_turn_s12", "R5_periscope_turnaround_s12", "R5 s12"]],
+       [["clean/R7v2_turn_s11", "R7_crouch_turnaround_s11", "R7 sprinter s11: crouched, bent-knee stance, wedge head; asked for reverse knees, got a crouch"],
+        ["clean/R7v2_turn_s12", "R7_crouch_turnaround_s12", "R7 s12"]],
+       [["clean/R6v2_hero_s11", "R6_vframe_hero_s11", "R6 hero s11"], ["clean/R6v2_hero_s12", "R6_vframe_hero_s12", "R6 s12"],
+        ["clean/R5v2_hero_s11", "R5_periscope_hero_s11", "R5 hero s11"], ["clean/R5v2_hero_s12", "R5_periscope_hero_s12", "R5 s12"],
+        ["clean/R7v2_hero_s11", "R7_crouch_hero_s11", "R7 hero s11"], ["clean/R7v2_hero_s12", "R7_crouch_hero_s12", "R7 s12"]]
+     ]},
+    {"out": "_P5_lantern", "folder": "painted", "width": 1800,
+     "title": "Round 5, F2 lantern redesign: three body plans, charcoal + pale ice blue, the eye-bar + mouth-bar face",
+     "rows": [
+       [["clean/F2av2_turn_s11", "F2a_stocky_turnaround_s11", "F2a stocky s11 (recommended): barrel chest, short legs, long arms, boxy head low on the shoulders"],
+        ["clean/F2av2_turn_s12", "F2a_stocky_turnaround_s12", "F2a s12"]],
+       [["clean/F2bv2_turn_s11", "F2b_slender_turnaround_s11", "F2b slender s11: tall, thin limbs, small head, swept fins (trimmed to the head top)"],
+        ["clean/F2bv2_turn_s12", "F2b_slender_turnaround_s12", "F2b s12"]],
+       [["clean/F2cv2_turn_s11", "F2c_heavyshoulder_turnaround_s11", "F2c s11: asked for a neckless dome, got heavy shoulders and a low head"],
+        ["clean/F2cv2_turn_s12", "F2c_heavyshoulder_turnaround_s12", "F2c s12"]],
+       [["raw/F2av2_hero_s11", "F2a_stocky_hero_s11", "F2a hero s11: bar eyes + mouth bar"], ["raw/F2av2_hero_s12", "F2a_stocky_hero_s12", "F2a s12"],
+        ["raw/F2bv2_hero_s11", "F2b_slender_hero_s11", "F2b hero s11"], ["raw/F2bv2_hero_s12", "F2b_slender_hero_s12", "F2b s12"],
+        ["raw/F2cv2_hero_s11", "F2c_heavyshoulder_hero_s11", "F2c hero s11"], ["raw/F2cv2_hero_s12", "F2c_heavyshoulder_hero_s12", "F2c s12"]]
+     ]},
     {"out": "_P_frames", "width": 1800, "folder": "painted",
      "title": "Round 4, the frames in the game's painted style: signature colourways (turnarounds: front 3/4, side, back)",
      "rows": [

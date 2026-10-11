@@ -446,6 +446,103 @@ M2 = {
                  "nothing rising above the heads."),
 }
 
+# ---------------------------------------------------------------- round 5: F2 and R get their own body plans
+# User: keep A, F1, H2, C3; F2 and R "look too similar to the others; body style and shape can change". Each gets
+# three silhouette options on the same skeleton (rigid shells, ~1.70 m, five-finger hands), with one colourway per
+# frame across its options so only the shape changes: R olive drab (the only green frame), F2 charcoal (the only dark
+# one). BODY_RIG drops BODY's "normal adult human proportions", which pulled every frame toward the same build.
+BODY_RIG = ("An original robot about 1.70 metres tall to the top of its head, built from separate rigid armoured "
+            "shells on a mechanical skeleton: a pelvis block, a torso shell, upper-arm shells, forearm shells, "
+            "five-fingered hands, thigh shells, shin shells and feet, linked by compact visible mechanical joints. "
+            "Nothing soft, no cloth. Nothing rises above the top of its head: no antennas, no crest, only empty "
+            "space above it.")
+FACE_BARS = ("Its face has no round eyes: a flat dark faceplate with just two thin glowing horizontal lines on it, "
+             "one long line straight across where the eyes would be and one short line centred below it where a "
+             "mouth would be, a simple friendly line face.")
+REAR_CAM = ("Its gimmick is a big rear camera on its upper back between the shoulder blades: a bold protruding round "
+            "lens pod in a raised housing, ringed in glowing teal, looking straight backwards, clearly visible from "
+            "behind and from the side.")
+SIG_R = ("olive-drab painted panels with sand trim and gunmetal joints, teal optics, a teal ring around the rear lens "
+         "and thin teal stripes on the forearms")
+SIG_F2 = ("charcoal painted panels with gunmetal trim and graphite joints, ice-blue glowing face lines, thin ice-blue "
+          "stripes and small bone-white hazard chevrons on the forearms")
+R5 = {
+    # (shape text, hero view key)
+    "R5": ("Frame 'rear-view', periscope scout build: lean and long-limbed, with thin limbs, long forearms and long "
+           "shins, a narrow chest, and a hunched, forward-leaning posture with its shoulders rolled forward. Its "
+           "head is tall and narrow like a periscope: an upright rectangular sensor column on a long thin neck, with "
+           "a slanted hood on top and a cluster of three small round optics of different sizes on its front. Its "
+           "gimmick is a big rear camera on the back face of that tall head: a bold round lens ringed in glowing "
+           "teal, looking straight backwards, clearly visible from behind and from the side."),
+    "R6": ("Frame 'rear-view', wide-shouldered build: very broad angular shoulder armour and a deep chest that "
+           "tapers to a very narrow wasp waist and slim hips, with long slim legs, a strong V-shaped silhouette. Its "
+           "head is a low, wide hammerhead sensor bar, a flat horizontal head much wider than it is tall, with a "
+           "small round optic at each end and a third in the middle. A short folding sensor mast stands on its left "
+           "shoulder and ends below the top of the head. " + REAR_CAM),
+    "R7": ("Frame 'rear-view', sprinter build with digitigrade legs: light and agile, with reverse-knee legs like a "
+           "running bird's, long thighs angled forward, a joint halfway down the leg that bends backwards, and long "
+           "slim feet it stands on the balls of. A slim forward-leaning torso and slim arms. Its head is a compact "
+           "forward-pointing wedge, like a bird's head without a beak, with a cluster of three small round optics "
+           "at the front. " + REAR_CAM),
+}
+F2N = {
+    "F2a": ("Frame 'lantern', stocky bruiser build: short thick legs with big flat feet, a huge rounded barrel chest, "
+            "and very long heavy arms whose big hands hang down to its knees. Its small boxy head sits low between "
+            "its shoulders on a very short neck. " + FACE_BARS),
+    "F2b": ("Frame 'lantern', tall slender build: very slim and elegant, a slender narrow torso and narrow waist, "
+            "long thin arms and long thin legs with delicate joints and slim tapered shells, and a small rounded head "
+            "on a long slender neck, with two short swept-back fins on the sides of the head that stay below its "
+            "top. " + FACE_BARS),
+    "F2c": ("Frame 'lantern', dome build with no neck: its head and chest are one big rounded dome-shaped upper body "
+            "like an upturned bowl, with the face set into the upper front of the dome; heavy rounded shoulders sit "
+            "low on the sides of the dome, with sturdy arms, a compact pelvis and sturdy legs of normal length. "
+            + FACE_BARS),
+}
+# Round 5 v2, after reviewing v1: the lens on the back of R5's head never showed (back on the upper back, as decided);
+# R6's mast rose above its head; R7's legs came out as a plain crouch, not digitigrade; no F2 got the bar face (two
+# eye lights every time), F2c grew a head on a neck, and all-charcoal F2 read as a black blob. v2 pushes each shape
+# harder, uses the head sheet's wording for the bar face, and makes F2 two-tone charcoal and pale ice blue.
+FACE_BARS2 = ("Its face is a big dark faceplate holding a wide glowing eye bar, one single horizontal light bar right "
+              "across the face instead of two eyes, and below it a separate small glowing mouth bar.")
+SIG_F2b = ("two-tone paint: charcoal torso and pelvis, pale ice-blue painted shoulder, forearm and shin plates, "
+           "bone-white trim lines, graphite joints and ice-blue glowing face bars")
+R5V2 = {
+    "R5v2": ("Frame 'rear-view', periscope scout build: lean and long-limbed, with thin limbs, long forearms and long "
+             "shins, a narrow chest, and a hunched, stooped posture: its upper back curves forward and its head "
+             "juts out ahead of its chest on a long thin neck. Its head is tall and narrow like a periscope: an "
+             "upright rectangular sensor column with a slanted hood on top and a cluster of three small round optics "
+             "of different sizes on its front. " + REAR_CAM),
+    "R6v2": ("Frame 'rear-view', V-shaped build: enormous broad angular shoulder armour, shoulders more than twice "
+             "as wide as its hips, a deep chest that tapers to a very narrow wasp waist and slim hips, long slim "
+             "legs. Its head is a low, wide hammerhead sensor bar, a flat horizontal head much wider than it is "
+             "tall, with a small round optic at each end and a third in the middle. A short stubby sensor stalk "
+             "sticks out from its left shoulder and ends well below the top of its head, at ear height. "
+             + REAR_CAM),
+    "R7v2": ("Frame 'rear-view', sprinter build with digitigrade legs: its legs bend the other way from a human's, "
+             "like an ostrich's legs or a dog's hind legs. Each thigh angles forward and down to a forward knee, "
+             "then a long shin angles backwards and down to a raised heel joint well above the ground that points "
+             "backwards, and it stands on long splayed toes, so in the side view each leg is a clear zigzag. A slim "
+             "forward-leaning torso and slim arms. Its head is a compact forward-pointing wedge with a cluster of "
+             "three small round optics at the front. " + REAR_CAM),
+}
+F2V2 = {
+    "F2av2": ("Frame 'lantern', stocky bruiser build: short thick legs with big flat feet, a huge rounded barrel "
+              "chest, and very long heavy arms whose big hands hang down to its knees. Its boxy lantern-shaped head "
+              "sits low between its shoulders on a very short neck. " + FACE_BARS2),
+    "F2bv2": ("Frame 'lantern', tall slender build: very slim and elegant, a slender narrow torso and narrow waist, "
+              "long thin arms and long thin legs with delicate joints and slim tapered shells, and a small upright "
+              "lantern-shaped head on a long slender neck, with two short swept-back fins on the sides of the head "
+              "that stay below its top. " + FACE_BARS2),
+    "F2cv2": ("Frame 'lantern', dome build: it has no separate head and no neck at all. The top of its torso is a "
+              "big smooth rounded dome like an upturned bowl, and its face, a big dark faceplate holding a wide "
+              "glowing eye bar (one single horizontal light bar instead of two eyes) and below it a separate small "
+              "glowing mouth bar, is set into the front of that dome near the top. Heavy rounded shoulders sit low "
+              "on the sides of the dome, with sturdy arms, a compact pelvis and sturdy legs of normal length."),
+}
+VIEW_REAR_HERO = ("Full-body back three-quarter view: the robot stands alert, seen from behind and to one side, "
+                  "glancing back over its shoulder toward the viewer, so its back and its rear camera face the "
+                  "viewer; the whole figure in frame with clear empty space above the head.")
+
 W_V, H_V = 896, 1344       # single views, portrait
 W_T, H_T = 1792, 1024      # turnarounds, three figures; sheets
 SEEDS = [11, 12]
@@ -482,6 +579,13 @@ def all_jobs():
         jobs[k] = dict(prompt=f"{SKIN_BASE} {text} {STYLE2}", w=W_T, h=H_T)
     for k, text in M2.items():
         jobs[k] = dict(prompt=f"{text} {STYLE2}", w=W_T, h=H_T)
+    # round 5
+    for opts, sig, hero in ((R5, SIG_R, VIEW_REAR_HERO), (F2N, SIG_F2, VIEW["hero"]),
+                            (R5V2, SIG_R, VIEW_REAR_HERO), (F2V2, SIG_F2b, VIEW["hero"])):
+        for k, shape in opts.items():
+            paint = f"Signature paint scheme: {sig}."
+            jobs[f"{k}_turn"] = dict(prompt=f"{TURN} {BODY_RIG} {shape} {paint} {STYLE2}", w=W_T, h=H_T)
+            jobs[f"{k}_hero"] = dict(prompt=f"{hero} {BODY_RIG} {shape} {paint} {STYLE2}", w=W_V, h=H_V)
     return jobs
 
 
