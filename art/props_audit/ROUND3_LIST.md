@@ -267,7 +267,7 @@ The tractor and the caravan are TRELLIS placeholders from clean Krea2 references
 |---|---|---|---|---|---|
 | `beehive` | a wooden hive on its stand: brood box, two supers, roof with a block on it | Line Farm, market garden | P1 | no | done |
 | `beehive_row` | an apiary row: four hives on rails over blocks, one roof off | Line Farm, market garden | P1 | no | done |
-| `silage_bale_wrapped` | one round silage bale in black film, torn | farms, field edges | P1 | no | - |
+| `silage_bale_wrapped` | one round silage bale in black film, torn | farms, field edges | P1 | no | done |
 | `silage_bale_stack` | wrapped bales stored on end in black and green, two high, one fallen | farms (cover) | P1 | no | - |
 | `bale_trailer` | a flatbed bale trailer with three round bales, on its jack | farms, with the tractor | P1 | no | - |
 | `tractor` | a 2060s electric farm tractor (TRELLIS placeholder) | farms | P1 | no | - |

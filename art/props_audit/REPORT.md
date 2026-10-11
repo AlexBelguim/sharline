@@ -395,6 +395,9 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   - `beehive_row`: four of those hives on two timber rails over concrete blocks, each a different height and
     colour. One roof sits askew; one hive has lost its roof, so its frame top bars and old comb show, and that
     roof leans against the rail.
+  - `silage_bale_wrapped`: a round silage bale in black film, lying on its side. The film bands show as a star
+    on each end and laps round the barrel. A ragged rip shows the silage, with the torn film peeled down below
+    it and two pecked holes.
 
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 

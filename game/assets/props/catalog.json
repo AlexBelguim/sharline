@@ -14009,6 +14009,30 @@
       "triangles": 2876,
       "collision_volumes": 10,
       "loot_slots": []
+    },
+    {
+      "id": "silage_bale_wrapped",
+      "category": "farm",
+      "tags": [
+        "farm",
+        "showhome_v3",
+        "silage",
+        "extraction"
+      ],
+      "glb": "props/farm/silage_bale_wrapped/silage_bale_wrapped.glb",
+      "lod1": "props/farm/silage_bale_wrapped/silage_bale_wrapped_lod1.glb",
+      "collision": "props/farm/silage_bale_wrapped/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wrapped silage bale",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.504577875137329,
+        1.2408959865570068,
+        1.256091594696045
+      ],
+      "triangles": 2404,
+      "collision_volumes": 1,
+      "loot_slots": []
     }
   ]
 }

@@ -1577,5 +1577,11 @@
   "problems": "-",
   "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: an apiary row: four hives (the beehive design) on two timber rails over three concrete blocks, each a different height and paint; one roof askew, one hive without its roof (frame top bars and old comb show) with that roof leaning against the front rail; leaves under the rails; entrances at -Y; a box per hive, the rails and blocks and the loose roof collide",
   "left": ""
+ },
+ "silage_bale_wrapped": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 17 (2026-10-11, build_round3.py): new: a round silage bale lying on its side in black film: rounded shoulders and slightly bulged ends, the overlapping film bands as a star over each end and laps round the barrel, sagging a little out of round; a ragged rip shows the dark silage with the torn film peeled down below it, two pecked holes, silage spilt on the ground; one 12-sided convex collision",
+  "left": ""
  }
 }
