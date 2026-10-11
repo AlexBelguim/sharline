@@ -60,27 +60,52 @@ MATS = {
     "Lawn": ((0.80, 0.90, 0.62), "grass_lawn", 2.0, 0.92, 0.0, "grass"),
     "Hedge": ((0.16, 0.26, 0.12), None, 1.0, 0.9, 0.0, "foliage_dense"),
     "Clad": ((0.60, 0.62, 0.50), "greybox_grid", 4.0, 0.85, 0.0, "cladding"),
-    # the water treatment plant (plant.py): Showhome v2/v3 texture families, tinted
-    "PConcrete": ((1.25, 1.3, 1.34), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
+    # the water treatment plant (plant.py): Showhome v2/v3 texture families and the plant's own (paint_plant.py).
+    # Colour factors stay at or below 1: glTF clamps them, so a brighter tint is baked into the texture instead.
+    "PConcrete": ((1.0, 1.0, 1.0), "plant_concrete", 2.0, 0.85, 0.0, "concrete"),
     "PConcreteDark": ((0.85, 0.88, 0.9), "concrete_smooth", 2.0, 0.85, 0.0, "concrete"),
-    "PConcreteStain": ((1.08, 1.1, 1.06), "printed_concrete_weathered", 2.56, 0.85, 0.0, "concrete"),
+    "PConcreteStain": ((1.0, 1.0, 1.0), "plant_concrete_stain", 2.56, 0.85, 0.0, "concrete"),
     "PSlab": ((1.0, 1.0, 1.0), "foundation_slab", 2.4, 0.85, 0.0, "concrete"),
     "PBrick": ((1.0, 1.0, 1.0), "brick_red", 1.2, 0.85, 0.0, "brick"),
-    "PSteel": ((2.6, 2.6, 2.6), "metal_scaffold_tube", 1.0, 0.5, 0.6, "metal_heavy"),
+    "PSteel": ((1.0, 1.0, 1.0), "steel_painted", 1.0, 0.6, 0.3, "metal_heavy"),
     "PYellow": ((1.0, 1.0, 1.0), "metal_painted_yellow", 2.0, 0.55, 0.0, "metal_heavy"),
-    "PPanel": ((1.02, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
+    "PPanel": ((1.0, 1.0, 0.95), "fibercement_panel", 2.4, 0.7, 0.0, "cladding"),
     "PPanelBlue": ((0.42, 0.55, 0.66), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
     "PFence": ((0.26, 0.4, 0.29), "fibercement_panel", 2.4, 0.6, 0.0, "metal_heavy"),
-    "PSheet": ((0.95, 1.0, 1.05), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
+    "PSheet": ((0.95, 0.97, 1.0), "metal_corrugated_site", 2.0, 0.6, 0.2, "sheet_metal"),
     "PPlaster": ((1.0, 1.0, 1.0), "plaster_interior_stained", 2.0, 0.9, 0.0, "drywall"),
-    "PTile": ((1.0, 1.0, 1.0), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
-    "PEgg": ((0.80, 0.82, 0.86), None, 1.0, 0.25, 0.9, "metal_heavy"),
-    "PAlgae": ((0.10, 0.17, 0.09), None, 1.0, 0.08, 0.0, "water"),
+    "PTile": ((0.5, 0.5, 0.48), "tile_floor_grimy", 1.2, 0.8, 0.0, "concrete"),
+    "PEgg": ((1.0, 1.0, 1.0), "egg_plates", 1.0, 0.38, 0.55, "metal_heavy"),
+    "PAlgae": ((1.0, 1.0, 1.0), "water_scum", 8.0, 0.1, 0.0, "water"),
     "PRoof": ((0.17, 0.18, 0.19), "fibercement_panel", 2.4, 0.85, 0.0, "concrete"),
     "PWoodDesk": ((0.45, 0.33, 0.22), "greybox_grid", 4.0, 0.8, 0.0, "wood_thick"),
     "PPlastic": ((0.86, 0.86, 0.84), None, 1.0, 0.6, 0.0, "plastic"),
     "PSandbag": ((0.62, 0.55, 0.40), None, 1.0, 0.95, 0.0, "sand"),
+    # its art pass
+    "PGalv": ((1.0, 1.0, 1.0), "metal_scaffold_tube", 1.0, 0.45, 0.6, "metal_heavy"),
+    "PGrating": ((1.0, 1.0, 1.0), "steel_grating", 0.5, 0.55, 0.5, "metal_heavy"),
+    "PYard": ((1.0, 1.0, 1.0), "concrete_yard", 4.0, 0.85, 0.0, "concrete"),
+    "PAsphalt": ((1.0, 1.0, 1.0), "asphalt_aged", 4.0, 0.85, 0.0, "asphalt"),
+    "PGravel": ((1.0, 1.0, 1.0), "gravel", 2.0, 0.9, 0.0, "gravel"),
+    "PBoard": ((1.0, 1.0, 1.0), "wood_boards_stained", 1.2, 0.85, 0.0, "wood_thin"),
+    "PRoofSheet": ((0.48, 0.5, 0.53), "metal_corrugated_site", 2.0, 0.6, 0.3, "sheet_metal"),
+    "PWinFrame": ((0.20, 0.21, 0.22), None, 1.0, 0.5, 0.5, "metal_heavy"),
+    "PCeiling": ((1.0, 1.0, 1.0), "ceiling_tiles", 2.4, 0.9, 0.0, "drywall"),
+    "PConsole": ((1.0, 1.0, 1.0), "console_paint", 1.0, 0.55, 0.1, "metal_heavy"),
+    "PMimic": ((1.0, 1.0, 1.0), "mimic_panel", 1.0, 0.5, 0.0, "metal_heavy"),
+    "PSign": ((1.0, 1.0, 1.0), "plant_signs", 1.0, 0.5, 0.2, "sheet_metal"),
+    "PPalette": ((1.0, 1.0, 1.0), "plant_palette", 1.0, 0.6, 0.0, "plastic"),
+    "PScreen": ((0.03, 0.05, 0.05), None, 1.0, 0.15, 0.0, "glass"),
+    "PDecal": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.9, 0.0, "concrete"),
+    "PPuddle": ((1.0, 1.0, 1.0), "plant_decals", 1.0, 0.04, 0.0, "water"),
+    "PWeeds": ((1.0, 1.0, 1.0), "plant_weeds", 1.0, 0.9, 0.0, "foliage_thin"),
+    "PMud": ((0.46, 0.42, 0.34), "worn_dirt", 2.0, 0.55, 0.0, "soil"),
 }
+# Alpha and emission (glTF: the texture's alpha straight into Alpha exports BLEND, through Math Round MASK).
+# Weed cards are single-sided, emitted in both windings with up normals: a double-sided material would flip the
+# normals of the back faces in the game and shade half the cards from below.
+FLAGS = dict(PDecal=dict(alpha="blend"), PPuddle=dict(alpha="blend"), PWeeds=dict(alpha="mask", cull=True),
+             PScreen=dict(emit=((0.35, 0.95, 0.75), 1.6)))
 
 
 def image(name):
@@ -124,6 +149,25 @@ def kit_material(name):
         bsdf.inputs["Base Color"].default_value = (*col, 1.0)
     if name == "Glass":
         bsdf.inputs["Alpha"].default_value = 0.35
+    fl = FLAGS.get(name, {})
+    if fl.get("alpha") and im:
+        if fl["alpha"] == "mask":
+            rnd = nt.nodes.new("ShaderNodeMath")
+            rnd.operation = "ROUND"
+            nt.links.new(ti.outputs["Alpha"], rnd.inputs[0])
+            nt.links.new(rnd.outputs[0], bsdf.inputs["Alpha"])
+        else:
+            nt.links.new(ti.outputs["Alpha"], bsdf.inputs["Alpha"])
+            try:
+                m.surface_render_method = "BLENDED"
+            except (AttributeError, TypeError):
+                pass
+    if fl.get("cull"):
+        m.use_backface_culling = True
+    if fl.get("emit"):
+        col, strength = fl["emit"]
+        bsdf.inputs["Emission Color"].default_value = (*col, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = strength
     m["phys"] = phys
     m["repeat_m"] = rep
     return m
@@ -422,14 +466,22 @@ def set_lod(instances, colls, cam_pos, near=110.0):
         e.instance_collection = colls[vid + ("_LOD0" if d < near else "_LOD1")]
 
 
-def showhome_v3():
+# Catalog lights: a Cycles lamp at each lighting prop in the renders (the game shows their emissive parts).
+# prop id: (kind, size m, watts, offset below the prop's origin m)
+PROP_LIGHTS = dict(led_panel=("AREA", (1.1, 0.26), 7.0, 0.03), flush_light=("AREA", (0.28, 0.28), 6.0, 0.03),
+                   pendant_cage=("POINT", 0.08, 150.0, 0.72), wall_lantern=("POINT", 0.05, 18.0, -0.25))
+
+
+def showhome_v3(with_v3=True):
     """The real Showhome v3 in its slot, as the game loads it (showhome_full: core + extension kit scenes and their
-    props from the reference placements; TDM-only instances left out). Authored in the world frame."""
+    props from the reference placements; TDM-only instances left out). Authored in the world frame. The map's own
+    catalog props (the treatment plant's, _work/map_props.json from build_map_data.py) are placed with them, and
+    lighting props get a lamp. `with_v3` False places only the map's props (faster plant renders)."""
     v3 = os.path.join(ROOT, "game", "assets", "maps", "showhome_v3")
     coll = bpy.data.collections.new("SHOWHOME_V3")
     bpy.context.scene.collection.children.link(coll)
     before = set(bpy.data.objects)
-    for glb in ("houses.glb", "ground.glb", os.path.join("extension", "extension.glb")):
+    for glb in (("houses.glb", "ground.glb", os.path.join("extension", "extension.glb")) if with_v3 else ()):
         path = os.path.join(v3, glb)
         if os.path.exists(path):
             bpy.ops.import_scene.gltf(filepath=path)
@@ -443,10 +495,13 @@ def showhome_v3():
     catalog = {p["id"]: p for p in json.load(open(os.path.join(ROOT, "game", "assets", "props", "catalog.json"),
                                                   encoding="utf-8"))["props"]}
     rows = []
-    for f in ("placements.reference.json", os.path.join("extension", "placements.reference.json")):
+    for f in (("placements.reference.json", os.path.join("extension", "placements.reference.json")) if with_v3 else ()):
         path = os.path.join(v3, f)
         if os.path.exists(path):
             rows += json.load(open(path, encoding="utf-8"))["instances"]
+    mp = os.path.join(WORK, "map_props.json")
+    if os.path.exists(mp):
+        rows += json.load(open(mp, encoding="utf-8"))["instances"]
     kits = {}
     lib = bpy.data.collections.new("V3_PROPS")
     bpy.context.scene.collection.children.link(lib)
@@ -485,6 +540,25 @@ def showhome_v3():
         e.scale = (sc_, sc_, sc_)
         coll.objects.link(e)
         placed += 1
+        lamp = PROP_LIGHTS.get(row["prop_id"])
+        if lamp:
+            kind, size, watts, drop = lamp
+            ld = bpy.data.lights.new("L_" + row.get("id", "p"), kind)
+            ld.energy = watts
+            ld.color = (1.0, 0.88, 0.72)
+            if kind == "AREA":
+                ld.shape = "RECTANGLE"
+                ld.size, ld.size_y = size
+            else:
+                ld.shadow_soft_size = size
+            lo = bpy.data.objects.new("L_" + row.get("id", "p"), ld)
+            x, y, z = row["position"]
+            if row["prop_id"] == "wall_lantern":
+                a = math.radians(row.get("yaw_deg", 0.0))
+                x, y = x + math.sin(a) * 0.25, y - math.cos(a) * 0.25
+            lo.location = (x, y, z - drop)
+            lo.rotation_euler = (0.0, 0.0, math.radians(row.get("yaw_deg", 0.0)))
+            coll.objects.link(lo)
     bpy.context.view_layer.layer_collection.children["V3_PROPS"].exclude = True
     print("Showhome v3:", len(coll.objects), "objects,", placed, "props placed", flush=True)
 
@@ -504,10 +578,16 @@ VIEWS = {
     # the water treatment plant (plant.py); its yard is at -0.68
     "plant_air": ((575.0, 150.0, 120.0, "abs"), (790.0, 300.0, 0.0), 28),
     "plant_weir": ((586.05, 309.31, 1.35, "abs"), (647.4, 313.8, 0.6, "abs"), 24),
+    "plant_weir_mid": ((603.0, 309.75, 1.45, "abs"), (640.0, 312.4, 0.3, "abs"), 24),
     "plant_gate": ((857.0, 418.0, 1.7), (850.0, 366.0, 6.0), 26),
     "plant_tanks": ((707.5, 293.0, 2.5, "abs"), (877.0, 311.0, 9.0), 24),
     "plant_eggs": ((893.0, 262.0, 1.7), (877.0, 311.0, 10.0), 22),
-    "plant_control": ((850.0, 368.0, 8.15, "abs"), (829.0, 352.0, 7.6, "abs"), 18),
+    "plant_basin": ((797.0, 357.0, 3.6, "abs"), (804.0, 341.5, -2.9, "abs"), 22),
+    "plant_control": ((830.6, 379.6, 8.15, "abs"), (849.0, 356.0, 7.2, "abs"), 17, dict(exposure=0.0)),
+    "plant_control_desk": ((843.5, 373.5, 8.1, "abs"), (829.0, 362.0, 7.3, "abs"), 20, dict(exposure=0.0)),
+    "plant_pump": ((701.0, 318.0, 1.7), (668.0, 345.0, 5.0), 24),
+    "plant_server": ((858.6, 371.2, 4.62, "abs"), (848.0, 378.5, 3.9, "abs"), 18),
+    "plant_pump_in": ((656.4, 349.0, 1.3, "abs"), (676.0, 336.0, 1.5, "abs"), 19, dict(exposure=1.7)),
 }
 
 
@@ -566,16 +646,18 @@ def setup_world(samples, res):
     return cam
 
 
-def render(views, samples, res):
+def render(views, samples, res, with_v3=True):
     objs = static_objects()
     terrain_object(2)
-    showhome_v3()
+    showhome_v3(with_v3)
     colls = tree_collections()
     inst = tree_instances(colls)
     cam = setup_world(samples, res)
     os.makedirs(RENDERS, exist_ok=True)
     for name in views:
-        eye, tgt, lens = VIEWS[name]
+        eye, tgt, lens = VIEWS[name][:3]
+        opts = VIEWS[name][3] if len(VIEWS[name]) > 3 else {}
+        bpy.context.scene.view_settings.exposure = opts.get("exposure", 0.0)
         ex, ey, ez = eye[:3]
         if len(eye) == 3:
             ez = ground_z(ex, ey) + ez
@@ -606,7 +688,7 @@ def main():
             k = ARGS.index("--res")
             res = (int(ARGS[k + 1]), int(ARGS[k + 2]))
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        render(views, samples, res)
+        render(views, samples, res, with_v3="--no-v3" not in ARGS)
 
 
 if __name__ == "__main__":

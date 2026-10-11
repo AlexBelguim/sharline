@@ -10,11 +10,13 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
 
 1. `python export_layout.py`: the design layout (+ its derived geometry) into `data/layout_build.json`.
 2. `python terrain.py`: the height field and land cover (`game/assets/maps/extraction/terrain/`).
-3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid.
+3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid;
+   `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...).
 4. `blender -b --factory-startup -P build_tree_kit.py`: the tree kit (`trees/tree_kit.glb`, `trees/species.json`,
    the impostor atlas, `renders/tree_kit_lineup.jpg`).
 5. `python build_map_data.py`: static meshes, `collision.json`, `vegetation.json`, `placements.ron`, the manifest.
-6. `blender -b --factory-startup -P blender_build.py -- --export` (kit GLB), `-- --render all` (review renders).
+6. `blender -b --factory-startup -P blender_build.py -- --export` (kit GLB), `-- --render all` (review renders;
+   `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster).
 
 Everything is seeded, so a rebuild gives the same files. `placements.ron` holds the editable markers; re-running
 step 5 rewrites it, so copy edits back first.
@@ -51,7 +53,10 @@ step 5 rewrites it, so copy edits back first.
   under the fence), pipe racks, vehicles, and the palisade fence with three gates and five breaches (its clip
   stops at its top: jetpacks hop it). The weir crossing has its 3.2 m deck with seven cover pieces. 22 loot spots,
   with catalog containers placed as props (they ride with the Showhome v3 props, so the same code draws them
-  and gives them collision). A sim test walks and shoots it.
+  and gives them collision). A sim test walks and shoots it. The **art pass** (`plant_kit.py`, `paint_plant.py`;
+  PLAN.md "Art pass") gave it facades, a gable-roofed pump house with its crane and pumps, a lit and furnished
+  control building, real weir cover pieces, scraper bridges and a collapsed basin catwalk, painted-stainless eggs,
+  asphalt, yards, gravel, weeds and puddles, and 269 catalog props (dressing and every loot container).
 - **POI greyboxes:** farm, Forester's Hut, container park, substation, self-storage (with stair ramps to the roofs),
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 63 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
@@ -145,12 +150,13 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 415 meshes merged per 128 m chunk and material, 71.7k triangles.
+- Static kit: 517 meshes merged per 128 m chunk and material, 282.2k triangles (the treatment plant and the weir
+  deck about 210k of them). The plant's 269 catalog props add about 355k triangles at LOD0 if all were in view.
 - Trees: 11,165 plants (149 of them cover trees) as about 38,900 entities (bark, leaves, LOD1, impostor) but 52
   (mesh, material) pairs, so Bevy draws them as about 52 instanced batches (plus shadows). Tree triangles drawn:
   about 0.42M from the map centre, about 1.35M in the North Woods (all directions; LOD0 to 40 m, LOD1 to 140 m, a
   third of it in view).
-- Collision: the height field (1.97M samples, 3.9 MB), 2,135 kit volumes, the Showhome v3 volumes, a trunk and a
+- Collision: the height field (1.97M samples, 3.9 MB), 3,684 kit volumes, the Showhome v3 volumes, a trunk and a
   canopy for 5,240 plants (about 16k brushes) behind the grid broad phase.
 - No per-frame allocations: the terrain and trees are built once on entering the map; mip chains are built on
   background tasks.
