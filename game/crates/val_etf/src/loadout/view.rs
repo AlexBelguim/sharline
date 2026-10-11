@@ -120,9 +120,9 @@ impl View<'_> {
                 d.gear(self.data).total(),
             )),
             Section::Agents => hash_of(&d.agent),
-            Section::Tabs => hash_of(&d.weapon),
+            Section::Tabs => hash_of(&(&d.weapon, &d.locked)),
             Section::Preview => {
-                hash_of(&(&d.weapon, parts, self.st.pop, preview, self.model.is_some(), self.has_model))
+                hash_of(&(&d.weapon, parts, self.st.pop, preview, self.model.is_some(), self.has_model, &d.locked))
             }
             Section::Slots => hash_of(&(&d.weapon, parts, self.st.pop, self.ctx)),
             Section::Mags => hash_of(&(
@@ -511,7 +511,19 @@ impl View<'_> {
         let f = self.fonts;
         let d = &self.edit.draft;
         p.spawn(f.role(TextRole::ScreenTitle, "LOADOUT"));
-        p.spawn(Node { column_gap: px(6), align_items: AlignItems::Center, ..default() }).with_children(|chips| {
+        // A variant's own loadout (SKYSHOT): no presets, no points; only its free slots are picked.
+        if let Some(v) = self.ctx.variant {
+            let picks: Vec<&str> = d.locked.iter().flatten().map(|c| c.label()).collect();
+            let note = format!("{} · YOU PICK THE {} · THE REST IS THE VARIANT'S", v.label(), picks.join(" AND "));
+            p.spawn((f.role(TextRole::Chip, note), TextLayout::no_wrap()));
+        }
+        p.spawn(Node {
+            column_gap: px(6),
+            align_items: AlignItems::Center,
+            display: if self.ctx.variant.is_some() { Display::None } else { Display::Flex },
+            ..default()
+        })
+        .with_children(|chips| {
             for i in 0..super::presets::PRESET_COUNT {
                 // The preset the edit was loaded from (CONFIRM saves into it).
                 let on = i == self.edit.file.active;
@@ -793,9 +805,16 @@ impl View<'_> {
         let f = self.fonts;
         let n = self.data.offered_weapons().count().max(1);
         // Two tabs use the mockup's sizes; three need the smaller ones (spec A6).
-        let (name_px, name_em, sub_px, sub_em, sil): (f32, f32, f32, f32, Option<(f32, f32)>) =
-            if n <= 2 { (22.0, 0.08, 12.0, 0.18, None) } else { (20.0, 0.08, 11.0, 0.18, Some((96.0, 26.0))) };
-        for (i, w) in self.data.offered_weapons() {
+        let (name_px, name_em, sub_px, sub_em, sil): (f32, f32, f32, f32, Option<(f32, f32)>) = match n {
+            0..=2 => (22.0, 0.08, 12.0, 0.18, None),
+            3 => (20.0, 0.08, 11.0, 0.18, Some((96.0, 26.0))),
+            // Four or more (round 5: Mako, Warden, Hornet, Heron, Bison): names only, smaller.
+            _ => (17.0, 0.06, 10.0, 0.12, Some((0.0, 0.0))),
+        };
+        let silhouettes = n <= 3;
+        // A variant's own loadout (SKYSHOT): its gun's tab alone.
+        let locked = self.edit.draft.locked.is_some();
+        for (i, w) in self.data.offered_weapons().filter(|(_, w)| !locked || w.id == self.edit.draft.weapon) {
             let on = w.id == self.edit.draft.weapon;
             p.spawn((
                 Button,
@@ -817,7 +836,7 @@ impl View<'_> {
                 Active(on),
             ))
             .with_children(|t| {
-                if let Some(icon_id) = silhouette(&w.id) {
+                if let Some(icon_id) = silhouette(&w.id).filter(|_| silhouettes) {
                     let (iw, ih) = if icon_id == Icon::Warden { (560.0, 128.0) } else { (480.0, 128.0) };
                     let (w_px, h_px) = match sil {
                         Some((bw, bh)) => {
@@ -919,6 +938,10 @@ impl View<'_> {
             let mut spot = p.spawn((Button, Act::Slot(hs.slot), Hotspot, node));
             if model.is_some() {
                 spot.insert(at);
+            }
+            // A slot a variant keeps as its own (SKYSHOT: all but the optic) shows its part but does not open.
+            if !d.can_pick(hs.slot) {
+                spot.insert(Disabled);
             }
             spot.with_children(|g| {
                 let (dot_bg, dot_border) = if selected { (TEAL, TEAL) } else { (K40, TEXT_HI) };
@@ -1023,7 +1046,7 @@ impl View<'_> {
                     TextLayout::no_wrap(),
                 ));
             });
-            if !fits {
+            if !fits || !d.can_pick(cat) {
                 card.insert(Disabled);
             }
         }
@@ -1684,6 +1707,10 @@ impl View<'_> {
                 // Only a priced optic (the variable 1-3x) shows its part of the points.
                 if gear.optic > 0 {
                     v.push(("OPTIC", gear.optic, 0.75));
+                }
+                // Tiered parts and suppressors (round 5), when any has a price.
+                if gear.parts > 0 {
+                    v.push(("PARTS", gear.parts, 0.85));
                 }
                 v
             } else {

@@ -3,7 +3,7 @@
 //!
 //! `game/assets/data/weapon_models.ron` maps each gun and each gameplay attachment id to its GLB and socket.
 //! Every file is loaded once at start-up. A gun is its base scene; once that is in the world, each chosen part
-//! (optic, stock, mag, under, side, shield) is spawned as a child of its socket node, found by name; the gun
+//! (optic, stock, mag, under, side, muzzle) is spawned as a child of its socket node, found by name; the gun
 //! stays hidden until the last of them is in. The nodes' places, read from the loaded files, also give the
 //! first-person poses ([`ViewmodelRig`]): the hip pose from the data, the aimed pose that puts the optic's eye
 //! point on the camera, and the muzzle.
@@ -34,7 +34,7 @@ use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::data::{AttachmentCategory, WeaponClass};
 use vetf_sim::input::Buttons;
-use vetf_sim::weapon::{ADS_AIMED, MagEstimate, WeaponLoadout, WeaponState};
+use vetf_sim::weapon::{ADS_AIMED, MagEstimate, ReloadKind, WeaponAction, WeaponLoadout, WeaponState};
 
 pub struct WeaponModelsPlugin;
 
@@ -62,6 +62,9 @@ pub struct ModelData {
     pub mag_window: WindowFill,
     pub guns: Vec<GunRow>,
     pub parts: Vec<PartRow>,
+    /// Parts of modelled guns that have no model yet (waiting on the art side): the gun shows without them.
+    #[serde(default)]
+    pub no_model: Vec<String>,
 }
 
 /// What a magazine window shows for each mag check estimate: a share of a full magazine (see [`window_rounds`]).
@@ -159,6 +162,26 @@ pub enum MoveWhen {
     Trigger,
     /// While the magazine in the gun is empty: the bolt held back.
     HoldOpen,
+    /// A pump-action's pump (round 5, the Bison): back for `hold_s` from the moment the simulation works it
+    /// (`weapons.ron` `pump.delay_s` after the shot), then forward again.
+    Pump,
+    /// While a tube is loaded shell by shell: the loading gate pushed up.
+    Shell,
+}
+
+/// What a moving node reads from its holder's gun besides its state: where in the fire cycle the pump is worked
+/// ([`vetf_sim::weapon::pump_mark`], none for other guns) and the tick rate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GunClock {
+    pub pump_mark: Option<u16>,
+    pub tick_hz: u32,
+}
+
+impl GunClock {
+    pub fn of(data: &GameData, loadout: &WeaponLoadout) -> Self {
+        let tick_hz = data.net.tick_hz;
+        GunClock { pump_mark: vetf_sim::weapon::pump_mark(loadout.spec(data), tick_hz), tick_hz }
+    }
 }
 
 fn x_axis() -> [f32; 3] {
@@ -179,14 +202,22 @@ pub struct MovingNode {
     #[serde(default)]
     pub turn_deg: f32,
     pub move_s: f32,
+    /// `pump`: how long the pump stays back before it goes forward again (seconds).
+    #[serde(default)]
+    pub hold_s: f32,
 }
 
 impl MovingNode {
     /// How far it should be (0 at rest, 1 all the way) for the holder's gun.
-    pub fn target(&self, w: &WeaponState) -> f32 {
+    pub fn target(&self, w: &WeaponState, clock: GunClock) -> f32 {
         let on = match self.when {
             MoveWhen::Trigger => w.prev_buttons.held(Buttons::FIRE),
             MoveWhen::HoldOpen => w.mag() == 0,
+            MoveWhen::Pump => clock.pump_mark.is_some_and(|mark| {
+                let hold = vetf_sim::weapon::secs_to_ticks(self.hold_s, clock.tick_hz).max(1);
+                w.cooldown <= mark && w.cooldown + hold > mark
+            }),
+            MoveWhen::Shell => matches!(w.action, WeaponAction::Reloading { kind: ReloadKind::Shell, .. }),
         };
         if on { 1.0 } else { 0.0 }
     }
@@ -328,8 +359,12 @@ impl ModelData {
 
     /// The gun socket an attachment slot's parts snap onto (`Side_R` for the side rail).
     pub fn slot_socket(&self, data: &GameData, cat: AttachmentCategory) -> Option<&str> {
-        let row = self.parts.iter().find(|p| data.attachment(&p.id).is_some_and(|a| a.cat == cat))?;
-        Some(&row.socket)
+        match self.parts.iter().find(|p| data.attachment(&p.id).is_some_and(|a| a.cat == cat)) {
+            Some(row) => Some(&row.socket),
+            // A slot none of whose parts has a model yet (the muzzle, round 5) still has its socket on the gun
+            // (art/WEAPON_MODULAR_SPEC.md: `<PREFIX>_SOCKET_Muzzle`).
+            None => (cat == AttachmentCategory::Muzzle).then_some("Muzzle"),
+        }
     }
 
     fn part(&self, id: &str) -> Option<usize> {
@@ -786,8 +821,9 @@ fn drive_projectors(
 /// the magazine is empty, so an empty gun shows it (and closes when the reload is done).
 fn drive_moving_nodes(
     time: Res<Time>,
-    me: Query<&PlayerWeapon, With<Controlled>>,
-    weapons: Query<&PlayerWeapon>,
+    data: Res<crate::config::Data>,
+    me: Query<(&PlayerWeapon, &PlayerLoadout), With<Controlled>>,
+    weapons: Query<(&PlayerWeapon, &PlayerLoadout)>,
     parents: Query<&ChildOf>,
     mut parts: Query<(Entity, &mut MovingPart, &mut Transform)>,
 ) {
@@ -798,7 +834,7 @@ fn drive_moving_nodes(
         } else {
             parents.iter_ancestors(e).find_map(|a| weapons.get(a).ok())
         };
-        let target = weapon.map_or(0.0, |w| part.spec.target(&w.0));
+        let target = weapon.map_or(0.0, |(w, lo)| part.spec.target(&w.0, GunClock::of(&data, &lo.0.weapon)));
         let at = part.spec.ease(part.at, target, dt);
         part.at = at;
         t.set_if_neq(part.spec.pose(part.rest, at));
@@ -1361,7 +1397,11 @@ mod tests {
         // Every registered part of a modelled gun has a row (the Skink and the LAUNCHERS GL-6 have no model).
         let modelled = |w: &String| m.guns.iter().any(|g| &g.weapon == w);
         for a in d.attachments.attachments.iter().filter(|a| a.fits.iter().any(modelled)) {
-            assert!(m.part(&a.id).is_some(), "{} has no model row", a.id);
+            let waiting = m.no_model.contains(&a.id);
+            assert!(m.part(&a.id).is_some() != waiting, "{}: a model row, or listed in no_model (not both)", a.id);
+        }
+        for id in &m.no_model {
+            assert!(d.attachment(id).is_some_and(|a| &a.id == id), "no_model: {id} is no part");
         }
     }
 
@@ -1371,12 +1411,12 @@ mod tests {
         let m = ModelData::embedded();
         let d = GameData::embedded();
         let ids = |key: &GunKey| key.parts.iter().map(|&i| m.parts[i].id.as_str()).collect::<Vec<_>>();
-        let attach = ["grip_vertical", "laser", "mag_drum60", "mako_stock_light"].map(String::from);
+        let attach = ["grip_t3", "laser", "mag_drum60", "mako_stock_light"].map(String::from);
         let mako = WeaponLoadout::resolve(&d, "ar7_mako", &[], &attach).unwrap();
         let key = m.key(&d, &mako).unwrap();
         assert_eq!(m.guns[key.gun].weapon, "ar7_mako");
         let parts = ids(&key);
-        for want in ["grip_vertical", "laser", "mag_drum60", "mako_stock_light", "optic_holo"] {
+        for want in ["grip_t3", "laser", "mag_drum60", "mako_stock_light", "optic_holo"] {
             assert!(parts.contains(&want), "{want} in {parts:?}");
         }
         assert!(!parts.contains(&"mag_30") && !parts.contains(&"mako_stock_standard"), "{parts:?}");
@@ -1632,19 +1672,41 @@ mod tests {
         let d = GameData::embedded();
         for gun in &m.guns {
             let when: Vec<MoveWhen> = gun.moving.iter().map(|n| n.when).collect();
-            assert!(when.contains(&MoveWhen::Trigger) && when.contains(&MoveWhen::HoldOpen), "{}", gun.weapon);
             let lo = WeaponLoadout::resolve(&d, &gun.weapon, &[], &[]).unwrap();
+            let clock = GunClock::of(&d, &lo);
+            // Every gun's trigger; a pump gun (round 5, the Bison) works its pump and loading gate, the others hold
+            // their bolt open on an empty magazine.
+            let pump = clock.pump_mark.is_some();
+            assert!(when.contains(&MoveWhen::Trigger), "{}", gun.weapon);
+            assert_eq!(when.contains(&MoveWhen::HoldOpen), !pump, "{}", gun.weapon);
+            assert_eq!(when.contains(&MoveWhen::Pump) && when.contains(&MoveWhen::Shell), pump, "{}", gun.weapon);
             let mut w = WeaponState::new(&d, &lo);
+            let is = |n: &MovingNode, when: MoveWhen| (n.when == when) as u8 as f32;
             for n in &gun.moving {
                 assert!(n.move_s > 0.0 && n.move_s <= 0.2, "{} {}: quick", gun.weapon, n.node);
                 w.rounds[w.loaded as usize] = 3;
                 w.prev_buttons = Buttons(0);
-                assert_eq!(n.target(&w), 0.0, "{} {}: at rest with rounds and no trigger", gun.weapon, n.node);
+                assert_eq!(n.target(&w, clock), 0.0, "{} {}: at rest with rounds and no trigger", gun.weapon, n.node);
                 w.prev_buttons = Buttons(Buttons::FIRE);
-                assert_eq!(n.target(&w), (n.when == MoveWhen::Trigger) as u8 as f32, "{} {}", gun.weapon, n.node);
+                assert_eq!(n.target(&w, clock), is(n, MoveWhen::Trigger), "{} {}", gun.weapon, n.node);
                 w.prev_buttons = Buttons(0);
                 w.rounds[w.loaded as usize] = 0;
-                assert_eq!(n.target(&w), (n.when == MoveWhen::HoldOpen) as u8 as f32, "{} {}", gun.weapon, n.node);
+                assert_eq!(n.target(&w, clock), is(n, MoveWhen::HoldOpen), "{} {}", gun.weapon, n.node);
+                w.rounds[w.loaded as usize] = 3;
+                if let Some(mark) = clock.pump_mark {
+                    // The pump goes back as the simulation works it, stays back for hold_s, then goes forward.
+                    let hold = vetf_sim::weapon::secs_to_ticks(n.hold_s, clock.tick_hz).max(1);
+                    let cases = [(mark + 1, false), (mark, true), (mark + 1 - hold, true), (mark - hold, false)];
+                    for (cooldown, back) in cases {
+                        w.cooldown = cooldown;
+                        let want = is(n, MoveWhen::Pump) * back as u8 as f32;
+                        assert_eq!(n.target(&w, clock), want, "{} at {cooldown}", n.node);
+                    }
+                    w.cooldown = 0;
+                    w.action = WeaponAction::Reloading { left: 9, kind: ReloadKind::Shell, slot: 1 };
+                    assert_eq!(n.target(&w, clock), is(n, MoveWhen::Shell), "{}: the gate while shells go in", n.node);
+                    w.action = WeaponAction::Ready;
+                }
                 // There in move_s at any frame rate, and back.
                 for fps in [30.0, 144.0] {
                     let (mut at, dt) = (0.0, 1.0 / fps);
@@ -1683,6 +1745,19 @@ mod tests {
         let knob = bolt.pose(rest, 1.0).transform_point(Vec3::new(-0.079, -0.069, 0.0));
         assert!(knob.y > 0.0 && knob.z < -0.1, "the Warden's bolt is open: {knob}");
         assert_eq!(bolt.pose(rest, 0.0), rest);
+        // The Bison's pump (and its bolt with it) comes back toward the shooter by its stroke; the loading gate's
+        // rear edge (behind its hinge, under the receiver) swings up.
+        let bison = row("bk12_bison");
+        let pumped: Vec<&MovingNode> = bison.moving.iter().filter(|n| n.when == MoveWhen::Pump).collect();
+        assert_eq!(pumped.iter().map(|n| n.node.as_str()).collect::<Vec<_>>(), ["Pump", "Bolt"]);
+        for n in &pumped {
+            assert!((n.pose(rest, 1.0).translation.z + 0.09).abs() < 1e-4, "{}: the export's 0.09 m stroke", n.node);
+            assert_eq!(n.hold_s, pumped[0].hold_s, "together");
+        }
+        let gate = node("bk12_bison", MoveWhen::Shell);
+        assert_eq!(gate.node, "LoadingGate");
+        let rear_edge = gate.pose(rest, 1.0).transform_point(Vec3::new(0.0, 0.0, -0.03));
+        assert!(rear_edge.y > 0.0, "the gate's rear edge goes up: {rear_edge}");
     }
 
     /// A scene of named nodes: the first is the root, the rest its children.
@@ -1711,7 +1786,7 @@ mod tests {
             .init_resource::<Tinted>();
         let data = ModelData::embedded().clone();
         let gun = data.guns.iter().position(|g| g.weapon == "ar7_mako").unwrap();
-        let parts = ["mag_30", "mako_stock_standard", "grip_vertical"].map(|id| data.part(id).unwrap());
+        let parts = ["mag_30", "mako_stock_standard", "grip_t3"].map(|id| data.part(id).unwrap());
         // The base has the magazine's and stock's sockets, not the grip's.
         let mut files = HashMap::new();
         let base = named_scene(&mut app, &["mako", "MAKO_SOCKET_Mag", "MAKO_SOCKET_Stock"]);

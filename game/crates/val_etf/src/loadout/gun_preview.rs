@@ -498,13 +498,12 @@ mod tests {
         assert_eq!(built(&d, &draft, None), Some(sorted(&["optic_holo", "mako_stock_standard", "mag_30"])));
         // The draft's own picks, as the screen sets them.
         let mut picked = draft.clone();
-        picked.set_part(AttachmentCategory::Under, Some("grip_angled"), &d);
+        picked.set_part(AttachmentCategory::Under, Some("grip_t2"), &d);
         picked.set_part(AttachmentCategory::Side, Some("laser"), &d);
-        picked.set_part(AttachmentCategory::Shield, Some("shield_front"), &d);
         picked.set_part(AttachmentCategory::Mag, Some("mag_drum60"), &d);
         assert_eq!(
             built(&d, &picked, None),
-            Some(sorted(&["optic_holo", "mako_stock_standard", "mag_drum60", "grip_angled", "laser", "shield_front"]))
+            Some(sorted(&["optic_holo", "mako_stock_standard", "mag_drum60", "grip_t2", "laser"]))
         );
     }
 
@@ -513,8 +512,8 @@ mod tests {
         let d = GameData::embedded();
         let draft = draft(&d, false);
         // A part in an empty slot, a part in place of another, and NONE.
-        let grip = built(&d, &draft, Some((AttachmentCategory::Under, Some("grip_vertical")))).unwrap();
-        assert!(grip.contains(&"grip_vertical".to_string()), "{grip:?}");
+        let grip = built(&d, &draft, Some((AttachmentCategory::Under, Some("grip_t3")))).unwrap();
+        assert!(grip.contains(&"grip_t3".to_string()), "{grip:?}");
         let optic = built(&d, &draft, Some((AttachmentCategory::Optic, Some("optic_3x")))).unwrap();
         assert!(optic.contains(&"optic_3x".to_string()) && !optic.contains(&"optic_holo".to_string()), "{optic:?}");
         let bare = built(&d, &draft, Some((AttachmentCategory::Optic, None))).unwrap();
@@ -561,7 +560,7 @@ mod tests {
             (AttachmentCategory::Mag, "Mag"),
             (AttachmentCategory::Under, "Under"),
             (AttachmentCategory::Side, "Side_R"),
-            (AttachmentCategory::Shield, "Shield"),
+            (AttachmentCategory::Muzzle, "Muzzle"),
         ] {
             assert_eq!(m.slot_socket(&d, cat), Some(socket), "{cat:?}");
         }

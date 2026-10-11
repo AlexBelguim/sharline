@@ -18,6 +18,7 @@ mod config;
 mod death;
 mod demo_mode;
 mod esc_menu;
+mod extraction;
 mod first_run;
 mod foliage;
 mod hud;
@@ -153,6 +154,8 @@ fn main() -> AppExit {
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
     app.add_plugins(build_editor::BuildEditorPlugin);
+    // The extraction map's terrain, static kit and trees (only while it is the level).
+    app.add_plugins(extraction::ExtractionPlugin);
     // Hub screens over the menu or the match.
     app.add_plugins((
         screens::ScreensPlugin,

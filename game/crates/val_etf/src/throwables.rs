@@ -250,6 +250,7 @@ pub(crate) fn host_step(
                     shield_broke: b.shield_broke,
                     seq: u32::MAX,
                     point,
+                    pellets: 1,
                 });
             }
         }
@@ -390,6 +391,7 @@ fn blast_players(
                 shield_broke: out.shield_broke,
                 seq: u32::MAX,
                 point: Body::of(c.data, id.0, &mv.0).centre(),
+                pellets: 1,
             };
             dealt.push((k, hit, confirm));
         }

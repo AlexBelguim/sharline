@@ -10,7 +10,7 @@ use vetf_sim::Zone;
 use vetf_sim::combat::{HaloState, Health};
 use vetf_sim::data::{AmmoChoice, DeathmatchLoadout, Ruleset};
 use vetf_sim::gear::HaloChoice;
-use vetf_sim::hitbox::HitClaim;
+use vetf_sim::hitbox::{HitClaim, PelletHit};
 use vetf_sim::input::{Buttons, InputFrame};
 use vetf_sim::items::ItemState;
 use vetf_sim::level::Team;
@@ -20,7 +20,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 25;
+pub const PROTOCOL_VERSION: u64 = 26;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -363,12 +363,17 @@ pub struct TickRate {
 }
 
 /// Client -> host: one of my shots hit a player.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShotClaim {
     /// The shooter's shot number (`WeaponState::shot_seq`).
     pub seq: u32,
     pub victim: u64,
+    /// A bullet: where it hit. A shotgun shot (round 5): the shot's own direction (before the pellets' offsets,
+    /// which the host derives from the shot's seed) and the first pellet's zone and point.
     pub hit: HitClaim,
+    /// A shotgun shot's pellets that hit this victim, each with its zone and point; empty for a bullet. One claim
+    /// per shot and victim, at most `MAX_PELLETS` pellets (one shot every ~1.2 s: about 150 bytes).
+    pub pellets: Vec<PelletHit>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -389,6 +394,9 @@ pub struct HitConfirm {
     pub seq: u32,
     /// Where the shot hit, in the world, as the shooter claimed it ([`HitClaim::point`]).
     pub point: Vec3,
+    /// How many of the shot's pellets landed on this victim, all in this one confirm (round 5); 1 for a bullet
+    /// or a blast. The marker grows with it.
+    pub pellets: u8,
 }
 
 /// Host -> victim: you were hit (damage direction indicator).
@@ -474,11 +482,13 @@ pub enum StreakNews {
 pub struct RespawnRequest;
 
 /// Host -> everyone but the shooter: draw a tracer.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShotFx {
     pub shooter: u64,
     pub origin: Vec3,
     pub end: Vec3,
+    /// A shotgun shot's other pellets' ends (round 5; `end` is its first pellet's); empty for a bullet.
+    pub pellets: Vec<Vec3>,
 }
 
 /// Host -> everyone (the host's own client too): smoke grenades and molotovs (item 10b). Each client flies the
@@ -686,6 +696,32 @@ mod tests {
                 zone: Zone::Head,
                 point: Vec3::new(0.0, 1.6, -10.0),
             },
+            pellets: vec![],
+        });
+        // A shotgun's claim: the shot's own direction and each pellet that hit (round 5).
+        let pellets: Vec<PelletHit> = (0..vetf_sim::data::MAX_PELLETS)
+            .map(|i| PelletHit { pellet: i, zone: Zone::ALL[i as usize % 4], point: Vec3::new(i as f32, 1.2, -6.5) })
+            .collect();
+        let claim = ShotClaim {
+            seq: 9,
+            victim: 42,
+            hit: HitClaim {
+                origin: Vec3::ONE,
+                dir: Vec3::NEG_Z,
+                view_tick: 120.5,
+                zone: Zone::Torso,
+                point: Vec3::new(0.0, 1.2, -6.5),
+            },
+            pellets,
+        };
+        let bytes = roundtrip(&claim).len();
+        assert!(bytes < 400, "a full shotgun claim stays small: {bytes} bytes");
+        roundtrip(&ShotFx { shooter: 7, origin: Vec3::ONE, end: Vec3::NEG_Z, pellets: vec![] });
+        roundtrip(&ShotFx {
+            shooter: 7,
+            origin: Vec3::ONE,
+            end: Vec3::NEG_Z,
+            pellets: vec![Vec3::X, Vec3::Y, Vec3::Z],
         });
         let choice = LoadoutChoice {
             weapon: "ar7_mako".into(),
@@ -726,6 +762,7 @@ mod tests {
                 shield_broke: kind == HitKind::Shield,
                 seq: 7,
                 point: Vec3::new(-3.5, 1.42, -18.25),
+                pellets: if kind == HitKind::Kill { 6 } else { 1 },
             });
         }
         roundtrip(&MatchState {
@@ -959,8 +996,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 25,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              profile keys for friends (ProfileHello, PlayerKey) 25"
+            PROTOCOL_VERSION, 26,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26"
         );
     }
 
@@ -974,7 +1011,7 @@ mod tests {
         roundtrip(&PlayerKey(key));
         roundtrip(&PlayerKey([0; 32]));
         assert_ne!(roundtrip(&PlayerKey([1; 32])), roundtrip(&PlayerKey([2; 32])));
-        assert!((protocol_id() ^ 0x5641_4c5f_4554_4600) >= 25, "the profile keys bumped the protocol to 25");
+        assert!((protocol_id() ^ 0x5641_4c5f_4554_4600) >= 26, "the profile keys bumped the protocol to 26");
     }
 
     /// The death screen's recap: damage taken, encounters per opponent life, kills; or none of it (a fall).

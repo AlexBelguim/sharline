@@ -43,6 +43,11 @@ pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) ->
     // The last row of the last column: BACK and CONFIRM (Enter on CONFIRM is a click: off while the loadout
     // has a problem).
     let finish = vec![Act::Back, Act::Confirm];
+    // A variant's own loadout (SKYSHOT): only the slots it lets players pick, then the buttons.
+    if draft.locked.is_some() {
+        let picks = slots.into_iter().filter(|a| matches!(a, Act::Slot(c) if draft.can_pick(*c))).collect();
+        return Columns { cols: vec![vec![picks], vec![finish]], start: 0 };
+    }
     if let Some(kit) = &draft.fixed {
         // Deathmatch: the gun and its parts (the MAG slot's popover picks the magazine type: no row of its
         // own); then the armor tiers, the ammo row and the buttons.
@@ -193,7 +198,11 @@ mod tests {
         assert_eq!(cols.cols[1][2].len(), 5, "four mags and the + ADD MAG slot");
         let start = step(&cols, None, Move::Right);
         assert_eq!(start, Some(Act::Weapon(0)));
-        assert_eq!(cols.cols[1][0], vec![Act::Weapon(0), Act::Weapon(1)], "the Mako and the Warden: no Skink");
+        assert_eq!(
+            cols.cols[1][0],
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
+            "the Mako, the Warden, the Hornet, the Heron and the Bison: no Skink"
+        );
         assert_eq!(step(&cols, start, Move::Right), Some(Act::Weapon(1)));
         assert_eq!(step(&cols, start, Move::Down), Some(Act::Slot(AttachmentCategory::Optic)));
         assert_eq!(step(&cols, Some(Act::Mag(4)), Move::Down), Some(Act::Mag(4)), "the last row stays");
@@ -221,7 +230,11 @@ mod tests {
         assert_eq!(cols.cols.len(), 2, "no agent column");
         assert_eq!(cols.start, 0);
         assert_eq!(cols.cols[0].len(), 2, "weapon tabs and attachment slots: no magazine row");
-        assert_eq!(cols.cols[0][0], vec![Act::Weapon(0), Act::Weapon(1)], "no Skink tab in a deathmatch either");
+        assert_eq!(
+            cols.cols[0][0],
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
+            "no Skink tab in a deathmatch either"
+        );
         assert!(cols.cols.iter().flatten().flatten().all(|a| !matches!(a, Act::MagType(_))));
         let slots = &cols.cols[0][1];
         assert!(slots.contains(&Act::Slot(AttachmentCategory::Mag)), "the MAG slot picks the magazine type");

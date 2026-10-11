@@ -45,6 +45,10 @@ pub fn attachment_short(id: &str, data: &GameData) -> String {
             "1_3x" => "1-3x scope".into(),
             other => other.replace('_', " "),
         },
+        // A tiered stock by its short name ("t2 tube").
+        Some(AttachmentCategory::Stock) if spec.is_some_and(|s| id.starts_with("stock_") && !s.short.is_empty()) => {
+            spec.map_or_else(String::new, |s| s.short_name().to_lowercase())
+        }
         Some(AttachmentCategory::Stock) => {
             let kind = id.rsplit('_').next().unwrap_or(id);
             let kind = if kind == "standard" { "std" } else { kind };
@@ -55,13 +59,16 @@ pub fn attachment_short(id: &str, data: &GameData) -> String {
             Some(n) => format!("{n} mag"),
             None => id.replace('_', " "),
         },
-        // The display name, as the ids can outlive it (`grip_vertical` is the BRACE GRIP).
-        Some(AttachmentCategory::Under) if id.starts_with("grip_") => match spec.map(|s| s.display_name()) {
+        // The display name, as the ids can outlive it (an old `grip_vertical` is the T3 RAIL GRIP).
+        Some(AttachmentCategory::Under) if id.starts_with("grip_") => match spec.map(|s| s.short_name()) {
             Some(name) if name != id => name.to_lowercase(),
             _ => format!("{} grip", id.trim_start_matches("grip_")),
         },
         Some(AttachmentCategory::Under) if id.starts_with("ugl") => "UGL".into(),
-        Some(AttachmentCategory::Shield) => "gun shield".into(),
+        // Suppressors, compensators and chokes by their short names ("supp", "t3 comp").
+        Some(AttachmentCategory::Muzzle) => {
+            spec.map_or_else(|| id.replace('_', " "), |s| s.short_name().to_lowercase())
+        }
         _ => id.replace('_', " "),
     }
 }
@@ -401,11 +408,13 @@ mod tests {
             ("mako_stock_light", "light stock"),
             ("mag_30", "30 mag"),
             ("mag_drum60", "60 drum"),
-            ("grip_angled", "angled grip"),
-            ("grip_vertical", "brace grip"),
+            ("grip_t2", "t2 grip"),
+            ("grip_vertical", "t3 grip"),
+            ("stock_tube_t3", "t3 tube"),
+            ("comp_556_t1", "t1 comp"),
+            ("supp_556", "supp"),
             ("ugl_launcher", "UGL"),
             ("laser", "laser"),
-            ("shield_front", "gun shield"),
         ] {
             assert_eq!(attachment_short(id, &d), short, "{id}");
         }

@@ -3,7 +3,9 @@
 //! States: GROUND, AIR, SLIDE, JETPACK, MANTLE, ZIPLINE. The same code runs on the host and inside client
 //! prediction, so it only depends on the previous state, the input and the static level.
 
+pub mod broadphase;
 pub mod collision;
+pub mod terrain;
 
 use crate::data::{GameData, MovementSpec, WeightClass, WeightEffects};
 use crate::input::{Buttons, InputFrame, yaw_basis};
