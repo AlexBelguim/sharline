@@ -889,7 +889,12 @@ mod tests {
                     assert!(hands.grips.contains_key(kind.as_str()), "{label}: no grip {kind}");
                     assert!(hands.pose(&hands.grip(kind, right).pose).is_some(), "{label}: {kind}'s pose");
                 }
-                assert_eq!(g.right_kind, "rifle", "{label}");
+                let want_right = match gun.prefix.as_str() {
+                    "MAKO" => "rifle_raked",
+                    "WARDEN" => "rifle_forward",
+                    _ => "rifle",
+                };
+                assert_eq!(g.right_kind, want_right, "{label}");
                 let want_kind = match part.map(|p| p.id.as_str()) {
                     Some(id) if id.starts_with("grip_") => "vertical",
                     Some(id) if id.starts_with("ugl") => "ugl",
