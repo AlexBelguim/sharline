@@ -17,6 +17,7 @@ pub mod level;
 pub mod maps;
 pub mod minimap;
 pub mod movement;
+pub mod penetration;
 pub mod player;
 pub mod recoil;
 pub mod rng;

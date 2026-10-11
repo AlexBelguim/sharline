@@ -127,6 +127,9 @@ pub struct ServerPlayer {
     pub recap_due: bool,
     /// The player pressed RESPAWN on the death screen.
     pub respawn_asked: bool,
+    /// The last shot that hurt this player came through a wall (bullet penetration): a kill by it is tagged THROUGH
+    /// WALL in the kill feed.
+    pub shot_through_wall: bool,
 }
 
 impl ServerPlayer {
@@ -144,6 +147,7 @@ impl ServerPlayer {
             death: None,
             recap_due: false,
             respawn_asked: false,
+            shot_through_wall: false,
         }
     }
 }
@@ -1412,7 +1416,9 @@ pub(crate) fn simulate_authoritative(
             // A shotgun's pellets (round 5): how many and their cone, kept with the shot for the claims' check.
             let (pellets, cone_deg) = pellet_pattern(&data, &held, shot.ammo_slot).unwrap_or((1, 0.0));
             let fired_shot = FiredShot::bullet(shot.seq, tick, origin, aim, shot.spread_deg, shot.ammo_slot);
-            sp.shots.push_back(FiredShot { pellets, cone_deg, slot: shot.slot, ..fired_shot });
+            // What its bullets bring to a wall (DESIGN_DELTAS 69): the claims are re-traced with it.
+            let round = data.round(held.spec(&data), held.ammo(shot.ammo_slot));
+            sp.shots.push_back(FiredShot { pellets, cone_deg, slot: shot.slot, round, ..fired_shot });
             while sp.shots.len() > 64 {
                 sp.shots.pop_front();
             }
@@ -1429,6 +1435,7 @@ pub(crate) fn simulate_authoritative(
                 dir,
                 dirs: shot_dirs(&data, &held, shot.ammo_slot, dir, seed),
                 range,
+                round,
                 local,
                 bot: bot.is_some(),
                 sig: held.signature(&data),
@@ -1438,9 +1445,10 @@ pub(crate) fn simulate_authoritative(
             }
         }
     }
-    // Where each shot ends for everyone else: at the first body it met (as its shooter saw it), else where it met
-    // the level, which takes a bullet hole. A shot into a player left a hole on the wall behind them (finding F8).
-    // A shotgun shot does this for each of its pellets.
+    // Where each shot ends for everyone else: at the first body it met (as its shooter saw it), else where the level
+    // stopped it, which takes a bullet hole. It flies on through what its round can pass (bullet penetration,
+    // DESIGN_DELTAS 69), leaving a hole in and out of each. A shot into a player left a hole on the wall behind them
+    // (finding F8). A shotgun shot does this for each of its pellets.
     for s in fired {
         let team = infos.get(s.shooter).ok().and_then(|i| i.team);
         // The host's own shots and its bots' see everyone where they are now: the first enemy body on the line.
@@ -1458,12 +1466,15 @@ pub(crate) fn simulate_authoritative(
         let mut ends = Vec::with_capacity(s.dirs.len());
         let mut bot_lines = Vec::new();
         for (i, &dir) in s.dirs.iter().enumerate() {
-            let world_hit = level.world.raycast(s.origin, dir, s.range);
+            let flight = data.penetration.trace(&level.world, s.origin, dir, s.range, s.round);
+            // Where it stopped: its hole's face (`world_hit`), and how far it got into what stopped it.
+            let world_hit = flight.stop;
             let body = (s.local || s.bot).then(|| body_on(dir)).flatten();
             // A bot has no client to claim its hits: the host claims for it, and the claim goes through the same
-            // check and damage as everyone's (`resolve_claims`).
+            // check and damage as everyone's (`resolve_claims`). A body anywhere before the bullet stopped counts.
             if s.bot {
-                bot_lines.push(bot_claim(s.seq, s.origin, dir, tick, world_hit, body));
+                let stopped = flight.stop.map(|(_, normal)| (flight.end, normal));
+                bot_lines.push(bot_claim(s.seq, s.origin, dir, tick, stopped, body));
             }
             let body_t = if s.local || s.bot {
                 body.map(|b| b.2)
@@ -1491,9 +1502,8 @@ pub(crate) fn simulate_authoritative(
                     });
                 }
                 feedback.bullet_paths.push((s.origin, end));
-                if let Some(normal) = impact {
-                    feedback.impacts.push((end, normal));
-                }
+                // In and out of every surface it went through, and where it stopped.
+                feedback.impacts.extend(crate::client::shot_marks(&data, &level.world, s.origin, end).0);
                 // One crack per shot: the first pellet's (it flies near the middle).
                 if i == 0 {
                     let heard =
@@ -1537,6 +1547,8 @@ struct HostShot {
     /// Where it sends each bullet or pellet ([`shot_dirs`]): `dir` alone for a bullet.
     dirs: Vec<Vec3>,
     range: f32,
+    /// What its bullets bring to a wall (bullet penetration).
+    round: vetf_sim::penetration::Round,
     local: bool,
     /// A test bot's shot (`bots.rs`).
     bot: bool,
@@ -1545,7 +1557,8 @@ struct HostShot {
 }
 
 /// What a test bot's shot hit, as a claim for the host's normal check (`resolve_claims`): the first enemy
-/// `body` on its line (victim id, zone, distance) unless the level stops it first. `None` for a miss.
+/// `body` on its line (victim id, zone, distance) unless the level stops it first (`world_hit`: how far the bullet got,
+/// through what it could pass). `None` for a miss.
 pub(crate) fn bot_claim(
     seq: u32,
     origin: Vec3,
@@ -1669,11 +1682,12 @@ fn resolve_claims(
         let gun = shooter.loadout.gun(shooter.shot.slot).unwrap_or(&shooter.loadout.weapon);
         let weapon = gun.spec(&data);
         // A bullet is checked as one; a shotgun shot's claim pellet by pellet (round 5), each pellet where the
-        // shot's seed sends it. What lands: (pellet, zone, range).
+        // shot's seed sends it, and each re-traced through the walls on its way (DESIGN_DELTAS 69). What lands:
+        // (pellet, zone, range, the share of its damage the walls left, how many walls).
         let (world, history, max_range) = (&level.world, &vsp.history, weapon.max_range_m);
-        let landed: Vec<(u8, Zone, f32)> = if p.claim.pellets.is_empty() {
+        let landed: Vec<(u8, Zone, f32, f32, u8)> = if p.claim.pellets.is_empty() {
             match validate_claim(&data, world, &shooter.shot, &p.claim.hit, history, tick, max_range) {
-                Verdict::Hit { zone, range_m } => vec![(0, zone, range_m)],
+                Verdict::Hit { zone, range_m, wall_mult, walls } => vec![(0, zone, range_m, wall_mult, walls)],
                 Verdict::Rejected(why) => {
                     debug!("claim {} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
                     continue;
@@ -1685,7 +1699,7 @@ fn resolve_claims(
             validate_pellets(&data, world, &shooter.shot, seed, claim, pellets, history, tick, max_range)
                 .into_iter()
                 .filter_map(|(i, verdict)| match verdict {
-                    Verdict::Hit { zone, range_m } => Some((i, zone, range_m)),
+                    Verdict::Hit { zone, range_m, wall_mult, walls } => Some((i, zone, range_m, wall_mult, walls)),
                     Verdict::Rejected(why) => {
                         debug!("claim {} pellet {i} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
                         None
@@ -1693,15 +1707,16 @@ fn resolve_claims(
                 })
                 .collect()
         };
-        let Some(&(_, first_zone, range)) = landed.first() else { continue };
+        let Some(&(_, first_zone, range, ..)) = landed.first() else { continue };
         let claimed = landed.iter().fold(0u16, |bits, (i, ..)| bits | 1 << i);
         let pellets: Vec<PelletLanded> = landed
             .iter()
-            .map(|&(i, zone, range_m)| PelletLanded {
+            .map(|&(i, zone, range_m, wall_mult, _)| PelletLanded {
                 zone,
                 range_m,
                 // pellet 0 (a bullet) rolls as a bullet always has
                 bypass_roll: bypass_roll(shooter.id, p.claim.seq ^ ((i as u32) << 24), p.claim.victim),
+                wall_mult,
             })
             .collect();
         let halo_spec = vloadout.0.halo;
@@ -1719,6 +1734,7 @@ fn resolve_claims(
         info!("hit: {:x} -> {:x} {zone:?} at {range:.1} m ({} landed)", shooter.id, p.claim.victim, landed.len());
         one_shot_kill(&data, &mut report, &mut health);
         vsp.last_attacker = Some(shooter.entity);
+        vsp.shot_through_wall = landed.iter().any(|&(.., walls)| walls > 0);
         // The death screen's recap: what this life took, and (below) what the shooter's life dealt to this
         // life of the victim's.
         let hit = Hit {
@@ -1857,6 +1873,8 @@ fn handle_deaths(
         }
         vsp.life.died(now);
         let victim_life = vsp.life.number;
+        // Shot dead through a wall: the feed line says so.
+        let through = d.cause == DeathCause::Shot && vsp.shot_through_wall;
         // Assists: everyone else who hurt this life enough, recently (team deathmatch: the victim's enemies).
         // The same for any cause: a fall, the level, bleeding or (later) fire right after a fight still credits
         // the ones who hurt them (with no killer, nobody is left out as one). The most damage first.
@@ -1922,7 +1940,8 @@ fn handle_deaths(
                 }
             }
         }
-        feed.write(FeedOut(KillFeed { killer: killer_id, victim: victim_id, zone: d.zone, assists, cause: d.cause }));
+        let line = KillFeed { killer: killer_id, victim: victim_id, zone: d.zone, assists, cause: d.cause, through };
+        feed.write(FeedOut(line));
         if let Ok((.., mut sp)) = players.get_mut(d.victim) {
             sp.death = Some((killer_id, d.zone));
             sp.recap_due = true;
@@ -2086,6 +2105,50 @@ mod shot_tests {
         assert_eq!(claimed_point(&claims[0], claims[0].pellets[0].pellet as usize), Some(claims[0].pellets[0].point));
     }
 
+    /// Bullet penetration (DESIGN_DELTAS 69): a bot's shot flies on through an interior wall, so the body behind it is
+    /// claimed and the host's check lands it with the wall's share of the damage; behind concrete there is no claim.
+    /// Its marks are a hole in and out of the wall.
+    #[test]
+    fn a_bots_shot_through_an_interior_wall_is_claimed_and_lands_with_the_walls_share() {
+        use vetf_sim::hitbox::{PoseHistory, validate_claim};
+        use vetf_sim::movement::collision::{Brush, BrushKind, Phys};
+        let d = GameData::embedded();
+        let wall = |phys: Phys| {
+            let mut level = Level::default();
+            let (a, b) = (Vec3::new(-3.0, 0.0, -4.12), Vec3::new(3.0, 3.0, -4.0));
+            level.world.push(Brush::cuboid(a, b, BrushKind::Solid).with_phys(phys));
+            level
+        };
+        let origin = Vec3::new(0.0, 1.6, 0.0);
+        let at = Vec3::new(0.0, 0.0, -8.0);
+        let pose = Pose { pos: at, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let dir = (Vec3::new(0.0, 1.1, -8.0) - origin).normalize();
+        let body = vetf_sim::hitbox::raycast(&d, &pose, origin, dir, 80.0).map(|(z, t)| (7u64, z, t));
+        let round = d.penetration.round("ar7_mako", vetf_sim::data::AmmoChoice::STANDARD);
+        let (seq, tick) = (5u32, 300u32);
+        let shot = FiredShot::bullet(seq, tick, origin, dir, 0.0, 0).with_round(round);
+        let mut history = PoseHistory::default();
+        history.push(tick, pose, 120);
+        for (phys, through) in [(Phys::Drywall, true), (Phys::Concrete, false)] {
+            let level = wall(phys);
+            let flight = d.penetration.trace(&level.world, origin, dir, 80.0, round);
+            let stopped = flight.stop.map(|(_, normal)| (flight.end, normal));
+            let claim = bot_claim(seq, origin, dir, tick, stopped, body);
+            assert_eq!(claim.is_some(), through, "{phys:?}");
+            if let Some(c) = claim {
+                match validate_claim(&d, &level.world, &shot, &c.hit, &history, tick, 80.0) {
+                    Verdict::Hit { wall_mult, walls: 1, .. } => assert!((wall_mult - 0.6).abs() < 1e-3),
+                    v => panic!("{v:?}"),
+                }
+                let end = c.hit.point;
+                let (marks, stopped) = crate::client::shot_marks(&d, &level.world, origin, end);
+                assert_eq!(marks.len(), 2, "in and out of the wall: {marks:?}");
+                assert!(!stopped, "it ended on the body");
+                assert!(marks[1].1.dot(dir) > 0.0, "the exit hole faces away");
+            }
+        }
+    }
+
     fn bots_id() -> u64 {
         crate::bots::bot_id(1)
     }
@@ -2142,8 +2205,22 @@ mod routing_tests {
         let (mut app, host, joined) = listen_server();
         // The assists ride along with the kill, so the host's own client gets them too.
         let kills = [
-            KillFeed { killer: Some(7), victim: 0, zone: Some(Zone::Head), assists: vec![8], cause: DeathCause::Shot },
-            KillFeed { killer: None, victim: 8, zone: None, assists: vec![], cause: DeathCause::OutOfBounds },
+            KillFeed {
+                killer: Some(7),
+                victim: 0,
+                zone: Some(Zone::Head),
+                assists: vec![8],
+                cause: DeathCause::Shot,
+                through: true,
+            },
+            KillFeed {
+                killer: None,
+                victim: 8,
+                zone: None,
+                assists: vec![],
+                cause: DeathCause::OutOfBounds,
+                through: false,
+            },
         ];
         for kill in kills {
             let sent = kill.clone();
@@ -2668,6 +2745,7 @@ mod system_tests {
             zone: Some(Zone::Head),
             assists: vec![3, 2],
             cause: DeathCause::Shot,
+            through: false,
         };
         assert_eq!(feed_lines(&mut app), std::slice::from_ref(&line));
         assert!(line.assisted_by(3) && line.assisted_by(2) && !line.assisted_by(5) && !line.assisted_by(1));
@@ -2704,7 +2782,7 @@ mod system_tests {
             assert_eq!(standing(&app, victim).1, 1, "{cause:?}: a death");
             assert_eq!(
                 feed_lines(&mut app),
-                [KillFeed { killer: None, victim: 4, zone: None, assists: vec![2, 1], cause }],
+                [KillFeed { killer: None, victim: 4, zone: None, assists: vec![2, 1], cause, through: false }],
                 "{cause:?}"
             );
         }
@@ -2736,7 +2814,7 @@ mod system_tests {
         assert_eq!((standing(&app, last).0, assists(&app, helper), assists(&app, last)), (1, 1, 0));
         assert_eq!(
             feed_lines(&mut app),
-            [KillFeed { killer: Some(1), victim: 4, zone: None, assists: vec![2], cause }]
+            [KillFeed { killer: Some(1), victim: 4, zone: None, assists: vec![2], cause, through: false }]
         );
     }
 

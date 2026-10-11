@@ -197,6 +197,8 @@ pub struct FeedEntry {
     pub cause: DeathCause,
     pub victim: String,
     pub headshot: bool,
+    /// The killing shot came through a wall (bullet penetration): the line's THROUGH WALL tag.
+    pub through: bool,
     /// Seconds left on screen.
     pub left_s: f32,
     /// A kill streak line instead of a kill.
@@ -212,6 +214,7 @@ impl FeedEntry {
             cause: DeathCause::Shot,
             victim: victim.into(),
             headshot,
+            through: false,
             left_s: FEED_LINE_S,
             streak: None,
         }
@@ -968,9 +971,12 @@ fn fire_claims(
         }
         // What each bullet or pellet hit: (pellet, victim, zone, point, their pose).
         let mut hits: Vec<(u8, u64, vetf_sim::Zone, Vec3, Pose)> = Vec::new();
+        // What its bullets bring to a wall (DESIGN_DELTAS 69): they fly on through what they can pass, and a body
+        // anywhere before they stop can be hit. The host re-traces each claim with the same round and rules.
+        let round = data.round(spec, gun.ammo(s.shot.ammo_slot));
         for (i, &dir) in dirs.iter().enumerate() {
-            let world_hit = level.world.raycast(s.origin, dir, range);
-            let world_t = world_hit.map_or(range, |(d, _)| d);
+            let flight = data.penetration.trace(&level.world, s.origin, dir, range, round);
+            let world_t = flight.end;
             let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
             for (id, info, mv, look, vitals) in &others {
                 if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
@@ -987,13 +993,14 @@ fn fire_claims(
                 "local shot {} spread {:.2} hit {:?} (world at {world_t:.1} m)",
                 s.shot.seq, s.shot.spread_deg, best
             );
-            let end_t = best.map_or(world_t, |b| b.2);
+            // The tracer ends on the body, else on the face where the bullet stopped (its hole), else at its range.
+            let end_t = best.map_or_else(|| flight.stop.map_or(range, |(d, _)| d), |b| b.2);
             feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true, sig.tracer));
             // From the eye: the line you look along is the one cleared through smoke.
             feedback.bullet_paths.push((s.origin, s.origin + dir * end_t));
-            if let (None, Some((d, normal))) = (best, world_hit) {
-                feedback.impacts.push((s.origin + dir * d, normal));
-            }
+            // A hole in and out of every surface it went through, and where it stopped.
+            let (marks, _) = shot_marks(&data, &level.world, s.origin, s.origin + dir * end_t);
+            feedback.impacts.extend(marks);
             if let Some((victim, zone, t, pose)) = best {
                 hits.push((i as u8, victim, zone, s.origin + dir * t, pose));
             }
@@ -1032,6 +1039,25 @@ pub fn shot_claims(
         }
     }
     out
+}
+
+/// The holes a bullet left between `origin` and `end` (where its tracer ends), as (point, normal) for the impact
+/// marks: in and out of every surface it went through (bullet penetration, DESIGN_DELTAS 69: the far side gets an
+/// exit hole and its debris), and where it stopped. Whether it stopped on a surface (its impact sound). Geometry only,
+/// so any client draws another player's shot from its two ends.
+pub fn shot_marks(
+    data: &vetf_sim::GameData,
+    world: &vetf_sim::movement::collision::CollisionWorld,
+    origin: Vec3,
+    end: Vec3,
+) -> (Vec<(Vec3, Vec3)>, bool) {
+    let len = origin.distance(end);
+    if len <= 0.01 {
+        return (Vec::new(), false);
+    }
+    let marks = data.penetration.marks(world, origin, (end - origin) / len, len);
+    let stopped = marks.last().is_some_and(|m| !m.exit && m.point.distance(end) < 0.06);
+    (marks.iter().map(|m| (m.point, m.normal)).collect(), stopped)
 }
 
 /// Our UGL's shot kicks the view up (`throwables.ron` `grenade.ugl.kick_deg`), as a gun's recoil does.
@@ -1106,6 +1132,7 @@ fn receive_feedback(
                 cause: k.cause,
                 victim: name(k.victim),
                 headshot: k.zone == Some(vetf_sim::Zone::Head) && !k.cause.is_environmental(),
+                through: k.through,
                 left_s: FEED_LINE_S,
                 streak: None,
             };
@@ -1135,16 +1162,13 @@ fn receive_feedback(
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
                 feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
                 feedback.bullet_paths.push((s.origin, end));
-                // The host sends where the shot met the level; find the surface it hit for the decal.
-                let len = s.origin.distance(end);
+                // The host sends where the shot ended; the holes it left on the way (in and out of every surface it
+                // went through, and where it stopped) follow from the level.
                 let mut impact = false;
-                if let Some(level) = &level
-                    && len > 0.01
-                    && let Some((d, normal)) = level.world.raycast(s.origin, (end - s.origin) / len, len + 0.1)
-                    && (d - len).abs() < 0.05
-                {
-                    feedback.impacts.push((s.origin + (end - s.origin) / len * d, normal));
-                    impact = true;
+                if let Some(level) = &level {
+                    let (marks, stopped) = shot_marks(&data, &level.world, s.origin, end);
+                    feedback.impacts.extend(marks);
+                    impact = stopped;
                 }
                 if i == 0 {
                     let heard = crate::sound::HeardBullet { shooter: s.shooter, from: s.origin, to: end, impact };
