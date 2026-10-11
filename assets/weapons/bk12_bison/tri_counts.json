@@ -1,0 +1,31 @@
+{
+  "groups": {
+    "base": 9254,
+    "tube_6": 1776,
+    "tube_8": 2230,
+    "default_total": 11030,
+    "base_lod1": 4202
+  },
+  "objects": {
+    "BISON_Receiver": 552,
+    "BISON_TriggerGuard": 240,
+    "BISON_Grip": 502,
+    "BISON_Trigger": 60,
+    "BISON_Barrel": 764,
+    "BISON_HeatShield": 2146,
+    "BISON_Band": 148,
+    "BISON_RailSide_R": 164,
+    "BISON_RailSide_L": 164,
+    "BISON_RailTop": 1028,
+    "BISON_StockAdapter": 68,
+    "BISON_Tube": 476,
+    "BISON_TubeNut": 92,
+    "BISON_Pump": 1910,
+    "BISON_RailPump": 356,
+    "BISON_ActionBars": 88,
+    "BISON_Bolt": 144,
+    "BISON_LoadingGate": 92,
+    "BISON_ActionRelease": 44,
+    "BISON_Pins": 216
+  }
+}
