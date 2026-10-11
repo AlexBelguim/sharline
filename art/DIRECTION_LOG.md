@@ -321,5 +321,16 @@
       - **Upgrades may add bulk** visually, but hitboxes stay the same per frame.
       - **Head props can be any height; the halo is raised per prop** so it sits above the hat.
       - The rigid robots are built on Rain's existing skeleton, starting with frame A (android) as the base.
+    - **Picks (user, evening):** **F2 = F2a (stocky)** and **R = R6 (V-frame)**. Modelling starts with **R6 and C3**
+      (user: "start with r6 and c3"), not A. R6 is the REARVIEW frame's body; C3 gets a WORKFRAME frame.
     - Guns and armour stay separate equipment any frame can use. All designs are original; the reference robots
       from other games and films are mood only.
+
+25. **Ship exterior and cutscenes; the showhome surroundings (2026-10-11, evening).**
+    - **Ship exterior:** keep it as built. The user: "its fine we can use the concept art and h3 to make the needed
+      cutscenes right no need for the outside to match the inside". Outside shots of the ship can be made as video from the
+      concept art with the local MiniMax H3 model (turbo LoRAs only), and they don't have to match the walkable interior.
+    - **Cul-de-sac:** none of options A, B or C. The user: "noneof them make sense to me should be the same kinda estates
+      like we have already right? and do we need that much road going one?". The area around the showhome should continue
+      the same kind of estate that's already there, with much less road.
+    - **The new homes there are all closed for now** (facades only; interiors later).
