@@ -85,22 +85,44 @@ def zone_budget(props, proc, mats, trees):
                 total_lod0=tris + tree_t, draws=draws)
 
 
-def culdesac_budget(key):
-    o = P.OPTIONS[key]
+def length(pts):
+    import math
+    return sum(math.dist(a, b) for a, b in zip(pts[:-1], pts[1:]))
+
+
+def road_metres():
+    """Road and track metres round the Showhome today (as built by build_map_data.py) and with each variant."""
+    L = json.load(open(os.path.join(P.ROOT, "assets", "maps", "extraction", "data", "layout_build.json"), encoding="utf-8"))
+    lines = {r["id"]: r["line"] for r in L["roads"]}
+    v3_street = 160.0                                   # x 290..450 (Showhome v3's own ground; stays in every variant)
+    now = dict(
+        street=[("SH_LINK_W", length(P.REMOVE["roads"][0][1])), ("SH_LINK_E", length(P.REMOVE["roads"][1][1])),
+                ("FRONT_ST", length(lines["FRONT_ST"])), ("CENTRAL_ST stub", 8.0)],
+        gravel=[("SITE_RD_W", length(lines["SITE_RD_W"])), ("SITE_TRACK_W", length(lines["SITE_TRACK_W"])),
+                ("BACK_RD stubs", 52.0 + 15.0)],
+        dirt=[("FD_VERGE", length(lines["FD_VERGE"]))],
+    )
+    out = dict(v3_street=v3_street,
+               now={k: round(sum(m for _, m in v)) for k, v in now.items()},
+               now_detail={k: [(n, round(m)) for n, m in v] for k, v in now.items()})
+    out["now"]["total_besides_v3"] = sum(out["now"][k] for k in ("street", "gravel", "dirt"))
+    for key, o in P.VARIANTS.items():
+        out[key] = dict(street=round(sum(length(r["pts"]) for r in o["roads"])),
+                        footpath=round(sum(length(p["pts"]) for p in o["paths"])))
+    return out
+
+
+def variant_budget(key):
+    o = P.VARIANTS[key]
     homes = sum(P.HOUSE_TRIS[h[3]] for h in o["houses"])
-    n_ent = sum(1 for h in o["houses"] if h[3] == "enterable")
-    furniture = n_ent * 30 * 1700                  # about 30 furniture and loot pieces per furnished home
-    cars = sum(12000 for _ in o["cars"])
-    sales = 33104 if any(e[0] == "sales" for e in o["extras"]) else 0
-    garden = 25000 + 6 * 1500                      # fences, gates, bins, sheds, garden life
-    street = 6 * 512 + 8 * 600 + 4000              # lamps, bins and bollards, kerbs and markings
-    ground = 15000                                 # new street, bulb, pavements, drives, lawns (kit ribbons)
-    return dict(homes=len(o["houses"]), enterable=n_ent, home_tris=homes, furniture_tris=furniture, car_tris=cars,
-                sales_tris=sales, garden_tris=garden, street_tris=street, ground_tris=ground,
-                total_lod0=homes + furniture + cars + sales + garden + street + ground,
-                # homes share the kit's materials (the extension: 12 for 3 homes); merged per material: ~15 draws,
-                # plus about 25 for the props; furnished interiors add ~20 each when looked into
-                draws=15 + 25 + 20 * n_ent)
+    cars = 12000 * len(o["cars"])
+    garden = len(o["houses"]) * 5000                    # picket fronts, gates, a shed, bins, garden life per plot
+    street = len(o["furniture"]) * 600 + 3000           # lamps, bins, bollards; kerbs and markings
+    ground = 10000                                      # the link, pavements, drives, lawns (kit ribbons)
+    return dict(homes=len(o["houses"]), home_tris=homes, car_tris=cars, garden_tris=garden, street_tris=street,
+                ground_tris=ground, total_lod0=homes + cars + garden + street + ground,
+                # closed homes are clones of one detached mesh set (batched); ~15 kit materials + ~20 prop materials
+                draws=35)
 
 
 if __name__ == "__main__":
@@ -112,8 +134,10 @@ if __name__ == "__main__":
         out[str(z)] = b
         print(f"{str(z):6s} {b['props']:5d} {b['unique_props']:4d} {b['prop_tris'] / 1e3:7.1f} {b['proc_tris'] / 1e3:7.1f} "
               f"{b['tree_tris'] / 1e3:7.1f} {b['total_lod0'] / 1e3:8.1f} {b['draws']:5d}   {tex}")
-    for k in P.OPTIONS:
-        b = culdesac_budget(k)
-        out["culdesac_" + k] = b
+    for k in P.VARIANTS:
+        b = variant_budget(k)
+        out["estate_" + k] = b
         print(k, b)
+    out["road_metres"] = road_metres()
+    print(json.dumps(out["road_metres"], indent=1))
     json.dump(out, open(os.path.join(HERE, "..", "data", "budget.json"), "w"), indent=1)

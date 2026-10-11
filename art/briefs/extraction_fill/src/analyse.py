@@ -198,7 +198,7 @@ ROUTES = [
 ]
 
 
-def proposal_masks(option="B"):
+def proposal_masks(option=None):
     """The fill plan's pieces (proposals.py): what they add to cover and to content (a reason to stop: loot)."""
     import proposals as Pr
     cover = np.zeros((NY, NX), bool)
@@ -230,15 +230,16 @@ def proposal_masks(option="B"):
             cover |= poly_mask(pts) | ndimage.binary_dilation(poly_mask(pts), iterations=1)
         else:
             cover |= line_dist(pts) <= dict(hedge=1.6, ditch=1.0).get(typ, 0.8)
-    o = Pr.OPTIONS[option]
+    o = Pr.VARIANTS[option or Pr.RECOMMENDED]
     for x, y in o.get("trees", []):
         cover |= circle_mask(x, y, 1.2)
     for hid, g, facing, state in o["houses"]:
         m = poly_mask(g)
         cover |= m
-        loot |= ndimage.binary_dilation(m, iterations=2)
+        if state != "closed":                         # closed homes (DIRECTION_LOG 25) hold no loot
+            loot |= ndimage.binary_dilation(m, iterations=2)
     for kind, g, lab in o["extras"]:
-        if kind in ("sales", "slab"):
+        if kind == "sales":
             cover |= poly_mask(g)
     for h in o["hedges"]:
         cover |= line_dist(h) <= 1.0
@@ -320,8 +321,8 @@ def main():
     cover_d = ndimage.distance_transform_edt(~M["cover"]) * CELL
     content = content_mask()
     content_d = ndimage.distance_transform_edt(~content) * CELL
-    # after: the recommended pick of every zone (1-8) and cul-de-sac option B
-    p_cover, p_loot = proposal_masks("B")
+    # after: the recommended pick of every zone (1-8), M1-M13 and the recommended estate variant
+    p_cover, p_loot = proposal_masks()
     cover_after = M["cover"] | p_cover
     cover_d_after = ndimage.distance_transform_edt(~cover_after) * CELL
     content_d_after = ndimage.distance_transform_edt(~(content | p_loot)) * CELL

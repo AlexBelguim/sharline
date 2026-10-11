@@ -6,9 +6,8 @@ Writes into ../:
     fill_zones_map.jpg        the whole map: zones numbered and coloured, the recommended pieces, existing POIs,
                               the sites other agents own, spawns, extracts and the exposed stretches of likely routes
     culdesac_now.jpg          the Showhome surroundings today: the loop, the pad, the stubs
-    culdesac_option_A.jpg     the three cul-de-sac options (proposals.OPTIONS)
-    culdesac_option_B.jpg
-    culdesac_option_C.jpg
+    estate_V1.jpg             the two ways to continue the estate round the Showhome (proposals.VARIANTS)
+    estate_V2.jpg
 """
 import json
 import math
@@ -33,7 +32,7 @@ ROOT = P.ROOT
 L = json.load(open(os.path.join(ROOT, "assets", "maps", "extraction", "data", "layout_build.json"), encoding="utf-8"))
 DPI = 100
 OUT = dict(white="#ffffff", ink="#1b1b1b", panel="#f4f1ea", red="#d62828", green="#2b9348", blue="#1d4e89")
-STATE = dict(enterable=("#f4a261", "enterable (interior, L2 loot)"), closed=("#7b8794", "closed (boarded, locked)"),
+STATE = dict(enterable=("#f4a261", "enterable (interior, L2 loot)"), closed=("#7b8794", "closed: facade, garden, car; no interior"),
              shell=("#e9c46a", "under construction (walkable shell)"), slab=("#cfcfcf", "foundation slab"))
 HALO = [pe.withStroke(linewidth=3.2, foreground="white")]
 HALO_DARK = [pe.withStroke(linewidth=3.0, foreground="#111111")]
@@ -169,7 +168,7 @@ def whole_map():
     poly(ax, P.rect(242, 576, 532, 690), facecolor="none", edgecolor="white", lw=3.0, ls=(0, (6, 3)), zorder=19)
     ax.add_patch(Circle((560, 650), 15, facecolor="#111111", edgecolor="white", lw=2.5, zorder=20))
     ax.text(560, 650, "A", ha="center", va="center", fontsize=17, fontweight="bold", color="white", zorder=21)
-    label(ax, 579, 646, "Showhome cul-de-sac\n(options A/B/C)", size=13, fontweight="bold", va="center", zorder=21)
+    label(ax, 579, 646, "Showhome estate\n(variants V1/V2)", size=13, fontweight="bold", va="center", zorder=21)
     # existing POIs, crossings, spawns, extracts
     names = dict(SHOWHOME="Showhome", WORKSITE="Worksite", FARM="Farm", HUT="Forester's Hut", CONTAINER="Container Park",
                  PLANT="Water Treatment Plant", SUBSTATION="Substation", STORAGE="Self-Storage", GAS="Gas Station",
@@ -225,8 +224,8 @@ def whole_map():
                fontsize=11.5, va="top")
         y -= 0.045
     badge(y - 0.012, "#111111", "A")
-    s.text(0.12, y, "Showhome cul-de-sac", fontsize=13, fontweight="bold", va="top")
-    s.text(0.12, y - 0.018, "replaces the loop road and the empty pad: see culdesac_option_*.jpg", fontsize=11.5,
+    s.text(0.12, y, "Showhome estate", fontsize=13, fontweight="bold", va="top")
+    s.text(0.12, y - 0.018, "continues the estate, drops the loop and the pad: estate_V1/V2.jpg", fontsize=11.5,
            va="top")
     y -= 0.05
     s.plot([0.07], [y - 0.012], "s", ms=20, mfc="white", mec="#111111", mew=1.2)
@@ -377,7 +376,7 @@ def culdesac_now():
     s.text(0.17, y, "goes in every option", fontsize=12, va="top")
     y -= 0.03
     s.plot([0.05, 0.14], [y - 0.008] * 2, color="#ffb703", lw=2.6, ls="--", transform=s.transAxes)
-    s.text(0.17, y, "front street east: lane (A, C) or footpath (B)", fontsize=12, va="top")
+    s.text(0.17, y, "front street east: the link (V2) or a footpath (V1)", fontsize=12, va="top")
     y -= 0.03
     s.add_patch(Rectangle((0.05, y - 0.016), 0.09, 0.016, facecolor=OUT["red"], alpha=0.3, hatch="\\\\",
                           transform=s.transAxes))
@@ -397,7 +396,7 @@ def road(ax, meta, pts, w, kerb=True, colour="#3a3a3c", z=15):
 
 
 def option(key):
-    o = P.OPTIONS[key]
+    o = P.VARIANTS[key]
     fig, ax, side, meta = figure("showhome", 820, desat=0.8, dark=0.95)
     sh_common(ax, meta)
     removed(ax, meta, o["remove_extra"], light=True)
@@ -414,6 +413,8 @@ def option(key):
                 line(ax, [(x, y0 + 0.5), (x, y0 + 5.0)], color="white", lw=0.8, zorder=13.5)
         elif kind == "pond":
             poly(ax, g, facecolor="#48cae4", alpha=0.8, edgecolor="#023e8a", lw=1.2, zorder=13)
+        elif kind == "green":
+            poly(ax, g, facecolor="#b7e4c7", alpha=0.8, edgecolor="#40916c", lw=1.0, zorder=13)
         elif kind == "slab":
             poly(ax, g, facecolor="#e5e5e5", alpha=0.9, edgecolor="#555", lw=1.0, hatch="..", zorder=13)
         elif kind == "terrain":
@@ -423,11 +424,10 @@ def option(key):
             label(ax, cx, cy, lab, size=10.5, ha="center", va="center", zorder=27)
     for r in o["roads"]:
         road(ax, meta, r["pts"], r["w"], r["kerb"])
-    cx, cy, rr = o["bulb"]
-    ax.add_patch(Circle((cx, cy), rr + 2.0, facecolor="#d9d9d9", zorder=15))
-    ax.add_patch(Circle((cx, cy), rr + 0.25, facecolor="#9a9a9a", zorder=15.1))
-    ax.add_patch(Circle((cx, cy), rr, facecolor="#3a3a3c", zorder=15.2))
-    ax.add_patch(Circle((cx, cy), 3.0, facecolor="#74c69d", edgecolor="#9a9a9a", lw=1.0, zorder=15.3))
+    if o.get("bulb"):
+        cx, cy, rr = o["bulb"]
+        ax.add_patch(Circle((cx, cy), rr + 2.0, facecolor="#d9d9d9", zorder=15))
+        ax.add_patch(Circle((cx, cy), rr, facecolor="#3a3a3c", zorder=15.2))
     for pth in o["paths"]:
         line(ax, pth["pts"], color="#e9e2d0", lw=lw_m(meta, pth["w"]), zorder=14.5)
         line(ax, pth["pts"], color="#8d7b68", lw=1.0, ls=(0, (2, 2)), zorder=14.6)
@@ -494,7 +494,7 @@ def option(key):
         mx, my = ex + (tx - ex) * min(t, 0.5), ey + (ty - ey) * min(t, 0.5)
         label(ax, mx + 2, my + 2, f"{d:.0f} m", size=11, color="#ff006e", fontweight="bold", zorder=27)
         sl_text.append(f"{lab}: {d:.0f} m")
-    ax.text(194, 828, f"Cul-de-sac option {o['name'][:1]}: {o['short']}", fontsize=20, fontweight="bold", va="top",
+    ax.text(194, 828, f"Showhome estate {o['short']}", fontsize=20, fontweight="bold", va="top",
             color="white", path_effects=HALO_DARK, zorder=30)
     # side panel
     s = side
@@ -512,7 +512,7 @@ def option(key):
             y -= 0.021
     y -= 0.015
     n_h = len(o["houses"])
-    s.text(0.05, y, f"New homes: {n_h}  (v3 house kit)", fontsize=14, fontweight="bold", va="top")
+    s.text(0.05, y, f"New homes: {n_h}  (v3 house kit, all closed)", fontsize=14, fontweight="bold", va="top")
     y -= 0.03
     for state in ("enterable", "closed", "shell", "slab"):
         if counts.get(state):
@@ -524,7 +524,17 @@ def option(key):
             y -= 0.027
     y -= 0.01
     tris = sum(P.HOUSE_TRIS[h[3]] for h in o["houses"])
-    s.text(0.05, y, f"Homes LOD0: about {tris // 1000}k triangles", fontsize=12, va="top")
+    s.text(0.05, y, f"Homes LOD0: about {tris // 1000}k triangles (no interiors)", fontsize=12, va="top")
+    rm = json.load(open(os.path.join(BRIEF, "data", "budget.json")))["road_metres"]
+    y -= 0.03
+    s.text(0.05, y, "Road metres round the Showhome (besides the v3 street, 160 m)", fontsize=14,
+           fontweight="bold", va="top")
+    y -= 0.03
+    s.text(0.06, y, f"today: {rm['now']['street']} m kerbed street + {rm['now']['gravel']} m gravel + "
+           f"{rm['now']['dirt']} m dirt", fontsize=12, va="top")
+    y -= 0.024
+    s.text(0.06, y, f"{key}: {rm[key]['street']} m kerbed street (the one link), no gravel or dirt; "
+           f"{rm[key]['footpath']} m footpath", fontsize=12, va="top", fontweight="bold")
     y -= 0.04
     s.text(0.05, y, "Sight lines (eye 4.8 m upstairs)", fontsize=14, fontweight="bold", va="top")
     y -= 0.03
@@ -540,11 +550,11 @@ def option(key):
     y -= 0.025
     s.text(0.05, y, "Legend", fontsize=14, fontweight="bold", va="top")
     y -= 0.03
-    leg = [("road", "#3a3a3c", "new kerbed street, pavements, turning circle"),
+    leg = [("road", "#3a3a3c", "new kerbed street and pavements (the one link)"),
            ("path", "#e9e2d0", "footpath"), ("red", OUT["red"], "removed road / greybox"),
            ("box", "#95d5b2", "garden"), ("line", "#1b4332", "hedge"), ("line", "#7f5539", "garden fence"),
            ("box", "#1d3557", "parked or looted car"), ("dot", "#ffd60a", "street lamp, bin, bollard"),
-           ("box", "#9d4edd", "sales suite"), ("pink", "#ff006e", "sight line with length")]
+           ("pink", "#ff006e", "sight line with length")]
     for kind, col, txt in leg:
         if kind in ("road", "path", "line"):
             s.plot([0.06, 0.12], [y - 0.008] * 2, color=col, lw=6 if kind == "road" else 4 if kind == "path" else 2.5,
@@ -558,18 +568,18 @@ def option(key):
             s.add_patch(Circle((0.09, y - 0.008), 0.007, facecolor=col, edgecolor="#111", transform=s.transAxes))
         s.text(0.15, y, txt, fontsize=11.5, va="top")
         y -= 0.024
-    fig.savefig(os.path.join(BRIEF, f"culdesac_option_{key}.jpg"), dpi=DPI, facecolor=fig.get_facecolor(),
+    fig.savefig(os.path.join(BRIEF, f"estate_{key}.jpg"), dpi=DPI, facecolor=fig.get_facecolor(),
                 pil_kwargs=dict(quality=90))
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["whole", "now", "A", "B", "C"]
+    which = sys.argv[1:] or ["whole", "now", "V1", "V2"]
     if "whole" in which:
         whole_map()
     if "now" in which:
         culdesac_now()
-    for k in ("A", "B", "C"):
+    for k in ("V1", "V2"):
         if k in which:
             option(k)
     print("done", which)

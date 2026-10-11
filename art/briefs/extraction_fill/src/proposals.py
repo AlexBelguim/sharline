@@ -1,4 +1,4 @@
-"""The fill plan's geometry: zones, the recommended pieces per zone and the three cul-de-sac options.
+"""The fill plan's geometry: zones, the recommended pieces per zone and the two estate variants round the Showhome.
 
 Design metres (x east, y north), the extraction map's frame. Read by `analyse.py --after` (what the pieces do to
 cover and route exposure) and `markup.py` (the images). Nothing here is built: phase B turns the chosen pieces into
@@ -236,9 +236,9 @@ ZONES[0]["pieces"] += [("tree", p, "apple orchard" if k == 0 else "") for k, p i
 ZONES[0]["pieces"] += [("low", rect(756, 640, 766, 644), "beehives")]
 ZONES[2]["pieces"] += [("tree", (x, y), "") for x in (422, 431, 440) for y in (64, 73, 82, 91)]
 
-# ------------------------------------------------------------------ the cul-de-sac options
-# Roads: polylines with a width; "bulb": (cx, cy, r) turning circle; houses: (id, footprint poly, facing deg,
-# state) with state enterable / closed / shell / slab; facing = the front door's direction (0 = east, 90 = north).
+# ------------------------------------------------------------------ the Showhome surroundings
+# Roads: polylines with a width; houses: (id, footprint poly, facing deg, state); facing = the front door's
+# direction (0 = east, 90 = north). REMOVE is what goes in every variant.
 REMOVE = dict(
     roads=[
         ("SH_LINK_W", [(289.9, 677.0), (266.0, 677.0), (254.0, 668.0), (252.0, 640.0), (252.0, 612.0)]),
@@ -254,148 +254,112 @@ REMOVE = dict(
 )
 FRONT_ST_EAST = [(472.0, 610.0), (516.0, 604.0), (557.0, 589.0), (594.0, 565.0)]
 
-def _semi(x0, y0, along="x", n=2, w=12.0, d=11.0):
-    """A semi-detached pair (two v3 homes, party wall between): footprints left to right (along x) or bottom to
-    top (along y)."""
-    if along == "x":
-        return [rect(x0 + k * w, y0, x0 + (k + 1) * w, y0 + d) for k in range(n)]
-    return [rect(x0, y0 + k * w, x0 + d, y0 + (k + 1) * w) for k in range(n)]
+# The user rejected cul-de-sac options A, B and C (DIRECTION_LOG 25): the area should continue the estate that is
+# already there, with much less road, and every new home is closed for now (facades only). Two variants follow.
+#
+# The existing pattern (measured from Showhome v3's GLBs): the extension's homes are detached, 12.8 m wide and 12.5 m
+# deep, on 26 m plots that front the public street behind 7 m front gardens, with back gardens of about 28 m and
+# hedges between the plots; the core is four homes round a private drive that opens onto the same street.
+HOME_W, HOME_D, PITCH, FRONT = 12.8, 12.5, 26.0, 7.0
 
 
-# the two street-front pairs on the pads beside the core: they face the extension's homes across the public street
-FLANK_W = _semi(296, 650)          # x 296..320, y 650..661, fronts at y 661, 10 m front gardens to the pavement
-FLANK_E = _semi(420, 650)          # x 420..444
+def home(cx, front, facing):
+    """A detached v3 home: cx = centre along the street, front = the front facade line, facing = 'N', 'S', 'W'."""
+    if facing == "N":
+        return rect(cx - HOME_W / 2, front - HOME_D, cx + HOME_W / 2, front)
+    if facing == "S":
+        return rect(cx - HOME_W / 2, front, cx + HOME_W / 2, front + HOME_D)
+    if facing == "W":
+        return rect(front, cx - HOME_W / 2, front + HOME_D, cx + HOME_W / 2)
+    raise ValueError(facing)
 
-OPTIONS = dict(
-    A=dict(
-        name="A  West Close: the public street ends in a turning circle at the old West Gate; the way in is a "
-             "lane from Bridgehead West",
-        short="West Close",
-        remove_extra=[("FRONT_ST (east, rebuilt as the lane)", FRONT_ST_EAST)],
-        roads=[
-            dict(name="Showhome Lane (the way in)", w=6.5, kerb=True,
-                 pts=[(450, 677), (468, 677), (484, 670), (492, 654), (494, 632), (500, 616), (516, 604), (557, 589),
-                      (594, 565)]),
-            dict(name="", w=6.5, kerb=True, pts=[(290, 677), (286, 677)]),
-        ],
-        bulb=(274, 677, 12.0),
-        paths=[dict(name="footpath to the chapel crossroads", w=2.0,
-                    pts=[(262, 677), (249, 671), (247, 640), (251, 560), (251, 520)])],
-        houses=[
-            ("A1", FLANK_E[0], 90, "enterable"), ("A2", FLANK_E[1], 90, "closed"),
-            ("A3", _semi(262, 694)[0], 270, "enterable"), ("A4", _semi(262, 694)[1], 270, "closed"),
-            ("A5", _semi(254, 641)[0], 90, "enterable"), ("A6", _semi(254, 641)[1], 90, "closed"),
-            ("A7", rect(244, 690, 255, 701), 315, "shell"),
-        ],
-        extras=[
-            ("sales", obox(310, 640, 12.3, 7.3, 0), "sales suite"),
-            ("parking", rect(294, 650, 328, 668), "visitor parking"),
-        ],
-        gardens=[rect(418, 661, 446, 671), rect(418, 625, 446, 650), rect(260, 705, 288, 726), rect(260, 690, 288, 694),
-                 rect(252, 652, 280, 663), rect(252, 618, 280, 641), rect(240, 701, 258, 716)],
-        hedges=[[(418, 625), (446, 625)], [(446, 625), (446, 671)], [(260, 726), (288, 726)], [(288, 694), (288, 726)],
-                [(252, 618), (280, 618)], [(280, 618), (280, 641)], [(240, 716), (258, 716)]],
-        fences=[[(432, 625), (432, 650)], [(274, 705), (274, 726)], [(266, 618), (266, 641)], [(418, 625), (418, 671)],
-                [(252, 618), (252, 663)]],
-        cars=[obox(266, 684, 4.4, 2.3, 20), obox(282, 668, 4.4, 2.3, 100), obox(424, 666, 4.4, 2.3, 90),
-              obox(300, 662, 4.4, 2.3, 90), obox(318, 658, 4.8, 3.7, 90), obox(276, 677, 2.5, 5.9, 75)],
-        furniture=[(292, 683), (260, 688), (288, 666), (452, 683), (494, 664), (497, 630), (520, 606), (250, 600)],
-        x2=(274, 677), x2_note="X2 moves into the turning circle: the mixer truck (catalog prop) stands at the "
-                              "head, waiting for the next plot.",
-        sight=[((268, 700, 4.8), (274, 677), "A3 upstairs -> X2 truck"),
-               ((426, 655, 4.8), (663, 565), "A1/A2 rear -> C2 (A2 closed)"),
-               ((304, 652, 3.0), (340, 650), "parking -> Sage hedge (6 m)"),
-               ((250, 646, 4.8), (10, 720), "A5 gable -> S1 field")],
-        notes=["The truck in a dead end: the 20:00 fight for X2 happens in a ring of seven homes.",
-               "The busy C2 side gets only the lane and the A1/A2 pair.",
-               "Needs the flat zone 10 m wider to the west (x 232) for A7 and the path."],
+
+FACING_DEG = dict(N=90, S=270, W=180)
+# both variants: one home on each pad beside the core, facing the extension's homes across the street
+PAD_W = ("P1", home(310, 664.0, "N"), 90, "closed")
+PAD_E = ("P2", home(430, 664.0, "N"), 90, "closed")
+PAD_GARDENS = [rect(297, 664, 323, 671), rect(297, 625, 323, 651.5), rect(417, 664, 443, 671), rect(417, 625, 443, 651.5)]
+PAD_HEDGES = [[(297, 625), (323, 625)], [(297, 625), (297, 671)], [(323, 625), (323, 671)],
+              [(417, 625), (443, 625)], [(417, 625), (417, 671)], [(443, 625), (443, 671)]]
+PAD_CARS = [obox(318, 667, 4.4, 2.3, 90), obox(438, 667, 4.4, 2.3, 90)]
+
+# the one link of each variant
+LINK_W = [(290, 677), (268, 676), (256, 664), (252, 645), (251, 600), (251, 555), (251, 516)]
+LINK_E = [(450, 677), (466, 677), (482, 670), (492, 655), (496, 630), (500, 605), (506, 580), (510, 554)]
+PATH_E = [(450, 677), (476, 677), (490, 650), (498, 620), (516, 604), (557, 589), (594, 565)]
+PATH_W = [(290, 677), (268, 676), (256, 664), (252, 645), (251, 600), (251, 555), (251, 516)]
+
+ROW_S = [home(318 + PITCH * k, 588.0, "S") for k in range(5)]      # x 311.6..428.4, centred on the core's x 370
+
+VARIANTS = dict(
+    V1=dict(
+        name="V1  The estate grows west: homes along a link from the street's west end to the chapel crossroads",
+        short="V1: grows west along the link",
+        remove_extra=[("SITE_RD_W (rebuilt as the link)", [(252.0, 612.0), (251.0, 560.0), (251.0, 516.0)]),
+                      ("FRONT_ST east (a footpath now)", FRONT_ST_EAST)],
+        roads=[dict(name="the link (the old West Gate road)", w=8.0, kerb=True, pts=LINK_W)],
+        bulb=None,
+        paths=[dict(name="footpath to Bridgehead West", w=2.5, pts=PATH_E)],
+        houses=[PAD_W, PAD_E,
+                ("W1", home(637, 265.0, "W"), 180, "closed"), ("W2", home(611, 265.0, "W"), 180, "closed"),
+                ("W3", home(585, 265.0, "W"), 180, "closed"),
+                ("W4", home(271, 690.0, "S"), 270, "closed")],
+        extras=[],
+        gardens=PAD_GARDENS + [rect(258, 624, 265, 650), rect(277.5, 624, 296, 650), rect(258, 598, 265, 624),
+                               rect(277.5, 598, 329, 624), rect(258, 576, 265, 598), rect(277.5, 576, 329, 598),
+                               rect(258, 683, 284, 690), rect(258, 702.5, 284, 728)],
+        hedges=PAD_HEDGES + [[(277.5, 624), (296, 624)], [(296, 576), (296, 650)], [(277.5, 598), (329, 598)],
+                             [(277.5, 576), (329, 576)], [(258, 728), (284, 728)], [(284, 683), (284, 728)]],
+        fences=[[(258, 624), (265, 624)], [(258, 598), (265, 598)]],
+        cars=PAD_CARS + [obox(261, 645, 4.4, 2.3, 0), obox(261, 619, 4.4, 2.3, 0), obox(276, 686, 4.4, 2.3, 0),
+                         obox(247, 628, 2.5, 5.9, 0)],
+        furniture=[(257, 600), (257, 640), (258, 670), (290, 684), (450, 684), (476, 678), (594, 567)],
+        trees=[(258, 560), (258, 545), (258, 530)],
+        x2=(250, 628), x2_note="X2's truck parks on the link, 14 m west of today's point (a front garden takes the old "
+                               "spot). The mixer truck becomes the catalog prop.",
+        sight=[((271, 611, 4.8), (10, 720), "W2 rear: the West Fields (S1)"),
+               ((303, 658, 4.8), (340, 650), "P1 gable: the Sage hedge (6 m)"),
+               ((271, 696, 4.8), (330, 760), "W4 rear: the worksite's west side"),
+               ((470, 642, 1.7), (663, 565), "the C2 side stays open (M1 hedge only)")],
+        notes=["Homes front the link and the street like the extension's: one estate with one way in.",
+               "Screens the Sage side and X2 from the West Fields (S1, S7).",
+               "The C2 side stays open: only the footpath and the M1 hedge."],
     ),
-    B=dict(
-        name="B  East Close: the public street ends in a turning circle at the east end; the way in is the West "
-             "Gate road from the chapel crossroads (recommended)",
-        short="East Close (recommended)",
-        remove_extra=[("SITE_RD_W (rebuilt as the way in)", [(252.0, 612.0), (251.0, 560.0), (251.0, 516.0)])],
-        roads=[
-            dict(name="Showhome Lane (the way in)", w=6.5, kerb=True,
-                 pts=[(251, 514), (251, 560), (252, 640), (255, 662), (267, 676), (290, 677)]),
-            dict(name="", w=6.5, kerb=True, pts=[(450, 677), (462, 676)]),
-        ],
-        bulb=(476, 670, 12.0),
-        paths=[dict(name="footpath + bollards to Bridgehead West", w=2.5,
-                    pts=[(476, 656), (490, 632), (500, 614), (516, 604), (557, 589), (594, 565)])],
-        houses=[
-            ("B1", FLANK_W[0], 90, "enterable"), ("B2", FLANK_W[1], 90, "closed"),
-            ("B3", _semi(497, 657, "y")[1], 180, "closed"), ("B4", _semi(497, 657, "y")[0], 180, "closed"),
-            ("B5", _semi(464, 637)[0], 90, "enterable"), ("B6", _semi(464, 637)[1], 90, "enterable"),
-            ("B7", rect(487, 689, 499, 700), 270, "shell"),
-        ],
-        extras=[
-            ("sales", obox(432, 640, 12.3, 7.3, 0), "sales suite"),
-            ("parking", rect(416, 650, 452, 668), "visitor parking"),
-            ("slab", rect(262, 640, 280, 652), "plots: slabs ready to print"),
-            ("slab", rect(262, 612, 280, 624), ""), ("slab", rect(292, 606, 310, 618), ""),
-        ],
-        gardens=[rect(294, 661, 322, 671), rect(294, 625, 322, 650), rect(508, 655, 530, 683), rect(490, 655, 497, 683),
-                 rect(462, 648, 490, 655), rect(462, 612, 490, 637), rect(485, 700, 505, 720)],
-        hedges=[[(294, 625), (322, 625)], [(294, 625), (294, 671)], [(322, 625), (322, 671)], [(530, 655), (530, 683)],
-                [(508, 683), (530, 683)], [(508, 655), (530, 655)], [(462, 612), (490, 612)], [(490, 612), (490, 637)],
-                [(462, 612), (462, 637)], [(485, 720), (505, 720)]],
-        fences=[[(308, 625), (308, 650)], [(508, 669), (530, 669)], [(476, 612), (476, 637)]],
-        cars=[obox(476, 681, 4.4, 2.3, 175), obox(486, 662, 4.4, 2.3, 70), obox(470, 652, 4.4, 2.3, 90),
-              obox(302, 666, 4.4, 2.3, 90), obox(424, 660, 4.4, 2.3, 90), obox(444, 659, 4.8, 3.7, 90),
-              obox(256, 627, 2.5, 5.9, 0)],
-        furniture=[(462, 684), (492, 676), (476, 655), (500, 613), (594, 567), (255, 600), (258, 660), (282, 682),
-                   (410, 683)],
-        trees=[(259, 532), (259, 547), (259, 562), (259, 577), (259, 592), (243, 547), (243, 577)],
-        x2=(264, 628), x2_note="X2 stays at the West Gate: the mixer truck (catalog prop) parked on the way in.",
-        sight=[((502, 669, 4.8), (663, 565), "B3/B4 rear -> C2 (both closed)"),
-               ((470, 642, 4.8), (400, 650), "B5 upstairs -> Clay hedge (6 m)"),
-               ((302, 655, 4.8), (340, 650), "B1 upstairs -> Sage hedge (6 m)"),
-               ((298, 656, 4.8), (264, 628), "B1 west window -> X2 truck"),
-               ((493, 694, 3.2), (450, 760), "B7 slab -> worksite fence")],
-        notes=["The C2 side, the map's busiest exposed run, becomes gardens, hedges and homes; L8 is gone.",
-               "The way in passes X2 and the chapel crossroads: the estate reads from the Old Road.",
-               "Every new home fits the existing flat zone (x 242..532)."],
-    ),
-    C=dict(
-        name="C  South Close: a new close off the Old Road below the lock-ups; the public street runs through "
-             "from the West Gate road to Bridgehead West",
-        short="South Close",
-        remove_extra=[("hedgerow 16 (middle)", [(330, 562), (410, 569)])],
-        roads=[
-            dict(name="West road", w=6.5, kerb=True,
-                 pts=[(251, 514), (251, 560), (252, 640), (255, 662), (267, 676), (290, 677)]),
-            dict(name="East lane", w=6.5, kerb=True,
-                 pts=[(450, 677), (468, 677), (484, 670), (492, 654), (494, 632), (500, 616), (516, 604), (557, 589),
-                      (594, 565)]),
-            dict(name="Showhome Close", w=6.0, kerb=True, pts=[(370, 529), (370, 582)]),
-        ],
-        bulb=(370, 593, 11.0),
-        paths=[dict(name="", w=2.0, pts=[(381, 598), (412, 606), (452, 640)])],
-        houses=[
-            ("C1", rect(345, 552, 356, 564), 0, "enterable"), ("C2", rect(345, 564, 356, 576), 0, "closed"),
-            ("C3", rect(384, 552, 395, 564), 180, "enterable"), ("C4", rect(384, 564, 395, 576), 180, "closed"),
-            ("C5", rect(336, 601, 348, 612), 300, "closed"), ("C6", rect(392, 601, 404, 612), 240, "enterable"),
-        ],
-        extras=[("terrain", rect(330, 540, 410, 576), "flat zone moved south to y 540"),
-                ("sales", obox(432, 652, 12.3, 7.3, 0), "sales suite"),
-                ("parking", rect(416, 620, 452, 640), "visitor parking"),
-                ("slab", rect(296, 640, 320, 662), "green: young trees")],
-        gardens=[rect(325, 548, 345, 580), rect(395, 548, 415, 580), rect(326, 604, 348, 619), rect(392, 604, 414, 619)],
-        hedges=[[(325, 548), (325, 580)], [(415, 548), (415, 580)], [(326, 619), (348, 619)], [(392, 619), (414, 619)]],
-        fences=[[(325, 564), (345, 564)], [(395, 564), (415, 564)]],
-        cars=[obox(362, 545, 4.4, 2.3, 90), obox(378, 560, 4.4, 2.3, 270), obox(366, 600, 4.8, 3.7, 20),
-              obox(424, 628, 4.4, 2.3, 90), obox(256, 627, 2.5, 5.9, 0)],
-        furniture=[(374, 532), (366, 570), (380, 590), (494, 664), (255, 600)],
-        x2=(264, 628), x2_note="X2 stays at the West Gate.",
-        sight=[((342, 606, 4.8), (350, 640), "C5 upstairs -> Sage hedge / lock-ups"),
-               ((390, 558, 4.8), (520, 540), "C3 -> Old Road east"),
-               ((398, 606, 4.8), (370, 625), "C6 -> lock-up garages")],
-        notes=["The showhome itself stays on a through street: the loop shrinks but does not go away.",
-               "Homes back onto the lock-ups and the south gardens at 10-20 m.",
-               "The close needs the flat zone moved 36 m south and hedgerow 16 cut: the most terrain work."],
+    V2=dict(
+        name="V2  A compact row across the south: five homes facing a footpath and a green by the Old Road; a "
+             "short link from the street's east end to the Old Road (recommended)",
+        short="V2: a compact row across the south (recommended)",
+        remove_extra=[("SITE_RD_W (a footpath now)", [(252.0, 612.0), (251.0, 560.0), (251.0, 516.0)]),
+                      ("FRONT_ST east (removed)", FRONT_ST_EAST)],
+        roads=[dict(name="the link (to the Old Road at the bus stop)", w=8.0, kerb=True, pts=LINK_E)],
+        bulb=None,
+        paths=[dict(name="footpath along the row's fronts", w=2.5, pts=[(252, 580), (300, 580), (440, 580), (502, 590)]),
+               dict(name="footpath to the chapel crossroads", w=2.5, pts=PATH_W)],
+        houses=[PAD_W, PAD_E] + [(f"S{k + 1}", g, 270, "closed") for k, g in enumerate(ROW_S)],
+        extras=[("green", rect(300, 562, 460, 576), "green: young trees, benches")],
+        gardens=PAD_GARDENS + [rect(305, 582, 435, 588)] + [rect(305 + PITCH * k, 600.5, 331 + PITCH * k, 620)
+                                                            for k in range(5)],
+        hedges=PAD_HEDGES + [[(305 + PITCH * k, 600.5), (305 + PITCH * k, 620)] for k in range(6)]
+        + [[(305, 620), (435, 620)]],
+        fences=[[(305, 582), (435, 582)]],
+        cars=PAD_CARS + [obox(338, 584, 4.4, 2.3, 0), obox(400, 584, 4.4, 2.3, 0), obox(493, 640, 4.4, 2.3, 85),
+                         obox(286, 676, 2.5, 5.9, 90)],
+        furniture=[(310, 578), (370, 578), (430, 578), (488, 668), (498, 610), (506, 575), (290, 684)],
+        trees=[(320, 568), (350, 568), (380, 568), (410, 568), (440, 568), (258, 530), (258, 545), (258, 560),
+               (258, 575), (258, 590), (258, 605), (258, 620), (258, 635), (258, 650)],
+        x2=(286, 677), x2_note="X2 moves about 50 m to the street's west end: the mixer truck waits at the worksite's "
+                               "west fence, facing the street (the West Gate road becomes a footpath).",
+        sight=[((370, 594, 4.8), (370, 540, ), "row: faces the Old Road avenue"),
+               ((420, 594, 4.8), (663, 565), "S5 gable towards C2"),
+               ((310, 658, 4.8), (340, 650), "P1 gable: the Sage hedge (6 m)"),
+               ((494, 630, 1.7), (663, 565), "the link on the C2 side (M1 hedge)")],
+        notes=["Fills the busiest empty patch: the verge south of the core (1.4 ha, high traffic).",
+               "Screens the core's lock-ups and south gardens from the Old Road and the verge.",
+               "The shortest link (154 m) ends at the existing bus stop; X2 moves 50 m."],
     ),
 )
+RECOMMENDED = "V2"
+
 
 # house sizes (the v3 kit's home: 10.3 m deep x 12.15 m from gable to party wall; north homes add a garage)
 HOUSE_TRIS = dict(enterable=41000, closed=35000, shell=12000, slab=1500)
@@ -440,13 +404,13 @@ def check():
             test(f"zone {z['n']} {typ} {lab}", [geom] if typ == "tree" else geom)
     for mid, typ, geom, lab, why in MIDFIELD:
         test(f"{mid} {lab}", geom)
-    for k, o in OPTIONS.items():
+    for k, o in VARIANTS.items():
         for hid, poly, facing, state in o["houses"]:
-            test(f"option {k} house {hid}", poly)
+            test(f"{k} house {hid}", poly)
         for kind, poly, lab in o["extras"]:
-            test(f"option {k} {kind}", poly)
+            test(f"{k} {kind}", poly)
         for g in o["gardens"]:
-            test(f"option {k} garden", g)
+            test(f"{k} garden", g)
     return issues
 
 

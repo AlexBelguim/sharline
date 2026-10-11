@@ -2,22 +2,22 @@
  "stats": {
   "open_ground_ha": 68.3,
   "open_share_of_map": 0.478,
-  "within_20m": 0.769,
-  "within_30m": 0.958,
-  "within_40m": 0.999,
-  "farthest_from_cover_m": 46.7,
+  "within_20m": 0.764,
+  "within_30m": 0.955,
+  "within_40m": 0.998,
+  "farthest_from_cover_m": 45.7,
   "farthest_at": [
-   347.0,
-   89.0
+   691.0,
+   595.0
   ],
   "over_150m_from_content_ha": 3.2,
-  "trees_outside_woods": 967
+  "trees_outside_woods": 969
  },
  "stats_after": {
   "open_ground_ha": 67.3,
-  "open_share_of_map": 0.471,
-  "within_20m": 0.836,
-  "within_30m": 0.977,
+  "open_share_of_map": 0.47,
+  "within_20m": 0.831,
+  "within_30m": 0.975,
   "within_40m": 1.0,
   "farthest_from_cover_m": 44.9,
   "farthest_at": [
@@ -27,9 +27,9 @@
   "over_150m_from_content_ha": 1.8
  },
  "summary": {
-  "weighted_exposed_m_before": 3165,
-  "weighted_exposed_m_after": 1146,
-  "longest_run_before": 81,
+  "weighted_exposed_m_before": 3336,
+  "weighted_exposed_m_after": 1257,
+  "longest_run_before": 83,
   "longest_run_after": 34
  },
  "spawn_first_loot_s": {
@@ -55,8 +55,8 @@
  "regions": [
   {
    "id": 1,
-   "area_ha": 4.91,
-   "cx": 334,
+   "area_ha": 4.89,
+   "cx": 335,
    "cy": 88,
    "bbox": [
     49,
@@ -64,89 +64,59 @@
     665,
     233
    ],
-   "max_cover_d": 47,
-   "mean_content_d": 128,
-   "traffic": 0.24
+   "max_cover_d": 43,
+   "mean_content_d": 130,
+   "traffic": 0.25
   },
   {
-   "id": 13,
-   "area_ha": 3.73,
+   "id": 18,
+   "area_ha": 3.87,
    "cx": 1025,
-   "cy": 424,
+   "cy": 422,
    "bbox": [
     859,
     253,
-    1243,
+    1245,
     627
    ],
-   "max_cover_d": 44,
-   "mean_content_d": 55,
-   "traffic": 0.3
+   "max_cover_d": 43,
+   "mean_content_d": 57,
+   "traffic": 0.29
   },
   {
-   "id": 24,
-   "area_ha": 1.5,
-   "cx": 354,
-   "cy": 585,
-   "bbox": [
-    117,
-    521,
-    591,
-    723
-   ],
-   "max_cover_d": 38,
-   "mean_content_d": 55,
-   "traffic": 0.65
-  },
-  {
-   "id": 16,
-   "area_ha": 2.05,
-   "cx": 412,
-   "cy": 445,
+   "id": 20,
+   "area_ha": 2.3,
+   "cx": 426,
+   "cy": 434,
    "bbox": [
     61,
-    295,
+    271,
     601,
     533
    ],
-   "max_cover_d": 39,
-   "mean_content_d": 69,
-   "traffic": 0.24
-  },
-  {
-   "id": 2,
-   "area_ha": 1.26,
-   "cx": 857,
-   "cy": 65,
-   "bbox": [
-    697,
-    7,
-    1057,
-    163
-   ],
    "max_cover_d": 42,
-   "mean_content_d": 92,
-   "traffic": 0.32
+   "mean_content_d": 67,
+   "traffic": 0.27
   },
   {
-   "id": 27,
-   "area_ha": 0.64,
-   "cx": 721,
-   "cy": 621,
+   "id": 31,
+   "area_ha": 1.39,
+   "cx": 346,
+   "cy": 583,
    "bbox": [
-    665,
-    561,
-    827,
+    117,
+    521,
+    589,
     723
    ],
-   "max_cover_d": 46,
-   "mean_content_d": 40,
-   "traffic": 0.98
+   "max_cover_d": 38,
+   "mean_content_d": 56,
+   "traffic": 0.7
   },
   {
-   "id": 33,
-   "area_ha": 1.03,
-   "cx": 882,
+   "id": 39,
+   "area_ha": 1.07,
+   "cx": 884,
    "cy": 742,
    "bbox": [
     773,
@@ -156,25 +126,40 @@
    ],
    "max_cover_d": 44,
    "mean_content_d": 67,
-   "traffic": 0.4
+   "traffic": 0.38
   },
   {
-   "id": 6,
-   "area_ha": 1.13,
-   "cx": 911,
-   "cy": 160,
+   "id": 4,
+   "area_ha": 0.89,
+   "cx": 793,
+   "cy": 85,
    "bbox": [
-    803,
+    697,
+    25,
+    927,
+    163
+   ],
+   "max_cover_d": 42,
+   "mean_content_d": 52,
+   "traffic": 0.51
+  },
+  {
+   "id": 7,
+   "area_ha": 1.12,
+   "cx": 911,
+   "cy": 161,
+   "bbox": [
+    805,
     89,
     975,
     265
    ],
    "max_cover_d": 44,
-   "mean_content_d": 54,
+   "mean_content_d": 53,
    "traffic": 0.24
   },
   {
-   "id": 65,
+   "id": 72,
    "area_ha": 0.88,
    "cx": 1067,
    "cy": 942,
@@ -431,9 +416,9 @@
    "weight": 2,
    "length_m": 404,
    "time_s": 58,
-   "exposed_m": 117,
-   "longest_exposed_run_m": 69,
-   "exposed_after_m": 47,
+   "exposed_m": 121,
+   "longest_exposed_run_m": 83,
+   "exposed_after_m": 37,
    "longest_after_m": 25,
    "path": [
     [
@@ -559,10 +544,10 @@
    "weight": 1,
    "length_m": 690,
    "time_s": 99,
-   "exposed_m": 58,
+   "exposed_m": 56,
    "longest_exposed_run_m": 42,
-   "exposed_after_m": 16,
-   "longest_after_m": 16,
+   "exposed_after_m": 14,
+   "longest_after_m": 14,
    "path": [
     [
      375,
@@ -1343,8 +1328,8 @@
    "weight": 1,
    "length_m": 156,
    "time_s": 22,
-   "exposed_m": 62,
-   "longest_exposed_run_m": 40,
+   "exposed_m": 76,
+   "longest_exposed_run_m": 44,
    "exposed_after_m": 22,
    "longest_after_m": 22,
    "path": [
@@ -1717,7 +1702,7 @@
    "time_s": 75,
    "exposed_m": 94,
    "longest_exposed_run_m": 54,
-   "exposed_after_m": 42,
+   "exposed_after_m": 45,
    "longest_after_m": 31,
    "path": [
     [
@@ -2199,10 +2184,10 @@
    "weight": 2,
    "length_m": 380,
    "time_s": 54,
-   "exposed_m": 25,
+   "exposed_m": 21,
    "longest_exposed_run_m": 17,
-   "exposed_after_m": 25,
-   "longest_after_m": 17,
+   "exposed_after_m": 4,
+   "longest_after_m": 4,
    "path": [
     [
      371,
@@ -2319,7 +2304,7 @@
    "weight": 3,
    "length_m": 546,
    "time_s": 78,
-   "exposed_m": 88,
+   "exposed_m": 82,
    "longest_exposed_run_m": 60,
    "exposed_after_m": 16,
    "longest_after_m": 16,
@@ -2671,10 +2656,10 @@
    "weight": 2,
    "length_m": 678,
    "time_s": 97,
-   "exposed_m": 14,
-   "longest_exposed_run_m": 14,
-   "exposed_after_m": 14,
-   "longest_after_m": 14,
+   "exposed_m": 32,
+   "longest_exposed_run_m": 18,
+   "exposed_after_m": 32,
+   "longest_after_m": 18,
    "path": [
     [
      231,
@@ -2975,10 +2960,10 @@
    "weight": 2,
    "length_m": 356,
    "time_s": 51,
-   "exposed_m": 37,
+   "exposed_m": 41,
    "longest_exposed_run_m": 31,
-   "exposed_after_m": 6,
-   "longest_after_m": 6,
+   "exposed_after_m": 10,
+   "longest_after_m": 10,
    "path": [
     [
      857,
@@ -3087,9 +3072,9 @@
    "weight": 2,
    "length_m": 417,
    "time_s": 60,
-   "exposed_m": 60,
+   "exposed_m": 54,
    "longest_exposed_run_m": 26,
-   "exposed_after_m": 34,
+   "exposed_after_m": 28,
    "longest_after_m": 14,
    "path": [
     [
@@ -3227,10 +3212,10 @@
    "weight": 2,
    "length_m": 191,
    "time_s": 27,
-   "exposed_m": 0,
-   "longest_exposed_run_m": 0,
-   "exposed_after_m": 0,
-   "longest_after_m": 0,
+   "exposed_m": 19,
+   "longest_exposed_run_m": 19,
+   "exposed_after_m": 19,
+   "longest_after_m": 19,
    "path": [
     [
      1145,
@@ -3411,10 +3396,10 @@
    "weight": 1,
    "length_m": 466,
    "time_s": 67,
-   "exposed_m": 118,
+   "exposed_m": 137,
    "longest_exposed_run_m": 81,
-   "exposed_after_m": 57,
-   "longest_after_m": 18,
+   "exposed_after_m": 77,
+   "longest_after_m": 34,
    "path": [
     [
      1157,
@@ -3559,8 +3544,8 @@
    "weight": 1,
    "length_m": 409,
    "time_s": 58,
-   "exposed_m": 44,
-   "longest_exposed_run_m": 44,
+   "exposed_m": 50,
+   "longest_exposed_run_m": 50,
    "exposed_after_m": 0,
    "longest_after_m": 0,
    "path": [
@@ -3959,10 +3944,10 @@
    "weight": 1,
    "length_m": 752,
    "time_s": 107,
-   "exposed_m": 14,
-   "longest_exposed_run_m": 14,
-   "exposed_after_m": 14,
-   "longest_after_m": 14,
+   "exposed_m": 32,
+   "longest_exposed_run_m": 18,
+   "exposed_after_m": 32,
+   "longest_after_m": 18,
    "path": [
     [
      231,
@@ -4775,10 +4760,10 @@
    "weight": 2,
    "length_m": 755,
    "time_s": 108,
-   "exposed_m": 14,
-   "longest_exposed_run_m": 14,
-   "exposed_after_m": 14,
-   "longest_after_m": 14,
+   "exposed_m": 32,
+   "longest_exposed_run_m": 18,
+   "exposed_after_m": 32,
+   "longest_after_m": 18,
    "path": [
     [
      231,
@@ -5019,8 +5004,8 @@
    "weight": 2,
    "length_m": 426,
    "time_s": 61,
-   "exposed_m": 44,
-   "longest_exposed_run_m": 44,
+   "exposed_m": 50,
+   "longest_exposed_run_m": 50,
    "exposed_after_m": 0,
    "longest_after_m": 0,
    "path": [
@@ -5159,7 +5144,7 @@
    "weight": 2,
    "length_m": 1044,
    "time_s": 149,
-   "exposed_m": 81,
+   "exposed_m": 75,
    "longest_exposed_run_m": 53,
    "exposed_after_m": 16,
    "longest_after_m": 16,
@@ -5983,10 +5968,10 @@
    "weight": 2,
    "length_m": 894,
    "time_s": 128,
-   "exposed_m": 54,
+   "exposed_m": 70,
    "longest_exposed_run_m": 37,
-   "exposed_after_m": 17,
-   "longest_after_m": 14,
+   "exposed_after_m": 33,
+   "longest_after_m": 16,
    "path": [
     [
      857,
@@ -6695,9 +6680,9 @@
    "weight": 1,
    "length_m": 288,
    "time_s": 41,
-   "exposed_m": 62,
+   "exposed_m": 58,
    "longest_exposed_run_m": 54,
-   "exposed_after_m": 8,
+   "exposed_after_m": 4,
    "longest_after_m": 4,
    "path": [
     [

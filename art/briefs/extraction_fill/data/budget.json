@@ -89,43 +89,81 @@
   "draws": 20,
   "textures": "pollard-willow tree variant (tree kit)"
  },
- "culdesac_A": {
-  "homes": 7,
-  "enterable": 3,
-  "home_tris": 240000,
-  "furniture_tris": 153000,
-  "car_tris": 72000,
-  "sales_tris": 33104,
-  "garden_tris": 34000,
-  "street_tris": 11872,
-  "ground_tris": 15000,
-  "total_lod0": 558976,
-  "draws": 100
- },
- "culdesac_B": {
-  "homes": 7,
-  "enterable": 3,
-  "home_tris": 240000,
-  "furniture_tris": 153000,
-  "car_tris": 84000,
-  "sales_tris": 33104,
-  "garden_tris": 34000,
-  "street_tris": 11872,
-  "ground_tris": 15000,
-  "total_lod0": 570976,
-  "draws": 100
- },
- "culdesac_C": {
+ "estate_V1": {
   "homes": 6,
-  "enterable": 3,
-  "home_tris": 228000,
-  "furniture_tris": 153000,
-  "car_tris": 60000,
-  "sales_tris": 33104,
-  "garden_tris": 34000,
-  "street_tris": 11872,
-  "ground_tris": 15000,
-  "total_lod0": 534976,
-  "draws": 100
+  "home_tris": 210000,
+  "car_tris": 72000,
+  "garden_tris": 30000,
+  "street_tris": 7200,
+  "ground_tris": 10000,
+  "total_lod0": 329200,
+  "draws": 35
+ },
+ "estate_V2": {
+  "homes": 7,
+  "home_tris": 245000,
+  "car_tris": 72000,
+  "garden_tris": 35000,
+  "street_tris": 7200,
+  "ground_tris": 10000,
+  "total_lod0": 369200,
+  "draws": 35
+ },
+ "road_metres": {
+  "v3_street": 160.0,
+  "now": {
+   "street": 568,
+   "gravel": 243,
+   "dirt": 85,
+   "total_besides_v3": 896
+  },
+  "now_detail": {
+   "street": [
+    [
+     "SH_LINK_W",
+     95
+    ],
+    [
+     "SH_LINK_E",
+     108
+    ],
+    [
+     "FRONT_ST",
+     357
+    ],
+    [
+     "CENTRAL_ST stub",
+     8
+    ]
+   ],
+   "gravel": [
+    [
+     "SITE_RD_W",
+     100
+    ],
+    [
+     "SITE_TRACK_W",
+     76
+    ],
+    [
+     "BACK_RD stubs",
+     67
+    ]
+   ],
+   "dirt": [
+    [
+     "FD_VERGE",
+     85
+    ]
+   ]
+  },
+  "V1": {
+   "street": 187,
+   "footpath": 199
+  },
+  "V2": {
+   "street": 154,
+   "footpath": 438
+  }
  }
 }
