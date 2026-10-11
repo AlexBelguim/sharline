@@ -1792,6 +1792,665 @@ def build_bike_rack():
     box("Lock_Body", (-.83, -.28, .36), (-.77, -.02, .42), "graphite", .01)
 
 
+# ============================================================================================== batch 5: junk
+def junk_mats():
+    street_props_mats()
+    addmat("bag_grey", "BinBagGrey", "fabric", None, (.10, .11, .12), rough=.35)
+    addmat("bag_blue", "BinBagBlue", "fabric", None, (.10, .16, .24), rough=.4)
+    texmat("mattress", "Mattress", "fabric", "fabric_soft.png", (.66, .62, .52), .9, .3)
+    addmat("mattress_stain", "MattressStain", "fabric", None, (.42, .35, .22), rough=.9)
+    addmat("skip_green", "SkipGreen", "sheet_metal", "truck_paint_white", (.20, .30, .21), rough=.6)
+    addmat("skip_yellow", "SkipYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.6)
+    addmat("scrap_dark", "ScrapDark", "sheet_metal", None, (.17, .15, .13), rough=.75)
+    addmat("dumpster_grey", "DumpsterGrey", "plastic", "truck_paint_white", (.22, .25, .27), rough=.55)
+
+
+def blob(name, centre, size, mat, seed, floor=None, rough=.06, sub=2):
+    """A soft lumpy body (a bin bag, a heap): an icosphere scaled to size, jittered along its normals, its bottom
+    pressed flat on `floor` (default: z 0)."""
+    import bmesh
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    for v in bm.verts:
+        n = v.co.normalized()
+        v.co = n * (1 + rng.uniform(-rough, rough))
+        v.co.x *= size[0] / 2
+        v.co.y *= size[1] / 2
+        v.co.z *= size[2] / 2
+        v.co += Vector(centre)
+    fl = 0.0 if floor is None else floor
+    for v in bm.verts:
+        if v.co.z < fl:
+            v.co.z = fl
+    uvl = bm.loops.layers.uv.new("UVMap")
+    c = Vector(centre)
+    for f in bm.faces:
+        for lp in f.loops:
+            d = lp.vert.co - c
+            lp[uvl].uv = (math.atan2(d.y, d.x) / (2 * math.pi) * size[0] * 2, d.z)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BL.M[mat])
+    ob.parent = RB.R
+    C.bc.shade_smooth(ob, 60)
+    return ob
+
+
+def bin_bag(centre, size, mat, seed, tilt=0.0, floor=None, split=False):
+    """A tied bin bag slumped under its own weight: a lumpy body, a gathered tuft and two tied ears on top; split ones
+    spill a few scraps."""
+    rng = random.Random(seed)
+    ob = blob("Bin_Bag", centre, size, mat, seed, floor, rough=.11)
+    top = Vector(centre) + Vector((rng.uniform(-.04, .04), rng.uniform(-.04, .04), size[2] / 2 - .03))
+    neck = Matrix.Translation(top) @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    lathe("Bag_Neck", [(0, 0), (.04, 0), (.018, .04), (.025, .06), (0, .065)], mat, 6).data.transform(neck)
+    for s_ in (-1, 1):
+        obox("Bag_Ear", (.07, .012, .05), neck @ at((s_ * .04, 0, .07), s_ * 25, 0, s_ * 35), mat, .006)
+    if split:
+        for k in range(4):
+            obox("Scrap", (rng.uniform(.06, .12), rng.uniform(.05, .1), .004),
+                 at((centre[0] + rng.uniform(-.35, .35), centre[1] - size[1] / 2 - rng.uniform(.02, .2), .002 + k * .0006),
+                    rng.uniform(0, 180)), rng.choice(("paper", "manila", "cardboard")), .0)
+    return ob
+
+
+def build_bin_bag_heap():
+    """A heap of tied bin bags (new): black, dark grey and one blue, slumped against each other, one split open with
+    scraps spilling out."""
+    junk_mats()
+    rng = random.Random(51)
+    bags = [((-.38, -.12, .15), (.62, .52, .34), "bag_black"), ((.18, -.16, .16), (.66, .56, .36), "bag_grey"),
+            ((.66, .06, .14), (.56, .5, .3), "bag_black"), ((-.1, .32, .16), (.6, .54, .34), "bag_blue"),
+            ((.4, .38, .15), (.58, .5, .32), "bag_black"), ((-.68, .28, .13), (.52, .46, .28), "bag_grey"),
+            ((.02, .1, .4), (.56, .5, .3), "bag_black"), ((-.36, .14, .42), (.5, .46, .28), "bag_grey")]
+    for k, (c, sz, mat) in enumerate(bags):
+        floor = None if c[2] < .3 else c[2] - sz[2] * .36
+        bin_bag(c, sz, mat, 60 + k, rng.uniform(-20, 20), floor, split=(k == 1))
+        lo = (c[0] - sz[0] * .45, c[1] - sz[1] * .45, max(0, c[2] - sz[2] / 2))
+        hi = (c[0] + sz[0] * .45, c[1] + sz[1] * .45, c[2] + sz[2] / 2)
+        colbox("Bag", lo, hi, "fabric")
+
+
+def broken_chair(m):
+    """A wooden kitchen chair with one leg snapped off, at m (seat centre over the origin)."""
+    obox("Chair_Seat", (.42, .4, .03), m @ Matrix.Translation((0, 0, .45)), "wood", .006)
+    for sx, sy, ok in ((-1, -1, True), (1, -1, True), (-1, 1, True), (1, 1, False)):
+        h = .45 if ok else .16
+        obox("Chair_Leg", (.035, .035, h), m @ Matrix.Translation((sx * .17, sy * .16, .45 - h / 2)), "wood", .004)
+    for sx in (-1, 1):
+        obox("Chair_Back_Post", (.035, .035, .45), m @ Matrix.Translation((sx * .17, .18, .69)), "wood", .004)
+    for z in (.72, .86):
+        obox("Chair_Rail", (.34, .02, .06), m @ Matrix.Translation((0, .18, z)), "wood", .004)
+
+
+def build_flytip_pile():
+    """A fly-tipped pile on a verge (new): a stained mattress folded over cartons, bin bags, a broken chair on its
+    side, a split carton, scattered paper."""
+    junk_mats()
+    # cartons under the mattress
+    RB.carton("Carton", (-.6, -.2, 0), (-.05, .3, .42), 8)
+    RB.carton("Carton", (-.45, -.15, .42), (-.1, .2, .7), -12, open_flaps=True)
+    RB.carton("Carton", (.35, .25, 0), (.85, .7, .35), 30)
+    # the mattress: one half flat on the ground, the other folded up over the cartons
+    obox("Mattress", (.9, .95, .18), at((.15, -.65, .09), 6), "mattress", .05, "fabric")
+    fold = at((.0, -.18, .2), 6) @ Matrix.Rotation(math.radians(38), 4, "X") @ Matrix.Translation((0, .47, .0))
+    obox("Mattress_Fold", (.9, .95, .18), fold, "mattress", .05, "fabric")
+    obox("Stain", (.3, .22, .004), at((.25, -.6, .181), 20), "mattress_stain", .0)
+    for k in range(4):
+        obox("Quilt_Line", (.86, .012, .004), at((.15, -.95 + k * .2, .181), 6), "mattress_stain", .0)
+    bin_bag((.85, -.3, .15), (.62, .52, .34), "bag_black", 71)
+    bin_bag((1.3, .05, .14), (.56, .5, .32), "bag_grey", 72, split=True)
+    bin_bag((-.95, .45, .14), (.54, .5, .3), "bag_blue", 73)
+    broken_chair(at((-1.1, -.5, .2), 30, 0, 90) @ Matrix.Translation((0, 0, -.2)))
+    papers(5, (-1.2, -1.2, 1.4, -.9), 0, 74, ("paper", "manila", "cardboard"))
+    for (cx, cy), (sx, sy, sz) in (((.85, -.3), (.62, .52, .34)), ((1.3, .05), (.56, .5, .32)), ((-.95, .45), (.54, .5, .3))):
+        colbox("Bag", (cx - sx * .42, cy - sy * .42, 0), (cx + sx * .42, cy + sy * .42, sz * .95), "fabric")
+
+
+def build_skip():
+    """A builders' skip (new): a tapered green steel body with sloped ends, rolled top rails, pressed side ribs, four
+    lifting lugs with their chains hanging, skids underneath; empty but for rubble dust and a broken plank, rust on the
+    rails."""
+    junk_mats()
+    Lt, Lb, Wt, Wb, H = 3.7, 2.6, 1.8, 1.6, 1.25
+    z0 = .1
+    t = .02
+    # body: floor plus four walls as closed slabs between the bottom and top outlines
+    def outline(L, W, z, inset=0.0):
+        return [(-L / 2 + inset, -W / 2 + inset, z), (L / 2 - inset, -W / 2 + inset, z), (L / 2 - inset, W / 2 - inset, z),
+                (-L / 2 + inset, W / 2 - inset, z)]
+    ob0, ob1 = outline(Lb, Wb, z0), outline(Lt, Wt, z0 + H)
+    ib0, ib1 = outline(Lb, Wb, z0, t), outline(Lt, Wt, z0 + H, t)
+    for i in range(4):
+        j = (i + 1) % 4
+        vs = [ob0[i], ob0[j], ib0[j], ib0[i], ob1[i], ob1[j], ib1[j], ib1[i]]
+        ob = C.mesh("Skip_Wall", vs, BOX_FACES, BL.M["skip_green"], None)
+        ob.parent = RB.R
+        RB.finish_mesh(ob, .004)
+        C.col_mesh("Skip_Wall", vs, BOX_FACES, "sheet_metal").parent = RB.R
+    fl = [(x, y, z0) for x, y, _ in ib0] + [(x, y, z0 + .03) for x, y, _ in ib0]
+    ob = C.mesh("Skip_Floor", fl, BOX_FACES, BL.M["skip_green"], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0)
+    C.col_mesh("Skip_Floor", [(x, y, 0) for x, y, _ in ib0] + [(x, y, z0 + .03) for x, y, _ in ib0], BOX_FACES,
+               "sheet_metal").parent = RB.R
+    # top rails
+    zt = z0 + H
+    for sy in (-1, 1):
+        tube("Top_Rail", (-Lt / 2, sy * Wt / 2, zt), (Lt / 2, sy * Wt / 2, zt), .035, "skip_green", 8)
+    for sx in (-1, 1):
+        tube("Top_Rail", (sx * Lt / 2, -Wt / 2, zt), (sx * Lt / 2, Wt / 2, zt), .035, "skip_green", 8)
+    # side ribs: vertical pressings following the side slope
+    for sy in (-1, 1):
+        for k in range(5):
+            x = -1.0 + k * .5
+            a = (x * Lb / Lt, sy * (Wb / 2 + .02), z0 + .05)
+            b = (x, sy * (Wt / 2 + .02), zt - .06)
+            bar("Side_Rib", a, b, .05, "skip_green")
+    # skids and lugs with chains
+    for sy in (-1, 1):
+        box("Skid", (-Lb / 2, sy * .55 - .06, 0), (Lb / 2, sy * .55 + .06, z0), "graphite", .006)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (Lb / 2 + .25), sy * (Wb / 2 + .06)
+            box("Lug_Plate", (x - .08, y - .02 * sy - .02, .45), (x + .08, y + .02, .65), "skip_green", .004)
+            tube("Lug_Pin", (x, y, .55), (x, y + sy * .1, .55), .03, "steel", 8)
+            sweep("Lug_Chain", [(x, y + sy * .1, .55), (x + sx * .02, y + sy * .12, .4), (x - sx * .04, y + sy * .1, .3),
+                                (x - sx * .08, y + sy * .06, .33)], .012, "steel", 5)
+    obox("Plank", (1.4, .2, .03), at((.2, .1, z0 + .2), 25, 0, -8), "wood", .004)
+    lathe("Rubble_Dust", [(0, z0 + .03), (.5, z0 + .03), (.25, z0 + .08), (0, z0 + .09)], "concrete", 10).data.transform(
+        Matrix.Translation((-.5, -.2, 0)))
+
+
+def build_dumpster():
+    """A 1100 l four-wheel bin (barrel, lootable): a dark grey body with ribbed sides, side lifting pins and push
+    handles, a split lid on a back hinge with one half cracked open (OPEN_LID_0) and the other just off its seat
+    (OPEN_LID_1), four casters; dirty inside, LOOT_SLOT_0-1 on the floor."""
+    junk_mats()
+    W, D, H, z0 = 1.37, 1.07, 1.2, .2
+    t = .02
+    hw, hd = W / 2, D / 2
+
+    def slab(name, vs):
+        ob = C.mesh(name, vs, BOX_FACES, BL.M["dumpster_grey"], None)
+        ob.parent = RB.R
+        RB.finish_mesh(ob, .004)
+        C.col_mesh(name, vs, BOX_FACES, "plastic").parent = RB.R
+    lo, hi = (W - .1, D - .1), (W, D)
+
+    def ring(sx, sy, z, inset=0.0):
+        return [(-sx / 2 + inset, -sy / 2 + inset, z), (sx / 2 - inset, -sy / 2 + inset, z), (sx / 2 - inset, sy / 2 - inset, z),
+                (-sx / 2 + inset, sy / 2 - inset, z)]
+    o0, o1, i0, i1 = ring(*lo, z0), ring(*hi, z0 + H), ring(*lo, z0, t), ring(*hi, z0 + H, t)
+    for i in range(4):
+        j = (i + 1) % 4
+        slab("Bin_Wall", [o0[i], o0[j], i0[j], i0[i], o1[i], o1[j], i1[j], i1[i]])
+    slab("Bin_Floor", [(x, y, z0) for x, y, _ in i0] + [(x, y, z0 + .03) for x, y, _ in i0])
+    zt = z0 + H
+    box("Rim", (-hw - .015, -hd - .03, zt - .05), (hw + .015, -hd + .01, zt), "dumpster_grey", .006)
+    for k in range(5):
+        x = -.5 + k * .25
+        box("Front_Rib", (x - .03, -hd - .01, z0 + .1), (x + .03, -hd + .03, zt - .08), "dumpster_grey", .006)
+    for sx in (-1, 1):
+        tube("Lift_Pin", (sx * (hw - .03), 0, zt - .25), (sx * (hw + .09), 0, zt - .25), .04, "steel", 10)
+        for y in (-.3, .3):
+            xa, xb = sorted((sx * (hw - .04), sx * (hw + .06)))
+            box("Handle_Mount", (xa, y - .03, zt - .5), (xb, y + .03, zt - .44), "dumpster_grey", .004)
+        tube("Push_Handle", (sx * (hw + .05), -.33, zt - .47), (sx * (hw + .05), .33, zt - .47), .02, "steel", 8)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (hw - .15), sy * (hd - .15)
+            box("Caster_Plate", (x - .06, y - .06, z0 - .02), (x + .06, y + .06, z0), "steel", .003)
+            box("Caster_Fork", (x - .035, y - .015, .1), (x + .035, y + .015, z0 - .02), "steel", .003)
+            cyl("Caster_Wheel", .1, .05, (x, y, .1), "tyre", "X", 14, .01)
+    # split lid: two halves on the back hinge line
+    yb = hd + .01
+    for k, (xa, xb, aj) in enumerate(((-hw - .02, -.005, -8), (.005, hw + .02, -5))):
+        parts = [box("Lid", (xa, -hd - .04, zt + .002), (xb, yb, zt + .04), "dumpster_grey", .01),
+                 box("Lid_Grip", ((xa + xb) / 2 - .12, -hd - .06, zt + .005), ((xa + xb) / 2 + .12, -hd - .04, zt + .035),
+                     "dumpster_grey", .004)]
+        lc = colbox("Lid", (xa, -hd - .06, zt), (xb, yb, zt + .04), "plastic")
+        R2.lid(parts, Vector(((xa + xb) / 2 * 0, yb, zt + .002)), [lc], ajar=aj, name=str(k))
+    slot((-.3, -.1, z0 + .04), 0)
+    slot((.3, -.1, z0 + .04), 1)
+    lathe("Grime", [(0, z0 + .03), (.35, z0 + .03), (0, z0 + .035)], "oil_stain", 10)
+
+
+def build_scrap_heap():
+    """A heap of scrap metal (new): a low rusty mound buried under bent sheets, pipes, angle iron, a wheel rim, a
+    radiator panel and a drum lid, a corrugated sheet sliding off the side."""
+    junk_mats()
+    rng = random.Random(81)
+    A, B, Hm = 1.3, 1.0, .75
+
+    def surf(x, y):
+        q = 1 - (x / A) ** 2 - (y / B) ** 2
+        return Hm * math.sqrt(q) if q > 0 else 0.0
+    addmat("scrap_mound", "ScrapMound", "metal_heavy", None, (.17, .11, .07), rough=.85)
+    blob("Mound", (0, 0, 0), (2 * A, 2 * B, 2 * Hm), "scrap_mound", 82, rough=.1)
+    for k in range(16):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .9
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        obox("Scrap_Sheet", (rng.uniform(.5, 1.0), rng.uniform(.35, .6), .012),
+             at((x, y, surf(x, y) - .04), rng.uniform(0, 180), rng.uniform(-30, 30), rng.uniform(-30, 30)),
+             rng.choice(("rust", "drum_rust", "steel", "scrap_dark", "drum_blue")), .003)
+    for k in range(8):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .8
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        p = Vector((x, y, surf(x, y)))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-.25, .25))).normalized() * rng.uniform(.4, .8)
+        tube("Scrap_Pipe", tuple(p - d), tuple(p + d), rng.uniform(.02, .05), rng.choice(("steel", "rust", "galv")), 8)
+    for k in range(5):
+        a, r = rng.uniform(0, 2 * math.pi), math.sqrt(rng.uniform(0, 1)) * .7
+        x, y = A * r * math.cos(a), B * r * math.sin(a)
+        p = Vector((x, y, surf(x, y) + .02))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)).normalized() * .55
+        bar("Angle_Iron", tuple(p - d), tuple(p + d), .05, "drum_rust")
+    lathe("Wheel_Rim", [(.12, -.09), (.2, -.09), (.2, -.06), (.24, -.05), (.24, .05), (.2, .06), (.2, .09), (.12, .09),
+                        (.12, -.09)], "steel", 16).data.transform(at((1.05, -.55, .22), 30, 70))
+    box("Radiator_Panel", (-.35, -.02, -.3), (.35, .02, .3), "drum_blue", .006).data.transform(at((-.75, -.55, .38), -20, -35))
+    lathe("Drum_Lid", [(0, 0), (.29, 0), (.3, .02), (0, .02)], "drum_blue", 20).data.transform(
+        at((-.2, .45, surf(-.2, .45) - .02), 40, 20))
+    corrugated("Corrugated_Sheet", -.8, .8, 0, 0, .9, .03, .1, "galv", 1, .002).data.transform(
+        at((1.15, .25, .02), 80, 0, -64))
+    RB.frustum_col("Heap", 0, 0, 1.15, 0, .45, Hm, "metal_heavy", 10)
+
+
+def tyre(name, m, r_out=.32, r_in=.19, w=.2):
+    """A car tyre at m (axis Z through the origin, lying flat), tread lugs on the crown."""
+    prof = [(r_in + .02, -w / 2 + .01), (r_in + .05, -w / 2), (r_out - .03, -w / 2 + .005), (r_out, -w / 2 + .04),
+            (r_out, w / 2 - .04), (r_out - .03, w / 2 - .005), (r_in + .05, w / 2), (r_in + .02, w / 2 - .01), (r_in, 0)]
+    verts, faces = [], []
+    n = 20
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        for rr, z in prof:
+            verts.append((rr * math.cos(a), rr * math.sin(a), z + w / 2))
+    m_ = len(prof)
+    for k in range(n):
+        q = (k + 1) % n
+        for j in range(m_):
+            jj = (j + 1) % m_
+            faces.append((k * m_ + j, q * m_ + j, q * m_ + jj, k * m_ + jj))
+    ob = C.mesh(name, [tuple(m @ Vector(v)) for v in verts], faces, BL.M["tyre"], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=50)
+    return ob
+
+
+def build_tyre_stack():
+    """A stack of five old tyres leaning a little, two lying loose and one standing on its tread (new), rainwater and
+    leaves in the top one."""
+    junk_mats()
+    rng = random.Random(91)
+    x, y = 0.0, 0.0
+    for k in range(5):
+        x += rng.uniform(-.03, .03)
+        y += rng.uniform(-.03, .03)
+        tyre("Tyre", at((x, y, k * .2), rng.uniform(0, 90)))
+    cyl("Stack_Water", .2, .004, (x, y, 4 * .2 + .03), "water", "Z", 16)
+    tyre("Tyre", at((.72, -.3, 0), 20))
+    tyre("Tyre", at((.85, .35, 0), 70))
+    tyre("Tyre", at((-.7, .1, .32), 70, 90) @ Matrix.Translation((0, 0, -.1)))
+    for k in range(3):
+        leaves(1, (x - .12, y - .12, x + .12, y + .12), 600 + k, 4 * .2 + .034 + k * .0005)
+    RB.ngon_prism_col("Stack", 0, 0, .33, 0, 1.0, "plastic", 10)
+    RB.ngon_prism_col("Loose", .72, -.3, .32, 0, .2, "plastic", 8)
+    RB.ngon_prism_col("Loose", .85, .35, .32, 0, .2, "plastic", 8)
+    axis_prism_col("Standing_Tyre", (-.7, .1, .32), .32, .1, "X", "plastic", 10)
+
+
+# ============================================================================================== batch 6: forest
+def forest_mats():
+    junk_mats()
+    addmat("log_wood", "LogWood", "wood_thick", "wood_boards_stained", (1.05, .92, .78), rough=.85)
+    addmat("bark", "Bark", "wood_thick", "bark_mulch", (.75, .65, .55), rough=.95)
+    addmat("end_grain", "EndGrain", "wood_thick", None, (.62, .48, .30), rough=.85)
+    addmat("plank", "WeatheredPlank", "wood_thin", "wood_boards_stained", (1.2, 1.1, 1.0), rough=.85)
+    addmat("felt", "RoofFelt", "cladding", None, (.10, .10, .11), rough=.8)
+    addmat("cooler_blue", "CoolerBlue", "plastic", "truck_paint_white", (.20, .36, .55), rough=.45)
+    addmat("cooler_white", "CoolerWhite", "plastic", "truck_paint_white", (.80, .80, .76), rough=.45)
+
+
+def log_x(name, x0, x1, y, z, r, mat="log_wood", verts=10):
+    """A log along X from x0 to x1 with its axis at (y, z)."""
+    return cyl(name, r, x1 - x0, ((x0 + x1) / 2, y, z), mat, "X", verts)
+
+
+def log_y(name, y0, y1, x, z, r, mat="log_wood", verts=10):
+    return cyl(name, r, y1 - y0, (x, (y0 + y1) / 2, z), mat, "Y", verts)
+
+
+def build_foresters_hut():
+    """The forester's hut (new, a small building): a 5 x 4 m log cabin with notched corners and proud log ends, a
+    front porch on posts under the roof's extension, a plank door standing open inward, two windows with frames (one
+    pane broken), a third in the side, plank gables, a shingle roof on purlins with a ridge board, a stove pipe with a
+    rain cap, a plank floor inside left empty for furniture. Enterable; collision walls, floor, porch and roof."""
+    forest_mats()
+    W, D, He = 5.0, 4.0, 2.4
+    hw, hd = W / 2, D / 2
+    r = .11
+    n = int(He / (2 * r))
+    z_floor = .3
+    # stone footings and the floor
+    for x in (-hw + .1, 0, hw - .1):
+        for y in (-hd + .1, hd - .1):
+            box("Footing_Stone", (x - .15, y - .15, 0), (x + .15, y + .15, z_floor), "concrete", .03)
+    box("Floor", (-hw + r, -hd + r, z_floor), (hw - r, hd - r, z_floor + .05), "plank", .0, col="wood_thick")
+    door_x, door_w, door_h = -.6, .9, 2.0
+    win = [("front", 1.0, 1.9, .95, 1.7), ("side", -.6, .6, .95, 1.6), ("back", -1.4, -.6, 1.0, 1.6)]
+    # wall courses: front/back logs along X, side logs along Y, offset half a log so the corners interlock
+    for k in range(n):
+        zx = z_floor + r + k * 2 * r
+        zy = zx + r
+        for sy, wall in ((-1, "front"), (1, "back")):
+            cuts = []
+            if wall == "front" and zx - r < z_floor + door_h:
+                cuts.append((door_x, door_x + door_w))
+            for wn, a, b, z0, z1 in win:
+                if wn == wall and z0 < zx + r and zx - r < z1:
+                    cuts.append((a, b))
+            xs = [-hw - .25] + [v for c in sorted(cuts) for v in c] + [hw + .25]
+            for a, b in zip(xs[0::2], xs[1::2]):
+                if b - a > .05:
+                    log_x("Log", a, b, sy * (hd - r), zx, r)
+        if zy + r <= z_floor + He + r:
+            for sx, wall in ((-1, "left"), (1, "side")):
+                cuts = []
+                for wn, a, b, z0, z1 in win:
+                    if wn == wall and z0 < zy + r and zy - r < z1:
+                        cuts.append((a, b))
+                ys = [-hd - .25] + [v for c in sorted(cuts) for v in c] + [hd + .25]
+                for a, b in zip(ys[0::2], ys[1::2]):
+                    if b - a > .05:
+                        log_y("Log", a, b, sx * (hw - r), zy, r)
+    zt = z_floor + n * 2 * r + r
+    # door frame and the door standing open inward
+    yf = -hd + r
+    for x in (door_x, door_x + door_w):
+        box("Door_Jamb", (x - .04, yf - r - .02, z_floor), (x + .04, yf + r + .02, z_floor + door_h), "plank", .006)
+    box("Door_Head", (door_x - .04, yf - r - .02, z_floor + door_h), (door_x + door_w + .04, yf + r + .02,
+                                                                       z_floor + door_h + .1), "plank", .006)
+    hm = Matrix.Translation((door_x + .04, yf + r, 0)) @ Matrix.Rotation(math.radians(72), 4, "Z")
+    for k in range(5):
+        obox("Door_Plank", (.16, .04, door_h - .04), hm @ Matrix.Translation((.09 + k * .165, .02, z_floor + door_h / 2)), "plank", .004)
+    for z in (.4, 1.6):
+        obox("Door_Ledge", (.8, .03, .12), hm @ Matrix.Translation((.42, .055, z_floor + z)), "plank", .004)
+    C.col_mesh("Door", RB.box_corners((.84, .08, door_h), hm @ Matrix.Translation((.42, .04, z_floor + door_h / 2))),
+               BOX_FACES, "wood_thick").parent = RB.R
+    # window frames (front and back along X, side along Y), one broken pane
+    for wn, a, b, z0, z1 in win:
+        if wn in ("front", "back"):
+            y = (-1 if wn == "front" else 1) * (hd - r)
+            for x in (a, b):
+                box("Window_Jamb", (x - .035, y - r - .02, z_floor + z0 - .05), (x + .035, y + r + .02, z_floor + z1 + .05), "plank", .004)
+            for z in (z0 - .05, z1):
+                box("Window_Sill", (a - .035, y - r - .03, z_floor + z), (b + .035, y + r + .02, z_floor + z + .05), "plank", .004)
+            box("Window_Bar", ((a + b) / 2 - .015, y - .015, z_floor + z0), ((a + b) / 2 + .015, y + .015, z_floor + z1), "plank", .0)
+            box("Window_Pane", (a + .035, y - .004, z_floor + z0), ((a + b) / 2 - .015, y + .004, z_floor + z1), "glass", .0)
+            if wn == "back":
+                box("Window_Pane", ((a + b) / 2 + .015, y - .004, z_floor + z0), (b - .035, y + .004, z_floor + z1), "glass", .0)
+            else:
+                prism("Pane_Shard", [((a + b) / 2 + .015, z_floor + z0), (b - .035, z_floor + z0), (b - .035, z_floor + z0 + .25),
+                                     ((a + b) / 2 + .1, z_floor + z0 + .12)], "Y", y - .004, y + .004, "glass")
+        else:
+            x = hw - r
+            for y in (a, b):
+                box("Window_Jamb", (x - r - .02, y - .035, z_floor + z0 - .05), (x + r + .02, y + .035, z_floor + z1 + .05), "plank", .004)
+            for z in (z0 - .05, z1):
+                box("Window_Sill", (x - r - .02, a - .035, z_floor + z), (x + r + .03, b + .035, z_floor + z + .05), "plank", .004)
+            box("Window_Pane", (x - .004, a + .035, z_floor + z0), (x + .004, b - .035, z_floor + z1), "glass", .0)
+    # wall collision with the door and window gaps
+    for sy in (-1, 1):
+        y0, y1 = sorted((sy * hd, sy * (hd - 2 * r)))
+        if sy < 0:
+            colbox("Wall", (-hw, y0, z_floor), (door_x, y1, zt), "wood_thick")
+            colbox("Wall", (door_x + door_w, y0, z_floor), (1.0, y1, zt), "wood_thick")
+            colbox("Wall", (1.9, y0, z_floor), (hw, y1, zt), "wood_thick")
+            colbox("Wall", (1.0, y0, z_floor), (1.9, y1, z_floor + .9), "wood_thick")
+            colbox("Wall", (1.0, y0, z_floor + 1.75), (1.9, y1, zt), "wood_thick")
+            colbox("Wall", (door_x, y0, z_floor + door_h), (door_x + door_w, y1, zt), "wood_thick")
+        else:
+            colbox("Wall", (-hw, y0, z_floor), (hw, y1, zt), "wood_thick")
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * hw, sx * (hw - 2 * r)))
+        if sx < 0:
+            colbox("Wall", (x0, -hd, z_floor), (x1, hd, zt), "wood_thick")
+        else:
+            colbox("Wall", (x0, -hd, z_floor), (x1, -.6, zt), "wood_thick")
+            colbox("Wall", (x0, .6, z_floor), (x1, hd, zt), "wood_thick")
+            colbox("Wall", (x0, -.6, z_floor), (x1, .6, z_floor + .9), "wood_thick")
+            colbox("Wall", (x0, -.6, z_floor + 1.65), (x1, .6, zt), "wood_thick")
+    # porch: deck on joists and posts, roof carried forward
+    pd = 1.6
+    for x in (-hw + .1, 0, hw - .1):
+        box("Porch_Footing", (x - .12, -hd - pd + .02, 0), (x + .12, -hd - pd + .26, z_floor - .05), "concrete", .02)
+        box("Porch_Joist", (x - .05, -hd - pd, z_floor - .2), (x + .05, -hd, z_floor - .05), "plank", .004)
+    for k in range(10):
+        y = -hd - pd + .02 + k * .159
+        box("Deck_Board", (-hw, y, z_floor - .05), (hw, y + .145, z_floor), "plank", .004)
+    colbox("Porch", (-hw, -hd - pd, 0), (hw, -hd, z_floor), "wood_thick")
+    for x in (-hw + .15, hw - .15):
+        box("Porch_Post", (x - .07, -hd - pd + .07, z_floor), (x + .07, -hd - pd + .21, zt - .39), "log_wood", .02,
+            col="wood_thick")
+    box("Porch_Beam", (-hw - .1, -hd - pd + .05, zt - .39), (hw + .1, -hd - pd + .23, zt - .21), "log_wood", .02)
+    ya, za, yb, zb = -hd + .05, zt + .12, -hd - pd - .25, zt - .22
+    pm = Matrix.Translation((0, (ya + yb) / 2, (za + zb) / 2 + .03)) @ Matrix.Rotation(math.atan2(za - zb, ya - yb), 4, "X")
+    obox("Porch_Roof", (W + .5, math.hypot(ya - yb, za - zb), .05), pm, "roof", .01, "wood_thick")
+    box("Porch_Step", (door_x - .2, -hd - pd - .35, 0), (door_x + door_w + .2, -hd - pd, .15), "plank", .01, col="wood_thick")
+    # gables, purlins and the roof (ridge along X)
+    pitch = math.radians(32)
+    rise = (hd + .3) * math.tan(pitch)
+    zr = zt + rise
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * (hw - .02), sx * (hw - .06)))
+        prism("Gable", [(-hd, zt - .03), (hd, zt - .03), (0, zr - .05)], "X", x0, x1, "plank", .0)
+    for y in (-hd + .4, 0.0, hd - .4):
+        zz = zt + (hd + .3 - abs(y)) * math.tan(pitch) - .02
+        box("Purlin", (-hw - .4, y - .06, zz - .1), (hw + .4, y + .06, zz), "log_wood", .01)
+    for sy in (-1, 1):
+        run = hd + (.1 if sy < 0 else .3)
+        L = run / math.cos(pitch)
+        c = Vector((0, sy * run / 2, zr - run / 2 * math.tan(pitch)))
+        m = Matrix.Translation(c) @ Matrix.Rotation(-sy * pitch, 4, "X")
+        obox("Roof", (W + .9, L, .06), m, "roof", .01, "wood_thick")
+        obox("Roof_Fascia", (W + .9, .04, .14), Matrix.Translation(c) @ Matrix.Rotation(-sy * pitch, 4, "X")
+             @ Matrix.Translation((0, sy * L / 2, -.04)), "plank", .004)
+    box("Ridge_Board", (-hw - .45, -.06, zr - .02), (hw + .45, .06, zr + .06), "plank", .01)
+    tube("Stove_Pipe", (1.4, .8, zr - .7), (1.4, .8, zr + .9), .07, "steel", 10)
+    cyl("Pipe_Cap", .14, .03, (1.4, .8, zr + .97), "graphite", "Z", 12)
+    for x in (1.36, 1.44):
+        box("Cap_Stay", (x - .005, .79, zr + .9), (x + .005, .81, zr + .96), "steel", .0)
+    for k in range(10):
+        leaves(1, (-hw, -hd - pd, hw, -hd), 700 + k, z_floor + k * .0003)
+
+
+def build_hunting_stand():
+    """A hunter's high seat (new): four splayed pole legs with cross braces, a closed plank box at 3.5 m with a
+    shooting slot on three sides, a felt-covered mono-pitch roof, a walkable floor, a ladder up the back to a doorway.
+    Weathered grey wood, a missing plank, needles on the floor."""
+    forest_mats()
+    zf = 3.5
+    lo, hi = 1.3, .75
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * lo, sy * lo, 0), (sx * hi, sy * hi, zf + 1.3), .07, "log_wood", 8)
+            R2.beam_col("Leg", (sx * lo, sy * lo, 0), (sx * hi, sy * hi, zf), .14, "wood_thick")
+
+    def leg_at(sx, sy, z):
+        f = z / (zf + 1.3)
+        return (sx * (lo + (hi - lo) * f), sy * (lo + (hi - lo) * f), z)
+    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        tube("Brace", leg_at(ax, ay, .5), leg_at(bx, by, 2.3), .04, "log_wood", 6)
+        tube("Brace", leg_at(bx, by, .5), leg_at(ax, ay, 2.3), .04, "log_wood", 6)
+        tube("Ring_Rail", leg_at(ax, ay, zf - .05), leg_at(bx, by, zf - .05), .05, "log_wood", 6)
+    # floor and the plank box
+    c = hi + .07
+    box("Floor", (-c, -c, zf), (c, c, zf + .05), "plank", .004, col="wood_thick")
+    zb = zf + .05
+    slot_z0, slot_z1 = zb + .85, zb + 1.1
+    for k in range(9):
+        z = zb + k * .145
+        if slot_z0 - .01 < z < slot_z1 - .02:
+            continue
+        for sy in (-1, 1):
+            box("Wall_Plank", (-c, sy * c - (.025 if sy > 0 else 0), z), (c, sy * c + (0 if sy > 0 else .025), z + .14), "plank", .003)
+        for sx in (-1, 1):
+            if (sx, k) == (1, 2):
+                continue                          # a missing plank
+            box("Wall_Plank", (sx * c - (.025 if sx > 0 else 0), -c + .025, z), (sx * c + (0 if sx > 0 else .025), c - .025, z + .14),
+                "plank", .003)
+    zr0 = zb + 9 * .145
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Corner_Post", (sx * c - .03, sy * c - .03, zb), (sx * c + .03, sy * c + .03, zr0 + .2), "log_wood", .006)
+    colbox("Box_Wall", (-c, -c, zb), (c, -c + .025, slot_z0), "wood_thick")
+    colbox("Box_Wall", (-c, c - .025, zb), (c, c, slot_z0), "wood_thick")
+    colbox("Box_Wall", (-c, -c, zb), (-c + .025, c, slot_z0), "wood_thick")
+    colbox("Box_Wall", (c - .025, -c, zb), (c, c, slot_z0), "wood_thick")
+    m = at((0, 0, zr0 + .25), 0, -9)
+    obox("Roof", (2 * c + .5, 2 * c + .5, .05), m, "felt", .008, "wood_thick")
+    obox("Roof_Deck", (2 * c + .45, 2 * c + .45, .03), m @ Matrix.Translation((0, 0, -.04)), "plank", .003)
+    # ladder up the back
+    for x in (-.25, .25):
+        tube("Ladder_Stile", (x, c + 1.2, 0), (x, c + .05, zf + .3), .045, "log_wood", 8)
+    for k in range(11):
+        f = (k + 1) / 12
+        tube("Ladder_Rung", (-.27, c + 1.2 - 1.15 * f, (zf + .3) * f), (.27, c + 1.2 - 1.15 * f, (zf + .3) * f), .025, "log_wood", 6)
+    la, lb = Vector((0, c + 1.2, 0)), Vector((0, c + .05, zf + .3))
+    lm = Matrix.Translation((la + lb) / 2) @ (lb - la).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    C.col_mesh("Ladder", RB.box_corners((.6, .1, (lb - la).length), lm), BOX_FACES, "wood_thick").parent = RB.R
+    for k in range(6):
+        leaves(1, (-c + .1, -c + .1, c - .1, c - .1), 720 + k, zf + .05 + k * .0005)
+
+
+def split_log(m, L, r, mat_face="end_grain", mat_bark="bark"):
+    """A quarter-split firewood log along local X (length L, radius r) at m: two split faces and a bark back."""
+    pts = [(0, 0)] + [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in range(0, 91, 30)]
+    verts = [(-L / 2, y, z) for y, z in pts] + [(L / 2, y, z) for y, z in pts]
+    n = len(pts)
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    ob = C.mesh("Split_Log", [tuple(m @ Vector(v)) for v in verts], faces, BL.M[mat_bark], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=40)
+    return ob
+
+
+def build_woodpile():
+    """A firewood store (new): split logs stacked on two rails between end posts under a corrugated lean-to roof, a
+    chopping block with an axe left in it, chips and bark on the ground."""
+    forest_mats()
+    L, D = 2.4, .5
+    for y in (-.15, .15):
+        box("Rail", (-L / 2, y - .05, 0), (L / 2, y + .05, .1), "log_wood", .01)
+    rng = random.Random(77)
+    rows = 10
+    for k in range(rows):
+        z = .1 + k * .108
+        for j in range(18):
+            x = -L / 2 + .07 + j * .13
+            ang = rng.choice((0, 90, 180, 270)) + rng.uniform(-15, 15)
+            split_log(at((0, rng.uniform(-.02, .02), 0)) @ Matrix.Translation((x, 0, z + .05)) @ Matrix.Rotation(math.radians(90), 4, "Z")
+                      @ Matrix.Rotation(math.radians(ang), 4, "X") @ Matrix.Translation((0, -.05, -.05)), D * .9, .13)
+    for x in (-L / 2 - .06, L / 2 + .06):
+        box("End_Post", (x - .05, -.3, 0), (x + .05, -.2, 1.55), "log_wood", .01)
+        box("End_Post", (x - .05, .2, 0), (x + .05, .3, 1.75), "log_wood", .01)
+        tube("End_Brace", (x, -.25, .1), (x, .25, .1), .03, "log_wood", 6)
+    corrugated("Roof", -L / 2 - .2, L / 2 + .2, 0, -.45, .45, .02, .08, "galv", 1, .002).data.transform(
+        Matrix.Translation((0, 0, 1.68)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Rotation(math.radians(-13), 4, "X"))
+    colbox("Stack", (-L / 2 - .1, -D / 2, 0), (L / 2 + .1, D / 2, 1.25), "wood_thick")
+    cyl("Chopping_Block", .22, .45, (1.7, -.6, .225), "log_wood", "Z", 14)
+    cyl("Block_Top", .21, .01, (1.7, -.6, .455), "end_grain", "Z", 14)
+    obox("Axe_Handle", (.04, .04, .6), at((1.75, -.6, .7), 0, 0, 25), "log_wood", .01)
+    obox("Axe_Head", (.16, .03, .09), at((1.66, -.6, .47), 0, 0, 25), "steel", .006)
+    RB.ngon_prism_col("Block", 1.7, -.6, .22, 0, .46, "wood_thick", 8)
+    for k in range(10):
+        leaves(1, (-1.4, -.9, 2.0, -.35), 730 + k, k * .0004, ("end_grain", "bark"))
+
+
+def build_log_stack():
+    """A stack of felled logs (new): nine 5 m trunks in a 4-3-2 pyramid on two skid logs, held by stakes, a chain
+    across the top, bark-covered with pale end grain and a spray-painted blank tally mark."""
+    forest_mats()
+    L = 5.0
+    for x in (-1.6, 1.6):
+        log_y("Skid", -1.1, 1.1, x, .12, .12, "bark", 10)
+    rng = random.Random(81)
+    rows = ((4, .26), (3, .25), (2, .24))
+    z = .24
+    centres = []
+    for k, (n, r) in enumerate(rows):
+        y0 = -(n - 1) * r
+        for j in range(n):
+            y = y0 + j * 2 * r
+            zc = z + r + (k * -.03)
+            rr = r * rng.uniform(.97, 1.03)
+            dx = 0.0 if (k, j) == (0, 1) else rng.uniform(-.2, .2)
+            if k == 0:
+                zc = z + rr - .015
+            log_x("Trunk", -L / 2 + dx, L / 2 + dx, y, zc, rr, "bark", 14)
+            for sx in (-1, 1):
+                cyl("End_Face", rr - .01, .01, (sx * (L / 2 + .005) + dx, y, zc), "end_grain", "X", 14)
+            centres.append((y, zc, rr))
+        z += 2 * r * .87 - r * .1
+    for y in (-1.15, 1.15):
+        for x in (-1.6, 1.6):
+            tube("Stake", (x, y, 0), (x, y * .95, 1.4), .05, "log_wood", 6)
+    yt, zt_, rt = max(centres, key=lambda c: c[1])
+    sweep("Chain", [(-.3, -1.15, 1.2), (-.3, -.3, zt_ + rt), (-.3, .3, zt_ + rt), (-.3, 1.15, 1.2)], .012, "steel", 5)
+    addmat("tally", "TallyPaint", "wood_thick", None, (.85, .45, .1), rough=.6)
+    cyl("Tally", .08, .012, (L / 2 + .02, centres[1][0], centres[1][1]), "tally", "X", 10)
+    colbox("Stack", (-L / 2 - .2, -1.1, 0), (L / 2 + .2, 1.1, zt_ + rt), "wood_thick")
+
+
+def build_log_pile_small():
+    """Three loose logs (new): two side by side on the ground, one across them, moss on the bark."""
+    forest_mats()
+    addmat("moss", "Moss", "concrete", None, (.26, .29, .17), rough=.95)
+    for y, L, r in ((-.25, 2.6, .17), (.15, 2.2, .15)):
+        log_x("Log", -L / 2, L / 2, y, r, r, "bark", 12)
+        for sx in (-1, 1):
+            cyl("End_Face", r - .01, .01, (sx * (L / 2 + .005), y, r), "end_grain", "X", 12)
+        axis_prism_col("Log", (0, y, r), r, L / 2, "X", "wood_thick", 8)
+    m = Matrix.Translation((.3, 0, .3 + .14)) @ Matrix.Rotation(math.radians(80), 4, "Z")
+    ob = cyl("Log", .14, 2.0, (0, 0, 0), "bark", "X", 12)
+    ob.data.transform(m)
+    for sx in (-1, 1):
+        e = cyl("End_Face", .13, .01, (sx * 1.005, 0, 0), "end_grain", "X", 12)
+        e.data.transform(m)
+    C.col_mesh("Log", RB.box_corners((2.0, .26, .26), m), BOX_FACES, "wood_thick").parent = RB.R
+    obox("Moss", (.5, .18, .02), at((-.5, -.25, .335), 4), "moss", .008)
+
+
+def build_cool_box():
+    """A camping cool box (cooler, lootable): a blue body with a white lid cracked open on its back hinge (OPEN_LID_0),
+    side handles, a latch, a drain plug, a white liner inside with LOOT_SLOT_0."""
+    forest_mats()
+    W, D, H = .62, .4, .36
+    hw, hd = W / 2, D / 2
+    t = .03
+    box("Cooler_Base", (-hw, -hd, 0), (hw, hd, .03), "cooler_blue", .01)
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hd, sy * (hd - t)))
+        box("Cooler_Wall", (-hw, ya, .03), (hw, yb, H), "cooler_blue", .01, col="plastic")
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * hw, sx * (hw - t)))
+        box("Cooler_Wall", (xa, -hd + t, .03), (xb, hd - t, H), "cooler_blue", .01, col="plastic")
+        box("Handle", (sx * hw - (.0 if sx > 0 else .03), -.1, H - .12), (sx * hw + (.03 if sx > 0 else 0), .1, H - .09), "cooler_white", .006)
+    box("Liner", (-hw + t, -hd + t, .03), (hw - t, hd - t, .05), "cooler_white", .0)
+    colbox("Base", (-hw, -hd, 0), (hw, hd, .05), "plastic")
+    cyl("Drain_Plug", .015, .01, (hw - .06, -hd - .004, .05), "graphite", "Y", 8)
+    parts = [box("Lid", (-hw - .005, -hd - .005, H), (hw + .005, hd + .005, H + .05), "cooler_white", .015),
+             box("Latch", (-.05, -hd - .02, H - .03), (.05, -hd - .005, H + .03), "graphite", .004)]
+    lc = colbox("Lid", (-hw, -hd - .02, H), (hw, hd, H + .05), "plastic")
+    R2.lid(parts, Vector((0, hd + .005, H)), [lc], ajar=-8)
+    slot((0, 0, .06), 0)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -1840,8 +2499,21 @@ SPECS = {
     "street_lamp_double": ("utilities", build_street_lamp_double, None, None, ("street", "highway"),
                            "double-arm median lamp"),
     "litter_bin": ("utilities", build_litter_bin, None, None, ("street",), "post-mounted litter bin"),
-    "wheelie_bin": ("containers", build_wheelie_bin, "barrel", "medium", ("street",), "240 l wheelie bin, lid ajar"),
+    "wheelie_bin_lootable": ("containers", build_wheelie_bin, "barrel", "medium", ("street",),
+                             "240 l wheelie bin, lid ajar"),
     "bike_rack": ("utilities", build_bike_rack, None, None, ("street",), "five-stand bike rack"),
+    "bin_bag_heap": ("junk", build_bin_bag_heap, None, None, (), "heap of bin bags"),
+    "flytip_pile": ("junk", build_flytip_pile, None, None, (), "fly-tipped pile with a mattress"),
+    "skip": ("junk", build_skip, None, None, ("worksite",), "builders' skip"),
+    "dumpster": ("containers", build_dumpster, "barrel", "large", ("junk",), "1100 l four-wheel bin, lids ajar"),
+    "scrap_heap": ("junk", build_scrap_heap, None, None, (), "heap of scrap metal"),
+    "tyre_stack": ("junk", build_tyre_stack, None, None, (), "stack of old tyres"),
+    "foresters_hut": ("buildings", build_foresters_hut, None, None, ("forest",), "forester's log cabin, enterable"),
+    "hunting_stand": ("forest", build_hunting_stand, None, None, (), "hunter's high seat"),
+    "woodpile": ("forest", build_woodpile, None, None, (), "firewood store under a lean-to"),
+    "log_stack": ("forest", build_log_stack, None, None, (), "stack of felled logs"),
+    "log_pile_small": ("forest", build_log_pile_small, None, None, (), "three loose logs"),
+    "cool_box": ("containers", build_cool_box, "cooler", "small", ("forest",), "camping cool box, lid ajar"),
 }
 
 

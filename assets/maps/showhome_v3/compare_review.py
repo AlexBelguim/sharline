@@ -14,7 +14,8 @@ GROUPS={
     'interiors':['living_room','kitchen','hall_stair','landing','upstairs'],
     'details':['kerb_corner','porch'],
 }
-EXTRAS=['sw_play','nw_vegetable','se_deck','se_arbour','ne_overgrown','nw_gardener','street_cars','estate_car']
+EXTRAS=['kitchen_run','kitchen_sink','lockups','side_sw','side_nw','side_se','side_ne','greenhouse_in','downpipe_foot','seam_drive_close',
+        'gable_corner_close','sw_play','nw_vegetable','se_deck','se_arbour','ne_overgrown','street_cars','estate_car']
 def font(n):
     for f in ('C:/Windows/Fonts/segoeuib.ttf','C:/Windows/Fonts/arialbd.ttf'):
         if Path(f).exists():return ImageFont.truetype(f,n)
@@ -32,15 +33,16 @@ def main():
                 im=Image.open(src/(n+'.png')).convert('RGB').resize((W,th),Image.LANCZOS);sheet.paste(im,(10+k*(W+10),y+30))
         sheet.save(out/('before_after_'+group+'.jpg'),quality=86,optimize=True);print('SHEET',group,len(rows))
 def extras(after,out):
-    """After-only views (new places that had no counterpart before), two per row."""
+    """After-only views (new places and the playtest fixes), two per row, eight per sheet."""
     names=[n for n in EXTRAS if (after/(n+'.png')).exists()]
-    if not names:return
-    W=900;th=int(W*800/1280);rows=(len(names)+1)//2
-    sheet=Image.new('RGB',(2*W+30,rows*(th+46)+60),'#1d2125');d=ImageDraw.Draw(sheet)
-    d.text((12,12),'SHOWHOME v3 CORE  |  AFTER  |  gardens, cars and dressing',font=font(24),fill='#e8e2d4')
-    for i,n in enumerate(names):
-        x=10+(i%2)*(W+10);y=60+(i//2)*(th+46);d.text((x,y),n.replace('_',' '),font=font(20),fill='#b9c7a8')
-        sheet.paste(Image.open(after/(n+'.png')).convert('RGB').resize((W,th),Image.LANCZOS),(x,y+30))
-    sheet.save(out/'after_gardens_and_street.jpg',quality=86,optimize=True);print('SHEET extras',len(names))
+    W=900;th=int(W*800/1280)
+    for part in range(0,len(names),8):
+        chunk=names[part:part+8];rows=(len(chunk)+1)//2
+        sheet=Image.new('RGB',(2*W+30,rows*(th+46)+60),'#1d2125');d=ImageDraw.Draw(sheet)
+        d.text((12,12),'SHOWHOME v3 CORE  |  AFTER  |  kitchens, garages, sides, gardens, details',font=font(24),fill='#e8e2d4')
+        for i,n in enumerate(chunk):
+            x=10+(i%2)*(W+10);y=60+(i//2)*(th+46);d.text((x,y),n.replace('_',' '),font=font(20),fill='#b9c7a8')
+            sheet.paste(Image.open(after/(n+'.png')).convert('RGB').resize((W,th),Image.LANCZOS),(x,y+30))
+        name='after_%d.jpg'%(part//8+1);sheet.save(out/name,quality=84,optimize=True);print('SHEET',name,len(chunk))
 if __name__=='__main__':
     main();extras(Path(sys.argv[2]),Path(sys.argv[3]))

@@ -10529,9 +10529,9 @@
         "street",
         "extraction"
       ],
-      "glb": "props/containers/wheelie_bin/wheelie_bin.glb",
-      "lod1": "props/containers/wheelie_bin/wheelie_bin_lod1.glb",
-      "collision": "props/containers/wheelie_bin/collision.json",
+      "glb": "props/containers/wheelie_bin_lootable/wheelie_bin_lootable.glb",
+      "lod1": "props/containers/wheelie_bin_lootable/wheelie_bin_lootable_lod1.glb",
+      "collision": "props/containers/wheelie_bin_lootable/collision.json",
       "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 240 l wheelie bin, lid ajar",
       "licence": "project original",
       "openable_parts": [
@@ -10582,6 +10582,397 @@
       "triangles": 2028,
       "collision_volumes": 15,
       "loot_slots": []
+    },
+    {
+      "id": "bin_bag_heap",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/junk/bin_bag_heap/bin_bag_heap.glb",
+      "lod1": "props/junk/bin_bag_heap/bin_bag_heap_lod1.glb",
+      "collision": "props/junk/bin_bag_heap/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): heap of bin bags",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.8753098249435425,
+        1.2843477725982666,
+        0.6387107372283936
+      ],
+      "triangles": 1680,
+      "collision_volumes": 8,
+      "loot_slots": []
+    },
+    {
+      "id": "flytip_pile",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/junk/flytip_pile/flytip_pile.glb",
+      "lod1": "props/junk/flytip_pile/flytip_pile_lod1.glb",
+      "collision": "props/junk/flytip_pile/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): fly-tipped pile with a mattress",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.066232204437256,
+        2.1604223251342773,
+        0.8513463735580444
+      ],
+      "triangles": 1508,
+      "collision_volumes": 8,
+      "loot_slots": []
+    },
+    {
+      "id": "skip",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "worksite",
+        "extraction"
+      ],
+      "glb": "props/junk/skip/skip.glb",
+      "lod1": "props/junk/skip/skip_lod1.glb",
+      "collision": "props/junk/skip/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): builders' skip",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.7699999809265137,
+        1.9818520545959473,
+        1.3850003480911255
+      ],
+      "triangles": 1344,
+      "collision_volumes": 5,
+      "loot_slots": []
+    },
+    {
+      "id": "dumpster",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "barrel",
+        "junk",
+        "extraction"
+      ],
+      "glb": "props/containers/dumpster/dumpster.glb",
+      "lod1": "props/containers/dumpster/dumpster_lod1.glb",
+      "collision": "props/containers/dumpster/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 1100 l four-wheel bin, lids ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        },
+        {
+          "name": "OPEN_LID_1",
+          "properties": {
+            "axis": "X",
+            "ajar": -5,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        1.5499999523162842,
+        1.1409506797790527,
+        1.595780372619629
+      ],
+      "triangles": 1768,
+      "collision_volumes": 7,
+      "loot_slots": [
+        "LOOT_SLOT_0",
+        "LOOT_SLOT_1"
+      ]
+    },
+    {
+      "id": "scrap_heap",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/junk/scrap_heap/scrap_heap.glb",
+      "lod1": "props/junk/scrap_heap/scrap_heap_lod1.glb",
+      "collision": "props/junk/scrap_heap/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): heap of scrap metal",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.739713191986084,
+        2.3222999572753906,
+        1.8326046466827393
+      ],
+      "triangles": 2252,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "tyre_stack",
+      "category": "junk",
+      "tags": [
+        "junk",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/junk/tyre_stack/tyre_stack.glb",
+      "lod1": "props/junk/tyre_stack/tyre_stack_lod1.glb",
+      "collision": "props/junk/tyre_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of old tyres",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0582618713378906,
+        1.2896101474761963,
+        1.0
+      ],
+      "triangles": 2976,
+      "collision_volumes": 4,
+      "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_closed",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_closed/lockup_garage_closed.glb",
+      "lod1": "props/buildings/lockup_garage_closed/lockup_garage_closed_lod1.glb",
+      "collision": "props/buildings/lockup_garage_closed/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        5.739999771118164,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_half",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_half/lockup_garage_half.glb",
+      "lod1": "props/buildings/lockup_garage_half/lockup_garage_half_lod1.glb",
+      "collision": "props/buildings/lockup_garage_half/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        6.508126258850098,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "lockup_garage_open",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3"
+      ],
+      "glb": "props/buildings/lockup_garage_open/lockup_garage_open.glb",
+      "lod1": "props/buildings/lockup_garage_open/lockup_garage_open_lod1.glb",
+      "collision": "props/buildings/lockup_garage_open/collision.json",
+      "source": "original procedural v3",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.299999952316284,
+        6.25,
+        2.740000009536743
+      ],
+      "triangles": 1392,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "foresters_hut",
+      "category": "buildings",
+      "tags": [
+        "buildings",
+        "showhome_v3",
+        "forest",
+        "extraction"
+      ],
+      "glb": "props/buildings/foresters_hut/foresters_hut.glb",
+      "lod1": "props/buildings/foresters_hut/foresters_hut_lod1.glb",
+      "collision": "props/buildings/foresters_hut/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): forester's log cabin, enterable",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.900000095367432,
+        6.2807393074035645,
+        5.032199382781982
+      ],
+      "triangles": 5076,
+      "collision_volumes": 21,
+      "loot_slots": []
+    },
+    {
+      "id": "hunting_stand",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/hunting_stand/hunting_stand.glb",
+      "lod1": "props/forest/hunting_stand/hunting_stand_lod1.glb",
+      "collision": "props/forest/hunting_stand/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): hunter's high seat",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.7390995025634766,
+        3.432620048522949,
+        5.308859825134277
+      ],
+      "triangles": 2196,
+      "collision_volumes": 11,
+      "loot_slots": []
+    },
+    {
+      "id": "woodpile",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/woodpile/woodpile.glb",
+      "lod1": "props/forest/woodpile/woodpile_lod1.glb",
+      "collision": "props/forest/woodpile/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): firewood store under a lean-to",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        3.3404741287231445,
+        1.3578479290008545,
+        1.8007153272628784
+      ],
+      "triangles": 4900,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "log_stack",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/log_stack/log_stack.glb",
+      "lod1": "props/forest/log_stack/log_stack_lod1.glb",
+      "collision": "props/forest/log_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack of felled logs",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.32367467880249,
+        2.3999156951904297,
+        1.5043456554412842
+      ],
+      "triangles": 1628,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "log_pile_small",
+      "category": "forest",
+      "tags": [
+        "forest",
+        "showhome_v3",
+        "extraction"
+      ],
+      "glb": "props/forest/log_pile_small/log_pile_small.glb",
+      "lod1": "props/forest/log_pile_small/log_pile_small_lod1.glb",
+      "collision": "props/forest/log_pile_small/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): three loose logs",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.619999885559082,
+        2.0344600677490234,
+        0.580000102519989
+      ],
+      "triangles": 440,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "cool_box",
+      "category": "containers",
+      "tags": [
+        "containers",
+        "showhome_v3",
+        "cooler",
+        "forest",
+        "extraction"
+      ],
+      "glb": "props/containers/cool_box/cool_box.glb",
+      "lod1": "props/containers/cool_box/cool_box_lod1.glb",
+      "collision": "props/containers/cool_box/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): camping cool box, lid ajar",
+      "licence": "project original",
+      "openable_parts": [
+        {
+          "name": "OPEN_LID_0",
+          "properties": {
+            "axis": "X",
+            "ajar": -8,
+            "pose": "ajar",
+            "pose_unit": "degrees",
+            "min_deg": -105,
+            "max_deg": 0,
+            "closed_rotation_deg": 0
+          }
+        }
+      ],
+      "size_m": [
+        0.6799999475479126,
+        0.43199777603149414,
+        0.46866193413734436
+      ],
+      "triangles": 436,
+      "collision_volumes": 6,
+      "loot_slots": [
+        "LOOT_SLOT_0"
+      ]
     }
   ]
 }

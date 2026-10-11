@@ -1,0 +1,23 @@
+{
+  "id": "bin_bag_heap",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "extraction"
+  ],
+  "glb": "props/junk/bin_bag_heap/bin_bag_heap.glb",
+  "lod1": "props/junk/bin_bag_heap/bin_bag_heap_lod1.glb",
+  "collision": "props/junk/bin_bag_heap/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): heap of bin bags",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.8753098249435425,
+    1.2843477725982666,
+    0.6387107372283936
+  ],
+  "triangles": 1680,
+  "collision_volumes": 8,
+  "loot_slots": []
+}

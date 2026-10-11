@@ -17,6 +17,9 @@ greybox already on the map. The concept art sets the mood and materials; the lay
 | Tank water? | No entry for now | Invisible player clips over every tank and basin lane, as on the river; bullets and grenades pass. |
 | Control building? | The plant's POI and loot hotspot | Three floors and a roof, the best loot, two ways up. |
 | The weir crossing? | The plant overlooks it; the crossing gets cover, "not safe but some obstacles to hide behind" | A 3.2 m deck with seven cover pieces, alternating sides, mixed heights; no wall, no gate on the weir. |
+| The eight open questions | Yes to all eight recommendations | See "Decisions" below. |
+| The fence (Q8) | No vaulting, but more gaps and breaches, so players without a jetpack have several ways in; jetpackers may hop it | Eight ways in (three gates, five breaches); the fence's collision stops at its top, with no invisible ceiling. |
+| Jetpacks | Some players have the jetpack skill | Every height re-checked for jetpack reach ("Jetpack reach" below). |
 
 ## The site
 
@@ -26,14 +29,21 @@ greybox already on the map. The concept art sets the mood and materials; the lay
 |---|---|---|
 | K7 | north, (857, 396) | The main vehicle gate (layout K7), open, at the end of the plant road from the Old Road crossroads (K9). |
 | GW | west, (641, 317) | The weir gate: the weir's east landing. |
-| GE | east, (902, 250) | **Proposed:** a service gate jammed half open (1.6 m), toward the substation track and the east spawns. |
+| GE | east, (902, 250) | A service gate jammed half open (1.6 m), toward the substation track and the east spawns. |
 | B1 | north, (712, 391) | A breach: three palisade panels down, from the riverbank path and the plant woods. |
 | B2 | west, (649, 272) | The outfall culvert: the outfall channel runs under the fence through a broken grate (crouch). |
+| B3 | west, (645, 362) | A breach by the screen annex: a panel bent in by a fallen poplar, from the bank path north of the weir. |
+| B4 | south, (760, 181) | A breach behind the drying beds: panels flattened by a runaway skip, from the dike and the sluice house. |
+| B5 | east, (902, 312) | A breach between the digesters: two panels cut and folded back, from the east fields. |
+
+The fence is a 2.4 m palisade: higher than a mantle reaches (2.2 m), so nobody climbs it on foot, while a
+jetpacker hops it (its collision stops at its top). Its collision follows the ground in short pieces, so it never
+stands taller than the fence on a slope.
 
 A ring road (6 m, gravel and concrete) loops the tank field: the north lane along the fence, the east lane past the
 digesters, the south lane between the tanks and the drying beds, the west lane between the pump house and the
-primary clarifiers. **Change from the layout:** the layout's internal road ran straight south from the gate
-through the control building's footprint; the control building moves 6 m south and the road becomes this loop.
+primary clarifiers. **Change from the layout** (decided): the layout's internal road ran straight south from the gate through the
+control building's footprint; the control building moves 6 m south and the road becomes this loop.
 
 ### Structures
 
@@ -140,6 +150,31 @@ the west spawns contest it across the weir. Without GE the S6 squad has to walk 
 | +13.5 | the control building's stair-tower top landing |
 | Zipline Z2 | control roof down to the pump-house roof (layout suggestion; see the questions) |
 
+## Jetpack reach
+
+A full jet from a standing start lifts the feet 5.65 m (Light halo; 5.25 Medium, 4.65 Heavy: `movement.ron`), and a
+mantle climbs a ledge up to 2.2 m above the feet, so a jetpacker can stand on anything up to about 7.8 m above
+where they took off. Every height in the plant against that:
+
+| Place | Height | On foot | With a jetpack | Decision |
+|---|---|---|---|---|
+| Fence | 2.4 | no (mantle 2.2) | hops it | intended: no ceiling over it |
+| Gate house roof | 3.6 | no | yes | intended: a small perch over the weir landing, open to the pump-house roof at 35 m |
+| Clarifier rims, catwalks | 1.5 | steps | yes | intended |
+| Tank water | -0.6 | no | no | clip walls ring each tank's water and the basin lanes up to 6.5 m over the rims (more than a jet from the rim reaches), with gaps where the bridges meet the rim; bullets and grenades pass |
+| Blower, boiler, store roofs | 4.5-6 | no | yes | intended: low roofs, exposed to the control roof and the gallery |
+| Pump-house roof | 7 | ladders | yes, from the ground | intended: more ways onto the weir's overwatch |
+| Control building roof | 10.5 | two stairs | not from the ground (7.8 < 10.5) | stairs only, as planned |
+| Stair tower | 13.5 | stairs | from the roof: the landing only | **no roof over the top landing**: nothing to stand on above 13.5 |
+| Digester gallery | 12 | stairs | from the ground: no | the stairs above it have collapsed |
+| Digester tops | 20 | no | from the gallery a jet reaches 17.6 m, a mantle about 19.8 | **the egg shells are non-walkable** (the collision kind that never lets a player stand) and end in a vent mast: nobody can stand on an egg, however they get there. The +12 gallery stays the highest standing point by the eggs |
+| Boiler chimney | 14 | no | from the boiler roof a jet reaches about 11.6 m | non-walkable cap ring (players slide off) |
+| Press platform, mezzanines | 2.5-3.5 | stairs | yes | intended |
+
+So the jetpack opens the low roofs and the fence (more routes, more angles) but no new high nest: the highest
+places stay the control roof (10.5), the stair-tower landing (13.5) and the digester gallery (12), all on stairs
+someone can push up.
+
 ## Loot (L3 site; catalog containers where they exist)
 
 | Where | Container | Tier |
@@ -192,23 +227,16 @@ architecture), in the Showhome v3 material families.
 | Water | 4 tank discs and 4 basin lanes with the existing water material |
 | Light | the sun only; interiors get an `interiors.ron` entry like Showhome v3's basement |
 
-## Open questions (with my recommendation)
+## Decisions (2026-10-11, the user: yes to all eight)
 
-1. **Widen the weir deck to 3.2 m** so the cover can alternate sides? *Recommend yes* (a 1.4 m catwalk leaves no
-   room for cover and a lane).
-2. **Move the control building 6 m south and loop the ring road** (the layout's road ran through it)? *Recommend
-   yes.*
-3. **Add the east service gate GE** (jammed half open) for the S6 and substation side? *Recommend yes*; without it
-   the east spawns walk ~200 m round to K7.
-4. **Digester climb:** stairs to the +12 gallery only, the flight to the top collapsed? *Recommend yes*: higher
-   than the control roof but exposed and one stair, so strong and punishable; a 20 m nest would own the map.
-5. **The server room:** L4 behind a key (like the storage units) or plain L3? *Recommend an L4 room with a plant
-   keycard found elsewhere on the map.*
-6. **Zipline Z2** (control roof down to the pump-house roof): keep? *Recommend yes, one way down.*
-7. **The basin lanes:** the same no-entry clips as the tanks (the layout had ladders out of the water)?
-   *Recommend yes*, for consistency.
-8. **Fence:** can players vault the 2.4 m palisade anywhere, or only use gates and breaches? *Recommend gates and
-   breaches only*: it makes the five entries the plan's chokepoints.
+1. The weir deck is 3.2 m wide, so the cover alternates sides.
+2. The control building moves 6 m south and the ring road loops the tank field.
+3. The east service gate GE is in (jammed half open).
+4. The digester stairs reach the +12 gallery only; the eggs above are non-walkable (see "Jetpack reach").
+5. The server room is L4 behind a plant keycard found elsewhere on the map.
+6. Zipline Z2 runs one way, from the control roof down to the pump-house roof.
+7. The basin lanes get the same no-entry clips as the tanks.
+8. The fence: no vaulting; three gates and five breaches; jetpackers may hop it.
 
 ## Concept art
 

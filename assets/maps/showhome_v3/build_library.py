@@ -696,6 +696,45 @@ def rear_garage(root):
     add('RearGarage_Coping',(w+.14,d+.14,.14),(0,0,h-.07),'concrete',root)
     add('RearGarage_Membrane',(w-.18,d-.18,.025),(0,0,h+.0105),'flat_roof',root,.004)
     add('RearGarage_Floor',(w-.2,d-.1,.05),(0,0,.025),'concrete',root)
+def lockup_garage(root,door='closed',tint=(.30,.38,.46)):
+    """Lock-up garage for the end of the drive (user playtest note 2026-10-11: garages against the boundary, with
+    doors, some closed, one half-open, one open). Printed-concrete walls and piers, a concrete lintel, a flat roof with
+    coping and membrane, a concrete floor slab, steel door tracks and an up-and-over steel door with vertical ribs:
+    closed in the opening, half-open (tilted out on its arms, 1.0 m clear under its lower edge: slide or crouch in) or
+    open (lifted flat under the roof, a third of it out as a canopy). Shelving with tins on the back wall.
+    3.3 x 5.6 m, door at -Y, ground centre origin; floor top 0.05 m."""
+    root['pivot']='ground centre';root['door_state']=door
+    M['door']=C.material('LockupDoor_'+door,'sheet_metal','truck_paint_white',tint,rough=.55)
+    M['rib']=C.material('LockupDoorRib_'+door,'sheet_metal','truck_paint_white',tuple(c*.82 for c in tint),rough=.6)
+    W,D,H=3.3,5.6,2.6;t=.2;yf=-D/2;ow=2.5;oh=2.15
+    for sx in (-1,1):
+        add('Lockup_Side',(t,D,H),(sx*(W/2-t/2),0,H/2),'printed',root)
+        add('Lockup_Pier',((W-2*t-ow)/2,t,oh),(sx*(ow/2+(W-2*t-ow)/4),yf+t/2,oh/2),'printed',root)
+    add('Lockup_Back',(W-2*t,t,H),(0,D/2-t/2,H/2),'printed',root)
+    add('Lockup_Lintel',(W-2*t,t,H-oh),(0,yf+t/2,oh+(H-oh)/2),'concrete',root)
+    add('Lockup_Roof',(W,D+.14,.12),(0,0,H+.06),'concrete',root)   # no side overhang: a row of lock-ups abuts cleanly
+    add('Lockup_Membrane',(W,D,.02),(0,0,H+.13),'flat_roof',root,.004,False)
+    add('Lockup_Floor',(W-2*t,D-t-.02,.05),(0,.01,.025),'concrete',root)
+    for sx in (-1,1):   # door tracks under the ceiling and the pivot arms' brackets
+        add('Lockup_Track',(.04,2.3,.05),(sx*(ow/2-.03),yf+t+1.15,oh-.04),'steel',root,.003,False)
+        add('Lockup_ArmBracket',(.05,.08,.30),(sx*(ow/2+.03),yf+t+.06,1.35),'steel',root,.003,False)
+    # the door: bottom edge B and top edge T in (y, z); outer face normal (-dz, dy) of the unit vector B->T
+    yd=yf+.12
+    B,T={'closed':((yd,.06),(yd,oh-.02)),'half':((yd-.95,1.05),(yd+.90,oh-.13)),'open':((yd-.70,oh-.05),(yd+1.38,oh-.05))}[door]
+    d=Vector((0,T[0]-B[0],T[1]-B[1])).normalized();n=Vector((0,-d.z,d.y))
+    w=ow-.04;a=Vector((0,B[0],B[1]));b=Vector((0,T[0],T[1]))
+    plank('Lockup_Door',a,b,w,.035,n,'door',root,col='sheet_metal',walkable=door=='open')
+    for k in range(15):   # pressed vertical ribs on the outer face
+        x=-w/2+.09+k*(w-.18)/14;o=n*(.0175+.006)+Vector((x,0,0))
+        plank('Lockup_DoorRib',a+o+d*.04,b+o-d*.04,.03,.012,n,'rib',root)
+    plank('Lockup_DoorHandle',a+n*.03+d*.25+Vector((-.12,0,0)),a+n*.03+d*.25+Vector((.12,0,0)),.025,.02,n,'steel',root)
+    # shelving with a few tins on the back wall
+    for z in (.45,1.05,1.65):
+        add('Lockup_Shelf',(1.8,.36,.025),(.3,D/2-t-.2,z),'steel',root,.003,False)
+        for k in range(3):
+            x=-.35+k*.32+.05*((k*7+int(z*10))%3);add('Lockup_Tin',(.16,.16,.20),(x,D/2-t-.22,z+.1125),'yellow' if k%2 else 'olive',root,.01,False)
+    for sx in (-.6,1.2):add('Lockup_ShelfPost',(.04,.04,1.85),(sx,D/2-t-.2,.925),'steel',root,.003,False)
+    C.col_box('Lockup_Shelving',(-.6,D/2-t-.38,0),(1.2,D/2-t-.02,1.85),'sheet_metal',parent=root)
 def prism_mesh(name,verts,mat,parent):
     # Closed six-sided slab from 8 corner points (top quad first), with outward normals.
     fs=[(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
@@ -1158,6 +1197,13 @@ def save_prop(root,pid,category,source='original procedural v3',container=None):
                     else:o.rotation_euler['XYZ'.index(o['axis'])]=math.radians(0 if pose=='closed' else o['ajar'] if pose=='ajar' else o['min_deg'] if o['min_deg']<0 else o['max_deg'])
                 C.render(cam,dest/('renders/'+pose+'.png'),centre+Vector((s*1.5,-s*2,s*1.1)),centre,s*1.65)
 
+# Rebuilt and owned by the props agent since 2026-10-11 (main cdbc088): this library never writes them again, even on
+# a full run, so a rebuild cannot overwrite the new versions. The soft TRELLIS bags are built in assets/props/containers.
+OWNED_ELSEWHERE={'heat_pump','pergola','hedge_frame','raised_planter','raised_green_bed','utility_pole','utility_pole_transformer',
+                 'utility_pylon','arbour','garage_cabinet','ammo_crate','weapon_case','weapon_crate','metal_crate','toolbox',
+                 'backpack','duffel_bag','office_chair',
+                 # the furniture agent's set A won these at the 29ea64b merge
+                 'bed','bookcase','dining_table','dresser','nightstand','wardrobe'}
 def main():
     only=None
     if '--only' in sys.argv:only=set(sys.argv[sys.argv.index('--only')+1].split(','))
@@ -1171,14 +1217,14 @@ def main():
      ('garage_cabinet','containers','toolbox',(1.4,.60,.92,'drawers','olive')),
     ]
     for pid,cat,cnt,dims in specs:
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,cat,cnt,mount='wall' if pid=='kitchen_wall' else None);cabinet(root,*dims,wall=pid=='kitchen_wall')
         if pid=='kitchen_wall':
             for ob in root.children:ob.location.y-=dims[1]/2
         save_prop(root,pid,cat,container=cnt)
     specs=[('ammo_box','ammo_box',.52,.25,.38,'olive',False),('ammo_crate','ammo_box',.65,.42,.38,'wood',True),('weapon_case','weapon_case',1.12,.34,.16,'olive',False),('weapon_crate','weapon_case',1.25,.44,.32,'wood',True),('metal_crate','metal_crate',.85,.55,.55,'olive',False),('toolbox','toolbox',.48,.24,.26,'redsteel',False),('gang_box','toolbox',1.2,.65,.72,'yellow',False)]
     for pid,cnt,w,d,h,mat,wood in specs:
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,'containers',cnt,'small' if w<.6 else 'large');chest(root,w,d,h,mat,wood=wood);save_prop(root,pid,'containers',container=cnt)
     # backpack and duffel_bag are soft TRELLIS bags built by assets/props/containers/{backpack,duffel_bag}/build_*.py
     # (2026-10-11); the old open_bag() tubs are never rebuilt here.
@@ -1186,9 +1232,12 @@ def main():
             'rose_blooms_frame':('garden',lambda r:rose_blooms(r,4.0,1.2,2.75,72,3,('+y','-y','+z'))),
             'rose_blooms_low':('garden',lambda r:rose_blooms(r,2.0,.9,.85,30,5,('+y','-y','+z'))),
             'rose_blooms_bush':('garden',lambda r:rose_blooms(r,1.2,1.2,1.1,27,7)),
-            'rose_arbour':('garden',rose_arbour)}
+            'rose_arbour':('garden',rose_arbour),
+            'lockup_garage_closed':('buildings',lambda r:lockup_garage(r,'closed',(.30,.38,.46))),
+            'lockup_garage_half':('buildings',lambda r:lockup_garage(r,'half',(.66,.62,.52))),
+            'lockup_garage_open':('buildings',lambda r:lockup_garage(r,'open',(.46,.21,.13)))}
     for pid,(cat,fn) in models.items():
-        if only and pid not in only:continue
+        if (only and pid not in only) or pid in OWNED_ELSEWHERE:continue
         root=begin(pid,cat);fn(root);save_prop(root,pid,cat)
     # hot_tub was a reused legacy cover block until the 2026-10-10 audit; it is now built by hot_tub() above.
     if not only or 'hot_tub' in only:
@@ -1196,11 +1245,7 @@ def main():
     # sofa was a reused legacy box-with-cartons until the 2026-10-10 audit; it is now built by sofa() above.
     if not only or 'sofa' in only:
         root=begin('sofa','furniture');sofa(root);save_prop(root,'sofa','furniture','original procedural v3 (rebuilt 2026-10-10 prop audit)')
-    # moving_truck and city_car are TRELLIS vehicles now (assets/props/vehicles/_trellis); only the heat pump is reused.
-    models={'heat_pump':('utilities','HeatPump')}
-    for pid,(cat,old) in models.items():
-        if only and pid not in only:continue
-        root=begin(pid,cat);reuse(root,ROOT/'assets/maps/showhome/kit/props.glb','PROP_'+old+'_Root');reused_collision(root,pid);save_prop(root,pid,cat,'original assets/maps/showhome procedural '+old)
+    # moving_truck and city_car are TRELLIS vehicles (assets/props/vehicles/_trellis); the heat pump is the props agent's.
     if not only or 'armchair' in only:
         root=begin('armchair','furniture');reuse(root,PROPS/'armchair_procedural/armchair.glb');reused_collision(root,'armchair');save_prop(root,'armchair','furniture','original assets/props/armchair_procedural')
     # Merge by id; do not discard other sessions' catalog entries.
