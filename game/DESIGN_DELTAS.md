@@ -1587,3 +1587,146 @@ a local profile; match history per player. Code: `src/social/`. Protocol 26.
   (`puffs_fill_the_cloud`, `the_puffs_follow_the_ground_under_them`,
   `the_cloud_sits_on_the_ground_and_matches_its_sight_blocking`, the fire-on-a-slope check, the uniform's new
   lanes and the shader compile check).
+
+## 63. Weapon slots: PRIMARY, PRIMARY 2 and a SIDEARM; the HC-50 Mastiff and the FP-57 Wren (2026-10-11)
+User: "do a deagle and five seven one", and "in the extraction shooter you can have 2 main weapons". Original designs
+(`assets/weapons/round5/NOTES.md`). Protocol 27.
+- **Slots** (`vetf_sim::weapon::WeaponSlot`): PRIMARY (the loadout's `weapon`), PRIMARY 2 and SIDEARM. Which a mode
+  carries is data (`rules.ron` `weapon_slots`): team deathmatch and free-for-all a PRIMARY and a SIDEARM; the gun
+  range and the coming extraction mode all three. A sidearm is `slot: sidearm` in `weapons.ron` (only pistols go there,
+  and pistols go nowhere else); an extra gun carries the slot's magazines (`sidearm_mags` 3, `primary2_mags` 4), all
+  with the loadout's ammo where it can load it (else standard). The extra guns' priced parts count against the points
+  like the PRIMARY's; the guns themselves and their ammo are free (`gear::arms_cost`).
+- **Swapping** (predicted, `WeaponState`): 1 / 2 / 3 draw PRIMARY / PRIMARY 2 / SIDEARM, the mouse wheel (up) cycles the
+  carried slots (aimed through a variable scope it zooms instead), the weapon wheel picks one (section 64). A swap is
+  the held gun's `holster_s`, then the new gun's `equip_s` (both per gun in `weapons.ron`; the sidearms 0.25 / 0.35 and
+  0.2 / 0.3 s, the rifles 0.3-0.55 s to put away). No shot, reload or mag check mid-swap; a swap cancels a reload; a
+  second pick mid-swap retargets it, and picking the gun being put away brings it back up. Each gun keeps its own
+  rounds per magazine, loaded magazine, fire mode and laser while stowed, so ammo and the mag check stay per gun. Shots
+  carry their slot, so the host claims and caps damage with the gun that fired. Picking a slot puts a selected
+  throwable away. The held gun sets the move speed.
+- **HC-50 Mastiff** (hand cannon): 78 damage to 20 m (60 at 40 m, 48 from 60 m), head x1.8, a shot every 0.4 s, a hard
+  5.5 deg kick, 7 rounds (9 extended, 1 point). **FP-57 Wren** (pistol): 28 to 15 m (20 at 30 m, 16 from 45 m), head
+  x1.6, a shot every 0.133 s, a small kick, 20 rounds (30 extended, 1 point). Parts: the pistol dot (optic; the optic
+  slot may stay empty: `optional_parts`, iron sights), a suppressor per calibre (`supp_50`, `supp_57`, 1 point), the
+  laser and the flashlight. Feel, shot and suppressed sounds, slide and hammer motion (`MoveWhen::Cycle`, `Cocked`),
+  Rain's hand placement and the models are data (`feel.ron`, `sounds.ron`, `weapon_models.ron`).
+- **Loadout screen:** PRIMARY / PRIMARY 2 / SIDEARM chips left of the gun tabs pick the slot being edited; the tabs show
+  that slot's guns (and NONE for the extra slots), and the attachment cards, the 3D preview and the stats follow it.
+  The magazines and ammo stay the PRIMARY's. The draft carries the extra guns into the loadout it sends and saves.
+  A loadout saved before slots gets the default sidearm (`rules.ron` `default_loadout.sidearm`, the Wren).
+- **HUD:** a swap shows the slot and the gun coming out (`SIDEARM  /  FP-57 WREN`) with its progress. Still no
+  exact ammo counter (the MAG CHECK: EXACT setting, DIRECTION_LOG 18, applies to the gun in hand).
+- **Bots** carry a sidearm (`bots.ron`: the Wren; the Mastiff with the Bison and the Warden) and draw it when the
+  rifle runs dry with a target within `sidearm_range_m` (25 m), then go back to the rifle once the target is lost.
+- On the wire (26 -> 27): `InputFrame` `slot`, `WeaponState` `slot` / `last_slot` / `stowed` / `Holstering`, `Shot`
+  `slot`, `LoadoutChoice` `primary2` / `sidearm` (`GunChoice`; old saves default to the Wren), `Loadout` extra guns.
+- Pinned by `vetf_sim::player::slot_tests` (modes and slots, holster then draw, no shot mid-swap, per-gun ammo and mag
+  check, a swap cancelling a reload, wheel cycling, move speed), `bot::a_bot_draws_its_sidearm_when_the_rifle_runs_dry`,
+  `loadout::model::{the_extra_slots_edit_their_own_guns, the_deathmatch_points_count_the_sidearms_parts}`,
+  `loadout::focus::the_sidearm_row_has_the_pistols_and_none`, `server` loadout tests and `vetf_net`
+  (`weapon_slots_knives_and_doors_roundtrip`, `old_loadouts_get_the_default_sidearm_and_modes_keep_their_slots`).
+- **Not yet:** the pistols' distant shot tails, a third-person holster (the stowed gun is not drawn on the body).
+
+## 64. One button per wheel: throwables on 4, weapons on Q (2026-10-11)
+User: "lets also make the way you select nade be 1 button like the heal, same for how you switch weapon".
+- **One shared wheel** (`radial::Wheel`): hold the key past the Gameplay tab's radial hold time and the ring opens;
+  steer with the mouse; release to pick (or, with CLICK pick, Fire picks and Aim closes). A tap (released sooner) is
+  the quick default. Esc, death and another ring opening close it.
+- **Throwable wheel** (`ThrowWheel`, 4): smoke, molotov, frag grenade and the knife (section 65), the kinds you
+  carry. A tap throws the last kind picked at `quick_charge` (`throwables.ron`). The old per-kind keys stay bindable
+  (`ThrowSmoke` / `ThrowMolotov` / `ThrowGrenade` / `ThrowKnife`), unbound by default. While the reload radial is open,
+  its 1-6 still pick a magazine.
+- **Weapon wheel** (`WeaponWheel`, Q): PRIMARY, PRIMARY 2, SIDEARM (the slots you carry) and the knife. A tap swaps to
+  the last weapon. Keys 1 / 2 / 3 and the mouse wheel still draw directly (section 63).
+- **Settings** (version 2, `settings::model::migrate_v2`): Q (was Ability 1, parked) opens the weapon wheel; 1-3
+  draw the slots (Melee left 3, unbound for now); 4 is the throwable wheel. An older file is moved over once; a key
+  the player had bound elsewhere is left alone. Every new action is in the KEYBINDS table and can be rebound.
+- On the wire: `InputFrame` `throw_pick` (a kind, or a quick throw).
+- Pinned by `radial::{a_wheel_taps_or_opens_and_picks_on_the_release, the_wheels_options_and_their_taps}`,
+  `client::the_number_keys_draw_weapons_and_4_is_the_throwable_wheel_unless_a_ring_has_them`,
+  `throwable::knife_tests::a_quick_pick_throws_a_grenade_at_the_quick_charge` and the settings migration and table
+  tests.
+
+## 65. A throwing knife you throw, slash with and pick up again (2026-10-11)
+User: "also a knife you can throw and pick up". Host-authoritative; numbers in `throwables.ron` `knife`.
+- **In hand** (a throwable kind, `ThrowKind::Knife`): from the throwable wheel or the weapon wheel. LMB throws on the
+  press (no charge) after a 0.15 s windup; RMB slashes (0.45 s, landing at 0.15 s on the first enemy within 2.2 m of
+  the eye, on the view or 12 deg either side: 60 head, 50 torso, 40 limbs). Esc puts it away.
+- **Flight:** straight along the view, lifted 2 deg, 26 m/s, light gravity (6 m/s²), spinning end over end at 2.5
+  turns a second. The same trace as the grenades (`trace_throwable`), so it clips the world and doors.
+- **Hits:** the first living body it meets (not its thrower; teammates take nothing) takes 88 head, 65 torso, 45 limbs
+  on the zone at the height it struck (`hitbox::zone_at_height`), through that zone's halo arc first, then health (the
+  grenade path, `DeathCause::Knife`, KNIFE in the kill feed). A bare head dies; a T3 / T4 head arc keeps its wearer
+  alive; a bare torso takes two. It then drops.
+- **Lying and picking up:** where it comes to rest the host lays a `WorldPickup` (section 66): anyone walks over it or
+  presses F on it to take it, up to `carry_max` 2; first come, first served. It lies 120 s (`interact.ron`). Team
+  deathmatch, free-for-all and the gun range give two (`rules.ron` `throwables`, `range_throwables`).
+- **Look and sound:** the knife models (`models/weapons/knife`, poses in `throwable_fx.ron`) in the hand, in flight
+  and lying; throw and hit sounds
+  (`knife_throw_*`, `knife_hit_*`); the slash plays the throw's whoosh quieter until it has a sound of its own.
+- On the wire: `ThrowKit` `knife`, `ThrowNews::KnifeHit`, `DeathCause::Knife`, `WorldPickup`.
+- Pinned by `vetf_sim::throwable::knife_tests` (fast flat flight and landing, one body hit then the drop, bare-head kill
+  and two to a bare torso, throw on press and slash, a slash meeting what is in reach) and
+  `interact::tests::pickups_are_first_come_first_served`.
+- **Not yet:** the knife in third-person hands, sticking in walls, lag compensation for the knife and the slash (the
+  host checks against present positions).
+
+## 66. F to interact: doors that swing, things you pick up (2026-10-11)
+A generic, host-validated interaction: `vetf_sim::interact` holds the rules, `src/interact.rs` the host and the
+clients. Numbers: `interact.ron`.
+- **What F reaches:** a door piece on the view ray within `reach_m` (2.2 m) of the eye, or a pick-up within that reach
+  and `aim_cone_deg` (25 deg) of the view, whichever is nearer. The HUD prompt ("F  Open door", "F  Close door",
+  "F  Pick up knife") comes from the same function the host acts on. F does nothing while on a zipline.
+- **Doors:** the collision pieces under an `OPEN_DOOR_*` pivot of a placed prop (site office, portable toilets, sheds,
+  greenhouses, gates; not containers) on Showhome v3, turned about the vertical through the pivot (read from the prop
+  GLB's node matrix). A door starts as authored (often ajar); F swings it to its far limit, or shut if it is more than
+  half open, at 260 deg/s. It stops where its next pose would cut into a player. Its pieces block players, bullets and
+  throwables in whatever pose it is in (`CollisionWorld` movers, shared by the host and its own client). The host
+  replicates one `LevelDoor` per door; every client poses the collision and turns the drawn leaf from it, so
+  prediction moves against the doors where the host has them.
+- **Pick-ups:** `WorldPickup` (`GroundItem`): the thrown knife now, loot later. Walking over one (0.7 m across, 1 m up
+  or down) or F takes it if there is room; F presses go first in arrival order, then walkers, so of two players on the
+  same tick the first gets it. At most 64 lie at once (the oldest goes).
+- On the wire: `WorldPickup`, `LevelDoor`, the INTERACT button (already in `Buttons`).
+- Pinned by `vetf_sim::interact::tests` (numbers, hinge rotation, the door state machine and its stop for a player,
+  door collision for players and bullets, F reaching the nearer target, first come first served, ageing out).
+- **Not yet:** door sounds, doors on the other maps (only placed props with `OPEN_DOOR_*` pivots have them), loot.
+
+## 67. A proper flame pass: painted molotov fire, embers, smoke wisps and a burnt mark (2026-10-11)
+- **The user:** "the flames look kind of bad still". The fire was the old placeholder: additive atlas teardrops
+  over flat glowing blobs. It is now stylized, painted fire in the game's style (`render/throw_fx.rs`,
+  `throwables.wgsl`, `throwable_fx.ron` `fire`), all drawn in the shader. The card atlas is gone.
+- **Flames:** layered flame tongues spread evenly over the burning disc. They are tall and wide in the middle, low
+  and licking at the edge, and each is 0.7 to 1.3 times as tall as the next.
+  - **Shape:** each tongue turns to the camera. Its noise climbs it, swaying it and breaking its tip into licks.
+    Its foot is wide enough to merge with its neighbours and sinks a little into the ground, so the flames read as
+    one fire, not a row of candles.
+  - **Colour:** crisp painted bands run from a small white-yellow core, low in the middle, through yellow and
+    orange to a deep red rim (`bands`). The flames blend premultiplied, so they cover what is behind them and the
+    core still glows and blooms.
+- **Over the burn** (`fire_intensity`): the flames catch small and flare up to 1.35 times their size by about
+  0.5 s. They settle by 1.5 s, sag to 0.85 and die down to 0.3 over the last 1.6 s. The flicker rides on top.
+- **Embers:** they rise and burn out, and 30 % of them ride the wind farther and longer. The wind (`wind`, about
+  0.9 m/s) also drifts the smoke and leans the flames a little.
+- **Smoke:** a few thin, dark smoke wisps (the smoke's own puff, small and dark) rise 3.5 m from just over the
+  flames, growing and thinning out.
+- **Scorch:** under the fire is a ragged char with glowing cracks and embers. It lies on the ground, tilted with
+  it, and spreads with the fire. After the fire its glow cools over 4 s, and the burnt mark stays 20 s, then fades
+  over 6 s. It has its own entity, drawn just before the flames, and at most 8 marks show at once.
+- **Light:** the warm point light (no shadows) now follows the burn's size, with a three-frequency flicker.
+- **Heat haze:** skipped. It needs a screen-copy pass we do not have, and the fire reads without it.
+- **What burns is what shows:** the molotov gets `follow_m` (0.6 m, in `throwables.ron`).
+  - **Gameplay:** feet burn within the radius, from `follow_m` below the burst point to `height_m` (1.2 m) above it
+    (`Fire::burns`, which allowed 0.5 m below before).
+  - **Look:** every flame, ember, wisp and scorch card sits on the ground under its own place in that same range
+    (`fire_ground`, a ray per card). There is no fire off a drop or inside a wall, and there is fire down a small
+    step and on a low ledge, exactly where feet burn there.
+- **The 40 mm blast's fireball:** it uses the same painted flames, in its own hotter tint.
+- **Cost:** 36 to 72 flame cards, 14 to 36 embers, 4 to 10 wisps and about 50 scorch cards per fire. Each flame
+  fragment runs 2 noise lookups (about 16 hashes), each scorch fragment 3 (about 28). That is small next to a
+  smoke cloud.
+- Pinned by `render::throw_fx` (`flames_stand_on_the_fire_and_embers_rise_from_it`, `what_burns_is_what_shows`
+  with a level of a drop, a step, a ledge and a wall, `the_flames_flare_up_settle_and_die_down` for the curve, the
+  scorch's timeline and the uniform's fire lanes, and the shader compile check) and `vetf_sim::throwable`
+  (`fire_spreads_and_burns_out`: down the slope it follows, not off a drop, on a low ledge).

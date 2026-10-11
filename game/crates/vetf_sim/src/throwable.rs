@@ -46,18 +46,22 @@ pub enum ThrowKind {
     /// A grenade that blasts ([`crate::grenade`]) and leaves no area behind: a 40 mm round from a launcher, or the
     /// kill streak's hand grenade (the same blast, on a fuse).
     Grenade,
+    /// The throwing knife (sidearms round): thrown fast and flat, end over end ([`KnifeSpec`]); it hurts the first body
+    /// it meets, then lies on the ground until someone picks it up ([`crate::interact`]). In hand, RMB slashes.
+    Knife,
 }
 
 impl ThrowKind {
-    /// The kinds the hand throws, each on its own key.
-    pub const ALL: [ThrowKind; 3] = [ThrowKind::Smoke, ThrowKind::Molotov, ThrowKind::Grenade];
+    /// The kinds the hand throws, in the grenade wheel's order.
+    pub const ALL: [ThrowKind; 4] = [ThrowKind::Smoke, ThrowKind::Molotov, ThrowKind::Grenade, ThrowKind::Knife];
 
-    /// Its throw key's bit in [`Buttons`].
+    /// Its throw key's bit in [`Buttons`] (0 for the knife: the wheels pick it, [`encode_throw_pick`]).
     pub fn button(self) -> u16 {
         match self {
             ThrowKind::Smoke => Buttons::THROW_SMOKE,
             ThrowKind::Molotov => Buttons::THROW_MOLOTOV,
             ThrowKind::Grenade => Buttons::THROW_GRENADE,
+            ThrowKind::Knife => 0,
         }
     }
 
@@ -67,18 +71,39 @@ impl ThrowKind {
             ThrowKind::Smoke => "SMOKE",
             ThrowKind::Molotov => "MOLOTOV",
             ThrowKind::Grenade => "GRENADE",
+            ThrowKind::Knife => "KNIFE",
         }
+    }
+
+    /// Its place in [`Self::ALL`].
+    pub fn index(self) -> usize {
+        self as usize
     }
 }
 
+/// A throwable picked on a wheel, as [`crate::input::InputFrame::throw_pick`] carries it: 1 + the kind's index, with
+/// [`crate::input::THROW_QUICK`] to throw it at once.
+pub fn encode_throw_pick(kind: ThrowKind, quick: bool) -> u8 {
+    (kind.index() as u8 + 1) | if quick { crate::input::THROW_QUICK } else { 0 }
+}
+
+/// The inverse of [`encode_throw_pick`]: the kind and whether to throw it at once (`None`: no pick, or no such kind).
+pub fn decode_throw_pick(pick: u8) -> Option<(ThrowKind, bool)> {
+    let quick = pick & crate::input::THROW_QUICK != 0;
+    let i = (pick & !crate::input::THROW_QUICK).checked_sub(1)?;
+    ThrowKind::ALL.get(i as usize).map(|k| (*k, quick))
+}
+
 /// Throwables carried: how many of each (a life's share, `rules.ron` `throwables`; hand grenades come from kill
-/// streaks).
+/// streaks; knives are picked up again).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub struct ThrowKit {
     pub smoke: u8,
     pub molotov: u8,
     #[serde(default)]
     pub grenade: u8,
+    #[serde(default)]
+    pub knife: u8,
 }
 
 impl ThrowKit {
@@ -87,6 +112,7 @@ impl ThrowKit {
             ThrowKind::Smoke => self.smoke,
             ThrowKind::Molotov => self.molotov,
             ThrowKind::Grenade => self.grenade,
+            ThrowKind::Knife => self.knife,
         }
     }
 
@@ -95,7 +121,17 @@ impl ThrowKit {
             ThrowKind::Smoke => &mut self.smoke,
             ThrowKind::Molotov => &mut self.molotov,
             ThrowKind::Grenade => &mut self.grenade,
+            ThrowKind::Knife => &mut self.knife,
         }
+    }
+
+    /// One more knife, up to `max` (a pick-up): whether there was room.
+    pub fn pick_up_knife(&mut self, max: u8) -> bool {
+        if self.knife >= max {
+            return false;
+        }
+        self.knife += 1;
+        true
     }
 
     /// Take one, if any is left.
@@ -115,7 +151,7 @@ impl ThrowKit {
     }
 
     pub fn total(&self) -> u32 {
-        self.smoke as u32 + self.molotov as u32 + self.grenade as u32
+        self.smoke as u32 + self.molotov as u32 + self.grenade as u32 + self.knife as u32
     }
 }
 
@@ -130,6 +166,8 @@ pub struct ThrowablesFile {
     pub molotov: MolotovSpec,
     /// The 40 mm grenade, its blast and the UGL.
     pub grenade: crate::grenade::GrenadeSpec,
+    /// The throwing knife: its throw, flight, damage, slash and how many a player carries.
+    pub knife: KnifeSpec,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -147,6 +185,49 @@ pub struct ThrowSpec {
     pub underhand_lift_deg: f32,
     /// From the eye in view space: right, up, forward (m).
     pub hand: (f32, f32, f32),
+    /// A tap of the grenade wheel throws the last-picked kind at once, overhand, at this charge (0 a tap's lob .. 1 a
+    /// full charge).
+    pub quick_charge: f32,
+}
+
+/// The throwing knife (`throwables.ron` `knife`; sidearms round, DESIGN_DELTAS.md).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct KnifeSpec {
+    /// The throw leaves the hand straight along the view lifted by `lift_deg`, this fast, plus the hand's `inherit`
+    /// of the thrower's velocity (`throw.inherit`). A knife is never charged.
+    pub speed_mps: f32,
+    pub lift_deg: f32,
+    /// Its own gravity: a fast, flat arc.
+    pub gravity: f32,
+    pub radius_m: f32,
+    /// From the press to the release, and from the release until the gun is back up (the knife's own, shorter than
+    /// a grenade's).
+    pub windup_s: f32,
+    pub recover_s: f32,
+    /// Still flying after this long it is gone.
+    pub max_flight_s: f32,
+    /// Off a wall it clatters down: the share of its speed into the wall it keeps, and of its speed along it.
+    pub restitution: f32,
+    pub friction: f32,
+    /// Damage of a thrown knife by the zone it lands on, through the halo arc first (like a blast) and then health.
+    pub damage: crate::zone::ZoneTable<f32>,
+    /// End over end, turns a second (the look; the flight model spins about its balance point).
+    pub spin_rps: f32,
+    /// Most knives a player carries (picking one up stops there).
+    pub carry_max: u8,
+    /// The slash (RMB with the knife in hand).
+    pub slash: SlashSpec,
+}
+
+/// A knife slash: it takes `total_s`, lands `hit_s` into it on the first enemy within `range_m` of the eye along the
+/// view (or `fan_deg` either side of it), for `damage` on the zone it meets.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SlashSpec {
+    pub total_s: f32,
+    pub hit_s: f32,
+    pub range_m: f32,
+    pub fan_deg: f32,
+    pub damage: crate::zone::ZoneTable<f32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -196,7 +277,15 @@ pub struct MolotovSpec {
     pub spread_s: f32,
     pub burn_s: f32,
     pub height_m: f32,
+    /// The fire follows the ground down to this far below its burst point (a slope, a step down): flames show and
+    /// feet burn there; lower ground (a drop) neither. Upward it reaches `height_m` (a ledge, a crate top).
+    #[serde(default = "default_follow_m")]
+    pub follow_m: f32,
     pub damage: FireDamage,
+}
+
+fn default_follow_m() -> f32 {
+    0.5
 }
 
 /// Burn damage, through the usual halo and health rules.
@@ -252,6 +341,7 @@ impl ThrowablesFile {
             m.spread_s,
             m.burn_s,
             m.height_m,
+            m.follow_m,
             m.damage.dps,
             m.damage.pulse_s,
             m.damage.shield_soak,
@@ -303,14 +393,60 @@ impl ThrowablesFile {
         if t.windup_s < 0.0 || t.recover_s < 0.0 || s.hold_s < 0.0 || s.fade_s < 0.0 || m.spread_s < 0.0 {
             return Err("throwables.ron: times must not be negative".into());
         }
+        if !(0.0..=1.0).contains(&t.quick_charge) {
+            return Err("throwables.ron: throw.quick_charge within 0..1".into());
+        }
+        let k = &self.knife;
+        let knife = [
+            k.speed_mps,
+            k.lift_deg,
+            k.gravity,
+            k.radius_m,
+            k.windup_s,
+            k.recover_s,
+            k.max_flight_s,
+            k.restitution,
+            k.friction,
+            k.spin_rps,
+            k.slash.total_s,
+            k.slash.hit_s,
+            k.slash.range_m,
+            k.slash.fan_deg,
+        ];
+        let damage: Vec<f32> = Zone::ALL.iter().flat_map(|z| [k.damage[*z], k.slash.damage[*z]]).collect();
+        if knife.iter().any(|x| !x.is_finite()) || damage.iter().any(|d| !(d.is_finite() && *d >= 0.0)) {
+            return Err("throwables.ron: every knife number finite, its damage 0 or more".into());
+        }
+        let knife_ok = k.speed_mps > 0.0
+            && k.gravity >= 0.0
+            && k.radius_m > 0.0
+            && k.windup_s > 0.0
+            && k.recover_s >= 0.0
+            && k.max_flight_s > 0.0
+            && (0.0..=1.0).contains(&k.restitution)
+            && (0.0..=1.0).contains(&k.friction)
+            && k.carry_max > 0
+            && k.slash.total_s > 0.0
+            && (0.0..=k.slash.total_s).contains(&k.slash.hit_s)
+            && k.slash.range_m > 0.0
+            && (0.0..90.0).contains(&k.slash.fan_deg);
+        if !knife_ok {
+            return Err(
+                "throwables.ron: knife speed, radius, windup, flight, slash time and range above 0; restitution \
+                        and friction within 0..1; the slash lands inside it; at least one knife carried"
+                    .into(),
+            );
+        }
         if m.damage.dps < 0.0
             || m.ground_drop_m < 0.0
+            || m.follow_m < 0.0
             || s.douse_overlap_m < 0.0
             || s.sight_chord_m < 0.0
             || s.skirt_m < 0.0
         {
             return Err(
-                "throwables.ron: dps, ground_drop_m, douse_overlap_m, sight_chord_m and skirt_m must be 0 or more"
+                "throwables.ron: dps, ground_drop_m, follow_m, douse_overlap_m, sight_chord_m and skirt_m must be 0 or \
+                 more"
                     .into(),
             );
         }
@@ -356,6 +492,9 @@ pub struct ThrowHand {
     pub seq: u16,
     /// Last tick's buttons: selection and click edges are replayed correctly after prediction rollback.
     pub keys: u16,
+    /// Ticks left in a knife slash (RMB with the knife in hand; 0: none). The knife stays in hand through it.
+    #[serde(default)]
+    pub slash: u16,
 }
 
 /// What the hand did this tick.
@@ -364,6 +503,10 @@ pub struct HandEvents {
     pub started: Option<ThrowKind>,
     /// A grenade left the hand: its kind and number.
     pub released: Option<(ThrowKind, u16, ThrowStyle, u16)>,
+    /// A knife slash began (its sound and the swing).
+    pub slash_started: bool,
+    /// A knife slash lands this tick: the host looks for what it meets.
+    pub slashed: bool,
 }
 
 impl ThrowHand {
@@ -371,9 +514,9 @@ impl ThrowHand {
         Self { left: kit, ..Default::default() }
     }
 
-    /// Winding up or recovering: the gun is down.
+    /// Winding up, recovering or slashing: the gun is down.
     pub fn busy(&self) -> bool {
-        self.selected.is_some() || self.windup.is_some() || self.recover > 0
+        self.selected.is_some() || self.windup.is_some() || self.recover > 0 || self.slash > 0
     }
 
     pub fn charge_fraction(&self, spec: &ThrowSpec, tick_hz: u32) -> f32 {
@@ -385,26 +528,79 @@ impl ThrowHand {
         (self.charge_ticks.saturating_sub(tap) as f32 / (full - tap) as f32).min(1.0)
     }
 
-    fn release(&mut self, kind: ThrowKind, style: ThrowStyle, charge: u16, spec: &ThrowSpec, hz: u32) -> HandEvents {
+    fn release(
+        &mut self,
+        kind: ThrowKind,
+        style: ThrowStyle,
+        charge: u16,
+        spec: &ThrowSpec,
+        knife: Option<&KnifeSpec>,
+        hz: u32,
+    ) -> HandEvents {
         self.selected = None;
         self.charge_ticks = 0;
         if !self.left.take(kind) {
             return HandEvents::default();
         }
         self.seq = self.seq.wrapping_add(1);
-        self.recover = secs_to_ticks(spec.recover_s, hz);
+        let recover = match knife.filter(|_| kind == ThrowKind::Knife) {
+            Some(k) => k.recover_s,
+            None => spec.recover_s,
+        };
+        self.recover = secs_to_ticks(recover, hz);
         self.block_mouse = true;
         HandEvents { released: Some((kind, self.seq, style, charge)), ..Default::default() }
     }
 
+    /// Start the overhand wind-up of `kind` at `charge` (the knife's own, shorter wind-up for a knife).
+    fn wind_up(&mut self, kind: ThrowKind, charge: u16, spec: &ThrowSpec, knife: Option<&KnifeSpec>, hz: u32) {
+        let windup = match knife.filter(|_| kind == ThrowKind::Knife) {
+            Some(k) => k.windup_s,
+            None => spec.windup_s,
+        };
+        self.charge_ticks = 0;
+        self.selected = None;
+        self.windup =
+            Some(Windup { kind, style: ThrowStyle::Overhand, charge, left: secs_to_ticks(windup, hz).max(1) });
+        self.block_mouse = true;
+    }
+
     /// Advance one tick. `can_start`: the hands are free (the gun idle, no item in use, not mantling).
     pub fn step(&mut self, spec: &ThrowSpec, buttons: Buttons, can_start: bool, tick_hz: u32) -> HandEvents {
+        self.step_with(spec, None, buttons, 0, can_start, tick_hz)
+    }
+
+    /// [`Self::step`] with the knife's numbers and a throwable picked on a wheel this tick (`pick`, see
+    /// [`encode_throw_pick`]): a pick takes that kind in hand (if any is left; it is no toggle), a quick pick throws it
+    /// at once, overhand at `quick_charge` (a knife: its own throw).
+    ///
+    /// With the knife in hand, LMB throws it (a press is enough: a knife is never charged) and RMB slashes
+    /// (`knife.slash`): the knife stays in hand, and [`HandEvents::slashed`] comes `hit_s` into the slash.
+    pub fn step_with(
+        &mut self,
+        spec: &ThrowSpec,
+        knife: Option<&KnifeSpec>,
+        buttons: Buttons,
+        pick: u8,
+        can_start: bool,
+        tick_hz: u32,
+    ) -> HandEvents {
         let mut ev = HandEvents::default();
         let keys = buttons.0;
         let pressed = keys & !self.keys;
         self.keys = keys;
         if keys & (Buttons::FIRE | Buttons::ADS) == 0 {
             self.block_mouse = false;
+        }
+        // A slash plays out (nothing cancels it); it lands `hit_s` in.
+        if self.slash > 0 {
+            self.slash -= 1;
+            if let Some(s) = knife.map(|k| k.slash) {
+                let total = secs_to_ticks(s.total_s, tick_hz).max(1);
+                let hit = secs_to_ticks(s.hit_s, tick_hz).min(total);
+                ev.slashed = self.slash == total - hit;
+            }
+            return ev;
         }
         if self.windup.is_none() && (buttons.held(Buttons::THROW_CANCEL) || buttons.held(Buttons::RELOAD)) {
             self.selected = None;
@@ -419,7 +615,7 @@ impl ThrowHand {
             if w.left == 0 {
                 let (kind, style, charge) = (w.kind, w.style, w.charge);
                 self.windup = None;
-                ev = self.release(kind, style, charge, spec, tick_hz);
+                ev = self.release(kind, style, charge, spec, knife, tick_hz);
             }
             return ev;
         }
@@ -435,15 +631,47 @@ impl ThrowHand {
             }
             return ev;
         }
-        if let Some(kind) = ThrowKind::ALL.into_iter().find(|k| pressed & k.button() != 0 && self.left.get(*k) > 0) {
+        // A wheel's pick: take it in hand, or (a tap) throw it at once.
+        if let Some((kind, quick)) = decode_throw_pick(pick).filter(|(k, _)| self.left.get(*k) > 0) {
+            if quick {
+                let charge = (spec.quick_charge.clamp(0.0, 1.0) * u16::MAX as f32).round() as u16;
+                self.wind_up(kind, charge, spec, knife, tick_hz);
+                ev.started = Some(kind);
+            } else {
+                self.selected = Some(kind);
+                self.charge_ticks = 0;
+            }
+            return ev;
+        }
+        if let Some(kind) =
+            ThrowKind::ALL.into_iter().find(|k| k.button() != 0 && pressed & k.button() != 0 && self.left.get(*k) > 0)
+        {
             self.selected = if self.selected == Some(kind) { None } else { Some(kind) };
             self.charge_ticks = 0;
             self.block_mouse |= self.selected.is_none() && keys & (Buttons::FIRE | Buttons::ADS) != 0;
             return ev; // The number key only equips; a click on that same tick cannot throw.
         }
+        // The knife in hand: LMB throws it, RMB slashes.
+        if self.selected == Some(ThrowKind::Knife) {
+            if pressed & Buttons::FIRE != 0 && !self.block_mouse {
+                self.wind_up(ThrowKind::Knife, u16::MAX, spec, knife, tick_hz);
+                ev.started = Some(ThrowKind::Knife);
+            } else if pressed & Buttons::ADS != 0
+                && let Some(k) = knife
+            {
+                self.slash = secs_to_ticks(k.slash.total_s, tick_hz).max(1);
+                self.block_mouse = true;
+                ev.slash_started = true;
+                // A slash that lands at once.
+                if k.slash.hit_s <= 0.0 {
+                    ev.slashed = true;
+                }
+            }
+            return ev;
+        }
         if let Some(kind) = self.selected {
             if pressed & Buttons::ADS != 0 {
-                return self.release(kind, ThrowStyle::Underhand, 0, spec, tick_hz);
+                return self.release(kind, ThrowStyle::Underhand, 0, spec, knife, tick_hz);
             }
             if buttons.held(Buttons::FIRE) && (pressed & Buttons::FIRE != 0 || self.charge_ticks > 0) {
                 self.charge_ticks =
@@ -501,6 +729,48 @@ pub fn launch_charged(
         tuned.lift_deg = spec.underhand_lift_deg;
     }
     launch(&tuned, world, eye, body_vel, yaw, pitch)
+}
+
+/// A knife's throw: from the hand like a grenade, but straight along the view lifted by the knife's `lift_deg`, at
+/// the knife's own `speed_mps` (never charged), plus the hand's `inherit` of the thrower's velocity.
+pub fn launch_knife(
+    t: &ThrowablesFile,
+    world: &CollisionWorld,
+    eye: Vec3,
+    body_vel: Vec3,
+    yaw: f32,
+    pitch: f32,
+) -> (Vec3, Vec3) {
+    let tuned = ThrowSpec { speed_mps: t.knife.speed_mps, lift_deg: t.knife.lift_deg, ..t.throw };
+    launch(&tuned, world, eye, body_vel, yaw, pitch)
+}
+
+/// What a knife slash from `eye` along the view (`yaw`, `pitch`) meets: the nearest hitbox of `targets` (each a player
+/// and their pose) within the slash's `range_m` on the view ray or `fan_deg` either side of it, not behind a wall.
+/// (player, zone, distance). The host's check (it sees everyone where they are now).
+pub fn slash_target(
+    data: &crate::GameData,
+    level: &Level,
+    eye: Vec3,
+    yaw: f32,
+    pitch: f32,
+    targets: &[(u64, crate::hitbox::Pose)],
+) -> Option<(u64, Zone, f32)> {
+    let s = &data.throwables.knife.slash;
+    let fan = s.fan_deg.to_radians();
+    [0.0, -fan, fan]
+        .iter()
+        .filter_map(|dy| {
+            let dir = view_dir(yaw + dy, pitch);
+            let wall = level.world.raycast(eye, dir, s.range_m).map_or(s.range_m, |(d, _)| d);
+            targets
+                .iter()
+                .filter_map(|(id, pose)| {
+                    crate::hitbox::raycast(data, pose, eye, dir, wall).map(|(zone, t)| (*id, zone, t))
+                })
+                .min_by(|a, b| a.2.total_cmp(&b.2))
+        })
+        .min_by(|a, b| a.2.total_cmp(&b.2))
 }
 
 /// How fast a throw leaves the hand: a tap's `speed_mps` up to a full charge's `charged_speed_mult` times it; an
@@ -569,9 +839,15 @@ pub enum Flight {
         at: Vec3,
         speed: f32,
     },
-    /// It went off: a smoke pops, a molotov bursts. `at` is the ground point the area grows from.
+    /// It went off: a smoke pops, a molotov bursts. `at` is the ground point the area grows from. A knife has come to
+    /// rest at `at` (where its pick-up lies).
     Burst {
         at: Vec3,
+    },
+    /// A knife met `body` (a player's) at `at`: it hurts them once and drops off.
+    Hit {
+        at: Vec3,
+        body: u64,
     },
     /// It fell out of the map.
     Lost,
@@ -638,6 +914,9 @@ impl Projectile {
         if self.launched {
             return self.step_launched(data, level, bodies, dt);
         }
+        if self.kind == ThrowKind::Knife {
+            return self.step_knife(&data.knife, level, bodies, dt);
+        }
         let flight_s = self.age as f32 * dt;
         let mut out = Flight::Flying;
         if !self.resting {
@@ -682,7 +961,7 @@ impl Projectile {
             ThrowKind::Smoke => self.resting || flight_s >= fuse,
             // A hand grenade bounces and rolls and goes off on its fuse, wherever it is.
             ThrowKind::Grenade => flight_s >= data.grenade.fuse_s,
-            ThrowKind::Molotov => false,
+            ThrowKind::Molotov | ThrowKind::Knife => false,
         };
         if fused || flight_s >= p.max_flight_s {
             return Flight::Burst { at: self.burst_point(data, level, Vec3::ZERO) };
@@ -695,7 +974,66 @@ impl Projectile {
         match self.kind {
             ThrowKind::Grenade => self.pos,
             ThrowKind::Smoke | ThrowKind::Molotov => self.ground_point(data, level, hit),
+            ThrowKind::Knife => self.pos - Vec3::Y * data.knife.radius_m,
         }
+    }
+
+    /// A knife's tick: a fast, flat arc under its own gravity. The first living body it meets (never its thrower's)
+    /// takes it ([`Flight::Hit`], once): it drops off and falls. A wall turns it aside and slows it a lot (it clatters
+    /// down); a floor stops it, and it lies there ([`Flight::Burst`] at its resting point: the pick-up). Still in the
+    /// air after `max_flight_s` it is gone.
+    fn step_knife(&mut self, k: &KnifeSpec, level: &Level, bodies: &[crate::grenade::Body], dt: f32) -> Flight {
+        let mut out = Flight::Flying;
+        let half = Vec3::splat(k.radius_m);
+        self.vel.y -= k.gravity * dt;
+        let mut left = 1.0f32;
+        for _ in 0..4 {
+            let end = self.pos + self.vel * dt * left;
+            let tr = level.world.trace_throwable(self.pos, end, half);
+            let reach = if tr.hit() { tr.end } else { end };
+            if self.struck.is_none()
+                && let Some((t, body)) = first_body(self.id.owner, self.pos, reach, k.radius_m, bodies)
+            {
+                let at = self.pos.lerp(reach, t);
+                self.pos = at;
+                self.struck = Some(body);
+                // It drops off the body: a little of its speed back the way it came, then it falls.
+                self.vel = Vec3::new(-self.vel.x, 0.0, -self.vel.z) * 0.02;
+                return Flight::Hit { at, body };
+            }
+            self.pos = reach;
+            if !tr.hit() {
+                break;
+            }
+            left *= 1.0 - tr.fraction;
+            let n = tr.normal;
+            if n == Vec3::ZERO || n.y > 0.7 {
+                // On a floor (or stuck inside a wall): it lies here.
+                self.vel = Vec3::ZERO;
+                self.resting = true;
+                return Flight::Burst { at: self.pos - Vec3::Y * k.radius_m };
+            }
+            let into = self.vel.dot(n);
+            if into < 0.0 {
+                let along = self.vel - n * into;
+                self.vel = along * k.friction - n * into * k.restitution;
+                if -into >= QUIET_BOUNCE_MPS {
+                    out = Flight::Bounced { at: self.pos, speed: -into };
+                }
+            }
+            if left <= 1e-4 {
+                break;
+            }
+        }
+        if self.age as f32 * dt >= k.max_flight_s {
+            return Flight::Lost;
+        }
+        out
+    }
+
+    /// The knife's spin (radians about its balance point) after `age` ticks of `dt`: the look only.
+    pub fn knife_spin(&self, k: &KnifeSpec, dt: f32) -> f32 {
+        (self.age as f32 * dt * k.spin_rps * std::f32::consts::TAU).rem_euclid(std::f32::consts::TAU)
     }
 
     /// A 40 mm grenade's tick: its own arc; the first impact (the level or a body) once it has flown `arm_m` sets it
@@ -787,7 +1125,7 @@ impl Projectile {
         let drop = match self.kind {
             ThrowKind::Molotov => data.molotov.ground_drop_m,
             ThrowKind::Smoke => data.smoke.lift_m,
-            ThrowKind::Grenade => 0.0,
+            ThrowKind::Grenade | ThrowKind::Knife => 0.0,
         };
         let start = self.pos + hit * 0.02;
         let tr = level.world.trace_throwable(start, start - Vec3::Y * drop, Vec3::splat(r));
@@ -838,7 +1176,7 @@ pub fn predict_launch(data: &ThrowablesFile, level: &Level, launch: &Launch, dt:
     let mut out = PredictedPath { points: vec![origin], ..Default::default() };
     for _ in 0..max_ticks {
         match p.step(data, level, dt) {
-            Flight::Flying => {}
+            Flight::Flying | Flight::Hit { .. } => {}
             Flight::Bounced { at, .. } => out.bounces.push(at),
             Flight::Burst { at } => {
                 out.points.push(p.pos);
@@ -866,7 +1204,7 @@ pub fn predict_blast(data: &ThrowablesFile, level: &Level, launch: &Launch, dt: 
         match p.step(data, level, dt) {
             Flight::Burst { at } => return Some((k as u16, at)),
             Flight::Lost => return None,
-            Flight::Flying | Flight::Bounced { .. } => {}
+            Flight::Flying | Flight::Bounced { .. } | Flight::Hit { .. } => {}
         }
     }
     None
@@ -1012,10 +1350,12 @@ impl Fire {
         self.age as f32 * dt >= m.burn_s
     }
 
-    /// Whether feet at `feet` stand in it.
+    /// Whether feet at `feet` stand in it: within its radius now, and from `follow_m` below its burst point (the
+    /// ground it follows down) to `height_m` above it. The flames on screen cover the same ground (val_etf
+    /// `render::throw_fx::fire_ground`).
     pub fn burns(&self, m: &MolotovSpec, dt: f32, feet: Vec3) -> bool {
         let d = Vec3::new(feet.x - self.at.x, 0.0, feet.z - self.at.z).length();
-        d <= self.radius(m, dt) && feet.y >= self.at.y - 0.5 && feet.y <= self.at.y + m.height_m
+        d <= self.radius(m, dt) && feet.y >= self.at.y - m.follow_m && feet.y <= self.at.y + m.height_m
     }
 }
 
@@ -1070,6 +1410,12 @@ pub enum WorldEvent {
     Lost {
         id: ThrowId,
     },
+    /// A thrown knife met `body` at `at`: the host hurts them (it drops off and comes to rest later, a `Burst`).
+    KnifeHit {
+        id: ThrowId,
+        body: u64,
+        at: Vec3,
+    },
 }
 
 /// Every grenade, smoke cloud and fire in a match.
@@ -1096,7 +1442,7 @@ impl ThrowWorld {
         self.step_among(data, level, dt, &[])
     }
 
-    /// [`Self::step`] with the players' `bodies` for the 40 mm grenades to meet.
+    /// [`Self::step`] with the players' `bodies` for the 40 mm grenades and the knives to meet.
     pub fn step_among(
         &mut self,
         data: &ThrowablesFile,
@@ -1129,12 +1475,16 @@ impl ThrowWorld {
                     out.push(WorldEvent::Bounced { id, kind, at, speed });
                     i += 1;
                 }
+                Flight::Hit { at, body } => {
+                    out.push(WorldEvent::KnifeHit { id, body, at });
+                    i += 1;
+                }
                 Flight::Burst { at } => {
                     self.projectiles.remove(i);
                     match kind {
                         ThrowKind::Smoke => self.smokes.push(Smoke::new(id, at)),
                         ThrowKind::Molotov => self.fires.push(Fire::new(id, at)),
-                        ThrowKind::Grenade => {}
+                        ThrowKind::Grenade | ThrowKind::Knife => {}
                     }
                     out.push(match kind {
                         ThrowKind::Grenade => WorldEvent::Blast { id, at, struck },
@@ -1285,6 +1635,10 @@ pub fn tunnel_open(age_s: f32, life_s: f32, refill_s: f32) -> f32 {
     let start = (life_s - refill_s).max(0.0);
     if age_s <= start { 1.0 } else { 1.0 - (age_s - start) / (life_s - start).max(1e-4) }
 }
+
+#[cfg(test)]
+#[path = "throwable_knife_tests.rs"]
+mod knife_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1680,6 +2034,10 @@ mod tests {
         assert!(f.burns(m, DT, Vec3::new(5.0 + m.radius_m - 0.1, 0.0, 5.0)));
         assert!(!f.burns(m, DT, Vec3::new(5.0 + m.radius_m + 0.1, 0.0, 5.0)), "beside it");
         assert!(!f.burns(m, DT, Vec3::new(5.0, 3.0, 5.0)), "on a roof above it");
+        // Down a slope or a step as far as the flames follow the ground, not off a drop.
+        assert!(f.burns(m, DT, Vec3::new(6.0, -m.follow_m + 0.02, 5.0)), "down the slope it follows");
+        assert!(!f.burns(m, DT, Vec3::new(6.0, -m.follow_m - 0.3, 5.0)), "off a drop");
+        assert!(f.burns(m, DT, Vec3::new(6.0, m.height_m - 0.1, 5.0)), "on a low ledge in it");
         f.age = 1;
         assert!(!f.burns(m, DT, Vec3::new(5.0 + m.radius_m - 0.1, 0.0, 5.0)), "not spread that far yet");
         let mut w = ThrowWorld { fires: vec![Fire::new(id(2), Vec3::ZERO)], ..Default::default() };
@@ -1875,7 +2233,7 @@ mod tests {
     fn the_hand_equips_charges_releases_and_counts() {
         let d = data();
         let t = &d.throw;
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2, grenade: 0 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 2, grenade: 0, knife: 0 });
         let none = Buttons(0);
         let select = Buttons(Buttons::THROW_SMOKE);
         let fire = Buttons(Buttons::FIRE);
@@ -1917,7 +2275,7 @@ mod tests {
     #[test]
     fn cancel_or_switch_keeps_inventory_and_blocks_the_used_click() {
         let d = data();
-        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
+        let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
         h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, 60);
         h.step(&d.throw, Buttons(Buttons::FIRE), true, 60);
         h.step(&d.throw, Buttons(Buttons::THROW_CANCEL | Buttons::FIRE), true, 60);
@@ -1942,14 +2300,14 @@ mod tests {
     fn taps_keep_baseline_and_full_charge_is_capped_at_both_tick_rates() {
         let d = data();
         for hz in [60, 120] {
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_tap_s, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);
             }
             h.step(&d.throw, Buttons(0), true, hz);
             assert_eq!(h.windup.unwrap().charge, 0, "tap at {hz} Hz");
-            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0 });
+            let mut h = ThrowHand::new(ThrowKit { smoke: 1, molotov: 1, grenade: 0, knife: 0 });
             h.step(&d.throw, Buttons(Buttons::THROW_SMOKE), true, hz);
             for _ in 0..secs_to_ticks(d.throw.charge_s + 1.0, hz) {
                 h.step(&d.throw, Buttons(Buttons::FIRE), true, hz);

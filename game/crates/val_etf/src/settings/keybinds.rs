@@ -76,15 +76,23 @@ const LEFT: &[Row] = &[
 
 const RIGHT: &[Row] = &[
     Row::Head,
+    Row::Group("WEAPONS"),
+    Row::Act(
+        "Primary · Primary 2 · Sidearm",
+        &[Action::WeaponPrimary, Action::WeaponPrimary2, Action::WeaponSidearm],
+        "Y / △",
+    ),
+    Row::Act("Next · previous weapon", &[Action::WeaponNext, Action::WeaponPrev], "—"),
+    Row::Act("Weapon wheel · tap: last · hold: pick", &[Action::WeaponWheel], "Y / △ hold"),
     Row::Group("ABILITIES"),
-    Row::Act("Ability 1 (Grapple · Mend Drone)", &[Action::Ability1], "LB / L1"),
-    Row::Act("Signature (Scan · Triage Pulse)", &[Action::Signature], "RB / R1"),
-    Row::Act("Ultimate", &[Action::Ultimate], "LB + RB"),
+    Row::Act("Ability 1 · Signature · Ultimate", &[Action::Ability1, Action::Signature, Action::Ultimate], "LB · RB"),
     Row::Group("ITEMS & HEALTH"),
     Row::Act("Heal · item radial (toggle)", &[Action::Heal], "D-pad ← hold"),
-    Row::Act("Smoke grenade (throw)", &[Action::ThrowSmoke], "—"),
-    Row::Act("Molotov (throw)", &[Action::ThrowMolotov], "—"),
-    Row::Act("Grenade (throw; a kill streak reward)", &[Action::ThrowGrenade], "—"),
+    Row::Act("Throwable wheel · tap: throw the last · hold: pick", &[Action::ThrowWheel], "RB hold"),
+    Row::Act("Smoke grenade (take in hand)", &[Action::ThrowSmoke], "—"),
+    Row::Act("Molotov (take in hand)", &[Action::ThrowMolotov], "—"),
+    Row::Act("Grenade (a kill streak reward)", &[Action::ThrowGrenade], "—"),
+    Row::Act("Knife (take in hand · LMB throw · RMB slash)", &[Action::ThrowKnife], "—"),
     Row::Group("INTERFACE"),
     Row::Act("Scoreboard + join code (hold)", &[Action::Scoreboard], "View hold"),
     Row::Act("Ping / mark", &[Action::Ping], "R3 hold"),
@@ -115,7 +123,7 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
                  breath may share a key (scoped, it walks and steadies the shot), and so may Jump and the zoom \
                  keys (aimed through a variable scope the wheel zooms, not jumps); any other clash turns the key \
                  amber and names the other action. Number keys 1–6 pick magazines only while the reload radial \
-                 is open.",
+                 is open. The wheels open on a hold (the Gameplay tab's radial hold time); a tap takes the last pick.",
                 false,
                 None,
             )],
@@ -488,9 +496,11 @@ mod tests {
         for a in Action::ALL {
             assert_eq!(seen.iter().filter(|x| **x == a).count(), 1, "{a:?}");
         }
-        // the left table still fits its card: header 26 + groups 34 + rows 38
-        let rows = LEFT.iter().filter(|r| matches!(r, Row::Act(..) | Row::Move | Row::Fixed(..))).count() as f32;
-        let groups = LEFT.iter().filter(|r| matches!(r, Row::Group(_))).count() as f32;
-        assert!(26.0 + groups * 34.0 + rows * 38.0 < 864.0 - 2.0 * 19.0 - 36.0);
+        // both tables still fit their cards: header 26 + groups 34 + rows 38
+        for table in [LEFT, RIGHT] {
+            let rows = table.iter().filter(|r| matches!(r, Row::Act(..) | Row::Move | Row::Fixed(..))).count() as f32;
+            let groups = table.iter().filter(|r| matches!(r, Row::Group(_))).count() as f32;
+            assert!(26.0 + groups * 34.0 + rows * 38.0 < 864.0 - 2.0 * 19.0 - 36.0);
+        }
     }
 }

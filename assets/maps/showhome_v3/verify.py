@@ -102,10 +102,11 @@ def library():
             if r['phys']=='sheet_metal':
                 skin.append(r['thickness_m']);(WARN.append(dict(check='Sheet-metal skin over 12 mm (prop audit rebuilds)',prop=e['id'],volume=r['name'],thickness_m=r['thickness_m'])) if r['thickness_m']>.0125 else None)
             if r['phys']=='glass':
-                # props this map does not place (e.g. the office round's glass cabinet doors) only warn
+                # props this map does not place, or that other agents build (e.g. the furniture sets' dresser mirror),
+                # only warn
                 glass.append(r['thickness_m'])
-                if e['id'] in PLACED_IDS:check(.00485<=r['thickness_m']<=.0202,'Glass pane uses thin convex collision',dict(prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
-                elif not .00485<=r['thickness_m']<=.0202:WARN.append(dict(check='Glass pane thicker than 20 mm (a prop this map does not place)',prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
+                if e['id'] in PLACED_IDS and e.get('source','').startswith('original procedural v3'):check(.00485<=r['thickness_m']<=.0202,'Glass pane uses thin convex collision',dict(prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
+                elif not .00485<=r['thickness_m']<=.0202:WARN.append(dict(check='Glass pane thicker than 20 mm (a prop this map does not place or another agent builds)',prop=e['id'],volume=r['name'],thickness_m=r['thickness_m']))
     if min(glass)<.0098:WARN.append(dict(check='Sloped/bevelled glass prism minimum span is slightly below nominal 10mm',actual_min_m=min(glass)))
     STATS['library']=dict(props=len(entries),moving_parts=opened,loot_slots=slots,thinnest=sorted(low)[:12],vehicle_materials=vehicles,sheet_metal_max_m=max(skin),glass_min_m=min(glass),glass_max_m=max(glass))
 

@@ -57,6 +57,10 @@
         (id: "optic_thermal", cat: optic, fits: ["vk50_warden", "dm4_heron"], name: "THERMAL", blurb: "4× thermal screen. A heavy sight: more climb.", zoom: Some(4.0), ads_time: Some(1.2), sway: Some(1.1), move: Some(0.99),
             recoil_v: Some(1.08), other: Some("white-hot view: bodies bright, world desaturated; no glint"),
             effects: [(text: "Heat view: bodies glow, the world greys out"), (text: "Smoke hides less heat")]),
+        // The sidearms' open reflex dot on the slide plate (weapon slots round): a pistol aims down its iron sights
+        // without it (its optic slot may stay empty).
+        (id: "optic_pistol_dot", cat: optic, fits: ["hc50_mastiff", "fp57_wren"], name: "PISTOL DOT", short: "DOT", blurb: "A small reflex dot on the slide. Easier to track a target.",
+            zoom: Some(1.1), ads_time: Some(1.03)),
         // stocks: only the climb (recoil_v). The shared tube stocks fit every gun with a tube receiver.
         (id: "mako_stock_standard", cat: stock, fits: ["ar7_mako"], name: "STANDARD", blurb: "Balanced.", default_for: ["ar7_mako"]),
         (id: "stock_tube_t1", cat: stock, tier: Some(1), fits: ["ar7_mako", "hx9_hornet", "bk12_bison"], name: "T1 TUBE STOCK", short: "T1 TUBE", blurb: "A little less climb. A touch more sway.",
@@ -96,6 +100,11 @@
         (id: "bison_tube_8", cat: mag, fits: ["bk12_bison"], name: "8-SHELL TUBE", short: "8-SHELL", blurb: "Two more shells. Heavier to aim and to carry.", capacity: Some(8), ads_time: Some(1.05), move: Some(0.98)),
         // The GL-6 Bullfrog's cylinder (the LAUNCHERS variant's gun; no loadout offers it).
         (id: "gl6_cylinder", cat: mag, fits: ["gl6_bullfrog"], name: "6-RND CYLINDER", short: "CYLINDER", blurb: "Six 40 mm grenades.", capacity: Some(6), default_for: ["gl6_bullfrog"]),
+        // The sidearms' magazines (weapon slots round): the standard ones and an extended one each (a point).
+        (id: "mastiff_mag_7", cat: mag, fits: ["hc50_mastiff"], name: "7-RND", blurb: "Standard capacity.", capacity: Some(7), default_for: ["hc50_mastiff"]),
+        (id: "mastiff_mag_9", cat: mag, fits: ["hc50_mastiff"], name: "9-RND", blurb: "Two more rounds, slower reload.", capacity: Some(9), reload: Some(1.12), ads_time: Some(1.03)),
+        (id: "wren_mag_20", cat: mag, fits: ["fp57_wren"], name: "20-RND", blurb: "Standard capacity.", capacity: Some(20), default_for: ["fp57_wren"]),
+        (id: "wren_mag_30", cat: mag, fits: ["fp57_wren"], name: "30-RND", blurb: "Ten more rounds, slower reload.", capacity: Some(30), reload: Some(1.12), ads_time: Some(1.03)),
         (id: "skink_mag_60", cat: mag, fits: ["sk9_skink"], name: "60-RND", blurb: "More rounds, slower reload.", capacity: Some(60), reload: Some(1.12), ads_time: Some(1.05), move: Some(0.99)),
         // under-rail
         // The shared rail grips: sideways recoil only (recoil_h). They replace the old stub (T1), angled (T2) and
@@ -115,11 +124,11 @@
             other: Some("deployed: sway -80%, recoil -40%, look clamp yaw +-35 / pitch +-20 deg, deploy 0.40 s"),
             effects: [(text: "Deploys on cover: sway −80 %, recoil −40 %", not_yet: true)]),
         // side rail
-        (id: "laser", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "LASER", blurb: "Tighter hip fire on the move. Beam visible within 25 m.", hip_spread: Some(0.8), ads_time: Some(1.02),
+        (id: "laser", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison", "hc50_mastiff", "fp57_wren"], name: "LASER", blurb: "Tighter hip fire on the move. Beam visible within 25 m.", hip_spread: Some(0.8), ads_time: Some(1.02),
             recoil_h: Some(1.05), laser: true, other: Some("beam visible <= 25 m, dot where it points (feel.ron laser); the hip_spread only while on"),
             effects: [(text: "Everyone sees its beam within 25 m"), (text: "A red dot where you aim"),
                 (text: "On / off with V (on when you spawn)"), (text: "Tighter hip fire only while on")]),
-        (id: "flashlight", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "FLASHLIGHT", blurb: "The light is not in yet: for now it is only weight.", ads_time: Some(1.02),
+        (id: "flashlight", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison", "hc50_mastiff", "fp57_wren"], name: "FLASHLIGHT", blurb: "The light is not in yet: for now it is only weight.", ads_time: Some(1.02),
             other: Some("cone 30 deg, 25 m; glare on enemies <= 15 m inside 12 deg; toggle"),
             effects: [(text: "Lights 25 m ahead", not_yet: true), (text: "Blinds enemies within 15 m", not_yet: true)]),
         // muzzle (round 5; it took the front shield's slot). Suppressors per caliber: no flash, quieter (about -12 dB,
@@ -137,6 +146,15 @@
             effects: [(text: "No muzzle flash"), (text: "Quieter: heard at half the distance"),
                 (text: "A dim tracer"), (text: "Hit sounds and the kill feed stay")]),
         (id: "supp_12g", cat: muzzle, fits: ["bk12_bison"], name: "SUPPRESSOR 12G", short: "SUPP", blurb: "No flash, a quiet shot heard half as far, a dim tracer.",
+            suppressor: true, tracer: Some(0.3), ads_time: Some(1.04),
+            effects: [(text: "No muzzle flash"), (text: "Quieter: heard at half the distance"),
+                (text: "A dim tracer"), (text: "Hit sounds and the kill feed stay")]),
+        // The sidearms' suppressors, one per calibre (weapon slots round), with the rifles' effects.
+        (id: "supp_50", cat: muzzle, fits: ["hc50_mastiff"], name: "SUPPRESSOR .50", short: "SUPP", blurb: "No flash, a quiet shot heard half as far, a dim tracer.",
+            suppressor: true, tracer: Some(0.3), ads_time: Some(1.04),
+            effects: [(text: "No muzzle flash"), (text: "Quieter: heard at half the distance"),
+                (text: "A dim tracer"), (text: "Hit sounds and the kill feed stay")]),
+        (id: "supp_57", cat: muzzle, fits: ["fp57_wren"], name: "SUPPRESSOR 5.7", short: "SUPP", blurb: "No flash, a quiet shot heard half as far, a dim tracer.",
             suppressor: true, tracer: Some(0.3), ads_time: Some(1.04),
             effects: [(text: "No muzzle flash"), (text: "Quieter: heard at half the distance"),
                 (text: "A dim tracer"), (text: "Hit sounds and the kill feed stay")]),

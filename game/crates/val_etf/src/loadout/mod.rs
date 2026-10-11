@@ -247,8 +247,15 @@ pub fn summary(choice: &LoadoutChoice, data: &GameData, mode: MatchMode) -> Load
         .collect();
     let halo = choice.halo.capped(data.armor.loadout_tier_caps);
     let armor = data.armor.resolve_halo(&halo);
+    // The extra guns' parts are priced as the host prices them (weapon slots round).
+    let arms: Vec<(&vetf_sim::data::WeaponSpec, &[String])> = [&choice.primary2, &choice.sidearm]
+        .into_iter()
+        .flatten()
+        .filter_map(|g| Some((data.weapon(&g.weapon)?, g.attachments.as_slice())))
+        .collect();
     let cost =
-        weapon.map(|w| gear::loadout_cost(data, mode, w, &halo, &choice.mags, &choice.attachments)).unwrap_or_default();
+        weapon.map(|w| gear::loadout_cost(data, mode, w, &halo, &choice.mags, &choice.attachments)).unwrap_or_default()
+            + gear::arms_cost(data, mode, &arms);
     let kit = data.rules.fixed_loadout(mode);
     let armor_tier = kit.and_then(|k| k.tier_of(halo.tiers));
     LoadoutSummary {
@@ -453,6 +460,10 @@ pub enum Act {
     Confirm,
     Agent(usize),
     Weapon(usize),
+    /// Weapon slots (DESIGN_DELTAS.md section 63): edit this slot's gun (the tabs and cards switch to it).
+    EditSlot(vetf_sim::weapon::WeaponSlot),
+    /// NONE on PRIMARY 2 or the SIDEARM: leave the slot empty.
+    NoGun,
     Slot(AttachmentCategory),
     Mag(usize),
     Core(Core),
@@ -614,14 +625,14 @@ fn open_screen(
             let parts = edit.draft.parts.clone();
             edit.draft = match variant {
                 Some(v) => Draft::for_variant(v, &parts, &data, &active.0.agent),
-                None => Draft::from_choice(&active.0, &parts, &data, kit.clone()),
+                None => Draft::from_choice(&active.0, &parts, &data, kit.clone()).for_mode(&data, ctx.mode),
             };
             edit.base = edit.draft.choice();
         } else if edit.draft.fixed.is_some() && kit.is_some() && edit.draft.fixed != kit {
             // The host switched the lobby between the deathmatch modes: same layout, the new mode's picks (today
             // both modes sell the same ones, so this only matters once they differ).
             let parts = edit.draft.parts.clone();
-            edit.draft = Draft::from_choice(&edit.draft.choice(), &parts, &data, kit.clone());
+            edit.draft = Draft::from_choice(&edit.draft.choice(), &parts, &data, kit.clone()).for_mode(&data, ctx.mode);
         }
     }
     if root.is_some() || !screens.top().is_some_and(|t| t.same_kind(Screen::Loadout)) {
@@ -639,7 +650,7 @@ fn open_screen(
     let draft = match variant {
         // SKYSHOT: the variant's Warden, the player picks its optic.
         Some(v) => Draft::for_variant(v, &file.attachments, &data, &active.0.agent),
-        None => Draft::from_choice(&active.0, &file.attachments, &data, kit.clone()),
+        None => Draft::from_choice(&active.0, &file.attachments, &data, kit.clone()).for_mode(&data, ctx.mode),
     };
     // The edit starts from what the player spawns with; it belongs to the preset it equals as this mode
     // takes it (else the last one).
@@ -661,7 +672,9 @@ fn load_preset(edit: &mut LoadoutEdit, ui: &mut LoadoutUi, i: usize, data: &Game
         return;
     }
     let Some(p) = edit.file.presets.get(i) else { return };
-    edit.draft = Draft::from_choice(&p.loadout, &edit.file.attachments, data, edit.draft.fixed.clone());
+    let slots = edit.draft.slots;
+    edit.draft =
+        Draft::from_choice(&p.loadout, &edit.file.attachments, data, edit.draft.fixed.clone()).with_slots(slots);
     edit.file.active = i;
     ui.close_pop();
     ui.flash = [0.0; 6];
@@ -846,11 +859,21 @@ fn presses(
         }
         Act::Weapon(i) => {
             if let Some(w) = data.weapons.weapons.get(i).filter(|w| !w.hidden)
-                && w.id != edit.draft.weapon
+                && w.id != edit.draft.gun()
             {
                 for slot in edit.draft.switch_weapon(&w.id.clone(), &data) {
                     ui.flash[slot] = 1.0;
                 }
+                ui.close_pop();
+            }
+        }
+        Act::EditSlot(slot) => {
+            if edit.draft.set_editing(slot) {
+                ui.close_pop();
+            }
+        }
+        Act::NoGun => {
+            if edit.draft.clear_slot() {
                 ui.close_pop();
             }
         }

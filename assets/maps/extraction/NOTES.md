@@ -40,8 +40,19 @@ step 5 rewrites it, so copy edits back first.
   the crossings; bullets and grenades pass them.
 - **Highway:** stalled traffic (about one car every 30 m), the jackknifed lorry, three gantries, a 2 m fence
   (player clip, mantle-able) at the corridor's edge.
-- **POI greyboxes:** farm, Forester's Hut, container park, water treatment plant (clarifiers, eggs, the sunken
-  aeration basin with catwalks and ramps, drying beds), substation, self-storage (with stair ramps to the roofs),
+- **The water treatment plant** (`src/plant.py`, phase B of `sites/treatment_plant/PLAN.md`): built as
+  procedural architecture in the Showhome v2/v3 texture families. The control building (three floors with rooms,
+  glass, an inner stair and an open stair tower to a 13.65 m landing, a roof with a bulkhead), the brick pump house
+  (pumps, mezzanine, a wet-well basement under a hatch, stairs to the roof), the screen annex and weir gate house,
+  four clarifiers (walkable rims, railed bridges, no-entry clip rings), the aeration basin (walkable walls, railed
+  catwalks, a collapsed section), the egg digesters on legs (curved non-walkable shells: nobody stands on them; a
+  stair tower to the +12 m gallery rings, a pipe bridge), the boiler house and chimney, the gas holder, the blower
+  house, six drying beds, the press shed and workshop, the chemical store, the outfall channel (a sunken lane
+  under the fence), pipe racks, vehicles, and the palisade fence with three gates and five breaches (its clip
+  stops at its top: jetpacks hop it). The weir crossing has its 3.2 m deck with seven cover pieces. 22 loot spots,
+  with catalog containers placed as props (they ride with the Showhome v3 props, so the same code draws them
+  and gives them collision). A sim test walks and shoots it.
+- **POI greyboxes:** farm, Forester's Hut, container park, substation, self-storage (with stair ramps to the roofs),
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 63 hay
   stacks, 8 pylons with wires, fences with their gates, the east industrial edge and roadblock, the dike fence.
 - **Showhome v3** (the real kit, not a greybox): `showhome_full` loaded by its own loader in the world frame (kit

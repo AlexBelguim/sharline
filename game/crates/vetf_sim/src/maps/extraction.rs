@@ -286,8 +286,9 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
     for v in &volumes {
         world.push(brush(v));
     }
+    let placements = Placements::load(&folder.join(&manifest.placements))?;
     let showhome = match &manifest.showhome_v3 {
-        Some(variant) => Some(showhome_in_world(assets_root, variant)?),
+        Some(variant) => Some(showhome_in_world(assets_root, variant, &placements)?),
         None => None,
     };
     if let Some(sh) = &showhome {
@@ -331,14 +332,14 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
     }
     let tree_brushes = world.brushes.len() - file_brushes;
 
-    let placements = Placements::load(&folder.join(&manifest.placements))?;
     for clip in placements.player_clips.iter().filter(|c| c.mode == "all" || c.mode == "extraction") {
         let a = Vec3::from_array(design_to_bevy(clip.min, placements.origin).map(|v| v as f32));
         let b = Vec3::from_array(design_to_bevy(clip.max, placements.origin).map(|v| v as f32));
         world.push(Brush::cuboid(a.min(b), a.max(b), BrushKind::PlayerClip));
     }
     world.build_index();
-    let mut level = Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z };
+    let mut level =
+        Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z, doors: vec![] };
     level.spawns = spawns(&level.world, &placements);
     if level.spawns.is_empty() {
         return Err(BuildError::Invalid("the extraction map has no spawn on the ground".into()));
@@ -359,10 +360,15 @@ pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
 }
 
 /// Loads a Showhome v3 variant with its own loader, then again with its placements moved to the world origin, so
-/// its collision, props and foliage come out in this map's frame (its kit scenes are authored in that frame).
-fn showhome_in_world(assets_root: &Path, variant: &str) -> Result<CorePreview, BuildError> {
+/// its collision, props and foliage come out in this map's frame (its kit scenes are authored in that frame). The
+/// map's own catalog props and loot spots (the water treatment plant's containers, `placements.ron`) ride along,
+/// so the same machinery draws them and gives them collision.
+fn showhome_in_world(assets_root: &Path, variant: &str, map: &Placements) -> Result<CorePreview, BuildError> {
     let mut placements = showhome_v3::load_with_placements(assets_root, variant, None)?.placements;
     placements.origin = [0.0; 3];
+    let ours = |mode: &str| mode == "all" || mode == "extraction";
+    placements.instances.extend(map.instances.iter().filter(|i| ours(&i.mode)).cloned());
+    placements.loot_spots.extend(map.loot_spots.iter().filter(|l| ours(&l.mode)).cloned());
     showhome_v3::load_with_placements(assets_root, variant, Some(&placements))
 }
 

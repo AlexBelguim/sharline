@@ -45,6 +45,14 @@ pub struct BotTuning {
     /// loadout's), each engaging no further than its own range.
     #[serde(default)]
     pub guns: Vec<BotGun>,
+    /// How far it engages with its sidearm in hand (m; weapon slots round): it draws the sidearm when its main gun
+    /// runs dry in a fight, and goes back to the main gun (to reload it) once the fight is over.
+    #[serde(default = "sidearm_range")]
+    pub sidearm_range_m: f32,
+}
+
+fn sidearm_range() -> f32 {
+    25.0
 }
 
 /// A gun bots carry (`bots.ron` `guns`), with its default parts.
@@ -54,6 +62,9 @@ pub struct BotGun {
     pub weapon: String,
     /// It shoots at heads no further than this (m; the bot's `range_m` caps it): a shotgun only close in.
     pub range_m: f32,
+    /// Its sidearm (a weapons.ron sidearm id; none: the default loadout's).
+    #[serde(default)]
+    pub sidearm: Option<String>,
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/bots.ron");
@@ -92,6 +103,9 @@ impl BotTuning {
         }
         if self.guns.iter().any(|g| !g.range_m.is_finite() || g.range_m <= 0.0 || g.weapon.trim().is_empty()) {
             return Err("bots.ron: every gun names a weapon and a range above 0".into());
+        }
+        if !(self.sidearm_range_m.is_finite() && self.sidearm_range_m > 0.0) {
+            return Err("bots.ron: sidearm_range_m above 0".into());
         }
         Ok(())
     }
@@ -289,6 +303,23 @@ impl BotBrain {
         lob: Option<Lob>,
         dt: f32,
     ) -> InputFrame {
+        self.think_armed(t, eye, seen, weapon, lob, false, dt)
+    }
+
+    /// [`Self::think_with`] for a bot that carries a sidearm (weapon slots round): when its main gun runs dry with a
+    /// target in sight it draws the sidearm instead of reloading, and once it has lost the target it goes back to the
+    /// main gun (which it then reloads).
+    #[allow(clippy::too_many_arguments)]
+    pub fn think_armed(
+        &mut self,
+        t: &BotTuning,
+        eye: Vec3,
+        seen: Option<Seen>,
+        weapon: &WeaponState,
+        lob: Option<Lob>,
+        sidearm: bool,
+        dt: f32,
+    ) -> InputFrame {
         self.pause_s = (self.pause_s - dt).max(0.0);
         match seen {
             Some(s) => {
@@ -333,12 +364,24 @@ impl BotBrain {
                 b.set(Buttons::FIRE, pull);
             }
         }
+        // The sidearm: out when the main gun runs dry in a fight, put away once the fight is over.
+        use crate::weapon::WeaponSlot;
+        let mut slot = 0;
+        if sidearm && weapon.is_ready() {
+            match weapon.slot {
+                WeaponSlot::Primary if weapon.mag() == 0 && self.target.is_some() => {
+                    slot = WeaponSlot::Sidearm.number();
+                }
+                WeaponSlot::Sidearm if self.target.is_none() => slot = WeaponSlot::Primary.number(),
+                _ => {}
+            }
+        }
         // Reload when the magazine in the gun is empty and another one holds rounds (a tap: press, release).
-        if weapon.is_ready() && weapon.mag() == 0 && weapon.next_slot().is_some() {
+        if slot == 0 && weapon.is_ready() && weapon.mag() == 0 && weapon.next_slot().is_some() {
             b.set(Buttons::RELOAD, !self.prev.held(Buttons::RELOAD));
         }
         self.prev = b;
-        InputFrame { yaw: self.yaw, pitch: self.pitch, buttons: b, ..Default::default() }
+        InputFrame { yaw: self.yaw, pitch: self.pitch, buttons: b, slot, ..Default::default() }
     }
 }
 
@@ -373,7 +416,7 @@ mod tests {
         assert!(bad.validate().is_err());
         let bad = BotTuning { name: " ".into(), ..t.clone() };
         assert!(bad.validate().is_err());
-        let bad = BotTuning { guns: vec![BotGun { weapon: "ar7_mako".into(), range_m: 0.0 }], ..t };
+        let bad = BotTuning { guns: vec![BotGun { weapon: "ar7_mako".into(), range_m: 0.0, sidearm: None }], ..t };
         assert!(bad.validate().is_err());
     }
 
@@ -397,6 +440,43 @@ mod tests {
         assert_eq!(t.engage_m("ar7_mako"), t.range_m);
         assert_eq!(t.engage_m("sk9_skink"), t.range_m, "a gun not on the list: the bot's own range");
         assert_eq!(BotTuning { guns: vec![], ..t }.gun(3), None);
+    }
+
+    /// Weapon slots round: a bot with a sidearm draws it when its main gun runs dry in a fight (no reload), keeps it
+    /// while the fight goes on, and goes back to the main gun once it has lost the target; without a sidearm it reloads.
+    #[test]
+    fn a_bot_draws_its_sidearm_when_the_rifle_runs_dry() {
+        use crate::weapon::WeaponSlot;
+        let d = GameData::embedded();
+        let t = tuning();
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        let seen = Some(Seen { id: 7, head: Vec3::new(0.0, 1.6, -15.0) });
+        let mut w = gun(&d);
+        let mut b = BotBrain::new(0.0, 0.0, 1);
+        for _ in 0..60 {
+            b.think_armed(&t, eye, seen, &w, None, true, DT);
+        }
+        w.rounds[0] = 0;
+        let f = b.think_armed(&t, eye, seen, &w, None, true, DT);
+        assert_eq!(f.slot, WeaponSlot::Sidearm.number(), "dry in a fight: the sidearm");
+        assert!(!f.buttons.held(Buttons::RELOAD), "no reload of the rifle");
+        let mut plain = BotBrain::new(0.0, 0.0, 1);
+        for _ in 0..60 {
+            plain.think_armed(&t, eye, seen, &w, None, false, DT);
+        }
+        let f = plain.think_armed(&t, eye, seen, &w, None, false, DT);
+        assert_eq!(f.slot, 0);
+        assert!(f.buttons.held(Buttons::RELOAD) || plain.prev.held(Buttons::RELOAD), "no sidearm: it reloads");
+        // The sidearm in hand: it stays out while the target is there, then goes back once it is lost.
+        w.slot = WeaponSlot::Sidearm;
+        w.rounds[0] = 10;
+        assert_eq!(b.think_armed(&t, eye, seen, &w, None, true, DT).slot, 0);
+        let mut back = 0;
+        for _ in 0..((t.forget_s + 0.5) / DT) as u32 {
+            back = back.max(b.think_armed(&t, eye, None, &w, None, true, DT).slot);
+        }
+        assert_eq!(back, WeaponSlot::Primary.number(), "the fight is over: the main gun");
+        assert!(t.sidearm_range_m > 5.0 && t.sidearm_range_m < t.range_m);
     }
 
     #[test]

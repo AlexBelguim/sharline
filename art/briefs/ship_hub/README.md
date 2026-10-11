@@ -4,7 +4,20 @@ These are concepts for the new menu hub, Rain's spaceship (DIRECTION_LOG item 22
 camera and the console stations are in [`LAYOUT.md`](LAYOUT.md).
 
 **The user picked direction A, "lived-in explorer"**, as it is. Round 1 compared three directions on the
-cockpit. Round 1b made everything else in A.
+cockpit. Round 1b made everything else in A. Round 1c made the chosen exterior.
+
+**The user's decisions (2026-10-11):**
+- **Exterior:** 02's tug body with 01's bubble canopy, **unarmed** (`exterior/05_*`, `06_*`).
+- **Bodies:**
+  - extraction on the big planet;
+  - Showhome TDM / FFA on the ocean moon;
+  - the full gun range on the range moon;
+  - the ice and desert moons kept for new maps.
+- **Friends in your lobby appear in your ship**, walking around as Rain. They board through the belly hatch
+  onto 8 spawn pads in the aisle (LAYOUT section 4b).
+- **The 3–4 s drop-pod launch replaces the loading screen.** If the map isn't ready, it loops on the pod
+  falling through clouds (LAYOUT section 6).
+- **Boot view ESC hint:** by default, a faint hint after 8 s idle, which the user can change.
 
 ## 1. Contact sheets
 
@@ -56,15 +69,16 @@ These are the references for the planet shader. Each one is a planet on black, l
 | `01_silhouette_rounded_ring.jpg` | 11 (12) | A stout rounded hull with a bubble canopy, a greenhouse dome and one big ring engine. It reads instantly as a silhouette, but the ring engine leaves no room for the tail ramp in LAYOUT. |
 | `02_silhouette_tug_greenhouse.jpg` | 11 (12) | A tug-like explorer: a raised cab, a long greenhouse strip along the back, two big engine pods, and **the drop pod docked under the belly**. |
 | `03_silhouette_flying_wing.jpg` | 11 (12) | A broad, low flying-wing body with a long canopy and tail fins. It reads as a generic fighter. |
-| `04_drop_pod_launch.jpg` | 11 (12) | The match-start shot: the pod drops from the belly hatch toward the planet, the mothership is in A's paint, and the twin suns are in the sky. |
+| `04_drop_pod_launch.jpg` | 11 (12) | The match-start shot, which replaces the loading screen: the pod drops from the belly hatch toward the planet, the mothership is in A's paint, and the twin suns are in the sky. |
+| **`05_chosen_merged_side.jpg`** | 11 (12) | **The chosen design**, from the side: 02's tug body with 01's bubble canopy, the greenhouse strip, the engine pods, the belly pod and a flat tail with the ramp. |
+| **`06_chosen_merged_three_quarter.jpg`** | 11 (12) | **The chosen design**, three-quarter front view under the twin suns. Seed 12 drew a letter-like glyph on the hull, so it was rejected. |
 
-**Recommended exterior: 02, the tug with the greenhouse strip, with 01's bubble canopy on the nose.**
-- Its long body matches LAYOUT's 32 m interior. The greenhouse strip sits over the lounge and the
-  hydroponics bay, and there is room for the ramp at the tail.
-- It already shows the belly drop pod.
-- Taking 01's bubble canopy matches the wrap-around cockpit inside.
-- All three images show small gun barrels on the nose or belly. Leave them out when modelling, because this
-  is a home, not a gunship.
+**The chosen exterior: 02's tug body with 01's bubble canopy, unarmed (the user's pick).**
+- LAYOUT section 6b maps every exterior feature onto a room. The greenhouse strip sits over the lounge,
+  galley and hydroponics bay; the belly hatch is the drop pod's and the guests'; the ramp is at the tail.
+- Both merged images still show thin sensor rods at the nose and belly. The prompt said "unarmed … no
+  weapons", but Krea2 has no negative prompt. Leave the rods out when modelling, or keep one short antenna,
+  so nothing reads as a gun.
 
 ## 3. Prompts and settings
 
@@ -78,7 +92,7 @@ These are the references for the planet shader. Each one is a planet on black, l
 - About 10–25 s per image.
 
 **How a prompt is built:** scene text + direction-A line + style suffix. The full text is in `_src/jobs.py`
-(job ids `A1b_*`, `P_*`, `X_drop_launch_v2`), and `_src/generated_log.jsonl` has every prompt as it was
+(job ids `A1b_*`, `A1c_ext_merged_*`, `P_*`, `X_drop_launch_v2`), and `_src/generated_log.jsonl` has every prompt as it was
 sent. The parts:
 
 - **Style suffix:** "Stylized 3D game environment concept art in the style of a modern hero shooter: clean
@@ -105,11 +119,6 @@ sent. The parts:
 
 ## 4. Open questions for the user
 
-1. **Exterior:** 02 with 01's bubble canopy (recommended), or another mix?
-2. **Names** for the planet and the four moons (ocean, ice, desert, range).
-3. **Body assignments:** extraction on the big planet and Showhome TDM / FFA on the ocean moon; the ice and
-   desert moons kept for new maps. OK?
-4. **Party members in your ship:** while friends sit in your lobby, should their Rains appear in the
-   co-pilot seat or the lounge?
-5. **Drop-pod launch at match start:** OK to use a 3–4 s exterior shot to hide the map load?
-6. **The boot view:** should a faint "ESC" hint fade in after a few idle seconds, or show nothing at all?
+1. **Names** for the big planet and the four moons (ocean, ice, desert, range).
+2. **The boot-view ESC hint:** keep the default (a faint hint after 8 s idle), change the delay, or turn it
+   off?

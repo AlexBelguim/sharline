@@ -52,6 +52,14 @@ CATALOG = "--catalog" in argv
 # --offset-y=1.258 moves the placed model along Y after centring, so the AABB matches the prop it replaces (the map
 # placement code compensates the old procedural truck's off-centre pivot: its AABB is y -4.0 .. 6.52).
 OFFSET_Y = next((float(a.split("=", 1)[1]) for a in argv if a.startswith("--offset-y=")), 0.0)
+# Collision layout per vehicle shape (--collision=<mode> overrides): see the *_collision functions below.
+MODES = {"moving_truck": "box_truck", "suv_car": "car", "suv_car_open": "car_door", "sedan_car": "car", "sedan_car_open": "car_door", "pickup_truck": "pickup",
+         "pickup_truck_open": "pickup_load", "semi_tractor": "tractor", "semi_trailer": "trailer", "panel_van": "van"}
+MODE = next((a.split("=", 1)[1] for a in argv if a.startswith("--collision=")), MODES.get(PID, "bands"))
+# Vehicles added on 2026-10-11 (the user: "a car, semi and maybe cement truck, pickup truck, normal cars"); the
+# others replaced procedural vehicles whose sources stay in assets/maps/showhome/build_props.py.
+NEW_SET = {"suv_car", "suv_car_open", "sedan_car", "sedan_car_open", "pickup_truck", "pickup_truck_open", "semi_tractor", "semi_trailer",
+           "panel_van"}
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 WORK = Path(os.environ.get("VEH_WORK", str(HERE / "_work")))
@@ -99,9 +107,12 @@ def import_full(path):
 
 
 def place(ob):
-    ob.rotation_euler = (0, 0, math.radians(YAW))
-    select_only(ob)
-    bpy.ops.object.transform_apply(rotation=True)
+    # The glTF importer leaves objects in quaternion mode, where setting rotation_euler does nothing (before
+    # 2026-10-11 every yaw was silently 0: the first-pass city_car, moving_truck and kerb_pod came out of TRELLIS
+    # facing -Y already). Turn the mesh data itself.
+    ob.data.transform(Matrix.Rotation(math.radians(YAW), 4, "Z"))
+    ob.data.update()
+    STATS["yaw_applied_deg"] = YAW
     pts = [ob.matrix_world @ v.co for v in ob.data.vertices]
     mn = Vector([min(p[k] for p in pts) for k in range(3)])
     mx = Vector([max(p[k] for p in pts) for k in range(3)])
@@ -128,7 +139,19 @@ def place(ob):
     STATS["welded"] = n0 - len(bm.verts)
     bm.to_mesh(ob.data)
     bm.free()
-    log("placed", STATS["size_m"], "scale", round(s, 3))
+    # The tyres must touch Z = 0. The step above grounds the lowest point, which may be a stray part under the body
+    # rather than a tyre, so measure the tyres themselves (check_tyres.py) and move the model down if they float.
+    sys.path.insert(0, str(HERE))
+    from check_tyres import tyre_contact
+    z, corners = tyre_contact([tuple(v.co) for v in ob.data.vertices], [tuple(p.vertices) for p in ob.data.polygons])
+    STATS["tyre_contact_corners_m"] = [round(c, 4) if c is not None else None for c in corners]
+    if z is not None and z > 0.015:
+        ob.data.transform(Matrix.Translation(Vector((0, 0, -z))))
+        ob.data.update()
+        log("WARNING tyres were %.3f m above the lowest point; moved down so they touch Z = 0" % z)
+        STATS["tyre_contact_shift_m"] = round(-z, 4)
+    STATS["tyre_contact_z_m"] = round(0.0 if z is None or z > 0.015 else z, 4)
+    log("placed", STATS["size_m"], "scale", round(s, 3), "tyre contact", STATS["tyre_contact_z_m"])
 
 
 def deflate(ob):
@@ -349,9 +372,10 @@ def _hull_tris(P, support):
 def _world_safe(verts, faces, tol=1e-4):
     """The map exports each placed hull in world metres (props stand ~300-900 m from the origin) and asserts, in f32
     mathutils arithmetic, that every triangle's plane keeps all vertices inside within 0.2 mm. Simulate that in f32
-    with a far offset and the turns the maps use, keeping half the tolerance as margin."""
+    with a far offset and the turns the maps use, keeping half the tolerance as margin. Returns (ok, worst
+    violation, the face with the worst violation)."""
     V = np.array(verts, dtype=np.float64)
-    worst = 0.0
+    worst, bad = 0.0, None
     for yaw in (0.0, math.radians(188), math.radians(25)):
         c, s_ = math.cos(yaw), math.sin(yaw)
         R = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]])
@@ -362,18 +386,27 @@ def _world_safe(verts, faces, tol=1e-4):
             n = np.cross(b - a, d - a).astype(np.float32)
             ln = np.float32(np.linalg.norm(n))
             if ln < 1e-9:
-                return False, 1.0
+                return False, 1.0, f
             n = (n / ln).astype(np.float32)
             if np.dot(n, (a + b + d) / np.float32(3) - ctr) < 0:
                 n = -n
-            worst = max(worst, float((W @ n - np.dot(n, a)).max()))
-    return worst < tol, worst
+            v = float((W @ n - np.dot(n, a)).max())
+            if v > worst:
+                worst, bad = v, f
+    return worst < tol, worst, bad
+
+
+def _volume(verts, faces):
+    V = np.array(verts)
+    c0 = V.mean(axis=0)
+    return float(sum(abs(np.linalg.det(np.array([V[f[0]] - c0, V[f[1]] - c0, V[f[2]] - c0]))) for f in faces) / 6)
 
 
 def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
-    """Convex hull of the support points along ndirs directions. Support points closer than `merge` are merged so
-    the hull has no sliver faces: its planes stay convex after the map moves it to world coordinates (f32). When a
-    hull still fails that check (a long flat box side gives thin slivers), the merge distance grows until it passes."""
+    """Convex hull of the support points along ndirs directions. Support points closer than `merge` are merged (the
+    farthest from the centre kept). The hull must stay convex after the map moves it to world coordinates in f32; a
+    sliver face can break that, so while one does, one vertex of the worst face is dropped (the one whose loss keeps
+    the most volume) and the hull is rebuilt. The hull only shrinks by what those few vertices held."""
     P = np.array(pts)
     dirs = []
     for i in range(ndirs):
@@ -381,17 +414,35 @@ def hull(name, pts, phys, parent, C, ndirs=40, merge=0.04):
         r = math.sqrt(max(0.0, 1 - z * z))
         a = i * 2.399963
         dirs.append((r * math.cos(a), r * math.sin(a), z))
-    cand = sorted({int(np.argmax(P @ np.array(d))) for d in dirs})
-    for m in (merge, 0.08, 0.12, 0.18, 0.25, 0.35):
-        support = []
-        for i in cand:
-            if all(np.linalg.norm(P[i] - P[j]) > m for j in support):
-                support.append(i)
+    cand = sorted({int(np.argmax(P @ np.array(d))) for d in dirs},
+                  key=lambda i: -float(np.linalg.norm(P[i] - P.mean(axis=0))))
+    support = []
+    for i in cand:
+        if all(np.linalg.norm(P[i] - P[j]) > merge for j in support):
+            support.append(i)
+    dropped = 0
+    for _ in range(60):
         verts, faces = _hull_tris(P, support)
-        ok, worst = _world_safe(verts, faces)
-        if ok:
+        ok, worst, bad = _world_safe(verts, faces)
+        if ok or len(support) <= 5:
             break
-    STATS.setdefault("hull_merge_m", {})[name] = m
+        key = {tuple(np.round(P[i], 6)): i for i in support}
+        options = [key[tuple(np.round(np.array(verts[k]), 6))] for k in bad if tuple(np.round(np.array(verts[k]), 6)) in key]
+        best, best_vol = None, -1.0
+        for i in options:
+            trial = [j for j in support if j != i]
+            tv, tf = _hull_tris(P, trial)
+            vol = _volume(tv, tf)
+            if vol > best_vol:
+                best, best_vol = i, vol
+        if best is None:
+            break
+        support.remove(best)
+        dropped += 1
+    V = np.array(verts)
+    shrink = float(np.max(np.abs(np.concatenate([P.min(axis=0) - V.min(axis=0), P.max(axis=0) - V.max(axis=0)]))))
+    STATS.setdefault("hull_dropped_vertices", {})[name] = dropped
+    STATS.setdefault("hull_aabb_shrink_m", {})[name] = round(shrink, 3)
     if not ok:
         log("WARNING hull", name, "still off-plane in world f32 by", worst)
     return C.col_mesh(name, verts, faces, phys, parent=parent)
@@ -461,12 +512,227 @@ def truck_collision(ob, root, C):
     STATS["collision_cuts_y"] = [round(float(cut), 3), round(float(mid), 3)]
 
 
+class Shape:
+    """The budget mesh in prop-local metres (front -Y, centred on X, ground Z = 0) with ray-cast profiles."""
+
+    def __init__(self, ob):
+        self.P = np.array([tuple(v.co) for v in ob.data.vertices])
+        self.bvh = BVHTree.FromPolygons([tuple(v.co) for v in ob.data.vertices],
+                                        [tuple(f.vertices) for f in ob.data.polygons])
+        self.h = float(self.P[:, 2].max())
+        self.y0, self.y1 = float(self.P[:, 1].min()), float(self.P[:, 1].max())
+        self.L = self.y1 - self.y0
+
+    def at(self, f):
+        """y at fraction f of the length from the front (-Y)."""
+        return self.y0 + f * self.L
+
+    def top(self, y, xs):
+        hits = [self.bvh.ray_cast(Vector((float(x), float(y), self.h + 5)), Vector((0, 0, -1)))[0] for x in xs]
+        return max((v.z for v in hits if v is not None), default=0.0)
+
+    def bottom(self, y, x=0.0):
+        hit = self.bvh.ray_cast(Vector((float(x), float(y), -1.0)), Vector((0, 0, 1)))[0]
+        return None if hit is None else hit.z
+
+    def profile(self, xs, n=120):
+        ys = np.linspace(self.y0 + 0.02, self.y1 - 0.02, n)
+        return ys, np.array([self.top(y, xs) for y in ys])
+
+    def half_width(self, f0, f1, q=99.5):
+        """Body half-width from the points between length fractions f0 and f1 (wing mirrors and open doors live
+        elsewhere), plus a small margin."""
+        sel = (self.P[:, 1] >= self.at(f0)) & (self.P[:, 1] <= self.at(f1))
+        return float(np.percentile(np.abs(self.P[sel, 0]), q)) + 0.03
+
+    def hull(self, name, mask, phys, root, C, min_pts=8):
+        pts = self.P[mask]
+        if len(pts) < min_pts:
+            log("skip hull", name, len(pts), "points")
+            return None
+        STATS.setdefault("hulls", {})[name] = {
+            "points": int(len(pts)), "phys": phys,
+            "y": [round(float(pts[:, 1].min()), 3), round(float(pts[:, 1].max()), 3)],
+            "z": [round(float(pts[:, 2].min()), 3), round(float(pts[:, 2].max()), 3)]}
+        return hull(name, [tuple(q) for q in pts], phys, root, C)
+
+
+def socket(name, loc, root, C):
+    """An empty node the game can snap to (exported in the glb like the weapons' *_SOCKET_* nodes)."""
+    e = C.empty(name, loc)
+    C.parent_keep(e, root)
+    STATS.setdefault("sockets", {})[name] = [round(float(v), 4) for v in loc]
+    return e
+
+
+def car_collision(ob, root, C, door=False):
+    """Saloon: the lower body up to the bonnet/boot line and the glasshouse above it, so no air above the bonnet is
+    enclosed. Wing mirrors are left out. With an open door, the door is its own thin hull and the body hulls stop at
+    the body side, so the gap between door and body stays open."""
+    S = Shape(ob)
+    P = S.P
+    half = S.half_width(0.6, 0.95)
+    ys, t = S.profile(np.linspace(-0.4 * half, 0.4 * half, 5))
+    # the bonnet line (a hatchback or SUV has no low boot, so only the front sets it)
+    bonnet = (ys > S.at(0.06)) & (ys < S.at(0.2))
+    belt = min(float(t[bonnet].max()) + 0.03, 0.75 * S.h)
+    body = np.abs(P[:, 0]) <= half
+    STATS["collision_body_half_width"] = round(half, 3)
+    STATS["collision_belt_m"] = round(belt, 3)
+    S.hull("Vehicle_Lower", body & (P[:, 2] <= belt + 0.02), "metal_heavy", root, C)
+    S.hull("Vehicle_Cabin", body & (P[:, 2] >= belt - 0.02), "metal_heavy", root, C)
+    if door:
+        # an open door: everything outside the body side in the front two thirds (door and wing mirror). TRELLIS tends
+        # to mirror an open door to the other side too, so each side that holds a door (not just a mirror) gets one.
+        d = (np.abs(P[:, 0]) > half + 0.02) & (P[:, 1] < S.at(0.7)) & (P[:, 2] > 0.15)
+        for side, tag in ((-1, "L"), (1, "R")):
+            m = d & (np.sign(P[:, 0]) == side)
+            if m.sum() >= 60 and float(np.abs(P[m, 0]).max()) - half >= 0.3:
+                S.hull("Vehicle_Door_" + tag, m, "sheet_metal", root, C)
+
+
+def pickup_collision(ob, root, C, load=False):
+    """Double-cab pickup: the front and cab as one hull (to the roll bar), the bed floor with the chassis and rear
+    wheels, then each bed side wall on its own so the empty bed stays open (a closed tailgate is thin and left out).
+    With a load (tailgate down, junk in the bed) the floor hull takes the lowered tailgate and the junk gets its own
+    hull."""
+    S = Shape(ob)
+    P = S.P
+    half = S.half_width(0.55, 0.9)
+    ys, tw = S.profile(np.linspace(-half + 0.1, half - 0.1, 7))
+    roof = float(tw.max())
+    y_cr = float(ys[tw >= roof - 0.35].max()) + 0.05
+    ysc, tc = S.profile(np.linspace(-0.3, 0.3, 3))
+    bed = (ysc > y_cr + 0.25) & (ysc < S.y1 - 0.15)
+    floor = float(np.percentile(tc[bed], 10 if load else 50))
+    STATS["collision_cab_rear_y"] = round(y_cr, 3)
+    STATS["collision_bed_floor_m"] = round(floor, 3)
+    STATS["collision_body_half_width"] = round(half, 3)
+    inside = np.abs(P[:, 0]) <= half
+    rear = P[:, 1] >= y_cr - 0.02
+    S.hull("Vehicle_Cab", inside & (P[:, 1] <= y_cr + 0.02), "metal_heavy", root, C)
+    S.hull("Vehicle_BedFloor", rear & (P[:, 2] <= floor + 0.03), "metal_heavy", root, C)
+    upper = rear & inside & (P[:, 2] >= floor - 0.02)
+    wall = 0.2
+    if load:
+        S.hull("Vehicle_Load", upper & (np.abs(P[:, 0]) < half - wall) & (P[:, 2] >= floor + 0.03), "wood_thick",
+               root, C)
+    S.hull("Vehicle_BedWall_L", upper & (P[:, 0] <= -(half - wall)), "sheet_metal", root, C)
+    S.hull("Vehicle_BedWall_R", upper & (P[:, 0] >= half - wall), "sheet_metal", root, C)
+
+
+def tractor_collision(ob, root, C):
+    """Semi tractor: the cab (with everything tall behind it: stacks, fairing) and the low rear deck with the fifth
+    wheel and the drive axles, so the space over the deck stays open for the trailer. Adds the fifth-wheel socket on
+    top of the coupling plate."""
+    S = Shape(ob)
+    P = S.P
+    half = S.half_width(0.7, 1.0)
+    ys, tw = S.profile(np.linspace(-half + 0.1, half - 0.1, 7))
+    deck = float(np.median(tw[ys > S.at(0.75)]))
+    log("tractor profile", [round(float(v), 2) for v in tw[::6]], "deck", round(deck, 2), "half", round(half, 2))
+    tall = ys[tw >= deck + 0.6]
+    if not len(tall):
+        raise RuntimeError("tractor: no cab taller than the deck; is the cab at -Y (check the yaw)?")
+    y_cb = float(tall.max()) + 0.04
+    STATS["collision_cab_back_y"] = round(y_cb, 3)
+    STATS["collision_deck_m"] = round(deck, 3)
+    inside = np.abs(P[:, 0]) <= half
+    S.hull("Vehicle_Cab", inside & (P[:, 1] <= y_cb + 0.02), "metal_heavy", root, C)
+    # the deck starts at the cut itself (not 2 cm ahead of it), so the cab's tall back wall never joins its hull
+    S.hull("Vehicle_Deck", inside & (P[:, 1] >= y_cb) & (P[:, 2] <= deck + 0.6), "metal_heavy", root, C)
+    ysc, tc = S.profile(np.linspace(-0.3, 0.3, 5), n=200)
+    r = ysc > y_cb + 0.3
+    z5 = float(tc[r].max())
+    plate = ysc[r][tc[r] >= z5 - 0.04]
+    fifth = (0.0, float(plate.mean()), z5)
+    socket("VEH_SOCKET_FIFTH_WHEEL", fifth, root, C)
+    return fifth
+
+
+def trailer_collision(ob, root, C, setback=1.2):
+    """Semi trailer: the box from the underside of its floor up, then one hull per cluster of running gear under it
+    (landing legs, axle group, a toolbox), so the open space under the trailer stays open. Adds the kingpin socket
+    `setback` m behind the front wall, on the floor underside."""
+    S = Shape(ob)
+    P = S.P
+    unders = [S.bottom(S.at(f)) for f in np.linspace(0.3, 0.6, 13)]
+    zb = float(np.median([u for u in unders if u is not None]))
+    STATS["collision_floor_underside_m"] = round(zb, 3)
+    S.hull("Vehicle_Box", P[:, 2] >= zb - 0.03, "sheet_metal", root, C)
+    lows = np.where(P[:, 2] < zb - 0.03)[0]
+    order = lows[np.argsort(P[lows, 1])]
+    groups = np.split(order, np.where(np.diff(P[order, 1]) > 0.5)[0] + 1)
+    groups = sorted(sorted(groups, key=len, reverse=True)[:3], key=lambda g: P[g, 1].mean())
+    STATS["collision_under_groups"] = []
+    for k, g in enumerate(groups):
+        if len(groups) == 1 or k == len(groups) - 1:
+            name = "Vehicle_Axles"
+        elif k == 0:
+            name = "Vehicle_Legs"
+        else:
+            name = "Vehicle_Under_%d" % k
+        STATS["collision_under_groups"].append([name, len(g), round(float(P[g, 1].min()), 3),
+                                                round(float(P[g, 1].max()), 3)])
+        mask = np.zeros(len(P), bool)
+        mask[g] = True
+        S.hull(name, mask, "metal_heavy", root, C, min_pts=12)
+    king = (0.0, S.y0 + setback, zb)
+    socket("VEH_SOCKET_KINGPIN", king, root, C)
+    return king
+
+
+def van_collision(ob, root, C):
+    """Panel van with the rear doors swung open: the lower body up to the bonnet line and the high-roof body above it,
+    both ending at the back face (where the roof ends), and each open door as its own thin hull behind it, so the
+    space between the doors stays open. The rear step stays with the lower body. The parcel stack fills the door
+    opening up to about 1.6 m; the strip above it is a 0.4 m slot a player cannot enter, so it is closed off at the
+    back face (the depth map is in the stats)."""
+    S = Shape(ob)
+    P = S.P
+    half = S.half_width(0.3, 0.7)
+    ysc, tc = S.profile(np.linspace(-0.3, 0.3, 3), n=160)
+    y_back = float(ysc[tc >= tc.max() - 0.15].max()) + 0.03
+    ys, t = S.profile(np.linspace(-0.4 * half, 0.4 * half, 5))
+    belt = min(float(t[ys < S.at(0.06)].max()) + 0.03, 0.6 * S.h)
+    body = (np.abs(P[:, 0]) <= half) & (P[:, 1] <= y_back + 0.02)
+    step = (P[:, 1] > y_back) & (P[:, 1] <= y_back + 0.22) & (P[:, 2] <= 0.6) & (np.abs(P[:, 0]) <= half - 0.15)
+    STATS["collision_body_half_width"] = round(half, 3)
+    STATS["collision_belt_m"] = round(belt, 3)
+    STATS["collision_back_face_y"] = round(y_back, 3)
+    S.hull("Vehicle_Lower", (body & (P[:, 2] <= belt + 0.02)) | step, "metal_heavy", root, C)
+    S.hull("Vehicle_Body", body & (P[:, 2] >= belt - 0.02), "metal_heavy", root, C)
+    doors = (P[:, 1] > y_back + 0.02) & ~step
+    S.hull("Vehicle_Door_L", doors & (P[:, 0] < 0), "sheet_metal", root, C)
+    S.hull("Vehicle_Door_R", doors & (P[:, 0] > 0), "sheet_metal", root, C)
+    depth = {}
+    for z in (0.9, 1.3, 1.7, 1.9):
+        row = []
+        for x in np.linspace(-0.6, 0.6, 5):
+            hit = S.bvh.ray_cast(Vector((float(x), S.y1 + 1, z)), Vector((0, -1, 0)))[0]
+            row.append(None if hit is None else round(float(y_back - hit.y), 2))
+        depth["z%.1f" % z] = row
+    STATS["collision_open_rear_depth_behind_back_face_m"] = depth
+
+
 def collision(ob, root, C):
-    """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps."""
+    """Convex hulls of horizontal bands: the lower body, and the upper volumes split along Y at large height steps.
+    VEH_HULLS (a hull spec file) or the named modes (MODES / --collision) fit each vehicle shape instead."""
+    STATS["collision_mode"] = MODE
     if os.environ.get("VEH_HULLS"):
         return collision_spec(ob, root, C, os.environ["VEH_HULLS"])
-    if PID == "moving_truck":
+    if MODE == "box_truck":
         return truck_collision(ob, root, C)
+    if MODE in ("car", "car_door"):
+        return car_collision(ob, root, C, door=MODE == "car_door")
+    if MODE in ("pickup", "pickup_load"):
+        return pickup_collision(ob, root, C, load=MODE == "pickup_load")
+    if MODE == "tractor":
+        return tractor_collision(ob, root, C)
+    if MODE == "trailer":
+        return trailer_collision(ob, root, C)
+    if MODE == "van":
+        return van_collision(ob, root, C)
     pts = np.array([tuple(v.co) for v in ob.data.vertices])
     rng = np.random.default_rng(3)
     if len(pts) > 6000:
@@ -523,13 +789,20 @@ def main():
     ob = budget
     ob.name = "VEH_" + PID
     C.parent_keep(ob, root)
-    collision(ob, root, C)
-    when = ("2026-10-11 long side-view reference, scaled uniformly to the old mover's length" if PID == "moving_truck"
-            else "2026-10-10 prop audit")
-    BL.save_prop(root, PID, "vehicles", os.environ.get("VEH_NOTE") or (
-        f"TRELLIS.2 image-to-3D from an original Krea2 concept, {when}; "
-        "the procedural source stays in assets/maps/showhome/build_props.py"))
+    sock = collision(ob, root, C)
+    if PID in NEW_SET:
+        src = "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set"
+    else:
+        when = ("2026-10-11 long side-view reference, scaled uniformly to the old mover's length"
+                if PID == "moving_truck" else "2026-10-10 prop audit")
+        src = (f"TRELLIS.2 image-to-3D from an original Krea2 concept, {when}; "
+               "the procedural source stays in assets/maps/showhome/build_props.py")
+    BL.save_prop(root, PID, "vehicles", os.environ.get("VEH_NOTE") or src)
     entry = BL.CATALOG[-1]
+    if MODE in ("tractor", "trailer"):
+        # the trailer's kingpin snaps onto the tractor's fifth wheel; couple_semi.py adds the placement offset
+        entry["coupling"] = {"socket": "VEH_SOCKET_FIFTH_WHEEL" if MODE == "tractor" else "VEH_SOCKET_KINGPIN",
+                             "socket_local_m": [round(float(v), 4) for v in sock]}
     cat_path = ROOT / "assets/props/catalog.json"
     data = json.loads(cat_path.read_text())  # re-read right before writing: another tool may have changed it
     old = next((r for r in data["props"] if r["id"] == PID), None)

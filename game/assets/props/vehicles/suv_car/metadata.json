@@ -1,0 +1,22 @@
+{
+  "id": "suv_car",
+  "category": "vehicles",
+  "tags": [
+    "vehicles",
+    "showhome_v3"
+  ],
+  "glb": "props/vehicles/suv_car/suv_car.glb",
+  "lod1": "props/vehicles/suv_car/suv_car_lod1.glb",
+  "collision": "props/vehicles/suv_car/collision.json",
+  "source": "TRELLIS.2 image-to-3D from an original Krea2 concept, 2026-10-11 vehicle set",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.3131346702575684,
+    4.399393558502197,
+    1.8438771963119507
+  ],
+  "triangles": 11999,
+  "collision_volumes": 2,
+  "loot_slots": []
+}

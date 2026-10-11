@@ -220,6 +220,10 @@ pub(crate) fn bot_choice(data: &vetf_sim::GameData, t: &BotTuning, n: u32) -> Op
         c.weapon = gun.weapon.clone();
         c.attachments.clear();
     }
+    // Its own sidearm, if its gun names one (weapon slots round).
+    if let Some(s) = &gun.sidearm {
+        c.sidearm = Some(vetf_net::GunChoice::new(s));
+    }
     Some(c)
 }
 
@@ -355,7 +359,13 @@ pub(crate) fn drive_bots(
         }
         let eye = mv.0.eye_pos();
         // It engages no further than its gun's range (`bots.ron` `guns`: the Bison only close in).
-        let engage = t.engage_m(&loadout.0.weapon.spec(&data).id);
+        let gun = loadout.0.held(&weapon.0);
+        // A sidearm in hand engages at its own range (weapon slots round).
+        let engage = if gun.spec(&data).is_sidearm() {
+            t.sidearm_range_m.min(t.range_m)
+        } else {
+            t.engage_m(&gun.spec(&data).id)
+        };
         let close;
         let t = if engage < t.range_m {
             close = BotTuning { range_m: engage, ..t.clone() };
@@ -369,9 +379,10 @@ pub(crate) fn drive_bots(
         let veiled = |a, b| throws.as_ref().is_some_and(|w| w.sight_blocked(&data.throwables, dt, a, b));
         let seen = if armed { pick_target(t, &level.world, veiled, eye, enemies, bot.brain.target) } else { None };
         // With a grenade launcher (LAUNCHERS) it lobs: the arc onto the target's feet.
-        let lob = (loadout.0.weapon.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
+        let lob = (gun.spec(&data).ballistics == vetf_sim::data::Ballistics::Grenade)
             .then(|| Lob::of(&data.throwables.grenade));
-        ctl.frame = bot.brain.think_with(t, eye, seen, &weapon.0, lob, dt);
+        let sidearm = loadout.0.sidearm.is_some();
+        ctl.frame = bot.brain.think_armed(t, eye, seen, &weapon.0, lob, sidearm, dt);
     }
 }
 

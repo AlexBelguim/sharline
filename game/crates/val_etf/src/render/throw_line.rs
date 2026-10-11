@@ -79,13 +79,18 @@ pub(crate) fn draw_throw_line(
     let dt = data.tick_dt();
     let max_ticks = (data.throwables.projectile.max_flight_s / dt).ceil() as u32 + 2;
     for (i, (kind, style, charge)) in throws.into_iter().enumerate() {
-        let (origin, vel) =
-            launch_charged(spec, &level.world, eye, mv.0.vel, control.yaw, control.pitch, style, charge);
+        let (origin, vel) = if kind == ThrowKind::Knife {
+            vetf_sim::throwable::launch_knife(&data.throwables, &level.world, eye, mv.0.vel, control.yaw, control.pitch)
+        } else {
+            launch_charged(spec, &level.world, eye, mv.0.vel, control.yaw, control.pitch, style, charge)
+        };
         let path = predict_path(&data.throwables, &level, kind, origin, vel, charge, dt, max_ticks);
         let radius = match kind {
             ThrowKind::Smoke => data.throwables.smoke.radius_m,
             ThrowKind::Molotov => data.throwables.molotov.radius_m,
             ThrowKind::Grenade => data.throwables.grenade.blast.radius_m,
+            // A knife leaves no area: the line ends where it would come to rest.
+            ThrowKind::Knife => 0.0,
         };
         draw_path(&mut gizmos, &path, if i == 0 { OVERHAND } else { UNDERHAND }, radius, i == 0);
     }
@@ -98,7 +103,7 @@ mod tests {
 
     #[test]
     fn the_line_shows_only_with_a_grenade_in_hand() {
-        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1, grenade: 0 });
+        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, molotov: 1, grenade: 0, knife: 0 });
         assert!(throws_to_draw(&hand, 0.0).is_empty(), "nothing in hand: no line");
         hand.selected = Some(ThrowKind::Molotov);
         let both = throws_to_draw(&hand, 0.5);

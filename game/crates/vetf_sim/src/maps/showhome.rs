@@ -384,6 +384,7 @@ pub fn showhome() -> Level {
         ziplines: vec![Zipline { a: design(a.0, a.1, a.2), b: design(z.0, z.1, z.2) }],
         spawns,
         kill_y: KILL_Y,
+        doors: vec![],
     }
 }
 

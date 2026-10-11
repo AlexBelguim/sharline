@@ -1,24 +1,161 @@
 {
-  "notes": "Showhome v3 kitchens (2026-10-11, user playtest note): proper fitted runs on a 60 cm grid. Every home uses the same L-kitchen in its home frame (u = garden facade 0 .. drive facade 10.3, v = gable 0 .. party line 12.15; the party run backs onto the party wall face v 12.0, the garden run onto the garden wall face u 0.30). Base units are flush to the wall, side by side, under one continuous worktop (top 0.91 m) with a recessed plinth and end panels; wall units sit 0.54 m above the worktop on the same module rhythm; the tall fridge housing tops out level with the wall units. build_houses.py bakes every module whose type is not in 'props'. A type listed in 'props' leaves its slot empty (plinth and worktop stay when keeps_worktop is true) and places that catalog prop, back to the wall, bottom at floor level, front facing into the room: swap a module 1:1 by mapping its type to a new prop id. houses_report.json 'kitchens' lists every slot in world coordinates.",
+  "notes": "Showhome v3 kitchens (2026-10-11, user playtest note): proper fitted runs on a 60 cm grid. Every home uses the same L-kitchen in its home frame (u = garden facade 0 .. drive facade 10.3, v = gable 0 .. party line 12.15; the party run backs onto the party wall face v 12.0, the garden run onto the garden wall face u 0.30). Base units are flush to the wall, side by side, under one continuous worktop (top 0.91 m) with a recessed plinth and end panels; wall units sit 0.54 m above the worktop on the same module rhythm; the tall fridge housing tops out level with the wall units. build_houses.py bakes every module whose type is not in 'props'. A type listed in 'props', or covered by the home's furniture set in 'sets', leaves its slot empty (plinth and worktop stay when keeps_worktop is true) and places that catalog prop, back to the wall, bottom at floor level, front facing into the room: swap a module 1:1 by mapping its type to a new prop id. houses_report.json 'kitchens' lists every slot in world coordinates.",
   "grid_m": 0.6,
-  "base": {"depth_m": 0.60, "front_m": 0.027, "front_bottom_m": 0.10, "front_top_m": 0.868, "plinth_m": 0.08, "plinth_recess_m": 0.05,
-           "worktop_top_m": 0.91, "worktop_thick_m": 0.04, "worktop_depth_m": 0.65,
-           "drawer_bands_m": [[0.10, 0.348], [0.36, 0.608], [0.62, 0.868]]},
-  "wall": {"depth_m": 0.34, "front_m": 0.02, "gap_above_worktop_m": 0.54, "height_m": 0.72},
-  "tall": {"height_m": 2.17},
+  "base": {
+    "depth_m": 0.6,
+    "front_m": 0.027,
+    "front_bottom_m": 0.1,
+    "front_top_m": 0.868,
+    "plinth_m": 0.08,
+    "plinth_recess_m": 0.05,
+    "worktop_top_m": 0.91,
+    "worktop_thick_m": 0.04,
+    "worktop_depth_m": 0.65,
+    "drawer_bands_m": [
+      [
+        0.1,
+        0.348
+      ],
+      [
+        0.36,
+        0.608
+      ],
+      [
+        0.62,
+        0.868
+      ]
+    ]
+  },
+  "wall": {
+    "depth_m": 0.34,
+    "front_m": 0.02,
+    "gap_above_worktop_m": 0.54,
+    "height_m": 0.72
+  },
+  "tall": {
+    "height_m": 2.17
+  },
   "runs": [
-    {"id": "party", "wall": "party", "start_m": 0.30, "direction": 1,
-     "modules": [["corner_blind", 0.6], ["filler", 0.02], ["base_narrow", 0.30], ["base_door", 0.6], ["drawers_loot", 0.6],
-                 ["hob", 0.6], ["base_drawers", 0.6], ["base_door", 0.6], ["tall_fridge", 0.6]],
-     "wall_units": [["wall_door", 0.6], ["filler", 0.02], ["wall_narrow", 0.30], ["wall_door", 0.6], ["wall_door", 0.6],
-                    ["hood", 0.6], ["wall_door", 0.6], ["wall_door", 0.6]]},
-    {"id": "garden", "wall": "garden", "start_m": 11.40, "direction": -1,
-     "modules": [["base_door", 0.6], ["dishwasher", 0.6], ["base_drawers", 0.6], ["sink", 0.6], ["base_door", 0.6],
-                 ["base_drawers", 0.6], ["end_panel", 0.018]],
-     "wall_units": []}
+    {
+      "id": "party",
+      "wall": "party",
+      "start_m": 0.3,
+      "direction": 1,
+      "modules": [
+        [
+          "corner_blind",
+          0.6
+        ],
+        [
+          "base_narrow",
+          0.3
+        ],
+        [
+          "base_door",
+          0.6
+        ],
+        [
+          "drawers_loot",
+          0.6
+        ],
+        [
+          "hob",
+          0.6
+        ],
+        [
+          "base_drawers",
+          0.6
+        ],
+        [
+          "base_door",
+          0.6
+        ],
+        [
+          "tall_fridge",
+          0.6
+        ]
+      ],
+      "wall_units": [
+        [
+          "wall_door",
+          0.6
+        ],
+        [
+          "wall_narrow",
+          0.3
+        ],
+        [
+          "wall_door",
+          0.6
+        ],
+        [
+          "wall_door",
+          0.6
+        ],
+        [
+          "hood",
+          0.6
+        ],
+        [
+          "wall_door",
+          0.6
+        ],
+        [
+          "wall_door",
+          0.6
+        ]
+      ]
+    },
+    {
+      "id": "garden",
+      "wall": "garden",
+      "start_m": 11.35,
+      "direction": -1,
+      "modules": [
+        [
+          "base_door",
+          0.6
+        ],
+        [
+          "dishwasher",
+          0.6
+        ],
+        [
+          "base_drawers",
+          0.6
+        ],
+        [
+          "sink",
+          0.6
+        ],
+        [
+          "base_door",
+          0.6
+        ],
+        [
+          "base_drawers",
+          0.6
+        ],
+        [
+          "end_panel",
+          0.018
+        ]
+      ],
+      "wall_units": []
+    }
   ],
-  "props": {
-    "drawers_loot": {"prop_id": "kitchen_drawer", "lootable": true, "keeps_worktop": true,
-                     "note": "the loot unit: 0.60 x 0.60 x 0.90 three-drawer base, drawers ajar 4 cm when lootable; its top hides under the baked worktop"}
+  "props": {},
+  "sets": {
+    "source": "assets/props/furniture_sets/kitchen_modules.json",
+    "by_home": {
+      "sage_south": "A",
+      "sage_north": "B",
+      "clay_south": "C",
+      "clay_north": "A"
+    },
+    "lootable_types": [
+      "drawers_loot"
+    ],
+    "note": "every module type the set covers is placed as that set unit (each carries its own worktop and plinth); the loot unit is the set kitchen_drawer, drawers ajar 4 cm"
   }
 }
