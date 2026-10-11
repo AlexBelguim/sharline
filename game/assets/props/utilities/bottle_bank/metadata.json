@@ -1,0 +1,25 @@
+{
+  "id": "bottle_bank",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "container_park",
+    "street",
+    "extraction"
+  ],
+  "glb": "props/utilities/bottle_bank/bottle_bank.glb",
+  "lod1": "props/utilities/bottle_bank/bottle_bank_lod1.glb",
+  "collision": "props/utilities/bottle_bank/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): bottle bank igloo",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.94610595703125,
+    2.0113840103149414,
+    1.7699999809265137
+  ],
+  "triangles": 996,
+  "collision_volumes": 6,
+  "loot_slots": []
+}
