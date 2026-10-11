@@ -1281,7 +1281,71 @@ pub struct ShotValidationSpec {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HitboxFile {
+    /// The standard body's boxes (profile `standard`).
     pub boxes: Vec<HitboxSpec>,
+    /// Other bodies' hitboxes (a frame's `hitbox`, `frames.ron`): profile `i` here is body `i + 1`
+    /// ([`crate::hitbox::Pose::body`]).
+    #[serde(default)]
+    pub profiles: Vec<HitboxProfile>,
+}
+
+/// A body's hitbox profile: the standard boxes scaled about the feet, or boxes of its own (scaled too).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HitboxProfile {
+    pub id: String,
+    /// Width (x), height (y) and depth (z) scale of every box's centre and half size.
+    pub scale: (f32, f32, f32),
+    /// Boxes of its own (a body shaped differently); empty: the standard boxes.
+    #[serde(default)]
+    pub boxes: Vec<HitboxSpec>,
+}
+
+/// The standard hitbox profile's id (`hitboxes.ron` `boxes`).
+pub const STANDARD_HITBOX: &str = "standard";
+
+impl HitboxFile {
+    /// Body number of profile `id` (0: `standard`).
+    pub fn body_index(&self, id: &str) -> Option<u8> {
+        if id == STANDARD_HITBOX {
+            return Some(0);
+        }
+        let i = self.profiles.iter().position(|p| p.id == id)?;
+        u8::try_from(i + 1).ok()
+    }
+
+    /// Body `body`'s boxes and their scale (an unknown body: the standard boxes).
+    pub fn body(&self, body: u8) -> (&[HitboxSpec], (f32, f32, f32)) {
+        match body.checked_sub(1).and_then(|i| self.profiles.get(i as usize)) {
+            Some(p) if p.boxes.is_empty() => (&self.boxes, p.scale),
+            Some(p) => (&p.boxes, p.scale),
+            None => (&self.boxes, (1.0, 1.0, 1.0)),
+        }
+    }
+
+    /// Profile ids once each (none `standard`), positive finite scales, and own boxes with a head and a torso.
+    pub fn validate(&self) -> Result<(), String> {
+        let has = |boxes: &[HitboxSpec], z: Zone| boxes.iter().any(|b| b.zone == z);
+        if !has(&self.boxes, Zone::Head) || !has(&self.boxes, Zone::Torso) {
+            return Err("hitboxes.ron: the standard boxes need a head and a torso".into());
+        }
+        if self.profiles.len() >= u8::MAX as usize {
+            return Err("hitboxes.ron: too many profiles".into());
+        }
+        for (i, p) in self.profiles.iter().enumerate() {
+            let named = !p.id.is_empty() && p.id != STANDARD_HITBOX && !self.profiles[..i].iter().any(|o| o.id == p.id);
+            let (x, y, z) = p.scale;
+            let scaled = [x, y, z].iter().all(|s| s.is_finite() && *s > 0.0 && *s <= 2.0);
+            let shaped = p.boxes.is_empty() || (has(&p.boxes, Zone::Head) && has(&p.boxes, Zone::Torso));
+            if !named || !scaled || !shaped {
+                return Err(format!(
+                    "hitboxes.ron profile {}: an id of its own (not standard), scales within (0, 2], and own boxes \
+                     with a head and a torso",
+                    p.id
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -1312,6 +1376,10 @@ pub struct RulesFile {
     pub variants: BTreeMap<Variant, VariantRules>,
     /// Which weapon slots each mode carries, and the extra guns' magazines (weapon slots round).
     pub weapon_slots: WeaponSlotRules,
+    /// Which modes have the minimap and what it may show: teammates, extracts, spawn areas, enemy gunfire pings
+    /// (see [`crate::minimap`]).
+    #[serde(default)]
+    pub minimap: crate::minimap::MinimapRules,
 }
 
 /// The weapon slots a mode lets a loadout fill besides the PRIMARY.
@@ -1939,6 +2007,8 @@ pub struct GameData {
     pub interact: crate::interact::InteractFile,
     /// Bullet penetration by material (`penetration.ron`, see [`crate::penetration`]).
     pub penetration: crate::penetration::PenetrationFile,
+    /// The bodies players pick, with their passives and ultimates (`frames.ron`, see [`crate::frame`]).
+    pub frames: crate::frame::FramesFile,
     /// FNV-1a hash of the source text, so host and clients can check they run the same numbers.
     pub fingerprint: u64,
     /// The match's variant whose movement this copy carries ([`GameData::with_variant`]); Standard as loaded.
@@ -1947,7 +2017,7 @@ pub struct GameData {
     pub standard_movement: Option<Box<MovementSpec>>,
 }
 
-const FILES: [&str; 14] = [
+const FILES: [&str; 15] = [
     "weapons.ron",
     "ammo.ron",
     "recoil_patterns.ron",
@@ -1962,6 +2032,7 @@ const FILES: [&str; 14] = [
     "throwables.ron",
     "interact.ron",
     "penetration.ron",
+    "frames.ron",
 ];
 
 macro_rules! embedded {
@@ -1970,7 +2041,7 @@ macro_rules! embedded {
     };
 }
 
-const EMBEDDED: [(&str, &str); 14] = [
+const EMBEDDED: [(&str, &str); 15] = [
     embedded!("weapons.ron"),
     embedded!("ammo.ron"),
     embedded!("recoil_patterns.ron"),
@@ -1985,6 +2056,7 @@ const EMBEDDED: [(&str, &str); 14] = [
     embedded!("throwables.ron"),
     embedded!("interact.ron"),
     embedded!("penetration.ron"),
+    embedded!("frames.ron"),
 ];
 
 fn parse<T: serde::de::DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
@@ -2035,6 +2107,7 @@ impl GameData {
             throwables: parse(FILES[11], &texts[11])?,
             interact: parse(FILES[12], &texts[12])?,
             penetration: parse(FILES[13], &texts[13])?,
+            frames: parse(FILES[14], &texts[14])?,
             fingerprint,
             variant: Variant::Standard,
             standard_movement: None,
@@ -2265,6 +2338,9 @@ impl GameData {
         if let Some(p) = self.rules.streaks.problem() {
             return bad(p);
         }
+        if let Some(p) = self.rules.minimap.problem() {
+            return bad(p);
+        }
         if let Some(p) = self.rules.lobby_settings.problem(&[("tdm", &self.rules.tdm), ("ffa", &self.rules.ffa)]) {
             return bad(p);
         }
@@ -2376,6 +2452,8 @@ impl GameData {
         }
         self.throwables.validate().map_err(DataError::Invalid)?;
         self.interact.validate().map_err(DataError::Invalid)?;
+        self.hitboxes.validate().map_err(DataError::Invalid)?;
+        self.frames.validate(&self.hitboxes).map_err(DataError::Invalid)?;
         self.validate_slots()?;
         self.validate_net()?;
         Ok(())

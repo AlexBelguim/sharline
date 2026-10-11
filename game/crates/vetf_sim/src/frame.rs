@@ -1,0 +1,419 @@
+//! Frames (DIRECTION_LOG 24): the robot body a player picks in the loadout. Each frame carries its own passive and
+//! ultimate and a few stat modifiers (max HP, move speed, hitbox profile). Frames are not role classes: a new one is
+//! added whenever there is a good idea for a gimmick.
+//!
+//! Adding a frame:
+//! 1. An entry in `game/assets/data/frames.ron`: id, name, model, modifiers, passive, ultimate and description. A
+//!    frame built from passives and ultimates that exist needs nothing else.
+//! 2. A new gimmick: a variant of [`Passive`] or [`UltimateKind`] with its numbers (checked in [`FramesFile::validate`]),
+//!    and its behaviour in one small module: in this crate when it changes gameplay (deterministic, run by the host;
+//!    the hooks are [`AbilityState`] for the ultimate's charge and the host's `frames` systems in `val_etf`), or in
+//!    `val_etf/src/frames/` when only its player sees it (REARVIEW's mirror, `frames/mirror.rs`).
+//!
+//! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it.
+
+use crate::data::{GameData, HitboxFile};
+use crate::zone::ZoneTable;
+use serde::{Deserialize, Serialize};
+
+// ---------------------------------------------------------------------------------------------- data
+
+/// The baseline frame's id: no passive, no ultimate. Test bots wear it.
+pub const STANDARD: &str = "standard";
+
+/// `frames.ron`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FramesFile {
+    /// The frame of a loadout that names none (saved before frames) or one this build does not know.
+    pub default: String,
+    pub frames: Vec<FrameSpec>,
+}
+
+/// One frame.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FrameSpec {
+    /// The stable key a loadout saves and the host checks.
+    pub id: String,
+    /// What the loadout shows (`REARVIEW`).
+    pub name: String,
+    /// The body it wears (`rain`: every frame wears Rain until the robot models exist).
+    pub model: String,
+    /// Every zone's max HP is `armor.ron` `zone_hp` times this.
+    pub hp_mult: f32,
+    /// Walk, jog, sprint and crouch speed times this.
+    pub move_speed_mult: f32,
+    /// The hitbox profile: `standard`, or a `hitboxes.ron` `profiles` id.
+    pub hitbox: String,
+    pub passive: Option<Passive>,
+    pub ultimate: Option<UltimateSpec>,
+    /// One line for the loadout.
+    pub description: String,
+    /// Kept out of the loadout, and refused by the host, until the frame's art exists (HOVER).
+    #[serde(default)]
+    pub hidden: bool,
+}
+
+/// A frame's passive: always on, nothing to press. Each variant is one gimmick with its numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Passive {
+    /// REARVIEW: a back-facing camera at the head, shown as a small mirror at the top centre of the HUD
+    /// (`val_etf/src/frames/mirror.rs`). It only shows its own player what their eye would see turned round.
+    RearView(RearViewSpec),
+}
+
+impl Passive {
+    /// The passive's id (logs, the loadout's tag).
+    pub fn id(&self) -> &'static str {
+        match self {
+            Passive::RearView(_) => "rear_view",
+        }
+    }
+
+    /// What the loadout calls it.
+    pub fn label(&self) -> &'static str {
+        match self {
+            Passive::RearView(_) => "REAR-VIEW MIRROR",
+        }
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        match self {
+            Passive::RearView(r) => r.validate(),
+        }
+    }
+}
+
+/// REARVIEW's mirror (`frames.ron`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct RearViewSpec {
+    /// The back camera's picture (px).
+    pub width_px: u32,
+    pub height_px: u32,
+    /// How often the picture is redrawn (a second).
+    pub hz: f32,
+    /// Horizontal field of view (deg); the vertical follows the picture's aspect ([`RearViewSpec::vfov_deg`]).
+    pub hfov_deg: f32,
+    /// Nothing past this is drawn in the mirror (m).
+    pub far_m: f32,
+    /// The HUD inset's size (px at 1080p, before HUD SCALE) and its top below the screen's top edge.
+    pub inset_w: f32,
+    pub inset_h: f32,
+    pub top_px: f32,
+    /// Hidden once the aim-down-sights blend passes this (0 hip .. 1 aimed).
+    pub hide_ads: f32,
+    /// Flipped left to right like a car's mirror.
+    pub mirror: bool,
+}
+
+/// What decides whether REARVIEW's mirror shows this frame.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct MirrorView {
+    /// Settings > HUD > REAR-VIEW MIRROR.
+    pub setting_on: bool,
+    pub alive: bool,
+    /// The aim-down-sights blend (0 hip .. 1 aimed).
+    pub ads: f32,
+    /// A hub screen (the ESC menu, the loadout, the death screen) covers the match.
+    pub covered: bool,
+}
+
+impl RearViewSpec {
+    /// The vertical field of view (deg) for the picture's aspect.
+    pub fn vfov_deg(&self) -> f32 {
+        let aspect = self.width_px as f32 / self.height_px.max(1) as f32;
+        let half = (self.hfov_deg.to_radians() * 0.5).tan() / aspect.max(1e-3);
+        (2.0 * half.atan()).to_degrees()
+    }
+
+    /// Seconds between two redraws.
+    pub fn interval_s(&self) -> f32 {
+        1.0 / self.hz.max(1e-3)
+    }
+
+    /// The mirror shows: switched on, alive, nothing over the match, and not aiming down sights (it would sit over
+    /// the sight picture; the user's rule).
+    pub fn shown(&self, v: MirrorView) -> bool {
+        v.setting_on && v.alive && !v.covered && v.ads <= self.hide_ads
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        let sizes = self.width_px > 0 && self.height_px > 0 && self.width_px <= 2048 && self.height_px <= 2048;
+        let nums = [self.hz, self.hfov_deg, self.far_m, self.inset_w, self.inset_h, self.top_px, self.hide_ads];
+        if !sizes || nums.iter().any(|n| !n.is_finite() || *n < 0.0) {
+            return Err("rear_view: a picture of 1-2048 px each way, and every number finite and 0 or more".into());
+        }
+        if self.hz <= 0.0 || self.far_m <= 0.0 || !(10.0..170.0).contains(&self.hfov_deg) || self.hide_ads > 1.0 {
+            return Err("rear_view: hz and far_m above 0, hfov_deg within 10-170, hide_ads within 0-1".into());
+        }
+        Ok(())
+    }
+}
+
+/// A frame's ultimate: what it does and how it charges.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct UltimateSpec {
+    pub kind: UltimateKind,
+    pub charge: ChargeSpec,
+}
+
+/// What an ultimate does when fired (the host runs it). Each variant is one gimmick with its numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UltimateKind {
+    /// No ultimate yet: it charges and fires, and does nothing. A slot to fill with the real one.
+    Placeholder,
+}
+
+impl UltimateKind {
+    /// The ultimate's id (logs).
+    pub fn id(&self) -> &'static str {
+        match self {
+            UltimateKind::Placeholder => "placeholder",
+        }
+    }
+
+    /// What the loadout and the HUD call it.
+    pub fn label(&self) -> &'static str {
+        match self {
+            UltimateKind::Placeholder => "NO ULTIMATE YET",
+        }
+    }
+
+    /// It does something when fired (a placeholder does not: the HUD says so instead).
+    pub fn has_effect(&self) -> bool {
+        match self {
+            UltimateKind::Placeholder => false,
+        }
+    }
+}
+
+/// How an ultimate charges (`frames.ron`; see [`AbilityState`]).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ChargeSpec {
+    /// Points that fill it.
+    pub full: f32,
+    /// Points a second alive.
+    pub per_s: f32,
+    /// Points per point of damage dealt to enemies (halo and health).
+    pub per_damage: f32,
+    /// Points per kill.
+    pub per_kill: f32,
+    /// Seconds it runs once fired (0: at once). It does not charge meanwhile.
+    pub duration_s: f32,
+    /// The charge survives a death (else each life starts empty).
+    pub keep_on_death: bool,
+}
+
+impl ChargeSpec {
+    fn validate(&self) -> Result<(), String> {
+        let n = [self.full, self.per_s, self.per_damage, self.per_kill, self.duration_s];
+        if n.iter().any(|x| !x.is_finite() || *x < 0.0) || self.full <= 0.0 {
+            return Err("charge: full above 0, and every rate and the duration finite and 0 or more".into());
+        }
+        Ok(())
+    }
+}
+
+impl FrameSpec {
+    /// Max HP per zone on this frame (`base`: `armor.ron` `zone_hp`).
+    pub fn zone_hp(&self, base: ZoneTable<f32>) -> ZoneTable<f32> {
+        base.map(|_, hp| hp * self.hp_mult)
+    }
+
+    /// The passive's id (`none` without one).
+    pub fn passive_id(&self) -> &'static str {
+        self.passive.as_ref().map_or("none", Passive::id)
+    }
+
+    /// The ultimate's id (`none` without one).
+    pub fn ultimate_id(&self) -> &'static str {
+        self.ultimate.as_ref().map_or("none", |u| u.kind.id())
+    }
+
+    /// REARVIEW's mirror, if this frame has it.
+    pub fn rear_view(&self) -> Option<&RearViewSpec> {
+        match &self.passive {
+            Some(Passive::RearView(r)) => Some(r),
+            None => None,
+        }
+    }
+}
+
+impl FramesFile {
+    /// Every frame id once, a default players may pick, sane modifiers, hitbox profiles that exist, and every passive's
+    /// and ultimate's numbers within their ranges. (A passive or ultimate the code does not know fails to parse.)
+    pub fn validate(&self, hitboxes: &HitboxFile) -> Result<(), String> {
+        if self.frames.is_empty() {
+            return Err("frames.ron: at least one frame".into());
+        }
+        for (i, f) in self.frames.iter().enumerate() {
+            let named = !f.id.is_empty() && !f.name.is_empty() && !f.model.is_empty();
+            if !named || self.frames[..i].iter().any(|o| o.id == f.id) {
+                return Err(format!("frames.ron: frame {i} needs an id of its own, a name and a model"));
+            }
+            let mult_ok = |m: f32| m.is_finite() && m > 0.0 && m <= 2.0;
+            if !mult_ok(f.hp_mult) || !mult_ok(f.move_speed_mult) {
+                return Err(format!("frames.ron {}: hp_mult and move_speed_mult within (0, 2]", f.id));
+            }
+            if hitboxes.body_index(&f.hitbox).is_none() {
+                return Err(format!("frames.ron {}: unknown hitbox profile {}", f.id, f.hitbox));
+            }
+            if let Some(p) = &f.passive {
+                p.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;
+            }
+            if let Some(u) = &f.ultimate {
+                u.charge.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;
+            }
+        }
+        match self.frames.iter().find(|f| f.id == self.default) {
+            Some(f) if !f.hidden => Ok(()),
+            Some(_) => Err(format!("frames.ron: the default frame {} is hidden", self.default)),
+            None => Err(format!("frames.ron: the default frame {} does not exist", self.default)),
+        }
+    }
+
+    pub fn get(&self, id: &str) -> Option<&FrameSpec> {
+        self.frames.iter().find(|f| f.id == id)
+    }
+
+    /// The default frame (it exists: checked on load).
+    pub fn default_frame(&self) -> &FrameSpec {
+        self.get(&self.default).unwrap_or(&self.frames[0])
+    }
+
+    /// Frame `id`, or the default for an empty or unknown id (a loadout saved before frames).
+    pub fn of(&self, id: &str) -> &FrameSpec {
+        self.get(id).unwrap_or_else(|| self.default_frame())
+    }
+
+    /// A frame players may pick: it exists and is not hidden.
+    pub fn offered(&self, id: &str) -> Option<&FrameSpec> {
+        self.get(id).filter(|f| !f.hidden)
+    }
+
+    /// The frames players may pick, in `frames.ron` order.
+    pub fn offered_frames(&self) -> impl Iterator<Item = &FrameSpec> {
+        self.frames.iter().filter(|f| !f.hidden)
+    }
+
+    /// `id` if players may pick it, else the default (what the loadout screen opens an old or odd pick as).
+    pub fn offered_or_default<'a>(&'a self, id: &'a str) -> &'a str {
+        if self.offered(id).is_some() { id } else { &self.default }
+    }
+}
+
+/// Why the host refuses a loadout's frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameRefusal {
+    Unknown,
+    /// Not in the loadout yet (its art does not exist: HOVER).
+    Hidden,
+}
+
+/// The host's check of a picked frame: an empty id is a loadout from before frames (the default); otherwise the frame
+/// must exist and be offered. Returns the frame's id.
+pub fn check_pick<'a>(frames: &'a FramesFile, id: &'a str) -> Result<&'a str, FrameRefusal> {
+    if id.is_empty() {
+        return Ok(&frames.default);
+    }
+    match frames.get(id) {
+        None => Err(FrameRefusal::Unknown),
+        Some(f) if f.hidden => Err(FrameRefusal::Hidden),
+        Some(f) => Ok(&f.id),
+    }
+}
+
+impl GameData {
+    /// Frame `id`, or the default for an empty or unknown one.
+    pub fn frame(&self, id: &str) -> &FrameSpec {
+        self.frames.of(id)
+    }
+
+    /// The hitbox profile frame `id` wears ([`crate::hitbox::Pose::body`]; 0: the standard boxes).
+    pub fn body_of(&self, frame: &str) -> u8 {
+        self.hitboxes.body_index(&self.frame(frame).hitbox).unwrap_or(0)
+    }
+
+    /// Max HP per zone on frame `id`.
+    pub fn frame_zone_hp(&self, frame: &str) -> ZoneTable<f32> {
+        self.frame(frame).zone_hp(self.armor.zone_hp)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------- ultimate charge
+
+/// A player's ultimate: its charge, whether it runs, and how often it fired. The host owns it (deterministic: it
+/// changes only on the host's tick, from what the host decided); every client sees it replicated (the HUD meter).
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct AbilityState {
+    /// Charge points, 0 up to the frame's `charge.full`.
+    pub charge: f32,
+    /// Seconds the fired ultimate still runs (0: none running).
+    pub active_s: f32,
+    /// Ultimates fired so far (the HUD's cue when it goes up).
+    pub fired: u16,
+}
+
+impl AbilityState {
+    /// The charge as a share of full (0..1).
+    pub fn frac(&self, c: &ChargeSpec) -> f32 {
+        (self.charge / c.full.max(1e-6)).clamp(0.0, 1.0)
+    }
+
+    pub fn running(&self) -> bool {
+        self.active_s > 0.0
+    }
+
+    /// Full and not running: X fires it.
+    pub fn ready(&self, c: &ChargeSpec) -> bool {
+        !self.running() && self.charge >= c.full
+    }
+
+    fn gain(&mut self, c: &ChargeSpec, points: f32) {
+        if !self.running() && points.is_finite() && points > 0.0 {
+            self.charge = (self.charge + points).min(c.full);
+        }
+    }
+
+    /// One host tick of `dt` s: a running ultimate runs down; a living player charges by time (`charging`: a live
+    /// match; never in the lobby).
+    pub fn tick(&mut self, c: &ChargeSpec, alive: bool, charging: bool, dt: f32) {
+        if self.running() {
+            self.active_s = (self.active_s - dt).max(0.0);
+        } else if alive && charging {
+            self.gain(c, c.per_s * dt);
+        }
+    }
+
+    /// This player dealt `damage` (halo and health) to enemies.
+    pub fn dealt(&mut self, c: &ChargeSpec, damage: f32) {
+        self.gain(c, c.per_damage * damage);
+    }
+
+    /// This player killed `kills` enemies.
+    pub fn killed(&mut self, c: &ChargeSpec, kills: u32) {
+        self.gain(c, c.per_kill * kills as f32);
+    }
+
+    /// This player died: a running ultimate ends, and the charge goes unless the frame keeps it.
+    pub fn died(&mut self, c: &ChargeSpec) {
+        self.active_s = 0.0;
+        if !c.keep_on_death {
+            self.charge = 0.0;
+        }
+    }
+
+    /// X: fire it if it is ready (the charge is spent and it runs `duration_s`). True if it fired.
+    pub fn fire(&mut self, c: &ChargeSpec) -> bool {
+        if !self.ready(c) {
+            return false;
+        }
+        self.charge = 0.0;
+        self.active_s = c.duration_s;
+        self.fired = self.fired.wrapping_add(1);
+        true
+    }
+}
+
+#[cfg(test)]
+#[path = "frame_tests.rs"]
+mod tests;

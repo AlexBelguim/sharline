@@ -95,6 +95,7 @@ const RIGHT: &[Row] = &[
     Row::Act("Knife (take in hand · LMB throw · RMB slash)", &[Action::ThrowKnife], "—"),
     Row::Group("INTERFACE"),
     Row::Act("Scoreboard + join code (hold)", &[Action::Scoreboard], "View hold"),
+    Row::Act("Full map (toggle)", &[Action::Map], "View tap"),
     Row::Act("Ping / mark", &[Action::Ping], "R3 hold"),
     Row::Act("Team chat · all chat", &[Action::Chat], "—"),
     Row::Act("Change loadout (when dead)", &[Action::ChangeLoadout], "Y / △"),

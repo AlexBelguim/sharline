@@ -27,6 +27,8 @@ use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Draft {
     pub agent: String,
+    /// The frame (the body, `frames.ron`): one players may pick (an unknown or hidden one opens as the default).
+    pub frame: String,
     pub weapon: String,
     /// Chosen attachment ids per weapon id: the current weapon's set is the loadout's, the others are what
     /// each gun had last (a weapon tab brings its set back).
@@ -114,6 +116,7 @@ impl Draft {
         let slots = if fixed.is_some() { rules.tdm } else { rules.range };
         Self {
             agent: c.agent.clone(),
+            frame: data.frames.offered_or_default(&c.frame).to_string(),
             weapon,
             parts,
             mags,
@@ -160,8 +163,25 @@ impl Draft {
             agent: agent.into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         Self { locked: Some(fixed.choose.clone()), ..Self::from_choice(&c, remembered, data, None) }
+    }
+
+    /// The same draft on frame `id` (one players may pick; else the default): a variant's own loadout keeps the
+    /// player's frame, since a variant fixes the guns, not the body.
+    pub fn with_frame(mut self, id: &str, data: &GameData) -> Self {
+        self.set_frame(id, data);
+        self
+    }
+
+    /// Pick frame `id` (the FRAME row). False when it is not one players may pick, or already the pick.
+    pub fn set_frame(&mut self, id: &str, data: &GameData) -> bool {
+        if data.frames.offered(id).is_none() || self.frame == id {
+            return false;
+        }
+        self.frame = id.to_string();
+        true
     }
 
     /// Slot `cat` can change: every slot, or in a variant only the ones it lets players choose.
@@ -252,6 +272,7 @@ impl Draft {
             agent: self.agent.clone(),
             primary2: self.arm_choice(&self.primary2),
             sidearm: self.arm_choice(&self.sidearm),
+            frame: self.frame.clone(),
         }
     }
 
@@ -825,6 +846,28 @@ mod tests {
         assert!(full.locked.is_none() && full.can_pick(AttachmentCategory::Stock));
     }
 
+    /// The FRAME row (DIRECTION_LOG 24): a loadout from before frames, an unknown frame and a hidden one (HOVER) open
+    /// as the default; an offered frame is picked and goes out with the choice; a hidden one cannot be picked; a
+    /// variant's own draft keeps the player's frame.
+    #[test]
+    fn the_frame_pick_opens_cleaned_and_goes_out_with_the_choice() {
+        let (d, mut dr) = draft();
+        assert_eq!(dr.frame, "standard", "the CLI loadout names no frame: the default");
+        for odd in ["", "x-ray", "hover"] {
+            let c = LoadoutChoice { frame: odd.into(), ..dr.choice() };
+            assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None).frame, "standard", "{odd:?}");
+        }
+        assert!(dr.set_frame("rearview", &d));
+        assert!(!dr.set_frame("rearview", &d), "already the pick");
+        assert!(!dr.set_frame("hover", &d), "not in the loadout until its art exists");
+        assert!(!dr.set_frame("x-ray", &d));
+        assert_eq!(dr.choice().frame, "rearview");
+        assert_eq!(Draft::from_choice(&dr.choice(), &dr.parts, &d, None), dr, "it opens again the same");
+        let fixed = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.clone()).unwrap();
+        let sky = Draft::for_variant(&fixed, &BTreeMap::new(), &d, "kestrel").with_frame("rearview", &d);
+        assert_eq!(sky.choice().frame, "rearview");
+    }
+
     #[test]
     fn magazines_stay_contiguous() {
         let (_, mut dr) = draft();
@@ -859,6 +902,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         for fixed in [None, d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned()] {
             let dr = Draft::from_choice(&old, &BTreeMap::new(), &d, fixed.clone());
@@ -910,6 +954,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         let mut dr = Draft::from_choice(&old, &BTreeMap::new(), &d, Some(kit));
         assert_eq!(dr.equipped(AttachmentCategory::Under, &d).map(|a| a.id.as_str()), Some("grip_t3"));
@@ -1012,6 +1057,7 @@ mod tests {
             agent: "solace".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         for mode in [vetf_net::MatchMode::Tdm, vetf_net::MatchMode::Ffa] {
             let kit = d.rules.fixed_loadout(mode).cloned();
@@ -1082,6 +1128,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         let kit = d.rules.fixed_loadout(vetf_net::MatchMode::Tdm).cloned().unwrap();
         let mut dr = Draft::from_choice(&c, &BTreeMap::new(), &d, Some(kit.clone()));
@@ -1117,6 +1164,7 @@ mod tests {
                 agent: "kestrel".into(),
                 primary2: None,
                 sidearm: None,
+                frame: String::new(),
             };
             let mut dr = Draft::from_choice(&c, &BTreeMap::new(), &d, Some(kit.clone()));
             let optics: Vec<&str> =
@@ -1144,6 +1192,7 @@ mod tests {
             agent: "kestrel".into(),
             primary2: None,
             sidearm: None,
+            frame: String::new(),
         };
         let s = super::super::summary(&c, &d, vetf_net::MatchMode::Tdm);
         assert_eq!((s.optic_cost, s.halo_cost(), s.gear_cost), (1, 1, 2));

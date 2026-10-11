@@ -181,6 +181,9 @@ pub struct Feedback {
     pub bullet_paths: Vec<(Vec3, Vec3)>,
     /// Other players' new bullets; `sound` cracks the ones passing your head and plays their impacts near you.
     pub heard_bullets: Vec<crate::sound::HeardBullet>,
+    /// Other players' new shots (who, from where, suppressed or not); `minimap` pings an enemy's unsuppressed
+    /// shot close by.
+    pub gunfire: Vec<vetf_sim::minimap::Gunshot>,
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -920,7 +923,10 @@ fn fire_claims(
     timeline: Res<LocalTimeline>,
     interp: Option<Res<InterpolationTimeline>>,
     me: Query<(&PlayerLoadout, &PlayerInfo, Option<&PlayerWeapon>), With<Controlled>>,
-    others: Query<(&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals), Without<Controlled>>,
+    others: Query<
+        (&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>),
+        Without<Controlled>,
+    >,
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
@@ -975,11 +981,13 @@ fn fire_claims(
             let flight = data.penetration.trace(&level.world, s.origin, dir, range, round);
             let world_t = flight.end;
             let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
-            for (id, info, mv, look, vitals) in &others {
+            for (id, info, mv, look, vitals, lo) in &others {
                 if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
                     continue;
                 }
-                let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+                // Their frame's body (a smaller frame has smaller hitboxes), as the host checks it.
+                let body = lo.map_or(0, |l| l.0.body(&data));
+                let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
                 if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
                     && best.is_none_or(|b| t < b.2)
                 {
@@ -1150,6 +1158,11 @@ fn receive_feedback(
                     w.map_or(&lo.0.weapon, |w| lo.0.held(&w.0)).signature(&data)
                 });
             feedback.flashes.push(MuzzleFlash::of_other(s.origin, s.end, sig.flash));
+            feedback.gunfire.push(vetf_sim::minimap::Gunshot {
+                shooter: s.shooter,
+                at: s.origin,
+                suppressed: sig.suppressed,
+            });
             // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
             for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
                 feedback.tracers.push((s.origin, end, 0.0, false, sig.tracer));
@@ -1846,7 +1859,7 @@ mod tests {
     #[test]
     fn a_shotguns_pellets_make_one_claim_per_player() {
         use vetf_sim::Zone;
-        let pose = Pose { pos: Vec3::ZERO, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let pose = Pose::new(Vec3::ZERO, 0.0, vetf_sim::movement::Stance::Stand);
         let ray = (Vec3::Y, Vec3::NEG_Z, 40.5);
         let at = |x: f32| Vec3::new(x, 1.0, -5.0);
         let bullet = shot_claims(3, ray, false, &[(0, 7, Zone::Head, at(0.0), pose)]);

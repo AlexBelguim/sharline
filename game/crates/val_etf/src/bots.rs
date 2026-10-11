@@ -216,6 +216,8 @@ fn cli_bots(
 pub(crate) fn bot_choice(data: &vetf_sim::GameData, t: &BotTuning, n: u32) -> Option<LoadoutChoice> {
     let gun = t.gun(n)?;
     let mut c = crate::server::default_choice(data);
+    // Bots wear the baseline frame (no passive, no ultimate).
+    c.frame = data.frames.offered_or_default(vetf_sim::frame::STANDARD).into();
     if c.weapon != gun.weapon {
         c.weapon = gun.weapon.clone();
         c.attachments.clear();
@@ -324,7 +326,7 @@ pub(crate) fn drive_bots(
         &mut ServerPlayer,
         &mut PlayerNet,
     )>,
-    others: Query<(&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals)>,
+    others: Query<(&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>)>,
     throws: Option<Res<crate::throwables::HostThrows>>,
 ) {
     let Some(level) = level else { return };
@@ -332,9 +334,11 @@ pub(crate) fn drive_bots(
     let armed = matches.iter().next().is_none_or(|m| takes_damage(m.phase));
     let heads: Vec<(u64, Option<Team>, Vec3)> = others
         .iter()
-        .filter(|(.., v)| !v.health.dead)
-        .filter_map(|(id, info, mv, look, _)| {
-            let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+        .filter(|(.., v, _)| !v.health.dead)
+        .filter_map(|(id, info, mv, look, _, lo)| {
+            // Their frame's body: a smaller frame's head sits lower.
+            let body = lo.map_or(0, |l| l.0.body(&data));
+            let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
             zone_center(&data, &pose, Zone::Head).map(|h| (id.0, info.team, h))
         })
         .collect();

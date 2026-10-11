@@ -1,0 +1,24 @@
+{
+  "id": "shopping_trolley_tipped",
+  "category": "junk",
+  "tags": [
+    "junk",
+    "showhome_v3",
+    "camp",
+    "extraction"
+  ],
+  "glb": "props/junk/shopping_trolley_tipped/shopping_trolley_tipped.glb",
+  "lod1": "props/junk/shopping_trolley_tipped/shopping_trolley_tipped_lod1.glb",
+  "collision": "props/junk/shopping_trolley_tipped/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): tipped shopping trolley",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    1.0430712699890137,
+    1.0498230457305908,
+    0.6000001430511475
+  ],
+  "triangles": 1172,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

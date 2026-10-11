@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "width": 1024,
+  "height": 1024,
+  "colour_rows": 18,
+  "height_rows": 19,
+  "macro_layer": 18,
+  "height_format": "R16Uint, manual bilinear /65535, exact PNG16",
+  "materials": {
+    "wv_asphalt_worn": {
+      "index": 0,
+      "repeat_m": 6,
+      "height_range_m": 0.006
+    },
+    "wv_asphalt_patched": {
+      "index": 1,
+      "repeat_m": 6,
+      "height_range_m": 0.006
+    },
+    "wv_asphalt_repaired": {
+      "index": 2,
+      "repeat_m": 6,
+      "height_range_m": 0.01
+    },
+    "wv_setts_rows": {
+      "index": 3,
+      "repeat_m": 2.4,
+      "height_range_m": 0.03
+    },
+    "wv_setts_rows_weedy": {
+      "index": 4,
+      "repeat_m": 2.4,
+      "height_range_m": 0.03
+    },
+    "wv_setts_fan": {
+      "index": 5,
+      "repeat_m": 2.4,
+      "height_range_m": 0.03
+    },
+    "wv_pavers_herringbone": {
+      "index": 6,
+      "repeat_m": 2.0,
+      "height_range_m": 0.01
+    },
+    "wv_pavers_stretcher": {
+      "index": 7,
+      "repeat_m": 2.0,
+      "height_range_m": 0.01
+    },
+    "wv_concrete_tiles": {
+      "index": 8,
+      "repeat_m": 2.4,
+      "height_range_m": 0.01
+    },
+    "wv_kerb_granite": {
+      "index": 9,
+      "repeat_m": 2.0,
+      "height_range_m": 0.004
+    },
+    "wv_gutter_channel": {
+      "index": 10,
+      "repeat_m": 2.0,
+      "height_range_m": 0.016
+    },
+    "wv_market_slabs": {
+      "index": 11,
+      "repeat_m": 3.6,
+      "height_range_m": 0.01
+    },
+    "wv_market_slabs_plain": {
+      "index": 12,
+      "repeat_m": 3.6,
+      "height_range_m": 0.01
+    },
+    "worn_dirt": {
+      "index": 13,
+      "repeat_m": 1,
+      "height_range_m": 0.01
+    },
+    "gravel": {
+      "index": 14,
+      "repeat_m": 1,
+      "height_range_m": 0.028
+    },
+    "grass_verge_weeds": {
+      "index": 15,
+      "repeat_m": 2,
+      "height_range_m": 0.016
+    },
+    "construction_sand": {
+      "index": 16,
+      "repeat_m": 6,
+      "height_range_m": 0.022
+    },
+    "worksite_mud_tracks": {
+      "index": 17,
+      "repeat_m": 6,
+      "height_range_m": 0.032
+    }
+  }
+}

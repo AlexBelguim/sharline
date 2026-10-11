@@ -35,10 +35,10 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
     let sh = m.showhome.as_ref().expect("Showhome v3 is in the map");
     assert_eq!(sh.origin, [0.0; 3]);
     assert!(sh.volumes.len() > 3000 && sh.placements.instances.len() > 100 && sh.kit_scenes.len() == 3);
-    // (the map's own catalog props ride along with the kit's: the plant's containers stand elsewhere)
-    // --- storage (self-storage, phase B): so do the storage site's ---
-    let kit = sh.volumes.iter().filter(|v| !v.name.starts_with("plant_") && !v.name.starts_with("storage_"));
-    // --- end storage ---
+    // (the map's own catalog props ride along with the kit's: the plant's, the container park's and the storage
+    // site's stand elsewhere)
+    let site_prop = |n: &str| ["plant_", "cp_", "storage_"].iter().any(|p| n.starts_with(p));
+    let kit = sh.volumes.iter().filter(|v| !site_prop(&v.name));
     let (lo, hi) = kit.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
         let a = Vec3::from_array(v.aabb.min.map(|x| x as f32));
         let b = Vec3::from_array(v.aabb.max.map(|x| x as f32));
@@ -359,4 +359,77 @@ fn the_treatment_plant_plays_as_planned() {
     let spots = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("plant_loot")).count();
     let props = sh.placements.instances.iter().filter(|i| i.id.starts_with("plant_") && i.lootable).count();
     assert!(spots >= 20 && props >= 10, "{spots} loot spots, {props} containers");
+}
+
+#[test]
+fn the_container_park_plays_as_planned() {
+    let m = map();
+    let w = &m.level.world;
+    let pad = ground(857.0, 634.0);
+    let down = |x: f32, y: f32, from: f32| {
+        let t = w.trace_box(b(x, y, from), b(x, y, pad - 4.0), Vec3::new(0.2, 0.05, 0.2));
+        (t.hit(), t.end.y)
+    };
+    let player = Vec3::new(0.32, 0.9, 0.32);
+
+    // the ring deck at +2.5, on its fill and on the slab over the bays; the up-ramp rises to it
+    for (x, y) in [(857.0, 658.0), (857.0, 650.0), (821.0, 634.0), (893.0, 634.0), (870.0, 611.0)] {
+        let (hit, z) = down(x, y, pad + 10.0);
+        assert!(hit && (z - (pad + 2.55)).abs() < 0.2, "the deck at ({x}, {y}): {}", z - pad);
+    }
+    let (hit, z) = down(821.5, 599.5, pad + 10.0);
+    assert!(hit && (z - (pad + 1.3)).abs() < 0.35, "the up-ramp half way: {}", z - pad);
+
+    // under the deck: the underpass is open into the courtyard; a standing player fits in the bays (2.15 m)
+    let t = w.trace_box(b(857.0, 598.0, pad + 1.0), b(857.0, 628.0, pad + 1.0), player);
+    assert!(!t.hit(), "the underpass is open");
+    let t = w.trace_box(b(845.0, 650.0, pad + 0.95), b(845.0, 650.0, pad + 3.0), player);
+    assert!(t.hit() && (t.end.y - (pad + 1.25)).abs() < 0.1, "the bays' ceiling at 2.15: {}", t.end.y - pad);
+
+    // the skips are hollow: inside one a player is below its rim
+    let (hit, z) = down(829.73, 663.47, pad + 5.0);
+    assert!(hit && z < pad + 2.0, "inside skip N2, below its rim: {}", z - pad);
+
+    // the courtyard stair rises to a landing on the east deck
+    let (hit, z) = down(883.8, 643.8, pad + 6.0);
+    assert!(hit && (z - (pad + 2.55)).abs() < 0.2, "the courtyard stair's landing: {}", z - pad);
+    let (hit, z) = down(883.6, 641.0, pad + 6.0);
+    assert!(hit && z > pad + 0.8 && z < pad + 2.4, "the stair rises: {}", z - pad);
+
+    // the e-waste shed's roof is a walkable perch; nobody stands on the compactor
+    let (hit, z) = down(857.0, 635.0, pad + 10.0);
+    assert!(hit && z > pad + 4.0 && z < pad + 4.6, "the e-waste shed roof: {}", z - pad);
+    let top = b(901.6, 610.4, pad + 2.9);
+    let inside: Vec<_> =
+        w.brushes.iter().filter(|br| br.planes.iter().all(|pl| pl.normal.dot(top) <= pl.dist + 0.01)).collect();
+    assert!(!inside.is_empty(), "the compactor's hopper is there");
+    assert!(inside.iter().all(|br| br.kind != BrushKind::Solid), "nobody stands on the compactor");
+
+    // the fence stops a walker, its clip ends at 2.0 m (a mantle clears it) and bullets pass it
+    let g0 = ground(886.0, 690.0);
+    let small = Vec3::new(0.3, 0.3, 0.3);
+    assert!(w.trace_box(b(886.0, 688.0, g0 + 1.0), b(886.0, 672.0, g0 + 1.0), small).hit(), "the fence stops a player");
+    let above = w.trace_box(b(886.0, 688.0, g0 + 2.4), b(886.0, 676.0, g0 + 2.4), Vec3::new(0.3, 0.1, 0.3));
+    assert!(!above.hit(), "the fence's clip ends at 2.0 m");
+    assert!(w.raycast(b(886.0, 690.0, g0 + 1.0), Vec3::Z, 12.0).is_none(), "bullets pass the mesh fence");
+
+    // the entries: the main gate, the north breach and the east gate's open leaf
+    let gk = ground(857.0, 580.0);
+    let wide = Vec3::new(0.3, 0.6, 0.3);
+    assert!(!w.trace_box(b(857.0, 580.0, gk + 1.0), b(857.0, 590.0, gk + 1.0), wide).hit(), "the gate K9 is open");
+    let gb = ground(842.0, 686.0);
+    assert!(!w.trace_box(b(842.0, 686.0, gb + 1.0), b(842.0, 674.0, gb + 1.0), wide).hit(), "the north breach B1");
+    let ge = ground(926.0, 643.6);
+    assert!(!w.trace_box(b(926.0, 643.6, ge + 1.0), b(914.0, 643.6, ge + 1.0), wide).hit(), "the east gate GE's gap");
+
+    // loot: the park's spots and containers ride with the Showhome v3 props; two L3 in the e-waste shed
+    let sh = m.showhome.as_ref().unwrap();
+    let spots: Vec<_> = sh.placements.loot_spots.iter().filter(|l| l.id.starts_with("cp_loot")).collect();
+    let l3 = spots.iter().filter(|l| l.tier.as_deref() == Some("L3")).count();
+    let containers = sh.placements.instances.iter().filter(|i| i.id.starts_with("cp_") && i.lootable).count();
+    assert!(
+        spots.len() >= 15 && l3 == 2 && containers >= 15,
+        "{} spots ({l3} L3), {containers} containers",
+        spots.len()
+    );
 }

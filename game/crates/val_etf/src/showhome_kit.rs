@@ -129,11 +129,13 @@ const SKY_STRIP_RIGHT_HANDED: bool = true;
 /// Physical brightness, following Bevy's PNG cube-sky example, with the look-dev's 0.65 sky strength.
 const SKY_BRIGHTNESS: f32 = 650.0;
 
-/// Maps that show a Showhome kit: Showhome, the v3 maps, and the extraction map (v3 in its Showhome slot).
+/// Maps that show a Showhome-style kit: Showhome, the v3 maps, the extraction map (v3 in its Showhome slot), and
+/// WERVIK (TEST) (the Wervik town kit, drawn by the same scene, ground, depth and prop systems).
 pub fn is_showhome(level: &CurrentLevel) -> bool {
     level.name.eq_ignore_ascii_case("showhome")
         || crate::showhome_v3::is_v3(&level.name)
         || crate::extraction::is_extraction(&level.name)
+        || crate::showhome_v3::is_wervik(&level.name)
 }
 
 #[derive(Component)]
@@ -972,17 +974,34 @@ struct KitDepthState {
     rejected: HashSet<AssetId<StandardMaterial>>,
 }
 
+/// The texture manifests whose families the kit depth knows (repeat, relief and metalness per family): the
+/// Showhome v2 families (Showhome, v3, the extraction map) and the Wervik town kit's (`wv_` families, staged by
+/// `assets/maps/wervik/deploy.py`). The keys and map conventions are the same, and the names never collide.
+const HEIGHT_MANIFESTS: [(&str, &str); 2] = [
+    (
+        "maps/showhome/textures/v2/manifest.json",
+        include_str!("../../../assets/maps/showhome/textures/v2/manifest.json"),
+    ),
+    ("maps/wervik/textures/manifest.json", include_str!("../../../assets/maps/wervik/textures/manifest.json")),
+];
+
+/// Every family of [`HEIGHT_MANIFESTS`], by name.
+fn height_families() -> HashMap<String, HeightMetrics> {
+    let mut families = HashMap::new();
+    for (path, text) in HEIGHT_MANIFESTS {
+        let manifest: HeightManifest =
+            serde_json::from_str(text).unwrap_or_else(|e| panic!("deployed texture manifest {path} is invalid: {e}"));
+        for (name, metrics) in manifest.materials {
+            let clash = families.insert(name.clone(), metrics);
+            assert!(clash.is_none(), "texture family {name} is in two manifests");
+        }
+    }
+    families
+}
+
 impl Default for KitDepthState {
     fn default() -> Self {
-        let manifest: HeightManifest =
-            serde_json::from_str(include_str!("../../../assets/maps/showhome/textures/v2/manifest.json"))
-                .expect("deployed Showhome v2 manifest is valid");
-        Self {
-            families: manifest.materials,
-            heights: HashMap::new(),
-            targets: HashMap::new(),
-            rejected: HashSet::new(),
-        }
+        Self { families: height_families(), heights: HashMap::new(), targets: HashMap::new(), rejected: HashSet::new() }
     }
 }
 
@@ -1423,6 +1442,46 @@ mod tests {
         assert!(spec.real_geometry);
         assert_eq!(spec.path, "maps/showhome/textures/v2/fibercement_panel_height.png");
         assert!((spec.uv_depth() - 0.00035 / 2.4).abs() < 1e-7);
+    }
+
+    /// The kit depth reads both texture manifests: Showhome v2's and the Wervik town kit's. A deployed Wervik facade
+    /// material (its height staged under maps/wervik/textures) gets its family's repeat and relief, and every height
+    /// the deployed Wervik scenes name resolves to a family and a file.
+    #[test]
+    fn the_kit_depth_reads_the_showhome_and_wervik_manifests() {
+        let families = height_families();
+        assert!(families.contains_key("paving_slabs") && families.contains_key("fibercement_sage"), "Showhome v2");
+        let wervik = families.keys().filter(|k| k.starts_with("wv_")).count();
+        assert_eq!(wervik, 45, "every Wervik family");
+        let spec = kit_height_spec(
+            "M_WV_wv_brick_red_flemish",
+            r#"{"height_source":"maps/wervik/textures/wv_brick_red_flemish_height.png","white_is_high":true}"#,
+            &families,
+        )
+        .unwrap();
+        assert_eq!(spec.path, "maps/wervik/textures/wv_brick_red_flemish_height.png");
+        assert!(!spec.real_geometry);
+        assert!((spec.metrics.repeat_m - 1.35).abs() < 1e-6 && (spec.metrics.height_range_m - 0.012).abs() < 1e-6);
+        assert!((spec.relief_mm() - 12.0).abs() < 1e-3);
+        let root = crate::config::assets_root();
+        let mut checked = 0;
+        for scene in ["maps/wervik/houses.glb", "maps/wervik/ground.glb"] {
+            let json = vetf_sim::build_mode::collision::glb_json(&std::fs::read(root.join(scene)).unwrap()).unwrap();
+            for m in json["materials"].as_array().unwrap() {
+                let Some(source) = m["extras"]["height_source"].as_str() else { continue };
+                let family = source.rsplit('/').next().unwrap().strip_suffix("_height.png").unwrap();
+                let metrics = families.get(family).unwrap_or_else(|| panic!("{scene}: {source} has no family"));
+                let extras = m["extras"].to_string();
+                let Some(spec) = kit_height_spec(m["name"].as_str().unwrap(), &extras, &families) else {
+                    // metal (the zinc) takes no parallax, as on every map
+                    assert!(metrics.metalness > 0.1, "{scene}: {source} takes no depth");
+                    continue;
+                };
+                assert!(spec.path.starts_with("maps/wervik/textures/") && root.join(&spec.path).is_file(), "{source}");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 20, "{checked} Wervik materials with depth");
     }
 
     #[test]

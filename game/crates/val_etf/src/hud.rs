@@ -36,7 +36,7 @@ use vetf_net::*;
 use vetf_sim::Zone;
 use vetf_sim::data::FireMode;
 use vetf_sim::level::Team;
-use vetf_sim::throwable::{ThrowKind, ThrowKit};
+use vetf_sim::throwable::{ThrowHand, ThrowKind, ThrowKit, ThrowSpec, ThrowStyle};
 use vetf_sim::weapon::{MagCheckMode, MagEstimate, ReloadKind, WeaponAction, secs_to_ticks};
 
 pub struct HudPlugin;
@@ -190,8 +190,9 @@ struct MatchSub;
 #[derive(Component)]
 struct HudRoot;
 /// The corner and edge groups' frame: the canvas less the safe-area margin.
+/// The HUD canvas inside the safe-area margin: the corner groups (and the minimap, `minimap.rs`) sit in it.
 #[derive(Component)]
-struct HudSafeArea;
+pub(crate) struct HudSafeArea;
 /// One rectangle of the crosshair (`settings::crosshair_rects`: four lines, then the dot).
 #[derive(Component)]
 struct CrosshairPart(usize);
@@ -1057,6 +1058,17 @@ fn update_throwables(
 /// What is happening to the gun or in your hands, under the crosshair: reloading (which magazine), using an
 /// item, checking the mag, or a fire-mode change.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+/// The action bar's strength for a throwable in hand (user, throwables round: "only strength and the line, for the
+/// far throw only, not for the lob throw"): the far throw's charge, held so far or committed; none for the soft
+/// underhand lob or a knife, neither of which is charged.
+pub(crate) fn throw_strength(hand: &ThrowHand, spec: &ThrowSpec, tick_hz: u32) -> Option<f32> {
+    let kind = hand.selected.or(hand.windup.map(|w| w.kind))?;
+    if kind == ThrowKind::Knife || hand.windup.is_some_and(|w| w.style != ThrowStyle::Overhand) {
+        return None;
+    }
+    Some(hand.charge_fraction(spec, tick_hz))
+}
+
 fn update_action(
     me: Query<(&PlayerWeapon, &PlayerLoadout, Option<&PlayerItems>, &Vitals), With<Controlled>>,
     data: Res<Data>,
@@ -1094,7 +1106,7 @@ fn update_action(
         } else {
             format!("{}  /  HOLD LMB · RMB SOFT · ESC CANCEL", kind.label())
         };
-        Some((label, Some(hand.charge_fraction(&data.throwables.throw, hz)), kit::TEXT_HI))
+        Some((label, throw_strength(hand, &data.throwables.throw, hz), kit::TEXT_HI))
     } else {
         match w.0.action {
             // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
@@ -1798,6 +1810,28 @@ mod tests {
         assert!(throw_slot_shown(ThrowKind::Grenade, &kit, &ThrowKit { grenade: 1, ..kit }));
         assert!(throw_slot_shown(ThrowKind::Smoke, &kit, &ThrowKit::default()));
         assert!(!throw_slot_shown(ThrowKind::Smoke, &ThrowKit::default(), &ThrowKit::default()), "LAUNCHERS");
+    }
+
+    /// The strength bar is the far throw's charge; the lob and the knife show none.
+    #[test]
+    fn only_the_far_throw_shows_a_strength() {
+        let g = vetf_sim::GameData::embedded();
+        let (spec, hz) = (&g.throwables.throw, g.net.tick_hz);
+        let mut hand = ThrowHand::new(ThrowKit { smoke: 2, ..Default::default() });
+        assert_eq!(throw_strength(&hand, spec, hz), None, "nothing in hand");
+        hand.selected = Some(ThrowKind::Smoke);
+        assert_eq!(throw_strength(&hand, spec, hz), Some(0.0), "in hand, not charging yet");
+        hand.charge_ticks = secs_to_ticks(spec.charge_s, hz) + 5;
+        assert_eq!(throw_strength(&hand, spec, hz), Some(1.0), "a full hold");
+        hand.selected = None;
+        let w = vetf_sim::throwable::Windup { kind: ThrowKind::Smoke, left: 3, style: ThrowStyle::Overhand, charge: 0 };
+        hand.windup = Some(w);
+        assert_eq!(throw_strength(&hand, spec, hz), Some(0.0), "a committed far throw");
+        hand.windup = Some(vetf_sim::throwable::Windup { style: ThrowStyle::Underhand, ..w });
+        assert_eq!(throw_strength(&hand, spec, hz), None, "the lob");
+        hand.windup = None;
+        hand.selected = Some(ThrowKind::Knife);
+        assert_eq!(throw_strength(&hand, spec, hz), None, "a knife");
     }
 
     /// The UGL's line says whether it can fire, never how many grenades are left, unless MAG CHECK is EXACT.

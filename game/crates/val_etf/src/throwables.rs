@@ -228,9 +228,9 @@ pub(crate) fn host_step(
         let targets: Vec<(u64, vetf_sim::hitbox::Pose)> = players
             .iter()
             .filter(|(_, id, info, _, v, ..)| id.0 != s.attacker && !v.health.dead && hostile(s.team, info.team))
-            .map(|(_, id, _, _, _, mv, _, _, look)| {
+            .map(|(_, id, _, lo, _, mv, _, _, look)| {
                 let yaw = look.map_or(0.0, |l| l.yaw);
-                (id.0, vetf_sim::hitbox::Pose { pos: mv.0.pos, yaw, stance: mv.0.stance })
+                (id.0, vetf_sim::hitbox::Pose::new(mv.0.pos, yaw, mv.0.stance).with_body(lo.0.body(&data)))
             })
             .collect();
         if let Some((victim, zone, _)) =
@@ -359,7 +359,7 @@ fn stab_player(
     let (zone, dmg) = match k.slash {
         Some(zone) => (zone, knife.slash.damage[zone]),
         None => {
-            let zone = vetf_sim::hitbox::zone_at_height(c.data, mv.0.stance, k.at.y - mv.0.pos.y);
+            let zone = vetf_sim::hitbox::zone_at_height_on(c.data, lo.0.body(c.data), mv.0.stance, k.at.y - mv.0.pos.y);
             (zone, knife.damage[zone])
         }
     };

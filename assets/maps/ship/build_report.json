@@ -1,0 +1,362 @@
+{
+ "triangles": 208470,
+ "draw_calls_mesh_primitives": 348,
+ "mesh_nodes": 270,
+ "lights": 24,
+ "shadowed_lights": [
+  "LIGHT_locker_key",
+  "LIGHT_lounge_main"
+ ],
+ "sockets": 41,
+ "collision_volumes": 207,
+ "foliage_volumes": 49,
+ "triangles_per_room": {
+  "hold": 38746,
+  "galley": 24364,
+  "lounge": 16936,
+  "cockpit": 16508,
+  "aisle": 12316,
+  "bunk": 11420,
+  "locker": 10676,
+  "roof": 8840,
+  "head": 7896,
+  "workbench": 6372,
+  "hydroponics": 6028,
+  "cockpitroof": 5812,
+  "FOL_hold_hang_aft": 2592,
+  "FOL_hold_hang_fore": 2592,
+  "FOL_kc_hang_port": 2240,
+  "FOL_lounge_hang_fore": 2176,
+  "FOL_kc_hang_stbd": 2080,
+  "FOL_hydro_hang": 1760,
+  "FOL_locker_hang": 1728,
+  "FOL_kc_canopy_port": 1696,
+  "FOL_bunk_hang": 1632,
+  "FOL_kc_canopy_stbd": 1632,
+  "FOL_lounge_hang_aft": 1600,
+  "FOL_galley_hang": 1536,
+  "FOL_aisle_vine_stbd_170": 736,
+  "FOL_aisle_vine_stbd_93": 672,
+  "FOL_lounge_shelf_vine": 672,
+  "FOL_aisle_vine_port_110": 640,
+  "FOL_hydro_seedlings_0_0_0": 640,
+  "FOL_hydro_seedlings_0_0_1": 640,
+  "FOL_hydro_seedlings_0_0_2": 640,
+  "FOL_hydro_seedlings_0_1_1": 640,
+  "FOL_hydro_seedlings_1_0_2": 640,
+  "FOL_hydro_seedlings_1_0_3": 640,
+  "FOL_aisle_vine_port_150": 608,
+  "FOL_aisle_vine_stbd_130": 608,
+  "GLASS_canopy": 576,
+  "FOL_galley_pantry_vine": 544,
+  "HATCH_drop_pod_cover": 520,
+  "shell": 428,
+  "DOOR_locker": 408,
+  "FOL_locker_floor_plant": 368,
+  "FOL_hold_stack_plant_241": 352,
+  "FOL_hold_stack_plant_262": 352,
+  "FOL_hold_stack_plant_301": 352,
+  "FOL_lounge_cabinet_plant": 352,
+  "FOL_head_floor_plant": 336,
+  "DOOR_head": 332,
+  "DOOR_hydroponics": 332,
+  "DOOR_workbench": 332,
+  "FOL_aisle_planter_port_110": 320,
+  "FOL_aisle_planter_port_150": 320,
+  "FOL_aisle_planter_stbd_130": 320,
+  "FOL_aisle_planter_stbd_170": 320,
+  "FOL_aisle_planter_stbd_93": 320,
+  "FOL_bunk_dresser_plant": 320,
+  "FOL_galley_fridge_plant": 320,
+  "FOL_galley_pantry_plant": 320,
+  "FOL_kc_console_port": 320,
+  "FOL_kc_console_stbd": 320,
+  "FOL_lounge_sideboard_plant": 320,
+  "FOL_workbench_plant": 320,
+  "FOL_galley_herbs": 304,
+  "FOL_galley_table_plant": 304,
+  "FOL_kc_shelf_plant": 304,
+  "FOL_lounge_shelf_plant": 304,
+  "FOL_lounge_table_plant": 304,
+  "FOL_bunk_shelf_plant": 288,
+  "SCREEN_comms": 60,
+  "SCREEN_locker": 60,
+  "SCREEN_log": 60,
+  "SCREEN_pilot": 60,
+  "SCREEN_bunk": 44
+ },
+ "props": [
+  {
+   "id": "rug_oak",
+   "room": "lounge",
+   "position": [
+    3.3,
+    9.0,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    1.769,
+    1.4,
+    0.019
+   ]
+  },
+  {
+   "id": "armchair_oak",
+   "room": "lounge",
+   "position": [
+    1.78,
+    10.45,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.775,
+    0.841,
+    0.835
+   ]
+  },
+  {
+   "id": "floor_lamp_oak",
+   "room": "lounge",
+   "position": [
+    1.42,
+    11.58,
+    0.0
+   ],
+   "yaw_deg": 0,
+   "size_m": [
+    0.489,
+    0.494,
+    1.525
+   ]
+  },
+  {
+   "id": "fridge_freezer_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    6.43,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.697,
+    1.85
+   ]
+  },
+  {
+   "id": "kitchen_hob_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.04,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.669,
+    1.093
+   ]
+  },
+  {
+   "id": "kitchen_base_narrow_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.495,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.3,
+    0.65,
+    0.91
+   ]
+  },
+  {
+   "id": "kitchen_sink_single_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    7.955,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.6,
+    0.65,
+    1.26
+   ]
+  },
+  {
+   "id": "worktop_end_oak",
+   "room": "galley",
+   "position": [
+    -4.7,
+    8.27,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.018,
+    0.65,
+    0.91
+   ]
+  },
+  {
+   "id": "kitchen_wall_oak",
+   "room": "galley",
+   "position": [
+    -5.0,
+    7.195,
+    1.45
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.9,
+    0.367,
+    0.72
+   ]
+  },
+  {
+   "id": "dresser_oak",
+   "room": "bunk",
+   "position": [
+    -2.55,
+    13.678,
+    0.0
+   ],
+   "yaw_deg": 0,
+   "size_m": [
+    1.03,
+    0.553,
+    1.048
+   ]
+  },
+  {
+   "id": "toilet",
+   "room": "head",
+   "position": [
+    -4.63,
+    14.6,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.424,
+    0.737,
+    0.902
+   ]
+  },
+  {
+   "id": "vanity_basin",
+   "room": "head",
+   "position": [
+    -4.77,
+    15.45,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.62,
+    0.492,
+    1.212
+   ]
+  },
+  {
+   "id": "backpack",
+   "room": "locker",
+   "position": [
+    4.7,
+    14.47,
+    0.08
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.336,
+    0.386,
+    0.497
+   ]
+  },
+  {
+   "id": "metal_crate",
+   "room": "hold",
+   "position": [
+    -2.55,
+    25.0,
+    0.0
+   ],
+   "yaw_deg": 95,
+   "size_m": [
+    0.88,
+    0.588,
+    0.578
+   ]
+  },
+  {
+   "id": "cool_box",
+   "room": "hold",
+   "position": [
+    2.7,
+    27.0,
+    0.0
+   ],
+   "yaw_deg": -80,
+   "size_m": [
+    0.68,
+    0.425,
+    0.41
+   ]
+  },
+  {
+   "id": "jerry_cans",
+   "room": "hold",
+   "position": [
+    -2.65,
+    29.0,
+    0.0
+   ],
+   "yaw_deg": 90,
+   "size_m": [
+    0.955,
+    0.541,
+    0.514
+   ]
+  },
+  {
+   "id": "duffel_bag",
+   "room": "hold",
+   "position": [
+    2.55,
+    23.2,
+    0.0
+   ],
+   "yaw_deg": -100,
+   "size_m": [
+    0.679,
+    0.473,
+    0.32
+   ]
+  },
+  {
+   "id": "toolbox",
+   "room": "hold",
+   "position": [
+    -2.8,
+    22.9,
+    0.0
+   ],
+   "yaw_deg": 30,
+   "size_m": [
+    0.492,
+    0.248,
+    0.267
+   ]
+  }
+ ],
+ "glb_bytes": 15180660,
+ "build_seconds": 6.4
+}
