@@ -547,7 +547,7 @@ def starter():
     for x in (365.25,374.75):
         for y in POLE_Y:place('utility_pole',(x,y,0))
     # house furniture comes from the rebuilt houses (placed to suit the new rooms, never against a window)
-    for f in HR['furniture']:place(f['prop_id'],f['position'],f['yaw_deg'],lootable=f['lootable'],locked=f['prop_id'].startswith('kitchen_'))
+    for f in HR['furniture']:place(f['prop_id'],f['position'],f['yaw_deg'],lootable=f['lootable'],locked=f['prop_id'].startswith('kitchen_') or 'kitchen_slot' in f)
     for x,y in ((351.0,659.9),(389.0,659.9)):place('garage_cabinet',(x,y,0),90 if x<370 else -90,lootable=True)
     place('heat_pump',(349.35,647.4,0),face=(-1,0));place('heat_pump',(390.65,643.7,0),face=(1,0))
     fence_run(389.65,397.65,632.85,pid='privacy_panel')

@@ -1,0 +1,24 @@
+{
+  "id": "canopy_column",
+  "category": "utilities",
+  "tags": [
+    "utilities",
+    "showhome_v3",
+    "gas_station",
+    "extraction"
+  ],
+  "glb": "props/utilities/canopy_column/canopy_column.glb",
+  "lod1": "props/utilities/canopy_column/canopy_column_lod1.glb",
+  "collision": "props/utilities/canopy_column/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): canopy column",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    0.699999988079071,
+    0.699999988079071,
+    4.59999942779541
+  ],
+  "triangles": 216,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

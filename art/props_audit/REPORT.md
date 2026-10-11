@@ -294,6 +294,44 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   park's 6 m roll-off skips come in batch 10), scrap_heap and tyre_stack, plus the lootable dumpster (`barrel`, split
   lid cracked). The bags are procedural soft bodies, not TRELLIS.
 
+- **Batch 6, forest (6 props):** foresters_hut (`buildings`: an enterable log cabin, procedural, with the door open,
+  windows, a porch and an empty plank floor), and in the new category `forest`: hunting_stand (a walkable high seat),
+  woodpile, log_stack and log_pile_small. There is also a lootable cool_box (the brief's `cooler`) for the hut.
+
+- **Batch 7, building materials (8 props, `worksite`, tag `building_materials`):** block_pallet, timber_stack,
+  plasterboard_stack, insulation_rolls, pipe_stack, concrete_pipe (crawl-through: its collision is a ring of slabs),
+  cable_drum and tarped_stack. brick_pallet is dropped: the worksite agent already made `brick_pallet` and
+  `brick_pallet_used`.
+
+- **Batch 8, gas station (11 props, tag `gas_station`):**
+  - `utilities`: fuel_pump, pump_island (hard cover), price_pylon (the 12 m landmark), air_water_stand, and the canopy
+    kit. The kit is canopy_column plus three 8 x 10 m deck modules with a walkable top at 5 m: canopy_bay (inner),
+    canopy_bay_edge (fascia on one side) and canopy_bay_corner (fascia on two). The layout's 32 x 20 m canopy is 4 x 2
+    modules. The modules sit on the columns, so the audit calls them floating when they are on their own.
+  - `furniture`: shop_shelf.
+  - Lootable: shop_counter (the till's cash drawer, new type `cash_register`) and drinks_fridge (door ajar, new type
+    `fridge`). 03_LOOT_CONTAINERS names both as examples of extra types.
+
+- **Batch 9, treatment plant (7 props):**
+  - `fences`: railing_2m and railing_corner (tile every 2 m), and palisade_fence_panel (2.4 m, tiles every 2.75 m; also
+    for the self-storage and substation fences).
+  - `industrial`: pipe_run_6m, pipe_elbow and pipe_valve, all at a 0.8 m centre height, so they join flange to flange.
+  - Lootable: control_cabinet (`electrical_box`, its door ajar on breakers).
+
+- **Batch 10, container park (11 props, tag `container_park`):**
+  - `junk`: the 6 m roll-off skip, empty (rolloff_skip) and filled by type: rolloff_skip_rubble, _wood, _green and
+    _metal. The rim is at 2.4 m, so a skip set against the 2.5 m deck sits just under its edge.
+  - `utilities`: bottle_bank, textile_bank, boom_barrier.
+  - `industrial`: hazmat_cage.
+  - `buildings`: guard_hut (enterable).
+  - Lootable: ewaste_cage (`pc_case`, the e-waste shed's L3 pocket). crt_tv is dropped because the core agent's
+    `tv_old` exists.
+
+- **Batch 11, substation (5 props, tag `substation`):**
+  - `industrial`: power_transformer (`metal_heavy` cover), substation_gantry (12 m lattice) and isolator_switch.
+  - `fences`: substation_fence_panel (chain link with barbed wire, tiles every 3 m).
+  - `buildings`: control_kiosk (enterable). The X4 breaker stays a map object.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

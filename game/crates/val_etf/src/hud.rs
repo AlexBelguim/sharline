@@ -905,7 +905,7 @@ fn update_mag_card(
     let Some((card, w, lo)) = card else { return };
     let rounds = w.rounds.get(card.slot as usize).copied().unwrap_or(0);
     let (headline, footnote) =
-        mag_card_lines(current_mag_check(&matches, &settings), card.estimate, rounds, lo.0.weapon.mag_capacity);
+        mag_card_lines(current_mag_check(&matches, &settings), card.estimate, rounds, lo.0.held(w).mag_capacity);
     for mut t in &mut est {
         t.0.clone_from(&headline);
     }
@@ -915,7 +915,7 @@ fn update_mag_card(
         }
     }
     for mut t in &mut mag {
-        t.0 = format!("MAG {}  {}", card.slot + 1, lo.0.weapon.ammo(card.slot).label);
+        t.0 = format!("MAG {}  {}", card.slot + 1, lo.0.held(w).ammo(card.slot).label);
     }
     for (s, mut bg) in &mut segs {
         bg.0 = if s.0 == card.estimate.segment() { kit::TEXT_HI } else { kit::UNLIT };
@@ -935,8 +935,9 @@ fn update_ammo_counter(
 ) {
     let mode = current_mag_check(&matches, &settings);
     let shown = me.iter().next().filter(|(.., v)| !v.health.dead).and_then(|(w, lo, _)| {
-        let text = ammo_counter_text(mode, w.0.mag(), lo.0.weapon.mag_capacity)?;
-        Some((text, format!("MAG {}  {}", w.0.loaded + 1, lo.0.weapon.ammo(w.0.loaded).label)))
+        let gun = lo.0.held(&w.0);
+        let text = ammo_counter_text(mode, w.0.mag(), gun.mag_capacity)?;
+        Some((text, format!("MAG {}  {}", w.0.loaded + 1, gun.ammo(w.0.loaded).label)))
     });
     let display = if shown.is_some() { Display::Flex } else { Display::None };
     for mut n in &mut root {
@@ -1032,6 +1033,7 @@ fn update_throwables(
             ThrowKind::Smoke => Action::ThrowSmoke,
             ThrowKind::Molotov => Action::ThrowMolotov,
             ThrowKind::Grenade => Action::ThrowGrenade,
+            ThrowKind::Knife => Action::ThrowKnife,
         };
         let key = settings.keybinds.slot(action, 0).map(|b| b.label());
         let left = items.0.throw.left.get(slot.0);
@@ -1059,7 +1061,7 @@ fn update_action(
     me: Query<(&PlayerWeapon, &PlayerLoadout, Option<&PlayerItems>, &Vitals), With<Controlled>>,
     data: Res<Data>,
     time: Res<Time>,
-    mut last_mode: Local<Option<FireMode>>,
+    mut last_mode: Local<Option<(FireMode, vetf_sim::weapon::WeaponSlot)>>,
     mut toast: Local<f32>,
     mut root: Query<&mut Visibility, With<ActionRoot>>,
     mut text: Query<&mut Text, With<ActionText>>,
@@ -1067,14 +1069,16 @@ fn update_action(
     mut fill: Query<(&mut Node, &mut BackgroundColor), (With<ActionFill>, Without<ActionRoot>)>,
 ) {
     let Some((w, lo, items, v)) = me.iter().next() else { return };
-    let spec = lo.0.weapon.spec(&data);
+    let gun = lo.0.held(&w.0);
+    let spec = gun.spec(&data);
     let hz = data.net.tick_hz;
     // The dead are not simulated: their last action would stay frozen on screen.
     let items = items.filter(|_| !v.health.dead);
-    if last_mode.is_some_and(|m| m != w.0.fire_mode) {
+    // A fire-mode change on the same gun (a swap brings its own mode with it: no toast).
+    if last_mode.is_some_and(|(m, s)| m != w.0.fire_mode && s == w.0.slot) {
         *toast = TOAST_S;
     }
-    *last_mode = Some(w.0.fire_mode);
+    *last_mode = Some((w.0.fire_mode, w.0.slot));
     *toast = (*toast - time.delta_secs()).max(0.0);
     let progress = |left: u16, total: u16| 1.0 - left as f32 / total.max(1) as f32;
     let shown: Option<(String, Option<f32>, Color)> = if let Some(u) = items.and_then(|i| i.0.using) {
@@ -1085,6 +1089,8 @@ fn update_action(
         let kind = hand.selected.or(hand.windup.map(|w| w.kind)).unwrap();
         let label = if hand.windup.is_some() {
             format!("THROWING {}", kind.label())
+        } else if kind == vetf_sim::throwable::ThrowKind::Knife {
+            "KNIFE  /  LMB THROW · RMB SLASH · ESC PUT AWAY".to_string()
         } else {
             format!("{}  /  HOLD LMB · RMB SOFT · ESC CANCEL", kind.label())
         };
@@ -1094,7 +1100,7 @@ fn update_action(
             // A tube (round 5): the gate opening with the first shell, then each shell; never how many are in.
             WeaponAction::Reloading { left, kind: ReloadKind::Shell, .. } if !v.health.dead => {
                 let (open, shell) = spec.tube.map_or((0.0, 0.5), |t| (t.open_s, t.shell_s));
-                let m = lo.0.weapon.mods.reload;
+                let m = gun.mods.reload;
                 let one = secs_to_ticks(shell * m, hz).max(1);
                 let total = if left > one { secs_to_ticks((open + shell) * m, hz).max(1) } else { one };
                 Some(("LOADING SHELLS  /  FIRE TO STOP".into(), Some(progress(left, total)), kit::TEXT_HI))
@@ -1103,14 +1109,20 @@ fn update_action(
                 let s = match kind {
                     ReloadKind::Tactical | ReloadKind::Shell => spec.reload_tactical_s,
                     ReloadKind::Empty => spec.reload_empty_s,
-                } * lo.0.weapon.mods.reload;
+                } * gun.mods.reload;
                 let total = secs_to_ticks(s, hz).max(1);
-                let label = format!("RELOADING  /  MAG {}  {}", slot + 1, lo.0.weapon.ammo(slot).label);
+                let label = format!("RELOADING  /  MAG {}  {}", slot + 1, gun.ammo(slot).label);
                 Some((label, Some(progress(left, total)), kit::TEXT_HI))
             }
             WeaponAction::MagChecking { left } if !v.health.dead => {
                 let total = secs_to_ticks(spec.mag_check_s, hz).max(1);
                 Some(("CHECKING MAG".into(), Some(progress(left, total)), kit::TEXT_HI))
+            }
+            // A swap (weapon slots round): which gun comes out.
+            WeaponAction::Holstering { left, to } if !v.health.dead => {
+                let name = lo.0.gun(to).map_or_else(String::new, |g| g.spec(&data).name.to_uppercase());
+                let total = secs_to_ticks(spec.holster_s, hz).max(1);
+                Some((format!("{}  /  {name}", to.label()), Some(progress(left, total)), kit::TEXT_HI))
             }
             _ if v.health.dead => None,
             _ if *toast > 0.0 => {
@@ -1261,9 +1273,10 @@ fn update_crosshair(
     mut parts: Query<(&CrosshairPart, &mut Node, &mut BackgroundColor, &mut Outline, &mut Visibility)>,
 ) {
     let Some((w, lo, mv, v)) = me.iter().next() else { return };
-    let spec = lo.0.weapon.spec(&data);
+    let gun = lo.0.held(&w.0);
+    let spec = gun.spec(&data);
     let env = vetf_sim::player::weapon_env(&data, &mv.0, &v.wounds);
-    let spread = w.0.spread_deg(&data, spec, &lo.0.weapon, &env);
+    let spread = w.0.spread_deg(&data, spec, gun, &env);
     let vfov = match camera.iter().next() {
         Some(Projection::Perspective(p)) => p.fov,
         _ => FALLBACK_VFOV_DEG.to_radians(),
@@ -1777,7 +1790,7 @@ mod tests {
         assert_eq!(throw_text(ThrowKind::Molotov, None, 0), "MOLOTOV ×0");
         assert_eq!(throw_text(ThrowKind::Grenade, Some("6"), 1), "6  GRENADE ×1");
         // A streak's grenade shows only while there is one; the life's own kinds always (dimmed when spent).
-        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0 };
+        let kit = ThrowKit { smoke: 10, molotov: 10, grenade: 0, knife: 0 };
         assert!(!throw_slot_shown(ThrowKind::Grenade, &kit, &kit));
         assert!(throw_slot_shown(ThrowKind::Grenade, &kit, &ThrowKit { grenade: 1, ..kit }));
         assert!(throw_slot_shown(ThrowKind::Smoke, &kit, &ThrowKit::default()));

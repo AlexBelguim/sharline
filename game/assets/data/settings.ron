@@ -37,9 +37,9 @@
     // older settings file. The label names every optic of its row.
     optic_rows: [
         (
-            label: "Holo / red dot / projector",
-            sub: Some("1× sights, zoom 1.15–1.25×"),
-            optics: ["optic_holo", "optic_reddot", "optic_projector"],
+            label: "Holo / red dot / projector / pistol dot",
+            sub: Some("1× sights, zoom 1.1–1.25×"),
+            optics: ["optic_holo", "optic_reddot", "optic_projector", "optic_pistol_dot"],
         ),
         // The 1-3x shares the 3x's row (the tab has room for five rows); its value is still saved per optic.
         (label: "3× prism · 1–3× variable", sub: Some("The 1–3× follows its zoom"), optics: ["optic_3x", "optic_1_3x"]),
@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 1,
+        version: 2,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -132,21 +132,34 @@
             FireMode: (Some("KeyH"), None),
             Underbarrel: (Some("KeyG"), None),
             Laser: (Some("KeyV"), None),
-            Melee: (Some("Digit3"), None),
+            // The knife's slash is RMB with the knife in hand (weapon slots round); 3 draws the sidearm now.
+            Melee: (None, None),
             HoldBreath: (Some("ShiftLeft"), None),
             // Aimed with a variable scope the wheel zooms (and does not jump).
             ZoomIn: (Some("WheelUp"), None),
             ZoomOut: (Some("WheelDown"), None),
-            Ability1: (Some("KeyQ"), None),
+            // Agents' abilities are parked (DIRECTION_LOG 18): Q opens the weapon wheel.
+            Ability1: (None, None),
             Signature: (Some("KeyE"), None),
             Ultimate: (Some("KeyX"), None),
             Heal: (Some("KeyB"), None),
-            // Smoke grenade and molotov (item 10b): the number row next to melee. While the reload radial is open
-            // its 1-6 pick a magazine instead (no throw).
-            ThrowSmoke: (Some("Digit4"), None),
-            ThrowMolotov: (Some("Digit5"), None),
-            // The kill streak's hand grenade (rules.ron `streaks`), next to them.
-            ThrowGrenade: (Some("Digit6"), None),
+            // Throwables (weapon slots round, user: "make the way you select nade be 1 button like the heal"): the
+            // throwable wheel on 4 picks a smoke, molotov, grenade or knife (hold, aim, release; a tap throws the
+            // last one picked). The keys for each kind stay bindable, unbound by default. While the reload radial is
+            // open its 1-6 pick a magazine instead.
+            ThrowWheel: (Some("Digit4"), None),
+            ThrowSmoke: (None, None),
+            ThrowMolotov: (None, None),
+            ThrowGrenade: (None, None),
+            ThrowKnife: (None, None),
+            // Weapon slots: 1 / 2 / 3 draw PRIMARY / PRIMARY 2 / SIDEARM, the wheel (up) cycles them (aimed through a
+            // variable scope it zooms instead), and the weapon wheel on Q picks one (a tap: the last weapon).
+            WeaponPrimary: (Some("Digit1"), None),
+            WeaponPrimary2: (Some("Digit2"), None),
+            WeaponSidearm: (Some("Digit3"), None),
+            WeaponNext: (Some("WheelUp"), None),
+            WeaponPrev: (None, None),
+            WeaponWheel: (Some("KeyQ"), None),
             Scoreboard: (Some("Tab"), None),
             Ping: (Some("MouseMiddle"), Some("KeyZ")),
             Chat: (Some("Enter"), Some("KeyY")),

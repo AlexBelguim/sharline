@@ -1,0 +1,31 @@
+{
+  "groups": [
+    {"name": "A_lived_in", "short": "A", "cols": 3,
+     "title": "Rain's ship, direction A (lived-in explorer): rooms",
+     "items": [["A1b_cockpit_boot_s12", "01_boot_view", "01 boot view: looking out, no UI (s12)"],
+               ["A1b_console_ui_s11", "02_console_ui", "02 ship console UI with navbar (s11)"],
+               ["A1b_lounge_bunk_s11", "03_lounge_bunk", "03 lounge + bunk (s11)"],
+               ["A1b_galley_s12", "04_galley", "04 galley (s12)"],
+               ["A1b_workbench_s11", "05_workbench_bay", "05 workbench bay, empty (s11)"],
+               ["A1b_hydro_s11", "06_hydroponics_bay", "06 hydroponics bay (s11)"],
+               ["A1b_hold_s12", "07_cargo_hold_lane", "07 cargo hold + one practice lane (s12)"]]},
+    {"name": "planets", "short": "P", "cols": 3,
+     "title": "Planet set: the system (big white sun + small orange companion)",
+     "items": [["P_sky_v2_s11", "01_sky_view", "01 sky view, all bodies (s11)"],
+               ["P_planet_earthlike_s12", "02_planet_earthlike", "02 big Earth-like planet (s12)"],
+               ["P_moon_ocean_s11", "03_moon_ocean", "03 ocean moon (s11)"],
+               ["P_moon_ice_s11", "04_moon_ice", "04 ice moon (s11)"],
+               ["P_moon_desert_s11", "05_moon_desert", "05 desert moon (s11)"],
+               ["P_moon_range_s12", "06_moon_range", "06 range moon (s12)"],
+               ["P_twin_suns_v2_s11", "07_twin_suns", "07 twin suns: big white + small orange (s11)"]]},
+    {"name": "exterior", "short": "X", "cols": 2,
+     "title": "Ship exterior: silhouettes and the match-start drop-pod launch",
+     "items": [["A1b_ext1_s11", "01_silhouette_rounded_ring", "01 rounded hull, bubble canopy, ring engine (s11)"],
+               ["A1b_ext2_s11", "02_silhouette_tug_greenhouse", "02 tug, greenhouse strip, belly pod (s11)"],
+               ["A1b_ext3_s11", "03_silhouette_flying_wing", "03 flying wing, cargo belly (s11)"],
+               ["X_drop_launch_v2_s11", "04_drop_pod_launch", "04 drop-pod launch (s11)"],
+               ["A1c_ext_merged_side_s11", "05_chosen_merged_side", "05 CHOSEN: 02 body + 01 bubble canopy, side (s11)"],
+               ["A1c_ext_merged_34_s11", "06_chosen_merged_three_quarter", "06 CHOSEN: merged design, 3/4 view (s11)"]]}
+  ],
+  "all_title": "Rain's ship, round 1b (direction A)"
+}

@@ -2104,6 +2104,1862 @@ def build_tyre_stack():
     axis_prism_col("Standing_Tyre", (-.7, .1, .32), .32, .1, "X", "plastic", 10)
 
 
+# ============================================================================================== batch 6: forest
+def forest_mats():
+    junk_mats()
+    addmat("log_wood", "LogWood", "wood_thick", "wood_boards_stained", (1.05, .92, .78), rough=.85)
+    addmat("bark", "Bark", "wood_thick", "bark_mulch", (.75, .65, .55), rough=.95)
+    addmat("end_grain", "EndGrain", "wood_thick", None, (.62, .48, .30), rough=.85)
+    addmat("plank", "WeatheredPlank", "wood_thin", "wood_boards_stained", (1.2, 1.1, 1.0), rough=.85)
+    addmat("felt", "RoofFelt", "cladding", None, (.10, .10, .11), rough=.8)
+    addmat("cooler_blue", "CoolerBlue", "plastic", "truck_paint_white", (.20, .36, .55), rough=.45)
+    addmat("cooler_white", "CoolerWhite", "plastic", "truck_paint_white", (.80, .80, .76), rough=.45)
+
+
+def log_x(name, x0, x1, y, z, r, mat="log_wood", verts=10):
+    """A log along X from x0 to x1 with its axis at (y, z)."""
+    return cyl(name, r, x1 - x0, ((x0 + x1) / 2, y, z), mat, "X", verts)
+
+
+def log_y(name, y0, y1, x, z, r, mat="log_wood", verts=10):
+    return cyl(name, r, y1 - y0, (x, (y0 + y1) / 2, z), mat, "Y", verts)
+
+
+def build_foresters_hut():
+    """The forester's hut (new, a small building): a 5 x 4 m log cabin with notched corners and proud log ends, a
+    front porch on posts under the roof's extension, a plank door standing open inward, two windows with frames (one
+    pane broken), a third in the side, plank gables, a shingle roof on purlins with a ridge board, a stove pipe with a
+    rain cap, a plank floor inside left empty for furniture. Enterable; collision walls, floor, porch and roof."""
+    forest_mats()
+    W, D, He = 5.0, 4.0, 2.4
+    hw, hd = W / 2, D / 2
+    r = .11
+    n = int(He / (2 * r))
+    z_floor = .3
+    # stone footings and the floor
+    for x in (-hw + .1, 0, hw - .1):
+        for y in (-hd + .1, hd - .1):
+            box("Footing_Stone", (x - .15, y - .15, 0), (x + .15, y + .15, z_floor), "concrete", .03)
+    box("Floor", (-hw + r, -hd + r, z_floor), (hw - r, hd - r, z_floor + .05), "plank", .0, col="wood_thick")
+    door_x, door_w, door_h = -.6, .9, 2.0
+    win = [("front", 1.0, 1.9, .95, 1.7), ("side", -.6, .6, .95, 1.6), ("back", -1.4, -.6, 1.0, 1.6)]
+    # wall courses: front/back logs along X, side logs along Y, offset half a log so the corners interlock
+    for k in range(n):
+        zx = z_floor + r + k * 2 * r
+        zy = zx + r
+        for sy, wall in ((-1, "front"), (1, "back")):
+            cuts = []
+            if wall == "front" and zx - r < z_floor + door_h:
+                cuts.append((door_x, door_x + door_w))
+            for wn, a, b, z0, z1 in win:
+                if wn == wall and z0 < zx + r and zx - r < z1:
+                    cuts.append((a, b))
+            xs = [-hw - .25] + [v for c in sorted(cuts) for v in c] + [hw + .25]
+            for a, b in zip(xs[0::2], xs[1::2]):
+                if b - a > .05:
+                    log_x("Log", a, b, sy * (hd - r), zx, r)
+        if zy + r <= z_floor + He + r:
+            for sx, wall in ((-1, "left"), (1, "side")):
+                cuts = []
+                for wn, a, b, z0, z1 in win:
+                    if wn == wall and z0 < zy + r and zy - r < z1:
+                        cuts.append((a, b))
+                ys = [-hd - .25] + [v for c in sorted(cuts) for v in c] + [hd + .25]
+                for a, b in zip(ys[0::2], ys[1::2]):
+                    if b - a > .05:
+                        log_y("Log", a, b, sx * (hw - r), zy, r)
+    zt = z_floor + n * 2 * r + r
+    # door frame and the door standing open inward
+    yf = -hd + r
+    for x in (door_x, door_x + door_w):
+        box("Door_Jamb", (x - .04, yf - r - .02, z_floor), (x + .04, yf + r + .02, z_floor + door_h), "plank", .006)
+    box("Door_Head", (door_x - .04, yf - r - .02, z_floor + door_h), (door_x + door_w + .04, yf + r + .02,
+                                                                       z_floor + door_h + .1), "plank", .006)
+    hm = Matrix.Translation((door_x + .04, yf + r, 0)) @ Matrix.Rotation(math.radians(72), 4, "Z")
+    for k in range(5):
+        obox("Door_Plank", (.16, .04, door_h - .04), hm @ Matrix.Translation((.09 + k * .165, .02, z_floor + door_h / 2)), "plank", .004)
+    for z in (.4, 1.6):
+        obox("Door_Ledge", (.8, .03, .12), hm @ Matrix.Translation((.42, .055, z_floor + z)), "plank", .004)
+    C.col_mesh("Door", RB.box_corners((.84, .08, door_h), hm @ Matrix.Translation((.42, .04, z_floor + door_h / 2))),
+               BOX_FACES, "wood_thick").parent = RB.R
+    # window frames (front and back along X, side along Y), one broken pane
+    for wn, a, b, z0, z1 in win:
+        if wn in ("front", "back"):
+            y = (-1 if wn == "front" else 1) * (hd - r)
+            for x in (a, b):
+                box("Window_Jamb", (x - .035, y - r - .02, z_floor + z0 - .05), (x + .035, y + r + .02, z_floor + z1 + .05), "plank", .004)
+            for z in (z0 - .05, z1):
+                box("Window_Sill", (a - .035, y - r - .03, z_floor + z), (b + .035, y + r + .02, z_floor + z + .05), "plank", .004)
+            box("Window_Bar", ((a + b) / 2 - .015, y - .015, z_floor + z0), ((a + b) / 2 + .015, y + .015, z_floor + z1), "plank", .0)
+            box("Window_Pane", (a + .035, y - .004, z_floor + z0), ((a + b) / 2 - .015, y + .004, z_floor + z1), "glass", .0)
+            if wn == "back":
+                box("Window_Pane", ((a + b) / 2 + .015, y - .004, z_floor + z0), (b - .035, y + .004, z_floor + z1), "glass", .0)
+            else:
+                prism("Pane_Shard", [((a + b) / 2 + .015, z_floor + z0), (b - .035, z_floor + z0), (b - .035, z_floor + z0 + .25),
+                                     ((a + b) / 2 + .1, z_floor + z0 + .12)], "Y", y - .004, y + .004, "glass")
+        else:
+            x = hw - r
+            for y in (a, b):
+                box("Window_Jamb", (x - r - .02, y - .035, z_floor + z0 - .05), (x + r + .02, y + .035, z_floor + z1 + .05), "plank", .004)
+            for z in (z0 - .05, z1):
+                box("Window_Sill", (x - r - .02, a - .035, z_floor + z), (x + r + .03, b + .035, z_floor + z + .05), "plank", .004)
+            box("Window_Pane", (x - .004, a + .035, z_floor + z0), (x + .004, b - .035, z_floor + z1), "glass", .0)
+    # wall collision with the door and window gaps
+    for sy in (-1, 1):
+        y0, y1 = sorted((sy * hd, sy * (hd - 2 * r)))
+        if sy < 0:
+            colbox("Wall", (-hw, y0, z_floor), (door_x, y1, zt), "wood_thick")
+            colbox("Wall", (door_x + door_w, y0, z_floor), (1.0, y1, zt), "wood_thick")
+            colbox("Wall", (1.9, y0, z_floor), (hw, y1, zt), "wood_thick")
+            colbox("Wall", (1.0, y0, z_floor), (1.9, y1, z_floor + .9), "wood_thick")
+            colbox("Wall", (1.0, y0, z_floor + 1.75), (1.9, y1, zt), "wood_thick")
+            colbox("Wall", (door_x, y0, z_floor + door_h), (door_x + door_w, y1, zt), "wood_thick")
+        else:
+            colbox("Wall", (-hw, y0, z_floor), (hw, y1, zt), "wood_thick")
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * hw, sx * (hw - 2 * r)))
+        if sx < 0:
+            colbox("Wall", (x0, -hd, z_floor), (x1, hd, zt), "wood_thick")
+        else:
+            colbox("Wall", (x0, -hd, z_floor), (x1, -.6, zt), "wood_thick")
+            colbox("Wall", (x0, .6, z_floor), (x1, hd, zt), "wood_thick")
+            colbox("Wall", (x0, -.6, z_floor), (x1, .6, z_floor + .9), "wood_thick")
+            colbox("Wall", (x0, -.6, z_floor + 1.65), (x1, .6, zt), "wood_thick")
+    # porch: deck on joists and posts, roof carried forward
+    pd = 1.6
+    for x in (-hw + .1, 0, hw - .1):
+        box("Porch_Footing", (x - .12, -hd - pd + .02, 0), (x + .12, -hd - pd + .26, z_floor - .05), "concrete", .02)
+        box("Porch_Joist", (x - .05, -hd - pd, z_floor - .2), (x + .05, -hd, z_floor - .05), "plank", .004)
+    for k in range(10):
+        y = -hd - pd + .02 + k * .159
+        box("Deck_Board", (-hw, y, z_floor - .05), (hw, y + .145, z_floor), "plank", .004)
+    colbox("Porch", (-hw, -hd - pd, 0), (hw, -hd, z_floor), "wood_thick")
+    for x in (-hw + .15, hw - .15):
+        box("Porch_Post", (x - .07, -hd - pd + .07, z_floor), (x + .07, -hd - pd + .21, zt - .39), "log_wood", .02,
+            col="wood_thick")
+    box("Porch_Beam", (-hw - .1, -hd - pd + .05, zt - .39), (hw + .1, -hd - pd + .23, zt - .21), "log_wood", .02)
+    ya, za, yb, zb = -hd + .05, zt + .12, -hd - pd - .25, zt - .22
+    pm = Matrix.Translation((0, (ya + yb) / 2, (za + zb) / 2 + .03)) @ Matrix.Rotation(math.atan2(za - zb, ya - yb), 4, "X")
+    obox("Porch_Roof", (W + .5, math.hypot(ya - yb, za - zb), .05), pm, "roof", .01, "wood_thick")
+    box("Porch_Step", (door_x - .2, -hd - pd - .35, 0), (door_x + door_w + .2, -hd - pd, .15), "plank", .01, col="wood_thick")
+    # gables, purlins and the roof (ridge along X)
+    pitch = math.radians(32)
+    rise = (hd + .3) * math.tan(pitch)
+    zr = zt + rise
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * (hw - .02), sx * (hw - .06)))
+        prism("Gable", [(-hd, zt - .03), (hd, zt - .03), (0, zr - .05)], "X", x0, x1, "plank", .0)
+    for y in (-hd + .4, 0.0, hd - .4):
+        zz = zt + (hd + .3 - abs(y)) * math.tan(pitch) - .02
+        box("Purlin", (-hw - .4, y - .06, zz - .1), (hw + .4, y + .06, zz), "log_wood", .01)
+    for sy in (-1, 1):
+        run = hd + (.1 if sy < 0 else .3)
+        L = run / math.cos(pitch)
+        c = Vector((0, sy * run / 2, zr - run / 2 * math.tan(pitch)))
+        m = Matrix.Translation(c) @ Matrix.Rotation(-sy * pitch, 4, "X")
+        obox("Roof", (W + .9, L, .06), m, "roof", .01, "wood_thick")
+        obox("Roof_Fascia", (W + .9, .04, .14), Matrix.Translation(c) @ Matrix.Rotation(-sy * pitch, 4, "X")
+             @ Matrix.Translation((0, sy * L / 2, -.04)), "plank", .004)
+    box("Ridge_Board", (-hw - .45, -.06, zr - .02), (hw + .45, .06, zr + .06), "plank", .01)
+    tube("Stove_Pipe", (1.4, .8, zr - .7), (1.4, .8, zr + .9), .07, "steel", 10)
+    cyl("Pipe_Cap", .14, .03, (1.4, .8, zr + .97), "graphite", "Z", 12)
+    for x in (1.36, 1.44):
+        box("Cap_Stay", (x - .005, .79, zr + .9), (x + .005, .81, zr + .96), "steel", .0)
+    for k in range(10):
+        leaves(1, (-hw, -hd - pd, hw, -hd), 700 + k, z_floor + k * .0003)
+
+
+def build_hunting_stand():
+    """A hunter's high seat (new): four splayed pole legs with cross braces, a closed plank box at 3.5 m with a
+    shooting slot on three sides, a felt-covered mono-pitch roof, a walkable floor, a ladder up the back to a doorway.
+    Weathered grey wood, a missing plank, needles on the floor."""
+    forest_mats()
+    zf = 3.5
+    lo, hi = 1.3, .75
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            tube("Leg", (sx * lo, sy * lo, 0), (sx * hi, sy * hi, zf + 1.3), .07, "log_wood", 8)
+            R2.beam_col("Leg", (sx * lo, sy * lo, 0), (sx * hi, sy * hi, zf), .14, "wood_thick")
+
+    def leg_at(sx, sy, z):
+        f = z / (zf + 1.3)
+        return (sx * (lo + (hi - lo) * f), sy * (lo + (hi - lo) * f), z)
+    for (ax, ay), (bx, by) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+        tube("Brace", leg_at(ax, ay, .5), leg_at(bx, by, 2.3), .04, "log_wood", 6)
+        tube("Brace", leg_at(bx, by, .5), leg_at(ax, ay, 2.3), .04, "log_wood", 6)
+        tube("Ring_Rail", leg_at(ax, ay, zf - .05), leg_at(bx, by, zf - .05), .05, "log_wood", 6)
+    # floor and the plank box
+    c = hi + .07
+    box("Floor", (-c, -c, zf), (c, c, zf + .05), "plank", .004, col="wood_thick")
+    zb = zf + .05
+    slot_z0, slot_z1 = zb + .85, zb + 1.1
+    for k in range(9):
+        z = zb + k * .145
+        if slot_z0 - .01 < z < slot_z1 - .02:
+            continue
+        for sy in (-1, 1):
+            box("Wall_Plank", (-c, sy * c - (.025 if sy > 0 else 0), z), (c, sy * c + (0 if sy > 0 else .025), z + .14), "plank", .003)
+        for sx in (-1, 1):
+            if (sx, k) == (1, 2):
+                continue                          # a missing plank
+            box("Wall_Plank", (sx * c - (.025 if sx > 0 else 0), -c + .025, z), (sx * c + (0 if sx > 0 else .025), c - .025, z + .14),
+                "plank", .003)
+    zr0 = zb + 9 * .145
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Corner_Post", (sx * c - .03, sy * c - .03, zb), (sx * c + .03, sy * c + .03, zr0 + .2), "log_wood", .006)
+    colbox("Box_Wall", (-c, -c, zb), (c, -c + .025, slot_z0), "wood_thick")
+    colbox("Box_Wall", (-c, c - .025, zb), (c, c, slot_z0), "wood_thick")
+    colbox("Box_Wall", (-c, -c, zb), (-c + .025, c, slot_z0), "wood_thick")
+    colbox("Box_Wall", (c - .025, -c, zb), (c, c, slot_z0), "wood_thick")
+    m = at((0, 0, zr0 + .25), 0, -9)
+    obox("Roof", (2 * c + .5, 2 * c + .5, .05), m, "felt", .008, "wood_thick")
+    obox("Roof_Deck", (2 * c + .45, 2 * c + .45, .03), m @ Matrix.Translation((0, 0, -.04)), "plank", .003)
+    # ladder up the back
+    for x in (-.25, .25):
+        tube("Ladder_Stile", (x, c + 1.2, 0), (x, c + .05, zf + .3), .045, "log_wood", 8)
+    for k in range(11):
+        f = (k + 1) / 12
+        tube("Ladder_Rung", (-.27, c + 1.2 - 1.15 * f, (zf + .3) * f), (.27, c + 1.2 - 1.15 * f, (zf + .3) * f), .025, "log_wood", 6)
+    la, lb = Vector((0, c + 1.2, 0)), Vector((0, c + .05, zf + .3))
+    lm = Matrix.Translation((la + lb) / 2) @ (lb - la).to_track_quat("Z", "Y").to_matrix().to_4x4()
+    C.col_mesh("Ladder", RB.box_corners((.6, .1, (lb - la).length), lm), BOX_FACES, "wood_thick").parent = RB.R
+    for k in range(6):
+        leaves(1, (-c + .1, -c + .1, c - .1, c - .1), 720 + k, zf + .05 + k * .0005)
+
+
+def split_log(m, L, r, mat_face="end_grain", mat_bark="bark"):
+    """A quarter-split firewood log along local X (length L, radius r) at m: two split faces and a bark back."""
+    pts = [(0, 0)] + [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in range(0, 91, 30)]
+    verts = [(-L / 2, y, z) for y, z in pts] + [(L / 2, y, z) for y, z in pts]
+    n = len(pts)
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    ob = C.mesh("Split_Log", [tuple(m @ Vector(v)) for v in verts], faces, BL.M[mat_bark], None)
+    ob.parent = RB.R
+    RB.finish_mesh(ob, 0, smooth=40)
+    return ob
+
+
+def build_woodpile():
+    """A firewood store (new): split logs stacked on two rails between end posts under a corrugated lean-to roof, a
+    chopping block with an axe left in it, chips and bark on the ground."""
+    forest_mats()
+    L, D = 2.4, .5
+    for y in (-.15, .15):
+        box("Rail", (-L / 2, y - .05, 0), (L / 2, y + .05, .1), "log_wood", .01)
+    rng = random.Random(77)
+    rows = 10
+    for k in range(rows):
+        z = .1 + k * .108
+        for j in range(18):
+            x = -L / 2 + .07 + j * .13
+            ang = rng.choice((0, 90, 180, 270)) + rng.uniform(-15, 15)
+            split_log(at((0, rng.uniform(-.02, .02), 0)) @ Matrix.Translation((x, 0, z + .05)) @ Matrix.Rotation(math.radians(90), 4, "Z")
+                      @ Matrix.Rotation(math.radians(ang), 4, "X") @ Matrix.Translation((0, -.05, -.05)), D * .9, .13)
+    for x in (-L / 2 - .06, L / 2 + .06):
+        box("End_Post", (x - .05, -.3, 0), (x + .05, -.2, 1.55), "log_wood", .01)
+        box("End_Post", (x - .05, .2, 0), (x + .05, .3, 1.75), "log_wood", .01)
+        tube("End_Brace", (x, -.25, .1), (x, .25, .1), .03, "log_wood", 6)
+    corrugated("Roof", -L / 2 - .2, L / 2 + .2, 0, -.45, .45, .02, .08, "galv", 1, .002).data.transform(
+        Matrix.Translation((0, 0, 1.68)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Rotation(math.radians(-13), 4, "X"))
+    colbox("Stack", (-L / 2 - .1, -D / 2, 0), (L / 2 + .1, D / 2, 1.25), "wood_thick")
+    cyl("Chopping_Block", .22, .45, (1.7, -.6, .225), "log_wood", "Z", 14)
+    cyl("Block_Top", .21, .01, (1.7, -.6, .455), "end_grain", "Z", 14)
+    obox("Axe_Handle", (.04, .04, .6), at((1.75, -.6, .7), 0, 0, 25), "log_wood", .01)
+    obox("Axe_Head", (.16, .03, .09), at((1.66, -.6, .47), 0, 0, 25), "steel", .006)
+    RB.ngon_prism_col("Block", 1.7, -.6, .22, 0, .46, "wood_thick", 8)
+    for k in range(10):
+        leaves(1, (-1.4, -.9, 2.0, -.35), 730 + k, k * .0004, ("end_grain", "bark"))
+
+
+def build_log_stack():
+    """A stack of felled logs (new): nine 5 m trunks in a 4-3-2 pyramid on two skid logs, held by stakes, a chain
+    across the top, bark-covered with pale end grain and a spray-painted blank tally mark."""
+    forest_mats()
+    L = 5.0
+    for x in (-1.6, 1.6):
+        log_y("Skid", -1.1, 1.1, x, .12, .12, "bark", 10)
+    rng = random.Random(81)
+    rows = ((4, .26), (3, .25), (2, .24))
+    z = .24
+    centres = []
+    for k, (n, r) in enumerate(rows):
+        y0 = -(n - 1) * r
+        for j in range(n):
+            y = y0 + j * 2 * r
+            zc = z + r + (k * -.03)
+            rr = r * rng.uniform(.97, 1.03)
+            dx = 0.0 if (k, j) == (0, 1) else rng.uniform(-.2, .2)
+            if k == 0:
+                zc = z + rr - .015
+            log_x("Trunk", -L / 2 + dx, L / 2 + dx, y, zc, rr, "bark", 14)
+            for sx in (-1, 1):
+                cyl("End_Face", rr - .01, .01, (sx * (L / 2 + .005) + dx, y, zc), "end_grain", "X", 14)
+            centres.append((y, zc, rr))
+        z += 2 * r * .87 - r * .1
+    for y in (-1.15, 1.15):
+        for x in (-1.6, 1.6):
+            tube("Stake", (x, y, 0), (x, y * .95, 1.4), .05, "log_wood", 6)
+    yt, zt_, rt = max(centres, key=lambda c: c[1])
+    sweep("Chain", [(-.3, -1.15, 1.2), (-.3, -.3, zt_ + rt), (-.3, .3, zt_ + rt), (-.3, 1.15, 1.2)], .012, "steel", 5)
+    addmat("tally", "TallyPaint", "wood_thick", None, (.85, .45, .1), rough=.6)
+    cyl("Tally", .08, .012, (L / 2 + .02, centres[1][0], centres[1][1]), "tally", "X", 10)
+    colbox("Stack", (-L / 2 - .2, -1.1, 0), (L / 2 + .2, 1.1, zt_ + rt), "wood_thick")
+
+
+def build_log_pile_small():
+    """Three loose logs (new): two side by side on the ground, one across them, moss on the bark."""
+    forest_mats()
+    addmat("moss", "Moss", "concrete", None, (.26, .29, .17), rough=.95)
+    for y, L, r in ((-.25, 2.6, .17), (.15, 2.2, .15)):
+        log_x("Log", -L / 2, L / 2, y, r, r, "bark", 12)
+        for sx in (-1, 1):
+            cyl("End_Face", r - .01, .01, (sx * (L / 2 + .005), y, r), "end_grain", "X", 12)
+        axis_prism_col("Log", (0, y, r), r, L / 2, "X", "wood_thick", 8)
+    m = Matrix.Translation((.3, 0, .3 + .14)) @ Matrix.Rotation(math.radians(80), 4, "Z")
+    ob = cyl("Log", .14, 2.0, (0, 0, 0), "bark", "X", 12)
+    ob.data.transform(m)
+    for sx in (-1, 1):
+        e = cyl("End_Face", .13, .01, (sx * 1.005, 0, 0), "end_grain", "X", 12)
+        e.data.transform(m)
+    C.col_mesh("Log", RB.box_corners((2.0, .26, .26), m), BOX_FACES, "wood_thick").parent = RB.R
+    obox("Moss", (.5, .18, .02), at((-.5, -.25, .335), 4), "moss", .008)
+
+
+def build_cool_box():
+    """A camping cool box (cooler, lootable): a blue body with a white lid cracked open on its back hinge (OPEN_LID_0),
+    side handles, a latch, a drain plug, a white liner inside with LOOT_SLOT_0."""
+    forest_mats()
+    W, D, H = .62, .4, .36
+    hw, hd = W / 2, D / 2
+    t = .03
+    box("Cooler_Base", (-hw, -hd, 0), (hw, hd, .03), "cooler_blue", .01)
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hd, sy * (hd - t)))
+        box("Cooler_Wall", (-hw, ya, .03), (hw, yb, H), "cooler_blue", .01, col="plastic")
+    for sx in (-1, 1):
+        xa, xb = sorted((sx * hw, sx * (hw - t)))
+        box("Cooler_Wall", (xa, -hd + t, .03), (xb, hd - t, H), "cooler_blue", .01, col="plastic")
+        box("Handle", (sx * hw - (.0 if sx > 0 else .03), -.1, H - .12), (sx * hw + (.03 if sx > 0 else 0), .1, H - .09), "cooler_white", .006)
+    box("Liner", (-hw + t, -hd + t, .03), (hw - t, hd - t, .05), "cooler_white", .0)
+    colbox("Base", (-hw, -hd, 0), (hw, hd, .05), "plastic")
+    cyl("Drain_Plug", .015, .01, (hw - .06, -hd - .004, .05), "graphite", "Y", 8)
+    parts = [box("Lid", (-hw - .005, -hd - .005, H), (hw + .005, hd + .005, H + .05), "cooler_white", .015),
+             box("Latch", (-.05, -hd - .02, H - .03), (.05, -hd - .005, H + .03), "graphite", .004)]
+    lc = colbox("Lid", (-hw, -hd - .02, H), (hw, hd, H + .05), "plastic")
+    R2.lid(parts, Vector((0, hd + .005, H)), [lc], ajar=-8)
+    slot((0, 0, .06), 0)
+
+
+# ============================================================================================== batch 7: building materials
+def material_mats():
+    forest_mats()
+    addmat("block_grey", "ConcreteBlock", "concrete", "concrete_smooth", (.80, .80, .78), rough=.9)
+    addmat("block_core", "BlockCore", "concrete", None, (.12, .12, .12), rough=.9)
+    addmat("pine", "SawnPine", "wood_thin", "picket_wood_white", (.95, .82, .62), rough=.8)
+    addmat("plasterboard", "Plasterboard", "drywall", None, (.82, .82, .80), rough=.9)
+    addmat("board_paper", "BoardPaper", "drywall", None, (.70, .64, .52), rough=.9)
+    addmat("pvc", "PvcPipe", "plastic", None, (.55, .28, .13), rough=.45)
+    addmat("pvc_dark", "PvcInside", "plastic", None, (.18, .09, .05), rough=.6)
+    addmat("pipe_concrete", "PipeConcrete", "concrete", "concrete_smooth", (.88, .86, .82), rough=.9)
+    addmat("drum_wood", "DrumWood", "wood_thick", "timber_pallets", (1.25, 1.15, 1.0), rough=.85)
+    texmat("tarp", "BlueTarp", "fabric", "fabric_ripstop.png", (.14, .27, .46), .7, .5)
+    addmat("rope_yellow", "RopeYellow", "fabric", None, (.72, .58, .15), rough=.8)
+    addmat("insul_wrap", "InsulationWrap", "plastic", None, (.78, .62, .16), rough=.3)
+    texmat("insul_fibre", "InsulationFibre", "fabric", "fabric_soft.png", (.86, .78, .55), .95, .2)
+
+
+def euro_pallet(x, y, rz=0.0, W=1.2, D=.8):
+    """A timber pallet (top boards, nine blocks, three bottom boards) with its top at z 0.144."""
+    m = at((x, y, 0), rz)
+    for k in range(3):
+        yy = -D / 2 + .05 + k * (D - .1) / 2
+        obox("Pallet_Bottom", (W, .1, .022), m @ Matrix.Translation((0, yy, .011)), "wood", .003)
+        for xx in (-W / 2 + .05, 0, W / 2 - .05):
+            obox("Pallet_Block", (.1, .1, .078), m @ Matrix.Translation((xx, yy, .022 + .039)), "wood", .004)
+    for k in range(3):
+        xx = -W / 2 + .05 + k * (W - .1) / 2
+        obox("Pallet_Stringer", (.1, D, .022), m @ Matrix.Translation((xx, 0, .111)), "wood", .003)
+    for k in range(5):
+        yy = -D / 2 + .05 + k * (D - .1) / 4
+        obox("Pallet_Top", (W, .1, .022), m @ Matrix.Translation((0, yy, .133)), "wood", .003)
+    C.col_mesh("Pallet", RB.box_corners((W, D, .144), m @ Matrix.Translation((0, 0, .072))), BOX_FACES, "wood_thin").parent = RB.R
+    return .144
+
+
+def strap(points, w=.016):
+    """A flat steel packing strap along a closed loop of points."""
+    sweep("Strap", points, w / 2, "steel", 4, closed=True, caps=False)
+
+
+def build_block_pallet():
+    """Grey concrete blocks on a pallet (new): five courses of six, the top course showing the two cores of each
+    block, two steel straps, one block missing from the top and lying broken on the ground."""
+    material_mats()
+    z = euro_pallet(0, 0)
+    bl, bw, bh = .44, .215, .215
+    for k in range(5):
+        for i in range(2):
+            for j in range(3):
+                if (k, i, j) == (4, 1, 2):
+                    continue
+                x = -bl / 2 - .005 + i * (bl + .01) if k % 2 == 0 else -bl / 2 - .005 + i * (bl + .01)
+                y = -bw - .005 + j * (bw + .005)
+                box("Block", (x - bl / 2 + .0025, y - bw / 2 + .0025, z), (x + bl / 2 - .0025, y + bw / 2 - .0025, z + bh - .003),
+                    "block_grey", .006)
+                if k == 4:
+                    for cx in (x - .1, x + .1):
+                        box("Block_Core", (cx - .07, y - .055, z + bh - .004), (cx + .07, y + .055, z + bh - .002), "block_core", .0)
+        z += bh
+    top = z
+    for x in (-.25, .25):
+        strap([(x, -.37, .144), (x, -.37, top + .003), (x, .37, top + .003), (x, .37, .144)])
+    obox("Broken_Block", (.25, .215, .2), at((.75, -.5, .1), 30), "block_grey", .02)
+    obox("Broken_Block", (.18, .2, .16), at((.95, -.25, .088), 70, 0, 12), "block_grey", .02)
+    colbox("Blocks", (-.45, -.33, .144), (.45, .33, top), "concrete")
+
+
+def build_timber_stack():
+    """A banded stack of sawn timber (new): 4.8 m pine boards in six layers separated by sticks, on three bearers, two
+    steel bands, a board slipped out at one end."""
+    material_mats()
+    L = 4.8
+    for x in (-1.9, 0, 1.9):
+        box("Bearer", (x - .05, -.5, 0), (x + .05, .5, .1), "wood", .006)
+    z = .1
+    for k in range(6):
+        for j in range(6):
+            y = -.45 + j * .155
+            dx = .35 if (k, j) == (4, 5) else 0.0
+            box("Board", (-L / 2 + dx, y, z), (L / 2 + dx, y + .15, z + .047), "pine", .004)
+        z += .047
+        if k < 5:
+            for x in (-1.9, 0, 1.9):
+                box("Stick", (x - .022, -.47, z), (x + .022, .47, z + .022), "wood", .003)
+            z += .022
+    for x in (-1.2, 1.2):
+        strap([(x, -.462, .1), (x, -.462, z + .003), (x, .482, z + .003), (x, .482, .1)])
+    colbox("Stack", (-L / 2, -.46, 0), (L / 2, .48, z), "wood_thick")
+
+
+def build_plasterboard_stack():
+    """A stack of plasterboard on bearers (new): thirty sheets showing their paper edges, the top sheet with a corner
+    snapped off and the broken piece lying across it, dust."""
+    material_mats()
+    W, D = 2.4, 1.2
+    for x in (-1.0, 0, 1.0):
+        box("Bearer", (x - .04, -D / 2 - .02, 0), (x + .04, D / 2 + .02, .08), "wood", .006)
+    z = .08
+    box("Board_Stack", (-W / 2, -D / 2, z), (W / 2, D / 2, z + .3625), "plasterboard", .002)
+    for k in range(14):
+        zz = z + (2 * k + 1) * .0125
+        box("Board_Edge", (-W / 2 - .003, -D / 2 - .003, zz - .003), (W / 2 + .003, D / 2 + .003, zz), "board_paper", .0)
+    zt = z + .3625
+    prism("Top_Sheet", [(-W / 2, -D / 2), (W / 2, -D / 2), (W / 2, D / 2), (-W / 2 + .45, D / 2), (-W / 2, D / 2 - .4)], "Z", zt,
+          zt + .0125, "plasterboard")
+    obox("Broken_Corner", (.45, .4, .0125), at((-.2, .1, zt + .02), 35, 0, 6), "plasterboard", .0)
+    lathe("Dust", [(0, zt + .0133), (.25, zt + .0133), (0, zt + .017)], "board_paper", 10).data.transform(Matrix.Translation((.6, -.2, 0)))
+    colbox("Stack", (-W / 2, -D / 2, 0), (W / 2, D / 2, zt + .0125), "drywall")
+
+
+def insulation_roll(m, r=.27, h=1.2, torn=False):
+    lathe("Roll_Wrap", [(0, 0), (r, 0), (r + .01, .03), (r + .01, h - .03), (r, h), (0, h)], "insul_wrap", 16).data.transform(m)
+    if not torn:
+        c = cyl("Roll_End", r - .02, .004, (0, 0, h + .002), "insul_fibre", "Z", 16)
+        c.data.transform(m)
+    if torn:
+        for k in range(3):
+            rr = .07 + k * .07
+            ring = sweep("Roll_Spiral", [(rr * math.cos(2 * math.pi * j / 14), rr * math.sin(2 * math.pi * j / 14), h + .004)
+                                          for j in range(14)], .01, "insul_fibre", 3, closed=True, caps=False)
+            ring.data.transform(m)
+        c = cyl("Roll_Top", r - .015, .01, (0, 0, h - .004), "insul_fibre", "Z", 16)
+        c.data.transform(m)
+
+
+def build_insulation_rolls():
+    """Insulation rolls on a pallet (new): four rolls standing in yellow wrap, one more lying beside with its wrap torn
+    open on the end."""
+    material_mats()
+    z = euro_pallet(0, 0, 0, 1.2, 1.0)
+    for x in (-.29, .29):
+        for y in (-.24, .24):
+            insulation_roll(Matrix.Translation((x, y, z)))
+    insulation_roll(Matrix.Translation((.2, -.95, .28)) @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Translation((0, 0, -.6)),
+                    torn=True)
+    colbox("Rolls", (-.6, -.52, 0), (.6, .52, z + 1.2), "fabric")
+    axis_prism_col("Lying_Roll", (.2, -.95, .28), .28, .6, "X", "fabric", 8)
+
+
+def build_pipe_stack():
+    """PVC drain pipes in a timber cradle (new): fifteen 3 m pipes stacked 6-5-4 between two pairs of posts on
+    bearers, the dark insides showing, one pipe pulled half out."""
+    material_mats()
+    L, r = 3.0, .08
+    for x in (-1.0, 1.0):
+        box("Bearer", (x - .06, -.65, 0), (x + .06, .65, .12), "wood", .006)
+        for y in (-.56, .56):
+            box("Cradle_Post", (x - .04, y - .04, .12), (x + .04, y + .04, .62), "wood", .006)
+    z = .12 + r
+    for k, n in enumerate((6, 5, 4)):
+        y0 = -(n - 1) * r
+        for j in range(n):
+            y = y0 + j * 2 * r
+            dx = 1.0 if (k, j) == (1, 2) else 0.0
+            lathe("Pipe", [(r - .006, -L / 2), (r, -L / 2), (r, L / 2), (r - .006, L / 2), (r - .006, -L / 2)], "pvc", 12).data.transform(
+                Matrix.Translation((dx, y, z)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+            for sx in (-1, 1):
+                cyl("Pipe_Inside", r - .007, .002, (dx + sx * (L / 2 - .3), y, z), "pvc_dark", "X", 12)
+        z += r * 1.73
+    colbox("Pipes", (-L / 2, -.52, 0), (L / 2, .52, z + r * .2), "plastic")
+    colbox("Pulled_Pipe", (L / 2, -.0 - r, .12 + r + r * 1.73 - r), (L / 2 + 1.0, r, .12 + r + r * 1.73 + r), "plastic")
+
+
+def build_concrete_pipe():
+    """A 1.2 m concrete culvert ring lying on its side (new, crawl-through cover): a thick wall with a socket at one
+    end, a lifting hole, mud and grass at its foot. Its collision is a ring of slabs, so it can be crawled through."""
+    material_mats()
+    ri, ro, L = .6, .72, 2.0
+    prof = [(ri, -L / 2), (ro, -L / 2), (ro, L / 2 - .25), (ro + .08, L / 2 - .2), (ro + .08, L / 2), (ri + .06, L / 2), (ri, L / 2 - .1),
+            (ri, -L / 2)]
+    zc = ro + .08
+    lathe("Culvert", prof, "pipe_concrete", 28).data.transform(Matrix.Translation((0, 0, zc)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+    cyl("Lift_Hole", .05, .02, (0, 0, zc + ro + .002), "block_core", "Z", 10)
+    lathe("Mud", [(0, 0), (.5, 0), (.3, .04), (0, .05)], "soil", 12).data.transform(Matrix.Translation((.1, 0, .0)))
+    n = 10
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        pts = []
+        for a in (a0, a1):
+            for rr in (ri, ro):
+                pts.append((math.cos(a) * rr, math.sin(a) * rr))
+        vs = [(-L / 2, y, zc + z) for y, z in (pts[0], pts[1], pts[3], pts[2])] + [(L / 2, y, zc + z) for y, z in (pts[0], pts[1], pts[3], pts[2])]
+        C.col_mesh("Culvert", vs, BOX_FACES, "concrete").parent = RB.R
+
+
+def build_cable_drum():
+    """A big wooden cable drum standing on its flanges (new): plank flanges with bolts, a core wound with black cable,
+    the cable end trailing on the ground, chocks under the flanges."""
+    material_mats()
+    R, Wd, rc = .7, .9, .38
+    zc = R
+    for sy in (-1, 1):
+        y = sy * (Wd / 2 + .03)
+        cyl("Flange", R, .06, (0, y, zc), "drum_wood", "Y", 24, .01)
+        for k in range(8):
+            a = 2 * math.pi * k / 8
+            cyl("Flange_Bolt", .02, .08, (math.cos(a) * .25, y, zc + math.sin(a) * .25), "steel", "Y", 6)
+        cyl("Arbor_Hole", .08, .07, (0, y, zc), "block_core", "Y", 12)
+    cyl("Core", rc, Wd, (0, 0, zc), "drum_wood", "Y", 20)
+    cyl("Cable_Wound", rc + .12, Wd - .02, (0, 0, zc), "tyre", "Y", 24)
+    for k in range(9):
+        y = -Wd / 2 + .05 + k * (Wd - .1) / 8
+        cyl("Cable_Turn", rc + .135, .03, (0, y, zc), "tyre", "Y", 24, .012)
+    sweep("Cable_End", [(0, .2, zc - rc - .12), (.3, .25, .08), (.8, .1, .03), (1.3, -.2, .03), (1.6, -.15, .03)], .025, "tyre", 8)
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            prism("Chock", [(sx * .39, 0), (sx * .62, 0), (sx * .39, .12)], "Y", sy * (Wd / 2 + .03) - .05,
+                  sy * (Wd / 2 + .03) + .05, "wood")
+    axis_prism_col("Drum", (0, 0, zc), R, Wd / 2 + .06, "Y", "wood_thick", 10)
+
+
+def build_tarped_stack():
+    """A stack of materials under a blue tarp (new): the tarp draped over pallets of stock, sagging between corners,
+    tied down with yellow rope to blocks on the hem, one corner blown back showing the pallets underneath."""
+    material_mats()
+    z = euro_pallet(0, 0, 0, 1.2, 1.0)
+    box("Stock", (-.58, -.48, z), (.58, .48, z + .7), "cardboard", .02)
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=5, use_grid_fill=True)
+    W, D, H = 1.32, 1.12, .9
+    rng = random.Random(97)
+    for v in bm.verts:
+        x, y, zz = v.co.x * W, v.co.y * D, (v.co.z + .5) * H
+        top = zz > H - .01
+        if top:
+            sag = .06 * (1 - (2 * abs(v.co.x)) ** 2) * (1 - (2 * abs(v.co.y)) ** 2)
+            zz -= sag
+        else:
+            f = 1 - zz / H
+            x *= 1 + .1 * f
+            y *= 1 + .1 * f
+        x += rng.uniform(-.01, .01)
+        y += rng.uniform(-.01, .01)
+        if v.co.x > .3 and v.co.y < -.3 and zz < H * .5:
+            zz = H * .5 + (zz - H * .5) * .2 + .2   # the blown-back corner
+        v.co = Vector((x, y, zz + .02))
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context="FACES")
+    me = bpy.data.meshes.new("Tarp")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("Tarp", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(BL.M["tarp"])
+    ob.parent = RB.R
+    C.uv(ob, .5)
+    C.bc.shade_smooth(ob, 40)
+    sol = ob.modifiers.new("Thickness", "SOLIDIFY")
+    sol.thickness = .006
+    C.apply(ob)
+    for y in (-.3, .3):
+        sweep("Rope", [(-.85, y, .05), (-.7, y, .92), (.7, y, .92), (.85, y, .05)], .008, "rope_yellow", 5)
+    for x, y in ((-.85, -.3), (-.85, .3), (.85, .3), (.85, -.3)):
+        box("Hem_Block", (x - .1, y - .05, 0), (x + .1, y + .05, .1), "block_grey", .006)
+    colbox("Stack", (-.66, -.56, 0), (.66, .56, .9), "fabric")
+
+
+# ============================================================================================== batch 8: gas station
+def station_mats():
+    material_mats()
+    office_mats()
+    addmat("st_cream", "StationCream", "sheet_metal", "truck_paint_white", (.74, .70, .60), rough=.55)
+    addmat("st_clay", "StationClay", "sheet_metal", "truck_paint_white", (.58, .28, .18), rough=.55)
+    addmat("st_ochre", "StationOchre", "sheet_metal", "truck_paint_white", (.72, .55, .28), rough=.55)
+    addmat("st_slate", "StationSlate", "sheet_metal", "truck_paint_white", (.30, .36, .38), rough=.55)
+    addmat("membrane", "RoofMembrane", "cladding", None, (.16, .17, .17), rough=.85)
+    addmat("grass_tuft", "GrassTuft", "foliage_thin", None, (.30, .38, .16), rough=.9)
+    addmat("lens", "LampLens", "glass", None, (.62, .64, .60), rough=.2)
+
+
+def fuel_pump_at(m, seed=0, nozzle_down=True):
+    """One fuel dispenser at m (base centre): a cream cabinet on a plinth, a head with two blank dark displays (one
+    cracked), a faded clay band and cap, nozzle holsters on both sides with hoses; one nozzle lies on the ground."""
+    W, D = .9, .5
+    hw, hd = W / 2, D / 2
+
+    def ob(name, size, loc, mat, bevel=.006):
+        return obox(name, size, m @ Matrix.Translation(loc), mat, bevel)
+    ob("Pump_Plinth", (W + .1, D + .1, .12), (0, 0, .06), "concrete", .01)
+    ob("Pump_Cabinet", (W, D, 1.0), (0, 0, .62), "st_cream", .012)
+    ob("Door_Seam", (.006, .004, .9), (0, -hd - .001, .62), "graphite", .0)
+    for sx in (-1, 1):
+        ob("Door_Lock", (.03, .01, .05), (sx * .1, -hd - .005, .9), "steel", .002)
+    ob("Pump_Head", (W - .04, D - .06, .55), (0, 0, 1.4), "st_cream", .012)
+    for sy in (-1, 1):
+        ob("Display", (.32, .006, .16), (-.18, sy * (hd - .03 + .004), 1.5), "screen", .0)
+        ob("Display", (.32, .006, .16), (.18, sy * (hd - .03 + .004), 1.5), "screen", .0)
+        ob("Keypad", (.18, .006, .12), (0, sy * (hd - .03 + .004), 1.28), "st_slate", .0)
+    ob("Display_Crack", (.25, .002, .006), (-.15, -(hd - .03 + .008), 1.52), "screen_crack", .0)
+    ob("Pump_Band", (W + .02, D + .02, .14), (0, 0, 1.74), "st_clay", .01)
+    ob("Pump_Cap", (W + .06, D + .06, .05), (0, 0, 1.83), "st_cream", .01)
+    for sx in (-1, 1):
+        ob("Holster", (.08, .16, .22), (sx * (hw + .04), 0, 1.15), "st_slate", .01)
+        nz = Vector((sx * (hw + .09), 0, 1.15))
+        if nozzle_down and sx > 0:
+            # the nozzle lies on the ground, its hose looping from the cabinet
+            gx = m @ Vector((sx * (hw + .5), -.35, .03))
+            sweep("Hose", [tuple(m @ Vector((sx * (hw - .04), .1, 1.6))), tuple(m @ Vector((sx * (hw + .25), .15, .9))),
+                           tuple(m @ Vector((sx * (hw + .45), 0, .15))), tuple(gx)], .018, "tyre", 6)
+            obox("Nozzle", (.24, .05, .06), m @ at((sx * (hw + .62), -.4, .03), 30), "graphite", .01)
+        else:
+            sweep("Hose", [tuple(m @ Vector((sx * (hw - .04), .1, 1.6))), tuple(m @ Vector((sx * (hw + .3), .1, .9))),
+                           tuple(m @ Vector((sx * (hw + .15), .05, .55))), tuple(m @ nz)], .018, "tyre", 6)
+            obox("Nozzle", (.06, .05, .2), m @ Matrix.Translation(nz), "graphite", .01)
+    C.col_mesh("Pump", RB.box_corners((W, D, 1.87), m @ Matrix.Translation((0, 0, .935))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+def build_fuel_pump():
+    """A fuel dispenser (new): a faded cream cabinet on a plinth, a head with blank dark displays and keypads on both
+    faces (one display cracked), a clay band and cap, holsters and hoses on both ends; one nozzle lies on the
+    ground with its hose looped out."""
+    station_mats()
+    fuel_pump_at(Matrix.Identity(4), 1)
+
+
+def build_pump_island():
+    """A pump island (new, hard cover): a 6 m kerbed concrete island with yellow nose ends, two fuel dispensers, steel
+    end bollards, a litter bin and a screen-wash stand; grass in the cracks."""
+    station_mats()
+    L, W, h = 6.0, 1.3, .18
+    box("Island", (-L / 2 + .6, -W / 2, 0), (L / 2 - .6, W / 2, h), "concrete", .02, col="concrete")
+    for sx in (-1, 1):
+        lathe("Island_Nose", [(0, 0), (W / 2, 0), (W / 2 - .02, h + .006), (0, h + .006)], "skip_yellow", 16).data.transform(
+            Matrix.Translation((sx * (L / 2 - .6), 0, 0)))
+        RB.ngon_prism_col("Island_Nose", sx * (L / 2 - .6), 0, W / 2, 0, h, "concrete", 8)
+        lathe("Bollard", [(0, 0), (.07, 0), (.07, .9), (.05, .95), (0, .96)], "skip_yellow", 12).data.transform(
+            Matrix.Translation((sx * (L / 2 - .25), 0, h)))
+        RB.ngon_prism_col("Bollard", sx * (L / 2 - .25), 0, .075, h, h + .96, "metal_heavy", 8)
+    for x in (-1.4, 1.4):
+        fuel_pump_at(Matrix.Translation((x, 0, h)), int(x * 10), nozzle_down=x > 0)
+    cyl("Bin", .18, .7, (0, .3, h + .35), "st_slate", "Z", 14, .01)
+    box("Wash_Stand", (-.12, -.45, h), (.12, -.25, h + .85), "st_cream", .01)
+    lathe("Wash_Bucket", [(0, 0), (.12, 0), (.15, .25), (.13, .25), (.1, .02), (0, .02)], "st_clay", 14).data.transform(
+        Matrix.Translation((0, -.35, h + .85)))
+    for k in range(6):
+        x = -2.3 + k * .9
+        prism("Grass", [(-.08, 0), (.08, 0), (.03, .12), (0, .2), (-.04, .1)], "Y", -W / 2 - .005, -W / 2 + .005, "grass_tuft").data.transform(
+            Matrix.Translation((x, 0, 0)))
+
+
+def build_canopy_bay():
+    """One 8 x 10 m forecourt canopy module (new; the layout's 32 x 20 m canopy is 4 x 2 of them on canopy_column):
+    a deck slab with its top at 5 m, a soffit with recessed lights (one hanging by its cable, lenses cracked), a dark
+    membrane top with dirt, puddle stains and grass tufts. No fascia (canopy_fascia clips on the outer edges). The top
+    is walkable: a jetpack perch."""
+    station_mats()
+    X, Y, z0, z1 = 4.0, 5.0, 4.6, 5.0
+    box("Deck", (-X, -Y, z0 + .05), (X, Y, z1 - .02), "st_cream", .0, col="concrete")
+    box("Soffit", (-X, -Y, z0), (X, Y, z0 + .05), "st_cream", .0)
+    box("Membrane", (-X, -Y, z1 - .02), (X, Y, z1), "membrane", .0)
+    rng = random.Random(81)
+    for i in range(2):
+        for j in range(3):
+            x, y = -2.0 + i * 4.0, -3.3 + j * 3.3
+            if (i, j) == (1, 0):
+                box("Light_Housing_Hole", (x - .35, y - .2, z0 - .001), (x + .35, y + .2, z0 + .001), "graphite", .0)
+                obox("Light_Fallen", (.7, .4, .08), at((x + .2, y + .3, z0 - .9), 15, 40, 10), "st_slate", .01)
+                sweep("Light_Cable", [(x, y, z0), (x + .1, y + .1, z0 - .4), (x + .2, y + .25, z0 - .82)], .008, "cable", 5)
+                continue
+            box("Light_Housing", (x - .35, y - .2, z0 - .06), (x + .35, y + .2, z0), "st_slate", .006)
+            box("Light_Lens", (x - .3, y - .15, z0 - .065), (x + .3, y + .15, z0 - .06), "lens" if rng.random() < .6 else "graphite", .0)
+    for k in range(9):
+        x, y = rng.uniform(-3.6, 3.6), rng.uniform(-4.6, 4.6)
+        prism("Dirt", [(x + .5 * math.cos(a) * rng.uniform(.6, 1.2), y + .4 * math.sin(a) * rng.uniform(.6, 1.2))
+                       for a in [2 * math.pi * j / 7 for j in range(7)]], "Z", z1 + k * .0006, z1 + .002 + k * .0006,
+              rng.choice(("soil", "oil_stain")))
+    for k in range(14):
+        x, y = rng.uniform(-3.8, 3.8), rng.uniform(-4.8, 4.8)
+        for a in (0, 60, 120):
+            prism("Grass", [(-.1, 0), (.1, 0), (.03, .16), (0, .26), (-.04, .14)], "Y", -.004, .004, "grass_tuft").data.transform(
+                Matrix.Translation((x, y, z1)) @ Matrix.Rotation(math.radians(a + k * 17), 4, "Z"))
+
+
+def canopy_fascia(L, m, z0=4.15, z1=5.05, seed=83):
+    """A canopy fascia run of length L along local X, its face toward local -Y, placed by m: a deep band in faded
+    cream with a clay stripe and an ochre lower edge, a drip lip, peeling patches, an opened panel joint."""
+    def ob(name, lo, hi, mat, bevel=.006):
+        size = tuple(b - a for a, b in zip(lo, hi))
+        c = tuple((a + b) / 2 for a, b in zip(lo, hi))
+        return obox(name, size, m @ Matrix.Translation(c), mat, bevel)
+    ob("Fascia", (-L / 2, -.15, z0 + .18), (L / 2, 0, z1), "st_cream", .01)
+    ob("Fascia_Stripe", (-L / 2, -.153, z0 + .45), (L / 2, -.148, z0 + .62), "st_clay", .0)
+    ob("Fascia_Lower", (-L / 2, -.15, z0), (L / 2, 0, z0 + .18), "st_ochre", .01)
+    ob("Drip_Lip", (-L / 2, -.18, z1 - .02), (L / 2, .0, z1 + .03), "st_slate", .004)
+    rng = random.Random(seed)
+    for k in range(5):
+        x = rng.uniform(-L / 2 + .4, L / 2 - .4)
+        z = rng.uniform(z0 + .25, z1 - .15)
+        ob("Peel", (x - .15, -.1545, z - .06), (x + .15, -.1535, z + .06), "st_slate", .0)
+    for x in (-L / 4, L / 4):
+        ob("Panel_Joint", (x - .004, -.152, z0), (x + .004, -.149, z1), "graphite", .0)
+    C.col_mesh("Fascia", RB.box_corners((L, .18, z1 - z0 + .03), m @ Matrix.Translation((0, -.09, (z0 + z1 + .03) / 2))), BOX_FACES,
+               "sheet_metal").parent = RB.R
+
+
+def build_canopy_bay_edge():
+    """A canopy bay for the forecourt canopy's long edge (new): canopy_bay with the fascia along its -Y side."""
+    build_canopy_bay()
+    canopy_fascia(8.0, Matrix.Translation((0, -5.0, 0)))
+
+
+def build_canopy_bay_corner():
+    """A canopy bay for a corner of the forecourt canopy (new): canopy_bay with the fascia along its -Y and -X
+    sides, mitred at the corner."""
+    build_canopy_bay()
+    canopy_fascia(8.0, Matrix.Translation((0, -5.0, 0)))
+    canopy_fascia(10.18, Matrix.Translation((-4.0, -.09, 0)) @ Matrix.Rotation(math.radians(-90), 4, "Z"), seed=84)
+
+
+def build_canopy_column():
+    """A forecourt canopy column (new): a clad square column to the canopy soffit (4.6 m) on a concrete plinth with a
+    yellow crash collar, panel seams, a rust run at the foot."""
+    station_mats()
+    s = .25
+    box("Plinth", (-.35, -.35, 0), (.35, .35, .15), "concrete", .02)
+    box("Column", (-s, -s, .15), (s, s, 4.55), "st_cream", .01)
+    for z in (1.4, 2.8):
+        box("Seam", (-s - .002, -s - .002, z), (s + .002, s + .002, z + .008), "graphite", .0)
+    box("Collar", (-s - .03, -s - .03, .15), (s + .03, s + .03, .75), "skip_yellow", .01)
+    box("Cap_Plate", (-s - .05, -s - .05, 4.55), (s + .05, s + .05, 4.6), "steel", .004)
+    streak(.05, .74, .3, .03, -s - .03, "rust")
+    colbox("Column", (-.35, -.35, 0), (.35, .35, 4.6), "concrete")
+
+
+def build_price_pylon():
+    """The gas station's 12 m price pylon (new, a landmark): a slim blade on a concrete base, a rounded head panel and
+    five stacked blank price panels in faded cream, slate, ochre and clay, two sun-bleached, one cracked and hanging
+    askew; a service ladder up the back."""
+    station_mats()
+    W, D = 1.5, .45
+    box("Base", (-1.0, -.5, 0), (1.0, .5, .4), "concrete", .03, col="concrete")
+    box("Blade", (-W / 2, -D / 2, .4), (W / 2, D / 2, 11.2), "st_slate", .02, col="sheet_metal")
+    lathe("Head", [(0, -D / 2 - .025), (W / 2 + .1, -D / 2 - .025), (W / 2 + .1, D / 2 + .025), (0, D / 2 + .025)], "st_cream", 20).data.transform(
+        Matrix.Translation((0, 0, 11.2)) @ Matrix.Rotation(math.radians(90), 4, "X"))
+    box("Head_Box", (-W / 2 - .1, -D / 2 - .03, 9.6), (W / 2 + .1, D / 2 + .03, 11.2), "st_cream", .03)
+    box("Head_Panel", (-W / 2 + .05, -D / 2 - .04, 9.8), (W / 2 - .05, -D / 2 - .03, 11.4), "st_clay", .0)
+    mats = ("st_cream", "st_slate", "st_ochre", "st_cream", "st_clay")
+    for k, mat in enumerate(mats):
+        z = 2.5 + k * 1.35
+        if k == 2:
+            obox("Price_Panel", (W + .1, .08, 1.1), at((0, -D / 2 - .035, z + .55), 0, 0, 7), mat, .02)
+            continue
+        box("Price_Panel", (-W / 2 - .05, -D / 2 - .09, z), (W / 2 + .05, -D / 2 + .005, z + 1.15), mat, .02)
+        box("Price_Window", (-W / 2 + .1, -D / 2 - .092, z + .25), (W / 2 - .1, -D / 2 - .088, z + .9), "screen", .0)
+    for x in (-.2, .2):
+        tube("Ladder_Stile", (x, D / 2 + .15, 1.5), (x, D / 2 + .15, 9.4), .02, "steel", 6)
+    for k in range(26):
+        tube("Ladder_Rung", (-.2, D / 2 + .15, 1.6 + k * .3), (.2, D / 2 + .15, 1.6 + k * .3), .012, "steel", 5)
+    for z in (2.0, 5.0, 8.5):
+        for x in (-.2, .2):
+            box("Ladder_Bracket", (x - .02, D / 2 - .01, z), (x + .02, D / 2 + .15, z + .04), "steel", .0)
+    colbox("Head", (-W / 2 - .1, -D / 2 - .05, 9.6), (W / 2 + .1, D / 2 + .05, 12.0), "sheet_metal")
+
+
+def build_air_water_stand():
+    """An air and water stand (new): a slate post cabinet on a plinth with a blank round gauge, a coin slot, an air
+    hose coiled on its hook and a water hose hanging to the ground; a puddle stain."""
+    station_mats()
+    box("Plinth", (-.3, -.25, 0), (.3, .25, .1), "concrete", .01)
+    box("Cabinet", (-.2, -.15, .1), (.2, .15, 1.2), "st_slate", .02, col="sheet_metal")
+    box("Cap", (-.23, -.18, 1.2), (.23, .18, 1.26), "st_clay", .01)
+    cyl("Gauge", .08, .03, (0, -.165, .95), "steel", "Y", 16)
+    cyl("Gauge_Face", .065, .004, (0, -.181, .95), "bone", "Y", 16)
+    obox("Gauge_Needle", (.05, .002, .006), at((.0, -.184, .95), 0, 0, -40) @ Matrix.Translation((.02, 0, 0)), "jerry_red", .0)
+    box("Coin_Slot", (-.04, -.153, .7), (.04, -.149, .74), "graphite", .0)
+    box("Hook", (.2, -.03, .85), (.3, .03, .88), "steel", .002)
+    for k in range(4):
+        pts = [(.27 + .1 * math.cos(2 * math.pi * j / 12), -.02 + k * .012, .7 + .16 * math.sin(2 * math.pi * j / 12)) for j in range(12)]
+        sweep("Air_Hose_Coil", pts, .012, "tyre", 5, closed=True, caps=False)
+    sweep("Water_Hose", [(-.2, -.05, .9), (-.32, -.1, .6), (-.35, -.3, .2), (-.3, -.55, .02), (.1, -.7, .02)], .014, "bin_green", 6)
+    prism("Puddle", [(-.4, -.4), (.2, -.5), (.5, -.8), (0, -1.0), (-.5, -.8)], "Z", 0, .0015, "oil_stain")
+
+
+def build_shop_shelf():
+    """A gondola shop shelf (new): a double-sided unit on a plinth with a pegboard spine, four shelves a side, half
+    stocked with blank-labelled boxes, cans and bottles; one shelf collapsed at an angle with its stock spilled."""
+    station_mats()
+    W, D, H = 1.25, .9, 1.6
+    box("Plinth", (-W / 2, -D / 2 + .03, 0), (W / 2, D / 2 - .03, .1), "st_slate", .006)
+    box("Spine", (-W / 2, -.02, .1), (W / 2, .02, H), "office_grey", .004)
+    for sx in (-1, 1):
+        box("Upright", (sx * W / 2 - .02, -.04, 0), (sx * W / 2 + .02, .04, H + .02), "office_grey", .004)
+    rng = random.Random(87)
+    goods = ("st_clay", "st_ochre", "st_slate", "cardboard", "bone", "jerry_red", "led_teal")
+    for sy in (-1, 1):
+        for k in range(4):
+            z = .12 + k * .38
+            ya, yb = sorted((sy * .03, sy * (D / 2 - .02)))
+            if (sy, k) == (-1, 2):
+                obox("Shelf_Collapsed", (W - .04, D / 2 - .05, .02), at((0, -.24, z - .14), 0, -22), "office_grey", .003)
+                for j in range(5):
+                    obox("Spilled", (.08, .06, .12), at((rng.uniform(-.5, .5), -.6 - rng.uniform(0, .3), .03), rng.uniform(0, 180), 90),
+                         rng.choice(goods), .006)
+                continue
+            box("Shelf", (-W / 2 + .02, ya, z), (W / 2 - .02, yb, z + .02), "office_grey", .003)
+            box("Shelf_Lip", (-W / 2 + .02, sy * (D / 2 - .02) - .01, z + .02), (W / 2 - .02, sy * (D / 2 - .02) + .01, z + .06), "office_grey", .0)
+            x = -W / 2 + .06
+            while x < W / 2 - .12:
+                kind = rng.random()
+                if kind < .3:
+                    x += rng.uniform(.08, .2)       # gaps: looted
+                    continue
+                if kind < .65:
+                    w, h = rng.uniform(.08, .14), rng.uniform(.12, .26)
+                    box("Goods_Box", (x, sy * .08 - .06, z + .02), (x + w, sy * .08 + .06, z + .02 + h), rng.choice(goods), .004)
+                    x += w + .01
+                else:
+                    cyl("Goods_Can", .035, .12, (x + .035, sy * .1, z + .08), rng.choice(goods), "Z", 8)
+                    x += .08
+    colbox("Shelf", (-W / 2, -D / 2, 0), (W / 2, D / 2, H), "sheet_metal")
+
+
+def build_shop_counter():
+    """The shop's till counter (cash_register, lootable): a laminate-topped counter on a plinth, its closed customer
+    panel at the back (+Y) and an open shelf on the cashier's side (-Y, the prop front), a till whose cash drawer is
+    out 4 cm toward the cashier (OPEN_DRAWER_0, LOOT_SLOT_0), a dark display, a keypad, papers on the shelf, a glass
+    display box on the end with a cracked pane."""
+    station_mats()
+    W, D, H = 1.8, .7, 1.0
+    box("Counter_Plinth", (-W / 2 + .05, -D / 2 + .05, 0), (W / 2 - .05, D / 2 - .05, .1), "graphite", .006)
+    box("Counter_Front", (-W / 2 + .03, D / 2 - .03, 0), (W / 2 - .03, D / 2, H - .04), "st_slate", .006)
+    for sx in (-1, 1):
+        box("Counter_Side", (sx * W / 2 - (.03 if sx > 0 else 0), -D / 2, 0), (sx * W / 2 + (0 if sx > 0 else .03), D / 2, H - .04),
+            "st_slate", .006)
+    box("Counter_Shelf", (-W / 2 + .03, -D / 2, .45), (W / 2 - .03, D / 2 - .03, .47), "st_slate", .0)
+    box("Counter_Top", (-W / 2 - .03, -D / 2 - .02, H - .04), (W / 2 + .03, D / 2 + .04, H), "laminate", .006, col="wood_thick")
+    papers(3, (-.6, -.2, .2, .1), .47, 88)
+    colbox("Counter_Back", (-W / 2, D / 2 - .03, 0), (W / 2, D / 2, H - .04), "sheet_metal")
+    for sx in (-1, 1):
+        colbox("Counter_Side", (sx * W / 2 - (.03 if sx > 0 else 0), -D / 2, 0), (sx * W / 2 + (0 if sx > 0 else .03), D / 2, H - .04),
+               "sheet_metal")
+    colbox("Counter_Shelf", (-W / 2, -D / 2, 0), (W / 2, D / 2, .47), "sheet_metal")
+    # the till, facing the cashier
+    tx, ty, tz = .2, -.05, H
+    box("Till_Base", (tx - .2, ty - .2, tz), (tx + .2, ty + .22, tz + .02), "graphite", .004)
+    box("Till_Body_Top", (tx - .2, ty - .2, tz + .14), (tx + .2, ty + .22, tz + .2), "plastic_dark", .01)
+    for sx in (-1, 1):
+        box("Till_Body_Side", (tx + sx * .2 - (.02 if sx > 0 else 0), ty - .2, tz + .02),
+            (tx + sx * .2 + (0 if sx > 0 else .02), ty + .22, tz + .14), "plastic_dark", .004)
+    box("Till_Back", (tx - .18, ty + .2, tz + .02), (tx + .18, ty + .22, tz + .14), "plastic_dark", .0)
+    obox("Till_Keypad", (.3, .16, .04), at((tx, ty - .1, tz + .22), 0, -18), "key_grey", .006)
+    obox("Till_Display", (.24, .03, .12), at((tx, ty + .12, tz + .3), 0, 10), "screen", .006)
+    tube("Display_Post", (tx, ty + .12, tz + .2), (tx, ty + .12, tz + .25), .015, "plastic_dark", 6)
+    parts = [box("Drawer_Floor", (tx - .18, ty - .2, tz + .02), (tx + .18, ty + .18, tz + .03), "graphite", .0)]
+    for sx in (-1, 1):
+        parts.append(box("Drawer_Wall", (tx + sx * .18 - (.01 if sx > 0 else 0), ty - .2, tz + .03),
+                         (tx + sx * .18 + (0 if sx > 0 else .01), ty + .18, tz + .11), "graphite", .0))
+    parts.append(box("Drawer_Wall", (tx - .17, ty + .17, tz + .03), (tx + .17, ty + .18, tz + .11), "graphite", .0))
+    for k in range(4):
+        parts.append(box("Coin_Cup", (tx - .15 + k * .075, ty - .17, tz + .03), (tx - .09 + k * .075, ty - .1, tz + .045), "steel", .0))
+    parts.append(box("Drawer_Front", (tx - .19, ty - .22, tz + .025), (tx + .19, ty - .2, tz + .135), "plastic_dark", .004))
+    cols = [colbox("Cash_Drawer", (tx - .19, ty - .22, tz + .025), (tx + .19, ty + .18, tz + .135), "sheet_metal")]
+    drawer(parts, 0, .04, .3, cols, (tx, ty - .05, tz + .04), 0)
+    # a glass display box at the end, its front pane cracked
+    box("Display_Base", (-W / 2 + .05, -D / 2 + .05, H), (-W / 2 + .55, D / 2 - .05, H + .03), "st_slate", .004)
+    for xa, xb in ((-W / 2 + .05, -W / 2 + .06), (-W / 2 + .54, -W / 2 + .55)):
+        box("Display_Glass", (xa, -D / 2 + .05, H + .03), (xb, D / 2 - .05, H + .3), "glass", .0)
+    box("Display_Glass", (-W / 2 + .06, -D / 2 + .05, H + .03), (-W / 2 + .54, -D / 2 + .06, H + .3), "glass", .0)
+    box("Display_Lid", (-W / 2 + .05, -D / 2 + .05, H + .3), (-W / 2 + .55, D / 2 - .05, H + .31), "glass", .0)
+    obox("Glass_Crack", (.2, .002, .004), at((-W / 2 + .3, -D / 2 + .048, H + .16), 0, 0, 30), "screen_crack", .0)
+
+def build_drinks_fridge():
+    """An upright drinks fridge (fridge, lootable): a slate cabinet with a blank lit header, a glass door in a frame
+    swung ajar on its left hinge (OPEN_DOOR_0), wire shelves of bottles and cans with gaps where they were taken, a
+    grille at the foot; LOOT_SLOT_0-2 on the shelves."""
+    station_mats()
+    W, D, H = .7, .7, 2.0
+    hw, hd = W / 2, D / 2
+    t = .04
+    box("Fridge_Side", (-hw, -hd, 0), (-hw + t, hd, H), "st_slate", .006)
+    box("Fridge_Side", (hw - t, -hd, 0), (hw, hd, H), "st_slate", .006)
+    box("Fridge_Back", (-hw + t, hd - t, 0), (hw - t, hd, H), "st_slate", .004)
+    box("Fridge_Top", (-hw + t, -hd, H - .25), (hw - t, hd - t, H), "st_slate", .004)
+    box("Fridge_Base", (-hw + t, -hd, 0), (hw - t, hd - t, .15), "st_slate", .004)
+    box("Header", (-hw + .06, -hd - .004, H - .22), (hw - .06, -hd + .001, H - .04), "st_cream", .0)
+    box("Foot_Grille", (-hw + .06, -hd - .004, .03), (hw - .06, -hd + .001, .12), "graphite", .0)
+    box("Inner_Back", (-hw + t, hd - t - .005, .15), (hw - t, hd - t, H - .25), "cooler_white", .0)
+    for sx in (-1, 1):
+        colbox("Side", (sx * hw - (t if sx > 0 else 0), -hd, 0), (sx * hw + (0 if sx > 0 else t), hd, H), "sheet_metal")
+    colbox("Back", (-hw, hd - t, 0), (hw, hd, H), "sheet_metal")
+    colbox("Top", (-hw, -hd, H - .25), (hw, hd, H), "sheet_metal")
+    colbox("Base", (-hw, -hd, 0), (hw, hd, .15), "sheet_metal")
+    rng = random.Random(89)
+    goods = ("led_teal", "jerry_red", "st_ochre", "bone", "screen")
+    for k in range(4):
+        z = .2 + k * .38
+        box("Wire_Shelf", (-hw + t, -hd + .05, z), (hw - t, hd - t, z + .015), "steel", .0)
+        for j in range(6):
+            if rng.random() < .4:
+                continue
+            for i in range(2):
+                x = -hw + t + .06 + j * .1
+                y = -hd + .12 + i * .2
+                if rng.random() < .5:
+                    lathe("Bottle", [(0, 0), (.03, 0), (.03, .17), (.012, .22), (.012, .25), (0, .25)], rng.choice(goods), 8,
+                          centre=(x, y)).data.transform(Matrix.Translation((0, 0, z + .015)))
+                else:
+                    cyl("Can", .03, .12, (x, y, z + .075), rng.choice(goods), "Z", 8)
+        if k < 3:
+            slot((0, 0, z + .03), k)
+    # the glass door, hinged on its left edge
+    x0, x1 = -hw + .005, hw - .005
+    y0, y1 = -hd - .04, -hd
+    parts = [box("Door_Frame", (x0, y0, .15), (x0 + .06, y1, H - .25), "st_slate", .004),
+             box("Door_Frame", (x1 - .06, y0, .15), (x1, y1, H - .25), "st_slate", .004),
+             box("Door_Frame", (x0 + .06, y0, H - .31), (x1 - .06, y1, H - .25), "st_slate", .004),
+             box("Door_Frame", (x0 + .06, y0, .15), (x1 - .06, y1, .21), "st_slate", .004),
+             box("Door_Glass", (x0 + .06, y0 + .015, .21), (x1 - .06, y1 - .015, H - .31), "glass", .0),
+             box("Door_Handle", (x1 - .05, y0 - .04, .8), (x1 - .03, y0, 1.3), "steel", .004)]
+    col = colbox("Door", (x0, y0 - .04, .15), (x1, y1, H - .25), "glass")
+    door(parts, (x0, y1, 0), [col], ajar=12, n=0, left=True)
+
+
+# ============================================================================================== batch 9: treatment plant
+def plant_mats():
+    station_mats()
+    addmat("rail_yellow", "RailYellow", "sheet_metal", "metal_painted_yellow", (.95, .9, .8), rough=.55)
+    addmat("pipe_silver", "PipeSilver", "metal_heavy", "truck_paint_white", (.62, .64, .64), rough=.35, metal=.5)
+    addmat("cabinet_grey", "CabinetGrey", "sheet_metal", "truck_paint_white", (.58, .60, .58), rough=.5)
+    addmat("palisade_green", "PalisadeGreen", "metal_heavy", "truck_paint_white", (.20, .30, .22), rough=.55)
+    addmat("breaker", "Breaker", "plastic", None, (.75, .74, .70), rough=.5)
+
+
+def rail_post(x, y, H=1.1):
+    box("Post_Plate", (x - .07, y - .07, 0), (x + .07, y + .07, .012), "galv", .003)
+    for dx, dy in ((-.045, -.045), (.045, .045)):
+        cyl("Plate_Bolt", .01, .02, (x + dx, y + dy, .02), "steel", "Z", 6)
+    tube("Rail_Post", (x, y, .012), (x, y, H), .024, "galv", 8)
+    cyl("Post_Cap", .03, .02, (x, y, H + .01), "rail_yellow", "Z", 8)
+    colbox("Rail_Post", (x - .03, y - .03, 0), (x + .03, y + .03, H), "metal_heavy")
+
+
+def rail_run(a, b, H=1.1):
+    """Rails between two post positions a and b (x, y): a yellow top rail, a knee rail and a yellow toe board."""
+    a, b = Vector((a[0], a[1], 0)), Vector((b[0], b[1], 0))
+    tube("Top_Rail", tuple(a + Vector((0, 0, H))), tuple(b + Vector((0, 0, H))), .024, "rail_yellow", 8)
+    tube("Knee_Rail", tuple(a + Vector((0, 0, .55))), tuple(b + Vector((0, 0, .55))), .02, "galv", 8)
+    d = (b - a)
+    L = d.length
+    ang = math.degrees(math.atan2(d.y, d.x))
+    c = (a + b) / 2
+    obox("Toe_Board", (L, .012, .1), at((c.x, c.y, .062), ang), "rail_yellow", .002)
+    C.col_mesh("Railing", RB.box_corners((L, .06, H), at((c.x, c.y, H / 2), ang)), BOX_FACES, "metal_heavy").parent = RB.R
+
+
+def build_railing_2m():
+    """A 2 m galvanised handrail section (new): one post on a bolted base plate at its -X end (the next section
+    supplies the other), a yellow top rail, a knee rail and a yellow toe board; a rust run on the post. Tiles along
+    X every 2 m."""
+    plant_mats()
+    rail_post(-1.0, 0)
+    rail_run((-1.0, 0), (1.0, 0))
+    streak(-1.0, .9, .4, .012, -.025, "rust")
+
+
+def build_railing_corner():
+    """A railing corner (new): a corner post with 1 m runs along +X and +Y, ready to meet railing_2m sections."""
+    plant_mats()
+    rail_post(0, 0)
+    rail_run((0, 0), (1.0, 0))
+    rail_run((0, 0), (0, 1.0))
+
+
+def flange(x, y, z, r, axis="X", mat="pipe_silver"):
+    cyl("Flange", r + .06, .05, (x, y, z), mat, axis, 16, .006)
+    for k in range(8):
+        a = 2 * math.pi * (k + .5) / 8
+        if axis == "X":
+            cyl("Flange_Bolt", .014, .09, (x, y + (r + .035) * math.cos(a), z + (r + .035) * math.sin(a)), "steel", "X", 6)
+        else:
+            cyl("Flange_Bolt", .014, .09, (x + (r + .035) * math.cos(a), y + (r + .035) * math.sin(a), z), "steel", "Z", 6)
+
+
+def pipe_saddle(x, zc, r):
+    """A steel stand with a U-saddle under a pipe at x (pipe along X, centre height zc)."""
+    box("Saddle_Base", (x - .2, -.3, 0), (x + .2, .3, .02), "galv", .004)
+    for y in (-.2, .2):
+        box("Saddle_Leg", (x - .04, y - .04, .02), (x + .04, y + .04, zc - r - .02), "galv", .004)
+    box("Saddle_Beam", (x - .05, -.28, zc - r - .07), (x + .05, .28, zc - r), "galv", .004)
+    sweep("Saddle_U", [(x, (r + .02) * math.cos(math.pi * k / 8 + math.pi), zc + (r + .02) * math.sin(math.pi * k / 8 + math.pi))
+                       for k in range(9)], .012, "steel", 5)
+    colbox("Saddle", (x - .2, -.3, 0), (x + .2, .3, zc - r), "metal_heavy")
+
+
+def build_pipe_run_6m():
+    """A 6 m run of 0.5 m process pipe (new): silver steel with a flanged joint in the middle and flanges at both ends,
+    on two saddle stands, centre height 0.8 m; rust weeping from the joint."""
+    plant_mats()
+    r, zc, L = .25, .8, 6.0
+    cyl("Pipe", r, L, (0, 0, zc), "pipe_silver", "X", 20)
+    for x in (-L / 2 + .03, 0, L / 2 - .03):
+        flange(x, 0, zc, r)
+    for x in (-1.8, 1.8):
+        pipe_saddle(x, zc, r)
+    streak(.05, zc - .1, .45, .025, -r - .005, "rust")
+    axis_prism_col("Pipe", (0, 0, zc), r + .03, L / 2, "X", "metal_heavy", 10)
+
+
+def build_pipe_elbow():
+    """A 90 degree elbow (new): the pipe comes in along -X at 0.8 m, turns down and drops into a concrete plinth;
+    flanges at the joint and the plinth."""
+    plant_mats()
+    r, zc = .25, .8
+    R = .5
+    pts = [(-.6, 0, zc)] + [(R * math.sin(math.pi / 2 * k / 8) - 0, 0, zc - R + R * math.cos(math.pi / 2 * k / 8)) for k in range(9)] + [(R, 0, .2)]
+    pts = [(p[0] - .1, p[1], p[2]) for p in pts]
+    sweep("Elbow", pts, r, "pipe_silver", 20)
+    flange(-.67, 0, zc, r)
+    box("Plinth", (R - .1 - .5, -.5, 0), (R - .1 + .5, .5, .2), "concrete", .02, col="concrete")
+    flange(R - .1, 0, .24, r, axis="Z")
+    axis_prism_col("Elbow_Run", (-.35, 0, zc), r + .03, .35, "X", "metal_heavy", 10)
+    RB.ngon_prism_col("Elbow_Drop", R - .1, 0, r + .03, .2, zc - .1, "metal_heavy", 10)
+
+
+def build_pipe_valve():
+    """A flanged gate valve on its stand (new): a heavy body between two flanges, a bonnet and a rising stem with a
+    handwheel on top, a lock chain; centre height 0.8 m to match pipe_run_6m."""
+    plant_mats()
+    r, zc = .25, .8
+    cyl("Valve_Neck", r, .9, (0, 0, zc), "pipe_silver", "X", 20)
+    for x in (-.45, .45):
+        flange(x, 0, zc, r)
+    box("Valve_Body", (-.25, -.33, zc - .32), (.25, .33, zc + .35), "graphite", .04)
+    box("Bonnet", (-.14, -.14, zc + .35), (.14, .14, zc + .7), "graphite", .02)
+    cyl("Stem", .03, .6, (0, 0, zc + 1.0), "steel", "Z", 8)
+    sweep("Handwheel", [(.32 * math.cos(2 * math.pi * k / 20), .32 * math.sin(2 * math.pi * k / 20), zc + .95) for k in range(20)],
+          .025, "jerry_red", 6, closed=True, caps=False)
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        tube("Wheel_Spoke", (0, 0, zc + .95), (.31 * math.cos(a), .31 * math.sin(a), zc + .95), .015, "jerry_red", 6)
+    cyl("Wheel_Hub", .05, .06, (0, 0, zc + .95), "jerry_red", "Z", 10)
+    sweep("Lock_Chain", [(.3, 0, zc + .94), (.32, -.05, zc + .6), (.2, -.3, zc + .4)], .008, "steel", 4)
+    box("Lock", (.17, -.34, zc + .32), (.23, -.3, zc + .4), "steel", .006)
+    for x in (-.18, .18):
+        box("Stand_Leg", (x - .05, -.05, 0), (x + .05, .05, zc - .31), "galv", .004)
+    box("Stand_Base", (-.45, -.2, 0), (.45, .2, .03), "galv", .004)
+    colbox("Valve", (-.5, -.35, 0), (.5, .35, zc + .75), "metal_heavy")
+    RB.ngon_prism_col("Wheel", 0, 0, .34, zc + .75, zc + 1.0, "metal_heavy", 8)
+
+
+def build_control_cabinet():
+    """An outdoor electrical control cabinet (electrical_box, lootable): light grey steel on a concrete plinth with a
+    sloped rain hood, side vents, a blank yellow warning triangle, its door ajar on the left hinge (OPEN_DOOR_0) on
+    rows of breakers, cable trunking and a terminal block; LOOT_SLOT_0 on the floor, LOOT_SLOT_1 on the shelf."""
+    plant_mats()
+    W, D, H = .8, .4, 1.5
+    hw, hd = W / 2, D / 2
+    zp = .25
+    box("Plinth", (-hw - .05, -hd - .05, 0), (hw + .05, hd + .05, zp), "concrete", .02, col="concrete")
+    t = .015
+    z0, z1 = zp, zp + H
+    box("Side", (-hw, -hd, z0), (-hw + t, hd, z1), "cabinet_grey", .004)
+    box("Side", (hw - t, -hd, z0), (hw, hd, z1), "cabinet_grey", .004)
+    box("Back", (-hw + t, hd - t, z0), (hw - t, hd, z1), "cabinet_grey", .003)
+    box("Floor", (-hw + t, -hd, z0), (hw - t, hd - t, z0 + t), "cabinet_grey", .003)
+    box("Top", (-hw + t, -hd, z1 - t), (hw - t, hd - t, z1), "cabinet_grey", .003)
+    obox("Hood", (W + .1, D + .12, .03), at((0, 0, z1 + .04), 0, -6), "cabinet_grey", .006)
+    for sx in (-1, 1):
+        for k in range(4):
+            z = z0 + .25 + k * .05
+            xa, xb = sorted((sx * (hw - .002), sx * (hw + .002)))
+            box("Side_Vent", (xa, -.1, z), (xb, .1, z + .02), "graphite", .0)
+    box("Mount_Plate", (-hw + t + .02, hd - t - .01, z0 + .1), (hw - t - .02, hd - t, z1 - .1), "board_paper", .0)
+    for k in range(3):
+        z = z0 + .5 + k * .3
+        box("Din_Rail", (-hw + .08, hd - t - .03, z), (hw - .08, hd - t - .01, z + .035), "steel", .0)
+        for j in range(9):
+            x = -hw + .1 + j * .066
+            box("Breaker", (x, hd - t - .1, z - .03), (x + .055, hd - t - .03, z + .065), "breaker", .004)
+    box("Trunking", (-hw + .03, hd - t - .07, z0 + .1), (-hw + .08, hd - t - .01, z1 - .1), "graphite", .004)
+    box("Shelf", (-hw + t, -hd + .04, z0 + .32), (hw - t, hd - t - .12, z0 + .335), "cabinet_grey", .0)
+    sweep("Cable_Loop", [(-hw + .06, hd - .1, z0 + .2), (-.1, -.05, z0 + .05), (.15, .0, z0 + .2), (.25, hd - .1, z0 + .45)], .012, "cable", 6)
+    colbox("Body", (-hw, -hd + .02, z0), (hw, hd, z1 + .06), "sheet_metal")
+    parts = [box("Door", (-hw + .003, -hd - .02, z0 + .005), (hw - .003, -hd, z1 - .005), "cabinet_grey", .006),
+             box("Door_Handle", (hw - .07, -hd - .045, z0 + .7), (hw - .05, -hd - .02, z0 + .86), "steel", .004),
+             prism("Warning", [(-.1, z0 + 1.1), (.1, z0 + 1.1), (0, z0 + 1.28)], "Y", -hd - .023, -hd - .02, "rail_yellow")]
+    col = colbox("Door", (-hw, -hd - .045, z0), (hw, -hd, z1), "sheet_metal")
+    door(parts, (-hw + .003, -hd, 0), [col], ajar=12, n=0, left=True)
+    slot((0, -.05, z0 + t + .01), 0)
+    slot((.1, -.05, z0 + .34), 1)
+
+
+def build_palisade_fence_panel():
+    """A 2.4 m steel palisade fence bay (new; plant, self-storage, substation): an I-section post on a concrete
+    footing at its -X end, two angle rails and nineteen W-section pales with triple-pointed tops in faded green; one
+    pale bent outward. Tiles along X every 2.75 m."""
+    plant_mats()
+    L, H = 2.75, 2.4
+    x0 = -L / 2
+    box("Footing", (x0 - .2, -.2, 0), (x0 + .2, .2, .05), "concrete", .02)
+    box("Post_Web", (x0 - .01, -.045, 0), (x0 + .01, .045, H + .045), "palisade_green", .002)
+    for y in (-.05, .05):
+        box("Post_Flange", (x0 - .05, y - .006, 0), (x0 + .05, y + .006, H + .05), "palisade_green", .002)
+    colbox("Post", (x0 - .05, -.056, 0), (x0 + .05, .056, H + .05), "metal_heavy")
+    for z in (.4, H - .4):
+        box("Rail", (x0 + .05, .056, z - .025), (-x0, .1, z + .025), "palisade_green", .003)
+        box("Rail_Lip", (x0 + .05, .06, z + .026), (-x0, .096, z + .034), "palisade_green", .0)
+    n = 19
+    for k in range(n):
+        x = x0 + .13 + k * (L - .2) / n
+        pts = [(x - .033, 0), (x + .033, 0), (x + .033, H - .1), (x + .022, H - .06), (x + .011, H - .1), (x, H), (x - .011, H - .1),
+               (x - .022, H - .06), (x - .033, H - .1)]
+        if k == 13:
+            m = Matrix.Translation((x, .108, 1.2)) @ Matrix.Rotation(math.radians(5), 4, "Y") @ Matrix.Translation((-x, -.108, -1.2))
+            prism("Pale", pts, "Y", .1178, .1338, "palisade_green", mtx=m)
+            continue
+        prism("Pale", pts, "Y", .1008, .1168, "palisade_green")
+    colbox("Pales", (x0 + .05, .05, 0), (-x0, .12, H), "metal_heavy")
+
+
+# ============================================================================================== batch 10: container park
+def park_mats():
+    plant_mats()
+    addmat("bank_green", "BankGreen", "plastic", "truck_paint_white", (.20, .34, .24), rough=.5)
+    addmat("bank_teal", "BankTeal", "sheet_metal", "truck_paint_white", (.20, .40, .42), rough=.5)
+    addmat("shard_green", "GlassShardGreen", "glass", None, (.20, .40, .25), rough=.15, alpha=.6)
+    addmat("rubble", "Rubble", "concrete", "concrete_smooth", (.70, .66, .60), rough=.95)
+    addmat("green_waste", "GreenWaste", "soil", "grass_lawn_dry", (.55, .62, .38), rough=.95)
+    addmat("cloth_red", "ClothRed", "fabric", None, (.45, .14, .12), rough=.9)
+    addmat("cloth_blue", "ClothBlue", "fabric", None, (.18, .26, .42), rough=.9)
+    addmat("crt_grey", "CrtGrey", "plastic", None, (.62, .60, .55), rough=.5)
+    addmat("hut_panel", "HutPanel", "cladding", "truck_paint_white", (.72, .70, .62), rough=.6)
+
+
+def rolloff_skip(colour, fill=None, seed=0):
+    """A 6 x 2.5 m roll-off skip (rim at 2.4 m): channel skids, a floor, walls with outside posts, a box top rail, a
+    sloped front with the hook frame, rear barn doors with locking bars; optionally filled to 1.6 m with `fill`."""
+    L, W, H = 6.0, 2.5, 2.4
+    hl, hw = L / 2, W / 2
+    t = .04
+    z0 = .25
+    for y in (-.6, .6):
+        box("Skid", (-hl, y - .08, 0), (hl, y + .08, z0), "graphite", .006)
+    cyl("Roller", .12, 2.0, (hl - .2, 0, .12), "steel", "Y", 12)
+    box("Floor", (-hl + .5, -hw + t, z0), (hl, hw - t, z0 + t), colour, .004)
+    colbox("Floor", (-hl + .5, -hw, 0), (hl, hw, z0 + t), "sheet_metal")
+    for sy in (-1, 1):
+        ya, yb = sorted((sy * hw, sy * (hw - t)))
+        prism("Side_Wall", [(-hl + .5, z0), (hl, z0), (hl, H), (-hl, H)], "Y", ya, yb, colour)
+        C.col_mesh("Side_Wall", [(x, ya, z) for x, z in ((-hl + .5, z0), (hl, z0), (hl, H), (-hl, H))] +
+                   [(x, yb, z) for x, z in ((-hl + .5, z0), (hl, z0), (hl, H), (-hl, H))], BOX_FACES, "sheet_metal").parent = RB.R
+        for k in range(6):
+            x = -hl + 1.0 + k * .95
+            yp = sy * (hw + .04)
+            box("Wall_Post", (x - .05, min(yp, sy * hw), z0), (x + .05, max(yp, sy * hw), H - .05), colour, .006)
+        tube("Top_Rail", (-hl + .2, sy * (hw + .02), H), (hl, sy * (hw + .02), H), .06, colour, 6)
+    # sloped front end (-X) and the hook frame
+    slope = math.atan2(.5, H - z0)
+    m = Matrix.Translation((-hl + .25 + t / 2, 0, (z0 + H) / 2)) @ Matrix.Rotation(-slope, 4, "Y")
+    obox("Front_Wall", (t, W - .02, math.hypot(.5, H - z0)), m, colour, .004, "sheet_metal")
+    for y in (-.4, .4):
+        bar("Hook_Frame", (-hl + .5, y, z0), (-hl - .05, y * .3, H + .35), .1, colour)
+    tube("Hook_Bar", (-hl - .05, -.15, H + .35), (-hl - .05, .15, H + .35), .04, "steel", 8)
+    # rear barn doors (+X)
+    for sy in (-1, 1):
+        box("Rear_Door", (hl, min(0, sy * hw), z0), (hl + t, max(0, sy * hw), H - .02), colour, .006)
+        for z in (z0 + .4, H - .4):
+            box("Door_Hinge", (hl, sy * hw - .03, z), (hl + .06, sy * hw + .03, z + .1), "steel", .004)
+        tube("Lock_Bar", (hl + .055, sy * .15, z0 + .1), (hl + .055, sy * .15, H - .1), .02, "steel", 6)
+    colbox("Rear_Door", (hl, -hw, z0), (hl + t, hw, H), "sheet_metal")
+    if fill:
+        fill(L, W, H, z0, hw, seed)
+
+
+def _fill_mound(mat, top, hw, L, seed):
+    blob("Fill", (.2, 0, top - .55), (L - 1.0, 2 * hw - .12, 1.1), mat, seed, floor=top - .56, rough=.06)
+    box("Fill_Base", (-L / 2 + .55, -hw + .045, .29), (L / 2 - .02, hw - .045, top - .55), mat, .0)
+    colbox("Fill", (-L / 2 + .7, -hw + .06, 0), (L / 2 - .1, hw - .06, top - .1), "soil")
+
+
+def fill_z(x, y, top, hw, L):
+    """The fill mound's surface height at (x, y) (the ellipsoid _fill_mound makes)."""
+    rx, ry, rz = (L - 1.0) / 2, hw - .06, .55
+    q = 1 - ((x - .2) / rx) ** 2 - (y / ry) ** 2
+    return top - .55 + rz * math.sqrt(max(q, 0.0))
+
+
+def fill_rubble(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 2.05
+    _fill_mound("rubble", top, hw, L, seed)
+    for k in range(14):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .4, hw - .4)
+        obox("Rubble_Chunk", (rng.uniform(.2, .5), rng.uniform(.15, .4), rng.uniform(.1, .25)),
+             at((x, y, fill_z(x, y, top, hw, L) - .02), rng.uniform(0, 180), rng.uniform(-25, 25), rng.uniform(-25, 25)),
+             rng.choice(("block_grey", "rubble", "concrete")), .02)
+    for k in range(3):
+        xa, ya, xb, yb = rng.uniform(-2, 0), rng.uniform(-.7, .7), rng.uniform(.5, 2.3), rng.uniform(-.7, .7)
+        tube("Rebar", (xa, ya, fill_z(xa, ya, top, hw, L) - .02), (xb, yb, fill_z(xb, yb, top, hw, L) + .2), .012, "rust", 5)
+
+
+def fill_wood(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 1.95
+    _fill_mound("wood", top, hw, L, seed)
+    for k in range(18):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .45, hw - .45)
+        obox("Plank", (rng.uniform(.8, 1.6), rng.uniform(.1, .2), .025),
+             at((x, y, fill_z(x, y, top, hw, L) - .005), rng.uniform(0, 180), rng.uniform(-10, 10), rng.uniform(-10, 10)),
+             rng.choice(("wood", "rawwood", "pine", "darkwood")), .004)
+    obox("Pallet_Broken", (1.2, .8, .14), at((-.8, .3, fill_z(-.8, .3, top, hw, L) - .02), 25, 0, 12), "wood", .006)
+
+
+def fill_green(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 2.1
+    _fill_mound("green_waste", top, hw, L, seed)
+    for k in range(10):
+        x, y = rng.uniform(-2.0, 2.2), rng.uniform(-hw + .4, hw - .4)
+        p = Vector((x, y, fill_z(x, y, top, hw, L) - .03))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(.0, .5))).normalized() * rng.uniform(.4, .9)
+        tube("Branch", tuple(p - d * .3), tuple(p + d), rng.uniform(.02, .05), "log_wood", 5)
+
+
+def fill_metal(L, W, H, z0, hw, seed):
+    rng = random.Random(seed)
+    top = 1.95
+    _fill_mound("scrap_mound" if "scrap_mound" in BL.M else "rust", top, hw, L, seed)
+    for k in range(12):
+        x, y = rng.uniform(-2.0, 2.4), rng.uniform(-hw + .45, hw - .45)
+        obox("Scrap_Sheet", (rng.uniform(.5, 1.0), rng.uniform(.3, .6), .012),
+             at((x, y, fill_z(x, y, top, hw, L) - .01), rng.uniform(0, 180), rng.uniform(-20, 20), rng.uniform(-20, 20)),
+             rng.choice(("rust", "drum_rust", "steel", "drum_blue")), .003)
+    for k in range(6):
+        x, y = rng.uniform(-2, 2.2), rng.uniform(-.7, .7)
+        p = Vector((x, y, fill_z(x, y, top, hw, L)))
+        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-.2, .3))).normalized() * rng.uniform(.4, .9)
+        tube("Scrap_Pipe", tuple(p - d), tuple(p + d), rng.uniform(.02, .05), rng.choice(("steel", "rust", "galv")), 6)
+    drum(at((1.5, -.3, fill_z(1.5, -.3, top, hw, L) + .1), 0, 0, 80) @ Matrix.Translation((0, 0, -.44)), "drum_rust", False)
+
+
+def build_rolloff_skip():
+    """An empty 6 m roll-off skip (new; the container park's deck ring): yellow, skids and rear rollers, ribbed walls,
+    a sloped front with its hook frame, rear barn doors with locking bars; rubble dust on the floor."""
+    park_mats()
+    rolloff_skip("skip_yellow")
+    lathe("Dust", [(0, .29), (1.0, .29), (.5, .33), (0, .34)], "rubble", 12).data.transform(Matrix.Translation((.5, 0, 0)))
+
+
+def build_rolloff_skip_rubble():
+    """The roll-off skip, rust-brown, filled with broken blocks, concrete chunks and rebar (new)."""
+    park_mats()
+    rolloff_skip("drum_rust", fill_rubble, 1)
+
+
+def build_rolloff_skip_wood():
+    """The roll-off skip, faded blue, filled with planks and a broken pallet (new)."""
+    park_mats()
+    rolloff_skip("drum_blue", fill_wood, 2)
+
+
+def build_rolloff_skip_green():
+    """The roll-off skip, green, filled with green waste, branches and leaves (new)."""
+    park_mats()
+    rolloff_skip("skip_green", fill_green, 3)
+
+
+def build_rolloff_skip_metal():
+    """The roll-off skip, slate grey, filled with scrap sheets, pipes and a drum (new)."""
+    park_mats()
+    addmat("scrap_mound", "ScrapMound", "metal_heavy", None, (.17, .11, .07), rough=.85)
+    rolloff_skip("st_slate", fill_metal, 4)
+
+
+def build_bottle_bank():
+    """A bottle bank igloo (new): a faded green dome with three round apertures and rubber flaps, a lifting knob on
+    top, glass shards scattered round its foot."""
+    park_mats()
+    prof = [(0, 0), (.75, 0), (.76, .05), (.74, .6), (.66, 1.0), (.5, 1.3), (.28, 1.5), (0, 1.56)]
+    lathe("Igloo", prof, "bank_green", 24)
+    for k in range(3):
+        a = math.radians(-90 + (k - 1) * 70)
+        x, y = .6 * math.cos(a), .6 * math.sin(a)
+        m = Matrix.Translation((x, y, 1.1)) @ Matrix.Rotation(a - math.pi / 2, 4, "Z") @ Matrix.Rotation(math.radians(30), 4, "X")
+        sweep("Aperture_Rim", [tuple(m @ Vector((.1 * math.cos(2 * math.pi * j / 12), 0, .1 * math.sin(2 * math.pi * j / 12))))
+                                for j in range(12)], .02, "rubber", 5, closed=True, caps=False)
+        ob = cyl("Aperture_Flap", .09, .01, (0, 0, 0), "rubber", "Y", 12)
+        ob.data.transform(m)
+    lathe("Lift_Knob", [(0, 1.54), (.06, 1.54), (.06, 1.68), (.14, 1.72), (.12, 1.76), (0, 1.77)], "steel", 12)
+    rng = random.Random(101)
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(.8, 1.1)
+        obox("Glass_Shard", (rng.uniform(.03, .07), rng.uniform(.02, .05), .004), at((r * math.cos(a), r * math.sin(a), .0025 + k * .0003),
+                                                                                      rng.uniform(0, 180)), "shard_green", .0)
+    for (r0, z0), (r1, z1) in zip(prof[1:-1], prof[2:]):
+        if z1 > z0:
+            RB.frustum_col("Igloo", 0, 0, r0, z0, max(r1, .05), z1, "plastic", 12)
+
+
+def build_textile_bank():
+    """A clothes bank (new): a teal steel cabinet with a sloped roof, a hopper chute hanging open at the front, a
+    padlocked service door at the back, clothes bags and a jumper spilled at its foot."""
+    park_mats()
+    W, D, H = 1.2, 1.0, 1.75
+    hw, hd = W / 2, D / 2
+    box("Body", (-hw, -hd, .08), (hw, hd, H), "bank_teal", .01, col="sheet_metal")
+    prism("Roof", [(-hd - .05, H), (hd + .05, H), (hd + .05, H + .1), (-hd - .05, H + .25)], "X", -hw - .05, hw + .05, "bank_teal")
+    for x in (-hw + .1, hw - .1):
+        box("Foot", (x - .06, -hd + .06, 0), (x + .06, hd - .06, .08), "graphite", .004)
+    box("Chute_Frame", (-.35, -hd - .02, 1.05), (.35, -hd, 1.5), "graphite", .004)
+    m = Matrix.Translation((0, -hd - .02, 1.1)) @ Matrix.Rotation(math.radians(55), 4, "X")
+    obox("Chute", (.66, .03, .4), m @ Matrix.Translation((0, 0, .2)), "bank_teal", .006)
+    obox("Chute_Handle", (.3, .04, .04), m @ Matrix.Translation((0, -.04, .38)), "steel", .006)
+    box("Service_Door", (-.4, hd, .3), (.4, hd + .015, 1.4), "bank_teal", .004)
+    box("Padlock", (.32, hd + .015, .8), (.38, hd + .04, .88), "steel", .004)
+    bin_bag((-.3, -.85, .14), (.5, .44, .28), "bag_grey", 103)
+    bin_bag((.35, -.9, .12), (.46, .4, .24), "bag_black", 104, split=True)
+    blob("Jumper", (-.05, -1.25, .03), (.5, .4, .07), "cloth_red", 105, rough=.15)
+    blob("Jumper", (.5, -1.3, .025), (.4, .35, .06), "cloth_blue", 106, rough=.15)
+
+
+def mesh_panel(x0, x1, z0, z1, y, pitch=.15, r=.006, axis="X"):
+    """A welded mesh panel of thin bars in a plane (along X at y, or along Y at x when axis is 'Y')."""
+    def P(u, z):
+        return (u, y, z) if axis == "X" else (y, u, z)
+    edges = []
+    u = x0
+    while u <= x1 + 1e-6:
+        edges.append((P(u, z0), P(u, z1)))
+        u += pitch
+    z = z0
+    while z <= z1 + 1e-6:
+        edges.append((P(x0, z), P(x1, z)))
+        z += pitch
+    R2.struts("Mesh", edges, r, "galv", 4)
+
+
+def build_hazmat_cage():
+    """The hazardous-waste cage by the gate (new): a galvanised frame with welded mesh sides and a roof, its gate
+    swung open; inside drums, gas bottles, paint tins and black bags."""
+    park_mats()
+    W, D, H = 2.0, 1.2, 2.0
+    hw, hd = W / 2, D / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - .03, sy * hd - .03, 0), (sx * hw + .03, sy * hd + .03, H), "galv", .004)
+    for z in (.05, H - .03):
+        for sy in (-1, 1):
+            box("Cage_Rail", (-hw, sy * hd - .02, z - .02), (hw, sy * hd + .02, z + .02), "galv", .003)
+        for sx in (-1, 1):
+            box("Cage_Rail", (sx * hw - .02, -hd, z - .02), (sx * hw + .02, hd, z + .02), "galv", .003)
+    mesh_panel(-hw, hw, .05, H - .03, hd)
+    mesh_panel(-hd, hd, .05, H - .03, -hw, axis="Y")
+    mesh_panel(-hd, hd, .05, H - .03, hw, axis="Y")
+    box("Roof", (-hw - .05, -hd - .05, H), (hw + .05, hd + .05, H + .03), "galv", .006)
+    # the gate (front, -Y), swung open 100 deg on its left post
+    gm = Matrix.Translation((-hw, -hd, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z")
+    edges = []
+    for k in range(int(W / .15) + 1):
+        u = min(k * .15, W - .02)
+        edges.append(((u, 0, .08), (u, 0, H - .06)))
+    for k in range(int((H - .14) / .15) + 1):
+        z = .08 + k * .15
+        edges.append(((0, 0, z), (W - .02, 0, z)))
+    edges = [(tuple(gm @ Vector(a)), tuple(gm @ Vector(b))) for a, b in edges]
+    R2.struts("Gate_Mesh", edges, .006, "galv", 4)
+    for z in (.3, H - .3):
+        cyl("Gate_Hinge", .02, .1, (-hw, -hd, z), "steel", "Z", 8)
+    obox("Gate_Frame", (W - .02, .03, .04), gm @ Matrix.Translation(((W - .02) / 2, 0, H - .06)), "galv", .004)
+    obox("Gate_Frame", (W - .02, .03, .04), gm @ Matrix.Translation(((W - .02) / 2, 0, .08)), "galv", .004)
+    obox("Gate_Frame", (.04, .03, H - .14), gm @ Matrix.Translation((W - .04, 0, H / 2)), "galv", .004)
+    C.col_mesh("Gate", RB.box_corners((W, .05, H), gm @ Matrix.Translation((W / 2, 0, H / 2))), BOX_FACES, "metal_heavy").parent = RB.R
+    # contents
+    drum(at((-.55, .2, 0), 10), "drum_blue")
+    drum(at((.05, .25, 0), 40), "jerry_red")
+    for k, (x, y) in enumerate(((.55, .3), (.7, .05), (.45, .05))):
+        lathe("Gas_Bottle", [(0, 0), (.13, 0), (.13, .7), (.08, .82), (.03, .85), (.03, .9), (0, .9)], ("st_ochre", "led_teal", "st_slate")[k],
+              12, centre=(x, y))
+    for k in range(4):
+        lathe("Paint_Tin", [(0, 0), (.09, 0), (.09, .2), (0, .2)], ("bone", "st_clay", "board_paper", "st_slate")[k], 10,
+              centre=(-.7 + k * .2, -.35))
+    bin_bag((.1, -.25, .15), (.5, .4, .3), "bag_black", 107)
+    colbox("Cage_Back", (-hw, hd - .03, 0), (hw, hd + .03, H), "metal_heavy")
+    colbox("Cage_End", (-hw - .03, -hd, 0), (-hw + .03, hd, H), "metal_heavy")
+    colbox("Cage_End", (hw - .03, -hd, 0), (hw + .03, hd, H), "metal_heavy")
+    colbox("Roof", (-hw - .05, -hd - .05, H), (hw + .05, hd + .05, H + .03), "metal_heavy")
+
+
+def crt_monitor(m):
+    obox("Crt_Front", (.4, .06, .34), m @ Matrix.Translation((0, 0, .17)), "crt_grey", .01)
+    obox("Crt_Screen", (.32, .004, .25), m @ Matrix.Translation((0, -.031, .18)), "screen", .0)
+    lathe("Crt_Back", [(.2, 0), (.08, .32), (0, .32)], "crt_grey", 4).data.transform(
+        m @ Matrix.Translation((0, .03, .17)) @ Matrix.Rotation(math.radians(-90), 4, "X") @ Matrix.Rotation(math.radians(45), 4, "Z"))
+
+
+def build_ewaste_cage():
+    """A roll cage of e-waste (pc_case, lootable): mesh sides on castors stacked with old PC towers, CRT monitors and
+    keyboards, cables hanging out; its front gate ajar on the left hinge (OPEN_DOOR_0), LOOT_SLOT_0-1 on the shelves."""
+    park_mats()
+    W, D, H = .8, .7, 1.75
+    hw, hd = W / 2, D / 2
+    zb = .16
+    box("Base", (-hw, -hd, zb - .04), (hw, hd, zb), "galv", .004, col="metal_heavy")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("Castor", .06, .04, (sx * (hw - .08), sy * (hd - .08), .06), "tyre", "X", 10)
+            box("Castor_Fork", (sx * (hw - .08) - .03, sy * (hd - .08) - .01, .06), (sx * (hw - .08) + .03, sy * (hd - .08) + .01, zb - .04),
+                "steel", .0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("Cage_Post", (sx * hw - .015, sy * hd - .015, zb), (sx * hw + .015, sy * hd + .015, H), "galv", .003)
+    mesh_panel(-hw, hw, zb, H, hd)
+    mesh_panel(-hd, hd, zb, H, -hw, axis="Y")
+    mesh_panel(-hd, hd, zb, H, hw, axis="Y")
+    box("Shelf", (-hw + .015, -hd + .015, zb + .75), (hw - .015, hd - .015, zb + .77), "galv", .0)
+    colbox("Cage_Back", (-hw, hd - .02, zb), (hw, hd + .02, H), "metal_heavy")
+    for sx in (-1, 1):
+        colbox("Cage_Side", (sx * hw - .02, -hd, zb), (sx * hw + .02, hd, H), "metal_heavy")
+    colbox("Shelf", (-hw, -hd, zb + .75), (hw, hd, zb + .77), "metal_heavy")
+    # contents
+    for k, x in enumerate((-.25, -.02)):
+        box("Pc_Tower", (x - .09, -.2, zb), (x + .09, .22, zb + .42), "crt_grey" if k else "rack_black", .006)
+        box("Pc_Bay", (x - .07, -.205, zb + .32), (x + .07, -.2, zb + .37), "graphite", .0)
+    crt_monitor(at((.2, .05, zb), -15))
+    crt_monitor(at((-.15, .05, zb + .77), 10))
+    obox("Keyboard_Old", (.44, .15, .03), at((.15, -.1, zb + .785), 25), "crt_grey", .006)
+    sweep("Cable_Hang", [(.1, -.1, zb + .8), (.2, -hd + .05, zb + .7), (.25, -hd - .05, zb + .4)], .006, "cable", 5)
+    sweep("Cable_Hang", [(-.3, .1, zb + .4), (-.36, -hd + .02, zb + .3), (-.34, -hd - .06, zb + .1)], .006, "cable", 5)
+    slot((0, -.15, zb + .45), 0)
+    slot((.15, -.1, zb + .8), 1)
+    # the gate, hinged on the left front post
+    edges = []
+    gx0, gx1 = -hw + .02, hw - .02
+    for k in range(int((gx1 - gx0) / .15) + 1):
+        u = gx0 + k * .15
+        edges.append(((u, -hd, zb + .02), (u, -hd, H - .02)))
+    for k in range(int((H - zb) / .15) + 1):
+        z = zb + .02 + k * .15
+        edges.append(((gx0, -hd, z), (gx1, -hd, z)))
+    gate = R2.struts("Gate_Mesh", edges, .006, "galv", 4)
+    frame = [box("Gate_Frame", (gx0, -hd - .012, zb + .01), (gx1, -hd + .012, zb + .035), "galv", .0),
+             box("Gate_Frame", (gx0, -hd - .012, H - .035), (gx1, -hd + .012, H - .01), "galv", .0),
+             box("Gate_Frame", (gx1 - .025, -hd - .012, zb + .01), (gx1, -hd + .012, H - .01), "galv", .0),
+             box("Gate_Latch", (gx1 - .06, -hd - .04, H * .55), (gx1 - .02, -hd - .012, H * .55 + .05), "steel", .002)]
+    col = colbox("Gate", (gx0, -hd - .04, zb), (gx1, -hd + .012, H), "metal_heavy")
+    door([gate] + frame, (gx0, -hd, 0), [col], ajar=12, n=0, left=True)
+
+
+def build_guard_hut():
+    """The gate guard hut (new, a small building, enterable): a 2.4 x 2.0 m prefab cabin on a concrete base, cream
+    panels, a flat roof with an overhang, windows on three sides (one pane broken), a door standing open, a desk
+    shelf under the front window, a stool, a wall heater; collision walls, floor and roof."""
+    park_mats()
+    W, D, H = 2.4, 2.0, 2.5
+    hw, hd = W / 2, D / 2
+    t = .06
+    zf = .15
+    box("Base", (-hw - .05, -hd - .05, 0), (hw + .05, hd + .05, zf), "concrete", .02, col="concrete")
+    box("Floor", (-hw + t, -hd + t, zf), (hw - t, hd - t, zf + .02), "st_slate", .0)
+    # walls with openings: front (-Y) a window, the door on +X, windows on -X and the back
+    wz0, wz1 = zf + 1.0, zf + 2.0
+    door_y0, door_y1 = -.6, .25
+    walls = [
+        ("F", (-hw, -hd, zf), (hw, -hd + t, wz0)), ("F", (-hw, -hd, wz1), (hw, -hd + t, zf + H)),
+        ("F", (-hw, -hd, wz0), (-hw + .3, -hd + t, wz1)), ("F", (hw - .3, -hd, wz0), (hw, -hd + t, wz1)),
+        ("B", (-hw, hd - t, zf), (hw, hd, wz0)), ("B", (-hw, hd - t, wz1), (hw, hd, zf + H)),
+        ("B", (-hw, hd - t, wz0), (-.4, hd, wz1)), ("B", (.4, hd - t, wz0), (hw, hd, wz1)),
+        ("L", (-hw, -hd + t, zf), (-hw + t, hd - t, wz0)), ("L", (-hw, -hd + t, wz1), (-hw + t, hd - t, zf + H)),
+        ("L", (-hw, -hd + t, wz0), (-hw + t, -.4, wz1)), ("L", (-hw, .4, wz0), (-hw + t, hd - t, wz1)),
+        ("R", (hw - t, -hd + t, zf), (hw, door_y0, zf + H)), ("R", (hw - t, door_y1, zf), (hw, hd - t, zf + H)),
+        ("R", (hw - t, door_y0, zf + 2.05), (hw, door_y1, zf + H)),
+    ]
+    for _, lo, hi in walls:
+        box("Wall", lo, hi, "hut_panel", .004, col="cladding")
+    for x in (-hw + .6, 0, hw - .6):
+        box("Panel_Seam", (x - .004, -hd - .003, zf), (x + .004, -hd, zf + H), "graphite", .0)
+    # glazing: front pane broken
+    prism("Pane_Shard", [(-hw + .3, wz0), (0, wz0), (-.4, wz0 + .5), (-hw + .3, wz0 + .7)], "Y", -hd + .025, -hd + .035, "glass")
+    box("Pane", (.05, -hd + .025, wz0), (hw - .3, -hd + .035, wz1), "glass", .0)
+    box("Mullion", (0, -hd, wz0), (.05, -hd + t, wz1), "hut_panel", .002)
+    box("Pane", (-.4, hd - .035, wz0), (.4, hd - .025, wz1), "glass", .0)
+    box("Pane", (-hw + .025, -.4, wz0), (-hw + .035, .4, wz1), "glass", .0)
+    # roof
+    box("Roof", (-hw - .2, -hd - .2, zf + H), (hw + .2, hd + .2, zf + H + .12), "membrane", .01, col="cladding")
+    box("Fascia", (-hw - .2, -hd - .21, zf + H), (hw + .2, -hd - .19, zf + H + .14), "st_clay", .004)
+    # the door, standing open outward on its hinge at the +X wall
+    dm = Matrix.Translation((hw, door_y0, 0)) @ Matrix.Rotation(math.radians(-95), 4, "Z")
+    obox("Door", (.04, door_y1 - door_y0 - .02, 2.0), dm @ Matrix.Translation((.02, (door_y1 - door_y0) / 2, zf + 1.02)), "hut_panel", .006)
+    obox("Door_Handle", (.04, .03, .14), dm @ Matrix.Translation((.06, door_y1 - door_y0 - .12, zf + 1.0)), "steel", .004)
+    for z in (zf + .3, zf + 1.7):
+        cyl("Door_Hinge", .02, .12, (hw, door_y0, z), "steel", "Z", 8)
+    C.col_mesh("Door", RB.box_corners((.05, door_y1 - door_y0, 2.0), dm @ Matrix.Translation((.02, (door_y1 - door_y0) / 2, zf + 1.02))),
+               BOX_FACES, "cladding").parent = RB.R
+    # inside: desk shelf, stool, heater
+    box("Desk", (-hw + t, -hd + t, zf + .75), (hw - .35, -hd + .55, zf + .78), "laminate", .004)
+    for x in (-hw + .1, hw - .4):
+        box("Desk_Bracket", (x - .02, -hd + t, zf + .55), (x + .02, -hd + .5, zf + .75), "steel", .002)
+    papers(3, (-.6, -.85, .3, -.55), zf + .78, 108)
+    lathe("Stool", [(0, zf), (.18, zf), (.15, zf + .03), (.05, zf + .03), (.05, zf + .6), (.17, zf + .6), (.17, zf + .65), (0, zf + .65)],
+          "st_slate", 12, centre=(-.2, -.1))
+    box("Heater", (-hw + t, .3, zf + .2), (-hw + t + .1, .9, zf + .6), "bone", .01)
+
+
+def build_boom_barrier():
+    """A gate barrier (new): a slate housing on a plinth with its 5 m arm raised, the arm striped in faded cream and
+    clay; the rest post at the far end, its fork empty; a missing stripe segment."""
+    park_mats()
+    box("Plinth", (-.35, -.35, 0), (.35, .35, .12), "concrete", .02)
+    box("Housing", (-.22, -.22, .12), (.22, .22, 1.05), "st_slate", .02, col="sheet_metal")
+    box("Housing_Cap", (-.25, -.25, 1.05), (.25, .25, 1.1), "st_clay", .01)
+    cyl("Pivot_Hub", .12, .2, (0, -.31, .9), "steel", "Y", 14)
+    L = 5.0
+    ang = math.radians(80)
+    m = Matrix.Translation((0, -.32, .9)) @ Matrix.Rotation(-ang, 4, "Y")
+    n = 10
+    for k in range(n):
+        if k == 6:
+            continue
+        mat = "st_cream" if k % 2 else "st_clay"
+        obox("Arm_Segment", (L / n - .005, .08, .1), m @ Matrix.Translation((.2 + (k + .5) * L / n, 0, 0)), mat, .01)
+    obox("Arm_Core", (L + .2, .06, .08), m @ Matrix.Translation((.1 + L / 2, 0, 0)), "steel", .006)
+    obox("Counterweight", (.4, .14, .2), m @ Matrix.Translation((-.15, 0, 0)), "graphite", .02)
+    x_end = L + .5
+    box("Rest_Post", (x_end - .05, -.37, 0), (x_end + .05, -.27, .85), "st_slate", .006, col="sheet_metal")
+    for dy in (-.04, .04):
+        box("Rest_Fork", (x_end - .03, -.32 + dy - .01, .84), (x_end + .03, -.32 + dy + .01, .95), "steel", .002)
+    C.col_mesh("Arm", RB.box_corners((L + .2, .1, .12), m @ Matrix.Translation((.1 + L / 2, 0, 0))), BOX_FACES, "sheet_metal").parent = RB.R
+
+
+# ============================================================================================== batch 11: substation
+def sub_mats():
+    park_mats()
+    addmat("lattice", "LatticeSteel", "metal_heavy", "truck_paint_white", (.36, .38, .38), rough=.5)
+    addmat("kiosk_concrete", "KioskConcrete", "concrete", "concrete_smooth", (.82, .80, .76), rough=.9)
+
+
+def shed_insulator(name, x, y, z, h, r=.07, sheds=None, mat="insulator"):
+    """A porcelain post insulator standing at (x, y, z), h tall, with rain sheds."""
+    n = sheds or max(3, int(h / .09))
+    prof = [(0, 0), (r * .8, 0)]
+    for k in range(n):
+        z0 = .03 + k * (h - .08) / n
+        prof += [(r * .7, z0), (r * 1.6, z0 + .02), (r * 1.5, z0 + .035), (r * .7, z0 + .05)]
+    prof += [(r * .7, h - .03), (r * .9, h - .02), (r * .9, h), (0, h)]
+    return lathe(name, prof, mat, 10, centre=(x, y)).data.transform(Matrix.Translation((0, 0, z)))
+
+
+def build_power_transformer():
+    """A substation power transformer (new; metal_heavy cover in the yard grid): a grey tank on a skid and a concrete
+    plinth, two radiator banks of vertical fins with headers on each long side, three tall HV and three LV
+    bushings in brown porcelain, a conservator tank on brackets with its pipe, a marshalling box, a ladder to the
+    lid; rust runs, an oil stain."""
+    sub_mats()
+    L, W, H = 3.0, 1.8, 2.2
+    hl, hw = L / 2, W / 2
+    zp = .3
+    box("Plinth", (-2.0, -1.6, 0), (2.0, 1.6, zp), "concrete", .03, col="concrete")
+    for y in (-.6, .6):
+        box("Skid", (-hl - .1, y - .1, zp), (hl + .1, y + .1, zp + .18), "graphite", .006)
+    z0 = zp + .18
+    box("Tank", (-hl, -hw, z0), (hl, hw, z0 + H), "transformer", .03, col="metal_heavy")
+    box("Lid", (-hl - .04, -hw - .04, z0 + H), (hl + .04, hw + .04, z0 + H + .08), "transformer", .01)
+    for k in range(16):
+        x = -hl + .1 + k * (L - .2) / 15
+        box("Lid_Bolt_Row", (x - .015, -hw - .045, z0 + H + .02), (x + .015, -hw - .035, z0 + H + .06), "steel", .0)
+    for sy in (-1, 1):
+        for bx in (-.75, .75):
+            for k in range(10):
+                x = bx - .45 + k * .1
+                ya, yb2 = sorted((sy * hw, sy * (hw + .55)))
+                box("Radiator_Fin", (x - .01, ya, z0 + .25), (x + .01, yb2, z0 + 1.95), "transformer", .0)
+            for z in (z0 + .28, z0 + 1.92):
+                tube("Radiator_Header", (bx - .5, sy * (hw + .27), z), (bx + .5, sy * (hw + .27), z), .05, "transformer", 8)
+            ya, yb2 = sorted((sy * hw, sy * (hw + .55)))
+            colbox("Radiator", (bx - .5, ya, z0 + .2), (bx + .5, yb2, z0 + 2.0), "metal_heavy")
+    zt = z0 + H + .08
+    for k in range(3):
+        x = .3 + k * .45
+        cyl("Bushing_Turret", .12, .15, (x, 0, zt + .075), "transformer", "Z", 12)
+        shed_insulator("HV_Bushing", x, 0, zt + .15, 1.1, .08)
+        cyl("Bushing_Cap", .06, .08, (x, 0, zt + 1.29), "steel", "Z", 10)
+    for k in range(3):
+        x = -1.2 + k * .3
+        shed_insulator("LV_Bushing", x, -.2, zt, .5, .06)
+        cyl("Bushing_Cap", .045, .05, (x, -.2, zt + .525), "steel", "Z", 8)
+    for x in (-1.0, .9):
+        box("Conservator_Bracket", (x - .05, .45, zt), (x + .05, .55, zt + .7), "graphite", .004)
+    cyl("Conservator", .3, 2.0, (0, .5, zt + .95), "transformer", "X", 16, .03)
+    tube("Conservator_Pipe", (-.2, .5, zt + .65), (-.2, .3, zt), .04, "graphite", 8)
+    box("Marshalling_Box", (-.5, -hw - .3, z0 + .5), (.2, -hw, z0 + 1.4), "cabinet_grey", .01)
+    for z in range(6):
+        tube("Ladder_Rung", (hl + .05, -.25, z0 + .3 + z * .3), (hl + .05, .25, z0 + .3 + z * .3), .012, "steel", 5)
+    for y in (-.25, .25):
+        tube("Ladder_Stile", (hl + .05, y, z0 + .1), (hl + .05, y, zt + .3), .02, "steel", 6)
+    for x, low in ((-.9, z0 + 1.2), (1.1, z0 + 1.0)):
+        streak(x, z0 + H, low, .04, -hw - .002, "rust")
+    prism("Oil_Stain", [(-1.0, -1.5), (.4, -1.55), (.9, -1.3), (-.2, -1.1)], "Z", zp, zp + .002, "oil_stain")
+    colbox("Conservator", (-1.05, .2, zt), (1.05, .8, zt + 1.25), "metal_heavy")
+
+
+def lattice_column(x, y, H, w=.6):
+    """A square lattice column: four corner angles, horizontal ties and zig-zag bracing on every face."""
+    hw = w / 2
+    corners = [(x - hw, y - hw), (x + hw, y - hw), (x + hw, y + hw), (x - hw, y + hw)]
+    edges = []
+    for cx, cy in corners:
+        edges.append(((cx, cy, .3), (cx, cy, H)))
+    n = int((H - .3) / .6)
+    for k in range(n + 1):
+        z = .3 + k * (H - .3) / n
+        for i in range(4):
+            a, b = corners[i], corners[(i + 1) % 4]
+            edges.append(((a[0], a[1], z), (b[0], b[1], z)))
+            if k < n:
+                z1 = .3 + (k + 1) * (H - .3) / n
+                if k % 2 == 0:
+                    edges.append(((a[0], a[1], z), (b[0], b[1], z1)))
+                else:
+                    edges.append(((b[0], b[1], z), (a[0], a[1], z1)))
+    R2.struts("Lattice", edges, .025, "lattice", 4)
+    box("Column_Footing", (x - hw - .2, y - hw - .2, 0), (x + hw + .2, y + hw + .2, .3), "concrete", .02)
+    colbox("Column", (x - hw, y - hw, 0), (x + hw, y + hw, H), "metal_heavy")
+
+
+def insulator_string(x, y, ztop, n=6):
+    """A suspension string of cap-and-pin discs hanging from (x, y, ztop)."""
+    tube("String_Link", (x, y, ztop), (x, y, ztop - .1), .015, "steel", 6)
+    z = ztop - .1
+    for k in range(n):
+        lathe("Disc", [(0, 0), (.12, .02), (.13, .035), (.02, .06), (0, .07)], "insulator", 12, centre=(x, y)).data.transform(
+            Matrix.Translation((0, 0, z - .07)))
+        tube("Disc_Pin", (x, y, z - .07), (x, y, z - .135), .012, "steel", 6)
+        z -= .13
+    return z
+
+
+def build_substation_gantry():
+    """A substation gantry (new): two lattice columns on footings and a lattice beam 12 m across at 9 m, three
+    insulator strings hanging from the beam with their droppers, one string broken and dangling."""
+    sub_mats()
+    span, H = 12.0, 9.0
+    for x in (-span / 2, span / 2):
+        lattice_column(x, 0, H + .6)
+    # the beam: a rectangular truss along X
+    edges = []
+    for y in (-.3, .3):
+        for z in (H, H + .6):
+            edges.append(((-span / 2, y, z), (span / 2, y, z)))
+    n = 20
+    for k in range(n + 1):
+        x = -span / 2 + k * span / n
+        edges += [((x, -.3, H), (x, .3, H)), ((x, -.3, H + .6), (x, .3, H + .6)), ((x, -.3, H), (x, -.3, H + .6)),
+                  ((x, .3, H), (x, .3, H + .6))]
+        if k < n:
+            x1 = x + span / n
+            edges += [((x, -.3, H), (x1, -.3, H + .6)), ((x, .3, H + .6), (x1, .3, H))]
+    R2.struts("Beam_Lattice", edges, .022, "lattice", 4)
+    colbox("Beam", (-span / 2, -.3, H), (span / 2, .3, H + .6), "metal_heavy")
+    for k, x in enumerate((-3.0, 0.0, 3.0)):
+        if k == 2:
+            zb = insulator_string(x, 0, H, 3)
+            sweep("Dangling_Lead", [(x, 0, zb), (x + .3, .1, zb - 1.5), (x + .6, .2, zb - 3.0)], .015, "cable", 5)
+            continue
+        zb = insulator_string(x, 0, H, 6)
+        sweep("Dropper", [(x, 0, zb), (x + .05, 0, zb - .6), (x + .1, 0, zb - 2.2)], .015, "cable", 5)
+    for k in range(4):
+        leaves(1, (-span / 2 - .5, -.8, -span / 2 + .5, .8), 940 + k, .3 + k * .0003)
+
+
+def build_isolator_switch():
+    """A three-phase disconnector on its steel stand (new): two posts and a beam at 2.5 m, two post insulators and a
+    blade per phase, the middle blade standing open; the operating rod down to a padlocked handle box."""
+    sub_mats()
+    for x in (-1.3, 1.3):
+        box("Stand_Post", (x - .1, -.1, 0), (x + .1, .1, 2.5), "galv", .006, col="metal_heavy")
+        box("Stand_Footing", (x - .3, -.3, 0), (x + .3, .3, .2), "concrete", .02)
+    box("Stand_Beam", (-1.5, -.6, 2.5), (1.5, .6, 2.6), "galv", .006, col="metal_heavy")
+    for k, y in enumerate((-.4, 0, .4)):
+        for x in (-.6, .6):
+            box("Insulator_Base", (x - .08, y - .08, 2.6), (x + .08, y + .08, 2.66), "steel", .004)
+            shed_insulator("Post_Insulator", x, y, 2.66, .9, .07)
+            box("Contact", (x - .08, y - .05, 3.56), (x + .08, y + .05, 3.64), "steel", .006)
+        if k == 1:
+            m = Matrix.Translation((-.6, y, 3.62)) @ Matrix.Rotation(math.radians(-60), 4, "Y") @ Matrix.Translation((.6, 0, 0))
+            obox("Blade", (1.2, .04, .06), m, "steel", .006)
+        else:
+            box("Blade", (-.6, y - .02, 3.59), (.6, y + .02, 3.65), "steel", .006)
+    tube("Operating_Rod", (1.3, -.25, 2.5), (1.3, -.25, .9), .03, "steel", 8)
+    box("Handle_Box", (1.18, -.4, .6), (1.42, -.18, 1.0), "cabinet_grey", .01)
+    box("Handle", (1.25, -.46, .85), (1.35, -.4, .9), "jerry_red", .004)
+    box("Padlock", (1.28, -.43, .7), (1.32, -.4, .76), "steel", .002)
+    colbox("Insulators", (-.7, -.5, 2.6), (.7, .5, 3.65), "plastic")
+
+
+def build_substation_fence_panel():
+    """A 3 m chain-link bay for the substation yard (new): a galvanised post at its -X end with an outward-cranked arm
+    carrying three strands of barbed wire, a top rail, diamond mesh, a bottom tension wire; the mesh bellied in one
+    corner. Tiles along X every 3 m."""
+    sub_mats()
+    L, H = 3.0, 2.4
+    x0 = -L / 2
+    cyl("Post", .04, H + .02, (x0, 0, (H + .02) / 2), "galv", "Z", 10)
+    lathe("Post_Footing", [(0, 0), (.15, 0), (.13, .08), (0, .08)], "concrete", 10, centre=(x0, 0))
+    tube("Crank_Arm", (x0, 0, H - .05), (x0, -.35, H + .3), .025, "galv", 6)
+    for k in range(3):
+        f = (k + 1) / 3
+        yb, zb = -.35 * f, H - .05 + .35 * f
+        pts = [(x0 + (L * j / 12), yb, zb - .02 * math.sin(math.pi * j / 12)) for j in range(13)]
+        sweep("Barbed_Wire", pts, .004, "steel", 4)
+        for j in range(12):
+            xx = x0 + .12 + j * .24
+            obox("Barb", (.03, .004, .004), at((xx, yb, zb - .02 * math.sin(math.pi * (xx - x0) / L)), 45), "steel", .0)
+    tube("Top_Rail", (x0, 0, H - .05), (-x0, 0, H - .05), .022, "galv", 8)
+    tube("Tension_Wire", (x0, 0, .08), (-x0, 0, .08), .006, "galv", 4)
+    # diamond mesh: two families of diagonals between the rail and the tension wire, bellied out near +X
+    edges = []
+    step = .12
+    zb, zt = .08, H - .05
+    nh = int((zt - zb) / step) + 1
+    for k in range(-nh, int(L / step) + nh + 1):
+        for sgn in (1, -1):
+            xa = x0 + k * step
+            # line x = xa + sgn*(z - zb), clipped to the bay
+            za, zb2 = zb, zt
+            xa0, xb0 = xa, xa + sgn * (zt - zb)
+            if sgn > 0:
+                if xb0 > -x0:
+                    zb2 = zb + (-x0 - xa)
+                    xb0 = -x0
+                if xa0 < x0:
+                    za = zb + (x0 - xa)
+                    xa0 = x0
+            else:
+                if xb0 < x0:
+                    zb2 = zb + (xa - x0)
+                    xb0 = x0
+                if xa0 > -x0:
+                    za = zb + (xa - (-x0))
+                    xa0 = -x0
+            inside = all(x0 - 1e-6 <= v <= -x0 + 1e-6 for v in (xa0, xb0))
+            if inside and zb2 - za > .05:
+                edges.append(((xa0, 0, za), (xb0, 0, zb2)))
+    def belly(p):
+        x, y, z = p
+        d = max(0.0, 1 - math.hypot(x - .9, z - .7) / .9)
+        return (x, y - .12 * d * d, z)
+    edges = [(belly(a), belly(b)) for a, b in edges]
+    R2.struts("Chain_Link", edges, .003, "galv", 3)
+    colbox("Fence", (x0 - .04, -.05, 0), (-x0, .05, H + .02), "sheet_metal")
+
+
+def build_control_kiosk():
+    """The substation's control kiosk (new, a small building, enterable): a 3 x 2.5 m concrete block kiosk with a
+    flat roof slab, a steel door standing open, a barred high window, louvred vents, an air-conditioning unit on its
+    side wall; inside a breaker panel with a big lever (the X4 breaker itself is a map object), a desk shelf."""
+    sub_mats()
+    W, D, H = 3.0, 2.5, 2.6
+    hw, hd = W / 2, D / 2
+    t = .2
+    box("Floor", (-hw, -hd, 0), (hw, hd, .1), "kiosk_concrete", .01, col="concrete")
+    dx0, dx1 = -.9, 0.0
+    walls = [((-hw, -hd, .1), (dx0, -hd + t, H)), ((dx1, -hd, .1), (hw, -hd + t, H)), ((dx0, -hd, 2.15), (dx1, -hd + t, H)),
+             ((-hw, hd - t, .1), (hw, hd, H)), ((-hw, -hd + t, .1), (-hw + t, hd - t, H)), ((hw - t, -hd + t, .1), (hw, hd - t, 1.8)),
+             ((hw - t, -hd + t, 1.8), (hw, -.4, H)), ((hw - t, .4, 1.8), (hw, hd - t, H)), ((hw - t, -.4, 2.3), (hw, .4, H))]
+    for lo, hi in walls:
+        box("Wall", lo, hi, "kiosk_concrete", .006, col="concrete")
+    for x in (-.35, -.25, -.15, -.05, .05, .15, .25, .35):
+        tube("Window_Bar", (hw - .1, x, 1.8), (hw - .1, x, 2.3), .012, "steel", 5)
+    box("Roof", (-hw - .15, -hd - .15, H), (hw + .15, hd + .15, H + .18), "kiosk_concrete", .01, col="concrete")
+    # block joints on the outer faces (not across the door or window), a gutter, a downpipe, a step
+    for k in range(10):
+        z = .35 + k * .23
+        for xa, xb in ((-hw, dx0), (dx1, hw)) if z < 2.15 else ((-hw, hw),):
+            box("Block_Joint", (xa, -hd - .004, z), (xb, -hd + .001, z + .008), "board_paper", .0)
+        box("Block_Joint", (-hw, hd - .001, z), (hw, hd + .004, z + .008), "board_paper", .0)
+        box("Block_Joint", (-hw - .004, -hd, z), (-hw + .001, hd, z + .008), "board_paper", .0)
+        if not 1.8 <= z <= 2.3:
+            box("Block_Joint", (hw - .001, -hd, z), (hw + .004, hd, z + .008), "board_paper", .0)
+    for k in range(6):
+        x = -hw + .25 + k * .5
+        if dx0 - .02 < x < dx1 + .02:
+            continue
+        box("Block_Perp", (x - .004, -hd - .004, .1), (x + .004, -hd + .001, H), "board_paper", .0)
+    tube("Gutter", (-hw - .15, hd + .2, H + .05), (hw + .15, hd + .2, H + .05), .06, "galv", 8)
+    tube("Downpipe", (hw + .05, hd + .2, H + .05), (hw + .05, hd + .2, .1), .045, "galv", 8)
+    for z in (.6, 1.6):
+        box("Pipe_Clip", (hw - .01, hd + .15, z), (hw + .1, hd + .25, z + .04), "galv", .0)
+    box("Door_Step", (dx0 - .1, -hd - .4, 0), (dx1 + .1, -hd, .1), "kiosk_concrete", .01, col="concrete")
+    box("Cable_Tray", (hw - .3, -hd - .08, .1), (hw - .15, -hd, 2.4), "galv", .004)
+    box("Vent", (1.0, -hd - .005, .3), (1.3, -hd + .01, .55), "graphite", .0)
+    box("Vent", (-1.3, hd - .01, 1.9), (-.9, hd + .005, 2.2), "graphite", .0)
+    # the door standing open outward
+    dm = Matrix.Translation((dx0, -hd, 0)) @ Matrix.Rotation(math.radians(-100), 4, "Z")
+    obox("Door", (dx1 - dx0 - .02, .05, 2.05), dm @ Matrix.Translation(((dx1 - dx0) / 2, -.025, 1.125)), "cabinet_grey", .006)
+    obox("Door_Handle", (.04, .04, .14), dm @ Matrix.Translation((dx1 - dx0 - .12, -.07, 1.1)), "steel", .004)
+    for z in (.5, 1.8):
+        cyl("Door_Hinge", .025, .12, (dx0, -hd, z), "steel", "Z", 8)
+    C.col_mesh("Door", RB.box_corners((dx1 - dx0, .06, 2.05), dm @ Matrix.Translation(((dx1 - dx0) / 2, -.03, 1.125))), BOX_FACES,
+               "sheet_metal").parent = RB.R
+    # the AC unit on the -X side wall
+    box("Ac_Unit", (-hw - .35, -.4, 1.2), (-hw, .4, 1.8), "cabinet_grey", .02)
+    cyl("Ac_Fan", .2, .02, (-hw - .355, 0, 1.5), "graphite", "X", 16)
+    for z in (1.15, 1.85):
+        box("Ac_Bracket", (-hw - .35, -.35, z - .02), (-hw, -.3, z + .02), "steel", .0)
+    tube("Ac_Pipe", (-hw - .1, .3, 1.2), (-hw - .1, .3, .9), .015, "foam_black" if "foam_black" in BL.M else "cable", 6)
+    # inside: the breaker panel and a shelf
+    box("Breaker_Panel", (-.8, hd - t - .25, .6), (.6, hd - t, 2.1), "cabinet_grey", .01)
+    box("Breaker_Lever_Base", (.1, hd - t - .3, 1.1), (.3, hd - t - .25, 1.4), "graphite", .004)
+    obox("Breaker_Lever", (.05, .05, .4), at((.2, hd - t - .35, 1.4), 0, -30), "jerry_red", .01)
+    for k in range(4):
+        box("Meter_Window", (-.7 + k * .3, hd - t - .255, 1.7), (-.5 + k * .3, hd - t - .25, 1.9), "screen", .0)
+    box("Shelf", (-hw + t, -.6, .9), (-hw + t + .45, .6, .93), "laminate", .004)
+    papers(2, (-hw + t + .05, -.4, -hw + t + .4, .4), .93, 110)
+
+
 # ============================================================================================== driver
 SPECS = {
     # id: (category, builder, container, size, tags, note)
@@ -2161,6 +4017,64 @@ SPECS = {
     "dumpster": ("containers", build_dumpster, "barrel", "large", ("junk",), "1100 l four-wheel bin, lids ajar"),
     "scrap_heap": ("junk", build_scrap_heap, None, None, (), "heap of scrap metal"),
     "tyre_stack": ("junk", build_tyre_stack, None, None, (), "stack of old tyres"),
+    "foresters_hut": ("buildings", build_foresters_hut, None, None, ("forest",), "forester's log cabin, enterable"),
+    "hunting_stand": ("forest", build_hunting_stand, None, None, (), "hunter's high seat"),
+    "woodpile": ("forest", build_woodpile, None, None, (), "firewood store under a lean-to"),
+    "log_stack": ("forest", build_log_stack, None, None, (), "stack of felled logs"),
+    "log_pile_small": ("forest", build_log_pile_small, None, None, (), "three loose logs"),
+    "cool_box": ("containers", build_cool_box, "cooler", "small", ("forest",), "camping cool box, lid ajar"),
+    "block_pallet": ("worksite", build_block_pallet, None, None, ("building_materials",), "concrete blocks on a pallet"),
+    "timber_stack": ("worksite", build_timber_stack, None, None, ("building_materials",), "banded sawn timber"),
+    "plasterboard_stack": ("worksite", build_plasterboard_stack, None, None, ("building_materials",),
+                           "plasterboard on bearers"),
+    "insulation_rolls": ("worksite", build_insulation_rolls, None, None, ("building_materials",),
+                         "insulation rolls on a pallet"),
+    "pipe_stack": ("worksite", build_pipe_stack, None, None, ("building_materials",), "PVC pipes in a cradle"),
+    "concrete_pipe": ("worksite", build_concrete_pipe, None, None, ("building_materials", "cover"),
+                      "1.2 m concrete culvert ring"),
+    "cable_drum": ("worksite", build_cable_drum, None, None, ("building_materials",), "wooden cable drum"),
+    "tarped_stack": ("worksite", build_tarped_stack, None, None, ("building_materials",), "stack under a blue tarp"),
+    "fuel_pump": ("utilities", build_fuel_pump, None, None, ("gas_station",), "fuel dispenser"),
+    "pump_island": ("utilities", build_pump_island, None, None, ("gas_station", "cover"), "pump island with two pumps"),
+    "canopy_bay": ("utilities", build_canopy_bay, None, None, ("gas_station",), "8 x 10 m forecourt canopy module"),
+    "canopy_bay_edge": ("utilities", build_canopy_bay_edge, None, None, ("gas_station",), "canopy module with fascia"),
+    "canopy_bay_corner": ("utilities", build_canopy_bay_corner, None, None, ("gas_station",),
+                          "canopy corner module with fascia"),
+    "canopy_column": ("utilities", build_canopy_column, None, None, ("gas_station",), "canopy column"),
+    "price_pylon": ("utilities", build_price_pylon, None, None, ("gas_station", "landmark"), "12 m price pylon"),
+    "air_water_stand": ("utilities", build_air_water_stand, None, None, ("gas_station",), "air and water stand"),
+    "shop_shelf": ("furniture", build_shop_shelf, None, None, ("gas_station", "shop"), "gondola shop shelf"),
+    "shop_counter": ("containers", build_shop_counter, "cash_register", "medium", ("gas_station", "shop"),
+                     "till counter, cash drawer out"),
+    "drinks_fridge": ("containers", build_drinks_fridge, "fridge", "large", ("gas_station", "shop"),
+                      "upright drinks fridge, door ajar"),
+    "railing_2m": ("fences", build_railing_2m, None, None, ("treatment_plant",), "2 m galvanised handrail"),
+    "railing_corner": ("fences", build_railing_corner, None, None, ("treatment_plant",), "handrail corner"),
+    "pipe_run_6m": ("industrial", build_pipe_run_6m, None, None, ("treatment_plant",), "6 m process pipe on saddles"),
+    "pipe_elbow": ("industrial", build_pipe_elbow, None, None, ("treatment_plant",), "pipe elbow into the ground"),
+    "pipe_valve": ("industrial", build_pipe_valve, None, None, ("treatment_plant",), "gate valve with a handwheel"),
+    "control_cabinet": ("containers", build_control_cabinet, "electrical_box", "medium", ("treatment_plant", "industrial"),
+                        "outdoor control cabinet, door ajar"),
+    "palisade_fence_panel": ("fences", build_palisade_fence_panel, None, None, ("treatment_plant", "self_storage"),
+                             "2.4 m steel palisade bay"),
+    "rolloff_skip": ("junk", build_rolloff_skip, None, None, ("container_park",), "6 m roll-off skip, empty"),
+    "rolloff_skip_rubble": ("junk", build_rolloff_skip_rubble, None, None, ("container_park",), "roll-off skip of rubble"),
+    "rolloff_skip_wood": ("junk", build_rolloff_skip_wood, None, None, ("container_park",), "roll-off skip of timber"),
+    "rolloff_skip_green": ("junk", build_rolloff_skip_green, None, None, ("container_park",), "roll-off skip of green waste"),
+    "rolloff_skip_metal": ("junk", build_rolloff_skip_metal, None, None, ("container_park",), "roll-off skip of scrap metal"),
+    "bottle_bank": ("utilities", build_bottle_bank, None, None, ("container_park", "street"), "bottle bank igloo"),
+    "textile_bank": ("utilities", build_textile_bank, None, None, ("container_park", "street"), "clothes bank"),
+    "hazmat_cage": ("industrial", build_hazmat_cage, None, None, ("container_park",), "hazardous-waste cage"),
+    "ewaste_cage": ("containers", build_ewaste_cage, "pc_case", "large", ("container_park", "electronics"),
+                    "roll cage of e-waste, gate ajar"),
+    "guard_hut": ("buildings", build_guard_hut, None, None, ("container_park",), "gate guard hut, enterable"),
+    "boom_barrier": ("utilities", build_boom_barrier, None, None, ("container_park", "street"), "raised gate barrier"),
+    "power_transformer": ("industrial", build_power_transformer, None, None, ("substation", "cover"), "yard power transformer"),
+    "substation_gantry": ("industrial", build_substation_gantry, None, None, ("substation",), "12 m lattice gantry"),
+    "isolator_switch": ("industrial", build_isolator_switch, None, None, ("substation",), "three-phase disconnector"),
+    "substation_fence_panel": ("fences", build_substation_fence_panel, None, None, ("substation",),
+                               "3 m chain-link bay with barbed wire"),
+    "control_kiosk": ("buildings", build_control_kiosk, None, None, ("substation",), "substation control kiosk, enterable"),
 }
 
 

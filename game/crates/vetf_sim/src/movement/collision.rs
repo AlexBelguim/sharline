@@ -165,7 +165,13 @@ impl Trace {
     }
 }
 
-/// All static geometry of a map.
+/// The brushes of a map that move (its doors, `crate::interact`): few, checked by every trace next to the static ones,
+/// and replaced whenever a door turns. Shared by every clone of the world (the host and its own client run one level),
+/// behind a lock so a door can turn while the level stays shared and read-only otherwise.
+#[derive(Debug, Clone, Default)]
+pub struct Movers(std::sync::Arc<std::sync::RwLock<Vec<Brush>>>);
+
+/// All static geometry of a map, and its moving doors.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CollisionWorld {
     pub brushes: Vec<Brush>,
@@ -175,6 +181,9 @@ pub struct CollisionWorld {
     /// Broad phase over `brushes`, built on demand by [`Self::build_index`]; ignored once `brushes` changes length.
     #[serde(skip)]
     index: Option<BrushGrid>,
+    /// The doors' brushes in their current poses ([`Self::set_movers`]).
+    #[serde(skip)]
+    movers: Movers,
 }
 
 impl PartialEq for CollisionWorld {
@@ -194,6 +203,18 @@ impl CollisionWorld {
     /// later drop it again, so a stale grid is never used.
     pub fn build_index(&mut self) {
         self.index = Some(BrushGrid::build(&self.brushes));
+    }
+
+    /// Put the moving brushes (every door in its current pose) in place of the last ones.
+    pub fn set_movers(&self, brushes: Vec<Brush>) {
+        if let Ok(mut m) = self.movers.0.write() {
+            *m = brushes;
+        }
+    }
+
+    /// The moving brushes as they are now.
+    pub fn movers(&self) -> Vec<Brush> {
+        self.movers.0.read().map(|m| m.clone()).unwrap_or_default()
     }
 
     /// Whether traces currently use the grid broad phase.
@@ -309,6 +330,9 @@ impl CollisionWorld {
             Some(grid) => grid.visit(c, c, &mut out, |_| 1.0, |i, out| test(&self.brushes[i], out)),
             None => self.brushes.iter().for_each(|b| test(b, &mut out)),
         }
+        if let Ok(movers) = self.movers.0.read() {
+            movers.iter().for_each(|b| test(b, &mut out));
+        }
         if let Some(t) = &self.terrain {
             t.face_pushes(c, half, &mut out);
         }
@@ -327,6 +351,11 @@ impl CollisionWorld {
         match self.grid(half) {
             Some(grid) => grid.visit(start, end, &mut best, |t| t.fraction, |i, best| test(&self.brushes[i], best)),
             None => self.brushes.iter().for_each(|b| test(b, &mut best)),
+        }
+        if let Ok(movers) = self.movers.0.read()
+            && !movers.is_empty()
+        {
+            movers.iter().for_each(|b| test(b, &mut best));
         }
         if let Some(t) = &self.terrain {
             t.clip_trace(start, end, half, &mut best);

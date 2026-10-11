@@ -1,0 +1,24 @@
+{
+  "id": "control_kiosk",
+  "category": "buildings",
+  "tags": [
+    "buildings",
+    "showhome_v3",
+    "substation",
+    "extraction"
+  ],
+  "glb": "props/buildings/control_kiosk/control_kiosk.glb",
+  "lod1": "props/buildings/control_kiosk/control_kiosk_lod1.glb",
+  "collision": "props/buildings/control_kiosk/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): substation control kiosk, enterable",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    3.5149998664855957,
+    3.63543701171875,
+    2.7800002098083496
+  ],
+  "triangles": 1944,
+  "collision_volumes": 13,
+  "loot_slots": []
+}

@@ -329,7 +329,7 @@ pub fn sync_gun(
 ) {
     let preview = preview_part(&edit.draft, st.pop, st.hover_row.or(st.focus_row), &data, &ui);
     let ids = preview_attachments(&edit.draft, preview, &data);
-    let wanted = models.data.key_for(&data, &edit.draft.weapon, &ids).filter(|k| models.loaded(k));
+    let wanted = models.data.key_for(&data, edit.draft.gun(), &ids).filter(|k| models.loaded(k));
     let p = &mut *p;
     if p.has_model != wanted.is_some() {
         p.has_model = wanted.is_some();

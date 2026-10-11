@@ -1013,5 +1013,293 @@
   "problems": "-",
   "action": "round 3 batch 5 (2026-10-11, build_round3.py): new: five stacked tyres with tread lugs, rainwater and leaves in the top one, two lying loose and one standing on its tread",
   "left": ""
+ },
+ "foresters_hut": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (small building, enterable): a 5 x 4 m log cabin on stone footings, interlocking log courses with proud ends, a plank door standing open inward, framed windows (one pane broken), plank gables, a shingle roof on purlins with a ridge board, a front porch with its own shallow roof, a stove pipe; empty plank floor for furniture; wall, floor, porch and roof collision",
+  "left": ""
+ },
+ "hunting_stand": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: a hunter's high seat: four splayed pole legs with cross braces, a plank box at 3.5 m with a shooting slot on three sides and a missing plank, a felt mono-pitch roof, a walkable floor, a ladder up the back",
+  "left": ""
+ },
+ "woodpile": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: split firewood stacked on rails between end posts under a corrugated lean-to, a chopping block with an axe in it, chips on the ground",
+  "left": ""
+ },
+ "log_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: nine 5 m trunks in a 4-3-2 pyramid on skid logs, stakes, a chain across the top, pale end grain and an orange tally mark",
+  "left": ""
+ },
+ "log_pile_small": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new: three loose logs, two side by side and one across them, moss on the bark",
+  "left": ""
+ },
+ "cool_box": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 6 (2026-10-11, build_round3.py): new (cooler, lootable): a blue camping cool box, white lid cracked on its back hinge (OPEN_LID_0), side handles, a latch, a drain plug, LOOT_SLOT_0 on the liner",
+  "left": ""
+ },
+ "block_pallet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: five courses of grey concrete blocks on a timber pallet, the top course showing the cores, two steel straps, one block missing and lying broken on the ground",
+  "left": ""
+ },
+ "timber_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: 4.8 m sawn pine in six layers separated by sticks on three bearers, two steel bands, one board slipped out",
+  "left": ""
+ },
+ "plasterboard_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: plasterboard on bearers with paper edges, the top sheet's corner snapped off and lying across it, dust",
+  "left": ""
+ },
+ "insulation_rolls": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: four wrapped insulation rolls standing on a pallet, a fifth lying beside with its wrap torn open on the end",
+  "left": ""
+ },
+ "pipe_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: fifteen 3 m PVC drain pipes stacked 6-5-4 in a timber cradle on bearers, dark insides, one pipe pulled half out",
+  "left": ""
+ },
+ "concrete_pipe": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new (cover): a 1.2 m concrete culvert ring lying on its socket, a lifting hole, mud at its foot; collision is a ring of slabs so players can crawl through",
+  "left": ""
+ },
+ "cable_drum": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: a wooden cable drum on its plank flanges with bolts, wound with black cable, the end trailing, chocks under the flanges",
+  "left": ""
+ },
+ "tarped_stack": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 7 (2026-10-11, build_round3.py): new: pallets of stock under a draped blue tarp sagging between corners, roped to blocks on the hem, one corner blown back",
+  "left": ""
+ },
+ "fuel_pump": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a fuel dispenser: faded cream cabinet on a plinth, a head with blank dark displays and keypads on both faces (one cracked), a clay band and cap, holsters and hoses on both ends, one nozzle lying on the ground",
+  "left": ""
+ },
+ "pump_island": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (hard cover): a 6 m kerbed island with yellow nose ends, two dispensers, yellow end bollards, a bin and a screen-wash stand with its bucket, grass in the cracks",
+  "left": ""
+ },
+ "canopy_bay": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: one 8 x 10 m forecourt canopy module with its walkable top at 5 m (the jetpack perch): deck, soffit with recessed lights (one fallen, hanging by its cable), membrane with dirt and grass tufts; sits on canopy_column",
+  "left": "it sits on canopy_column (deck at 4.6-5.0 m), so the audit calls it floating on its own"
+ },
+ "canopy_bay_edge": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: canopy_bay with the faded cream, clay and ochre fascia along its -Y side, peeling",
+  "left": "it sits on canopy_column, so the audit calls it floating on its own"
+ },
+ "canopy_bay_corner": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: canopy_bay with the fascia along its -Y and -X sides",
+  "left": "it sits on canopy_column, so the audit calls it floating on its own"
+ },
+ "canopy_column": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a clad square canopy column on a plinth with a yellow crash collar, seams, a cap plate, a rust run",
+  "left": ""
+ },
+ "price_pylon": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (landmark): a 12 m price pylon: a slate blade on a concrete base, a rounded cream head with a clay panel, five blank price panels (one cracked and hanging askew), a service ladder up the back",
+  "left": ""
+ },
+ "air_water_stand": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: an air and water stand: a slate post cabinet on a plinth with a blank gauge and coin slot, the air hose coiled on its hook, the water hose hanging to the ground in a puddle stain",
+  "left": ""
+ },
+ "shop_shelf": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new: a double-sided gondola shelf half stocked with blank-labelled boxes and cans, gaps where it was looted, one shelf collapsed with its stock spilled",
+  "left": ""
+ },
+ "shop_counter": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (cash_register, lootable): a till counter with an open shelf on the cashier side, a till with its cash drawer out 4 cm (OPEN_DRAWER_0, LOOT_SLOT_0 inside), papers, a glass display box with a cracked pane",
+  "left": ""
+ },
+ "drinks_fridge": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 8 (2026-10-11, build_round3.py): new (fridge, lootable): an upright slate drinks fridge with a blank header, its glass door ajar on the left hinge (OPEN_DOOR_0), wire shelves of bottles and cans with gaps, LOOT_SLOT_0-2",
+  "left": ""
+ },
+ "railing_2m": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 2 m galvanised handrail section, one post on a bolted base plate at its -X end, a yellow top rail, a knee rail and a yellow toe board; tiles along X every 2 m",
+  "left": ""
+ },
+ "railing_corner": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a handrail corner post with 1 m runs along +X and +Y",
+  "left": ""
+ },
+ "pipe_run_6m": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 6 m run of 0.5 m silver process pipe at 0.8 m centre height, flanged at both ends and in the middle, on two saddle stands, rust weeping from the joint",
+  "left": ""
+ },
+ "pipe_elbow": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 90 degree elbow from a flanged horizontal run at 0.8 m down into a concrete plinth with a flange",
+  "left": ""
+ },
+ "pipe_valve": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a flanged gate valve on a stand: a heavy body, bonnet and rising stem with a red handwheel, a lock chain",
+  "left": ""
+ },
+ "control_cabinet": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new (electrical_box, lootable): an outdoor control cabinet on a plinth with a rain hood, side vents and a blank yellow warning triangle, its door ajar (OPEN_DOOR_0) on rows of breakers and trunking, LOOT_SLOT_0-1",
+  "left": ""
+ },
+ "palisade_fence_panel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 9 (2026-10-11, build_round3.py): new: a 2.75 m steel palisade bay, 2.4 m high: an I-section post on a footing, two angle rails and nineteen triple-pointed W pales in faded green, one pale knocked askew; tiles along X",
+  "left": ""
+ },
+ "rolloff_skip": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: an empty 6 m roll-off skip (rim 2.4 m, the container park's deck ring): yellow, skids and a rear roller, ribbed walls, a sloped front with its hook frame, rear barn doors with locking bars, rubble dust",
+  "left": ""
+ },
+ "rolloff_skip_rubble": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: the roll-off skip, rust-brown, filled to 2 m with broken blocks, concrete chunks and rebar seated on the heap",
+  "left": ""
+ },
+ "rolloff_skip_wood": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: the roll-off skip, faded blue, filled with planks and a broken pallet",
+  "left": ""
+ },
+ "rolloff_skip_green": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: the roll-off skip, green, filled with green waste and branches",
+  "left": ""
+ },
+ "rolloff_skip_metal": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: the roll-off skip, slate grey, filled with scrap sheets, pipes and a drum",
+  "left": ""
+ },
+ "bottle_bank": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: a faded green bottle bank igloo with three apertures and rubber flaps, a lifting knob, glass shards round its foot",
+  "left": ""
+ },
+ "textile_bank": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: a teal clothes bank with a sloped roof, its hopper chute hanging open, a padlocked service door, bags and jumpers spilled at its foot",
+  "left": ""
+ },
+ "hazmat_cage": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: the hazardous-waste cage: a galvanised frame with welded mesh sides and roof, its gate swung open, drums, gas bottles, paint tins and a bag inside",
+  "left": ""
+ },
+ "ewaste_cage": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new (pc_case, lootable): a mesh roll cage on castors stacked with old PC towers, CRT monitors and a keyboard, cables hanging out, its gate ajar on the left hinge (OPEN_DOOR_0), LOOT_SLOT_0-1",
+  "left": ""
+ },
+ "guard_hut": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new (small building, enterable): a 2.4 x 2.0 m prefab gate hut on a base, cream panels, a flat roof with a clay fascia, windows on three sides (one pane broken), the door standing open, a desk shelf, a stool and a heater inside",
+  "left": ""
+ },
+ "boom_barrier": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 10 (2026-10-11, build_round3.py): new: a gate barrier housing on a plinth with its 5 m striped arm raised (a stripe missing), the counterweight, and the rest post at the far end",
+  "left": ""
+ },
+ "power_transformer": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new (metal_heavy cover, the yard's 12-transformer grid): a grey tank on skids and a plinth, radiator banks of vertical fins with headers on both long sides, three HV and three LV brown porcelain bushings, a conservator tank on brackets, a marshalling box, a ladder; rust runs, an oil stain",
+  "left": ""
+ },
+ "substation_gantry": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a 12 m gantry: two lattice columns on footings and a lattice beam at 9 m, three insulator strings with droppers, one broken and dangling",
+  "left": ""
+ },
+ "isolator_switch": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a three-phase disconnector on a steel stand: post insulators and blades, the middle blade standing open, an operating rod to a padlocked handle box",
+  "left": ""
+ },
+ "substation_fence_panel": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new: a 3 m chain-link bay, 2.4 m high, a post with an outward crank arm and three strands of barbed wire, a top rail and tension wire, the mesh bellied in one corner; tiles along X",
+  "left": ""
+ },
+ "control_kiosk": {
+  "verdict": "NEW",
+  "problems": "-",
+  "action": "round 3 batch 11 (2026-10-11, build_round3.py): new (small building, enterable): a 3 x 2.5 m concrete block kiosk with a roof slab, a steel door standing open, a barred high window, vents, an AC unit, a gutter and downpipe; inside a breaker panel with a big lever (the X4 breaker itself is a map object) and a shelf",
+  "left": ""
  }
 }

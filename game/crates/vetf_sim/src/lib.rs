@@ -11,6 +11,7 @@ pub mod gear;
 pub mod grenade;
 pub mod hitbox;
 pub mod input;
+pub mod interact;
 pub mod items;
 pub mod level;
 pub mod maps;
