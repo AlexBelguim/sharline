@@ -1,0 +1,24 @@
+{
+  "id": "cable_drum",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/cable_drum/cable_drum.glb",
+  "lod1": "props/worksite/cable_drum/cable_drum_lod1.glb",
+  "collision": "props/worksite/cable_drum/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wooden cable drum",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    2.3040943145751953,
+    1.059999942779541,
+    1.399999976158142
+  ],
+  "triangles": 2752,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

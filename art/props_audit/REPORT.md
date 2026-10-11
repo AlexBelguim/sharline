@@ -298,6 +298,11 @@ and lootable parts; the shared bathroom; the light fixtures lit; the nine upgrad
   windows, a porch and an empty plank floor), and in the new category `forest`: hunting_stand (a walkable high seat),
   woodpile, log_stack and log_pile_small. There is also a lootable cool_box (the brief's `cooler`) for the hut.
 
+- **Batch 7, building materials (8 props, `worksite`, tag `building_materials`):** block_pallet, timber_stack,
+  plasterboard_stack, insulation_rolls, pipe_stack, concrete_pipe (crawl-through: its collision is a ring of slabs),
+  cable_drum and tarped_stack. brick_pallet is dropped: the worksite agent already made `brick_pallet` and
+  `brick_pallet_used`.
+
 ## REBUILD list as it stood after the first pass (now rebuilt, see above)
 
 | prop | missing | plan |

@@ -1,0 +1,24 @@
+{
+  "id": "timber_stack",
+  "category": "worksite",
+  "tags": [
+    "worksite",
+    "showhome_v3",
+    "building_materials",
+    "extraction"
+  ],
+  "glb": "props/worksite/timber_stack/timber_stack.glb",
+  "lod1": "props/worksite/timber_stack/timber_stack_lod1.glb",
+  "collision": "props/worksite/timber_stack/collision.json",
+  "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): banded sawn timber",
+  "licence": "project original",
+  "openable_parts": [],
+  "size_m": [
+    5.150000095367432,
+    1.0,
+    0.5023800134658813
+  ],
+  "triangles": 2440,
+  "collision_volumes": 1,
+  "loot_slots": []
+}

@@ -10973,6 +10973,199 @@
       "loot_slots": [
         "LOOT_SLOT_0"
       ]
+    },
+    {
+      "id": "block_pallet",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/block_pallet/block_pallet.glb",
+      "lod1": "props/worksite/block_pallet/block_pallet_lod1.glb",
+      "collision": "props/worksite/block_pallet/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): concrete blocks on a pallet",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.6716541051864624,
+        1.045597791671753,
+        1.2313332557678223
+      ],
+      "triangles": 2428,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "timber_stack",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/timber_stack/timber_stack.glb",
+      "lod1": "props/worksite/timber_stack/timber_stack_lod1.glb",
+      "collision": "props/worksite/timber_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): banded sawn timber",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        5.150000095367432,
+        1.0,
+        0.5023800134658813
+      ],
+      "triangles": 2440,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "plasterboard_stack",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/plasterboard_stack/plasterboard_stack.glb",
+      "lod1": "props/worksite/plasterboard_stack/plasterboard_stack_lod1.glb",
+      "collision": "props/worksite/plasterboard_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): plasterboard on bearers",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.4059998989105225,
+        1.2400000095367432,
+        0.4922347068786621
+      ],
+      "triangles": 392,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "insulation_rolls",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/insulation_rolls/insulation_rolls.glb",
+      "lod1": "props/worksite/insulation_rolls/insulation_rolls_lod1.glb",
+      "collision": "props/worksite/insulation_rolls/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): insulation rolls on a pallet",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.4126601219177246,
+        1.75,
+        1.3480000495910645
+      ],
+      "triangles": 2072,
+      "collision_volumes": 3,
+      "loot_slots": []
+    },
+    {
+      "id": "pipe_stack",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/pipe_stack/pipe_stack.glb",
+      "lod1": "props/worksite/pipe_stack/pipe_stack_lod1.glb",
+      "collision": "props/worksite/pipe_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): PVC pipes in a cradle",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        4.0,
+        1.2999999523162842,
+        0.6200000047683716
+      ],
+      "triangles": 3024,
+      "collision_volumes": 2,
+      "loot_slots": []
+    },
+    {
+      "id": "concrete_pipe",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "cover",
+        "extraction"
+      ],
+      "glb": "props/worksite/concrete_pipe/concrete_pipe.glb",
+      "lod1": "props/worksite/concrete_pipe/concrete_pipe_lod1.glb",
+      "collision": "props/worksite/concrete_pipe/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): 1.2 m concrete culvert ring",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.0,
+        1.600000023841858,
+        1.6000001430511475
+      ],
+      "triangles": 476,
+      "collision_volumes": 10,
+      "loot_slots": []
+    },
+    {
+      "id": "cable_drum",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/cable_drum/cable_drum.glb",
+      "lod1": "props/worksite/cable_drum/cable_drum_lod1.glb",
+      "collision": "props/worksite/cable_drum/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): wooden cable drum",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        2.3040943145751953,
+        1.059999942779541,
+        1.399999976158142
+      ],
+      "triangles": 2752,
+      "collision_volumes": 1,
+      "loot_slots": []
+    },
+    {
+      "id": "tarped_stack",
+      "category": "worksite",
+      "tags": [
+        "worksite",
+        "showhome_v3",
+        "building_materials",
+        "extraction"
+      ],
+      "glb": "props/worksite/tarped_stack/tarped_stack.glb",
+      "lod1": "props/worksite/tarped_stack/tarped_stack_lod1.glb",
+      "collision": "props/worksite/tarped_stack/collision.json",
+      "source": "original procedural, round 3 2026-10-11 (assets/props/rebuilds/build_round3.py): stack under a blue tarp",
+      "licence": "project original",
+      "openable_parts": [],
+      "size_m": [
+        1.9000000953674316,
+        1.244876503944397,
+        0.9266347885131836
+      ],
+      "triangles": 1960,
+      "collision_volumes": 2,
+      "loot_slots": []
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"
