@@ -3,6 +3,7 @@
   python assets/props/vehicles/_trellis/recolour.py <basecolor.jpg> <out_dir> <spec.json>
 
 spec.json: {"body": {"hue": [lo, hi], "sat_min": s, "val": [lo, hi]},          # what counts as body paint (HSV, 0-1)
+            ("sat_soft": the width of the saturation ramp, default 0.04; a near-neutral cream needs a narrow one)
             "roof": {...} (optional, same keys; only used by variants that set "roof"),
             "variants": {"clay": {"body": [r, g, b]}, "cream": {"body": [...], "roof": [...]}, ...}}   # sRGB 0-255
 
@@ -50,7 +51,7 @@ def mask(rgb01, rule, feather=2):
     centre, half = (lo + hi) / 2, (hi - lo) / 2
     dist = np.abs(((h - centre) + 0.5) % 1.0 - 0.5)
     w = np.clip((half + 0.03 - dist) / 0.03, 0, 1)  # soft hue edge
-    w *= np.clip((s - rule.get("sat_min", 0)) / 0.04, 0, 1)
+    w *= np.clip((s - rule.get("sat_min", 0)) / rule.get("sat_soft", 0.04), 0, 1)
     if "sat_max" in rule:
         w *= np.clip((rule["sat_max"] - s) / 0.04, 0, 1)
     vlo, vhi = rule.get("val", [0, 1])
@@ -59,13 +60,37 @@ def mask(rgb01, rule, feather=2):
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
-def paint(lin, w, target_srgb):
-    """Recolour the weighted pixels to the target, keeping each pixel's luminance relative to the mask median."""
-    lum = lin @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-    med = float(np.median(lum[w > 0.8])) if (w > 0.8).any() else float(lum.mean())
-    tgt = to_lin(target_srgb)
-    new = tgt[None, None, :] * (lum / max(med, 1e-4))[..., None]
-    return lin * (1 - w[..., None]) + new * w[..., None]
+M_XYZ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], dtype=np.float32)
+WHITE = np.array([0.95047, 1.0, 1.08883], dtype=np.float32)
+
+
+def lin_to_lab(lin):
+    xyz = (lin @ M_XYZ.T) / WHITE
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def lab_to_lin(lab):
+    fy = (lab[..., 0] + 16) / 116
+    f = np.stack([fy + lab[..., 1] / 500, fy, fy - lab[..., 2] / 200], -1)
+    xyz = np.where(f > 0.2069, f ** 3, (f - 16 / 116) / 7.787) * WHITE
+    return xyz @ np.linalg.inv(M_XYZ).T.astype(np.float32)
+
+
+def paint(lin, w, target_srgb, keep=0.8):
+    """Recolour the weighted pixels to the target in CIE Lab: the target's hue and chroma, and its lightness plus
+    `keep` x each pixel's lightness offset from the mask median, so the shading and wear read the same in every
+    colour (a multiplicative scale blows a light colour out to white on the brighter panels)."""
+    lab = lin_to_lab(lin)
+    sel = w > 0.8
+    med = float(np.median(lab[..., 0][sel])) if sel.any() else float(lab[..., 0].mean())
+    tgt = lin_to_lab(to_lin(target_srgb)[None, None, :])[0, 0]
+    new = np.empty_like(lab)
+    new[..., 0] = np.clip(tgt[0] + keep * (lab[..., 0] - med), 0, 100)
+    new[..., 1] = tgt[1]
+    new[..., 2] = tgt[2]
+    out = np.clip(lab_to_lin(new), 0, 1)
+    return lin * (1 - w[..., None]) + out * w[..., None]
 
 
 def main():
