@@ -129,7 +129,19 @@ SUBJECTS = {
     "suv_car_c": "a rounded wedge-shaped crossover SUV with a sloping roofline and a wraparound glass canopy, " + EV
                  + ", a slate blue body with a cream roof, seen from a high front three-quarter angle above so the "
                  "roof and the whole length are visible.",
-    "sedan_car_ev": "a low four-door saloon car, " + EV + ", a cream body with a slate blue roof and lower sills, seen "
+    # SUV round 2: round 1 (a-c) read as glossy present-day renders, showed the seats through clear glass and put a
+    # badge on the nose. Push it toward the long truck's painted, chunky look; dark glass hides the interior.
+    "suv_car_d": "a chunky stylized game car, a tall boxy utility crossover SUV with a near-vertical tailgate and a long "
+                 "flat roof, simplified toy-like shapes with big soft bevels like a hand-painted 3D game prop, " + EV
+                 + ", dark tinted opaque windows that hide the interior, no badge or emblem on the nose, a cream body "
+                 "with clay-orange lower cladding and wheel arches, seen from a high front three-quarter angle above "
+                 "so the roof and the whole length are visible.",
+    "suv_car_e": "a chunky stylized game car, a compact family crossover SUV with a short bonnet and an upright cabin, "
+                 "simplified toy-like shapes with big soft bevels like a hand-painted 3D game prop, " + EV + ", dark "
+                 "tinted opaque windows that hide the interior, no badge or emblem on the nose, a sage green body with "
+                 "a cream roof and graphite lower cladding, seen from a high front three-quarter angle above so the "
+                 "roof and the whole length are visible.",
+    "sedan_car_ev":"a low four-door saloon car, " + EV + ", a cream body with a slate blue roof and lower sills, seen "
                     "from a high front three-quarter angle above so the roof and the whole length are visible.",
     "pickup_truck_ev": "a double-cab pickup truck with four doors and an open cargo bed with a closed tailgate, " + EV
                        + ", a sage green body with graphite lower cladding and bed rails, seen from a high front "
