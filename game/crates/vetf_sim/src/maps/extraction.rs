@@ -1,0 +1,382 @@
+//! The extraction map (`design/maps/extraction/`): a whole-map greybox pass on a 1.5 x 1.3 km height field.
+//!
+//! Everything is data under `game/assets/maps/extraction/` (built by `assets/maps/extraction/src/`), so the host and
+//! every client build the same [`Level`] from the same files; the height and land-cover files carry a SHA-256 in
+//! their header that the loader checks. The level's collision is:
+//! - the terrain: a [`Heightfield`] (1 m grid, u16 heights), solid below its surface;
+//! - `collision.json`: convex volumes for the crossings, the underpass, the highway furniture, the POI greyboxes,
+//!   hedgerows, hay, pylons, fences and the river clips (the CollisionDocument format of the build mode);
+//! - the Showhome v3 core and extension collision, read from their own folder (the Showhome area is that kit's
+//!   footprint, flattened to its level; the extraction kit draws it as a greybox until the real kit drops in);
+//! - tree trunks (solid) and canopies (bullets and sight only), made from `vegetation.json` and the tree kit's
+//!   `trees/species.json`;
+//! - the editable markers in `placements.ron`: spawns (FFA pool), extracts and the map's bounds (player clips).
+//!
+//! The level is played with the FFA (or TDM) rules like any other map; the map has no rules of its own yet.
+
+use crate::build_mode::collision::{CollisionDocument, design_to_bevy};
+use crate::build_mode::{BuildError, Placements};
+use crate::level::{Level, SpawnPoint};
+use crate::maps::showhome_v3::brush;
+use crate::movement::collision::{Brush, BrushKind, CollisionWorld, Heightfield, Look, Plane, SKIN, TerrainRef};
+use glam::Vec3;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+pub const MAP_ID: &str = "extraction";
+pub const TITLE: &str = "EXTRACTION (WIP)";
+
+/// Whether a map name means this map.
+pub fn is_extraction(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case(MAP_ID)
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Sun {
+    pub azimuth_deg: f32,
+    pub elevation_deg: f32,
+    pub linear_rgb: [f32; 3],
+    pub illuminance: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Fog {
+    pub start_m: f32,
+    pub end_m: f32,
+    pub srgb: [f32; 3],
+}
+
+/// `map_manifest.json`: the files the map is made of, and its look.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Manifest {
+    pub map_id: String,
+    pub title: String,
+    pub terrain: String,
+    pub kit_scenes: Vec<String>,
+    pub collision: String,
+    #[serde(default)]
+    pub showhome_v3_collision: Vec<String>,
+    pub vegetation: String,
+    pub tree_kit: String,
+    pub species: String,
+    pub placements: String,
+    pub play_bounds_design: [f32; 4],
+    pub kill_z: f32,
+    pub sun: Sun,
+    pub fog: Fog,
+    pub camera_far_m: f32,
+    pub shadow_reach_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct HeightFile {
+    pub file: String,
+    pub offset_m: f32,
+    pub scale_m: f32,
+    pub hole: u16,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CoverFile {
+    pub file: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Water {
+    pub bank_top: f32,
+    pub upstream: f32,
+    pub downstream: f32,
+    pub weir_s: f32,
+}
+
+/// A land-cover family: one terrain material (texture, repeat, roughness); `rows` = its UVs follow crop rows.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Family {
+    pub id: String,
+    pub texture: String,
+    pub repeat_m: f32,
+    pub roughness: f32,
+    pub rows: bool,
+}
+
+/// A land-cover class: its family, the tint over the family texture and its physical material.
+#[derive(Debug, Clone, Deserialize)]
+pub struct CoverClass {
+    pub id: u8,
+    pub name: String,
+    pub family: String,
+    pub tint: [f32; 3],
+    pub phys: String,
+}
+
+/// `terrain/terrain.json`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TerrainHeader {
+    pub origin: [f32; 2],
+    pub cell_m: f32,
+    pub nx: usize,
+    pub ny: usize,
+    pub height: HeightFile,
+    pub cover: CoverFile,
+    pub playable: [f32; 4],
+    pub water: Water,
+    pub dike_crest: f32,
+    pub families: Vec<Family>,
+    pub classes: Vec<CoverClass>,
+}
+
+impl TerrainHeader {
+    /// Crop rows run at -60 degrees on a quad with this bit set in its cover byte, else at +60.
+    pub const ROW_BIT: u8 = 0x80;
+
+    pub fn class(&self, cover: u8) -> Option<&CoverClass> {
+        self.classes.iter().find(|c| c.id == cover & 0x1F)
+    }
+
+    pub fn family_index(&self, id: &str) -> Option<usize> {
+        self.families.iter().position(|f| f.id == id)
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Lods {
+    pub lod0_end_m: f32,
+    pub lod1_end_m: f32,
+    pub fade_m: f32,
+    pub shrub_lod0_end_m: f32,
+    pub shrub_lod1_end_m: f32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct TreeCollision {
+    pub trunk_r: f32,
+    pub trunk_h: f32,
+    pub canopy_r: f32,
+    pub canopy_z: [f32; 2],
+    pub canopy_phys: String,
+}
+
+/// One tree kit variant (`trees/species.json`): its meshes are `<id>_LOD0`, `<id>_LOD1` and `<id>_IMP`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TreeVariant {
+    pub id: String,
+    pub species: String,
+    pub shrub: bool,
+    pub height: f32,
+    pub impostor_size: f32,
+    pub lod0_tris: u32,
+    pub lod1_tris: u32,
+    pub imp_tris: u32,
+    pub collision: TreeCollision,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Species {
+    pub lod: Lods,
+    pub variants: Vec<TreeVariant>,
+}
+
+/// One tree or shrub: variant (index into [`Species::variants`]), design position, yaw (degrees), scale, and
+/// whether it collides.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Plant {
+    pub variant: u16,
+    pub pos: [f32; 3],
+    pub yaw_deg: f32,
+    pub scale: f32,
+    pub collide: bool,
+}
+
+#[derive(Deserialize)]
+struct VegetationFile {
+    variants: Vec<String>,
+    instances: Vec<[f64; 7]>,
+}
+
+/// The loaded map: the simulation's level plus what the game needs to draw it.
+#[derive(Debug, Clone)]
+pub struct ExtractionMap {
+    pub level: Level,
+    pub manifest: Manifest,
+    pub terrain_header: TerrainHeader,
+    pub terrain: Arc<Heightfield>,
+    /// Land-cover byte per 1 m quad, `(ny - 1) x (nx - 1)`, row 0 = south.
+    pub cover: Arc<Vec<u8>>,
+    pub species: Species,
+    pub plants: Vec<Plant>,
+    pub placements: Placements,
+    /// Counts for the load log: (terrain-free brushes from files, tree brushes).
+    pub brush_counts: (usize, usize),
+}
+
+fn read(path: &Path) -> Result<Vec<u8>, BuildError> {
+    fs::read(path).map_err(|e| BuildError::Missing(format!("{}: {e}", path.display())))
+}
+
+fn json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, BuildError> {
+    serde_json::from_slice(&read(path)?).map_err(|e| BuildError::Invalid(format!("{}: {e}", path.display())))
+}
+
+fn checked(path: &Path, sha: &str) -> Result<Vec<u8>, BuildError> {
+    let bytes = read(path)?;
+    let got: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+    if !got.eq_ignore_ascii_case(sha) {
+        return Err(BuildError::Invalid(format!("{} does not match its header's sha256", path.display())));
+    }
+    Ok(bytes)
+}
+
+/// Loads the extraction map from `assets_root` (the game's `assets/` folder).
+pub fn load(assets_root: &Path) -> Result<ExtractionMap, BuildError> {
+    let folder = assets_root.join("maps").join(MAP_ID);
+    let manifest: Manifest = json(&folder.join("map_manifest.json"))?;
+    let header: TerrainHeader = json(&folder.join(&manifest.terrain))?;
+    let terrain_dir = folder.join(&manifest.terrain).parent().map(Path::to_path_buf).unwrap_or_else(|| folder.clone());
+    let raw = checked(&terrain_dir.join(&header.height.file), &header.height.sha256)?;
+    if raw.len() != header.nx * header.ny * 2 {
+        return Err(BuildError::Invalid(format!(
+            "terrain height file has {} bytes for {} x {}",
+            raw.len(),
+            header.nx,
+            header.ny
+        )));
+    }
+    let samples: Vec<u16> = raw.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+    if header.height.hole != crate::movement::terrain::HOLE_U16 {
+        return Err(BuildError::Invalid(format!(
+            "terrain holes must be marked {}",
+            crate::movement::terrain::HOLE_U16
+        )));
+    }
+    let hf = Heightfield::from_u16(
+        header.origin,
+        header.cell_m,
+        header.nx,
+        header.ny,
+        &samples,
+        header.height.offset_m,
+        header.height.scale_m,
+    )
+    .map_err(BuildError::Invalid)?;
+    let cover = checked(&terrain_dir.join(&header.cover.file), &header.cover.sha256)?;
+    if cover.len() != (header.nx - 1) * (header.ny - 1) {
+        return Err(BuildError::Invalid("terrain cover file has the wrong size".into()));
+    }
+    let terrain = Arc::new(hf);
+    let mut world = CollisionWorld::default();
+    world.terrain = Some(TerrainRef(terrain.clone()));
+
+    let mut volumes = CollisionDocument::load(&folder.join(&manifest.collision))?.in_bevy([0.0; 3])?;
+    for path in &manifest.showhome_v3_collision {
+        volumes.extend(CollisionDocument::load(&assets_root.join(path))?.in_bevy([0.0; 3])?);
+    }
+    for v in &volumes {
+        world.push(brush(v));
+    }
+    let file_brushes = world.brushes.len();
+
+    let species: Species = json(&folder.join(&manifest.species))?;
+    let veg: VegetationFile = json(&folder.join(&manifest.vegetation))?;
+    let mut plants = Vec::with_capacity(veg.instances.len());
+    for row in &veg.instances {
+        let id = veg.variants.get(row[0] as usize).ok_or_else(|| BuildError::Invalid("vegetation variant".into()))?;
+        let variant = species
+            .variants
+            .iter()
+            .position(|v| &v.id == id)
+            .ok_or_else(|| BuildError::Invalid(format!("tree variant {id} is not in the tree kit")))?;
+        plants.push(Plant {
+            variant: variant as u16,
+            pos: [row[1] as f32, row[2] as f32, row[3] as f32],
+            yaw_deg: row[4] as f32,
+            scale: row[5] as f32,
+            collide: row[6] != 0.0,
+        });
+    }
+    for p in plants.iter().filter(|p| p.collide) {
+        plant_brushes(&species.variants[p.variant as usize], p, &mut world);
+    }
+    let tree_brushes = world.brushes.len() - file_brushes;
+
+    let placements = Placements::load(&folder.join(&manifest.placements))?;
+    for clip in placements.player_clips.iter().filter(|c| c.mode == "all" || c.mode == "extraction") {
+        let a = Vec3::from_array(design_to_bevy(clip.min, placements.origin).map(|v| v as f32));
+        let b = Vec3::from_array(design_to_bevy(clip.max, placements.origin).map(|v| v as f32));
+        world.push(Brush::cuboid(a.min(b), a.max(b), BrushKind::PlayerClip));
+    }
+    world.build_index();
+    let mut level = Level { name: MAP_ID.into(), world, ziplines: vec![], spawns: vec![], kill_y: manifest.kill_z };
+    level.spawns = spawns(&level.world, &placements);
+    if level.spawns.is_empty() {
+        return Err(BuildError::Invalid("the extraction map has no spawn on the ground".into()));
+    }
+    let cover = Arc::new(cover);
+    Ok(ExtractionMap {
+        level,
+        manifest,
+        terrain_header: header,
+        terrain,
+        cover,
+        species,
+        plants,
+        placements,
+        brush_counts: (file_brushes, tree_brushes),
+    })
+}
+
+/// A regular octagonal prism (faces on the axes and the diagonals), centred on Bevy (x, z), radius `r` to its faces.
+fn octagon(x: f32, z: f32, r: f32, y0: f32, y1: f32, kind: BrushKind, look: Look) -> Brush {
+    let s = std::f32::consts::FRAC_1_SQRT_2;
+    let mut planes = Vec::with_capacity(10);
+    for (nx, nz) in [(1.0, 0.0), (s, s), (0.0, 1.0), (-s, s), (-1.0, 0.0), (-s, -s), (0.0, -1.0), (s, -s)] {
+        let normal = Vec3::new(nx, 0.0, nz);
+        planes.push(Plane { normal, dist: normal.dot(Vec3::new(x, 0.0, z)) + r });
+    }
+    planes.push(Plane { normal: Vec3::Y, dist: y1 });
+    planes.push(Plane { normal: Vec3::NEG_Y, dist: -y0 });
+    Brush { planes, min: Vec3::new(x - r, y0, z - r), max: Vec3::new(x + r, y1, z + r), kind, look, ramp: None }
+}
+
+/// A tree's trunk (solid wood) and canopy (bullets and sight only), or a shrub's leaf volume.
+fn plant_brushes(v: &TreeVariant, p: &Plant, world: &mut CollisionWorld) {
+    let c = &v.collision;
+    let (x, z, base) = (p.pos[0], -p.pos[1], p.pos[2]);
+    if c.trunk_r > 0.0 {
+        let r = (c.trunk_r * p.scale).max(0.08);
+        world.push(octagon(x, z, r, base - 0.4, base + c.trunk_h * p.scale, BrushKind::Solid, Look::Floor));
+    }
+    let r = c.canopy_r * p.scale;
+    let (lo, hi) = (base + c.canopy_z[0] * p.scale, base + c.canopy_z[1] * p.scale);
+    if r > 0.05 && hi - lo > 0.05 {
+        world.push(octagon(x, z, r, lo, hi, BrushKind::BulletOnly, Look::Hedge));
+    }
+}
+
+/// The FFA spawn pool: every spawn marker (mode ffa, tdm or all), put on the ground under it.
+fn spawns(world: &CollisionWorld, p: &Placements) -> Vec<SpawnPoint> {
+    let mut out = Vec::new();
+    for m in &p.spawns {
+        if !matches!(m.mode.as_str(), "all" | "ffa" | "tdm") {
+            continue;
+        }
+        let at = Vec3::from_array(design_to_bevy(m.position, p.origin).map(|v| v as f32));
+        // Rest the player's box on whatever is under the marker, as the movement's ground probe does: on a slope
+        // the box sits on the uphill edge of its footprint, not on the ground under its centre.
+        let half = Vec3::new(0.32, 0.9, 0.32);
+        let down = world.trace_box(at + Vec3::Y * (4.0 + half.y), at - Vec3::Y * 20.0, half);
+        if !down.hit() || down.start_solid || down.normal.y < 0.7 {
+            continue;
+        }
+        let feet = down.end - Vec3::Y * half.y + Vec3::Y * (SKIN * 3.0);
+        out.push(SpawnPoint { pos: feet, yaw: (m.yaw_deg as f32 - 90.0).to_radians(), team: None });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;
