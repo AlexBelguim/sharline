@@ -24,11 +24,11 @@ use lightyear::prelude::*;
 use std::sync::Arc;
 use vetf_net::*;
 use vetf_sim::data::AttachmentCategory;
-use vetf_sim::hitbox::{self, HitClaim, Pose};
+use vetf_sim::hitbox::{self, HitClaim, PelletHit, Pose};
 use vetf_sim::input::{Buttons, MAX_PITCH};
 use vetf_sim::items::{ItemScope, encode_pick};
 use vetf_sim::recoil::ViewRecoil;
-use vetf_sim::weapon::{WeaponLoadout, shot_direction, shot_seed};
+use vetf_sim::weapon::{WeaponLoadout, shot_direction, shot_dirs, shot_seed};
 
 pub struct ClientPlugin;
 
@@ -788,24 +788,11 @@ fn fire_claims(
             continue;
         }
         let (aim_yaw, aim_pitch) = s.shot.aim(s.yaw, s.pitch);
-        let dir = shot_direction(aim_yaw, aim_pitch, s.shot.spread_deg, shot_seed(s.player, s.shot.seq));
+        let seed = shot_seed(s.player, s.shot.seq);
+        let dir = shot_direction(aim_yaw, aim_pitch, s.shot.spread_deg, seed);
+        // A bullet flies along `dir`; a shotgun's pellets around it, each where the shot's seed puts it (round 5).
+        let dirs = shot_dirs(&data, &loadout.0.weapon, s.shot.ammo_slot, dir, seed);
         let range = spec.max_range_m;
-        let world_hit = level.world.raycast(s.origin, dir, range);
-        let world_t = world_hit.map_or(range, |(d, _)| d);
-        let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
-        for (id, info, mv, look, vitals) in &others {
-            if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
-                continue;
-            }
-            let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
-            if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
-                && best.is_none_or(|b| t < b.2)
-            {
-                best = Some((id.0, zone, t, pose));
-            }
-        }
-        debug!("local shot {} spread {:.2} hit {:?} (world at {world_t:.1} m)", s.shot.seq, s.shot.spread_deg, best);
-        let end_t = best.map_or(world_t, |b| b.2);
         // From the viewmodel's muzzle (lower right on screen), not from under the eye: a tracer from a point
         // straight below the camera drew a vertical line hanging under the crosshair (playtest 2026-10-07).
         // Through a scope the gun is hidden, so it leaves the scope's centre instead.
@@ -814,21 +801,72 @@ fn fire_claims(
             settings.mouse.viewmodel_fov,
         );
         let start = s.origin + vetf_sim::input::view_rotation(s.yaw, s.pitch) * own_tracer_start(&rig, ads, lens);
-        feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true));
-        // From the eye: the line you look along is the one cleared through smoke.
-        feedback.bullet_paths.push((s.origin, s.origin + dir * end_t));
-        if let (None, Some((d, normal))) = (best, world_hit) {
-            feedback.impacts.push((s.origin + dir * d, normal));
+        // What each bullet or pellet hit: (pellet, victim, zone, point, their pose).
+        let mut hits: Vec<(u8, u64, vetf_sim::Zone, Vec3, Pose)> = Vec::new();
+        for (i, &dir) in dirs.iter().enumerate() {
+            let world_hit = level.world.raycast(s.origin, dir, range);
+            let world_t = world_hit.map_or(range, |(d, _)| d);
+            let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
+            for (id, info, mv, look, vitals) in &others {
+                if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
+                    continue;
+                }
+                let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+                if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
+                    && best.is_none_or(|b| t < b.2)
+                {
+                    best = Some((id.0, zone, t, pose));
+                }
+            }
+            debug!(
+                "local shot {} spread {:.2} hit {:?} (world at {world_t:.1} m)",
+                s.shot.seq, s.shot.spread_deg, best
+            );
+            let end_t = best.map_or(world_t, |b| b.2);
+            feedback.tracers.push((start, s.origin + dir * end_t, 0.0, true));
+            // From the eye: the line you look along is the one cleared through smoke.
+            feedback.bullet_paths.push((s.origin, s.origin + dir * end_t));
+            if let (None, Some((d, normal))) = (best, world_hit) {
+                feedback.impacts.push((s.origin + dir * d, normal));
+            }
+            if let Some((victim, zone, t, pose)) = best {
+                hits.push((i as u8, victim, zone, s.origin + dir * t, pose));
+            }
         }
-        if let Some((victim, zone, t, pose)) = best {
-            let hit = HitClaim { origin: s.origin, dir, view_tick, zone, point: s.origin + dir * t };
-            // Where on them it hit, for the hit marker once the host confirms it.
-            feedback.claims.push(ClaimedHit::new(s.shot.seq, victim, hit.point, pose.pos, pose.yaw));
+        for claim in shot_claims(s.shot.seq, (s.origin, dir, view_tick), dirs.len() > 1, &hits) {
+            // Where on them it hit (the first pellet), for the hit marker once the host confirms it.
+            let pose = hits.iter().find(|h| h.1 == claim.victim).map(|h| h.4).expect("a hit for each claim");
+            feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
             for mut sender in &mut senders {
-                sender.send::<ClaimChannel>(ShotClaim { seq: s.shot.seq, victim, hit });
+                sender.send::<ClaimChannel>(claim.clone());
             }
         }
     }
+}
+
+/// A shot's claims from what its bullet or pellets hit on our screen (`hits`: pellet, victim, zone, point, pose):
+/// a bullet's one claim; a shotgun's (`pellets`) one per victim, with the shot's own direction (the host derives
+/// each pellet's from it and the seed) and every pellet that hit them (round 5).
+pub fn shot_claims(
+    seq: u32,
+    (origin, dir, view_tick): (Vec3, Vec3, f32),
+    pellets: bool,
+    hits: &[(u8, u64, vetf_sim::Zone, Vec3, Pose)],
+) -> Vec<ShotClaim> {
+    let mut out: Vec<ShotClaim> = Vec::new();
+    for &(pellet, victim, zone, point, _) in hits {
+        let hit = PelletHit { pellet, zone, point };
+        match out.iter_mut().find(|c| c.victim == victim) {
+            Some(c) => c.pellets.push(hit),
+            None => out.push(ShotClaim {
+                seq,
+                victim,
+                hit: HitClaim { origin, dir, view_tick, zone, point },
+                pellets: if pellets { vec![hit] } else { vec![] },
+            }),
+        }
+    }
+    out
 }
 
 /// Our UGL's shot kicks the view up (`throwables.ron` `grenade.ugl.kick_deg`), as a gun's recoil does.
@@ -915,21 +953,26 @@ fn receive_feedback(
     }
     for mut rx in &mut fx {
         for s in rx.receive() {
-            feedback.tracers.push((s.origin, s.end, 0.0, false));
-            feedback.bullet_paths.push((s.origin, s.end));
-            // The host sends where the shot met the level; find the surface it hit for the decal.
-            let len = s.origin.distance(s.end);
-            let mut impact = false;
-            if let Some(level) = &level
-                && len > 0.01
-                && let Some((d, normal)) = level.world.raycast(s.origin, (s.end - s.origin) / len, len + 0.1)
-                && (d - len).abs() < 0.05
-            {
-                feedback.impacts.push((s.origin + (s.end - s.origin) / len * d, normal));
-                impact = true;
+            // A shotgun shot's pellets each draw their tracer and hole; one crack per shot (the first pellet's).
+            for (i, end) in std::iter::once(s.end).chain(s.pellets.iter().copied()).enumerate() {
+                feedback.tracers.push((s.origin, end, 0.0, false));
+                feedback.bullet_paths.push((s.origin, end));
+                // The host sends where the shot met the level; find the surface it hit for the decal.
+                let len = s.origin.distance(end);
+                let mut impact = false;
+                if let Some(level) = &level
+                    && len > 0.01
+                    && let Some((d, normal)) = level.world.raycast(s.origin, (end - s.origin) / len, len + 0.1)
+                    && (d - len).abs() < 0.05
+                {
+                    feedback.impacts.push((s.origin + (end - s.origin) / len * d, normal));
+                    impact = true;
+                }
+                if i == 0 {
+                    let heard = crate::sound::HeardBullet { shooter: s.shooter, from: s.origin, to: end, impact };
+                    feedback.heard_bullets.push(heard);
+                }
             }
-            let heard = crate::sound::HeardBullet { shooter: s.shooter, from: s.origin, to: s.end, impact };
-            feedback.heard_bullets.push(heard);
         }
     }
 }
@@ -1593,5 +1636,31 @@ mod tests {
             .collect();
         let pulls = firing.windows(2).filter(|w| w[1] && !w[0]).count() + firing[0] as usize;
         assert_eq!((pulls, firing.iter().filter(|f| **f).count()), (2, 20), "two taps of 0.1 s in 3 s");
+    }
+
+    /// Our shot's claims (round 5): a bullet's hit is one plain claim; a shotgun's pellets are one claim per player
+    /// hit, carrying the shot's own direction and the first pellet's spot, with every pellet that hit them.
+    #[test]
+    fn a_shotguns_pellets_make_one_claim_per_player() {
+        use vetf_sim::Zone;
+        let pose = Pose { pos: Vec3::ZERO, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let ray = (Vec3::Y, Vec3::NEG_Z, 40.5);
+        let at = |x: f32| Vec3::new(x, 1.0, -5.0);
+        let bullet = shot_claims(3, ray, false, &[(0, 7, Zone::Head, at(0.0), pose)]);
+        assert_eq!(bullet.len(), 1);
+        assert_eq!((bullet[0].hit.zone, bullet[0].hit.point, bullet[0].pellets.len()), (Zone::Head, at(0.0), 0));
+        let hits = [
+            (1, 7, Zone::Torso, at(0.1), pose),
+            (2, 9, Zone::Arms, at(0.5), pose),
+            (4, 7, Zone::Legs, at(0.2), pose),
+            (6, 7, Zone::Torso, at(0.15), pose),
+        ];
+        let claims = shot_claims(5, ray, true, &hits);
+        assert_eq!(claims.len(), 2);
+        let seven = claims.iter().find(|c| c.victim == 7).unwrap();
+        assert_eq!((seven.seq, seven.hit.dir, seven.hit.view_tick), (5, Vec3::NEG_Z, 40.5));
+        assert_eq!((seven.hit.zone, seven.hit.point), (Zone::Torso, at(0.1)), "the first pellet's spot");
+        assert_eq!(seven.pellets.iter().map(|p| p.pellet).collect::<Vec<_>>(), [1, 4, 6]);
+        assert_eq!(claims.iter().find(|c| c.victim == 9).unwrap().pellets.len(), 1);
     }
 }

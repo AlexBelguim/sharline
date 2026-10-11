@@ -74,6 +74,33 @@ pub enum FireMode {
     Auto,
     Semi,
     Bolt,
+    /// A pump-action: one pull, one shot, then the pump (`WeaponSpec::pump`) inside the cycle (`bolt_cycle_s`).
+    Pump,
+}
+
+/// A shotgun's pellets (round 5): `count` pellets a shot, in a cone of `cone_deg` (half-angle) around the shot's
+/// direction, laid out deterministically from the shot's seed ([`crate::weapon::pellet_dir`]). The damage numbers
+/// are per pellet.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PelletSpec {
+    pub count: u8,
+    pub cone_deg: f32,
+}
+
+/// A pump-action's cycle: the pump is worked `delay_s` after the shot (the event its sound and animation follow);
+/// the next shot waits for the whole cycle (`bolt_cycle_s`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PumpSpec {
+    pub delay_s: f32,
+}
+
+/// A tube magazine loaded shell by shell (round 5): a reload opens the gate (`open_s`), then loads a shell every
+/// `shell_s` from the pouches until the tube is full, the pouches are empty, or the trigger is pulled (the shot
+/// goes off at once if a shell is in).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TubeSpec {
+    pub open_s: f32,
+    pub shell_s: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -116,6 +143,15 @@ pub struct WeaponSpec {
     pub recoil: RecoilSpec,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<ScopeSpec>,
+    /// A shotgun's pellets (round 5); none: one bullet a shot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pellets: Option<PelletSpec>,
+    /// A pump-action's pump (round 5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pump: Option<PumpSpec>,
+    /// A tube magazine loaded shell by shell (round 5); none: magazines swap whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tube: Option<TubeSpec>,
     /// Out of the game for now (DIRECTION_LOG: the SMG is removed for now): no loadout screen, preset, bot or
     /// default offers it and the host refuses it, but its tuning stays so it can come back by clearing this.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -125,6 +161,9 @@ pub struct WeaponSpec {
 fn is_false(b: &bool) -> bool {
     !*b
 }
+
+/// Most pellets a shot can fire (the host's claim keeps one bit per pellet).
+pub const MAX_PELLETS: u8 = 16;
 
 fn one() -> f32 {
     1.0
@@ -207,6 +246,10 @@ pub struct AmmoTierSpec {
     pub bleed: Option<BleedSpec>,
     /// Points against the deathmatch loadout budget, paid once for the loadout's one ammo type.
     pub gear_cost: u32,
+    /// A shotgun round's pellets, in place of the gun's (a slug: one); none: the gun's.
+    pub pellets: Option<u8>,
+    /// Stretches the gun's falloff ranges (a slug carries its damage further); 1: as the gun's.
+    pub range_mult: f32,
 }
 
 impl Default for AmmoTierSpec {
@@ -219,6 +262,8 @@ impl Default for AmmoTierSpec {
             bypass_chance: 0.0,
             bleed: None,
             gear_cost: 0,
+            pellets: None,
+            range_mult: 1.0,
         }
     }
 }
@@ -250,6 +295,10 @@ pub struct AmmoSpec {
     pub bleed: Option<BleedSpec>,
     pub gear_cost: u32,
     pub player_loadout: bool,
+    /// Pellets a shot of this round fires, in place of the gun's (a slug: one).
+    pub pellets: Option<u8>,
+    /// Falloff ranges stretched by this (a slug: further).
+    pub range_mult: f32,
 }
 
 impl AmmoSpec {
@@ -307,6 +356,8 @@ impl AmmoFile {
             bleed: tier.bleed,
             gear_cost: tier.gear_cost,
             player_loadout: ty.player_loadout,
+            pellets: tier.pellets,
+            range_mult: tier.range_mult,
         })
     }
 }
@@ -1988,6 +2039,24 @@ impl GameData {
             if self.ammo.resolve(w.cls, AmmoChoice::STANDARD).is_none() {
                 return bad(format!("{}: no ammo class entry for {:?}", w.id, w.cls));
             }
+            // Round 5: pellets, the pump and the tube.
+            if w.pellets
+                .is_some_and(|p| !(1..=MAX_PELLETS).contains(&p.count) || !(p.cone_deg > 0.0 && p.cone_deg < 30.0))
+            {
+                return bad(format!("{}: 1 to {MAX_PELLETS} pellets in a cone of 0-30 deg", w.id));
+            }
+            let pump_mode = w.fire_modes.contains(&FireMode::Pump);
+            let pump_ok = match (w.pump, w.bolt_cycle_s) {
+                (Some(p), Some(cycle)) => pump_mode && p.delay_s > 0.0 && p.delay_s < cycle,
+                (Some(_), None) => false,
+                (None, _) => !pump_mode,
+            };
+            if !pump_ok {
+                return bad(format!("{}: a pump fires in pump mode and is worked inside its cycle", w.id));
+            }
+            if w.tube.is_some_and(|t| !(t.shell_s > 0.0 && t.open_s >= 0.0)) {
+                return bad(format!("{}: a tube loads a shell in more than 0 s", w.id));
+            }
             match self.attachment(&w.mag_default) {
                 Some(m) if m.cat == AttachmentCategory::Mag && m.capacity.is_some() => {}
                 _ => {
@@ -2080,7 +2149,9 @@ impl GameData {
                     && tier.flesh_mult > 0.0
                     && tier.spill_mult > 0.0
                     && (0.0..=1.0).contains(&tier.bypass_chance)
-                    && tier.bleed.is_none_or(|b| b.hp_per_s >= 0.0 && b.residual_hp_per_s <= b.hp_per_s);
+                    && tier.bleed.is_none_or(|b| b.hp_per_s >= 0.0 && b.residual_hp_per_s <= b.hp_per_s)
+                    && tier.range_mult > 0.0
+                    && tier.pellets.is_none_or(|p| (1..=MAX_PELLETS).contains(&p));
                 if !ok {
                     return bad(format!("ammo type {kind:?}: invalid tier {tier:?}"));
                 }
@@ -2345,7 +2416,7 @@ mod tests {
     #[test]
     fn embedded_data_loads_and_validates() {
         let d = GameData::embedded();
-        assert_eq!(d.weapons.weapons.len(), 6);
+        assert_eq!(d.weapons.weapons.len(), 7);
         assert!(d.weapon("ar7_mako").is_some());
         // Round 5: the HX-9 Hornet SMG and the DM-4 Heron marksman rifle.
         assert_eq!(d.weapon("hx9_hornet").map(|w| (w.cls, w.hidden)), Some((WeaponClass::Smg, false)));
@@ -2354,6 +2425,15 @@ mod tests {
             Some((WeaponClass::Dmr, &[FireMode::Semi][..]))
         );
         assert_eq!(d.weapon("sk9_skink").map(|w| w.cls), Some(WeaponClass::Smg));
+        // ... and the BK-12 Bison pump shotgun: eight pellets, a pump, a tube loaded shell by shell.
+        let bison = d.weapon("bk12_bison").expect("the Bison");
+        assert_eq!(
+            (bison.cls, &bison.fire_modes[..], bison.hidden),
+            (WeaponClass::Shotgun, &[FireMode::Pump][..], false)
+        );
+        assert_eq!(bison.pellets.map(|p| p.count), Some(8));
+        assert!(bison.pump.is_some() && bison.tube.is_some() && bison.bolt_cycle_s.is_some());
+        assert!(d.weapons.weapons.iter().filter(|w| w.id != bison.id).all(|w| w.pellets.is_none() && w.tube.is_none()));
         // The LAUNCHERS gun: a grenade launcher no loadout offers.
         let gl = d.weapon("gl6_bullfrog").expect("the GL-6");
         assert_eq!((gl.cls, gl.ballistics, gl.hidden), (WeaponClass::Launcher, Ballistics::Grenade, true));
@@ -2475,8 +2555,9 @@ mod tests {
             assert_eq!(amounts.len(), n, "{}: every stock and every grip has its own amount", w.id);
         }
         // Per gun: the Mako's tube T1-T3, light and precision, the Warden's folding, the Hornet's tube T1-T3, the
-        // Heron's cheek riser; the three rail grips on the Mako, the Hornet and the Heron.
-        assert_eq!((stocks, grips), (10, 9), "stocks and grips per gun");
+        // Heron's cheek riser, the Bison's tube T1-T3; the three rail grips on the Mako, the Hornet, the Heron and the
+        // Bison.
+        assert_eq!((stocks, grips), (13, 12), "stocks and grips per gun");
         // Item B: other parts may RAISE recoil. The laser adds a little sweep, the thermal optic a little climb; a
         // part that raises either is never a stock or a grip, and the drum and the UGL stay recoil-neutral.
         let a = |id: &str| d.attachment(id).unwrap();
@@ -2641,7 +2722,7 @@ mod tests {
         // Round 5: the HX-9 Hornet takes the Skink's place in the loadout; the Skink stays hidden.
         assert_eq!(
             offered,
-            [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron")],
+            [(0, "ar7_mako"), (1, "vk50_warden"), (4, "hx9_hornet"), (5, "dm4_heron"), (6, "bk12_bison")],
             "indices of the full list"
         );
         assert_eq!(d.offered_weapon_or_default("sk9_skink"), "ar7_mako");

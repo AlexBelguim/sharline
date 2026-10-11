@@ -306,7 +306,9 @@ pub fn ammo_deltas(data: &GameData, c: AmmoChoice) -> Vec<Delta> {
     };
     mult("SHIELD", t.pen_mult, &mut v);
     if c.kind == AmmoKind::Slug {
+        // One projectile instead of the pellets (round 5): x a pellet's damage, the falloff stretched.
         mult("DAMAGE", t.damage_mult, &mut v);
+        mult("RANGE", t.range_mult, &mut v);
     } else {
         pct("DAMAGE", t.damage_mult, &mut v);
     }
@@ -556,7 +558,9 @@ mod tests {
         assert_eq!(ammo_effect(&d, AmmoChoice::STANDARD), "BASELINE");
         assert_eq!(ammo_effect(&d, c(AmmoKind::ArmorPiercing, 2)), "SHIELD ×1.50");
         assert_eq!(ammo_effect(&d, c(AmmoKind::Rip, 1)), "FLESH +10 %");
-        assert_eq!(ammo_effect(&d, c(AmmoKind::Slug, 2)), "DAMAGE ×2.10");
+        // Round 5: a slug is one projectile, x4.6 a pellet, carried 2.5x as far.
+        assert_eq!(ammo_effect(&d, c(AmmoKind::Slug, 2)), "DAMAGE ×4.60");
+        assert_eq!(texts(&ammo_deltas(&d, c(AmmoKind::Slug, 1))), ["DAMAGE ×4.00", "RANGE ×2.50"]);
         let ap1 = ammo_deltas(&d, c(AmmoKind::ArmorPiercing, 1));
         assert_eq!(ap1.iter().map(|x| x.text.as_str()).collect::<Vec<_>>(), ["SHIELD ×1.20", "DAMAGE +2 %"]);
         assert!(ap1.iter().all(|x| x.tone == Tone::Good));

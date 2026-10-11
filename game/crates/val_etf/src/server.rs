@@ -14,17 +14,17 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use vetf_net::*;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
-use vetf_sim::combat::{HaloState, Health, resolve_hit};
+use vetf_sim::combat::{HaloState, Health, PelletLanded, resolve_pellets};
 use vetf_sim::data::{Core, Ruleset, Variant};
 use vetf_sim::gear::{gear_budget, loadout_cost};
-use vetf_sim::hitbox::{FiredShot, Pose, PoseHistory, Verdict, validate_claim};
+use vetf_sim::hitbox::{FiredShot, Pose, PoseHistory, Verdict, validate_claim, validate_pellets};
 use vetf_sim::input::view_dir;
 use vetf_sim::items::{self, ItemState};
 use vetf_sim::level::{Level, SpawnPoint, Team};
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{self, Loadout, Wounds};
 use vetf_sim::streak;
-use vetf_sim::weapon::{MAX_MAGS, WeaponLoadout, WeaponState, shot_direction, shot_seed};
+use vetf_sim::weapon::{MAX_MAGS, WeaponLoadout, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed};
 
 pub struct ServerPlugin;
 
@@ -439,8 +439,11 @@ pub(crate) fn new_player(
     spawn: SpawnPoint,
     sp: ServerPlayer,
 ) -> impl Bundle {
-    // The match's variant may hand out its own (the session's data carries the match's variant).
-    let loadout = variant_loadout(data, data.variant, mode, None).unwrap_or_else(|| default_loadout(data, mode));
+    // The match's variant may hand out its own (the session's data carries the match's variant); else the choice
+    // the player comes with (a bot's gun, `bots::bot_choice`), else the default.
+    let loadout = variant_loadout(data, data.variant, mode, None)
+        .or_else(|| sp.choice.as_ref().and_then(|c| loadout_from_choice(data, c, mode).ok()))
+        .unwrap_or_else(|| default_loadout(data, mode));
     (
         Name::new(format!("Player {id:x}")),
         PlayerId(id),
@@ -1339,18 +1342,16 @@ pub(crate) fn simulate_authoritative(
             let origin = mv.0.eye_pos();
             // The hip sway (the Warden's) moves where the shot leaves; the claim check uses the same aim.
             let (aim_yaw, aim_pitch) = shot.aim(frame.yaw, frame.pitch);
-            sp.shots.push_back(FiredShot {
-                seq: shot.seq,
-                tick,
-                origin,
-                aim: view_dir(aim_yaw, aim_pitch),
-                spread_deg: shot.spread_deg,
-                ammo_slot: shot.ammo_slot,
-            });
+            let aim = view_dir(aim_yaw, aim_pitch);
+            // A shotgun's pellets (round 5): how many and their cone, kept with the shot for the claims' check.
+            let (pellets, cone_deg) = pellet_pattern(&data, &loadout.0.weapon, shot.ammo_slot).unwrap_or((1, 0.0));
+            let fired_shot = FiredShot::bullet(shot.seq, tick, origin, aim, shot.spread_deg, shot.ammo_slot);
+            sp.shots.push_back(FiredShot { pellets, cone_deg, ..fired_shot });
             while sp.shots.len() > 64 {
                 sp.shots.pop_front();
             }
-            let dir = shot_direction(aim_yaw, aim_pitch, shot.spread_deg, shot_seed(id.0, shot.seq));
+            let seed = shot_seed(id.0, shot.seq);
+            let dir = shot_direction(aim_yaw, aim_pitch, shot.spread_deg, seed);
             let range = loadout.0.weapon.spec(&data).max_range_m;
             fired.push(HostShot {
                 shooter: entity,
@@ -1360,6 +1361,7 @@ pub(crate) fn simulate_authoritative(
                 seq: shot.seq,
                 origin,
                 dir,
+                dirs: shot_dirs(&data, &loadout.0.weapon, shot.ammo_slot, dir, seed),
                 range,
                 local,
                 bot: bot.is_some(),
@@ -1371,59 +1373,79 @@ pub(crate) fn simulate_authoritative(
     }
     // Where each shot ends for everyone else: at the first body it met (as its shooter saw it), else where it met
     // the level, which takes a bullet hole. A shot into a player left a hole on the wall behind them (finding F8).
+    // A shotgun shot does this for each of its pellets.
     for s in fired {
-        let world_hit = level.world.raycast(s.origin, s.dir, s.range);
+        let team = infos.get(s.shooter).ok().and_then(|i| i.team);
         // The host's own shots and its bots' see everyone where they are now: the first enemy body on the line.
-        let body = (s.local || s.bot)
-            .then(|| {
-                let team = infos.get(s.shooter).ok().and_then(|i| i.team);
-                players
+        let body_on = |dir: Vec3| {
+            players
+                .iter()
+                .filter(|(e, .., vitals, _, _, _, _)| *e != s.shooter && !vitals.health.dead)
+                .filter(|(e, ..)| hostile(team, infos.get(*e).ok().and_then(|i| i.team)))
+                .filter_map(|(_, pid, _, mv, _, _, _, _, look, ..)| {
+                    let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
+                    vetf_sim::hitbox::raycast(&data, &pose, s.origin, dir, s.range).map(|(z, t)| (pid.0, z, t))
+                })
+                .min_by(|a, b| a.2.total_cmp(&b.2))
+        };
+        let mut ends = Vec::with_capacity(s.dirs.len());
+        let mut bot_lines = Vec::new();
+        for (i, &dir) in s.dirs.iter().enumerate() {
+            let world_hit = level.world.raycast(s.origin, dir, s.range);
+            let body = (s.local || s.bot).then(|| body_on(dir)).flatten();
+            // A bot has no client to claim its hits: the host claims for it, and the claim goes through the same
+            // check and damage as everyone's (`resolve_claims`).
+            if s.bot {
+                bot_lines.push(bot_claim(s.seq, s.origin, dir, tick, world_hit, body));
+            }
+            let body_t = if s.local || s.bot {
+                body.map(|b| b.2)
+            } else {
+                // A joined player's own client decided what the shot hit, against the bodies it saw: its claim
+                // (sent with the shot, so it is usually here before the host simulates the shot).
+                claims
+                    .0
                     .iter()
-                    .filter(|(e, .., vitals, _, _, _, _)| *e != s.shooter && !vitals.health.dead)
-                    .filter(|(e, ..)| hostile(team, infos.get(*e).ok().and_then(|i| i.team)))
-                    .filter_map(|(_, pid, _, mv, _, _, _, _, look, ..)| {
-                        let pose = Pose { pos: mv.0.pos, yaw: look.yaw, stance: mv.0.stance };
-                        vetf_sim::hitbox::raycast(&data, &pose, s.origin, s.dir, s.range).map(|(z, t)| (pid.0, z, t))
-                    })
-                    .min_by(|a, b| a.2.total_cmp(&b.2))
-            })
-            .flatten();
-        // A bot has no client to claim its hits: the host claims for it, and the claim goes through the same
-        // check and damage as everyone's (`resolve_claims`).
-        if s.bot
-            && let Some(claim) = bot_claim(s.seq, s.origin, s.dir, tick, world_hit, body)
-        {
+                    .filter(|p| p.link == s.link && p.claim.seq == s.seq)
+                    .find_map(|p| claimed_point(&p.claim, i))
+                    .map(|point| point.distance(s.origin))
+            };
+            let (end, impact) = shot_end(s.origin, dir, s.range, world_hit, body_t);
+            // Our own client never receives the shot fx sent to the clients, so the host draws other players'
+            // tracers and bullet holes here (its own shots go through `LocalShot` like everyone's).
+            if !s.local {
+                feedback.tracers.push((s.origin, end, 0.0, false));
+                feedback.bullet_paths.push((s.origin, end));
+                if let Some(normal) = impact {
+                    feedback.impacts.push((end, normal));
+                }
+                // One crack per shot: the first pellet's (it flies near the middle).
+                if i == 0 {
+                    let heard =
+                        crate::sound::HeardBullet { shooter: s.id, from: s.origin, to: end, impact: impact.is_some() };
+                    feedback.heard_bullets.push(heard);
+                }
+            }
+            ends.push(end);
+        }
+        for claim in bot_shot_claims(s.dir, bot_lines) {
             claims.0.push(PendingClaim { link: s.link, claim, age: 0 });
         }
-        let body_t = if s.local || s.bot {
-            body.map(|b| b.2)
-        } else {
-            // A joined player's own client decided what the shot hit, against the bodies it saw: its claim
-            // (sent with the shot, so it is usually here before the host simulates the shot).
-            claims
-                .0
-                .iter()
-                .find(|p| p.link == s.link && p.claim.seq == s.seq)
-                .map(|p| p.claim.hit.point.distance(s.origin))
-        };
-        let (end, impact) = shot_end(s.origin, s.dir, s.range, world_hit, body_t);
-        // Our own client never receives the shot fx sent to the clients, so the host draws other players'
-        // tracers and bullet holes here (its own shots go through `LocalShot` like everyone's).
-        if !s.local {
-            feedback.tracers.push((s.origin, end, 0.0, false));
-            feedback.bullet_paths.push((s.origin, end));
-            if let Some(normal) = impact {
-                feedback.impacts.push((end, normal));
-            }
-            let heard = crate::sound::HeardBullet { shooter: s.id, from: s.origin, to: end, impact: impact.is_some() };
-            feedback.heard_bullets.push(heard);
-        }
         if let Some(server) = server {
-            let msg = ShotFx { shooter: s.id, origin: s.origin, end };
+            let msg = ShotFx { shooter: s.id, origin: s.origin, end: ends[0], pellets: ends[1..].to_vec() };
             if let Err(e) = fx.send::<_, FxChannel>(&msg, server, &joined_except(s.peer)) {
                 warn!("shot fx not sent: {e:?}");
             }
         }
+    }
+}
+
+/// Where a claim says pellet `i` of its shot hit (a bullet is pellet 0), if it says so.
+fn claimed_point(claim: &ShotClaim, i: usize) -> Option<Vec3> {
+    if claim.pellets.is_empty() {
+        (i == 0).then_some(claim.hit.point)
+    } else {
+        claim.pellets.iter().find(|h| h.pellet as usize == i).map(|h| h.point)
     }
 }
 
@@ -1435,7 +1457,10 @@ struct HostShot {
     link: Entity,
     seq: u32,
     origin: Vec3,
+    /// The shot's own direction (the view with its spread).
     dir: Vec3,
+    /// Where it sends each bullet or pellet ([`shot_dirs`]): `dir` alone for a bullet.
+    dirs: Vec<Vec3>,
     range: f32,
     local: bool,
     /// A test bot's shot (`bots.rs`).
@@ -1457,7 +1482,30 @@ pub(crate) fn bot_claim(
         return None;
     }
     let hit = vetf_sim::hitbox::HitClaim { origin, dir, view_tick: tick as f32, zone, point: origin + dir * t };
-    Some(ShotClaim { seq, victim, hit })
+    Some(ShotClaim { seq, victim, hit, pellets: vec![] })
+}
+
+/// A bot's shot as the claims a client would send (round 5): a bullet's one claim as it is; a shotgun shot's
+/// pellets (`lines[i]`: pellet `i`'s [`bot_claim`] along its own direction) grouped into one claim per victim,
+/// carrying the shot's own direction `base` and each pellet that hit.
+pub(crate) fn bot_shot_claims(base: Vec3, lines: Vec<Option<ShotClaim>>) -> Vec<ShotClaim> {
+    if lines.len() <= 1 {
+        return lines.into_iter().flatten().collect();
+    }
+    let mut out: Vec<ShotClaim> = Vec::new();
+    for (i, c) in lines.into_iter().enumerate() {
+        let Some(c) = c else { continue };
+        let pellet = vetf_sim::hitbox::PelletHit { pellet: i as u8, zone: c.hit.zone, point: c.hit.point };
+        match out.iter_mut().find(|o| o.victim == c.victim) {
+            Some(o) => o.pellets.push(pellet),
+            None => out.push(ShotClaim {
+                hit: vetf_sim::hitbox::HitClaim { dir: base, ..c.hit },
+                pellets: vec![pellet],
+                ..c
+            }),
+        }
+    }
+    out
 }
 
 /// Where a shot's tracer ends and the normal of the level surface it marks: at the first body it met
@@ -1541,29 +1589,55 @@ fn resolve_claims(
             continue;
         }
         let weapon = shooter.loadout.weapon.spec(&data);
-        let verdict =
-            validate_claim(&data, &level.world, &shooter.shot, &p.claim.hit, &vsp.history, tick, weapon.max_range_m);
-        let (zone, range) = match verdict {
-            Verdict::Hit { zone, range_m } => (zone, range_m),
-            Verdict::Rejected(why) => {
-                debug!("claim {} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
-                continue;
+        // A bullet is checked as one; a shotgun shot's claim pellet by pellet (round 5), each pellet where the
+        // shot's seed sends it. What lands: (pellet, zone, range).
+        let (world, history, max_range) = (&level.world, &vsp.history, weapon.max_range_m);
+        let landed: Vec<(u8, Zone, f32)> = if p.claim.pellets.is_empty() {
+            match validate_claim(&data, world, &shooter.shot, &p.claim.hit, history, tick, max_range) {
+                Verdict::Hit { zone, range_m } => vec![(0, zone, range_m)],
+                Verdict::Rejected(why) => {
+                    debug!("claim {} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
+                    continue;
+                }
             }
+        } else {
+            let seed = shot_seed(shooter.id, p.claim.seq);
+            let (claim, pellets) = (&p.claim.hit, &p.claim.pellets);
+            validate_pellets(&data, world, &shooter.shot, seed, claim, pellets, history, tick, max_range)
+                .into_iter()
+                .filter_map(|(i, verdict)| match verdict {
+                    Verdict::Hit { zone, range_m } => Some((i, zone, range_m)),
+                    Verdict::Rejected(why) => {
+                        debug!("claim {} pellet {i} from {:x} rejected: {why:?}", p.claim.seq, shooter.id);
+                        None
+                    }
+                })
+                .collect()
         };
-        info!("hit: {:x} -> {:x} {zone:?} at {range:.1} m", shooter.id, p.claim.victim);
+        let Some(&(_, first_zone, range)) = landed.first() else { continue };
+        let claimed = landed.iter().fold(0u16, |bits, (i, ..)| bits | 1 << i);
+        let pellets: Vec<PelletLanded> = landed
+            .iter()
+            .map(|&(i, zone, range_m)| PelletLanded {
+                zone,
+                range_m,
+                // pellet 0 (a bullet) rolls as a bullet always has
+                bypass_roll: bypass_roll(shooter.id, p.claim.seq ^ ((i as u32) << 24), p.claim.victim),
+            })
+            .collect();
         let halo_spec = vloadout.0.halo;
         let (mut halo, mut health) = (vitals.halo, vitals.health);
-        let mut report = resolve_hit(
+        let mut report = resolve_pellets(
             weapon,
             shooter.loadout.weapon.ammo(shooter.shot.ammo_slot),
-            range,
-            zone,
+            &pellets,
             &data.weapons.spill_to_torso,
             &halo_spec,
             &mut halo,
             &mut health,
-            bypass_roll(shooter.id, p.claim.seq, p.claim.victim),
         );
+        let zone = report.zone.unwrap_or(first_zone);
+        info!("hit: {:x} -> {:x} {zone:?} at {range:.1} m ({} landed)", shooter.id, p.claim.victim, landed.len());
         one_shot_kill(&data, &mut report, &mut health);
         vsp.last_attacker = Some(shooter.entity);
         // The death screen's recap: what this life took, and (below) what the shooter's life dealt to this
@@ -1604,6 +1678,7 @@ fn resolve_claims(
                 shield_broke: report.shield_broke,
                 seq: p.claim.seq,
                 point: p.claim.hit.point,
+                pellets: landed.len() as u8,
             });
         }
         if let Ok(mut s) = damage.get_mut(victim_link) {
@@ -1628,6 +1703,10 @@ fn resolve_claims(
             }
         }
         if let Ok((.., v, _, mut ssp)) = players.get_mut(shooter.entity) {
+            // Each bullet and pellet lands once: a second claim of it is refused.
+            if let Some(shot) = ssp.shots.iter_mut().find(|s| s.seq == p.claim.seq) {
+                shot.claimed |= claimed;
+            }
             ssp.life.dealt(&hit);
             // A trade: the shooter died before this shot was confirmed, so their recap gets it too.
             ssp.recap_due |= v.health.dead;
@@ -1878,6 +1957,57 @@ mod shot_tests {
         assert!(bot_claim(3, o, d, 500, None, None).is_none(), "a miss");
         assert!(bot_claim(3, o, d, 500, None, body).is_some(), "nothing behind them");
     }
+
+    /// A bot's shotgun shot (round 5): the pellets that hit are claimed in one claim per victim, carrying the shot's
+    /// own direction, and every one of them passes the host's pellet-by-pellet check (the host derives the same
+    /// pellets from the shot's seed). A bullet stays one plain claim.
+    #[test]
+    fn a_bots_pellets_are_claimed_per_victim_and_pass_the_check() {
+        use vetf_sim::hitbox::{PoseHistory, validate_pellets};
+        let d = GameData::embedded();
+        let world = Level::default().world;
+        let victims = [(7u64, Vec3::new(-0.3, 0.0, -5.0)), (9, Vec3::new(0.3, 0.0, -5.0))];
+        let pose = |pos| Pose { pos, yaw: 0.0, stance: vetf_sim::movement::Stance::Stand };
+        let origin = Vec3::new(0.0, 1.6, 0.0);
+        let base = (Vec3::new(0.0, 1.1, -5.0) - origin).normalize();
+        let (count, cone, seq, tick) = (8u8, 2.6_f32, 11u32, 300u32);
+        let seed = shot_seed(bots_id(), seq);
+        let lines: Vec<Option<ShotClaim>> = vetf_sim::weapon::pellet_dirs(base, cone, count, seed)
+            .into_iter()
+            .map(|dir| {
+                let body = victims
+                    .iter()
+                    .filter_map(|(id, at)| {
+                        vetf_sim::hitbox::raycast(&d, &pose(*at), origin, dir, 80.0).map(|(z, t)| (*id, z, t))
+                    })
+                    .min_by(|a, b| a.2.total_cmp(&b.2));
+                bot_claim(seq, origin, dir, tick, None, body)
+            })
+            .collect();
+        let landed = lines.iter().flatten().count();
+        let claims = bot_shot_claims(base, lines);
+        assert_eq!(claims.len(), 2, "both players took pellets: one claim each");
+        assert_eq!(claims.iter().map(|c| c.pellets.len()).sum::<usize>(), landed);
+        let shot = FiredShot { pellets: count, cone_deg: cone, ..FiredShot::bullet(seq, tick, origin, base, 0.0, 0) };
+        for c in &claims {
+            assert_eq!(c.hit.dir, base, "the shot's own direction");
+            let mut history = PoseHistory::default();
+            let at = victims.iter().find(|v| v.0 == c.victim).unwrap().1;
+            history.push(tick, pose(at), 120);
+            let verdicts = validate_pellets(&d, &world, &shot, seed, &c.hit, &c.pellets, &history, tick, 80.0);
+            assert!(verdicts.iter().all(|(_, v)| matches!(v, Verdict::Hit { .. })), "{verdicts:?}");
+        }
+        // a bullet: one line, one plain claim
+        let body = Some((7, Zone::Torso, 5.0));
+        let one = bot_shot_claims(base, vec![bot_claim(seq, origin, base, tick, None, body)]);
+        assert_eq!((one.len(), one[0].pellets.len()), (1, 0));
+        assert_eq!(claimed_point(&one[0], 0), Some(one[0].hit.point));
+        assert_eq!(claimed_point(&claims[0], claims[0].pellets[0].pellet as usize), Some(claims[0].pellets[0].point));
+    }
+
+    fn bots_id() -> u64 {
+        crate::bots::bot_id(1)
+    }
 }
 
 #[cfg(test)]
@@ -2017,6 +2147,7 @@ mod routing_tests {
             shield_broke: false,
             seq: 3,
             point: Vec3::ONE,
+            pellets: 1,
         };
         let damage = DamageTaken { from: Vec3::X, zone: Zone::Torso, shield: true };
         app.world_mut()
@@ -2096,7 +2227,7 @@ mod routing_tests {
     fn shot_fx_skip_the_shooter_and_the_hosts_own_client() {
         let (mut app, host, joined) = listen_server();
         for (shooter, want) in [(PeerId::Netcode(7), [0, 1]), (HOST_PEER, [1, 1])] {
-            let fx = ShotFx { shooter: 7, origin: Vec3::ZERO, end: Vec3::X };
+            let fx = ShotFx { shooter: 7, origin: Vec3::ZERO, end: Vec3::X, pellets: vec![] };
             app.world_mut()
                 .run_system_once(move |mut sender: ServerMultiMessageSender, server: Query<&Server>| {
                     sender.send::<_, FxChannel>(&fx, server.single().unwrap(), &joined_except(shooter)).unwrap();
@@ -3582,7 +3713,7 @@ mod tests {
             let warden = l.weapon.spec(data);
             let mut health = Health::new(data.armor.zone_hp);
             let mut halo = HaloState::full(&l.halo);
-            let mut report = resolve_hit(
+            let mut report = vetf_sim::combat::resolve_hit(
                 warden,
                 l.weapon.ammo(0),
                 400.0,
@@ -4176,5 +4307,60 @@ mod bot_tests {
         assert!(app.world().get::<Vitals>(me).unwrap().health.dead, "the host still waits for RESPAWN");
         tick(&mut app);
         assert!(!app.world().get::<Bot>(bot).unwrap().fresh, "a new brain for the new life");
+    }
+
+    /// Round 5: bots carry `bots.ron`'s guns in turn (BOT 2 the Bison), from their first spawn.
+    #[test]
+    fn bots_carry_their_guns_in_turn() {
+        let mut app = host(MatchMode::Tdm, MatchPhase::Lobby, 10);
+        host_player(&mut app, Vec3::new(0.0, 0.0, -40.0), Some(Team::A));
+        let guns = app.world().resource::<Tuning>().0.guns.clone();
+        request(&mut app, BotRequest::Add, guns.len());
+        tick(&mut app);
+        let list: Vec<Entity> = bots(&mut app).iter().map(|b| b.0).collect();
+        let d = GameData::embedded();
+        let carried: Vec<String> =
+            list.iter().map(|e| app.world().get::<PlayerLoadout>(*e).unwrap().0.weapon.spec(&d).id.clone()).collect();
+        let want: Vec<String> = guns.iter().map(|g| g.weapon.clone()).collect();
+        assert_eq!(carried, want);
+        assert_eq!(carried[1], "bk12_bison");
+    }
+
+    /// A Bison bot (round 5) shoots only close in, and its pellets go through the host's pellet claims and
+    /// per-pellet check: 6 m away it kills the host in a few pumps, with the Bison on the death recap.
+    #[test]
+    fn a_bison_bot_kills_close_in_through_the_pellet_claims() {
+        let bison = || vetf_sim::bot::BotGun { weapon: "bk12_bison".into(), range_m: 12.0 };
+        // Far: it holds its fire.
+        let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
+        app.world_mut().resource_mut::<Tuning>().0.guns = vec![bison()];
+        let me = host_player(&mut app, Vec3::new(0.0, 0.0, -25.0), None);
+        request(&mut app, BotRequest::Add, 1);
+        for _ in 0..600 {
+            tick(&mut app);
+        }
+        let bot = bots(&mut app)[0].0;
+        let d = GameData::embedded();
+        assert_eq!(app.world().get::<PlayerLoadout>(bot).unwrap().0.weapon.spec(&d).id, "bk12_bison");
+        assert_eq!(app.world().get::<PlayerWeapon>(bot).unwrap().0.shot_seq, 0, "25 m is out of its range");
+        assert!(!app.world().get::<Vitals>(me).unwrap().health.dead);
+        // Close: it kills.
+        let mut app = host(MatchMode::Ffa, MatchPhase::Live, 8);
+        app.world_mut().resource_mut::<Tuning>().0.guns = vec![bison()];
+        let me = host_player(&mut app, Vec3::new(0.0, 0.0, -6.0), None);
+        request(&mut app, BotRequest::Add, 1);
+        for _ in 0..1800 {
+            tick(&mut app);
+            if app.world().get::<Vitals>(me).unwrap().health.dead {
+                break;
+            }
+        }
+        let bot = bots(&mut app)[0].0;
+        assert!(app.world().get::<Vitals>(me).unwrap().health.dead, "the Bison bot killed the host");
+        let shots = app.world().get::<PlayerWeapon>(bot).unwrap().0.shot_seq;
+        assert!((1..=4).contains(&shots), "in a few pumps: {shots}");
+        assert_eq!(app.world().get::<Score>(bot).unwrap().kills, 1);
+        let recap = app.world().get::<ServerPlayer>(me).unwrap().life.recap(Some(bot_id(1)), None);
+        assert!(recap.taken.iter().any(|t| t.weapon == "bk12_bison"), "{:?}", recap.taken);
     }
 }

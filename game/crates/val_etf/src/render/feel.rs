@@ -287,6 +287,8 @@ pub struct HitFeel {
     pub gap_px: f32,
     pub head_scale: f32,
     pub kill_scale: f32,
+    /// Larger by this per landed pellet past the first (a shotgun shot's one marker).
+    pub pellet_scale: f32,
     pub ring_px: f32,
     pub ring_border_px: f32,
     pub remember_s: f32,

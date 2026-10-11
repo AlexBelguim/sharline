@@ -197,6 +197,13 @@ pub struct WeaponSounds {
     /// The bolt is also worked after a reload from empty (the round has to be chambered).
     #[serde(default)]
     pub bolt_after_empty_reload: bool,
+    /// A pump-action's pump (round 5, the Bison), worked as the gun's `pump.delay_s` (weapons.ron) after each shot:
+    /// the same moment the simulation works it, so the sound and the pump in the hands agree.
+    #[serde(default)]
+    pub pump: Option<String>,
+    /// A shell going into a tube (round 5): one per shell of a shell-by-shell reload.
+    #[serde(default)]
+    pub shell: Option<String>,
 }
 
 /// Footstep sounds per surface, and how fast and loud steps come at a ground speed.
@@ -317,6 +324,8 @@ impl SoundData {
         for w in self.weapons.values().chain([&self.default_weapon]) {
             ids.push(&w.shot);
             ids.extend(w.bolt.as_deref());
+            ids.extend(w.pump.as_deref());
+            ids.extend(w.shell.as_deref());
         }
         ids.extend(self.ambience.values().map(String::as_str));
         ids.extend(self.sounds.values().filter_map(|s| s.far.as_ref().map(|f| f.sound.as_str())));
@@ -813,6 +822,8 @@ impl ActionKind {
 fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str> {
     match (was, now) {
         (a, b) if a == b => vec![],
+        // A tube has no magazine to pull: each shell going in is its own sound (`WeaponSounds::shell`).
+        (_, ActionKind::Reloading(ReloadKind::Shell)) => vec![],
         (_, ActionKind::Reloading(_)) => vec![cue::MAG_OUT],
         (_, ActionKind::MagChecking) => vec![cue::MAG_CHECK],
         (ActionKind::Reloading(kind), ActionKind::Ready) => reload_done_cues(kind, ws),
@@ -820,8 +831,12 @@ fn action_cues(was: ActionKind, now: ActionKind, ws: &WeaponSounds) -> Vec<&str>
     }
 }
 
-/// A reload finishing: the magazine seated, then the bolt worked when the gun ran empty and needs it.
+/// A reload finishing: the magazine seated, then the bolt worked when the gun ran empty and needs it. A tube's
+/// shells were heard one by one: nothing more.
 fn reload_done_cues(kind: ReloadKind, ws: &WeaponSounds) -> Vec<&str> {
+    if kind == ReloadKind::Shell {
+        return vec![];
+    }
     let mut out = vec![cue::MAG_IN];
     if kind == ReloadKind::Empty
         && ws.bolt_after_empty_reload
@@ -1381,6 +1396,8 @@ struct Heard {
     items_left: u32,
     /// UGL grenades left (another player's shot is heard when it drops).
     ugl_left: u8,
+    /// Rounds in the gun's magazine or tube (another player's shell going in is heard when it rises).
+    tube: u16,
     jet: Option<Entity>,
     zip: Option<Entity>,
     slide: Option<Entity>,
@@ -1404,6 +1421,7 @@ impl Heard {
         self.using = items.is_some_and(|i| i.0.using.is_some());
         self.items_left = items_left(items);
         self.ugl_left = items.map_or(0, |i| i.0.gl.ugl);
+        self.tube = w.0.mag();
     }
 
     fn loops(&mut self) -> [&mut Option<Entity>; 4] {
@@ -1494,7 +1512,8 @@ fn player_sounds(
                 }
             }
             for ev in local_events.iter().filter(|e| e.player == id.0) {
-                if local_one_shots(&mut sfx, h, &ev.events, ev.trigger, w, lo, &ws, &mut delayed) {
+                let pump_s = spec.pump.map(|p| p.delay_s);
+                if local_one_shots(&mut sfx, h, &ev.events, ev.trigger, w, lo, (&ws, pump_s), &mut delayed) {
                     // The gun twitches with each dry click (`render::dry_fire`).
                     dry_pulls.write(DryPull { player: entity });
                 }
@@ -1527,8 +1546,16 @@ fn player_sounds(
             // Heard from their muzzle, where they are drawn (their interpolated move and look).
             let (yaw, pitch) = look.map_or((0.0, 0.0), |l| (l.yaw, l.pitch));
             let muzzle = Some(muzzle_at(m.eye_pos(), yaw, pitch, sfx.data().muzzle_offset_m));
+            let pump_s = spec.pump.map(|p| p.delay_s);
             for k in 0..n {
-                shot(&mut sfx, &ws, muzzle, follow, k as f32 * gap, &mut delayed);
+                shot(&mut sfx, &ws, muzzle, follow, k as f32 * gap, pump_s, &mut delayed);
+            }
+            // Their tube took a shell (a shell-by-shell reload).
+            let tube = w.0.mag();
+            if let Some(shell) =
+                ws.shell.as_deref().filter(|_| tube > h.tube && h.action == ActionKind::Reloading(ReloadKind::Shell))
+            {
+                sfx.play(Play::new(shell).at(body));
             }
             let using = items.is_some_and(|i| i.0.using.is_some());
             let busy = using || m.mode == MoveMode::Mantle;
@@ -1584,17 +1611,21 @@ fn player_sounds(
         h.shot_seq = w.0.shot_seq;
         h.action = action;
         h.fire_mode = Some(w.0.fire_mode);
+        h.tube = w.0.mag();
     }
 }
 
-/// A gunshot of this weapon `after_s` from now, and its bolt being worked after it. The shot stays where it was
-/// fired (`at`, the muzzle); the bolt follows the shooter.
+/// A gunshot of this weapon `after_s` from now, and its bolt or pump being worked after it (the pump `pump_s` after
+/// the shot: the gun's `pump.delay_s`). The shot stays where it was fired (`at`, the muzzle); the bolt and the pump
+/// follow the shooter.
+#[allow(clippy::too_many_arguments)]
 fn shot(
     sfx: &mut Sfx,
     ws: &WeaponSounds,
     at: Option<Vec3>,
     follow: Option<(Entity, f32)>,
     after_s: f32,
+    pump_s: Option<f32>,
     delayed: &mut Delayed,
 ) {
     if after_s > 0.0 {
@@ -1604,6 +1635,9 @@ fn shot(
     }
     if let Some(bolt) = &ws.bolt {
         delayed.push(after_s + ws.bolt_delay_s, bolt, at, follow);
+    }
+    if let (Some(pump), Some(delay)) = (&ws.pump, pump_s) {
+        delayed.push(after_s + delay, pump, at, follow);
     }
 }
 
@@ -1617,7 +1651,7 @@ fn local_one_shots(
     trigger: TriggerTick,
     w: &PlayerWeapon,
     lo: &PlayerLoadout,
-    ws: &WeaponSounds,
+    (ws, pump_s): (&WeaponSounds, Option<f32>),
     delayed: &mut Delayed,
 ) -> bool {
     // In the order the tick does them: a reload ends, then the fire mode, a new reload or mag check, the shot.
@@ -1635,7 +1669,7 @@ fn local_one_shots(
         (wev.fire_mode_changed, cue::FIRE_MODE),
         // The laser's switch: the same small click as the selector.
         (wev.laser_toggled, cue::FIRE_MODE),
-        (wev.reload_started.is_some(), cue::MAG_OUT),
+        (wev.reload_started.is_some_and(|k| k != ReloadKind::Shell), cue::MAG_OUT),
         (wev.mag_check_started, cue::MAG_CHECK),
         (ev.movement.jumped, cue::JUMP),
         (ev.movement.landed, cue::LAND),
@@ -1645,8 +1679,11 @@ fn local_one_shots(
             sfx.play(Play::new(id));
         }
     }
+    if let (true, Some(shell)) = (wev.shell_loaded, &ws.shell) {
+        sfx.play(Play::new(shell));
+    }
     if let Some(fired) = wev.shot {
-        shot(sfx, ws, None, None, 0.0, delayed);
+        shot(sfx, ws, None, None, 0.0, pump_s, delayed);
         let slot = fired.ammo_slot as usize;
         if sfx.mix().low_mag_cue && slot < h.low_mag_start.len() {
             let jitter = sfx.data().low_mag_cue;
@@ -2097,15 +2134,20 @@ mod tests {
     /// (user: "when it is done you should be able to shoot again so should be as long as the time between
     /// bullets"): delay + length = the simulation's cycle (weapons.ron bolt_cycle_s, in whole ticks) within a few
     /// ms, at the sound's pitch and with no pitch jitter to stretch it. Its last loud click (the bolt locking) is
-    /// at the very end, so "ready" is heard on the tick the next shot can go.
+    /// at the very end, so "ready" is heard on the tick the next shot can go. A pump (round 5, the Bison) is worked
+    /// at the simulation's own `pump.delay_s` and is over by the time the next shot can go (a quick rack).
     #[test]
     fn the_bolt_sound_ends_as_the_gun_can_fire_again() {
         let (d, g) = (data(), game());
         let mut bolt_guns = 0;
         for (id, ws) in &d.weapons {
-            let Some(bolt) = &ws.bolt else { continue };
-            bolt_guns += 1;
             let spec = g.weapon(id).unwrap_or_else(|| panic!("{id} is a gun"));
+            let (bolt, bolt_delay_s, pump) = match (&ws.bolt, &ws.pump) {
+                (Some(bolt), _) => (bolt, ws.bolt_delay_s, false),
+                (None, Some(pump)) => (pump, spec.pump.expect("a pump sound on a pump gun").delay_s, true),
+                (None, None) => continue,
+            };
+            bolt_guns += 1;
             let hz = g.net.tick_hz as f32;
             let cycle = vetf_sim::weapon::fire_interval_ticks(spec, g.net.tick_hz, false) as f32 / hz;
             assert_eq!(
@@ -2116,7 +2158,7 @@ mod tests {
             let s = &d.sounds[bolt];
             assert_eq!(s.pitch_jitter, 0.0, "{bolt}: a jitter would stretch it off the cycle");
             assert!(!s.looped);
-            assert!(ws.bolt_delay_s > 0.0 && ws.bolt_delay_s < cycle, "{id}: the bolt is worked inside the cycle");
+            assert!(bolt_delay_s > 0.0 && bolt_delay_s < cycle, "{id}: the bolt is worked inside the cycle");
             for f in &s.files {
                 let (x, rate, samples) = decode_with_length(f);
                 assert!(
@@ -2125,11 +2167,12 @@ mod tests {
                 );
                 let x = &x[..samples];
                 let len = samples as f32 / rate / s.pitch;
-                let end = ws.bolt_delay_s + len;
-                assert!(
-                    (end - cycle).abs() <= 0.005,
-                    "{id}: {f} ends {end:.3} s after the shot, the cycle is {cycle} s"
-                );
+                let end = bolt_delay_s + len;
+                let fits = if pump { end <= cycle + 0.005 } else { (end - cycle).abs() <= 0.005 };
+                assert!(fits, "{id}: {f} ends {end:.3} s after the shot, the cycle is {cycle} s");
+                if pump {
+                    continue;
+                }
                 // The lock click: the last 5 ms window within 12 dB of the loudest is in the last 0.1 s.
                 let w = (rate * 0.005) as usize;
                 let levels: Vec<f32> = x.chunks(w).map(rms_db).collect();
@@ -2139,7 +2182,7 @@ mod tests {
                 assert!(len - at <= 0.1, "{f}: the last click is {:.3} s before the end", len - at);
             }
         }
-        assert!(bolt_guns > 0, "the Warden works its bolt");
+        assert!(bolt_guns > 1, "the Warden works its bolt, the Bison its pump");
     }
 
     /// The loudest 30 ms of a sound (dBFS RMS) as it plays, at its data volume.
@@ -2758,8 +2801,15 @@ mod tests {
 
     #[test]
     fn hits_kills_and_their_settings() {
-        let hit =
-            |kind, zone, shield_broke| HitConfirm { victim: 1, zone, kind, shield_broke, seq: 0, point: Vec3::ZERO };
+        let hit = |kind, zone, shield_broke| HitConfirm {
+            victim: 1,
+            zone,
+            kind,
+            shield_broke,
+            seq: 0,
+            point: Vec3::ZERO,
+            pellets: 1,
+        };
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Torso, false), true, true), [cue::HIT_FLESH]);
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Head, false), true, true), [cue::HIT_HEAD]);
         assert_eq!(hit_cues(&hit(HitKind::Health, Zone::Head, false), true, false), [cue::HIT_FLESH], "HEADSHOT off");

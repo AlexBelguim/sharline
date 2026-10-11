@@ -13,7 +13,7 @@
         bolt_sniper: "HEAVY BOLT-ACTION",
         launcher: "GRENADE LAUNCHER",
     },
-    fire_mode_labels: { auto: "AUTO", semi: "SEMI", bolt: "BOLT" },
+    fire_mode_labels: { auto: "AUTO", semi: "SEMI", bolt: "BOLT", pump: "PUMP" },
     // Stat bars: the value at an empty bar and at a full one (worst, best).
     stat_bars: (
         ads_s: (0.60, 0.10),
@@ -94,6 +94,17 @@
                 (slot: under, x: 560.0, y: 258.0, side: right, model_side: Some(below)),
                 (slot: side, x: 470.0, y: 190.0, side: above),
                 (slot: muzzle, x: 750.0, y: 196.0, side: above, model_side: Some(right)),
+            ],
+        ),
+        "bk12_bison": (
+            image: "", icon: "mako", alpha: 0.35, rect: (175.0, 146.0, 520.0, 139.0),
+            hotspots: [
+                (slot: optic, x: 400.0, y: 150.0, side: above),
+                (slot: stock, x: 200.0, y: 205.0, side: left, model_side: Some(above)),
+                (slot: mag, x: 520.0, y: 236.0, side: below, model_side: Some(left)),
+                (slot: under, x: 470.0, y: 250.0, side: below),
+                (slot: side, x: 560.0, y: 196.0, side: above, model_side: Some(right)),
+                (slot: muzzle, x: 690.0, y: 196.0, side: right, model_side: Some(below)),
             ],
         ),
         // The LAUNCHERS GL-6 (no loadout offers it; no render or silhouette yet): the Mako silhouette, smaller.

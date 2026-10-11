@@ -61,6 +61,8 @@ pub struct Marker {
     pub kind: HitKind,
     pub head: bool,
     pub broke: bool,
+    /// The pellets of one shotgun shot it stands for (round 5); 1 for a bullet.
+    pub pellets: u8,
     pub age: f32,
 }
 
@@ -76,6 +78,7 @@ impl Marker {
             kind: confirm.kind,
             head: confirm.zone == Zone::Head,
             broke: confirm.shield_broke,
+            pellets: confirm.pellets.max(1),
             age: 0.0,
         }
     }
@@ -90,7 +93,7 @@ impl Marker {
             (HitKind::Kill, _) => h.kill_scale,
             (_, true) => h.head_scale,
             _ => 1.0,
-        };
+        } * (1.0 + h.pellet_scale * self.pellets.saturating_sub(1) as f32);
         let half = h.life_s * 0.5;
         let alpha = if self.age < half { 1.0 } else { 1.0 - (self.age - half) / half };
         Some((base * (h.pop_scale + (1.0 - h.pop_scale) * pop), alpha.clamp(0.0, 1.0)))
@@ -598,7 +601,7 @@ pub(crate) fn demo_hit_fx(
     let seq = 1_000_000 + n;
     feedback.claims.push(ClaimedHit { seq, victim: id.0, local });
     let point = mv.0.pos + Quat::from_rotation_y(look.yaw) * local;
-    feedback.hits.push(HitConfirm { victim: id.0, zone, kind, shield_broke: broke, seq, point });
+    feedback.hits.push(HitConfirm { victim: id.0, zone, kind, shield_broke: broke, seq, point, pellets: 1 });
     if n.is_multiple_of(2) {
         halo.write(HaloHit { player: e, zone: Zone::ALL[(n as usize / 2) % 4], broke: n.is_multiple_of(8) });
     }
@@ -609,7 +612,7 @@ mod tests {
     use super::*;
 
     fn confirm(seq: u32, kind: HitKind, zone: Zone) -> HitConfirm {
-        HitConfirm { victim: 7, zone, kind, shield_broke: false, seq, point: Vec3::new(1.0, 1.4, -10.0) }
+        HitConfirm { victim: 7, zone, kind, shield_broke: false, seq, point: Vec3::new(1.0, 1.4, -10.0), pellets: 1 }
     }
 
     /// A claim's spot is kept in the victim's own frame, so it follows them as they move and turn.
@@ -644,7 +647,7 @@ mod tests {
     fn markers_pop_fade_and_take_the_hud_colours() {
         let h = FeelData::embedded().hits;
         let enemy = kit::ENEMY;
-        let mk = |kind, head, broke| Marker { anchor: Anchor::At(Vec3::ZERO), kind, head, broke, age: 0.0 };
+        let mk = |kind, head, broke| Marker { anchor: Anchor::At(Vec3::ZERO), kind, head, broke, pellets: 1, age: 0.0 };
         assert_eq!(mk(HitKind::Shield, false, false).color(enemy), (kit::TIERS[2], false));
         assert_eq!(mk(HitKind::Shield, false, true).color(enemy), (kit::TIERS[2], true), "a broken arc rings");
         assert_eq!(mk(HitKind::Health, false, false).color(enemy), (Color::WHITE, false));
@@ -663,6 +666,12 @@ mod tests {
         assert!(h.life_s < 0.6, "fast");
         let kill = Marker { age: h.pop_s, ..mk(HitKind::Kill, false, false) };
         assert!(kill.look(&h).unwrap().0 > 1.0, "a kill marker is bigger");
+        // A shotgun shot's pellets on one player are one marker, larger the more landed (round 5).
+        let shot = |pellets| Marker { pellets, age: h.pop_s, ..mk(HitKind::Health, false, false) }.look(&h).unwrap().0;
+        assert!(shot(8) > shot(3) && shot(3) > shot(1) && (shot(1) - 1.0).abs() < 1e-5);
+        assert!(shot(8) < 1.5, "still a marker, not a target");
+        let m = Marker::of(&HitConfirm { pellets: 6, ..confirm(3, HitKind::Health, Zone::Torso) }, &[]);
+        assert_eq!(m.pellets, 6);
     }
 
     #[test]

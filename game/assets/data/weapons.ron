@@ -397,6 +397,68 @@
                 view_punch_return_s: 0.12,
             ),
         ),
+        // BK-12 Bison (round 5): a 12-gauge pump shotgun. Eight pellets a shot in a cone (`pellets`, laid out from the
+        // shot's seed; the chokes tighten or open the cone), damage per pellet; a pump between shots (`bolt_cycle_s`,
+        // the pump worked `pump.delay_s` in); a six-shell tube loaded shell by shell (`tube`; the trigger stops the
+        // reload). Lethal at 0-8 m, poor past 15 m. Placeholders until playtests tune them.
+        (
+            id: "bk12_bison",
+            name: "BK-12 Bison",
+            cls: shotgun,
+            ballistics: hitscan,
+            // Per pellet: 25 to 8 m, 14 at 13 m, 8 at 18 m, 5 from 26 m. Point blank all eight land: 200, a kill
+            // through a T2 halo. Aimed at a bare torso (tests/balance.rs): one shot kills every time to 6 m and about
+            // half the time at 8 m; at 10 m about 100 damage, at 15 m about 25 (a few pellets), at 25 m a scratch.
+            damage: 25.0,
+            falloff: [(0.0, 25.0), (8.0, 25.0), (13.0, 14.0), (18.0, 8.0), (26.0, 5.0)],
+            min_damage: 5.0,
+            max_range_m: 80.0,
+            // Two head pellets kill a bare head (2 x 31.25).
+            zone_mult: (head: 1.25, torso: 1.0, arms: 0.8, legs: 0.85),
+            // The pump sets the pace: a shot every 1.2 s (`bolt_cycle_s`); rpm is only its label.
+            rpm: 50.0,
+            ads_rpm_mult: 1.0,
+            bolt_cycle_s: Some(1.2),
+            fire_modes: [pump],
+            mag_default: "bison_tube_6",
+            // A full tube from empty (the gate, then six shells: `tube` below); shown on the Loadout screen.
+            reload_tactical_s: 3.05,
+            reload_empty_s: 3.05,
+            reload_fast_drop_s: 3.05,
+            mag_check_s: 0.9,
+            equip_s: 0.7,
+            holster_s: 0.45,
+            ads_s: 0.16,
+            sprint_to_fire_s: 0.12,
+            move_mult_held: 0.98,
+            // The shot's own spread on the move (the pellets' cone comes on top). One shot per pump: no bloom.
+            spread_deg: (
+                move_threshold_frac: 0.1,
+                crouch_mult: 0.85,
+                walk_hip: 1.0,
+                move_full_hip: 2.0,
+                sprint_hip: 2.5,
+                air: 3.0,
+                slide: 2.5,
+                zipline: 2.5,
+                jetpack: 2.5,
+                ads_move_mult: 0.3,
+            ),
+            // Eight pellets in a 2.6 deg cone (half-angle; a body's width at about 8 m): one near the middle, seven
+            // round a ring (vetf_sim weapon::pellet_dir). The chokes scale the cone (attachments.ron `cone`).
+            pellets: Some((count: 8, cone_deg: 2.6)),
+            // The pump is worked 0.3 s after the shot (its sound and the slide in the hands follow it).
+            pump: Some((delay_s: 0.3)),
+            // The loading gate opens (0.35 s), then a shell every 0.45 s.
+            tube: Some((open_s: 0.35, shell_s: 0.45)),
+            // One big kick per shot, the same every time: 4.5 deg up and 0.4 deg right, most of it back in 0.45 s.
+            recoil: (
+                kick_pitch_deg: 4.5,
+                kick_yaw_deg: 0.4,
+                recover_frac: 0.75,
+                recover_s: 0.45,
+            ),
+        ),
     ],
     // Damage that hits an already-broken limb flows to the torso at this factor.
     spill_to_torso: (arms: 0.6, legs: 0.7),

@@ -1307,3 +1307,62 @@ Skink's place (the Skink stays hidden, its data kept). Weapon indices are kept (
   existing per-gun tests (fire intervals at 60 and 120 Hz, punch, recovery, sounds, feel).
 - **Design follow-up (local session):** add the two guns to `weapons.slice.json` and their parts to
   `attachments_stats.slice.json` (the sync test compares the design's records by id, so new game records pass).
+
+## 56. The BK-12 Bison pump shotgun: pellets claimed one by one, a pump, a tube loaded shell by shell (2026-10-11)
+The contract is `design/systems/ROUND5_GUNS.md` ("12 gauge, 8 pellets in a cone, about 1.2 s per pump, a 6-shell
+tube, reloaded shell by shell ..., lethal at 0-8 m, poor past 15 m"). A new row in `weapons.ron`, offered on the
+Loadout screen (index 6; the indices of the other guns are kept).
+- **Pellets** (`pellets: (count: 8, cone_deg: 2.6)`): every shot sends eight pellets around its own direction (the
+  view with its spread on the move), laid out from the shot's seed (`weapon::pellet_dir`): pellet 0 near the middle
+  (within a quarter of the cone), the other seven one per sector round a ring (0.55-1.0 of the cone), the ring turned
+  by the seed. The shooter's client, the host and a bot all derive the same pattern (`weapon::shot_dirs`); no
+  clumps, no holes, a new pattern per shot. Each pellet does the gun's damage at its own range: 25 to 8 m, 14 at
+  13 m, 8 at 18 m, 5 from 26 m (head x1.25). Aimed at a bare torso one shot kills every time to 6 m and about half
+  the time at 8 m, rarely at 10 m (about 100 damage), never at 15 m (about 25: a few pellets). The contract's 3.4 deg
+  cone was 2.6 here: at 3.4 the ring missed the torso from 7 m on and 8 m almost never killed.
+- **Chokes** scale the cone (`attachments.ron` `cone`, the popover's PELLET SPREAD): tight x0.7 (more pellets on
+  target further out, aim +3 %), wide x1.35 (easy hits up close, sprint-to-fire -10 %). **Slugs** (`ammo.ron`
+  `pellets: Some(1)`, `range_mult: 2.5`) are one heavy projectile instead: x4 / x4.6 a pellet's damage, the falloff
+  stretched 2.5x (a slug at 25 m hits like pellets at 10 m); it flies straight along the shot (no cone). They were
+  x1.8 / x2.1 of a bullet before (section 1).
+- **Over the network:** the shooter's client sends ONE `ShotClaim` per shot and player hit, with the shot's own
+  direction and `pellets: Vec<PelletHit>` (pellet number, zone, point; at most `MAX_PELLETS` 16, a full claim is
+  under 200 bytes, one every 1.2 s). The host checks the direction like a bullet's, then each pellet where the
+  shot's seed sends it from that direction (`hitbox::validate_pellets`): the client cannot steer a pellet, and a
+  pellet the shot does not have, or one claimed before (in this claim or another: `FiredShot::claimed`, a bit per
+  pellet) is refused. The same bitmask now refuses a bullet claimed twice (it could be before). The pellets that
+  pass land one after another (`combat::resolve_pellets`: the first ones break an arc, the rest reach flesh) as ONE
+  hit: one `HitConfirm` (with `pellets`: how many landed), one damage indicator, one line on the death recap. A bot's
+  shot is claimed the same way (`server::bot_shot_claims`). `ShotFx` carries the other pellets' ends
+  (`pellets: Vec<Vec3>`), so everyone draws all eight tracers and holes; one near-miss crack per shot (pellet
+  0's). Protocol 25 (with section 53).
+- **Hit markers** aggregate the pellets of a shot: one marker per player hit, a head marker if any pellet found the
+  head, larger by `feel.ron` `hits.pellet_scale` (5 %) per pellet past the first.
+- **The pump:** fire mode PUMP, one shot per pull, a whole `bolt_cycle_s` (1.2 s, whole ticks at 60 and 120 Hz)
+  apart, aimed or not; the pump is worked `pump.delay_s` (0.3 s) after the shot (`WeaponEvents::pumped`, on the tick
+  both the host and the prediction see), for its sound and animation.
+- **The tube:** a tap of reload (or a pouch picked on the reload radial) opens the gate (0.35 s) and loads shells
+  one by one (0.45 s each) from the pouches until the tube is full or the pouches are empty (`ReloadKind::Shell`,
+  `WeaponEvents::shell_loaded`). A pull of the trigger with a shell in stops it; the shot goes off at once, or as
+  soon as the pump is done (the pull is kept). An empty tube does not stop it. The HUD shows LOADING SHELLS / FIRE
+  TO STOP with the shell's progress, never a count. The 8-shell tube (`bison_tube_8`) costs a point, aim +5 %,
+  move -2 %.
+- **Parts:** red dot (default) or holo; its own stock (default) and the tube stocks; the rail grips; laser and
+  flashlight; `supp_12g` (section 57) and the two chokes; no compensator.
+- **Sound:** `bk12_bison` in `sounds.ron`: shot (with its distant tail from `tools/make_distant_tails.py bison`),
+  the pump at the simulation's own `pump.delay_s` (cut to end as the next shot can go, like the Warden's bolt), a
+  click per shell. TODO(art) placeholders until the real files land under the same names. Shot shake in `feel.ron`.
+- Pinned by `weapon` (`the_bison_pumps_between_shots`, `the_tube_loads_shell_by_shell_and_the_trigger_stops_it`,
+  `pellets_are_deterministic_and_fill_the_cone`, `the_chokes_and_the_slug_change_the_pattern`), `hitbox`
+  (`pellet_claims_are_checked_pellet_by_pellet`), `combat::the_pellets_of_a_shot_land_as_one_hit`, `balance`
+  (`the_bison_is_lethal_close_and_poor_past_15_m`), `server::a_bots_pellets_are_claimed_per_victim_and_pass_the_check`,
+  `client::a_shotguns_pellets_make_one_claim_per_player`, the protocol roundtrips, the hit marker and sound tests.
+- **Bots carry the round 5 guns** (`bots.ron` `guns`): BOT 1 the Mako, BOT 2 the Bison, BOT 3 the Hornet, BOT 4
+  the Heron, BOT 5 the Warden, then round again, each on its default parts with the default loadout's halo and ammo
+  (a variant's own gun still wins), from the first spawn. Each shoots only at heads within its gun's `range_m` (the
+  Bison 12 m, the Hornet 30 m, the rifles 60 m, the bot's own range). A Bison bot's shot is claimed pellet by pellet
+  like a player's. Pinned by `bot::bots_carry_the_guns_in_turn`, `server::bot_tests::bots_carry_their_guns_in_turn`
+  and `server::bot_tests::a_bison_bot_kills_close_in_through_the_pellet_claims`.
+- **Copy:** the slug's ammo row reads DAMAGE x4.00 / RANGE x2.50 (`loadout::text::ammo_deltas`).
+- **Design follow-up (local session):** add the Bison and its parts to `weapons.slice.json` and
+  `attachments_stats.slice.json`; the cone (2.6) and falloff differ from the contract's sketch as above.

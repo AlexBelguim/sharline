@@ -39,8 +39,8 @@
 (
     attachments: [
         // optics
-        (id: "optic_reddot", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron"], name: "RED DOT", blurb: "Fastest sight.", zoom: Some(1.15), ads_time: Some(0.95), move: Some(1.0), default_for: ["sk9_skink", "hx9_hornet"]),
-        (id: "optic_holo", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron"], name: "HOLO", blurb: "Wide window, quick to pick up targets.", zoom: Some(1.25), ads_time: Some(1.0), default_for: ["ar7_mako"]),
+        (id: "optic_reddot", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "RED DOT", blurb: "Fastest sight.", zoom: Some(1.15), ads_time: Some(0.95), move: Some(1.0), default_for: ["sk9_skink", "hx9_hornet", "bk12_bison"]),
+        (id: "optic_holo", cat: optic, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "HOLO", blurb: "Wide window, quick to pick up targets.", zoom: Some(1.25), ads_time: Some(1.0), default_for: ["ar7_mako"]),
         (id: "optic_projector", cat: optic, fits: ["ar7_mako", "vk50_warden", "hx9_hornet", "dm4_heron"], name: "PROJECTOR", blurb: "Fold-out hologram. Nothing in the way.", zoom: Some(1.2)),
         (id: "optic_3x", cat: optic, fits: ["ar7_mako", "vk50_warden", "dm4_heron"], name: "3× SCOPE", short: "3×", blurb: "Fixed 3× zoom.", zoom: Some(3.0), ads_time: Some(1.15), sway: Some(1.1),
             other: Some("scope glint >= 40 m"), effects: [(text: "Lens glints to enemies past 40 m", not_yet: true)]),
@@ -59,11 +59,11 @@
             effects: [(text: "Heat view: bodies glow, the world greys out", not_yet: true)]),
         // stocks: only the climb (recoil_v). The shared tube stocks fit every gun with a tube receiver.
         (id: "mako_stock_standard", cat: stock, fits: ["ar7_mako"], name: "STANDARD", blurb: "Balanced.", default_for: ["ar7_mako"]),
-        (id: "stock_tube_t1", cat: stock, tier: Some(1), fits: ["ar7_mako", "hx9_hornet"], name: "T1 TUBE STOCK", short: "T1 TUBE", blurb: "A little less climb. A touch more sway.",
+        (id: "stock_tube_t1", cat: stock, tier: Some(1), fits: ["ar7_mako", "hx9_hornet", "bk12_bison"], name: "T1 TUBE STOCK", short: "T1 TUBE", blurb: "A little less climb. A touch more sway.",
             recoil_v: Some(0.9), sway: Some(1.04)),
-        (id: "stock_tube_t2", cat: stock, tier: Some(2), fits: ["ar7_mako", "hx9_hornet"], name: "T2 TUBE STOCK", short: "T2 TUBE", blurb: "Clearly less climb. A little slower to aim.",
+        (id: "stock_tube_t2", cat: stock, tier: Some(2), fits: ["ar7_mako", "hx9_hornet", "bk12_bison"], name: "T2 TUBE STOCK", short: "T2 TUBE", blurb: "Clearly less climb. A little slower to aim.",
             recoil_v: Some(0.76), ads_time: Some(1.03), move: Some(0.99)),
-        (id: "stock_tube_t3", cat: stock, tier: Some(3), fits: ["ar7_mako", "hx9_hornet"], name: "T3 TUBE STOCK", short: "T3 TUBE", blurb: "Half the climb, tighter on the move. Heavy and slow to aim.",
+        (id: "stock_tube_t3", cat: stock, tier: Some(3), fits: ["ar7_mako", "hx9_hornet", "bk12_bison"], name: "T3 TUBE STOCK", short: "T3 TUBE", blurb: "Half the climb, tighter on the move. Heavy and slow to aim.",
             recoil_v: Some(0.5), hip_spread: Some(0.9), ads_time: Some(1.06), move: Some(0.985)),
         (id: "mako_stock_light", cat: stock, tier: Some(2), fits: ["ar7_mako"], name: "LIGHT", blurb: "Less climb. Fast out of a sprint, more sway.", ads_time: Some(0.88), recoil_v: Some(0.8), sway: Some(1.15),
             sprint_to_fire: Some(0.85)),
@@ -71,6 +71,8 @@
             move: Some(0.98)),
         // The Hornet's own folded stock (its default, the plain pattern); the tube stocks fit it too.
         (id: "hornet_stock_folded", cat: stock, fits: ["hx9_hornet"], name: "FOLDED", blurb: "Compact. The plain pattern.", default_for: ["hx9_hornet"]),
+        // The Bison's own stock (its default, the plain kick); the tube stocks fit it too.
+        (id: "bison_stock_std", cat: stock, fits: ["bk12_bison"], name: "STANDARD", blurb: "Balanced.", default_for: ["bk12_bison"]),
         // The Heron's own stocks: the standard one and a cheek riser (T2).
         (id: "heron_stock_std", cat: stock, fits: ["dm4_heron"], name: "STANDARD", blurb: "Balanced.", default_for: ["dm4_heron"]),
         (id: "heron_stock_cheek", cat: stock, tier: Some(2), fits: ["dm4_heron"], name: "CHEEK RISER", short: "CHEEK", blurb: "Less climb and steadier sights. Slower to aim.",
@@ -88,17 +90,21 @@
         (id: "hornet_mag_50", cat: mag, fits: ["hx9_hornet"], name: "50-RND", blurb: "Long sprays. Slower to reload and to aim.", capacity: Some(50), reload: Some(1.15), ads_time: Some(1.04), move: Some(0.99)),
         (id: "heron_mag_10", cat: mag, fits: ["dm4_heron"], name: "10-RND", blurb: "Standard capacity.", capacity: Some(10), default_for: ["dm4_heron"]),
         (id: "heron_mag_20", cat: mag, fits: ["dm4_heron"], name: "20-RND", blurb: "Ten more rounds, slower reload.", capacity: Some(20), reload: Some(1.15), ads_time: Some(1.06), move: Some(0.99)),
+        // The Bison's tube (loaded shell by shell: weapons.ron `tube`). The long tube holds two more, a little
+        // heavier.
+        (id: "bison_tube_6", cat: mag, fits: ["bk12_bison"], name: "6-SHELL TUBE", short: "6-SHELL", blurb: "Standard tube.", capacity: Some(6), default_for: ["bk12_bison"]),
+        (id: "bison_tube_8", cat: mag, fits: ["bk12_bison"], name: "8-SHELL TUBE", short: "8-SHELL", blurb: "Two more shells. Heavier to aim and to carry.", capacity: Some(8), ads_time: Some(1.05), move: Some(0.98)),
         // The GL-6 Bullfrog's cylinder (the LAUNCHERS variant's gun; no loadout offers it).
         (id: "gl6_cylinder", cat: mag, fits: ["gl6_bullfrog"], name: "6-RND CYLINDER", short: "CYLINDER", blurb: "Six 40 mm grenades.", capacity: Some(6), default_for: ["gl6_bullfrog"]),
         (id: "skink_mag_60", cat: mag, fits: ["sk9_skink"], name: "60-RND", blurb: "More rounds, slower reload.", capacity: Some(60), reload: Some(1.12), ads_time: Some(1.05), move: Some(0.99)),
         // under-rail
         // The shared rail grips: sideways recoil only (recoil_h). They replace the old stub (T1), angled (T2) and
         // brace (T3) grips (`renamed` below).
-        (id: "grip_t1", cat: under, tier: Some(1), fits: ["ar7_mako", "hx9_hornet", "dm4_heron"], name: "T1 RAIL GRIP", short: "T1 GRIP", blurb: "Hand stop. A little steadier sweep, quicker out of a sprint.",
+        (id: "grip_t1", cat: under, tier: Some(1), fits: ["ar7_mako", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "T1 RAIL GRIP", short: "T1 GRIP", blurb: "Hand stop. A little steadier sweep, quicker out of a sprint.",
             recoil_h: Some(0.9), sprint_to_fire: Some(0.92), sway: Some(1.03)),
-        (id: "grip_t2", cat: under, tier: Some(2), fits: ["ar7_mako", "hx9_hornet", "dm4_heron"], name: "T2 RAIL GRIP", short: "T2 GRIP", blurb: "A clearly steadier sweep. A little slower to aim.",
+        (id: "grip_t2", cat: under, tier: Some(2), fits: ["ar7_mako", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "T2 RAIL GRIP", short: "T2 GRIP", blurb: "A clearly steadier sweep. A little slower to aim.",
             recoil_h: Some(0.76), ads_time: Some(1.03), sway: Some(0.97)),
-        (id: "grip_t3", cat: under, tier: Some(3), fits: ["ar7_mako", "hx9_hornet", "dm4_heron"], name: "T3 RAIL GRIP", short: "T3 GRIP", blurb: "Half the sweep, tighter on the move. Heavy and slow to aim.",
+        (id: "grip_t3", cat: under, tier: Some(3), fits: ["ar7_mako", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "T3 RAIL GRIP", short: "T3 GRIP", blurb: "Half the sweep, tighter on the move. Heavy and slow to aim.",
             recoil_h: Some(0.5), hip_spread: Some(0.85), ads_time: Some(1.06), move: Some(0.99)),
         (id: "ugl_launcher", cat: under, fits: ["ar7_mako"], name: "UGL-40 LAUNCHER", short: "UGL-40", blurb: "{G} fires 40 mm grenades that blast on impact.", ads_time: Some(1.15), sway: Some(1.1), move: Some(0.97),
             launcher: true,
@@ -109,11 +115,11 @@
             other: Some("deployed: sway -80%, recoil -40%, look clamp yaw +-35 / pitch +-20 deg, deploy 0.40 s"),
             effects: [(text: "Deploys on cover: sway −80 %, recoil −40 %", not_yet: true)]),
         // side rail
-        (id: "laser", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron"], name: "LASER", blurb: "Tighter hip fire on the move. Beam visible within 25 m.", hip_spread: Some(0.8), ads_time: Some(1.02),
+        (id: "laser", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "LASER", blurb: "Tighter hip fire on the move. Beam visible within 25 m.", hip_spread: Some(0.8), ads_time: Some(1.02),
             recoil_h: Some(1.05), laser: true, other: Some("beam visible <= 25 m, dot where it points (feel.ron laser); the hip_spread only while on"),
             effects: [(text: "Everyone sees its beam within 25 m"), (text: "A red dot where you aim"),
                 (text: "On / off with V (on when you spawn)"), (text: "Tighter hip fire only while on")]),
-        (id: "flashlight", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron"], name: "FLASHLIGHT", blurb: "The light is not in yet: for now it is only weight.", ads_time: Some(1.02),
+        (id: "flashlight", cat: side, fits: ["ar7_mako", "vk50_warden", "sk9_skink", "hx9_hornet", "dm4_heron", "bk12_bison"], name: "FLASHLIGHT", blurb: "The light is not in yet: for now it is only weight.", ads_time: Some(1.02),
             other: Some("cone 30 deg, 25 m; glare on enemies <= 15 m inside 12 deg; toggle"),
             effects: [(text: "Lights 25 m ahead", not_yet: true), (text: "Blinds enemies within 15 m", not_yet: true)]),
         // muzzle (round 5; it took the front shield's slot). Suppressors per caliber: no flash, quieter (about -12 dB,
@@ -130,6 +136,16 @@
             suppressor: true, tracer: Some(0.3), ads_time: Some(1.04),
             effects: [(text: "No muzzle flash", not_yet: true), (text: "Quieter: heard at half the distance", not_yet: true),
                 (text: "A dim tracer", not_yet: true), (text: "Hit sounds and the kill feed stay")]),
+        (id: "supp_12g", cat: muzzle, fits: ["bk12_bison"], name: "SUPPRESSOR 12G", short: "SUPP", blurb: "No flash, a quiet shot heard half as far, a dim tracer.",
+            suppressor: true, tracer: Some(0.3), ads_time: Some(1.04),
+            effects: [(text: "No muzzle flash", not_yet: true), (text: "Quieter: heard at half the distance", not_yet: true),
+                (text: "A dim tracer", not_yet: true), (text: "Hit sounds and the kill feed stay")]),
+        // The Bison's chokes: the pellets' cone (`cone`, PELLET SPREAD). Tight reaches further and pays in aim time;
+        // wide fills the close range and comes up quicker from a sprint.
+        (id: "choke_tight", cat: muzzle, fits: ["bk12_bison"], name: "TIGHT CHOKE", short: "TIGHT", blurb: "A tighter pattern: more pellets on target further out.",
+            cone: Some(0.7), ads_time: Some(1.03)),
+        (id: "choke_wide", cat: muzzle, fits: ["bk12_bison"], name: "WIDE CHOKE", short: "WIDE", blurb: "A wider pattern: easy hits up close, few far out.",
+            cone: Some(1.35), sprint_to_fire: Some(0.9)),
         // Compensators per caliber: both axes. The T3 is louder and flashes bigger.
         (id: "comp_556_t1", cat: muzzle, tier: Some(1), fits: ["ar7_mako", "dm4_heron"], name: "T1 COMPENSATOR 5.56", short: "T1 COMP", blurb: "A little less kick both ways.",
             recoil_v: Some(0.95), recoil_h: Some(0.95)),

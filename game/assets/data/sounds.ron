@@ -81,6 +81,27 @@
             files: ["weapons/heron_tail_1.ogg", "weapons/heron_tail_2.ogg", "weapons/heron_tail_3.ogg"],
             category: Weapons, volume: 0.9, pitch: 0.86, pitch_jitter: 0.03, class: "gunshot",
         ),
+        // The BK-12 Bison (round 5). TODO(art): placeholders until the real 12-gauge lands: the shot is the Warden's
+        // pitched down to a broad boom, the pump the Warden's bolt (a pump must be over by the time the next shot can
+        // go: sound.rs the_bolt_sound_ends_as_the_gun_can_fire_again checks it), a shell the mag-in click pitched up.
+        // Re-run `python game/tools/make_distant_tails.py bison` for its tail.
+        "weapons/bison_shot": (
+            files: ["weapons/bison_shot_1.ogg", "weapons/bison_shot_2.ogg", "weapons/bison_shot_3.ogg"],
+            category: Weapons, volume: 0.8, pitch: 0.8, class: "gunshot",
+            far: Some((sound: "weapons/bison_tail", from_m: 45.0, full_m: 130.0)),
+        ),
+        "weapons/bison_tail": (
+            files: ["weapons/bison_tail_1.ogg", "weapons/bison_tail_2.ogg", "weapons/bison_tail_3.ogg"],
+            category: Weapons, volume: 0.8, pitch: 0.8, class: "gunshot",
+        ),
+        "weapons/bison_pump": (
+            files: ["weapons/bison_pump_1.ogg", "weapons/bison_pump_2.ogg"], category: Weapons, volume: 0.8,
+            class: "reload",
+        ),
+        "weapons/bison_shell": (
+            files: ["weapons/bison_shell.ogg"], category: Weapons, volume: 0.6, pitch: 1.25, pitch_jitter: 0.05,
+            class: "reload",
+        ),
         // A launcher or a blast from far away: a muffled crack and two echoes.
         "weapons/shot_distant": (
             files: ["weapons/shot_distant_1.ogg", "weapons/shot_distant_2.ogg"],
@@ -245,6 +266,9 @@
         "sk9_skink": (shot: "weapons/skink_shot"),
         "hx9_hornet": (shot: "weapons/hornet_shot"),
         "dm4_heron": (shot: "weapons/heron_shot"),
+        // The pump is worked at weapons.ron's pump.delay_s after each shot (the simulation's own moment); a shell
+        // clicks in per shell of the tube reload.
+        "bk12_bison": (shot: "weapons/bison_shot", pump: Some("weapons/bison_pump"), shell: Some("weapons/bison_shell")),
         // The LAUNCHERS GL-6: the UGL's thump.
         "gl6_bullfrog": (shot: "weapons/ugl_launch"),
     },

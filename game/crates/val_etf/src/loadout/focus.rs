@@ -200,8 +200,8 @@ mod tests {
         assert_eq!(start, Some(Act::Weapon(0)));
         assert_eq!(
             cols.cols[1][0],
-            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5)],
-            "the Mako, the Warden, the Hornet and the Heron: no Skink"
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
+            "the Mako, the Warden, the Hornet, the Heron and the Bison: no Skink"
         );
         assert_eq!(step(&cols, start, Move::Right), Some(Act::Weapon(1)));
         assert_eq!(step(&cols, start, Move::Down), Some(Act::Slot(AttachmentCategory::Optic)));
@@ -232,7 +232,7 @@ mod tests {
         assert_eq!(cols.cols[0].len(), 2, "weapon tabs and attachment slots: no magazine row");
         assert_eq!(
             cols.cols[0][0],
-            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5)],
+            vec![Act::Weapon(0), Act::Weapon(1), Act::Weapon(4), Act::Weapon(5), Act::Weapon(6)],
             "no Skink tab in a deathmatch either"
         );
         assert!(cols.cols.iter().flatten().flatten().all(|a| !matches!(a, Act::MagType(_))));

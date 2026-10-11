@@ -8,7 +8,7 @@ use glam::Vec3;
 use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
-use vetf_sim::combat::{HaloSpec, HaloState, Health, falloff, resolve_hit};
+use vetf_sim::combat::{HaloSpec, HaloState, Health, PelletLanded, falloff, resolve_hit, resolve_pellets};
 use vetf_sim::data::{AmmoChoice, AmmoKind, AmmoSpec, ArmorStats, RecoilSpec, WeaponClass};
 use vetf_sim::hitbox::{self, Pose};
 use vetf_sim::movement::{MoveMode, Stance};
@@ -626,4 +626,64 @@ fn the_hornet_wins_close_and_fades_after_18_m() {
     // A spray gun: no Hornet round one-taps a bare head (RIP III's flesh x1.2 included).
     let rip3 = ammo(&d, WeaponClass::Smg, AmmoKind::Rip, 3);
     assert!(shots(&d, HORNET, &rip3, &capped(&d, "arm_none"), Zone::Head, 1.0) >= 2);
+}
+
+// The BK-12 Bison (round 5): eight pellets in a 3.4 deg cone, 25 each to 7 m.
+const BISON: &str = "bk12_bison";
+
+/// One aimed Bison shot at the middle of a standing target's torso `range` m away, over 256 shots (each its own
+/// pellet pattern from its seed), into a bare target: the share of shots that kill, and the mean damage dealt.
+fn bison_shot(d: &GameData, ammo: &AmmoSpec, cone_mult: f32, range: f32) -> (f32, f32) {
+    let w = d.weapon(BISON).unwrap();
+    let p = w.pellets.unwrap();
+    let count = ammo.pellets.unwrap_or(p.count);
+    let torso = d.hitboxes.boxes.iter().find(|b| b.zone == Zone::Torso).unwrap();
+    let eye = Vec3::Y * d.movement.eye_height.stand;
+    let target = Pose { pos: Vec3::new(0.0, 0.0, -range), yaw: 0.0, stance: Stance::Stand };
+    let aim = (target.pos + Vec3::new(torso.center.0, torso.center.1, torso.center.2) - eye).normalize();
+    let bare = HaloSpec::from_armor(&capped(d, "arm_none"));
+    let (mut kills, mut dealt) = (0, 0.0);
+    const N: u32 = 256;
+    for seq in 0..N {
+        let dirs = vetf_sim::weapon::pellet_dirs(aim, p.cone_deg * cone_mult, count, shot_seed(5, seq));
+        let landed: Vec<PelletLanded> = dirs
+            .iter()
+            .filter_map(|dir| hitbox::raycast(d, &target, eye, *dir, 200.0))
+            .map(|(zone, range_m)| PelletLanded { zone, range_m, bypass_roll: NEVER })
+            .collect();
+        let (mut halo, mut hp) = (HaloState::full(&bare), Health::new(d.armor.zone_hp));
+        let r = resolve_pellets(w, ammo, &landed, &d.weapons.spill_to_torso, &bare, &mut halo, &mut hp);
+        kills += r.killed as u32;
+        dealt += r.to_hp;
+    }
+    (kills as f32 / N as f32, dealt / N as f32)
+}
+
+/// The Bison is lethal up close and poor past 15 m: aimed at a bare torso one shot kills (almost) every time to 6 m
+/// and about half the time at 8 m; at 10 m it rarely kills, at 15 m never, dealing about a fifth of a torso, at 25 m
+/// a scratch. The tight choke carries further, the wide one less; a slug hits one heavy blow that carries 2.5x as far.
+#[test]
+fn the_bison_is_lethal_close_and_poor_past_15_m() {
+    let d = GameData::embedded();
+    let std_sg = std(&d, WeaponClass::Shotgun);
+    let at = |r: f32| bison_shot(&d, &std_sg, 1.0, r);
+    for r in [2.0, 4.0, 6.0] {
+        assert!(at(r).0 >= 0.95, "{r} m: {:?}", at(r));
+    }
+    assert!(at(8.0).0 >= 0.4, "8 m: {:?}", at(8.0));
+    assert!(at(10.0).0 <= 0.1, "10 m: {:?}", at(10.0));
+    let (k15, d15) = at(15.0);
+    assert!(k15 == 0.0 && d15 < 40.0, "15 m: kills {k15}, damage {d15}");
+    assert!(at(25.0).1 < 25.0, "25 m: {:?}", at(25.0));
+    // the chokes (attachments.ron `cone`)
+    let cone = |id: &str| d.attachment(id).and_then(|a| a.cone).unwrap();
+    let tight = bison_shot(&d, &std_sg, cone("choke_tight"), 12.0);
+    let wide = bison_shot(&d, &std_sg, cone("choke_wide"), 12.0);
+    let plain = at(12.0);
+    assert!(tight.1 > plain.1 && plain.1 > wide.1, "12 m: tight {tight:?}, plain {plain:?}, wide {wide:?}");
+    // the slug: one projectile, x4 a pellet, 2.5x the reach
+    let slug = ammo(&d, WeaponClass::Shotgun, AmmoKind::Slug, 1);
+    let (_, slug25) = bison_shot(&d, &slug, 1.0, 25.0);
+    assert!(slug25 > 3.0 * at(25.0).1, "25 m: slug {slug25}, pellets {}", at(25.0).1);
+    assert_eq!(bison_shot(&d, &slug, 1.0, 5.0).0, 0.0, "a slug alone does not kill a bare torso");
 }

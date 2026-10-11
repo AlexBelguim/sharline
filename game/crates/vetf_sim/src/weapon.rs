@@ -271,6 +271,9 @@ pub enum ReloadKind {
     Tactical,
     /// Mag ran dry: longer, the bolt has to be released.
     Empty,
+    /// A tube magazine (round 5, the Bison): shells go in one by one from the pouch in `slot`; `left` counts down to
+    /// the next shell. Pulling the trigger stops it (and fires, with a shell in).
+    Shell,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -387,6 +390,10 @@ pub struct WeaponEvents {
     pub mag_checked: Option<MagEstimate>,
     pub fire_mode_changed: bool,
     pub laser_toggled: bool,
+    /// A pump-action's pump was worked (round 5): `pump.delay_s` after the shot. Its sound and animation follow it.
+    pub pumped: bool,
+    /// A shell went into the tube (round 5: a shell-by-shell reload).
+    pub shell_loaded: bool,
 }
 
 impl WeaponState {
@@ -483,7 +490,16 @@ impl WeaponState {
             ev.laser_toggled = true;
         }
 
+        let was = self.cooldown;
         self.cooldown = self.cooldown.saturating_sub(1);
+        // A pump-action works its pump `pump.delay_s` into the cycle (a whole number of ticks, so the host and the
+        // shooter's prediction agree): once per shot, as the cycle's countdown passes that point.
+        if let Some(mark) = pump_mark(spec, hz)
+            && was > mark
+            && self.cooldown <= mark
+        {
+            ev.pumped = true;
+        }
         self.since_shot = self.since_shot.saturating_add(1);
         self.sway_tick = self.sway_tick.wrapping_add(1);
         if let Some(card) = &mut self.card {
@@ -509,7 +525,42 @@ impl WeaponState {
             self.sprint_lock = self.sprint_lock.saturating_sub(1);
         }
 
-        // Timed actions.
+        // Timed actions. A tube's shell-by-shell reload first (it reads and moves rounds).
+        if let WeaponAction::Reloading { left, slot, kind: ReloadKind::Shell } = self.action {
+            // The trigger stops it (a shell in: the shot goes off below, this tick, or as soon as the pump is done), as
+            // does a mantle or an item in hand; a sprint does not.
+            let pull = b.pressed(prev, Buttons::FIRE) && self.mag() > 0;
+            let stop = pull || env.hands_busy || env.mode == MoveMode::Mantle;
+            let tick = left.saturating_sub(1);
+            if stop {
+                self.action = WeaponAction::Ready;
+                ev.reload_finished = true;
+                self.fire_queued = pull;
+            } else if tick > 0 {
+                self.action = WeaponAction::Reloading { left: tick, kind: ReloadKind::Shell, slot };
+            } else {
+                let tube = self.loaded as usize;
+                let from = Some(slot).filter(|p| self.slot_has_rounds(*p)).or_else(|| self.next_slot());
+                if let Some(p) = from {
+                    self.rounds[p as usize] -= 1;
+                    self.rounds[tube] += 1;
+                    ev.shell_loaded = true;
+                }
+                let full = self.rounds[tube] >= loadout.mag_capacity;
+                let next = from.filter(|p| self.slot_has_rounds(*p)).or_else(|| self.next_slot());
+                match next.filter(|_| !full) {
+                    Some(pouch) => {
+                        let shell = spec.tube.map_or(0.5, |t| t.shell_s) * loadout.mods.reload;
+                        let left = secs_to_ticks(shell, hz).max(1);
+                        self.action = WeaponAction::Reloading { left, kind: ReloadKind::Shell, slot: pouch };
+                    }
+                    None => {
+                        self.action = WeaponAction::Ready;
+                        ev.reload_finished = true;
+                    }
+                }
+            }
+        }
         match &mut self.action {
             WeaponAction::Ready => {}
             WeaponAction::Equipping { left } => {
@@ -518,6 +569,8 @@ impl WeaponState {
                     self.action = WeaponAction::Ready;
                 }
             }
+            // Handled above.
+            WeaponAction::Reloading { kind: ReloadKind::Shell, .. } => {}
             WeaponAction::Reloading { left, slot, .. } => {
                 *left = left.saturating_sub(1);
                 if *left == 0 {
@@ -586,9 +639,28 @@ impl WeaponState {
             ev.fire_mode_changed = true;
         }
 
+        // A tube (the Bison): a tap of reload loads shells until the tube is full; a picked slot (reload radial) loads
+        // from that pouch first. Nothing to do with a full tube or empty pouches.
+        if let Some(tube) = spec.tube {
+            let pouch = match input.reload_slot {
+                0 if b.pressed(prev, Buttons::RELOAD) => self.next_slot(),
+                0 => None,
+                k => Some(k - 1).filter(|s| *s != self.loaded && self.slot_has_rounds(*s)),
+            };
+            if let Some(slot) = pouch.filter(|_| self.mag() < loadout.mag_capacity) {
+                let s = (tube.open_s + tube.shell_s) * loadout.mods.reload;
+                self.action =
+                    WeaponAction::Reloading { left: secs_to_ticks(s, hz).max(1), kind: ReloadKind::Shell, slot };
+                self.ads = 0.0;
+                self.fire_queued = false;
+                ev.reload_started = Some(ReloadKind::Shell);
+                return ev;
+            }
+        }
         // Reload: a picked slot (reload radial) swaps to that magazine even from a full one; a tap of
         // reload takes the next slot in order, unless the magazine in the gun is full.
         let target = match input.reload_slot {
+            _ if spec.tube.is_some() => None,
             0 if b.pressed(prev, Buttons::RELOAD) && self.mag() < loadout.mag_capacity => self.next_slot(),
             0 => None,
             k => Some(k - 1).filter(|s| *s != self.loaded && self.slot_has_rounds(*s)),
@@ -596,7 +668,7 @@ impl WeaponState {
         if let Some(slot) = target {
             let kind = if self.mag() == 0 { ReloadKind::Empty } else { ReloadKind::Tactical };
             let s = match kind {
-                ReloadKind::Tactical => spec.reload_tactical_s,
+                ReloadKind::Tactical | ReloadKind::Shell => spec.reload_tactical_s,
                 ReloadKind::Empty => spec.reload_empty_s,
             } * loadout.mods.reload;
             self.action = WeaponAction::Reloading { left: secs_to_ticks(s, hz).max(1), kind, slot };
@@ -618,7 +690,7 @@ impl WeaponState {
         let wants_fire = self.fire_queued
             || match self.fire_mode {
                 FireMode::Auto => b.held(Buttons::FIRE),
-                FireMode::Semi | FireMode::Bolt => b.pressed(prev, Buttons::FIRE),
+                FireMode::Semi | FireMode::Bolt | FireMode::Pump => b.pressed(prev, Buttons::FIRE),
             };
         if wants_fire && !lowered && self.sprint_lock > 0 && self.cooldown <= self.sprint_lock {
             if self.mag() == 0 {
@@ -840,6 +912,65 @@ pub fn shot_direction(yaw: f32, pitch: f32, spread_deg: f32, seed: u64) -> Vec3 
 /// Seed for a player's shot (player id and shot number).
 pub fn shot_seed(player: u64, seq: u32) -> u64 {
     SplitMix::from_parts(&[player, seq as u64, 0x5348_4f54]).next_u64()
+}
+
+/// Where in a pump-action's cycle the pump is worked: the cooldown (ticks) left when it is, `pump.delay_s` after the
+/// shot. None for other guns.
+pub fn pump_mark(spec: &WeaponSpec, tick_hz: u32) -> Option<u16> {
+    let p = spec.pump?;
+    let cycle = fire_interval_ticks(spec, tick_hz, false);
+    Some(cycle.saturating_sub(secs_to_ticks(p.delay_s, tick_hz).max(1)))
+}
+
+/// A shot's pellets: how many, and the cone they fly in (degrees, half-angle). The round may change the count (a slug
+/// is one) and the muzzle the cone (the chokes). `None` for a gun that fires bullets.
+pub fn pellet_pattern(data: &GameData, loadout: &WeaponLoadout, ammo_slot: u8) -> Option<(u8, f32)> {
+    let p = loadout.spec(data).pellets?;
+    let count = loadout.ammo(ammo_slot).pellets.unwrap_or(p.count).clamp(1, crate::data::MAX_PELLETS);
+    Some((count, p.cone_deg * loadout.mods.cone))
+}
+
+/// The direction of pellet `i` of `count` (round 5, the shotgun): around the shot's own direction `base` (the view
+/// with its spread), laid out from the shot's `seed`, so the shooter's client and the host place every pellet the same
+/// way. Pellet 0 flies near the middle; the others share the ring out to `cone_deg` evenly by angle, each jittered
+/// within its own sector and radius band, so a shot is a full, even pattern (no clumps, no holes) that still differs
+/// from shot to shot. One pellet (a slug) flies straight along `base`.
+pub fn pellet_dir(base: Vec3, cone_deg: f32, count: u8, seed: u64, i: u8) -> Vec3 {
+    let base = base.normalize_or_zero();
+    if count <= 1 || cone_deg <= 0.0 || base == Vec3::ZERO {
+        return base;
+    }
+    let mut rng = SplitMix::from_parts(&[seed, i as u64, 0x5045_4c4c_4554]);
+    let (r_frac, theta) = if i == 0 {
+        (0.25 * rng.next_f32(), rng.next_f32() * std::f32::consts::TAU)
+    } else {
+        let ring = (count - 1) as f32;
+        let sector = std::f32::consts::TAU / ring;
+        // The ring's turn comes from the shot's seed, the same for every pellet of the shot.
+        let turn = SplitMix::from_parts(&[seed, 0x5455_524e]).next_f32() * std::f32::consts::TAU;
+        let theta = turn + sector * ((i - 1) as f32 + 0.15 + 0.7 * rng.next_f32());
+        (0.55 + 0.45 * rng.next_f32(), theta)
+    };
+    let r = (cone_deg * r_frac).to_radians();
+    let right = base.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
+    let up = right.cross(base).normalize();
+    let tan = r.tan();
+    (base + right * (theta.cos() * tan) + up * (theta.sin() * tan)).normalize()
+}
+
+/// Every pellet's direction of a shot (see [`pellet_dir`]).
+pub fn pellet_dirs(base: Vec3, cone_deg: f32, count: u8, seed: u64) -> Vec<Vec3> {
+    (0..count.max(1)).map(|i| pellet_dir(base, cone_deg, count, seed, i)).collect()
+}
+
+/// Everything a shot sends flying, from its own direction `base` (the view with its spread) and its seed: one
+/// direction for a bullet or a slug, every pellet's for a shotgun shot. The shooter's client, the host and a bot's
+/// claim all use this.
+pub fn shot_dirs(data: &GameData, loadout: &WeaponLoadout, ammo_slot: u8, base: Vec3, seed: u64) -> Vec<Vec3> {
+    match pellet_pattern(data, loadout, ammo_slot) {
+        Some((count, cone)) if count > 1 => pellet_dirs(base, cone, count, seed),
+        _ => vec![base],
+    }
 }
 
 pub fn is_sniper(spec: &WeaponSpec) -> bool {
@@ -2342,5 +2473,164 @@ mod tests {
         assert_eq!(s.refill_mags(1, cap), 1);
         assert_eq!(s.rounds, vec![cap; 4], "the gun's own magazine last");
         assert_eq!(s.refill_mags(1, cap), 0, "nothing to fill");
+    }
+
+    // ------------------------------------------------------------------------------------------ round 5: the Bison
+
+    /// Fire `n` shots (a fresh pull every other tick), however long the pump takes.
+    fn fire_n(d: &GameData, l: &WeaponLoadout, s: &mut WeaponState, n: usize) {
+        let mut fired = 0;
+        for t in 0..5000 {
+            if fired == n {
+                return;
+            }
+            let bits = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+            fired += s.step(d, l, &input(bits), &still()).shot.is_some() as usize;
+        }
+        panic!("only {fired} of {n} shots");
+    }
+
+    /// The Bison's pump: one shot per pull, a whole cycle (`bolt_cycle_s`) apart however fast the trigger is pulled
+    /// or whether aimed, and the pump worked once per shot `pump.delay_s` after it, to the tick, at 60 and 120 Hz.
+    #[test]
+    fn the_bison_pumps_between_shots() {
+        for hz in [60, 120] {
+            let mut d = GameData::embedded();
+            d.net.tick_hz = hz;
+            let l = WeaponLoadout::resolve(&d, "bk12_bison", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let mut s = WeaponState::new(&d, &l);
+            s.action = WeaponAction::Ready;
+            assert_eq!(s.fire_mode, FireMode::Pump);
+            let spec = l.spec(&d);
+            let cycle = fire_interval_ticks(spec, hz, false);
+            assert_eq!(cycle, fire_interval_ticks(spec, hz, true), "aiming does not pump faster");
+            assert!((cycle as f32 / hz as f32 - spec.bolt_cycle_s.unwrap()).abs() < 1e-6, "{hz} Hz: whole ticks");
+            let delay = secs_to_ticks(spec.pump.unwrap().delay_s, hz) as u32;
+            let (mut shots, mut pumps) = (vec![], vec![]);
+            for t in 0..(cycle as u32 * 6) {
+                let bits = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+                let ev = s.step(&d, &l, &input(bits), &still());
+                if ev.shot.is_some() {
+                    shots.push(t);
+                }
+                if ev.pumped {
+                    pumps.push(t);
+                }
+            }
+            assert_eq!(shots.len(), l.mag_capacity as usize, "{hz} Hz: the tube empties");
+            assert!(shots.windows(2).all(|w| w[1] - w[0] == cycle as u32), "{hz} Hz: {shots:?}");
+            assert_eq!(pumps, shots.iter().map(|t| t + delay).collect::<Vec<_>>(), "{hz} Hz: one pump per shot");
+        }
+    }
+
+    /// The Bison's tube: a tap of reload opens the gate and loads shell by shell from the pouches (the first after
+    /// `open_s + shell_s`, then one every `shell_s`) until the tube is full. A pull of the trigger with a shell in
+    /// stops it and fires as soon as the pump is done; with the tube empty it does not stop it. No shell is lost or
+    /// made.
+    #[test]
+    fn the_tube_loads_shell_by_shell_and_the_trigger_stops_it() {
+        let (d, l, mut s) = setup("bk12_bison");
+        let (tube, m, cap) = (l.spec(&d).tube.unwrap(), l.mods.reload, l.mag_capacity);
+        let total = |s: &WeaponState| s.rounds.iter().sum::<u16>();
+        let before = total(&s);
+        fire_n(&d, &l, &mut s, 3);
+        assert_eq!((s.mag(), total(&s)), (cap - 3, before - 3));
+        assert_eq!(s.step(&d, &l, &input(Buttons::RELOAD), &still()).reload_started, Some(ReloadKind::Shell));
+        let (mut loaded, mut finished) = (vec![], None);
+        for t in 1..2000u16 {
+            let ev = s.step(&d, &l, &input(0), &still());
+            if ev.shell_loaded {
+                loaded.push(t);
+            }
+            if ev.reload_finished {
+                finished = Some(t);
+                break;
+            }
+        }
+        let (first, each) = (ticks(&d, (tube.open_s + tube.shell_s) * m), ticks(&d, tube.shell_s * m));
+        assert_eq!(loaded, vec![first, first + each, first + 2 * each], "the gate, then a shell at a time");
+        assert_eq!(finished, Some(first + 2 * each), "done with the shell that fills it");
+        assert!(s.is_ready());
+        assert_eq!((s.mag(), total(&s)), (cap, before - 3), "the shells came from the pouches");
+
+        // Fire two and reload at once: the first shell is in before the pump is done (0.8 s of 1.2 s). A pull then
+        // stops the reload, and the shot goes off as the pump finishes, without another pull.
+        fire_n(&d, &l, &mut s, 2);
+        s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        while !s.step(&d, &l, &input(0), &still()).shell_loaded {}
+        assert!(s.cooldown > 0, "still pumping");
+        let ev = s.step(&d, &l, &input(Buttons::FIRE), &still());
+        assert!(ev.reload_finished && ev.shot.is_none() && s.is_ready());
+        let shot = (0..200).find_map(|t| s.step(&d, &l, &input(0), &still()).shot.map(|_| t));
+        assert!(shot.is_some(), "the pull waits for the pump");
+        assert_eq!((s.mag(), total(&s)), (cap - 2, before - 6));
+
+        // Empty: the trigger clicks and the reload goes on.
+        while s.mag() > 0 {
+            fire_n(&d, &l, &mut s, 1);
+        }
+        for _ in 0..200 {
+            s.step(&d, &l, &input(0), &still());
+        }
+        s.step(&d, &l, &input(Buttons::RELOAD), &still());
+        let ev = s.step(&d, &l, &input(Buttons::FIRE), &still());
+        assert!(!ev.reload_finished && matches!(s.action, WeaponAction::Reloading { kind: ReloadKind::Shell, .. }));
+    }
+
+    /// A shotgun shot's pellets: the same pattern for the same seed (the shooter's client and the host agree), a new
+    /// one for the next shot, all inside the cone, the first near the middle and the rest spread round the ring
+    /// one per sector (no clumps, no holes). One pellet (a slug) flies straight.
+    #[test]
+    fn pellets_are_deterministic_and_fill_the_cone() {
+        let base = view_dir(0.7, -0.2);
+        let (cone, n) = (3.4_f32, 8u8);
+        for seq in 0..200 {
+            let seed = shot_seed(4, seq);
+            let dirs = pellet_dirs(base, cone, n, seed);
+            assert_eq!(dirs, pellet_dirs(base, cone, n, seed), "deterministic");
+            assert_ne!(dirs, pellet_dirs(base, cone, n, shot_seed(4, seq + 1)), "each shot its own");
+            assert_eq!(dirs[3], pellet_dir(base, cone, n, seed, 3));
+            let off: Vec<f32> = dirs.iter().map(|d| d.angle_between(base).to_degrees()).collect();
+            assert!(off.iter().all(|a| *a <= cone + 1e-3), "{off:?}");
+            assert!(off[0] <= 0.25 * cone + 1e-3, "the first near the middle: {}", off[0]);
+            assert!(off[1..].iter().all(|a| *a >= 0.55 * cone - 1e-3), "the rest on the ring: {off:?}");
+            // one per sector round the ring: sorted by their angle round the middle, neighbours at least a few deg
+            // apart and no gap wider than two sectors
+            let right = base.cross(Vec3::Y).normalize();
+            let up = right.cross(base);
+            let mut around: Vec<f32> =
+                dirs[1..].iter().map(|d| d.dot(up).atan2(d.dot(right)).rem_euclid(std::f32::consts::TAU)).collect();
+            around.sort_by(f32::total_cmp);
+            let sector = std::f32::consts::TAU / (n - 1) as f32;
+            let gaps: Vec<f32> =
+                around.windows(2).map(|w| w[1] - w[0]).chain([around[0] + std::f32::consts::TAU - around[6]]).collect();
+            assert!(gaps.iter().all(|g| *g > 0.25 * sector && *g < 2.0 * sector), "{gaps:?}");
+        }
+        assert_eq!(pellet_dirs(base, cone, 1, 9), vec![base], "a slug flies straight");
+    }
+
+    /// The chokes change the cone (`cone`), the slug makes one projectile (`pellets: Some(1)`), and only the
+    /// shotgun has pellets.
+    #[test]
+    fn the_chokes_and_the_slug_change_the_pattern() {
+        let d = GameData::embedded();
+        let cone = d.weapon("bk12_bison").and_then(|w| w.pellets).unwrap().cone_deg;
+        let with = |parts: &[&str], ammo: AmmoChoice| {
+            let parts: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
+            let l = WeaponLoadout::resolve(&d, "bk12_bison", &[ammo; 4], &parts).unwrap();
+            pellet_pattern(&d, &l, 0).unwrap()
+        };
+        assert_eq!(with(&[], AmmoChoice::STANDARD), (8, cone));
+        let tight = with(&["choke_tight"], AmmoChoice::STANDARD);
+        let wide = with(&["choke_wide"], AmmoChoice::STANDARD);
+        assert!(tight.1 < cone && wide.1 > cone && tight.0 == 8 && wide.0 == 8, "{tight:?} {wide:?}");
+        let slug = AmmoChoice { kind: crate::data::AmmoKind::Slug, tier: 1 };
+        assert_eq!(with(&[], slug).0, 1);
+        let l = WeaponLoadout::resolve(&d, "bk12_bison", &[slug; 4], &[]).unwrap();
+        let base = view_dir(0.1, 0.0);
+        assert_eq!(shot_dirs(&d, &l, 0, base, 77), vec![base], "a slug is one bullet");
+        let (_, mako, _) = setup("ar7_mako");
+        assert_eq!(pellet_pattern(&d, &mako, 0), None);
+        assert_eq!(shot_dirs(&d, &mako, 0, base, 77), vec![base]);
     }
 }
