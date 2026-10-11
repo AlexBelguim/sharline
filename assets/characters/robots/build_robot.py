@@ -240,8 +240,9 @@ if "poses" in views:
                                  samples=max(16, smp // 2)))
     done.append(R.sheet(shots, out / f"{FID}_poses.jpg", cols=4))
 if "arms" in views:
-    # The first-person arms (their own mesh and maps) in the rifle-ready hold, seen from the eye like the game's
-    # view (68 degrees tall), and the right hand on the grip from the side.
+    # The first-person arms (their own mesh and maps) in the rifle-ready hold: both hands on the gun from the front
+    # on the left, and the right hand on the grip from the side. (The game hangs these arms from points below the
+    # view, so the shoulders never show; these views look at the forearms and hands it does show.)
     R.pose_clip(rig, "Idle", 0.0)
     hold_gun(True)
     lod0.hide_render = True
@@ -251,7 +252,10 @@ if "arms" in views:
     hand_l = bpy.data.objects[f"{P}_SOCKET_HandL"].matrix_world.translation
     grip = hand_r.matrix_world.translation
     mid = (grip + hand_l) * 0.5
-    fp = R.shoot_at(tmp / f"{FID}_arms_fp.png", eye, mid + Vector((0.0, 0.0, -0.05)), res=res(1600, 900),
+    ahead = -hand_r.matrix_world.to_3x3().col[1].normalized()
+    ahead = Vector((ahead.x, ahead.y, 0.0)).normalized()
+    view = mid + ahead * 0.55 + Vector((0.38, 0.0, 0.22))
+    fp = R.shoot_at(tmp / f"{FID}_arms_fp.png", view, mid, res=res(1600, 900), fov_deg=42.0,
                     samples=max(16, smp // 2))
     side = R.shoot_at(tmp / f"{FID}_arms_side.png", grip + Vector((-0.42, -0.22, 0.12)), grip, res=res(1600, 900),
                       fov_deg=40.0, samples=max(16, smp // 2))
