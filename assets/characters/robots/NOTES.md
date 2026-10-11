@@ -49,10 +49,13 @@ per LOD and per bone, sockets, bounds) and `art/briefs/player_robots/models/<id>
 | head top, halo socket | 1.704 m, 1.924 m | 1.700 m, 1.920 m |
 | widest (head, shoulders) | hammerhead 0.43 m, pauldrons 0.75 m | head 0.30 m, caps 0.56 m |
 
-## Hitboxes (unchanged)
-The shells are bulkier than Rain; the hitboxes (`hitboxes.ron` `standard`) stay. R6's hammerhead is 0.43 m wide against
-the 0.22 m head box, so shots on its outer ends miss; the pauldrons reach past the arm boxes. A decision for the user
-(widen the head box for R6, or count the bar's ends as torso).
+## Hitboxes
+The shells are bulkier than Rain. C3 keeps the standard boxes. **REARVIEW (R6) wears the `hammerhead` profile**
+(`hitboxes.ron`; user, 2026-10-11: "widen head box, like this could be trade off for the vision"): the standard boxes
+with the head in two, the neck and the bar's mount at the standard head's width (1.405-1.585 m) and the hammerhead bar
+over it, 0.44 m across, up to 1.70 m, from 0.175 m ahead to 0.14 m behind. The rear-view mirror is paid for with a
+bigger head to hit. Tests hold R6's head-bone vertices inside those boxes (`render::rain`) and check a rewound shot on
+the bar's end (`vetf_sim` `frame_tests`). The pauldrons still reach past the arm boxes.
 
 ## Renders (`art/briefs/player_robots/models/`)
 `<id>_vs_concept.jpg` (the concept turnaround above ours at its three views), `<id>_turnaround.jpg`, `<id>_hero.jpg`

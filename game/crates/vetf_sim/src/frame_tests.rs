@@ -44,6 +44,7 @@ fn the_frames_load_with_known_passives_and_ultimates() {
     assert_eq!((standard.hp_mult, standard.move_speed_mult, standard.hitbox.as_str()), (1.0, 1.0, "standard"));
     let rear = f.get("rearview").unwrap();
     assert_eq!(rear.passive_id(), "rear_view");
+    assert_eq!(rear.hitbox, "hammerhead", "the mirror's trade-off: a wider head");
     assert!(rear.rear_view().is_some());
     assert!(rear.ultimate.is_some_and(|u| u.kind == UltimateKind::Placeholder && !u.kind.has_effect()));
     let hover = f.get("hover").unwrap();
@@ -215,7 +216,7 @@ fn the_rear_view_mirror_hides_while_aiming() {
 fn a_compact_body_has_smaller_hitboxes() {
     let d = data();
     let (standard, compact) = (d.body_of("standard"), d.body_of("hover"));
-    assert_eq!((standard, compact, d.body_of("rearview"), d.body_of("")), (0, 1, 0, 0));
+    assert_eq!((standard, compact, d.body_of("rearview"), d.body_of("")), (0, 1, 2, 0));
     let at = Vec3::new(0.0, 0.0, -10.0);
     let big = Pose::new(at, 0.0, Stance::Stand);
     let small = big.with_body(compact);
@@ -232,6 +233,88 @@ fn a_compact_body_has_smaller_hitboxes() {
     let y = h1.center.y + 0.01;
     assert_eq!(crate::hitbox::zone_at_height_on(&d, compact, Stance::Stand, y), Zone::Head);
     assert_eq!(crate::hitbox::zone_at_height(&d, Stance::Stand, y), Zone::Torso, "the standard head starts higher");
+}
+
+/// REARVIEW's `hammerhead` profile (the user's trade-off for its mirror): the standard body with the head widened to
+/// R6's 0.44 m hammerhead bar. A ray through the bar's outer end hits REARVIEW's head and passes a standard body; below
+/// the bar and everywhere else it is the standard body; crouched, the bar comes down with it.
+#[test]
+fn rearview_pays_for_its_mirror_with_a_wider_head() {
+    let d = data();
+    let wide = d.body_of("rearview");
+    let at = Vec3::new(0.0, 0.0, -10.0);
+    let plain = Pose::new(at, 0.0, Stance::Stand);
+    let r6 = plain.with_body(wide);
+    let boxes = |p: &Pose, z: Zone| zone_boxes(&d, p).filter(|b| b.zone == z).collect::<Vec<_>>();
+    let heads = boxes(&r6, Zone::Head);
+    let half_x = heads.iter().map(|b| b.half.x).fold(0.0, f32::max);
+    assert!((0.21..=0.23).contains(&half_x), "the bar's half width: {half_x}");
+    let top = heads.iter().map(|b| b.center.y + b.half.y).fold(f32::MIN, f32::max);
+    let bottom = |hs: &[crate::hitbox::ZoneBox]| hs.iter().map(|b| b.center.y - b.half.y).fold(f32::MAX, f32::min);
+    assert!((top - 1.70).abs() < 0.01, "up to the bar's top: {top}");
+    assert!((bottom(&heads) - bottom(&boxes(&plain, Zone::Head))).abs() < 1e-4, "the head starts where it did");
+    for z in [Zone::Torso, Zone::Arms, Zone::Legs] {
+        assert_eq!(boxes(&r6, z), boxes(&plain, z), "{z:?} as the standard body's");
+    }
+    // The bar's end, 0.19 m out at the bar's height: REARVIEW's head; nothing of a standard body.
+    let eye = Vec3::new(0.19, 1.64, 0.0);
+    assert_eq!(raycast(&d, &r6, eye, Vec3::NEG_Z, 50.0).map(|h| h.0), Some(Zone::Head));
+    assert_eq!(raycast(&d, &plain, eye, Vec3::NEG_Z, 50.0), None);
+    // Past the bar's end: nothing either.
+    assert_eq!(raycast(&d, &r6, Vec3::new(0.26, 1.64, 0.0), Vec3::NEG_Z, 50.0), None);
+    // Crouched, the bar comes down with the body: the standing bar height passes over it.
+    let low = Pose { stance: Stance::Crouch, ..r6 };
+    assert_eq!(raycast(&d, &low, eye, Vec3::NEG_Z, 50.0), None);
+    // A thrown knife's zone: the head starts at the same height.
+    assert_eq!(crate::hitbox::zone_at_height_on(&d, wide, Stance::Stand, 1.42), Zone::Head);
+    assert_eq!(crate::hitbox::zone_at_height_on(&d, wide, Stance::Stand, 1.39), Zone::Torso);
+}
+
+/// The host's lag-compensated check on REARVIEW's profile. A REARVIEW strafes at 6 m/s 20 m away; the shooter saw it
+/// 0.1 s before the host's tick. On the pose rewound to that view, the client's ray through the hammerhead's end is a
+/// head hit (on a standard body it would be a miss, so no claim); the host takes that head claim. Its inflated check
+/// (0.15 m + 0.03 m per m/s) follows the profile too: a head claim 0.5 m out is taken on REARVIEW's wide head and
+/// refused on a standard head, and one past REARVIEW's inflated bar is refused.
+#[test]
+fn a_rewound_shot_on_the_hammerheads_end_is_a_head_hit() {
+    use crate::hitbox::{FiredShot, HitClaim, PoseHistory, Reject, Verdict, validate_claim};
+    use crate::movement::collision::CollisionWorld;
+    let d = data();
+    let hz = d.net.tick_hz as f32;
+    let keep = (d.combat.shot_validation.history_s * hz).ceil() as u32;
+    let history = |body: u8| {
+        let mut h = PoseHistory::default();
+        for t in 0..=100 {
+            let at = Vec3::new(5.0 - (100 - t) as f32 * 6.0 / hz, 0.0, -20.0);
+            h.push(t, Pose::new(at, 0.0, Stance::Stand).with_body(body), keep);
+        }
+        h
+    };
+    let (rear, plain) = (history(d.body_of("rearview")), history(0));
+    let world = CollisionWorld::default();
+    let origin = Vec3::new(0.0, 1.6, 0.0);
+    let view_tick = 100.0 - 0.1 * hz;
+    let claim = |point: Vec3| {
+        let dir = (point - origin).normalize();
+        let mut shot = FiredShot::bullet(1, 100, origin, dir, 0.5, 0);
+        shot.aim = dir;
+        (shot, HitClaim { origin, dir, view_tick, zone: Zone::Head, point })
+    };
+    // Where the shooter saw it: x = 4.4 (0.6 m back along its strafe).
+    let seen = rear.sample(view_tick).unwrap();
+    assert!((seen.pos.x - 4.4).abs() < 1e-3);
+    let end = seen.pos + Vec3::new(0.19, 1.64, 0.0);
+    let dir = (end - origin).normalize();
+    assert_eq!(raycast(&d, &seen, origin, dir, 100.0).map(|h| h.0), Some(Zone::Head), "the client sees a head hit");
+    let standard_seen = plain.sample(view_tick).unwrap();
+    assert_eq!(raycast(&d, &standard_seen, origin, dir, 100.0), None, "on a standard body: a miss");
+    let (shot, c) = claim(end);
+    assert!(matches!(validate_claim(&d, &world, &shot, &c, &rear, 100, 300.0), Verdict::Hit { zone: Zone::Head, .. }));
+    let (shot, c) = claim(seen.pos + Vec3::new(0.5, 1.64, 0.0));
+    assert!(matches!(validate_claim(&d, &world, &shot, &c, &rear, 100, 300.0), Verdict::Hit { zone: Zone::Head, .. }));
+    assert_eq!(validate_claim(&d, &world, &shot, &c, &plain, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
+    let (shot, c) = claim(seen.pos + Vec3::new(0.62, 1.64, 0.0));
+    assert_eq!(validate_claim(&d, &world, &shot, &c, &rear, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
 }
 
 /// A frame's move_speed_mult scales every gait through the movement modifiers (the owner predicts it with the

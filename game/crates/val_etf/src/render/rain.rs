@@ -1848,6 +1848,75 @@ mod tests {
         assert_eq!(frame_model(&GameData::embedded(), None), model_of(&frames.default), "no loadout: the default's");
     }
 
+    /// An accessor's values (`n` per element), as f32: floats, or unsigned bytes and shorts (joint indices).
+    fn accessor(json: &serde_json::Value, bin: &[u8], index: usize, n: usize) -> Vec<Vec<f32>> {
+        let a = &json["accessors"][index];
+        let view = &json["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+        let kind = a["componentType"].as_u64().unwrap();
+        let size = match kind {
+            5126 => 4,
+            5123 => 2,
+            5121 => 1,
+            k => panic!("component type {k}"),
+        };
+        let stride = view["byteStride"].as_u64().map_or(size * n, |s| s as usize);
+        let at = view["byteOffset"].as_u64().unwrap_or(0) as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
+        (0..a["count"].as_u64().unwrap() as usize)
+            .map(|i| {
+                (0..n)
+                    .map(|k| {
+                        let o = at + i * stride + k * size;
+                        match kind {
+                            5126 => f32::from_le_bytes(bin[o..o + 4].try_into().unwrap()),
+                            5123 => u16::from_le_bytes(bin[o..o + 2].try_into().unwrap()) as f32,
+                            _ => bin[o] as f32,
+                        }
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// The points of a body's LOD0 that ride its `head` bone, at rest, in the player's axes (the scene turned to face
+    /// -Z like every body: +Y up, the model's front ahead).
+    fn head_points(json: &serde_json::Value, bin: &[u8]) -> Vec<Vec3> {
+        let nodes = json["nodes"].as_array().unwrap();
+        let joints = json["skins"][0]["joints"].as_array().unwrap();
+        let head = joints.iter().position(|j| nodes[j.as_u64().unwrap() as usize]["name"] == "head").unwrap() as f32;
+        let mesh = json["meshes"].as_array().unwrap().iter().find(|m| rig_key(m["name"].as_str().unwrap()) == LODS[0]);
+        let prim = &mesh.expect("LOD0")["primitives"][0]["attributes"];
+        let pos = accessor(json, bin, prim["POSITION"].as_u64().unwrap() as usize, 3);
+        let jnt = accessor(json, bin, prim["JOINTS_0"].as_u64().unwrap() as usize, 4);
+        let turn = face_ahead();
+        pos.iter().zip(&jnt).filter(|(_, j)| j[0] == head).map(|(p, _)| turn * Vec3::new(p[0], p[1], p[2])).collect()
+    }
+
+    /// REARVIEW's head boxes (`hitboxes.ron` `hammerhead`, the user's trade-off for its mirror) hold the whole head of
+    /// the R6 it wears at rest, the hammerhead bar's ends too, which the standard head box misses.
+    #[test]
+    fn rearviews_head_boxes_hold_r6s_head() {
+        use vetf_sim::hitbox::{Pose, zone_boxes};
+        let game = GameData::embedded();
+        let model = &game.frame("rearview").model;
+        let Some((json, bin)) = glb_at(&model_files(model).0) else { return };
+        let head = head_points(&json, &bin);
+        assert!(head.len() > 200, "{} points", head.len());
+        let (lo, hi) = head.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p.x), hi.max(p.x)));
+        assert!(hi - lo > 0.42, "the hammerhead is {} m wide", hi - lo);
+        let heads = |body: u8| {
+            zone_boxes(&game, &Pose::new(Vec3::ZERO, 0.0, Stance::Stand).with_body(body))
+                .filter(|b| b.zone == Zone::Head)
+                .collect::<Vec<_>>()
+        };
+        let wide = heads(game.body_of("rearview"));
+        for p in &head {
+            assert!(wide.iter().any(|b| b.contains(*p, 0.02)), "{p} outside REARVIEW's head boxes");
+        }
+        let plain = heads(0);
+        let outside = head.iter().filter(|p| !plain.iter().any(|b| b.contains(**p, 0.02))).count();
+        assert!(outside > head.len() / 10, "the standard head misses the bar's ends ({outside} points)");
+    }
+
     /// Every body a frame wears (and Rain) is there, or the frame falls back to Rain; each that is there has every
     /// clip, Rain's whole skeleton (the bone names the animation, IK, hand poses and springs use), the rig, both
     /// LODs on one skin, the hand sockets, and the halo socket a little over the head top (skipped where the file is
