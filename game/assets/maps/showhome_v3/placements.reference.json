@@ -2501,10 +2501,52 @@
       "locked": false
     },
     {
+      "id": "kitchen_base_1door_0",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        350.95,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_narrow_0",
+      "prop_id": "kitchen_base_narrow",
+      "position": [
+        351.4,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_1",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        351.85,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
       "id": "kitchen_drawer_0",
       "prop_id": "kitchen_drawer",
       "position": [
-        352.47,
+        352.45,
         644.55,
         0.03
       ],
@@ -2512,6 +2554,258 @@
       "scale": 1,
       "color_variant": null,
       "lootable": true,
+      "locked": true
+    },
+    {
+      "id": "kitchen_hob_0",
+      "prop_id": "kitchen_hob",
+      "position": [
+        353.05,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_1",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        353.65,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_2",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        354.25,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "fridge_freezer_0",
+      "prop_id": "fridge_freezer",
+      "position": [
+        354.85,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_0",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        350.95,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_narrow_0",
+      "prop_id": "kitchen_wall_narrow",
+      "position": [
+        351.4,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_1",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        351.85,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_2",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        352.45,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "extractor_hood_0",
+      "prop_id": "extractor_hood",
+      "position": [
+        353.05,
+        644.85,
+        1.58
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_3",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        353.65,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_4",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        354.25,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_3",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        350.95,
+        643.9,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "dishwasher_0",
+      "prop_id": "dishwasher",
+      "position": [
+        350.95,
+        643.3,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_2",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        350.95,
+        642.7,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_sink_single_0",
+      "prop_id": "kitchen_sink_single",
+      "position": [
+        350.95,
+        642.1,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_4",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        350.95,
+        641.5,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_3",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        350.95,
+        640.9,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "worktop_end_0",
+      "prop_id": "worktop_end",
+      "position": [
+        350.95,
+        640.591,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
       "locked": true
     },
     {
@@ -2963,10 +3257,52 @@
       "locked": false
     },
     {
-      "id": "kitchen_drawer_1",
-      "prop_id": "kitchen_drawer",
+      "id": "kitchen_base_1door_oak_0",
+      "prop_id": "kitchen_base_1door_oak",
       "position": [
-        352.47,
+        350.95,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_narrow_oak_0",
+      "prop_id": "kitchen_base_narrow_oak",
+      "position": [
+        351.4,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_oak_1",
+      "prop_id": "kitchen_base_1door_oak",
+      "position": [
+        351.85,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_oak_0",
+      "prop_id": "kitchen_drawer_oak",
+      "position": [
+        352.45,
         645.45,
         0.03
       ],
@@ -2974,6 +3310,258 @@
       "scale": 1,
       "color_variant": null,
       "lootable": true,
+      "locked": true
+    },
+    {
+      "id": "kitchen_hob_oak_0",
+      "prop_id": "kitchen_hob_oak",
+      "position": [
+        353.05,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_oak_1",
+      "prop_id": "kitchen_drawer_oak",
+      "position": [
+        353.65,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_oak_2",
+      "prop_id": "kitchen_base_1door_oak",
+      "position": [
+        354.25,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "fridge_freezer_oak_0",
+      "prop_id": "fridge_freezer_oak",
+      "position": [
+        354.85,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_oak_0",
+      "prop_id": "kitchen_wall_1door_oak",
+      "position": [
+        350.95,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_narrow_oak_0",
+      "prop_id": "kitchen_wall_narrow_oak",
+      "position": [
+        351.4,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_oak_1",
+      "prop_id": "kitchen_wall_1door_oak",
+      "position": [
+        351.85,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_oak_2",
+      "prop_id": "kitchen_wall_1door_oak",
+      "position": [
+        352.45,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "extractor_hood_oak_0",
+      "prop_id": "extractor_hood_oak",
+      "position": [
+        353.05,
+        645.15,
+        1.58
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_oak_3",
+      "prop_id": "kitchen_wall_1door_oak",
+      "position": [
+        353.65,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_oak_4",
+      "prop_id": "kitchen_wall_1door_oak",
+      "position": [
+        354.25,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_oak_3",
+      "prop_id": "kitchen_base_1door_oak",
+      "position": [
+        350.95,
+        646.1,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "dishwasher_oak_0",
+      "prop_id": "dishwasher_oak",
+      "position": [
+        350.95,
+        646.7,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_oak_2",
+      "prop_id": "kitchen_drawer_oak",
+      "position": [
+        350.95,
+        647.3,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_sink_single_oak_0",
+      "prop_id": "kitchen_sink_single_oak",
+      "position": [
+        350.95,
+        647.9,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_oak_4",
+      "prop_id": "kitchen_base_1door_oak",
+      "position": [
+        350.95,
+        648.4999,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_oak_3",
+      "prop_id": "kitchen_drawer_oak",
+      "position": [
+        350.95,
+        649.1,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "worktop_end_oak_0",
+      "prop_id": "worktop_end_oak",
+      "position": [
+        350.95,
+        649.4089,
+        0.03
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
       "locked": true
     },
     {
@@ -3439,10 +4027,52 @@
       "locked": false
     },
     {
-      "id": "kitchen_drawer_2",
-      "prop_id": "kitchen_drawer",
+      "id": "kitchen_base_1door_slate_0",
+      "prop_id": "kitchen_base_1door_slate",
       "position": [
-        387.53,
+        389.05,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_narrow_slate_0",
+      "prop_id": "kitchen_base_narrow_slate",
+      "position": [
+        388.6,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_slate_1",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        388.15,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_slate_0",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        387.55,
         644.55,
         0.03
       ],
@@ -3450,6 +4080,258 @@
       "scale": 1,
       "color_variant": null,
       "lootable": true,
+      "locked": true
+    },
+    {
+      "id": "kitchen_hob_slate_0",
+      "prop_id": "kitchen_hob_slate",
+      "position": [
+        386.95,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_slate_1",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        386.35,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_slate_2",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        385.75,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "fridge_freezer_slate_0",
+      "prop_id": "fridge_freezer_slate",
+      "position": [
+        385.15,
+        644.55,
+        0.03
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_slate_0",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        389.05,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_narrow_slate_0",
+      "prop_id": "kitchen_wall_narrow_slate",
+      "position": [
+        388.6,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_slate_1",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        388.15,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_slate_2",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        387.55,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "extractor_hood_slate_0",
+      "prop_id": "extractor_hood_slate",
+      "position": [
+        386.95,
+        644.85,
+        1.58
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_slate_3",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        386.35,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_slate_4",
+      "prop_id": "kitchen_wall_1door_slate",
+      "position": [
+        385.75,
+        644.85,
+        1.48
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_slate_3",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        389.05,
+        643.9,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "dishwasher_slate_0",
+      "prop_id": "dishwasher_slate",
+      "position": [
+        389.05,
+        643.3,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_slate_2",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        389.05,
+        642.7,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_sink_single_slate_0",
+      "prop_id": "kitchen_sink_single_slate",
+      "position": [
+        389.05,
+        642.1,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_slate_4",
+      "prop_id": "kitchen_base_1door_slate",
+      "position": [
+        389.05,
+        641.5,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_slate_3",
+      "prop_id": "kitchen_drawer_slate",
+      "position": [
+        389.05,
+        640.9,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "worktop_end_slate_0",
+      "prop_id": "worktop_end_slate",
+      "position": [
+        389.05,
+        640.591,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
       "locked": true
     },
     {
@@ -3901,10 +4783,52 @@
       "locked": false
     },
     {
-      "id": "kitchen_drawer_3",
+      "id": "kitchen_base_1door_5",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        389.05,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_narrow_1",
+      "prop_id": "kitchen_base_narrow",
+      "position": [
+        388.6,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_6",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        388.15,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_4",
       "prop_id": "kitchen_drawer",
       "position": [
-        387.53,
+        387.55,
         645.45,
         0.03
       ],
@@ -3912,6 +4836,258 @@
       "scale": 1,
       "color_variant": null,
       "lootable": true,
+      "locked": true
+    },
+    {
+      "id": "kitchen_hob_1",
+      "prop_id": "kitchen_hob",
+      "position": [
+        386.95,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_5",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        386.35,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_7",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        385.75,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "fridge_freezer_1",
+      "prop_id": "fridge_freezer",
+      "position": [
+        385.15,
+        645.45,
+        0.03
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_5",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        389.05,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_narrow_1",
+      "prop_id": "kitchen_wall_narrow",
+      "position": [
+        388.6,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_6",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        388.15,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_7",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        387.55,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "extractor_hood_1",
+      "prop_id": "extractor_hood",
+      "position": [
+        386.95,
+        645.15,
+        1.58
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_8",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        386.35,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_wall_1door_9",
+      "prop_id": "kitchen_wall_1door",
+      "position": [
+        385.75,
+        645.15,
+        1.48
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_8",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        389.05,
+        646.1,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "dishwasher_1",
+      "prop_id": "dishwasher",
+      "position": [
+        389.05,
+        646.7,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_6",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        389.05,
+        647.3,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_sink_single_1",
+      "prop_id": "kitchen_sink_single",
+      "position": [
+        389.05,
+        647.9,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_base_1door_9",
+      "prop_id": "kitchen_base_1door",
+      "position": [
+        389.05,
+        648.4999,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "kitchen_drawer_7",
+      "prop_id": "kitchen_drawer",
+      "position": [
+        389.05,
+        649.1,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": true
+    },
+    {
+      "id": "worktop_end_1",
+      "prop_id": "worktop_end",
+      "position": [
+        389.05,
+        649.4089,
+        0.03
+      ],
+      "yaw_deg": -90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
       "locked": true
     },
     {
