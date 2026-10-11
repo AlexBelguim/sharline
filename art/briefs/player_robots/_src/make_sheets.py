@@ -1,11 +1,13 @@
 """Copy the picked raw PNGs into the brief folder as JPGs (< 1 MB) and build the contact sheets.
 
-python make_sheets.py <raw_dir> <brief_dir> <picks.json>
+python make_sheets.py <base_dir> <brief_dir> <picks.json>
+<base_dir> holds raw/ (generator output) and nohalo/ (round-1 images after dehalo.py); item specs name a PNG
+relative to it without the extension, e.g. "nohalo/A_turn_s11" or "raw/F1_turn_s11".
 picks.json: {"sheets": [{"out": "_A_android", "title": "...", "folder": "A_android",
-                         "rows": [[["A_turn_s11", "A_turnaround_s11", "caption"], ...], ...]}]}
+                         "rows": [[["nohalo/A_turn_s11", "turnaround_s11", "caption"], ...], ...]}]}
 Each row is scaled to one height so it fills the sheet width (a justified layout), so wide turnarounds and
 portrait views can share a sheet. Every item is also saved as <brief_dir>/<folder>/<name>.jpg.
-An item may crop its raw image: ["A_turn_s11@0,0,0.33,1", ...] takes x0,y0,x1,y1 as fractions.
+An item may crop its raw image: ["raw/H_turn_s11@0,0,0.33,1", ...] takes x0,y0,x1,y1 as fractions.
 """
 import json
 import os
@@ -13,7 +15,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-raw_dir, brief_dir, picks_path = sys.argv[1:4]
+base_dir, brief_dir, picks_path = sys.argv[1:4]
 picks = json.load(open(picks_path, encoding="utf8"))
 FONT = "C:/Windows/Fonts/arial.ttf"
 FONT_B = "C:/Windows/Fonts/arialbd.ttf"
@@ -33,7 +35,7 @@ def font(size, bold=False):
 
 def load(spec):
     raw, _, crop = spec.partition("@")
-    img = Image.open(os.path.join(raw_dir, raw + ".png")).convert("RGB")
+    img = Image.open(os.path.join(base_dir, raw + ".png")).convert("RGB")
     if crop:
         x0, y0, x1, y1 = (float(v) for v in crop.split(","))
         w, h = img.size
