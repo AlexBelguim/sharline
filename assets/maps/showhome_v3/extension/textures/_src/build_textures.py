@@ -35,13 +35,13 @@ def family(name, raw, repeat, depth, rough, target, use, size=S, metal=0.0, alph
                                                         ('orm', '_orm.png'), ('height', '_height.png'))})
 
 
-family('ext_concrete_fresh', 'concrete_fresh', 4.0, .002, .74, (.43, .41, .38), 'Fresh poured slab, trowel swirls')
+family('ext_concrete_fresh', 'concrete_fresh', 6.0, .002, .74, (.43, .41, .38), 'Fresh poured slab, trowel swirls')
 family('ext_concrete_stained', 'concrete_stained', 4.0, .003, .84, (.27, .26, .245), 'Old slab: water, rust, oil')
-family('ext_concrete_cracked', 'concrete_cracked', 4.0, .005, .86, (.31, .30, .28), 'Cracked slab, repair patches')
+family('ext_concrete_cracked', 'concrete_stained', 6.0, .005, .86, (.31, .30, .28), 'Cracked slab, repair patches')
 family('ext_concrete_formwork', 'concrete_wall', 2.4, .004, .82, (.37, .365, .35),
        'Plywood formwork panels 1.2 x 2.4 m with tie holes; walls, columns, deck edges')
 family('ext_concrete_soffit', 'concrete_soffit', 2.4, .003, .9, (.15, .145, .14), 'Dark rough ceiling, panel lines')
-family('ext_epoxy_floor', 'epoxy_floor', 6.0, .0015, .5, (.17, .2, .185), 'Worn epoxy garage floor, tyre scuffs',
+family('ext_epoxy_floor', 'epoxy_floor', 8.0, .0015, .5, (.17, .2, .185), 'Worn epoxy garage floor, tyre scuffs',
        size=2048)
 family('ext_board_formed', 'board_formed', 2.4, .004, .85, (.35, .345, .33), 'Board-formed wall, 150 mm planks')
 family('ext_tarp_blue', 'tarp_blue', 1.5, .003, .62, (.035, .12, .42), 'Blue woven site tarp with creases')
@@ -51,6 +51,9 @@ family('ext_dirt_dry', 'dirt_dry', 3.0, .006, .95, (.43, .34, .23), 'Dry sun-cra
 family('ext_bark', 'bark', 1.0, .012, .9, (.11, .09, .072), 'Stylized tree bark, vertical furrows (V up)')
 family('ext_line_paint', 'paint_worn', 2.0, .001, .7, (.72, .71, .67), 'Worn white line paint; tint for yellow')
 family('ext_rubber', 'rubber_black', 1.0, .001, .9, (.028, .028, .03), 'Black recycled rubber')
+family('ext_debris_net', None, 1.0, .004, .9, (.03, .075, .06),
+       'Green knitted scaffold debris netting: diamond knit, the shadowed building showing through the holes, '
+       'faded and dirty in patches, a tie line every 0.5 m (U across, V up)')
 family('ext_hazard_band', None, 1.0, .001, .6, (.30, .21, .03), 'Worn yellow and black column band, U around')
 family('ext_ground_decals', None, 4.0, .012, .7, (.2, .17, .13),
        'Alpha-masked ground decal atlas 2 x 2: wet mud, gravel spill, concrete washout, oil stain', alpha=True)
@@ -58,17 +61,25 @@ family('ext_brick', 'brick_wall', .9, .010, .86, (.27, .12, .075),
        'Stretcher bond, 215 x 65 mm bricks, 10 mm recessed mortar; 4 bricks x 12 courses per repeat')
 family('ext_brick_stack', 'brick_wall', .9, .006, .86, (.25, .11, .07),
        'Bricks stacked on a pallet: stack bond, 3 mm dark gaps (faces and ends)')
-family('ext_paver_diamond', 'paver_stone', 1.2, .008, .82, (.27, .27, .265),
-       'Tumbling-block rhombus pavers (200 mm sides) in three greys; repeat 1.3856 x 1.2 m (repeat_uv)')
-family('ext_paver_polygon', 'paver_stone', 4.0, .010, .84, (.40, .40, .385),
-       'Large irregular polygon slabs, 15 mm joints, per-slab shade')
+family('ext_paver_diamond', 'paver_stone', 2.4, .012, .82, (.27, .27, .265),
+       'Tumbling-block rhombus pavers (200 mm sides) in three greys, bevelled, 8 mm joints; repeat 2.771 x 2.4 m',
+       size=2048)
+family('ext_paver_diamond_worn', 'paver_stone', 2.4, .014, .86, (.25, .25, .24),
+       'The same pavers left: moss and dirt in the joints, a few stones missing or cracked, stains', size=2048)
+family('ext_paver_polygon', 'paver_stone', 6.0, .014, .84, (.40, .40, .385),
+       'Large irregular stone slabs, 15 mm joints, bevelled, per-slab shade and tilt', size=2048)
+family('ext_paver_polygon_worn', 'paver_stone', 6.0, .016, .88, (.37, .37, .35),
+       'The same slabs left: grass and moss in the joints, a few slabs missing or cracked, stains', size=2048)
+family('ext_paver_basket', 'paver_stone', 1.6, .010, .82, (.20, .195, .19),
+       'Basket-weave clay pavers 200 x 100 mm in charcoal and warm grey, bevelled; entrances')
 family('ext_stone_cladding', 'stone_cladding', 1.2, .025, .9, (.22, .2, .175), 'Split-face stacked stone feature wall')
 family('ext_soil_rich', 'soil_rich', 1.5, .02, .95, (.07, .05, .036), 'Dark planting soil with mulch chips')
-family('ext_wood_weathered', 'wood_weathered', 1.2, .006, .78, (.16, .11, .075),
+family('ext_wood_weathered', 'wood_weathered', 1.2, .012, .78, (.16, .11, .075),
        'Weathered hardwood boards along V, 120 mm boards with 6 mm gaps')
-family('ext_wood_grain', 'wood_weathered', 1.2, .004, .76, (.15, .105, .072),
+family('ext_wood_grain', 'wood_weathered', 1.2, .009, .76, (.15, .105, .072),
        'Weathered hardwood grain without board gaps (slats, posts, decks cut per board); grain along V')
-FAMILIES['ext_paver_diamond']['repeat_uv'] = [round(4 * .2 * 3 ** .5, 5), 1.2]
+FAMILIES['ext_paver_diamond']['repeat_uv'] = [round(8 * .2 * 3 ** .5, 5), 2.4]
+FAMILIES['ext_paver_diamond_worn']['repeat_uv'] = [round(8 * .2 * 3 ** .5, 5), 2.4]
 
 YX = {}
 
@@ -193,6 +204,25 @@ def build(name, e, raw_dir):
         rough_mod = .25 * wear
     elif name == 'ext_ground_decals':
         lin, h, alpha, rough_mod = decal_atlas(n, raw_dir, seed)
+    elif name == 'ext_debris_net':
+        # Diamond knit at 25 mm pitch: strands lift and catch light, holes show the dark scaffold behind.
+        u, v = X / n * 40, Y / n * 40
+        a = np.abs(((u + v) % 1) - .5)
+        b = np.abs(((u - v) % 1) - .5)
+        strand = np.clip(1 - np.minimum(a, b) / .16, 0, 1)
+        knot = np.clip(1 - np.hypot(np.minimum(a, b), np.maximum(a, b) - .5) / .2, 0, 1)
+        strand = np.maximum(strand, knot)
+        fade = np.clip(noise(n, 60, seed) * .5 + .5, 0, 1)
+        dirt = np.clip(noise(n, 25, seed + 1) - .6, 0, 1)
+        tie = np.exp(-((((Y / n) * 2) % 1 - .5) / .006) ** 2)
+        green = np.array([.035, .11, .08], np.float32) * (1 + .5 * fade)[..., None]
+        green = green * (1 - .5 * dirt[..., None]) + np.array([.05, .045, .035], np.float32) * dirt[..., None]
+        hole = np.array([.012, .016, .016], np.float32)
+        lin = hole * (1 - strand[..., None]) + green * strand[..., None]
+        lin = lin * (1 - tie[..., None]) + np.array([.18, .17, .15], np.float32) * tie[..., None]
+        h = .25 + .6 * strand + .15 * tie
+        cavity = .5 * (1 - strand)
+        rough_mod = -.1 * strand
     else:
         src = raw(e['raw'], raw_dir, n)
         lum = T.luminance(T.to_lin(src))
@@ -201,9 +231,12 @@ def build(name, e, raw_dir):
         contrast = .22
         h = .5 + .25 * T.normalise_detail(T.fft_blur(lum, 2.5 * n / S)) * .35
         if name == 'ext_concrete_fresh':
-            swirl = noise(n, 30, seed, aniso=(60, 9))
-            h = .5 + .08 * swirl + .05 * detail
-            contrast = .14
+            # Broad raw tone, then many faint random trowel arcs and fine float marks (no single swirl to repeat).
+            arcs = strokes(n, seed, 60, .04, .16, .004)
+            fine = noise(n, 2.5, seed + 3)
+            src = broad(src, n, 40, seed) * (1 + (.035 * arcs - .012 * fine + .02 * noise(n, 60, seed + 4)))[..., None]
+            h = .5 + .07 * arcs + .02 * fine + .05 * noise(n, 60, seed + 5)
+            contrast = .1
         elif name == 'ext_concrete_stained':
             pits = np.clip(noise(n, 1.4, seed + 2) - 2.2, 0, 1)
             h = .55 + .06 * detail - .5 * pits
@@ -211,16 +244,16 @@ def build(name, e, raw_dir):
             contrast = .26
             rough_mod = -.18 * np.clip(-T.normalise_detail(lo), 0, 2) / 2
         elif name == 'ext_concrete_cracked':
-            c = cracks(n, seed, 5, 2.2 * n / S)
-            patch = np.zeros((n, n), np.float32)
-            for (x0, y0, x1, y1) in ((.12, .18, .41, .37), (.58, .62, .86, .93)):
-                inside = (X / n > x0) & (X / n < x1) & (Y / n > y0) & (Y / n < y1)
-                patch = np.maximum(patch, inside.astype(np.float32))
-            patch = T.fft_blur(patch, 1.2 * n / S)
-            h = .6 + .05 * detail - .55 * c + .05 * patch
+            # Broad stained tone; meandering cracks and two irregular, differently sized repair patches.
+            c = cracks(n, seed, 6, 1.8 * n / S)
+            patch = np.clip(blob(n, .3, .62, .13, seed + 7, 6) + blob(n, .74, .21, .08, seed + 8, 6), 0, 1)
+            patch = T.fft_blur((patch > .5).astype(np.float32), .8 * n / S)
+            mottle = noise(n, 45, seed + 9) * .05 + noise(n, 6, seed + 10) * .02
+            src = broad(src, n, 30, seed) * (1 + mottle)[..., None]
+            src = src * (1 - .2 * patch[..., None]) + np.array([.1, .105, .11]) * patch[..., None]
+            h = .6 + .03 * noise(n, 3, seed + 11) - .55 * c + .04 * patch
             cavity = .9 * c
-            contrast = .22
-            src = src * (1 - .12 * patch[..., None]) + np.array([.08, .085, .09]) * patch[..., None]
+            contrast = .16
         elif name in ('ext_concrete_formwork', 'ext_concrete_soffit'):
             face, px, py = panel_grid(n, rep, 1.2, 2.4, .006, (.6, 0))
             tie = holes(n, rep, [(x, y) for x in (.3, .9, 1.5, 2.1) for y in (.3, 1.5)], .018)
@@ -233,12 +266,17 @@ def build(name, e, raw_dir):
             shade = np.random.default_rng(seed).normal(0, .05, 4)[ids]
             src = src * (1 + shade[..., None])
         elif name == 'ext_epoxy_floor':
-            worn = np.clip(T.normalise_detail(T.fft_blur(lum, 6 * n / S)) * .6 + noise(n, 70, seed) * .5 - .4, 0, 1)
+            # Broad green-grey tone; worn patches from noise at three scales; many thin random tyre scuff arcs.
+            worn = np.clip(noise(n, 90, seed) * .55 + noise(n, 30, seed + 1) * .35 + noise(n, 8, seed + 2) * .2 - .55, 0, 1)
+            scuffs = .55 * strokes(n, seed + 3, 40, .6, 1.4, .004, arc=.05)
             concrete = np.array([.30, .29, .27], np.float32)
-            src = T.to_srgb(T.to_lin(src) * (1 - .55 * worn[..., None]) + concrete * .55 * worn[..., None])
-            h = .6 + .03 * detail - .25 * worn
-            rough_mod = .35 * worn
-            contrast = .2
+            base = T.to_lin(broad(src, n, 40, seed))
+            lin_e = base * (1 - .55 * worn[..., None]) + concrete * .55 * worn[..., None]
+            lin_e = lin_e * (1 - .35 * scuffs[..., None])
+            src = T.to_srgb(np.clip(lin_e, 0, 1))
+            h = .6 + .02 * noise(n, 4, seed + 4) - .25 * worn
+            rough_mod = .35 * worn - .15 * scuffs
+            contrast = .16
         elif name == 'ext_board_formed':
             board = (Y / n * rep) % .15
             joint = np.clip(1 - np.minimum(board, .15 - board) / .004, 0, 1)
@@ -256,10 +294,17 @@ def build(name, e, raw_dir):
             cavity = .25 * np.clip(-crease, 0, 2)
             contrast = .24
         elif name == 'ext_mud_wet':
-            rut = np.exp(-((np.abs(((X / n) % .5) - .25) - .09) / .03) ** 2)
-            h = .5 + .14 * T.normalise_detail(T.fft_blur(lum, 3 * n / S)) * .3 - .25 * rut
-            rough_mod = -.25 * rut - .1 * np.clip(-detail, 0, 2)
-            contrast = .3
+            # One pair of wandering wheel ruts and a few irregular puddles, over the raw's broad mud tone only.
+            wander = .05 * np.sin(2 * np.pi * Y / n + seed) + .02 * np.sin(6 * np.pi * Y / n + 2 * seed)
+            u = X / n - .5 - wander
+            rut = np.exp(-((np.abs(u) - .16) / .045) ** 2)
+            pud = np.clip(blob(n, .34, .3, .07, seed + 1, 6) + blob(n, .66, .74, .05, seed + 2, 6) + blob(n, .5, .52, .04, seed + 3, 5), 0, 1)
+            lumps = noise(n, 3, seed + 4)
+            src = broad(src, n, 18, seed) * (1 + .08 * lumps - .25 * rut)[..., None]
+            src = src * (1 - .4 * pud[..., None]) + np.array([.05, .06, .065]) * .4 * pud[..., None]
+            h = .55 + .06 * lumps + .06 * noise(n, 20, seed + 5) - .3 * rut - .2 * pud
+            rough_mod = -.2 * rut - .3 * pud
+            contrast = .22
         elif name == 'ext_dirt_gravel':
             pts = np.random.default_rng(seed).random((420, 2))
             best = np.full((n, n), 9, np.float32)
@@ -326,80 +371,11 @@ def build(name, e, raw_dir):
             cavity = .5 * (1 - face)
             contrast = None
             rough_mod = .06 * (1 - face)
-        elif name == 'ext_paver_diamond':
-            ru, rv = e['repeat_uv']
-            a = .2
-            px, py = X / n * ru, Y / n * rv
-            W = a * 3 ** .5
-            best = np.full((n, n), 9.0, np.float32)
-            rel = np.zeros((n, n, 2), np.float32)
-            cell = np.zeros((n, n), np.int32)
-            for row in range(-1, 6):
-                for col in range(-1, 6):
-                    cxh = col * W + (row % 2) * W / 2
-                    cyh = row * 1.5 * a
-                    dx = px - cxh
-                    dy = py - cyh
-                    dist = dx * dx + dy * dy
-                    take = dist < best
-                    best[take] = dist[take]
-                    rel[..., 0][take] = dx[take]
-                    rel[..., 1][take] = dy[take]
-                    cell[take] = ((row % 4) * 8 + (col % 4))
-            dx, dy = rel[..., 0], rel[..., 1]
-            ang = (np.degrees(np.arctan2(-dy, dx)) + 360) % 360
-            sector = np.where((ang >= 30) & (ang < 150), 0, np.where((ang >= 150) & (ang < 270), 1, 2))
-            r_in = a * 3 ** .5 / 2
-            edge = np.full((n, n), 9.0, np.float32)
-            for k in range(6):
-                t = math.radians(k * 60)
-                edge = np.minimum(edge, r_in - (dx * math.cos(t) - dy * math.sin(t)))
-            for t in (30, 150, 270):
-                t = math.radians(t)
-                ux, uy = math.cos(t), -math.sin(t)
-                along = dx * ux + dy * uy
-                perp = np.abs(dx * uy - dy * ux)
-                edge = np.minimum(edge, np.where(along > 0, perp, np.sqrt(dx * dx + dy * dy)))
-            face = np.clip((edge - .003) / .003, 0, 1)
-            face = face * face * (3 - 2 * face)
-            tones = np.array([.40, .25, .15], np.float32)
-            rng = np.random.default_rng(seed)
-            jitter = rng.normal(0, .035, (32, 3)).astype(np.float32)
-            tone = tones[sector] * (1 + jitter[cell % 32, sector])
-            src_lin = T.to_lin(src)
-            stone = src_lin / src_lin.reshape(-1, 3).mean(0)
-            col = tone[..., None] * stone * np.array([1.0, 1.0, .97], np.float32)
-            joint = np.array([.06, .055, .05], np.float32)
-            src = T.to_srgb(np.clip(col * face[..., None] + joint * (1 - face[..., None]), 0, 1))
-            h = .15 + .75 * face + .03 * detail * face
-            cavity = .6 * (1 - face)
+        elif name.startswith('ext_paver_'):
+            src, h, cavity, rough_mod = pavers(name, e, n, src, seed)
             contrast = None
-            rep = (ru, rv)
-        elif name == 'ext_paver_polygon':
-            rng = np.random.default_rng(seed)
-            pts = rng.random((34, 2))
-            d1 = np.full((n, n), 9.0, np.float32)
-            d2 = np.full((n, n), 9.0, np.float32)
-            idx = np.zeros((n, n), np.int32)
-            for i, (qx, qy) in enumerate(pts):
-                for ox in (-1, 0, 1):
-                    for oy in (-1, 0, 1):
-                        dd = np.sqrt((X / n - qx - ox) ** 2 + (Y / n - qy - oy) ** 2) * rep
-                        closer = dd < d1
-                        d2 = np.where(closer, d1, np.minimum(d2, dd))
-                        idx = np.where(closer, i, idx)
-                        d1 = np.where(closer, dd, d1)
-            edge = (d2 - d1) / 2
-            face = np.clip((edge - .0075) / .004, 0, 1)
-            face = face * face * (3 - 2 * face)
-            shade = rng.normal(0, .07, 34).astype(np.float32)[idx]
-            tilt = rng.normal(0, .06, 34).astype(np.float32)[idx]
-            src = src * (1 + shade[..., None])
-            joint_col = np.array([.09, .085, .075], np.float32)
-            src = T.to_srgb(np.clip(T.to_lin(src) * face[..., None] + joint_col * (1 - face[..., None]), 0, 1))
-            h = .1 + (.75 + tilt) * face + .03 * detail * face
-            cavity = .55 * (1 - face)
-            contrast = .2
+            if 'repeat_uv' in e:
+                rep = tuple(e['repeat_uv'])
         elif name == 'ext_stone_cladding':
             hh = T.normalise_detail(T.fft_blur(lum, 1.5 * n / S))
             h = .5 + .22 * hh
@@ -433,8 +409,9 @@ def build(name, e, raw_dir):
             dark, light = pal[order[len(order) // 12]], pal[order[-len(order) // 12]]
             src = T.to_srgb(dark[None, None, :] + (light - dark)[None, None, :] * lum_w[..., None])
             detail = (lum_w - lum_w.mean()) / max(lum_w.std(), 1e-6)
-            h = .6 + .1 * grain + .04 * rings - .2 * knots - .55 * gap
-            cavity = .7 * gap
+            # Real depth: open grain lines, raised ring ridges, sunken knots and deep board gaps.
+            h = .55 + .22 * grain + .12 * rings - .3 * knots - .6 * gap
+            cavity = .7 * gap + .25 * np.clip(-grain, 0, 2) / 2
             contrast = .26
         lin = character(src, e['target_linear'], contrast)
     h = np.clip(h, 0, 1)
@@ -455,6 +432,170 @@ def build(name, e, raw_dir):
     return alb
 
 
+def strokes(n, seed, count, rmin, rmax, width, arc=.35):
+    """Random partial circular strokes (trowel arcs, tyre scuffs) placed anywhere in the periodic tile."""
+    Y, X = grid(n)
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n), np.float32)
+    for _ in range(count):
+        cx, cy, r = rng.random(), rng.random(), rng.uniform(rmin, rmax)
+        phi, w = rng.uniform(0, 2 * np.pi), width * rng.uniform(.6, 1.4)
+        dx = (X / n - cx + .5) % 1 - .5
+        dy = (Y / n - cy + .5) % 1 - .5
+        ring = np.exp(-((np.sqrt(dx * dx + dy * dy) - r) / w) ** 2)
+        window = np.clip((np.cos(np.arctan2(dy, dx) - phi) - (1 - 2 * arc)) / (2 * arc), 0, 1)
+        out = np.maximum(out, ring * window * rng.uniform(.5, 1))
+    return out
+
+
+def broad(src, n, sigma, seed=0):
+    """No raw shape survives to repeat in a 2 x 2 wrap: the raw's mean colour and only its finest painted strokes
+    (a 5 px high-pass), over procedural tone at two scales with many patches per tile (sigma is the broad scale)."""
+    lin = T.to_lin(np.clip(src, 0, 1))
+    mean = lin.reshape(-1, 3).mean(0)
+    fine = lin - T.fft_blur(lin, 5 * n / S)
+    tone = 1 + .10 * noise(n, sigma * 1.6, seed + 71) + .06 * noise(n, sigma * .45, seed + 72)
+    return T.to_srgb(np.clip(mean[None, None, :] * tone[..., None] + .6 * fine, 0, 1))
+
+
+def stone_ids(name, e, n):
+    """(face 0..1 with a rounded 7 mm bevel, unique stone id, pattern tone index) for one paver layout."""
+    Y, X = grid(n)
+    if 'diamond' in name:
+        ru, rv = e['repeat_uv']
+        a = .2
+        W = a * 3 ** .5
+        R, Cn = int(round(rv / (1.5 * a))), int(round(ru / W))
+        px, py = X / n * ru, Y / n * rv
+        best = np.full((n, n), 9.0, np.float32)
+        dx = np.zeros((n, n), np.float32)
+        dy = np.zeros((n, n), np.float32)
+        cell = np.zeros((n, n), np.int32)
+        for row in range(-1, R + 2):
+            for col in range(-1, Cn + 2):
+                cx = col * W + (row % 2) * W / 2
+                cy = row * 1.5 * a
+                ddx, ddy = px - cx, py - cy
+                dist = ddx * ddx + ddy * ddy
+                take = dist < best
+                best[take] = dist[take]
+                dx[take] = ddx[take]
+                dy[take] = ddy[take]
+                cell[take] = (row % R) * Cn + (col % Cn)
+        ang = (np.degrees(np.arctan2(-dy, dx)) + 360) % 360
+        sector = np.where((ang >= 30) & (ang < 150), 0, np.where((ang >= 150) & (ang < 270), 1, 2))
+        r_in = a * 3 ** .5 / 2
+        edge = np.full((n, n), 9.0, np.float32)
+        for k in range(6):
+            t = math.radians(k * 60)
+            edge = np.minimum(edge, r_in - (dx * math.cos(t) - dy * math.sin(t)))
+        for t in (30, 150, 270):
+            t = math.radians(t)
+            ux, uy = math.cos(t), -math.sin(t)
+            along = dx * ux + dy * uy
+            perp = np.abs(dx * uy - dy * ux)
+            edge = np.minimum(edge, np.where(along > 0, perp, np.sqrt(dx * dx + dy * dy)))
+        ids = cell * 3 + sector
+        joint = .004
+        tone = sector
+    elif 'polygon' in name:
+        rep = e['repeat_m']
+        rng = np.random.default_rng(31)
+        pts = rng.random((80, 2))
+        u, v = X / n, Y / n
+        d1 = np.full((n, n), 9.0, np.float32)
+        ids = np.zeros((n, n), np.int32)
+        p1 = np.zeros((n, n, 2), np.float32)
+        for i, (qx, qy) in enumerate(pts):
+            for ox in (-1, 0, 1):
+                for oy in (-1, 0, 1):
+                    dd = (u - qx - ox) ** 2 + (v - qy - oy) ** 2
+                    closer = dd < d1
+                    d1 = np.where(closer, dd, d1)
+                    ids = np.where(closer, i, ids)
+                    p1[closer] = (qx + ox, qy + oy)
+        edge = np.full((n, n), 9.0, np.float32)
+        for i, (qx, qy) in enumerate(pts):
+            for ox in (-1, 0, 1):
+                for oy in (-1, 0, 1):
+                    bx, by = qx + ox, qy + oy
+                    sx, sy = bx - p1[..., 0], by - p1[..., 1]
+                    span = np.sqrt(sx * sx + sy * sy)
+                    other = span > 1e-6
+                    d2 = (u - bx) ** 2 + (v - by) ** 2
+                    dist = (d2 - d1) / (2 * np.maximum(span, 1e-6))
+                    edge = np.where(other, np.minimum(edge, dist), edge)
+        edge = edge * rep
+        joint = .0075
+        tone = ids % 3
+    else:
+        rep = e['repeat_m']
+        u, v = X / n * rep, Y / n * rep
+        si, sj = np.floor(u / .2).astype(int), np.floor(v / .2).astype(int)
+        orient = (si + sj) % 2
+        fu, fv = u % .2, v % .2
+        half = np.where(orient == 0, np.floor(fv / .1), np.floor(fu / .1)).astype(int)
+        inner = np.where(orient == 0, fv % .1, fu % .1)
+        edge = np.minimum(np.minimum(np.minimum(fu, .2 - fu), np.minimum(fv, .2 - fv)), np.minimum(inner, .1 - inner))
+        M = int(round(rep / .2))
+        ids = ((sj % M) * M + (si % M)) * 2 + half
+        joint = .003
+        tone = (ids * 7 + 3) % 5 // 2
+    f = np.clip((edge - joint) / .007, 0, 1)
+    return np.sqrt(f * (2 - f)), ids, tone, edge - joint
+
+
+def pavers(name, e, n, src, seed):
+    """Real paver relief: rounded bevels, dark recessed joints, per-stone tone, tilt and stone texture; the worn
+    variants add moss and grass in the joints, missing and cracked stones and stains."""
+    face, ids, tone, edge = stone_ids(name, e, n)
+    worn = name.endswith('_worn')
+    rng = np.random.default_rng(seed)
+    count = int(ids.max()) + 1
+    palettes = {'diamond': [.34, .24, .15], 'polygon': [.42, .38, .34], 'basket': [.11, .2, .3]}
+    key = next(k for k in palettes if k in name)
+    base = np.asarray(palettes[key], np.float32)[np.clip(tone, 0, 2)]
+    jitter = rng.normal(0, .09, count).astype(np.float32)[ids]
+    warm = rng.normal(0, .025, (count, 3)).astype(np.float32)[ids]
+    if key == 'basket':
+        warm += np.array([.03, .0, -.03], np.float32)
+    src_lin = T.to_lin(src)
+    stone = T.fft_blur(src_lin, 1.0) / src_lin.reshape(-1, 3).mean(0)
+    col = (base * (1 + jitter))[..., None] * stone * (1 + warm)
+    tilt = rng.normal(0, .06, count).astype(np.float32)[ids]
+    h = .12 + (.75 + tilt) * face + .03 * T.normalise_detail(T.luminance(stone)) * face
+    jcol = np.array([.05, .046, .04], np.float32)
+    cavity = .6 * (1 - face)
+    rough = .05 * (1 - face)
+    if worn:
+        # Dirt in every joint; moss and grass in wandering patches, creeping over the stone edges there.
+        patch = np.clip(noise(n, 40, seed + 1) * .6 + noise(n, 9, seed + 2) * .5 - .1, 0, 1)
+        tufts = np.clip(noise(n, 1.2, seed + 7) * .5 + .5, 0, 1)
+        reach = .004 + .022 * patch * tufts
+        moss = np.clip(1 - edge / np.maximum(reach, 1e-4), 0, 1) * np.clip(patch * 1.6, 0, 1)
+        dirt = np.array([.07, .055, .04], np.float32)
+        green = np.array([.045, .085, .022], np.float32) * (1 + .4 * tufts)[..., None]
+        jcol = dirt * (1 - moss[..., None]) + green * moss[..., None]
+        # A few stones gone (soil showing) and a few cracked.
+        gone = (rng.random(count) < .025)[ids]
+        cracked = (rng.random(count) < .06)[ids]
+        crack = cracks(n, seed + 3, 8, 1.4 * n / S) * cracked
+        soil = np.array([.06, .042, .03], np.float32) * (1 + .3 * noise(n, 3, seed + 4))[..., None]
+        col = np.where(gone[..., None], soil, col)
+        face = np.where(gone, .15 * face, face)
+        h = np.where(gone, .05 + .05 * noise(n, 3, seed + 5), h - .4 * crack)
+        cavity = np.maximum(cavity, .8 * crack)
+        stains = np.clip((noise(n, 30, seed + 6) - .5) * .9, 0, 1) * np.clip(noise(n, 4, seed + 8) * .4 + .8, 0, 1)
+        col = col * (1 - .4 * stains[..., None]) + np.array([.03, .025, .015], np.float32) * stains[..., None]
+        rough = rough + .1 * moss - .12 * stains
+        lin = col * face[..., None] + jcol * (1 - face[..., None])
+        lin = lin * (1 - moss[..., None]) + green * moss[..., None]
+        h = h * (1 - .5 * moss) + .35 * moss * tufts
+        return T.to_srgb(np.clip(lin, 0, 1)), h, np.maximum(cavity * (1 - moss), 0), rough
+    lin = col * face[..., None] + jcol * (1 - face[..., None])
+    return T.to_srgb(np.clip(lin, 0, 1)), h, cavity, rough
+
+
 def blob(n, cx, cy, r, seed, lobes=5):
     """Irregular soft patch inside one atlas cell (cell-local 0..1 coordinates)."""
     Y, X = grid(n)
@@ -472,7 +613,7 @@ def decal_atlas(n, raw_dir, seed):
     alpha = np.zeros((n, n), np.float32)
     rough = np.zeros((n, n), np.float32)
     srcs = {
-        'mud': T.to_lin(raw('mud_wet', raw_dir, half)) * 1.0,
+        'mud': T.to_lin(broad(raw('mud_wet', raw_dir, half), half, 8, seed)) * (1 + .1 * noise(half, 3, seed + 41))[..., None],
         'gravel': T.to_lin(raw('dirt_gravel', raw_dir, half)),
         'washout': T.to_lin(raw('concrete_fresh', raw_dir, half)),
         'oil': T.to_lin(raw('concrete_stained', raw_dir, half)) * .25,

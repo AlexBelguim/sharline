@@ -3,7 +3,7 @@
   "frame": "metre UVs; V up on walls; OpenGL normals; ORM = AO, roughness, metalness; height 16-bit linear, white = high",
   "materials": {
     "ext_concrete_fresh": {
-      "repeat_m": 4.0,
+      "repeat_m": 6.0,
       "height_range_m": 0.002,
       "roughness": 0.74,
       "metalness": 0.0,
@@ -43,7 +43,7 @@
       }
     },
     "ext_concrete_cracked": {
-      "repeat_m": 4.0,
+      "repeat_m": 6.0,
       "height_range_m": 0.005,
       "roughness": 0.86,
       "metalness": 0.0,
@@ -103,7 +103,7 @@
       }
     },
     "ext_epoxy_floor": {
-      "repeat_m": 6.0,
+      "repeat_m": 8.0,
       "height_range_m": 0.0015,
       "roughness": 0.5,
       "metalness": 0.0,
@@ -282,6 +282,26 @@
         "height": "ext_rubber_height.png"
       }
     },
+    "ext_debris_net": {
+      "repeat_m": 1.0,
+      "height_range_m": 0.004,
+      "roughness": 0.9,
+      "metalness": 0.0,
+      "target_linear": [
+        0.03,
+        0.075,
+        0.06
+      ],
+      "use": "Green knitted scaffold debris netting: diamond knit, the shadowed building showing through the holes, faded and dirty in patches, a tie line every 0.5 m (U across, V up)",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_debris_net.png",
+        "normal": "ext_debris_net_normal.png",
+        "orm": "ext_debris_net_orm.png",
+        "height": "ext_debris_net_height.png"
+      }
+    },
     "ext_hazard_band": {
       "repeat_m": 1.0,
       "height_range_m": 0.001,
@@ -363,8 +383,8 @@
       }
     },
     "ext_paver_diamond": {
-      "repeat_m": 1.2,
-      "height_range_m": 0.008,
+      "repeat_m": 2.4,
+      "height_range_m": 0.012,
       "roughness": 0.82,
       "metalness": 0.0,
       "target_linear": [
@@ -372,8 +392,8 @@
         0.27,
         0.265
       ],
-      "use": "Tumbling-block rhombus pavers (200 mm sides) in three greys; repeat 1.3856 x 1.2 m (repeat_uv)",
-      "size": 1024,
+      "use": "Tumbling-block rhombus pavers (200 mm sides) in three greys, bevelled, 8 mm joints; repeat 2.771 x 2.4 m",
+      "size": 2048,
       "alpha": false,
       "maps": {
         "albedo": "ext_paver_diamond.png",
@@ -382,13 +402,37 @@
         "height": "ext_paver_diamond_height.png"
       },
       "repeat_uv": [
-        1.38564,
-        1.2
+        2.77128,
+        2.4
+      ]
+    },
+    "ext_paver_diamond_worn": {
+      "repeat_m": 2.4,
+      "height_range_m": 0.014,
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "target_linear": [
+        0.25,
+        0.25,
+        0.24
+      ],
+      "use": "The same pavers left: moss and dirt in the joints, a few stones missing or cracked, stains",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_diamond_worn.png",
+        "normal": "ext_paver_diamond_worn_normal.png",
+        "orm": "ext_paver_diamond_worn_orm.png",
+        "height": "ext_paver_diamond_worn_height.png"
+      },
+      "repeat_uv": [
+        2.77128,
+        2.4
       ]
     },
     "ext_paver_polygon": {
-      "repeat_m": 4.0,
-      "height_range_m": 0.01,
+      "repeat_m": 6.0,
+      "height_range_m": 0.014,
       "roughness": 0.84,
       "metalness": 0.0,
       "target_linear": [
@@ -396,14 +440,54 @@
         0.4,
         0.385
       ],
-      "use": "Large irregular polygon slabs, 15 mm joints, per-slab shade",
-      "size": 1024,
+      "use": "Large irregular stone slabs, 15 mm joints, bevelled, per-slab shade and tilt",
+      "size": 2048,
       "alpha": false,
       "maps": {
         "albedo": "ext_paver_polygon.png",
         "normal": "ext_paver_polygon_normal.png",
         "orm": "ext_paver_polygon_orm.png",
         "height": "ext_paver_polygon_height.png"
+      }
+    },
+    "ext_paver_polygon_worn": {
+      "repeat_m": 6.0,
+      "height_range_m": 0.016,
+      "roughness": 0.88,
+      "metalness": 0.0,
+      "target_linear": [
+        0.37,
+        0.37,
+        0.35
+      ],
+      "use": "The same slabs left: grass and moss in the joints, a few slabs missing or cracked, stains",
+      "size": 2048,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_polygon_worn.png",
+        "normal": "ext_paver_polygon_worn_normal.png",
+        "orm": "ext_paver_polygon_worn_orm.png",
+        "height": "ext_paver_polygon_worn_height.png"
+      }
+    },
+    "ext_paver_basket": {
+      "repeat_m": 1.6,
+      "height_range_m": 0.01,
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "target_linear": [
+        0.2,
+        0.195,
+        0.19
+      ],
+      "use": "Basket-weave clay pavers 200 x 100 mm in charcoal and warm grey, bevelled; entrances",
+      "size": 1024,
+      "alpha": false,
+      "maps": {
+        "albedo": "ext_paver_basket.png",
+        "normal": "ext_paver_basket_normal.png",
+        "orm": "ext_paver_basket_orm.png",
+        "height": "ext_paver_basket_height.png"
       }
     },
     "ext_stone_cladding": {
@@ -448,7 +532,7 @@
     },
     "ext_wood_weathered": {
       "repeat_m": 1.2,
-      "height_range_m": 0.006,
+      "height_range_m": 0.012,
       "roughness": 0.78,
       "metalness": 0.0,
       "target_linear": [
@@ -468,7 +552,7 @@
     },
     "ext_wood_grain": {
       "repeat_m": 1.2,
-      "height_range_m": 0.004,
+      "height_range_m": 0.009,
       "roughness": 0.76,
       "metalness": 0.0,
       "target_linear": [
