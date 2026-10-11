@@ -1,0 +1,202 @@
+//! The self-storage site (`assets/maps/extraction/src/storage.py`, `sites/self_storage/PLAN.md`): the fence a
+//! jetpack hops but nobody walks through, its gates and breaches open; the row roofs a jump and a mantle reach; the
+//! half-raised doors a crouching player passes and a standing one does not; closed curtains that stop players and
+//! catch bullets; the block's three stairs, its walkway and the loading-bay canopy a player walks and mantles onto;
+//! nothing walkable high enough to be a nest; the loot.
+use super::*;
+use crate::data::{GameData, WeightClass};
+use crate::input::{Buttons, InputFrame};
+use crate::movement::{self, MoveModifiers, MoveState, Stance};
+use glam::{Vec2, Vec3};
+use std::f32::consts::{FRAC_PI_2, PI};
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+const DT: f32 = 1.0 / 60.0;
+/// Facing design +x, +y, -x, -y (yaw 0 looks down Bevy -Z, design north).
+const EAST: f32 = -FRAC_PI_2;
+const NORTH: f32 = 0.0;
+const SOUTH: f32 = PI;
+
+fn assets() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets")
+}
+
+fn map() -> &'static ExtractionMap {
+    static MAP: OnceLock<ExtractionMap> = OnceLock::new();
+    MAP.get_or_init(|| load(&assets()).expect("the extraction map loads"))
+}
+
+fn plan() -> &'static serde_json::Value {
+    static PLAN: OnceLock<serde_json::Value> = OnceLock::new();
+    PLAN.get_or_init(|| {
+        let path = assets().join("../../assets/maps/extraction/sites/self_storage/plan.json");
+        serde_json::from_slice(&std::fs::read(path).expect("plan.json")).expect("plan.json parses")
+    })
+}
+
+/// Design (x, y, z) to Bevy.
+fn b(x: f32, y: f32, z: f32) -> Vec3 {
+    Vec3::new(x, z, -y)
+}
+
+/// The storage yard's level (the terrain pad).
+fn yard() -> f32 {
+    map().terrain.height_at(b(1145.0, 826.0, 0.0)).expect("ground at the site")
+}
+
+/// The first walkable top under (x, y) from `from` down (a thin probe), as a height above the yard.
+fn top(x: f32, y: f32, from: f32) -> Option<f32> {
+    let w = &map().level.world;
+    let t = w.trace_box(b(x, y, yard() + from), b(x, y, yard() - 2.0), Vec3::new(0.15, 0.05, 0.15));
+    (t.hit() && t.walkable).then(|| t.end.y - 0.05 - yard())
+}
+
+/// A player box moved from a to b (design, feet heights above the yard): whether anything stops it.
+fn blocked(a: (f32, f32), bb: (f32, f32), feet: f32, half: Vec3) -> bool {
+    let w = &map().level.world;
+    let y = yard() + feet + half.y + 0.02;
+    w.trace_box(b(a.0, a.1, y), b(bb.0, bb.1, y), half).hit()
+}
+
+const STAND: Vec3 = Vec3::new(0.32, 0.9, 0.32);
+
+/// Runs the movement from design (x, y, feet above the yard) with one input for `secs`; returns the final state.
+fn walk(x: f32, y: f32, feet: f32, yaw: f32, buttons: u16, secs: f32) -> MoveState {
+    let d = GameData::embedded();
+    let mods = MoveModifiers::unarmored(&d);
+    let mut st = MoveState::spawn(b(x, y, yard() + feet + 0.02), d.movement.jetpack.fuel_s);
+    let input = InputFrame { movement: Vec2::Y, yaw, buttons: Buttons(buttons), ..Default::default() };
+    for _ in 0..(secs / DT) as usize {
+        movement::step(&d, &map().level, &mut st, &input, &mods, DT);
+    }
+    // let it settle
+    let rest = InputFrame { yaw, ..Default::default() };
+    for _ in 0..30 {
+        movement::step(&d, &map().level, &mut st, &rest, &mods, DT);
+    }
+    st
+}
+
+fn feet(st: &MoveState) -> f32 {
+    st.pos.y - yard()
+}
+
+#[test]
+fn storage_fence_gates_and_breaches() {
+    let y0 = yard();
+    assert!((y0 - 3.5).abs() < 0.05, "the storage pad is at 3.5: {y0}");
+    // the palisade stops a walking player, a jetpacker clears it (no ceiling over it)
+    for (a, c) in [((1160.0, 757.0), (1160.0, 767.0)), ((1072.0, 850.0), (1082.0, 850.0)), ((1222.0, 820.0), (1212.0, 820.0))] {
+        let ground = map().terrain.height_at(b(a.0, a.1, 0.0)).unwrap().max(y0) - y0;
+        assert!(blocked(a, c, ground + 0.4, STAND), "the fence stops a player at {a:?}");
+        assert!(!blocked(a, c, ground + 3.0, STAND), "a jetpacker hops the fence at {a:?}");
+    }
+    assert!(blocked((1150.0, 895.0), (1150.0, 885.0), 0.4, STAND), "the north fence stops a player");
+    // the ways in: the front gate's entry lane, the rear gate, the three breaches
+    let ways = [
+        ("K8 front gate", (1141.9, 755.0), (1141.9, 765.5)),
+        ("GR rear gate", (1085.6, 896.0), (1085.6, 884.0)),
+        ("B1 east breach", (1223.0, 868.0), (1211.0, 868.0)),
+        ("B2 west breach", (1071.0, 830.9), (1083.0, 830.9)),
+        ("B3 north breach", (1183.0, 896.0), (1183.0, 884.0)),
+    ];
+    for (name, a, c) in ways {
+        let ground = map().terrain.height_at(b(a.0, a.1, 0.0)).unwrap() - y0;
+        assert!(!blocked(a, c, ground.max(0.0) + 0.6, Vec3::new(0.3, 0.6, 0.3)), "{name} is open");
+    }
+}
+
+#[test]
+fn storage_rows_doors_and_roofs() {
+    // the row roofs: walkable at +3.0, a jump and a mantle from the aisle reach them
+    for x in [1093.0, 1113.0, 1133.0, 1153.0, 1173.0] {
+        let z = top(x, 840.0, 10.0).expect("a row roof");
+        assert!((z - 3.0).abs() < 0.1, "the row roof at x {x} is at +3.0: {z}");
+    }
+    let st = walk(1108.3, 840.0, 0.0, EAST, Buttons::JUMP, 1.2);
+    assert!((feet(&st) - 3.0).abs() < 0.1 && st.pos.x > 1109.2, "mantled onto R2's roof: {} {}", st.pos, feet(&st));
+    // the half-raised door of R3W16: a crouching player gets in, a standing one does not
+    let u = plan()["units"].as_array().unwrap().iter().find(|u| u["id"] == "R3W16").unwrap();
+    assert_eq!(u["state"], "half");
+    let yd = u["door"][1].as_f64().unwrap() as f32;
+    let st = walk(1126.5, yd, 0.0, EAST, Buttons::CROUCH, 2.4);
+    assert!(st.pos.x > 1130.5, "crouched under the half door into the unit: {}", st.pos);
+    assert_ne!(st.stance, Stance::Slide);
+    let st = walk(1126.5, yd, 0.0, EAST, 0, 2.0);
+    assert!(st.pos.x < 1129.0, "a standing player is stopped by the half door: {}", st.pos);
+    // a closed unit: its curtain stops a player and catches a shot at chest height (sheet metal, the spine behind)
+    let c = plan()["units"].as_array().unwrap().iter().find(|u| u["id"] == "R3W10").unwrap();
+    assert_eq!(c["state"], "closed");
+    let yc = c["door"][1].as_f64().unwrap() as f32;
+    assert!(blocked((1126.0, yc), (1131.0, yc), 0.02, STAND), "a closed door stops a player");
+    let w = &map().level.world;
+    let (d, _) = w.raycast(b(1126.0, yc, yard() + 1.3), Vec3::X, 10.0).expect("the curtain catches the shot");
+    assert!((d - 3.03).abs() < 0.1, "the shot meets the curtain at the face: {d}");
+    // the breezeway through R2 is open end to end
+    let bz = plan()["rows"]["rows"].as_array().unwrap().iter().find(|r| r["id"] == "R2").unwrap()["breezeway"]
+        .as_f64()
+        .unwrap() as f32;
+    let yb = plan()["rows"]["side_y0"].as_f64().unwrap() as f32
+        + plan()["rows"]["pitch"].as_f64().unwrap() as f32 * (bz + 0.5);
+    assert!(!blocked((1106.0, yb), (1120.0, yb), 0.02, STAND), "the R2 breezeway is open");
+}
+
+#[test]
+fn storage_block_stairs_walkway_and_canopy() {
+    // heights: the walkway +3.6, the block roof +7.2 inside a parapet to +8.2, the canopy +5.5, the office +3.6,
+    // the vehicle canopy +4.2, the dock +1.2
+    for (what, x, y, h) in [
+        ("walkway", 1188.1, 830.0, 3.6),
+        ("block roof", 1195.0, 830.0, 7.2),
+        ("loading-bay canopy", 1197.0, 797.0, 5.5),
+        ("office roof", 1128.0, 768.0, 3.6),
+        ("vehicle canopy", 1098.0, 768.0, 4.2),
+        ("dock", 1198.0, 804.0, 1.2),
+    ] {
+        let from = if h < 3.0 { 3.0 } else { 12.0 };            // under the canopy for the dock
+        let z = top(x, y, from).unwrap_or(-9.0);
+        assert!((z - h).abs() < 0.12, "{what} at +{h}: {z}");
+    }
+    let parapet = top(1189.15, 830.0, 12.0).unwrap_or(0.0);
+    assert!((parapet - 8.2).abs() < 0.12, "the parapet's top at +8.2: {parapet}");
+    // the external stair up to the walkway, the walkway's end to the canopy (a mantle)
+    let st = walk(1188.1, 871.5, 0.0, SOUTH, 0, 3.5);
+    assert!((feet(&st) - 3.6).abs() < 0.1 && -st.pos.z < 861.0, "up the external stair: {} {}", st.pos, feet(&st));
+    let st = walk(1188.1, 808.0, 3.6, SOUTH, Buttons::JUMP, 1.5);
+    assert!((feet(&st) - 5.5).abs() < 0.1, "mantled from the walkway onto the canopy: {} {}", st.pos, feet(&st));
+    // the dock steps, the hall's stair to the upper floor, the roof stair
+    let st = walk(1185.6, 804.2, 0.0, EAST, 0, 1.6);
+    assert!((feet(&st) - 1.2).abs() < 0.1, "up the dock steps: {} {}", st.pos, feet(&st));
+    let st = walk(1190.1, 807.2, 1.2, NORTH, 0, 2.6);
+    assert!((feet(&st) - 3.6).abs() < 0.1 && -st.pos.z > 814.0, "up the hall stair: {} {}", st.pos, feet(&st));
+    let st = walk(1197.5, 849.5, 3.6, NORTH, 0, 2.6);
+    assert!((feet(&st) - 7.2).abs() < 0.1 && -st.pos.z > 856.8, "up the roof stair: {} {}", st.pos, feet(&st));
+    // the steps from the hall down into the ground corridor
+    let st = walk(1198.0, 815.0, 1.2, NORTH, 0, 2.0);
+    assert!((feet(&st) - 0.1).abs() < 0.1 && -st.pos.z > 820.0, "down into the corridor: {} {}", st.pos, feet(&st));
+}
+
+#[test]
+fn storage_has_no_nest() {
+    // nothing walkable more than 1.6 m above the block roof (its HVAC units) anywhere in the site
+    let y0 = yard();
+    let w = &map().level.world;
+    let (lo, hi) = (b(1077.0, 890.0, y0 + 9.0), b(1217.0, 762.0, y0 + 40.0));
+    let nest = w.brushes.iter().find(|br| {
+        br.kind == BrushKind::Solid
+            && br.max.y > y0 + 9.0
+            && br.max.x > lo.x
+            && br.min.x < hi.x
+            && br.max.z > lo.z
+            && br.min.z < hi.z
+            && br.max.x - br.min.x > 0.3
+            && br.max.z - br.min.z > 0.3
+            && br.planes.iter().any(|pl| pl.normal.y > 0.7)
+    });
+    assert!(nest.is_none(), "a walkable top above +9 m in the site: {:?}", nest.map(|b| (b.min, b.max)));
+    // the block roof is out of a jetpack's reach from the yard: a full jet and a mantle stop short of the parapet
+    let d = GameData::embedded();
+    let reach = d.movement.jetpack.max_rise_m[&WeightClass::Light] + d.movement.mantle.max_ledge;
+    assert!(reach < 8.2, "a jet and a mantle from the yard reach {reach}, the parapet is at +8.2");
+}

@@ -2,8 +2,14 @@
  "road_quads": 5115,
  "highway_vehicles": 34,
  "u1_clearance_m": 4.96,
- "poi_structures": 75,
+ "poi_structures": 67,
  "plant_yard_z": -0.683,
+ "storage_gate_z": 3.976,
+ "storage": {
+  "yard_z": 3.498,
+  "props": 102,
+  "spots": 0
+ },
  "hay_stacks": 63,
  "pylons": 8,
  "hedgerow_segments": 621,
@@ -36,14 +42,19 @@
   "containers": 22,
   "dressing": 247
  },
+ "storage_loot": {
+  "spots": 0,
+  "containers": 0,
+  "dressing": 102
+ },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 3684,
+ "collision_volumes": 4644,
  "by_kind": {
-  "solid": 2496,
-  "player_clip": 1187,
+  "solid": 3374,
+  "player_clip": 1269,
   "bullet_only": 1
  },
- "static_meshes": 518,
- "static_triangles": 282302
+ "static_meshes": 589,
+ "static_triangles": 417554
 }

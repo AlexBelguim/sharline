@@ -36,7 +36,9 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
     assert_eq!(sh.origin, [0.0; 3]);
     assert!(sh.volumes.len() > 3000 && sh.placements.instances.len() > 100 && sh.kit_scenes.len() == 3);
     // (the map's own catalog props ride along with the kit's: the plant's containers stand elsewhere)
-    let kit = sh.volumes.iter().filter(|v| !v.name.starts_with("plant_"));
+    // --- storage (self-storage, phase B): so do the storage site's ---
+    let kit = sh.volumes.iter().filter(|v| !v.name.starts_with("plant_") && !v.name.starts_with("storage_"));
+    // --- end storage ---
     let (lo, hi) = kit.fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), v| {
         let a = Vec3::from_array(v.aabb.min.map(|x| x as f32));
         let b = Vec3::from_array(v.aabb.max.map(|x| x as f32));
