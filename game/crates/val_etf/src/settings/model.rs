@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 3;
+pub const SETTINGS_VERSION: u32 = 4;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -777,8 +777,21 @@ impl Settings {
         if self.version < 3 {
             self.migrate_v3(defaults);
         }
+        if self.version < 4 {
+            self.migrate_v4();
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 4 (user, 2026-10-12: "the wheel gun switch should not be a thing, it messes up the zoom"): the mouse
+    /// wheel leaves next / previous weapon, whichever slot holds it; it is the scope's zoom only. Keys bound to them
+    /// stay.
+    fn migrate_v4(&mut self) {
+        for a in [Action::WeaponNext, Action::WeaponPrev] {
+            let slots = self.keybinds.get(a).map(|b| b.filter(|b| !matches!(b, Binding::WheelUp | Binding::WheelDown)));
+            self.keybinds.0.insert(a, slots);
+        }
     }
 
     /// Version 2 (weapon slots round): 1 / 2 / 3 draw the weapons (melee leaves 3), Q opens the weapon wheel (the
@@ -1201,6 +1214,29 @@ mod tests {
         let (back, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(back, s);
+    }
+
+    /// Version 4: the mouse wheel leaves next / previous weapon (it is the scope's zoom only), from either slot; keys
+    /// the player bound to them stay; the zoom and the jump keep the wheel. New players have them unbound.
+    #[test]
+    fn version_4_takes_the_wheel_off_the_weapon_cycle() {
+        let d = &embedded().defaults;
+        assert_eq!(d.keybinds.get(Action::WeaponNext), [None, None], "unbound by default");
+        assert_eq!(d.keybinds.get(Action::WeaponPrev), [None, None]);
+        let mut v3 = d.clone();
+        v3.version = 3;
+        v3.keybinds.set(Action::WeaponNext, 0, Some(Binding::WheelUp));
+        v3.keybinds.set(Action::WeaponPrev, 0, Some(Binding::Key(KeyCode::KeyK)));
+        v3.keybinds.set(Action::WeaponPrev, 1, Some(Binding::WheelDown));
+        let text = ron::ser::to_string_pretty(&v3, ron::ser::PrettyConfig::default()).unwrap();
+        let (s, ran) = migrated(&text);
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert_eq!(s.keybinds.get(Action::WeaponNext), [None, None], "the wheel is gone");
+        assert_eq!(s.keybinds.get(Action::WeaponPrev), [Some(Binding::Key(KeyCode::KeyK)), None], "a key stays");
+        assert_eq!(s.keybinds.get(Action::ZoomIn), d.keybinds.get(Action::ZoomIn), "the zoom keeps the wheel");
+        assert_eq!(s.keybinds.get(Action::Jump), d.keybinds.get(Action::Jump));
+        let (_, again) = migrated(&ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap());
+        assert!(!again, "once");
     }
 
     #[test]

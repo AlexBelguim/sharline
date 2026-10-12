@@ -33,6 +33,7 @@ impl Plugin for NetPlugin {
             .add_systems(Update, follow_snapshot_rate)
             .add_systems(Startup, auto_start)
             .add_systems(OnEnter(AppState::InGame), arm_recent)
+            .add_systems(OnEnter(AppState::MainMenu), drop_level)
             .add_systems(Update, record_recent.run_if(in_state(AppState::InGame)))
             .add_observer(on_client_connected)
             .add_observer(on_client_disconnected);
@@ -397,9 +398,16 @@ fn close_client(
     for e in replicated {
         commands.entity(e).try_despawn();
     }
+    // The level goes on the menu (`drop_level`); a rejoin drops it at once (it never leaves the connecting screen).
+    session.role = Role::Offline;
+}
+
+/// Back on the menu: the game we left takes its level with it. Not at the leave itself: the state only changes on the
+/// next frame, and until then the match's systems still run, several of them reading the level (playtest 2026-10-12:
+/// STOP HOSTING closed the game; `showhome_kit::finish_kit_mips` found no level in the leave's own frame).
+fn drop_level(mut commands: Commands) {
     commands.remove_resource::<CurrentLevel>();
     commands.remove_resource::<crate::showhome_v3::CurrentV3Preview>();
-    session.role = Role::Offline;
 }
 
 /// The host told us its tick rate as we connected: at another rate than ours it has no player for us, so we
@@ -616,6 +624,9 @@ fn handle_requests(
                 let Some(address) = session.join_code.clone() else { continue };
                 let key = session.join_key.clone();
                 close_client(&mut session, &mut commands, &mut closing, &replicated);
+                // Still on the connecting screen (no match systems run): the old level goes at once.
+                commands.remove_resource::<CurrentLevel>();
+                commands.remove_resource::<crate::showhome_v3::CurrentV3Preview>();
                 let hz = *tick_hz;
                 commands.queue(move |world: &mut World| apply_tick_rate(world, hz));
                 // Still connecting: the screen says why it takes a moment longer.
@@ -649,8 +660,7 @@ fn handle_requests(
                     for e in &replicated {
                         commands.entity(e).try_despawn();
                     }
-                    commands.remove_resource::<CurrentLevel>();
-                    commands.remove_resource::<crate::showhome_v3::CurrentV3Preview>();
+                    // The level goes once the menu is up (`drop_level`): this frame's match systems still read it.
                 }
                 // A session's mode and seats never reach the next one.
                 commands.remove_resource::<crate::server::HostedMatch>();

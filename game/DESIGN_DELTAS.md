@@ -2483,3 +2483,45 @@ are English.
   Also pinned by:
   - `showhome_kit.rs`: LOD ranges meet;
   - `menu/host.rs`: the registry card.
+
+## 80. Playtest fixes: the range's loadout, a cheaper mirror, no wheel weapon switch, leaving a game (2026-10-12)
+- **The gun range takes the deathmatch loadout.** The user: the range showed "the old one again" (the AGENT column,
+  the big HALO ARMOR builder, the FRAME row at the bottom left). Now `RulesFile::fixed_loadout` gives every mode the
+  same picks: the gun and its parts (the magazine type among them), the FRAME row at the top right, then ARMOR (NO HALO
+  or one tier on the one halo core), AMMO (one type in all six magazines) and the RESULT. The range has **no points
+  limit** (`gear_budget` is none there; the RESULT says NO LIMIT). The host shapes a range loadout the same way, so an
+  old range preset (a custom halo, mixed magazines) opens as its nearest picks. The full-builder layout's code stays,
+  unused.
+  - **The range applies at once.** CONFIRM there puts the loadout on in place (the host swaps the gun, parts, halo
+    and frame; a fresh life's health and kit; no respawn). The screen says "Gun range: you wear it as soon as you
+    confirm", and the ESC menu's LOADOUT row says AT ONCE. Team deathmatch and free-for-all keep the next spawn.
+- **REARVIEW's mirror is cheaper** (the user: "too many fps"). All of it is in `frames.ron`:
+  - a 256 x 86 picture (was 384 x 128) at 12 Hz (was 20), cut at 50 m (was 60);
+  - `shadows: false`: no shadow cascades for its camera. Bevy builds the sun's cascades for every active camera;
+    `drop_mirror_cascades` empties the mirror's after they are built, so no shadow pass is rendered for it and its view
+    samples no shadow map (lit). This was the largest cost. A body in the shade behind you is lit in the mirror; the
+    occlusion stays the eye's.
+  - `mip_bias: 1.0`, a texture LOD bias for its camera. Bevy has no per-camera geometry LOD bias (visibility ranges
+    are measured from each camera's own position), so the far plane is the mirror's geometry cut.
+  - no MSAA, no debanding.
+  - **A key toggles it:** the new REAR-VIEW MIRROR action, N by default (N was free), next to Settings > HUD >
+    REAR-VIEW MIRROR, the same switch (saved with the settings). It has a row on the Keybinds tab (COMBAT).
+  - Not measured: no agent runs the game (the user plays it), and the disks were full while this was built. To
+    measure: `VETF_PERF=1` with the mirror on, then off (N).
+- **The mouse wheel no longer switches weapons** (the user: "the wheel gun switch should not be a thing, it messes up
+  the zoom"). Next and previous weapon are unbound by default; the wheel is the scope's zoom (and jump, wheel down).
+  1 / 2 / 3, the weapon wheel (Q) and the actions stay; the actions can be bound to keys. **Settings version 4** takes
+  the wheel off next and previous weapon in an older file, from either slot; keys bound to them stay.
+- **Leaving a game no longer closes the app** (the user: "stop hosting closes the game still"). STOP HOSTING (and a
+  client's LEAVE MATCH) removed the level at once, but the state only changes on the next frame: the leave's own frame
+  still ran the match's systems, and `showhome_kit::finish_kit_mips` (and the rest of that chain) read the missing
+  level and panicked. The level now goes when the menu comes up (`net::drop_level`, on entering the main menu); a
+  rejoin, which never leaves the connecting screen, drops it at once.
+  - Pinned by a headless test of the whole app (`app_tests.rs`: every game plugin, as `main` adds them through
+    `add_game`; no window, no GPU backend, real UDP on localhost). It stops hosting the range twice (hosting again in
+    between), stops from a team deathmatch lobby, has a client leave a host's game while the host plays on, and stops
+    with `--hub`. Each must land on the main menu, offline, with the app running. The test failed on the old code with
+    exactly that panic.
+- Pinned by tests: the range's layout, picks and no limit (`loadout`, `server`, `menu::copy`, `hud`); AT ONCE in the
+  ESC menu; the mirror's cheap numbers and their check (`vetf_sim::frame`); the keybinds table holding every action
+  once and fitting its card; the version 4 migration.

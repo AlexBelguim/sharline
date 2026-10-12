@@ -104,7 +104,6 @@ fn big_stack_task_pools(env_threads: Option<&str>) {
 fn main() -> AppExit {
     let cli = Cli::parse();
     let data = config::load_game_data();
-    let tick = Duration::from_secs_f64(1.0 / data.net.tick_hz as f64);
 
     // Screenshot and demo runs ignore the desktop's display scale, so W x H is the image size in pixels
     // (on a 200 % Windows display a 1920x1080 request would otherwise make a 3840x2160 window).
@@ -139,6 +138,14 @@ fn main() -> AppExit {
                 ..default()
             }),
     );
+    add_game(&mut app, cli, data);
+    app.run()
+}
+
+/// Everything of the game on top of Bevy's own plugins: the net stack, the session, every game plugin and the menu
+/// (the 2D menu, or the ship with `--hub`). `main` runs it in a window; the app tests (`app_tests.rs`) headless.
+fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
+    let tick = Duration::from_secs_f64(1.0 / data.net.tick_hz as f64);
     // The frame's schedules on the executor that measured faster (render/executor.rs).
     app.add_plugins(render::executor::ExecutorPlugin);
     // Both lightyear plugin groups, always: the same binary hosts or joins (same tick on both). They start at
@@ -227,8 +234,10 @@ fn main() -> AppExit {
     app.add_systems(Startup, || info!("assets from {}", config::assets_root().display()));
     // First launch on this machine: ask for a callsign over the main menu.
     app.add_plugins(first_run::FirstRunPlugin);
-    app.run()
 }
+
+#[cfg(test)]
+mod app_tests;
 
 /// Scripted runs (and `--monitor N`) start hidden. Once the monitors are known, move the window to the
 /// requested monitor, or by default to the first one that is not primary, then show it. With a single

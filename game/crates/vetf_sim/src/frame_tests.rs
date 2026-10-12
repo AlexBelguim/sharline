@@ -204,10 +204,18 @@ fn the_rear_view_mirror_hides_while_aiming() {
     assert!(!r.shown(MirrorView { alive: false, ..hip }));
     assert!(!r.shown(MirrorView { covered: true, ..hip }));
     assert!(d.frame("standard").rear_view().is_none(), "only REARVIEW has one");
-    // A 3:1 picture at 80 degrees across is about 31 degrees tall; it redraws 20 times a second.
+    // A 3:1 picture at 80 degrees across is about 31 degrees tall; it redraws 12 times a second.
     assert!((r.vfov_deg() - 31.3).abs() < 0.5, "{}", r.vfov_deg());
-    assert!((r.interval_s() - 0.05).abs() < 1e-6);
-    assert!(r.mirror && r.width_px <= 512 && r.height_px <= 256, "a small picture");
+    assert!((r.interval_s() - 1.0 / r.hz).abs() < 1e-6);
+    // Cheap (playtest 2026-10-12, "too many fps"): a small picture, a low rate, no shadow cascades, a texture LOD bias.
+    assert!(r.mirror && r.width_px <= 256 && r.height_px <= 96, "a small picture");
+    assert!((10.0..=15.0).contains(&r.hz), "{}", r.hz);
+    assert!(!r.shadows && r.mip_bias > 0.0);
+    let mut bad = d.frames.clone();
+    if let Some(Passive::RearView(r)) = &mut bad.frames[1].passive {
+        r.mip_bias = -1.0;
+    }
+    assert!(bad.validate(&d.hitboxes).is_err(), "a negative mip bias");
 }
 
 /// HOVER's compact hitbox profile: every box scaled about the feet (narrower, lower), so a ray through the standard
