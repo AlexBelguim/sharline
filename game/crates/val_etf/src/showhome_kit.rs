@@ -86,6 +86,10 @@ pub struct ShowhomeKitMesh(pub ShowhomeKitPart);
 #[derive(Component)]
 struct ReusedHedgeMaterial;
 
+/// A mesh of a placed catalog prop: the prop's root (it carries the [`PreviewInstanceId`]).
+#[derive(Component, Clone, Copy)]
+struct PlacedPropMesh(Entity);
+
 #[derive(Component)]
 struct NormalStrengths(std::collections::BTreeMap<String, f32>);
 #[derive(Component)]
@@ -382,13 +386,13 @@ pub fn lod_range(name: &str) -> Option<(f32, f32)> {
 fn mark_scene_meshes(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
-    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>)>,
+    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>, Has<PreviewInstanceId>)>,
     tree: Query<&Children>,
     meshes: Query<(), With<Mesh3d>>,
     names: Query<(&Name, Option<&GltfMeshName>, Option<&GltfMaterialName>)>,
     view: Option<Res<crate::view_distance::ViewDistanceData>>,
 ) {
-    let Ok((&part, strengths)) = roots.get(ready.entity) else { return };
+    let Ok((&part, strengths, placed)) = roots.get(ready.entity) else { return };
     let mut count = 0;
     for entity in tree.iter_descendants(ready.entity) {
         if !meshes.contains(entity) {
@@ -396,6 +400,9 @@ fn mark_scene_meshes(
         }
         count += 1;
         commands.entity(entity).insert(ShowhomeKitMesh(part));
+        if placed {
+            commands.entity(entity).insert(PlacedPropMesh(ready.entity));
+        }
         // WERVIK TOWN's house LODs: each mesh shows over its range, crossfading at the switches
         if let (Some(view), Ok((name, mesh, _))) = (view.as_deref(), names.get(entity))
             && let Some((from, to)) = mesh.and_then(|m| lod_range(&m.0)).or_else(|| lod_range(name.as_str()))
@@ -684,25 +691,49 @@ fn attach_sky(
     }
 }
 
+/// Whether a kit or prop mesh is drawn as a leaf shell: it takes the shared hedge material, which the foliage plugin
+/// hides while it draws the shells (and shows on LOW). The kit's hedge proxies have the authored foliage envelopes
+/// (and the Showhome extension's hedge and canopy materials, on the maps that carry it). A placed prop's proxy is
+/// hidden only when the preview grew a shell for it (`prop_foliage`); otherwise it stays visible, never a hole.
+/// Planter shrubs and backdrop trees have different ownership, so they remain ordinary kit materials.
+pub(crate) fn drawn_as_hedge(
+    level: &str,
+    mesh: &str,
+    material: &str,
+    prop: Option<&str>,
+    prop_foliage: &[vetf_sim::build_mode::foliage::PropFoliage],
+) -> bool {
+    let proxy = vetf_sim::build_mode::foliage::is_hedge_proxy(mesh, material);
+    match prop {
+        Some(instance) => proxy && prop_foliage.iter().any(|f| f.instance_id == instance && f.mesh == mesh),
+        None => {
+            proxy
+                || ((crate::showhome_v3::is_v3(level) || crate::extraction::is_extraction(level))
+                    && matches!(material, "M_V3_ExtensionHedge" | "M_V3_ExtensionTreeCanopy"))
+        }
+    }
+}
+
 fn reuse_hedge_materials(
     mut commands: Commands,
     level: Res<CurrentLevel>,
     library: Option<Res<ShowhomeMaterials>>,
-    meshes: Query<(Entity, &GltfMeshName, &GltfMaterialName), (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>)>,
+    preview: Option<Res<crate::showhome_v3::CurrentV3Preview>>,
+    instances: Query<&PreviewInstanceId>,
+    meshes: Query<
+        (Entity, &GltfMeshName, &GltfMaterialName, Option<&PlacedPropMesh>),
+        (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>),
+    >,
 ) {
     if !is_showhome(&level) {
         return;
     }
     let Some(hedge) = library.and_then(|lib| lib.get(Look::Hedge)) else { return };
-    for (entity, mesh, material) in &meshes {
-        // The existing foliage plugin hides the plain hedge by this handle and keeps it visible on LOW.
-        // Planter shrubs and backdrop trees have different ownership, so they remain ordinary kit materials.
-        if ((mesh.0.starts_with("PROP_Hedge") || mesh.0.starts_with("PROP_Arbour"))
-            && matches!(material.0.as_str(), "M_Hedge" | "M_Vine"))
-            || (mesh.0.starts_with("FOL_") && material.0.starts_with("M_V3_FoliageProxy"))
-            || ((crate::showhome_v3::is_v3(&level.name) || crate::extraction::is_extraction(&level.name))
-                && matches!(material.0.as_str(), "M_V3_ExtensionHedge" | "M_V3_ExtensionTreeCanopy"))
-        {
+    let prop_foliage = preview.as_deref().map_or(&[][..], |p| &p.0.prop_foliage[..]);
+    for (entity, mesh, material, placed) in &meshes {
+        // A prop mesh missing its instance id (it cannot be matched to a shell) is treated as uncovered.
+        let prop = placed.map(|p| instances.get(p.0).map_or("", |id| id.0.as_str()));
+        if drawn_as_hedge(&level.name, &mesh.0, &material.0, prop, prop_foliage) {
             // Reinsert the component so the foliage plugin's Added filter notices async scene arrivals.
             commands
                 .entity(entity)

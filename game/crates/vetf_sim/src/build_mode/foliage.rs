@@ -1,10 +1,16 @@
 //! Editable envelopes for the existing foliage system. This module creates data
 //! and matching convex collision; it does not create leaf cards or modify a kit.
-use super::collision::{Aabb, ConvexVolume, design_basis, design_to_bevy_matrix};
-use super::{BuildError, Placements, array3, finite};
+//!
+//! It also finds the hedge proxies of placed catalog props ([`prop_foliage`]): the renderer hides those meshes and
+//! grows a leaf shell in their bounds, so every placed proxy needs an envelope here.
+use super::collision::{
+    Aabb, ConvexVolume, design_basis, design_to_bevy_matrix, glb_json_file, glb_nodes, instance_design_matrix,
+};
+use super::{BuildError, Placements, PropCatalog, array3, asset_path, finite};
 use glam::{DMat4, DVec3};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::path::Path;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -221,6 +227,158 @@ pub fn export_foliage(document: &Placements, active_mode: Option<&str>) -> Resul
             world_bounds_bevy: collision.aabb.clone(),
             collision,
         });
+    }
+    Ok(result)
+}
+
+/// Whether the renderer draws a mesh as a leaf shell and hides the mesh itself: the v3 foliage proxies (`FOL_*`
+/// with an `M_V3_FoliageProxy*` material) and the original Showhome's hedge and arbour boxes. In a placed prop it is
+/// hidden only when [`prop_foliage`] gave it an envelope.
+pub fn is_hedge_proxy(mesh: &str, material: &str) -> bool {
+    (mesh.starts_with("FOL_") && material.starts_with("M_V3_FoliageProxy"))
+        || ((mesh.starts_with("PROP_Hedge") || mesh.starts_with("PROP_Arbour"))
+            && matches!(material, "M_Hedge" | "M_Vine"))
+}
+
+/// A hedge proxy's kind: `FOL_<kind>_*` names it, the old arbour vine is a climber, the rest are hedges.
+pub fn proxy_kind(mesh: &str, material: &str) -> FoliageKind {
+    match mesh.strip_prefix("FOL_").and_then(|rest| rest.split('_').next()) {
+        Some(kind) => FoliageKind::try_from(kind.to_string()).unwrap_or(FoliageKind::Hedge),
+        None if material == "M_Vine" => FoliageKind::Climber,
+        None => FoliageKind::Hedge,
+    }
+}
+
+/// A hedge proxy in a GLB: its mesh's name, material, kind and bounds in its node's frame, and the node's matrix in the scene.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GlbHedgeProxy {
+    pub mesh: String,
+    /// The material of its (first) proxy primitive.
+    pub material: String,
+    pub kind: FoliageKind,
+    pub bounds: Aabb,
+    pub node: DMat4,
+}
+
+/// The hedge proxies ([`is_hedge_proxy`]) of a GLB's JSON chunk, one per mesh node, with the bounds of its proxy
+/// primitives (the glTF accessors' min/max).
+pub fn glb_hedge_proxies(json: serde_json::Value) -> Result<Vec<GlbHedgeProxy>, BuildError> {
+    #[derive(Deserialize)]
+    struct Doc {
+        #[serde(default)]
+        meshes: Vec<Mesh>,
+        #[serde(default)]
+        materials: Vec<Named>,
+        #[serde(default)]
+        accessors: Vec<Accessor>,
+    }
+    #[derive(Deserialize)]
+    struct Mesh {
+        #[serde(default)]
+        name: String,
+        primitives: Vec<Primitive>,
+    }
+    #[derive(Deserialize)]
+    struct Primitive {
+        attributes: BTreeMap<String, usize>,
+        material: Option<usize>,
+    }
+    #[derive(Deserialize)]
+    struct Named {
+        #[serde(default)]
+        name: String,
+    }
+    #[derive(Deserialize)]
+    struct Accessor {
+        min: Option<Vec<f64>>,
+        max: Option<Vec<f64>>,
+    }
+    let doc: Doc = serde_json::from_value(json.clone())?;
+    let mut result = vec![];
+    for node in glb_nodes(json)? {
+        let Some(mesh) =
+            node.mesh.map(|m| doc.meshes.get(m).ok_or_else(|| BuildError::Invalid("GLB mesh index".into())))
+        else {
+            continue;
+        };
+        let mesh = mesh?;
+        let mut bounds: Option<(DVec3, DVec3, String)> = None;
+        for p in &mesh.primitives {
+            let material = p.material.and_then(|m| doc.materials.get(m)).map_or("", |m| m.name.as_str());
+            if !is_hedge_proxy(&mesh.name, material) {
+                continue;
+            }
+            let accessor = p.attributes.get("POSITION").and_then(|&a| doc.accessors.get(a));
+            let (Some(min), Some(max)) =
+                (accessor.and_then(|a| a.min.as_deref()), accessor.and_then(|a| a.max.as_deref()))
+            else {
+                return Err(BuildError::Invalid(format!("Hedge proxy {} has no position bounds", mesh.name)));
+            };
+            let (min, max) = (DVec3::from_slice(min), DVec3::from_slice(max));
+            bounds = Some(match bounds {
+                Some((lo, hi, m)) => (lo.min(min), hi.max(max), m),
+                None => (min, max, material.to_string()),
+            });
+        }
+        if let Some((min, max, material)) = bounds {
+            result.push(GlbHedgeProxy {
+                mesh: mesh.name.clone(),
+                kind: proxy_kind(&mesh.name, &material),
+                material,
+                bounds: Aabb { min: min.to_array(), max: max.to_array() },
+                node: node.world,
+            });
+        }
+    }
+    Ok(result)
+}
+
+/// A hedge proxy of a placed catalog prop, with the envelope its leaf shell grows in.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PropFoliage {
+    pub instance_id: String,
+    /// The proxy's glTF mesh name (its `GltfMeshName` at runtime).
+    pub mesh: String,
+    pub kind: FoliageKind,
+    /// The proxy's bounds in its node's frame (glTF axes, which are Bevy's).
+    pub local_bounds_bevy: Aabb,
+    /// Column-major: the node's frame to the Bevy world (the document origin, the instance's pose, the node).
+    pub transform_bevy: [f64; 16],
+}
+
+/// The hedge proxies of every placed prop in `active_mode` (`None`: every mode), by instance id, then file order.
+/// Reads only the JSON chunk of each prop's GLB, once per prop.
+pub fn prop_foliage(
+    assets_root: &Path,
+    catalog: &PropCatalog,
+    placements: &Placements,
+    active_mode: Option<&str>,
+) -> Result<Vec<PropFoliage>, BuildError> {
+    let mut instances = placements
+        .instances
+        .iter()
+        .filter(|p| active_mode.is_none_or(|m| p.mode == "all" || p.mode == m))
+        .collect::<Vec<_>>();
+    instances.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut proxies: BTreeMap<String, Vec<GlbHedgeProxy>> = BTreeMap::new();
+    let mut result = vec![];
+    for instance in instances {
+        let descriptor = catalog.get(&instance.prop_id)?;
+        if !proxies.contains_key(&descriptor.glb) {
+            let json = glb_json_file(&asset_path(assets_root, Path::new(&descriptor.glb))?)?;
+            proxies.insert(descriptor.glb.clone(), glb_hedge_proxies(json)?);
+        }
+        let world =
+            design_to_bevy_matrix(placements.origin) * instance_design_matrix(instance) * design_basis().inverse();
+        for proxy in &proxies[&descriptor.glb] {
+            result.push(PropFoliage {
+                instance_id: instance.id.clone(),
+                mesh: proxy.mesh.clone(),
+                kind: proxy.kind,
+                local_bounds_bevy: proxy.bounds.clone(),
+                transform_bevy: (world * proxy.node).to_cols_array(),
+            });
+        }
     }
     Ok(result)
 }
