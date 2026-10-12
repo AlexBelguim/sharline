@@ -149,6 +149,18 @@ def write_md(rows):
     for k, why in sets.SHOWHOME_FULL_LEFT.items():
         r = by.get(k, {})
         md.append(f'| {k} | {", ".join(r.get("materials", [])[:3])} | {why} |')
+    md += ['', '## The concept palette (review 2026-10-13)', '',
+           'The first grade matched the Showhome\'s numbers but read grey on screen. The worksite\'s structural greys now',
+           'each take a concept colour, value contrast kept (grade.py `worksite` overrides): warm sand render, pours and',
+           'polygon pavers; terracotta facade bands, garage columns and the ribbed ramp; sage basement walls, corridors',
+           'and basket pavers; teal parking lanes, site containers and hoarding tarps; warm clay diamond pavers.', '',
+           'Surfaces whose colour is a glTF factor over a shared neutral texture take a VIBRANT factor by material name',
+           '(look.ron `material_colours`, the game\'s texture_style.rs):', '', '| material | VIBRANT factor (linear) |',
+           '|---|---|']
+    import re
+    look = (sets.ASSETS / 'data/look.ron').read_text(encoding='utf-8')
+    for m in re.finditer(r'"([A-Za-z0-9_]+)"\s*:\s*\(([^)]*)\)', look):
+        md.append(f'| {m.group(1)} | {m.group(2).strip()} |')
     md += ['', 'Every other image the extension and the props use measured in style (clean painted colour, one hue, no',
            'speckle) and stays; the ground-blend surfaces (`M_GND_*`) are drawn from the Showhome ground arrays, which',
            'are the reference too.', '']

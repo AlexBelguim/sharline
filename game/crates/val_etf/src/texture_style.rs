@@ -11,16 +11,20 @@
 //!   nothing flickers; switching back swaps the originals back the same way. A texture without a vibrant copy keeps
 //!   its original. The new image then gets its mips like any kit texture (the kit's and the extraction map's mip
 //!   jobs). The ground arrays' albedo follows the same paths (`showhome_ground`).
+//! - **Material colours.** Where a surface's colour is a glTF base colour factor over a shared neutral texture (the
+//!   worksite's frames, guardrails, scaffold, fences, material stacks), a family's `material_colours` give those
+//!   materials (by glTF name) their VIBRANT factor; ORIGINAL gives them back their own.
 
 use crate::extraction::MipJobs;
 use crate::foliage::FoliageMaterial;
 use crate::settings::{Settings, TextureStyle};
 use crate::showhome_kit::KitMipState;
 use bevy::asset::AssetId;
+use bevy::gltf::GltfMaterialName;
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
 use bevy::prelude::*;
 use serde::Deserialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub struct TextureStylePlugin;
 
@@ -30,7 +34,10 @@ impl Plugin for TextureStylePlugin {
         let families: Vec<String> =
             look.families.iter().map(|f| format!("{} ({:?})", f.name, f.texture_style)).collect();
         info!("texture style families: {}", families.join(", "));
-        app.insert_resource(look).init_resource::<Restyle>().add_systems(Update, restyle_materials);
+        app.insert_resource(look)
+            .init_resource::<Restyle>()
+            .init_resource::<Recolour>()
+            .add_systems(Update, (restyle_materials, recolour_materials));
     }
 }
 
@@ -49,6 +56,16 @@ pub struct LookFamily {
     pub texture_style: TextureStyle,
     /// (original folder, vibrant folder), asset paths.
     pub folders: Vec<(String, String)>,
+    /// Base colour factors (linear RGB) some glTF materials take with VIBRANT, by material name.
+    #[serde(default)]
+    pub material_colours: BTreeMap<String, (f32, f32, f32)>,
+}
+
+/// A glTF material name without the `.001`-style suffix a duplicate gets in Blender.
+fn base_name(name: &str) -> &str {
+    name.rsplit_once('.')
+        .filter(|(_, n)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        .map_or(name, |(b, _)| b)
 }
 
 /// An asset path in one form: forward slashes, no leading `./` (glTF image paths come back with `\` on Windows).
@@ -89,6 +106,20 @@ impl LookData {
                 Some((f, format!("{orig}/{rest}"), format!("{vib}/{rest}")))
             })
         })
+    }
+
+    /// The base colour a named glTF material takes under the player's style: its family's vibrant colour with
+    /// VIBRANT (when the family is Vibrant), `None` for its own.
+    pub fn material_colour(&self, name: &str, style: TextureStyle) -> Option<Color> {
+        if style != TextureStyle::Vibrant {
+            return None;
+        }
+        let name = base_name(name);
+        self.families
+            .iter()
+            .filter(|f| f.texture_style == TextureStyle::Vibrant)
+            .find_map(|f| f.material_colours.get(name))
+            .map(|&(r, g, b)| Color::linear_rgb(r, g, b))
     }
 
     /// The path to show for `path` under the player's style: its vibrant copy when the style and the family are
@@ -293,6 +324,57 @@ fn restyle_materials(
     }
 }
 
+/// The colours [`recolour_materials`] changed, with each material's own (to give back with ORIGINAL).
+#[derive(Resource, Default)]
+struct Recolour {
+    style: Option<TextureStyle>,
+    originals: HashMap<AssetId<StandardMaterial>, Color>,
+}
+
+/// Bring the named materials' colours to the player's style: every mesh's when the style changes, new meshes' as
+/// they spawn.
+fn recolour_materials(
+    look: Res<LookData>,
+    settings: Option<Res<Settings>>,
+    mut state: ResMut<Recolour>,
+    added: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>), Added<MeshMaterial3d<StandardMaterial>>>,
+    all: Query<(&GltfMaterialName, &MeshMaterial3d<StandardMaterial>)>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    if look.families.iter().all(|f| f.material_colours.is_empty()) {
+        return;
+    }
+    let style = player_style(settings.as_deref());
+    let switched = state.style != Some(style);
+    state.style = Some(style);
+    let meshes: Vec<_> = if switched { all.iter().collect() } else { added.iter().collect() };
+    let mut seen = HashSet::new();
+    for (name, handle) in meshes {
+        let id = handle.id();
+        if !seen.insert(id) {
+            continue;
+        }
+        match look.material_colour(&name.0, style) {
+            Some(colour) => {
+                let Some(current) = materials.get(id).map(|m| m.base_color) else { continue };
+                if current != colour {
+                    state.originals.entry(id).or_insert(current);
+                    if let Some(mut m) = materials.get_mut(id) {
+                        m.base_color = colour;
+                    }
+                }
+            }
+            None => {
+                if let Some(own) = state.originals.remove(&id)
+                    && let Some(mut m) = materials.get_mut(id)
+                {
+                    m.base_color = own;
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -427,6 +509,26 @@ mod tests {
         let mut s = crate::settings::embedded().defaults.clone();
         s.video.texture_style = TextureStyle::Original;
         assert_eq!(player_style(Some(&s)), TextureStyle::Original);
+    }
+
+    /// The worksite's named materials take their vibrant colour with VIBRANT only (a Blender duplicate's `.001`
+    /// suffix is the same material), and never when their family is set to Original.
+    #[test]
+    fn material_colours_follow_the_style() {
+        let l = look();
+        let c = l.material_colour("M_V3_ExtensionTimber", TextureStyle::Vibrant).expect("a vibrant colour");
+        assert!(c.to_linear().red > c.to_linear().blue, "safety yellow");
+        assert_eq!(l.material_colour("M_V3_ExtensionTimber.001", TextureStyle::Vibrant), Some(c));
+        assert_eq!(l.material_colour("M_V3_ExtensionTimber", TextureStyle::Original), None);
+        assert_eq!(l.material_colour("M_SH_FibreCementPaintedFace", TextureStyle::Vibrant), None, "the core stays");
+        let mut off = l.clone();
+        for f in &mut off.families {
+            f.texture_style = TextureStyle::Original;
+        }
+        assert_eq!(off.material_colour("M_V3_ExtensionTimber", TextureStyle::Vibrant), None);
+        assert_eq!(base_name("M_A.002"), "M_A");
+        assert_eq!(base_name("M_A.B"), "M_A.B");
+        assert_eq!(base_name("M_A"), "M_A");
     }
 
     #[test]

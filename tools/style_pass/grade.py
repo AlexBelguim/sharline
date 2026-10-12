@@ -112,6 +112,27 @@ OVERRIDES = {
         ('wv_market_slabs*', dict(stain_keep=0.5, grain_keep=0.25, gain=1.2, modes=2)),
     ],
     'worksite': [
+        # The worksite in the concept palette (review 2026-10-13: the first grade read grey next to the Showhome
+        # street): each structural grey takes its own colour, strongly enough to read on screen, its value contrast
+        # kept. Warm sand pours and render, terracotta bands, columns and ramps, sage walls and corridors, teal lanes,
+        # containers and hoarding tarps.
+        ('d905e1b5*', dict(force_hue=80.0, floor=0.055, stain_keep=0.35, macro_keep=0.4)),    # render, pours: sand
+        ('4d0ce9ae*', dict(force_hue=72.0, floor=0.05, stain_keep=0.35, macro_keep=0.4)),     # cracked pours: sand
+        ('132b4224*', dict(force_hue=54.0, floor=0.075, stain_keep=0.35, macro_keep=0.4)),    # bands, columns: terracotta
+        ('35cda3d7*', dict(force_hue=52.0, floor=0.065)),                                     # ribbed ramp: terracotta
+        ('0956f904*', dict(force_hue=138.0, floor=0.05, stain_keep=0.35, macro_keep=0.4)),    # basement walls: sage
+        ('8022a3e5*', dict(force_hue=140.0, floor=0.045, stain_keep=0.35, macro_keep=0.4)),   # corridors, ramp: sage
+        ('c94682bc*', dict(force_hue=130.0, floor=0.035)),                                    # soffit: light sage
+        ('373ba58b*', dict(force_hue=75.0, floor=0.035, stain_keep=0.35, macro_keep=0.4)),    # floors: warm grey
+        ('5a6eadb3*', dict(force_hue=200.0, floor=0.06)),                                     # parking lanes: teal
+        ('42ddf438*', dict(force_hue=82.0, floor=0.055)),                                     # polygon pavers: sand
+        ('c19273e0*', dict(force_hue=82.0, floor=0.055)),
+        ('5da8e9f1*', dict(force_hue=64.0, floor=0.05)),                                      # diamond pavers: clay
+        ('a77a840a*', dict(force_hue=64.0, floor=0.05)),
+        ('90de3fa1*', dict(force_hue=135.0, floor=0.05)),                                     # basket pavers: sage
+        ('dee912b9*', dict(force_hue=195.0, floor=0.085, hue_window=(180.0, 180.0), hue_pull=1.0, macro_keep=0.5)),
+        ('d1cc9287*', dict(force_hue=195.0, floor=0.0, gain=1.0, hue_window=(180.0, 180.0), hue_pull=1.0,
+                           chroma_keep=0.8)),                                                 # hoarding tarps: teal
         ('*@M_EXT_GarageLine*', dict(grain_keep=0.5, stain_keep=0.6, floor=0.0)),
         ('*@M_EXT_*Digits*', dict(floor=0.0, gain=1.0)),
         ('*@M_EXT_GroundDecals*', dict(macro_keep=1.0, stain_keep=0.7, floor=0.0)),
