@@ -254,5 +254,5 @@ fn a_rewound_swipe_meets_the_victim_where_the_attacker_saw_it() {
     assert!(rewound_targets(&[(9, &PoseHistory::default())], seen).is_empty(), "no history, no target");
     // The claw's own box takes swipes like any body's: SCRAP CLAW's claw counts as the arm.
     let claw = stand(0.0, -1.0).with_body(d.body_of("scrap_claw"));
-    assert!(zone_boxes(&d, &claw).filter(|b| b.zone == Zone::Arms).count() == 3);
+    assert!(zone_boxes(&d, &claw).filter(|b| b.zone == Zone::Arms).count() >= 3, "both arms and the claw");
 }

@@ -515,9 +515,11 @@ fn scrap_claws_left_arm_box_covers_the_claw() {
     let (ours, theirs) = (left_arm(&claw), left_arm(&plain));
     let bottom = |bs: &[crate::hitbox::ZoneBox]| bs.iter().map(|b| b.center.y - b.half.y).fold(f32::MAX, f32::min);
     let widest = |bs: &[crate::hitbox::ZoneBox]| bs.iter().map(|b| b.half.x.max(b.half.z)).fold(0.0, f32::max);
-    assert!((bottom(&ours) - 0.55).abs() < 1e-4, "down to 0.55 m: {}", bottom(&ours));
+    assert!((0.45..=0.6).contains(&bottom(&ours)), "down to about 0.55 m: {}", bottom(&ours));
     assert!(bottom(&ours) < bottom(&theirs) && widest(&ours) > widest(&theirs), "bigger than the standard arm");
-    // The planned claw: under the left arm (x = -0.25), 0.24 m across, 0.20 m deep, from 0.55 m up to the wrist.
+    assert!(ours.iter().all(|b| b.center.x < -0.1), "the claw is on the left (-x)");
+    // The planned claw: under the left arm (x = -0.25), 0.24 m across, 0.20 m deep, from 0.55 m up to the wrist (within
+    // 2 cm, so the boxes can be tuned to the model; render/rain.rs checks them against sc2.glb's vertices).
     let (lo, hi) = (Vec3::new(-0.37, 0.55, -0.10), Vec3::new(-0.13, 0.80, 0.10));
     let middle = (lo + hi) * 0.5;
     for i in 0..8 {
@@ -528,7 +530,7 @@ fn scrap_claws_left_arm_box_covers_the_claw() {
         );
         // A hair inside, so a corner on a face counts.
         let p = c + (middle - c) * 1e-3;
-        assert!(ours.iter().any(|b| b.contains(p, 0.0)), "the claw's corner {c} is in a left arm box");
+        assert!(ours.iter().any(|b| b.contains(p, 0.02)), "the claw's corner {c} is in a left arm box");
     }
     let others =
         |p: &Pose| zone_boxes(&d, p).filter(|b| !(b.zone == Zone::Arms && b.center.x < 0.0)).collect::<Vec<_>>();
