@@ -357,17 +357,19 @@ fn spawn_level(
     if showhome {
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
         // still uses these brushes for collision; drawing them too would obscure the kit with boxes.
+        let sun = if crate::showhome_v3::is_v3(&level.name) || crate::showhome_v3::is_wervik(&level.name) {
+            crate::showhome_v3::preview_sun()
+        } else {
+            DirectionalLight {
+                color: Color::linear_rgb(1.0, 0.84, 0.66),
+                illuminance: 9000.0,
+                shadow_maps_enabled: true,
+                ..default()
+            }
+        };
         commands.spawn((
-            if crate::showhome_v3::is_v3(&level.name) || crate::showhome_v3::is_wervik(&level.name) {
-                crate::showhome_v3::preview_sun()
-            } else {
-                DirectionalLight {
-                    color: Color::linear_rgb(1.0, 0.84, 0.66),
-                    illuminance: 9000.0,
-                    shadow_maps_enabled: true,
-                    ..default()
-                }
-            },
+            interior::level_sun(&sun),
+            sun,
             crate::showhome_kit::sun_transform(),
             DespawnOnExit(AppState::InGame),
         ));
@@ -427,8 +429,10 @@ fn spawn_level(
             ChildOf(root),
         ));
     }
+    let sun = DirectionalLight { color: Color::WHITE, illuminance: 9000.0, shadow_maps_enabled: true, ..default() };
     commands.spawn((
-        DirectionalLight { color: Color::WHITE, illuminance: 9000.0, shadow_maps_enabled: true, ..default() },
+        interior::level_sun(&sun),
+        sun,
         Transform::from_xyz(30.0, 60.0, 20.0).looking_at(Vec3::new(36.0, 0.0, -24.0), Vec3::Y),
         DespawnOnExit(AppState::InGame),
     ));

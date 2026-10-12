@@ -109,14 +109,17 @@ fn spawn_world(
     // sun
     let (az, el) = (m.sun.azimuth_deg.to_radians(), m.sun.elevation_deg.to_radians());
     let toward_sun = Vec3::new(az.sin() * el.cos(), el.sin(), -az.cos() * el.cos());
+    let sun = DirectionalLight {
+        color: Color::linear_rgb(m.sun.linear_rgb[0], m.sun.linear_rgb[1], m.sun.linear_rgb[2]),
+        illuminance: m.sun.illuminance,
+        shadow_maps_enabled: true,
+        ..default()
+    };
     commands.spawn((
         Name::new("Extraction sun"),
-        DirectionalLight {
-            color: Color::linear_rgb(m.sun.linear_rgb[0], m.sun.linear_rgb[1], m.sun.linear_rgb[2]),
-            illuminance: m.sun.illuminance,
-            shadow_maps_enabled: true,
-            ..default()
-        },
+        // dims in a covered space and sees the sun occluders (render/interior.rs)
+        crate::render::interior::level_sun(&sun),
+        sun,
         Transform::default().looking_to(-toward_sun, Vec3::Y),
         DespawnOnExit(AppState::InGame),
     ));
