@@ -2525,3 +2525,51 @@ are English.
 - Pinned by tests: the range's layout, picks and no limit (`loadout`, `server`, `menu::copy`, `hud`); AT ONCE in the
   ESC menu; the mirror's cheap numbers and their check (`vetf_sim::frame`); the keybinds table holding every action
   once and fitting its card; the version 4 migration.
+
+## 81. No sun under a roof: interior volumes shut out the sun; the plant, houses, church and shops get theirs (2026-10-13)
+DIRECTION_LOG 31 ("the underground still feel lit by sunlight it should be darker"). The ShowhomeFull basement's deck
+is flat surfaces at z 0 (pours, pavers, the park lawn) over a one-sided soffit at -0.25. The kit's flat-ground rule
+(`showhome_kit::stops_casting`: an extension mesh at most 3 cm tall with its top at or below 0.1 m) stops all of them
+casting, so only the 25 cm edge rings, the beams and the services under the deck did: the sun fell through the deck
+onto the garage floor in stripes. The interior volume (section 48) only scaled the ambient. The extraction map's
+Showhome slot (ShowhomeFull in the world frame) had no volume at all, so its basement had the outdoor ambient too.
+- **Sun occluders** (`render/interior.rs`, `interiors.ron` `sun_occluders`): every volume that does not say
+  `occlude_sun: false` gets a shadow-only shell: a 30 cm slab under its top face and a 30 cm wall inside each side
+  face, 3 cm in from the faces, with its openings cut out (box subtraction). The boxes are on render layer 29, which no
+  camera draws; the level's sun is on layers 0 and 29 (`level_sun`, at the three sun spawns), so they only cast its
+  shadow. Daylight falls in through the openings (the ramp, the open foundation, a shop front, a door) and nowhere
+  else, whatever the art's ceiling does. The deck's own surfaces still cast nothing (the flat-ground rule keeps its
+  shadow-pass saving); the shell is the basement's ceiling for the sun.
+- **The sun follows the camera** like the ambient: deep inside a volume the sun's illuminance is `sun` times its
+  outdoor light (`LevelSun::outdoor_lux`, which a future time of day writes), blended back near the openings over
+  `blend_m`. The basement: ambient 0.10, sun 0.25. Looking out of the garage, the daylight reads dimmer, never brighter.
+- **More in the data:** a map can `include` others in the same design frame (extraction includes ShowhomeFull, which
+  includes the Showhome v3 core); a volume can have a `frame` (a box turned about the vertical); `layout_rooms` makes
+  one volume per room of a layout report (WERVIK TOWN's 32 open shops, the shop front each one's opening). The edge
+  blend now comes in from the four side faces only (a crouched eye is no longer "near the floor face").
+- **Every covered space checked:**
+  - ShowhomeFull basement: shell, ambient 0.10, sun 0.25 (on ShowhomeFull and the extraction map).
+  - Self-storage block (ground floor, hall, upper floor): shell, sun 0.25-0.4; the office (windows all round) lets
+    the sun in through its windows (sun 0.7).
+  - The water plant: the pump house's wet well is a basement (shell, ambient 0.10, sun 0.2); the blower house, the
+    press shed, the workshop and the chemical store have no windows (shell, ambient 0.2-0.3); the control building,
+    the pump hall, the gate house and the boiler house let the sun in through their windows (ambient 0.3-0.45, sun
+    0.6-0.75). The screen annex is a roof on columns: outdoor light.
+  - The container park: the covered bays under the ring deck (open on the courtyard side all along, so their back
+    half gets ambient 0.45), the underpass (ambient 0.25, open at both ends) and the e-waste shed (open to the south).
+    The deck slab and the fill are solid boxes and cast; the sun comes in from the open side, a little way.
+  - Houses: the core's four homes and the two north garages (Showhome v3, so ShowhomeFull and the extraction map
+    too), the extension's three homes and its finished apartment block. Homes blend in from every side
+    (`edge_blend_m` 1.5), ambient 0.35-0.4, sun 0.7-0.75, windows let the sun in; the garages are shut (shell,
+    ambient 0.2).
+  - WERVIK (TEST)'s two shops: shell (the sun only through the shop fronts), sun 0.6. WERVIK TOWN: the church's
+    tower (shell, ambient 0.18), nave, transept (its portals the openings) and choir (shell, ambient 0.3, sun 0.5) in
+    the church frame, and the 32 shops. Its shut houses are player clips (no interior).
+- Not changed: the shadow cascades' reach (section 48 already covers the garage), the sun's biases (Bevy's defaults;
+  the shell's 3 cm inset keeps a deck or facade on a face out of its shadow).
+- **Pinned by** `render/interior.rs`: the basement dims the sun (deep inside, at an opening, outdoors); every point
+  under the deck is shut to the sun, by rays against the shell and against the map's own collision, while the open
+  foundation, the ramp and the deck stay in the sun; the occluders are placed with the map on their own layer and go
+  with it; includes, frames and box subtraction; the plant's buildings, the container park's covered spaces, the
+  houses and the church sit on the maps' floors, and every town shop's back is interior light with its front and the
+  street outdoors.
