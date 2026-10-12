@@ -421,3 +421,14 @@
         faster; the cost is one-handed guns only.
       - **The hitboxes match the shapes:** SC2's arm box grows to the claw, SC5's to its plate, and SC3 gets a squat
         profile when they are built.
+
+31. **Underground light and a vibrant-style texture pass (2026-10-12).**
+    - **Underground:** "the underground still feel lit by sunlight it should be drker right". The worksite basement and
+      parking (and every underground or roofed space) must not get direct sun: dark, lit by its own lamps.
+    - **Texture style:** "alot of the textures dont really fit the game style, like non of the wervik test, and some of
+      the worksite and garbage, and waterplant, the showroom is great, but look at the concept art it is highly
+      saturated and colorfull like more cartoon style right, should be vibrand like the playground and the showroom".
+      - **The reference is the Showhome (v3) materials, the playground props and the concept art:** saturated,
+        colourful, cartoon-leaning, clean.
+      - **To bring in line:** every Wervik texture, parts of the worksite, the container park ("garbage") and the
+        water treatment plant.
