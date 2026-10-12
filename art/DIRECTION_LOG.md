@@ -432,3 +432,8 @@
         colourful, cartoon-leaning, clean.
       - **To bring in line:** every Wervik texture, parts of the worksite, the container park ("garbage") and the
         water treatment plant.
+      - **The user, later:** "dont delete any texure lets just switch them and make sure we can switch back". The vibrant
+        set is a separate copy, the originals stay, and a TEXTURE STYLE switch (VIBRANT / ORIGINAL) flips between them.
+      - **Also the whole extraction map** (terrain, fields, roads, farms, sites). "Showroom is fine". The style is "a
+        colourful land, a little futuristic", fitting the concept art: saturated greens and golden fields, clean surfaces,
+        bright accents on man-made things, and a subtle 2060s touch (not sci-fi chrome).
