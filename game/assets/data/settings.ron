@@ -168,6 +168,8 @@
             ChangeLoadout: (Some("KeyL"), None),
             // The full map (a toggle): the minimap's map, larger, with the extracts' details.
             Map: (Some("KeyM"), None),
+            // REARVIEW's rear-view mirror on / off (the same switch as HUD > REAR-VIEW MIRROR); N was free.
+            RearView: (Some("KeyN"), None),
         },
         video: (
             window_mode: Borderless,

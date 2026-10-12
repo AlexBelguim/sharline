@@ -49,10 +49,12 @@ pub enum Action {
     ChangeLoadout,
     /// The full map (a toggle).
     Map,
+    /// REARVIEW's rear-view mirror on / off (a toggle; the same switch as Settings > HUD).
+    RearView,
 }
 
 impl Action {
-    pub const ALL: [Action; 40] = [
+    pub const ALL: [Action; 41] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -93,6 +95,7 @@ impl Action {
         Action::Chat,
         Action::ChangeLoadout,
         Action::Map,
+        Action::RearView,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -138,6 +141,7 @@ impl Action {
             Chat => "Chat",
             ChangeLoadout => "Change loadout",
             Map => "Map",
+            RearView => "Rear-view mirror",
         }
     }
 

@@ -33,7 +33,7 @@ pub fn build(p: &mut ChildSpawnerCommands, k: &Kit) {
             seg_row(c, k, "KILL FEED LINES", None, Ch::KillFeed, false, true);
             seg_row(c, k, "SHOW ENEMY NAMES", None, Ch::EnemyNames, LATER, true);
             // A frame's passive (REARVIEW, frames.ron): the mirror at the top centre; off stops its camera too.
-            let sub = "REARVIEW frame: the mirror at the top (hidden while aiming)";
+            let sub = "REARVIEW frame: the mirror at the top (hidden while aiming; a key in Controls)";
             row(c, k, "REAR-VIEW MIRROR", Some(sub), false, false, 50.0, |r| switch(r, k, Tg::RearView, false));
         });
     });

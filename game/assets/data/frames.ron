@@ -46,16 +46,20 @@
             // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
             // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
             // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
-            // REAR-VIEW MIRROR off).
+            // REAR-VIEW MIRROR off, or its key, N by default). Tuned for cost (playtest 2026-10-12: "too many fps").
             passive: Some(RearView((
                 // The camera's picture (px) and how often it is redrawn (a second).
-                width_px: 384,
-                height_px: 128,
-                hz: 20.0,
+                width_px: 256,
+                height_px: 86,
+                hz: 12.0,
                 // Horizontal field of view (deg); the vertical follows the picture's aspect.
                 hfov_deg: 80.0,
                 // Nothing past this distance is drawn in the mirror (m): cheaper, and never an advantage.
-                far_m: 60.0,
+                far_m: 50.0,
+                // The sun's shadows in the mirror: off, so no shadow cascades are rendered for it (the largest cost).
+                shadows: false,
+                // Texture LOD bias (mip levels): the small picture samples smaller textures.
+                mip_bias: 1.0,
                 // The inset on the HUD (px at 1080p, before HUD SCALE): its size and its top below the screen's top
                 // edge (under the score and clock).
                 inset_w: 300.0,
