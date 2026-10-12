@@ -1092,7 +1092,7 @@ mod tests {
         let lane = Transform::from_xyz(54.0, -1.6, -150.0);
         let cam = app.world_mut().spawn((ViewCamera, GlobalTransform::from(lane), outdoor_fog())).id();
         let light = DirectionalLight { illuminance: 9000.0, ..default() };
-        let sun = app.world_mut().spawn((light.clone(), level_sun(&light))).id();
+        let sun = app.world_mut().spawn((light, level_sun(&light))).id();
         let start = |app: &App| match app.world().get::<DistanceFog>(cam).unwrap().falloff {
             FogFalloff::Linear { start, .. } => start,
             _ => unreachable!(),
@@ -1278,10 +1278,10 @@ mod tests {
         n
     }
 
-    /// The water treatment plant's buildings are interiors on the map's floors; the wet well is dark and shut to the
-    /// sun, the windowed buildings let the sun in through their windows.
+    /// The water treatment plant's buildings and the container park's covered spaces are interiors on the map's
+    /// floors; the wet well is dark and shut to the sun.
     #[test]
-    fn the_water_plant_buildings_are_interiors() {
+    fn the_water_plant_and_container_park_are_interiors() {
         let data = InteriorData::embedded();
         let volumes = data.volumes("extraction");
         let map = vetf_sim::maps::extraction::load(crate::config::assets_root()).expect("the extraction map loads");
@@ -1289,6 +1289,9 @@ mod tests {
         assert_eq!(n, 9, "the control building, the pump house's hall and wet well, and six more");
         let well = volumes.iter().find(|v| v.name.ends_with("wet well")).unwrap();
         assert!(well.occlude_sun && (0.1..=0.15).contains(&well.ambient) && well.sun <= 0.3);
+        // The container park's covered bays, its underpass and the e-waste shed too.
+        let n = volumes_sit_in_the_map(&volumes, &map.level.world, [0.0; 3], |v| v.name.starts_with("container park"));
+        assert_eq!(n, 7);
     }
 
     /// ShowhomeFull's homes and apartment block, and the core's homes and garages, are interiors on their floors.
