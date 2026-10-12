@@ -87,6 +87,10 @@ pub fn frame_row<B: Bundle>(
     });
     if let Some(f) = data.frames.get(picked) {
         p.spawn((fonts.role(TextRole::Desc, &f.description), Node { margin: UiRect::top(px(8)), ..default() }));
+        // A one-handed frame (SCRAP CLAW) says what it does to the guns: the gun tabs offer only those it can hold.
+        if let Some(rule) = f.gun_rule() {
+            p.spawn((fonts.role_color(TextRole::Desc, rule, WARN), Node { margin: UiRect::top(px(4)), ..default() }));
+        }
     }
 }
 
@@ -94,17 +98,18 @@ pub fn frame_row<B: Bundle>(
 mod tests {
     use super::*;
 
-    /// The row shows the frames players may pick (HOVER waits for its art; WORKFRAME follows it in `frames.ron`),
-    /// and each card names its passive and ultimate.
+    /// The row shows the frames players may pick (HOVER waits for its art; WORKFRAME and SCRAP CLAW follow it in
+    /// `frames.ron`), and each card names its passive and ultimate.
     #[test]
     fn the_row_shows_the_offered_frames_with_their_kit() {
         let d = GameData::embedded();
         let shown: Vec<(usize, &str)> = row_frames(&d).map(|(i, f)| (i, f.id.as_str())).collect();
-        assert_eq!(shown, [(0, "standard"), (1, "rearview"), (3, "workframe")]);
+        assert_eq!(shown, [(0, "standard"), (1, "rearview"), (3, "workframe"), (4, "scrap_claw")]);
         assert_eq!(card_lines(d.frame("workframe")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         assert_eq!(card_lines(d.frame("standard")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         let (passive, ult) = card_lines(d.frame("rearview"));
         assert_eq!(passive, "PASSIVE: REAR-VIEW MIRROR");
         assert_eq!(ult, "ULTIMATE: NOT YET", "the placeholder says so");
+        assert_eq!(card_lines(d.frame("scrap_claw")), ("PASSIVE: CRANE CLAW".into(), "NO ULTIMATE".into()));
     }
 }

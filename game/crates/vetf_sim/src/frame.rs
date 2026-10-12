@@ -11,8 +11,13 @@
 //!    `val_etf/src/frames/` when only its player sees it (REARVIEW's mirror, `frames/mirror.rs`).
 //!
 //! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it.
+//!
+//! A frame may hold one-handed guns only ([`FrameSpec::one_handed`]: SCRAP CLAW, whose left arm is a claw): its every
+//! weapon slot takes pistols and hand cannons, and nothing else ([`FrameSpec::check_gun`], the host's and the
+//! loadout's check). SCRAP CLAW's claw itself (the swipe on the Melee key, prying crates) is [`crate::claw`].
 
-use crate::data::{GameData, HitboxFile};
+use crate::data::{GameData, HitboxFile, ONE_HANDED_GUNS, WeaponSpec, WeaponsFile};
+use crate::weapon::WeaponSlot;
 use crate::zone::ZoneTable;
 use serde::{Deserialize, Serialize};
 
@@ -56,6 +61,27 @@ pub struct FrameSpec {
     /// Only how the gun looks to others; first person and the shot are unchanged.
     #[serde(default)]
     pub gun_offset: (f32, f32, f32),
+    /// A frame with one hand for guns (SCRAP CLAW: its left arm is a claw): one-handed guns only, in every weapon slot
+    /// ([`FrameSpec::check_gun`]). None: two hands, every gun in its own kind of slot.
+    #[serde(default)]
+    pub one_handed: Option<OneHandedSpec>,
+}
+
+/// A one-handed frame's guns (`frames.ron` `one_handed`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OneHandedSpec {
+    /// The one-handed gun its PRIMARY gets when the frame is picked with a gun it cannot hold there (an offered pistol
+    /// or hand cannon: checked on load).
+    pub gun: String,
+}
+
+/// Why a frame does not take a gun in a weapon slot ([`FrameSpec::check_gun`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GunRefusal {
+    /// A gun of the other kind of slot: a sidearm as a main gun, a rifle as the sidearm.
+    WrongSlot,
+    /// A two-handed gun on a one-handed frame (SCRAP CLAW).
+    TwoHanded,
 }
 
 /// The largest `gun_offset` along any axis (m): further and the hands no longer reach the gun.
@@ -67,6 +93,9 @@ pub enum Passive {
     /// REARVIEW: a back-facing camera at the head, shown as a small mirror at the top centre of the HUD
     /// (`val_etf/src/frames/mirror.rs`). It only shows its own player what their eye would see turned round.
     RearView(RearViewSpec),
+    /// SCRAP CLAW: a crane claw for a left arm ([`crate::claw`]): a fast, long, heavy swipe on the Melee key, and
+    /// crates pried open faster.
+    Claw(crate::claw::ClawSpec),
 }
 
 impl Passive {
@@ -74,6 +103,7 @@ impl Passive {
     pub fn id(&self) -> &'static str {
         match self {
             Passive::RearView(_) => "rear_view",
+            Passive::Claw(_) => "claw",
         }
     }
 
@@ -81,12 +111,14 @@ impl Passive {
     pub fn label(&self) -> &'static str {
         match self {
             Passive::RearView(_) => "REAR-VIEW MIRROR",
+            Passive::Claw(_) => "CRANE CLAW",
         }
     }
 
     fn validate(&self) -> Result<(), String> {
         match self {
             Passive::RearView(r) => r.validate(),
+            Passive::Claw(c) => c.validate(),
         }
     }
 }
@@ -241,8 +273,61 @@ impl FrameSpec {
     pub fn rear_view(&self) -> Option<&RearViewSpec> {
         match &self.passive {
             Some(Passive::RearView(r)) => Some(r),
-            None => None,
+            _ => None,
         }
+    }
+
+    /// SCRAP CLAW's claw (the swipe and the pry), if this frame has it.
+    pub fn claw(&self) -> Option<&crate::claw::ClawSpec> {
+        match &self.passive {
+            Some(Passive::Claw(c)) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// This frame holds one-handed guns only (SCRAP CLAW): pistols and hand cannons, in every weapon slot. What the
+    /// presentation reads to hold every gun in one hand.
+    pub fn one_handed(&self) -> bool {
+        self.one_handed.is_some()
+    }
+
+    /// Whether this frame can hold `gun` at all (a one-handed frame: a one-handed gun).
+    pub fn holds(&self, gun: &WeaponSpec) -> bool {
+        !self.one_handed() || gun.cls.one_handed()
+    }
+
+    /// Whether `gun` may go in weapon slot `slot` on this frame. Two hands: a main gun in the PRIMARY and PRIMARY 2, a
+    /// sidearm in the SIDEARM. One hand (SCRAP CLAW): a one-handed gun in any slot (its PRIMARY is a pistol or a hand
+    /// cannon too), and nothing else.
+    pub fn check_gun(&self, slot: WeaponSlot, gun: &WeaponSpec) -> Result<(), GunRefusal> {
+        if self.one_handed() {
+            return if gun.cls.one_handed() { Ok(()) } else { Err(GunRefusal::TwoHanded) };
+        }
+        if gun.is_sidearm() == (slot == WeaponSlot::Sidearm) { Ok(()) } else { Err(GunRefusal::WrongSlot) }
+    }
+
+    /// [`FrameSpec::check_gun`] as a yes or no.
+    pub fn fits(&self, slot: WeaponSlot, gun: &WeaponSpec) -> bool {
+        self.check_gun(slot, gun).is_ok()
+    }
+
+    /// The rule a one-handed frame puts on the guns, for the loadout ("SCRAP CLAW holds one-handed guns only: pistols
+    /// and hand cannons"); None for a frame with two hands.
+    pub fn gun_rule(&self) -> Option<String> {
+        self.one_handed().then(|| format!("{} holds one-handed guns only: {ONE_HANDED_GUNS}", self.name))
+    }
+}
+
+/// How long a container's search takes on `frame` (s), from its base time `base_s`: SCRAP CLAW pries locked loot crates
+/// open faster (its claw's `pry_speed_mult`); every other frame takes the base time.
+///
+/// The hook for the inventory's container search (DIRECTION_LOG 30: "containers reveal their items with a short scan";
+/// `design/systems/INVENTORY.md`), which does not exist yet: when it does, its scan time comes from here with the
+/// searcher's frame (`crate::loot`, where the containers' contents are rolled, says so too).
+pub fn search_time_s(base_s: f32, frame: &FrameSpec) -> f32 {
+    match frame.claw() {
+        Some(c) => base_s / c.pry_speed_mult.max(1e-3),
+        None => base_s,
     }
 }
 
@@ -311,6 +396,27 @@ impl FramesFile {
     pub fn offered_or_default<'a>(&'a self, id: &'a str) -> &'a str {
         if self.offered(id).is_some() { id } else { &self.default }
     }
+
+    /// Frame `id` if it can hold every one of `guns`, else the default frame: a variant that fixes the guns (SKYSHOT's
+    /// Warden) keeps the player's frame unless that frame cannot hold them (SCRAP CLAW and a rifle), since the
+    /// variant's guns win.
+    pub fn holding<'a, 'w>(&'a self, id: &'a str, guns: impl IntoIterator<Item = &'w WeaponSpec>) -> &'a str {
+        let frame = self.of(id);
+        if guns.into_iter().all(|g| frame.holds(g)) { id } else { &self.default }
+    }
+
+    /// The checks that need the guns (`weapons.ron`): a one-handed frame's `gun` is a gun players may pick, and one it
+    /// can hold.
+    pub fn validate_guns(&self, weapons: &WeaponsFile) -> Result<(), String> {
+        for f in &self.frames {
+            let Some(one) = &f.one_handed else { continue };
+            let gun = weapons.weapons.iter().find(|w| w.id == one.gun && !w.hidden);
+            if !gun.is_some_and(|g| g.cls.one_handed()) {
+                return Err(format!("frames.ron {}: one_handed gun {} is no offered one-handed gun", f.id, one.gun));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Why the host refuses a loadout's frame.
@@ -322,7 +428,8 @@ pub enum FrameRefusal {
 }
 
 /// The host's check of a picked frame: an empty id is a loadout from before frames (the default); otherwise the frame
-/// must exist and be offered. Returns the frame's id.
+/// must exist and be offered. Returns the frame's id. (The guns it can hold are checked gun by gun with
+/// [`FrameSpec::check_gun`].)
 pub fn check_pick<'a>(frames: &'a FramesFile, id: &'a str) -> Result<&'a str, FrameRefusal> {
     if id.is_empty() {
         return Ok(&frames.default);

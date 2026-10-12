@@ -125,6 +125,10 @@ pub struct ItemState {
     /// dies. Only the host changes them.
     #[serde(default)]
     pub keys: u64,
+    /// SCRAP CLAW's claw (`crate::claw`): the swipe in progress and its cooldown, stepped by the player's tick (the
+    /// owner predicts it; every client sees it replicated with the rest of this state). Default on other frames.
+    #[serde(default)]
+    pub claw: crate::claw::ClawState,
 }
 
 /// What happened this tick.
@@ -161,6 +165,7 @@ impl ItemState {
             throw: Default::default(),
             gl: Default::default(),
             keys: 0,
+            claw: Default::default(),
         }
     }
 

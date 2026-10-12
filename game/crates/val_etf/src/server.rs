@@ -25,7 +25,9 @@ use vetf_sim::level::{Level, SpawnPoint, Team};
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{self, Loadout, Wounds};
 use vetf_sim::streak;
-use vetf_sim::weapon::{MAX_MAGS, WeaponLoadout, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed};
+use vetf_sim::weapon::{
+    MAX_MAGS, WeaponLoadout, WeaponSlot, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed,
+};
 
 pub struct ServerPlugin;
 
@@ -582,6 +584,9 @@ pub enum LoadoutError {
     },
     /// A gun in a slot it does not go in (a sidearm as a main gun, a rifle as the sidearm).
     WrongSlot,
+    /// A two-handed gun on a frame that holds one-handed guns only (SCRAP CLAW: pistols and hand cannons, in every
+    /// slot; `frames.ron` `one_handed`).
+    OneHandedOnly,
     /// A frame (`frames.ron`) that does not exist.
     UnknownFrame,
     /// A frame kept out of the loadout until its art exists (HOVER).
@@ -634,6 +639,15 @@ fn build_loadout(
         vetf_sim::frame::FrameRefusal::Unknown => LoadoutError::UnknownFrame,
         vetf_sim::frame::FrameRefusal::Hidden => LoadoutError::HiddenFrame,
     })?;
+    // Each gun in a slot the frame takes it in: its own kind of slot, and on a one-handed frame (SCRAP CLAW)
+    // one-handed guns only, in every slot. A crafted loadout that breaks it is refused (the screen never sends one).
+    let body = data.frame(frame);
+    let fits = |slot: WeaponSlot, gun: &vetf_sim::data::WeaponSpec| {
+        body.check_gun(slot, gun).map_err(|r| match r {
+            vetf_sim::frame::GunRefusal::WrongSlot => LoadoutError::WrongSlot,
+            vetf_sim::frame::GunRefusal::TwoHanded => LoadoutError::OneHandedOnly,
+        })
+    };
     let choice = &choice.for_mode(data, mode);
     for m in &choice.mags {
         data.ammo_for(spec, *m).filter(|a| a.player_loadout).ok_or(LoadoutError::Ammo)?;
@@ -646,25 +660,21 @@ fn build_loadout(
         }
         cats.push(a.cat);
     }
-    if spec.is_sidearm() {
-        return Err(LoadoutError::WrongSlot);
-    }
+    fits(WeaponSlot::Primary, spec)?;
     let weapon = WeaponLoadout::resolve(data, &choice.weapon, &choice.mags, &choice.attachments)
         .ok_or(LoadoutError::UnknownWeapon)?;
     // The extra guns the mode carries (the choice is shaped to them): each in its own slot, its parts fitting it, its
     // magazines the slot's count with the loadout's ammo where it can load it.
     let slots = &data.rules.weapon_slots;
     let arm = |c: &GunChoice,
-               sidearm: bool,
+               slot: WeaponSlot,
                mags: u8|
      -> Result<(WeaponLoadout, &vetf_sim::data::WeaponSpec), LoadoutError> {
         let s = data.weapon(&c.weapon).ok_or(LoadoutError::UnknownWeapon)?;
         if s.hidden && !hidden_ok {
             return Err(LoadoutError::HiddenWeapon);
         }
-        if s.is_sidearm() != sidearm {
-            return Err(LoadoutError::WrongSlot);
-        }
+        fits(slot, s)?;
         let mut cats = Vec::new();
         for id in &c.attachments {
             let a = data.attachment(id).filter(|a| a.fits.contains(&c.weapon)).ok_or(LoadoutError::Attachment)?;
@@ -677,8 +687,8 @@ fn build_loadout(
             .ok_or(LoadoutError::UnknownWeapon)?;
         Ok((gun, s))
     };
-    let primary2 = choice.primary2.as_ref().map(|c| arm(c, false, slots.primary2_mags)).transpose()?;
-    let sidearm = choice.sidearm.as_ref().map(|c| arm(c, true, slots.sidearm_mags)).transpose()?;
+    let primary2 = choice.primary2.as_ref().map(|c| arm(c, WeaponSlot::Primary2, slots.primary2_mags)).transpose()?;
+    let sidearm = choice.sidearm.as_ref().map(|c| arm(c, WeaponSlot::Sidearm, slots.sidearm_mags)).transpose()?;
     let extra: Vec<(&vetf_sim::data::WeaponSpec, &[String])> =
         [(&primary2, &choice.primary2), (&sidearm, &choice.sidearm)]
             .into_iter()
@@ -746,6 +756,9 @@ pub fn variant_loadout(
     let rules = data.rules.variant(variant)?;
     let fixed = rules.fixed_loadout.as_ref()?;
     let picked = pick.filter(|p| p.weapon == fixed.weapon).map_or(&[][..], |p| p.attachments.as_slice());
+    // A variant fixes the guns, not the body: the pick's frame where it is one players may pick and it can hold the
+    // variant's gun (SCRAP CLAW cannot hold SKYSHOT's Warden: the default frame then).
+    let frame = pick.and_then(|p| vetf_sim::frame::check_pick(&data.frames, &p.frame).ok()).unwrap_or("");
     let choice = LoadoutChoice {
         weapon: fixed.weapon.clone(),
         mags: vec![vetf_sim::data::AmmoChoice::STANDARD; (data.rules.deathmatch_loadout.mags as usize).max(1)],
@@ -754,8 +767,7 @@ pub fn variant_loadout(
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: None,
-        // A variant fixes the guns, not the body: the pick's frame where it is one players may pick.
-        frame: pick.and_then(|p| vetf_sim::frame::check_pick(&data.frames, &p.frame).ok()).unwrap_or("").into(),
+        frame: data.frames.holding(frame, data.weapon(&fixed.weapon)).into(),
     };
     match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
@@ -767,12 +779,12 @@ pub fn variant_loadout(
 }
 
 /// [`variant_loadout`] on a player: their own frame comes with them (the last loadout they sent), since a variant fixes
-/// the guns, not the body.
+/// the guns, not the body (unless the frame cannot hold the variant's guns: SCRAP CLAW and a rifle wear the default).
 fn variant_for(data: &GameData, variant: Variant, mode: MatchMode, sp: &ServerPlayer) -> Option<Loadout> {
     let l = variant_loadout(data, variant, mode, sp.variant_pick.as_ref())?;
     let own = sp.choice.as_ref().and_then(|c| vetf_sim::frame::check_pick(&data.frames, &c.frame).ok());
     Some(match own {
-        Some(frame) => l.with_frame(frame),
+        Some(frame) => l.wearing(data, frame),
         None => l,
     })
 }
@@ -850,7 +862,7 @@ fn receive_hellos(
                         // A variant with its own loadout (SKYSHOT) overrides the pick; the pick is kept for later.
                         let own = l.frame.clone();
                         let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref())
-                            .map_or(l, |v| v.with_frame(own));
+                            .map_or(l, |v| v.wearing(&data, &own));
                         info!("{}: loadout {}", info.name, loadout_words(&data, &l));
                         equip(&data, l, mode, (lo, w, it, v, mv));
                         // Kept for every respawn (a LoadoutUpdate replaces it).
@@ -3922,6 +3934,46 @@ mod tests {
         assert_eq!(default_choice(&d).frame, "standard");
     }
 
+    /// SCRAP CLAW holds one-handed guns only (DIRECTION_LOG 30), and the host holds it to that in every mode: a hand
+    /// cannon or a pistol as its PRIMARY goes through (its life at 0.9 of the HP, on the claw's hitboxes), a rifle in
+    /// any slot is refused (a crafted loadout: the screen never sends one); the other frames keep their slot rules (no
+    /// pistol as a main gun).
+    #[test]
+    fn the_host_holds_scrap_claw_to_one_handed_guns() {
+        let d = GameData::embedded();
+        let claw =
+            |weapon: &str| LoadoutChoice { frame: "scrap_claw".into(), ..picks(weapon, 1, AmmoChoice::STANDARD, &[]) };
+        for mode in MatchMode::ALL {
+            for gun in ["hc50_mastiff", "fp57_wren"] {
+                let l = super::loadout_from_choice(&d, &claw(gun), mode).unwrap();
+                assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("scrap_claw", gun), "{mode:?}");
+                assert_eq!(l.body(&d), d.body_of("scrap_claw"));
+                let v = fresh_vitals(&d, &l, mode);
+                assert!((v.health.max.torso - d.armor.zone_hp.torso * 0.9).abs() < 1e-4, "{mode:?}: 90 % HP");
+            }
+            for gun in ["ar7_mako", "vk50_warden", "bk12_bison"] {
+                let err = super::loadout_from_choice(&d, &claw(gun), mode).err();
+                assert_eq!(err, Some(LoadoutError::OneHandedOnly), "{mode:?} {gun}");
+            }
+            // A rifle as its sidearm (a crafted loadout) is refused too; a pistol sidearm goes through.
+            let side = |g: &str| LoadoutChoice { sidearm: Some(GunChoice::new(g)), ..claw("hc50_mastiff") };
+            assert_eq!(
+                super::loadout_from_choice(&d, &side("ar7_mako"), mode).err(),
+                Some(LoadoutError::OneHandedOnly)
+            );
+            assert!(super::loadout_from_choice(&d, &side("fp57_wren"), mode).is_ok(), "{mode:?}");
+            // The other frames: no pistol as a main gun.
+            let plain = picks("hc50_mastiff", 1, AmmoChoice::STANDARD, &[]);
+            assert_eq!(super::loadout_from_choice(&d, &plain, mode).err(), Some(LoadoutError::WrongSlot), "{mode:?}");
+        }
+        // PRIMARY 2 (the gun range carries it): a hand cannon is taken, a rifle refused.
+        let two = |g: &str| LoadoutChoice { primary2: Some(GunChoice::new(g)), ..claw("fp57_wren") };
+        let l = super::loadout_from_choice(&d, &two("hc50_mastiff"), MatchMode::Range).unwrap();
+        assert_eq!(l.primary2.map(|g| g.spec(&d).id.clone()).as_deref(), Some("hc50_mastiff"));
+        let err = super::loadout_from_choice(&d, &two("dm4_heron"), MatchMode::Range).err();
+        assert_eq!(err, Some(LoadoutError::OneHandedOnly));
+    }
+
     /// A variant fixes the guns, not the body: SKYSHOT's own loadout wears the frame the player picked (their loadout,
     /// or their pick on the variant's screen); a frame they may not pick falls back to the default.
     #[test]
@@ -3938,6 +3990,16 @@ mod tests {
         let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, Some(&pick)).unwrap();
         assert_eq!(l.frame, "rearview", "a pick on the variant's own screen");
         assert!(variant_for(&d, Variant::Standard, MatchMode::Tdm, &sp).is_none(), "Standard: the player's loadout");
+        // SCRAP CLAW cannot hold the variant's Warden: the variant's gun wins, on the default frame.
+        let claw = LoadoutChoice { frame: "scrap_claw".into(), ..default_choice(&d) };
+        sp.choice = Some(claw.clone());
+        let l = variant_for(&d, Variant::Skyshot, MatchMode::Tdm, &sp).unwrap();
+        assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("standard", "vk50_warden"));
+        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, Some(&claw)).unwrap();
+        assert_eq!(l.frame, "standard", "a claw pick on the variant's screen too");
+        let launchers = GameData::embedded().with_variant(Variant::Launchers);
+        let l = variant_for(&launchers, Variant::Launchers, MatchMode::Tdm, &sp).unwrap();
+        assert_eq!((l.frame.as_str(), l.weapon.spec(&launchers).id.as_str()), ("standard", "gl6_bullfrog"));
     }
 
     /// Test bots wear STANDARD, whatever gun the tuning gives them.

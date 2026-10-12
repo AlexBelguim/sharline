@@ -62,6 +62,15 @@ impl Loadout {
         Self { frame: frame.into(), ..self }
     }
 
+    /// The same loadout on frame `frame` if that frame can hold every gun it carries, else on the default frame: a
+    /// variant's fixed guns (SKYSHOT's Warden) win over a one-handed frame (SCRAP CLAW), not the other way round.
+    pub fn wearing(self, data: &GameData, frame: &str) -> Self {
+        let guns: Vec<&crate::data::WeaponSpec> =
+            self.slots().filter_map(|s| self.gun(s)).map(|g| g.spec(data)).collect();
+        let id = data.frames.holding(frame, guns).to_string();
+        self.with_frame(id)
+    }
+
     /// The frame this loadout's body is (the default for an empty or unknown id).
     pub fn frame<'a>(&self, data: &'a GameData) -> &'a crate::frame::FrameSpec {
         data.frame(&self.frame)

@@ -9,21 +9,25 @@ fn data() -> GameData {
 }
 
 /// The ids the code knows: a frame naming anything else does not parse (see the next test).
-const PASSIVES: [&str; 1] = ["rear_view"];
+const PASSIVES: [&str; 2] = ["rear_view", "claw"];
 const ULTIMATES: [&str; 1] = ["placeholder"];
 
-/// `frames.ron` loads and checks out: STANDARD, REARVIEW, HOVER (hidden until its art exists) and WORKFRAME, every
-/// frame's passive and ultimate is one the code has, and the default is STANDARD. REARVIEW wears the R6 robot,
-/// WORKFRAME the C3, the others Rain.
+/// `frames.ron` loads and checks out: STANDARD, REARVIEW, HOVER (hidden until its art exists), WORKFRAME and SCRAP
+/// CLAW, every frame's passive and ultimate is one the code has, and the default is STANDARD. REARVIEW wears the R6
+/// robot, WORKFRAME the C3, SCRAP CLAW the SC2, the others Rain.
 #[test]
 fn the_frames_load_with_known_passives_and_ultimates() {
     let d = data();
     let f = &d.frames;
     let ids: Vec<&str> = f.frames.iter().map(|f| f.id.as_str()).collect();
-    assert_eq!(ids, ["standard", "rearview", "hover", "workframe"]);
+    assert_eq!(ids, ["standard", "rearview", "hover", "workframe", "scrap_claw"]);
     assert_eq!(f.default, "standard");
     let offered: Vec<&str> = f.offered_frames().map(|f| f.id.as_str()).collect();
-    assert_eq!(offered, ["standard", "rearview", "workframe"], "HOVER stays out of the loadout until its art exists");
+    assert_eq!(
+        offered,
+        ["standard", "rearview", "workframe", "scrap_claw"],
+        "HOVER stays out of the loadout until its art exists"
+    );
     for frame in &f.frames {
         if let Some(p) = &frame.passive {
             assert!(PASSIVES.contains(&p.id()), "{}: {}", frame.id, p.id());
@@ -34,6 +38,7 @@ fn the_frames_load_with_known_passives_and_ultimates() {
         let model = match frame.id.as_str() {
             "rearview" => "r6",
             "workframe" => "c3",
+            "scrap_claw" => "sc2",
             _ => "rain",
         };
         assert_eq!(frame.model, model, "{}", frame.id);
@@ -128,6 +133,7 @@ fn the_host_takes_offered_frames_only() {
     assert_eq!(check_pick(&d.frames, ""), Ok("standard"));
     assert_eq!(check_pick(&d.frames, "standard"), Ok("standard"));
     assert_eq!(check_pick(&d.frames, "rearview"), Ok("rearview"));
+    assert_eq!(check_pick(&d.frames, "scrap_claw"), Ok("scrap_claw"), "everyone may pick it until free runs own it");
     assert_eq!(check_pick(&d.frames, "hover"), Err(FrameRefusal::Hidden));
     assert_eq!(check_pick(&d.frames, "x-ray"), Err(FrameRefusal::Unknown));
     let mut shown = d.frames.clone();
@@ -381,4 +387,196 @@ fn the_host_tracker_charges_from_the_lifes_totals() {
     t.step(rear, alive(1, 500.0, 9), true, 0.0);
     assert_eq!(t.state.charge, 0.0, "back on REARVIEW: empty, and the old totals are not counted again");
     assert_eq!(t.fire(d.frame("standard")), None);
+}
+
+// ---------------------------------------------------------------------------------------------- SCRAP CLAW
+
+/// SCRAP CLAW (DIRECTION_LOG 30) parses and validates: the SC2 body, 0.9 HP, STANDARD's speed, the `claw` hitbox, no
+/// ultimate, offered, one-handed (its PRIMARY gets the Mastiff), and the claw passive: a 0.4 s swipe reaching 2 m, and
+/// crates pried 1.6 times as fast. Bad numbers and a gun it cannot hold are refused.
+#[test]
+fn scrap_claw_parses_and_validates() {
+    let d = data();
+    let f = d.frame("scrap_claw");
+    assert_eq!((f.id.as_str(), f.name.as_str(), f.model.as_str()), ("scrap_claw", "SCRAP CLAW", "sc2"));
+    assert_eq!((f.hp_mult, f.move_speed_mult, f.hitbox.as_str()), (0.9, 1.0, "claw"));
+    assert!(!f.hidden && f.ultimate.is_none() && !f.description.is_empty());
+    assert_eq!((f.passive_id(), f.ultimate_id()), ("claw", "none"));
+    assert!(f.one_handed() && f.rear_view().is_none());
+    assert_eq!(f.one_handed.as_ref().map(|o| o.gun.as_str()), Some("hc50_mastiff"));
+    let c = f.claw().expect("the claw passive");
+    let s = c.swipe;
+    assert!((s.windup_s + s.swipe_s - 0.4).abs() < 1e-5, "about 0.4 s in all");
+    assert!(s.windup_s > 0.0 && s.windup_s < s.swipe_s, "a short wind-up (the hiss) first");
+    assert!((s.reach_m - 2.0).abs() < 1e-5 && s.arc_deg > 0.0);
+    assert!(s.cooldown_s > 0.0 && c.pry_speed_mult > 1.0);
+    assert!(d.frame("standard").claw().is_none() && !d.frame("rearview").one_handed());
+    // The checks.
+    let check = |fr: &FramesFile| fr.validate(&d.hitboxes).and_then(|_| fr.validate_guns(&d.weapons));
+    let claw_at = |fr: &FramesFile| fr.frames.iter().position(|x| x.id == "scrap_claw").unwrap();
+    assert!(check(&d.frames).is_ok());
+    for gun in ["ar7_mako", "sk9_skink", "nope"] {
+        let mut fr = d.frames.clone();
+        let i = claw_at(&fr);
+        fr.frames[i].one_handed = Some(OneHandedSpec { gun: gun.into() });
+        assert!(check(&fr).unwrap_err().contains(gun), "{gun}: a two-handed, hidden or unknown gun");
+    }
+    let bad = |edit: fn(&mut crate::claw::ClawSpec)| {
+        let mut fr = d.frames.clone();
+        let i = claw_at(&fr);
+        if let Some(Passive::Claw(c)) = &mut fr.frames[i].passive {
+            edit(c);
+        }
+        check(&fr).is_err()
+    };
+    assert!(bad(|c| c.swipe.hit_s = 0.05), "it lands before the sweep");
+    assert!(bad(|c| c.swipe.hit_s = 0.5), "or after it");
+    assert!(bad(|c| c.swipe.swipe_s = 0.0));
+    assert!(bad(|c| c.swipe.reach_m = 0.0));
+    assert!(bad(|c| c.swipe.reach_m = 9.0), "no lance");
+    assert!(bad(|c| c.swipe.arc_deg = 270.0));
+    assert!(bad(|c| c.swipe.damage.head = -1.0));
+    assert!(bad(|c| c.swipe.cooldown_s = f32::NAN));
+    assert!(bad(|c| c.pry_speed_mult = 0.0));
+    // A frame naming an unknown field of the claw does not parse.
+    let text = include_str!("../../../assets/data/frames.ron");
+    assert!(ron::from_str::<FramesFile>(&text.replacen("pry_speed_mult", "laser_eyes", 1)).is_err());
+}
+
+/// The one-handed rule (SCRAP CLAW's cost): on the claw frame every slot takes a one-handed gun (a pistol or a hand
+/// cannon, the PRIMARY too) and refuses a two-handed one; the other frames are unchanged (a main gun in the PRIMARY
+/// and PRIMARY 2, a sidearm in the SIDEARM). A variant's fixed gun the frame cannot hold falls back to the default
+/// frame.
+#[test]
+fn a_one_handed_frame_takes_one_handed_guns_in_every_slot() {
+    use crate::weapon::WeaponSlot::{Primary, Primary2, Sidearm};
+    let d = data();
+    let gun = |id: &str| d.weapon(id).unwrap();
+    let (claw, standard, rear) = (d.frame("scrap_claw"), d.frame("standard"), d.frame("rearview"));
+    assert!(claw.one_handed() && !standard.one_handed() && !rear.one_handed());
+    for slot in [Primary, Primary2, Sidearm] {
+        for one in ["hc50_mastiff", "fp57_wren"] {
+            assert_eq!(claw.check_gun(slot, gun(one)), Ok(()), "{one} in {slot:?}");
+            assert!(claw.holds(gun(one)));
+        }
+        for two in ["ar7_mako", "vk50_warden", "hx9_hornet", "dm4_heron", "bk12_bison", "gl6_bullfrog"] {
+            assert_eq!(claw.check_gun(slot, gun(two)), Err(GunRefusal::TwoHanded), "{two} in {slot:?}");
+            assert!(!claw.holds(gun(two)) && !claw.fits(slot, gun(two)));
+        }
+    }
+    for f in [standard, rear] {
+        assert_eq!(f.check_gun(Primary, gun("ar7_mako")), Ok(()));
+        assert_eq!(f.check_gun(Primary2, gun("vk50_warden")), Ok(()));
+        assert_eq!(f.check_gun(Sidearm, gun("fp57_wren")), Ok(()));
+        assert_eq!(f.check_gun(Primary, gun("hc50_mastiff")), Err(GunRefusal::WrongSlot), "no pistol as a main gun");
+        assert_eq!(f.check_gun(Sidearm, gun("ar7_mako")), Err(GunRefusal::WrongSlot));
+        assert!(f.holds(gun("vk50_warden")) && f.gun_rule().is_none());
+    }
+    assert_eq!(claw.gun_rule().as_deref(), Some("SCRAP CLAW holds one-handed guns only: pistols and hand cannons"));
+    let one_handed: Vec<&str> =
+        d.weapons.weapons.iter().filter(|w| w.cls.one_handed()).map(|w| w.id.as_str()).collect();
+    assert_eq!(one_handed, ["hc50_mastiff", "fp57_wren"], "no machine pistol in the data yet");
+    // A variant's guns win: SKYSHOT's Warden puts a claw player on the default frame; a pistol keeps the claw.
+    assert_eq!(d.frames.holding("scrap_claw", [gun("vk50_warden")]), "standard");
+    assert_eq!(d.frames.holding("scrap_claw", [gun("hc50_mastiff"), gun("fp57_wren")]), "scrap_claw");
+    assert_eq!(d.frames.holding("rearview", [gun("vk50_warden")]), "rearview");
+    assert_eq!(d.frames.holding("", [gun("vk50_warden")]), "", "a loadout from before frames stays as it is");
+}
+
+/// Prying crates (the hook the inventory's container search will call): SCRAP CLAW's search takes the base time over
+/// its `pry_speed_mult` (1.6: 5 s becomes 3.125 s); every other frame takes the base time.
+#[test]
+fn the_claw_pries_crates_faster() {
+    let d = data();
+    let claw = d.frame("scrap_claw");
+    let mult = claw.claw().unwrap().pry_speed_mult;
+    assert!((search_time_s(5.0, claw) - 5.0 / mult).abs() < 1e-6);
+    assert!((search_time_s(5.0, claw) - 3.125).abs() < 1e-4);
+    for id in ["standard", "rearview", "workframe", "hover"] {
+        assert_eq!(search_time_s(5.0, d.frame(id)), 5.0, "{id}");
+    }
+    assert_eq!(search_time_s(0.0, claw), 0.0);
+}
+
+/// SCRAP CLAW's `claw` hitbox profile (the hitboxes match the shapes): the standard boxes, plus a box for the claw
+/// hanging from the left wrist (-x), counted as the arm. The left arm's boxes reach lower (0.55 m) and wider than the
+/// standard arm's and cover the planned claw (0.24 x 0.20 m, from 0.55 m up to the wrist); the head, torso, right arm
+/// and legs are the standard ones. A ray at the claw's height hits the arm on SCRAP CLAW and nothing on a standard
+/// body; on the right side there is no claw.
+#[test]
+fn scrap_claws_left_arm_box_covers_the_claw() {
+    let d = data();
+    let body = d.body_of("scrap_claw");
+    assert_eq!(body, 3, "the third profile");
+    let plain = Pose::new(Vec3::ZERO, 0.0, Stance::Stand);
+    let claw = plain.with_body(body);
+    let left_arm =
+        |p: &Pose| zone_boxes(&d, p).filter(|b| b.zone == Zone::Arms && b.center.x < 0.0).collect::<Vec<_>>();
+    let (ours, theirs) = (left_arm(&claw), left_arm(&plain));
+    let bottom = |bs: &[crate::hitbox::ZoneBox]| bs.iter().map(|b| b.center.y - b.half.y).fold(f32::MAX, f32::min);
+    let widest = |bs: &[crate::hitbox::ZoneBox]| bs.iter().map(|b| b.half.x.max(b.half.z)).fold(0.0, f32::max);
+    assert!((bottom(&ours) - 0.55).abs() < 1e-4, "down to 0.55 m: {}", bottom(&ours));
+    assert!(bottom(&ours) < bottom(&theirs) && widest(&ours) > widest(&theirs), "bigger than the standard arm");
+    // The planned claw: under the left arm (x = -0.25), 0.24 m across, 0.20 m deep, from 0.55 m up to the wrist.
+    let (lo, hi) = (Vec3::new(-0.37, 0.55, -0.10), Vec3::new(-0.13, 0.80, 0.10));
+    let middle = (lo + hi) * 0.5;
+    for i in 0..8 {
+        let c = Vec3::new(
+            if i & 1 == 0 { lo.x } else { hi.x },
+            if i & 2 == 0 { lo.y } else { hi.y },
+            if i & 4 == 0 { lo.z } else { hi.z },
+        );
+        // A hair inside, so a corner on a face counts.
+        let p = c + (middle - c) * 1e-3;
+        assert!(ours.iter().any(|b| b.contains(p, 0.0)), "the claw's corner {c} is in a left arm box");
+    }
+    let others =
+        |p: &Pose| zone_boxes(&d, p).filter(|b| !(b.zone == Zone::Arms && b.center.x < 0.0)).collect::<Vec<_>>();
+    assert_eq!(others(&claw), others(&plain), "the head, torso, right arm and legs are the standard ones");
+    // From the front (it faces -z), at the claw's height, beside the thigh.
+    let at = |x: f32| Vec3::new(x, 0.65, -10.0);
+    assert_eq!(raycast(&d, &claw, at(-0.32), Vec3::Z, 50.0).map(|h| h.0), Some(Zone::Arms));
+    assert_eq!(raycast(&d, &plain, at(-0.32), Vec3::Z, 50.0), None, "a standard body has nothing there");
+    assert_eq!(raycast(&d, &claw, at(0.32), Vec3::Z, 50.0), None, "the right hand is no claw");
+    // Crouched, the claw comes down with the body.
+    let low = Pose { stance: Stance::Crouch, ..claw };
+    let crouched = bottom(&left_arm(&low));
+    assert!(crouched < bottom(&ours) && crouched > 0.0);
+}
+
+/// The host's lag-compensated check on SCRAP CLAW: a victim strafes slowly (1 m/s) 15 m away; the shooter saw it 0.1 s
+/// before the host's tick and hit the claw low by its left thigh. On the pose rewound to that view the claim is an ARM
+/// hit; the same claim on a standard body is refused (the standard arm ends 0.22 m above the point, past the hitbox
+/// inflation of 0.15 m + 0.03 m per m/s).
+#[test]
+fn a_rewound_shot_on_the_claw_is_an_arm_hit() {
+    use crate::hitbox::{FiredShot, HitClaim, PoseHistory, Reject, Verdict, validate_claim};
+    use crate::movement::collision::CollisionWorld;
+    let d = data();
+    let hz = d.net.tick_hz as f32;
+    let keep = (d.combat.shot_validation.history_s * hz).ceil() as u32;
+    let history = |body: u8| {
+        let mut h = PoseHistory::default();
+        for t in 0..=100 {
+            let at = Vec3::new(2.0 - (100 - t) as f32 / hz, 0.0, -15.0);
+            h.push(t, Pose::new(at, 0.0, Stance::Stand).with_body(body), keep);
+        }
+        h
+    };
+    let (claw, plain) = (history(d.body_of("scrap_claw")), history(0));
+    let world = CollisionWorld::default();
+    let origin = Vec3::new(0.0, 1.6, 0.0);
+    let view_tick = 100.0 - 0.1 * hz;
+    let seen = claw.sample(view_tick).unwrap();
+    assert!((seen.pos.x - 1.9).abs() < 1e-3, "0.1 m back along its strafe");
+    // It faces -z, away from the shooter: the claw's back face, 0.58 m up.
+    let point = seen.pos + Vec3::new(-0.25, 0.58, 0.10);
+    let dir = (point - origin).normalize();
+    assert_eq!(raycast(&d, &seen, origin, dir, 100.0).map(|h| h.0), Some(Zone::Arms), "the client sees an arm hit");
+    let mut shot = FiredShot::bullet(1, 100, origin, dir, 0.5, 0);
+    shot.aim = dir;
+    let claim = HitClaim { origin, dir, view_tick, zone: Zone::Arms, point };
+    let verdict = validate_claim(&d, &world, &shot, &claim, &claw, 100, 300.0);
+    assert!(matches!(verdict, Verdict::Hit { zone: Zone::Arms, .. }), "{verdict:?}");
+    assert_eq!(validate_claim(&d, &world, &shot, &claim, &plain, 100, 300.0), Verdict::Rejected(Reject::Hitbox));
 }

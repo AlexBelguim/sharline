@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 33;
+pub const PROTOCOL_VERSION: u64 = 34;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -1173,8 +1173,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 33,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33"
+            PROTOCOL_VERSION, 34,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw) 34"
         );
     }
 
@@ -1662,5 +1662,42 @@ mod tests {
         let m = lerp_look(a, b, 0.5);
         let half = (0.1 + std::f32::consts::TAU - 6.2) / 2.0;
         assert!((m.yaw - (6.2 + half)).abs() < 1e-4, "{}", m.yaw);
+    }
+
+    /// SCRAP CLAW on the wire (DIRECTION_LOG 30): its loadout (a hand cannon as the PRIMARY on the claw frame) and the
+    /// claw's state in the replicated items (a swipe in progress, a cooldown, the swipe count) survive it; a state
+    /// saved before the claw opens with none, and a swipe in progress is a change the owner's prediction rolls back.
+    #[test]
+    fn scrap_claw_roundtrips() {
+        use vetf_sim::claw::ClawState;
+        let d = GameData::embedded();
+        let mut loadout = Loadout::default_for(&d, MatchMode::Range).with_frame("scrap_claw");
+        loadout.weapon =
+            vetf_sim::weapon::WeaponLoadout::resolve(&d, "hc50_mastiff", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+        roundtrip(&PlayerLoadout(loadout.clone()));
+        let choice = LoadoutChoice {
+            weapon: "hc50_mastiff".into(),
+            mags: vec![AmmoChoice::STANDARD; 6],
+            attachments: vec![],
+            halo: HaloChoice::default(),
+            agent: String::new(),
+            primary2: None,
+            sidearm: Some(GunChoice::new("fp57_wren")),
+            frame: "scrap_claw".into(),
+        };
+        roundtrip(&LoadoutUpdate { loadout: choice });
+        let mut items = ItemState::for_loadout(&loadout);
+        assert_eq!(items.claw, ClawState::default(), "a life starts with the claw at rest");
+        for claw in [
+            ClawState { swipe: Some(7), cooldown: 0, count: 3 },
+            ClawState { swipe: None, cooldown: 41, count: u16::MAX },
+            ClawState::default(),
+        ] {
+            items.claw = claw;
+            roundtrip(&PlayerItems(items.clone()));
+        }
+        let rest = PlayerItems(ItemState { claw: ClawState::default(), ..items.clone() });
+        let swiping = PlayerItems(ItemState { claw: ClawState { swipe: Some(2), cooldown: 0, count: 1 }, ..items });
+        assert!(items_should_rollback(&rest, &swiping), "a mispredicted swipe rolls back");
     }
 }

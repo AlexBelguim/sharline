@@ -64,6 +64,17 @@ pub enum WeaponClass {
     HandCannon,
 }
 
+impl WeaponClass {
+    /// Fired with one hand (a frame with one hand for guns, SCRAP CLAW, holds these only): the pistols and the hand
+    /// cannons. (No machine pistol exists yet; one would join them here.)
+    pub fn one_handed(self) -> bool {
+        matches!(self, WeaponClass::Pistol | WeaponClass::HandCannon)
+    }
+}
+
+/// What the loadout calls the one-handed guns ([`WeaponClass::one_handed`]).
+pub const ONE_HANDED_GUNS: &str = "pistols and hand cannons";
+
 /// Which weapon slot a gun goes in (weapon slots round): a main gun (PRIMARY, and PRIMARY 2 where a mode allows a
 /// second) or the SIDEARM.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -2459,6 +2470,7 @@ impl GameData {
         self.interact.validate().map_err(DataError::Invalid)?;
         self.hitboxes.validate().map_err(DataError::Invalid)?;
         self.frames.validate(&self.hitboxes).map_err(DataError::Invalid)?;
+        self.frames.validate_guns(&self.weapons).map_err(DataError::Invalid)?;
         self.loot.validate(self).map_err(DataError::Invalid)?;
         self.validate_slots()?;
         self.validate_net()?;
