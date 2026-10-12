@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 3,
+        version: 4,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -152,12 +152,14 @@
             ThrowMolotov: (None, None),
             ThrowGrenade: (None, None),
             ThrowKnife: (None, None),
-            // Weapon slots: 1 / 2 / 3 draw PRIMARY / PRIMARY 2 / SIDEARM, the wheel (up) cycles them (aimed through a
-            // variable scope it zooms instead), and the weapon wheel on Q picks one (a tap: the last weapon).
+            // Weapon slots: 1 / 2 / 3 draw PRIMARY / PRIMARY 2 / SIDEARM, and the weapon wheel on Q picks one (a tap:
+            // the last weapon). Next / previous weapon are unbound: the mouse wheel is the scope's zoom only (user,
+            // 2026-10-12: "the wheel gun switch should not be a thing, it messes up the zoom"). Settings version 4
+            // takes the wheel off them in an older file.
             WeaponPrimary: (Some("Digit1"), None),
             WeaponPrimary2: (Some("Digit2"), None),
             WeaponSidearm: (Some("Digit3"), None),
-            WeaponNext: (Some("WheelUp"), None),
+            WeaponNext: (None, None),
             WeaponPrev: (None, None),
             WeaponWheel: (Some("KeyQ"), None),
             Scoreboard: (Some("Tab"), None),
@@ -166,6 +168,8 @@
             ChangeLoadout: (Some("KeyL"), None),
             // The full map (a toggle): the minimap's map, larger, with the extracts' details.
             Map: (Some("KeyM"), None),
+            // REARVIEW's rear-view mirror on / off (the same switch as HUD > REAR-VIEW MIRROR); N was free.
+            RearView: (Some("KeyN"), None),
         },
         video: (
             window_mode: Borderless,
@@ -186,6 +190,8 @@
             ssr: false,
             motion_blur: false,
             vignette: false,
+            // The vibrant map textures (DIRECTION_LOG 31); ORIGINAL shows the textures as they were (look.ron).
+            texture_style: Vibrant,
         ),
         audio: (
             master: 80,

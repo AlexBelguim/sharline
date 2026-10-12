@@ -28109,6 +28109,277 @@
       "openings_clipped": true
     }
   ],
+  "estate": {
+    "plots": [
+      {
+        "id": "P1",
+        "home": "closed_home_sage",
+        "facing": "N",
+        "theme": "family",
+        "car": "sedan_car_sage",
+        "plot": [
+          297.0,
+          625.0,
+          323.0,
+          671.0
+        ],
+        "house": [
+          303.85,
+          654.1,
+          316.15,
+          664.4
+        ],
+        "drive": [
+          299.0,
+          655.1,
+          302.4,
+          671.0
+        ],
+        "front_path": [
+          305.45,
+          664.4,
+          306.65,
+          671.0
+        ]
+      },
+      {
+        "id": "P2",
+        "home": "closed_home_cedar",
+        "facing": "N",
+        "theme": "landscaped",
+        "car": "suv_car_clay",
+        "plot": [
+          417.0,
+          625.0,
+          443.0,
+          671.0
+        ],
+        "house": [
+          423.85,
+          654.1,
+          436.15,
+          664.4
+        ],
+        "drive": [
+          437.6,
+          655.1,
+          441.0,
+          671.0
+        ],
+        "front_path": [
+          433.35,
+          664.4,
+          434.55,
+          671.0
+        ]
+      },
+      {
+        "id": "S1",
+        "home": "closed_home_clay",
+        "facing": "S",
+        "theme": "veg",
+        "car": "city_car",
+        "plot": [
+          305.0,
+          582.0,
+          331.0,
+          620.0
+        ],
+        "house": [
+          311.85,
+          588.6,
+          324.15,
+          598.9
+        ],
+        "drive": [
+          325.6,
+          582.0,
+          329.0,
+          597.9
+        ],
+        "front_path": [
+          321.35,
+          582.0,
+          322.55,
+          588.6
+        ]
+      },
+      {
+        "id": "S2",
+        "home": "closed_home_sage",
+        "facing": "S",
+        "theme": "letgo",
+        "car": "sedan_car_slate",
+        "plot": [
+          331.0,
+          582.0,
+          357.0,
+          620.0
+        ],
+        "house": [
+          337.85,
+          588.6,
+          350.15,
+          598.9
+        ],
+        "drive": [
+          351.6,
+          582.0,
+          355.0,
+          597.9
+        ],
+        "front_path": [
+          347.35,
+          582.0,
+          348.55,
+          588.6
+        ]
+      },
+      {
+        "id": "S3",
+        "home": "closed_home_cedar",
+        "facing": "S",
+        "theme": "family",
+        "car": "pickup_truck_sage",
+        "plot": [
+          357.0,
+          582.0,
+          383.0,
+          620.0
+        ],
+        "house": [
+          363.85,
+          588.6,
+          376.15,
+          598.9
+        ],
+        "drive": [
+          359.0,
+          582.0,
+          362.4,
+          597.9
+        ],
+        "front_path": [
+          365.45,
+          582.0,
+          366.65,
+          588.6
+        ]
+      },
+      {
+        "id": "S4",
+        "home": "closed_home_clay",
+        "facing": "S",
+        "theme": "elderly",
+        "car": "suv_car_cream",
+        "plot": [
+          383.0,
+          582.0,
+          409.0,
+          620.0
+        ],
+        "house": [
+          389.85,
+          588.6,
+          402.15,
+          598.9
+        ],
+        "drive": [
+          403.6,
+          582.0,
+          407.0,
+          597.9
+        ],
+        "front_path": [
+          399.35,
+          582.0,
+          400.55,
+          588.6
+        ]
+      },
+      {
+        "id": "S5",
+        "home": "closed_home_sage",
+        "facing": "S",
+        "theme": "landscaped",
+        "car": "sedan_car_graphite",
+        "plot": [
+          409.0,
+          582.0,
+          435.0,
+          620.0
+        ],
+        "house": [
+          415.85,
+          588.6,
+          428.15,
+          598.9
+        ],
+        "drive": [
+          429.6,
+          582.0,
+          433.0,
+          597.9
+        ],
+        "front_path": [
+          425.35,
+          582.0,
+          426.55,
+          588.6
+        ]
+      }
+    ],
+    "green": [
+      300.0,
+      560.5,
+      436.0,
+      576.5
+    ],
+    "closed": true,
+    "interiors": "none",
+    "loot": "none",
+    "v3_rects_for_the_terrain": [
+      [
+        297,
+        625,
+        323,
+        671
+      ],
+      [
+        417,
+        625,
+        443,
+        671
+      ],
+      [
+        305,
+        582,
+        435,
+        620.0
+      ],
+      [
+        300.0,
+        560.5,
+        436.0,
+        576.5
+      ]
+    ],
+    "ground": {
+      "meshes": [
+        "EXT_Estate_Ground_grass_14",
+        "EXT_Estate_Ground_paving_14",
+        "EXT_Estate_Ground_gravel_14",
+        "EXT_Estate_Ground_mulch_14",
+        "EXT_Estate_Ground_paver_polygon_14",
+        "EXT_Estate_Ground_soil_14",
+        "EXT_Estate_Ground_longgrass_14",
+        "EXT_Estate_Ground_paving_moss_14",
+        "EXT_Estate_Ground_parkgrass_30"
+      ],
+      "surface_volumes": 166
+    },
+    "hedges": 24
+  },
   "material_clusters": [
     {
       "name": "east_frame_drop",
@@ -28545,7 +28816,7 @@
       }
     }
   ],
-  "fixed_triangles": 388805,
+  "fixed_triangles": 397321,
   "triangles_per_part": {
     "terrain": 27110,
     "terrain/pits": 180,
@@ -28558,7 +28829,8 @@
     "home_home_west": 46307,
     "home_home_middle": 46532,
     "home_home_east": 46307,
-    "foliage": 4180,
+    "foliage": 5500,
+    "estate/ground": 7196,
     "park/slabs": 992,
     "apartment_frame": 39204,
     "apartment_detail": 2016,
@@ -28585,16 +28857,16 @@
     "terrain/decals": 218,
     "terrain/puddles": 432
   },
-  "fixed_meshes": 1727,
+  "fixed_meshes": 1748,
   "static_merge": {
-    "meshes_before": 11994,
-    "meshes_joined": 10267,
-    "meshes_after": 1727,
+    "meshes_before": 12033,
+    "meshes_joined": 10285,
+    "meshes_after": 1748,
     "cell_m": 40
   },
-  "fixed_collision_volumes": 4188,
-  "foliage_volumes": 95,
-  "prop_instances": 1720,
+  "fixed_collision_volumes": 4384,
+  "foliage_volumes": 125,
+  "prop_instances": 1870,
   "prop_ids": [
     "ammo_box",
     "ammo_crate",
@@ -28641,6 +28913,9 @@
     "chest_of_drawers",
     "city_car",
     "city_car_open",
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
     "coffee_table",
     "compost_bin_cone",
     "concrete_barrier",
@@ -28685,6 +28960,7 @@
     "garage_shelving",
     "garden_bench",
     "garden_gate",
+    "garden_tools",
     "gas_bottle",
     "generator_camp",
     "greenhouse",
@@ -28693,6 +28969,7 @@
     "ibc_tank",
     "insulation_rolls",
     "jerry_cans",
+    "kids_bike",
     "kit_tree_apple",
     "kit_tree_birch_b",
     "kit_tree_oak_b",
@@ -28719,6 +28996,7 @@
     "laundry_basket",
     "laundry_line_camp",
     "light_tower",
+    "litter_bin",
     "loose_construction_pipes",
     "loose_timber_boards",
     "loot_stash_tarped",
@@ -28746,16 +29024,21 @@
     "pendant_dome_slate",
     "pergola",
     "picket_panel",
+    "picket_panel_short",
     "pickup_truck_cream",
+    "pickup_truck_sage",
     "pickup_truck_slate",
     "pipe_stack",
     "pit_ladder",
+    "plant_pots",
     "plasterboard_stack",
     "playground_set",
     "portable_toilet",
     "printed_block_offcuts",
     "privacy_gate",
     "privacy_panel",
+    "rain_tank",
+    "raised_bed_sleeper",
     "raised_green_bed",
     "raised_planter",
     "rebar_bundle",
@@ -28764,6 +29047,10 @@
     "rebar_rack",
     "rock_cluster",
     "rolloff_skip_rubble",
+    "rose_arch",
+    "rose_bush",
+    "rose_bush_small",
+    "rotary_washing_line",
     "roundabout",
     "rubble_cluster",
     "rug",
@@ -28775,8 +29062,12 @@
     "scaffold_bay_netted",
     "scaffold_bundle",
     "sedan_car_graphite",
+    "sedan_car_sage",
+    "sedan_car_slate",
     "see_saw",
     "shed",
+    "shed_clay",
+    "shed_sage",
     "shopping_trolley",
     "shopping_trolley_tipped",
     "shower",
@@ -28800,12 +29091,17 @@
     "spikes_tyre_wall",
     "spring_rider",
     "spring_rider_car",
+    "street_lamp",
     "string_lights",
     "suitcase_open",
     "suitcase_roller",
     "suitcase_roller_open",
+    "sun_lounger",
+    "suv_car_clay",
+    "suv_car_cream",
     "suv_car_open",
     "suv_car_red",
+    "swing_set",
     "table_lamp",
     "table_lamp_oak",
     "table_lamp_slate",
@@ -28822,6 +29118,7 @@
     "tool_chest",
     "toolbox",
     "tower_crane",
+    "toy_set",
     "traffic_cone",
     "trampoline_round",
     "tv_old",

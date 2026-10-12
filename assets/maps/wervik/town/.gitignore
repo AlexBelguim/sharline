@@ -1,0 +1,4 @@
+# WERVIK TOWN build outputs: plan_town.py and build_town.py write them, deploy.py --town stages them into
+# game/assets/maps/wervik_town/ (which is committed).
+out/
+wervik_town.blend

@@ -51,7 +51,15 @@ pub struct FrameSpec {
     /// Kept out of the loadout, and refused by the host, until the frame's art exists (HOVER).
     #[serde(default)]
     pub hidden: bool,
+    /// Where the third-person gun sits for this body, added to the shoulder pocket (m, in the gun's axes: +X to
+    /// the frame's right, +Y up, +Z back): a broad chest pushes the stock out to the shoulder plate. Rain: zero.
+    /// Only how the gun looks to others; first person and the shot are unchanged.
+    #[serde(default)]
+    pub gun_offset: (f32, f32, f32),
 }
+
+/// The largest `gun_offset` along any axis (m): further and the hands no longer reach the gun.
+pub const MAX_GUN_OFFSET_M: f32 = 0.25;
 
 /// A frame's passive: always on, nothing to press. Each variant is one gimmick with its numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -103,6 +111,12 @@ pub struct RearViewSpec {
     pub hide_ads: f32,
     /// Flipped left to right like a car's mirror.
     pub mirror: bool,
+    /// The sun's shadows in the mirror (off: no shadow cascades are rendered for its camera, the biggest cost).
+    #[serde(default)]
+    pub shadows: bool,
+    /// Texture LOD bias of the mirror's camera (mip levels; 0: none): blurrier, cheaper textures in the small picture.
+    #[serde(default)]
+    pub mip_bias: f32,
 }
 
 /// What decides whether REARVIEW's mirror shows this frame.
@@ -144,6 +158,9 @@ impl RearViewSpec {
         }
         if self.hz <= 0.0 || self.far_m <= 0.0 || !(10.0..170.0).contains(&self.hfov_deg) || self.hide_ads > 1.0 {
             return Err("rear_view: hz and far_m above 0, hfov_deg within 10-170, hide_ads within 0-1".into());
+        }
+        if !(self.mip_bias.is_finite() && (0.0..=4.0).contains(&self.mip_bias)) {
+            return Err("rear_view: mip_bias within 0-4".into());
         }
         Ok(())
     }
@@ -256,6 +273,10 @@ impl FramesFile {
             }
             if hitboxes.body_index(&f.hitbox).is_none() {
                 return Err(format!("frames.ron {}: unknown hitbox profile {}", f.id, f.hitbox));
+            }
+            let (x, y, z) = f.gun_offset;
+            if ![x, y, z].iter().all(|v| v.is_finite() && v.abs() <= MAX_GUN_OFFSET_M) {
+                return Err(format!("frames.ron {}: gun_offset within {MAX_GUN_OFFSET_M} m on each axis", f.id));
             }
             if let Some(p) = &f.passive {
                 p.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;

@@ -867,7 +867,7 @@ fn receive_hellos(
 
 /// A player changed their loadout on the Loadout screen: check it now and apply it at their next spawn (a
 /// live match keeps this life's gear). In the lobby, where nobody fights yet, it is put on at once, so the
-/// lobby's rows show the new halo.
+/// lobby's rows show the new halo; in the gun range too (practice: no respawn needed).
 #[allow(clippy::type_complexity)]
 fn receive_loadout_updates(
     mut links: Query<(Entity, &mut MessageReceiver<LoadoutUpdate>), With<ClientOf>>,
@@ -922,8 +922,11 @@ fn receive_loadout_updates(
                     }
                     Ok(l) => {
                         sp.choice = Some(update.loadout.clone());
-                        if lobby && !v.health.dead {
-                            info!("{}: new loadout {}, on now (lobby)", info.name, loadout_words(&data, &l));
+                        // The lobby, and the gun range (user, 2026-10-12): on at once, in place (gun, parts, halo,
+                        // frame; a fresh life's health and kit), with no respawn.
+                        if (lobby || mode == MatchMode::Range) && !v.health.dead {
+                            let at = if lobby { "lobby" } else { "gun range" };
+                            info!("{}: new loadout {}, on now ({at})", info.name, loadout_words(&data, &l));
                             equip(&data, l, mode, (lo, w, it, v, mv));
                         } else {
                             info!("{}: new loadout {} for the next spawn", info.name, loadout_words(&data, &l));
@@ -3792,28 +3795,36 @@ mod tests {
         }
     }
 
+    /// The gun range takes the deathmatch loadout too (user, 2026-10-12): a custom mixed halo (an old range preset) is
+    /// worn as the armor tier its head makes, on the one core, with six magazines of slot 1's ammo; no halo stays none.
+    /// No points limit there: T4 with the best ammo goes through.
     #[test]
-    fn the_range_wears_a_custom_mixed_tier_halo_per_arc() {
+    fn the_range_wears_the_deathmatch_picks_with_no_limit() {
         let d = GameData::embedded();
+        let kit = d.rules.fixed_loadout(MatchMode::Range).unwrap();
         let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
         c.halo = HaloChoice { core: Core::Volt, tiers: ZoneTable { head: 1, torso: 3, arms: 0, legs: 2 } };
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
-        assert_eq!(l.halo.tiers, c.halo.tiers);
-        assert_eq!(l.halo.core, Some(Core::Volt));
-        assert_eq!(l.weight, d.armor.weight_class(6));
-        // no arcs: no halo, whatever the core
+        let tier = kit.tier_for(c.halo.tiers);
+        assert_eq!(l.halo.tiers, kit.armor_tier(tier).unwrap().tiers, "the armor tier its arcs make (T{tier})");
+        assert_eq!(l.halo.core, Some(Core::Mender), "the one halo core");
+        assert_eq!(l.weapon.mags.len(), kit.mags as usize);
         c.halo.tiers = ZoneTable::splat(0);
         let l = super::loadout_from_choice(&d, &c, MatchMode::Range).unwrap();
         assert_eq!((l.halo.core, l.weight), (None, vetf_sim::data::WeightClass::None));
+        let ap3 = AmmoChoice { kind: vetf_sim::data::AmmoKind::ArmorPiercing, tier: 3 };
+        let rich = picks("ar7_mako", 4, ap3, &["mag_drum60"]);
+        assert!(super::loadout_from_choice(&d, &rich, MatchMode::Tdm).is_err(), "over the deathmatch points");
+        assert!(super::loadout_from_choice(&d, &rich, MatchMode::Range).is_ok(), "no limit in the range");
     }
 
-    /// Team deathmatch and free-for-all wear one armor tier on the one halo core: each tier's combination and
-    /// weight class (DIRECTION_LOG 17).
+    /// Team deathmatch, free-for-all and the gun range wear one armor tier on the one halo core: each tier's
+    /// combination and weight class (DIRECTION_LOG 17).
     #[test]
     fn deathmatch_players_wear_an_armor_tier() {
         use vetf_sim::data::WeightClass::{Heavy, Light, Medium};
         let d = GameData::embedded();
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        for mode in MatchMode::ALL {
             for (tier, arcs, weight) in [
                 (1, ZoneTable { head: 1, torso: 1, arms: 1, legs: 1 }, Light),
                 (2, ZoneTable { head: 2, torso: 2, arms: 2, legs: 2 }, Medium),
@@ -4104,7 +4115,8 @@ mod tests {
         let rip3 = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
         let mut rich = mags("sk9_skink", &[ap2, AmmoChoice::STANDARD, rip3, ap2], "arm_none");
         rich.halo = HaloChoice { core: Core::Phase, tiers: ZoneTable { head: 2, torso: 2, arms: 0, legs: 0 } };
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        // Every mode: the gun range takes the deathmatch picks too (user, 2026-10-12).
+        for mode in MatchMode::ALL {
             let kit = d.rules.fixed_loadout(mode).unwrap();
             let l = super::loadout_from_choice(&d, &rich, mode).unwrap();
             assert_eq!(l.weapon.mags.len(), kit.mags as usize, "{mode:?}: six magazines");
@@ -4117,9 +4129,6 @@ mod tests {
                 assert_eq!(super::loadout_from_choice(&d, &c, mode).err(), Some(LoadoutError::MagCount));
             }
         }
-        // the gun range takes the loadout as asked
-        let l = super::loadout_from_choice(&d, &rich, MatchMode::Range).unwrap();
-        assert_eq!((l.weapon.mags.len(), l.halo.core), (4, Some(Core::Phase)));
     }
 
     #[test]
@@ -4142,9 +4151,9 @@ mod tests {
         let rip = AmmoChoice { kind: AmmoKind::Rip, tier: 1 };
         assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", shr, "arm_none")).err(), Some(LoadoutError::Ammo));
         assert_eq!(loadout_from_choice(&d, &choice("ar7_mako", rip, "arm_none")).err(), Some(LoadoutError::Ammo));
-        // in the range one bad magazine refuses the whole loadout; a deathmatch only takes slot 1's ammo
+        // every mode (the gun range too) only takes slot 1's ammo: a bad later magazine is reloaded with it
         let one_bad = mags("ar7_mako", &[AmmoChoice::STANDARD, shr], "arm_none");
-        assert_eq!(super::loadout_from_choice(&d, &one_bad, MatchMode::Range).err(), Some(LoadoutError::Ammo));
+        assert!(super::loadout_from_choice(&d, &one_bad, MatchMode::Range).is_ok());
         assert!(loadout_from_choice(&d, &one_bad).is_ok());
         let bad_first = mags("ar7_mako", &[shr, AmmoChoice::STANDARD], "arm_none");
         assert_eq!(loadout_from_choice(&d, &bad_first).err(), Some(LoadoutError::Ammo));

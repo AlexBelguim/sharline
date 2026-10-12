@@ -400,3 +400,40 @@
       part, as frame parts).
     - **Scrap robots:** "design a few of these scrap robots, should like really rusty and maybe half broken mabye some
       lsot a leg or arm that have some gameplay gimick".
+
+30. **Inventory and scrap robots: the user's answers (2026-10-12).**
+    - **Inventory** (`design/systems/INVENTORY.md`, `art/briefs/inventory/`), all as recommended:
+      - **Layout:** INVENTORY replaces LOADOUT. The frame and its ports are on the left, each gun with EDIT and PRESET;
+        what you carry is in the middle; the stash, a container or the armory is on the right.
+      - **Quick use is the rig:** its pouches are the reload wheel, its MED ring the heal ring and its THROW ring the
+        throwable wheel. There are no number-key slots.
+      - **Rules:**
+        - magazines show only the estimate; loose rounds are exact in the stash and rough in a raid;
+        - the link pocket grows from 1x2 to 3x3 with extracts and holds no guns, halos, rigs or bags;
+        - the stash is 10x40, growing to 10x80, plus a starter stash;
+        - containers reveal their items with a short scan;
+        - parts fit in a raid by drag (1 s each); the full GUN EDIT screen is only outside a raid;
+        - there is no carry weight for now.
+      - **Free runs:** a random scrap kit. Extracting brings the loot plus 1-3 salvaged frame parts, and the scrap
+        robot's link pocket is one size bigger.
+    - **Scrap robots** (`art/briefs/player_robots/_S_scrap*.jpg`):
+      - **SC2 claw is built first.** Its crane-claw left arm gives a fast, long, heavy melee swipe and pries crates
+        faster; the cost is one-handed guns only.
+      - **The hitboxes match the shapes:** SC2's arm box grows to the claw, SC5's to its plate, and SC3 gets a squat
+        profile when they are built.
+
+31. **Underground light and a vibrant-style texture pass (2026-10-12).**
+    - **Underground:** "the underground still feel lit by sunlight it should be drker right". The worksite basement and
+      parking (and every underground or roofed space) must not get direct sun: dark, lit by its own lamps.
+    - **Texture style:** "alot of the textures dont really fit the game style, like non of the wervik test, and some of
+      the worksite and garbage, and waterplant, the showroom is great, but look at the concept art it is highly
+      saturated and colorfull like more cartoon style right, should be vibrand like the playground and the showroom".
+      - **The reference is the Showhome (v3) materials, the playground props and the concept art:** saturated,
+        colourful, cartoon-leaning, clean.
+      - **To bring in line:** every Wervik texture, parts of the worksite, the container park ("garbage") and the
+        water treatment plant.
+      - **The user, later:** "dont delete any texure lets just switch them and make sure we can switch back". The vibrant
+        set is a separate copy, the originals stay, and a TEXTURE STYLE switch (VIBRANT / ORIGINAL) flips between them.
+      - **Also the whole extraction map** (terrain, fields, roads, farms, sites). "Showroom is fine". The style is "a
+        colourful land, a little futuristic", fitting the concept art: saturated greens and golden fields, clean surfaces,
+        bright accents on man-made things, and a subtle 2060s touch (not sci-fi chrome).

@@ -8,7 +8,8 @@ over a dark face and twin round lamp eyes behind cages, on a thin neck with a sm
 sides, nothing above the head (the halo goes there). Slate, graphite, steel-grey joints, rust at the worn edges.
 
 The arms hang from under the shoulder caps as in the concept: the clavicles are 5 cm longer than Rain's (shoulder
-joints 0.34 m apart) and the arms 2.5 cm longer. Shoulder drums, socket housings and joint discs fill the gaps.
+joints 0.34 m apart) and the arms 12.5 cm longer, so both hands reach a rifle held with its stock outside the chest
+(frames.ron `gun_offset`). Shoulder drums, socket housings and joint discs fill the gaps.
 
 Every coordinate is in metres on the frame's rest skeleton (Rain's T-pose with those edits, 1.70 m, facing -Y, the
 robot's RIGHT at -X); the left side is drawn and mirrored. `front` coordinates in the WX/WZ frames point to -Y.
@@ -24,7 +25,7 @@ FRONT_ = -R.Y
 PREFIX = "C3"
 LOD1_TRIS = 8000
 EMIT_STRENGTH = 4.0
-SKELETON = {"clavicle": 0.05, "upperarm": 0.01, "lowerarm": 0.015}
+SKELETON = {"clavicle": 0.05, "upperarm": 0.05, "lowerarm": 0.075}
 CONCEPT = str(R.REPO / "art" / "briefs" / "player_robots" / "painted" / "C3_workframe_turnaround_s11.jpg")
 # The hero: Rain's jog, from the front on its right (the lamps and the gun read).
 HERO = ("Jog_F", 0.3, (-0.8, -1.0, 0.22))

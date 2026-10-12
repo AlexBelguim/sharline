@@ -219,87 +219,6 @@
         "height": "maps/showhome_v3/height/paving_slabs_height.png"
       }
     },
-    "M_GND_Ext_HaulGravel": {
-      "version": 2,
-      "base_material": "M_GND_Ext_HaulGravel",
-      "base_texture": "gravel",
-      "base_repeat_m": 1.0,
-      "base_height_range_m": 0.028,
-      "base_uv": "UVMap",
-      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
-      "base_tint_linear": [
-        0.58,
-        0.76,
-        0.98
-      ],
-      "surface_class": "earth",
-      "colour_attribute": "Col",
-      "colour_attribute_glTF": "COLOR_0",
-      "colour_attribute_encoding": "linear RGBA independent blend masks",
-      "opacity": 1,
-      "vertex_colour_is_albedo": false,
-      "channels": {
-        "R": {
-          "texture": "worn_dirt",
-          "repeat_m": 1,
-          "height_range_m": 0.01,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
-            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
-            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
-            "height": "maps/showhome_v3/height/worn_dirt_height.png"
-          }
-        },
-        "G": {
-          "texture": "gravel",
-          "repeat_m": 1,
-          "height_range_m": 0.028,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
-            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
-            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
-            "height": "maps/showhome_v3/height/gravel_height.png"
-          }
-        },
-        "B": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        },
-        "A": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        }
-      },
-      "order": [
-        "R",
-        "G",
-        "B",
-        "A"
-      ],
-      "uv_overlays": "design_world.xy / repeat_m",
-      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
-      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
-      "base_maps": {
-        "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
-        "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
-        "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
-        "height": "maps/showhome_v3/height/gravel_height.png"
-      }
-    },
     "M_GND_Ext_Grass": {
       "version": 2,
       "base_material": "M_GND_Ext_Grass",
@@ -460,87 +379,6 @@
         "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
         "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
         "height": "maps/showhome_v3/height/gravel_height.png"
-      }
-    },
-    "M_GND_Ext_Lane": {
-      "version": 2,
-      "base_material": "M_GND_Ext_Lane",
-      "base_texture": "gravel_compacted",
-      "base_repeat_m": 1.0,
-      "base_height_range_m": 0.015,
-      "base_uv": "UVMap",
-      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
-      "base_tint_linear": [
-        0.86,
-        0.88,
-        0.9
-      ],
-      "surface_class": "earth",
-      "colour_attribute": "Col",
-      "colour_attribute_glTF": "COLOR_0",
-      "colour_attribute_encoding": "linear RGBA independent blend masks",
-      "opacity": 1,
-      "vertex_colour_is_albedo": false,
-      "channels": {
-        "R": {
-          "texture": "worn_dirt",
-          "repeat_m": 1,
-          "height_range_m": 0.01,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
-            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
-            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
-            "height": "maps/showhome_v3/height/worn_dirt_height.png"
-          }
-        },
-        "G": {
-          "texture": "gravel",
-          "repeat_m": 1,
-          "height_range_m": 0.028,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
-            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
-            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
-            "height": "maps/showhome_v3/height/gravel_height.png"
-          }
-        },
-        "B": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        },
-        "A": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        }
-      },
-      "order": [
-        "R",
-        "G",
-        "B",
-        "A"
-      ],
-      "uv_overlays": "design_world.xy / repeat_m",
-      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
-      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
-      "base_maps": {
-        "albedo": "maps/showhome_v3/textures/d428d2d1ab5197e02412fd94.png",
-        "normal": "maps/showhome_v3/textures/c2073c4826049da7121304d6.png",
-        "orm": "maps/showhome_v3/textures/13f1d43e42db33704b9b519e.png",
-        "height": "maps/showhome_v3/height/gravel_compacted_height.png"
       }
     },
     "M_GND_Ext_Grass.001": {
@@ -784,6 +622,249 @@
         "normal": "maps/showhome_v3/textures/d1f09ddb717b128b3d41d46a.png",
         "orm": "maps/showhome_v3/textures/cd9a8945f385acf4e05f7780.png",
         "height": "maps/showhome_v3/height/paving_slabs_moss_height.png"
+      }
+    },
+    "M_GND_Ext_GardenSoil": {
+      "version": 2,
+      "base_material": "M_GND_Ext_GardenSoil",
+      "base_texture": "garden_soil",
+      "base_repeat_m": 1.0,
+      "base_height_range_m": 0.014,
+      "base_uv": "UVMap",
+      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
+      "base_tint_linear": [
+        1,
+        1,
+        1
+      ],
+      "surface_class": "earth",
+      "colour_attribute": "Col",
+      "colour_attribute_glTF": "COLOR_0",
+      "colour_attribute_encoding": "linear RGBA independent blend masks",
+      "opacity": 1,
+      "vertex_colour_is_albedo": false,
+      "channels": {
+        "R": {
+          "texture": "worn_dirt",
+          "repeat_m": 1,
+          "height_range_m": 0.01,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
+            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
+            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
+            "height": "maps/showhome_v3/height/worn_dirt_height.png"
+          }
+        },
+        "G": {
+          "texture": "gravel",
+          "repeat_m": 1,
+          "height_range_m": 0.028,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
+            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
+            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
+            "height": "maps/showhome_v3/height/gravel_height.png"
+          }
+        },
+        "B": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        },
+        "A": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        }
+      },
+      "order": [
+        "R",
+        "G",
+        "B",
+        "A"
+      ],
+      "uv_overlays": "design_world.xy / repeat_m",
+      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
+      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
+      "base_maps": {
+        "albedo": "maps/showhome_v3/textures/7aef40134189fccef8d7af00.png",
+        "normal": "maps/showhome_v3/textures/d1ea1607ee97ce3a1c4eacb9.png",
+        "orm": "maps/showhome_v3/textures/58e7730535470ff5d0561335.png",
+        "height": "maps/showhome_v3/height/garden_soil_height.png"
+      }
+    },
+    "M_GND_Ext_HaulGravel": {
+      "version": 2,
+      "base_material": "M_GND_Ext_HaulGravel",
+      "base_texture": "gravel",
+      "base_repeat_m": 1.0,
+      "base_height_range_m": 0.028,
+      "base_uv": "UVMap",
+      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
+      "base_tint_linear": [
+        0.58,
+        0.76,
+        0.98
+      ],
+      "surface_class": "earth",
+      "colour_attribute": "Col",
+      "colour_attribute_glTF": "COLOR_0",
+      "colour_attribute_encoding": "linear RGBA independent blend masks",
+      "opacity": 1,
+      "vertex_colour_is_albedo": false,
+      "channels": {
+        "R": {
+          "texture": "worn_dirt",
+          "repeat_m": 1,
+          "height_range_m": 0.01,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
+            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
+            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
+            "height": "maps/showhome_v3/height/worn_dirt_height.png"
+          }
+        },
+        "G": {
+          "texture": "gravel",
+          "repeat_m": 1,
+          "height_range_m": 0.028,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
+            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
+            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
+            "height": "maps/showhome_v3/height/gravel_height.png"
+          }
+        },
+        "B": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        },
+        "A": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        }
+      },
+      "order": [
+        "R",
+        "G",
+        "B",
+        "A"
+      ],
+      "uv_overlays": "design_world.xy / repeat_m",
+      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
+      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
+      "base_maps": {
+        "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
+        "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
+        "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
+        "height": "maps/showhome_v3/height/gravel_height.png"
+      }
+    },
+    "M_GND_Ext_Lane": {
+      "version": 2,
+      "base_material": "M_GND_Ext_Lane",
+      "base_texture": "gravel_compacted",
+      "base_repeat_m": 1.0,
+      "base_height_range_m": 0.015,
+      "base_uv": "UVMap",
+      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
+      "base_tint_linear": [
+        0.86,
+        0.88,
+        0.9
+      ],
+      "surface_class": "earth",
+      "colour_attribute": "Col",
+      "colour_attribute_glTF": "COLOR_0",
+      "colour_attribute_encoding": "linear RGBA independent blend masks",
+      "opacity": 1,
+      "vertex_colour_is_albedo": false,
+      "channels": {
+        "R": {
+          "texture": "worn_dirt",
+          "repeat_m": 1,
+          "height_range_m": 0.01,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
+            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
+            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
+            "height": "maps/showhome_v3/height/worn_dirt_height.png"
+          }
+        },
+        "G": {
+          "texture": "gravel",
+          "repeat_m": 1,
+          "height_range_m": 0.028,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
+            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
+            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
+            "height": "maps/showhome_v3/height/gravel_height.png"
+          }
+        },
+        "B": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        },
+        "A": {
+          "texture": "worksite_mud_tracks",
+          "repeat_m": 6,
+          "height_range_m": 0.032,
+          "maps": {
+            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
+            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
+            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
+          }
+        }
+      },
+      "order": [
+        "R",
+        "G",
+        "B",
+        "A"
+      ],
+      "uv_overlays": "design_world.xy / repeat_m",
+      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
+      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
+      "base_maps": {
+        "albedo": "maps/showhome_v3/textures/d428d2d1ab5197e02412fd94.png",
+        "normal": "maps/showhome_v3/textures/c2073c4826049da7121304d6.png",
+        "orm": "maps/showhome_v3/textures/13f1d43e42db33704b9b519e.png",
+        "height": "maps/showhome_v3/height/gravel_compacted_height.png"
       }
     },
     "M_GND_Ext_Soil": {
@@ -1108,87 +1189,6 @@
         "normal": "maps/showhome_v3/textures/a6ae2b46a86d3e052608d249.png",
         "orm": "maps/showhome_v3/textures/4ee33c0e3e69d96b0bfca54d.png",
         "height": "maps/showhome_v3/height/construction_sand_height.png"
-      }
-    },
-    "M_GND_Ext_GardenSoil": {
-      "version": 2,
-      "base_material": "M_GND_Ext_GardenSoil",
-      "base_texture": "garden_soil",
-      "base_repeat_m": 1.0,
-      "base_height_range_m": 0.014,
-      "base_uv": "UVMap",
-      "base_uv_role": "Provided UV0: metre UVs, paving origin and east mirror already applied",
-      "base_tint_linear": [
-        1,
-        1,
-        1
-      ],
-      "surface_class": "earth",
-      "colour_attribute": "Col",
-      "colour_attribute_glTF": "COLOR_0",
-      "colour_attribute_encoding": "linear RGBA independent blend masks",
-      "opacity": 1,
-      "vertex_colour_is_albedo": false,
-      "channels": {
-        "R": {
-          "texture": "worn_dirt",
-          "repeat_m": 1,
-          "height_range_m": 0.01,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
-            "normal": "maps/showhome_v3/textures/e941bb0ee80d86f21bada633.png",
-            "orm": "maps/showhome_v3/textures/1ebd7d6418f0ea5856a03946.png",
-            "height": "maps/showhome_v3/height/worn_dirt_height.png"
-          }
-        },
-        "G": {
-          "texture": "gravel",
-          "repeat_m": 1,
-          "height_range_m": 0.028,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
-            "normal": "maps/showhome_v3/textures/8cb3dc8c8425127f7d8c56bf.png",
-            "orm": "maps/showhome_v3/textures/794ef3dc63f323c22e6e8bbe.png",
-            "height": "maps/showhome_v3/height/gravel_height.png"
-          }
-        },
-        "B": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        },
-        "A": {
-          "texture": "worksite_mud_tracks",
-          "repeat_m": 6,
-          "height_range_m": 0.032,
-          "maps": {
-            "albedo": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
-            "normal": "maps/showhome_v3/textures/a7beed54035ddf072645f5fd.png",
-            "orm": "maps/showhome_v3/textures/c04b41c0eb0bd30b907ff81f.png",
-            "height": "maps/showhome_v3/height/worksite_mud_tracks_height.png"
-          }
-        }
-      },
-      "order": [
-        "R",
-        "G",
-        "B",
-        "A"
-      ],
-      "uv_overlays": "design_world.xy / repeat_m",
-      "normal_space": "Base normal: UV0 tangent frame to world. Overlay normals: design world XYZ. Normalize after each mix.",
-      "contract": "maps/showhome_v3/extension/ground_blend_contract.json",
-      "base_maps": {
-        "albedo": "maps/showhome_v3/textures/7aef40134189fccef8d7af00.png",
-        "normal": "maps/showhome_v3/textures/d1ea1607ee97ce3a1c4eacb9.png",
-        "orm": "maps/showhome_v3/textures/58e7730535470ff5d0561335.png",
-        "height": "maps/showhome_v3/height/garden_soil_height.png"
       }
     },
     "M_GND_Ext_TrackedEarth": {

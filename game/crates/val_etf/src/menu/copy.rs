@@ -338,28 +338,18 @@ mod tests {
     fn the_player_card_describes_the_default_loadout() {
         let d = GameData::embedded();
         let c = default_choice(&d);
-        // The gun range: the core and every magazine.
-        let s = summary(&c, &d, MatchMode::Range);
-        assert_eq!(loadout_line(&c, &s, &d), "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · Mender H2 T2");
-        let slots = mag_slots(&s);
-        assert_eq!(slots.iter().filter(|m| m.is_some()).count(), c.mags.len());
-        assert_eq!(slots[0], Some(("STD".into(), AmmoKind::Standard)));
-        assert_eq!(slots[5], None, "unused slots show a dash");
-        // The default Mender Scout (H2 T2) is LIGHT, whatever the mockup's sample copy says.
-        assert_eq!(agent_halo(&s), Some(("T2 MENDER".into(), 2)));
-        assert_eq!(agent_micro(&s), "· LIGHT · AR-7 MAKO");
-        assert_eq!(gear_text(s.gear_cost, s.gear_budget), ("4 PTS".into(), false), "no budget in the range");
-        // Team deathmatch and free-for-all: one halo in an armor tier (H2 T2 makes T2), six magazines of one
-        // ammo type.
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        // Every mode, the gun range too (user, 2026-10-12): one halo in an armor tier (H2 T2 makes T2), six magazines
+        // of one ammo type. Team deathmatch and free-for-all count the points against their total; the range has none.
+        for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
             let line = "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · T2 halo H2 T2 A2 L2";
-            assert_eq!(loadout_line(&c, &s, &d), line);
+            assert_eq!(loadout_line(&c, &s, &d), line, "{mode:?}");
             assert_eq!(agent_halo(&s), Some(("T2 HALO".into(), 2)));
             assert_eq!(agent_micro(&s), "· MEDIUM · AR-7 MAKO");
             assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
             assert_eq!(mags_count(6), "× 6");
-            assert_eq!(gear_text(s.gear_cost, s.gear_budget), ("2 / 8".into(), false));
+            let points = if mode == MatchMode::Range { "2 PTS" } else { "2 / 8" };
+            assert_eq!(gear_text(s.gear_cost, s.gear_budget), (points.into(), false), "{mode:?}");
         }
     }
 
@@ -378,9 +368,8 @@ mod tests {
         assert_eq!(agent_halo(&s), None);
         assert_eq!(agent_micro(&s), "NO HALO · AR-7 MAKO");
         assert_eq!(mag_slots(&s)[0], Some(("AP II".into(), AmmoKind::ArmorPiercing)));
-        assert_eq!(s.one_ammo(), None, "mixed magazines");
-        // the deathmatch NO HALO pick (DIRECTION_LOG 18) reads the same: no tier, no empty halo chip
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        // the NO HALO pick (DIRECTION_LOG 18) reads the same in every mode: no tier, no empty halo chip
+        for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
             assert_eq!((s.armor_tier, s.armor_name.as_str()), (Some(0), "NO HALO"));
             assert!(loadout_line(&c, &s, &d).ends_with(" · No halo"), "{mode:?}");

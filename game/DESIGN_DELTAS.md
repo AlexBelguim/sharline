@@ -2396,3 +2396,180 @@ DIRECTION_LOG 27. Code: `src/menu/` (the 2D menu), `src/hub/` (the hub, behind t
 - Pinned by: `menu` (the nav's flows: HOST, JOIN, the range, COMMS, SETTINGS, QUIT; the hub is off unless asked for),
   `menu::host` (the registry's maps, INCOMING skipped, the map's own modes, per-map caps, the picks into HOST GAME and
   CREATE LOBBY on SKYSHOT, the range straight in), `menu::loading` (its fade, the map's name); the hub's own tests.
+
+## 79. WERVIK TOWN, round 1: the real centre at 1:1, playable (2026-10-12)
+
+Phase B of the full Wervik map starts with the centre (DIRECTION_LOG 26): **WERVIK TOWN (WIP)**, map id
+`wervik_town`, TDM and FFA, on the planet in PLAY. It is the real town at 1:1 with real north, from the open data in
+`art/briefs/wervik_full/` (GRB footprints with DSM heights, OSM streets with measured widths, the river, the
+bridge, the DTM). It is recognisable, not a mirror: every sign, emblem and banner is original, and all callouts
+are English.
+
+- **The slice:**
+  - Town Hall Square, Church Square and Market Square with their blocks;
+  - Leiestraat, Ooievaarsstraat and Vlamingenstraat between them;
+  - the north quay, and the road bridge with the Border Post pocket on the French bank.
+
+  A temporary bounds wall closes it. Where it crosses a street, site fences stand in front of a player clip;
+  on the water, the wall runs mid-river.
+- **Planning** (`assets/maps/wervik/town/plan_town.py`, system Python): the public space is the street corridors,
+  the squares, the quay, the deck and the pocket, minus every building.
+  - **Built:** every footprint the slice touches (295), simplified. Its edges are classed street, party or yard,
+    and its storeys and roof come from the DSM. 32 ground-floor shops are open, a few per block.
+  - **Backdrop:** footprints up to 110 m outside the slice (295) get the far LODs only.
+  - **Sealing:** garden walls seal the yards from the street, and rectangle player clips close everything behind
+    the facades.
+  - **Ground:** the terrain is the DTM, with the quay level along the river and the river floor in it.
+- **Building** (`build_town.py`, Blender, about 30 s):
+  - **Street facades:** kit wall bays scaled to each real edge, with light window and door inserts (about 60
+    triangles, against 750-1240 for the kit's) and cornices.
+  - **Other walls:** plain walls follow the roof line, with dark windows on yard walls.
+  - **Roofs:** 45 degree slopes from the main street edge up to the DSM's rise.
+  - **LODs:** three per 40 m cell, as `houses_lod0/1/2.glb`. LOD0 (the kit) shows to 75 m. LOD1 is one
+    vertex-coloured mesh of walls, windows, cornice bands and roofs, to 240 m. LOD2 is walls and roofs. The game
+    reads each mesh's range from its name (`LOD<k>_<from>_<to>_...`).
+- **Landmarks** (`town_landmarks.py`, procedural, from LANDMARKS.md's measurements):
+  - **The church:** pale stone. The west tower is 9.5 m square, its shaft runs to 42 m with pinnacles, then the
+    octagonal stage and the spire rise to 80 m. It has a clerestoried nave with flying buttresses, aisles, the
+    transept, the choir, the apse and its ambulatory, Gothic lights, and steep slate roofs.
+  - **Inside the church:** you can walk in by the west portal and the transept doors. There are pews and an
+    altar.
+  - **The tower stair:** a square newel stair of ten flights climbs to **the belfry at 30 m**. It is the only
+    high nest. Two firing slots per side let bullets out but not players. A solid ceiling closes the belfry, and
+    nothing above it is walkable.
+  - **The town hall:**
+    - its long whitewashed classicist front has nine bays over two tall storeys, the central door and balcony,
+      and an original medallion;
+    - the corner wing over Leiestraat is one storey taller, with its own balcony;
+    - it has window surrounds with keystones, string courses, quoins, a stepped cornice and hipped slate roofs;
+    - flagpoles carry plain banners.
+  - **The bridge:** white box-girder parapets, footways, markings, lamps, and two leaning masts with stays at the
+    French end.
+  - **Smaller landmarks:** the quay turret (Leiestraat 24), and the bell turret on the chapel on Market Square.
+- **The ground:**
+  - setts streets, with footpaths and flush granite kerbs along every facade;
+  - fan setts on Town Hall Square round the dry fountain basin, with iron bollards and chains;
+  - Market Square's setts and gravel beds with young trees, and the lawns;
+  - the quay wall with blue-stone coping, mooring bollards and lamps.
+- **The river:** you can wade in it (no swimming). The bounds wall runs mid-river, and stone steps up the quay
+  wall lead out about every 120 m.
+- **Spawns and extract:** TDM sets team A on Market Square and team B round Church Square. FFA draws from both and
+  the middle. The Border Post extract (X3) is placed for later raids.
+- **The game:**
+  - `vetf_sim::maps::wervik` serves both Wervik maps, with the town's height field. Spawns are lifted a few cm
+    on sloping ground.
+  - The town's GLBs share the kit textures (`maps/wervik/textures`) and ground arrays.
+  - The kit fog starts at 220 m on the town.
+- **Budget** (layout.json `budget`): the worst view (Market Square) is about 340k triangles in houses, ground and
+  landmarks, plus the props within 250 m. All LOD0 in the slice is 709k triangles, and the town has 6.4k collision
+  volumes.
+- **Next rounds:**
+  - the town hall's interior;
+  - the church's interior light;
+  - the new families PLAN.md lists (church stone, gravel, riprap, white steel), which stand in from existing
+    families;
+  - the station and the other zones outward.
+- **Pinned by** `vetf_sim/src/maps/wervik_town_tests.rs`:
+  - loads;
+  - spawns grounded by their squares;
+  - the bounds hold to the ceiling;
+  - nobody crosses the river, and the steps lead out;
+  - shut houses closed, shops open with ceilings;
+  - the bridge walk reaches the French end;
+  - the church is walk-in;
+  - the belfry is reached by the stair, with its slots, its ceiling and nothing walkable above;
+  - `build_mode_check wervik_town` is valid.
+
+  Also pinned by:
+  - `showhome_kit.rs`: LOD ranges meet;
+  - `menu/host.rs`: the registry card.
+
+## 80. Playtest fixes: the range's loadout, a cheaper mirror, no wheel weapon switch, leaving a game (2026-10-12)
+- **The gun range takes the deathmatch loadout.** The user: the range showed "the old one again" (the AGENT column,
+  the big HALO ARMOR builder, the FRAME row at the bottom left). Now `RulesFile::fixed_loadout` gives every mode the
+  same picks: the gun and its parts (the magazine type among them), the FRAME row at the top right, then ARMOR (NO HALO
+  or one tier on the one halo core), AMMO (one type in all six magazines) and the RESULT. The range has **no points
+  limit** (`gear_budget` is none there; the RESULT says NO LIMIT). The host shapes a range loadout the same way, so an
+  old range preset (a custom halo, mixed magazines) opens as its nearest picks. The full-builder layout's code stays,
+  unused.
+  - **The range applies at once.** CONFIRM there puts the loadout on in place (the host swaps the gun, parts, halo
+    and frame; a fresh life's health and kit; no respawn). The screen says "Gun range: you wear it as soon as you
+    confirm", and the ESC menu's LOADOUT row says AT ONCE. Team deathmatch and free-for-all keep the next spawn.
+- **REARVIEW's mirror is cheaper** (the user: "too many fps"). All of it is in `frames.ron`:
+  - a 256 x 86 picture (was 384 x 128) at 12 Hz (was 20), cut at 50 m (was 60);
+  - `shadows: false`: no shadow cascades for its camera. Bevy builds the sun's cascades for every active camera;
+    `drop_mirror_cascades` empties the mirror's after they are built, so no shadow pass is rendered for it and its view
+    samples no shadow map (lit). This was the largest cost. A body in the shade behind you is lit in the mirror; the
+    occlusion stays the eye's.
+  - `mip_bias: 1.0`, a texture LOD bias for its camera. Bevy has no per-camera geometry LOD bias (visibility ranges
+    are measured from each camera's own position), so the far plane is the mirror's geometry cut.
+  - no MSAA, no debanding.
+  - **A key toggles it:** the new REAR-VIEW MIRROR action, N by default (N was free), next to Settings > HUD >
+    REAR-VIEW MIRROR, the same switch (saved with the settings). It has a row on the Keybinds tab (COMBAT).
+  - Not measured: no agent runs the game (the user plays it), and the disks were full while this was built. To
+    measure: `VETF_PERF=1` with the mirror on, then off (N).
+- **The mouse wheel no longer switches weapons** (the user: "the wheel gun switch should not be a thing, it messes up
+  the zoom"). Next and previous weapon are unbound by default; the wheel is the scope's zoom (and jump, wheel down).
+  1 / 2 / 3, the weapon wheel (Q) and the actions stay; the actions can be bound to keys. **Settings version 4** takes
+  the wheel off next and previous weapon in an older file, from either slot; keys bound to them stay.
+- **Leaving a game no longer closes the app** (the user: "stop hosting closes the game still"). STOP HOSTING (and a
+  client's LEAVE MATCH) removed the level at once, but the state only changes on the next frame: the leave's own frame
+  still ran the match's systems, and `showhome_kit::finish_kit_mips` (and the rest of that chain) read the missing
+  level and panicked. The level now goes when the menu comes up (`net::drop_level`, on entering the main menu); a
+  rejoin, which never leaves the connecting screen, drops it at once.
+  - Pinned by a headless test of the whole app (`app_tests.rs`: every game plugin, as `main` adds them through
+    `add_game`; no window, no GPU backend, real UDP on localhost). It stops hosting the range twice (hosting again in
+    between), stops from a team deathmatch lobby, has a client leave a host's game while the host plays on, and stops
+    with `--hub`. Each must land on the main menu, offline, with the app running. The test failed on the old code with
+    exactly that panic.
+- Pinned by tests: the range's layout, picks and no limit (`loadout`, `server`, `menu::copy`, `hud`); AT ONCE in the
+  ESC menu; the mirror's cheap numbers and their check (`vetf_sim::frame`); the keybinds table holding every action
+  once and fitting its card; the version 4 migration.
+
+## 81. No sun under a roof: interior volumes shut out the sun; the plant, houses, church and shops get theirs (2026-10-13)
+DIRECTION_LOG 31 ("the underground still feel lit by sunlight it should be darker"). The ShowhomeFull basement's deck
+is flat surfaces at z 0 (pours, pavers, the park lawn) over a one-sided soffit at -0.25. The kit's flat-ground rule
+(`showhome_kit::stops_casting`: an extension mesh at most 3 cm tall with its top at or below 0.1 m) stops all of them
+casting, so only the 25 cm edge rings, the beams and the services under the deck did: the sun fell through the deck
+onto the garage floor in stripes. The interior volume (section 48) only scaled the ambient. The extraction map's
+Showhome slot (ShowhomeFull in the world frame) had no volume at all, so its basement had the outdoor ambient too.
+- **Sun occluders** (`render/interior.rs`, `interiors.ron` `sun_occluders`): every volume that does not say
+  `occlude_sun: false` gets a shadow-only shell: a 30 cm slab under its top face and a 30 cm wall inside each side
+  face, 3 cm in from the faces, with its openings cut out (box subtraction). The boxes are on render layer 29, which no
+  camera draws; the level's sun is on layers 0 and 29 (`level_sun`, at the three sun spawns), so they only cast its
+  shadow. Daylight falls in through the openings (the ramp, the open foundation, a shop front, a door) and nowhere
+  else, whatever the art's ceiling does. The deck's own surfaces still cast nothing (the flat-ground rule keeps its
+  shadow-pass saving); the shell is the basement's ceiling for the sun.
+- **The sun follows the camera** like the ambient: deep inside a volume the sun's illuminance is `sun` times its
+  outdoor light (`LevelSun::outdoor_lux`, which a future time of day writes), blended back near the openings over
+  `blend_m`. The basement: ambient 0.10, sun 0.25. Looking out of the garage, the daylight reads dimmer, never brighter.
+- **More in the data:** a map can `include` others in the same design frame (extraction includes ShowhomeFull, which
+  includes the Showhome v3 core); a volume can have a `frame` (a box turned about the vertical); `layout_rooms` makes
+  one volume per room of a layout report (WERVIK TOWN's 32 open shops, the shop front each one's opening). The edge
+  blend now comes in from the four side faces only (a crouched eye is no longer "near the floor face").
+- **Every covered space checked:**
+  - ShowhomeFull basement: shell, ambient 0.10, sun 0.25 (on ShowhomeFull and the extraction map).
+  - Self-storage block (ground floor, hall, upper floor): shell, sun 0.25-0.4; the office (windows all round) lets
+    the sun in through its windows (sun 0.7).
+  - The water plant: the pump house's wet well is a basement (shell, ambient 0.10, sun 0.2); the blower house, the
+    press shed, the workshop and the chemical store have no windows (shell, ambient 0.2-0.3); the control building,
+    the pump hall, the gate house and the boiler house let the sun in through their windows (ambient 0.3-0.45, sun
+    0.6-0.75). The screen annex is a roof on columns: outdoor light.
+  - The container park: the covered bays under the ring deck (open on the courtyard side all along, so their back
+    half gets ambient 0.45), the underpass (ambient 0.25, open at both ends) and the e-waste shed (open to the south).
+    The deck slab and the fill are solid boxes and cast; the sun comes in from the open side, a little way.
+  - Houses: the core's four homes and the two north garages (Showhome v3, so ShowhomeFull and the extraction map
+    too), the extension's three homes and its finished apartment block. Homes blend in from every side
+    (`edge_blend_m` 1.5), ambient 0.35-0.4, sun 0.7-0.75, windows let the sun in; the garages are shut (shell,
+    ambient 0.2).
+  - WERVIK (TEST)'s two shops: shell (the sun only through the shop fronts), sun 0.6. WERVIK TOWN: the church's
+    tower (shell, ambient 0.18), nave, transept (its portals the openings) and choir (shell, ambient 0.3, sun 0.5) in
+    the church frame, and the 32 shops. Its shut houses are player clips (no interior).
+- Not changed: the shadow cascades' reach (section 48 already covers the garage), the sun's biases (Bevy's defaults;
+  the shell's 3 cm inset keeps a deck or facade on a face out of its shadow).
+- **Pinned by** `render/interior.rs`: the basement dims the sun (deep inside, at an opening, outdoors); every point
+  under the deck is shut to the sun, by rays against the shell and against the map's own collision, while the open
+  foundation, the ramp and the deck stay in the sun; the occluders are placed with the map on their own layer and go
+  with it; includes, frames and box subtraction; the plant's buildings, the container park's covered spaces, the
+  houses and the church sit on the maps' floors, and every town shop's back is interior light with its front and the
+  street outdoors.

@@ -74,6 +74,12 @@
             modes: ["tdm", "ffa"], max_players: 10, tag: Some("TEST"), requires: Some("maps/wervik"),
             blurb: "A town: terraced houses, a corner shop and a market square.",
         ),
+        // The real Wervik centre's slot (phase B); data/maps_wervik.ron fills it.
+        (
+            id: "wervik_town", name: "Wervik town (WIP)", body: "planet", thumbnail: "ui/maps/wervik.jpg",
+            modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"), requires: Some("maps/wervik_town"),
+            blurb: "The real Wervik centre at 1:1.",
+        ),
         (
             id: "showhome", name: "Showhome", body: "ocean_moon", thumbnail: "ui/maps/showhome.jpg",
             modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,

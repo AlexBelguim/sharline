@@ -17,6 +17,10 @@
 //   range is always live) and not while the ultimate runs (duration_s; 0: instant). keep_on_death: whether the
 //   charge survives a death (it always starts over when the frame changes).
 // - hidden: kept out of the loadout (and refused by the host) until the frame's art exists.
+// - gun_offset: where the third-person gun sits for this body (m, in the gun's axes: x to the frame's right, y up,
+//   z back), added to the shoulder pocket (player_anim.ron hold.pocket); a lowered gun (sprint, reload) moves by it
+//   too, the right hand following. A broad chest pushes the stock out to the shoulder plate so it does not sink
+//   into the shell. Omitted: zero (Rain). Only how the gun looks to others.
 // - description: one line for the loadout.
 (
     // A loadout that names no frame (saved before frames) or one this build does not know wears this one.
@@ -43,19 +47,27 @@
             // The trade-off for the mirror (user): the head box covers the whole 0.44 m hammerhead bar, a bigger
             // headshot target than the standard head (hitboxes.ron `hammerhead`).
             hitbox: "hammerhead",
+            // The deep V chest would swallow the stock at Rain's pocket: out past the chest to the shoulder plate,
+            // down under its lip, and a little back so the left hand (the forward shoulder of the bladed stance)
+            // still reaches the long guns' handguards. Every stock clears the chest; render_hold.py shows them all.
+            gun_offset: (0.16, -0.10, 0.06),
             // A second camera at the head, facing back: a small rear-view mirror at the top centre of the HUD. It
             // sees what the eye would see turned round (the same occlusion, smoke and fog: no wallhack), renders
             // small and slowly, stops past far_m, and hides while aiming down sights (and with Settings > HUD
-            // REAR-VIEW MIRROR off).
+            // REAR-VIEW MIRROR off, or its key, N by default). Tuned for cost (playtest 2026-10-12: "too many fps").
             passive: Some(RearView((
                 // The camera's picture (px) and how often it is redrawn (a second).
-                width_px: 384,
-                height_px: 128,
-                hz: 20.0,
+                width_px: 256,
+                height_px: 86,
+                hz: 12.0,
                 // Horizontal field of view (deg); the vertical follows the picture's aspect.
                 hfov_deg: 80.0,
                 // Nothing past this distance is drawn in the mirror (m): cheaper, and never an advantage.
-                far_m: 60.0,
+                far_m: 50.0,
+                // The sun's shadows in the mirror: off, so no shadow cascades are rendered for it (the largest cost).
+                shadows: false,
+                // Texture LOD bias (mip levels): the small picture samples smaller textures.
+                mip_bias: 1.0,
                 // The inset on the HUD (px at 1080p, before HUD SCALE): its size and its top below the screen's top
                 // edge (under the score and clock).
                 inset_w: 300.0,
@@ -97,6 +109,9 @@
             hp_mult: 1.0,
             move_speed_mult: 1.0,
             hitbox: "standard",
+            // The boxy chest plate would swallow the stock at Rain's pocket: out to the right shoulder pad, down, and a
+            // little back for the left hand's reach.
+            gun_offset: (0.16, -0.10, 0.05),
             passive: None,
             ultimate: None,
             description: "A salvaged work frame. No passive, no ultimate yet.",

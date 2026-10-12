@@ -1926,7 +1926,8 @@ mod tests {
         assert_eq!((title.as_str(), sub.as_str()), ("00:59", "FFA  /  FIRST TO 25"));
     }
 
-    /// One halo for everyone (team deathmatch, free-for-all): the header names the weight class, not a core.
+    /// One halo for everyone (team deathmatch, free-for-all, and the gun range since it takes the same loadout): the
+    /// header names the weight class, not a core.
     #[test]
     fn the_vitals_header_names_the_core_only_where_cores_differ() {
         use vetf_sim::data::{Core, WeightClass};
@@ -1934,8 +1935,9 @@ mod tests {
         assert_eq!(halo_header(Some(Core::Mender), WeightClass::Medium, true), "HALO  /  MEDIUM");
         assert_eq!(halo_header(None, WeightClass::None, true), "NO HALO");
         let d = vetf_sim::GameData::embedded();
-        assert!(d.rules.fixed_loadout(MatchMode::Tdm).is_some() && d.rules.fixed_loadout(MatchMode::Ffa).is_some());
-        assert!(d.rules.fixed_loadout(MatchMode::Range).is_none(), "the range keeps its cores");
+        for mode in MatchMode::ALL {
+            assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: one halo core");
+        }
     }
 
     #[test]
