@@ -211,6 +211,7 @@ SHOWHOME_FULL = {
     '9506e3d1': 'shed shiplap: speckle, mixed hues',
     'f0abc701': 'shed roof felt with lichen: washed-out grey',
     '29be0aca': 'duffel bag atlas: grime, muted',
+    'd1cc9287': 'site fence hoarding tarps: blue to the concept\'s teal (review 2026-10-13)',
     'c7c7e45b': 'backpack atlas: grime, muted',
     # vehicles (the camps' looted cars, the site plant): UV atlases, graded inside their islands only
     '02043c23': 'city car (open)', '11a92993': 'burnt car', '19d17687': 'SUV red', '1a4f955c': 'estate car (open)',
@@ -227,7 +228,7 @@ SHOWHOME_FULL_LEFT = {
     '08166e1c': 'kit tree atlas: clean painted greens', 'bf27bb44': 'kit tree leaves: clean painted greens',
     '13114f32': 'rug (sage): a clean pattern', '969a1a42': 'rug (oak): a clean pattern',
     'b90ca5df': 'rug (slate): a clean pattern', '6d9ffd4d': 'blue tarp, fringe, canvas: flat and bright',
-    'd1cc9287': 'site tarp: bright blue', '616ef69c': 'scaffold netting: clean green mesh',
+'616ef69c': 'scaffold netting: clean green mesh',
     '29bdb175': 'bronze and steel: neutral metal', '83a16c21': 'graphite: neutral', '977a2bc7': 'case polymer: neutral',
     'bfe84cad': 'ammo-can steel: neutral', 'e4b26260': 'grips: neutral', '476c6cb5': 'fence feet: black rubber',
     'b3b071f9': 'cognac leather: clean', '76fcad5d': 'bay and floor digits: white paint',

@@ -4,7 +4,7 @@ Every base-colour image the full map (`showhome_full`) shows, from `tools/style_
 (`fullmap_inventory.json`), then looked at one by one. The reference is the core: its homes and gardens and
 the playground; none of their images gets a copy. Swatches: `swatches_worksite.jpg` (original | vibrant).
 
-139 images: 34 are the core's or the playground's (the reference, unchanged), 56 get a vibrant copy, the rest stay as they are.
+139 images: 34 are the core's or the playground's (the reference, unchanged), 57 get a vibrant copy, the rest stay as they are.
 
 ## Changed (a vibrant copy in maps/showhome_v3/textures_vibrant/)
 
@@ -39,6 +39,7 @@ the playground; none of their images gets a copy. Swatches: `swatches_worksite.j
 | 9506e3d1 | M_V3_ShedShiplap | shed shiplap: speckle, mixed hues |
 | f0abc701 | M_V3_RoofLichen, M_V3_ShedFelt | shed roof felt with lichen: washed-out grey |
 | 29be0aca | M_BAG_duffel_bag | duffel bag atlas: grime, muted |
+| d1cc9287 | M_EXT_SiteTarpBlue | site fence hoarding tarps: blue to the concept's teal (review 2026-10-13) |
 | c7c7e45b | M_BAG_backpack | backpack atlas: grime, muted |
 | 02043c23 | M_VEH_city_car_open_b | city car (open) |
 | 11a92993 | M_VEH_burnt_car | burnt car |
@@ -78,7 +79,6 @@ the playground; none of their images gets a copy. Swatches: `swatches_worksite.j
 | 969a1a42 | M_V3_Rug_Oak | rug (oak): a clean pattern |
 | b90ca5df | M_V3_Rug_Slate | rug (slate): a clean pattern |
 | 6d9ffd4d | M_V3_BlueTarp, M_V3_Fringe, M_V3_GL_CanvasSage | blue tarp, fringe, canvas: flat and bright |
-| d1cc9287 | M_EXT_SiteTarpBlue | site tarp: bright blue |
 | 616ef69c | M_EXT_ScaffoldNetting | scaffold netting: clean green mesh |
 | 29bdb175 | M_V3_AntiqueBronze, M_V3_BlackSteel, M_V3_BrushedSteel | bronze and steel: neutral metal |
 | 83a16c21 | M_V3_GL_Graphite | graphite: neutral |
@@ -93,6 +93,32 @@ the playground; none of their images gets a copy. Swatches: `swatches_worksite.j
 | 55ba471c | M_EXT_EarthMud | earth mud: clean painted (fits) |
 | bd619b03 | M_EXT_BoardedDoor, M_EXT_BoardedWindow, M_EXT_DeckBoards | boarding: fits |
 | 6a6c05d3 | M_EXT_DeckFrame, M_EXT_FlatDoor, M_EXT_FloorLaminate | deck and doors: fits |
+
+## The concept palette (review 2026-10-13)
+
+The first grade matched the Showhome's numbers but read grey on screen. The worksite's structural greys now
+each take a concept colour, value contrast kept (grade.py `worksite` overrides): warm sand render, pours and
+polygon pavers; terracotta facade bands, garage columns and the ribbed ramp; sage basement walls, corridors
+and basket pavers; teal parking lanes, site containers and hoarding tarps; warm clay diamond pavers.
+
+Surfaces whose colour is a glTF factor over a shared neutral texture take a VIBRANT factor by material name
+(look.ron `material_colours`, the game's texture_style.rs):
+
+| material | VIBRANT factor (linear) |
+|---|---|
+| M_V3_ExtensionConcrete | 1.0, 0.78, 0.55 |
+| M_V3_ExtensionTimber | 1.0, 0.68, 0.08 |
+| M_V3_ExtensionSteel | 0.18, 0.56, 0.6 |
+| M_V3_ExtGalvanised | 0.7, 0.9, 0.92 |
+| M_V3_ConcreteBlock | 0.55, 0.74, 0.5 |
+| M_CementBag | 1.0, 0.62, 0.12 |
+| M_BagStripe | 0.62, 0.06, 0.04 |
+| M_V3_ExtSteelHeavy | 0.75, 0.18, 0.06 |
+| M_EXT_BinGreen | 0.05, 0.32, 0.1 |
+| M_EXT_BinGrey | 0.08, 0.24, 0.27 |
+| M_V3_GL_BinGreen | 0.08, 0.38, 0.14 |
+| M_V3_InsulationWrap | 1.0, 0.55, 0.06 |
+| M_V3_InsulationFibre | 1.0, 0.72, 0.62 |
 
 Every other image the extension and the props use measured in style (clean painted colour, one hue, no
 speckle) and stays; the ground-blend surfaces (`M_GND_*`) are drawn from the Showhome ground arrays, which

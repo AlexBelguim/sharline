@@ -6,6 +6,9 @@
 //
 // `folders`: (original folder, vibrant folder), asset paths under game/assets. Any image a material uses from an
 // original folder (base colour, normal, ORM, occlusion, emissive) is swapped for its copy when the copy exists.
+// `material_colours` (optional): with VIBRANT, these glTF materials (by name) take this base colour factor (linear
+// RGB, it multiplies their texture), for surfaces whose colour is a factor over a shared neutral texture; ORIGINAL
+// gives them back their own.
 (
     families: [
         (
@@ -29,6 +32,23 @@
             name: "worksite",
             texture_style: Vibrant,
             folders: [("maps/showhome_v3/textures", "maps/showhome_v3/textures_vibrant")],
+            // the worksite in the concept palette: warm sand frames, safety-yellow guardrails, teal scaffold, cool-tinted
+            // fence frames, coloured material stacks and bins (review 2026-10-13)
+            material_colours: {
+                "M_V3_ExtensionConcrete": (1.0, 0.78, 0.55),
+                "M_V3_ExtensionTimber": (1.0, 0.68, 0.08),
+                "M_V3_ExtensionSteel": (0.18, 0.56, 0.6),
+                "M_V3_ExtGalvanised": (0.7, 0.9, 0.92),
+                "M_V3_ConcreteBlock": (0.55, 0.74, 0.5),
+                "M_CementBag": (1.0, 0.62, 0.12),
+                "M_BagStripe": (0.62, 0.06, 0.04),
+                "M_V3_ExtSteelHeavy": (0.75, 0.18, 0.06),
+                "M_EXT_BinGreen": (0.05, 0.32, 0.1),
+                "M_EXT_BinGrey": (0.08, 0.24, 0.27),
+                "M_V3_GL_BinGreen": (0.08, 0.38, 0.14),
+                "M_V3_InsulationWrap": (1.0, 0.55, 0.06),
+                "M_V3_InsulationFibre": (1.0, 0.72, 0.62),
+            },
         ),
     ],
 )
