@@ -47,3 +47,9 @@ debug = false
 
 [profile.release]
 codegen-units = 4
+
+# Bevy 0.19.1's scene spawner panics when a scene's parent is despawned mid-load (leaving a map while it loads).
+# One guarded line in `vendor/bevy_world_serialization/src/world_asset_spawner.rs` (set_instance_parent_sync).
+# Drop this patch when a Bevy release fixes it.
+[patch.crates-io]
+bevy_world_serialization = { path = "vendor/bevy_world_serialization" }

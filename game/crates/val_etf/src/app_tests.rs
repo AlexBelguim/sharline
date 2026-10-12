@@ -21,6 +21,9 @@ fn free_port() -> u16 {
 /// The game, headless: no window, no winit, no GPU (`backends: None`), no log subscriber (tests share the process),
 /// a fixed 1/60 s per update.
 fn headless(cli: Cli) -> App {
+    // The pools `main` makes: asset loading (mikktspace tangents) needs the big IO stack, in a debug build even
+    // for the range's meshes.
+    big_stack_task_pools(None);
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
