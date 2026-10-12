@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 3;
+pub const SETTINGS_VERSION: u32 = 4;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -777,8 +777,24 @@ impl Settings {
         if self.version < 3 {
             self.migrate_v3(defaults);
         }
+        if self.version < 4 {
+            self.migrate_v4(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 4 (SCRAP CLAW's claw swipe): Melee does something now and gets a default key (5). A file where Melee is
+    /// unbound (its old default) takes it, unless the player uses that key for something else (no clash is made).
+    fn migrate_v4(&mut self, d: &Settings) {
+        if self.keybinds.get(Action::Melee) != [None, None] {
+            return;
+        }
+        let before = self.keybinds.clone();
+        self.keybinds.0.insert(Action::Melee, d.keybinds.get(Action::Melee));
+        if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == Action::Melee) {
+            self.keybinds = before;
+        }
     }
 
     /// Version 2 (weapon slots round): 1 / 2 / 3 draw the weapons (melee leaves 3), Q opens the weapon wheel (the
@@ -1201,6 +1217,34 @@ mod tests {
         let (back, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(back, s);
+    }
+
+    /// Version 4 (SCRAP CLAW's claw swipe): a version 3 file with Melee unbound (the old default) gets its new default
+    /// key, 5; one whose player put something else on 5 keeps Melee unbound (no clash), and one that bound Melee keeps
+    /// it.
+    #[test]
+    fn melee_gets_its_key_unless_the_player_uses_it() {
+        let d = embedded();
+        let five = Some(Binding::Key(KeyCode::Digit5));
+        assert_eq!(d.defaults.keybinds.slot(Action::Melee, 0), five, "Melee's default is 5");
+        assert!(!Action::Melee.later(), "it does something now (SCRAP CLAW)");
+        assert!(d.defaults.keybinds.conflicts().is_empty());
+        let v3 = |edit: &dyn Fn(&mut Settings)| {
+            let mut s = d.defaults.clone();
+            s.version = 3;
+            s.keybinds.set(Action::Melee, 0, None);
+            edit(&mut s);
+            let text = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
+            migrated(&text)
+        };
+        let (s, ran) = v3(&|_| {});
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert_eq!(s.keybinds.slot(Action::Melee, 0), five);
+        let (s, _) = v3(&|s| s.keybinds.set(Action::ThrowSmoke, 0, Some(Binding::Key(KeyCode::Digit5))));
+        assert_eq!(s.keybinds.get(Action::Melee), [None, None], "5 is the player's smoke");
+        assert!(s.keybinds.conflicts().is_empty());
+        let (s, _) = v3(&|s| s.keybinds.set(Action::Melee, 0, Some(Binding::Key(KeyCode::KeyN))));
+        assert_eq!(s.keybinds.slot(Action::Melee, 0), Some(Binding::Key(KeyCode::KeyN)), "their own key stays");
     }
 
     #[test]

@@ -40,6 +40,7 @@ impl Plugin for ServerPlugin {
             .add_message::<StreakOut>()
             .add_message::<crate::throwables::ThrowLaunched>()
             .add_message::<crate::throwables::KnifeSlashed>()
+            .add_message::<crate::frames::swipe::ClawSwiped>()
             .add_message::<crate::interact::InteractPressed>()
             .init_resource::<crate::interact::HostPickups>()
             .init_resource::<crate::throwables::HostThrows>()
@@ -69,6 +70,7 @@ impl Plugin for ServerPlugin {
                 (
                     resolve_claims,
                     crate::throwables::host_step,
+                    crate::frames::swipe::host_swipes,
                     handle_deaths,
                     send_kill_feed,
                     send_streak_news,
@@ -1338,10 +1340,11 @@ pub(crate) fn simulate_authoritative(
     mut feedback: ResMut<crate::client::Feedback>,
     mut claims: ResMut<PendingClaims>,
     infos: Query<&PlayerInfo>,
-    (mut launches, mut interacts, mut slashes): (
+    (mut launches, mut interacts, mut slashes, mut swipes): (
         MessageWriter<crate::throwables::ThrowLaunched>,
         MessageWriter<crate::interact::InteractPressed>,
         MessageWriter<crate::throwables::KnifeSlashed>,
+        MessageWriter<crate::frames::swipe::ClawSwiped>,
     ),
 ) {
     if editor.is_some_and(|e| e.0) {
@@ -1378,6 +1381,16 @@ pub(crate) fn simulate_authoritative(
             let team = infos.get(entity).ok().and_then(|i| i.team);
             let (eye, yaw, pitch) = (mv.0.eye_pos(), frame.yaw, frame.pitch);
             slashes.write(crate::throwables::KnifeSlashed { attacker: id.0, team, eye, yaw, pitch });
+        }
+        // SCRAP CLAW's swipe: starting one ends spawn protection, as a shot does; where it lands is the host's, on the
+        // others rewound to where the swiper saw them (`frames::swipe::host_swipes`, after this tick's poses).
+        if ev.claw.started {
+            vitals.protected_s = 0.0;
+        }
+        if ev.claw.swiped {
+            let team = infos.get(entity).ok().and_then(|i| i.team);
+            let (eye, yaw, pitch) = (mv.0.eye_pos(), frame.yaw, frame.pitch);
+            swipes.write(crate::frames::swipe::ClawSwiped { attacker: entity, team, eye, yaw, pitch, tick });
         }
         // The gun the shot came from (its slot rides on the shot).
         let held =
@@ -4273,6 +4286,7 @@ mod bot_tests {
         app.add_message::<FeedOut>().add_message::<StreakOut>();
         app.add_message::<crate::throwables::ThrowLaunched>().init_resource::<crate::throwables::HostThrows>();
         app.add_message::<crate::throwables::KnifeSlashed>().add_message::<crate::interact::InteractPressed>();
+        app.add_message::<crate::frames::swipe::ClawSwiped>();
         app.init_resource::<crate::interact::HostPickups>();
         let d = GameData::embedded();
         let rules = d.rules.deathmatch(mode);
@@ -4305,6 +4319,7 @@ mod bot_tests {
                 simulate_authoritative,
                 resolve_claims,
                 crate::throwables::host_step,
+                crate::frames::swipe::host_swipes,
                 handle_deaths,
                 respawn_players,
             )
@@ -4882,5 +4897,90 @@ mod bot_tests {
         assert_eq!(app.world().get::<Score>(bot).unwrap().kills, 1);
         let recap = app.world().get::<ServerPlayer>(me).unwrap().life.recap(Some(bot_id(1)), None);
         assert!(recap.taken.iter().any(|t| t.weapon == "bk12_bison"), "{:?}", recap.taken);
+    }
+
+    /// SCRAP CLAW's swipe through the host's tick (DIRECTION_LOG 30): the claw player presses Melee once (the input
+    /// comes in as a bot's would), the swipe starts and ends its spawn protection, and when it lands the host hits the
+    /// enemy 1.9 m ahead once, on the head at eye level, for the swipe's damage through the halo arc first and then
+    /// health, on the swiper's account (their life's damage dealt, the victim's last attacker). An enemy 2.2 m ahead
+    /// is out of reach; a STANDARD player's press does nothing; nobody is hurt in the lobby.
+    #[test]
+    fn a_claw_swipe_hurts_the_enemy_in_reach_on_the_host() {
+        use vetf_sim::data::AmmoChoice;
+        use vetf_sim::input::InputFrame;
+        let d = GameData::embedded();
+        let swipe = d.frame("scrap_claw").claw().unwrap().swipe;
+        for (frame, dist, phase, lands) in [
+            ("scrap_claw", 1.9, MatchPhase::Live, true),
+            ("scrap_claw", 2.2, MatchPhase::Live, false),
+            ("standard", 1.9, MatchPhase::Live, false),
+            ("scrap_claw", 1.9, MatchPhase::Lobby, false),
+        ] {
+            let mut app = host(MatchMode::Range, phase, 8);
+            let swiper = host_player(&mut app, Vec3::ZERO, None);
+            let mut l = Loadout::default_for(&d, MatchMode::Range).with_frame(frame);
+            l.weapon = WeaponLoadout::resolve(&d, "hc50_mastiff", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let press = BotControl { frame: InputFrame { melee: true, ..Default::default() }, last_shot: None };
+            app.world_mut().entity_mut(swiper).insert((
+                PlayerItems(ItemState::for_loadout(&l)),
+                PlayerLoadout(l),
+                press,
+            ));
+            app.world_mut().get_mut::<Vitals>(swiper).unwrap().protected_s = 1.0;
+            let spawn = SpawnPoint { pos: Vec3::new(0.0, 0.0, -dist), yaw: 0.0, team: None };
+            let info = PlayerInfo { name: "TARGET".into(), team: None, bot: false };
+            let sp = ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Local(7));
+            let victim = app
+                .world_mut()
+                .spawn((
+                    new_player(&d, MatchMode::Range, 7, info, spawn, sp),
+                    Replicate::to_clients(NetworkTarget::All),
+                ))
+                .id();
+            app.world_mut().get_mut::<Vitals>(victim).unwrap().protected_s = 0.0;
+            let pool = |app: &App| {
+                let v = app.world().get::<Vitals>(victim).unwrap();
+                v.health.hp.iter().map(|(_, h)| *h).sum::<f32>() + v.halo.total()
+            };
+            let before = pool(&app);
+            tick(&mut app);
+            app.world_mut().get_mut::<BotControl>(swiper).unwrap().frame.melee = false;
+            let swiping = app.world().get::<PlayerItems>(swiper).unwrap().0.claw;
+            assert_eq!(swiping.swipe.is_some(), frame == "scrap_claw", "{frame}: the press starts a swipe");
+            if frame == "scrap_claw" {
+                assert_eq!(
+                    app.world().get::<Vitals>(swiper).unwrap().protected_s,
+                    0.0,
+                    "a swipe ends spawn protection"
+                );
+            }
+            for _ in 0..2 * swipe.total_ticks(d.net.tick_hz) {
+                tick(&mut app);
+            }
+            let taken = before - pool(&app);
+            let sp = app.world().get::<ServerPlayer>(swiper).unwrap();
+            let dealt = crate::frames::life_totals(&sp.life, true).dealt;
+            if lands {
+                assert!((taken - swipe.damage.head).abs() < 0.5, "{frame} at {dist} m: took {taken}");
+                assert!((dealt - swipe.damage.head).abs() < 0.5, "on the swiper's account: {dealt}");
+                let vsp = app.world().get::<ServerPlayer>(victim).unwrap();
+                assert_eq!(vsp.last_attacker, Some(swiper));
+                assert_eq!(app.world().get::<PlayerItems>(swiper).unwrap().0.claw.count, 1, "one swipe");
+            } else {
+                assert!(taken.abs() < 1e-3 && dealt == 0.0, "{frame} at {dist} m in {phase:?}: took {taken}");
+            }
+        }
+    }
+
+    /// The swipe's lag compensation reads the swiper's interpolation delay as lightyear reports it with their inputs
+    /// (fractional ticks); without one (the host's own player, a bot) the others are where they are.
+    #[test]
+    fn the_swipe_rewinds_by_the_swipers_interpolation_delay() {
+        use crate::frames::swipe::delay_ticks;
+        assert_eq!(delay_ticks(None), 0.0);
+        let delay = InterpolationDelay { delay: lightyear::core::time::PositiveTickDelta::lit("6.5") };
+        assert!((delay_ticks(Some(&delay)) - 6.5).abs() < 1e-3);
+        let d = GameData::embedded();
+        assert!((vetf_sim::claw::view_tick(&d, 100, delay_ticks(Some(&delay))) - 93.5).abs() < 1e-3);
     }
 }

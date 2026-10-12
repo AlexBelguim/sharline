@@ -200,6 +200,8 @@ pub struct PlayerEvents {
     /// F (Interact) was pressed this tick and grabbed no zipline: the host looks for a door or a pick-up
     /// ([`crate::interact::target`]).
     pub interact: bool,
+    /// SCRAP CLAW's claw: a swipe started (the hiss) or lands this tick (the host looks for what it meets).
+    pub claw: crate::claw::ClawEvents,
 }
 
 /// What the player's 40 mm grenades did this tick.
@@ -424,7 +426,16 @@ pub fn step(
     let throw =
         ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
     let interact = interact_press && !movement.zip_attached;
-    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact }
+    // SCRAP CLAW's swipe (Melee): the claw is its own arm, so the gun stays up and keeps firing; it waits while the
+    // hands climb (a mantle) or hold an item. Other frames have no claw: the key does nothing.
+    let claw = match loadout.frame(data).claw() {
+        Some(c) => {
+            let free = items.using.is_none() && ms.mode != MoveMode::Mantle;
+            items.claw.step(&c.swipe, input.melee, free, data.net.tick_hz)
+        }
+        None => Default::default(),
+    };
+    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact, claw }
 }
 
 #[cfg(test)]

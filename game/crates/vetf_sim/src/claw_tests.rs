@@ -81,8 +81,9 @@ fn the_swipe_reaches_two_metres_across_its_arc() {
     let level = Level::default();
     let hit = |targets: &[(u64, Pose)]| swipe_target(&d, &level, &s, EYE, targets);
     let near = hit(&[(7, stand(0.0, -1.9))]).expect("1.9 m ahead");
-    assert_eq!((near.0, near.1), (7, Zone::Head));
-    assert!(near.2 <= s.reach_m);
+    assert_eq!((near.victim, near.zone), (7, Zone::Head));
+    assert!(near.dist <= s.reach_m && (near.point.distance(EYE.0) - near.dist).abs() < 1e-4);
+    assert!((near.point.z + 1.9 - 0.12).abs() < 1e-3, "on the head's front face");
     assert_eq!(hit(&[(7, stand(0.0, -2.2))]), None, "2.2 m is past its reach");
     let off = |deg: f32| {
         let a = deg.to_radians();
@@ -105,7 +106,7 @@ fn the_swipe_reaches_two_metres_across_its_arc() {
     assert_eq!(swipe_target(&d, &walled, &s, EYE, &[(7, stand(0.0, -1.9))]), None);
     // The nearest of two.
     let two = [(7, stand(0.3, -1.8)), (8, stand(-0.3, -1.1))];
-    assert_eq!(hit(&two).map(|h| h.0), Some(8));
+    assert_eq!(hit(&two).map(|h| h.victim), Some(8));
     // The rays: 80 degrees in 5-degree steps, centred on the view.
     let rays = swipe_rays(&s, 0.0, 0.0);
     assert_eq!(rays.len(), 17);
@@ -149,6 +150,80 @@ fn the_swipe_is_heavy_but_never_kills_through_a_full_halo() {
     assert!(s.damage.arms <= s.damage.torso && s.damage.legs <= s.damage.torso);
 }
 
+/// Through the player's tick (the host's, and the owner's prediction): on SCRAP CLAW the Melee key swipes once and it
+/// lands once, with the gun up and firing meanwhile (the claw is its own arm); with an item in hand the claw waits. On
+/// every other frame the key does nothing.
+#[test]
+fn only_the_claw_frame_swipes_and_its_gun_keeps_firing() {
+    use crate::data::{AmmoChoice, Mode};
+    use crate::input::{Buttons, InputFrame};
+    use crate::items::ItemState;
+    use crate::movement::MoveState;
+    use crate::player::{Loadout, Wounds, step};
+    use crate::weapon::{WeaponLoadout, WeaponState};
+    let d = data();
+    let mut level = Level::default();
+    level.world.push(Brush::cuboid(Vec3::splat(-50.0).with_y(-1.0), Vec3::splat(50.0).with_y(0.0), BrushKind::Solid));
+    let setup = |frame: &str| {
+        let mut l = Loadout::default_for(&d, Mode::Tdm).with_frame(frame);
+        l.weapon = WeaponLoadout::resolve(&d, "hc50_mastiff", &[AmmoChoice::STANDARD; 6], &[]).unwrap();
+        let (ms, ws, items) =
+            (MoveState::spawn(Vec3::ZERO, 1.6), WeaponState::new(&d, &l.weapon), ItemState::for_loadout(&l));
+        (l, ms, ws, items, Wounds::default())
+    };
+    for frame in ["scrap_claw", "standard", "rearview", "workframe"] {
+        let (l, mut ms, mut ws, mut items, mut wounds) = setup(frame);
+        for _ in 0..120 {
+            step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &InputFrame::default());
+        }
+        let (mut started, mut landed, mut shots) = (0, 0, 0);
+        for t in 0..60 {
+            let fire = if t % 2 == 0 { Buttons::FIRE } else { 0 };
+            let input = InputFrame { melee: t == 0, buttons: Buttons(fire), ..Default::default() };
+            let ev = step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &input);
+            started += ev.claw.started as u32;
+            landed += ev.claw.swiped as u32;
+            shots += ev.weapon.shot.is_some() as u32;
+        }
+        assert!(shots > 0, "{frame}: the gun fires on");
+        if frame == "scrap_claw" {
+            assert_eq!((started, landed), (1, 1), "one press, one swipe, one hit");
+            assert_eq!(items.claw.count, 1);
+        } else {
+            assert_eq!((started, landed), (0, 0), "{frame}: no claw, no swipe");
+            assert_eq!(items.claw, ClawState::default());
+        }
+    }
+    // An item in hand: the claw waits for it.
+    let (l, mut ms, mut ws, mut items, mut wounds) = setup("scrap_claw");
+    for _ in 0..120 {
+        step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &InputFrame::default());
+    }
+    let (use_item, use_zone) = crate::items::encode_pick(0, None);
+    step(
+        &d,
+        &level,
+        &l,
+        &mut ms,
+        &mut ws,
+        &mut items,
+        &mut wounds,
+        &InputFrame { use_item, use_zone, ..Default::default() },
+    );
+    assert!(items.using.is_some());
+    let ev = step(
+        &d,
+        &level,
+        &l,
+        &mut ms,
+        &mut ws,
+        &mut items,
+        &mut wounds,
+        &InputFrame { melee: true, ..Default::default() },
+    );
+    assert!(!ev.claw.started && items.claw.ready());
+}
+
 /// Lag compensation (as a hitscan claim's): an enemy backs away at 6 m/s; at the host's tick it is out of reach, but
 /// the attacker, 0.1 s behind, saw it in reach: the swipe on the poses rewound to the attacker's view meets it, the one
 /// on where it is now does not. The rewind is capped at `max_rewind_s` and needs a sane delay.
@@ -170,7 +245,7 @@ fn a_rewound_swipe_meets_the_victim_where_the_attacker_saw_it() {
     assert!((seen - (100.0 - 0.1 * hz)).abs() < 1e-4);
     let then = rewound_targets(&victims, seen);
     assert!((then[0].1.pos.z + 2.0).abs() < 1e-3, "where the attacker saw it: 2 m away");
-    assert_eq!(swipe_target(&d, &level, &s, EYE, &then).map(|h| h.0), Some(7));
+    assert_eq!(swipe_target(&d, &level, &s, EYE, &then).map(|h| h.victim), Some(7));
     // The rewind is capped like a claim's, and a bad delay is none.
     let max = d.combat.shot_validation.max_rewind_s * hz;
     assert!((view_tick(&d, 100, 1000.0) - (100.0 - max)).abs() < 1e-4);

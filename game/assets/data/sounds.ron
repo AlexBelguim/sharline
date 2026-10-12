@@ -301,6 +301,19 @@
             files: ["weapons/knife_hit_1.ogg", "weapons/knife_hit_2.ogg"], category: Weapons, volume: 0.8,
             pitch_jitter: 0.06, class: "impact",
         ),
+        // SCRAP CLAW's claw (DIRECTION_LOG 30; src/frames/swipe.rs): the hydraulic hiss of a swipe's wind-up, heard
+        // where the robot stands (the tell before a swipe), and the claw's heavy whoosh when your own lands.
+        // Placeholders: copies of the hatch's hiss (hub/hatch_hiss.ogg) and the knife's whoosh
+        // (weapons/knife_throw_*.ogg) under the claw's own names, re-pitched here: the hiss higher and shorter, the
+        // whoosh lower and heavier.
+        "combat/claw_hiss": (
+            files: ["combat/claw_hiss.ogg"], category: Abilities, volume: 0.6, pitch: 1.3, pitch_jitter: 0.05,
+            class: "movement",
+        ),
+        "combat/claw_swipe": (
+            files: ["combat/claw_swipe_1.ogg", "combat/claw_swipe_2.ogg"], category: Abilities, volume: 0.6,
+            pitch: 0.65, pitch_jitter: 0.06,
+        ),
         // The EMP and the corrosive gas (throwables round; synthesized placeholders, scratchpad sfx_gen.py): the
         // pulse (a crack, crackling arcs, a power-down whine over a thump) heard where it goes off; the sting a
         // stunned robot hears (a digital glitch, not spatial); the gas canister venting (a pop, then a hiss easing

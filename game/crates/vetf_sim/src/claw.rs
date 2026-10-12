@@ -171,25 +171,39 @@ pub fn swipe_rays(spec: &SwipeSpec, yaw: f32, pitch: f32) -> Vec<Vec3> {
         .collect()
 }
 
+/// Where a swipe lands ([`swipe_target`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwipeHit {
+    pub victim: u64,
+    pub zone: Zone,
+    /// From the eye (m).
+    pub dist: f32,
+    /// Where on the body (the hit marker's spot).
+    pub point: Vec3,
+}
+
 /// What a swipe from `eye` along the view (`yaw`, `pitch`) meets: the nearest hitbox of `targets` (each a player and
-/// their pose) within `reach_m` of the eye on any of [`swipe_rays`], not behind a wall. (player, zone, distance).
+/// their pose) within `reach_m` of the eye on any of [`swipe_rays`], not behind a wall.
 pub fn swipe_target(
     data: &GameData,
     level: &Level,
     spec: &SwipeSpec,
     (eye, yaw, pitch): (Vec3, f32, f32),
     targets: &[(u64, Pose)],
-) -> Option<(u64, Zone, f32)> {
+) -> Option<SwipeHit> {
     swipe_rays(spec, yaw, pitch)
         .into_iter()
         .filter_map(|dir| {
             let reach = level.world.raycast(eye, dir, spec.reach_m).map_or(spec.reach_m, |(d, _)| d);
             targets
                 .iter()
-                .filter_map(|(id, pose)| crate::hitbox::raycast(data, pose, eye, dir, reach).map(|(z, t)| (*id, z, t)))
-                .min_by(|a, b| a.2.total_cmp(&b.2))
+                .filter_map(|(id, pose)| {
+                    let (zone, dist) = crate::hitbox::raycast(data, pose, eye, dir, reach)?;
+                    Some(SwipeHit { victim: *id, zone, dist, point: eye + dir * dist })
+                })
+                .min_by(|a, b| a.dist.total_cmp(&b.dist))
         })
-        .min_by(|a, b| a.2.total_cmp(&b.2))
+        .min_by(|a, b| a.dist.total_cmp(&b.dist))
 }
 
 /// The tick an attacker saw the others at: the host's `tick` less the attacker's interpolation delay (`delay_ticks`,

@@ -481,8 +481,12 @@ pub mod cue {
     pub const EMP_JAMMED: &str = "combat/emp_jammed";
     /// The corrosive gas canister's release.
     pub const GAS_RELEASE: &str = "throw/gas_release";
+    /// SCRAP CLAW's claw (`frames/swipe.rs`): the hydraulic hiss of a swipe's wind-up (heard where the robot stands)
+    /// and the whoosh when it lands.
+    pub const CLAW_HISS: &str = "combat/claw_hiss";
+    pub const CLAW_SWIPE: &str = "combat/claw_swipe";
 
-    pub const ALL: [&str; 38] = [
+    pub const ALL: [&str; 40] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -521,6 +525,8 @@ pub mod cue {
         EMP_BURST,
         EMP_JAMMED,
         GAS_RELEASE,
+        CLAW_HISS,
+        CLAW_SWIPE,
     ];
 }
 

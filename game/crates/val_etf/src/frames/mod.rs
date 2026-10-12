@@ -8,12 +8,14 @@
 //! - The HUD's ultimate meter (`ult_hud.rs`) and REARVIEW's mirror (`mirror.rs`), both outside `hud.rs`.
 //! - The FRAME row (`picker.rs`): a loadout row any screen can host (the Loadout screen; the ship console's LOADOUT
 //!   tab).
+//! - SCRAP CLAW's claw swipe (`swipe.rs`): the host's lag-compensated hit and the claw's sounds.
 //!
 //! A new frame is a `frames.ron` entry. A new passive or ultimate gimmick adds a variant in `vetf_sim::frame` and one
 //! module: here for what only its player sees (like `mirror.rs`), or a host system reading [`UltimateFired`].
 
 pub mod mirror;
 pub mod picker;
+pub mod swipe;
 mod ult_hud;
 
 use crate::AppState;
@@ -71,7 +73,7 @@ impl Plugin for FramesPlugin {
             .add_systems(Update, (give_abilities, receive_ultimate_requests).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, charge_ultimates.in_set(SimSystems::Resolve).run_if(is_hosting))
             .add_systems(Update, request_ultimate.run_if(in_state(AppState::InGame)))
-            .add_plugins((mirror::MirrorPlugin, ult_hud::UltHudPlugin));
+            .add_plugins((mirror::MirrorPlugin, ult_hud::UltHudPlugin, swipe::SwipePlugin));
     }
 }
 
