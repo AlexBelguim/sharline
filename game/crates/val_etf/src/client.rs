@@ -699,8 +699,8 @@ fn heal_input(
     }
 }
 
-/// The weapon keys and the two wheels (weapon slots round): 1 / 2 / 3 draw a slot, the wheel (Next / Previous weapon)
-/// cycles the carried slots, the Knife key takes a knife in hand; the weapon wheel picks a slot or the knife (a tap: the
+/// The weapon keys and the two wheels (weapon slots round): 1 / 2 / 3 draw a slot, Next / Previous weapon (unbound by
+/// default: the mouse wheel is the scope's zoom) cycle the carried slots, the Knife key takes a knife in hand; the weapon wheel picks a slot or the knife (a tap: the
 /// last weapon) and the throwable wheel a kind to take in hand (a tap throws the last one picked at once). None of it
 /// while another ring has the mouse; a wheel opening closes the heal ring and the reload radial.
 #[allow(clippy::type_complexity)]

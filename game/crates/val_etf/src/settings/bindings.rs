@@ -152,8 +152,9 @@ impl Action {
 /// Pairs that may share an input. Hold breath only works while scoped, where Shift doing both is what the player
 /// wants: by default Shift walks (auto-sprint is on) and steadies the scope at once; a player who sprints on
 /// Shift instead gets the same. Zoom in / out only work aimed with a variable scope, and then they take the input
-/// (`scope_zoom`): by default the wheel jumps (wheel down) and cycles the weapons (wheel up), and aimed through such
-/// a scope it zooms instead.
+/// (`scope_zoom`): by default the wheel jumps (wheel down), and aimed through such a scope it zooms instead. Next /
+/// previous weapon are unbound by default (settings version 4: the wheel is the zoom's); a player who binds the wheel
+/// to them gets the zoom first through a scope, as before.
 pub const ALLOWED_SHARES: [(Action, Action); 7] = [
     (Action::Walk, Action::HoldBreath),
     (Action::Sprint, Action::HoldBreath),
