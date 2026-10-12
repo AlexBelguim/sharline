@@ -74,6 +74,14 @@ def _eff(glbs, images, root=sets.ASSETS, swap=None):
     return rows
 
 
+def full_map_glbs():
+    """The extension and every catalog prop the full map places (fullmap.py), for the full-map family."""
+    import fullmap
+    cat = {p['id']: p for p in json.loads((sets.ASSETS / 'props/catalog.json').read_text(encoding='utf-8'))['props']}
+    props, _ = fullmap.full_map_props()
+    return [fullmap.EXT_GLB] + sorted({cat[p]['glb'] for p in props if p in cat})
+
+
 def collect():
     use = sets.usage()
     ref = sets.reference_sets(use)
@@ -91,7 +99,7 @@ def collect():
     targets = {
         'wervik': (['maps/wervik/houses.glb', 'maps/wervik/ground.glb', 'maps/wervik_town/houses_lod0.glb',
                     'maps/wervik_town/landmarks.glb', 'maps/wervik_town/ground.glb'], sets.wervik_targets()),
-        'worksite': (['maps/showhome_v3/extension/extension.glb'], sets.worksite_targets(use)),
+        'showhome_full': (full_map_glbs(), sets.showhome_full_targets()),
         'extraction_sites': (['maps/extraction/kit/static.glb'], sets.extraction_sites(use)),
         'extraction_kit': (['maps/extraction/kit/static.glb'], [i for i in sets.extraction_targets(use)
                                                                  if i not in set(sets.extraction_sites(use))]),
@@ -131,7 +139,7 @@ def run(jobs):
 
 
 ORDER = ['showhome_v3', 'showhome_ground', 'playground', 'concept', 'wervik', 'wervik.vibrant', 'wervik_ground',
-         'wervik_ground.vibrant', 'worksite', 'worksite.vibrant', 'extraction_terrain', 'extraction_terrain.vibrant',
+         'wervik_ground.vibrant', 'showhome_full', 'showhome_full.vibrant', 'extraction_terrain', 'extraction_terrain.vibrant',
          'extraction_kit', 'extraction_kit.vibrant', 'extraction_sites', 'extraction_sites.vibrant']
 RENDER_ORDER = list(RENDERS)
 COLS = [('sat', 'HSV sat', 2), ('chroma', 'chroma', 1), ('chroma_p90', 'chroma p90', 1), ('L5', 'L p5', 0),
@@ -223,12 +231,17 @@ READING = """
 | chroma | x 1.35-1.45, and greys at least 2-3 | a gain, and an even tint of the texture's own hue (warm greys, cool slate and steel) |
 | value | p95 down a little, darks up a little | very light surfaces carry colour; gamma 0.95 |
 | terrain | lush greens, golden wheat, rich earth | repainted with Krea2 (6 families, normals rebuilt from them) |
+| full map | the concept palette, not grey | each structural grey its own hue (sand, terracotta, sage, teal), plus VIBRANT factors for factor-coloured materials (look.ron `material_colours`); see SHOWHOME_FULL.md |
+
+Gains as finally set: Wervik x1.6 (greys at least 3.4), its ground x1.6, the full map's worksite x1.6 with the palette
+floors (3.5-8.5), the extraction kit x1.6 (greys at least 3.8). The first pass (x1.3-1.45) matched the reference's
+numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 
 """
 
 
 def write_md(res):
-    vib = ['wervik', 'wervik_ground', 'worksite', 'extraction_terrain', 'extraction_kit', 'extraction_sites']
+    vib = ['wervik', 'wervik_ground', 'showhome_full', 'extraction_terrain', 'extraction_kit', 'extraction_sites']
     md = INTRO
     md += '## Reference and off-style sets (original and vibrant)\n\n' + table(res, ORDER) + '\n\n'
     md += '## Whole frames: the maps\' review renders (originals)\n\n' + table(res, RENDER_ORDER) + '\n'

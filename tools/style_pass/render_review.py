@@ -217,6 +217,8 @@ def extraction(views, samples, res):
     OUT.mkdir(parents=True, exist_ok=True)
     for style in ('original', 'vibrant'):
         restyle(style)
+        if style == 'vibrant':
+            recolour()
         for name in views:
             if name not in table:
                 print('no view', name, flush=True)
@@ -266,7 +268,7 @@ def showhome_full(views, samples, res):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bb.showhome_v3(True)  # the core, the extension and every placed prop, as the full map places them
     # the standalone map's far field stands round the campus: a plain lawn-coloured ground in its place
-    bpy.ops.mesh.primitive_plane_add(size=3000, location=(400, 750, -0.03))
+    bpy.ops.mesh.primitive_plane_add(size=3000, location=(400, 750, -3.5))  # below the pits and the basement
     ground = bpy.context.object
     m = bpy.data.materials.new('FarField')
     m.use_nodes = True
@@ -444,6 +446,8 @@ def wervik_town(views, samples, res):
     OUT.mkdir(parents=True, exist_ok=True)
     for style in ('original', 'vibrant'):
         restyle(style)
+        if style == 'vibrant':
+            recolour()
         for tex, fam in blend.values():
             if fam in layers[style]:
                 tex.image = layers[style][fam]
