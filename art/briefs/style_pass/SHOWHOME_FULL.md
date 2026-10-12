@@ -1,0 +1,99 @@
+# Showhome v3 FULL map: the texture review
+
+Every base-colour image the full map (`showhome_full`) shows, from `tools/style_pass/fullmap.py`
+(`fullmap_inventory.json`), then looked at one by one. The reference is the core: its homes and gardens and
+the playground; none of their images gets a copy. Swatches: `swatches_worksite.jpg` (original | vibrant).
+
+139 images: 34 are the core's or the playground's (the reference, unchanged), 56 get a vibrant copy, the rest stay as they are.
+
+## Changed (a vibrant copy in maps/showhome_v3/textures_vibrant/)
+
+| image | used by | why |
+|---|---|---|
+| 0372ac5a | M_EXT_ParkingGrate, M_EXT_RampGrate | parking and ramp grates: grain, mixed hues |
+| 0956f904 | M_EXT_GarageWall | basement wall: washed-out grey |
+| 132b4224 | M_EXT_FacadeBand, M_EXT_GarageColumn, M_EXT_GarageCore | facade bands, garage columns and cores, ramp portal: washed-out grey |
+| 35cda3d7 | M_EXT_RampRibbed | ribbed ramp: washed-out grey |
+| 373ba58b | M_EXT_GarageFloor, M_EXT_GarageFloorDark, M_EXT_GarageFloorWorn | basement floors: washed-out grey |
+| 42ddf438 | M_EXT_Ground_paver_polygon, M_EXT_PolygonSlab | polygon pavers and slabs: grain, grey |
+| 44e7e491 | M_EXT_GroundDecals | ground decals: grime blotches |
+| 5a6eadb3 | M_EXT_GarageLane | parking lane: washed-out grey |
+| 5da8e9f1 | M_EXT_Ground_paver_diamond | diamond pavers: grain, grey |
+| 90de3fa1 | M_EXT_Ground_paver_basket | basket-weave pavers: grain, grey |
+| 9e0288c2 | M_EXT_RampStreaks, M_EXT_WallStreaks | wall and ramp streaks: grime |
+| a77a840a | M_EXT_Ground_paver_diamond_worn | worn diamond pavers: speckle, mixed hues |
+| ac32aeda | M_EXT_EarthRubble | earth rubble: grime blotches |
+| af5d547d | M_EXT_GarageColumnBand | garage column hazard bands: speckle, grime |
+| bc1dc4ce | M_EXT_EarthGravel | earth gravel: speckle, mixed hues |
+| c19273e0 | M_EXT_Ground_paver_polygon_worn | worn polygon pavers: speckle, grain |
+| c94682bc | M_EXT_GarageSoffit | garage soffit: washed-out grey |
+| cd611686 | M_EXT_StoneCladding | stone cladding: speckle, mixed hues |
+| dc8a85b1 | M_EXT_GarageLineWhite, M_EXT_GarageLineYellow, M_EXT_RoadYellow | garage and road lines: speckle |
+| 4d0ce9ae | M_EXT_PourCracked, M_EXT_Rubble, M_EXT_RubbleConcrete | cracked pours, rubble: washed-out grey |
+| 65e8bd7f | M_EXT_EarthTopsoil, M_EXT_OrganicPlanterSoil, M_EXT_PlanterSoil | topsoil, planter soil: speckle, mixed hues |
+| 8022a3e5 | M_EXT_CorridorFloor, M_EXT_FenceBlock, M_EXT_GarageRamp | corridor floor, fence blocks, garage ramp: mixed hues, grey |
+| d905e1b5 | M_EXT_FacadeRender, M_EXT_FootingPour, M_EXT_GardenCoping | facade render, footing pours, copings, sills: washed-out grey |
+| dee912b9 | M_EXT_ContainerSteel32, M_EXT_ContainerSteel62, M_EXT_TrenchSheet | site containers, trench sheets: rust speckle, grey |
+| f27dd70b | M_EXT_BrickRubble, M_EXT_FacadeBrick, M_EXT_GardenBrick | facade and garden brick, brick rubble: speckle, grime, mixed hues |
+| 129bae27 | M_EXT_BrickStack | brick stacks: speckle, grime |
+| 9506e3d1 | M_V3_ShedShiplap | shed shiplap: speckle, mixed hues |
+| f0abc701 | M_V3_RoofLichen, M_V3_ShedFelt | shed roof felt with lichen: washed-out grey |
+| 29be0aca | M_BAG_duffel_bag | duffel bag atlas: grime, muted |
+| c7c7e45b | M_BAG_backpack | backpack atlas: grime, muted |
+| 02043c23 | M_VEH_city_car_open_b | city car (open) |
+| 11a92993 | M_VEH_burnt_car | burnt car |
+| 19d17687 | M_VEH_suv_car_red | SUV red |
+| 1a4f955c | M_VEH_estate_car_open | estate car (open) |
+| 1d160a78 | M_VEH_suv_car_clay | SUV clay |
+| 25d46f68 | M_VEH_mixer_truck | mixer truck |
+| 28557ade | M_VEH_bulldozer | bulldozer |
+| 31b16397 | M_VEH_sedan_car_sage | sedan sage |
+| 37752410 | M_VEH_sedan_car_graphite | sedan graphite |
+| 5f8cdaeb | M_VEH_pickup_truck_sage | pickup sage |
+| 73401a59 | M_VEH_sedan_car_slate | sedan slate |
+| 750d783f | M_VEH_city_car | city car |
+| 78a7d37d | M_VEH_pickup_truck_cream | pickup cream |
+| 984d5551 | M_VEH_pickup_truck_slate | pickup slate |
+| 98f1fdea | M_VEH_suv_car_cream | SUV cream |
+| 9fc149b2 | M_VEH_telehandler | telehandler |
+| a1eefc1d | M_VEH_suv_car | SUV |
+| a98cc422 | M_VEH_moving_truck | moving truck |
+| beadaa99 | M_VEH_city_car_open | city car (open, b) |
+| c0dfd186 | M_VEH_suv_car_slate | SUV slate |
+| c801a201 | M_VEH_site_dumper | site dumper |
+| e2a53cff | M_VEH_panel_van_sage | panel van sage |
+| e8c031c8 | M_VEH_panel_van_clay | panel van clay |
+| f092e451 | M_VEH_suv_car_open | SUV (open) |
+| f49f7d36 | M_VEH_car_boot_open | car (boot open) |
+| f8d25f1d | M_VEH_excavator | excavator |
+
+## Looked at and left as they are
+
+| image | used by | why |
+|---|---|---|
+| 002a5009 | M_V3_FoliageProxy, M_V3_FoliageProxyThin | foliage proxy: the game draws the hedge material there |
+| 08166e1c | M_TREE_Atlas | kit tree atlas: clean painted greens |
+| bf27bb44 | M_TREE_Leaves | kit tree leaves: clean painted greens |
+| 13114f32 | M_V3_Rug_Sage | rug (sage): a clean pattern |
+| 969a1a42 | M_V3_Rug_Oak | rug (oak): a clean pattern |
+| b90ca5df | M_V3_Rug_Slate | rug (slate): a clean pattern |
+| 6d9ffd4d | M_V3_BlueTarp, M_V3_Fringe, M_V3_GL_CanvasSage | blue tarp, fringe, canvas: flat and bright |
+| d1cc9287 | M_EXT_SiteTarpBlue | site tarp: bright blue |
+| 616ef69c | M_EXT_ScaffoldNetting | scaffold netting: clean green mesh |
+| 29bdb175 | M_V3_AntiqueBronze, M_V3_BlackSteel, M_V3_BrushedSteel | bronze and steel: neutral metal |
+| 83a16c21 | M_V3_GL_Graphite | graphite: neutral |
+| 977a2bc7 | M_V3_CasePolymer, M_V3_GL_BlackPlastic | case polymer: neutral |
+| bfe84cad | M_AMC_Steel | ammo-can steel: neutral |
+| e4b26260 | M_AMC_Grip | grips: neutral |
+| 476c6cb5 | M_EXT_FenceRubberFoot | fence feet: black rubber |
+| b3b071f9 | M_V3_CognacLeather, M_V3_GL_Leather | cognac leather: clean |
+| 76fcad5d | M_EXT_BayDigits, M_EXT_FloorDigits, M_EXT_ParkingExitArrow | bay and floor digits: white paint |
+| 07576732 | M_EXT_EarthDirt, M_EXT_EarthSite | earth dirt: clean painted (fits) |
+| 3114a9fc | M_EXT_EarthClay | earth clay: clean painted (fits) |
+| 55ba471c | M_EXT_EarthMud | earth mud: clean painted (fits) |
+| bd619b03 | M_EXT_BoardedDoor, M_EXT_BoardedWindow, M_EXT_DeckBoards | boarding: fits |
+| 6a6c05d3 | M_EXT_DeckFrame, M_EXT_FlatDoor, M_EXT_FloorLaminate | deck and doors: fits |
+
+Every other image the extension and the props use measured in style (clean painted colour, one hue, no
+speckle) and stays; the ground-blend surfaces (`M_GND_*`) are drawn from the Showhome ground arrays, which
+are the reference too.

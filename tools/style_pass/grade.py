@@ -68,42 +68,45 @@ class Grade:
     force_hue: float = -1.0      # degrees: a grey's main hue set outright (a granite with a pink cast reads blue-grey)
     hue_window: tuple = HUE_WINDOW  # degrees from a main hue: full pull inside the first, none beyond the second
     modes: int = 3               # how many main hues a texture keeps
+    atlas: bool = False          # a UV atlas (vehicles, bags): filters stay inside its islands, the empty space as it is
 
 
 
 # Family presets: what each map family takes, then overrides by file name (first match wins).
 FAMILIES = {
-    'wervik': Grade(macro_keep=0.45, gain=1.45, floor=0.024, gamma=0.95),
-    'wervik_ground': Grade(grain_keep=0.3, shape_keep=0.85, stain_keep=0.35, macro_keep=0.45, gain=1.35,
-                           floor=0.02, gamma=0.96),
-    'worksite': Grade(grain_keep=0.4, stain_keep=0.45, macro_keep=0.5, gain=1.4, floor=0.03, neutral_hue=78.0,
-                      gamma=0.96),
-    'extraction': Grade(grain_keep=0.4, stain_keep=0.5, macro_keep=0.55, gain=1.4, floor=0.03, gamma=0.96),
+    # first pass (gain 1.3-1.45) read too timid at player height next to the concept art: stronger colour, cleaner
+    'wervik': Grade(macro_keep=0.4, stain_keep=0.4, chroma_keep=0.55, gain=1.75, floor=0.034, cap=0.16, gamma=0.92),
+    'wervik_ground': Grade(grain_keep=0.3, shape_keep=0.85, stain_keep=0.35, macro_keep=0.45, gain=1.6,
+                           floor=0.028, cap=0.16, gamma=0.94),
+    'worksite': Grade(grain_keep=0.4, stain_keep=0.45, macro_keep=0.5, gain=1.6, floor=0.038, neutral_hue=78.0,
+                      cap=0.16, gamma=0.94),
+    'extraction': Grade(grain_keep=0.4, stain_keep=0.5, macro_keep=0.55, gain=1.6, floor=0.038, cap=0.16,
+                        gamma=0.94),
 }
 OVERRIDES = {
     'wervik': [
         # moss and soot are part of the material's identity: kept, just cleaner
-        ('wv_roof_slate*', dict(neutral_hue=250.0, floor=0.02)),
-        ('wv_bluestone*', dict(neutral_hue=245.0, floor=0.018)),
-        ('wv_zinc_seam*', dict(neutral_hue=240.0, floor=0.015)),
+        ('wv_roof_slate*', dict(neutral_hue=250.0, floor=0.03)),
+        ('wv_bluestone*', dict(neutral_hue=245.0, floor=0.028)),
+        ('wv_zinc_seam*', dict(neutral_hue=240.0, floor=0.024)),
         ('wv_iron_painted*', dict(hue_pull=0.8)),
-        ('wv_asphalt*', dict(neutral_hue=265.0, floor=0.014, grain_keep=0.3)),
+        ('wv_asphalt*', dict(neutral_hue=265.0, floor=0.02, grain_keep=0.3)),
         ('wv_road_markings*', dict(grain_keep=0.6, stain_keep=0.6, macro_keep=0.7, floor=0.0, gain=1.15)),
         ('wv_awning_canvas*', dict(stain_keep=0.6, macro_keep=0.9, hue_pull=0.4)),
-        ('wv_brick_painted_white*', dict(floor=0.015)),
-        ('wv_render_smooth*', dict(floor=0.03)),
+        ('wv_brick_painted_white*', dict(floor=0.022)),
+        ('wv_render_smooth*', dict(floor=0.042)),
         ('wv_kerb_granite*', dict(force_hue=250.0, floor=0.015, grain_keep=0.25, stain_keep=0.3,
                                   chroma_keep=0.3)),
         ('wv_concrete_tiles*', dict(grain_keep=0.25, stain_keep=0.35)),
     ],
     'wervik_ground': [
-        ('wv_asphalt*', dict(neutral_hue=265.0, floor=0.014)),
+        ('wv_asphalt*', dict(neutral_hue=265.0, floor=0.02)),
         ('wv_kerb_granite*', dict(force_hue=250.0, floor=0.015, grain_keep=0.25, stain_keep=0.3,
                                   chroma_keep=0.3)),
         # cobbles: one warm sandstone hue (the originals mix blue, brown and green stones), a little lighter
-        ('wv_setts_rows_weedy', dict(force_hue=78.0, floor=0.026, hue_pull=0.85, grain_keep=0.25, stain_keep=0.3,
+        ('wv_setts_rows_weedy', dict(force_hue=78.0, floor=0.036, hue_pull=0.85, grain_keep=0.25, stain_keep=0.3,
                                      macro_keep=0.4, chroma_keep=0.35, hue_window=(45.0, 75.0), gamma=0.9)),
-        ('wv_setts*', dict(force_hue=78.0, floor=0.026, hue_pull=0.85, grain_keep=0.25, stain_keep=0.3,
+        ('wv_setts*', dict(force_hue=78.0, floor=0.036, hue_pull=0.85, grain_keep=0.25, stain_keep=0.3,
                            macro_keep=0.4, chroma_keep=0.35, hue_window=(90.0, 140.0), gamma=0.9)),
         ('wv_concrete_tiles*', dict(grain_keep=0.25, stain_keep=0.35)),
         ('wv_market_slabs*', dict(stain_keep=0.5, grain_keep=0.25, gain=1.2, modes=2)),
@@ -116,6 +119,13 @@ OVERRIDES = {
         ('*@M_EXT_GarageColumnBand*', dict(macro_keep=1.0, stain_keep=0.6, hue_pull=0.35)),
         ('*@M_EXT_ParkingGrate*', dict(grain_keep=0.6, shape_keep=1.0, floor=0.0, gain=1.1)),
         ('*@M_EXT_Garage*', dict(neutral_hue=82.0)),
+        # the camps' looted cars and the site plant, the bags: UV atlases, graded inside their islands; their paint
+        # cleaner and brighter, baked dirt turned down, whites kept white
+        ('*@M_VEH_*', dict(atlas=True, grain_keep=0.6, shape_keep=1.0, stain_keep=0.6, macro_keep=0.75, hue_pull=0.4,
+                           chroma_keep=0.75, gain=1.45, floor=0.0, knee=1.0, gamma=0.97, chroma_sigma=1.0)),
+        ('*@M_BAG_*', dict(atlas=True, grain_keep=0.6, shape_keep=1.0, stain_keep=0.6, macro_keep=0.75, hue_pull=0.4,
+                           chroma_keep=0.75, gain=1.4, floor=0.0, knee=1.0, gamma=0.97, chroma_sigma=1.0)),
+        ('*@M_V3_RoofLichen*', dict(neutral_hue=250.0, floor=0.026)),
     ],
     'extraction': [
         ('*_signs.png', dict(grain_keep=0.8, shape_keep=1.0, stain_keep=0.8, macro_keep=1.0, hue_pull=0.25,
@@ -130,8 +140,8 @@ OVERRIDES = {
         ('ewaste_stack.png', dict(hue_pull=0.35, chroma_keep=0.8, macro_keep=0.8, floor=0.0)),
         ('plant_weeds.png', dict(macro_keep=1.0, stain_keep=0.8)),
         ('water_scum.png', dict(neutral_hue=150.0)),
-        ('asphalt_aged.png', dict(neutral_hue=265.0, floor=0.014)),
-        ('asphalt.png', dict(neutral_hue=265.0, floor=0.014)),
+        ('asphalt_aged.png', dict(neutral_hue=265.0, floor=0.02)),
+        ('asphalt.png', dict(neutral_hue=265.0, floor=0.02)),
         ('road_markings.png', dict(grain_keep=0.6, stain_keep=0.6, macro_keep=0.7, floor=0.0, gain=1.15)),
         ('polytunnel_film.png', dict(floor=0.0, gain=1.15)),
         # foliage cards and impostors: colour only (their shapes are the alpha cut-outs), lusher greens
@@ -180,18 +190,33 @@ def _hue_modes(h, C, max_modes=3, min_share=0.15):
     return centres, np.array([share[i] for i in keep])
 
 
+# An atlas's empty space (and its black tyres and grilles) is near black: OKLab L below this is left alone.
+ATLAS_BG_L = 0.12
+
+
 def grade_rgb(srgb, p: Grade):
     """The vibrant grade of one sRGB image (float32 0..1, H x W x 3)."""
     s = srgb.shape[1] / 1024.0  # filter sizes are given at 1024 px
     lab = sl.srgb_to_oklab(srgb)
     L = lab[..., 0]
+    island = (L > ATLAS_BG_L).astype(np.float32) if p.atlas else None
+
+    def blur(x, sigma):
+        """Gaussian blur; in an atlas, normalised to its islands so the empty space never bleeds in."""
+        if island is None:
+            return sl.gauss(x, sigma)
+        w = sl.gauss(island, sigma)
+        mask = island if x.ndim == 2 else island[..., None]
+        num = sl.gauss(x * mask, sigma)
+        return num / (np.maximum(w, 1e-4) if x.ndim == 2 else np.maximum(w, 1e-4)[..., None])
+
     # 1. lightness bands
     base = sl.bilateral(L, max(0.8, p.bil_space * s), p.bil_color)
     grain = L - base
-    b6 = sl.gauss(base, 6.0 * s)
-    b32 = sl.gauss(base, 32.0 * s)
+    b6 = blur(base, 6.0 * s)
+    b32 = blur(base, 32.0 * s)
     shape, stain, low = base - b6, b6 - b32, b32
-    mean = float(low.mean())
+    mean = float(low.mean()) if island is None else float((low * island).sum() / max(island.sum(), 1.0))
     Lg = mean + (low - mean) * p.macro_keep + stain * p.stain_keep + shape * p.shape_keep + grain * p.grain_keep
     if p.gamma != 1.0:
         Lg = np.power(np.clip(Lg, 0.0, 1.0), p.gamma)
@@ -201,11 +226,12 @@ def grade_rgb(srgb, p: Grade):
     if p.knee < 1.0:
         Lg = np.where(Lg > p.knee, p.knee + (Lg - p.knee) * p.knee_keep, Lg)
     # 2. colour: smooth, pull hues to the main ones, even the chroma out inside each
-    ab = sl.gauss(lab[..., 1:], max(0.5, p.chroma_sigma * s))
+    ab = blur(lab[..., 1:], max(0.5, p.chroma_sigma * s))
     C = np.hypot(ab[..., 0], ab[..., 1])
     h = np.arctan2(ab[..., 1], ab[..., 0])
-    modes, shares = _hue_modes(h.ravel(), C.ravel(), max_modes=p.modes)
-    grey = float(C.mean()) < 0.012  # a grey texture: its own hue is mostly noise
+    sel = slice(None) if island is None else island > 0.5
+    modes, shares = _hue_modes(h[sel].ravel(), C[sel].ravel(), max_modes=p.modes)
+    grey = float(C[sel].mean()) < 0.012  # a grey texture: its own hue is mostly noise
     if p.force_hue >= 0:
         modes = np.array([math.radians(p.force_hue)])
     elif grey:
@@ -226,17 +252,17 @@ def grade_rgb(srgb, p: Grade):
         keep = min(p.chroma_keep, 0.35) if grey else p.chroma_keep
         for k in range(len(modes)):
             # the coloured pixels near this hue (a grey pixel keeps its small chroma: black stays black)
-            sel = (nearest == k) & (window > 0.5) & (C > GREY_C[1])
-            if sel.any():
-                ck = float(C[sel].mean())
-                C[sel] = ck + (C[sel] - ck) * keep
+            near = (nearest == k) & (window > 0.5) & (C > GREY_C[1])
+            if near.any():
+                ck = float(C[near].mean())
+                C[near] = ck + (C[near] - ck) * keep
     else:
         h = np.full_like(h, math.radians(p.neutral_hue))
         weight = np.ones_like(C)
     # 3. chroma: the gain (capped), then a grey's floor as an even tint of its main hue. The tint is added, not
     #    multiplied, so a grey's few coloured specks are not blown up with it.
     main = modes[0] if len(modes) else math.radians(p.neutral_hue)
-    cm = float(C.mean())
+    cm = float(C[sel].mean())
     scale = min(p.gain, p.cap / cm) if cm > 1e-6 else 1.0
     scale = max(scale, 1.0) if cm <= p.cap else p.cap / cm
     ab = np.stack([C * np.cos(h), C * np.sin(h)], axis=-1) * scale
@@ -246,6 +272,10 @@ def grade_rgb(srgb, p: Grade):
         tint = weight / max(float(weight.mean()), 0.3)
         ab = ab + deficit * tint[..., None] * np.array([math.cos(main), math.sin(main)], np.float32)
     out = np.concatenate([Lg[..., None], ab], axis=-1).astype(np.float32)
+    if island is not None:
+        out = out * island[..., None] + lab * (1.0 - island[..., None])
+    if not np.isfinite(out).all():
+        raise ValueError('the grade produced non-finite colours')
     return sl.oklab_to_srgb(out)
 
 
@@ -260,7 +290,11 @@ def grade_file(src, dst, p: Grade):
         a = np.asarray(im.convert('RGBA'))[..., 3:4]
         Image.fromarray(np.concatenate([out, a], -1), 'RGBA').save(dst, optimize=True)
     else:
-        Image.fromarray(out, 'RGB').save(dst, optimize=True)
+        im_out = Image.fromarray(out, 'RGB')
+        if dst.suffix.lower() in ('.jpg', '.jpeg'):
+            im_out.save(dst, quality=95, optimize=True)
+        else:
+            im_out.save(dst, optimize=True)
 
 
 def grade_array(src, dst, rows, layer_params):
@@ -291,7 +325,9 @@ def jobs(family):
         for img in sets.wervik_targets():
             out.append(('wervik', img, params_for('wervik', img.split('/')[-1])))
     if family in ('worksite', 'all'):
-        for img in sets.worksite_targets(use):
+        # the Showhome v3 full map's reviewed list (sets.SHOWHOME_FULL): the worksite, basement, parking, ramp,
+        # finished blocks and the props placed there; the core and the playground are the reference
+        for img in sets.showhome_full_targets():
             mats = sorted({m for g, m, s in use[img] if s == 'base'})
             label = f'{img.split("/")[-1]}@{mats[0]}'
             out.append(('worksite', img, params_for('worksite', label)))
@@ -336,7 +372,20 @@ def main():
     a = ap.parse_args()
     log = json.loads(LOG.read_text(encoding='utf-8')) if LOG.is_file() else {}
     todo = []
-    for fam, img, p in jobs(a.family):
+    planned = jobs(a.family)
+    if not a.only:
+        # a copy this script made earlier for a texture no longer on its list goes (its own output only: the log
+        # says it made it; originals are never touched)
+        wanted = {img for _, img, _ in planned} | {'maps/wervik/ground_arrays/albedo_array.png'}
+        fams = {'wervik', 'wervik_ground', 'worksite', 'extraction'} if a.family == 'all' else {a.family}
+        for img in [i for i, e in log.items() if e['family'] in fams and i not in wanted]:
+            stale = sets.ASSETS / log[img]['vibrant']
+            if stale.is_file() and stale.parent.name.endswith('_vibrant'):
+                stale.unlink()
+                print('dropped', log[img]['vibrant'], '(left as the original now)')
+            del log[img]
+        LOG.write_text(json.dumps(log, indent=1, sort_keys=True) + '\n', encoding='utf-8')
+    for fam, img, p in planned:
         if a.only and not fnmatch(img.split('/')[-1], a.only):
             continue
         src = sets.ASSETS / img
@@ -365,7 +414,7 @@ def main():
     if not todo:
         print('vibrant set up to date')
         return
-    with ProcessPoolExecutor(max_workers=12) as ex:
+    with ProcessPoolExecutor(max_workers=6) as ex:  # 4096 px atlases: about 3 GB each in flight
         for (job, img, fam, dig, pd), done in zip(todo, ex.map(_run_one, [t[0] for t in todo])):
             log[img] = dict(family=fam, vibrant=sets.vibrant_path(img), digest=dig, params=pd)
             print('graded', img, '->', sets.vibrant_path(img))
