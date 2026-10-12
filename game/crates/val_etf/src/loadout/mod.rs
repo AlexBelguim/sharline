@@ -440,9 +440,16 @@ impl ScreenCtx {
         Self { in_match, lobby: false, dead: false, mode, budget: gear_budget(data, mode), simple, note, variant: None }
     }
 
-    /// The deathmatch layout: the gun with its parts and magazine type, an armor tier, one ammo type, points.
+    /// The deathmatch layout: the gun with its parts and magazine type, an armor tier, one ammo type, points. Every
+    /// mode has it now, the gun range too (with no points limit).
     pub fn simple(&self) -> bool {
         self.simple
+    }
+
+    /// CONFIRM puts the loadout on at once (the gun range: the host swaps the gun, parts, halo and frame in place),
+    /// instead of at the next spawn.
+    pub fn instant(&self) -> bool {
+        self.mode == MatchMode::Range
     }
 
     /// The picks this mode sells, for a draft (None: the gun range).
@@ -722,7 +729,8 @@ impl Applier<'_, '_> {
             && let Ok(mut sender) = self.senders.get_mut(client)
         {
             sender.send::<ReliableChannel>(LoadoutUpdate { loadout: choice });
-            info!("loadout sent; it applies at the next spawn");
+            let when = if ctx.instant() { "at once (the gun range)" } else { "at the next spawn" };
+            info!("loadout sent; it applies {when}");
         }
         true
     }
@@ -1236,10 +1244,10 @@ pub(crate) mod tests {
         assert_eq!(s.weight, WeightClass::Medium);
         assert_eq!(s.gear_budget, Some(d.rules.tdm.gear_budget));
         assert_eq!((s.gear_cost, s.halo_cost(), s.ammo_cost, s.mag_cost), (2, 2, 0, 0));
-        // the gun range names the core and has no budget
+        // the gun range takes the same picks (one halo, an armor tier), with no budget (user, 2026-10-12)
         let range = summary(&c, &d, MatchMode::Range);
-        assert_eq!((range.armor_name.as_str(), range.gear_budget, range.one_halo), ("T2 MENDER", None, false));
-        assert_eq!(range.armor_tier, None);
+        assert_eq!((range.armor_name.as_str(), range.gear_budget, range.one_halo), ("T2 HALO", None, true));
+        assert_eq!(range.armor_tier, Some(2));
         // T4 armor, AP II and the drum: over the deathmatch budget, the ammo paid once
         let ap2 = AmmoChoice { kind: AmmoKind::ArmorPiercing, tier: 2 };
         let rich = LoadoutChoice {
@@ -1287,8 +1295,9 @@ pub(crate) mod tests {
         assert_eq!(fallback, crate::config::loadout_choice(&cli, &d));
     }
 
-    /// The screen prices against the match's mode (free-for-all's own budget, not team deathmatch's) and
-    /// picks its layout from it: the deathmatch modes sell picks, the range does not.
+    /// The screen prices against the match's mode (free-for-all's own budget, not team deathmatch's). Every mode has
+    /// the deathmatch layout and its picks; the gun range with no points limit, and its CONFIRM puts the loadout on at
+    /// once (user, 2026-10-12).
     #[test]
     fn the_budget_and_layout_follow_the_match() {
         let mut d = GameData::embedded();
@@ -1300,8 +1309,9 @@ pub(crate) mod tests {
         assert_eq!((ffa.note, ffa.budget), ("FREE-FOR-ALL", Some(10)));
         assert_eq!(ffa.kit(&d).as_ref(), d.rules.fixed_loadout(MatchMode::Ffa));
         let range = ScreenCtx::for_mode(&d, true, Some(MatchMode::Range));
-        assert_eq!((range.note, range.budget, range.simple()), ("GUN RANGE", None, false));
-        assert_eq!(range.kit(&d), None);
+        assert_eq!((range.note, range.budget, range.simple()), ("GUN RANGE", None, true), "TDM's layout, no limit");
+        assert_eq!(range.kit(&d).as_ref(), d.rules.fixed_loadout(MatchMode::Tdm), "the same picks");
+        assert!(range.instant() && !ffa.instant() && !menu.instant(), "only the range puts it on at once");
         // and from the replicated match
         let mut app = App::new();
         app.world_mut().spawn(MatchState {

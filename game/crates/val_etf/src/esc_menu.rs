@@ -92,7 +92,8 @@ fn rows(host: bool, range: bool) -> Vec<RowSpec> {
     let not_yet = |item, label, group| RowSpec { item, label, hint: "NOT YET", group, enabled: false };
     let mut v = vec![
         row(Item::Resume, "Resume", "", Group::Main),
-        row(Item::Loadout, "Loadout", "NEXT SPAWN", Group::Main),
+        // The gun range puts a loadout on at once (no respawn); a match at the next spawn.
+        row(Item::Loadout, "Loadout", if range { "AT ONCE" } else { "NEXT SPAWN" }, Group::Main),
         row(Item::Settings, "Settings", "", Group::Main),
         row(Item::Controls, "Controls", "KEY REFERENCE", Group::Main),
     ];
@@ -115,7 +116,10 @@ fn rows(host: bool, range: bool) -> Vec<RowSpec> {
 fn loadout_row_for(rows: &mut [RowSpec], allowed: bool) {
     for r in rows.iter_mut().filter(|r| r.item == Item::Loadout) {
         r.enabled = allowed;
-        r.hint = if allowed { "NEXT SPAWN" } else { "THE VARIANT'S OWN" };
+        // Allowed: the row's own hint (NEXT SPAWN, or AT ONCE in the gun range).
+        if !allowed {
+            r.hint = "THE VARIANT'S OWN";
+        }
     }
 }
 
@@ -1122,10 +1126,15 @@ mod tests {
             loadout_row_for(&mut r, d.rules.loadout_screen(variant));
             let row = r.iter().find(|x| x.item == Item::Loadout).unwrap();
             assert_eq!(row.enabled, allowed, "{variant:?}");
+            assert_eq!(row.hint, if allowed { "NEXT SPAWN" } else { "THE VARIANT'S OWN" }, "{variant:?}");
             if !allowed {
                 assert_eq!(step(&r, Item::Resume, 1), Item::Settings, "{variant:?}: the arrows skip it");
             }
         }
+        // The gun range puts a loadout on at once (user, 2026-10-12).
+        let mut range = rows(true, true);
+        loadout_row_for(&mut range, true);
+        assert_eq!(range.iter().find(|x| x.item == Item::Loadout).unwrap().hint, "AT ONCE");
     }
 
     #[test]
