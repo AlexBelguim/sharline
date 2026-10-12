@@ -75,7 +75,7 @@ class Grade:
 # Family presets: what each map family takes, then overrides by file name (first match wins).
 FAMILIES = {
     # first pass (gain 1.3-1.45) read too timid at player height next to the concept art: stronger colour, cleaner
-    'wervik': Grade(macro_keep=0.4, stain_keep=0.4, chroma_keep=0.55, gain=1.75, floor=0.034, cap=0.16, gamma=0.92),
+    'wervik': Grade(macro_keep=0.4, stain_keep=0.4, chroma_keep=0.55, gain=1.6, floor=0.034, cap=0.14, gamma=0.93),
     'wervik_ground': Grade(grain_keep=0.3, shape_keep=0.85, stain_keep=0.35, macro_keep=0.45, gain=1.6,
                            floor=0.028, cap=0.16, gamma=0.94),
     'worksite': Grade(grain_keep=0.4, stain_keep=0.45, macro_keep=0.5, gain=1.6, floor=0.038, neutral_hue=78.0,
