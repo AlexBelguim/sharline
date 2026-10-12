@@ -1,0 +1,99 @@
+{
+  "meadow": {
+    "seed": 5201,
+    "prompt": "Top-down view of a lush meadow, short fresh grass in vivid spring and leaf greens with soft yellow green highlights, a few tiny white and yellow flowers, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/meadow.jpg",
+    "secs": 13.7
+  },
+  "wheat_rows": {
+    "seed": 5401,
+    "prompt": "Flat painted game texture of a ripe wheat field seen straight from above, perfectly straight parallel vertical stripes of golden wheat rows from the top edge to the bottom edge, about ten rows, narrow warm brown gaps between the rows, small grain ears, bright sunny gold, honey and amber, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/wheat_rows.jpg",
+    "secs": 12.1,
+    "note": "picked from seeds 5401-5403 (5402 and 5403 drew a seam band); earlier passes drew converging rows"
+  },
+  "maize_rows": {
+    "seed": 5307,
+    "prompt": "Flat orthographic aerial view from high above of a maize field, no perspective, about eight perfectly straight parallel rows of vivid fresh green maize plants running vertically from top to bottom with warm brown soil strips between the rows, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/maize_rows.jpg",
+    "secs": 21.2
+  },
+  "ploughed": {
+    "seed": 5309,
+    "prompt": "Flat orthographic aerial view from high above of a freshly ploughed field, no perspective, about twelve perfectly straight parallel furrows running vertically from top to bottom, rich warm chocolate and terracotta brown soil clods, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/ploughed.jpg",
+    "secs": 18.1
+  },
+  "forest_floor": {
+    "seed": 5211,
+    "prompt": "Top-down view of a forest floor, fallen leaves in warm orange, gold and russet with bright green moss patches and a few twigs, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/forest_floor.jpg",
+    "secs": 12.1
+  },
+  "riprap": {
+    "seed": 5213,
+    "prompt": "Top-down view of a riverbank revetment of large rounded blue grey and warm sandstone rocks packed together with dark gaps and bright green moss, stylized hand-painted game texture, painterly brush strokes, bright saturated colourful palette, clean and fresh, cartoon-leaning like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "output": "krea_raw/riprap.jpg",
+    "secs": 16.7
+  }
+}
