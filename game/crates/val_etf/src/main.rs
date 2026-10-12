@@ -49,6 +49,7 @@ mod showhome_v3;
 mod social;
 mod sound;
 mod streaks;
+mod texture_style;
 mod throwables;
 mod ui_kit;
 mod user_config;
@@ -202,6 +203,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(foliage::FoliagePlugin);
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
+    // Settings > Video > TEXTURE STYLE: the maps' vibrant texture set or the originals (look.ron, DIRECTION_LOG 31).
+    app.add_plugins(texture_style::TextureStylePlugin);
     app.add_plugins(build_editor::BuildEditorPlugin);
     // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
     // follows a scope's zoom, per-map fog (every map).

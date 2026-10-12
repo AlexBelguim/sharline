@@ -725,7 +725,7 @@ fn report_failed_scenes(level: Res<CurrentLevel>, server: Res<AssetServer>, mut 
 }
 
 #[derive(Resource, Default)]
-struct KitMipState {
+pub(crate) struct KitMipState {
     /// Images that have their mips (or need none).
     done: HashSet<AssetId<Image>>,
     /// The last scan left nothing to do: scan again only when the kit's meshes, their materials or the ground
@@ -742,6 +742,13 @@ struct MipJob {
     handle: Handle<Image>,
     bytes: usize,
     task: Task<Option<(Vec<u8>, u32)>>,
+}
+
+impl KitMipState {
+    /// Look at the kit's materials again next frame: an image was swapped into one (the texture style).
+    pub(crate) fn rescan(&mut self) {
+        self.settled = false;
+    }
 }
 
 /// At most this many bytes of base levels are copied into mip jobs at once (one 39-layer ground array is

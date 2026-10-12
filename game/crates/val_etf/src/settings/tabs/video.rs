@@ -1,7 +1,8 @@
 //! Settings ▸ Video (mockup 08c): DISPLAY and the performance overlay on the left, QUALITY (a preset and
-//! the values it sets, under the competitive rule) on the right. Rows the blockout renderer cannot honour
-//! yet (render scale, the frame limiter, outlines, bloom, particles, contact shadows, SSR, motion blur,
-//! vignette) are drawn dimmed at their values, never hidden.
+//! the values it sets, under the competitive rule, then TEXTURE STYLE: the vibrant map textures or the originals,
+//! `texture_style`) on the right. Rows the blockout renderer cannot honour yet (render scale, the frame limiter,
+//! outlines, bloom, particles, contact shadows, SSR, motion blur, vignette) are drawn dimmed at their values, never
+//! hidden.
 
 use super::super::controls::{self as c, Ch, FieldKind, Kit, Live, Num, Tg};
 use bevy::prelude::*;
@@ -48,6 +49,7 @@ const QUALITY: &[Item] = &[
     Item::Row("PARTICLES (BEVY_HANABI)", None, Ctl::Seg(Ch::Particles), true),
     Item::Row("CONTACT SHADOWS · SSR", None, Ctl::Switches(&[Tg::ContactShadows, Tg::Ssr]), false),
     Item::Row("MOTION BLUR · VIGNETTE", None, Ctl::Switches(&[Tg::MotionBlur, Tg::Vignette]), false),
+    Item::Row("TEXTURE STYLE", Some("Vibrant map textures or the originals"), Ctl::Seg(Ch::TextureStyle), false),
     Item::Note(
         "Competitive rule: settings may never hide halos, hex shards or enemy outlines. \"Low\" only drops their \
          particle count, not their visibility.",
@@ -151,6 +153,6 @@ mod tests {
                 }
             }
         }
-        assert_eq!(values, 17, "one control per VideoSettings value");
+        assert_eq!(values, 18, "one control per VideoSettings value");
     }
 }

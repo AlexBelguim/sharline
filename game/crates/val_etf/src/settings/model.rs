@@ -92,6 +92,11 @@ choice!(
 );
 choice!(DamageFlash { Off = "OFF", Soft = "SOFT", Full = "FULL" });
 choice!(TextSize { S = "S", M = "M", L = "L" });
+choice!(
+    /// Map textures: the vibrant set (DIRECTION_LOG 31: saturated, clean, cartoon-leaning, as the Showhome and the
+    /// concept art) or the originals, per map family as `game/assets/data/look.ron` sets them (`texture_style`).
+    TextureStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+);
 
 impl KillFeed {
     pub fn lines(self) -> usize {
@@ -303,6 +308,8 @@ section!(VideoSettings from defaults.video {
     ssr: bool,
     motion_blur: bool,
     vignette: bool,
+    /// TEXTURE STYLE: the vibrant map textures or the originals (`texture_style`).
+    texture_style: TextureStyle,
 });
 
 section!(AudioSettings from defaults.audio {

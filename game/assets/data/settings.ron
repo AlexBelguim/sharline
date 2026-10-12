@@ -190,6 +190,8 @@
             ssr: false,
             motion_blur: false,
             vignette: false,
+            // The vibrant map textures (DIRECTION_LOG 31); ORIGINAL shows the textures as they were (look.ron).
+            texture_style: Vibrant,
         ),
         audio: (
             master: 80,

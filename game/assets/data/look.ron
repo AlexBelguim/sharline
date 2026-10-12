@@ -1,0 +1,34 @@
+// The map texture style (DIRECTION_LOG 31). Each map family's VIBRANT textures are copies of its originals under the
+// same file names in a parallel folder (made by tools/style_pass: graded, and the extraction terrain repainted with
+// Krea2); the originals are never changed. Settings > Video > TEXTURE STYLE picks VIBRANT or ORIGINAL for the player.
+// With VIBRANT, a family whose `texture_style` is Vibrant here shows its vibrant copies; a family set to Original
+// keeps its originals either way. A texture without a vibrant copy always shows its original.
+//
+// `folders`: (original folder, vibrant folder), asset paths under game/assets. Any image a material uses from an
+// original folder (base colour, normal, ORM, occlusion, emissive) is swapped for its copy when the copy exists.
+(
+    families: [
+        (
+            // WERVIK (TEST) and WERVIK TOWN: the kit's families and the ground arrays' albedo
+            name: "wervik",
+            texture_style: Vibrant,
+            folders: [
+                ("maps/wervik/textures", "maps/wervik/textures_vibrant"),
+                ("maps/wervik/ground_arrays", "maps/wervik/ground_arrays_vibrant"),
+            ],
+        ),
+        (
+            // the extraction map: terrain (with its own normals), static kit (sites, roads, farms, fill), trees
+            name: "extraction",
+            texture_style: Vibrant,
+            folders: [("maps/extraction/textures", "maps/extraction/textures_vibrant")],
+        ),
+        (
+            // the Showhome v3 extension's worksite (yards, pits, basement parking, finished blocks); its copies
+            // exist only for images the core Showhome and the catalog props never use, so the Showhome is unchanged
+            name: "worksite",
+            texture_style: Vibrant,
+            folders: [("maps/showhome_v3/textures", "maps/showhome_v3/textures_vibrant")],
+        ),
+    ],
+)
