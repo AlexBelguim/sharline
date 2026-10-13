@@ -437,3 +437,13 @@
       - **Also the whole extraction map** (terrain, fields, roads, farms, sites). "Showroom is fine". The style is "a
         colourful land, a little futuristic", fitting the concept art: saturated greens and golden fields, clean surfaces,
         bright accents on man-made things, and a subtle 2060s touch (not sci-fi chrome).
+
+32. **Lighting pass, decals on the viewmodel, smoke and gas (2026-10-13).**
+    - **Lighting:** "yes do the lighting pass". After the texture pass, the haze and flat light are what keep the maps
+      from the concept art. Tune toward it: a strong warm sun, deeper but not black shadows, a clear blue sky, less grey
+      fog. Switchable the same way as TEXTURE STYLE, with the current look kept as ORIGINAL.
+    - **Decals:** "when i move to close they look like they show/render on my gun and arms" (the garage decals). Map
+      decals must never draw on the first-person gun or arms.
+    - **Smoke:** "the smokes should look more dense". A smoke grenade must be a solid wall of cover.
+    - **Gas:** "the gas less dense should not be used as a smoke". The gas cloud is a thin, see-through haze: it hurts,
+      but players can see through it, so it does not work as a smoke.

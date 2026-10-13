@@ -1,0 +1,39 @@
+// Map lighting (src/lighting.rs): the sun, the sky ambient, the distance fog and the sky box's brightness. Read at
+// start-up; in a solo session on Showhome v3 (the builder) the game also re-reads this file the moment it changes on
+// disk, so the look can be tuned live (src/build_live.rs). Colours: the sun in linear RGB, the ambient and the fog in
+// sRGB. Angles in degrees: the sun's azimuth clockwise from north (design +Y), its elevation above the horizon.
+// A map without its own entry uses `default`. The values are the ones the maps used before this file.
+(
+    default: (
+        sun: (
+            color: (1.0, 0.84, 0.66),
+            illuminance: 9000.0,
+            azimuth_deg: 188.0,
+            elevation_deg: 54.0,
+            shadows: true,
+            // Shadow biases; none: Bevy's defaults. VETF_V3_SHADOW_* environment overrides still win on v3.
+            shadow_depth_bias: None,
+            shadow_normal_bias: None,
+        ),
+        ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0),
+        fog: (color: (0.66, 0.76, 0.86), start_m: 80.0, end_m: 420.0),
+        sky_brightness: 650.0,
+    ),
+    maps: {
+        // The gun range keeps its white sun (the same direction as Showhome's, give or take half a degree).
+        "range": (
+            sun: (
+                color: (1.0, 1.0, 1.0),
+                illuminance: 9000.0,
+                azimuth_deg: 187.8,
+                elevation_deg: 53.5,
+                shadows: true,
+                shadow_depth_bias: None,
+                shadow_normal_bias: None,
+            ),
+            ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0),
+            fog: (color: (0.66, 0.76, 0.86), start_m: 80.0, end_m: 420.0),
+            sky_brightness: 650.0,
+        ),
+    },
+)
