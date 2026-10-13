@@ -576,3 +576,8 @@
         pulls from it without replacement, and a box doesn't always draw all of them.
       - Contents are rolled when a box is first opened, kept on the host, and sent only to the players looking into
         it.
+      - **Revised (the same evening):** the rarity check runs **top-down with a fresh roll at each step** (legendary
+        2 % → epic 15 % → rare 25 % → uncommon 35 % → common); the first hit is the rarity, so only the top step's
+        number is its real share. Instead of ticket bags, **better boxes raise their own per-rarity chances** (for
+        example an epic box rolls epic at 35 %), the user's "whatever is more easyly tunable". The shuffle bag is
+        dropped. The data shows each box's real odds for tuning.
