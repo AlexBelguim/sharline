@@ -7,8 +7,8 @@ process_textures.py makes the game's albedo and normal maps.
 Phase 3 (DIRECTION_LOG 37, the art pass): the rock and the snow redone from scratch (painted stylized rock with
 strata, cool blue-grey with lighter edges; soft clean snow with gentle blue shading, a little sparkle, no swirls or
 blotches), the facility's cream and graphite, concrete, ice, a lit window interior and sandbag fabric. Every one is
-generated plain (no mirror quilt, never the word "tileable"); process_textures.py makes them wrap with an offset blend
-that keeps their contrast. A few seeds per hero texture (`name@k`), the chosen one listed in PICK.
+generated plain (no mirror quilt, never the word "tileable"); process_textures.py makes them wrap by a minimum-error
+cut across each axis. A few seeds per hero texture (`name@k`), the chosen one listed in PICK.
 """
 import os
 import sys

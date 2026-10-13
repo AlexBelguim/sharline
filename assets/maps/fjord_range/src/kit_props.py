@@ -491,7 +491,7 @@ def extras(acc):
     """Props with no collision of their own: area signs, bay numbers, cable runs along the berms."""
     # area signs: on the buildings' faces and on posts at the paths
     # (each plate 7 cm off its wall: the backing fills the gap)
-    sign(acc, "READY ROOM", 0.0, -9.73, 3.5, 3.2, 0.8, "n")
+    sign(acc, "READY ROOM", 0.0, -9.535, 3.3, 1.9, 0.42, "n", backing=False)
     sign(acc, "SIDE RANGES", -34.0, -18.27, 4.4, 3.4, 0.85, "s")
     sign(acc, "GRENADE YARD", -29.9, -21.63, 2.2, 2.6, 0.65, "n")
     sign(acc, "MOVEMENT COURSE", 30.07, -17.5, 4.5, 3.2, 0.8, "e")

@@ -9,7 +9,7 @@ Run:  python process_textures.py [phase3]      (phase3: only the phase 3 surface
   art (art/briefs/ship_hub/planets/), then cut into Bevy's cube strip (1024 x 6144, faces +X,-X,+Y,-Y,+Z,-Z, as
   assets/maps/showhome/backdrop/sky/build_sky.py). No aurora here: the game draws it, animated.
 - Phase 3 (DIRECTION_LOG 37): the new rock, snow, ice and facility surfaces from their picked seeds, made to wrap
-  with an offset blend that keeps their contrast (no mirror quilt); the lit window interior; and procedural textures:
+  by a minimum-error cut across each axis (no mirror quilt, no ghosting); the lit window interior; and procedural textures:
   hazard stripes, the signs atlas (the kit's Barlow lettering, kit_props.SIGN_CELLS) and a soft steam plume.
 """
 import json
@@ -325,23 +325,49 @@ def flatten(a, amount, sigma=None):
     return np.clip(a - amount * (blur - mean), 0, 1)
 
 
-def seamless(a, sharp=3.0):
-    """Wrap without mirroring: four copies offset by half the size, each weighted away from its own seams, blended so
-    the contrast is kept where they overlap (a variance-preserving blend)."""
+def _min_cut(err):
+    """The cheapest top-to-bottom path through an error strip (rows x columns), one column step at most a row."""
+    h, o = err.shape
+    cost = err.astype(np.float64).copy()
+    back = np.zeros((h, o), np.int64)
+    for y in range(1, h):
+        prev = cost[y - 1]
+        cand = np.vstack([np.r_[np.inf, prev[:-1]], prev, np.r_[prev[1:], np.inf]])
+        k = np.argmin(cand, axis=0)
+        cost[y] += cand[k, np.arange(o)]
+        back[y] = k - 1
+    path = np.zeros(h, np.int64)
+    path[-1] = int(np.argmin(cost[-1]))
+    for y in range(h - 1, 0, -1):
+        path[y - 1] = path[y] + back[y, path[y]]
+    return path
+
+
+def _wrap_x(a, overlap, feather=3.0):
+    """Make the image wrap across x: its last `overlap` columns are laid over its first ones and cut along the seam
+    where the two agree best (image quilting's minimum-error boundary), lightly feathered. Width - overlap out."""
     h, w = a.shape[:2]
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    sx = np.sin(np.pi * (xx + 0.5) / w) ** 2
-    sy = np.sin(np.pi * (yy + 0.5) / h) ** 2
-    cx, cy = 1 - sx, 1 - sy
-    copies = [a, np.roll(a, w // 2, axis=1), np.roll(a, h // 2, axis=0), np.roll(np.roll(a, w // 2, axis=1), h // 2, axis=0)]
-    weights = [sx * sy, cx * sy, sx * cy, cx * cy]
-    weights = [wt ** sharp for wt in weights]
-    total = sum(weights)
-    weights = [wt / total for wt in weights]
-    mean = a.mean(axis=(0, 1), keepdims=True)
-    num = sum(wt[..., None] * (c - mean) for wt, c in zip(weights, copies))
-    norm = np.sqrt(sum(wt ** 2 for wt in weights))[..., None]
-    return np.clip(mean + num / norm, 0, 1)
+    keep = w - overlap
+    left, right = a[:, :overlap], a[:, keep:]
+    err = ((left - right) ** 2).sum(axis=2)
+    # keep the cut off the strip's very edges (there one side has no room to fade)
+    edge = np.minimum(np.arange(overlap), overlap - 1 - np.arange(overlap))
+    err = err + 0.02 * np.clip(1.0 - edge / 6.0, 0, 1)[None, :]
+    path = _min_cut(err)
+    cols = np.arange(overlap)[None, :]
+    t = np.clip((cols - path[:, None]) / feather + 0.5, 0.0, 1.0)  # 0 left of the cut (the right strip), 1 after
+    out = a[:, :keep].copy()
+    out[:, :overlap] = right * (1 - t[..., None]) + left * t[..., None]
+    return out
+
+
+def seamless(a, overlap_frac=0.16):
+    """Wrap without mirroring and without ghosting: a minimum-error cut across each axis (the generated image is a
+    little bigger than the tile; the cut eats the overlap)."""
+    o = int(a.shape[1] * overlap_frac)
+    b = _wrap_x(a, o)
+    c = _wrap_x(np.transpose(b, (1, 0, 2)), int(b.shape[0] * overlap_frac))
+    return np.transpose(c, (1, 0, 2))
 
 
 def surfaces_phase3():
@@ -355,7 +381,7 @@ def surfaces_phase3():
         img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
         a = np.asarray(grade(img, sat), np.float32) / 255.0
         a = seamless(flatten(a, flat))
-        out = Image.fromarray(np.uint8(a * 255 + 0.5))
+        out = Image.fromarray(np.uint8(a * 255 + 0.5)).resize((1024, 1024), Image.LANCZOS)
         out.save(os.path.join(TEX, name + ".png"))
         normal_map(out, strength).save(os.path.join(TEX, name + "_normal.png"))
         print("phase 3 surface", name, "from", tag)

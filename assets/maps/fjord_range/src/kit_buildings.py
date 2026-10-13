@@ -416,6 +416,11 @@ def dress_brushes(acc, brushes, solids, skip_boxes):
                     f.quad(acc, "Concrete", 0.0, f.width, f.z0, f.z1)
                     if f.z1 - f.z0 > 0.6 and f.width > 0.8:
                         f.box(acc, "ConcreteDark", 0.0, f.width, 0.0, 0.01, f.z1 - 0.12, f.z1, skip=())
+                # the movement course's obstacles: a hazard foot and a teal line under the top, read at a run
+                if LY.inside(cx, cy, LY.COURSE_ZONE) and f.width > 0.8 and f.z1 - f.z0 >= 0.9:
+                    if f.z0 < 0.2:
+                        f.box(acc, "Hazard", 0.0, f.width, 0.0, 0.012, f.z0, f.z0 + 0.25, skip=())
+                    f.box(acc, "StripTeal", 0.1, f.width - 0.1, 0.0, 0.014, f.z1 - 0.24, f.z1 - 0.19, skip=())
             else:
                 f.quad(acc, SIDE_MATS.get(look, "Concrete"), 0.0, f.width, f.z0, f.z1)
         if top_exp:
@@ -484,6 +489,42 @@ def hq(acc):
     K.box(acc, "StripAmber", dx0 + 0.2, y0 - 0.37, dh + 0.25, dx1 - 0.2, y0 - 0.35, dh + 0.35, skip=())
     for sx in (dx0 - 0.35, dx1 + 0.35):
         K.box(acc, "StripTeal", sx - 0.05, y0 - 0.37, 0.4, sx + 0.05, y0 - 0.35, dh - 0.3, skip=())
+    # entrance portals: chunky dark frames round the east hall's mouth and the Ready Room's door onto the deck
+    hy0, hy1 = LY.HALL_Y
+    K.cbox(acc, "Graphite", x1, hy0 - 0.7, 0.0, x1 + 0.28, hy0, 3.7, c=0.08)
+    K.cbox(acc, "Graphite", x1, hy1, 0.0, x1 + 0.28, hy1 + 0.7, 3.7, c=0.08)
+    K.cbox(acc, "Graphite", x1, hy0 - 0.7, 3.0, x1 + 0.28, hy1 + 0.7, 3.7, c=0.08)
+    for yy in (hy0 - 0.1, hy1 + 0.04):
+        K.box(acc, "StripTeal", x1 + 0.28, yy, 0.3, x1 + 0.3, yy + 0.06, 2.9, skip=())
+    ry = LY.READY_ROOM[3] + 0.2
+    K.cbox(acc, "Graphite", -4.7, ry, 0.0, -4.0, ry + 0.25, 3.6, c=0.06)
+    K.cbox(acc, "Graphite", 4.0, ry, 0.0, 4.7, ry + 0.25, 3.6, c=0.06)
+    K.cbox(acc, "Graphite", -4.7, ry, 3.0, 4.7, ry + 0.25, 3.6, c=0.06)
+    K.box(acc, "StripTeal", -4.0, ry + 0.25, 3.0, 4.0, ry + 0.27, 3.06, skip=())
+    for xx in (-4.1, 4.04):
+        K.box(acc, "StripTeal", xx, ry + 0.25, 0.3, xx + 0.06, ry + 0.27, 2.9, skip=())
+    # the roof's antennas (thin, no collision: nobody stands up there): a lattice mast with a red beacon, a whip
+    # cluster, a small dish on a stand, a pipe rail round the plant units
+    mx, my = 22.0, -55.0
+    for (ax, ay) in ((mx - 0.35, my - 0.35), (mx + 0.35, my - 0.35), (mx, my + 0.35)):
+        K.cylinder(acc, "Graphite", ax, ay, h, h + 7.5, 0.045, n=6, r_top=0.03)
+    for k in range(10):
+        z = h + 0.4 + 0.7 * k
+        K.beam(acc, "Graphite", (mx - 0.33, my - 0.33, z), (mx + 0.33, my - 0.33, z + 0.35), 0.03, 0.03)
+        K.beam(acc, "Graphite", (mx + 0.33, my - 0.33, z + 0.35), (mx, my + 0.33, z + 0.7), 0.03, 0.03)
+    K.cylinder(acc, "RingRed", mx, my, h + 7.5, h + 7.75, 0.12, n=8)
+    for (wx, wy, wh) in ((-16.0, -56.0, 4.0), (-15.4, -56.3, 3.2), (-16.5, -55.5, 2.6)):
+        K.cylinder(acc, "Graphite", wx, wy, h, h + wh, 0.035, n=6, r_top=0.015)
+    K.cylinder(acc, "Graphite", 10.0, -55.5, h, h + 1.2, 0.08, n=8)
+    K.cylinder(acc, "CreamDark", 10.0, -55.8, h + 1.1, h + 1.35, 0.75, n=14, r_top=0.95)
+    for (ux, uy, uw, ud) in ((-3.0, -50.0, 6.0, 3.6), (18.0, -46.0, 4.5, 3.2)):
+        rx0, ry0, rx1, ry1 = ux - uw / 2 - 0.8, uy - ud / 2 - 0.8, ux + uw / 2 + 0.8, uy + ud / 2 + 0.8
+        for (px, py) in ((rx0, ry0), (rx1, ry0), (rx1, ry1), (rx0, ry1)):
+            K.cylinder(acc, "PaintAmber", px, py, h, h + 1.0, 0.03, n=6)
+        for (a, b) in (((rx0, ry0), (rx1, ry0)), ((rx1, ry0), (rx1, ry1)), ((rx1, ry1), (rx0, ry1)),
+                       ((rx0, ry1), (rx0, ry0))):
+            K.beam(acc, "PaintAmber", (a[0], a[1], h + 1.0), (b[0], b[1], h + 1.0), 0.05, 0.05)
+            K.beam(acc, "PaintAmber", (a[0], a[1], h + 0.5), (b[0], b[1], h + 0.5), 0.04, 0.04)
     # the landing pad's markings: ring, cross, edge lights
     lx, ly = 0.0, -82.0
     K.ring(acc, "StripAmber", lx, ly, 10.2, 10.45, 0.0, 2 * math.pi, 0.008)
