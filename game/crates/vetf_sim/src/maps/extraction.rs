@@ -113,6 +113,19 @@ pub struct CoverClass {
     pub phys: String,
 }
 
+/// A deck of `terrain.json` (DIRECTION_LOG 38): a bridge, the weir or the overpass, with its two ends (design x, y)
+/// where its road meets it, its top (walking level) at each end, its half width and the road that runs onto it. The
+/// terrain at each end is the deck's level, so road, bank and deck meet without a step.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct Deck {
+    #[serde(default)]
+    pub road: Option<String>,
+    pub a: [f32; 2],
+    pub b: [f32; 2],
+    pub top: [f32; 2],
+    pub half_w: f32,
+}
+
 /// `terrain/terrain.json`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct TerrainHeader {
@@ -128,6 +141,9 @@ pub struct TerrainHeader {
     pub showhome_flat: [f32; 4],
     pub water: Water,
     pub dike_crest: f32,
+    /// The decks by crossing id (C1, C2, C3, O1).
+    #[serde(default)]
+    pub crossings: std::collections::BTreeMap<String, Deck>,
     pub families: Vec<Family>,
     pub classes: Vec<CoverClass>,
 }
@@ -480,6 +496,10 @@ fn spawns(world: &CollisionWorld, p: &Placements) -> Vec<SpawnPoint> {
 
 #[cfg(test)]
 mod tests;
+
+// Landfall Valley's ground (DIRECTION_LOG 38): roads on their ground, decks level with their roads and banks.
+#[cfg(test)]
+mod ground_tests;
 
 // --- storage (self-storage, phase B) ---
 #[cfg(test)]

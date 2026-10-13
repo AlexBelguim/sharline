@@ -1,17 +1,25 @@
 {
- "road_quads": 4957,
+ "road_quads": 5812,
+ "ribbon_fit_m": {
+  "Asphalt": 0.005,
+  "Dirt": 0.034,
+  "Gravel": 0.024,
+  "Kerb": 0.0,
+  "Marking": 0.0,
+  "Paving": 0.0
+ },
  "highway_vehicles": 34,
- "u1_clearance_m": 4.96,
+ "u1_clearance_m": 4.81,
  "poi_structures": 34,
  "plant_yard_z": -0.683,
  "container_park_pad_z": 1.198,
- "storage_gate_z": 3.976,
+ "storage_gate_z": 3.5,
  "storage": {
   "yard_z": 3.498,
   "props": 457,
   "spots": 31,
   "kit_triangles": 161196,
-  "collision_volumes": 1076,
+  "collision_volumes": 1027,
   "locked_doors": {
    "H1_lock": "DOOR-H1-lock",
    "R1E10": "DOOR-R1E10",
@@ -33,27 +41,28 @@
   "trees": 79,
   "stand_ins": []
  },
- "hay_stacks": 54,
+ "hay_stacks": 51,
  "pylons": 8,
- "hedgerow_segments": 664,
+ "hedgerow_segments": 632,
  "cover_trees": 145,
+ "vegetation_cleared": 0,
  "vegetation": {
-  "total": 11342,
-  "colliding": 5273,
-  "hedgerow_shrubs": 2064,
+  "total": 11200,
+  "colliding": 5264,
+  "hedgerow_shrubs": 1929,
   "poplar_row": [
    66
   ],
   "by_variant": {
    "birch_a": 758,
    "birch_b": 372,
-   "oak_a": 960,
-   "oak_b": 1022,
+   "oak_a": 957,
+   "oak_b": 1016,
    "oak_snag": 106,
    "pine_a": 2049,
    "pine_b": 1582,
-   "hawthorn": 1807,
-   "hazel": 1548,
+   "hawthorn": 1729,
+   "hazel": 1493,
    "poplar": 251,
    "apple": 709,
    "oak_veteran": 88,
@@ -84,12 +93,12 @@
  },
  "spawns": 24,
  "extracts": 6,
- "collision_volumes": 5412,
+ "collision_volumes": 5317,
  "by_kind": {
-  "solid": 3839,
-  "player_clip": 1572,
+  "solid": 3801,
+  "player_clip": 1515,
   "bullet_only": 1
  },
- "static_meshes": 702,
- "static_triangles": 537192
+ "static_meshes": 703,
+ "static_triangles": 549080
 }

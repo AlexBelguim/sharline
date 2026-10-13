@@ -18,8 +18,13 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
    the impostor atlases, `renders/tree_kit_lineup.jpg`). `tree_lod_strip.py` renders the LOD switches of an older kit
    next to the current one (`renders/tree_lod_strip.jpg`; usage in its docstring).
 5. `python build_map_data.py`: static meshes, `collision.json`, `vegetation.json`, `placements.ron`, the manifest.
+   Then `python audit_terrain.py`: the ground audit (roads, decks, river, sites, vegetation, the edge) into
+   `data/audit_report.json`, each problem with its position; after a rebuild its `fix` lines should be only the
+   known, hidden ones (see "The ground pass" below).
 6. `blender -b --factory-startup -P blender_build.py -- --export` (kit GLB), `-- --render all` (review renders;
-   `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster).
+   `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster;
+   `-- --render landfall --tag after --terrain-step 1 --vibrant` the ground review views of `review_views.py` into
+   `renders/landfall/`).
 
 Everything is seeded, so a rebuild gives the same files. `placements.ron` holds the editable markers; re-running
 step 5 rewrites it, so copy edits back first.
@@ -45,7 +50,8 @@ step 5 rewrites it, so copy edits back first.
   mixer truck waits at the street's west end. The new homes are the Showhome v3 session's.
 - **Crossings:** Road Bridge (13 m deck, parapets, piers, two wrecks), Dirt Bridge (timber deck, rails, old
   piers), the Weir (sill, 8 piers, 7 gates, railed catwalk), the Overpass, the U1 box tunnel (walls, deck slab,
-  centre pillars), the dike sluice and gate bridge, the sluice-house jetty, the X6 culvert headwall.
+  centre pillars), the dike sluice and gate bridge, the sluice-house jetty, the X6 culvert headwall. Each deck's
+  ends and level are terrain.py's (`terrain.json` `crossings`): level with its road and its banks (the ground pass).
 - **The river cannot be entered** (layout question 3, option A): player clips along both water edges, closed under
   the crossings; bullets and grenades pass them.
 - **Highway:** stalled traffic (about one car every 30 m), the jackknifed lorry, three gantries, a 2 m fence

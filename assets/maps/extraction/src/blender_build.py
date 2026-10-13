@@ -13,6 +13,9 @@
 Views: aerial, fields, river, highway, forest, overpass (or `all`).
 --vibrant (with --render): the TEXTURE STYLE's VIBRANT look, as the game shows it: every image of a look.ron family
           swapped for its vibrant copy where there is one, and the vibrant tree kit; renders extraction_<view>_vibrant.jpg.
+--render landfall --tag <name> [--terrain-step 1]: the ground review views (review_views.py: every crossing, the
+          roads, the river, the site edges, the map edge) into ../renders/landfall/<view>_<name>.jpg; step 1 builds the
+          render terrain on the game's 1 m grid (default 2 m).
 """
 import json
 import math
@@ -631,6 +634,10 @@ VIEWS.update(storage_mats.VIEWS)
 # --- fill ---
 VIEWS.update(fill_mats.VIEWS)
 # --- end fill ---
+# Landfall Valley's ground review (DIRECTION_LOG 38): `--render landfall` renders these into ../renders/landfall/
+import review_views  # noqa: E402  (pure data)
+VIEWS.update(review_views.VIEWS)
+LANDFALL = list(review_views.VIEWS)
 
 
 def ground_z(x, y):
@@ -712,7 +719,7 @@ def vibrant_images():
 
 def render(views, samples, res, with_v3=True):
     objs = static_objects()
-    terrain_object(2)
+    terrain_object(int(ARGS[ARGS.index("--terrain-step") + 1]) if "--terrain-step" in ARGS else 2)
     showhome_v3(with_v3)
     colls = tree_collections()
     inst = tree_instances(colls)
@@ -733,7 +740,12 @@ def render(views, samples, res, with_v3=True):
         cam.rotation_euler = (Vector((tgt[0], tgt[1], tz)) - Vector((ex, ey, ez))).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
         set_lod(inst, colls, np.array([ex, ey, ez]), near=0.0 if name == "aerial" else 120.0)
-        bpy.context.scene.render.filepath = os.path.join(RENDERS, f"extraction_{name}{'_vibrant' if vibrant else ''}.jpg")
+        out = os.path.join(RENDERS, f"extraction_{name}{'_vibrant' if vibrant else ''}.jpg")
+        if "--tag" in ARGS:                       # the ground review's before / after pairs
+            tag = ARGS[ARGS.index("--tag") + 1]
+            out = os.path.join(RENDERS, "landfall", f"{name}{'_vibrant' if vibrant else ''}_{tag}.jpg")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+        bpy.context.scene.render.filepath = out
         bpy.ops.render.render(write_still=True)
         print("rendered", name, flush=True)
 
@@ -746,7 +758,9 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "..", "extraction_static.blend"))
     if "--render" in ARGS:
         i = ARGS.index("--render")
-        views = [a for a in ARGS[i + 1:] if not a.startswith("--") and a in VIEWS or a == "all"]
+        views = [a for a in ARGS[i + 1:] if not a.startswith("--") and a in VIEWS or a in ("all", "landfall")]
+        if "landfall" in views:
+            views = [v for v in views if v != "landfall"] + LANDFALL
         if not views or "all" in views:
             views = list(VIEWS)
         samples = int(ARGS[ARGS.index("--samples") + 1]) if "--samples" in ARGS else 40
