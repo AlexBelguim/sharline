@@ -563,7 +563,7 @@ fn side_rooms(b: &mut Builder, g: &mut FloorPlan) {
             Rect::new(x0 + 0.2, SIDE_BACKDROP.0, x0 + SIDE_ROOM_W - 0.2, SIDE_BACKDROP.1),
             0.0,
             SIDE_HALL_H,
-            L::Wall,
+            L::Metal,
         );
         for xb in [x0 + 3.0, x0 + 9.0] {
             g.patch(centred(xb, SIDE_PAD_Y, SIDE_PAD_SIZE, SIDE_PAD_SIZE), L::Accent);
@@ -726,6 +726,37 @@ pub fn fjord_range() -> Level {
         kill_y: KILL_Y,
         doors: vec![],
     }
+}
+
+/// The art kit: `assets/maps/fjord_range/src/build_kit.py` dresses this map's own brushes in Blender, so the art
+/// stands on the collision (asset paths under `game/assets`).
+pub const KIT_SCENES: [&str; 1] = ["maps/fjord_range/kit.glb"];
+
+/// The map as an authored-map snapshot (the same the Showhome v3 and Wervik maps load into), so the game draws its
+/// art kit with the kit systems (mips, the sky box, the merge, interiors) over this code-built level: no placements,
+/// no props, no foliage, its origin the design frame's.
+pub fn preview(
+    assets_root: &std::path::Path,
+) -> Result<super::showhome_v3::CorePreview, crate::build_mode::BuildError> {
+    use crate::build_mode::{BuildError, Placements, PropCatalog};
+    if let Some(missing) = KIT_SCENES.iter().find(|s| !assets_root.join(s).is_file()) {
+        return Err(BuildError::Invalid(format!("the fjord range's kit {missing} is missing (run build_kit.py)")));
+    }
+    let folder = assets_root.join("maps").join(MAP_ID);
+    Ok(super::showhome_v3::CorePreview {
+        level: fjord_range(),
+        placements: Placements::empty(MAP_ID),
+        catalog: PropCatalog::load(&assets_root.join("props/catalog.json"))?,
+        placements_source: folder,
+        origin: [0.0; 3],
+        volumes: vec![],
+        kit_scenes: KIT_SCENES.iter().map(|s| s.to_string()).collect(),
+        play_bounds_design: [SITE.x0 as f64, SITE.y0 as f64, SITE.x1 as f64, SITE.y1 as f64],
+        fixed_foliage: vec![],
+        foliage: vec![],
+        prop_foliage: vec![],
+        asset_mode: "tdm".into(),
+    })
 }
 
 /// The course start (design), for tests and the tutorial.

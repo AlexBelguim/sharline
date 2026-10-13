@@ -179,6 +179,7 @@ pub fn is_showhome(level: &CurrentLevel) -> bool {
         || crate::showhome_v3::is_v3(&level.name)
         || crate::extraction::is_extraction(&level.name)
         || crate::showhome_v3::is_wervik(&level.name)
+        || crate::showhome_v3::is_fjord(&level.name)
 }
 
 #[derive(Component)]

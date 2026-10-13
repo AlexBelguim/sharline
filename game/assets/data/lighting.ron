@@ -92,6 +92,44 @@
                 grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.08, bloom: 1.0),
             ),
         ),
+        // The fjord range on the ice moon at deep polar night (DIRECTION_LOG 35, 36; design/maps/range/FJORD_RANGE.md
+        // section 4): the suns stay under the horizon, so the "sun" is the faint twilight and planet glow from the NE
+        // over the fjord (the only shadow caster), the sky light is low and navy, and the base's own lamps, light strips
+        // and holograms (data/fjord_lamps.ron, the kit's emissives) carry the play spaces. The fog stays far out so the
+        // 300 m line and the tunnel's 500 m line keep their contrast. Exposure as every map (the halos are lit for it).
+        // VIBRANT is the chosen deep night; ORIGINAL a plainer, lighter night (no grade) for anyone who wants it.
+        "fjord_range": (
+            original: (
+                sun: (
+                    color: (0.7, 0.78, 1.0),
+                    illuminance: 1600.0,
+                    azimuth_deg: 60.0,
+                    elevation_deg: 14.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.55, 0.65, 0.95), brightness: 220.0, interior_brightness: 900.0),
+                fog: (color: (0.06, 0.09, 0.16), intensity: 1.0, start_m: 350.0, end_m: 2400.0),
+                sky: (brightness: 2200.0, image: Some("maps/fjord_range/sky/sky_cube_strip.png"), clear_color: (0.04, 0.06, 0.12)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (0.55, 0.72, 1.0),
+                    illuminance: 650.0,
+                    azimuth_deg: 60.0,
+                    elevation_deg: 12.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.36, 0.5, 0.9), brightness: 90.0, interior_brightness: 900.0),
+                fog: (color: (0.025, 0.04, 0.085), intensity: 1.0, start_m: 300.0, end_m: 2200.0),
+                sky: (brightness: 1500.0, image: Some("maps/fjord_range/sky/sky_cube_strip.png"), clear_color: (0.02, 0.03, 0.06)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.12, bloom: 1.4),
+            ),
+        ),
         // The original Showhome kit (its own painted sky in ORIGINAL).
         "showhome": (
             original: (

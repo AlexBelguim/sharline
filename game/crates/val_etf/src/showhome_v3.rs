@@ -52,6 +52,11 @@ pub fn is_v3(name: &str) -> bool {
 pub fn is_wervik(name: &str) -> bool {
     vetf_sim::maps::wervik::is_wervik(name)
 }
+/// The fjord range (DIRECTION_LOG 35, 36): a code-built level drawn with its own art kit ([`CurrentV3Preview`] from
+/// `vetf_sim::maps::fjord_range::preview`).
+pub fn is_fjord(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case(vetf_sim::maps::fjord_range::MAP_ID)
+}
 pub fn map_title(name: &str) -> &str {
     if crate::extraction::is_extraction(name) {
         vetf_sim::maps::extraction::TITLE
@@ -113,11 +118,13 @@ pub fn load(name: &str, commands: &mut Commands) -> Result<vetf_sim::level::Leve
         return crate::extraction::load(commands);
     }
     commands.remove_resource::<crate::extraction::CurrentExtraction>();
-    if is_v3(name) || is_wervik(name) {
+    if is_v3(name) || is_wervik(name) || is_fjord(name) {
         let root = crate::config::assets_root();
         let preview = Arc::new(
             if let Some(m) = vetf_sim::maps::wervik::by_name(name) {
                 m.load(root)
+            } else if is_fjord(name) {
+                vetf_sim::maps::fjord_range::preview(root)
             } else {
                 vetf_sim::maps::showhome_v3::load_with_placements(root, name, None)
             }

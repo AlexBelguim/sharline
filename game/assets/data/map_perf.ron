@@ -22,5 +22,12 @@
             drop_kit_lights: true,
             settled_scans: true,
         ),
+        // The fjord range (DIRECTION_LOG 36): built merged per material in 64 m cells already (build_kit.py); the
+        // runtime merge folds what is left per 32 m cell. Its kit has no glTF lamps (data/fjord_lamps.ron lights it).
+        "fjord_range": (
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 60.0)),
+            drop_kit_lights: true,
+            settled_scans: true,
+        ),
     },
 )

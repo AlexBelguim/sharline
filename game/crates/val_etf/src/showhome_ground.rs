@@ -192,7 +192,11 @@ fn load_ground_arrays(
     mut exists: Local<HashMap<String, bool>>,
 ) {
     let set = array_set_for(&level.name);
-    if loaded.is_some_and(|l| l.set == set) || !crate::showhome_kit::is_showhome(&level) {
+    // The fjord range's kit has no blended ground: it never needs the arrays.
+    if loaded.is_some_and(|l| l.set == set)
+        || !crate::showhome_kit::is_showhome(&level)
+        || crate::showhome_v3::is_fjord(&level.name)
+    {
         return;
     }
     // Another map's set (if any) goes: its images, and the ground materials made with them.

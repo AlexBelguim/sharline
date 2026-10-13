@@ -534,6 +534,27 @@ mod tests {
         }
     }
 
+    /// The fjord range is deep polar night (DIRECTION_LOG 36): in both styles far darker than any daylight map, its
+    /// own painted night sky, the exposure every map keeps (the halos are lit for it), the fog far enough out that the
+    /// 500 m line keeps its contrast; VIBRANT (the chosen look) darker than ORIGINAL's plainer night.
+    #[test]
+    fn the_fjord_range_is_deep_polar_night() {
+        let l = Lighting::embedded();
+        let day = l.get("showhome_v3", LightingStyle::Vibrant);
+        let (o, v) = (l.get("fjord_range", LightingStyle::Original), l.get("fjord_range", LightingStyle::Vibrant));
+        for m in [o, v] {
+            assert!(m.sun.illuminance < day.sun.illuminance / 5.0 && m.sun.shadows);
+            assert!(m.ambient.brightness < day.ambient.brightness / 2.0);
+            assert_eq!(m.ambient.interior_brightness, 900.0, "interiors as tuned");
+            assert_eq!(m.grade.exposure_ev100, day.grade.exposure_ev100);
+            let sky = m.sky.image.as_deref().expect("its own night sky");
+            assert!(sky.starts_with("maps/fjord_range/") && crate::config::assets_root().join(sky).is_file());
+            assert!(m.fog.start_m >= 300.0 && m.fog.end_m >= 2000.0, "the tunnel's 500 m line stays clear");
+        }
+        assert!(v.sun.illuminance < o.sun.illuminance && v.ambient.brightness < o.ambient.brightness, "deeper");
+        assert!(v.grade.post_saturation > 1.0 && v.grade.bloom > 1.0, "the holograms glow");
+    }
+
     #[test]
     fn the_sun_points_where_its_angles_say() {
         // Straight up: the light shines down; from the south at 30 degrees: it shines north (Bevy -Z) and down.

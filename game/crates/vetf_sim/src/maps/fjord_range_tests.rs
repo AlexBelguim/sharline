@@ -218,6 +218,34 @@ fn stations_stand_on_walkable_ground() {
     }
 }
 
+/// The art kit is deployed (not an LFS pointer), loads into the authored-map snapshot over this level, and is dressed
+/// in the fjord's own materials, each with its physical id and its textures beside it; it stays a few hundred meshes.
+#[test]
+fn the_kit_is_deployed_and_dressed() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let p = preview(&root).expect("the fjord kit loads");
+    assert_eq!(p.level.name, MAP_ID);
+    assert_eq!(p.level.world.brushes.len(), fjord_range().world.brushes.len());
+    assert!(p.placements.instances.is_empty() && p.volumes.is_empty());
+    let bytes = std::fs::read(root.join(KIT_SCENES[0])).unwrap();
+    let json = crate::build_mode::collision::glb_json(&bytes).expect("a GLB, not an LFS pointer");
+    let mats = json["materials"].as_array().unwrap();
+    assert!(mats.len() >= 15, "{} materials", mats.len());
+    let ids = ["snow", "ice", "concrete", "gravel", "cladding", "metal_heavy", "plastic", "glass", "water"];
+    for m in mats {
+        let name = m["name"].as_str().unwrap();
+        assert!(name.starts_with("M_FJ_"), "{name}");
+        let phys = m["extras"]["phys"].as_str().unwrap_or_default();
+        assert!(ids.contains(&phys), "{name}: phys {phys:?}");
+    }
+    for im in json["images"].as_array().unwrap() {
+        let uri = im["uri"].as_str().expect("images are external files");
+        assert!(root.join("maps").join(MAP_ID).join(uri).is_file(), "{uri}");
+    }
+    let meshes = json["meshes"].as_array().unwrap().len();
+    assert!((50..600).contains(&meshes), "{meshes} meshes");
+}
+
 #[test]
 fn brush_budget() {
     let n = level().world.brushes.len();

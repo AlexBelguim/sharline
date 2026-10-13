@@ -2,7 +2,7 @@
 //! kit builders that dress the same boxes (the fjord range: `assets/maps/fjord_range/src/build_kit.py`), so the art
 //! and the collision cannot drift apart.
 //!
-//! Run:  cd game && cargo run -p vetf_sim --example export_brushes -- fjord_range ../assets/maps/fjord_range/src/brushes.json
+//! Run:  cd game && cargo run -p vetf_sim --example export_brushes -- fjord_range ../assets/maps/fjord_range/_work/brushes.json
 
 use serde_json::json;
 use std::process::ExitCode;
