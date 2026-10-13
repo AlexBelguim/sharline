@@ -27,7 +27,7 @@ FRONT_ = -R.Y
 
 PREFIX = "R6"
 LOD1_TRIS = 8000
-EMIT_STRENGTH = 4.0
+EMIT_STRENGTH = 2.5
 SKELETON = {"clavicle": 0.075, "upperarm": 0.055, "lowerarm": 0.08}
 CONCEPT = str(R.REPO / "art" / "briefs" / "player_robots" / "painted" / "R6_vframe_turnaround_s11.jpg")
 # The hero: Rain's jog, seen from behind on its left (the rear camera and the stalk read).
@@ -38,16 +38,19 @@ PALETTE = {
     "olive": dict(color=(0.092, 0.118, 0.043), rough=0.62, metal=0.0, wear=0.28, vary=0.05),
     "olive_dk": dict(color=(0.060, 0.077, 0.030), rough=0.64, metal=0.0, wear=0.22, vary=0.05),
     "sand": dict(color=(0.50, 0.46, 0.32), rough=0.6, metal=0.0, wear=0.2, vary=0.02),
-    "gunmetal": dict(color=(0.048, 0.050, 0.056), rough=0.42, metal=0.75, wear=0.08, vary=0.08),
+    "gunmetal": dict(color=(0.048, 0.050, 0.056), rough=0.42, metal=0.45, wear=0.08, vary=0.08),
     "graphite": dict(color=(0.019, 0.021, 0.025), rough=0.6, metal=0.3, wear=0.04, vary=0.08),
     "rubber": dict(color=(0.024, 0.024, 0.026), rough=0.88, metal=0.0, wear=0.0, vary=0.0),
     "teal": dict(color=(0.0, 0.42, 0.36), rough=0.25, metal=0.0, wear=0.0, vary=0.0, emit=(0.0, 0.95, 0.80)),
     "glass": dict(color=(0.006, 0.016, 0.02), rough=0.08, metal=0.0, wear=0.0, vary=0.0),
 }
 LOOK = dict(
-    edge=0.8, edge_lift=2.0, edge_power=1.1, chip_color=(0.04, 0.042, 0.045, 1.0), chip_rim=0.45, chip_scale=32.0,
+    edge=0.5, edge_lift=1.6, edge_power=1.1, chip_color=(0.04, 0.042, 0.045, 1.0), chip_rim=0.45, chip_scale=32.0,
     rust=0.1, stain_color=(0.33, 0.17, 0.07, 1.0), stain_max=0.35, dirt_height=0.4, brush=0.78, brush_scale=2.6,
-    blot=0.16, ao_floor=0.44, ao_distance=0.07, lit_base=0.88, lit_gain=0.08, stripes=False,
+    blot=0.16, ao_floor=0.75, ao_distance=0.07, lit_base=0.88, lit_gain=0.08, stripes=False,
+    # DIRECTION_LOG 33 (the in-world review, _in_world_tweak.jpg): 1.5x lighter paint, the AO baked once (in the base
+    # colour, softer), softer edges; robot_lib caps the metal at 0.45.
+    paint_gain=1.5,
 )
 SOCKETS = {
     # The jetpack mount on the lower back, and the rear camera's lens (the mirror's eye, looking back).

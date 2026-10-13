@@ -36,10 +36,10 @@ use vetf_sim::frame::{LifeTotals, UltimateKind, UltimateTracker};
 
 pub struct FramesPlugin;
 
-/// Each frame's portrait for the menus (`ui/frames/<frame id>.png`: REARVIEW and WORKFRAME rendered from their
-/// models, the others from the concept art until they are modelled); a frame without one shows STANDARD's. A portrait
-/// is a square, opaque 160 x 160 px PNG of the robot's head and shoulders, three-quarter front, on a plain dark ground
-/// (the lobby's player rows show it at 48 px).
+/// Each frame's portrait for the menus (`ui/frames/<frame id>.png`: REARVIEW, WORKFRAME and SCRAP CLAW rendered from
+/// their models by `assets/characters/robots/render_hold.py` `portrait`, the others from the concept art until they
+/// are modelled); a frame without one shows STANDARD's. A portrait is a square, opaque 160 x 160 px PNG of the robot's
+/// head and shoulders, three-quarter front, on a plain light grey ground (the lobby's player rows show it at 48 px).
 #[derive(Resource, Debug, Default, Clone)]
 pub struct FramePortraits(std::collections::HashMap<String, Handle<Image>>);
 
@@ -201,9 +201,9 @@ mod tests {
     use vetf_sim::Zone;
 
     /// Frames whose portrait is still to be rendered: they show STANDARD's until `ui/frames/<id>.png` exists.
-    const PORTRAIT_PENDING: [&str; 1] = ["scrap_claw"];
+    const PORTRAIT_PENDING: [&str; 0] = [];
 
-    /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), but one still to be rendered (SCRAP CLAW),
+    /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), but one still to be rendered (none now),
     /// which shows STANDARD's meanwhile; every portrait there is is a square (160 px so far) of at least 96 px.
     #[test]
     fn every_frame_has_a_portrait() {

@@ -827,9 +827,16 @@ def paint_nodes(mat, ao_img, look):
     stain = N.math("MULTIPLY", stain, N.smooth(0.35, 0.75, blot))
     base = N.mix(N.math("MINIMUM", stain, look.get("stain_max", 0.45)), base,
                  N.mix(1.0, base, look.get("stain_color", (0.30, 0.17, 0.08, 1.0)), "MULTIPLY"))
+    # The whole paint a little lighter or darker (linear; DIRECTION_LOG 33: the player robots read too dark in the
+    # maps' light, so their paint is 1.5x).
+    if look.get("paint_gain", 1.0) != 1.0:
+        base = N.mulc(base, look["paint_gain"])
 
-    # ORM: soft AO (Bevy only darkens ambient light with it), roughness with a little noise, metal (chips show
-    # metal on painted zones; a rusty frame's chips are rust: `chip_metal`, `chip_rough`).
+    # ORM: roughness with a little noise, metal (chips show metal on painted zones; a rusty frame's chips are rust:
+    # `chip_metal`, `chip_rough`), capped at `metal_max` (DIRECTION_LOG 33: 0.45, so gunmetal reads as painted metal
+    # under the game's sky light rather than going dark), and the occlusion `orm_ao` = (a, b): a + b x AO. The AO is
+    # baked once: it is in the base colour already (`ao_floor`), so the occlusion map stays white by default (Bevy
+    # would darken the sky light in the creases a second time).
     r = N.math("ADD", rough, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), 0.25))
     r = N.math("ADD", r, N.math("MULTIPLY", chip, look.get("chip_rough", -0.12)))
     if rust_mask is not None:
@@ -838,7 +845,9 @@ def paint_nodes(mat, ao_img, look):
     m = N.math("MAXIMUM", metal, N.math("MULTIPLY", chip, look.get("chip_metal", 0.5)))
     if rust_mask is not None:
         m = N.math("ADD", N.math("MULTIPLY", m, N.math("SUBTRACT", 1.0, rust_mask)), N.math("MULTIPLY", rust_mask, 0.1))
-    o = N.math("ADD", 0.4, N.math("MULTIPLY", ao, 0.6))
+    m = N.math("MINIMUM", m, look.get("metal_max", 0.45))
+    oa, ob = look.get("orm_ao", (1.0, 0.0))
+    o = N.math("ADD", oa, N.math("MULTIPLY", ao, ob))
     orm = N.rgb(o, r, m)
     emissive = emit_n.outputs["Color"]
     return base, orm, emissive

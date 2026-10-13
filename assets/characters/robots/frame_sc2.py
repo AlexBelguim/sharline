@@ -45,7 +45,7 @@ PALETTE = {
     "orange": dict(color=(0.42, 0.078, 0.028), rough=0.6, metal=0.05, wear=0.6, vary=0.05),
     "rust": dict(color=(0.19, 0.06, 0.022), rough=0.86, metal=0.15, wear=0.15, vary=0.1),
     "tan": dict(color=(0.36, 0.27, 0.15), rough=0.66, metal=0.05, wear=0.6, vary=0.04),
-    "iron": dict(color=(0.05, 0.042, 0.037), rough=0.62, metal=0.55, wear=0.3, vary=0.08),
+    "iron": dict(color=(0.05, 0.042, 0.037), rough=0.62, metal=0.45, wear=0.3, vary=0.08),
     "graphite": dict(color=(0.02, 0.02, 0.022), rough=0.62, metal=0.3, wear=0.12, vary=0.06),
     "rubber": dict(color=(0.02, 0.02, 0.021), rough=0.86, metal=0.0, wear=0.0, vary=0.0),
     "lens": dict(color=(0.9, 0.74, 0.2), rough=0.2, metal=0.0, wear=0.0, vary=0.0, emit=(1.0, 0.76, 0.16)),

@@ -16,7 +16,10 @@ third-person hold). Opens the frame's built .blend (build_robot.py writes it) an
   misses its grip (`miss_r`, `miss_l`), how many of the stock's 45 sample points are inside a torso shell (`in`) and
   how many torso shells' bounds the stock's bounds overlap (`boxes`, the game's test checks the aim pose);
 - compare: `<id>_hold_compare.jpg`, BEFORE (`--before`: an older build of the frame, held at Rain's pocket with no
-  offset) above AFTER (this build with its frames.ron `gun_offset`), from the front and the front three-quarter.
+  offset) above AFTER (this build with its frames.ron `gun_offset`), from the front and the front three-quarter;
+- claw (a one-handed frame, SCRAP CLAW): `<id>_claw.jpg`, the claw through a swipe from the front and from above;
+- portrait: the menus' portrait of the frame that wears this model (`game/assets/ui/frames/<frame id>.png`, 160 px,
+  opaque, head and shoulders, three-quarter front on the portraits' light grey; `frames::FramePortraits`).
 
 A reload keeps the gun in the right hand as the clip has it (the game lowers it there), moved by the frame's offset
 with the hand following.
@@ -38,7 +41,7 @@ import robot_lib as R  # noqa: E402
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
 ap.add_argument("frame", help="r6 or c3")
-ap.add_argument("--views", default="hero,poses,arms,guns,compare,claw")
+ap.add_argument("--views", default="hero,poses,arms,guns,compare,claw,portrait")
 ap.add_argument("--before", default="", help="an older build's .blend for the compare view")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--scale", type=float, default=1.0, help="render size")
@@ -239,6 +242,39 @@ def view_compare():
     return robot, out
 
 
+PORTRAIT_BG = (225 / 255, 228 / 255, 232 / 255)   # the other portraits' ground (sRGB)
+
+
+def view_portrait(robot):
+    """The frame portrait for the menus: Rain's idle without a gun (a claw at rest), head and shoulders from the
+    front on the robot's right, a little above, rendered at 3x and averaged down to 160 px."""
+    import OpenImageIO as oiio
+    ids = [f["id"] for f in H.FRAMES if f.get("model") == FID]
+    if not ids:
+        return None
+    robot.hold.clear()
+    robot.pose("Idle", 0.0)
+    if ONE:
+        robot.hold.pose_jaws(H.ANIM["claw"]["rest_deg"])
+    c = robot.hold.world("head").translation + Vector((0.0, 0.0, 0.0))
+    tile = TMP / "portrait.png"
+    studio = R.BG_SRGB
+    R.BG_SRGB = PORTRAIT_BG                       # R.shoot composites the render on this ground
+    try:
+        R.shoot(tile, (-0.32, -1.0, 0.16), c, 0.68, res=(480, 480), lens=70, samples=max(48, A.samples))
+    finally:
+        R.BG_SRGB = studio
+    px = R.load_pixels(tile)[..., :3]
+    small = px.reshape(160, 3, 160, 3, 3).mean((1, 3))[::-1]          # rows top-down
+    out = R.REPO / "game" / "assets" / "ui" / "frames" / f"{ids[0]}.png"
+    a = (np.clip(small, 0, 1) * 255 + 0.5).astype(np.uint8)
+    o = oiio.ImageOutput.create(str(out))
+    o.open(str(out), oiio.ImageSpec(160, 160, 3, "uint8"))
+    o.write_image(np.ascontiguousarray(a))
+    o.close()
+    return out
+
+
 def view_claw(robot):
     """A one-handed frame's claw through a swipe: hanging, drawn back (jaws open), the sweep's start and end (shut),
     from the front on its left and from above, holding its pistol."""
@@ -363,7 +399,7 @@ if "compare" in VIEWS:
 if robot is None:
     robot = Robot()
 for v, fn in (("guns", view_guns), ("hero", view_hero), ("poses", view_poses), ("arms", view_arms),
-              ("claw", view_claw)):
+              ("claw", view_claw), ("portrait", view_portrait)):
     if v in VIEWS:
         out = fn(robot)
         if out:
