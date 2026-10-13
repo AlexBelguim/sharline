@@ -507,10 +507,10 @@ fn the_claw_pries_crates_faster() {
 }
 
 /// SCRAP CLAW's `claw` hitbox profile (the hitboxes match the shapes): the standard boxes, plus a box for the claw
-/// hanging from the left wrist (-x), counted as the arm. The left arm's boxes reach lower (0.55 m) and wider than the
-/// standard arm's and cover the planned claw (0.24 x 0.20 m, from 0.55 m up to the wrist); the head, torso, right arm
-/// and legs are the standard ones. A ray at the claw's height hits the arm on SCRAP CLAW and nothing on a standard
-/// body; on the right side there is no claw.
+/// hanging from the left wrist (-x), counted as the arm. The left arm's boxes reach lower (0.5 m) and wider than the
+/// standard arm's and cover the claw as sc2.glb hangs it (0.28 m across, from 0.51 m up to the wrist); the head,
+/// torso, right arm and legs are the standard ones. A ray at the claw's height hits the arm on SCRAP CLAW and nothing
+/// on a standard body; on the right side there is no claw.
 #[test]
 fn scrap_claws_left_arm_box_covers_the_claw() {
     let d = data();
@@ -526,9 +526,9 @@ fn scrap_claws_left_arm_box_covers_the_claw() {
     assert!((0.45..=0.6).contains(&bottom(&ours)), "down to about 0.55 m: {}", bottom(&ours));
     assert!(bottom(&ours) < bottom(&theirs) && widest(&ours) > widest(&theirs), "bigger than the standard arm");
     assert!(ours.iter().all(|b| b.center.x < -0.1), "the claw is on the left (-x)");
-    // The planned claw: under the left arm (x = -0.25), 0.24 m across, 0.20 m deep, from 0.55 m up to the wrist (within
-    // 2 cm, so the boxes can be tuned to the model; render/rain.rs checks them against sc2.glb's vertices).
-    let (lo, hi) = (Vec3::new(-0.37, 0.55, -0.10), Vec3::new(-0.13, 0.80, 0.10));
+    // The claw as sc2.glb hangs it (render/rain.rs checks every vertex): under the left wrist, from 0.51 m up to the
+    // wrist, 0.28 m across, a little ahead of the thigh (within 2 cm, so the boxes can be tuned to the model).
+    let (lo, hi) = (Vec3::new(-0.334, 0.512, -0.225), Vec3::new(-0.054, 0.846, 0.023));
     let middle = (lo + hi) * 0.5;
     for i in 0..8 {
         let c = Vec3::new(
@@ -580,7 +580,7 @@ fn a_rewound_shot_on_the_claw_is_an_arm_hit() {
     let seen = claw.sample(view_tick).unwrap();
     assert!((seen.pos.x - 1.9).abs() < 1e-3, "0.1 m back along its strafe");
     // It faces -z, away from the shooter: the claw's back face, 0.58 m up.
-    let point = seen.pos + Vec3::new(-0.25, 0.58, 0.10);
+    let point = seen.pos + Vec3::new(-0.25, 0.58, 0.03);
     let dir = (point - origin).normalize();
     assert_eq!(raycast(&d, &seen, origin, dir, 100.0).map(|h| h.0), Some(Zone::Arms), "the client sees an arm hit");
     let mut shot = FiredShot::bullet(1, 100, origin, dir, 0.5, 0);

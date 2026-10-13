@@ -38,7 +38,7 @@ import robot_lib as R  # noqa: E402
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
 ap.add_argument("frame", help="r6 or c3")
-ap.add_argument("--views", default="hero,poses,arms,guns,compare")
+ap.add_argument("--views", default="hero,poses,arms,guns,compare,claw")
 ap.add_argument("--before", default="", help="an older build's .blend for the compare view")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--scale", type=float, default=1.0, help="render size")
@@ -71,8 +71,11 @@ def loadout(prefix, extra=()):
     return g, parts + list(extra)
 
 
+# A one-handed frame (SCRAP CLAW) holds the pistols in its right hand; its left arm is the claw.
+ONE = H.one_handed(FID)
+MAIN = "MASTIFF" if ONE else "MAKO"
 GUNS = [("MAKO", "MAKO", ()), ("HORNET", "HORNET", ()), ("BISON", "BISON", ()), ("WARDEN", "WARDEN", ()),
-        ("HERON", "HERON", ()), ("MASTIFF", "MASTIFF", ()), ("MAKO + UGL", "MAKO", ("ugl_launcher",))]
+        ("HERON", "HERON", ()), ("MASTIFF", "MASTIFF", ()), ("WREN", "WREN", ()), ("MAKO + UGL", "MAKO", ("ugl_launcher",))]
 
 
 def clip(name, fallback):
@@ -106,7 +109,7 @@ class Robot:
         return self.hold.world("spine_03").translation.copy()
 
     def numbers(self, offset, pitch, lowered):
-        n = self.hold.hold(offset, pitch, lowered)
+        n = self.hold.hold(offset, pitch, lowered, one_handed=ONE)
         shells = H.torso_shells(self.lod0)
         n["in"] = H.stock_in_torso(self.hold, shells)
         n["boxes"] = H.box_hits(self.hold, shells)
@@ -206,7 +209,7 @@ FRONT = (0.0, -1.0, 0.12)
 def compare_tiles(robot, offset, tag):
     """The upper body from the front and the front three-quarter, holding the Mako in the aim (idle) pose."""
     robot.pose("Idle", 0.0)
-    g, parts = loadout("MAKO")
+    g, parts = loadout(MAIN)
     robot.hold.assemble(g, parts)
     n = robot.numbers(offset, 0.0, False)
     c = robot.chest() + Vector((0, -0.12, 0.02))
@@ -236,6 +239,35 @@ def view_compare():
     return robot, out
 
 
+def view_claw(robot):
+    """A one-handed frame's claw through a swipe: hanging, drawn back (jaws open), the sweep's start and end (shut),
+    from the front on its left and from above, holding its pistol."""
+    if not ONE:
+        return None
+    c = H.ANIM["claw"]
+    g, parts = loadout(MAIN)
+    robot.hold.assemble(g, parts)
+    tiles, caps = [], []
+    steps = (("REST", "rest", c["rest_deg"]), ("WIND-UP", "windup", c["open_deg"]),
+             ("SWEEP START", "from", c["open_deg"]), ("SWEEP END", "to", c["shut_deg"]))
+    for d, tag in (((0.8, -1.0, 0.25), "front"), ((0.15, -0.35, 1.0), "top")):
+        for label_, key, deg in steps:
+            robot.pose("Idle", 0.0)
+            robot.hold.hold(OFFSET, one_handed=True)
+            robot.hold.claw(key, deg)
+            c0 = robot.chest() + Vector((0.08, -0.15, -0.15))
+            tiles.append(shot(TMP / f"claw_{key}_{tag}.png", d, c0, 1.35, (420, 480), samples=max(12, A.samples // 2)))
+            caps.append(label(f"{label_}  jaws {deg:+.0f} deg", tiles[-1].shape[1], 34, size=0.45))
+    robot.hold.clear()
+    rows = [label(f"{P}  the claw through a swipe (player_anim.ron claw; timing frames.ron)", tiles[0].shape[1] * 4, 44,
+                  size=0.45)]
+    for r in range(2):
+        rows.append(hcat([vcat([tiles[r * 4 + i], caps[r * 4 + i]]) for i in range(4)]))
+    out = OUT / f"{FID}_claw.jpg"
+    R.save_jpeg(vcat(rows), out)
+    return out
+
+
 def view_guns(robot):
     lines = [f"{P} gun_offset {OFFSET}: slide (m), miss_r / miss_l (m), stock points in the torso (of 45), "
              "torso shell boxes the stock's box overlaps"]
@@ -244,7 +276,7 @@ def view_guns(robot):
     head = [blank(side, int(44 * A.scale))] + [label(p[0], tw, 44, size=0.5) for p in POSES]
     rows = [label(f"{P}  gun_offset {OFFSET}: every gun in each pose (slide back, hands' misses, stock points "
                   "inside the torso of 45)", side + tw * len(POSES), 44, size=0.45), hcat(head)]
-    for name, prefix, extra in GUNS:
+    for name, prefix, extra in (g for g in GUNS if not ONE or g[1] in ("MASTIFF", "WREN")):
         g, parts = loadout(prefix, extra)
         robot.hold.assemble(g, parts)
         row = [vcat([label(name, side, 44, size=0.5), blank(side, res(*tile)[1] + int(34 * A.scale) - int(44 * A.scale))])]
@@ -269,9 +301,9 @@ def view_guns(robot):
 def view_hero(robot):
     clip_name, t, d = mod.HERO
     robot.pose(clip_name, t)
-    g, parts = loadout("MAKO")
+    g, parts = loadout(MAIN)
     robot.hold.assemble(g, parts)
-    robot.hold.hold(OFFSET)
+    robot.hold.hold(OFFSET, one_handed=ONE)
     path = R.shoot(TMP / f"{FID}_hero.png", d, Vector((0, -0.05, 0.9)), 1.95, res=res(1100, 1400), lens=50,
                    samples=A.samples * 2)
     robot.hold.clear()
@@ -282,14 +314,14 @@ def view_hero(robot):
 
 def view_poses(robot):
     shots = []
-    g, parts = loadout("MAKO")
+    g, parts = loadout(MAIN)
     robot.hold.assemble(g, parts)
     for side, d in (("front", FRONT_R), ("back", (0.75, 1, 0.3))):
         for clip_name, t, pitch, lowered, tag in (("Jog_F", 0.3, 0.0, False, "run"), ("Idle", 0.0, 0.0, False, "aim"),
                                                   ("Crouch_F", 0.3, 0.0, False, "crouch"),
                                                   ("Reload", 0.45, 0.0, True, "reload")):
             robot.pose(clip_name, t, pitch, lowered)
-            robot.hold.hold(OFFSET, pitch, lowered)
+            robot.hold.hold(OFFSET, pitch, lowered, one_handed=ONE)
             c = Vector((0, 0, 0.62 if clip_name == "Crouch_F" else 0.88))
             shots.append(R.shoot(TMP / f"{FID}_pose_{tag}_{side}.png", d, c, 1.9, res=res(600, 700), lens=50,
                                  samples=max(16, A.samples // 2)))
@@ -302,9 +334,9 @@ def view_arms(robot):
     if robot.arms is None:
         return None
     robot.pose("Idle", 0.0)
-    g, parts = loadout("MAKO")
+    g, parts = loadout(MAIN)
     robot.hold.assemble(g, parts)
-    robot.hold.hold(OFFSET)
+    robot.hold.hold(OFFSET, one_handed=ONE)
     robot.lod0.hide_render = True
     robot.arms.hide_render = False
     hand_r = bpy.data.objects[f"{P}_SOCKET_HandR"].matrix_world.translation
@@ -330,7 +362,8 @@ if "compare" in VIEWS:
         done.append(out)
 if robot is None:
     robot = Robot()
-for v, fn in (("guns", view_guns), ("hero", view_hero), ("poses", view_poses), ("arms", view_arms)):
+for v, fn in (("guns", view_guns), ("hero", view_hero), ("poses", view_poses), ("arms", view_arms),
+              ("claw", view_claw)):
     if v in VIEWS:
         out = fn(robot)
         if out:
