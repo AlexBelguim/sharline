@@ -102,7 +102,7 @@ SUNS_AZ = 80.0
 SUNS_EL = -6.0
 # body: (art file, azimuth, elevation, angular diameter deg, lit fraction (1 = full), brightness)
 BODIES = [
-    ("02_planet_earthlike.jpg", 45.0, 13.0, 15.0, 0.16, 1.0),
+    ("02_planet_earthlike.jpg", 45.0, 12.0, 11.0, 0.16, 1.0),
     ("06_moon_range.jpg", 300.0, 30.0, 2.6, 1.0, 0.75),
     ("03_moon_ocean.jpg", 112.0, 38.0, 3.4, 1.0, 0.75),
     ("05_moon_desert.jpg", 168.0, 22.0, 3.0, 1.0, 0.8),
@@ -190,7 +190,7 @@ def sky():
         if lit >= 1.0:
             shade = np.full_like(light, 0.85)
         else:
-            shade = np.clip(light * 2.2, 0, 1) * 0.9 + 0.1
+            shade = np.clip(light * 2.4, 0, 1) * 0.96 + 0.04
         out = col * shade[:, None] * bright
         # the planet's atmosphere: a thin blue rim brightest on the lit limb
         rim = np.clip((np.sqrt(px * px + py * py) - 0.9) / 0.1, 0, 1) * (1 - np.clip((np.sqrt(px * px + py * py) - 1.0) / 0.12, 0, 1))

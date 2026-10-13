@@ -6,7 +6,7 @@ plan stays as written below, except where the build changed it:
 | Plan | As built |
 |---|---|
 | Planet-lit polar night (the default) | **Deep polar night** (the user's pick). VIBRANT: a faint NE glow (650 lux) and sky light 90; the base's lamps and emissives carry the play spaces |
-| Planet low and huge, gibbous | a **thin crescent** about 15° across over the fjord mouth (NE); the twin suns' twilight sits on the NE horizon under it; three small moons |
+| Planet low and huge, gibbous | a **thin crescent** about 11° across over the fjord mouth (NE); the twin suns' twilight sits on the NE horizon under it; three small moons |
 | Aurora painted into the sky first | **animated from the start**: three curtain bands on a sky sphere round the camera (`data/fjord_range.ron`) |
 | Side ranges: 4 open-air walled yards | **4 indoor rooms** (12 x 35 m) off a corridor, in a 6 m roofed side hall |
 | Nest spots over B1-B4 | over **B2-B5**: from B1, the 500 m left plate falls outside the portal |
