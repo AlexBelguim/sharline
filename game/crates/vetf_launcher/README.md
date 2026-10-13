@@ -16,7 +16,10 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## First-time setup (you, once)
 
-1. Double-click **`Launcher - publisher.cmd`** (in the repo's main folder). It builds the launcher and opens it on the PUBLISH page.
+1. Double-click **`Launcher - publisher.cmd`** (in the repo's main folder). It builds the launcher, installs it in
+   `%LOCALAPPDATA%\SHARDLINE\publisher`, makes a Desktop and Start Menu shortcut "SHARD∕LINE Launcher (publisher)",
+   and opens it on the PUBLISH page. From then on the shortcut (or `Launcher.cmd`) starts it; run
+   `Launcher - publisher.cmd` again after the launcher's own code changed. PUBLISH also has **CREATE SHORTCUTS**.
 2. Check the **Repository** path (it defaults to this checkout) and press **Create release key**.
    - The private key is saved in `%APPDATA%\SHARDLINE\launcher\release_key`. **Back this file up**
      (a USB stick or a password manager). Without it you cannot publish releases that your friends'
@@ -31,7 +34,7 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## Publishing a release
 
-1. Start the publisher with `Launcher - publisher.cmd` in the main folder (or keep it open).
+1. Start the publisher from its shortcut or `Launcher.cmd` (or keep it open).
 2. On the **PUBLISH** page, check **Next version** (one up from the last release; edit it if you like) and
    write the **Release notes**.
 3. Press **BUILD & PUBLISH**. The launcher:
@@ -50,13 +53,21 @@ what friends get.
 
 ## What friends do
 
-1. Unzip `SHARDLINE-Launcher.zip` somewhere normal, for example `Documents\SHARDLINE` (not Program Files:
-   the launcher updates itself in that folder).
+1. Unzip `SHARDLINE-Launcher.zip` anywhere (Downloads is fine).
 2. Start **SHARDLINE Launcher.exe**. The first time, Windows SmartScreen says "Windows protected your PC"
    because the exe is not code-signed: click **More info**, then **Run anyway**. Once.
-3. If Windows Firewall asks, click **Allow** (private networks are enough).
-4. The launcher finds you (or any friend with the launcher open), downloads the game and installs it.
+3. The launcher offers **INSTALL**: it copies itself to `%LOCALAPPDATA%\SHARDLINE\launcher`, makes a Start Menu
+   shortcut "SHARD∕LINE" (and a Desktop one, ticked by default) with its icon, and restarts from there. It keeps
+   updating itself there. Only for that user: no admin rights, nothing machine-wide. **Run without installing**
+   keeps it running from the zip (PLAY > This PC can install it later).
+4. If Windows Firewall asks, click **Allow** (private networks are enough).
+5. The launcher finds you (or any friend with the launcher open), downloads the game and installs it.
    Then **PLAY**.
+
+PLAY > This PC shows the install, with **CREATE SHORTCUTS** (to make them again) and **UNINSTALL** (removes the
+shortcuts and the installed launcher, exactly what INSTALL made, listed in `install.json`). The game and the account
+stay; ACCOUNT > Delete my data removes those (with a box for the installed game). The shortcut names use "∕" (a
+division slash) because a file name can't hold "/".
 
 The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`. The game's own settings stay in
 `%APPDATA%\shardline` as before. When the game is started with PLAY, its console output goes to
@@ -176,6 +187,8 @@ launcher and downloads from your publisher launcher. Its game also gets its own 
 | Your account, friends, history, game settings | `%APPDATA%\shardline\` (ACCOUNT lists every file) |
 | Release private key (publisher only) | `%APPDATA%\SHARDLINE\launcher\release_key` |
 | The running publisher launcher | `%LOCALAPPDATA%\SHARDLINE\publisher\` |
+| A friend's installed launcher, its icon and `install.json` | `%LOCALAPPDATA%\SHARDLINE\launcher\` |
+| The shortcuts | the user's own Start Menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs`) and Desktop |
 
 ## For developers
 

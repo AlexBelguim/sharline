@@ -21,6 +21,9 @@ pub struct Places {
     pub launcher_data: Option<PathBuf>,
     /// The install folder (`%LOCALAPPDATA%\SHARDLINE`).
     pub install: Option<PathBuf>,
+    /// Also the installed game (`versions`, `blobs`, `current.json`); the launcher's own folders stay (UNINSTALL
+    /// removes the launcher).
+    pub game_files: bool,
 }
 
 /// What goes and what stays.
@@ -96,7 +99,19 @@ pub fn plan(places: &Places) -> WipePlan {
                 }
             }
         }
-        if install.join("versions").is_dir() {
+        if places.game_files {
+            for dir in ["versions", "blobs"] {
+                let d = install.join(dir);
+                if d.is_dir() {
+                    walk(&d, &mut p.files);
+                    p.dirs.push(d);
+                }
+            }
+            let pointer = install.join("current.json");
+            if pointer.is_file() {
+                p.files.push(pointer);
+            }
+        } else if install.join("versions").is_dir() {
             p.kept.push((install.join("versions"), "the installed game (not personal data)".into()));
         }
     }
@@ -182,8 +197,12 @@ mod tests {
         write(&install.join("versions").join("0.1.5").join("SHARDLINE.exe"), "game");
         write(&install.join("current.json"), "{}");
 
-        let places =
-            Places { game_config: cfg.clone(), launcher_data: Some(data.clone()), install: Some(install.clone()) };
+        let places = Places {
+            game_config: cfg.clone(),
+            launcher_data: Some(data.clone()),
+            install: Some(install.clone()),
+            game_files: false,
+        };
         let p = plan(&places);
         assert_eq!(p.files.len(), 12 + 1 + 4 + 1 + 3, "{:#?}", p.files);
         assert!(p.files.contains(&cfg.join("something_new.ron")), "files the plan does not know go too");
@@ -197,5 +216,16 @@ mod tests {
         assert!(p.kept.iter().any(|(k, _)| k.ends_with("release_key")));
         // Nothing to do the second time.
         assert!(plan(&places).files.is_empty());
+
+        // With the game files too: the versions, blobs and pointer go; the installed launcher stays.
+        write(&install.join("blobs").join("abc"), "x");
+        write(&install.join("launcher").join("SHARDLINE Launcher.exe"), "launcher");
+        let all = Places { game_files: true, ..places };
+        let p = plan(&all);
+        assert!(p.files.contains(&install.join("current.json")));
+        assert!(wipe(&p).failed.is_empty());
+        assert!(left_over(&p).is_empty());
+        assert!(!install.join("versions").exists() && !install.join("blobs").exists());
+        assert!(install.join("launcher").join("SHARDLINE Launcher.exe").is_file(), "UNINSTALL's job");
     }
 }

@@ -10168,6 +10168,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "vetf_account",
+ "windows",
  "zip",
 ]
 

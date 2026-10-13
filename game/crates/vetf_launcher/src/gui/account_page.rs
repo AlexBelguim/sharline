@@ -49,6 +49,8 @@ pub struct AccountPage {
     delete_open: bool,
     delete_typed: String,
     delete_plan: Option<WipePlan>,
+    /// Delete my data also removes the installed game.
+    delete_game: bool,
     deleted: Arc<Mutex<Option<String>>>,
     viewing: Option<(String, String)>,
     /// Screenshots: the part of the page to scroll to.
@@ -90,6 +92,7 @@ impl AccountPage {
             delete_open: false,
             delete_typed: String::new(),
             delete_plan: None,
+            delete_game: false,
             deleted: Arc::new(Mutex::new(None)),
             viewing: None,
             focus: Focus::Top,
@@ -731,7 +734,7 @@ impl AccountPage {
                     ui.label(text("Not collected at all", bold(17.0), TEXT));
                     for line in NOT_COLLECTED {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(text("✓", body(13.0), TEAL));
+                            check(ui, true, TEAL);
                             ui.label(text(*line, body(13.0), TEXT_2));
                         });
                     }
@@ -796,10 +799,20 @@ impl AccountPage {
                 if button(ui, "DELETE MY DATA…", Kind::Danger, vec2(150.0, 34.0), !self.busy()).clicked() {
                     self.delete_open = true;
                     self.delete_typed.clear();
-                    self.delete_plan = Some(acct::delete_plan(&self.places));
+                    self.delete_plan = Some(acct::delete_plan(&self.places, self.delete_game));
                 }
                 return;
             }
+            ui.add_space(4.0);
+            let game = "Also remove the installed game (it downloads again if you keep the launcher)";
+            if ui.checkbox(&mut self.delete_game, text(game, body(12.5), TEXT_2)).changed() && !self.demo {
+                self.delete_plan = Some(acct::delete_plan(&self.places, self.delete_game));
+            }
+            ui.label(text(
+                "The launcher itself stays installed: UNINSTALL on PLAY > This PC removes it and its shortcuts.",
+                body(12.0),
+                TEXT_3,
+            ));
             let plan = self.delete_plan.clone().unwrap_or_default();
             ui.add_space(6.0);
             egui::Frame::new()

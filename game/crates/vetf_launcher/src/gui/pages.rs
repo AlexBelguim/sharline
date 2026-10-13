@@ -153,6 +153,7 @@ pub fn this_pc_card(
     settings: &mut Settings,
     rollback: &mut bool,
     account: Option<(String, String, egui::Color32)>,
+    setup: &mut super::install_ui::InstallUi,
 ) {
     card(ui, |ui| {
         ui.label(kicker("This PC"));
@@ -181,6 +182,7 @@ pub fn this_pc_card(
                 let _ = vetf_launcher::publish::open_folder(&s.install_dir);
             }
         });
+        setup.row(ui);
         if let Some(prev) = &s.previous {
             let busy = !matches!(s.job, Job::Idle | Job::Failed(_));
             if button(ui, &format!("ROLL BACK TO {prev}"), Kind::Secondary, vec2(170.0, 30.0), !busy).clicked() {

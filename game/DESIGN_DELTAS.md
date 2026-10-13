@@ -3261,8 +3261,27 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
   publisher's tools are unchanged: BUILD & PUBLISH, Build friend launcher, and the zip path with OPEN FOLDER and
   COPY PATH. Paths show as `%APPDATA%` and the like, never the Windows user name, and the default name stays
   UNKNOWN. The launcher is now version 1.1.0.
+- **Installing** (the user: "can we isntall it on pc with shortcut? maybe an install.exe?"). The launcher installs
+  itself; there is no separate installer (`vetf_launcher::setup`, the Windows shell through the `windows` crate's
+  `IShellLinkW`).
+  - **First run from anywhere else** (Downloads, the unzipped zip): a dialog offers INSTALL. It copies the launcher
+    to `%LOCALAPPDATA%\SHARDLINE\launcher\`, writes its icon (`SHARDLINE.ico`, the mark drawn in code), makes a Start
+    Menu shortcut "SHARD∕LINE" and, ticked by default, a Desktop one, then restarts from the installed copy.
+    Self-update keeps updating that copy. RUN WITHOUT INSTALLING keeps working, and the choice is remembered.
+  - **PLAY > This PC** shows the install with CREATE SHORTCUTS and UNINSTALL. UNINSTALL removes exactly what
+    `install.json` lists (the shortcuts, the icon, the copy); the running copy is deleted a few seconds after it
+    closes. Game files and the account stay: ACCOUNT > Delete my data removes them, now with a box for the installed
+    game.
+  - **Per user only:** the user's own Start Menu and Desktop (known folders, so a OneDrive Desktop works), never
+    machine-wide, no admin rights. A `--profile` launcher installs into its own folder, with a shortcut named
+    after the profile. A file name can't hold "/", so the names use "∕" (U+2215, a division slash).
+  - **Publisher:** `Launcher - publisher.cmd` builds, copies to `%LOCALAPPDATA%\SHARDLINE\publisher\`, runs
+    `--create-shortcuts --publisher` (Desktop and Start Menu "SHARD∕LINE Launcher (publisher)") and prints each step.
+    `Launcher.cmd` starts the installed publisher launcher and builds it first if it is missing. PUBLISH has CREATE
+    SHORTCUTS.
+  - The window has the mark as its icon.
 - **Screenshots:** `shardline_launcher --shots <folder>` renders every page with made-up data (no network, no files
-  touched). The 12 pictures are in `design/ui/launcher/`.
+  touched). The 13 pictures are in `design/ui/launcher/`, including the INSTALL dialog.
 - **Pinned by:**
   - `vetf_account` (24 tests): backup round trip, wrong password and edited file; transfer over loopback, wrong
     code, a dialer without the code; the takeover rule, the clock skew and the ties; beacon encoding and timestamps;
@@ -3273,6 +3292,12 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
   - `config` and `menu::copy` for the version line.
   - `vetf_launcher::account` (export then import, the game lock, delete, paths) and `stage`/`swarm` for
     `version.txt`.
+  - `vetf_launcher::setup` and `icon`:
+    - install copies the launcher into a temp folder, and uninstall removes exactly that;
+    - real `.lnk` files are written in temp Start Menu and Desktop folders and read back through the shell (target,
+      `--publisher`, icon);
+    - the known folders are the user's own, never all users';
+    - the icon's PNGs sit where the `.ico` says.
 - **Not verified in play:** nothing ran over the internet. The pkarr beacon and pairing codes through n0's relays,
   the takeover between two real PCs, and the forget reaching friends are for the playtest.
 - **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is

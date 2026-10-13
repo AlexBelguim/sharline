@@ -8,6 +8,7 @@
 
 mod account_page;
 mod demo;
+mod install_ui;
 mod pages;
 mod publish_page;
 pub mod theme;
@@ -84,6 +85,8 @@ pub struct App {
     game: Option<Child>,
     publish: publish_page::PublishPage,
     account: account_page::AccountPage,
+    /// INSTALL, the install row, UNINSTALL, the publisher's shortcuts.
+    setup: install_ui::InstallUi,
     /// The name other launchers see.
     name: String,
     shots: Option<demo::Shots>,
@@ -107,10 +110,12 @@ impl App {
                 data_dir: you.join(r"Roaming\SHARDLINE\launcher"),
                 install_dir: you.join(r"Local\SHARDLINE"),
                 game_config: None,
+                profile: None,
             };
             return Self {
                 rt,
                 account: account_page::AccountPage::demo(),
+                setup: install_ui::InstallUi::demo(&paths),
                 paths,
                 own_exe: None,
                 publisher_flag: true,
@@ -143,9 +148,13 @@ impl App {
                 None
             }
         };
+        let publisher_flag = startup.publisher_flag || release_secret.is_some();
+        let offer = vetf_launcher::settings::Settings::load(&startup.paths.settings_file()).install_offer;
+        let setup = install_ui::InstallUi::new(&startup.paths, startup.own_exe.clone(), offer, publisher_flag);
         let mut app = Self {
             rt,
-            publisher_flag: startup.publisher_flag || release_secret.is_some(),
+            setup,
+            publisher_flag,
             own_exe: startup.own_exe,
             identity,
             release_secret,
@@ -308,7 +317,7 @@ impl eframe::App for App {
             self.game = None;
         }
         if let Some(shots) = &mut self.shots {
-            shots.step(&ctx, &mut self.page, &mut self.account);
+            shots.step(&ctx, &mut self.page, &mut self.account, &mut self.setup);
         }
         let snap = match &self.shots {
             Some(s) => Some(s.snapshot()),
@@ -363,6 +372,10 @@ impl eframe::App for App {
                 }
                 let page = if compact { Page::Play } else { self.page };
                 let area = egui::ScrollArea::vertical().id_salt(("page", page as u8)).auto_shrink([false, false]);
+                self.setup.dialog(&ctx, self.core.as_ref());
+                if self.setup.close {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
                 area.show(ui, |ui| match (page, &snap) {
                     (Page::Publish, _) => self.publish_page(ui, snap.as_ref()),
                     (Page::Account, _) => {
@@ -508,7 +521,8 @@ impl App {
         let mut rollback = false;
         ui.columns(2, |cols| {
             pages::notes_card(&mut cols[0], s);
-            pages::this_pc_card(&mut cols[1], s, &mut settings, &mut rollback, self.account.summary());
+            let account = self.account.summary();
+            pages::this_pc_card(&mut cols[1], s, &mut settings, &mut rollback, account, &mut self.setup);
         });
         if let Some(core) = &core {
             if settings.keep_sharing != s.settings.keep_sharing {
@@ -573,9 +587,11 @@ impl App {
 /// Window options: room for the rail and two columns; it can shrink to the PLAY essentials.
 pub fn native_options(shots: bool) -> eframe::NativeOptions {
     let size = if shots { Vec2::new(1120.0, 740.0) } else { Vec2::new(1040.0, 700.0) };
+    let icon = egui::IconData { rgba: vetf_launcher::icon::rgba(64), width: 64, height: 64 };
     eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("SHARD/LINE Launcher")
+            .with_icon(icon)
             .with_inner_size(size)
             .with_min_inner_size(Vec2::new(420.0, 300.0)),
         ..Default::default()

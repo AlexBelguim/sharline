@@ -34,8 +34,12 @@ fn fake_build(dir: &Path) -> Build {
 }
 
 fn config(dir: &Path, release: &SecretKey, publisher: bool, bootstrap: Vec<EndpointAddr>, auto: bool) -> CoreConfig {
-    let paths =
-        Paths { data_dir: dir.join("data"), install_dir: dir.join("install"), game_config: Some(dir.join("game")) };
+    let paths = Paths {
+        data_dir: dir.join("data"),
+        install_dir: dir.join("install"),
+        game_config: Some(dir.join("game")),
+        profile: None,
+    };
     let mut settings = Settings::load(&paths.settings_file());
     settings.auto_update = auto;
     settings.name = dir.file_name().unwrap().to_string_lossy().into_owned();

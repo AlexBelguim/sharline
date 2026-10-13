@@ -214,12 +214,13 @@ pub fn sign_in_here(p: &Places, newest_on_beacon: Option<&SignIn>) -> Result<Sig
     Ok(rec)
 }
 
-/// Everything "Delete my data" removes.
-pub fn delete_plan(p: &Places) -> WipePlan {
+/// Everything "Delete my data" removes (`game_files`: the installed game too).
+pub fn delete_plan(p: &Places, game_files: bool) -> WipePlan {
     wipe::plan(&wipe::Places {
         game_config: p.game_config.clone(),
         launcher_data: Some(p.launcher_data.clone()),
         install: Some(p.install.clone()),
+        game_files,
     })
 }
 
@@ -338,7 +339,7 @@ mod tests {
         std::fs::create_dir_all(&p.launcher_data).unwrap();
         std::fs::write(p.launcher_data.join("settings.json"), "{}").unwrap();
         std::fs::write(p.launcher_data.join("release_key"), "keep").unwrap();
-        let plan = delete_plan(&p);
+        let plan = delete_plan(&p, false);
         assert!(plan.files.iter().any(|f| f.ends_with("identity.ron")));
         assert!(plan.files.iter().any(|f| f.ends_with("settings.json")));
         assert!(!plan.files.iter().any(|f| f.ends_with("release_key")));
@@ -346,7 +347,7 @@ mod tests {
         assert!(delete(&p, &plan).is_err());
         drop(lock);
         // The lock file appeared after the plan was made: the folder goes anyway.
-        let plan = delete_plan(&p);
+        let plan = delete_plan(&p, true);
         let r = delete(&p, &plan).unwrap();
         assert!(r.failed.is_empty(), "{:?}", r.failed);
         assert!(wipe::left_over(&plan).is_empty());

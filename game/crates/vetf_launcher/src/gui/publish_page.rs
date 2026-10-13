@@ -21,6 +21,8 @@ pub struct PublishPage {
     notes: String,
     work: WorkSlot,
     friend_zip: Arc<Mutex<Option<PathBuf>>>,
+    /// What "Create shortcuts" did.
+    shortcuts: Option<(String, eframe::egui::Color32)>,
 }
 
 impl PublishPage {
@@ -32,6 +34,7 @@ impl PublishPage {
             notes: String::new(),
             work: Arc::new(Mutex::new(Work::Idle)),
             friend_zip: Arc::new(Mutex::new(None)),
+            shortcuts: None,
         }
     }
 }
@@ -132,6 +135,18 @@ impl App {
                     self.build_friend_launcher(core, repo.clone(), &secret);
                 }
             });
+            ui.horizontal(|ui| {
+                ui.label(text("Desktop and Start Menu shortcut to this launcher (--publisher)", body(12.5), TEXT_3));
+                if button(ui, "CREATE SHORTCUTS", Kind::Ghost, vec2(140.0, 28.0), !working).clicked() {
+                    self.publish.shortcuts = Some(match self.setup.publisher_shortcuts() {
+                        Ok(m) => (m, TEAL),
+                        Err(e) => (e, BAD),
+                    });
+                }
+            });
+            if let Some((note, color)) = &self.publish.shortcuts {
+                ui.label(text(note, body(12.0), *color));
+            }
             match &work {
                 Work::Idle => {}
                 Work::Running(w) => {

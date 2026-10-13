@@ -22,6 +22,8 @@ pub struct Paths {
     /// The game's config folder when it is not the standard one (a `--profile`, tests): passed to the game as
     /// `VETF_CONFIG_DIR`.
     pub game_config: Option<PathBuf>,
+    /// The `--profile` name (None: the normal launcher); INSTALL names its shortcut after it.
+    pub profile: Option<String>,
 }
 
 fn env_dir(name: &str) -> Option<PathBuf> {
@@ -45,6 +47,7 @@ impl Paths {
             data_dir: config.join(format!("launcher{suffix}")),
             install_dir: local,
             game_config: profile.map(|p| vetf_account::files::config_dir_for(Some(p))),
+            profile: profile.map(str::to_string),
         }
     }
 
@@ -86,11 +89,20 @@ pub struct Settings {
     pub repo_path: Option<PathBuf>,
     /// Set by a rollback: no automatic updates until the player presses UPDATE.
     pub pinned: bool,
+    /// Offer INSTALL when the launcher runs from somewhere else (a download); off after "Run without installing".
+    pub install_offer: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { auto_update: true, keep_sharing: true, name: default_player_name(), repo_path: None, pinned: false }
+        Self {
+            auto_update: true,
+            keep_sharing: true,
+            name: default_player_name(),
+            repo_path: None,
+            pinned: false,
+            install_offer: true,
+        }
     }
 }
 

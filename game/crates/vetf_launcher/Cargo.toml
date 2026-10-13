@@ -36,5 +36,9 @@ zip = { version = "8.6", default-features = false, features = ["deflate-flate2-z
 # The small GUI (no Bevy). glow (OpenGL) keeps it light and avoids a second wgpu next to Bevy's.
 eframe = { version = "0.36.2", default-features = false, features = ["glow", "default_fonts"] }
 
+[target.'cfg(windows)'.dependencies]
+# INSTALL's shortcuts and the user's own Desktop and Start Menu folders, through the Windows shell (`setup.rs`).
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 eframe = { version = "0.36.2", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }

@@ -365,6 +365,19 @@ pub fn dot(ui: &mut Ui, color: Color32) {
     ui.painter().circle_stroke(rect.center(), 6.5, Stroke::new(1.0, color.gamma_multiply(0.3)));
 }
 
+/// A small painted check (`on`) or dash (Segoe UI has no check glyph).
+pub fn check(ui: &mut Ui, on: bool, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+    let c = rect.center();
+    let p = ui.painter();
+    if on {
+        let pts = vec![c + vec2(-4.5, 0.0), c + vec2(-1.5, 3.5), c + vec2(4.5, -3.5)];
+        p.add(PathShape::line(pts, Stroke::new(1.8, color)));
+    } else {
+        p.line_segment([c + vec2(-3.5, 0.0), c + vec2(3.5, 0.0)], Stroke::new(1.5, TEXT_3));
+    }
+}
+
 /// A rounded tag ("PUBLISHER", "GAME 0.1.5").
 pub fn pill(ui: &mut Ui, label: &str, color: Color32) -> Response {
     let galley = ui.ctx().fonts_mut(|f| {
@@ -483,10 +496,11 @@ pub fn nav_item(ui: &mut Ui, icon: Icon, label: &str, selected: bool, note: Opti
 pub fn paint_mark(p: &egui::Painter, rect: Rect) {
     let w = rect.width();
     let h = rect.height();
-    let at = |x: f32, y: f32| pos2(rect.min.x + x * w, rect.min.y + y * h);
-    // The shard's outline (a tall leaning quad), split along a cut from upper right to lower left.
-    let upper = [at(0.36, 0.0), at(0.98, 0.0), at(0.80, 0.40), at(0.20, 0.62)];
-    let lower = [at(0.14, 0.74), at(0.74, 0.52), at(0.62, 1.0), at(0.02, 1.0)];
+    let at = |[x, y]: [f32; 2]| pos2(rect.min.x + x * w, rect.min.y + y * h);
+    // The shard's outline (a tall leaning quad), split along a cut from upper right to lower left; the same
+    // geometry as the icon (`vetf_launcher::icon`).
+    let upper = vetf_launcher::icon::MARK_UPPER.map(at);
+    let lower = vetf_launcher::icon::MARK_LOWER.map(at);
     shaded_polygon(p, &[(upper[0], EMBER_HI), (upper[1], EMBER_HI), (upper[2], EMBER), (upper[3], EMBER)]);
     shaded_polygon(p, &[(lower[0], EMBER), (lower[1], EMBER), (lower[2], EMBER_LO), (lower[3], EMBER_LO)]);
 }

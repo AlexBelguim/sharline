@@ -3,6 +3,7 @@
 
 use super::Page;
 use super::account_page::AccountPage;
+use super::install_ui::InstallUi;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -22,21 +23,31 @@ struct Shot {
     snap: u8,
     /// Window size, when not the default.
     size: Option<(f32, f32)>,
+    /// [`InstallUi::demo_variant`]: 1 shows the first-run INSTALL dialog.
+    install: u8,
 }
 
 const SHOTS: &[Shot] = &[
-    Shot { file: "01_play.png", page: Page::Play, account: 0, snap: 0, size: None },
-    Shot { file: "02_play_updating.png", page: Page::Play, account: 0, snap: 1, size: None },
-    Shot { file: "03_news.png", page: Page::News, account: 0, snap: 1, size: None },
-    Shot { file: "04_account.png", page: Page::Account, account: 0, snap: 0, size: None },
-    Shot { file: "05_account_send_code.png", page: Page::Account, account: 1, snap: 0, size: None },
-    Shot { file: "06_account_signed_in_elsewhere.png", page: Page::Account, account: 3, snap: 0, size: None },
-    Shot { file: "07_account_backup.png", page: Page::Account, account: 5, snap: 0, size: None },
-    Shot { file: "08_account_your_data.png", page: Page::Account, account: 4, snap: 0, size: None },
-    Shot { file: "09_account_delete.png", page: Page::Account, account: 2, snap: 0, size: None },
-    Shot { file: "10_network.png", page: Page::Network, account: 0, snap: 1, size: None },
-    Shot { file: "11_publish.png", page: Page::Publish, account: 0, snap: 0, size: None },
-    Shot { file: "12_compact.png", page: Page::Play, account: 0, snap: 0, size: Some((560.0, 400.0)) },
+    Shot { file: "01_play.png", page: Page::Play, account: 0, snap: 0, size: None, install: 0 },
+    Shot { file: "02_play_updating.png", page: Page::Play, account: 0, snap: 1, size: None, install: 0 },
+    Shot { file: "03_news.png", page: Page::News, account: 0, snap: 1, size: None, install: 0 },
+    Shot { file: "04_account.png", page: Page::Account, account: 0, snap: 0, size: None, install: 0 },
+    Shot { file: "05_account_send_code.png", page: Page::Account, account: 1, snap: 0, size: None, install: 0 },
+    Shot {
+        file: "06_account_signed_in_elsewhere.png",
+        page: Page::Account,
+        account: 3,
+        snap: 0,
+        size: None,
+        install: 0,
+    },
+    Shot { file: "07_account_backup.png", page: Page::Account, account: 5, snap: 0, size: None, install: 0 },
+    Shot { file: "08_account_your_data.png", page: Page::Account, account: 4, snap: 0, size: None, install: 0 },
+    Shot { file: "09_account_delete.png", page: Page::Account, account: 2, snap: 0, size: None, install: 0 },
+    Shot { file: "10_network.png", page: Page::Network, account: 0, snap: 1, size: None, install: 0 },
+    Shot { file: "11_publish.png", page: Page::Publish, account: 0, snap: 0, size: None, install: 0 },
+    Shot { file: "12_compact.png", page: Page::Play, account: 0, snap: 0, size: Some((560.0, 400.0)), install: 0 },
+    Shot { file: "13_install.png", page: Page::Play, account: 0, snap: 0, size: Some((1120.0, 740.0)), install: 1 },
 ];
 
 pub struct Shots {
@@ -53,7 +64,7 @@ impl Shots {
     }
 
     /// Set the page up for the current shot, ask for a screenshot once it has settled, save it when it comes.
-    pub fn step(&mut self, ctx: &egui::Context, page: &mut Page, account: &mut AccountPage) {
+    pub fn step(&mut self, ctx: &egui::Context, page: &mut Page, account: &mut AccountPage, setup: &mut InstallUi) {
         let image = ctx.input(|i| {
             i.raw.events.iter().find_map(|e| match e {
                 egui::Event::Screenshot { image, .. } => Some(image.clone()),
@@ -79,12 +90,14 @@ impl Shots {
         if self.frames == 0 {
             *page = shot.page;
             account.demo_variant(shot.account);
+            setup.demo_variant(shot.install);
             if let Some((w, h)) = shot.size {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(w, h)));
             }
         }
         self.frames += 1;
-        if self.frames == 30 && !self.asked {
+        // Asked once the page has settled, and again now and then if no picture came (a hidden window may skip it).
+        if self.frames == 30 || (self.asked && self.frames % 120 == 30) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
             self.asked = true;
         }

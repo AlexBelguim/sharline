@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! shardline_launcher [--publisher] [--profile <name>] [--data-dir <dir>] [--install-dir <dir>] [--shots <dir>]
+//!                    [--create-shortcuts]
 //! ```
 //!
 //! - `--publisher` shows the Publish tab (publisher setup) even before a release key exists. With a key in
@@ -9,6 +10,9 @@
 //! - `--profile <name>` uses separate data, install and game config folders (try a "friend" launcher, or a second
 //!   PC for moving an account, on the same PC).
 //! - `--shots <dir>` saves a PNG of every page with made-up data and closes (no network, no files touched).
+//! - `--create-shortcuts` makes (or updates) this launcher's Desktop and Start Menu shortcuts, prints what it did and
+//!   exits without a window; with `--publisher` they are the publisher's ("SHARD∕LINE Launcher (publisher)",
+//!   `Launcher - publisher.cmd` runs this after each build).
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -25,6 +29,7 @@ struct Args {
     data_dir: Option<PathBuf>,
     install_dir: Option<PathBuf>,
     shots: Option<PathBuf>,
+    create_shortcuts: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -43,6 +48,7 @@ fn parse_args() -> Result<Args, String> {
             "--data-dir" => args.data_dir = Some(it.next().ok_or("--data-dir needs a folder")?.into()),
             "--install-dir" => args.install_dir = Some(it.next().ok_or("--install-dir needs a folder")?.into()),
             "--shots" => args.shots = Some(it.next().ok_or("--shots needs a folder")?.into()),
+            "--create-shortcuts" => args.create_shortcuts = true,
             other => return Err(format!("unknown option {other}")),
         }
     }
@@ -69,7 +75,31 @@ fn lock_instance(paths: &Paths) -> Result<std::fs::File, String> {
     }
 }
 
-fn main() -> eframe::Result {
+/// `--create-shortcuts`: the shortcuts to the running launcher, then exit (1 on failure). The output reaches a
+/// console when the caller redirects it (`Launcher - publisher.cmd` does).
+fn create_shortcuts(paths: &Paths, publisher: bool, own_exe: Option<&std::path::Path>) -> std::process::ExitCode {
+    use vetf_launcher::setup::{self, Places};
+    let places = if publisher { Places::publisher() } else { Places::friend(paths) };
+    let Some(exe) = own_exe else {
+        println!("Can't find the launcher's own file; no shortcuts made.");
+        return std::process::ExitCode::FAILURE;
+    };
+    match setup::create_shortcuts(exe, &places, true) {
+        Ok(made) => {
+            for link in made {
+                println!("Shortcut: {}", link.display());
+            }
+            println!("They start: {} {}", exe.display(), places.args);
+            std::process::ExitCode::SUCCESS
+        }
+        Err(e) => {
+            println!("No shortcuts made: {e:#}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn main() -> std::process::ExitCode {
     let (args, mut error) = match parse_args() {
         Ok(a) => (a, None),
         Err(e) => (Args::default(), Some(e)),
@@ -86,6 +116,9 @@ fn main() -> eframe::Result {
     if let Some(d) = args.install_dir {
         paths.install_dir = d;
     }
+    if args.create_shortcuts {
+        return create_shortcuts(&paths, args.publisher, own_exe.as_deref());
+    }
     // Screenshots touch nothing: no instance lock either.
     let lock = match &shots {
         Some(_) => None,
@@ -99,5 +132,15 @@ fn main() -> eframe::Result {
     };
     let options = gui::native_options(shots.is_some());
     let startup = gui::Startup { paths, own_exe, publisher_flag: args.publisher, lock, error, shots };
-    eframe::run_native("SHARDLINE Launcher", options, Box::new(move |cc| Ok(Box::new(gui::App::new(cc, startup)))))
+    match eframe::run_native(
+        "SHARDLINE Launcher",
+        options,
+        Box::new(move |cc| Ok(Box::new(gui::App::new(cc, startup)))),
+    ) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
 }
