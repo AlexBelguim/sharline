@@ -519,3 +519,16 @@
     - **Consoles:** half of them don't show (a bug). They should be a physical, angled screen at bench height in front
       of the shooter, with the drill's start and options on the screen itself, like the reference's layout, in our
       own style.
+
+38. **Landfall Valley: terrain and bridges first, POIs paused; one version of each map; new names (2026-10-13).**
+    The user: "could we fix the terrain on the extraction map now? make sure we only how one version of the map in the
+    game, and give it a proper name, like we have been focusing on the poi but lets pause that just fix the terrains
+    and like the bridges and so, then we can already use the map and add any poi we still want".
+    - **The extraction map is now LANDFALL VALLEY** (lore: the first planet the colonists build on, where they made
+      landfall).
+    - **POI work is paused.** Fix the terrain, the bridges, roads and river crossings so the map is usable now; POIs get
+      added later.
+    - **One version:** "Showhome v3 full" leaves HOST GAME (its area lives inside Landfall Valley as the hot zone).
+      Showhome v3 and Showhome v3 (opt) both stay until the user has compared their fps.
+    - **Renames:** the old Showhome (v2) stays and becomes **MODEL ROW**; WERVIK TOWN becomes **OLD HAVEN** (lore: the
+      colony's first town). **Wervik (test) is removed.**
