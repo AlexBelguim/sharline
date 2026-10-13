@@ -304,6 +304,22 @@ pub(crate) fn run_stations(
                 }
                 info!("range: {name} started {words} on {at}");
             }
+            StationAction::Configure(setup) => {
+                // A console option stepped: one run at a time, so not while one counts down or runs.
+                let hs = &mut stations[ix];
+                if hs.yard.is_some() || !hs.state.may_configure() {
+                    info!("range: {name} cannot change {at} while {}'s run is on", hs.state.owner_name);
+                    continue;
+                }
+                if let Err(e) = setup.resolve(modes, &hs.def, &hs.geo) {
+                    warn!("range: {name}'s setup for {at} refused ({e:?}): {setup:?}");
+                    continue;
+                }
+                let best = bests.get(pid, &setup);
+                let ev = hs.core.configure(&mut hs.state, setup);
+                hs.state.best = best;
+                apply_events(hs, ev, &mut commands);
+            }
             StationAction::Stop | StationAction::Reset => {
                 let hs = &mut stations[ix];
                 if !hs.state.may_stop(pid, is_host) {

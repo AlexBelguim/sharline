@@ -316,6 +316,12 @@ impl StationState {
     pub fn may_stop(&self, player: u64, host: bool) -> bool {
         host || !self.phase.live() || self.owner == Some(player)
     }
+
+    /// May anyone change its setup (its console's options)? Not while a run counts down or runs: one run at a time,
+    /// and the setup on its console and board is that run's.
+    pub fn may_configure(&self) -> bool {
+        !self.phase.live()
+    }
 }
 
 /// What a player asks a station for (the menu's buttons).
@@ -324,6 +330,9 @@ pub enum StationAction {
     Start(Setup),
     Stop,
     Reset,
+    /// The station's setup from its console (an option stepped there): shown to everyone on the console and board,
+    /// started by the next START. Refused while a run is live.
+    Configure(Setup),
     /// The grenade yard: the dummies' armor tier (they stand again, fresh).
     YardArmor(u8),
     /// The grenade yard: every dummy fresh, readouts cleared.
@@ -446,6 +455,20 @@ impl RunCore {
             Phase::Running => st.phase = Phase::Done { stopped: true },
             _ => {}
         }
+        self.clear()
+    }
+
+    /// A new setup from the console (not while a run is live): a finished run's results give way to it.
+    pub fn configure(&mut self, st: &mut StationState, setup: Setup) -> Vec<RunEvent> {
+        if st.phase.live() {
+            return Vec::new();
+        }
+        if matches!(st.phase, Phase::Done { .. }) {
+            st.phase = Phase::Idle;
+            st.tally = Tally::default();
+            st.clock_s = 0.0;
+        }
+        st.setup = Some(setup);
         self.clear()
     }
 
