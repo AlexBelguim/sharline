@@ -171,7 +171,9 @@ flare (`flare` times wider at the ground, fading over `flare_h` metres).
 **Stocky trunks** (the user, 2026-10-13: the trees looked "way too thin for their length"; the thick-trunked
 broadleaves "look way better"). Both kits share the skeletons, so the collision is one: chest-height diameter
 now 3.7-12 % of the height (was 1.8-9 %): oak 1.4-1.5 m (was 0.8-1.0), pine 1.0-1.1 m (0.45-0.5), poplar 0.9 m
-(0.5), birch 0.55-0.65 m (0.25-0.33), apple 0.5 m (0.3). The pines are shorter and less pencil-like (20 and 17.5 m,
+(0.5), birch 1.1-1.25 m (0.25-0.33; first 0.55-0.65, doubled again after the user's "the birch ones still look too
+thin", with a flare of 0.7 over 0.9 m: sturdy cartoon birches, `renders/tree_birch_trunks.jpg` before/after from
+`tree_compare_render.py`), apple 0.5 m (0.3). The pines are shorter and less pencil-like (20 and 17.5 m,
 were 23 and 20; crown_frac 0.5). The crowns stay up: no crown was lowered, so a forest keeps its clear view at
 eye level. The lowest leaves (vibrant kit): oak 6.4 / 4.5 m, poplar 4.2, birch 5.7 / 4.3, pine 10.1 / 8.3 (were
 13.1 / 11.5), veteran oak 4.4, beech 6.9, willow 2.5; only the apple (1.5 m) and the shrubs reach eye level.
