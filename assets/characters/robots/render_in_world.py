@@ -1,10 +1,12 @@
 """In-world review of the robot player frames: R6 (REARVIEW) and C3 (WORKFRAME), each holding the Mako the way the
-game seats it (robot_hold.py), standing in three of the game's maps, lit, fogged and tonemapped like the game, with
-measurements of how their materials sit next to the world's.
+game seats it (robot_hold.py), and SC2 (SCRAP CLAW) with the Mastiff in its right hand and its claw hanging, standing
+in three of the game's maps, lit, fogged and tonemapped like the game, with measurements of how their materials sit
+next to the world's.
 
     B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"      (PowerShell: & $B ...)
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- pose r6
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- pose c3
+    $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- pose sc2
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- scene showhome
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- scene extraction
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- scene wervik
@@ -13,8 +15,10 @@ measurements of how their materials sit next to the world's.
     $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/render_in_world.py -- remeasure
   scene options: [--shots street,close] [--samples 48] [--res 1600x900] [--preview] (--preview: 640x360, 8 samples,
   written to the work folder only) [--tweak JSON] (a what-if: material tweaks on the robot bodies in memory, written
-  to the work folder with a _tweak suffix; see --help). The work folder is $VALETF_IN_WORLD_WORK, else
-  <temp>/valetf_in_world.
+  to the work folder with a _tweak suffix; see --help) [--variant NAME] (written to the work folder with a _NAME
+  suffix, e.g. `before` for the robots as they were) [--lighting vibrant|original] [--textures vibrant|original]
+  (the LIGHTING STYLE and TEXTURE STYLE settings; both default to VIBRANT, the game's default). The work folder is
+  $VALETF_IN_WORLD_WORK, else <temp>/valetf_in_world.
 
 - pose <id>: opens the frame's built .blend, poses it (Rain's Idle with the gun lock), seats the Mako with its
   default magazine and stock at the frame's frames.ron `gun_offset`, puts the hands on it, and saves the posed robot
@@ -26,16 +30,26 @@ measurements of how their materials sit next to the world's.
   extraction (the container park's gate), wervik (WERVIK (TEST)'s main street, west end).
 - remeasure: the measurements again from the saved EXRs, without rendering.
 - sheet: `_in_world.jpg`, every shot in a grid with a label, and `_measure.json` (all numbers) in the work folder;
-  with --tweak renders in the work folder also `_in_world_tweak.jpg` (each shot as built beside its what-if).
+  with --tweak renders in the work folder also `_in_world_tweak.jpg` (each shot as built beside its what-if); with
+  `--compare NAME`, `_in_world_<NAME>.jpg`: each shot's `--variant NAME` render beside the one as built now, with
+  the robots' and the ground's lightness (CIE L*) under each.
 
 The game's look, reproduced (sources in the game):
-- Sun: Showhome v3 and Wervik `showhome_v3::preview_sun` (linear (1, 0.84, 0.66), 9000 lux) at
+- Light: `lighting.ron` (src/lighting.rs, DIRECTION_LOG 32), the map's entry (Showhome v3 `showhome_v3`, the
+  extraction map `extraction`, WERVIK (TEST) `wervik`) in the chosen LIGHTING STYLE: the sun (linear colour, lux,
+  azimuth, elevation), the sky light (ambient, below), the fog (sRGB colour x intensity in linear), the sky box (its
+  brightness; VIBRANT's own sky strip, turned into an equirectangular image the way `sky_equirect.png` was made from
+  the original strip) and the grade (post saturation after the tonemapper). ORIGINAL is the look before the pass:
+- Sun (ORIGINAL): Showhome v3 and Wervik `showhome_v3::preview_sun` (linear (1, 0.84, 0.66), 9000 lux) at
   `showhome_kit::sun_transform` (azimuth 188, elevation 54); the extraction map its manifest's `sun` (azimuth 188,
   elevation 48, linear (1, 0.86, 0.7), 9500 lux, `extraction::spawn_world`).
+- Textures: with TEXTURE STYLE VIBRANT, every image under a `look.ron` family's original folder is swapped for its
+  vibrant copy when one exists (WERVIK's kit and ground arrays, the extraction map's), and the listed materials take
+  their vibrant base colour factor (the extraction kit's).
 - Camera exposure: Bevy's default `Exposure` (EV100 9.7: x 1/(1.2 * 2^9.7) = 0.001002), no colour grading
   (BRIGHTNESS 0). Lights are multiplied by it, emissive is not (StandardMaterial emissive_exposure_weight 0), so the
   sun here is illuminance x exposure W/m2 and emission strengths stay as the GLB has them.
-- Ambient: `GlobalAmbientLight` sRGB (0.9, 0.92, 1.0) x 900 (render.rs). Bevy lights every surface with it alike,
+- Ambient (ORIGINAL): `GlobalAmbientLight` sRGB (0.9, 0.92, 1.0) x 900. Bevy lights every surface with it alike,
   unoccluded and without bounces (`pbr_ambient.wgsl`: diffuse x F_AB(1, NdotV).x = 0.4524, plus the split-sum
   specular, times the material's occlusion texture). Cycles cannot do that with a world light, so every material
   here gets that term as an added emission (the same formula, F_AB's polynomial: the game builds without `dfg_lut`)
@@ -91,6 +105,10 @@ AP.add_argument("--preview", action="store_true")
 AP.add_argument("--tweak", default="", help="try material tweaks on the robot bodies in memory (never saved), "
                 "e.g. value=1.6,sat=0.9,rough_min=0.55,metal_max=0.45,occ=0.5:0.5,emit=2.5 (or the same as JSON); "
                 "outputs go to the work folder with a _tweak suffix")
+AP.add_argument("--variant", default="", help="write the shots to the work folder with this suffix (e.g. before)")
+AP.add_argument("--compare", default="", help="sheet: pair each shot's --variant render with the current one")
+AP.add_argument("--lighting", default="vibrant", choices=["vibrant", "original"], help="LIGHTING STYLE")
+AP.add_argument("--textures", default="vibrant", choices=["vibrant", "original"], help="TEXTURE STYLE")
 A = AP.parse_args(ARGV)
 
 
@@ -112,18 +130,17 @@ def parse_tweak(s):
 TWEAK = parse_tweak(A.tweak)
 
 # ------------------------------------------------------------------------------------------------ the game's numbers
-EXPOSURE = 2.0 ** -9.7 / 1.2                       # Bevy Exposure::default() (EV100 9.7)
-AMBIENT_SRGB, AMBIENT_BRIGHTNESS = (0.9, 0.92, 1.0), 900.0     # render.rs GlobalAmbientLight
-SKY_BRIGHTNESS = 650.0                              # showhome_kit.rs SKY_BRIGHTNESS
-SKY = GAME / "maps" / "showhome_v3" / "sky" / "sky_equirect.png"
+EXPOSURE = 2.0 ** -9.7 / 1.2                       # Bevy Exposure::default() (EV100 9.7; both styles keep it)
+SKY = GAME / "maps" / "showhome_v3" / "sky" / "sky_equirect.png"   # the original sky strip as an equirect
+LIGHTING = ron_lite.load(GAME / "data" / "lighting.ron")
+LOOK = ron_lite.load(GAME / "data" / "look.ron")
 BLOOM = 0.05                                        # video.rs BLOOM_LOW (settings.ron default bloom: Low)
 EYE = 1.6                                           # movement.ron eye_height.stand
 VFOV = 2.0 * math.degrees(math.atan(math.tan(math.radians(103.0) / 2) * 9.0 / 16.0))   # fov_h 103 at 16:9
 CLOSE_FOV = 50.0
-SHOWHOME_SUN = dict(azimuth_deg=188.0, elevation_deg=54.0, linear_rgb=(1.0, 0.84, 0.66), illuminance=9000.0)
-SHOWHOME_FOG = dict(srgb=(0.66, 0.76, 0.86), start_m=80.0, end_m=420.0)
 F_AB_DIFFUSE = 0.4524                                # pbr_lighting.wgsl F_AB(1.0, NdotV).x without the DFG LUT
-INDEX = {"R6": 1, "C3": 2, "R6_gun": 3, "C3_gun": 4}
+INDEX = {"R6": 1, "C3": 2, "R6_gun": 3, "C3_gun": 4, "SC2": 5, "SC2_gun": 6}
+ROBOTS = (("r6", "R6"), ("c3", "C3"), ("sc2", "SC2"))
 
 
 def log(*a):
@@ -140,7 +157,62 @@ def lin_to_srgb(c):
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
 
 
-AMBIENT = tuple(float(v) for v in srgb_to_lin(AMBIENT_SRGB) * AMBIENT_BRIGHTNESS * EXPOSURE)
+def map_light(key):
+    """`lighting.ron`'s entry for map `key` (else its default) in the chosen LIGHTING STYLE, in this renderer's
+    terms: the sun, the ambient (linear, times the exposure), the fog, the sky and the grade."""
+    m = LIGHTING["maps"].get(key, LIGHTING["default"])[A.lighting]
+    sun, amb, fog, sky, grade = m["sun"], m["ambient"], m["fog"], m["sky"], m["grade"]
+    return dict(
+        style=A.lighting, map=key,
+        sun=dict(azimuth_deg=sun["azimuth_deg"], elevation_deg=sun["elevation_deg"], linear_rgb=tuple(sun["color"]),
+                 illuminance=sun["illuminance"]),
+        ambient=tuple(float(v) for v in srgb_to_lin(amb["color"]) * amb["brightness"] * EXPOSURE),
+        ambient_srgb=tuple(amb["color"]), ambient_brightness=amb["brightness"],
+        fog=dict(srgb=tuple(fog["color"]), intensity=fog.get("intensity", 1.0), start_m=fog["start_m"],
+                 end_m=fog["end_m"]),
+        sky=dict(brightness=sky["brightness"], image=sky.get("image")),
+        grade=dict(post_saturation=grade.get("post_saturation", 1.0), bloom=grade.get("bloom", 1.0)),
+    )
+
+
+# The sky light every game material gets (set per scene from its map's lighting).
+AMBIENT = map_light("showhome_v3")["ambient"]
+
+
+def sky_equirect(image):
+    """The sky box image as an equirectangular image for Blender's world: the original (None) is `sky_equirect.png`;
+    a style's own cube strip (`lighting.ron` sky.image: six square faces stacked top to bottom, +X -X +Y -Y +Z -Z)
+    is turned into one (cached in the work folder) the same way: the mapping below reproduces `sky_equirect.png` from
+    `sky_cube_strip.png` (correlation 0.998 of the cloud detail)."""
+    if not image:
+        return SKY
+    src = GAME / image
+    out = WORK / f"sky_{src.stem}_equirect.png"
+    if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+        return out
+    strip = read_image(src)[..., :3]
+    S = strip.shape[1]
+    faces = strip.reshape(6, S, S, 3)
+    W, H = 4096, 2048
+    r, c = np.mgrid[0:H, 0:W]
+    u = (c + 0.5) / W
+    v = 1 - (r + 0.5) / H
+    phi = (0.75 - u) * 2 * np.pi
+    lat = (v - 0.5) * np.pi
+    bx, by, bz = np.cos(lat) * np.cos(phi), np.cos(lat) * np.sin(phi), np.sin(lat)
+    x, y, z = bx, bz, -by                      # Blender (x, y, z) -> the game's (x, y up, z)
+    ax, ay, az = np.abs(x), np.abs(y), np.abs(z)
+    face = np.where((ax >= ay) & (ax >= az), np.where(x > 0, 0, 1),
+                    np.where(ay >= az, np.where(y > 0, 2, 3), np.where(z > 0, 4, 5)))
+    ma = np.choose(face, [ax, ax, ay, ay, az, az])
+    sc = np.choose(face, [-z, z, x, x, x, -x])
+    tc = np.choose(face, [-y, -y, z, -z, -y, -y])
+    uu = np.clip(((sc / ma + 1) / 2 * S).astype(np.int32), 0, S - 1)
+    vv = np.clip(((tc / ma + 1) / 2 * S).astype(np.int32), 0, S - 1)
+    WORK.mkdir(parents=True, exist_ok=True)
+    write_png(faces[face, vv, uu], out)
+    log("sky", src.name, "->", out)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ image IO (OIIO)
@@ -166,6 +238,18 @@ def channels(names, data, layer, comps):
             return None
         out.append(data[..., idx[0]])
     return np.stack(out, -1) if len(out) > 1 else out[0]
+
+
+def write_png(px, path):
+    """`px`: rows top-down, RGB 0..1 (as stored, no transform)."""
+    import OpenImageIO as oiio
+    h, w = px.shape[:2]
+    a = (np.clip(px[..., :3], 0, 1) * 255 + 0.5).astype(np.uint8)
+    out = oiio.ImageOutput.create(str(path))
+    out.open(str(path), oiio.ImageSpec(w, h, 3, "uint8"))
+    out.write_image(a)
+    out.close()
+    return path
 
 
 def write_jpeg(px, path, quality=92):
@@ -254,11 +338,13 @@ def gauss(img, sigma):
     return img
 
 
-def bloom(hdr):
-    """Bevy's energy-conserving bloom at LOW, approximated: a blend toward a wide multi-scale blur."""
+def bloom(hdr, factor=1.0):
+    """Bevy's energy-conserving bloom at LOW (times the style's factor), approximated: a blend toward a wide
+    multi-scale blur."""
     h = hdr.shape[0]
+    k = BLOOM * factor
     blur = sum(gauss(hdr, s * h) for s in (0.006, 0.02, 0.06, 0.15)) / 4.0
-    return hdr * (1 - BLOOM) + blur * BLOOM
+    return hdr * (1 - k) + blur * k
 
 
 # ------------------------------------------------------------------------------------------------ pose
@@ -268,7 +354,7 @@ def loadout(H, prefix):
     return g, parts
 
 
-POSES = {"r6": ("Idle", 0.0, 0.0), "c3": ("Idle", 0.5, 4.0)}   # clip, share of the clip, look pitch (deg)
+POSES = {"r6": ("Idle", 0.0, 0.0), "c3": ("Idle", 0.5, 4.0), "sc2": ("Idle", 0.25, 0.0)}  # clip, share, pitch (deg)
 
 
 def stage_pose(fid):
@@ -289,9 +375,11 @@ def stage_pose(fid):
     hold = H.Hold(rig, P)
     clip, t, pitch = POSES[fid]
     hold.pose_clip(clip, t, pitch)
-    g, parts = loadout(H, "MAKO")
+    # a one-handed frame (SCRAP CLAW) holds a hand cannon in its right hand; its left arm is the claw, hanging
+    one = H.one_handed(fid)
+    g, parts = loadout(H, "MASTIFF" if one else "MAKO")
     hold.assemble(g, parts)
-    n = hold.hold(H.gun_offset(fid), pitch)
+    n = hold.hold(H.gun_offset(fid), pitch, one_handed=one)
     log(P, "hold", n, "gun_offset", H.gun_offset(fid))
     root = hold.gun["root"]
     gm = root.matrix_world.copy()
@@ -523,6 +611,64 @@ def open_extraction():
                 o.hide_render = True
 
 
+def texture_style():
+    """TEXTURE STYLE VIBRANT (look.ron): every image under a Vibrant family's original folder takes its vibrant copy
+    when one exists; the family's `material_colours` become the listed materials' base colour factor."""
+    if A.textures != "vibrant":
+        return
+    swapped, coloured = 0, 0
+    fams = [f for f in LOOK["families"] if str(f.get("texture_style", "")).lower() == "vibrant"]
+    for im in list(bpy.data.images):
+        if im.source != "FILE" or not im.filepath:
+            continue
+        p = Path(bpy.path.abspath(im.filepath)).resolve()
+        for f in fams:
+            for orig, vib in f["folders"]:
+                o = (GAME / orig).resolve()
+                try:
+                    rel = p.relative_to(o)
+                except ValueError:
+                    continue
+                cand = GAME / vib / rel
+                if cand.exists():
+                    # a new image in its place (the glTF importer packs a GLB's external images)
+                    new = bpy.data.images.load(str(cand), check_existing=True)
+                    new.colorspace_settings.name = im.colorspace_settings.name
+                    new.alpha_mode = im.alpha_mode
+                    im.user_remap(new)
+                    swapped += 1
+    colours = {}
+    for f in fams:
+        colours.update(f.get("material_colours") or {})
+    for m in bpy.data.materials:
+        want = colours.get(re.sub(r"\.\d{3}$", "", m.name))
+        if want is None or not m.use_nodes or not m.node_tree:
+            continue
+        nt = m.node_tree
+        Pn = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if Pn is None:
+            continue
+        sock = Pn.inputs["Base Color"]
+        col = (*want, 1.0)
+        if not sock.links:
+            sock.default_value = col
+        else:
+            fn = sock.links[0].from_node
+            if fn.type == "MIX" and getattr(fn, "blend_type", "") == "MULTIPLY" and not fn.inputs[7].links:
+                fn.inputs[7].default_value = col
+            elif fn.type == "MIX_RGB" and fn.blend_type == "MULTIPLY" and not fn.inputs[2].links:
+                fn.inputs[2].default_value = col
+            else:
+                mix = nt.nodes.new("ShaderNodeMix")
+                mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+                mix.inputs[0].default_value = 1.0
+                nt.links.new(sock.links[0].from_socket, mix.inputs[6])
+                mix.inputs[7].default_value = col
+                nt.links.new(mix.outputs[2], sock)
+        coloured += 1
+    log(f"texture style VIBRANT: {swapped} images swapped, {coloured} materials coloured")
+
+
 def open_wervik():
     """WERVIK (TEST) as the game loads it: game/assets/maps/wervik houses.glb and ground.glb (images from its
     textures/), and the catalog props of its placements.json."""
@@ -561,15 +707,15 @@ def array_layer(arr_dir, name, suffix):
     row = meta["materials"].get(name)
     if row is None:
         return None
-    out = WORK / "ground" / f"{name}{suffix}.png"
+    out = WORK / f"ground_{arr_dir.name}" / f"{name}{suffix}.png"
     if not out.exists():
-        if kind not in _ARRAYS:
+        if (arr_dir, kind) not in _ARRAYS:
             inp = oiio.ImageInput.open(str(src))
             spec = inp.spec()
-            _ARRAYS[kind] = np.asarray(inp.read_image(0, 0, 0, spec.nchannels, "uint8")).reshape(
+            _ARRAYS[(arr_dir, kind)] = np.asarray(inp.read_image(0, 0, 0, spec.nchannels, "uint8")).reshape(
                 spec.height, spec.width, spec.nchannels)
             inp.close()
-        a = _ARRAYS[kind]
+        a = _ARRAYS[(arr_dir, kind)]
         w = meta["width"]
         hh = meta["height"]
         crop = np.ascontiguousarray(a[row["index"] * hh:(row["index"] + 1) * hh, :w, :3])
@@ -598,9 +744,19 @@ def ground_blend_materials(tex_dir):
             continue
 
         def img(suffix, cs, _name=c["base_texture"]):
-            p = Path(tex_dir) / f"{_name}{suffix}.png"
-            if not p.exists():
-                p = array_layer(Path(tex_dir).parent / "ground_arrays", _name, suffix)
+            # TEXTURE STYLE VIBRANT: the family's vibrant copies first (look.ron), else the originals
+            td = Path(tex_dir)
+            vib = A.textures == "vibrant"
+            p = None
+            for t in ([td.parent / f"{td.name}_vibrant"] if vib else []) + [td]:
+                if (t / f"{_name}{suffix}.png").exists():
+                    p = t / f"{_name}{suffix}.png"
+                    break
+            if p is None:
+                for arr in (["ground_arrays_vibrant"] if vib else []) + ["ground_arrays"]:
+                    p = array_layer(td.parent / arr, _name, suffix)
+                    if p is not None:
+                        break
             if p is None:
                 return None
             t = nt.nodes.new("ShaderNodeTexImage")
@@ -643,39 +799,31 @@ def ground_blend_materials(tex_dir):
     log("ground blend materials:", n)
 
 
-def extraction_sun():
-    m = json.loads((GAME / "maps" / "extraction" / "map_manifest.json").read_text(encoding="utf-8"))
-    return dict(m["sun"])
-
-
-def extraction_fog():
-    v = ron_lite.load(GAME / "data" / "view_distance.ron")
-    f = v["maps"]["extraction"]["fog"]
-    return dict(srgb=tuple(f["srgb"]), start_m=f["start_m"], end_m=f["end_m"])
-
-
 # Each scene: where the robots stand (x, y; z from the ground), the point each faces, and the shots
 # (eye x, y, height above the ground; target x, y, height above the ground; vertical FOV).
 SCENES = {
     "showhome": dict(
-        title="SHOWHOME v3", open=open_showhome, sun=lambda: SHOWHOME_SUN, fog=lambda: SHOWHOME_FOG, clip_end=1600.0,
+        title="SHOWHOME v3", open=open_showhome, map="showhome_v3", clip_end=1600.0,
         where="the drive mouth off the front street, just north of the cone and tape line (against the sun)",
         center=(369.9, 672.4),
-        robots={"R6": ((371.3, 672.8), (370.6, 679.0)), "C3": ((368.5, 672.1), (369.6, 679.0))},
+        robots={"R6": ((371.3, 672.8), (370.6, 679.0)), "C3": ((368.5, 672.1), (369.6, 679.0)),
+                "SC2": ((369.9, 671.3), (369.9, 679.0))},
         shots={"street": ((369.8, 678.6, EYE), (369.9, 672.2, 1.15), VFOV),
                "close": ((372.9, 675.6, 1.45), (369.9, 672.1, 0.95), CLOSE_FOV)}),
     "extraction": dict(
-        title="EXTRACTION, container park gate", open=open_extraction, sun=extraction_sun, fog=extraction_fog,
+        title="EXTRACTION, container park gate", open=open_extraction, map="extraction",
         clip_end=2600.0, where="the approach road outside the container park's gate (cones, boom barrier, guard hut)",
         center=(857.2, 585.0),
-        robots={"R6": ((855.8, 584.4), (856.8, 578.0)), "C3": ((858.7, 585.1), (857.6, 578.0))},
+        robots={"R6": ((855.8, 584.4), (856.8, 578.0)), "C3": ((858.7, 585.1), (857.6, 578.0)),
+                "SC2": ((857.25, 586.2), (857.3, 578.0))},
         shots={"street": ((857.3, 578.3, EYE), (857.3, 585.0, 1.15), VFOV),
                "close": ((853.4, 581.9, 1.45), (857.4, 585.2, 0.95), CLOSE_FOV)}),
     "wervik": dict(
-        title="WERVIK (TEST)", open=open_wervik, sun=lambda: SHOWHOME_SUN, fog=lambda: SHOWHOME_FOG, clip_end=1600.0,
+        title="WERVIK (TEST)", open=open_wervik, map="wervik", clip_end=1600.0,
         where="the main street's west end, past the concrete barriers",
         center=(15.6, 40.6),
-        robots={"R6": ((16.1, 41.8), (9.0, 41.0)), "C3": ((15.2, 39.6), (9.0, 40.0))},
+        robots={"R6": ((16.1, 41.8), (9.0, 41.0)), "C3": ((15.2, 39.6), (9.0, 40.0)),
+                "SC2": ((16.8, 40.7), (9.0, 40.7))},
         shots={"street": ((9.2, 40.5, EYE), (15.6, 40.7, 1.15), VFOV),
                "close": ((12.7, 43.1, 1.45), (15.6, 40.7, 0.95), CLOSE_FOV)}),
 }
@@ -695,11 +843,14 @@ def append_robot(fid, P):
 
 # ------------------------------------------------------------------------------------------------ the game's light
 def game_light(spec):
+    global AMBIENT
     sc = bpy.context.scene
     for o in list(bpy.data.objects):
         if o.type == "LIGHT" and o.data.type == "SUN":
             bpy.data.objects.remove(o, do_unlink=True)
-    sun = spec["sun"]()
+    lit = map_light(spec["map"])
+    AMBIENT = lit["ambient"]
+    sun = lit["sun"]
     az, el = math.radians(sun["azimuth_deg"]), math.radians(sun["elevation_deg"])
     d = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
     ld = bpy.data.lights.new("GameSun", "SUN")
@@ -718,9 +869,9 @@ def game_light(spec):
     out = nt.nodes.new("ShaderNodeOutputWorld")
     lp = nt.nodes.new("ShaderNodeLightPath")
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = SKY_BRIGHTNESS * EXPOSURE
+    bg.inputs["Strength"].default_value = lit["sky"]["brightness"] * EXPOSURE
     te = nt.nodes.new("ShaderNodeTexEnvironment")
-    te.image = bpy.data.images.load(str(SKY), check_existing=True)
+    te.image = bpy.data.images.load(str(sky_equirect(lit["sky"]["image"])), check_existing=True)
     nt.links.new(te.outputs["Color"], bg.inputs["Color"])
     black = nt.nodes.new("ShaderNodeBackground")
     black.inputs["Color"].default_value = (0, 0, 0, 1)
@@ -755,8 +906,10 @@ def game_light(spec):
     sc.view_settings.exposure = 0.0
     sc.view_settings.gamma = 1.0
     sc.render.film_transparent = False
-    return dict(sun=sun, sun_strength_w_m2=ld.energy, sun_dir_to_sun=list(d), ambient_linear=AMBIENT,
-                sky_strength=SKY_BRIGHTNESS * EXPOSURE)
+    return dict(style=lit["style"], map=lit["map"], sun=sun, sun_strength_w_m2=ld.energy, sun_dir_to_sun=list(d),
+                ambient_linear=AMBIENT, ambient_srgb=lit["ambient_srgb"], ambient_brightness=lit["ambient_brightness"],
+                sky=lit["sky"], sky_strength=lit["sky"]["brightness"] * EXPOSURE, fog=lit["fog"], grade=lit["grade"],
+                textures=A.textures)
 
 
 class NB:
@@ -833,7 +986,7 @@ def game_material(m, aovs):
             s = n.inputs.get("Occlusion")
             if s is not None and s.links:
                 occ = s.links[0].from_socket
-    tw = TWEAK if re.match(r"M_(R6|C3)$", re.sub(r"\.\d{3}$", "", m.name)) else {}
+    tw = TWEAK if re.match(r"M_(R6|C3|SC2)$", re.sub(r"\.\d{3}$", "", m.name)) else {}
     if tw:
         # a what-if on the robot body only: value / saturation on the base colour (HSV), a roughness floor, a
         # metallic cap, the occlusion remapped a + b * ao, the emissive strength
@@ -991,7 +1144,7 @@ def camera(spec, eye, target, fov):
     return cam
 
 
-def finish(exr, fog, lut, fov):
+def finish(exr, fog, lut, fov, grade=None):
     names, data = read_exr(exr)
     hdr = channels(names, data, "Combined", "RGB").astype(np.float32)
     z = channels(names, data, "Depth", "Z")
@@ -1007,10 +1160,16 @@ def finish(exr, fog, lut, fov):
     ray = np.sqrt(1 + (xs[None, :] * tx) ** 2 + (ys[:, None] * ty) ** 2)
     dist = np.where(sky, 0.0, z * ray)
     f = np.clip((dist - fog["start_m"]) / (fog["end_m"] - fog["start_m"]), 0, 1)[..., None] * (~sky)[..., None]
-    fog_lin = srgb_to_lin(fog["srgb"]).astype(np.float32)
+    fog_lin = (srgb_to_lin(fog["srgb"]) * fog.get("intensity", 1.0)).astype(np.float32)
     hdr = hdr * (1 - f) + fog_lin * f
-    hdr = bloom(hdr)
-    disp = lin_to_srgb(tonemap(hdr, lut))
+    hdr = bloom(hdr, (grade or {}).get("bloom", 1.0))
+    mapped = tonemap(hdr, lut)
+    # the grade's post saturation (Bevy: after the tonemapper, about the luminance, in linear)
+    ps = (grade or {}).get("post_saturation", 1.0)
+    if ps != 1.0:
+        lum = luminance(mapped)[..., None]
+        mapped = np.clip(lum + (mapped - lum) * ps, 0.0, None)
+    disp = lin_to_srgb(mapped)
     return disp, hdr, names, data, sky, dist
 
 
@@ -1149,9 +1308,9 @@ def measure(disp, hdr, names, data, sky, dist):
     if dcol is not None and ddir is not None:
         sun = luminance(ddir) / np.maximum(luminance(dcol), 1e-4)
         ch["sunlit"] = (sun > 0.5) & (luminance(dcol) > 1e-3)
-    robots = {P: erode(idx == INDEX[P], 1) for P in ("R6", "C3")}
-    guns = erode((idx == INDEX["R6_gun"]) | (idx == INDEX["C3_gun"]), 1)
-    anyr = (idx >= 1) & (idx <= 4)
+    robots = {P: erode(idx == INDEX[P], 1) for _, P in ROBOTS}
+    guns = erode(np.isin(idx, [INDEX[f"{P}_gun"] for _, P in ROBOTS]), 1)
+    anyr = (idx >= 1) & (idx <= 6)
     ys, xs = np.nonzero(anyr)
     h, w = idx.shape
     world = (idx == 0) & ~sky
@@ -1163,8 +1322,11 @@ def measure(disp, hdr, names, data, sky, dist):
              max(0, int(x0 - 0.6 * bw)):min(w, int(x1 + 0.6 * bw))] = True
     near &= world
     res = {}
-    for name, mask in (("R6", robots["R6"]), ("C3", robots["C3"]), ("gun", guns), ("world_near", erode(near, 1)),
-                       ("world_all", erode(world, 1))):
+    # the ground: the world below 0.3 m above the robots' feet, near them (the road or yard they stand on)
+    pos = ch.get("pos")
+    ground = near & (pos[..., 2] < GROUND_Z + 0.3) if pos is not None and GROUND_Z is not None else near
+    for name, mask in ([(P, robots[P]) for _, P in ROBOTS] + [("gun", guns), ("world_near", erode(near, 1)),
+                       ("ground_near", erode(ground, 1)), ("world_all", erode(world, 1))]):
         s = stats(mask, disp, hdr, L, C, ch)
         if ch["uvt"] is not None and ch["pos"] is not None:
             s["texel_density_px_per_m"] = texel_density(ch["uvt"], ch["pos"], idx,
@@ -1178,18 +1340,25 @@ def measure(disp, hdr, names, data, sky, dist):
     return res
 
 
+GROUND_Z = None
+
+
 def stage_scene(name):
+    global GROUND_Z
     spec = SCENES[name]
     t0 = time.time()
     spec["open"]()
+    texture_style()
     log(name, "scene open in", round(time.time() - t0), "s;", len(bpy.context.scene.objects), "objects")
     sc = bpy.context.scene
     for o in sc.objects:
         o.pass_index = 0
     placed = {}
-    for fid, P in (("r6", "R6"), ("c3", "C3")):
+    zs = []
+    for fid, P in ROBOTS:
         (x, y), face = spec["robots"][P]
         z = ground_z(x, y)
+        zs.append(z)
         coll, place = append_robot(fid, P)
         d = Vector((face[0] - x, face[1] - y, 0)).normalized()
         yaw = math.atan2(d.x, -d.y)
@@ -1199,9 +1368,10 @@ def stage_scene(name):
                 o.pass_index = INDEX[f"{P}_gun"] if "_GUN_" in o.name else INDEX[P]
         placed[P] = dict(x=x, y=y, z=round(z, 3), yaw_deg=round(math.degrees(yaw), 1), faces=list(face))
         log("placed", P, placed[P])
+    GROUND_Z = float(np.median(zs))
     light = game_light(spec)
     tally = game_materials()
-    fog = spec["fog"]()
+    fog = light["fog"]
     lut = tony_lut()
     res = (640, 360) if A.preview else tuple(int(v) for v in A.res.split("x"))
     sc.cycles.samples = 8 if A.preview else A.samples
@@ -1212,20 +1382,21 @@ def stage_scene(name):
         ez = ground_z(eye[0], eye[1]) + eye[2]
         tz = ground_z(tgt[0], tgt[1]) + tgt[2]
         camera(spec, (eye[0], eye[1], ez), (tgt[0], tgt[1], tz), fov)
-        tag = ("_preview" if A.preview else "") + ("_tweak" if TWEAK else "")
+        tag = ("_preview" if A.preview else "") + ("_tweak" if TWEAK else "") + (f"_{A.variant}" if A.variant else "")
         exr = WORK / f"{name}_{shot}{tag}.exr"
         set_output(sc, exr, res)
         t = time.time()
         bpy.ops.render.render(write_still=True)
         took = time.time() - t
         log(name, shot, "rendered in", round(took), "s")
-        disp, hdr, names, data, sky, dist = finish(exr, fog, lut, fov)
+        disp, hdr, names, data, sky, dist = finish(exr, fog, lut, fov, light["grade"])
         if A.preview:
             write_jpeg(disp, WORK / f"{name}_{shot}{tag}.jpg")
             continue
-        out = write_jpeg(disp, (WORK / f"{name}_{shot}{tag}.jpg") if TWEAK else (OUT / f"in_world_{name}_{shot}.jpg"))
+        out = write_jpeg(disp, (WORK / f"{name}_{shot}{tag}.jpg") if TWEAK or A.variant else
+                         (OUT / f"in_world_{name}_{shot}.jpg"))
         m = measure(disp, hdr, names, data, sky, dist)
-        m.update(scene=name, shot=shot, title=spec["title"], where=spec["where"], robots=placed,
+        m.update(scene=name, shot=shot, title=spec["title"], where=spec["where"], robots=placed, variant=A.variant,
                  eye=[eye[0], eye[1], round(ez, 3)], target=[tgt[0], tgt[1], round(tz, 3)], vfov_deg=round(fov, 2),
                  light=light, fog=fog, materials=tally, render_s=round(took), samples=sc.cycles.samples,
                  resolution=list(res), tweak=TWEAK or None, exr=exr.name,
@@ -1244,7 +1415,8 @@ def stage_remeasure():
         exr = WORK / meta.get("exr", f"{meta['scene']}_{meta['shot']}.exr")
         if not exr.exists():
             continue
-        disp, hdr, names, data, sky, dist = finish(exr, meta["fog"], lut, meta["vfov_deg"])
+        disp, hdr, names, data, sky, dist = finish(exr, meta["fog"], lut, meta["vfov_deg"],
+                                                   (meta.get("light") or {}).get("grade"))
         m = measure(disp, hdr, names, data, sky, dist)
         meta.update(m)
         jp.write_text(json.dumps(meta, indent=1), encoding="utf-8")
@@ -1326,16 +1498,17 @@ def stage_sheet():
             meta = json.loads(jp.read_text(encoding="utf-8")) if jp.exists() else {}
             summary[f"{name}_{shot}"] = meta
             what = ("player view, eye 1.6 m, vFOV 70.5" if shot == "street" else "close-up, 50 deg lens")
-            cap = f"{SCENES[name]['title']}  |  {what}  |  R6 left, C3 right"
+            cap = f"{SCENES[name]['title']}  |  {what}  |  R6, SC2 behind between, C3"
             tiles.append(np.concatenate([label(cap, px.shape[1], 34, 0.42), px], 0))
         if tiles:
             rows.append(np.concatenate(tiles, 1))
     width = max(r.shape[1] for r in rows)
-    head = label("R6 (REARVIEW) and C3 (WORKFRAME) with the Mako in the game's maps: game sun, ambient, fog, "
-                 "Tony McMapface", width, 44, 0.42)
+    style = f"LIGHTING {A.lighting.upper()}, TEXTURES {A.textures.upper()}"
+    head = label(f"R6 (REARVIEW) and C3 (WORKFRAME) with the Mako, SC2 (SCRAP CLAW) with the Mastiff, in the game's "
+                 f"maps: {style} (lighting.ron sun, sky light, fog, grade), Tony McMapface", width, 44, 0.42)
     sheet = np.concatenate([head] + rows, 0)
     write_jpeg(sheet, OUT / "_in_world.jpg", 90)
-    for fid in ("r6", "c3"):
+    for fid, _ in ROBOTS:
         p = WORK / f"robot_{fid}_maps.json"
         if p.exists():
             summary[f"robot_{fid}_maps"] = json.loads(p.read_text(encoding="utf-8"))
@@ -1360,8 +1533,48 @@ def stage_sheet():
     if pairs:
         write_jpeg(np.concatenate(pairs, 0), OUT / "_in_world_tweak.jpg", 90)
         log("tweak sheet", OUT / "_in_world_tweak.jpg")
+    if A.compare:
+        compare_sheet(A.compare, tw, summary)
     (WORK / "_measure.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     log("sheet", OUT / "_in_world.jpg")
+
+
+def lightness_line(meta):
+    """The robots' and the ground's mean lightness (CIE L*, display) in a shot: a robot must stay readable, and darker
+    than the ground it stands on."""
+    if not meta:
+        return ""
+    parts = []
+    for k in [P for _, P in ROBOTS] + ["ground_near"]:
+        v = (meta.get(k) or {}).get("L_mean")
+        if v is not None:
+            parts.append(f"{'ground' if k == 'ground_near' else k} L* {v:.0f}")
+    return "   ".join(parts)
+
+
+def compare_sheet(variant, tw, summary):
+    """`_in_world_<variant>.jpg`: each shot's `--variant` render (left) beside the one as built now (right), with the
+    lightness of the robots and the ground under each."""
+    pairs = []
+    for name in ("showhome", "extraction", "wervik"):
+        for shot in ("street", "close"):
+            a, b = WORK / f"{name}_{shot}_{variant}.jpg", OUT / f"in_world_{name}_{shot}.jpg"
+            ja, jb = WORK / f"{name}_{shot}_{variant}.json", WORK / f"{name}_{shot}.json"
+            if not (a.exists() and b.exists()):
+                continue
+            tiles = []
+            for p, jp, cap in ((a, ja, f"{SCENES[name]['title']} {shot}: {variant}"), (b, jb, "now")):
+                meta = json.loads(jp.read_text(encoding="utf-8")) if jp.exists() else {}
+                summary[jp.stem] = meta
+                px = read_image(p)[..., :3]
+                px = shrink(px, max(1, px.shape[1] // tw))
+                tiles.append(np.concatenate([label(cap, px.shape[1], 34, 0.42), px,
+                                             label(lightness_line(meta), px.shape[1], 30, 0.38)], 0))
+            pairs.append(np.concatenate(tiles, 1))
+    if pairs:
+        out = OUT / f"_in_world_{variant}.jpg"
+        write_jpeg(np.concatenate(pairs, 0), out, 90)
+        log("compare sheet", out)
 
 
 if A.mode == "pose":
@@ -1373,7 +1586,7 @@ elif A.mode == "remeasure":
 elif A.mode == "sheet":
     stage_sheet()
 elif A.mode == "all":
-    for fid in ("r6", "c3"):
+    for fid, _ in ROBOTS:
         stage_pose(fid)
     for name in SCENES:
         stage_scene(name)
