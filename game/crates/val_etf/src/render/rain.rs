@@ -877,6 +877,8 @@ pub struct RainRig {
     rolls: [Option<ArmRoll>; 2],
     /// SCRAP CLAW's claw jaws (the bodies with a claw for a left arm).
     claw: Option<super::claw::ClawRig>,
+    /// The feet (right, left): a melee-only frame's free right arm swings opposite the right foot.
+    feet: Option<[Entity; 2]>,
     halo: Entity,
     lods: [Entity; 2],
     far: bool,
@@ -982,6 +984,7 @@ fn rain_ready(
         fingers: None,
         rolls: [None, None],
         claw: None,
+        feet: None,
     };
     let hand = |side: &str, socket: Entity| {
         HandRig::new(side, socket, get, |e| Some(local_to(e, body, &parents, &transforms)))
@@ -993,6 +996,7 @@ fn rain_ready(
         |e| parents.get(e).ok().map(ChildOf::parent),
         |e| transforms.get(e).ok().copied(),
     );
+    rig.feet = get("foot_r").zip(get("foot_l")).map(|(r, l)| [r, l]);
     // Her arms' roll, from the rest pose (she faces +Z below her scene root).
     for (k, (side, arm, sock)) in [("r", &rig.hand, socket), ("l", &rig.hand_l, socket_l)].into_iter().enumerate() {
         let chain = ArmChain { upper: arm[1], lower: arm[2], hand: arm[3], socket: sock, roll: None };
@@ -1267,8 +1271,39 @@ fn pose_rain(
                 claw.pose(&mut transforms, motion.jaw_deg + (data.claw.guard_deg - motion.jaw_deg) * up);
             }
         }
-        // Melee only: no gun to seat and no hand on one; the right arm swings with the clip.
+        // Melee only: no gun to seat and no hand on one. Rain's clips hold a rifle (her right hand hardly moves), so the
+        // free right arm hangs and swings opposite the right foot (fore and aft in the stride), fingers relaxed.
         if melee {
+            if let (Some(r), Some(feet)) = (limb_r, rig.feet) {
+                let foot = |e: Entity| {
+                    let mut path: Vec<Entity> = vec![e];
+                    let mut at = e;
+                    // Up to the body's scene root (its turn included: the player's axes, as the hands' chains).
+                    while let Ok(p) = parents.get(at) {
+                        at = p.parent();
+                        path.push(at);
+                        if at == rig.base[0] {
+                            break;
+                        }
+                    }
+                    path.reverse();
+                    chain(&transforms, path.iter()).translation.z
+                };
+                let stride = foot(feet[0]) - foot(feet[1]);
+                let at = r.shoulder + super::claw::free_arm(&data.claw, stride);
+                let hand_rot = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand))
+                    .to_scale_rotation_translation()
+                    .1;
+                let hand_bone = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand[..4]))
+                    .to_scale_rotation_translation()
+                    .1;
+                let turn = super::claw::reach_turn(hand_rot, hand_bone * Vec3::Y, at - r.shoulder);
+                let target = Affine3A::from_rotation_translation(turn, at);
+                reach(&mut transforms, base_r, &right, target, r.elbow + v3(data.claw.free_pole), 1.0, None);
+                if let (Some(fingers), Some(p)) = (&rig.fingers, data.hands.pose(&data.hands.reload_pose)) {
+                    fingers[0].apply(&mut transforms, p, 1.0);
+                }
+            }
             continue;
         }
         let mut pos = hand_pos;
@@ -1668,6 +1703,7 @@ mod tests {
             fingers: None,
             rolls: [None, None],
             claw: None,
+            feet: None,
         };
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
@@ -2204,6 +2240,7 @@ mod tests {
             fingers: None,
             rolls: [None, None],
             claw: None,
+            feet: Some([at("foot_r"), at("foot_l")]),
             halo: at(SOCKET_HALO),
             lods: LODS.map(&at),
             far: false,
@@ -2560,6 +2597,20 @@ mod tests {
         let inside = claw.iter().filter(|p| guard.contains(**p, 0.02)).count();
         assert!(inside * 10 >= claw.len() * 9, "the claw is the guard: {inside} of {}", claw.len());
         assert!(guard.center.z < -0.25 && guard.center.y > 1.0, "in front of the chest: {}", guard.center);
+    }
+
+    /// SCRAP CLAW holds no gun (DIRECTION_LOG 34): its right hand hangs free beside the hip (where `claw.free_r` puts
+    /// it from the shoulder), not up at a gun's grip.
+    #[test]
+    fn the_free_right_hand_hangs_on_a_melee_frame() {
+        let game = GameData::embedded();
+        let Some(f) = game.frames.get("scrap_claw") else { return };
+        let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { return };
+        let (world, nodes) = claw_world(&game, (&json, &bin), vetf_sim::claw::ClawState::default());
+        let hand = Vec3::from(placed(&world, nodes[node_index(&json, "hand_r")]).translation);
+        let chest = Vec3::from(placed(&world, nodes[node_index(&json, "spine_03")]).translation);
+        assert!(hand.y < chest.y - 0.3, "the right hand hangs: {hand} (chest {chest})");
+        assert!(hand.x > 0.1, "on the right side: {hand}");
     }
 
     /// SCRAP CLAW's speed burst leans its body forward (DIRECTION_LOG 34): with the burst running the head is well

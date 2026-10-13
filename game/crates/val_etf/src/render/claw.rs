@@ -61,6 +61,13 @@ pub struct ClawAnim {
     /// up and down with the stride when moving.
     pub fp_free_r: (f32, f32, f32),
     pub fp_free_bob_m: f32,
+    /// Third person: the free right hand hangs at `free_r` from the right shoulder (the player's axes) and swings
+    /// opposite the right foot, `free_swing` of the feet's fore-and-aft spread, rising `free_lift` per metre it swings
+    /// forward; the elbow bends toward itself plus `free_pole`.
+    pub free_r: (f32, f32, f32),
+    pub free_swing: f32,
+    pub free_lift: f32,
+    pub free_pole: (f32, f32, f32),
 }
 
 /// One of the claw arm's places.
@@ -138,6 +145,15 @@ impl ClawMotion {
 /// The guard's blend (0: the claw where its swipe or rest puts it, 1: up as a shield), eased.
 pub fn guard_blend(state: &ClawState, frame: &vetf_sim::frame::FrameSpec, tick_hz: u32) -> f32 {
     frame.claw_abilities().map_or(0.0, |a| ease(state.guard_up(&a.guard, tick_hz)))
+}
+
+/// The free right hand's place from the right shoulder (third person, the player's axes, -Z ahead) for a stride:
+/// `stride` is the right foot's z less the left's (negative with the right foot ahead), and the hand swings the other
+/// way, rising a little as it comes forward.
+pub fn free_arm(anim: &ClawAnim, stride: f32) -> Vec3 {
+    let swing = -anim.free_swing * stride;
+    let fwd = (-swing).max(0.0);
+    v3(anim.free_r) + Vec3::new(0.0, anim.free_lift * fwd, swing)
 }
 
 /// How far the speed burst leans the body (radians): `burst_lean_deg`, coming in over `burst_lean_s`.
@@ -298,6 +314,19 @@ mod tests {
         assert!(fp_at.z < -0.2 && fp_dir.y > 0.5);
         assert!(anim().fp_free_r.0 > 0.1 && anim().fp_free_r.1 < -0.2);
         assert!(anim().guard_deg <= anim().shut_deg + 1.0, "jaws shut as a shield");
+    }
+
+    /// The free right hand swings opposite the right foot: back with the right foot ahead, ahead (and a little higher)
+    /// with the left foot ahead, hanging at rest with the feet together.
+    #[test]
+    fn the_free_arm_swings_opposite_the_right_foot() {
+        let a = anim();
+        let rest = free_arm(a, 0.0);
+        assert!(rest.y < -0.4, "it hangs: {rest}");
+        let right_ahead = free_arm(a, -0.5);
+        let left_ahead = free_arm(a, 0.5);
+        assert!(right_ahead.z > rest.z + 0.1, "the right foot ahead: the hand back");
+        assert!(left_ahead.z < rest.z - 0.1 && left_ahead.y > rest.y, "the left foot ahead: the hand ahead, higher");
     }
 
     /// The guard blends in as it rises and out as it rests; the burst leans in over `burst_lean_s` and drops at once.
