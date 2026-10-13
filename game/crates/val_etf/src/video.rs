@@ -235,12 +235,19 @@ pub fn camera_fx(v: &VideoSettings, brightness_ev: f32) -> CameraFx {
 fn apply_camera(
     settings: Res<Settings>,
     data: Res<SettingsData>,
+    lighting: Option<Res<crate::lighting::Lighting>>,
+    level: Option<Res<CurrentLevel>>,
     mut cameras: Query<(Entity, Option<&mut ColorGrading>), With<ViewCamera>>,
     added: Query<(), Added<ViewCamera>>,
     mut applied: Local<Option<CameraFx>>,
     mut commands: Commands,
 ) {
-    let fx = camera_fx(&settings.video, data.brightness_ev);
+    let mut fx = camera_fx(&settings.video, data.brightness_ev);
+    // The map's LIGHTING STYLE scales the bloom (lighting.ron `grade.bloom`); BLOOM OFF stays off.
+    if let (Some(lighting), Some(bloom)) = (lighting, fx.bloom.as_mut()) {
+        let map = level.as_ref().map_or("", |l| l.name.as_str());
+        *bloom *= lighting.get(map, crate::lighting::player_style(Some(&settings))).grade.bloom;
+    }
     if *applied == Some(fx) && added.is_empty() {
         return;
     }

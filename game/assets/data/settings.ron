@@ -192,6 +192,8 @@
             vignette: false,
             // The vibrant map textures (DIRECTION_LOG 31); ORIGINAL shows the textures as they were (look.ron).
             texture_style: Vibrant,
+            // The concept-art map lighting (DIRECTION_LOG 32); ORIGINAL lights every map as before (lighting.ron).
+            lighting_style: Vibrant,
         ),
         audio: (
             master: 80,

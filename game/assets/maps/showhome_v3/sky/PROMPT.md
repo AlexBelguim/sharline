@@ -13,3 +13,16 @@ Processing: 192 px periodic end blend, softened zenith pole, lower hemisphere ex
 Face order: +X,-X,+Y,-Y,+Z,-Z; glTF/Bevy Y up. +X=east,-X=west,+Y=zenith,-Y=nadir,+Z=south,-Z=north. Each face uses cube sampling vectors documented in build_sky.py. Panorama centre U=.5 is north; longitude increases toward east.
 
 Skybox strip: 1024 x 6144 RGB PNG; reinterpret as a six-layer cube, not a 2D stretched texture. Irradiance strip: 256 x 1536, panorama-blurred before cube sampling. Suggested Skybox brightness 700 cd/m2 initially; calibrate to the game exposure.
+
+## Vibrant copy (lighting pass, DIRECTION_LOG 32)
+
+`sky_cube_strip_vibrant.png` is the LIGHTING STYLE VIBRANT sky (`data/lighting.ron`, sky brightness 1600); the strip
+above stays the ORIGINAL one (brightness 650). It was made from that strip per texel, with no image generation:
+- the original's clear-sky gradient is measured per 2-degree elevation bin (Oklab: the histogram peak of L, the median
+  a, b around it; the cloud-dense band 26-36 degrees interpolated);
+- a new gradient is set by what the HDR view displays (Tony McMapface, post saturation 1.15, brightness 1600, EV100
+  9.7) and inverted to texels: sRGB (100,150,208) at the zenith, (114,163,214) at 50, (134,177,221) at 25,
+  (152,188,225) at 10, (166,196,227) at 2 degrees, and below the horizon the VIBRANT fog's (164,194,225);
+- each texel is mixed between that gradient and its own cloud by a cloud alpha, smoothstep(0.02, 0.07) of its Oklab
+  distance to the original gradient (a, b weighted twice); the clouds keep their painted texels, shown 1.7 times as
+  bright as at the original 650, lifted 12 % of the way to white, with 60 % less of their pink-lavender (Oklab +a).

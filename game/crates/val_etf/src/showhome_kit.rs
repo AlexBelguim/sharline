@@ -11,6 +11,7 @@ use crate::map_materials::{
     DepthQuality, ShowhomeMaterials, SurfaceDepthData, SurfaceDepthLevel, mip_chain, parallax_scale, r16_to_f16,
 };
 use crate::render::ViewCamera;
+use crate::settings::Settings;
 use bevy::asset::AssetId;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
@@ -115,9 +116,19 @@ struct KitScene {
 struct ShowhomeKitAssets {
     map: String,
     scenes: Vec<KitScene>,
-    sky: Option<Handle<Image>>,
-    sky_prepared: bool,
-    sky_failure_reported: bool,
+    /// The map's own painted sky (the v3 one, or the original Showhome's).
+    own_sky: Option<String>,
+    /// The sky boxes this map has shown: its own and a LIGHTING STYLE's (`lighting.ron` `sky.image`), each loaded
+    /// when first wanted and kept.
+    skies: Vec<KitSky>,
+}
+
+/// A painted cube sky strip, made a cube map once it has loaded ([`prepare_sky`]).
+struct KitSky {
+    path: String,
+    handle: Handle<Image>,
+    prepared: bool,
+    failure_reported: bool,
 }
 
 const SCENES: [(&str, ShowhomeKitPart); 4] = [
@@ -127,13 +138,14 @@ const SCENES: [(&str, ShowhomeKitPart); 4] = [
     ("maps/showhome/backdrop.glb", ShowhomeKitPart::Backdrop),
 ];
 const SKY: &str = "maps/showhome/sky/sky_cube_strip.png";
+/// The authored maps' own sky (Showhome v3, the Wervik maps, the extraction map).
+const V3_SKY: &str = "maps/showhome_v3/sky/sky_cube_strip.png";
 /// The delivered strip is right-handed: build_sky.py paints face +Z with the view toward world +Z (south). Bevy's
 /// skybox samples cube maps left-handed (the direction times (1, 1, -1)), which showed the sky mirrored north to
 /// south (map-kit review K6), so the faces are mirrored in z when the strip is prepared ([`mirror_cube_z`]). Set
-/// this false once build_sky.py writes a left-handed strip.
+/// this false once build_sky.py writes a left-handed strip. (The LIGHTING STYLE VIBRANT sky is a copy of the v3
+/// strip, so it is right-handed too.) The sky box's brightness is the map's lighting (`lighting.ron`).
 const SKY_STRIP_RIGHT_HANDED: bool = true;
-/// Physical brightness, following Bevy's PNG cube-sky example, with the look-dev's 0.65 sky strength.
-const SKY_BRIGHTNESS: f32 = 650.0;
 
 /// Maps that show a Showhome-style kit: Showhome, the v3 maps, the extraction map (v3 in its Showhome slot), and
 /// WERVIK (TEST) (the Wervik town kit, drawn by the same scene, ground, depth and prop systems).
@@ -209,13 +221,6 @@ pub fn preview_prop_transform(row: &vetf_sim::build_mode::PropInstance, origin: 
         .with_scale(Vec3::splat(row.scale as f32))
 }
 
-/// Sun compass azimuth is clockwise from design north; Bevy north is -Z. Light local -Z points groundward.
-pub fn sun_transform() -> Transform {
-    let (a, e) = (188.0_f32.to_radians(), 54.0_f32.to_radians());
-    let toward_sun = Vec3::new(a.sin() * e.cos(), e.sin(), -a.cos() * e.cos());
-    Transform::default().looking_to(-toward_sun, Vec3::Y)
-}
-
 fn spawn_kit(
     mut commands: Commands,
     level: Res<CurrentLevel>,
@@ -253,14 +258,7 @@ fn spawn_kit(
                 });
             }
         }
-        if assets.sky.is_none() {
-            assets.sky = Some(
-                server
-                    .load_builder()
-                    .with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true)
-                    .load("maps/showhome_v3/sky/sky_cube_strip.png"),
-            );
-        }
+        assets.own_sky = Some(V3_SKY.into());
         let [x, y, z] = data.origin;
         for scene in assets.scenes.iter().filter(|s| s.part != ShowhomeKitPart::Props) {
             commands
@@ -305,9 +303,8 @@ fn spawn_kit(
                 failure_reported: false,
             })
             .collect();
-        assets.sky =
-            Some(server.load_builder().with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true).load(SKY));
     }
+    assets.own_sky = Some(SKY.into());
     for scene in &assets.scenes {
         commands
             .spawn((
@@ -586,45 +583,68 @@ fn stop_flat_ground_casters(
     }
 }
 
+/// The sky box this map shows now: the player's LIGHTING STYLE's (`lighting.ron` `sky.image`), else the map's own; a
+/// style's sky that cannot load gives way to the map's own.
+fn wanted_sky(
+    assets: &ShowhomeKitAssets,
+    lighting: &crate::lighting::Lighting,
+    map: &str,
+    settings: Option<&Settings>,
+) -> Option<String> {
+    let own = assets.own_sky.as_deref()?;
+    let styled = crate::lighting::sky_image(lighting, map, settings, own);
+    let failed = assets.skies.iter().any(|s| s.path == styled && s.failure_reported);
+    Some(if failed { own } else { styled }.to_owned())
+}
+
+/// Loads the sky box this map wants, and makes each loaded strip a cube map (once).
 fn prepare_sky(
     level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<Settings>>,
     mut assets: ResMut<ShowhomeKitAssets>,
     mut images: ResMut<Assets<Image>>,
     server: Res<AssetServer>,
 ) {
-    if !is_showhome(&level) || assets.sky_prepared {
+    if !is_showhome(&level) {
         return;
     }
-    let Some(handle) = assets.sky.clone() else { return };
-    if server.load_state(&handle).is_failed() && !assets.sky_failure_reported {
-        warn!("Showhome cube sky could not load: {SKY}");
-        assets.sky_failure_reported = true;
-        return;
+    if let Some(path) = wanted_sky(&assets, &lighting, &level.name, settings.as_deref())
+        && !assets.skies.iter().any(|s| s.path == path)
+    {
+        let handle =
+            server.load_builder().with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true).load(path.clone());
+        assets.skies.push(KitSky { path, handle, prepared: false, failure_reported: false });
     }
-    let Some(mut image) = images.get_mut(&handle) else { return };
-    // Face order in the delivered strip is +X,-X,+Y,-Y,+Z,-Z, in glTF / Bevy axes, built right-handed
-    // (`SKY_STRIP_RIGHT_HANDED`).
-    if image.texture_descriptor.array_layer_count() == 1 {
-        if image.height() != image.width() * 6 {
-            if !assets.sky_failure_reported {
+    for sky in assets.skies.iter_mut().filter(|s| !s.prepared && !s.failure_reported) {
+        if server.load_state(&sky.handle).is_failed() {
+            warn!("Showhome cube sky could not load: {}", sky.path);
+            sky.failure_reported = true;
+            continue;
+        }
+        let Some(mut image) = images.get_mut(&sky.handle) else { continue };
+        // Face order in the delivered strip is +X,-X,+Y,-Y,+Z,-Z, in glTF / Bevy axes, built right-handed
+        // (`SKY_STRIP_RIGHT_HANDED`).
+        if image.texture_descriptor.array_layer_count() == 1 {
+            if image.height() != image.width() * 6 {
                 error!("Showhome sky strip must be six square faces, found {}x{}", image.width(), image.height());
-                assets.sky_failure_reported = true;
+                sky.failure_reported = true;
+                continue;
             }
-            return;
+            if let Err(error) = image.reinterpret_stacked_2d_as_array(6) {
+                error!("Cannot prepare Showhome cube sky: {error}");
+                sky.failure_reported = true;
+                continue;
+            }
+            let w = image.width() as usize;
+            if SKY_STRIP_RIGHT_HANDED && let Some(data) = image.data.as_mut() {
+                mirror_cube_z(data, w);
+            }
         }
-        if let Err(error) = image.reinterpret_stacked_2d_as_array(6) {
-            error!("Cannot prepare Showhome cube sky: {error}");
-            assets.sky_failure_reported = true;
-            return;
-        }
-        let w = image.width() as usize;
-        if SKY_STRIP_RIGHT_HANDED && let Some(data) = image.data.as_mut() {
-            mirror_cube_z(data, w);
-        }
+        image.texture_view_descriptor =
+            Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
+        sky.prepared = true;
     }
-    image.texture_view_descriptor =
-        Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
-    assets.sky_prepared = true;
 }
 
 /// Mirror a cube map's six stacked faces (+X, -X, +Y, -Y, +Z, -Z, each `w` x `w`, one mip) in z: the map then
@@ -662,32 +682,39 @@ pub fn mirror_cube_z(data: &mut [u8], w: usize) {
     flip_rows(zs);
 }
 
+/// Puts the wanted sky box on the view camera once it is a cube map, and swaps it when the LIGHTING STYLE changes
+/// (the one shown stays until the new one is ready, so the sky never goes blank). Its brightness, like the fog, is
+/// the map's lighting (`lighting::apply_lighting`).
 fn attach_sky(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<Settings>>,
     assets: Res<ShowhomeKitAssets>,
-    cameras: Query<Entity, (With<ViewCamera>, Without<Skybox>)>,
+    mut cameras: Query<(Entity, Option<&mut Skybox>), With<ViewCamera>>,
 ) {
-    if !is_showhome(&level) || !assets.sky_prepared {
+    if !is_showhome(&level) {
         return;
     }
-    let Some(handle) = assets.sky.as_ref() else { return };
-    // WERVIK TOWN is half a kilometre of real town seen from a 30 m belfry: its fog starts further out
-    let (start, end) = if vetf_sim::maps::wervik::by_name(&level.name) == Some(vetf_sim::maps::wervik::TOWN) {
-        (220.0, 900.0)
-    } else {
-        (80.0, 420.0)
-    };
+    let Some(path) = wanted_sky(&assets, &lighting, &level.name, settings.as_deref()) else { return };
+    let Some(sky) = assets.skies.iter().find(|s| s.path == path && s.prepared) else { return };
+    let brightness = lighting.get(&level.name, crate::lighting::player_style(settings.as_deref())).sky.brightness;
     // ViewCamera is created by a different OnEnter system. Update sees it after deferred commands apply.
-    for camera in &cameras {
-        commands.entity(camera).insert((
-            Skybox { image: Some(handle.clone()), brightness: SKY_BRIGHTNESS, rotation: Quat::IDENTITY },
-            DistanceFog {
-                color: Color::srgb(0.66, 0.76, 0.86),
-                falloff: FogFalloff::Linear { start, end },
-                ..default()
-            },
-        ));
+    for (camera, skybox) in &mut cameras {
+        match skybox {
+            Some(mut skybox) => {
+                if skybox.image.as_ref() != Some(&sky.handle) {
+                    skybox.image = Some(sky.handle.clone());
+                }
+            }
+            None => {
+                commands.entity(camera).insert(Skybox {
+                    image: Some(sky.handle.clone()),
+                    brightness,
+                    rotation: Quat::IDENTITY,
+                });
+            }
+        }
     }
 }
 

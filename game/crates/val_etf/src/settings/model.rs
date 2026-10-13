@@ -97,6 +97,11 @@ choice!(
     /// concept art) or the originals, per map family as `game/assets/data/look.ron` sets them (`texture_style`).
     TextureStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
 );
+choice!(
+    /// Map lighting (DIRECTION_LOG 32): the concept art's warm sun, deeper cool shadows, clear blue sky, light fog and
+    /// a little more colour, or every map's look from before the lighting pass (`game/assets/data/lighting.ron`).
+    LightingStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+);
 
 impl KillFeed {
     pub fn lines(self) -> usize {
@@ -310,6 +315,8 @@ section!(VideoSettings from defaults.video {
     vignette: bool,
     /// TEXTURE STYLE: the vibrant map textures or the originals (`texture_style`).
     texture_style: TextureStyle,
+    /// LIGHTING STYLE: the vibrant map lighting or the original (`lighting`).
+    lighting_style: LightingStyle,
 });
 
 section!(AudioSettings from defaults.audio {

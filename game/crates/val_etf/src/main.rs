@@ -28,6 +28,7 @@ mod impacts;
 mod interact;
 mod invite;
 mod iroh_transport;
+mod lighting;
 mod loadout;
 mod lobby;
 mod map_materials;
@@ -205,6 +206,9 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
     // Settings > Video > TEXTURE STYLE: the maps' vibrant texture set or the originals (look.ron, DIRECTION_LOG 31).
     app.add_plugins(texture_style::TextureStylePlugin);
+    // Every map's sun, sky light, fog, sky and grade per Settings > Video > LIGHTING STYLE (lighting.ron,
+    // DIRECTION_LOG 32).
+    app.add_plugins(lighting::LightingPlugin);
     app.add_plugins(build_editor::BuildEditorPlugin);
     // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
     // follows a scope's zoom, per-map fog (every map).
