@@ -1,0 +1,16 @@
+{
+  "collision": "collision.json",
+  "core_bounds_design": [
+    -100.0,
+    -105.0,
+    170.0,
+    520.0
+  ],
+  "kit_scenes": [
+    "kit.glb"
+  ],
+  "map_id": "fjord_range",
+  "note": "Code-built (vetf_sim maps/fjord_range.rs); these files are written from it by the export_brushes example for build_mode_check.",
+  "placements": "placements.json",
+  "title": "Fjord range"
+}

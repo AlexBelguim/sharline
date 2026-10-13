@@ -1,0 +1,148 @@
+{
+  "extracts": [],
+  "frame": "design world XYZ metres",
+  "instances": [],
+  "loot_spots": [],
+  "map_id": "fjord_range",
+  "origin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "phase": null,
+  "player_clips": [],
+  "schema": 1,
+  "spawns": [
+    {
+      "group": "ready_room",
+      "id": "spawn_01",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        -13.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_02",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        -10.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_03",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        -7.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_04",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        -4.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_05",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        -1.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_06",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        1.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_07",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        4.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_08",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        7.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_09",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        10.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    },
+    {
+      "group": "ready_room",
+      "id": "spawn_10",
+      "locked": true,
+      "mode": "all",
+      "position": [
+        13.5,
+        -37.0,
+        0.0
+      ],
+      "team": null,
+      "yaw_deg": 90.0
+    }
+  ],
+  "suggested_spawn_regions": []
+}

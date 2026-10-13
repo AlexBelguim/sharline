@@ -203,9 +203,9 @@ fn stations_stand_on_walkable_ground() {
         let (x, y, z) = s.stand;
         let ground = stands_at(&l.world, x, y, z).unwrap_or_else(|e| panic!("{}: {e}", s.id));
         assert!((ground - z).abs() < 0.06, "{}: stand z {z}, ground {ground}", s.id);
-        for &(dx, dy, dz) in &s.dummies {
-            let g = stands_at(&l.world, dx, dy, dz).unwrap_or_else(|e| panic!("{} dummy: {e}", s.id));
-            assert!((g - dz).abs() < 0.06, "{} dummy ({dx}, {dy}) at {g}", s.id);
+        for &(dx, dy, dz) in s.dummies.iter().chain(&s.pads) {
+            let g = stands_at(&l.world, dx, dy, dz).unwrap_or_else(|e| panic!("{} dummy / pad: {e}", s.id));
+            assert!((g - dz).abs() < 0.06, "{} dummy / pad ({dx}, {dy}) at {g}", s.id);
         }
     }
     for (x, y, z) in ARENA_PADS {
@@ -244,6 +244,42 @@ fn the_kit_is_deployed_and_dressed() {
     }
     let meshes = json["meshes"].as_array().unwrap().len();
     assert!((50..600).contains(&meshes), "{meshes} meshes");
+}
+
+/// The build mode's files (written by the export_brushes example) are this code's level, so `build_mode_check`
+/// inspects the map as it plays: the same volumes, the same spawns; and the inspection passes.
+#[test]
+fn the_build_mode_files_match_the_level() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let dir = root.join("maps").join(MAP_ID);
+    let read = |name: &str| -> serde_json::Value {
+        serde_json::from_slice(&std::fs::read(dir.join(name)).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"))
+    };
+    let stale = "run: cargo run -p vetf_sim --example export_brushes -- fjord_range \
+                 ../assets/maps/fjord_range/_work/brushes.json assets/maps/fjord_range";
+    // (numbers within 1e-6: serde_json reads a float back to within an ulp or two)
+    let doc = crate::build_mode::collision::CollisionDocument::load(&dir.join("collision.json")).unwrap();
+    let want = collision_document();
+    assert_eq!(doc.volumes.len(), want.volumes.len(), "{stale}");
+    let near = |a: &[f64], b: &[f64]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6);
+    for (a, b) in doc.volumes.iter().zip(&want.volumes) {
+        assert!(
+            a.name == b.name && a.phys == b.phys && a.kind == b.kind && a.walkable == b.walkable,
+            "{} / {}: {stale}",
+            a.name,
+            b.name
+        );
+        assert!(a.planes.iter().zip(&b.planes).all(|(p, q)| near(p, q)) && a.planes.len() == b.planes.len(), "{stale}");
+        assert!(a.vertices.iter().zip(&b.vertices).all(|(p, q)| near(p, q)), "{}: {stale}", a.name);
+        assert!(near(&a.aabb.min, &b.aabb.min) && near(&a.aabb.max, &b.aabb.max), "{}: {stale}", a.name);
+    }
+    let placements = crate::build_mode::Placements::load(&dir.join("placements.json")).unwrap();
+    assert_eq!(placements.spawns, placements_document().spawns, "{stale}");
+    assert_eq!(read("map_manifest.json"), manifest_json(), "{stale}");
+    assert_eq!(doc.volumes.len(), fjord_range().world.brushes.len());
+    let inspection = crate::build_mode::inspect_map(&root, MAP_ID).expect("build_mode_check passes");
+    let json = serde_json::to_value(&inspection).unwrap();
+    assert!(json.to_string().contains(MAP_ID), "{json}");
 }
 
 #[test]

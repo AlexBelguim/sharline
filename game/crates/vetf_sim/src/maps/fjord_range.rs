@@ -759,6 +759,98 @@ pub fn preview(
     })
 }
 
+/// This level's brushes as the build mode's collision document (design frame, `inside: dot(normal, point) <= d`), so
+/// `build_mode_check` can inspect the map like the authored ones (`game/assets/maps/fjord_range/collision.json`,
+/// written by the `export_brushes` example; a test keeps the file equal to this).
+pub fn collision_document() -> crate::build_mode::collision::CollisionDocument {
+    use crate::build_mode::collision::{Aabb, CollisionDocument, ConvexVolume};
+    use crate::penetration::Phys;
+    let to_design = |v: Vec3| [v.x as f64, -v.z as f64, v.y as f64];
+    let volumes = fjord_range()
+        .world
+        .brushes
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let planes: Vec<[f64; 4]> = b
+                .planes
+                .iter()
+                .map(|p| {
+                    let n = to_design(p.normal);
+                    [n[0], n[1], n[2], p.dist as f64]
+                })
+                .collect();
+            let corners = (0..8).map(|k| {
+                Vec3::new(
+                    if k & 1 == 0 { b.min.x } else { b.max.x },
+                    if k & 2 == 0 { b.min.y } else { b.max.y },
+                    if k & 4 == 0 { b.min.z } else { b.max.z },
+                )
+            });
+            let vertices: Vec<[f64; 3]> =
+                corners.filter(|c| b.planes.iter().all(|p| p.normal.dot(*c) <= p.dist + 1e-3)).map(to_design).collect();
+            let (lo, hi) = (to_design(b.min), to_design(b.max));
+            let min = [lo[0].min(hi[0]), lo[1].min(hi[1]), lo[2].min(hi[2])];
+            let max = [lo[0].max(hi[0]), lo[1].max(hi[1]), lo[2].max(hi[2])];
+            let kind = match b.kind {
+                BrushKind::PlayerClip => "player_clip",
+                BrushKind::BulletOnly => "bullet_only",
+                BrushKind::Solid | BrushKind::SolidNonWalkable => "solid",
+            };
+            ConvexVolume {
+                name: format!("FJ_{i:04}_{:?}", b.look),
+                phys: b.phys.unwrap_or_else(|| Phys::for_look(b.look)).id().into(),
+                kind: kind.into(),
+                walkable: b.kind != BrushKind::SolidNonWalkable,
+                planes,
+                vertices,
+                aabb: Aabb { min, max },
+                thickness_m: (0..3).map(|k| max[k] - min[k]).fold(f64::INFINITY, f64::min),
+                parent: None,
+                extras: Default::default(),
+            }
+        })
+        .collect();
+    CollisionDocument {
+        schema: 1,
+        frame: "design metres east X north Y up Z".into(),
+        plane_convention: Some("inside: dot(normal,point) <= d".into()),
+        volumes,
+        extras: Default::default(),
+    }
+}
+
+/// The build mode's placements for this map: no props, the Ready Room's ten spawns
+/// (`game/assets/maps/fjord_range/placements.json`).
+pub fn placements_document() -> crate::build_mode::Placements {
+    let mut p = crate::build_mode::Placements::empty(MAP_ID);
+    p.spawns = (0..10)
+        .map(|k| crate::build_mode::SpawnMarker {
+            id: format!("spawn_{:02}", k + 1),
+            position: [-13.5 + 3.0 * k as f64, SPAWN_Y as f64, 0.0],
+            yaw_deg: 90.0,
+            mode: "all".into(),
+            team: None,
+            group: Some("ready_room".into()),
+            locked: true,
+        })
+        .collect();
+    p
+}
+
+/// The build mode's `map_manifest.json` for this map.
+pub fn manifest_json() -> serde_json::Value {
+    serde_json::json!({
+        "map_id": MAP_ID,
+        "title": "Fjord range",
+        "kit_scenes": ["kit.glb"],
+        "collision": "collision.json",
+        "placements": "placements.json",
+        "core_bounds_design": [SITE.x0, SITE.y0, SITE.x1, SITE.y1],
+        "note": "Code-built (vetf_sim maps/fjord_range.rs); these files are written from it by the export_brushes example for build_mode_check.",
+    })
+}
+
 /// The course start (design), for tests and the tutorial.
 pub const COURSE_START: (f32, f32) = (92.0, -48.5);
 /// How far the course moved east from The Yard's.
