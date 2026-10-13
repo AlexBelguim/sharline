@@ -508,3 +508,14 @@
       range works.
     - **Movement course:** all of it, moved onto the shore; the jetpack gap becomes a water inlet.
     - **Snow and ice get their own surface types** (footsteps, impacts, bullet marks).
+
+37. **The fjord range after the first playtest (2026-10-13).** With a reference screenshot of a console and score
+    board from another game's range (function and layout only; our design stays original): "the map feels kinda cheap,
+    also, the big range not each lane hast to be a range, it should just be one, the holo should be closer and the
+    consols dont show for half of them, concosle can be more like this and the point halo much simpler".
+    - **Art:** the range "feels kinda cheap". It needs the real art pass toward the concept (the next step).
+    - **One big range:** the main range is ONE station with one console, not eight lane stations.
+    - **Boards:** closer to the player, and much simpler: big SCORE and REMAINING numbers, little else.
+    - **Consoles:** half of them don't show (a bug). They should be a physical, angled screen at bench height in front
+      of the shooter, with the drill's start and options on the screen itself, like the reference's layout, in our
+      own style.
