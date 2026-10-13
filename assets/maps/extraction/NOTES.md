@@ -142,6 +142,45 @@ step 5 rewrites it, so copy edits back first.
 - **Markers** (`placements.ron`): 24 spawns (8 zones x 3, all open for 16-player raids, DIRECTION_LOG 21), the six
   extracts (X3 moved onto the jetty, its layout point is in the water), four bound clips.
 
+## The ground pass (Landfall Valley, DIRECTION_LOG 38; game/DESIGN_DELTAS.md 90)
+
+The map's roads, paths and crossings, made usable before any more POI work. `audit_terrain.py` checks the result.
+
+- **Beds** (`terrain.py` step 6): every road and path is level across and flat `ROAD_FLAT` past its surface (more than
+  a grid cell, so the 1 m triangles under its edges are flat). Paths are smoothed along (`PATH_SIGMA`). Profiles come
+  from the ground before the ditches and hedge banks, so a road crosses a ditch on a culvert and cuts a bank. Near a
+  POI a road eases into the POI's yard level, and leaving the Showhome slot it eases out of z = 0. A bed stops where
+  its surface stops: at the bank tops, at the highway corridor's edge.
+- **The highway** is flat `HW_SHOULDER` past its asphalt. `build_map_data.highway()` lays a gravel strip on that
+  shoulder and stands everything on the deck's own profile (`terrain.json` `highway.profile`), the U1 cut included.
+- **Decks** (`BRIDGES`, `bridge_decks`, `deck_landings`):
+  - Each deck's ends are where its road crosses the crossing's end lines (pushed out until both corners are on the
+    bank tops). Its level: C2 at the bank tops, C1 at 0 (its west end is at the Showhome slot's flat ground), the Weir
+    at the plant's yard, O1 at its road's own level at each end.
+  - The road holds that level for `BRIDGE_LANDING` past each end and eases back over `BRIDGE_RAMP`. Every end gets a
+    landing at its level. `terrain.json` `crossings` carries it all to `build_map_data.py`.
+  - The Old Road's ribbon runs across C2 and the Forest Track's across O1 (`RIBBON_DECKS`), their stations on the deck's
+    axis. At C1 the gravel stops at the timber deck's ends.
+- **Ribbons:** `ribbon(fit=True)` raises a ribbon's vertices just enough that no point of it is under the ground
+  (`conform`; the most it lifts is in `build_report.json` `ribbon_fit_m`). Kinds lie at different heights
+  (`ROAD_LIFT`, 2 mm apart within a kind), so a junction never z-fights; markings, kerbs and pavements stop on a road
+  that outranks theirs. Streets' kerbs and pavements have vertical faces (`curtain`). Gravel tracks get a row every
+  2.5 m.
+- **Hedgerows** open where a road or path crosses or runs along them, and stop short of the river and the highway
+  (`hedge_clearings`; the dropped shrubs still draw their random numbers, so every other plant stays put). Nothing is
+  planted on a road, a deck or the riprap. Hay keeps 3 m off roads and 30 m off the river, and reaches the ground on a
+  slope. The highway fence opens where a road crosses the corridor's edge (`road_crosses`). Fence rails follow the
+  ground every 2.5 m. The greybox cars stand on wheels.
+- **Review:** `review_views.py` holds every crossing, junction, path, site edge and map edge. Run
+  `blender_build.py -- --render landfall --tag before|after --terrain-step 1 --vibrant`, then `python review_sheet.py`
+  for the before/after sheets and the overview map.
+- **Left:**
+  - the land cover's 1 m steps between classes (it is per quad);
+  - paths that end at a POI's fence or building (the substation, the hut, the market garden's shed, the plant's gate
+    house);
+  - the pylon leg on FD_FARM_SOUTH;
+  - surfaces the audit finds under floors and in walls (the pump house, the U1 walls' tops, the jetty's piles).
+
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
 Fourteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy

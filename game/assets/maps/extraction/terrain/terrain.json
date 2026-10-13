@@ -22,7 +22,7 @@
  "cover": {
   "file": "cover.bin",
   "format": "u8 per quad, (ny-1) x (nx-1), row 0 = south; low 5 bits = class, 0x80 = crop rows at -60 deg (else +60 deg)",
-  "sha256": "f139fc93db6cb3a225012db7a78f8b2d823b4da7885e6933ac14a87cb1af0b58"
+  "sha256": "a9124ccf4467c3f6cde85fb2e041b7bf57a49cd0053f4da96c3a4e0190529d2d"
  },
  "playable": [
   0.0,

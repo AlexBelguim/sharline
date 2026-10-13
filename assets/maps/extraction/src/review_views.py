@@ -48,7 +48,7 @@ VIEWS = {
     "lf_showhome_south": ((400.0, 556.0, 1.7), (400.0, 600.0, 0.5), 24),
     # the map's edge: the south dike, the east palisade, the north and west woods
     "lf_edge_south": ((400.0, 6.0, 1.7), (400.0, -60.0, 0.0), 26),
-    "lf_edge_east": ((1290.0, 450.0, 1.7), (1360.0, 450.0, 2.0), 26),
+    "lf_edge_east": ((1262.0, 577.0, 1.7), (1340.0, 576.0, 3.0), 26),
     "lf_edge_north": ((400.0, 1094.0, 1.7), (400.0, 1160.0, 3.0), 26),
     "lf_edge_west": ((6.0, 300.0, 1.7), (-60.0, 300.0, 3.0), 26),
 }

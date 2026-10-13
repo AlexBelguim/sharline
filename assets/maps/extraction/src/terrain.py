@@ -694,8 +694,8 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
             cov[q.inside(p["poly"])] = C[cls]
     cov[at_q(dike_mask.astype(float)) > 0.5] = C["dike"]
     hb = at_q(hw_band)
+    # (the shoulder is grass under build_map_data.py's gravel strip, which hides the deck's 1 m steps)
     cov[(hb > deck_half) & (hb <= deck_half + slope)] = C["slope"]
-    cov[(hb > deck_half) & (hb <= deck_half + HW_SHOULDER)] = C["pad_gravel"]     # the flat gravel shoulder
     cov[hb <= deck_half] = C["deck"]
     for r, dd in road_masks:
         dq = at_q(dd)

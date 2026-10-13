@@ -604,6 +604,14 @@ def highway():
     keep = in_grid(P[:, 0], P[:, 1], 4.0)
     dh = L["highway"]["deck_half"]
     ribbon("AsphaltDark", P, s, -dh, dh, 0.03, keep=keep, zf=hw_deck_z)
+    # the gravel shoulders on the flat past the asphalt: a straight edge over the land cover's 1 m steps
+    # (on the deck's level, or the terrain where a cutting's slope already rises over it: fitted over the ground)
+    sh = HW_DECK["shoulder"] - 0.4
+
+    def shoulder_z(x, y):
+        return np.maximum(hw_deck_z(x, y), T.z(x, y))
+    ribbon("Gravel", P, s, -dh - sh, -dh, 0.025, keep=keep, zf=shoulder_z, fit=True)
+    ribbon("Gravel", P, s, dh, dh + sh, 0.025, keep=keep, zf=shoulder_z, fit=True)
     for off in (-13.2, 13.2, -1.6, 1.6):
         ribbon("Marking", P, s, off - 0.1, off + 0.1, 0.04, uv_scale=2.0, keep=keep, zf=hw_deck_z)
     for off in (-5.1, -8.6, 5.1, 8.6):

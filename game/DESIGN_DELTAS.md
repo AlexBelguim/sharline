@@ -3196,3 +3196,62 @@ sure dont work and snow textures". So the rock and the snow were redone from scr
     in-game look-dev shots (`lookdev_*.jpg`, the game's own lighting).
   - In the game, the snow's brightness under the floods, the rock's tint under the deep-night light, the window
     glow, the merge's draw count, and how the 2.5 km cull feels are for the playtest.
+
+## 90. Landfall Valley: the names, one version per map, and the ground pass (2026-10-13)
+
+DIRECTION_LOG 38: "could we fix the terrain on the extraction map now? make sure we only how one version of the map
+in the game, and give it a proper name ... lets pause [the POIs] just fix the terrains and like the bridges and so,
+then we can already use the map". No POI was added or changed.
+
+- **Names** (ids unchanged, so saves, tests and the build tools keep working):
+  - `extraction` is **Landfall Valley** (still tagged WIP: the raid is not in yet). `showhome` (the v2 map) is **Model
+    Row**, `wervik_town` is **Old Haven** (WIP).
+  - **WERVIK (TEST)** and **Showhome v3 full** have no card in HOST GAME or on the ship console. `--host wervik` and
+    `--host showhome_full` still load them, and Landfall Valley still loads `showhome_full`'s content in its hot zone.
+    Showhome v3 and Showhome v3 (opt) both stay for the FPS comparison.
+  - The Esc menu, the Tab scoreboard and the lobby's settings row showed the map's id ("EXTRACTION", "SHOWHOME"); they
+    show its name now (`showhome_v3::map_title`), like the minimap, the loading screen and RECENT. HOST GAME's help no
+    longer says "on Showhome" for every map.
+- **The audit** (`assets/maps/extraction/src/audit_terrain.py`, `data/audit_report.json`) samples what the game draws
+  and collides with, and names every problem with its position. Before this pass it found, among others:
+  - **the highway's asphalt buried**: the 34 m ribbon sampled the ground only at its edges, which the 1 m grid had
+    already bent down onto the slopes, so the terrain stood up to 17 cm over the asphalt along most of the deck;
+  - **steps at the decks**: the Dirt Bridge's west end 32 cm down (the Showhome slot's flat ground reaches its
+    bridgehead) and its east end 26 cm up; the Weir's 30 and 38 cm (more than the 35 cm step); the Road Bridge's 5 cm;
+  - **the overpass**: its gravel drawn flat, up to 22 cm off its sloping collision, an end 12 cm under the ground,
+    and the highway's mesh-fence clip standing across its west end, an invisible wall;
+  - **the underpass**: a hedgerow and the same fence clip across its portals, the highway's median and barrier hulls
+    diving into the cut and through the tunnel, its slab up to 33 cm under the drawn deck;
+  - **hedgerows** running into the river (one right across it), across the Old Road at U1, the storage road, the
+    lanes and the paths (18 crossings, with solid hedge collision); 35 shrubs and trees on roads and 21 in the river;
+  - **roads and paths**: terrain through the paths by up to 49 cm (ditches and hedge banks), 22 junctions with two
+    ribbons at the same height (z-fighting), kerbs as floating strips with no face, the plant road's bed burying the
+    plant's gate apron (40 cm), a hedge bank's ridge through the container park's yard, hay on roads and banks.
+- **The fixes, in the build** (`terrain.py`, `build_map_data.py`; `assets/maps/extraction/NOTES.md` "The ground pass"):
+  - every road and path has a bed, level across and flat past its surface; paths cross ditches on culverts and cut
+    hedge banks; a road meets a POI's yard and the Showhome slot at their levels;
+  - the highway deck is flat to a gravel shoulder (a straight gravel strip over the land cover's 1 m steps);
+  - **decks**: terrain.py sets each deck's ends (where its road crosses them, on the bank tops) and its level
+    (`terrain.json` `crossings`: the river bridges at the bank tops, C1 at the Showhome slot's 0, the Weir at the
+    plant's yard, the overpass at its road's own levels) and gives each end a landing; the road holds the level onto
+    the deck. The Old Road's asphalt and markings now run across C2, and the Forest Track's gravel across O1;
+  - ribbons are fitted over the ground (no point under it) and ranked in height (a main road over a street over a
+    track over a path); kerbs and pavements have faces;
+  - the highway's furniture stands on its deck profile (over the U1 cut too), U1's slab follows the deck, and the
+    fence opens where a road crosses the corridor's edge (O1, U1);
+  - hedgerows open for every road and path and stop short of the river and the highway; nothing is planted on a
+    road, a deck or the river's riprap; hay keeps off roads and banks and reaches the ground on a slope; fence rails
+    follow the ground; the greybox cars got wheels.
+- **Cost:** the static kit went from 537 k to 551 k triangles (+2.6 %: the gravel tracks' extra row, the shoulders,
+  kerb faces, wheels, fence rails); 5317 collision volumes (was 5412: hedge pieces gone); 11 200 plants (was 11 342).
+- **Pinned by:** `maps::extraction::ground_tests`: `roads_paths_and_the_highway_lie_on_their_ground` (the kit's road
+  surfaces against the terrain and what is under them), `the_decks_meet_their_roads_and_banks_level`,
+  `a_runner_sprints_across_every_bridge` (the movement code over C1, C2 and O1, both ways: it found the overpass's
+  fence clip) and `nothing_stands_on_a_road_a_deck_or_in_the_river`.
+- **Left as found** (POI work is paused): paths that run up to the substation's fence, the forester's hut, the market
+  garden's shed and the plant's gate house; a pylon leg on a farm path; the land cover's 1 m steps between classes
+  (field and forest edges, seen mostly from above). The audit's other remaining `fix` lines are surfaces hidden under
+  floors or in walls (the pump house, the U1 walls' tops in the embankment, the jetty's piles).
+- **Not verified in play:** no game ran. Blender review renders (Cycles, the game's 1 m terrain, VIBRANT) are in
+  `assets/maps/extraction/renders/landfall/`: `<view>_vibrant_before.jpg` and `_after.jpg` for 31 spots,
+  `sheet_crossings.jpg`, `sheet_highway.jpg`, `sheet_roads.jpg` and `overview_sheet.jpg`.
