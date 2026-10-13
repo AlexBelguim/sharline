@@ -11,8 +11,8 @@
 //!   vertex layout in each cell of the map ([`merge`]), off the main thread; identical materials from different prop
 //!   files become one first. The same triangles with the same materials, shadows and colours, in about a fifth of the
 //!   entities. Doors, see-through surfaces, the foliage's hedge boxes and lawns, and anything hidden keep their own.
-//! - **No kit lamp lights** (`drop_kit_lights`): the houses' glTF point lights sit at the scene origin, 750 m from the
-//!   houses with a 7 m range.
+//! - **No kit lamp lights** (`drop_kit_lights`): the houses' glTF point lights sit at the scene origin, about 720 m
+//!   from the houses with a 7 m range.
 //! - **Settled scans** (`settled_scans`): the kit's per-frame systems (`showhome_kit`, `build_decals`) skip the meshes,
 //!   materials and decals they have already handled instead of looking at every one every frame.
 //!

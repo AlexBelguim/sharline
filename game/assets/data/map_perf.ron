@@ -12,7 +12,7 @@
 //   hidden. The merge waits until nothing new has arrived for `settle_frames` frames (or `timeout_s` seconds after the
 //   map started loading), then builds off the main thread.
 // - `drop_kit_lights`: the kit scenes' glTF point lights are left out. The houses' 24 lamp lights were exported at
-//   the scene's origin, some 750 m from the houses, with a 7 m range: they light nothing anyone sees.
+//   the scene's origin, about 720 m from the houses, with a 7 m range: they light nothing anyone sees.
 // - `settled_scans`: the kit's per-frame systems stop looking at meshes and materials they have already handled (the
 //   hedge check, the normal strengths, the parallax depth targets and their texture-style paths).
 (
