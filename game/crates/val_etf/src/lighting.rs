@@ -519,7 +519,9 @@ mod tests {
             assert!(v.fog.start_m > o.fog.start_m && v.fog.end_m >= o.fog.end_m, "{map}: fog further out");
             let blue = |f: &FogSpec| f.color.2 - f.color.0;
             assert!(blue(&v.fog) > blue(&o.fog), "{map}: a bluer fog");
-            assert!(v.grade.post_saturation > 1.0, "{map}: more colour");
+            // more colour, except on the extraction map, whose vibrant textures already carry it
+            assert!(v.grade.post_saturation > 1.0 || map == "extraction", "{map}: more colour");
+            assert!((1.0..=1.25).contains(&v.grade.post_saturation), "{map}: never less colour, never neon");
             assert_eq!(v.grade.exposure_ev100, o.grade.exposure_ev100, "{map}");
             if map == "range" {
                 assert!(v.grade.post_saturation <= 1.1 && v.sun.color.2 >= 0.85, "the range stays near neutral");

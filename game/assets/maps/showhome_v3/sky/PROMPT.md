@@ -24,5 +24,6 @@ above stays the ORIGINAL one (brightness 650). It was made from that strip per t
   9.7) and inverted to texels: sRGB (100,150,208) at the zenith, (114,163,214) at 50, (134,177,221) at 25,
   (152,188,225) at 10, (166,196,227) at 2 degrees, and below the horizon the VIBRANT fog's (164,194,225);
 - each texel is mixed between that gradient and its own cloud by a cloud alpha, smoothstep(0.02, 0.07) of its Oklab
-  distance to the original gradient (a, b weighted twice); the clouds keep their painted texels, shown 1.7 times as
-  bright as at the original 650, lifted 12 % of the way to white, with 60 % less of their pink-lavender (Oklab +a).
+  distance to the original gradient (a, b weighted twice); the clouds keep their painted texels, shown 2.6 times as
+  bright as at the original 650, lifted 12 % of the way to white, with 60 % less of their pink-lavender (Oklab +a)
+  and 30 % less of their yellow (+b), 15 % of which goes to peach (+a), so they read cream-white, not khaki.

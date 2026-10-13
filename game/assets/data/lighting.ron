@@ -193,8 +193,9 @@
         ),
         // The extraction map (1.3 x 1.1 km). Its sun used to come from its manifest (map_manifest.json `sun`, still
         // there for the tools); ORIGINAL is that sun and view_distance.ron's old fog. VIBRANT keeps the fog's far end
-        // where it hides the far LODs and the map's edges, starts it later and makes it light blue instead of grey; a
-        // little more sky light than the towns, for the forests.
+        // where it hides the far LODs and the map's edges, starts it later and makes it light blue instead of grey; more
+        // sky light than the towns, so the forest floor under the canopies stays readable; no extra saturation: its
+        // vibrant textures (look.ron) already carry the colour (with 1.15 the forest went past the concept art's).
         "extraction": (
             original: (
                 sun: (
@@ -221,10 +222,10 @@
                     shadow_depth_bias: None,
                     shadow_normal_bias: None,
                 ),
-                ambient: (color: (0.7, 0.8, 1.0), brightness: 540.0, interior_brightness: 900.0),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 640.0, interior_brightness: 900.0),
                 fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 260.0, end_m: 1400.0),
                 sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
-                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
             ),
         ),
         // WERVIK (TEST): the town kit on a small plot.
