@@ -21,6 +21,7 @@ mod demo_mode;
 mod esc_menu;
 mod extraction;
 mod first_run;
+mod fjord;
 mod foliage;
 mod frames;
 mod hub;
@@ -211,6 +212,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
     // Per-map performance profiles (map_perf.ron, DESIGN_DELTAS 84): Showhome v3 (optimized) merges its static meshes.
     app.add_plugins(map_perf::MapPerfPlugin);
+    // The fjord range's lamps and animated aurora (fjord_range.ron, DIRECTION_LOG 35, 36).
+    app.add_plugins(fjord::FjordPlugin);
     // Settings > Video > TEXTURE STYLE: the maps' vibrant texture set or the originals (look.ron, DIRECTION_LOG 31).
     app.add_plugins(texture_style::TextureStylePlugin);
     // Every map's sun, sky light, fog, sky and grade per Settings > Video > LIGHTING STYLE (lighting.ron,

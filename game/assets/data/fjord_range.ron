@@ -1,0 +1,90 @@
+// The fjord range's lamps and its aurora (val_etf/src/fjord.rs; DIRECTION_LOG 35, 36; design/maps/range/FJORD_RANGE.md
+// section 4). Deep polar night: the sky light is low (lighting.ron), so these lamps and the kit's emissive strips and
+// holograms light the play spaces. Visual only. Positions are the design frame: metres, x east, y north, z up.
+(
+    // Every lamp is unshadowed (the planet glow is the only shadow caster). A lamp's brightness is the illuminance it
+    // gives `lux` at `at_m` metres straight ahead (lux times distance squared is its intensity in candela; the game
+    // turns that into Bevy's lumens, which spread a spot's power like a point light's).
+    // - Spot: from `pos` toward `aim`, `outer_deg` / `inner_deg` the cone's half angles.
+    // - Point: from `pos`, all round.
+    lamps: [
+        // --- the field: a flood on each berm mast every 50 m, pooling on the field ahead (warm, so the target lines
+        // read warm on the cool snow)
+        (kind: Spot, pos: (-19.0, 25.0, 12.4), aim: (0.0, 43.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 25.0, 12.4), aim: (0.0, 43.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (-19.0, 75.0, 12.4), aim: (0.0, 93.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 75.0, 12.4), aim: (0.0, 93.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (-19.0, 125.0, 12.4), aim: (0.0, 143.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 125.0, 12.4), aim: (0.0, 143.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (-19.0, 175.0, 12.4), aim: (0.0, 193.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 175.0, 12.4), aim: (0.0, 193.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (-19.0, 225.0, 12.4), aim: (0.0, 243.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 225.0, 12.4), aim: (0.0, 243.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (-19.0, 275.0, 12.4), aim: (0.0, 293.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        (kind: Spot, pos: (19.0, 275.0, 12.4), aim: (0.0, 293.0, 0.0), lux: 2600.0, at_m: 29.0, color: (1.0, 0.86, 0.68), range_m: 90.0, outer_deg: 38.0, inner_deg: 20.0),
+        // --- the tunnel: two lamps in the ceiling just before each target line, on the targets' fronts
+        (kind: Spot, pos: (-4.0, 395.0, 7.6), aim: (-2.0, 401.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
+        (kind: Spot, pos: (4.0, 395.0, 7.6), aim: (2.0, 401.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
+        (kind: Spot, pos: (-4.0, 495.0, 7.6), aim: (-2.0, 501.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
+        (kind: Spot, pos: (4.0, 495.0, 7.6), aim: (2.0, 501.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
+        // --- the deck: a cool downlight over each bay's bench
+        (kind: Spot, pos: (-12.25, -1.0, 3.9), aim: (-12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-8.75, -1.0, 3.9), aim: (-8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-5.25, -1.0, 3.9), aim: (-5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-1.75, -1.0, 3.9), aim: (-1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (1.75, -1.0, 3.9), aim: (1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (5.25, -1.0, 3.9), aim: (5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (8.75, -1.0, 3.9), aim: (8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (12.25, -1.0, 3.9), aim: (12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        // --- the arena: floods from the backstop's corners and the stand roof's front corners
+        (kind: Spot, pos: (31.0, 64.0, 9.0), aim: (53.0, 22.0, 0.0), lux: 1500.0, at_m: 48.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 40.0, inner_deg: 24.0),
+        (kind: Spot, pos: (75.0, 64.0, 9.0), aim: (53.0, 22.0, 0.0), lux: 1500.0, at_m: 48.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 40.0, inner_deg: 24.0),
+        (kind: Spot, pos: (41.5, 0.4, 5.4), aim: (48.0, 36.0, 0.0), lux: 1500.0, at_m: 37.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 36.0, inner_deg: 22.0),
+        (kind: Spot, pos: (64.5, 0.4, 5.4), aim: (58.0, 36.0, 0.0), lux: 1500.0, at_m: 37.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 36.0, inner_deg: 22.0),
+        // --- the grenade yard: from the HQ's west face and over the balcony
+        (kind: Spot, pos: (-24.5, -55.0, 7.5), aim: (-55.0, -52.0, 0.0), lux: 900.0, at_m: 31.0, color: (1.0, 0.86, 0.68), range_m: 70.0, outer_deg: 42.0, inner_deg: 26.0),
+        (kind: Spot, pos: (-24.5, -38.0, 7.5), aim: (-57.0, -37.0, 0.0), lux: 900.0, at_m: 33.0, color: (1.0, 0.86, 0.68), range_m: 70.0, outer_deg: 42.0, inner_deg: 26.0),
+        (kind: Spot, pos: (-29.0, -23.0, 7.0), aim: (-48.0, -27.0, 0.0), lux: 900.0, at_m: 21.0, color: (1.0, 0.86, 0.68), range_m: 60.0, outer_deg: 42.0, inner_deg: 26.0),
+        // --- the movement course
+        (kind: Spot, pos: (141.0, 16.0, 7.5), aim: (124.0, 16.0, 0.0), lux: 650.0, at_m: 19.0, color: (0.95, 0.97, 1.0), range_m: 60.0, outer_deg: 45.0, inner_deg: 28.0),
+        (kind: Spot, pos: (141.0, 14.0, 7.5), aim: (141.0, -12.0, 0.0), lux: 650.0, at_m: 27.0, color: (0.95, 0.97, 1.0), range_m: 60.0, outer_deg: 40.0, inner_deg: 24.0),
+        (kind: Spot, pos: (92.0, -52.0, 6.0), aim: (92.0, -22.0, 0.0), lux: 650.0, at_m: 31.0, color: (0.95, 0.97, 1.0), range_m: 60.0, outer_deg: 40.0, inner_deg: 24.0),
+        (kind: Spot, pos: (92.0, 22.0, 6.0), aim: (106.0, 16.0, 0.0), lux: 650.0, at_m: 16.0, color: (0.95, 0.97, 1.0), range_m: 60.0, outer_deg: 45.0, inner_deg: 28.0),
+        (kind: Spot, pos: (100.0, -38.0, 5.0), aim: (106.0, -44.0, 0.0), lux: 650.0, at_m: 10.0, color: (0.95, 0.97, 1.0), range_m: 40.0, outer_deg: 50.0, inner_deg: 30.0),
+        (kind: Spot, pos: (128.0, -38.0, 5.0), aim: (132.0, -44.0, 0.0), lux: 650.0, at_m: 9.0, color: (0.95, 0.97, 1.0), range_m: 40.0, outer_deg: 50.0, inner_deg: 30.0),
+        // --- the Ready Room
+        (kind: Point, pos: (-9.0, -32.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (9.0, -32.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-9.0, -18.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (9.0, -18.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
+        // --- the side rooms (two each, kept low: the holo orbs are the brightest thing there) and the corridor
+        (kind: Point, pos: (-66.0, -5.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-66.0, 12.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-54.0, -5.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-54.0, 12.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-42.0, -5.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-42.0, 12.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-30.0, -5.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-30.0, 12.0, 5.6), aim: (0.0, 0.0, 0.0), lux: 110.0, at_m: 4.0, color: (0.85, 0.95, 1.0), range_m: 16.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-62.0, -15.5, 5.5), aim: (0.0, 0.0, 0.0), lux: 140.0, at_m: 4.0, color: (0.92, 0.96, 1.0), range_m: 14.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (-38.0, -15.5, 5.5), aim: (0.0, 0.0, 0.0), lux: 140.0, at_m: 4.0, color: (0.92, 0.96, 1.0), range_m: 14.0, outer_deg: 0.0, inner_deg: 0.0),
+        // --- the Recoil Lab's two lanes
+        (kind: Point, pos: (24.0, 14.0, 3.7), aim: (0.0, 0.0, 0.0), lux: 220.0, at_m: 3.5, color: (0.95, 0.97, 1.0), range_m: 15.0, outer_deg: 0.0, inner_deg: 0.0),
+        (kind: Point, pos: (28.0, 14.0, 3.7), aim: (0.0, 0.0, 0.0), lux: 220.0, at_m: 3.5, color: (0.95, 0.97, 1.0), range_m: 15.0, outer_deg: 0.0, inner_deg: 0.0),
+    ],
+    // The aurora (DIRECTION_LOG 36: animated): curtains on a sky sphere of `radius_m` round the camera (inside the
+    // camera's 1000 m far plane, behind every mountain and cliff), drawn additive, unlit and without fog, their curtain
+    // texture (maps/fjord_range/sky/aurora.png) sliding along at `scroll_per_s` (texture widths a second) and
+    // breathing in brightness over `pulse_s` seconds by `pulse` either way. Each band runs from `azimuth_deg.0` to
+    // `.1` (clockwise from north), its foot at `foot_deg` above the horizon, `height_deg` tall, waving `wave_deg` up
+    // and down `waves` times along it; `repeats`: texture widths along it.
+    aurora: (
+        radius_m: 880.0,
+        texture: "maps/fjord_range/sky/aurora.png",
+        bands: [
+            (azimuth_deg: (290.0, 430.0), foot_deg: 20.0, height_deg: 26.0, wave_deg: 5.0, waves: 2.5, repeats: 3.0, scroll_per_s: 0.006, brightness: 0.55, color: (0.75, 1.0, 0.9), pulse: 0.2, pulse_s: 11.0),
+            (azimuth_deg: (305.0, 410.0), foot_deg: 26.0, height_deg: 22.0, wave_deg: 7.0, waves: 1.6, repeats: 2.2, scroll_per_s: -0.004, brightness: 0.35, color: (0.7, 0.85, 1.0), pulse: 0.3, pulse_s: 7.0),
+            (azimuth_deg: (20.0, 100.0), foot_deg: 34.0, height_deg: 16.0, wave_deg: 4.0, waves: 1.2, repeats: 1.5, scroll_per_s: 0.008, brightness: 0.25, color: (0.85, 0.8, 1.0), pulse: 0.35, pulse_s: 9.0),
+        ],
+    ),
+)
