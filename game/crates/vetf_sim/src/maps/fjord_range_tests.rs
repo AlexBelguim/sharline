@@ -198,7 +198,7 @@ fn stations_stand_on_walkable_ground() {
     // The anchors the range modes' stations use (assets/maps/fjord_range/stations.ron): every stand, and the
     // grenade yard's dummies.
     let stations = super::stations::stations();
-    assert!(stations.len() >= 20, "{}", stations.len());
+    assert!(stations.len() >= 14, "{}", stations.len());
     for s in &stations {
         let (x, y, z) = s.stand;
         let ground = stands_at(&l.world, x, y, z).unwrap_or_else(|e| panic!("{}: {e}", s.id));

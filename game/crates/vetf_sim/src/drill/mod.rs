@@ -4,6 +4,7 @@
 //! difficulties and scores are `range_modes.ron` ([`RangeModesFile`]). The game (`val_etf/src/range`) runs the host's
 //! side, the menu, the targets' look, the holo boards and the HUD counter.
 //!
+//! - [`console`] has a console screen's options and what stepping them does.
 //! - [`data`] reads `range_modes.ron`.
 //! - [`stations`] reads `range_stations.ron` and gives each station's geometry in the game's frame
 //!   ([`StationGeo`]): where a target may spawn for a distance band, the wall of a side range.
@@ -14,6 +15,7 @@
 //! - [`run`] has a station's replicated state ([`StationState`]: setup, phase, clock, tally, best) and the host's run
 //!   ([`RunCore`]): spawns, escapes, hits, scores.
 
+pub mod console;
 pub mod data;
 pub mod motion;
 pub mod run;

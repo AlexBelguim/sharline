@@ -815,3 +815,120 @@ fn target_ids_are_tagged() {
     assert!(!is_target_id(0) && !is_target_id(0xB070_0000_0000_0001), "not the host, not a test bot");
     assert_ne!(target_id(1, 2), target_id(2, 1));
 }
+
+// ---------------------------------------------------------------------------------------------- one big range, consoles
+
+fn fjord(id: &str) -> StationDef {
+    StationsFile::embedded()
+        .for_map("fjord_range")
+        .iter()
+        .find(|s| s.id == id)
+        .cloned()
+        .unwrap_or_else(|| panic!("{id}"))
+}
+
+/// DIRECTION_LOG 37: the main range is ONE station. One run at a time: whoever starts it owns it; while it counts
+/// down or runs nobody else can start it or change its setup (its console's options); the owner (or the host) stops
+/// it; once it is over anyone can set it up and start it. No queue.
+#[test]
+fn the_main_range_runs_one_players_drill_at_a_time() {
+    let m = modes();
+    let def = fjord("main");
+    let geo = def.geo();
+    let setup = Setup::default_for(&m, &def, &geo).unwrap();
+    assert_eq!(setup.drill, "lane", "the main range opens on the free lane");
+    let other = console::step(&m, &def, &geo, &setup, console::ConsoleRow::Difficulty, 1);
+    assert_ne!(other, setup);
+    let mut st = StationState::new(0, "main");
+    let mut run = RunCore::new(3);
+    assert!(st.may_configure() && st.may_start(1) && st.may_start(2));
+    run.start(&mut st, setup.clone(), setup.resolve(&m, &def, &geo).unwrap(), (1, "WREN"), 3.0);
+    assert!(!st.may_start(2), "B waits for A's run");
+    assert!(st.may_start(1), "A may start again");
+    assert!(!st.may_configure(), "the console's options are locked while it runs");
+    assert!(run.configure(&mut st, other.clone()).is_empty());
+    assert_eq!(st.setup.as_ref(), Some(&setup), "a locked setup stays");
+    assert!(!st.may_stop(2, false) && st.may_stop(2, true) && st.may_stop(1, false), "the owner or the host");
+    run.stop(&mut st);
+    assert!(st.may_start(2) && st.may_configure(), "free again");
+    run.configure(&mut st, other.clone());
+    assert_eq!(st.setup.as_ref(), Some(&other));
+    // B's run; when it is over its results give way to the next setup.
+    run.start(&mut st, other.clone(), other.resolve(&m, &def, &geo).unwrap(), (2, "KITE"), 0.0);
+    assert_eq!((st.owner, st.phase), (Some(2), Phase::Running));
+    run.stop(&mut st);
+    st.tally.kills = 3;
+    assert!(st.may_configure() && st.may_start(1));
+    run.configure(&mut st, setup.clone());
+    assert_eq!((st.phase, st.tally, st.setup.as_ref()), (Phase::Idle, Tally::default(), Some(&setup)));
+}
+
+/// The consoles' options (DIRECTION_LOG 37): each station's rows, stepping wraps round, skips the bands a station
+/// does not reach, gives a new drill its defaults, and always makes a setup the host takes.
+#[test]
+fn console_options_step_round_and_stay_valid() {
+    use console::{ConsoleRow as R, console_rows, row_value, step, step_armor};
+    let m = modes();
+    for s in StationsFile::embedded().for_map("fjord_range") {
+        let geo = s.geo();
+        let setup = Setup::default_for(&m, s, &geo);
+        let rows = console_rows(&m, s, setup.as_ref());
+        if s.kind == StationKind::GrenadeYard {
+            assert_eq!(rows, [R::YardArmor]);
+            continue;
+        }
+        let mut x = setup.unwrap();
+        for row in &rows {
+            for dir in [1, -1] {
+                for _ in 0..12 {
+                    x = step(&m, s, &geo, &x, *row, dir);
+                    assert!(x.resolve(&m, s, &geo).is_ok(), "{}: {row:?} -> {x:?}", s.id);
+                }
+            }
+        }
+    }
+    let main = fjord("main");
+    let geo = main.geo();
+    let s0 = Setup::default_for(&m, &main, &geo).unwrap();
+    assert_eq!(console_rows(&m, &main, Some(&s0)), [R::Drill, R::Distance, R::Behaviour, R::Difficulty]);
+    // Distances: every band the free lane offers that the field reaches, round and back (no TUNNEL from the deck).
+    let mut seen = vec![row_value(&m, R::Distance, Some(&s0), 0)];
+    let mut x = s0.clone();
+    loop {
+        x = step(&m, &main, &geo, &x, R::Distance, 1);
+        let v = row_value(&m, R::Distance, Some(&x), 0);
+        if v == seen[0] {
+            break;
+        }
+        seen.push(v);
+        assert!(seen.len() < 10);
+    }
+    assert_eq!(seen, ["MID", "NEAR", "FAR", "LONG", "EXTREME"]);
+    assert_eq!(step(&m, &main, &geo, &s0, R::Distance, -1).band, BandPick::Band("extreme".into()), "back wraps");
+    let nest = fjord("nest");
+    let ng = nest.geo();
+    let ns = Setup::default_for(&m, &nest, &ng).unwrap();
+    let mut x = ns.clone();
+    let mut nest_bands = vec![];
+    for _ in 0..4 {
+        x = step(&m, &nest, &ng, &x, R::Distance, 1);
+        nest_bands.push(row_value(&m, R::Distance, Some(&x), 0));
+    }
+    assert!(nest_bands.contains(&"TUNNEL".to_string()), "the nest reaches the tunnel: {nest_bands:?}");
+    // The drill row: the next drill on its defaults, the difficulty kept.
+    let hard = step(&m, &main, &geo, &s0, R::Difficulty, 1);
+    let ar = step(&m, &main, &geo, &hard, R::Drill, 1);
+    assert_eq!((ar.drill.as_str(), ar.difficulty.as_str(), ar.use_gun), ("ar", "hard", true));
+    assert_eq!(row_value(&m, R::Drill, Some(&ar), 0), "ASSAULT RIFLE");
+    // Orb drills show TIME or ORBS.
+    let booth = fjord("reaction_a");
+    let bs = Setup::default_for(&m, &booth, &booth.geo()).unwrap();
+    assert_eq!(console_rows(&m, &booth, Some(&bs)), [R::Drill, R::Round, R::Difficulty]);
+    assert_eq!(R::Round.label(&m, Some(&bs)), "ORBS");
+    let grid = fjord("gridshot_a");
+    let gs = Setup::default_for(&m, &grid, &grid.geo()).unwrap();
+    assert_eq!(console_rows(&m, &grid, Some(&gs)), [R::Drill, R::Time, R::Difficulty]);
+    assert_eq!(row_value(&m, R::Time, Some(&gs), 0), "30 S");
+    assert_eq!((step_armor(4, 1), step_armor(0, -1), step_armor(2, 1)), (0, 4, 3));
+    assert_eq!(row_value(&m, R::YardArmor, None, 0), "NONE");
+}

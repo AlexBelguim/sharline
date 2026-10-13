@@ -3034,3 +3034,73 @@ range replacing The Yard.
     for the playtest.
   - Static targets (gallery, core line) still spawn only through the range modes.
   - The tutorial is a plan (FJORD_RANGE.md section 7).
+
+## 88. The range after its first playtest: one main range, simple close boards, consoles you use in the world (2026-10-13)
+
+DIRECTION_LOG 37: "the big range not each lane hast to be a range, it should just be one, the holo should be closer and
+the consols dont show for half of them, concosle can be more like this and the point halo much simpler", with a
+reference screenshot of another game's range console and score board (function and layout only; ours is our own,
+in the fjord's style). Code: `vetf_sim::drill` (`console`, `run`), `val_etf/src/range` (`console`, `board`, `menu`,
+`host`). Data: `range_modes.ron` (`console`), `range_stations.ron` (`fjord_range`, from
+`design/maps/range/diagrams/make_fjord_stations.py`, which this round owns). Protocol 37.
+
+- **One main range.** The fjord's 8 lane stations and the field station are now ONE station, MAIN RANGE (an Arena):
+  one console on bay 5's bench, one board, the whole field from 8 to 298 m (so the deck offers no TUNNEL band; the
+  nest does). Its owner shoots from any bay; the drill, distance, behaviour and difficulty are set once for the whole
+  range. The nest's four spots are one SNIPER NEST station. The fjord now has 15 stations (was 25).
+- **Several players: one run at a time, no queue** (the simplest rule that fits). Whoever starts a station's run owns
+  it; while it counts down or runs nobody else can start it or change its options (`StationState::may_configure`),
+  the console says IN USE with the owner and the clock, and only the owner (or the host) can stop it. Once it is done,
+  stopped, or its owner leaves or walks off, anyone can set it up and start it. Others' shots still pass through the
+  run's targets.
+- **Why half the consoles did not show:** a console was only ever an interact point in the station data; the map had
+  to build a body for it. The Yard's builder got console brushes (section 86), but the fjord's level was written from
+  the older Yard code: only its side-room booths have a console box (`fjord_range.rs` builds one beside each pad), so 8
+  of its 25 stations had a visible console and the other 17 (the lanes, the field, the nest, the arena, the Recoil Lab,
+  the yard) pointed at empty air. Not a mesh, culling, interior or `map_perf` problem. **Fix:** the game draws every
+  station's console itself, from the station data, on every map (`range::console`), so a console never depends on the
+  map's geometry. The old booth boxes stay (the map's); the new consoles stand in front of the pads.
+- **The console** (all sizes and colours `range_modes.ron` `console`): an angled screen (0.62 x 0.38 m, sloping 40
+  degrees from flat) at bench height about 0.85 m in front of the shooter's mark, in a dark graphite frame with a cream
+  hood over it, a cream back and a teal strip under it. Where a bench is under it (the main range, the Recoil Lab) it
+  sits on the bench on a dark plinth; elsewhere on a cream column with a dark foot. Its screen is a UI drawn into a
+  texture by its own camera (as the boards are): the station's name and state (READY, STARTS IN 3, the clock with the
+  owner's name when it is someone else's run, DONE), one big button (START; STOP for the owner; IN USE; RESET DUMMIES
+  in the grenade yard), a finished run's numbers (score, kills, HS %, ACC %, AVG), the option rows with − and +
+  (DRILL, DISTANCE, BEHAVIOUR, DIFFICULTY; TIME or ORBS for the orb drills; DUMMY ARMOR in the yard;
+  `vetf_sim::drill::console`), ALL OPTIONS and a LOOK + F hint. Teal on dark glass with scanlines; the item under the
+  crosshair lights cream. It redraws only when it changes, within 30 m.
+- **Using it:** the view ray meets the screen within `interact.ron` reach; the item under the crosshair lights up and
+  the HUD prompt says what F does (`[F]  START`, `[F]  DISTANCE +`, `[F]  IN USE`). F works it: START with the setup
+  the console shows, STOP, or an option stepped. A stepped option is the station's (`StationAction::Configure`, the
+  host checks it and refuses it while a run is on), so everyone's console and the board show it. ALL OPTIONS, or F on
+  the console off its items, opens the full menu (custom distances, round sizes, armor, the gun) as before. Stepping
+  wraps round, skips the bands a station does not reach and the drills it cannot run (the nest has no AR mode now: no
+  band of it reaches the nest's pads), and gives a new drill its defaults (the difficulty kept).
+- **Boards, closer and much simpler.** Every board but the arena's (it stays on the scoreboard frame over the
+  backstop) hangs a few metres ahead of its mark and over its eye: the main range's 7 m ahead over the lanes (4 x 1.2
+  m), the nest's 6 m ahead, the booths' 4 m ahead, the Recoil Lab's 4 m, the yard's 3 m off the throw deck. A board
+  shows **SCORE** and **REMAINING** (TIME for timed or endless drills, START IN during the countdown) as two big
+  numbers, the drill's name and phase over them (READY, GET READY, DONE, STOPPED) and the best score small under them;
+  the yard's DUMMIES and ARMOR. Nothing else: no owner, setup, HS % or ACC % on it.
+- **The results card:** for 5 s after a run, the HUD's counter becomes a results card: the drill, DONE or STOPPED,
+  SCORE and BEST, then KILLS (or HITS), HS %, ACC % and AVG. The console's screen keeps them until the next setup.
+- **On the wire:** `StationAction::Configure(Setup)` (protocol 37; 36 was main's range modes).
+- **Pinned by:**
+  - `vetf_sim::drill::tests`: the main range runs one player's drill at a time (start, options and stop refused for
+    others, free once done); console options step round, skip unreachable bands and drills, keep valid setups.
+  - `maps::fjord_range::stations`: the fjord's stations (one main range, no lane stations); consoles in front of their
+    marks at bench height, clear of what they stand on and in sight; boards a few metres ahead, over the eye, in sight.
+  - `range::console`: the screen faces the shooter and rays find its items; every station's console is a whole prop
+    standing on its floor (bench consoles on the main range and the Recoil Lab); the screen's words (START, STOP, IN
+    USE, locked options, results, the yard); **every station gets a visible console** (the spawn system in an app).
+  - `range::menu`: F on console items (start, step, stop, one run at a time) and the prompt's words; the results card.
+  - `range::board`: the two numbers, the countdown, NEW BEST, a timed drill's clock, no other words.
+  - `app_tests::the_main_range_runs_one_players_drill_at_a_time`: on the fjord range over the network, the host's run
+    on the main range refuses a joined client's start, option and stop; the client runs the nest meanwhile; after the
+    host's stop the client sets the main range up and takes it over.
+- **Not verified:** nothing ran in a window (the user playtests). The console's look in the game, its screen's text
+  sizes, the board's numbers at their distance, the crosshair-on-screen feel and the plinth on the bench are untested
+  by eye; a Blender look-dev render of the console (the same parts and sizes, a mock of its screen) is the closest:
+  `design/systems/range_console/console_three_quarter.jpg` and `console_shooter_view.jpg`.
+  The consoles have no collision.

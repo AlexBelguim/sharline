@@ -25,8 +25,8 @@ A **station** is a place on the map where one player runs a drill. Every station
 | `kind` | `Lane`, `Arena`, `SideRange` or `GrenadeYard` (below) |
 | `stand` | where the shooter stands: drill distances are measured from it |
 | `facing_deg` | downrange, as a design yaw (0 = +x east, 90 = +y north) |
-| `console` | the console's interact point: **F** within reach opens the station menu |
-| `board` | the holo scoreboard: centre, the way its face looks, width and height |
+| `console` | the console's screen centre (the game draws the console there: section 4): about 0.85 m in front of `stand`, at bench height (1.0 m over the floor, or 0.22 m over a bench top) |
+| `board` | the holo scoreboard: centre, the way its face looks, width and height; a few metres ahead of `stand` and over its eye (DIRECTION_LOG 37) |
 | `area` | where its targets may appear (by kind, below) |
 | `drills` | the drills it offers, the first is its default (empty: every drill of its kind) |
 
@@ -36,9 +36,13 @@ on the floor the level has under the spot (a trace down), so stations work on te
 
 Kinds:
 
-- **Lane** (main range): a firing bay. `area: Field(min, max)` is a rectangle on the ground (design x/y) where its
-  bots stand. Its bots appear at the picked distance band, measured from `stand` along `facing_deg`.
-- **Arena** (main range): the whole field, for the range round and the field drills. `area: Field(...)` again, larger.
+- **Lane**: a firing spot of its own with a narrow field (the fjord's sniper nest). `area: Field(min, max)` is a
+  rectangle on the ground (design x/y) where its bots stand. Its bots appear at the picked distance band, measured
+  from `stand` along `facing_deg`.
+- **Arena**: a whole field, for the range round and the field drills. `area: Field(...)` again, larger.
+- **The main range is ONE station** (DIRECTION_LOG 37, "the big range not each lane hast to be a range, it should just
+  be one"): one `Arena` station for all the deck's bays, with one console and one board. Its owner shoots from any
+  bay; the drill, distance, behaviour and difficulty are set once for the whole range.
 - **Pads** (optional, either kind): `Field(min, max, pads: [(x, y, z), ...])` lists fixed spots such as pop-up pads,
   a platform or a tower top (design x, y, z: the pad's surface). With pads, bots appear **only** on the pads whose
   distance (from `stand` along `facing_deg`) is in the picked band, one pad at random each time; a bot stands on the
@@ -124,9 +128,22 @@ EXACT setting stays the only exception, and it is the HUD's, not the range's.)
 
 ## 4. Controls
 
-- Walk up to a station's console: the HUD prompt reads `F  LANE 3`. **F** opens the station menu (a screen over
-  the game: the cursor is free, the game keeps running).
-- The menu: DRILL, DISTANCE (bands, or CUSTOM with MIN and MAX steppers), BEHAVIOUR, DIFFICULTY, ROUND size,
+- **The console** (DIRECTION_LOG 37, laid out like the user's reference, our own design): the game draws one at every
+  station's `console` point, on every map. An angled screen sloping back from the shooter at bench height, in a dark
+  frame with a cream hood and a teal strip, on the bench where there is one, else on a cream column with a dark foot
+  (`range_modes.ron` `console`). Its screen shows the station's name and state, one big button (START, STOP for the
+  owner, IN USE while someone else's run is on, RESET DUMMIES in the grenade yard), a finished run's numbers, its
+  option rows with − and +, and ALL OPTIONS:
+  - main range and nest: DRILL, DISTANCE, BEHAVIOUR, DIFFICULTY; a timed orb drill: DRILL, TIME, DIFFICULTY; a round
+    of orbs: DRILL, ORBS, DIFFICULTY; the grenade yard: DUMMY ARMOR.
+  - **Look at an item and press F** (within `interact.ron` reach): the item under the crosshair lights up, the HUD
+    says what F does (`[F]  START`, `[F]  DISTANCE +`). An option stepped is the station's for everyone to see (the
+    host sets it; not while a run is on).
+  - F on ALL OPTIONS, or on the console anywhere off its items, opens the full station menu.
+  - Look-dev renders (Blender, the same parts and sizes, a mock of the screen): `range_console/console_three_quarter.jpg`
+    (on a bench and on its stand) and `range_console/console_shooter_view.jpg` (from the shooter's mark), made by
+    `range_console/render_console.py`.
+- The full menu: DRILL, DISTANCE (bands, or CUSTOM with MIN and MAX steppers), BEHAVIOUR, DIFFICULTY, ROUND size,
   ARMOR (Player-rule drills), the drill's gun (USE MAKO / USE WARDEN, on by default), then **START**, **STOP**,
   **RESET**. Mouse only; Esc closes it. The mouse wheel never switches weapons (DIRECTION_LOG, DESIGN_DELTAS 80).
 - The grenade yard's menu: DUMMY ARMOR, RESET DUMMIES. Throwables refill on their own inside the yard.
@@ -138,26 +155,32 @@ EXACT setting stays the only exception, and it is the HUD's, not the range's.)
 Host and join, as always. **The host is authoritative** over every station's state, its targets, their spawns, hits
 and scores.
 
-- Each station runs **one player's drill**: whoever started it. Several stations run at once. A player runs one
-  station at a time (starting another stops the first). Only the owner (or the host) can stop or reset a running
-  station. The owner leaving (disconnecting, or walking away from the station for a while) ends the run.
+- Each station runs **one player's drill at a time**: whoever started it owns it. **No queue** (the simplest rule
+  that fits, chosen for the one main range): while a run counts down or runs nobody else can start it or change its
+  options; its console says IN USE with the owner's name and clock; once it is done (or stopped, or its owner leaves
+  or walks off) anyone can set it up and start it. Several stations run at once. A player runs one station at a time
+  (starting another stops the first). Only the owner (or the host) can stop or reset a running station.
 - **Only the owner can hit their drill's targets**; everyone else's bullets pass through them (so nobody can steal
   or spoil a score). The grenade yard's dummies are everyone's.
 - Everyone sees every target move and the holo boards update: others watch.
-- On the wire (protocol 36): `RangeStation` (one replicated entity per station: the setup, phase, clock and scores),
+- On the wire (protocol 37): `RangeStation` (one replicated entity per station: the setup, phase, clock and scores),
   `DrillTarget` (one per target: its id, its station, its owner, its spawn tick and motion, its state; a dummy's
-  readout) and `StationRequest` (client to host: START with a setup, STOP, RESET). Targets move on a deterministic
+  readout) and `StationRequest` (client to host: START with a setup, CONFIGURE a setup from the console, STOP,
+  RESET, the yard's armor and reset). Targets move on a deterministic
   curve from their spawn tick and seed, so every client poses them itself: nothing streams positions. A shot at a
   target is an ordinary shot claim; the host poses the target at the claim's view tick and checks it with the same
   rewind rules as a player.
 
 ## 6. The holo scoreboards
 
-At each station's `board`: a hologram panel, teal emissive text on a dark glass, with faint scanlines and a slight
-flicker (the flicker eases off while a run is live so the numbers stay readable). It shows the station's name, the
-drill and setup, the owner's callsign, the phase (READY, 3-2-1, the clock, DONE), and the score table above. Idle,
-it says `F AT THE CONSOLE`. A small **HUD counter** (top centre) shows the same live numbers to the owner while their
-run counts down or runs.
+At each station's `board`, a few metres ahead of the mark and over its eye (DIRECTION_LOG 37: "the holo should be
+closer"): a hologram panel, teal emissive text on a dark glass, with faint scanlines and a slight flicker (calmer
+while a run is live). **Much simpler** ("the point halo much simpler"): **SCORE** and **REMAINING** (TIME in a timed
+or endless drill, START IN during the countdown) as two big numbers, the drill's name and phase (READY, GET READY,
+DONE) over them, the best score small under them. Nothing else. The detailed numbers (kills, HS %, ACC %, AVG) are
+on the console's screen when a run is done, and on the HUD's **results card** (top centre, for 5 s after a run). A
+small **HUD counter** shows the live numbers to the owner while their run counts down or runs. The fjord arena keeps
+its board on the scoreboard frame over its backstop.
 
 ## 7. The grenade yard
 
@@ -180,7 +203,21 @@ tuned without a rebuild), else the built-in copy.
 
 `game/assets/data/range_stations.ron`: `maps: { "<map id>": (stations: [...]) }`, as in section 1.
 
-## 9. The Yard's stations (the fjord range's later)
+## 9. The fjord range's stations (and The Yard's)
+
+The fjord range (`fjord_range`, written by `design/maps/range/diagrams/make_fjord_stations.py`, 2026-10-13 after the
+first playtest):
+
+| station | kind | where |
+|---|---|---|
+| MAIN RANGE | Arena | ONE station for the deck's 8 bays and the field (8-298 m, so no TUNNEL from the deck); its console on bay 5's bench, its board 7 m ahead over the lanes |
+| SNIPER NEST | Lane | one mark on the deck roof between the old rest spots; its pads over the field (60-300 m) and in the tunnel (310-500 m) |
+| THE ARENA | Arena | its stand; the 24 pop-up pads; its board the scoreboard frame over the backstop |
+| GRIDSHOT / FLICK / TRACKING / REACTION A-B | SideRange | the four indoor rooms' booths; consoles in front of the pads, boards 4 m ahead |
+| RECOIL 1-2 | SideRange | the Recoil Lab's bays; consoles on the benches |
+| GRENADE YARD | GrenadeYard | the throw deck; its console in front of the middle throw spot |
+
+The Yard (`range`, no longer in HOST GAME) keeps its old stations below.
 
 | station | kind | where |
 |---|---|---|
@@ -203,6 +240,8 @@ The fjord range (DIRECTION_LOG 36) defines its own in the same file, with no cod
   and the blast pit, where throwables refill; `dummies` placed in and around them).
 
 ## 10. Not yet
+
+- The consoles have no collision (a player can walk through one); they are drawn by the game, not part of the map.
 
 - Bests last for the session on the host (not saved to the profile).
 - No sounds of their own (targets use the hit and kill cues).
