@@ -145,14 +145,13 @@ pub fn kit_props() -> Vec<KitProp> {
     v.push(prop("canopy", Rect::new(30.0, -21.5, 33.5, -13.5), 3.4, 3.65, true, L::Roof));
     v.push(prop("canopy", Rect::new(-37.0, -21.2, -31.0, -18.2), 3.4, 3.65, true, L::Roof));
     // --- the side rooms: a counter either side of each booth's stand (the console's place in front stays open), and
-    // lockers in the corridor (new); the old consoles' pedestals (existing)
+    // lockers in the corridor (new). The consoles are the game's own (drawn from the station data).
     for i in 0..4 {
         let x0 = SIDE_ROOM_X0 + SIDE_ROOM_W * i as f32;
         for xb in [x0 + 3.0, x0 + 9.0] {
             for (a, b) in [(xb - 2.4, xb - 0.7), (xb + 0.7, xb + 2.4)] {
                 v.push(prop("booth_counter", Rect::new(a, -9.0, b, -8.6), 0.0, 1.0, true, L::Prop));
             }
-            v.push(prop("console_pedestal", centred(xb + 1.3, SIDE_PAD_Y, 0.5, 0.5), 0.0, 1.1, false, L::Prop));
         }
     }
     v.push(prop("lockers", Rect::new(-70.0, -17.75, -62.0, -17.15), 0.0, 2.2, true, L::Metal));

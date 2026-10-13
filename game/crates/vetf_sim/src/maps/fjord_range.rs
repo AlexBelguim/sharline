@@ -571,7 +571,6 @@ fn side_rooms(b: &mut Builder, g: &mut FloorPlan) {
         );
         for xb in [x0 + 3.0, x0 + 9.0] {
             g.patch(centred(xb, SIDE_PAD_Y, SIDE_PAD_SIZE, SIDE_PAD_SIZE), L::Accent);
-            b.solid(centred(xb + 1.3, SIDE_PAD_Y, 0.5, 0.5), 0.0, 1.1, L::Prop);
             match drill {
                 SideDrill::Reflex => b.solid(Rect::new(xb - 2.0, -2.15, xb + 2.0, -1.85), 0.4, 2.8, L::Target),
                 SideDrill::Flick => {
