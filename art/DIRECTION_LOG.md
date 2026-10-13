@@ -617,3 +617,18 @@
       **Refined:** "could we make it legs and arms also go up to tier 4 but just with less cores". **Head and torso have
       8 sockets** (2 cores per tier); **arms and legs have 4 sockets** (1 core per tier, no half steps). All four parts
       reach T4, and a T4 arm or leg acts like any T4.
+
+42. **No halo above players: a SCAN instead; REARVIEW loses its mirror (2026-10-14).** The user: "should we remove the
+    halo above the players and just give each player the hacking skill? with a cooldown that shows the shield of the
+    player they are aiming at? ... only after keeping them around their crossair for a bit? this way it cant be use in
+    fights, you still get the hit animation but can be use form longer range?" The answers:
+    - **Scan everywhere:** no halo is drawn above any player in any mode. This replaces the old hard rule "everyone can
+      read an enemy's weight class from their halo" (CLAUDE.md is updated).
+    - **The SCAN skill (every frame):** hold the crosshair on an enemy (a small cone, line of sight) for about **1
+      second**. The scan then shows their per-part shield (tiers and cores) and weight class for a few seconds. A
+      cooldown follows (about 10 s). It works at any range, and through scopes. The shield's hit flash and break
+      effects stay.
+    - **Warning:** the scanned player gets a warning (SCANNED and the direction). "maybe make it editable so we can later
+      disable it with a skill or frame": whether a scan warns is a data setting per frame or skill.
+    - **REARVIEW:** "remove the rearview on that one frame it kinda weird to play with will give it a other vision
+      skill, later". The rear-view mirror is removed. Its new vision skill comes later.
