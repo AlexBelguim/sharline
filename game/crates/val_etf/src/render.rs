@@ -645,10 +645,18 @@ fn sync_held_guns(
     mut box_material: Local<Option<Handle<StandardMaterial>>>,
 ) {
     for (loadout, weapon, children) in &players {
+        // A melee-only frame (SCRAP CLAW) shows no gun: its PRIMARY is stowed for good.
+        let melee = data.frame(&loadout.0.frame).melee_only();
         // The gun in their hands (weapon slots round).
         let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
         let mut iter = held.iter_many_mut(children);
         while let Some((e, mut gun)) = iter.fetch_next() {
+            if melee {
+                if gun.look.take().is_some() {
+                    commands.entity(e).despawn_children();
+                }
+                continue;
+            }
             if gun.look.as_ref() == Some(&look) {
                 continue;
             }
@@ -974,9 +982,18 @@ fn sync_viewmodel(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let Some((loadout, weapon)) = me.iter().next() else { return };
+    // A melee-only frame (SCRAP CLAW) has no gun in first person: its arms show alone (`fp_arms`).
+    let melee = data.frame(&loadout.0.frame).melee_only();
     // The gun in hand: a swap rebuilds the viewmodel once the old gun is put away.
     let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
     for (e, mut vm) in &mut viewmodel {
+        if melee {
+            if vm.0.take().is_some() {
+                commands.entity(e).despawn_children();
+                *rig = ViewmodelRig::default();
+            }
+            continue;
+        }
         if vm.0.as_ref() == Some(&look) {
             continue;
         }

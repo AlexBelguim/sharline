@@ -12,9 +12,11 @@
 //!
 //! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it.
 //!
-//! A frame may hold one-handed guns only ([`FrameSpec::one_handed`]: SCRAP CLAW, whose left arm is a claw): its every
-//! weapon slot takes pistols and hand cannons, and nothing else ([`FrameSpec::check_gun`], the host's and the
-//! loadout's check). SCRAP CLAW's claw itself (the swipe on the Melee key, prying crates) is [`crate::claw`].
+//! A frame may hold one-handed guns only ([`FrameSpec::one_handed`]): its every weapon slot takes pistols and hand
+//! cannons, and nothing else ([`FrameSpec::check_gun`], the host's and the loadout's check). A frame may carry no guns
+//! at all ([`FrameSpec::melee_only`]: SCRAP CLAW, DIRECTION_LOG 34): its claw is its weapon, every gun is refused, and
+//! the loadout's PRIMARY rides along stowed for good (never drawn, never fired). SCRAP CLAW's claw itself (the swipe,
+//! the energy, the speed burst and the guard, prying crates) is [`crate::claw`].
 
 use crate::data::{GameData, HitboxFile, ONE_HANDED_GUNS, WeaponSpec, WeaponsFile};
 use crate::weapon::WeaponSlot;
@@ -61,10 +63,18 @@ pub struct FrameSpec {
     /// Only how the gun looks to others; first person and the shot are unchanged.
     #[serde(default)]
     pub gun_offset: (f32, f32, f32),
-    /// A frame with one hand for guns (SCRAP CLAW: its left arm is a claw): one-handed guns only, in every weapon slot
-    /// ([`FrameSpec::check_gun`]). None: two hands, every gun in its own kind of slot.
+    /// A frame with one hand for guns: one-handed guns only, in every weapon slot ([`FrameSpec::check_gun`]). None: two
+    /// hands, every gun in its own kind of slot.
     #[serde(default)]
     pub one_handed: Option<OneHandedSpec>,
+    /// A frame that carries no guns (SCRAP CLAW, DIRECTION_LOG 34): its claw passive is its weapon (primary fire and
+    /// the Melee key swipe, the aim button raises the guard). Every gun is refused; the loadout's PRIMARY is stowed.
+    #[serde(default)]
+    pub melee_only: bool,
+    /// The hitbox profile while the claw's guard is up (`hitboxes.ron`; its `guard` boxes block bullets from the
+    /// front: [`crate::hitbox::guard_blocks`]). Needed by a claw with abilities.
+    #[serde(default)]
+    pub guard_hitbox: Option<String>,
 }
 
 /// A one-handed frame's guns (`frames.ron` `one_handed`).
@@ -80,8 +90,10 @@ pub struct OneHandedSpec {
 pub enum GunRefusal {
     /// A gun of the other kind of slot: a sidearm as a main gun, a rifle as the sidearm.
     WrongSlot,
-    /// A two-handed gun on a one-handed frame (SCRAP CLAW).
+    /// A two-handed gun on a one-handed frame.
     TwoHanded,
+    /// Any gun on a frame that carries none (SCRAP CLAW).
+    MeleeOnly,
 }
 
 /// The largest `gun_offset` along any axis (m): further and the hands no longer reach the gun.
@@ -294,21 +306,39 @@ impl FrameSpec {
         }
     }
 
-    /// This frame holds one-handed guns only (SCRAP CLAW): pistols and hand cannons, in every weapon slot. What the
-    /// presentation reads to hold every gun in one hand.
+    /// This frame holds one-handed guns only: pistols and hand cannons, in every weapon slot.
     pub fn one_handed(&self) -> bool {
         self.one_handed.is_some()
     }
 
-    /// Whether this frame can hold `gun` at all (a one-handed frame: a one-handed gun).
+    /// This frame carries no guns (SCRAP CLAW): the presentation shows no gun and leaves its hands free, the sim never
+    /// draws or fires the stowed PRIMARY.
+    pub fn melee_only(&self) -> bool {
+        self.melee_only
+    }
+
+    /// The frame's left arm is a claw (SCRAP CLAW): never on a gun. What the presentation reads to pose the claw.
+    pub fn claw_arm(&self) -> bool {
+        self.claw().is_some()
+    }
+
+    /// The claw's energy, speed burst and guard, if this frame has them (switched on in its data).
+    pub fn claw_abilities(&self) -> Option<&crate::claw::ClawAbilities> {
+        self.claw().and_then(|c| c.abilities.as_ref())
+    }
+
+    /// Whether this frame can hold `gun` at all (a one-handed frame: a one-handed gun; a melee-only frame: none).
     pub fn holds(&self, gun: &WeaponSpec) -> bool {
-        !self.one_handed() || gun.cls.one_handed()
+        !self.melee_only && (!self.one_handed() || gun.cls.one_handed())
     }
 
     /// Whether `gun` may go in weapon slot `slot` on this frame. Two hands: a main gun in the PRIMARY and PRIMARY 2, a
-    /// sidearm in the SIDEARM. One hand (SCRAP CLAW): a one-handed gun in any slot (its PRIMARY is a pistol or a hand
-    /// cannon too), and nothing else.
+    /// sidearm in the SIDEARM. One hand: a one-handed gun in any slot (its PRIMARY is a pistol or a hand cannon too),
+    /// and nothing else. Melee only (SCRAP CLAW): nothing.
     pub fn check_gun(&self, slot: WeaponSlot, gun: &WeaponSpec) -> Result<(), GunRefusal> {
+        if self.melee_only {
+            return Err(GunRefusal::MeleeOnly);
+        }
         if self.one_handed() {
             return if gun.cls.one_handed() { Ok(()) } else { Err(GunRefusal::TwoHanded) };
         }
@@ -320,9 +350,12 @@ impl FrameSpec {
         self.check_gun(slot, gun).is_ok()
     }
 
-    /// The rule a one-handed frame puts on the guns, for the loadout ("SCRAP CLAW holds one-handed guns only: pistols
-    /// and hand cannons"); None for a frame with two hands.
+    /// The rule a frame puts on the guns, for the loadout ("SCRAP CLAW carries no guns: the claw is its weapon"; "X
+    /// holds one-handed guns only: pistols and hand cannons"); None for a frame with two hands.
     pub fn gun_rule(&self) -> Option<String> {
+        if self.melee_only {
+            return Some(format!("{} carries no guns: the claw is its weapon", self.name));
+        }
         self.one_handed().then(|| format!("{} holds one-handed guns only: {ONE_HANDED_GUNS}", self.name))
     }
 }
@@ -368,6 +401,19 @@ impl FramesFile {
             }
             if let Some(u) = &f.ultimate {
                 u.charge.validate().map_err(|e| format!("frames.ron {}: {e}", f.id))?;
+            }
+            if f.melee_only && (f.claw().is_none() || f.one_handed()) {
+                return Err(format!(
+                    "frames.ron {}: a melee_only frame needs a claw (its weapon) and no one_handed",
+                    f.id
+                ));
+            }
+            // The guard's hitbox profile exists and has boxes that block.
+            if f.claw_abilities().is_some() {
+                let guard = f.guard_hitbox.as_deref().and_then(|h| hitboxes.body_index(h));
+                if !guard.is_some_and(|b| hitboxes.body(b).0.iter().any(|x| x.guard)) {
+                    return Err(format!("frames.ron {}: the claw's guard needs a guard_hitbox with guard boxes", f.id));
+                }
             }
         }
         match self.frames.iter().find(|f| f.id == self.default) {
@@ -459,6 +505,17 @@ impl GameData {
     /// The hitbox profile frame `id` wears ([`crate::hitbox::Pose::body`]; 0: the standard boxes).
     pub fn body_of(&self, frame: &str) -> u8 {
         self.hitboxes.body_index(&self.frame(frame).hitbox).unwrap_or(0)
+    }
+
+    /// The hitbox profile frame `id` wears now: its guard's while the claw's guard is up (SCRAP CLAW), else its own.
+    pub fn body_now(&self, frame: &str, claw: &crate::claw::ClawState) -> u8 {
+        let f = self.frame(frame);
+        match (&claw.guard, &f.guard_hitbox) {
+            (Some(_), Some(h)) if f.claw_abilities().is_some() => {
+                self.hitboxes.body_index(h).unwrap_or_else(|| self.body_of(frame))
+            }
+            _ => self.body_of(frame),
+        }
     }
 
     /// Max HP per zone on frame `id`.

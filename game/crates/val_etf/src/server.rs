@@ -249,6 +249,20 @@ pub(crate) struct PendingClaim {
 #[derive(Resource, Default)]
 pub(crate) struct PendingClaims(Vec<PendingClaim>);
 
+impl PendingClaims {
+    /// Take out the claims `pick` wants (a range drill target's: `range::host`), each with its link and age.
+    pub(crate) fn take_where(&mut self, pick: impl Fn(&ShotClaim) -> bool) -> Vec<(Entity, ShotClaim, u32)> {
+        let (taken, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.0).into_iter().partition(|p| pick(&p.claim));
+        self.0 = keep;
+        taken.into_iter().map(|p| (p.link, p.claim, p.age)).collect()
+    }
+
+    /// Put a claim back to wait for its shot (`age` ticks old).
+    pub(crate) fn put_back(&mut self, link: Entity, claim: ShotClaim, age: u32) {
+        self.0.push(PendingClaim { link, claim, age });
+    }
+}
+
 /// Seconds between the end of a match and the next one.
 const INTERMISSION_S: f32 = 8.0;
 
@@ -587,8 +601,8 @@ pub enum LoadoutError {
     },
     /// A gun in a slot it does not go in (a sidearm as a main gun, a rifle as the sidearm).
     WrongSlot,
-    /// A two-handed gun on a frame that holds one-handed guns only (SCRAP CLAW: pistols and hand cannons, in every
-    /// slot; `frames.ron` `one_handed`).
+    /// A two-handed gun on a frame that holds one-handed guns only (pistols and hand cannons, in every slot;
+    /// `frames.ron` `one_handed`).
     OneHandedOnly,
     /// A frame (`frames.ron`) that does not exist.
     UnknownFrame,
@@ -642,16 +656,26 @@ fn build_loadout(
         vetf_sim::frame::FrameRefusal::Unknown => LoadoutError::UnknownFrame,
         vetf_sim::frame::FrameRefusal::Hidden => LoadoutError::HiddenFrame,
     })?;
-    // Each gun in a slot the frame takes it in: its own kind of slot, and on a one-handed frame (SCRAP CLAW)
-    // one-handed guns only, in every slot. A crafted loadout that breaks it is refused (the screen never sends one).
+    // Each gun in a slot the frame takes it in: its own kind of slot, and on a one-handed frame one-handed guns only,
+    // in every slot. A crafted loadout that breaks it is refused (the screen never sends one).
     let body = data.frame(frame);
     let fits = |slot: WeaponSlot, gun: &vetf_sim::data::WeaponSpec| {
         body.check_gun(slot, gun).map_err(|r| match r {
             vetf_sim::frame::GunRefusal::WrongSlot => LoadoutError::WrongSlot,
             vetf_sim::frame::GunRefusal::TwoHanded => LoadoutError::OneHandedOnly,
+            vetf_sim::frame::GunRefusal::MeleeOnly => LoadoutError::WrongSlot,
         })
     };
-    let choice = &choice.for_mode(data, mode);
+    // A melee-only frame (SCRAP CLAW, DIRECTION_LOG 34) carries no guns: the host turns them away. Its PRIMARY rides
+    // stowed (never drawn or fired; it weighs and costs nothing), without parts; PRIMARY 2 and the SIDEARM are dropped.
+    let melee = body.melee_only();
+    let mut shaped = choice.for_mode(data, mode);
+    if melee {
+        shaped.attachments.clear();
+        shaped.primary2 = None;
+        shaped.sidearm = None;
+    }
+    let choice = &shaped;
     for m in &choice.mags {
         data.ammo_for(spec, *m).filter(|a| a.player_loadout).ok_or(LoadoutError::Ammo)?;
     }
@@ -663,7 +687,9 @@ fn build_loadout(
         }
         cats.push(a.cat);
     }
-    fits(WeaponSlot::Primary, spec)?;
+    if !melee {
+        fits(WeaponSlot::Primary, spec)?;
+    }
     let weapon = WeaponLoadout::resolve(data, &choice.weapon, &choice.mags, &choice.attachments)
         .ok_or(LoadoutError::UnknownWeapon)?;
     // The extra guns the mode carries (the choice is shaped to them): each in its own slot, its parts fitting it, its
@@ -697,9 +723,10 @@ fn build_loadout(
             .into_iter()
             .filter_map(|(g, c)| Some((g.as_ref()?.1, c.as_ref()?.attachments.as_slice())))
             .collect();
-    let cost = (loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments)
-        + vetf_sim::gear::arms_cost(data, mode, &extra))
-    .total();
+    let gear = loadout_cost(data, mode, spec, &choice.halo, &choice.mags, &choice.attachments)
+        + vetf_sim::gear::arms_cost(data, mode, &extra);
+    // No gun, no gun points: a melee-only frame pays for its halo only.
+    let cost = if melee { gear.halo } else { gear.total() };
     if let Some(budget) = budget
         && cost > budget
     {
@@ -793,16 +820,16 @@ fn variant_for(data: &GameData, variant: Variant, mode: MatchMode, sp: &ServerPl
 }
 
 /// Deterministic shield-bypass roll for one hit (shooter, shot number, victim).
-fn bypass_roll(shooter: u64, seq: u32, victim: u64) -> f32 {
+pub(crate) fn bypass_roll(shooter: u64, seq: u32, victim: u64) -> f32 {
     vetf_sim::rng::SplitMix::from_parts(&[shooter, seq as u64, victim, 0x4259_5041_5353]).next_f32()
 }
 
 /// What a player's gear is made of on the host, to equip a new loadout at once.
-type Gear<'a> =
+pub(crate) type Gear<'a> =
     (Mut<'a, PlayerLoadout>, Mut<'a, PlayerWeapon>, Mut<'a, PlayerItems>, Mut<'a, Vitals>, Mut<'a, PlayerMove>);
 
 /// Put a loadout on a living player now: a fresh gun, kit, halo and fuel (a hello, or a change in the lobby).
-fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
+pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     let (mut lo, mut w, mut it, mut v, mut mv) = gear;
     *w = PlayerWeapon(WeaponState::new(data, &l.weapon));
     *it = PlayerItems(ItemState::for_loadout(&l));
@@ -1450,8 +1477,9 @@ pub(crate) fn simulate_authoritative(
             deaths.write(PlayerDied { victim: entity, killer: None, zone: None, cause: DeathCause::OutOfBounds });
         }
 
-        // The pose the host rewinds a claim to: their frame's body (its hitbox profile) too.
-        let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(loadout.0.body(&data));
+        // The pose the host rewinds a claim to: their frame's body (its hitbox profile) too, SCRAP CLAW's guard's
+        // while it is up (its raised claw blocks from the front: `resolve_claims`).
+        let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(loadout.0.body_now(&data, &items.0));
         sp.history.push(tick, pose, keep);
         // A grenade left the hand or a launcher: the host flies it (`throwables::host_step`).
         for mut launch in [ev.throw.launched, ev.grenade.fired].into_iter().flatten() {
@@ -1686,7 +1714,7 @@ struct Shooter {
 }
 
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-fn resolve_claims(
+pub(crate) fn resolve_claims(
     data: Res<Data>,
     level: Option<Res<CurrentLevel>>,
     timeline: Res<LocalTimeline>,
@@ -1697,6 +1725,7 @@ fn resolve_claims(
     mut damage: Query<&mut MessageSender<DamageTaken>>,
     matches: Query<&MatchState>,
     mut deaths: MessageWriter<PlayerDied>,
+    mut guards: (Query<&mut PlayerItems>, ClientLinks<GuardSpark>),
 ) {
     let Some(level) = level else { return };
     // No damage in the lobby (bots, a held trigger) nor in the intermission after a match (the winner is
@@ -1769,8 +1798,21 @@ fn resolve_claims(
                 })
                 .collect()
         };
-        let Some(&(_, first_zone, range, ..)) = landed.first() else { continue };
-        let claimed = landed.iter().fold(0u16, |bits, (i, ..)| bits | 1 << i);
+        // SCRAP CLAW's raised guard (DIRECTION_LOG 34): a bullet from its front that meets the raised claw first, on
+        // the pose rewound to where the shooter saw it, is blocked: no damage, sparks off the claw, and the guard pays
+        // `per_block` energy for it.
+        let claimed_all = landed.iter().fold(0u16, |bits, (i, ..)| bits | 1 << i);
+        let landed = guard_filter(&data, &p.claim, &landed, &vsp.history, tick, vloadout, victim_e, &mut guards);
+        let Some(&(_, first_zone, range, ..)) = landed.first() else {
+            // Every bullet of it was blocked: it is spent all the same.
+            if let Ok((.., mut ssp)) = players.get_mut(shooter.entity)
+                && let Some(shot) = ssp.shots.iter_mut().find(|s| s.seq == p.claim.seq)
+            {
+                shot.claimed |= claimed_all;
+            }
+            continue;
+        };
+        let claimed = claimed_all;
         let pellets: Vec<PelletLanded> = landed
             .iter()
             .map(|&(i, zone, range_m, wall_mult, _)| PelletLanded {
@@ -1870,6 +1912,67 @@ fn resolve_claims(
         }
     }
     pending.0 = keep;
+}
+
+/// The bullets of a claim that the victim's raised claw guard does not stop (SCRAP CLAW, DIRECTION_LOG 34), with
+/// the effects of those it does ([`guard_split`]): each blocked one costs the guard `per_block` energy (now, on the
+/// host's state: the owner's prediction rolls back to it) and throws sparks for everyone ([`GuardSpark`]).
+#[allow(clippy::too_many_arguments)]
+fn guard_filter(
+    data: &GameData,
+    claim: &ShotClaim,
+    landed: &[(u8, Zone, f32, f32, u8)],
+    history: &vetf_sim::hitbox::PoseHistory,
+    tick: u32,
+    vloadout: &PlayerLoadout,
+    victim: Entity,
+    (items, links): &mut (Query<&mut PlayerItems>, ClientLinks<GuardSpark>),
+) -> Vec<(u8, Zone, f32, f32, u8)> {
+    let (kept, blocked) = guard_split(data, claim, landed, history, tick, &vloadout.0.frame);
+    if let Some(abilities) = data.frame(&vloadout.0.frame).claw_abilities() {
+        for at in blocked {
+            if let Ok(mut it) = items.get_mut(victim) {
+                it.0.claw.block(abilities, data.net.tick_hz);
+            }
+            send_to_every_client(links, GuardSpark { victim: claim.victim, at, from: claim.hit.origin });
+        }
+    }
+    kept
+}
+
+/// Which bullets of a claim on a player of `frame` its raised claw guard stops: each bullet's line (from the claim's
+/// origin to where it says it landed) checked on the victim's pose rewound to the shooter's view
+/// ([`vetf_sim::hitbox::guard_blocks`]: the raised claw first, from the front arc). (the bullets that go on, where
+/// each blocked one met the claw).
+pub fn guard_split(
+    data: &GameData,
+    claim: &ShotClaim,
+    landed: &[(u8, Zone, f32, f32, u8)],
+    history: &vetf_sim::hitbox::PoseHistory,
+    tick: u32,
+    frame: &str,
+) -> (Vec<(u8, Zone, f32, f32, u8)>, Vec<Vec3>) {
+    let Some(abilities) = data.frame(frame).claw_abilities() else { return (landed.to_vec(), Vec::new()) };
+    let sv = &data.combat.shot_validation;
+    let view = claim.hit.view_tick.clamp(tick as f32 - sv.max_rewind_s * data.net.tick_hz as f32, tick as f32);
+    let Some(pose) = history.sample(view) else { return (landed.to_vec(), Vec::new()) };
+    let origin = claim.hit.origin;
+    let point = |i: u8| -> Vec3 {
+        if claim.pellets.is_empty() {
+            claim.hit.point
+        } else {
+            claim.pellets.iter().find(|h| h.pellet == i).map_or(claim.hit.point, |h| h.point)
+        }
+    };
+    let (mut kept, mut blocked) = (Vec::new(), Vec::new());
+    for &l in landed {
+        let dir = (point(l.0) - origin).normalize_or_zero();
+        match vetf_sim::hitbox::guard_blocks(data, &pose, origin, dir, abilities.guard.front_arc_deg) {
+            Some(at) => blocked.push(at),
+            None => kept.push(l),
+        }
+    }
+    (kept, blocked)
 }
 
 /// Shots hurt only while the match is live: not in the lobby, nor in the intermission once it has ended.
@@ -3959,44 +4062,117 @@ mod tests {
         assert_eq!(default_choice(&d).frame, "standard");
     }
 
-    /// SCRAP CLAW holds one-handed guns only (DIRECTION_LOG 30), and the host holds it to that in every mode: a hand
-    /// cannon or a pistol as its PRIMARY goes through (its life at 0.9 of the HP, on the claw's hitboxes), a rifle in
-    /// any slot is refused (a crafted loadout: the screen never sends one); the other frames keep their slot rules (no
+    /// SCRAP CLAW carries no guns (DIRECTION_LOG 34), and the host turns them away in every mode: whatever the choice
+    /// names (a rifle, a pistol, a PRIMARY 2, a sidearm) goes through as the claw frame with its PRIMARY stowed and no
+    /// PRIMARY 2 or sidearm; its life at 0.9 of the HP on the claw's hitboxes; and it pays for its halo
+    /// only (a pick that would put a gun frame over the points does not). The other frames keep their slot rules (no
     /// pistol as a main gun).
     #[test]
-    fn the_host_holds_scrap_claw_to_one_handed_guns() {
+    fn the_host_turns_away_scrap_claws_guns() {
         let d = GameData::embedded();
         let claw =
             |weapon: &str| LoadoutChoice { frame: "scrap_claw".into(), ..picks(weapon, 1, AmmoChoice::STANDARD, &[]) };
         for mode in MatchMode::ALL {
-            for gun in ["hc50_mastiff", "fp57_wren"] {
-                let l = super::loadout_from_choice(&d, &claw(gun), mode).unwrap();
-                assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("scrap_claw", gun), "{mode:?}");
+            for gun in ["hc50_mastiff", "fp57_wren", "ar7_mako", "vk50_warden", "bk12_bison"] {
+                let c = LoadoutChoice {
+                    sidearm: Some(GunChoice::new("fp57_wren")),
+                    primary2: Some(GunChoice::new("vk50_warden")),
+                    ..claw(gun)
+                };
+                let l = super::loadout_from_choice(&d, &c, mode).unwrap_or_else(|e| panic!("{mode:?} {gun}: {e:?}"));
+                assert_eq!(l.frame, "scrap_claw", "{mode:?} {gun}");
+                assert!(l.primary2.is_none() && l.sidearm.is_none(), "{mode:?} {gun}: no extra guns");
                 assert_eq!(l.body(&d), d.body_of("scrap_claw"));
                 let v = fresh_vitals(&d, &l, mode);
                 assert!((v.health.max.torso - d.armor.zone_hp.torso * 0.9).abs() < 1e-4, "{mode:?}: 90 % HP");
             }
-            for gun in ["ar7_mako", "vk50_warden", "bk12_bison"] {
-                let err = super::loadout_from_choice(&d, &claw(gun), mode).err();
-                assert_eq!(err, Some(LoadoutError::OneHandedOnly), "{mode:?} {gun}");
-            }
-            // A rifle as its sidearm (a crafted loadout) is refused too; a pistol sidearm goes through.
-            let side = |g: &str| LoadoutChoice { sidearm: Some(GunChoice::new(g)), ..claw("hc50_mastiff") };
-            assert_eq!(
-                super::loadout_from_choice(&d, &side("ar7_mako"), mode).err(),
-                Some(LoadoutError::OneHandedOnly)
-            );
-            assert!(super::loadout_from_choice(&d, &side("fp57_wren"), mode).is_ok(), "{mode:?}");
             // The other frames: no pistol as a main gun.
             let plain = picks("hc50_mastiff", 1, AmmoChoice::STANDARD, &[]);
             assert_eq!(super::loadout_from_choice(&d, &plain, mode).err(), Some(LoadoutError::WrongSlot), "{mode:?}");
         }
-        // PRIMARY 2 (the gun range carries it): a hand cannon is taken, a rifle refused.
-        let two = |g: &str| LoadoutChoice { primary2: Some(GunChoice::new(g)), ..claw("fp57_wren") };
-        let l = super::loadout_from_choice(&d, &two("hc50_mastiff"), MatchMode::Range).unwrap();
-        assert_eq!(l.primary2.map(|g| g.spec(&d).id.clone()).as_deref(), Some("hc50_mastiff"));
-        let err = super::loadout_from_choice(&d, &two("dm4_heron"), MatchMode::Range).err();
-        assert_eq!(err, Some(LoadoutError::OneHandedOnly));
+        // The halo's points only: a full T3 Mako with T4 armour is over team deathmatch's total on a gun frame (11 of
+        // 8); on the claw only the armour counts.
+        let mut c = choice("ar7_mako", AmmoChoice::STANDARD, "arm_none");
+        c.attachments = vec!["stock_tube_t3".into(), "grip_t3".into(), "comp_556_t3".into()];
+        c.halo = HaloChoice::of_tier(&d.rules.deathmatch_loadout, 4);
+        let over = super::loadout_from_choice(&d, &c, MatchMode::Tdm).err();
+        assert_eq!(over, Some(LoadoutError::OverBudget { cost: 11, budget: 8 }));
+        c.frame = "scrap_claw".into();
+        assert!(super::loadout_from_choice(&d, &c, MatchMode::Tdm).is_ok(), "the claw pays for its halo only");
+        let halo =
+            vetf_sim::gear::loadout_cost(&d, MatchMode::Tdm, d.weapon("ar7_mako").unwrap(), &c.halo, &c.mags, &[]).halo;
+        let paid = match super::loadout_within(&d, &c, MatchMode::Tdm, Some(0)) {
+            Err(LoadoutError::OverBudget { cost, .. }) => cost,
+            Ok(_) => 0,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(paid, halo);
+    }
+
+    /// SCRAP CLAW's guard on the host (DIRECTION_LOG 34): a bullet claimed from straight ahead at a claw player whose
+    /// guard was up when the shooter saw it is blocked where it met the claw; from the side or behind, or with the
+    /// guard down at that time, it goes on; a shotgun's pellets are each checked; other frames are never blocked.
+    #[test]
+    fn the_raised_guard_blocks_claims_from_the_front() {
+        use vetf_sim::claw::ClawState;
+        use vetf_sim::hitbox::{HitClaim, PelletHit, PoseHistory, zone_boxes};
+        use vetf_sim::movement::Stance;
+        let d = GameData::embedded();
+        let up = d.body_now("scrap_claw", &ClawState { guard: Some(10), ..Default::default() });
+        let down = d.body_of("scrap_claw");
+        let history = |body_at: &dyn Fn(u32) -> u8| {
+            let mut h = PoseHistory::default();
+            for t in 0..=100 {
+                h.push(t, Pose::new(Vec3::new(0.0, 0.0, -10.0), 0.0, Stance::Stand).with_body(body_at(t)), 200);
+            }
+            h
+        };
+        let guard_box = zone_boxes(&d, &Pose::new(Vec3::new(0.0, 0.0, -10.0), 0.0, Stance::Stand).with_body(up))
+            .find(|b| b.guard)
+            .unwrap();
+        // It stands at z -10 facing -z: its front is further along -z (the shooter at z -25), its back toward +z.
+        let claim = |from: Vec3, view_tick: f32| {
+            let point = guard_box.center + (from - guard_box.center).normalize() * 0.01;
+            let dir = (point - from).normalize();
+            ShotClaim {
+                seq: 1,
+                victim: 7,
+                hit: HitClaim { origin: from, dir, view_tick, zone: Zone::Torso, point },
+                pellets: vec![],
+            }
+        };
+        let landed = [(0u8, Zone::Torso, 15.0, 1.0, 0u8)];
+        let front = Vec3::new(guard_box.center.x, guard_box.center.y, -25.0);
+        let side = Vec3::new(-15.0, guard_box.center.y, guard_box.center.z);
+        let behind = Vec3::new(0.0, guard_box.center.y, 5.0);
+        let always_up = history(&|_| up);
+        let (kept, blocked) = guard_split(&d, &claim(front, 98.0), &landed, &always_up, 100, "scrap_claw");
+        assert!(kept.is_empty() && blocked.len() == 1, "blocked from the front");
+        assert!(guard_box.contains(blocked[0], 0.02), "where it met the claw");
+        for from in [side, behind] {
+            let (kept, blocked) = guard_split(&d, &claim(from, 98.0), &landed, &always_up, 100, "scrap_claw");
+            assert_eq!((kept.len(), blocked.len()), (1, 0), "{from}: not from the front");
+        }
+        // Raised only from tick 99 on: a shooter who saw tick 90 shot before it rose.
+        let late = history(&|t| if t >= 99 { up } else { down });
+        let (kept, _) = guard_split(&d, &claim(front, 90.0), &landed, &late, 100, "scrap_claw");
+        assert_eq!(kept.len(), 1, "the guard was down when the shooter saw it");
+        let (kept, _) = guard_split(&d, &claim(front, 99.5), &landed, &late, 100, "scrap_claw");
+        assert!(kept.is_empty(), "and up at 99.5");
+        // Pellets: one at the guard, one at the legs below it.
+        let mut c = claim(front, 98.0);
+        let legs = Vec3::new(0.11, 0.4, -10.0);
+        c.pellets = vec![
+            PelletHit { pellet: 0, zone: Zone::Torso, point: c.hit.point },
+            PelletHit { pellet: 1, zone: Zone::Legs, point: legs },
+        ];
+        let two = [(0u8, Zone::Torso, 15.0, 1.0, 0u8), (1u8, Zone::Legs, 15.0, 1.0, 0u8)];
+        let (kept, blocked) = guard_split(&d, &c, &two, &always_up, 100, "scrap_claw");
+        assert_eq!((kept.len(), blocked.len()), (1, 1));
+        assert_eq!(kept[0].0, 1, "the pellet under the guard goes on");
+        // Another frame is never blocked.
+        let (kept, blocked) = guard_split(&d, &claim(front, 98.0), &landed, &always_up, 100, "standard");
+        assert_eq!((kept.len(), blocked.len()), (1, 0));
     }
 
     /// A variant fixes the guns, not the body: SKYSHOT's own loadout wears the frame the player picked (their loadout,

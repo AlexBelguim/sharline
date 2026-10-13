@@ -70,6 +70,8 @@ pub enum Screen {
     Death,
     /// COMMS: friends, match history and the profile (`social::ui`), over the menu, the lobby or the match (F7).
     Comms(CommsTab),
+    /// A gun range station's menu (`range::menu`): F at its console.
+    Station,
 }
 
 impl Screen {

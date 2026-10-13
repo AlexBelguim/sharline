@@ -2763,3 +2763,175 @@ in game". The user runs 270-320 fps on Showhome v3 and close to 500 in Valorant 
   `vetf_sim`: the optimized core loads the core's collision, spawns, doors and kit under its own name; it inspects as
   the core. The perf probe's JSON (`VETF_PERF=1`) carries the census (in a real run it can count only what the main
   world keeps: textures and the foliage's meshes live in the render world only).
+
+## 85. SCRAP CLAW: melee only, faster, energy for a speed burst and a claw guard (2026-10-13)
+
+DIRECTION_LOG 30 built SC2, the first scrap robot (`frames.ron` `scrap_claw`: a crane claw for a left arm, a heavy
+swipe on Melee, one-handed guns); DIRECTION_LOG 34 (the user: "melee only, maybe we make it a faster bot ... energy
+... like how mana works in lol but fast ... like genji ... swing it claw in front of him to block bullets, but should
+not be constantly ... later on we could disable these abilities and just make it more tanky for a zombie wave
+shooter mode") makes it a melee frame.
+
+- **Melee only** (`frames.ron` `melee_only: true`; `FrameSpec::melee_only`). No guns: `check_gun` refuses every gun
+  in every slot (`GunRefusal::MeleeOnly`), and a variant that fixes guns puts the player on the default frame. The
+  host turns guns away rather than refusing the loadout: the choice always names a PRIMARY, so that gun rides along
+  stowed (never drawn, fired, aimed, reloaded or checked; it weighs nothing for the speed and costs nothing: the
+  frame pays for its halo only), its parts are dropped and PRIMARY 2 and the sidearm are emptied. The loadout screen
+  shows the claw (CRANE CLAW, MELEE ONLY · NO GUNS) where the gun tabs go, a panel of what the claw does where the gun
+  preview goes, no attachment, magazine, stats or ammo cards and no gun slots, and counts the halo's points only. No
+  gun shows in first or third person. **Throwables stay** (smoke, gas, molotov, EMP, knife, grenade: they are not
+  guns; the user may veto this). **Primary fire swipes** (held: again as soon as the cooldown allows) as the Melee key
+  does, unless a throwable is in hand.
+- **Faster:** `move_speed_mult` 1.1 (10 % on the ground over its frame's base; no gun weighs on it, so it is faster
+  still than a STANDARD frame carrying a rifle).
+- **Energy** (`frames.ron` `Claw` `abilities`: `energy`, `burst`, `guard`; `None` switches all of it off, the hook
+  for a later zombie-wave mode that wants a tankier claw instead): a 100-point pool, refilling 0.6 s after the last
+  spend, empty to full in 3 s. State in `ClawState` (`spent`, `refill_wait`, `burst`, `guard`, `guard_rest`,
+  `blocks`, `spent_out`), stepped first in the player's tick (`ClawState::step_abilities`) so the burst and the guard
+  change that tick's speed; predicted by the owner, replicated to everyone in `PlayerItems`. Running the pool out
+  stops an ability until its key is let go.
+- **Speed burst** while the frame's ability key is held: **Signature (E)** (the frames' ability slot in the bindings;
+  X stays the ultimate, a press; Signature was unused and leaves LATER), sent held as `InputFrame::ability`. +45 %
+  ground speed, draining 66.7 a second (1.5 s from a full pool), from 10 points; not behind a raised guard. Its tell:
+  a hydraulic hiss and a puff of steam from the robot's back; the body leans 16 degrees forward over the spine.
+- **Claw guard** while the aim button is held (a melee-only frame has no sights; hold or toggle as the ADS setting
+  says): the claw raised in front of the chest and chin, jaws shut; 25 energy a second, 6 per bullet it stops, 70 %
+  speed, no swipe while it is up, up in 0.12 s, and 0.5 s of rest once it drops; it needs 10 points to rise. **The
+  host decides the blocks:** with the guard up the pose history records the frame's `guard_hitbox` profile
+  (`hitboxes.ron` `claw_guard`: the hanging claw's box gone, the raised forearm and claw one box tagged `guard`, fitted
+  to sc2.glb's guard pose by a vertex test). Each bullet or pellet of a claim is checked on the victim's pose rewound
+  to the shooter's view (`hitbox::guard_blocks`): if the first box its line meets is the guard box and the shooter is
+  within 50 degrees of the robot's facing either side, it is blocked: no damage, the energy cost on the host's state
+  (the owner's prediction rolls back to it), sparks and a metal ring for everyone (`GuardSpark`). From the side or
+  behind the raised claw is an arm. Above 1.55 m the head is open. Explosions, fire, gas, knives and swipes are not
+  blocked (bullets only).
+- **HUD:** an energy bar where the ultimate meter sits (SCRAP CLAW has no ultimate): the Signature key's cap, the
+  pool, ENERGY / BURST / GUARD, dimmed while too low to start either; no number.
+- **Presentation** (`render::claw`, `player_anim.ron` `claw`): the guard pose blends up and back down; the free right
+  arm (Rain's clips hold a rifle: her hand hardly moves) hangs beside the hip and swings opposite the right foot; in
+  first person the right hand rests low on the right, bobbing with the stride, and the claw rises into view as the
+  guard. Sheet: `art/briefs/player_robots/models/sc2_claw.jpg`.
+- **Wire:** protocol 35 (the claw state's energy fields, `InputFrame` / `PlayerInput` `ability`, `GuardSpark`).
+  Settings keep version 5 (Melee on 5, DESIGN_DELTAS 80's wheel change is version 4).
+- **Pinned by** `vetf_sim` `claw_tests` (the numbers; the drain, the pause and the fast refill; the burst's +45 % and
+  its 1.5 s limit and the spent-out key; the guard's rise, drain, block cost, drop and rest; the front arc against
+  the side, behind and the legs; speed, burst and guard through the player's tick, the stowed gun never aiming or
+  firing), `frame_tests` (melee only refuses every gun; the guard needs its hitbox), `vetf_net` (the energy, the input
+  and the spark round-trip; a mispredicted guard rolls back), `server` (the host turns the guns away and charges the
+  halo only; the guard's split of a claim: front blocked, side and behind not, rewound to when the shooter saw it,
+  pellets each), `render::rain` (the guard box holds the raised claw's vertices; the burst leans the head forward; the
+  free hand hangs), `render::claw`, `frames::claw_hud`, `frames::claw_fx`, `loadout::model` (the draft goes melee
+  only).
+
+## 86. Range modes: stations, target bots, the range round, aim drills, the grenade yard, holo boards (2026-10-13)
+
+DIRECTION_LOG 35: "strafing bots, just standing still bots, maybe choose how far they can spawn, a mode for asualt
+riffel and a mode for snipers"; a mode "like the gun range in valo just randomly spanwing bots that are only one shot
+kill with headshot and should have a scoreing board and how many bots are left in this round"; "the smaller ranges can
+maybe have more aimlab like shooting experinces"; "a place to test the nades"; the scoreboard "can be a hologram".
+Layout direction: one main range (lanes, distance and strafe drills, AR and sniper modes, the round) with smaller side
+ranges (the aim drills). Design: `design/systems/RANGE_MODES.md`. Code: `vetf_sim::drill` (the rules, engine-free) and
+`val_etf/src/range/` (host, view, boards, menu). Data: `range_modes.ron`, `range_stations.ron`. Protocol 36 (34 is
+main; 35 is the robots round's).
+
+- **Stations, map-agnostic** (the fjord range, which replaces The Yard once it works, only adds its station data).
+  `range_stations.ron` lists each map's stations under its map id, in the design / Blender
+  frame (x east, y north, z up; `bevy = (x, z, -y)`): an id and name, a kind (`Lane`, `Arena`, `SideRange`,
+  `GrenadeYard`), the shooter's `stand` and downrange `facing_deg`, the `console` (F within `interact.ron` reach), the
+  holo `board` (centre, facing, size), the `area` (a ground rectangle for lanes and arenas, an upright wall for a side
+  range, the yard's rectangle and dummy spots) and the drills it offers. A target's feet go on the floor the level has
+  under its spot (a trace down), so stations work on terrain. The fjord range fills the same schema; no code changes.
+- **The Yard's 20 stations.** LANE 1-8 (the Range Deck's bays: a console at each bay's monitor, bots within 3.5 m of
+  the bay's line out to 300 m, a board floating over the lane at 8 m), THE FIELD (the round: the console in the Range
+  Control alcove, bots anywhere on the field, a large board over it at 30 m), REACTION / PRECISION / TRACKING /
+  GRIDSHOT A-B (the Aim Lab's eight booths: walls on the reaction panel, before the first precision rail, on the
+  tracking band, on the gridshot backing wall) and RECOIL 1-2 (the Recoil Lab's two bays, a wall at 15 m) as side
+  ranges, and the new GRENADE YARD north of the movement course (design x 46-90, y 26-66: a throwing pad with its
+  console and a resupply crate, a wall corner, a low wall, seven dummies). `maps/range.rs` builds the consoles, the
+  yard's walls and pad, and a GRENADE YARD minimap label.
+- **Drills** (`range_modes.ron` `drills`): FREE LANE (one bot at a time at your distance and behaviour, endless or
+  10 / 20, real damage), ASSAULT RIFLE (20 or 40 bots at NEAR / MID, mostly strafing, each up for the difficulty's
+  time, real damage against T2 armor, hands you the Mako), SNIPER (10 or 20 at FAR / LONG, standing, peeking or
+  popping up, up 1.6x longer, T2, the Warden), RANGE ROUND (30, 15 or 50 bots at random spots over the field, two at a
+  time, each up briefly: **a headshot kills, body shots never do**: they count as hits, lower the headshot share and
+  leave the bot up), GRIDSHOT (three orbs live on a 5 x 3 wall grid, a hit one replaced at once in another cell,
+  30 / 60 s), TRACKING (an orb drifting across the wall on a smooth path, eight hits per orb, 30 / 60 s), MICROFLICK
+  (30 / 50 small orbs, one at a time anywhere on the wall, each up half the difficulty's time), REACTION (15 / 30 orbs,
+  each after a random 0.8-2.5 s wait, near the wall's middle: the board's AVG is the reaction time).
+- **Behaviours:** STANDING; STRAFING (A-D legs of 0.8-3 m at up to 5 m/s with a smoothstep's accelerate and brake,
+  0.05-0.35 s pauses, never more than 3 m from its spot or out of the area); PEEKING (behind a 1.3 x 2 m hard-light
+  panel: hidden 0.5 m behind its edge, out 0.9 m past it; only what is past the edge can be hit); POP-UP (rises out of
+  the ground in 0.25 s, holds, sinks 2 m; hit only while up); MIXED. All are deterministic curves of the time since
+  the spawn and a seed (`vetf_sim::drill::motion`), so every client poses every target itself.
+- **Distances:** NEAR 8-16, MID 16-32, FAR 32-56 (the fjord arena's pad rings, DIRECTION_LOG 36), ARENA 8-56, LONG
+  56-150, EXTREME 150-300, TUNNEL 300-500 (the fjord's tunnel), WHOLE FIELD 8-500 m, or CUSTOM (MIN / MAX in 5 m
+  steps). A spot: a distance even over the part of the band the station's field reaches, then a sideways offset even
+  across the field there (0.8 m in from its sides). A field may list **pads** (`Field(min, max, pads: [(x, y, z)])`:
+  the fjord arena's pop-up pads, platform and tower): then bots appear only on the pads in the band, on the pad's
+  surface, strafing at most 1 m either side. A band a station does not reach is greyed in its menu.
+- **Difficulty** (EASY / NORMAL / HARD): a target's time up (4.0 / 2.6 / 1.7 s, before the drill's `up_mult`), motion
+  speed (x0.75 / 1 / 1.3), the gap before the next spawn, and orb size (x1.25 / 1 / 0.8).
+- **Kill rules:** `AnyHit` (orbs), `Headshot` (the round), `Hits(n)` (tracking), `Player` (the gun's own damage with
+  falloff, zone, ammo and what walls left of it, through the picked armor tier's halo into a player's zone health:
+  real times to kill; ARMOR NONE / T1-T4 in the menu).
+- **A run:** START (a 3 s countdown) → running → done (results stay) → START again or RESET; STOP ends it early (no
+  best). A bot up past its time escapes (it counts against you). Every target downed refills a magazine
+  (`run.kill_refill_mags`), as a kill does in a match. The owner walking 45 m from the station's mark for 6 s, or
+  leaving, ends the run.
+- **Scores:** points per kill, head kill, hit and escape, a fast-kill bonus, weighted by accuracy x (0.5 + 0.5 x
+  accuracy) (all per drill in the data). Boards and the HUD show SCORE, BEST (the owner's best this session on the same
+  drill, distance, behaviour, difficulty, round or time and armor), KILLS (x / N), BOTS LEFT, HS % (head hits / hits),
+  ACC % (hits / shots fired during the run; a shotgun shot counts once), the clock and AVG (spawn to down). **No ammo
+  anywhere** (pinned by tests on the board's and the HUD's text); MAG CHECK EXACT stays the only exception.
+- **Controls:** looking at a console within reach shows `[F]  LANE 3  ·  FREE LANE` under the crosshair (the game had
+  no interact prompt on screen; `interact.rs` computed one nobody drew). F opens the station menu (`Screen::Station`:
+  cursor free, the game runs on, Esc closes): DRILL, DISTANCE (+ MIN · MAX for CUSTOM), BEHAVIOUR, DIFFICULTY, ROUND /
+  TIME / ORBS, ARMOR, USE THE <GUN> (on by default), then START, STOP, RESET, CLOSE. Mouse only; the wheel is untouched.
+  The yard's menu: DUMMY ARMOR and RESET DUMMIES.
+- **The drill's gun:** START with USE THE MAKO / WARDEN on puts the player's own loadout with that gun (default parts;
+  their ammo where it fits, else standard) on at once and keeps it as their loadout, as the range's CONFIRM does
+  (section 80).
+- **Multiplayer (host-authoritative):** one replicated `RangeStation` per station (setup, phase, clock, tally, best)
+  and one `DrillTarget` per target (id, station, owner, shape, base, facing, sideways axis, motion and seed, spawn tick,
+  state, armor, cover, a dummy's readout), sent only when they change. `StationRequest` (client to host: START with a
+  setup, STOP, RESET, the yard's armor and reset). The host checks every request (a live run is its owner's or the
+  host's to stop; a setup must fit the station). Each station runs one player's drill; several run at once; one run
+  per player (starting another stops the first); others watch the boards. **Only the owner can hit a run's
+  targets** (everyone else's bullets pass through, so nobody spoils a score); the yard's dummies are everyone's.
+- **Hits:** a shot at a target is an ordinary `ShotClaim` with the target's id as the victim (`0xD211 << 48 | station
+  << 32 | serial`). The client tests targets with players (`client::fire_claims`) at the tick it draws them;
+  `range::host::resolve_target_claims` takes those claims out before the players' are resolved, waits for the shot
+  like a player's claim, and checks them with the same rules: `hitbox::validate_claim` / `validate_pellets` now take
+  anything that can be rewound (`hitbox::Rewind`: a player's `PoseHistory`, or a target posed from its motion), plus
+  the cover check. The shooter gets the usual `HitConfirm` (marker and sound; a target's marker stays at the hit
+  point).
+- **The grenade yard:** throwables refill at once inside it (to `yard.kit`: 3 smoke, molotov, hand grenade, EMP,
+  gas, 2 knives; never fewer than you carry). Dummies (armor T2 by default) take each throwable through the player
+  rules: a frag's blast (its reach and line of sight), fire and gas pulses, a thrown knife (`HostThrows::dummies` makes
+  them bodies the grenades and knives meet), the EMP's stun; and bullets. Each shows over it its halo and health left,
+  the last four hits (`-40 SH -21 HP  FRAG TORSO`) and IN SMOKE (its chest in a dense cloud), IN GAS, BURNING,
+  STUNNED, DOWN; a downed dummy stands again after 3 s. The thrower gets hit markers. The throw line works there as
+  anywhere.
+- **Holo boards:** each station's board is a UI tree drawn by its own camera into a texture, shown on an unlit,
+  over-bright, alpha-blended quad (it blooms) with teal text on dark glass, tiled scanlines and a slight flicker
+  (calmer while a run is live). The camera draws only on the frames after its station's numbers change (ten times a
+  second at most), boards past `board.draw_m` hide. Idle boards say READY / F AT THE CONSOLE. A **HUD counter** (top
+  centre) shows the owner's live numbers, and the result for 5 s after a run ends.
+- **The targets' look:** a bot is its hitboxes drawn as hard-light blocks (what you see is what you hit), warm orange
+  with a brighter head, a halo ring in its armor tier's colour; dummies bone-grey; orbs teal; peek panels teal glass.
+  Downed or escaped ones shrink away over 0.45 s. No art yet: an art pass can replace them.
+- **Not yet / not verified:** bests last for the host's session (not saved to the profile); no sounds of their own
+  (the hit and kill cues play); the range minimap picture is the cached one (run `make_minimaps -- range` to draw the
+  yard on it); nothing here was seen running (the user playtests): the boards' look, the text sizes on the textures,
+  the flicker and the menu's layout are untested by eye.
+- **Pinned by** `vetf_sim::drill::tests` (the data and The Yard's stations; the design frame; random spawns inside the
+  band and the area, also on a tilted field; strafe room, top speed, pauses and determinism; faster difficulties;
+  peeks and pop-ups; tracking inside the wall under its speed; a headshot kills in one and body shots never do; real
+  damage through armor; only the exposed part can be hit; the host's rewind check on a moving target; the round's
+  countdown, two-at-a-time spawns, bots-left counter, escapes and end; escapes by difficulty; stop, reset and walking
+  away; an endless lane; gridshot's cells; tracking's hits and flick escapes; scores, the fast bonus and bests; setups
+  checked against the station; the yard's dummies), `maps::range::tests::range_stations_fit_the_yard` (consoles where
+  the data says, open floor under every spawn, the yard's dummies), `vetf_net` (`range_modes_roundtrip`, protocol 36),
+  `range::host` (the yard's top-up, hit markers, the drill's gun, ids), `range::view` (readouts, fading, the cover's
+  place), `range::board` (idle and round boards, no ammo words, clocks, texture sizes, the flicker's range),
+  `range::menu` (the console in reach, the menu's rows and picks, the HUD's lines).

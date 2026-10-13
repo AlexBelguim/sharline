@@ -58,6 +58,9 @@ pub struct Draft {
     pub slots: SlotRule,
     /// The slot the gun tabs and the attachment cards edit (the PRIMARY when the screen opens).
     pub editing: WeaponSlot,
+    /// The frame carries no guns (SCRAP CLAW, DIRECTION_LOG 34): the screen shows the claw instead of the gun slots,
+    /// and the points count the halo only. Follows the frame.
+    pub melee_only: bool,
 }
 
 /// Why CONFIRM is off.
@@ -73,7 +76,8 @@ pub enum Problem {
     Ammo,
     /// No magazine at all (slot 1 must hold one).
     NoMag,
-    /// A gun the frame cannot hold (a two-handed gun on SCRAP CLAW): [`vetf_sim::frame::FrameSpec::gun_rule`] says why.
+    /// A gun the frame cannot hold (a two-handed gun on a one-handed frame): [`vetf_sim::frame::FrameSpec::gun_rule`]
+    /// says why.
     OneHanded,
 }
 
@@ -141,6 +145,7 @@ impl Draft {
             sidearm: sidearm.map(|g| g.weapon),
             slots,
             editing: WeaponSlot::Primary,
+            melee_only: body.melee_only(),
         }
     }
 
@@ -198,6 +203,8 @@ impl Draft {
             return false;
         }
         self.frame = id.to_string();
+        self.melee_only = f.melee_only();
+        self.editing = WeaponSlot::Primary;
         self.fit_guns(data);
         true
     }
@@ -246,9 +253,10 @@ impl Draft {
         }
     }
 
-    /// The slots the screen switches between (none in a variant's own loadout, which has one gun).
+    /// The slots the screen switches between (none in a variant's own loadout, which has one gun, nor on a melee-only
+    /// frame, which carries none).
     pub fn edit_slots(&self) -> Vec<WeaponSlot> {
-        if self.locked.is_some() {
+        if self.locked.is_some() || self.melee_only {
             return Vec::new();
         }
         WeaponSlot::ALL.into_iter().filter(|s| self.carries(*s)).collect()
@@ -565,6 +573,14 @@ impl Draft {
     /// magazine's ammo.
     pub fn gear(&self, data: &GameData) -> GearCost {
         let spec = self.spec(data);
+        // A melee-only frame (SCRAP CLAW) pays for its halo only: no gun, no gun points (as the host prices it).
+        if self.melee_only {
+            let all = match (&self.fixed, self.armor_tier()) {
+                (Some(kit), Some(tier)) => kit_cost(data, kit, spec, tier, self.ammo(), &[]),
+                _ => gear_cost(data, spec, &self.halo, &self.mags),
+            };
+            return GearCost { halo: all.halo, ..GearCost::default() };
+        }
         match (&self.fixed, self.armor_tier()) {
             (Some(kit), Some(tier)) => {
                 let parts = self.parts.get(&self.weapon).cloned().unwrap_or_default();
@@ -608,10 +624,11 @@ impl Draft {
         if !self.halo.within_caps(data.armor.loadout_tier_caps) {
             out.push(Problem::TierCap);
         }
-        // A gun its frame cannot hold (the host refuses it): SCRAP CLAW with a two-handed gun in a carried slot.
+        // A gun its frame cannot hold (the host refuses it): a two-handed gun on a one-handed frame. A melee-only frame
+        // (SCRAP CLAW) carries none: its PRIMARY is stowed, the host drops the rest.
         let body = data.frame(&self.frame);
         let carried = WeaponSlot::ALL.into_iter().filter(|s| self.carries(*s));
-        if carried.filter_map(|s| data.weapon(self.slot_gun(s)?)).any(|w| !body.holds(w)) {
+        if !body.melee_only() && carried.filter_map(|s| data.weapon(self.slot_gun(s)?)).any(|w| !body.holds(w)) {
             out.push(Problem::OneHanded);
         }
         let used = self.gear(data).total();
@@ -927,66 +944,46 @@ mod tests {
         assert_eq!(sky.choice().frame, "rearview");
     }
 
-    /// SCRAP CLAW holds one-handed guns only (DIRECTION_LOG 30). Picked with the Mako and a Warden in PRIMARY 2, its
-    /// PRIMARY becomes its own Mastiff (every magazine one the Mastiff loads), PRIMARY 2 empties and the Wren sidearm
-    /// stays; nothing is wrong and the host takes it. The tabs offer the pistol and the hand cannon in every slot: a
-    /// rifle is refused, a pistol as the PRIMARY or a hand cannon in PRIMARY 2 is taken, and the choice opens again the
-    /// same. Back on STANDARD the PRIMARY is the default gun and a pistol leaves PRIMARY 2. An odd choice (the claw
-    /// with a rifle) opens with the Mastiff, a draft still holding a rifle on the claw says why it is wrong, and a
-    /// variant's draft (SKYSHOT's Warden) refuses the claw.
+    /// SCRAP CLAW carries no guns (DIRECTION_LOG 34). Picked with the Mako, a Warden in PRIMARY 2 and the Wren sidearm,
+    /// the draft goes melee only: no gun slots to edit, no guns in the tabs, PRIMARY 2 and the sidearm empty, no gun
+    /// takes; nothing is wrong, the points count the halo only, the choice opens again the same and the host takes it.
+    /// Back on STANDARD the gun slots return (empty extras, the default gun). A variant's draft (SKYSHOT's Warden)
+    /// refuses the claw.
     #[test]
-    fn scrap_claw_takes_one_handed_guns_only() {
-        use WeaponSlot::{Primary, Primary2, Sidearm};
+    fn scrap_claw_carries_no_guns() {
+        use WeaponSlot::{Primary, Primary2};
         let (d, mut dr) = draft();
-        let ids = |dr: &Draft| dr.tab_guns(&d).into_iter().map(|(_, w)| w.id.clone()).collect::<Vec<_>>();
-        assert!(ids(&dr).contains(&"ar7_mako".to_string()) && !ids(&dr).contains(&"fp57_wren".to_string()));
+        assert!(!dr.melee_only && !dr.edit_slots().is_empty());
         assert!(dr.set_editing(Primary2));
         dr.switch_weapon("vk50_warden", &d);
-        assert!(dr.set_editing(Primary));
-        dr.set_mag(1, AP2);
+        assert!(dr.set_editing(Primary2));
         assert!(dr.set_frame("scrap_claw", &d));
-        assert_eq!(dr.weapon, "hc50_mastiff", "its own one-handed gun");
-        assert_eq!((dr.primary2.as_deref(), dr.sidearm.as_deref()), (None, Some("fp57_wren")));
-        assert!(dr.mags.iter().all(|m| ammo_ok(&d, dr.spec(&d), *m)), "{:?}", dr.mags);
-        assert!(dr.problems(&d, None).is_empty());
-        for slot in [Primary, Primary2, Sidearm] {
-            assert!(dr.set_editing(slot));
-            assert_eq!(ids(&dr), ["hc50_mastiff", "fp57_wren"], "{slot:?}: one-handed guns only");
+        assert!(dr.melee_only);
+        assert_eq!(dr.editing, Primary, "back on the PRIMARY");
+        assert!(dr.edit_slots().is_empty(), "no gun slots to edit");
+        assert!(dr.tab_guns(&d).is_empty(), "no guns in the tabs");
+        assert_eq!((dr.primary2.as_deref(), dr.sidearm.as_deref()), (None, None));
+        let before = dr.weapon.clone();
+        for gun in ["ar7_mako", "fp57_wren", "hc50_mastiff"] {
+            assert!(dr.switch_weapon(gun, &d).is_empty() && dr.weapon == before, "{gun}: no gun takes");
         }
-        assert!(dr.set_editing(Primary));
-        assert!(dr.switch_weapon("ar7_mako", &d).is_empty() && dr.weapon == "hc50_mastiff", "no rifle");
-        dr.switch_weapon("fp57_wren", &d);
-        assert_eq!(dr.weapon, "fp57_wren", "a pistol as the PRIMARY");
-        assert!(dr.set_editing(Primary2));
-        dr.switch_weapon("vk50_warden", &d);
-        assert_eq!(dr.primary2, None, "no rifle in PRIMARY 2 either");
-        dr.switch_weapon("hc50_mastiff", &d);
-        assert_eq!(dr.primary2.as_deref(), Some("hc50_mastiff"));
-        assert!(dr.set_editing(Primary));
+        assert!(dr.problems(&d, None).is_empty());
+        let g = dr.gear(&d);
+        assert_eq!(g.total(), g.halo, "the halo's points only");
         let c = dr.choice();
         assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None), dr, "it opens again the same");
         for mode in [MatchMode::Range, MatchMode::Tdm] {
             let l = crate::server::loadout_from_choice(&d, &c, mode).unwrap();
-            assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("scrap_claw", "fp57_wren"), "{mode:?}");
+            assert_eq!(l.frame, "scrap_claw", "{mode:?}");
+            assert!(l.primary2.is_none() && l.sidearm.is_none());
         }
-        // A rifle still in the draft on the claw (it cannot be picked) is a problem that names the rule.
-        let mut odd = dr.clone();
-        odd.weapon = "ar7_mako".into();
-        assert_eq!(odd.problems(&d, None), vec![Problem::OneHanded]);
-        assert!(d.frame(&odd.frame).gun_rule().is_some_and(|r| r.contains("one-handed guns only")));
         // Back on STANDARD.
         let mut back = dr.clone();
         assert!(back.set_frame("standard", &d));
-        assert_eq!(back.weapon, d.rules.default_loadout.primary, "the default gun again");
-        assert_eq!((back.primary2.as_deref(), back.sidearm.as_deref()), (None, Some("fp57_wren")));
+        assert!(!back.melee_only && !back.edit_slots().is_empty());
+        assert_eq!(back.weapon, d.rules.default_loadout.primary, "the default gun");
         assert!(back.problems(&d, None).is_empty());
-        // An odd choice: the claw with a rifle and a rifle in PRIMARY 2.
-        let rifle =
-            LoadoutChoice { weapon: "vk50_warden".into(), primary2: Some(GunChoice::new("ar7_mako")), ..c.clone() };
-        let opened = Draft::from_choice(&rifle, &BTreeMap::new(), &d, None);
-        assert_eq!((opened.frame.as_str(), opened.weapon.as_str()), ("scrap_claw", "hc50_mastiff"));
-        assert_eq!(opened.primary2, None);
-        assert!(opened.problems(&d, None).is_empty());
+        assert!(!back.tab_guns(&d).is_empty());
         // SKYSHOT's own loadout: the Warden is fixed, so the claw cannot be picked there.
         let fixed = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.clone()).unwrap();
         let mut sky = Draft::for_variant(&fixed, &BTreeMap::new(), &d, "kestrel");

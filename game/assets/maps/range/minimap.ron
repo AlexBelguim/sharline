@@ -58,6 +58,12 @@
             kind: Practice,
             at: (62.0, 16.0),
         ),
+        (
+            id: "GRENADE_YARD",
+            name: "GRENADE YARD",
+            kind: Practice,
+            at: (68.0, -46.0),
+        ),
     ],
     generator: "cd game && cargo run -p vetf_sim --example make_minimaps --release",
 )
