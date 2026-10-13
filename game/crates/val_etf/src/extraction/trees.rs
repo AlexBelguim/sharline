@@ -467,6 +467,73 @@ mod tests {
         assert!(checked >= 28, "every variant's bark compared ({checked})");
     }
 
+    /// A kit's mesh `name` (first primitive): its positions (glTF axes, the kit's nodes sit at the origin).
+    fn kit_positions(file: &str, name: &str) -> Option<Vec<[f32; 3]>> {
+        let bytes = std::fs::read(crate::config::assets_root().join("maps/extraction/trees").join(file)).ok()?;
+        if &bytes[..4] != b"glTF" {
+            return None;
+        }
+        let u32_at = |o: usize| u32::from_le_bytes(bytes[o..o + 4].try_into().unwrap()) as usize;
+        let json_len = u32_at(12);
+        let g: serde_json::Value = serde_json::from_slice(&bytes[20..20 + json_len]).ok()?;
+        let bin = &bytes[20 + json_len + 8..];
+        let mesh = g["meshes"].as_array()?.iter().find(|m| m["name"] == name)?;
+        let acc = &g["accessors"][mesh["primitives"][0]["attributes"]["POSITION"].as_u64()? as usize];
+        let view = &g["bufferViews"][acc["bufferView"].as_u64()? as usize];
+        let start =
+            view["byteOffset"].as_u64().unwrap_or(0) as usize + acc["byteOffset"].as_u64().unwrap_or(0) as usize;
+        let stride = view["byteStride"].as_u64().unwrap_or(12) as usize;
+        let f = |o: usize| f32::from_le_bytes(bin[o..o + 4].try_into().unwrap());
+        Some(
+            (0..acc["count"].as_u64()? as usize)
+                .map(|i| [f(start + i * stride), f(start + i * stride + 4), f(start + i * stride + 8)])
+                .collect(),
+        )
+    }
+
+    /// The trunk collision the game builds (species.json `collision.trunk`: [z0, z1, r, x, y] pieces in the design
+    /// frame, Z up) fits the bark both kits draw: at chest height (1.3 m) the bark's ring is no wider than the
+    /// piece's radius and at least 70 % of it (the piece takes the widest bark along it). So a shot or a step
+    /// stops at the bark the player sees, with the stocky trunks too.
+    #[test]
+    fn the_trunk_collision_fits_the_bark_at_chest_height() {
+        let dir = crate::config::assets_root().join("maps/extraction/trees");
+        let species: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("species.json")).unwrap()).unwrap();
+        for file in ["tree_kit.glb", "tree_kit_vibrant.glb"] {
+            let mut checked = 0;
+            for v in species["variants"].as_array().unwrap() {
+                let id = v["id"].as_str().unwrap();
+                let pieces = v["collision"]["trunk"].as_array().unwrap();
+                let Some(p) = pieces.iter().find(|p| p[0].as_f64().unwrap() <= 1.3 && 1.3 < p[1].as_f64().unwrap())
+                else {
+                    continue; // a shrub: no trunk piece
+                };
+                let [r, cx, cy] = [2, 3, 4].map(|k| p[k].as_f64().unwrap() as f32);
+                let Some(bark) = kit_positions(file, &format!("{id}_LOD0")) else {
+                    eprintln!("{file} is not fetched (a Git LFS pointer): skipped");
+                    return;
+                };
+                // glTF (x, y up, z) is design (x, z, -y)
+                let mut ring: Vec<f32> = bark
+                    .iter()
+                    .filter(|q| (1.2..1.4).contains(&q[1]))
+                    .map(|q| (q[0] - cx).hypot(-q[2] - cy))
+                    .filter(|d| *d < r * 1.6)
+                    .collect();
+                assert!(!ring.is_empty(), "{file} {id}: bark at chest height");
+                ring.sort_by(f32::total_cmp);
+                let bark_r = ring[ring.len() / 2];
+                assert!(
+                    bark_r <= r * 1.02 && bark_r >= r * 0.7,
+                    "{file} {id}: bark {bark_r:.3} m vs collision {r:.3} m"
+                );
+                checked += 1;
+            }
+            assert!(checked >= 10, "{file}: every tree's trunk checked ({checked})");
+        }
+    }
+
     /// The trees follow TEXTURE STYLE exactly as their leaf sheet does: VIBRANT (with the extraction family set to
     /// Vibrant and the copies deployed) takes the vibrant kit, ORIGINAL the original; a family set to Original, a
     /// missing vibrant sheet or a missing vibrant kit keeps the original trees.
