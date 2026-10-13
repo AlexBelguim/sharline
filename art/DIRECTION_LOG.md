@@ -477,3 +477,20 @@
     - **Claw guard:** swing the claw up in front to block bullets, paid with energy, so it can't be held up all the time.
     - **Later:** a zombie wave mode may switch these abilities off and make the claw tankier instead, so the abilities
       must be switchable in data.
+
+35. **A new gun range on a frozen moon: the fjord range at polar night, range modes, later the tutorial (2026-10-13).**
+    The user: "should we in the mean time also build the gun range map, like the fjord concept art can be on one of the
+    frozen moons lets keep it dark like how areas neer the pools are half the year, and show the plannet and some moons
+    in the skybox like the concept art of that".
+    - **Setting:** the Nordic fjord range concept (item 10, `design/maps/range/concepts/themeB_*`): the HQ facility by
+      the fjord, cliffs, the long range toward a tunnel in the cliff, the course by the water. It moves to the **ice
+      moon** and is **dark: polar night**, lit by the facility, its holo signs and the sky.
+    - **Sky:** the big planet and some moons in the sky, like `art/briefs/ship_hub/planets/01_sky_view.jpg` and the
+      body art beside it.
+    - **Look:** vibrant but in line with the fjord concept, and "more futuristic": the scoreboard can be a hologram.
+      Textures made with Krea2 in ComfyUI ("use comfy again").
+    - **Modes:** "strafing bots, just standing still bots, maybe choose how far they can spawn, a mode for asualt riffel
+      and a mode for snipers"; one mode "like the gun range in valo just randomly spanwing bots that are only one shot
+      kill with headshot and should have a scoreing board and how many bots are left in this round"; "the smaller
+      ranges can maybe have more aimlab like shooting experinces"; "a place to test the nades".
+    - **Tutorial:** "this should be able to be used as the tutorial map, maybe create the tutoorail after map is done".
