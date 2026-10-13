@@ -9,9 +9,14 @@ use bevy::prelude::*;
 use vetf_sim::GameData;
 use vetf_sim::frame::FrameSpec;
 
-/// What a frame card's lines say: its passive and its ultimate ("NO PASSIVE · NO ULTIMATE" for STANDARD).
+/// What a frame card's lines say: its passive and its ultimate ("NO PASSIVE · NO ULTIMATE" for STANDARD). A frame
+/// whose gimmick is still to come says so in the passive's place (REARVIEW: "VISION SKILL: LATER", `skill_note`).
 pub fn card_lines(f: &FrameSpec) -> (String, String) {
-    let passive = f.passive.as_ref().map_or("NO PASSIVE".to_string(), |p| format!("PASSIVE: {}", p.label()));
+    let passive = match (&f.passive, &f.skill_note) {
+        (Some(p), _) => format!("PASSIVE: {}", p.label()),
+        (None, Some(note)) => note.clone(),
+        (None, None) => "NO PASSIVE".to_string(),
+    };
     let ult = match &f.ultimate {
         Some(u) if u.kind.has_effect() => format!("ULTIMATE: {}", u.kind.label()),
         Some(_) => "ULTIMATE: NOT YET".to_string(),
@@ -108,7 +113,7 @@ mod tests {
         assert_eq!(card_lines(d.frame("workframe")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         assert_eq!(card_lines(d.frame("standard")), ("NO PASSIVE".into(), "NO ULTIMATE".into()));
         let (passive, ult) = card_lines(d.frame("rearview"));
-        assert_eq!(passive, "PASSIVE: REAR-VIEW MIRROR");
+        assert_eq!(passive, "VISION SKILL: LATER", "its mirror is gone (DIRECTION_LOG 42)");
         assert_eq!(ult, "ULTIMATE: NOT YET", "the placeholder says so");
         assert_eq!(card_lines(d.frame("scrap_claw")), ("PASSIVE: CRANE CLAW".into(), "NO ULTIMATE".into()));
     }

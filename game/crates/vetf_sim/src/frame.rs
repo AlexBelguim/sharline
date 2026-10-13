@@ -8,7 +8,9 @@
 //! 2. A new gimmick: a variant of [`Passive`] or [`UltimateKind`] with its numbers (checked in [`FramesFile::validate`]),
 //!    and its behaviour in one small module: in this crate when it changes gameplay (deterministic, run by the host;
 //!    the hooks are [`AbilityState`] for the ultimate's charge and the host's `frames` systems in `val_etf`), or in
-//!    `val_etf/src/frames/` when only its player sees it (REARVIEW's mirror, `frames/mirror.rs`).
+//!    `val_etf/src/frames/` when only its player sees it.
+//! 3. A frame whose gimmick is still to come says so in its slot ([`FrameSpec::skill_note`]: REARVIEW's "VISION SKILL:
+//!    LATER", DIRECTION_LOG 42: its rear-view mirror is gone, a new vision skill comes later).
 //!
 //! The halo stays the armor (DIRECTION_LOG 24): a frame never changes the halo, only the body under it.
 //!
@@ -75,6 +77,11 @@ pub struct FrameSpec {
     /// front: [`crate::hitbox::guard_blocks`]). Needed by a claw with abilities.
     #[serde(default)]
     pub guard_hitbox: Option<String>,
+    /// What the frame's ability slot says while its gimmick is still to come (REARVIEW: "VISION SKILL: LATER",
+    /// DIRECTION_LOG 42), shown in the loadout's frame card in place of NO PASSIVE. None: the passive's name, or NO
+    /// PASSIVE.
+    #[serde(default)]
+    pub skill_note: Option<String>,
 }
 
 /// A one-handed frame's guns (`frames.ron` `one_handed`).
@@ -99,12 +106,10 @@ pub enum GunRefusal {
 /// The largest `gun_offset` along any axis (m): further and the hands no longer reach the gun.
 pub const MAX_GUN_OFFSET_M: f32 = 0.25;
 
-/// A frame's passive: always on, nothing to press. Each variant is one gimmick with its numbers.
+/// A frame's passive: always on, nothing to press. Each variant is one gimmick with its numbers. (REARVIEW's rear-view
+/// mirror was one until DIRECTION_LOG 42: "kinda weird to play with"; its new vision skill comes later.)
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Passive {
-    /// REARVIEW: a back-facing camera at the head, shown as a small mirror at the top centre of the HUD
-    /// (`val_etf/src/frames/mirror.rs`). It only shows its own player what their eye would see turned round.
-    RearView(RearViewSpec),
     /// SCRAP CLAW: a crane claw for a left arm ([`crate::claw`]): a fast, long, heavy swipe on the Melee key, and
     /// crates pried open faster.
     Claw(crate::claw::ClawSpec),
@@ -114,7 +119,6 @@ impl Passive {
     /// The passive's id (logs, the loadout's tag).
     pub fn id(&self) -> &'static str {
         match self {
-            Passive::RearView(_) => "rear_view",
             Passive::Claw(_) => "claw",
         }
     }
@@ -122,91 +126,14 @@ impl Passive {
     /// What the loadout calls it.
     pub fn label(&self) -> &'static str {
         match self {
-            Passive::RearView(_) => "REAR-VIEW MIRROR",
             Passive::Claw(_) => "CRANE CLAW",
         }
     }
 
     fn validate(&self) -> Result<(), String> {
         match self {
-            Passive::RearView(r) => r.validate(),
             Passive::Claw(c) => c.validate(),
         }
-    }
-}
-
-/// REARVIEW's mirror (`frames.ron`).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct RearViewSpec {
-    /// The back camera's picture (px).
-    pub width_px: u32,
-    pub height_px: u32,
-    /// How often the picture is redrawn (a second).
-    pub hz: f32,
-    /// Horizontal field of view (deg); the vertical follows the picture's aspect ([`RearViewSpec::vfov_deg`]).
-    pub hfov_deg: f32,
-    /// Nothing past this is drawn in the mirror (m).
-    pub far_m: f32,
-    /// The HUD inset's size (px at 1080p, before HUD SCALE) and its top below the screen's top edge.
-    pub inset_w: f32,
-    pub inset_h: f32,
-    pub top_px: f32,
-    /// Hidden once the aim-down-sights blend passes this (0 hip .. 1 aimed).
-    pub hide_ads: f32,
-    /// Flipped left to right like a car's mirror.
-    pub mirror: bool,
-    /// The sun's shadows in the mirror (off: no shadow cascades are rendered for its camera, the biggest cost).
-    #[serde(default)]
-    pub shadows: bool,
-    /// Texture LOD bias of the mirror's camera (mip levels; 0: none): blurrier, cheaper textures in the small picture.
-    #[serde(default)]
-    pub mip_bias: f32,
-}
-
-/// What decides whether REARVIEW's mirror shows this frame.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct MirrorView {
-    /// Settings > HUD > REAR-VIEW MIRROR.
-    pub setting_on: bool,
-    pub alive: bool,
-    /// The aim-down-sights blend (0 hip .. 1 aimed).
-    pub ads: f32,
-    /// A hub screen (the ESC menu, the loadout, the death screen) covers the match.
-    pub covered: bool,
-}
-
-impl RearViewSpec {
-    /// The vertical field of view (deg) for the picture's aspect.
-    pub fn vfov_deg(&self) -> f32 {
-        let aspect = self.width_px as f32 / self.height_px.max(1) as f32;
-        let half = (self.hfov_deg.to_radians() * 0.5).tan() / aspect.max(1e-3);
-        (2.0 * half.atan()).to_degrees()
-    }
-
-    /// Seconds between two redraws.
-    pub fn interval_s(&self) -> f32 {
-        1.0 / self.hz.max(1e-3)
-    }
-
-    /// The mirror shows: switched on, alive, nothing over the match, and not aiming down sights (it would sit over
-    /// the sight picture; the user's rule).
-    pub fn shown(&self, v: MirrorView) -> bool {
-        v.setting_on && v.alive && !v.covered && v.ads <= self.hide_ads
-    }
-
-    fn validate(&self) -> Result<(), String> {
-        let sizes = self.width_px > 0 && self.height_px > 0 && self.width_px <= 2048 && self.height_px <= 2048;
-        let nums = [self.hz, self.hfov_deg, self.far_m, self.inset_w, self.inset_h, self.top_px, self.hide_ads];
-        if !sizes || nums.iter().any(|n| !n.is_finite() || *n < 0.0) {
-            return Err("rear_view: a picture of 1-2048 px each way, and every number finite and 0 or more".into());
-        }
-        if self.hz <= 0.0 || self.far_m <= 0.0 || !(10.0..170.0).contains(&self.hfov_deg) || self.hide_ads > 1.0 {
-            return Err("rear_view: hz and far_m above 0, hfov_deg within 10-170, hide_ads within 0-1".into());
-        }
-        if !(self.mip_bias.is_finite() && (0.0..=4.0).contains(&self.mip_bias)) {
-            return Err("rear_view: mip_bias within 0-4".into());
-        }
-        Ok(())
     }
 }
 
@@ -288,14 +215,6 @@ impl FrameSpec {
     /// The ultimate's id (`none` without one).
     pub fn ultimate_id(&self) -> &'static str {
         self.ultimate.as_ref().map_or("none", |u| u.kind.id())
-    }
-
-    /// REARVIEW's mirror, if this frame has it.
-    pub fn rear_view(&self) -> Option<&RearViewSpec> {
-        match &self.passive {
-            Some(Passive::RearView(r)) => Some(r),
-            _ => None,
-        }
     }
 
     /// SCRAP CLAW's claw (the swipe and the pry), if this frame has it.

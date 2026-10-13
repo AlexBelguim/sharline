@@ -360,8 +360,6 @@ section!(HudSettings from defaults.hud {
     text_size: TextSize,
     /// Sprint and crouch.
     hold_toggle: HoldToggle,
-    /// REARVIEW's rear-view mirror (a frame's passive, `frames.ron`): off hides it and stops its camera.
-    rear_view: bool,
 });
 
 section!(
@@ -1197,6 +1195,18 @@ mod tests {
         let (again, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(again, s);
+    }
+
+    /// REARVIEW's rear-view mirror is gone (DIRECTION_LOG 42): a file saved with its HUD switch and its key still
+    /// loads whole (the switch is dropped; the key becomes the SCAN key), and saves without them.
+    #[test]
+    fn a_file_with_the_rear_view_mirror_settings_still_loads() {
+        let text = r#"(version: 5, hud: (scale: 90, rear_view: false), keybinds: {RearView: (Some("KeyJ"), None)})"#;
+        let (s, _) = migrated(text);
+        assert_eq!(s.hud.scale, 90.0, "the rest of the file is kept");
+        assert_eq!(s.keybinds.slot(Action::Scan, 0), Some(Binding::Key(KeyCode::KeyJ)), "the player's key");
+        let saved = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
+        assert!(!saved.contains("rear_view") && !saved.contains("RearView"), "{saved}");
     }
 
     /// A player who changed a value keeps it; only values still at the old default move.

@@ -9,7 +9,7 @@ fn data() -> GameData {
 }
 
 /// The ids the code knows: a frame naming anything else does not parse (see the next test).
-const PASSIVES: [&str; 2] = ["rear_view", "claw"];
+const PASSIVES: [&str; 1] = ["claw"];
 const ULTIMATES: [&str; 1] = ["placeholder"];
 
 /// `frames.ron` loads and checks out: STANDARD, REARVIEW, HOVER (hidden until its art exists), WORKFRAME and SCRAP
@@ -48,9 +48,10 @@ fn the_frames_load_with_known_passives_and_ultimates() {
     assert_eq!((standard.passive_id(), standard.ultimate_id()), ("none", "none"));
     assert_eq!((standard.hp_mult, standard.move_speed_mult, standard.hitbox.as_str()), (1.0, 1.0, "standard"));
     let rear = f.get("rearview").unwrap();
-    assert_eq!(rear.passive_id(), "rear_view");
-    assert_eq!(rear.hitbox, "hammerhead", "the mirror's trade-off: a wider head");
-    assert!(rear.rear_view().is_some());
+    assert_eq!(rear.passive_id(), "none", "its rear-view mirror is gone (DIRECTION_LOG 42)");
+    assert_eq!(rear.skill_note.as_deref(), Some("VISION SKILL: LATER"), "its slot says a vision skill comes later");
+    assert_eq!((rear.model.as_str(), rear.name.as_str()), ("r6", "REARVIEW"), "it keeps its model and name");
+    assert_eq!(rear.hitbox, "hammerhead", "and its wider head");
     assert!(rear.ultimate.is_some_and(|u| u.kind == UltimateKind::Placeholder && !u.kind.has_effect()));
     let hover = f.get("hover").unwrap();
     assert!(hover.hidden && hover.ultimate.is_none() && hover.hp_mult < 1.0 && hover.hitbox == "compact");
@@ -68,7 +69,7 @@ fn a_frame_naming_an_unknown_passive_ultimate_or_profile_is_refused() {
     let text = include_str!("../../../assets/data/frames.ron");
     let parse = |t: &str| ron::from_str::<FramesFile>(t);
     assert!(parse(text).is_ok());
-    let unknown_passive = text.replacen("RearView((", "XRay((", 1);
+    let unknown_passive = text.replacen("Claw((", "XRay((", 1);
     let err = parse(&unknown_passive).unwrap_err().to_string();
     assert!(err.contains("XRay"), "{err}");
     let unknown_ult = text.replacen("kind: Placeholder", "kind: Airstrike", 1);
@@ -96,11 +97,6 @@ fn a_frame_naming_an_unknown_passive_ultimate_or_profile_is_refused() {
         u.charge.full = 0.0;
     }
     assert!(check(&f).is_err(), "an ultimate that is never full");
-    let mut f = d.frames.clone();
-    if let Some(Passive::RearView(r)) = &mut f.frames[1].passive {
-        r.hz = 0.0;
-    }
-    assert!(check(&f).is_err(), "a mirror that never redraws");
 }
 
 /// HP modifier: every zone's max HP is `zone_hp` times the frame's hp_mult (HOVER 0.8); STANDARD and REARVIEW keep it.
@@ -195,33 +191,24 @@ fn ultimate_charge_maths() {
     assert_eq!((ult.full / ult.per_kill).ceil(), 7.0);
 }
 
-/// REARVIEW's mirror: shown at the hip, alive, switched on and with nothing over the match; hidden while aiming down
-/// sights (from just past `hide_ads` of the blend), when dead, switched off or covered by a screen.
+/// REARVIEW has no rear-view mirror any more (DIRECTION_LOG 42: "remove the rearview on that one frame it kinda weird
+/// to play with"): no frame has a passive that sees behind, and an old `frames.ron` naming the mirror does not load.
 #[test]
-fn the_rear_view_mirror_hides_while_aiming() {
+fn rearview_has_no_mirror() {
     let d = data();
-    let r = *d.frame("rearview").rear_view().unwrap();
-    let hip = MirrorView { setting_on: true, alive: true, ads: 0.0, covered: false };
-    assert!(r.shown(hip));
-    assert!(r.shown(MirrorView { ads: r.hide_ads, ..hip }), "the first moment of raising the gun");
-    assert!(!r.shown(MirrorView { ads: r.hide_ads + 0.01, ..hip }), "aiming down sights hides it");
-    assert!(!r.shown(MirrorView { ads: 1.0, ..hip }));
-    assert!(!r.shown(MirrorView { setting_on: false, ..hip }), "Settings can turn it off");
-    assert!(!r.shown(MirrorView { alive: false, ..hip }));
-    assert!(!r.shown(MirrorView { covered: true, ..hip }));
-    assert!(d.frame("standard").rear_view().is_none(), "only REARVIEW has one");
-    // A 3:1 picture at 80 degrees across is about 31 degrees tall; it redraws 12 times a second.
-    assert!((r.vfov_deg() - 31.3).abs() < 0.5, "{}", r.vfov_deg());
-    assert!((r.interval_s() - 1.0 / r.hz).abs() < 1e-6);
-    // Cheap (playtest 2026-10-12, "too many fps"): a small picture, a low rate, no shadow cascades, a texture LOD bias.
-    assert!(r.mirror && r.width_px <= 256 && r.height_px <= 96, "a small picture");
-    assert!((10.0..=15.0).contains(&r.hz), "{}", r.hz);
-    assert!(!r.shadows && r.mip_bias > 0.0);
-    let mut bad = d.frames.clone();
-    if let Some(Passive::RearView(r)) = &mut bad.frames[1].passive {
-        r.mip_bias = -1.0;
+    for f in &d.frames.frames {
+        assert!(f.passive.is_none_or(|p| p.id() != "rear_view"), "{}", f.id);
     }
-    assert!(bad.validate(&d.hitboxes).is_err(), "a negative mip bias");
+    assert!(d.frame("rearview").passive.is_none());
+    let old = include_str!("../../../assets/data/frames.ron").replacen(
+        "passive: None,
+            skill_note",
+        "passive: Some(RearView((width_px: 256, height_px: 86))),
+            skill_note",
+        1,
+    );
+    assert_ne!(old, include_str!("../../../assets/data/frames.ron"), "the test edits REARVIEW's entry");
+    assert!(ron::from_str::<FramesFile>(&old).unwrap_err().to_string().contains("RearView"));
 }
 
 /// HOVER's compact hitbox profile: every box scaled about the feet (narrower, lower), so a ray through the standard
@@ -412,7 +399,7 @@ fn scrap_claw_parses_and_validates() {
     assert_eq!(f.guard_hitbox.as_deref(), Some("claw_guard"));
     assert!(!f.hidden && f.ultimate.is_none() && !f.description.is_empty());
     assert_eq!((f.passive_id(), f.ultimate_id()), ("claw", "none"));
-    assert!(f.melee_only() && !f.one_handed() && f.claw_arm() && f.rear_view().is_none());
+    assert!(f.melee_only() && !f.one_handed() && f.claw_arm());
     assert!(f.claw_abilities().is_some(), "its energy, burst and guard are on");
     let c = f.claw().expect("the claw passive");
     let s = c.swipe;
