@@ -21,7 +21,7 @@ use vetf_sim::throwable::{Launch, ThrowId, ThrowKind};
 use vetf_sim::weapon::WeaponState;
 
 /// Bumped whenever the protocol changes; part of the netcode protocol id, so old builds cannot connect.
-pub const PROTOCOL_VERSION: u64 = 37;
+pub const PROTOCOL_VERSION: u64 = 39;
 
 /// netcode.io protocol id shared by host and clients.
 pub fn protocol_id() -> u64 {
@@ -238,6 +238,7 @@ impl MatchState {
             MatchSetting::RespawnS => self.settings.respawn_s.round() as u32,
             MatchSetting::KillRefillMags => self.settings.kill_refill_mags as u32,
             MatchSetting::GearBudget => self.settings.gear_budget,
+            MatchSetting::Bots => self.settings.bots as u32,
         }
     }
 }
@@ -266,6 +267,8 @@ pub enum LobbyAction {
     /// The host's VARIANT (team deathmatch and free-for-all): Standard, SKYSHOT or LAUNCHERS. Everyone respawns for
     /// it.
     SetVariant(vetf_sim::data::Variant),
+    /// The host's CIRCLE SPEED (the battle royale).
+    SetCircleSpeed(vetf_sim::royale::CircleSpeed),
 }
 
 // ---------------------------------------------------------------------------------------------- input
@@ -549,6 +552,8 @@ pub enum DeathCause {
     Gas,
     /// SCRAP CLAW's claw swipe (DIRECTION_LOG 30): the swiper's kill of an enemy.
     Claw,
+    /// Caught outside the battle royale's circle (DIRECTION_LOG 40): whoever hurt them last keeps the kill.
+    Circle,
 }
 
 impl DeathCause {
@@ -569,6 +574,7 @@ impl DeathCause {
             DeathCause::Knife => "KNIFE",
             DeathCause::Gas => "GAS",
             DeathCause::Claw => "CLAW",
+            DeathCause::Circle => "CIRCLE",
         }
     }
 }
@@ -759,6 +765,8 @@ impl Plugin for ProtocolPlugin {
         app.component::<ShipPose>().replicate();
         app.component::<RangeStation>().replicate();
         app.component::<DrillTarget>().replicate();
+        app.component::<crate::royale::RoyaleState>().replicate();
+        app.component::<crate::royale::RoyaleSeat>().replicate();
 
         app.add_channel::<ReliableChannel>(ChannelSettings {
             mode: ChannelMode::OrderedReliable(ReliableSettings::default()),
@@ -794,6 +802,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<ShipPoseUpdate>().add_direction(NetworkDirection::ClientToServer);
         app.register_message::<StationRequest>().add_direction(NetworkDirection::ClientToServer);
+        app.register_message::<crate::royale::LandingPick>().add_direction(NetworkDirection::ClientToServer);
     }
 }
 
@@ -1055,13 +1064,16 @@ mod tests {
                 kill_refill_mags: 2,
                 gear_budget: 12,
                 variant: vetf_sim::data::Variant::Skyshot,
+                circle_speed: vetf_sim::royale::CircleSpeed::Fast,
+                bots: 5,
             },
             ..base.clone()
         };
         let bytes = roundtrip(&edited);
         let back: MatchState = postcard::from_bytes(&bytes).unwrap();
         let read = MatchSetting::ALL.map(|s| back.setting(s));
-        assert_eq!(read, [40, 15, 6, 7, 2, 12], "score, minutes, players, seconds, magazines, points");
+        assert_eq!(read, [40, 15, 6, 7, 2, 12, 5], "score, minutes, players, seconds, magazines, points, bots");
+        assert_eq!(back.settings.circle_speed, vetf_sim::royale::CircleSpeed::Fast);
         assert_ne!(bytes, roundtrip(&base));
         assert_eq!(MatchState { mode: MatchMode::Range, ..edited }.gear_budget(), None, "the range has no points");
         for s in MatchSetting::ALL {
@@ -1217,8 +1229,8 @@ mod tests {
         roundtrip(&PlayerAgent(None));
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
-            PROTOCOL_VERSION, 37,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37"
+            PROTOCOL_VERSION, 39,
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36,              the range consoles (StationAction::Configure) 37,              the battle royale (Mode::Br, RoyaleState, RoyaleSeat, LandingPick, DeathCause::Circle,              MatchSettings circle_speed / bots, MatchSetting::Bots, LobbyAction::SetCircleSpeed) 39"
         );
     }
 

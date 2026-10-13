@@ -863,7 +863,7 @@ const EXACT_NOTE: &str = "EXACT COUNT · MAG CHECK: EXACT";
 /// Gameplay.
 pub(crate) fn mag_check_mode(m: Option<&MatchState>, range: MagCheckMode) -> MagCheckMode {
     match m {
-        Some(m) if m.mode.is_deathmatch() => m.mag_check,
+        Some(m) if m.mode.has_lobby() => m.mag_check,
         _ => range,
     }
 }
@@ -1185,6 +1185,8 @@ fn score_header(mode: MatchMode, time_left_s: f32, score_limit: u32) -> (bool, S
         MatchMode::Range => (false, "GUN RANGE".into(), "FREE PRACTICE".into()),
         MatchMode::Tdm => (true, clock(), format!("TDM  /  FIRST TO {score_limit}")),
         MatchMode::Ffa => (true, clock(), format!("FFA  /  FIRST TO {score_limit}")),
+        // The battle royale's circle line and robots left are its own widget (`royale::hud`).
+        MatchMode::Br => (false, "BATTLE ROYALE".into(), "LAST ROBOT STANDING".into()),
     }
 }
 
@@ -1223,6 +1225,7 @@ fn update_score(
     mut boxes: Query<(&ScoreBox, &mut Node, &mut BackgroundColor), Without<ScoreRoot>>,
     mut root: Query<&mut Node, (With<ScoreRoot>, Without<ScoreBox>)>,
     settings: Res<Settings>,
+    royale: Query<&RoyaleState>,
 ) {
     let Some(m) = matches.iter().next() else { return };
     // Scores are relative: your team on the left in the ally colour.
@@ -1240,7 +1243,14 @@ fn update_score(
     for mut t in &mut enemy {
         t.0 = b.to_string();
     }
-    let (teams, title, subline) = score_header(m.mode, m.time_left_s, m.score_limit);
+    // The battle royale: the stage or the circle's line, and the robots left.
+    let (teams, title, subline) = match royale.iter().next().filter(|_| m.mode.is_royale()) {
+        Some(s) => {
+            let (title, sub) = crate::royale::hud::header_lines(s, crate::royale::royale().circle.phases.len());
+            (false, title, sub)
+        }
+        None => score_header(m.mode, m.time_left_s, m.score_limit),
+    };
     // A variant (SKYSHOT) leads the subline: "SKYSHOT  /  TDM  /  FIRST TO 50".
     let subline = match m.settings.variant {
         vetf_sim::data::Variant::Standard => subline,

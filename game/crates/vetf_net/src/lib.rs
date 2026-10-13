@@ -11,7 +11,9 @@
 pub mod join_code;
 pub mod protocol;
 pub mod recap;
+pub mod royale;
 
 pub use join_code::JoinCode;
 pub use protocol::*;
 pub use recap::{DamageLine, Encounter, Hit, KillMark, LifeLog, LifeRecap};
+pub use royale::{LandingPick, RoyaleSeat, RoyaleStage, RoyaleState};

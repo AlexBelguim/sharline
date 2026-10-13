@@ -667,6 +667,7 @@ pub(super) fn update_views(
             Profile::Ffa => "FREE-FOR-ALL",
             Profile::Range => "GUN RANGE",
             Profile::Extraction => "EXTRACTION",
+            Profile::Br => "BATTLE ROYALE",
         };
         for (mut text, title, sub) in &mut ui.titles {
             let want = if title {

@@ -367,6 +367,7 @@ pub fn parse_mode(s: &str) -> Option<vetf_net::MatchMode> {
     match s.trim().to_ascii_lowercase().replace(['-', '_', ' '], "").as_str() {
         "tdm" | "team" | "teamdeathmatch" => Some(vetf_net::MatchMode::Tdm),
         "ffa" | "freeforall" | "dm" | "deathmatch" => Some(vetf_net::MatchMode::Ffa),
+        "br" | "battleroyale" | "royale" => Some(vetf_net::MatchMode::Br),
         _ => None,
     }
 }

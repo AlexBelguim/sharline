@@ -310,12 +310,17 @@ pub enum Profile {
     Ffa,
     Range,
     Extraction,
+    /// The battle royale (on any map, the extraction map included: no extracts, its own zoom).
+    Br,
 }
 
 impl Profile {
-    pub const ALL: [Profile; 4] = [Profile::Tdm, Profile::Ffa, Profile::Range, Profile::Extraction];
+    pub const ALL: [Profile; 5] = [Profile::Tdm, Profile::Ffa, Profile::Range, Profile::Extraction, Profile::Br];
 
     pub fn of(mode: Mode, map: &str) -> Profile {
+        if mode == Mode::Br {
+            return Profile::Br;
+        }
         if crate::maps::extraction::is_extraction(map) {
             return Profile::Extraction;
         }
@@ -323,6 +328,7 @@ impl Profile {
             Mode::Tdm => Profile::Tdm,
             Mode::Ffa => Profile::Ffa,
             Mode::Range => Profile::Range,
+            Mode::Br => Profile::Br,
         }
     }
 }
@@ -359,6 +365,9 @@ pub struct MinimapRules {
     pub range: ProfileRules,
     /// The extraction map (and the extraction mode to come).
     pub extraction: ProfileRules,
+    /// The battle royale: no extracts, no teammates (solo), close gunfire pings.
+    #[serde(default = "MinimapRules::default_br")]
+    pub br: ProfileRules,
 }
 
 impl Default for MinimapRules {
@@ -387,17 +396,34 @@ impl Default for MinimapRules {
                 bounty: false,
                 ..deathmatch
             },
+            br: Self::default_br(),
         }
     }
 }
 
 impl MinimapRules {
+    /// The battle royale's shipped rules (the same as `rules.ron`).
+    pub fn default_br() -> ProfileRules {
+        ProfileRules {
+            minimap: true,
+            host_setting: false,
+            gunfire_pings: true,
+            ping_radius_m: 60.0,
+            ping_s: 2.0,
+            teammates: false,
+            extracts: false,
+            spawn_zones: false,
+            bounty: false,
+        }
+    }
+
     pub fn get(&self, p: Profile) -> &ProfileRules {
         match p {
             Profile::Tdm => &self.tdm,
             Profile::Ffa => &self.ffa,
             Profile::Range => &self.range,
             Profile::Extraction => &self.extraction,
+            Profile::Br => &self.br,
         }
     }
 
@@ -547,6 +573,9 @@ pub struct Zoom {
     pub ffa: f32,
     pub range: f32,
     pub extraction: f32,
+    /// The battle royale (a big map, but fights are close: tighter than the raid's).
+    #[serde(default = "Zoom::default_br")]
+    pub br: f32,
 }
 
 impl Zoom {
@@ -556,7 +585,12 @@ impl Zoom {
             Profile::Ffa => self.ffa,
             Profile::Range => self.range,
             Profile::Extraction => self.extraction,
+            Profile::Br => self.br,
         }
+    }
+
+    fn default_br() -> f32 {
+        180.0
     }
 }
 

@@ -22,8 +22,8 @@
         rim_inset_px: 9,
     ),
     // Metres across the minimap (its zoom), per rule set: Showhome's street fights read at about 70 m across, the
-    // range's lanes at 110 m, the 1.3 km extraction map at 240 m.
-    zoom: (tdm: 72, ffa: 72, range: 110, extraction: 240),
+    // range's lanes at 110 m, the 1.3 km extraction map at 240 m, a battle royale on it at 180 m.
+    zoom: (tdm: 72, ffa: 72, range: 110, extraction: 240, br: 180),
     full_map: (
         height_px: 860,
         max_width_px: 1180,

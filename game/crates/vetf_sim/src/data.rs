@@ -1375,6 +1375,9 @@ pub struct RulesFile {
     pub tdm: TdmRules,
     /// Free-for-all deathmatch on Showhome: everyone against everyone (user direction 2026-10-08).
     pub ffa: FfaRules,
+    /// The battle royale (DIRECTION_LOG 40): its seats and assists; no respawns, no score limit, no clock (the circle
+    /// is its clock; `battle_royale.ron` has the rest).
+    pub br: TdmRules,
     /// The loadout of team deathmatch and free-for-all (see [`RulesFile::fixed_loadout`]).
     pub deathmatch_loadout: DeathmatchLoadout,
     /// Kill streaks in team deathmatch and free-for-all (item 9c2, see [`crate::streak`]).
@@ -1414,6 +1417,8 @@ pub struct WeaponSlotRules {
     pub range: SlotRule,
     /// The extraction mode (not playable yet): two main guns and a sidearm.
     pub extraction: SlotRule,
+    /// The battle royale: what a frame finds goes in two main gun slots and the sidearm.
+    pub br: SlotRule,
     /// Magazines a sidearm carries (all with the loadout's ammo where the pistol can load it, else standard).
     pub sidearm_mags: u8,
     /// Magazines a second main gun carries (the same rule).
@@ -1426,6 +1431,7 @@ impl WeaponSlotRules {
             Mode::Tdm => self.tdm,
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
+            Mode::Br => self.br,
         }
     }
 }
@@ -1454,6 +1460,7 @@ pub struct Rulesets {
     pub tdm: Ruleset,
     pub ffa: Ruleset,
     pub range: Ruleset,
+    pub br: Ruleset,
 }
 
 impl Rulesets {
@@ -1462,6 +1469,7 @@ impl Rulesets {
             Mode::Tdm => self.tdm,
             Mode::Ffa => self.ffa,
             Mode::Range => self.range,
+            Mode::Br => self.br,
         }
     }
 }
@@ -1475,10 +1483,13 @@ pub enum Mode {
     Range,
     /// Free-for-all deathmatch on Showhome: no teams, every other player is an enemy, most kills wins.
     Ffa,
+    /// Battle royale (DIRECTION_LOG 40): solo, a drop pod, loot, a closing circle; last robot standing wins, no
+    /// respawns (`battle_royale.ron`, [`crate::royale`]).
+    Br,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 3] = [Mode::Tdm, Mode::Ffa, Mode::Range];
+    pub const ALL: [Mode; 4] = [Mode::Tdm, Mode::Ffa, Mode::Range, Mode::Br];
 
     /// Players are split into two teams (team deathmatch only).
     pub fn has_teams(self) -> bool {
@@ -1489,6 +1500,21 @@ impl Mode {
     pub fn is_deathmatch(self) -> bool {
         matches!(self, Mode::Tdm | Mode::Ffa)
     }
+
+    /// The match opens in a lobby the host starts (team deathmatch, free-for-all and the battle royale).
+    pub fn has_lobby(self) -> bool {
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br)
+    }
+
+    /// The battle royale.
+    pub fn is_royale(self) -> bool {
+        self == Mode::Br
+    }
+
+    /// Kills, deaths and assists count on the scoreboard in a live match (not in the gun range).
+    pub fn scores_kills(self) -> bool {
+        matches!(self, Mode::Tdm | Mode::Ffa | Mode::Br)
+    }
 }
 
 impl RulesFile {
@@ -1497,6 +1523,7 @@ impl RulesFile {
     pub fn deathmatch(&self, mode: Mode) -> &TdmRules {
         match mode {
             Mode::Ffa => &self.ffa,
+            Mode::Br => &self.br,
             Mode::Tdm | Mode::Range => &self.tdm,
         }
     }
@@ -1512,6 +1539,7 @@ impl RulesFile {
             Mode::Tdm => self.tdm.throwables,
             Mode::Ffa => self.ffa.throwables,
             Mode::Range => self.range_throwables,
+            Mode::Br => self.br.throwables,
         }
     }
 
@@ -1520,7 +1548,9 @@ impl RulesFile {
     /// loadout is the deathmatch one), with no points limit (`gear::gear_budget`). `Option` for a mode without picks.
     pub fn fixed_loadout(&self, mode: Mode) -> Option<&DeathmatchLoadout> {
         match mode {
-            Mode::Tdm | Mode::Ffa | Mode::Range => Some(&self.deathmatch_loadout),
+            // The battle royale shapes the lobby's loadout the same way; its drop takes only the frame and the
+            // pistol (`val_etf::royale::host::royale_loadout`).
+            Mode::Tdm | Mode::Ffa | Mode::Range | Mode::Br => Some(&self.deathmatch_loadout),
         }
     }
 }
@@ -1671,6 +1701,8 @@ impl TdmRules {
             kill_refill_mags: self.kill_refill_mags,
             gear_budget: self.gear_budget,
             variant: Variant::Standard,
+            circle_speed: crate::royale::CircleSpeed::Normal,
+            bots: 0,
         }
     }
 }
@@ -1799,6 +1831,12 @@ pub struct MatchSettings {
     /// The host's VARIANT (Standard or SKYSHOT): it stays across a mode switch.
     #[serde(default)]
     pub variant: Variant,
+    /// The battle royale's CIRCLE SPEED (`battle_royale.ron` `circle.speeds`).
+    #[serde(default)]
+    pub circle_speed: crate::royale::CircleSpeed,
+    /// The battle royale's BOTS: the host keeps this many bots in the lobby (seats allowing).
+    #[serde(default)]
+    pub bots: u8,
 }
 
 /// One lobby setting the host steps (`LobbyAction::SetSetting`). Values are in the stepper's units: points,
@@ -1811,17 +1849,30 @@ pub enum MatchSetting {
     RespawnS,
     KillRefillMags,
     GearBudget,
+    /// The battle royale's bot count.
+    Bots,
 }
 
 impl MatchSetting {
-    pub const ALL: [MatchSetting; 6] = [
+    pub const ALL: [MatchSetting; 7] = [
         MatchSetting::ScoreLimit,
         MatchSetting::TimeLimitMin,
         MatchSetting::MaxPlayers,
         MatchSetting::RespawnS,
         MatchSetting::KillRefillMags,
         MatchSetting::GearBudget,
+        MatchSetting::Bots,
     ];
+
+    /// The settings a mode's lobby offers: a deathmatch all but BOTS (it has ADD BOT), the battle royale MAX PLAYERS
+    /// and BOTS (the circle is its clock), the gun range none.
+    pub fn offered(self, mode: Mode) -> bool {
+        match mode {
+            Mode::Tdm | Mode::Ffa => self != MatchSetting::Bots,
+            Mode::Br => matches!(self, MatchSetting::MaxPlayers | MatchSetting::Bots),
+            Mode::Range => false,
+        }
+    }
 }
 
 /// One stepper's range, in its units (`rules.ron` `lobby_settings`).
@@ -1851,6 +1902,8 @@ pub struct LobbySettingRanges {
     pub respawn_s: SettingRange,
     pub kill_refill_mags: SettingRange,
     pub gear_budget: SettingRange,
+    /// The battle royale's BOTS (the most is also capped by the free seats).
+    pub bots: SettingRange,
 }
 
 impl LobbySettingRanges {
@@ -1862,6 +1915,7 @@ impl LobbySettingRanges {
             MatchSetting::RespawnS => Some(self.respawn_s),
             MatchSetting::KillRefillMags => Some(self.kill_refill_mags),
             MatchSetting::GearBudget => Some(self.gear_budget),
+            MatchSetting::Bots => Some(self.bots),
             MatchSetting::MaxPlayers => None,
         }
     }

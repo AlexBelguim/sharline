@@ -648,6 +648,7 @@ pub(super) fn refresh(
                     vetf_net::MatchMode::Ffa => super::copy::ffa_create_help(data.rules.ffa.score_limit),
                     vetf_net::MatchMode::Tdm => super::copy::create_help(data.rules.tdm.score_limit),
                     vetf_net::MatchMode::Range => "The range: friends can join while you shoot.".to_string(),
+                    vetf_net::MatchMode::Br => super::copy::br_create_help(),
                 };
                 format!("{line} Up to {seats} players.")
             }

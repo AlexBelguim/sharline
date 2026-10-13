@@ -38,8 +38,10 @@ impl Plugin for LobbyPlugin {
                 mode_toggle,
                 mag_check_toggle,
                 variant_toggle,
+                circle_speed_toggle,
                 snapshot_toggle,
                 setting_steppers.after(kit_controls),
+                rows_follow_mode,
                 demo,
                 refresh,
                 map_card,
@@ -95,6 +97,27 @@ struct MagCheckToggle;
 #[derive(Component)]
 struct VariantToggle;
 
+/// The host's CIRCLE SPEED control (the battle royale).
+#[derive(Component)]
+struct CircleSpeedToggle;
+
+/// A control row of the match settings that only some modes have (the deathmatches' VARIANT, the battle royale's
+/// CIRCLE SPEED).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+enum RowFor {
+    Deathmatch,
+    Royale,
+}
+
+impl RowFor {
+    fn shown(self, mode: MatchMode) -> bool {
+        match self {
+            RowFor::Deathmatch => mode.is_deathmatch(),
+            RowFor::Royale => mode.is_royale(),
+        }
+    }
+}
+
 /// The host's SNAPSHOTS control in the match settings (`net.ron`'s `snapshot_rates`, those above the match's
 /// tick rate disabled).
 #[derive(Component)]
@@ -106,13 +129,21 @@ struct SnapshotToggle;
 struct SettingStepper(MatchSetting);
 
 /// The host's steppers, in the panel's order (two to a row), with their labels.
-const STEPPERS: [(MatchSetting, &str); 6] = [
+const STEPPERS: [(MatchSetting, &str); 7] = [
     (MatchSetting::ScoreLimit, "Score limit"),
     (MatchSetting::TimeLimitMin, "Time · min"),
     (MatchSetting::MaxPlayers, "Max players"),
     (MatchSetting::RespawnS, "Respawn · s"),
     (MatchSetting::KillRefillMags, "Kill refill"),
     (MatchSetting::GearBudget, "Points"),
+    (MatchSetting::Bots, "Bots"),
+];
+
+/// CIRCLE SPEED's options, in the toggle's order.
+const CIRCLE_SPEEDS: [(vetf_sim::royale::CircleSpeed, &str); 3] = [
+    (vetf_sim::royale::CircleSpeed::Slow, "Slow"),
+    (vetf_sim::royale::CircleSpeed::Normal, "Normal"),
+    (vetf_sim::royale::CircleSpeed::Fast, "Fast"),
 ];
 
 /// A stepper's value and limits for the match `m` (the steppers' units: whole minutes and seconds). MAX PLAYERS
@@ -173,7 +204,17 @@ fn mag_check_row(mode: MagCheckMode) -> String {
 }
 
 /// The modes the host can switch the lobby between, in the toggle's order.
-const MODES: [(MatchMode, &str); 2] = [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all")];
+const MODES: [(MatchMode, &str); 3] =
+    [(MatchMode::Tdm, "Team deathmatch"), (MatchMode::Ffa, "Free-for-all"), (MatchMode::Br, "Battle royale")];
+
+/// A mode the lobby's MODE toggle offers on `map`: the ones its `maps.ron` entry lists (a map the registry does not
+/// know: the deathmatches).
+fn mode_on_map(reg: Option<&crate::hub::maps::MapRegistry>, map: &str, mode: MatchMode) -> bool {
+    match reg.and_then(|r| r.map(map).map(|m| (r, m))) {
+        Some((r, m)) => m.modes.iter().any(|id| r.mode(id).is_some_and(|s| s.mode == mode)),
+        None => mode.is_deathmatch(),
+    }
+}
 
 /// The mode's name in the lobby and on the scoreboard.
 pub fn mode_title(mode: MatchMode) -> &'static str {
@@ -181,6 +222,7 @@ pub fn mode_title(mode: MatchMode) -> &'static str {
         MatchMode::Tdm => "TEAM DEATHMATCH",
         MatchMode::Ffa => "FREE-FOR-ALL",
         MatchMode::Range => "GUN RANGE",
+        MatchMode::Br => "BATTLE ROYALE",
     }
 }
 
@@ -300,24 +342,45 @@ fn spawn_root(
                             });
                         },
                     );
+                    // CIRCLE SPEED (the battle royale): every wait and shrink of the circle scaled.
+                    p.spawn((
+                        RowFor::Royale,
+                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
+                    ))
+                    .with_children(|row| {
+                        row.spawn(fonts.role(TextRole::RowLabel, "Circle speed"));
+                        row.spawn((
+                            CircleSpeedToggle,
+                            SegValue(1),
+                            Node { height: px(36), border: UiRect::all(px(1)), ..default() },
+                            BorderColor::all(STROKE_HI),
+                        ))
+                        .with_children(|t| {
+                            for (i, (_, label)) in CIRCLE_SPEEDS.iter().enumerate() {
+                                t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
+                            }
+                        });
+                    });
                     // VARIANT: Standard, SKYSHOT (low gravity, Warden only, one shot kills) or LAUNCHERS (grenade
-                    // launchers only, no jetpack, faster). Works in both modes.
-                    p.spawn(Node { align_items: AlignItems::Center, column_gap: px(14), ..default() }).with_children(
-                        |row| {
-                            row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
-                            row.spawn((
-                                VariantToggle,
-                                SegValue(0),
-                                Node { height: px(36), border: UiRect::all(px(1)), ..default() },
-                                BorderColor::all(STROKE_HI),
-                            ))
-                            .with_children(|t| {
-                                for (i, (_, label)) in VARIANTS.iter().enumerate() {
-                                    t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
-                                }
-                            });
-                        },
-                    );
+                    // launchers only, no jetpack, faster). Works in both deathmatch modes.
+                    p.spawn((
+                        RowFor::Deathmatch,
+                        Node { align_items: AlignItems::Center, column_gap: px(14), ..default() },
+                    ))
+                    .with_children(|row| {
+                        row.spawn(fonts.role(TextRole::RowLabel, "Variant"));
+                        row.spawn((
+                            VariantToggle,
+                            SegValue(0),
+                            Node { height: px(36), border: UiRect::all(px(1)), ..default() },
+                            BorderColor::all(STROKE_HI),
+                        ))
+                        .with_children(|t| {
+                            for (i, (_, label)) in VARIANTS.iter().enumerate() {
+                                t.spawn((segment(fonts, label, TOGGLE, 34.0, false), SegOption(i)));
+                            }
+                        });
+                    });
                     // The steppers (item C), two to a row: the host's values; everyone else reads them below.
                     p.spawn(Node {
                         display: Display::Grid,
@@ -498,16 +561,23 @@ fn mode_toggle(
     mut groups: Query<&mut SegValue, With<ModeToggle>>,
     matches: Query<&MatchState>,
     mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
-    options: Query<&SegOption>,
+    mut options: Query<(&SegOption, &mut Node)>,
+    registry: Option<Res<crate::hub::maps::MapRegistry>>,
     mut commands: Commands,
 ) {
-    if matches.iter().next().is_none() {
+    let Some(map) = matches.iter().next().map(|m| m.map.clone()) else {
         return;
     };
+    // Only the modes the map offers (the battle royale on Landfall Valley).
     for children in &toggles {
         for child in children.iter() {
-            if options.get(child).is_ok() {
+            if let Ok((opt, mut node)) = options.get_mut(child) {
                 commands.entity(child).remove::<Disabled>();
+                let on = MODES.get(opt.0).is_some_and(|(mode, _)| mode_on_map(registry.as_deref(), &map, *mode));
+                let display = if on { Display::Flex } else { Display::None };
+                if node.display != display {
+                    node.display = display;
+                }
             }
         }
     }
@@ -617,10 +687,74 @@ fn variant_toggle(
 fn lobby_btn_shown(b: LobbyBtn, data: &vetf_sim::GameData, m: &MatchState, seats: usize, bots: usize) -> bool {
     match b {
         LobbyBtn::SwitchTeam => m.has_teams(),
-        LobbyBtn::AddBot => crate::bots::can_add_bot(m.max_players, seats),
-        LobbyBtn::RemoveBot => bots > 0,
+        // The battle royale steps its BOTS instead.
+        LobbyBtn::AddBot => !m.mode.is_royale() && crate::bots::can_add_bot(m.max_players, seats),
+        LobbyBtn::RemoveBot => !m.mode.is_royale() && bots > 0,
         LobbyBtn::Loadout => data.rules.loadout_screen(m.settings.variant),
         LobbyBtn::Leave | LobbyBtn::Ready | LobbyBtn::Start | LobbyBtn::Copy => true,
+    }
+}
+
+/// The host's CIRCLE SPEED toggle (the battle royale): a click asks the host to change it; the toggle then follows
+/// the match (like VARIANT).
+#[allow(clippy::type_complexity)]
+fn circle_speed_toggle(
+    presses: Query<(&Interaction, &SegOption, &ChildOf), Changed<Interaction>>,
+    toggles: Query<(), With<CircleSpeedToggle>>,
+    screens: Res<Screens>,
+    time: Res<Time>,
+    mut asked: Local<f32>,
+    mut groups: Query<&mut SegValue, With<CircleSpeedToggle>>,
+    matches: Query<&MatchState>,
+    mut senders: Query<&mut MessageSender<LobbyAction>, With<Client>>,
+) {
+    if screens.top() == Some(Screen::Lobby) {
+        for (i, opt, parent) in &presses {
+            if *i != Interaction::Pressed || !toggles.contains(parent.parent()) {
+                continue;
+            }
+            let Some((speed, _)) = CIRCLE_SPEEDS.get(opt.0) else { continue };
+            *asked = time.elapsed_secs();
+            for mut s in &mut senders {
+                s.send::<ReliableChannel>(LobbyAction::SetCircleSpeed(*speed));
+            }
+        }
+    }
+    let Some(m) = matches.iter().next() else { return };
+    if time.elapsed_secs() - *asked < 1.0 {
+        return;
+    }
+    let want = CIRCLE_SPEEDS.iter().position(|(s, _)| *s == m.settings.circle_speed).unwrap_or(1);
+    for mut v in &mut groups {
+        if v.0 != want {
+            v.0 = want;
+        }
+    }
+}
+
+/// The host's controls follow the lobby's mode: VARIANT in the deathmatches, CIRCLE SPEED in the battle royale, and
+/// only the steppers the mode offers (`MatchSetting::offered`: the battle royale steps MAX PLAYERS and BOTS).
+fn rows_follow_mode(
+    matches: Query<&MatchState>,
+    mut rows: Query<(&RowFor, &mut Node)>,
+    steppers: Query<(&SettingStepper, &ChildOf)>,
+    mut nodes: Query<&mut Node, Without<RowFor>>,
+) {
+    let Some(m) = matches.iter().next() else { return };
+    let display = |on: bool| if on { Display::Flex } else { Display::None };
+    for (row, mut node) in &mut rows {
+        let want = display(row.shown(m.mode));
+        if node.display != want {
+            node.display = want;
+        }
+    }
+    for (setting, parent) in &steppers {
+        if let Ok(mut node) = nodes.get_mut(parent.parent()) {
+            let want = display(setting.0.offered(m.mode));
+            if node.display != want {
+                node.display = want;
+            }
+        }
     }
 }
 
@@ -953,32 +1087,37 @@ fn refresh(
     };
     let host = session.role == Role::Host;
     // The host steps these above (the steppers show them); everyone else reads them here, live.
-    let stepped = |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill"].contains(&row);
-    let rows = [
-        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
-        ("Mode", mode_title(m.mode).to_string()),
-        (
-            "Score limit",
-            if teams { format!("FIRST TO {}", m.score_limit) } else { format!("FIRST TO {} KILLS", m.score_limit) },
-        ),
-        ("Time limit", format!("{} MIN", m.setting(MatchSetting::TimeLimitMin))),
-        (
-            "Players",
-            if teams {
-                format!("{} V {}", per_team, per_team)
-            } else {
-                format!("{} · EVERYONE FOR THEMSELVES", m.max_players)
-            },
-        ),
-        ("Respawn", format!("{} S", m.setting(MatchSetting::RespawnS))),
-        ("Kill refill", refill_row(m.settings.kill_refill_mags)),
-        ("Loadout", loadout),
-        ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
-        ("Variant", variant_row(&data, m.settings.variant)),
-        ("Mag check", mag_check_row(m.mag_check)),
-        ("Tick rate", format!("{} HZ", m.tick_hz)),
-        ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
-    ];
+    let stepped =
+        |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill", "Bots"].contains(&row);
+    let rows: Vec<(&str, String)> = if m.mode.is_royale() {
+        royale_rows(&data, m, bots, upload_mbit)
+    } else {
+        vec![
+            ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
+            ("Mode", mode_title(m.mode).to_string()),
+            (
+                "Score limit",
+                if teams { format!("FIRST TO {}", m.score_limit) } else { format!("FIRST TO {} KILLS", m.score_limit) },
+            ),
+            ("Time limit", format!("{} MIN", m.setting(MatchSetting::TimeLimitMin))),
+            (
+                "Players",
+                if teams {
+                    format!("{} V {}", per_team, per_team)
+                } else {
+                    format!("{} · EVERYONE FOR THEMSELVES", m.max_players)
+                },
+            ),
+            ("Respawn", format!("{} S", m.setting(MatchSetting::RespawnS))),
+            ("Kill refill", refill_row(m.settings.kill_refill_mags)),
+            ("Loadout", loadout),
+            ("Agents", if m.mode.is_deathmatch() { "RANDOM AT THE START" } else { "YOUR PICK" }.to_string()),
+            ("Variant", variant_row(&data, m.settings.variant)),
+            ("Mag check", mag_check_row(m.mag_check)),
+            ("Tick rate", format!("{} HZ", m.tick_hz)),
+            ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
+        ]
+    };
     for e in &settings_box {
         commands.entity(e).despawn_children().with_children(|s| {
             for (k, v) in rows.iter().filter(|(k, _)| !stepped(k)) {
@@ -1008,6 +1147,36 @@ fn refresh(
             s.spawn(fonts.role(TextRole::Help, "Only the host can start the match."));
         });
     }
+}
+
+/// The match settings as everyone reads them in a battle royale lobby: solo, the bots, the circle's speed and length,
+/// what everyone drops with.
+fn royale_rows(
+    data: &vetf_sim::GameData,
+    m: &MatchState,
+    bots: usize,
+    upload_mbit: f32,
+) -> Vec<(&'static str, String)> {
+    let royale = crate::royale::royale();
+    let speed = m.settings.circle_speed;
+    let minutes = ((royale.circle.total_s(speed) + royale.pick_s + royale.drop.total_s()) / 60.0).round() as u32;
+    let _ = data;
+    vec![
+        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
+        ("Mode", mode_title(m.mode).to_string()),
+        ("Players", format!("{} · SOLO · LAST ROBOT STANDING", m.max_players)),
+        ("Bots", format!("{bots} (WANTED {})", m.settings.bots)),
+        (
+            "Circle",
+            format!("{} · {} PHASES · ABOUT {minutes} MIN", royale.circle.label(speed), royale.circle.phases.len()),
+        ),
+        ("Drop", format!("PICK A SPOT ({} S) · DROP POD", royale.pick_s.round() as u32)),
+        ("Loadout", "YOUR FRAME AND A PISTOL · FIND THE REST".to_string()),
+        ("Respawn", "NONE".to_string()),
+        ("Mag check", mag_check_row(m.mag_check)),
+        ("Tick rate", format!("{} HZ", m.tick_hz)),
+        ("Snapshots", crate::menu::copy::snapshot_row(m.snapshot_hz as u32, upload_mbit)),
+    ]
 }
 
 /// The kill refill row: how many magazines a kill tops up.

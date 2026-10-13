@@ -47,6 +47,9 @@ pub struct KitEntry {
 pub struct Kits {
     pub tdm: Vec<KitEntry>,
     pub range: Vec<KitEntry>,
+    /// The battle royale: heals come from loot (none to start with).
+    #[serde(default)]
+    pub br: Vec<KitEntry>,
 }
 
 impl Kits {
@@ -55,6 +58,7 @@ impl Kits {
             // Free-for-all hands out the deathmatch kit.
             Mode::Tdm | Mode::Ffa => &self.tdm,
             Mode::Range => &self.range,
+            Mode::Br => &self.br,
         }
     }
 }

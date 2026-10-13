@@ -296,7 +296,7 @@ pub fn spawn_match(
             score_b: 0,
             score_limit: rules.score_limit,
             time_left_s: rules.time_limit_s,
-            phase: if lobby && mode.is_deathmatch() { MatchPhase::Lobby } else { MatchPhase::Live },
+            phase: if lobby && mode.has_lobby() { MatchPhase::Lobby } else { MatchPhase::Live },
             lobby_name,
             max_players: mode_max_players(data, mode, max_players),
             rules: data.rules.rulesets.get(mode),
@@ -304,7 +304,7 @@ pub fn spawn_match(
             mag_check: Default::default(),
             tick_hz: tick_hz as u16,
             snapshot_hz: data.net.snapshot_hz_for(tick_hz, snapshot_hz) as u16,
-            settings: rules.settings(),
+            settings: crate::royale::mode_settings(data, mode),
         },
         Replicate::to_clients(NetworkTarget::All),
         // A session that ends must not leave its mode and rules to the next one.
@@ -512,11 +512,11 @@ fn default_loadout(data: &GameData, mode: MatchMode) -> Loadout {
     })
 }
 
-fn loadout_fuel(data: &GameData, l: &Loadout) -> f32 {
+pub(crate) fn loadout_fuel(data: &GameData, l: &Loadout) -> f32 {
     data.movement.jetpack.fuel_s * data.armor.effects(l.weight).fuel
 }
 
-fn fresh_vitals(data: &GameData, l: &Loadout, mode: MatchMode) -> Vitals {
+pub(crate) fn fresh_vitals(data: &GameData, l: &Loadout, mode: MatchMode) -> Vitals {
     Vitals {
         // The frame's max HP (`frames.ron` hp_mult; HOVER has less).
         health: Health::new(data.frame_zone_hp(&l.frame)),
@@ -545,7 +545,9 @@ pub(crate) fn spawn_for(
     roll: f32,
 ) -> SpawnPoint {
     match mode {
-        MatchMode::Ffa => pick_ffa_spawn(level, enemies, data.rules.ffa.spawn_slack_m, roll),
+        MatchMode::Ffa | MatchMode::Br => {
+            pick_ffa_spawn(level, enemies, data.rules.deathmatch(mode).spawn_slack_m, roll)
+        }
         MatchMode::Tdm | MatchMode::Range => pick_spawn(level, team, enemies),
     }
 }
@@ -1083,6 +1085,12 @@ fn receive_lobby_actions(
                         reset_match(&mut m, None, players.iter_mut().map(|(_, n, v, s, ..)| (n, v, s)));
                     }
                 }
+                LobbyAction::SetCircleSpeed(speed) => {
+                    if from_host && m.mode.is_royale() && m.settings.circle_speed != speed {
+                        info!("the host sets the circle speed to {speed:?}");
+                        m.settings.circle_speed = speed;
+                    }
+                }
                 LobbyAction::SetMagCheck(mag_check) => {
                     if lobby_mag_check_change(&m, mag_check, from_host) {
                         info!("the host sets MAG CHECK to {}", mag_check.label());
@@ -1136,7 +1144,7 @@ fn lobby_setting_change(
     slots: u32,
     from_host: bool,
 ) -> Option<u32> {
-    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.is_deathmatch() {
+    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.has_lobby() || !setting.offered(m.mode) {
         return None;
     }
     let value = match data.rules.lobby_settings.get(setting) {
@@ -1158,7 +1166,7 @@ fn switch_mode(data: &GameData, m: &mut MatchState, mode: MatchMode, max: u32) {
     m.score_limit = rules.score_limit;
     // The VARIANT stays: SKYSHOT works in both modes.
     let variant = m.settings.variant;
-    m.settings = rules.settings();
+    m.settings = crate::royale::mode_settings(data, mode);
     m.settings.variant = variant;
     m.time_left_s = rules.time_limit_s;
     m.rules = data.rules.rulesets.get(mode);
@@ -1177,13 +1185,14 @@ fn apply_setting(m: &mut MatchState, setting: MatchSetting, value: u32) {
         MatchSetting::RespawnS => m.settings.respawn_s = value as f32,
         MatchSetting::KillRefillMags => m.settings.kill_refill_mags = value.min(u8::MAX as u32) as u8,
         MatchSetting::GearBudget => m.settings.gear_budget = value,
+        MatchSetting::Bots => m.settings.bots = value.min(u8::MAX as u32) as u8,
     }
 }
 
 /// Whether the host's MAG CHECK pick changes the match: only the host, only in a deathmatch lobby (the gun
 /// range has a personal setting instead), and only to the other value.
 fn lobby_mag_check_change(m: &MatchState, mag_check: MagCheckMode, from_host: bool) -> bool {
-    from_host && m.phase == MatchPhase::Lobby && m.mode.is_deathmatch() && m.mag_check != mag_check
+    from_host && m.phase == MatchPhase::Lobby && m.mode.has_lobby() && m.mag_check != mag_check
 }
 
 /// Whether the host's SNAPSHOT RATE pick changes the match: only the host, only in the lobby, only to another
@@ -1200,7 +1209,7 @@ fn lobby_snapshot_change(data: &GameData, m: &MatchState, hz: u16, from_host: bo
 /// what HOST GAME opened. Whether the players fit the new seats is the caller's (`bots::bots_to_trim`: bots
 /// leave for them; players alone over the limit refuse the switch).
 fn lobby_mode_change(data: &GameData, m: &MatchState, mode: MatchMode, slots: u32, from_host: bool) -> Option<u32> {
-    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.is_deathmatch() || !mode.is_deathmatch() {
+    if !from_host || m.phase != MatchPhase::Lobby || !m.mode.has_lobby() || !mode.has_lobby() {
         return None;
     }
     if m.mode == mode {
@@ -1251,7 +1260,7 @@ pub(crate) fn reset_match<'a>(
 ) {
     m.score_a = 0;
     m.score_b = 0;
-    if m.mode.is_deathmatch() {
+    if m.mode.has_lobby() {
         m.time_left_s = m.settings.time_limit_s;
     }
     if let Some(phase) = phase {
@@ -1983,7 +1992,7 @@ pub fn takes_damage(phase: MatchPhase) -> bool {
 /// A kill's mark on the match: whether it counts (a live deathmatch, an enemy killed), and in team deathmatch
 /// a point for the killer's team. Free-for-all reads each player's kills instead, so nothing is added here.
 fn score_kill(m: &mut MatchState, killer: Option<Team>, victim: Option<Team>) -> bool {
-    if !m.mode.is_deathmatch() || m.phase != MatchPhase::Live || !hostile(killer, victim) {
+    if !m.mode.scores_kills() || m.phase != MatchPhase::Live || !hostile(killer, victim) {
         return false;
     }
     match killer.filter(|_| m.has_teams()) {
@@ -1995,7 +2004,7 @@ fn score_kill(m: &mut MatchState, killer: Option<Team>, victim: Option<Team>) ->
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-fn handle_deaths(
+pub(crate) fn handle_deaths(
     data: Res<Data>,
     time: Res<Time>,
     mut died: MessageReader<PlayerDied>,
@@ -2074,8 +2083,9 @@ fn handle_deaths(
                     let cap = l.0.held(&w.0).mag_capacity;
                     w.0.refill_mags(m.settings.kill_refill_mags, cap);
                 }
-                // One more in a row, unless the killer is already dead (a trade: that life is over).
-                if !kv.health.dead {
+                // One more in a row, unless the killer is already dead (a trade: that life is over). The battle
+                // royale has no streak rewards: everything comes from loot.
+                if !kv.health.dead && m.mode.is_deathmatch() {
                     kscore.streak = streak::after_kill(kscore.streak);
                     // The bounty (free-for-all): faster with every kill from its streak on, up to the cap.
                     kv.wounds.bounty_speed = data.rules.streaks.bounty_speed(m.mode, kscore.streak);
@@ -3312,7 +3322,7 @@ mod system_tests {
 }
 
 #[allow(clippy::type_complexity)]
-fn respawn_players(
+pub(crate) fn respawn_players(
     data: Res<Data>,
     level: Option<Res<CurrentLevel>>,
     timeline: Res<LocalTimeline>,
@@ -3337,6 +3347,11 @@ fn respawn_players(
     let variant = match_variant(&matches);
     // Once the match is over (the end board) nobody waits for RESPAWN any more.
     let live = matches.iter().next().is_none_or(|m| m.phase == MatchPhase::Live);
+    // The battle royale: nobody respawns once the match is on (the pods bring everyone in: `royale::host`); only
+    // someone who fell in its lobby comes back.
+    if matches.iter().next().is_some_and(|m| m.mode.is_royale() && m.phase != MatchPhase::Lobby) {
+        return;
+    }
     let dt = data.tick_dt();
     let tick = timeline.tick().0 as u64;
     let mut living: Vec<(Option<Team>, Vec3)> =

@@ -43,6 +43,24 @@
         assist_window_s: 10.0,
         throwables: (smoke: 10, molotov: 10, knife: 2, emp: 5, gas: 5),  // like team deathmatch (10 each for testing; 2 knives)
     ),
+    // Battle royale (DIRECTION_LOG 40; battle_royale.ron has the drop, the circle and the loot). Solo: last robot
+    // standing wins and nobody respawns once the match is live (respawn_s and auto_respawn_s only bring back someone
+    // who fell in the lobby). No points (a frame and a pistol), no score limit, no kill refill, no throwables: the rest
+    // is loot. time_limit_s is a cap the circle never reaches (it closes in about 15 minutes).
+    br: (
+        gear_budget: 0,
+        score_limit: 0,
+        time_limit_s: 1800.0,
+        respawn_s: 3.0,
+        auto_respawn_s: 10.0,
+        spawn_protection_s: 0.0,
+        max_players: 24,
+        kill_refill_mags: 0,
+        spawn_slack_m: 30.0,
+        assist_min_damage: 40.0,
+        assist_window_s: 10.0,
+        throwables: (smoke: 0, molotov: 0),
+    ),
     // Kill streaks in team deathmatch and free-for-all (user direction, item 9c2). A streak is a player's kills
     // in a row within one life: every kill that scores (an enemy, in a live match) adds one, dying resets it,
     // assists do not count. Placeholders until playtests tune them.
@@ -160,6 +178,9 @@
         tdm: (bleeding: false, injuries: false, regional_items: false),
         ffa: (bleeding: false, injuries: false, regional_items: false),
         range: (bleeding: true, injuries: true, regional_items: true),
+        // The battle royale plays the full rules, like the raids it tests the map for: what you loot heals what it
+        // heals.
+        br: (bleeding: true, injuries: true, regional_items: true),
     ),
     default_loadout: (
         primary: "ar7_mako",
@@ -187,6 +208,7 @@
         ffa: (primary2: false, sidearm: true),
         range: (primary2: true, sidearm: true),
         extraction: (primary2: true, sidearm: true),
+        br: (primary2: true, sidearm: true),
         sidearm_mags: 3,
         primary2_mags: 4,
     ),
@@ -209,6 +231,10 @@
                 teammates: true, extracts: false, spawn_zones: false, bounty: false),
         extraction: (minimap: true, host_setting: true, gunfire_pings: false, ping_radius_m: 50, ping_s: 2.0,
                      teammates: true, extracts: true, spawn_zones: false, bounty: false),
+        // The battle royale, on any map (the extraction map too): solo, no extracts; close gunfire pings. The
+        // circle (now and next) shows on the minimap and the full map in every case.
+        br: (minimap: true, host_setting: false, gunfire_pings: true, ping_radius_m: 60, ping_s: 2.0,
+             teammates: false, extracts: false, spawn_zones: false, bounty: false),
     ),
     // The match settings the host edits in a team deathmatch or free-for-all lobby (item C): each stepper's
     // range and step, in the stepper's units. A lobby opens with its mode's values above (tdm / ffa), and a mode
@@ -221,6 +247,8 @@
         kill_refill_mags: (min: 0, max: 2, step: 1),    // magazines a kill refills
         // Loadout points. Never under 2: the default loadout (T2 halo, standard ammo and magazine) must fit.
         gear_budget: (min: 2, max: 20, step: 1),
+        // The battle royale's BOTS (also capped by the free seats).
+        bots: (min: 0, max: 23, step: 1),
     ),
     // Deathmatch variants: the host picks one in the lobby next to the mode (TDM or FFA); Standard changes nothing.
     // Each field left out changes nothing either: gravity_mult, air_accel_mult and move_speed_mult 1.0, the loaded

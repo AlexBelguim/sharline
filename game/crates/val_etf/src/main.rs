@@ -42,6 +42,7 @@ mod perf_probe;
 mod radial;
 mod range;
 mod render;
+mod royale;
 mod scope_zoom;
 mod scoreboard;
 mod screens;
@@ -198,6 +199,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     ));
     // Test bots the host runs (after the host's systems it orders itself around).
     app.add_plugins(bots::BotsPlugin);
+    // The battle royale (DIRECTION_LOG 40): the drop, the circle, its HUD.
+    app.add_plugins(royale::RoyalePlugin);
     // Smoke grenades and molotovs: each client's view of them (the host's side runs in the server's chain).
     app.add_plugins(throwables::ThrowablesPlugin);
     // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
