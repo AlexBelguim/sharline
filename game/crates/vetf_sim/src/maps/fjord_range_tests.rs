@@ -231,7 +231,21 @@ fn the_kit_is_deployed_and_dressed() {
     let json = crate::build_mode::collision::glb_json(&bytes).expect("a GLB, not an LFS pointer");
     let mats = json["materials"].as_array().unwrap();
     assert!(mats.len() >= 15, "{} materials", mats.len());
-    let ids = ["snow", "ice", "concrete", "gravel", "cladding", "metal_heavy", "plastic", "glass", "water"];
+    // (the art pass adds sandbag fabric, the pines' bark and needles, and the vents' steam)
+    let ids = [
+        "snow",
+        "ice",
+        "concrete",
+        "gravel",
+        "cladding",
+        "metal_heavy",
+        "plastic",
+        "glass",
+        "water",
+        "fabric",
+        "wood_thick",
+        "foliage_thin",
+    ];
     for m in mats {
         let name = m["name"].as_str().unwrap();
         assert!(name.starts_with("M_FJ_"), "{name}");
