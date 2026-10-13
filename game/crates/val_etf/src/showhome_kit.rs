@@ -54,7 +54,7 @@ impl Plugin for ShowhomeKitPlugin {
     }
 }
 
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ShowhomeKitPart {
     Houses,
     Ground,
@@ -87,6 +87,19 @@ pub struct ShowhomeKitMesh(pub ShowhomeKitPart);
 #[derive(Component)]
 struct ReusedHedgeMaterial;
 
+/// A kit scene root whose scene has spawned (its meshes are tagged [`ShowhomeKitMesh`]); `map_perf` waits for all.
+#[derive(Component)]
+pub(crate) struct KitSceneReady;
+
+/// `map_perf` `settled_scans`: a kit mesh the hedge check, the normal strengths or the depth targets have handled
+/// (they skip it from then on).
+#[derive(Component)]
+struct HedgeChecked;
+#[derive(Component)]
+struct StrengthChecked;
+#[derive(Component)]
+struct DepthChecked;
+
 /// A mesh of a placed catalog prop: the prop's root (it carries the [`PreviewInstanceId`]).
 #[derive(Component, Clone, Copy)]
 struct PlacedPropMesh(Entity);
@@ -94,11 +107,23 @@ struct PlacedPropMesh(Entity);
 #[derive(Component)]
 struct NormalStrengths(std::collections::BTreeMap<String, f32>);
 #[derive(Component)]
-struct ImportedNormalStrength(f32);
+pub(crate) struct ImportedNormalStrength(pub(crate) f32);
 #[derive(Resource, Default)]
-struct NormalStrengthState {
+pub(crate) struct NormalStrengthState {
     processed: HashSet<AssetId<StandardMaterial>>,
     images: HashMap<(AssetId<Image>, u32), Handle<Image>>,
+}
+
+impl NormalStrengthState {
+    /// The material's glTF normal strength has been applied.
+    pub(crate) fn is_processed(&self, material: AssetId<StandardMaterial>) -> bool {
+        self.processed.contains(&material)
+    }
+}
+
+/// The current map's `settled_scans` switch (`map_perf`).
+fn settled_scans(data: Option<&crate::map_perf::MapPerfData>, level: Option<&CurrentLevel>) -> bool {
+    crate::map_perf::profile(data, level).settled_scans
 }
 
 struct KitScene {
@@ -420,6 +445,7 @@ fn mark_scene_meshes(
             commands.entity(entity).insert(NotShadowCaster);
         }
     }
+    commands.entity(ready.entity).try_insert(KitSceneReady);
     debug!("Showhome {part:?} scene ready: {count} meshes");
 }
 
@@ -446,15 +472,23 @@ fn scale_normal_image(source: &Image, scale: f32) -> Option<Image> {
     Some(result)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_normal_strengths(
-    meshes: Query<(&ImportedNormalStrength, &MeshMaterial3d<StandardMaterial>)>,
+    mut commands: Commands,
+    level: Option<Res<CurrentLevel>>,
+    perf: Option<Res<crate::map_perf::MapPerfData>>,
+    meshes: Query<(Entity, &ImportedNormalStrength, &MeshMaterial3d<StandardMaterial>), Without<StrengthChecked>>,
     mut state: ResMut<NormalStrengthState>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut summary: Local<(usize, usize, usize, u8)>,
 ) {
-    for (strength, material) in &meshes {
+    let settled = settled_scans(perf.as_deref(), level.as_deref());
+    for (entity, strength, material) in &meshes {
         if state.processed.contains(&material.0.id()) {
+            if settled {
+                commands.entity(entity).try_insert(StrengthChecked);
+            }
             continue;
         }
         let Some(source) = materials.get(&material.0).and_then(|m| m.normal_map_texture.clone()) else { continue };
@@ -741,21 +775,24 @@ pub(crate) fn drawn_as_hedge(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn reuse_hedge_materials(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    perf: Option<Res<crate::map_perf::MapPerfData>>,
     library: Option<Res<ShowhomeMaterials>>,
     preview: Option<Res<crate::showhome_v3::CurrentV3Preview>>,
     instances: Query<&PreviewInstanceId>,
     meshes: Query<
         (Entity, &GltfMeshName, &GltfMaterialName, Option<&PlacedPropMesh>),
-        (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>),
+        (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>, Without<HedgeChecked>),
     >,
 ) {
     if !is_showhome(&level) {
         return;
     }
     let Some(hedge) = library.and_then(|lib| lib.get(Look::Hedge)) else { return };
+    let settled = settled_scans(perf.as_deref(), Some(&level));
     let prop_foliage = preview.as_deref().map_or(&[][..], |p| &p.0.prop_foliage[..]);
     for (entity, mesh, material, placed) in &meshes {
         // A prop mesh missing its instance id (it cannot be matched to a shell) is treated as uncovered.
@@ -766,6 +803,9 @@ fn reuse_hedge_materials(
                 .entity(entity)
                 .remove::<MeshMaterial3d<StandardMaterial>>()
                 .insert((MeshMaterial3d(hedge.clone()), ReusedHedgeMaterial));
+        } else if settled {
+            // Its names and prop never change: the answer stays no.
+            commands.entity(entity).try_insert(HedgeChecked);
         }
     }
 }
@@ -1059,13 +1099,30 @@ struct KitDepthTarget {
 }
 
 #[derive(Resource)]
-struct KitDepthState {
+pub(crate) struct KitDepthState {
     families: HashMap<String, HeightMetrics>,
     heights: HashMap<String, PendingHeight>,
     targets: HashMap<AssetId<StandardMaterial>, KitDepthTarget>,
     /// Materials that take no depth (glass, metal, untextured, no height map). That depends only on their glTF
     /// fields, which never change, so each is looked at once instead of re-parsed every frame.
     rejected: HashSet<AssetId<StandardMaterial>>,
+    /// `map_perf` `settled_scans`: the style and quality every target was last brought to, with nothing left to load;
+    /// until one of them changes or a new target arrives, a frame has nothing to do.
+    idle: Option<(crate::settings::TextureStyle, DepthQuality)>,
+}
+
+impl KitDepthState {
+    /// Height maps still loading or converting.
+    #[cfg(test)]
+    pub(crate) fn pending_heights(&self) -> usize {
+        self.heights.values().filter(|h| h.source.is_some()).count()
+    }
+
+    /// Depth targets not yet brought to a quality (their height still loading).
+    #[cfg(test)]
+    pub(crate) fn unshown_targets(&self) -> usize {
+        self.targets.values().filter(|t| t.shown.is_none()).count()
+    }
 }
 
 /// The texture manifests whose families the kit depth knows (repeat, relief and metalness per family): the
@@ -1095,7 +1152,13 @@ fn height_families() -> HashMap<String, HeightMetrics> {
 
 impl Default for KitDepthState {
     fn default() -> Self {
-        Self { families: height_families(), heights: HashMap::new(), targets: HashMap::new(), rejected: HashSet::new() }
+        Self {
+            families: height_families(),
+            heights: HashMap::new(),
+            targets: HashMap::new(),
+            rejected: HashSet::new(),
+            idle: None,
+        }
     }
 }
 
@@ -1175,16 +1238,20 @@ fn depth_image(height: &Image) -> Option<Image> {
     Some(depth)
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn apply_kit_depth(
-    level: Res<CurrentLevel>,
+    mut commands: Commands,
+    (level, perf): (Res<CurrentLevel>, Option<Res<crate::map_perf::MapPerfData>>),
     quality: Res<SurfaceDepthLevel>,
     data: Res<SurfaceDepthData>,
     mut state: ResMut<KitDepthState>,
     server: Res<AssetServer>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    imported: Query<(&MeshMaterial3d<StandardMaterial>, &GltfMaterialName, &GltfMaterialExtras), With<ShowhomeKitMesh>>,
+    imported: Query<
+        (Entity, &MeshMaterial3d<StandardMaterial>, &GltfMaterialName, &GltfMaterialExtras),
+        (With<ShowhomeKitMesh>, Without<DepthChecked>),
+    >,
     look: Res<crate::texture_style::LookData>,
     settings: Option<Res<crate::settings::Settings>>,
     mut exists: Local<HashMap<String, bool>>,
@@ -1193,6 +1260,7 @@ fn apply_kit_depth(
     if !is_showhome(&level) {
         return;
     }
+    let settled = settled_scans(perf.as_deref(), Some(&level));
     // The texture style (texture_style.rs): a height with a vibrant copy (a family rebuilt from clean raws) reads
     // the copy with VIBRANT. On a switch every material takes the other depth once it is in (no frame without).
     let now = crate::texture_style::player_style(settings.as_deref());
@@ -1202,12 +1270,20 @@ fn apply_kit_depth(
             target.shown = None;
         }
     }
+    let q = data.quality.of(quality.0);
+    // Settled scans: every target shows this style and quality and no mesh is new, so nothing can change.
+    if settled && imported.is_empty() && state.idle == Some((now, q)) {
+        return;
+    }
     let mut height_path = |path: &str| {
         crate::texture_style::styled_path(&look, now, &mut exists, path).unwrap_or_else(|| path.to_owned())
     };
-    for (handle, name, extras) in &imported {
+    for (entity, handle, name, extras) in &imported {
         let id = handle.id();
         if state.targets.contains_key(&id) || state.rejected.contains(&id) {
+            if settled {
+                commands.entity(entity).try_insert(DepthChecked);
+            }
             continue;
         }
         let Some(material) = materials.get(&handle.0) else { continue };
@@ -1219,8 +1295,10 @@ fn apply_kit_depth(
                 state.rejected.insert(id);
             }
         }
+        if settled {
+            commands.entity(entity).try_insert(DepthChecked);
+        }
     }
-    let q = data.quality.of(quality.0);
     if q.on() {
         let KitDepthState { targets, heights, .. } = &mut *state;
         for target in targets.values() {
@@ -1283,6 +1361,10 @@ fn apply_kit_depth(
             target.spec.real_geometry,
             q.layers
         );
+    }
+    if settled {
+        let done = heights.values().all(|h| h.source.is_none()) && targets.values().all(|t| t.shown == Some(q));
+        state.idle = done.then_some((now, q));
     }
 }
 

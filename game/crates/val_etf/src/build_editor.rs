@@ -368,6 +368,7 @@ fn toggle_editor(
     mut s: ResMut<EditorState>,
     mut control: ResMut<crate::client::LocalControl>,
     time: Res<Time>,
+    perf: Option<Res<crate::map_perf::MapPerfData>>,
 ) {
     if a.0 && players.iter().any(|p| p.0 != 0) {
         s.status = "Editor requires a solo hosted session".into();
@@ -377,6 +378,12 @@ fn toggle_editor(
         return;
     }
     let Some(p) = preview else { return };
+    // A map with merged meshes (map_perf) no longer has its props one by one: edit the original map instead.
+    if perf.as_deref().is_some_and(|d| d.for_map(&p.0.level.name).merge.is_some()) {
+        s.auto = false;
+        s.status = "This is the optimized map (merged meshes): edit Showhome v3 instead".into();
+        return;
+    }
     let Some(cam) = cams.iter().next() else { return };
     if net.role != Role::Host || players.iter().any(|p| p.0 != 0) {
         s.auto = false;
