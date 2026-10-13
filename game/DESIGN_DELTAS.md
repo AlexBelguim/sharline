@@ -2573,3 +2573,32 @@ Showhome slot (ShowhomeFull in the world frame) had no volume at all, so its bas
   with it; includes, frames and box subtraction; the plant's buildings, the container park's covered spaces, the
   houses and the church sit on the maps' floors, and every town shop's back is interior light with its front and the
   street outdoors.
+
+## 82. Dense smoke, thin gas, no decals on the viewmodel (2026-10-13)
+
+The user, after a playtest (DIRECTION_LOG 32): "i test this with the decals on the garages but like when i move to close
+they look like they show/render on my gun and arms", "the smokes should look more dense", "the gas less dense should not
+be used as a smoke".
+
+- **Decals never draw on the gun, the arms or a player** (`build_decals.rs`, `MapDecalMaterial`).
+  - **The cause:** map decals were Bevy's forward decals. Bevy draws a forward decal's quad with the depth test off
+    (`CompareFunction::Always`) and fades it only by how far, along the decal's normal, the surface seen through each
+    pixel lies from the quad (`depth_fade_factor`, 0.6 m here). That reach goes out of the wall as far as into it. The
+    viewmodel has no camera of its own: it is real geometry 0.1 to 0.9 m ahead of the eye, squeezed only across the
+    view (`render::viewmodel_lens`). So within about a metre of a wall decal, the gun and the arms were within the
+    decal's reach and took its paint, and so did anyone (or any prop) standing at a decal.
+  - **The fix:** our own decal material (`MapDecalExt`) runs Bevy's forward-decal shader unchanged (fade, parallax)
+    but keeps the depth test on (reverse-Z `GreaterEqual`, no depth write). A decal now paints only what lies at or
+    behind its quad, which floats `DECAL_LIFT_M` (4 cm) off its surface: the surface and its relief up to that height
+    still take it as before, and anything standing in front of the quad hides it, as it would hide any surface.
+    Every map decal goes through `render_decals` (Showhome v3's garages and streets, the worksite, any map, and every
+    decal placed in the build editor), so this holds everywhere. It costs nothing: fragments behind the gun are
+    dropped by the depth test before they are shaded. The viewmodel's look and cost are untouched.
+  - **What is left:** only what is pushed into the wall itself, within 4 cm of it (the last centimetres of a barrel
+    poking into the wall), is still behind the quad. Relief standing more than 4 cm proud of where the decal was
+    clicked no longer takes it (it used to be painted up to 0.6 m out).
+  - **Pinned by** `build_decals` tests: the pipeline keeps the depth test and the forward-decal shader; the CPU mirror
+    of the rule (`decal_coverage`) on the playtest case, walking up to a 1.2 m wall decal from as close as the capsule
+    allows, straight on and at an angle, from the hip and aimed: no point of the gun or the arms more than 4 cm off
+    the wall takes it (Bevy's decal painted more than 50 of them), while the wall and its shallow relief still do; a
+    ground decal under a player never paints their legs or body.

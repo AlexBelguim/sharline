@@ -319,6 +319,7 @@ impl Plugin for BuildEditorPlugin {
             .init_resource::<crate::build_notes::NoteCapture>()
             .add_message::<EditorAction>();
         crate::build_editor_ui::plugin(app);
+        app.add_plugins(MaterialPlugin::<crate::build_decals::MapDecalMaterial>::default());
         app.add_systems(Update, crate::build_decals::render_decals.run_if(in_state(AppState::InGame)));
         app.add_systems(OnEnter(AppState::InGame), |cli: Res<Cli>, mut s: ResMut<EditorState>| {
             s.auto = cli.build.is_some()
