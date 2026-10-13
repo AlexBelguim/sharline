@@ -494,3 +494,17 @@
       kill with headshot and should have a scoreing board and how many bots are left in this round"; "the smaller
       ranges can maybe have more aimlab like shooting experinces"; "a place to test the nades".
     - **Tutorial:** "this should be able to be used as the tutorial map, maybe create the tutoorail after map is done".
+
+36. **The fjord range: the user's answers (2026-10-13).** From the phase 1 plan (`design/maps/range/FJORD_RANGE.md`,
+    `art/briefs/fjord_range/contact_sheet.jpg`, `design/maps/range/diagrams/fjord_layout.png`):
+    - **Darkness: deep polar night** (image 09), not the planet-lit default. The base's own lights, the holo strips and
+      the sky carry the scene; targets must still read at every range.
+    - **Aurora: yes, animated from the start.**
+    - **Sniper lane:** the 300 m open field plus a lit tunnel in the cliff with 400 and 500 m lines.
+    - **Random-spawn arena:** 46 × 60 m, bots at 8–56 m, the holo scoreboard over the backstop.
+    - **Side ranges (Aim Lab drills): 4 indoor rooms**, not open-air yards.
+    - **Grenade yard:** south-west, against the cliff, next to the side ranges.
+    - **The Yard: the fjord range replaces it.** The fjord range becomes the gun range; The Yard goes once the fjord
+      range works.
+    - **Movement course:** all of it, moved onto the shore; the jetpack gap becomes a water inlet.
+    - **Snow and ice get their own surface types** (footsteps, impacts, bullet marks).

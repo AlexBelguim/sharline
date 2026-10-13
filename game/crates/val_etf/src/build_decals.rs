@@ -204,7 +204,24 @@ pub fn render_decals(
     mut cache: Local<HashMap<(String, u8), Handle<MapDecalMaterial>>>,
     mut drawn: Query<(Entity, &DecalId, &mut Transform)>,
     cameras: Query<(Entity, Has<DepthPrepass>), With<crate::render::ViewCamera>>,
+    (level, perf): (Option<Res<crate::config::CurrentLevel>>, Option<Res<crate::map_perf::MapPerfData>>),
 ) {
+    // `map_perf` settled scans: with no editor document the decals only change with the map's snapshot, so once
+    // every one is drawn there is nothing to redo (only a new camera still needs the depth prepass).
+    let settled = crate::map_perf::profile(perf.as_deref(), level.as_deref()).settled_scans;
+    if settled
+        && state.document().is_none()
+        && let Some(p) = preview.as_ref().filter(|p| !p.is_changed())
+        && !p.0.placements.decals.is_empty()
+        && drawn.iter().count() == p.0.placements.decals.len()
+    {
+        for (cam, has) in &cameras {
+            if !has {
+                commands.entity(cam).insert(DepthPrepass);
+            }
+        }
+        return;
+    }
     let (decals, origin) = match (state.document(), preview.as_deref()) {
         (Some(doc), _) => (doc.decals.clone(), doc.origin),
         (None, Some(p)) => (p.0.placements.decals.clone(), p.0.origin),

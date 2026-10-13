@@ -127,17 +127,22 @@
             // wears Rain.
             model: "sc2",
             // The scrap robots' proposal (art/briefs/player_robots/README.md section 7): a little less HP than a built
-            // frame and no ultimate; the gimmick is the passive.
+            // frame and no ultimate; the gimmick is the passive. Faster than the other frames (DIRECTION_LOG 34: "maybe
+            // we make it a faster bot"): 10 % on the ground, before its speed burst.
             hp_mult: 0.9,
-            move_speed_mult: 1.0,
+            move_speed_mult: 1.1,
             // The hitboxes match the shapes: the left arm's box grows down over the claw (hitboxes.ron `claw`), a bigger
             // target as the price of the bigger weapon.
             hitbox: "claw",
-            // The cost of the claw: one hand for guns. Pistols and hand cannons only, in every slot (its PRIMARY too).
-            // Picked with a rifle, the loadout screen puts this in the PRIMARY (and empties a two-handed PRIMARY 2).
-            one_handed: Some((gun: "hc50_mastiff")),
+            // Melee only (DIRECTION_LOG 34): no guns, the claw is its weapon. Primary fire and the Melee key swipe, the aim
+            // button raises the guard. The loadout shows no gun slots; the host refuses guns and stows the PRIMARY.
+            // Throwables stay.
+            melee_only: true,
+            // While the guard is up its hitboxes are hitboxes.ron `claw_guard`: the raised claw in front blocks bullets
+            // from the front.
+            guard_hitbox: Some("claw_guard"),
             passive: Some(Claw((
-                // The swipe (the Melee key; vetf_sim/src/claw.rs), with a gun drawn too: the claw is its own arm.
+                // The swipe (primary fire and the Melee key; vetf_sim/src/claw.rs).
                 swipe: (
                     // A short hydraulic wind-up (the hiss, the claw drawing back), then the sweep: 0.4 s in all. It
                     // lands 0.27 s after the press, early in the sweep.
@@ -161,9 +166,31 @@
                 // The claw pries a locked loot crate open faster: its search takes its time / 1.6 (the hook for the
                 // inventory's container search: vetf_sim frame::search_time_s).
                 pry_speed_mult: 1.6,
+                // The energy and what it pays for (DIRECTION_LOG 34: "energy ... like mana in lol but fast"). None
+                // switches them off (a later zombie-wave mode may give the claw a tankier body instead).
+                abilities: Some((
+                    // 100 points; refilling starts 0.6 s after the last spend, then empty to full in 3 s.
+                    energy: (max: 100.0, refill_delay_s: 0.6, refill_full_s: 3.0),
+                    // The speed burst while the frame's ability key (Signature, E) is held: +45 % on the ground, 1.5 s
+                    // at most from a full pool; it needs 10 points to start.
+                    burst: (speed_mult: 1.45, drain_per_s: 66.7, min_start: 10.0),
+                    // The guard while the aim button is held: the claw raised in front blocks bullets from within 50
+                    // degrees of its facing either side. It drains 25 a second (4 s from a full pool, with no hits) and
+                    // 6 per bullet it stops (a rifle's burst of ten: 60), slows to 70 %, stops the swipe, comes up in
+                    // 0.12 s, and rests 0.5 s once it drops; it needs 10 points to rise.
+                    guard: (
+                        drain_per_s: 25.0,
+                        per_block: 6.0,
+                        front_arc_deg: 50.0,
+                        move_mult: 0.7,
+                        cooldown_s: 0.5,
+                        min_start: 10.0,
+                        raise_s: 0.12,
+                    ),
+                )),
             ))),
             ultimate: None,
-            description: "A scrap robot with a crane claw for a left arm. Passive: a fast, long, heavy claw swipe (Melee) and faster crate prying. Cost: one-handed guns only, a little less HP and a bigger arm to hit.",
+            description: "A fast scrap robot with a crane claw for a left arm and no guns. The claw swipes (fire), raises a guard that blocks bullets from the front (aim) and pries crates faster; energy pays for a speed burst (E) and the guard. Cost: no guns, a little less HP and a bigger arm to hit.",
         ),
     ],
 )

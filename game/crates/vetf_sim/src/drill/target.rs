@@ -164,7 +164,7 @@ impl Target {
         match self.shape {
             Shape::Body => zone_boxes(data, &self.body_pose(pose)).collect(),
             Shape::Orb { radius } => {
-                vec![ZoneBox { zone: Zone::Head, center: pose.pos, half: Vec3::splat(radius), yaw: 0.0 }]
+                vec![ZoneBox { zone: Zone::Head, center: pose.pos, half: Vec3::splat(radius), yaw: 0.0, guard: false }]
             }
         }
     }

@@ -150,9 +150,9 @@ fn the_swipe_is_heavy_but_never_kills_through_a_full_halo() {
     assert!(s.damage.arms <= s.damage.torso && s.damage.legs <= s.damage.torso);
 }
 
-/// Through the player's tick (the host's, and the owner's prediction): on SCRAP CLAW the Melee key swipes once and it
-/// lands once, with the gun up and firing meanwhile (the claw is its own arm); with an item in hand the claw waits. On
-/// every other frame the key does nothing.
+/// Through the player's tick (the host's, and the owner's prediction): on SCRAP CLAW the Melee key (and primary fire:
+/// it is melee only) swipes once and it lands once, and its stowed gun never fires; with an item in hand the claw
+/// waits. On every other frame the key does nothing and the gun fires.
 #[test]
 fn only_the_claw_frame_swipes_and_its_gun_keeps_firing() {
     use crate::data::{AmmoChoice, Mode};
@@ -185,7 +185,11 @@ fn only_the_claw_frame_swipes_and_its_gun_keeps_firing() {
             landed += ev.claw.swiped as u32;
             shots += ev.weapon.shot.is_some() as u32;
         }
-        assert!(shots > 0, "{frame}: the gun fires on");
+        if frame == "scrap_claw" {
+            assert_eq!(shots, 0, "melee only: the stowed gun never fires");
+        } else {
+            assert!(shots > 0, "{frame}: the gun fires on");
+        }
         if frame == "scrap_claw" {
             assert_eq!((started, landed), (1, 1), "one press, one swipe, one hit");
             assert_eq!(items.claw.count, 1);
@@ -255,4 +259,287 @@ fn a_rewound_swipe_meets_the_victim_where_the_attacker_saw_it() {
     // The claw's own box takes swipes like any body's: SCRAP CLAW's claw counts as the arm.
     let claw = stand(0.0, -1.0).with_body(d.body_of("scrap_claw"));
     assert!(zone_boxes(&d, &claw).filter(|b| b.zone == Zone::Arms).count() >= 3, "both arms and the claw");
+}
+
+// ---------------------------------------------------------------------------------------------- energy (DIRECTION_LOG 34)
+
+fn abilities(d: &GameData) -> ClawAbilities {
+    *d.frame("scrap_claw").claw_abilities().expect("SCRAP CLAW's energy is on")
+}
+
+/// The numbers: a 100-point pool refilling 0.6 s after the last spend, full in 3 s; a +45 % burst of 1.5 s at most from
+/// a full pool; a guard that blocks within 50 degrees either side, slows to 70 % and rests 0.5 s. A frame without
+/// abilities (switched off) has none.
+#[test]
+fn scrap_claws_energy_numbers() {
+    let d = data();
+    let a = abilities(&d);
+    assert_eq!((a.energy.max, a.energy.refill_delay_s, a.energy.refill_full_s), (100.0, 0.6, 3.0));
+    assert!((a.burst.speed_mult - 1.45).abs() < 1e-6);
+    assert!((a.energy.max / a.burst.drain_per_s - 1.5).abs() < 0.01, "1.5 s from a full pool");
+    assert_eq!((a.guard.front_arc_deg, a.guard.move_mult, a.guard.cooldown_s), (50.0, 0.7, 0.5));
+    assert!(a.guard.per_block > 0.0 && a.guard.drain_per_s > 0.0);
+    assert!(a.validate().is_ok());
+    assert!(d.frame("standard").claw_abilities().is_none());
+    let bad = |edit: fn(&mut ClawAbilities)| {
+        let mut x = a;
+        edit(&mut x);
+        x.validate().is_err()
+    };
+    assert!(bad(|x| x.energy.max = 0.0));
+    assert!(bad(|x| x.burst.speed_mult = 0.5), "a burst that slows");
+    assert!(bad(|x| x.guard.move_mult = 1.5), "a guard that speeds up");
+    assert!(bad(|x| x.guard.front_arc_deg = 120.0));
+    assert!(bad(|x| x.burst.min_start = 200.0), "more than the pool to start");
+    assert!(bad(|x| x.guard.per_block = f32::NAN));
+}
+
+/// The pool drains while the burst runs, waits `refill_delay_s` after the last spend, then refills to full in
+/// `refill_full_s`; letting go mid-pause and holding again restarts the pause.
+#[test]
+fn energy_drains_waits_then_refills_fast() {
+    let d = data();
+    let a = abilities(&d);
+    let hz = d.net.tick_hz;
+    let dt = 1.0 / hz as f32;
+    let mut c = ClawState::default();
+    assert_eq!(c.energy(&a.energy), a.energy.max, "a life starts full");
+    // Half a second of burst.
+    let n = hz / 2;
+    for _ in 0..n {
+        c.step_abilities(&a, true, false, true, hz);
+    }
+    let spent = a.burst.drain_per_s * dt * n as f32;
+    assert!((c.energy(&a.energy) - (a.energy.max - spent)).abs() < 0.05, "{} left", c.energy(&a.energy));
+    // Let go: nothing comes back for the pause.
+    let after = c.energy(&a.energy);
+    let pause = crate::weapon::secs_to_ticks(a.energy.refill_delay_s, hz);
+    for _ in 0..pause {
+        c.step_abilities(&a, false, false, true, hz);
+        assert_eq!(c.energy(&a.energy), after, "waiting");
+    }
+    // Then it refills at max / refill_full_s.
+    c.step_abilities(&a, false, false, true, hz);
+    let rate = a.energy.max / a.energy.refill_full_s;
+    assert!((c.energy(&a.energy) - (after + rate * dt)).abs() < 1e-3);
+    let mut t = 1;
+    while c.energy(&a.energy) < a.energy.max {
+        c.step_abilities(&a, false, false, true, hz);
+        t += 1;
+        assert!(t < 10 * hz as usize);
+    }
+    let want = (a.energy.max - after) / rate;
+    assert!((t as f32 * dt - want).abs() <= 2.0 * dt, "full again {} s after the pause", t as f32 * dt);
+    // An empty pool refills from empty to full in refill_full_s.
+    let mut e = ClawState { spent: a.energy.max, ..Default::default() };
+    let (mut ticks, full) = (0, (a.energy.refill_full_s * hz as f32).round() as usize);
+    while e.energy(&a.energy) < a.energy.max {
+        e.step_abilities(&a, false, false, true, hz);
+        ticks += 1;
+        assert!(ticks < 10 * hz as usize);
+    }
+    assert!((ticks as i64 - full as i64).abs() <= 2, "{ticks} ticks, about {full}");
+}
+
+/// The speed burst: +45 % while it runs; from a full pool it lasts 1.5 s at most, then stops and stays off while the
+/// key stays held, until it is let go (and the pool has `min_start` again). It needs `min_start` to start, and does
+/// not run behind a raised guard.
+#[test]
+fn the_burst_speeds_up_and_runs_out() {
+    let d = data();
+    let a = abilities(&d);
+    let hz = d.net.tick_hz;
+    let mut c = ClawState::default();
+    assert_eq!(c.speed_mult(&a), 1.0);
+    let ev = c.step_abilities(&a, true, false, true, hz);
+    assert!(ev.burst_started && c.burst == Some(0));
+    assert!((c.speed_mult(&a) - 1.45).abs() < 1e-6);
+    let mut ticks = 1;
+    while c.burst.is_some() {
+        c.step_abilities(&a, true, false, true, hz);
+        ticks += 1;
+        assert!(ticks < 10 * hz as usize);
+    }
+    let ran = ticks as f32 / hz as f32;
+    assert!((ran - 1.5).abs() <= 0.05, "1.5 s from a full pool, ran {ran} s");
+    assert!(c.energy(&a.energy) <= 1e-3 && c.speed_mult(&a) == 1.0);
+    // Held on: it does not start again, though the pool refills.
+    for _ in 0..(3 * hz) {
+        let ev = c.step_abilities(&a, true, false, true, hz);
+        assert!(!ev.burst_started && c.burst.is_none());
+    }
+    assert!(c.energy(&a.energy) > a.burst.min_start, "the pool refilled meanwhile");
+    c.step_abilities(&a, false, false, true, hz);
+    assert!(c.step_abilities(&a, true, false, true, hz).burst_started, "let go and pressed again: it runs");
+    // Below min_start it does not start.
+    let mut low = ClawState { spent: a.energy.max - a.burst.min_start * 0.5, ..Default::default() };
+    assert!(!low.step_abilities(&a, true, false, true, hz).burst_started);
+    // Not behind a raised guard: the guard takes the claw.
+    let mut g = ClawState::default();
+    g.step_abilities(&a, true, true, true, hz);
+    assert!(g.guard.is_some() && g.burst.is_none(), "the guard takes the claw: no burst behind it");
+}
+
+/// The guard: it rises with the aim button held, with `min_start` energy, and drains while up; it drops when let go,
+/// when the claw gets busy or the pool runs out, then rests `cooldown_s` before it can rise again. A blocked bullet
+/// costs `per_block` (and restarts the refill's pause). It slows to 70 %.
+#[test]
+fn the_guard_rises_drains_drops_and_rests() {
+    let d = data();
+    let a = abilities(&d);
+    let hz = d.net.tick_hz;
+    let dt = 1.0 / hz as f32;
+    let mut c = ClawState::default();
+    assert!(!c.step_abilities(&a, false, true, false, hz).guard_raised, "not while the claw is busy");
+    let ev = c.step_abilities(&a, false, true, true, hz);
+    assert!(ev.guard_raised && c.guard == Some(0));
+    assert!((c.speed_mult(&a) - 0.7).abs() < 1e-6);
+    for _ in 0..hz {
+        c.step_abilities(&a, false, true, true, hz);
+    }
+    let drained = a.guard.drain_per_s * dt * (hz + 1) as f32;
+    assert!((c.energy(&a.energy) - (a.energy.max - drained)).abs() < 0.05, "it drains while up");
+    assert!(c.guard_up(&a.guard, hz) >= 1.0, "fully up after raise_s");
+    // A blocked bullet.
+    let before = c.energy(&a.energy);
+    c.block(&a, hz);
+    assert!((before - c.energy(&a.energy) - a.guard.per_block).abs() < 1e-4);
+    assert_eq!(c.blocks, 1);
+    assert_eq!(c.refill_wait, crate::weapon::secs_to_ticks(a.energy.refill_delay_s, hz));
+    // Let go: it drops and rests.
+    let ev = c.step_abilities(&a, false, false, true, hz);
+    assert!(ev.guard_dropped && c.guard.is_none());
+    let rest = crate::weapon::secs_to_ticks(a.guard.cooldown_s, hz);
+    assert_eq!(c.guard_rest, rest);
+    for _ in 0..rest {
+        assert!(!c.step_abilities(&a, false, true, true, hz).guard_raised, "resting");
+    }
+    assert!(c.step_abilities(&a, false, true, true, hz).guard_raised, "up again after {} s", a.guard.cooldown_s);
+    // The pool runs out: it drops and stays down while held.
+    c.spent = a.energy.max - 0.01;
+    c.step_abilities(&a, false, true, true, hz);
+    let ev = c.step_abilities(&a, false, true, true, hz);
+    assert!(ev.guard_dropped && c.guard.is_none());
+    for _ in 0..(3 * hz) {
+        assert!(!c.step_abilities(&a, false, true, true, hz).guard_raised, "out of energy: held on, it stays down");
+    }
+    // No swipe starts while the guard is up, and the guard does not rise mid-swipe.
+    let mut busy = ClawState { swipe: Some(3), ..Default::default() };
+    assert!(!busy.step_abilities(&a, false, true, true, hz).guard_raised);
+}
+
+/// The guard's front arc on the host's rewound pose: a bullet from straight ahead or 40 degrees off that meets the
+/// raised claw is blocked where it meets it; from 70 degrees off, from the side or from behind it is not (it hits the
+/// claw as an arm, or the body); with the guard down (the frame's own boxes) nothing is blocked.
+#[test]
+fn the_guard_blocks_the_front_arc_only() {
+    use crate::hitbox::{guard_blocks, raycast};
+    let d = data();
+    let a = abilities(&d);
+    let up = ClawState { guard: Some(10), ..Default::default() };
+    let body_up = d.body_now("scrap_claw", &up);
+    let body_down = d.body_now("scrap_claw", &ClawState::default());
+    assert_eq!(body_down, d.body_of("scrap_claw"));
+    assert_ne!(body_up, body_down, "the guard's own hitbox profile");
+    assert_eq!(d.body_now("standard", &up), 0, "no claw, no guard profile");
+    let pose = stand(0.0, 0.0).with_body(body_up);
+    // The guard box's middle (facing -z): aim at it from 10 m away at each angle off the facing.
+    let guard = zone_boxes(&d, &pose).find(|b| b.guard).expect("a guard box");
+    let shot = |deg: f32| {
+        let off = deg.to_radians();
+        let from = Vec3::new(-off.sin() * 10.0, guard.center.y, -off.cos() * 10.0);
+        let dir = (guard.center - from).normalize();
+        (from, dir, guard_blocks(&d, &pose, from, dir, a.guard.front_arc_deg))
+    };
+    for deg in [0.0, 25.0, -40.0] {
+        let (from, dir, blocked) = shot(deg);
+        let at = blocked.unwrap_or_else(|| panic!("{deg} degrees off: blocked"));
+        assert!(guard.contains(at, 0.01), "where it meets the claw");
+        assert!((at - from).dot(dir) > 0.0);
+    }
+    for deg in [70.0, -90.0, 180.0, 135.0] {
+        let (from, dir, blocked) = shot(deg);
+        assert!(blocked.is_none(), "{deg} degrees off: not blocked");
+        // ... though it may meet the raised claw as an arm.
+        let _ = raycast(&d, &pose, from, dir, 50.0);
+    }
+    // From the side the raised claw is an arm.
+    let side = Vec3::new(-10.0, guard.center.y, guard.center.z);
+    assert_eq!(raycast(&d, &pose, side, Vec3::X, 50.0).map(|h| h.0), Some(Zone::Arms));
+    // Guard down: no guard box, nothing blocked.
+    let down = stand(0.0, 0.0).with_body(body_down);
+    assert!(zone_boxes(&d, &down).all(|b| !b.guard));
+    let from = Vec3::new(0.0, guard.center.y, -10.0);
+    assert!(guard_blocks(&d, &down, from, (guard.center - from).normalize(), 50.0).is_none());
+    // Under the guard (the legs, from the front): not blocked.
+    let legs = Vec3::new(0.11, 0.4, -10.0);
+    assert!(guard_blocks(&d, &pose, legs, Vec3::Z, 50.0).is_none());
+}
+
+/// Through the player's tick on SCRAP CLAW: the aim button raises the guard (and slows), the ability key bursts
+/// (faster); its ground speed is 10 % over its frame's and no gun weighs on it (melee only); the guard stops the swipe.
+#[test]
+fn melee_only_speed_burst_and_guard_through_the_tick() {
+    use crate::data::Mode;
+    use crate::input::{Buttons, InputFrame};
+    use crate::items::ItemState;
+    use crate::movement::MoveState;
+    use crate::player::{Loadout, Wounds, move_modifiers, step};
+    use crate::weapon::WeaponState;
+    let d = data();
+    let a = abilities(&d);
+    let mut level = Level::default();
+    level.world.push(Brush::cuboid(Vec3::splat(-50.0).with_y(-1.0), Vec3::splat(50.0).with_y(0.0), BrushKind::Solid));
+    let l = Loadout::default_for(&d, Mode::Tdm).with_frame("scrap_claw");
+    let std_l = Loadout::default_for(&d, Mode::Tdm);
+    let (mut ms, mut ws, mut items, mut wounds) = (
+        MoveState::spawn(Vec3::ZERO, 1.6),
+        WeaponState::new(&d, &l.weapon),
+        ItemState::for_loadout(&l),
+        Wounds::default(),
+    );
+    // The move-speed numbers: SCRAP CLAW 1.1, no gun on it; STANDARD carries its gun's weight.
+    let base = move_modifiers(&d, &l, &ws, &items, &wounds).speed_mult;
+    assert!((base - 1.1).abs() < 1e-6, "{base}");
+    let std_ws = WeaponState::new(&d, &std_l.weapon);
+    let held = std_l.held(&std_ws);
+    let std_speed = move_modifiers(&d, &std_l, &std_ws, &ItemState::for_loadout(&std_l), &wounds).speed_mult;
+    let gun = held.spec(&d).move_mult_held * held.mods.move_mult;
+    assert!((std_speed - gun).abs() < 1e-6 && base > std_speed, "faster than STANDARD with its gun");
+    for _ in 0..30 {
+        step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &InputFrame::default());
+    }
+    // The burst.
+    let burst = InputFrame { ability: true, movement: glam::Vec2::new(0.0, 1.0), ..Default::default() };
+    let ev = step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &burst);
+    assert!(ev.abilities.burst_started);
+    let fast = move_modifiers(&d, &l, &ws, &items, &wounds).speed_mult;
+    assert!((fast - 1.1 * a.burst.speed_mult).abs() < 1e-5, "{fast}");
+    for _ in 0..30 {
+        step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &burst);
+    }
+    let v_burst = ms.horizontal_speed();
+    // The guard (the aim button): the burst stops, it slows, no swipe while it is up.
+    let guard =
+        InputFrame { buttons: Buttons(Buttons::ADS), movement: glam::Vec2::new(0.0, 1.0), ..Default::default() };
+    let ev = step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &guard);
+    assert!(ev.abilities.guard_raised && items.claw.burst.is_none());
+    let slow = move_modifiers(&d, &l, &ws, &items, &wounds).speed_mult;
+    assert!((slow - 1.1 * a.guard.move_mult).abs() < 1e-5);
+    for _ in 0..40 {
+        step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &guard);
+    }
+    assert!(ms.horizontal_speed() < v_burst * 0.6, "guarding is slower than bursting");
+    let swipe = InputFrame { melee: true, buttons: Buttons(Buttons::ADS | Buttons::FIRE), ..Default::default() };
+    let ev = step(&d, &level, &l, &mut ms, &mut ws, &mut items, &mut wounds, &swipe);
+    assert!(!ev.claw.started && items.claw.guard.is_some(), "no swipe behind the guard");
+    assert!(ws.ads == 0.0, "the stowed gun never aims");
+    // On another frame the aim button aims the gun and raises nothing.
+    let (mut ms2, mut ws2, mut it2) =
+        (MoveState::spawn(Vec3::ZERO, 1.6), WeaponState::new(&d, &std_l.weapon), ItemState::for_loadout(&std_l));
+    let aim = InputFrame { buttons: Buttons(Buttons::ADS), ..Default::default() };
+    for _ in 0..120 {
+        step(&d, &level, &std_l, &mut ms2, &mut ws2, &mut it2, &mut wounds, &aim);
+    }
+    assert!(it2.claw.guard.is_none() && ws2.ads > 0.0, "ads {}", ws2.ads);
 }

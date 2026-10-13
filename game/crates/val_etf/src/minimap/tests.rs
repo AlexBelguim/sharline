@@ -242,7 +242,13 @@ fn every_registered_map_has_a_minimap() {
         match source_for(root, id) {
             Source::Cached(path, b) => {
                 b.validate().unwrap_or_else(|e| panic!("{id}: {e}"));
-                assert_eq!(b.map_id, id, "{id}: the bounds are for another map");
+                // The optimized Showhome v3 core (DESIGN_DELTAS 84) is the core: it shows the core's picture.
+                let content = if vetf_sim::maps::showhome_v3::is_optimized(id) {
+                    vetf_sim::maps::showhome_v3::MAP_ID
+                } else {
+                    id
+                };
+                assert_eq!(b.map_id, content, "{id}: the bounds are for another map");
                 let bytes = std::fs::read(root.join(&path)).unwrap();
                 assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"), "{id}: {path} is not a PNG (an LFS pointer?)");
                 let dim = |o: usize| u32::from_be_bytes(bytes[o..o + 4].try_into().unwrap());

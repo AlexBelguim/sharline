@@ -300,6 +300,8 @@ fn counts(world: &mut World) -> String {
     out.push(format!("\"meshes\":{all},\"visible_meshes\":{visible},\"tris_visible\":{tris_visible}"));
     let kit: Vec<String> = kit.iter().map(|(k, (n, t))| format!("\"{k}\":[{n},{t}]")).collect();
     out.push(format!("\"kit\":{{{}}}", kit.join(",")));
+    // What the map spawns, as the two Showhome v3 entries are compared (map_perf.rs, DESIGN_DELTAS 84).
+    out.push(format!("\"census\":{}", crate::map_perf::census_json(world)));
     format!("{{{}}}", out.join(","))
 }
 

@@ -69,9 +69,12 @@ left arm is an orange crane arm: a box beam with a hydraulic ram, hoses over the
 grabber instead of a hand. The upper jaw rides `middle_metacarpal_l`, the lower `thumb_01_l`; each has a hinge socket
 (`SC2_SOCKET_JawA`, `JawB`, its X axis the hinge, a positive turn opens it), which `render::claw` turns to open and
 shut the jaws (`player_anim.ron` `claw`: 8 degrees at rest, 34 drawn back for a swipe, -4 clamped as it lands). The
-right arm has a five-finger hand: the frame holds one-handed guns only. In the game the claw hangs at the left side,
-draws back during the swipe's hydraulic wind-up and sweeps across the front (third person from the left shoulder,
-first person low on the left of the view); `<id>_claw.jpg` shows the keys.
+right arm has a five-finger hand. SCRAP CLAW is melee only (DIRECTION_LOG 34, game/DESIGN_DELTAS.md 85): no gun shows,
+the right arm hangs free and swings opposite the right foot (Rain's clips hold a rifle), and the energy raises the claw
+in front as a guard (jaws shut) or leans the body into a speed burst. In the game the claw hangs at the left side, draws
+back during the swipe's hydraulic wind-up and sweeps across the front (third person from the left shoulder, first person
+low on the left of the view); `<id>_claw.jpg` shows the keys, the guard and the moves. The guard has its own hitbox
+profile (`hitboxes.ron` `claw_guard`), fitted to the raised claw by `render::rain`'s vertex test.
 
 ## Numbers
 | | R6 | C3 | SC2 |

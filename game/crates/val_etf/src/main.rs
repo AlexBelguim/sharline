@@ -33,6 +33,7 @@ mod lighting;
 mod loadout;
 mod lobby;
 mod map_materials;
+mod map_perf;
 mod menu;
 mod minimap;
 mod net;
@@ -208,6 +209,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(foliage::FoliagePlugin);
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
+    // Per-map performance profiles (map_perf.ron, DESIGN_DELTAS 84): Showhome v3 (optimized) merges its static meshes.
+    app.add_plugins(map_perf::MapPerfPlugin);
     // Settings > Video > TEXTURE STYLE: the maps' vibrant texture set or the originals (look.ron, DIRECTION_LOG 31).
     app.add_plugins(texture_style::TextureStylePlugin);
     // Every map's sun, sky light, fog, sky and grade per Settings > Video > LIGHTING STYLE (lighting.ron,

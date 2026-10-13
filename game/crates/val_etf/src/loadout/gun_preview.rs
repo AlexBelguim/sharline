@@ -329,7 +329,9 @@ pub fn sync_gun(
 ) {
     let preview = preview_part(&edit.draft, st.pop, st.hover_row.or(st.focus_row), &data, &ui);
     let ids = preview_attachments(&edit.draft, preview, &data);
-    let wanted = models.data.key_for(&data, edit.draft.gun(), &ids).filter(|k| models.loaded(k));
+    // A melee-only frame (SCRAP CLAW) shows no gun: its PRIMARY is stowed.
+    let wanted =
+        models.data.key_for(&data, edit.draft.gun(), &ids).filter(|k| models.loaded(k) && !edit.draft.melee_only);
     let p = &mut *p;
     if p.has_model != wanted.is_some() {
         p.has_model = wanted.is_some();

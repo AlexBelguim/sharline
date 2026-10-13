@@ -485,8 +485,13 @@ pub mod cue {
     /// and the whoosh when it lands.
     pub const CLAW_HISS: &str = "combat/claw_hiss";
     pub const CLAW_SWIPE: &str = "combat/claw_swipe";
+    /// SCRAP CLAW's energy (DIRECTION_LOG 34, `frames/claw_fx.rs`): the speed burst's hydraulic hiss and steam, the
+    /// guard's clank as it rises, and a bullet ringing off the raised claw.
+    pub const CLAW_BURST: &str = "combat/claw_burst";
+    pub const CLAW_GUARD: &str = "combat/claw_guard";
+    pub const CLAW_BLOCK: &str = "combat/claw_block";
 
-    pub const ALL: [&str; 40] = [
+    pub const ALL: [&str; 43] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -527,6 +532,9 @@ pub mod cue {
         GAS_RELEASE,
         CLAW_HISS,
         CLAW_SWIPE,
+        CLAW_BURST,
+        CLAW_GUARD,
+        CLAW_BLOCK,
     ];
 }
 

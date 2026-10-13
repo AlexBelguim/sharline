@@ -18,15 +18,31 @@ use std::{
 
 pub const MAP_ID: &str = "showhome_v3";
 pub const FULL_MAP_ID: &str = "showhome_full";
+/// Showhome v3 drawn with its performance profile (DESIGN_DELTAS 84, `data/map_perf.ron`): the same map (content,
+/// collision, spawns: everything [`canonical_id`] reads is [`MAP_ID`]'s), under its own id so the renderer can tell it
+/// apart from the original and the two can be compared side by side.
+pub const OPTIMIZED_MAP_ID: &str = "showhome_v3_opt";
 pub const TITLE: &str = "Showhome v3 Core";
 pub const FULL_TITLE: &str = "ShowhomeFull";
 
+/// The authored map whose content a name loads: the optimized core is the core.
 pub fn canonical_id(name: &str) -> Option<&'static str> {
     match name.trim().to_ascii_lowercase().as_str() {
-        "showhome_v3" | "showhome_v3_core" => Some(MAP_ID),
+        "showhome_v3" | "showhome_v3_core" | "showhome_v3_opt" | "showhome_v3_optimized" => Some(MAP_ID),
         "showhome_full" | "showhomefull" | "showhome_v3_full" => Some(FULL_MAP_ID),
         _ => None,
     }
+}
+
+/// Whether a name is the optimized core ([`OPTIMIZED_MAP_ID`]).
+pub fn is_optimized(name: &str) -> bool {
+    matches!(name.trim().to_ascii_lowercase().as_str(), "showhome_v3_opt" | "showhome_v3_optimized")
+}
+
+/// The id a loaded level goes by: the optimized core keeps its own (the match state and the renderer use it), any
+/// other name its canonical id.
+pub fn level_id(name: &str) -> Option<&'static str> {
+    if is_optimized(name) { Some(OPTIMIZED_MAP_ID) } else { canonical_id(name) }
 }
 
 #[derive(Debug, Clone)]
@@ -208,7 +224,8 @@ pub fn load_with_placements(
         manifest.tdm_play_bounds_design.unwrap_or([330., 620., 410., 670.35])
     };
     let doors = doors.into_iter().map(|(_, d)| d).collect();
-    let mut level = Level { name: id.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10., doors };
+    let name = level_id(variant_id).unwrap_or(id);
+    let mut level = Level { name: name.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10., doors };
     level.pose_doors(&[]);
     level.spawns = distributed_spawns(&level.world, &p, bounds, full)?;
     Ok(CorePreview {
@@ -599,6 +616,34 @@ mod tests {
         assert!(hit.hit());
         assert!(!hit.walkable);
         assert!(world.raycast(Vec3::new(0.5, 2., 0.5), Vec3::NEG_Y, 3.).is_some());
+    }
+
+    /// The optimized core (DESIGN_DELTAS 84) is the core: the same placements, collision, doors and spawns, under its
+    /// own level name; only how it is drawn differs (val_etf's `map_perf`).
+    #[test]
+    fn the_optimized_core_has_the_cores_collision_and_spawns_under_its_own_name() {
+        let core = load(&assets()).unwrap();
+        let opt = load_with_placements(&assets(), OPTIMIZED_MAP_ID, None).unwrap();
+        assert_eq!(opt.level.name, OPTIMIZED_MAP_ID);
+        assert_eq!(core.level.name, MAP_ID, "the original keeps its name");
+        let renamed = Level { name: MAP_ID.into(), ..opt.level.clone() };
+        assert_eq!(renamed, core.level, "collision, spawns, doors and kill height are identical");
+        assert_eq!(opt.level.spawns, core.level.spawns);
+        assert_eq!(opt.level.world.brushes.len(), core.level.world.brushes.len());
+        assert_eq!(opt.volumes.len(), core.volumes.len());
+        assert_eq!(opt.kit_scenes, core.kit_scenes, "the same art kit scenes");
+        assert_eq!(opt.placements.instances.len(), core.placements.instances.len());
+        assert_eq!(opt.placements.map_id, MAP_ID, "its content is the core's");
+        assert_eq!(opt.placements_source, core.placements_source);
+        assert_eq!(editor_path(&assets(), OPTIMIZED_MAP_ID), editor_path(&assets(), MAP_ID));
+        for name in ["showhome_v3_opt", " Showhome_V3_Optimized "] {
+            assert_eq!(canonical_id(name), Some(MAP_ID), "{name}");
+            assert_eq!(level_id(name), Some(OPTIMIZED_MAP_ID), "{name}");
+            assert!(is_optimized(name));
+        }
+        assert_eq!(level_id("showhome_v3_core"), Some(MAP_ID));
+        assert_eq!(level_id("ShowhomeFull"), Some(FULL_MAP_ID));
+        assert!(!is_optimized(MAP_ID) && level_id("range").is_none());
     }
 
     #[test]

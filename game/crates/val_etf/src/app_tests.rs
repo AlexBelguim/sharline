@@ -14,13 +14,13 @@ use bevy::time::TimeUpdateStrategy;
 use bevy::window::ExitCondition;
 
 /// A port nothing else holds right now.
-fn free_port() -> u16 {
+pub(crate) fn free_port() -> u16 {
     std::net::UdpSocket::bind("0.0.0.0:0").unwrap().local_addr().unwrap().port()
 }
 
 /// The game, headless: no window, no winit, no GPU (`backends: None`), no log subscriber (tests share the process),
 /// a fixed 1/60 s per update.
-fn headless(cli: Cli) -> App {
+pub(crate) fn headless(cli: Cli) -> App {
     // The pools `main` makes: asset loading (mikktspace tangents) needs the big IO stack, in a debug build even
     // for the range's meshes.
     big_stack_task_pools(None);
@@ -57,7 +57,7 @@ fn headless(cli: Cli) -> App {
     app
 }
 
-fn state(app: &App) -> AppState {
+pub(crate) fn state(app: &App) -> AppState {
     *app.world().resource::<State<AppState>>().get()
 }
 
@@ -67,7 +67,7 @@ fn role(app: &App) -> Role {
 
 /// Update `apps` in turn, up to `max` rounds, until `done`; none of them may ask to exit (a panic fails the test by
 /// itself). True if `done` came.
-fn run(apps: &mut [&mut App], max: usize, done: impl Fn(&[&mut App]) -> bool) -> bool {
+pub(crate) fn run(apps: &mut [&mut App], max: usize, done: impl Fn(&[&mut App]) -> bool) -> bool {
     for _ in 0..max {
         for app in apps.iter_mut() {
             app.update();

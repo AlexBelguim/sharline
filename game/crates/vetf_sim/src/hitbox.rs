@@ -60,6 +60,8 @@ pub struct ZoneBox {
     pub center: Vec3,
     pub half: Vec3,
     pub yaw: f32,
+    /// A raised claw guard's box (`hitboxes.ron` `guard`): [`guard_blocks`].
+    pub guard: bool,
 }
 
 impl ZoneBox {
@@ -112,8 +114,28 @@ pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = Z
             center: pose.pos + rot * c,
             half: Vec3::new(b.half.0 * kx, b.half.1 * ky * s, b.half.2 * kz),
             yaw: pose.yaw,
+            guard: b.guard,
         }
     })
+}
+
+/// Whether a raised claw guard on this pose (its body is the guard's profile, [`GameData::body_now`]) blocks a
+/// bullet flying from `origin` along `dir`: the first box the ray meets is a guard box, and the bullet comes from the
+/// front, within `front_arc_deg` of the body's facing either side (a shot from the side or behind that meets the
+/// raised claw hits it as its zone). Where it is blocked.
+pub fn guard_blocks(data: &GameData, pose: &Pose, origin: Vec3, dir: Vec3, front_arc_deg: f32) -> Option<Vec3> {
+    let dir = dir.normalize_or_zero();
+    let (b, t) =
+        zone_boxes(data, pose).filter_map(|b| b.ray(origin, dir).map(|t| (b, t))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    if !b.guard {
+        return None;
+    }
+    let facing = Quat::from_rotation_y(pose.yaw) * Vec3::NEG_Z;
+    let to_shooter = Vec3::new(origin.x - pose.pos.x, 0.0, origin.z - pose.pos.z).normalize_or_zero();
+    if to_shooter == Vec3::ZERO || facing.angle_between(to_shooter) > front_arc_deg.to_radians() + 1e-4 {
+        return None;
+    }
+    Some(origin + dir * t)
 }
 
 /// The zone a thing that met a body at `height` over its feet lands on (a thrown knife, which meets the body's capsule,

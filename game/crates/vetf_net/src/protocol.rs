@@ -289,6 +289,8 @@ pub struct PlayerInput {
     pub throw_pick: u8,
     /// The Melee key, pressed this tick (SCRAP CLAW's swipe).
     pub melee: bool,
+    /// The frame's ability key, held (SCRAP CLAW's speed burst).
+    pub ability: bool,
 }
 
 impl MapEntities for PlayerInput {
@@ -308,6 +310,7 @@ impl PlayerInput {
             slot: self.slot,
             throw_pick: self.throw_pick,
             melee: self.melee,
+            ability: self.ability,
         }
     }
 
@@ -324,6 +327,7 @@ impl PlayerInput {
             slot: f.slot,
             throw_pick: f.throw_pick,
             melee: f.melee,
+            ability: f.ability,
         }
     }
 }
@@ -620,6 +624,16 @@ pub struct RespawnRequest;
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UltimateRequest;
 
+/// Host -> everyone (the host's own client draws its own): SCRAP CLAW's raised guard blocked a bullet (DIRECTION_LOG
+/// 34): sparks off the claw at `at`, flying back toward `from` (where the shot came from), and a metal clang.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct GuardSpark {
+    /// The player whose guard blocked it.
+    pub victim: u64,
+    pub at: Vec3,
+    pub from: Vec3,
+}
+
 /// Host -> everyone but the shooter: draw a tracer.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShotFx {
@@ -774,6 +788,7 @@ impl Plugin for ProtocolPlugin {
         app.register_message::<KillFeed>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<StreakNews>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<ShotFx>().add_direction(NetworkDirection::ServerToClient);
+        app.register_message::<GuardSpark>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<ThrowNews>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<crate::recap::LifeRecap>().add_direction(NetworkDirection::ServerToClient);
         app.register_message::<ProfileHello>().add_direction(NetworkDirection::ClientToServer);
@@ -1203,7 +1218,7 @@ mod tests {
         assert_eq!(PlayerAgent::default(), PlayerAgent(None));
         assert_eq!(
             PROTOCOL_VERSION, 36,
-            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              the range modes (RangeStation, DrillTarget, StationRequest) 36"
+            "agent + deathmatch picks 6, no ADS MOVE 7, death screen 8, test bots (bot mark, ADD/REMOVE BOT) 9,              recap per opponent life + kills, assists 10, MAG CHECK match setting 11, kill feed cause 12,              kill streaks (Score::streak, StreakNews) 13, smoke and molotovs (ThrowNews, throw keys, the hand) 14,              tick and snapshot rates as host settings (TickRate, MatchState rates, SetSnapshotHz, rate in the id) 15,              lobby match settings (MatchState::settings, SetSetting) 16,              streak bounty speed (Wounds::bounty_speed) 17,              laser on / off (WeaponState::laser_on, WeaponLoadout laser, Buttons::LASER) 18,              Warden hip sway (WeaponState::sway_tick) 20,              SKYSHOT variant (MatchSettings::variant, LobbyAction::SetVariant) 21,              40 mm grenades and the UGL (ItemState::gl, WeaponLoadout::ugl_rounds, ThrowKind::Grenade,              ThrowStyle::Launched, Buttons::UGL, DeathCause::Blast) 22,              LAUNCHERS variant (Variant::Launchers) 23,              the streak's hand grenade (ThrowKit::grenade, Buttons::THROW_GRENADE) 24,              round 5 guns (ModTotals::cone, pellet claims, the pump and the shell reload) 25,              profile keys for friends (ProfileHello, PlayerKey) 26,              weapon slots, the knife and F to interact (Loadout primary2 / sidearm, WeaponState slot / stowed /              Holstering, InputFrame slot / throw_pick, ThrowKind::Knife, ThrowKit::knife, LoadoutChoice arms,              WorldPickup, LevelDoor, ThrowNews::KnifeHit, DeathCause::Knife) 27,              the kill feed's through-wall tag (KillFeed::through) 28,              frames (LoadoutChoice::frame, Loadout::frame, PlayerAbility, UltimateRequest) 29,              the EMP and the corrosive gas (ThrowKind::Emp / Gas, ThrowKit::emp / gas, Wounds::emp_s / emp_power,              ThrowNews::Gas, DeathCause::Gas) 30,              friends walking the host's ship (ShipPose, ShipPoseUpdate, PoseChannel) 31,              keys and locked roll-up doors (PickupKind::Key, ItemState::keys) 32,              the ship's practice lane (ShipPose::gun) 33,              SCRAP CLAW's claw (ItemState::claw, InputFrame / PlayerInput melee, DeathCause::Claw) 34,              SCRAP CLAW melee only: energy, burst and guard (ClawState spent / refill_wait / burst / guard /              guard_rest / blocks / spent_out, InputFrame / PlayerInput ability, GuardSpark) 35,              the range modes (RangeStation, DrillTarget, StationRequest) 36"
         );
     }
 
@@ -1523,6 +1538,7 @@ mod tests {
             slot: 3,
             throw_pick: 4 | vetf_sim::input::THROW_QUICK,
             melee: true,
+            ability: true,
         };
         assert_eq!(PlayerInput::from_frame(&f).frame(), f);
         roundtrip(&PlayerInput::from_frame(&f));
@@ -1694,6 +1710,38 @@ mod tests {
         assert!((m.yaw - (6.2 + half)).abs() < 1e-4, "{}", m.yaw);
     }
 
+    /// SCRAP CLAW's energy on the wire (DIRECTION_LOG 34, protocol 35): the pool spent, the refill's pause, a burst and
+    /// a guard in progress, the guard's rest, the blocks and the spent-out keys survive in the replicated items; a
+    /// state from before opens full and at rest; a mispredicted guard rolls back; the ability key rides on the input
+    /// (held); a guard's spark survives.
+    #[test]
+    fn scrap_claw_energy_and_guard_roundtrip() {
+        use vetf_sim::claw::ClawState;
+        let d = GameData::embedded();
+        let loadout = Loadout::default_for(&d, MatchMode::Range).with_frame("scrap_claw");
+        let mut items = ItemState::for_loadout(&loadout);
+        let full = ClawState::default();
+        assert_eq!(full.spent, 0.0, "a life starts with a full pool");
+        for claw in [
+            ClawState { spent: 37.25, refill_wait: 12, burst: Some(40), ..Default::default() },
+            ClawState { spent: 100.0, guard: Some(3), blocks: u16::MAX, spent_out: 2, ..Default::default() },
+            ClawState { guard_rest: 29, swipe: Some(1), count: 9, ..Default::default() },
+        ] {
+            items.claw = claw;
+            roundtrip(&PlayerItems(items.clone()));
+        }
+        let down = PlayerItems(ItemState { claw: full, ..items.clone() });
+        let up = PlayerItems(ItemState { claw: ClawState { guard: Some(0), ..full }, ..items.clone() });
+        assert!(items_should_rollback(&down, &up), "a mispredicted guard rolls back");
+        let held = InputFrame { ability: true, buttons: Buttons(Buttons::ADS), ..Default::default() };
+        let input = PlayerInput::from_frame(&held);
+        assert!(input.ability);
+        roundtrip(&input);
+        assert_eq!(input.frame(), held);
+        assert!(!PlayerInput::default().frame().ability);
+        roundtrip(&GuardSpark { victim: 7, at: Vec3::new(1.0, 1.4, -2.0), from: Vec3::new(0.0, 1.6, 9.0) });
+    }
+
     /// SCRAP CLAW on the wire (DIRECTION_LOG 30): its loadout (a hand cannon as the PRIMARY on the claw frame) and the
     /// claw's state in the replicated items (a swipe in progress, a cooldown, the swipe count) survive it; a state
     /// saved before the claw opens with none, and a swipe in progress is a change the owner's prediction rolls back.
@@ -1719,15 +1767,18 @@ mod tests {
         let mut items = ItemState::for_loadout(&loadout);
         assert_eq!(items.claw, ClawState::default(), "a life starts with the claw at rest");
         for claw in [
-            ClawState { swipe: Some(7), cooldown: 0, count: 3 },
-            ClawState { swipe: None, cooldown: 41, count: u16::MAX },
+            ClawState { swipe: Some(7), cooldown: 0, count: 3, ..Default::default() },
+            ClawState { swipe: None, cooldown: 41, count: u16::MAX, ..Default::default() },
             ClawState::default(),
         ] {
             items.claw = claw;
             roundtrip(&PlayerItems(items.clone()));
         }
         let rest = PlayerItems(ItemState { claw: ClawState::default(), ..items.clone() });
-        let swiping = PlayerItems(ItemState { claw: ClawState { swipe: Some(2), cooldown: 0, count: 1 }, ..items });
+        let swiping = PlayerItems(ItemState {
+            claw: ClawState { swipe: Some(2), cooldown: 0, count: 1, ..Default::default() },
+            ..items
+        });
         assert!(items_should_rollback(&rest, &swiping), "a mispredicted swipe rolls back");
         // The Melee key rides on the input (one tick), and a claw kill names its cause in the feed.
         let press = InputFrame { melee: true, yaw: 1.0, ..Default::default() };
