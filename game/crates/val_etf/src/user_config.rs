@@ -20,20 +20,10 @@ use std::path::PathBuf;
 #[cfg(test)]
 pub static TEST_CONFIG_DIR: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// The folder the per-user files live in (created on first save).
+/// The folder the per-user files live in (created on first save). The rule lives in `vetf_account`, so the
+/// launcher's ACCOUNT page finds the same folder.
 pub fn config_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("VETF_CONFIG_DIR") {
-        return PathBuf::from(dir);
-    }
-    let home = || std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(home)
-    } else if cfg!(target_os = "macos") {
-        home().join("Library").join("Application Support")
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".config"))
-    };
-    base.join("shardline")
+    vetf_account::files::config_dir()
 }
 
 /// Load `name` from the config folder; a missing or unreadable file gives the default (and a warning if
@@ -188,6 +178,11 @@ mod tests {
         assert_eq!(PlayerProfile::clean_name("ABCDEFGHIJKLMNOPQRST"), None, "over 16");
         assert_eq!(PlayerProfile::clean_name(" .. "), None, "under 3");
         assert_eq!(PlayerProfile::clean_name("ash!"), None, "not allowed");
+        // The launcher's ACCOUNT page changes the name with the same rules (`vetf_account::names`).
+        for raw in ["kestrel_you", " a.b  c-d ", "ABCDEFGHIJKLMNOPQRST", " .. ", "ash!", "ab", "WREN", "x\ty", "  "] {
+            assert_eq!(vetf_account::names::validate(raw).ok(), PlayerProfile::clean_name(raw), "{raw:?}");
+        }
+        assert_eq!(vetf_account::names::UNNAMED, crate::config::UNNAMED);
     }
 
     #[test]

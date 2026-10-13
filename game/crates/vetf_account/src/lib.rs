@@ -20,6 +20,7 @@ pub mod forget;
 pub mod friends;
 pub mod hex;
 pub mod keys;
+pub mod names;
 pub mod net;
 pub mod signin;
 pub mod transfer;

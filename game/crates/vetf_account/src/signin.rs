@@ -178,6 +178,16 @@ impl AccountState {
         rec
     }
 
+    /// This PC signed in with `rec` (made elsewhere with [`Self::sign_in`], e.g. by the presence endpoint once it
+    /// read the beacon).
+    pub fn signed_in(&mut self, rec: SignIn) {
+        self.mine = Some(rec);
+        if self.newest.is_none_or(|n| rec.newer_than(&n)) {
+            self.newest = Some(rec);
+        }
+        self.signed_out = None;
+    }
+
     /// A record heard from anywhere, for the account `account` on device `device` (this PC).
     pub fn hear(&mut self, rec: &SignIn, account: &[u8; 32], device: DeviceId, now_ms: u64) -> Heard {
         if rec.account != *account || !rec.verify() {

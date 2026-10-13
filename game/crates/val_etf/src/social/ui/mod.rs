@@ -286,6 +286,7 @@ pub(super) fn link_text(social: &Social) -> String {
         },
         super::Link::Off => "OFFLINE · PROFILE > ONLINE".into(),
         super::Link::Failed(_) => "FRIENDS NETWORK DOWN · RETRYING".into(),
+        super::Link::Elsewhere(pc) => format!("SIGNED IN ON {pc} · PROFILE"),
     }
 }
 

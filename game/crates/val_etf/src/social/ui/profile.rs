@@ -1,10 +1,11 @@
 //! The PROFILE panel: the callsign (edit and SAVE, the same `profile.ron` the main menu's EDIT NAME writes), the
-//! friend code to share, ONLINE (the presence endpoint on or off), what is shared with whom, and a summary of the
-//! match history.
+//! friend code to share, ONLINE (the presence endpoint on or off), what is shared with whom, the ACCOUNT (where it is
+//! signed in, SIGN IN HERE after a sign-in on another PC; DIRECTION_LOG 39), and a summary of the match history.
 
 use super::friends::{input, set_text};
 use super::{Act, block, heading};
 use crate::net::{Role, Session};
+use crate::social::account::{Account, status_text};
 use crate::social::book::FriendsBook;
 use crate::social::history::MatchHistory;
 use crate::social::identity::{Identity, short_code};
@@ -30,6 +31,13 @@ struct OnlineSwitch;
 
 #[derive(Component)]
 struct LinkNote;
+
+#[derive(Component)]
+struct AccountNote;
+
+/// SIGN IN HERE's row: shown only while another PC has the account.
+#[derive(Component)]
+struct SignInHereRow;
 
 #[derive(Component)]
 struct Record {
@@ -106,7 +114,28 @@ pub(super) fn spawn(
                     ));
                 });
             });
-            cols.spawn((Record { shown: None }, block(Node { flex_grow: 1.0, ..default() })));
+            cols.spawn(Node { flex_direction: FlexDirection::Column, row_gap: px(16), flex_grow: 1.0, ..default() })
+                .with_children(|right| {
+                    right.spawn(block(Node::default())).with_children(|b| {
+                        b.spawn(heading(fonts, "Account"));
+                        b.spawn((AccountNote, fonts.role_color(TextRole::Help, "", TEXT_MID)));
+                        b.spawn((
+                            SignInHereRow,
+                            Node { display: Display::None, column_gap: px(10), align_items: AlignItems::Center, ..default() },
+                        ))
+                        .with_children(|row| {
+                            let act = Act::Cmd(SocialCmd::SignInHere);
+                            row.spawn((act, button(fonts, "Sign in here", BtnKind::Primary, BtnSize::S)));
+                        });
+                        b.spawn(fonts.role(
+                            TextRole::Note,
+                            "Your data, backups, moving your account to another PC and deleting it: open the SHARD/LINE \
+                             launcher > ACCOUNT. Your player ID stays the same on every PC; only one PC is signed in at a \
+                             time (the newest sign-in wins).",
+                        ));
+                    });
+                    right.spawn((Record { shown: None }, block(Node { flex_grow: 1.0, ..default() })));
+                });
         },
     );
 }
@@ -157,6 +186,9 @@ fn online_switch(switches: Query<&Switch, (With<OnlineSwitch>, Changed<Switch>)>
 
 fn link_note(social: &Social, book: &FriendsBook) -> String {
     match (&social.link, book.online) {
+        (Link::Elsewhere(pc), _) => {
+            format!("Offline: your account is signed in on {pc}. SIGN IN HERE (ACCOUNT) takes it back.")
+        }
         (Link::Online, _) => format!("Online. {} friends online now.", social.online_count()),
         (Link::Failed(e), true) => format!("Cannot reach the friends network ({e}). Trying again in a minute."),
         (_, true) => "Connecting…".into(),
@@ -164,13 +196,17 @@ fn link_note(social: &Social, book: &FriendsBook) -> String {
     }
 }
 
-/// The link line, and the history summary when the history changes.
+/// The link and account lines, and the history summary when the history changes.
+#[allow(clippy::too_many_arguments)]
 fn refresh(
     social: Res<Social>,
     book: Res<FriendsBook>,
+    account: Res<Account>,
     history: Res<MatchHistory>,
     fonts: Res<UiFonts>,
-    mut links: Query<&mut Text, With<LinkNote>>,
+    mut links: Query<&mut Text, (With<LinkNote>, Without<AccountNote>)>,
+    mut account_notes: Query<&mut Text, (With<AccountNote>, Without<LinkNote>)>,
+    mut sign_in_rows: Query<&mut Node, With<SignInHereRow>>,
     mut records: Query<(Entity, &mut Record)>,
     mut commands: Commands,
 ) {
@@ -178,6 +214,18 @@ fn refresh(
     for mut t in &mut links {
         if t.0 != want {
             t.0 = want.clone();
+        }
+    }
+    let want = status_text(&account.state, account.device);
+    for mut t in &mut account_notes {
+        if t.0 != want {
+            t.0 = want.clone();
+        }
+    }
+    let shown = if account.signed_out().is_some() { Display::Flex } else { Display::None };
+    for mut n in &mut sign_in_rows {
+        if n.display != shown {
+            n.display = shown;
         }
     }
     let summary = summary(&history);

@@ -383,7 +383,7 @@ fn left_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
         for (key, name) in &v.incoming {
             b.spawn((row_node(), BorderColor::all(STROKE))).with_children(|r| {
                 r.spawn(dot(TEAL));
-                two_lines(r, fonts, &shown_name(name, *key), "Wants to be friends");
+                two_lines(r, fonts, &shown_name(name, *key), &with_id("Wants to be friends", *key));
                 r.spawn(spacer());
                 r.spawn(small(fonts, "Accept", BtnKind::Ally, Act::Cmd(SocialCmd::Accept(*key))));
                 r.spawn(small(fonts, "Decline", BtnKind::Normal, Act::Cmd(SocialCmd::Decline(*key))));
@@ -395,7 +395,7 @@ fn left_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
             let line = if *delivered { "Request delivered · waiting for them" } else { "Sent when they are online" };
             b.spawn((row_node(), BorderColor::all(STROKE))).with_children(|r| {
                 r.spawn(dot(TEXT_LOW));
-                two_lines(r, fonts, &shown_name(name, *key), line);
+                two_lines(r, fonts, &shown_name(name, *key), &with_id(line, *key));
                 r.spawn(spacer());
                 r.spawn(small(fonts, "Cancel", BtnKind::Normal, Act::Cmd(SocialCmd::Cancel(*key))));
             });
@@ -421,7 +421,7 @@ fn left_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
             for (key, name) in &v.blocked {
                 b.spawn((row_node(), BorderColor::all(STROKE))).with_children(|r| {
                     r.spawn(dot(ENEMY));
-                    two_lines(r, fonts, &shown_name(name, *key), "Gets no answers from your game");
+                    two_lines(r, fonts, &shown_name(name, *key), &with_id("Gets no answers from your game", *key));
                     r.spawn(spacer());
                     r.spawn(small(fonts, "Unblock", BtnKind::Normal, Act::Cmd(SocialCmd::Unblock(*key))));
                 });
@@ -444,7 +444,7 @@ fn right_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
                     Dot::Offline => W20,
                     Dot::NotMutual => WARN,
                 }));
-                two_lines(r, fonts, &f.name, &f.line);
+                two_lines(r, fonts, &f.name, &with_id(&f.line, f.key));
                 r.spawn(spacer());
                 if f.joining {
                     r.spawn((button(fonts, "Joining…", BtnKind::Primary, BtnSize::Xs), Disabled));
@@ -467,7 +467,7 @@ fn right_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
         }
         for p in &v.players {
             b.spawn((row_node(), BorderColor::all(STROKE))).with_children(|r| {
-                two_lines(r, fonts, &p.name, &p.line);
+                two_lines(r, fonts, &p.name, &with_id(&p.line, p.key));
                 r.spawn(spacer());
                 match p.tag {
                     Some(tag) => {
@@ -481,6 +481,12 @@ fn right_lists(c: &mut ChildSpawnerCommands, fonts: &UiFonts, v: &View) {
             });
         }
     });
+}
+
+/// A status line with the player's short ID, so two players with the same name can be told apart (names are not
+/// unique and can change; the ID never does).
+fn with_id(line: &str, key: PeerKey) -> String {
+    format!("{line} · {}", short_code(&key.code()))
 }
 
 /// A name over a status line.

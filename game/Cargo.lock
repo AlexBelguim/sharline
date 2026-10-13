@@ -10064,6 +10064,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "vetf_account",
  "vetf_net",
  "vetf_sim",
 ]
@@ -10155,16 +10156,18 @@ dependencies = [
 
 [[package]]
 name = "vetf_launcher"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "blake3",
  "data-encoding",
  "eframe",
  "iroh",
+ "png",
  "serde",
  "serde_json",
  "tokio",
+ "vetf_account",
  "zip",
 ]
 

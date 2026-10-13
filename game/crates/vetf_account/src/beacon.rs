@@ -66,13 +66,16 @@ pub fn read_packet(account: [u8; 32], p: &SignedPacket) -> Option<SignIn> {
     p.txt_records(TXT_NAME).iter().filter_map(|t| decode_txt(account, t)).max_by_key(|r| r.order())
 }
 
+/// A stand-in pkarr relay in memory (tests), shared by every [`Beacon::memory`] of one account.
+pub type MemoryRelay = Arc<Mutex<Option<SignedPacket>>>;
+
 /// Where the beacon lives.
 #[derive(Clone)]
 pub enum Beacon {
     /// The n0 pkarr relay.
     Pkarr { client: PkarrRelayClient, key: SecretKey, account: [u8; 32] },
     /// A stand-in relay in memory (tests): it keeps the packet with the newest timestamp, like a pkarr relay.
-    Memory { cell: Arc<Mutex<Option<SignedPacket>>>, key: SecretKey, account: [u8; 32] },
+    Memory { cell: MemoryRelay, key: SecretKey, account: [u8; 32] },
     /// No beacon (local-only runs): records travel through friends only.
     Off,
 }
@@ -86,7 +89,7 @@ impl Beacon {
         Ok(Beacon::Pkarr { client, key: beacon_key(account), account: *account.public().as_bytes() })
     }
 
-    pub fn memory(cell: Arc<Mutex<Option<SignedPacket>>>, account: &SecretKey) -> Beacon {
+    pub fn memory(cell: MemoryRelay, account: &SecretKey) -> Beacon {
         Beacon::Memory { cell, key: beacon_key(account), account: *account.public().as_bytes() }
     }
 
