@@ -53,20 +53,26 @@ pub fn landing_at(world: &CollisionWorld, water: &dyn Fn(Vec3) -> bool, rules: &
     Some(ground)
 }
 
-/// Landfall Valley's water at a ground point: the river's bed and its riprap (land-cover classes `riverbed` and
-/// `riprap`). Off the cover grid: no water.
-pub fn river_at(map: &crate::maps::extraction::ExtractionMap, p: Vec3) -> bool {
+/// Landfall Valley's land cover at a point (its class name: `meadow`, `forest`, `road_bed`, `riverbed`, ...; the
+/// terrain's cover grid, `terrain.json` `classes`). Off the grid: none.
+pub fn cover_at(map: &crate::maps::extraction::ExtractionMap, p: Vec3) -> Option<&str> {
     let h = &map.terrain_header;
     let (x, y) = ((p.x - h.origin[0]) / h.cell_m, (-p.z - h.origin[1]) / h.cell_m);
     if x < 0.0 || y < 0.0 {
-        return false;
+        return None;
     }
     let (i, j) = (x as usize, y as usize);
     if i + 1 >= h.nx || j + 1 >= h.ny {
-        return false;
+        return None;
     }
-    let Some(cover) = map.cover.get(j * (h.nx - 1) + i) else { return false };
-    h.class(*cover).is_some_and(|c| matches!(c.name.as_str(), "riverbed" | "riprap"))
+    let cover = map.cover.get(j * (h.nx - 1) + i)?;
+    h.class(*cover).map(|c| c.name.as_str())
+}
+
+/// Landfall Valley's water at a ground point: the river's bed and its riprap (land-cover classes `riverbed` and
+/// `riprap`). Off the cover grid: no water.
+pub fn river_at(map: &crate::maps::extraction::ExtractionMap, p: Vec3) -> bool {
+    matches!(cover_at(map, p), Some("riverbed" | "riprap"))
 }
 
 /// The playable area of Landfall Valley on the map plane (its terrain header's playable rect, design metres, in

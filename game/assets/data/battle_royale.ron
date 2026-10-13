@@ -84,4 +84,78 @@
     ),
     // Once the last robot stands: the end board, then everyone goes back to the lobby.
     end_s: 12.0,
+    // Where the loot is (vetf_sim/src/royale/loot.rs). The box types, their tickets, rarities and pools are
+    // loot_boxes.ron's `br_*` (the real odds of each are listed there). The generator
+    //   cd game && cargo run -p vetf_sim --example make_br_loot --release
+    // writes every spot into `spots_file` (data folder) from this plan and the map: around each of the map's points of
+    // interest (minimap.ron) by its kind, within `radius_m`, on floors in and around its buildings; then scattered over
+    // land covers (the roads for the road stops, the woods for the camps, the fields). The host lays them out when the
+    // frames step out of their pods. Containers are rolled when first opened; ground spots lie loose.
+    loot: (
+        spots_file: "br_landfall_loot.ron",
+        places: [
+            // The hot zone: the Showhome estate and the worksite (their radii overlap: the densest loot on the map).
+            (kind: Hot, radius_m: 100.0, boxes: [
+                ("br_supply", 8), ("br_weapon", 4), ("br_medical", 3), ("br_ammo", 4), ("br_cache", 2),
+                ("br_ground", 16), ("br_ground_gun", 4),
+            ]),
+            // The sites: the farm, the container park, the water treatment plant, the substation, the self-storage,
+            // the gas station.
+            (kind: Place, radius_m: 55.0, boxes: [
+                ("br_supply", 4), ("br_weapon", 2), ("br_medical", 1), ("br_ammo", 2), ("br_cache", 1),
+                ("br_ground", 8), ("br_ground_gun", 2),
+            ]),
+            // The small places: the huts, the camps, the small farms, the checkpoint, the junctions.
+            (kind: Minor, radius_m: 28.0, boxes: [
+                ("br_supply", 2), ("br_weapon", 1), ("br_medical", 1), ("br_ammo", 1),
+                ("br_ground", 4), ("br_ground_gun", 1),
+            ]),
+        ],
+        scatter: [
+            // Road stops: along the roads and their pads (the highway's lay-bys, the lanes).
+            (name: "road", covers: ["road_bed", "pad_gravel", "pad_concrete"], boxes: [("br_supply", 6), ("br_ground", 16), ("br_ground_gun", 2)]),
+            // The woods' camps and clearings.
+            (name: "woods", covers: ["forest", "clearing"], boxes: [("br_supply", 4), ("br_ground", 12)]),
+            // Out in the fields.
+            (name: "fields", covers: ["meadow", "pasture", "wheat", "maize", "fallow"], boxes: [("br_ground", 10), ("br_ground_gun", 2)]),
+        ],
+        min_spacing_m: 4.0,
+        seed: 40,
+    ),
+    // The bots (vetf_sim/src/royale/bot.rs, nav.rs): their aim and trigger are bots.ron's; this is where they go.
+    bots: (
+        // The walkable grid the host builds of the map (once, on worker threads): cells this big; ground no steeper;
+        // a step over it; the body that must fit (half sizes) and pass between cells; the ground probe starts this
+        // high over the terrain (decks below it are ground, roofs above it are not).
+        nav: (cell_m: 3.0, max_slope_deg: 38.0, step_m: 0.35, body_half: (0.32, 0.88, 0.32), probe_m: 7.0),
+        // Each bot visits this many loot places (rolled per bot), the nearest first, within loot_search_m and inside
+        // the circle it heads for, staying loot_dwell_s at each.
+        loot_visits: (2, 5),
+        loot_search_m: 180.0,
+        loot_dwell_s: 2.5,
+        // It keeps circle_margin_m inside the circle, and leaves for the next one rotate_early_s before the shrink.
+        circle_margin_m: 20.0,
+        rotate_early_s: 35.0,
+        // A new path every repath_s; a waypoint is reached within arrive_m; moving under stuck_m in stuck_s is stuck
+        // (it jumps, then steps aside); a path search looks at no more than path_budget cells.
+        repath_s: 5.0,
+        arrive_m: 2.2,
+        stuck_s: 1.2,
+        stuck_m: 0.6,
+        path_budget: 60000,
+        // In a fight it keeps about fight_range_m from its target, strafing and changing side every strafe_s.
+        fight_range_m: 18.0,
+        strafe_s: 1.4,
+        // What a bot takes at its loot places, visit by visit (the last repeats). Bots do not empty the players'
+        // boxes: they draw these instead. A gun is bots.ron's for that bot, with gun_mags magazines; halo_tier
+        // raises its halo to that armor tier (halo cores later); heals are the robot heals (REPAIR PATCH
+        // field_dressing, SHIELD PATCH arc_patch, REPAIR KIT trauma_kit, SHIELD CELL halo_cell).
+        finds: [
+            (gun_mags: 3, heals: [("field_dressing", 1)]),
+            (halo_tier: 1, heals: [("arc_patch", 1)]),
+            (gun_mags: 2, halo_tier: 2, heals: [("field_dressing", 1)]),
+            (halo_tier: 3, heals: [("trauma_kit", 1)]),
+            (gun_mags: 2, heals: [("halo_cell", 1)]),
+        ],
+    ),
 )

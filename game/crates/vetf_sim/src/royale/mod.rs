@@ -7,10 +7,15 @@
 //! - [`circle`]: the circle's phases, where each next circle goes, and the damage outside;
 //! - [`landing`]: where a pod may land (open ground), spreading pods that picked nearly the same spot, and the pod's
 //!   fall;
-//! - [`standings`]: placements and the last-alive win.
+//! - [`standings`]: placements and the last-alive win;
+//! - [`nav`] and [`bot`]: a coarse walkable grid of the open map, and where the bots go on it;
+//! - [`loot`]: where the loot boxes and ground spots stand on the map (the boxes themselves are `loot_boxes.ron`'s).
 
+pub mod bot;
 pub mod circle;
 pub mod landing;
+pub mod loot;
+pub mod nav;
 pub mod standings;
 
 #[cfg(test)]
@@ -47,6 +52,10 @@ pub struct RoyaleFile {
     pub lobby: LobbySpec,
     /// The end board's seconds before everyone goes back to the lobby.
     pub end_s: f32,
+    /// How the bots roam (`bot`, `nav`).
+    pub bots: bot::BotsSpec,
+    /// Where the loot is (`loot`).
+    pub loot: loot::LootPlan,
 }
 
 /// The drop pod's fall (see [`landing::PodFall`]).
@@ -243,16 +252,29 @@ impl RoyaleFile {
         if !pos(self.end_s) {
             return bad("end_s above 0");
         }
-        Ok(())
+        self.bots.validate()?;
+        self.loot.validate()
     }
 
     /// Cross-checks against the game's data: the start pistol is a sidearm players can carry.
     pub fn validate_with(&self, data: &crate::GameData) -> Result<(), String> {
         match data.weapon(&self.start.sidearm) {
-            Some(w) if w.is_sidearm() && !w.hidden => Ok(()),
+            Some(w) if w.is_sidearm() && !w.hidden => {}
             _ => {
-                Err(format!("battle_royale.ron: start.sidearm {} is no sidearm players can carry", self.start.sidearm))
+                return Err(format!(
+                    "battle_royale.ron: start.sidearm {} is no sidearm players can carry",
+                    self.start.sidearm
+                ));
             }
         }
+        for f in &self.bots.finds {
+            if let Some((id, _)) = f.heals.iter().find(|(id, _)| data.items.index(id).is_none()) {
+                return Err(format!("battle_royale.ron: bots.finds names {id}, no healing item"));
+            }
+            if f.halo_tier as usize > data.rules.deathmatch_loadout.armor.len() {
+                return Err(format!("battle_royale.ron: bots.finds halo_tier {} is past the armor tiers", f.halo_tier));
+            }
+        }
+        Ok(())
     }
 }
