@@ -29,6 +29,9 @@
         Glass: (size_m: 0.18, spin: Free, dust: (226, 234, 238), chip: (226, 234, 238), puffs: 1, chips: 5, sparks: 0),
         Pavement: (size_m: 0.16, spin: Free, dust: (176, 170, 164), chip: (158, 152, 148), puffs: 3, chips: 4, sparks: 1),
         Soil: (size_m: 0.26, spin: Free, dust: (120, 98, 76), chip: (88, 68, 52), puffs: 4, chips: 6, sparks: 0),
+        // the fjord range (DIRECTION_LOG 36): powder off packed snow, pale chips off ice
+        Snow: (size_m: 0.24, spin: Free, dust: (236, 243, 250), chip: (222, 233, 245), puffs: 5, chips: 4, sparks: 0),
+        Ice: (size_m: 0.16, spin: Free, dust: (222, 240, 248), chip: (186, 226, 240), puffs: 2, chips: 6, sparks: 0),
     },
     // What each look of the level is made of (on Showhome only where the art kit's surface is not found, see
     // `kit`). A look not listed takes no marks (hedges, water, clips; players never do).
@@ -53,9 +56,9 @@
         TeamB: Pavement,
         Gravel: Soil,
         Ground: Soil,
-        // the fjord range: interim kinds until snow and ice have their own (DIRECTION_LOG 36)
-        Snow: Soil,
-        Ice: Pavement,
+        // the fjord range (DIRECTION_LOG 36): snow and ice are their own kinds; its granite marks like concrete
+        Snow: Snow,
+        Ice: Ice,
         Rock: Plaster,
     },
     // Showhome's art kit (src/impacts/kit_surface.rs): what the kit surface a shot hit is made of, by glTF material

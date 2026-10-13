@@ -403,6 +403,37 @@ mod tests {
         unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
     }
 
+    /// Snow and ice are their own surfaces (DIRECTION_LOG 36): the field underfoot is snow; bullets stop in snow and
+    /// ice and mark them as their own kinds (powder, pale chips); footsteps crunch on snow and click on ice, from the
+    /// processed files.
+    #[test]
+    fn snow_and_ice_are_their_own_surfaces() {
+        use crate::impacts::{ImpactData, SurfaceKind};
+        use crate::sound::{Surface, look_under, surface_of};
+        use vetf_sim::movement::collision::Look;
+        use vetf_sim::penetration::Phys;
+        let level = vetf_sim::maps::fjord_range();
+        let feet = Vec3::new(0.0, 0.0, -50.0);
+        assert_eq!(look_under(&level.world, feet), Some(Look::Snow), "the field is snow");
+        assert_eq!(surface_of(Look::Snow), Surface::Snow);
+        assert_eq!(surface_of(Look::Ice), Surface::Ice);
+        assert_eq!((Phys::for_look(Look::Snow), Phys::for_look(Look::Ice)), (Phys::Snow, Phys::Ice));
+        assert_eq!((Phys::from_id("snow"), Phys::from_id("ice")), (Some(Phys::Snow), Some(Phys::Ice)));
+        let impacts = ImpactData::embedded();
+        assert_eq!(impacts.kind(Look::Snow), Some(SurfaceKind::Snow));
+        assert_eq!(impacts.kind(Look::Ice), Some(SurfaceKind::Ice));
+        let sounds = crate::sound::SoundData::embedded();
+        let audio = crate::config::assets_root().join("audio");
+        for s in [Surface::Snow, Surface::Ice] {
+            let id = sounds.step(s);
+            let spec = sounds.sounds.get(id).unwrap_or_else(|| panic!("{id} is a sound"));
+            for f in &spec.files {
+                let bytes = std::fs::read(audio.join(f)).unwrap();
+                assert!(bytes.starts_with(b"OggS"), "{f} is an Ogg file (not an LFS pointer)");
+            }
+        }
+    }
+
     /// A band's strip lies on the sky sphere, its foot below its top, all above the horizon, facing the camera.
     #[test]
     fn aurora_bands_hang_in_the_sky() {

@@ -30,6 +30,10 @@ pub fn by_name(name: &str) -> Option<Level> {
     }
 }
 
+/// THE gun range: the map the menus' GUN RANGE hosts (DIRECTION_LOG 36: the fjord range replaces The Yard, which
+/// stays buildable by its id `range` until its code goes).
+pub const GUN_RANGE: &str = fjord_range::MAP_ID;
+
 /// Whether a map is a gun range (it plays the RANGE mode, with no lobby): The Yard or the fjord range.
 pub fn is_gun_range(name: &str) -> bool {
     matches!(name.trim().to_ascii_lowercase().as_str(), "range" | "fjord_range")

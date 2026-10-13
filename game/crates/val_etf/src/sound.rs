@@ -239,6 +239,9 @@ pub struct Footsteps {
     pub grass: String,
     pub gravel: String,
     pub wood: String,
+    /// The fjord range's packed snow and ice (DIRECTION_LOG 36).
+    pub snow: String,
+    pub ice: String,
     /// Slower than this on the ground makes no steps: walking and crouching are silent.
     pub silent_below_mps: f32,
     pub cadence_base_hz: f32,
@@ -430,6 +433,8 @@ impl SoundData {
             Surface::Grass => &f.grass,
             Surface::Gravel => &f.gravel,
             Surface::Wood => &f.wood,
+            Surface::Snow => &f.snow,
+            Surface::Ice => &f.ice,
         }
     }
 }
@@ -547,14 +552,19 @@ pub enum Surface {
     Grass,
     Gravel,
     Wood,
+    Snow,
+    Ice,
 }
 
-/// The surface of a floor look: Ground is grass, Gravel gravel, Floor (indoor boards) wood, the rest concrete.
+/// The surface of a floor look: Ground is grass, Gravel gravel, Floor (indoor boards) wood, Snow snow, Ice ice, the
+/// rest concrete.
 pub fn surface_of(look: Look) -> Surface {
     match look {
         Look::Ground => Surface::Grass,
         Look::Gravel => Surface::Gravel,
         Look::Floor => Surface::Wood,
+        Look::Snow => Surface::Snow,
+        Look::Ice => Surface::Ice,
         _ => Surface::Concrete,
     }
 }

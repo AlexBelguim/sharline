@@ -351,6 +351,8 @@ pub fn look_for_phys(phys: &str) -> Look {
         "foliage_dense" | "foliage_thin" => Look::Hedge,
         "glass" => Look::Glass,
         "water" => Look::Water,
+        "snow" => Look::Snow,
+        "ice" => Look::Ice,
         "concrete" | "brick" => Look::Concrete,
         "drywall" | "cladding" => Look::Wall,
         _ => Look::Prop,

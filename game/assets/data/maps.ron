@@ -27,7 +27,7 @@
         ),
         (
             id: "range_moon", name: "Range moon",
-            blurb: "Slate mesas and dust. The full gun range: lanes, the aim lab, the course and the recoil lab.",
+            blurb: "Slate mesas and dust. The old range (The Yard) is retired: the gun range is on the ice moon now.",
             orbit: 1.0, angle_deg: 215.0, size: 0.28, color: 0x8A9088, color2: 0x5C625C,
         ),
         (
@@ -103,12 +103,9 @@
             modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
             blurb: "The whole rebuilt suburb, out to the fields.",
         ),
-        (
-            id: "range", name: "Gun range", body: "range_moon", thumbnail: "ui/maps/range.jpg",
-            modes: ["range"], max_players: 10,
-            blurb: "The Yard: eight lanes, the aim lab, the movement course and the recoil lab.",
-        ),
-        // The fjord range on the ice moon at polar night (DIRECTION_LOG 35, 36; design/maps/range/FJORD_RANGE.md).
+        // The gun range: the fjord range on the ice moon at polar night (DIRECTION_LOG 35, 36;
+        // design/maps/range/FJORD_RANGE.md). It replaces The Yard (`range`, still buildable with --host range until its
+        // code goes), which has left the registry.
         (
             id: "fjord_range", name: "Fjord range", body: "ice_moon", thumbnail: "ui/maps/fjord_range.jpg",
             modes: ["range"], max_players: 10, tag: Some("NEW"),

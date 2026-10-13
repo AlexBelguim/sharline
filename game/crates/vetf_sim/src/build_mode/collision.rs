@@ -74,6 +74,8 @@ impl CollisionDocument {
                 "sand",
                 "asphalt",
                 "paving",
+                "snow",
+                "ice",
                 "water",
             ];
             if !allowed.contains(&v.phys.as_str())

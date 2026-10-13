@@ -46,6 +46,9 @@ VARIANTS = 4
 CONTENT = 0.86      # nothing is drawn past this radius (half-widths): padding against mip / parallax bleed
 
 KINDS = ["Plaster", "Cladding", "Wood", "Metal", "Glass", "Pavement", "Soil"]
+# Kinds that draw with another kind's cells (their own debris colours come from impacts.ron): the fjord range's snow
+# takes the soil's scuffed puff, its ice the glass's star crack (DIRECTION_LOG 36).
+ALIASES = {"Snow": "Soil", "Ice": "Glass"}
 SPRITES = ["puff", "chip", "spark"]
 
 # Surface colours for the previews only (sRGB, the Showhome palette).
@@ -754,6 +757,8 @@ def build():
              "(", f"    grid: {GRID},", f"    depth_ref: {DEPTH_REF},", "    kinds: {"]
     for kind in KINDS:
         lines.append(f"        {kind}: {cells[kind]},")
+    for kind, like in ALIASES.items():
+        lines.append(f"        {kind}: {cells[like]},")
     lines += ["    },",
               "    // Kinds with a paint layer (the surface bent or lifted, tinted with its colour).",
               "    paint: [" + ", ".join(k for k in KINDS if k in with_paint) + "],",

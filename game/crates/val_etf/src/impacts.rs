@@ -93,10 +93,14 @@ pub enum SurfaceKind {
     Pavement,
     /// Lawn, soil, gravel: a dark scuffed puff, no hole.
     Soil,
+    /// Packed snow (the fjord range): the soil's scuffed puff in the snow's colour, white powder flying.
+    Snow,
+    /// Ice: the glass's star crack, pale chips.
+    Ice,
 }
 
 impl SurfaceKind {
-    pub const ALL: [SurfaceKind; 7] = [
+    pub const ALL: [SurfaceKind; 9] = [
         SurfaceKind::Plaster,
         SurfaceKind::Cladding,
         SurfaceKind::Wood,
@@ -104,6 +108,8 @@ impl SurfaceKind {
         SurfaceKind::Glass,
         SurfaceKind::Pavement,
         SurfaceKind::Soil,
+        SurfaceKind::Snow,
+        SurfaceKind::Ice,
     ];
 }
 

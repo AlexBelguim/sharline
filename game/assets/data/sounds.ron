@@ -218,6 +218,16 @@
             files: ["movement/step_wood_1.ogg", "movement/step_wood_2.ogg", "movement/step_wood_3.ogg"],
             category: Movement, volume: 0.17, pitch_jitter: 0.06, class: "step",
         ),
+        // The fjord range's snow and ice (DIRECTION_LOG 36): the gravel and concrete steps processed with ffmpeg
+        // (assets/maps/fjord_range/src/make_footsteps.sh).
+        "movement/step_snow": (
+            files: ["movement/step_snow_1.ogg", "movement/step_snow_2.ogg", "movement/step_snow_3.ogg"],
+            category: Movement, volume: 0.3, pitch_jitter: 0.07, class: "step",
+        ),
+        "movement/step_ice": (
+            files: ["movement/step_ice_1.ogg", "movement/step_ice_2.ogg", "movement/step_ice_3.ogg"],
+            category: Movement, volume: 0.26, pitch_jitter: 0.06, class: "step",
+        ),
         "movement/jump": (
             files: ["movement/jump.ogg"], category: Movement, volume: 0.55, pitch_jitter: 0.06, class: "movement",
         ),
@@ -405,6 +415,8 @@
         grass: "movement/step_grass",
         gravel: "movement/step_gravel",
         wood: "movement/step_wood",
+        snow: "movement/step_snow",
+        ice: "movement/step_ice",
         silent_below_mps: 3.0,
         cadence_base_hz: 1.2,
         cadence_per_mps: 0.3,
