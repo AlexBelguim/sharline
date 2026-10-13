@@ -581,3 +581,12 @@
         number is its real share. Instead of ticket bags, **better boxes raise their own per-rarity chances** (for
         example an epic box rolls epic at 35 %), the user's "whatever is more easyly tunable". The shuffle bag is
         dropped. The data shows each box's real odds for tuning.
+      - **Tickets come back, as item slots with their own odds:** "the ticket bag can stil lbe used like a box can have 2
+        tickets with the better ods or then 4 with the bad odds then that box can have max 6 items, for each box we make
+        a ticket bag with the max items it can hold". **Item types first:** "for the extrextion we also need to set item
+        types per box right some boxes only drop one type like the ammo box but like the duffel has multiple types do we
+        first roll for the type of items in this case? so the odds can be tuned per item type?" Yes. The roll per item:
+        draw a ticket from the box's bag (the bag's size is the box's maximum; a box pulls a random count up to it,
+        without putting tickets back) → roll the **item type** by the ticket's type weights (an ammo box's tickets are
+        all ammo; a duffel's mix) → roll the **rarity top-down with that type's chances**, raised by the ticket → pick
+        the item within that type and rarity.
