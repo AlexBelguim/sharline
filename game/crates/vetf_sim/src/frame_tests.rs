@@ -399,35 +399,53 @@ fn the_host_tracker_charges_from_the_lifes_totals() {
 
 // ---------------------------------------------------------------------------------------------- SCRAP CLAW
 
-/// SCRAP CLAW (DIRECTION_LOG 30) parses and validates: the SC2 body, 0.9 HP, STANDARD's speed, the `claw` hitbox, no
-/// ultimate, offered, one-handed (its PRIMARY gets the Mastiff), and the claw passive: a 0.4 s swipe reaching 2 m, and
-/// crates pried 1.6 times as fast. Bad numbers and a gun it cannot hold are refused.
+/// SCRAP CLAW (DIRECTION_LOG 30, 34) parses and validates: the SC2 body, 0.9 HP, 10 % faster, the `claw` hitbox (the
+/// `claw_guard` one with its guard up), no ultimate, offered, melee only, and the claw passive: a 0.4 s swipe reaching
+/// 2 m, crates pried 1.6 times as fast, and its energy on. Bad numbers are refused, and a melee-only frame without a
+/// claw, or one whose guard has no guard hitbox.
 #[test]
 fn scrap_claw_parses_and_validates() {
     let d = data();
     let f = d.frame("scrap_claw");
     assert_eq!((f.id.as_str(), f.name.as_str(), f.model.as_str()), ("scrap_claw", "SCRAP CLAW", "sc2"));
-    assert_eq!((f.hp_mult, f.move_speed_mult, f.hitbox.as_str()), (0.9, 1.0, "claw"));
+    assert_eq!((f.hp_mult, f.move_speed_mult, f.hitbox.as_str()), (0.9, 1.1, "claw"));
+    assert_eq!(f.guard_hitbox.as_deref(), Some("claw_guard"));
     assert!(!f.hidden && f.ultimate.is_none() && !f.description.is_empty());
     assert_eq!((f.passive_id(), f.ultimate_id()), ("claw", "none"));
-    assert!(f.one_handed() && f.rear_view().is_none());
-    assert_eq!(f.one_handed.as_ref().map(|o| o.gun.as_str()), Some("hc50_mastiff"));
+    assert!(f.melee_only() && !f.one_handed() && f.claw_arm() && f.rear_view().is_none());
+    assert!(f.claw_abilities().is_some(), "its energy, burst and guard are on");
     let c = f.claw().expect("the claw passive");
     let s = c.swipe;
     assert!((s.windup_s + s.swipe_s - 0.4).abs() < 1e-5, "about 0.4 s in all");
     assert!(s.windup_s > 0.0 && s.windup_s < s.swipe_s, "a short wind-up (the hiss) first");
     assert!((s.reach_m - 2.0).abs() < 1e-5 && s.arc_deg > 0.0);
     assert!(s.cooldown_s > 0.0 && c.pry_speed_mult > 1.0);
-    assert!(d.frame("standard").claw().is_none() && !d.frame("rearview").one_handed());
+    assert!(d.frame("standard").claw().is_none() && !d.frame("rearview").melee_only());
     // The checks.
     let check = |fr: &FramesFile| fr.validate(&d.hitboxes).and_then(|_| fr.validate_guns(&d.weapons));
     let claw_at = |fr: &FramesFile| fr.frames.iter().position(|x| x.id == "scrap_claw").unwrap();
     assert!(check(&d.frames).is_ok());
+    // A one-handed frame's gun must be an offered one-handed gun.
     for gun in ["ar7_mako", "sk9_skink", "nope"] {
         let mut fr = d.frames.clone();
-        let i = claw_at(&fr);
+        let i = fr.frames.iter().position(|x| x.id == "workframe").unwrap();
         fr.frames[i].one_handed = Some(OneHandedSpec { gun: gun.into() });
         assert!(check(&fr).unwrap_err().contains(gun), "{gun}: a two-handed, hidden or unknown gun");
+    }
+    // Melee only needs a claw (its weapon) and not one hand for guns; the guard needs its hitbox with guard boxes.
+    let mut fr = d.frames.clone();
+    let i = fr.frames.iter().position(|x| x.id == "workframe").unwrap();
+    fr.frames[i].melee_only = true;
+    assert!(check(&fr).is_err(), "melee only without a claw");
+    let mut fr = d.frames.clone();
+    let i = claw_at(&fr);
+    fr.frames[i].one_handed = Some(OneHandedSpec { gun: "hc50_mastiff".into() });
+    assert!(check(&fr).is_err(), "melee only and one-handed");
+    for h in [None, Some("claw"), Some("nope")] {
+        let mut fr = d.frames.clone();
+        let i = claw_at(&fr);
+        fr.frames[i].guard_hitbox = h.map(String::from);
+        assert!(check(&fr).is_err(), "{h:?}: no guard boxes");
     }
     let bad = |edit: fn(&mut crate::claw::ClawSpec)| {
         let mut fr = d.frames.clone();
@@ -451,16 +469,41 @@ fn scrap_claw_parses_and_validates() {
     assert!(ron::from_str::<FramesFile>(&text.replacen("pry_speed_mult", "laser_eyes", 1)).is_err());
 }
 
-/// The one-handed rule (SCRAP CLAW's cost): on the claw frame every slot takes a one-handed gun (a pistol or a hand
-/// cannon, the PRIMARY too) and refuses a two-handed one; the other frames are unchanged (a main gun in the PRIMARY
-/// and PRIMARY 2, a sidearm in the SIDEARM). A variant's fixed gun the frame cannot hold falls back to the default
-/// frame.
+/// SCRAP CLAW carries no guns (DIRECTION_LOG 34): every gun is refused in every slot, the loadout shows its rule, and
+/// a variant that fixes the guns (SKYSHOT's Warden, or even a pistol) puts a claw player on the default frame.
+#[test]
+fn scrap_claw_refuses_every_gun() {
+    use crate::weapon::WeaponSlot::{Primary, Primary2, Sidearm};
+    let d = data();
+    let claw = d.frame("scrap_claw");
+    assert!(claw.melee_only());
+    for slot in [Primary, Primary2, Sidearm] {
+        for w in &d.weapons.weapons {
+            assert_eq!(claw.check_gun(slot, w), Err(GunRefusal::MeleeOnly), "{} in {slot:?}", w.id);
+            assert!(!claw.holds(w) && !claw.fits(slot, w));
+        }
+    }
+    assert_eq!(claw.gun_rule().as_deref(), Some("SCRAP CLAW carries no guns: the claw is its weapon"));
+    let gun = |id: &str| d.weapon(id).unwrap();
+    assert_eq!(d.frames.holding("scrap_claw", [gun("vk50_warden")]), "standard");
+    assert_eq!(d.frames.holding("scrap_claw", [gun("fp57_wren")]), "standard");
+}
+
+/// The one-handed rule (a frame with one hand for guns; none in the data now that SCRAP CLAW is melee only, so a
+/// WORKFRAME made one-handed here): every slot takes a one-handed gun (a pistol or a hand cannon, the PRIMARY too) and
+/// refuses a two-handed one; the other frames are unchanged (a main gun in the PRIMARY and PRIMARY 2, a sidearm in the
+/// SIDEARM). A variant's fixed gun the frame cannot hold falls back to the default frame.
 #[test]
 fn a_one_handed_frame_takes_one_handed_guns_in_every_slot() {
     use crate::weapon::WeaponSlot::{Primary, Primary2, Sidearm};
     let d = data();
     let gun = |id: &str| d.weapon(id).unwrap();
-    let (claw, standard, rear) = (d.frame("scrap_claw"), d.frame("standard"), d.frame("rearview"));
+    let mut frames = d.frames.clone();
+    let i = frames.frames.iter().position(|x| x.id == "workframe").unwrap();
+    frames.frames[i].one_handed = Some(OneHandedSpec { gun: "hc50_mastiff".into() });
+    let one = frames.frames[i].clone();
+    let claw = &one;
+    let (standard, rear) = (d.frame("standard"), d.frame("rearview"));
     assert!(claw.one_handed() && !standard.one_handed() && !rear.one_handed());
     for slot in [Primary, Primary2, Sidearm] {
         for one in ["hc50_mastiff", "fp57_wren"] {
@@ -480,13 +523,13 @@ fn a_one_handed_frame_takes_one_handed_guns_in_every_slot() {
         assert_eq!(f.check_gun(Sidearm, gun("ar7_mako")), Err(GunRefusal::WrongSlot));
         assert!(f.holds(gun("vk50_warden")) && f.gun_rule().is_none());
     }
-    assert_eq!(claw.gun_rule().as_deref(), Some("SCRAP CLAW holds one-handed guns only: pistols and hand cannons"));
+    assert_eq!(claw.gun_rule().as_deref(), Some("WORKFRAME holds one-handed guns only: pistols and hand cannons"));
     let one_handed: Vec<&str> =
         d.weapons.weapons.iter().filter(|w| w.cls.one_handed()).map(|w| w.id.as_str()).collect();
     assert_eq!(one_handed, ["hc50_mastiff", "fp57_wren"], "no machine pistol in the data yet");
-    // A variant's guns win: SKYSHOT's Warden puts a claw player on the default frame; a pistol keeps the claw.
-    assert_eq!(d.frames.holding("scrap_claw", [gun("vk50_warden")]), "standard");
-    assert_eq!(d.frames.holding("scrap_claw", [gun("hc50_mastiff"), gun("fp57_wren")]), "scrap_claw");
+    // A variant's guns win: SKYSHOT's Warden puts a one-handed player on the default frame; a pistol keeps the frame.
+    assert_eq!(frames.holding("workframe", [gun("vk50_warden")]), "standard");
+    assert_eq!(frames.holding("workframe", [gun("hc50_mastiff"), gun("fp57_wren")]), "workframe");
     assert_eq!(d.frames.holding("rearview", [gun("vk50_warden")]), "rearview");
     assert_eq!(d.frames.holding("", [gun("vk50_warden")]), "", "a loadout from before frames stays as it is");
 }

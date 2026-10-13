@@ -6,6 +6,11 @@
 //! how far the jaws are open. Third person ([`super::rain`]) and first person ([`super::fp_arms`]) map its keys to
 //! places of their own: from the left shoulder in the player's axes, and in view axes. Numbers: `player_anim.ron`
 //! `claw`; the swipe's timing is the frame's (`frames.ron` `Claw`).
+//!
+//! SCRAP CLAW is melee only (DIRECTION_LOG 34): no gun shows, its right arm is free (the clip's own swing in third
+//! person, low on the right of the view in first person), and its energy shows here too: the guard raises the claw in
+//! front, the jaws shut ([`ClawAnim::guard`], blended by [`vetf_sim::claw::ClawState::guard_up`]), and the speed burst
+//! leans the body forward ([`ClawAnim::burst_lean_deg`]).
 
 use bevy::ecs::query::QueryFilter;
 use bevy::prelude::*;
@@ -40,6 +45,22 @@ pub struct ClawAnim {
     pub fp_windup: (f32, f32, f32),
     pub fp_sweep_from: (f32, f32, f32),
     pub fp_sweep_to: (f32, f32, f32),
+    /// The guard (DIRECTION_LOG 34): the claw raised in front, its jaws shut at `guard_deg`. Third person: the wrist
+    /// from the left shoulder, the claw pointing along `guard_dir`, the elbow toward itself plus `guard_pole` (the
+    /// player's axes); first person: the same in view axes.
+    pub guard: (f32, f32, f32),
+    pub guard_dir: (f32, f32, f32),
+    pub guard_pole: (f32, f32, f32),
+    pub guard_deg: f32,
+    pub fp_guard: (f32, f32, f32),
+    pub fp_guard_dir: (f32, f32, f32),
+    /// The speed burst leans the body forward this much (degrees, over the spine), coming in over `burst_lean_s`.
+    pub burst_lean_deg: f32,
+    pub burst_lean_s: f32,
+    /// A melee-only frame's free right hand in first person (view axes), low on the right; it bobs `fp_free_bob_m`
+    /// up and down with the stride when moving.
+    pub fp_free_r: (f32, f32, f32),
+    pub fp_free_bob_m: f32,
 }
 
 /// One of the claw arm's places.
@@ -72,10 +93,22 @@ impl ClawAnim {
         })
     }
 
+    /// The guard's place and the claw's direction there, in third person (`fp`: first person).
+    pub fn guard_place(&self, fp: bool) -> (Vec3, Vec3) {
+        if fp { (v3(self.fp_guard), v3(self.fp_guard_dir)) } else { (v3(self.guard), v3(self.guard_dir)) }
+    }
+
     /// Every angle within (-30, 80) degrees, the jaws open wider drawn back than at rest, the sweep's lead a share,
-    /// and the recovery some time.
+    /// and the recovery some time; the guard's directions not zero, the lean within 0-30 degrees.
     pub fn validate(&self) -> Result<(), String> {
         let ok = |d: f32| d.is_finite() && (-30.0..80.0).contains(&d);
+        let dir = |d: (f32, f32, f32)| v3(d).length() > 0.1;
+        if !dir(self.guard_dir) || !dir(self.fp_guard_dir) || !(0.0..=30.0).contains(&self.burst_lean_deg) {
+            return Err("claw: guard directions not zero, burst_lean_deg within 0-30".into());
+        }
+        if !ok(self.guard_deg) || self.burst_lean_s <= 0.0 || !self.fp_free_bob_m.is_finite() {
+            return Err("claw: guard_deg within -30..80, burst_lean_s above 0".into());
+        }
         if !(ok(self.rest_deg) && ok(self.open_deg) && ok(self.shut_deg)) || self.open_deg <= self.rest_deg {
             return Err("claw: jaw angles within -30..80 degrees, open wider than at rest".into());
         }
@@ -102,7 +135,23 @@ impl ClawMotion {
     }
 }
 
-fn ease(x: f32) -> f32 {
+/// The guard's blend (0: the claw where its swipe or rest puts it, 1: up as a shield), eased.
+pub fn guard_blend(state: &ClawState, frame: &vetf_sim::frame::FrameSpec, tick_hz: u32) -> f32 {
+    frame.claw_abilities().map_or(0.0, |a| ease(state.guard_up(&a.guard, tick_hz)))
+}
+
+/// How far the speed burst leans the body (radians): `burst_lean_deg`, coming in over `burst_lean_s`.
+pub fn burst_lean(anim: &ClawAnim, state: &ClawState, tick_hz: u32) -> f32 {
+    match state.burst {
+        Some(t) => {
+            let k = (t as f32 + 1.0) / (anim.burst_lean_s * tick_hz.max(1) as f32).max(1.0);
+            anim.burst_lean_deg.to_radians() * ease(k)
+        }
+        None => 0.0,
+    }
+}
+
+pub fn ease(x: f32) -> f32 {
     let x = x.clamp(0.0, 1.0);
     x * x * (3.0 - 2.0 * x)
 }
@@ -242,6 +291,39 @@ mod tests {
         anim().validate().unwrap();
         assert!(anim().shut_deg < anim().rest_deg, "it clamps tighter than it rests");
         assert!(anim().hang.1 < -0.4, "at rest it hangs low");
+        // The guard is up in front of the chest, the claw pointing up; the free right hand rests low on the right.
+        let (at, dir) = anim().guard_place(false);
+        assert!(at.z < -0.25 && at.y > -0.3 && dir.y > 0.5, "{at} {dir}");
+        let (fp_at, fp_dir) = anim().guard_place(true);
+        assert!(fp_at.z < -0.2 && fp_dir.y > 0.5);
+        assert!(anim().fp_free_r.0 > 0.1 && anim().fp_free_r.1 < -0.2);
+        assert!(anim().guard_deg <= anim().shut_deg + 1.0, "jaws shut as a shield");
+    }
+
+    /// The guard blends in as it rises and out as it rests; the burst leans in over `burst_lean_s` and drops at once.
+    #[test]
+    fn the_guard_and_the_lean_blend() {
+        let game = vetf_sim::GameData::embedded();
+        let f = game.frame("scrap_claw");
+        let a = f.claw_abilities().unwrap();
+        let hz = game.net.tick_hz;
+        let rest = ClawState::default();
+        assert_eq!(guard_blend(&rest, f, hz), 0.0);
+        let up = ClawState { guard: Some(60), ..Default::default() };
+        assert_eq!(guard_blend(&up, f, hz), 1.0);
+        let rising = ClawState { guard: Some(1), ..Default::default() };
+        let b = guard_blend(&rising, f, hz);
+        assert!(b > 0.0 && b < 1.0);
+        let resting = ClawState {
+            guard_rest: vetf_sim::weapon::secs_to_ticks(a.guard.cooldown_s * 0.5, hz),
+            ..Default::default()
+        };
+        let b = guard_blend(&resting, f, hz);
+        assert!(b > 0.0 && b < 1.0, "half way back down");
+        assert_eq!(guard_blend(&up, game.frame("standard"), hz), 0.0, "no claw, no guard");
+        assert_eq!(burst_lean(anim(), &rest, hz), 0.0);
+        let leaned = burst_lean(anim(), &ClawState { burst: Some(120), ..Default::default() }, hz);
+        assert!((leaned - anim().burst_lean_deg.to_radians()).abs() < 1e-5);
     }
 
     /// At rest the claw hangs with its jaws a little open; the wind-up draws it back and opens them; the sweep goes

@@ -314,6 +314,23 @@
             files: ["combat/claw_swipe_1.ogg", "combat/claw_swipe_2.ogg"], category: Abilities, volume: 0.6,
             pitch: 0.65, pitch_jitter: 0.06,
         ),
+        // SCRAP CLAW's energy (DIRECTION_LOG 34; src/frames/claw_fx.rs), all heard where the robot is: the speed burst's
+        // hydraulic hiss (the claw's hiss, lower and longer: a steam blast; the enemy's tell), the guard's clank as the
+        // claw comes up (the equip clack, lower and heavier), and a bullet ringing off the raised claw (the knife's
+        // metal hit, higher). Placeholders: copies of combat/claw_hiss.ogg, weapons/equip.ogg and weapons/knife_hit_*.ogg
+        // under the energy's own names, re-pitched here.
+        "combat/claw_burst": (
+            files: ["combat/claw_burst.ogg"], category: Abilities, volume: 0.8, pitch: 0.8, pitch_jitter: 0.05,
+            class: "movement",
+        ),
+        "combat/claw_guard": (
+            files: ["combat/claw_guard.ogg"], category: Abilities, volume: 0.7, pitch: 0.6, pitch_jitter: 0.04,
+            class: "movement",
+        ),
+        "combat/claw_block": (
+            files: ["combat/claw_block_1.ogg", "combat/claw_block_2.ogg"], category: Hits, volume: 0.7, pitch: 1.45,
+            pitch_jitter: 0.08, class: "impact",
+        ),
         // The EMP and the corrosive gas (throwables round; synthesized placeholders, scratchpad sfx_gen.py): the
         // pulse (a crack, crackling arcs, a power-down whine over a thump) heard where it goes off; the sting a
         // stunned robot hears (a digital glitch, not spatial); the gas canister venting (a pop, then a hiss easing

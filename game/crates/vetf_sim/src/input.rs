@@ -76,6 +76,9 @@ pub struct InputFrame {
     /// tick, like the picks above: the button mask has no bit left.
     #[serde(default)]
     pub melee: bool,
+    /// The frame's ability key is held (SCRAP CLAW's speed burst, [`crate::claw`]; other frames ignore it).
+    #[serde(default)]
+    pub ability: bool,
 }
 
 /// [`InputFrame::throw_pick`]'s flag: throw the picked kind at once (a tap of the grenade wheel).
@@ -177,9 +180,10 @@ mod tests {
             slot: 4,
             throw_pick: 0x7f,
             melee: true,
+            ability: true,
         }
         .sanitized();
-        assert!(f.melee, "a press stays a press");
+        assert!(f.melee && f.ability, "a press stays a press, a held key held");
         assert_eq!(f.movement, Vec2::ZERO);
         assert_eq!((f.reload_slot, f.use_item, f.use_zone), (0, 0, 0));
         assert_eq!((f.slot, f.throw_pick), (0, 0), "no fourth weapon slot, no such throwable");
