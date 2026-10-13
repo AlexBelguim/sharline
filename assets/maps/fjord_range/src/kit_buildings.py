@@ -283,10 +283,13 @@ def roof_top(acc, x0, y0, x1, y1, z, seed, snow=True):
             acc.face("Snow", [pts_in[k], pts_in[k + 1], pts_out[k + 1], pts_out[k]],
                      cols=[(0.9, 0.93, 1.0, 1.0), (0.9, 0.93, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0)])
     e = 0.05
-    drift(x0 + e, y1 - e, x1 - e, y1 - e, min(3.0, (y1 - y0) * 0.35), (0.0, -1.0))
-    drift(x0 + e, y0 + e, x0 + e, y1 - e, min(2.2, (x1 - x0) * 0.3), (1.0, 0.0))
+    drift(x0 + e, y1 - e, x1 - e, y1 - e, min(4.0, (y1 - y0) * 0.35), (0.0, -1.0))
+    drift(x0 + e, y0 + e, x0 + e, y1 - e, min(3.0, (x1 - x0) * 0.3), (1.0, 0.0))
+    # the lee edges hold a little too
+    drift(x1 - e, y0 + e, x0 + e, y0 + e, min(1.6, (y1 - y0) * 0.2), (0.0, 1.0))
+    drift(x1 - e, y1 - e, x1 - e, y0 + e, min(1.4, (x1 - x0) * 0.2), (-1.0, 0.0))
     area = (x1 - x0) * (y1 - y0)
-    n = max(1, int(area / 120.0))
+    n = max(1, int(area / 70.0))
     for k in range(n):
         cx = x0 + 2.0 + (x1 - x0 - 4.0) * K.hash2(seed, k * 3 + 1)
         cy = y0 + 2.0 + (y1 - y0 - 4.0) * K.hash2(seed, k * 3 + 2)

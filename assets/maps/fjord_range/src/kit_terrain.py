@@ -251,7 +251,7 @@ def make_columns():
             c.drift = None
             z0, inset0 = -3.0, 0.4
         tilt = 6.0 * math.sin(s / 150.0) + 6.0 * (f1(s / 80.0, 3) - 0.5)
-        mass = 26.0 * (f1(s / 75.0, 5) - 0.5)
+        mass = 36.0 * (f1(s / 55.0, 5) - 0.5)
         rows = []  # (z, inset, tag): per band bottom, mid, top (rock), lip, back (snow)
         inset, z = inset0, z0
         for k, (zb, zt) in enumerate(BANDS):
