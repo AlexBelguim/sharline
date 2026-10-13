@@ -13,4 +13,21 @@
     // the zoom has settled (changed less than `settle` in a frame) or has kept moving for `max_wait_frames`.
     zoom: (step: 1.2, settle: 0.02, max_wait_frames: 20, max: 16.0, lead: 0.5),
     // Each map's distance fog (the extraction map's was here) is its lighting's: lighting.ron, per LIGHTING STYLE.
+    //
+    // Placed catalog props on the big open maps (DIRECTION_LOG 40: Landfall Valley's traffic, farm life and roadside
+    // props). A prop shows to the `end_m` of the first band its largest side fits (bigger ones: always); its LOD1
+    // takes over past `lod1_from_m` when the catalog has one and the prop has at least `lod1_min_tris` triangles;
+    // only props from `shadow_min_m` up cast a shadow. Loot containers keep no range. Maps not listed are unchanged.
+    props: (
+        maps: ["extraction"],
+        bands: [
+            (max_size_m: 0.8, end_m: 70.0),
+            (max_size_m: 2.0, end_m: 160.0),
+            (max_size_m: 5.5, end_m: 380.0),
+            (max_size_m: 7.0, end_m: 500.0),
+        ],
+        lod1_from_m: 45.0,
+        lod1_min_tris: 3000,
+        shadow_min_m: 2.5,
+    ),
 )
