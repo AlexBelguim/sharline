@@ -16,7 +16,7 @@
       "source": "existing v3 houses.blend meshes and closed collision; party wall finished as a second gable facade",
       "bounds": [
         [
-          337.5899963378906,
+          337.5940246582031,
           690.8900146484375,
           -0.019999999552965164
         ],
@@ -325,21 +325,26 @@
         "mirrored_objects": [
           "EXT_home_west_PartyFacade_sage_south_Trim_trim",
           "EXT_home_west_PartyFacade_sage_south_Shell_printed",
-          "EXT_home_west_PartyFacade_sage_south_Roof_roof_edge",
-          "EXT_home_west_PartyFacade_sage_south_Roof_roof",
           "EXT_home_west_PartyFacade_sage_south_Interior_paint",
           "EXT_home_west_PartyFacade_sage_south_Glass_wglass",
           "EXT_home_west_PartyFacade_sage_south_Glass_shard",
           "EXT_home_west_PartyFacade_sage_south_Cladding_timber",
           "EXT_home_west_PartyFacade_sage_south_Cladding_paint",
-          "EXT_home_west_PartyFacade_sage_south_Cladding_clad"
+          "EXT_home_west_PartyFacade_sage_south_Cladding_clad",
+          "EXT_home_west_PartyRoof_Trim_trim",
+          "EXT_home_west_PartyRoof_Roof_trim",
+          "EXT_home_west_PartyRoof_Roof_roof_edge",
+          "EXT_home_west_PartyRoof_Roof_roof"
         ],
         "replaced_backing_faces": 0,
         "cut_faces": 2,
         "gable": {
-          "collision": "COL_EXT_home_west_COL_sage_south_PartyGable_Loft",
+          "collision": [
+            "COL_EXT_home_west_COL_sage_south_PartyGable_Loft",
+            "COL_EXT_home_west_PartyGable_Mirrored"
+          ],
           "visual": "mirrored gable cladding",
-          "thickness_m": 0.15
+          "thickness_m": 0.3
         }
       },
       "plot": [
@@ -355,9 +360,12 @@
       "attached_garage": false,
       "source_rotation_deg": -90,
       "added_gable": {
-        "collision": "COL_EXT_home_west_COL_sage_south_PartyGable_Loft",
+        "collision": [
+          "COL_EXT_home_west_COL_sage_south_PartyGable_Loft",
+          "COL_EXT_home_west_PartyGable_Mirrored"
+        ],
         "visual": "mirrored gable cladding",
-        "thickness_m": 0.15
+        "thickness_m": 0.3
       }
     },
     {
@@ -377,7 +385,7 @@
           -0.019999999552965164
         ],
         [
-          376.41009521484375,
+          376.40606689453125,
           702.655029296875,
           13.225000381469727
         ]
@@ -681,19 +689,24 @@
         "mirrored_objects": [
           "EXT_home_middle_PartyFacade_clay_south_Trim_trim",
           "EXT_home_middle_PartyFacade_clay_south_Shell_printed",
-          "EXT_home_middle_PartyFacade_clay_south_Roof_roof_edge",
-          "EXT_home_middle_PartyFacade_clay_south_Roof_roof",
           "EXT_home_middle_PartyFacade_clay_south_Interior_paint",
           "EXT_home_middle_PartyFacade_clay_south_Glass_wglass",
           "EXT_home_middle_PartyFacade_clay_south_Glass_shard",
-          "EXT_home_middle_PartyFacade_clay_south_Cladding_clad"
+          "EXT_home_middle_PartyFacade_clay_south_Cladding_clad",
+          "EXT_home_middle_PartyRoof_Trim_trim",
+          "EXT_home_middle_PartyRoof_Roof_trim",
+          "EXT_home_middle_PartyRoof_Roof_roof_edge",
+          "EXT_home_middle_PartyRoof_Roof_roof"
         ],
         "replaced_backing_faces": 0,
         "cut_faces": 2,
         "gable": {
-          "collision": "COL_EXT_home_middle_COL_clay_south_PartyGable_Loft",
+          "collision": [
+            "COL_EXT_home_middle_COL_clay_south_PartyGable_Loft",
+            "COL_EXT_home_middle_PartyGable_Mirrored"
+          ],
           "visual": "mirrored gable cladding",
-          "thickness_m": 0.15
+          "thickness_m": 0.3
         }
       },
       "plot": [
@@ -709,9 +722,12 @@
       "attached_garage": false,
       "source_rotation_deg": 90,
       "added_gable": {
-        "collision": "COL_EXT_home_middle_COL_clay_south_PartyGable_Loft",
+        "collision": [
+          "COL_EXT_home_middle_COL_clay_south_PartyGable_Loft",
+          "COL_EXT_home_middle_PartyGable_Mirrored"
+        ],
         "visual": "mirrored gable cladding",
-        "thickness_m": 0.15
+        "thickness_m": 0.3
       }
     },
     {
@@ -726,7 +742,7 @@
       "source": "existing v3 houses.blend meshes and closed collision; party wall finished as a second gable facade",
       "bounds": [
         [
-          389.5899658203125,
+          389.593994140625,
           690.8900146484375,
           -0.019999999552965164
         ],
@@ -1035,21 +1051,26 @@
         "mirrored_objects": [
           "EXT_home_east_PartyFacade_sage_south_Trim_trim",
           "EXT_home_east_PartyFacade_sage_south_Shell_printed",
-          "EXT_home_east_PartyFacade_sage_south_Roof_roof_edge",
-          "EXT_home_east_PartyFacade_sage_south_Roof_roof",
           "EXT_home_east_PartyFacade_sage_south_Interior_paint",
           "EXT_home_east_PartyFacade_sage_south_Glass_wglass",
           "EXT_home_east_PartyFacade_sage_south_Glass_shard",
           "EXT_home_east_PartyFacade_sage_south_Cladding_timber",
           "EXT_home_east_PartyFacade_sage_south_Cladding_paint",
-          "EXT_home_east_PartyFacade_sage_south_Cladding_clad"
+          "EXT_home_east_PartyFacade_sage_south_Cladding_clad",
+          "EXT_home_east_PartyRoof_Trim_trim",
+          "EXT_home_east_PartyRoof_Roof_trim",
+          "EXT_home_east_PartyRoof_Roof_roof_edge",
+          "EXT_home_east_PartyRoof_Roof_roof"
         ],
         "replaced_backing_faces": 0,
         "cut_faces": 2,
         "gable": {
-          "collision": "COL_EXT_home_east_COL_sage_south_PartyGable_Loft",
+          "collision": [
+            "COL_EXT_home_east_COL_sage_south_PartyGable_Loft",
+            "COL_EXT_home_east_PartyGable_Mirrored"
+          ],
           "visual": "mirrored gable cladding",
-          "thickness_m": 0.15
+          "thickness_m": 0.3
         }
       },
       "plot": [
@@ -1065,9 +1086,12 @@
       "attached_garage": false,
       "source_rotation_deg": -90,
       "added_gable": {
-        "collision": "COL_EXT_home_east_COL_sage_south_PartyGable_Loft",
+        "collision": [
+          "COL_EXT_home_east_COL_sage_south_PartyGable_Loft",
+          "COL_EXT_home_east_PartyGable_Mirrored"
+        ],
         "visual": "mirrored gable cladding",
-        "thickness_m": 0.15
+        "thickness_m": 0.3
       }
     }
   ],
@@ -17436,7 +17460,7 @@
         "yaw_deg": 180
       }
     ],
-    "triangles": 7589,
+    "triangles": 10835,
     "collision_volumes": 300,
     "min_collision_thickness_m": 0.03,
     "uv_ok": true,
@@ -28816,7 +28840,7 @@
       }
     }
   ],
-  "fixed_triangles": 397321,
+  "fixed_triangles": 428097,
   "triangles_per_part": {
     "terrain": 27110,
     "terrain/pits": 180,
@@ -28826,9 +28850,9 @@
     "terrain/road_markings": 34,
     "terrain/tracked_paths": 6281,
     "far_fields": 1808,
-    "home_home_west": 46307,
-    "home_home_middle": 46532,
-    "home_home_east": 46307,
+    "home_home_west": 55493,
+    "home_home_middle": 55690,
+    "home_home_east": 55493,
     "foliage": 5500,
     "estate/ground": 7196,
     "park/slabs": 992,
@@ -28836,7 +28860,7 @@
     "apartment_detail": 2016,
     "stairs": 17700,
     "apartment_shafts": 3960,
-    "parking_basement/floor": 672,
+    "parking_basement/floor": 3918,
     "parking_basement": 1840,
     "parking_basement/columns": 5952,
     "parking_basement/foundation": 1032,
@@ -28857,14 +28881,14 @@
     "terrain/decals": 218,
     "terrain/puddles": 432
   },
-  "fixed_meshes": 1748,
+  "fixed_meshes": 1752,
   "static_merge": {
-    "meshes_before": 12033,
+    "meshes_before": 12037,
     "meshes_joined": 10285,
-    "meshes_after": 1748,
+    "meshes_after": 1752,
     "cell_m": 40
   },
-  "fixed_collision_volumes": 4384,
+  "fixed_collision_volumes": 4393,
   "foliage_volumes": 125,
   "prop_instances": 1870,
   "prop_ids": [

@@ -14144,14 +14144,14 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        12.80999755859375,
+        12.81195068359375,
         11.7650146484375,
         13.255000114440918
       ],
-      "triangles": 42032,
-      "collision_volumes": 73,
+      "triangles": 51026,
+      "collision_volumes": 76,
       "loot_slots": [],
-      "lod1_triangles": 4058
+      "lod1_triangles": 4220
     },
     {
       "id": "closed_home_clay",
@@ -14167,14 +14167,14 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        12.80999755859375,
+        12.81195068359375,
         11.7650146484375,
         13.255000114440918
       ],
-      "triangles": 41384,
-      "collision_volumes": 73,
+      "triangles": 50378,
+      "collision_volumes": 76,
       "loot_slots": [],
-      "lod1_triangles": 4058
+      "lod1_triangles": 4220
     },
     {
       "id": "closed_home_cedar",
@@ -14190,14 +14190,14 @@
       "licence": "project original",
       "openable_parts": [],
       "size_m": [
-        12.8101806640625,
+        12.8121337890625,
         12.4449462890625,
         13.255000114440918
       ],
-      "triangles": 43310,
-      "collision_volumes": 73,
+      "triangles": 52276,
+      "collision_volumes": 76,
       "loot_slots": [],
-      "lod1_triangles": 3787
+      "lod1_triangles": 3922
     }
   ],
   "frame": "prop-local metres; Blender X/Y/Z, glTF X/Z/-Y"

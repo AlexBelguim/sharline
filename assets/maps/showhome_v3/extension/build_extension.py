@@ -726,7 +726,10 @@ def main():
     if '--only-props' in sys.argv:return
     C.bc.reset_scene();E.reset();materials();root=C.empty('EXTENSION_Phase2_Origin');root['frame']='design world XYZ metres';root['phase']=2
     ground(root);TRACK_REPORT.extend(TRACKS.build(root,FOOTPRINTS+HOME_PLOTS+APARTMENT_BOUNDS+PIT_RECTS+[PARK.RAMP_EXCAVATION,[443.9,681,450.1,847],SG.PARK]));far_fields(root);homes(root);gardens(root);communal_greens(root);apartment(root);BASEMENT.update(PARK.build_basement(root,M,APARTMENT_BOUNDS));BS.build(root,BASEMENT,APARTMENT_BOUNDS,[[APT.CORE[0]+dx,APT.CORE[1]+dy,APT.CORE[2]+dx,APT.CORE[3]+dy] for dx,dy in APT.SHIFTS]);BASEMENT['ramp_zone']=RZ.build(root);_cr,BASEMENT['camps']=CAMPS.build(root,BASEMENT['parking_bays']);CAMP_ROWS.extend(_cr);APT_REPORT.update(APT.build(root));_fr,APT_REPORT['interiors']=AI.build(root);FLAT_ROWS.extend(_fr);DECK_REPORT.update(SG.deck_surfaces(root,BASEMENT['roof_rectangles'],WS.DECK_ZONES));DECK_REPORT.update(SG.paver_wear(root,FOL));FOOTING.update(WS.half_poured_footing(root,PIT_RECTS[3]));
-    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog);MOUNDS.extend(EW.build_heaps(root));DECALS.append(SG.decals(root,WS.decal_spots()+WS.basement_decals()+WS.paver_decals()+RZ.decal_spots()))
+    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog)
+    # No prop at grade may stand over the ramp's pit or the open foundation (playtest 2026-10-13: a rack floated there).
+    over=WS.props_over_openings(INST,catalog,[('vehicle ramp',PARK.RAMP_EXCAVATION),('open foundation',APARTMENT_BOUNDS[3])]);assert not over,over
+    MOUNDS.extend(EW.build_heaps(root));DECALS.append(SG.decals(root,WS.decal_spots()+WS.basement_decals()+WS.paver_decals()+RZ.decal_spots()))
     fixed=C.visuals();C.audit_visuals(fixed);cols=[o for o in bpy.context.scene.objects if o.name.startswith('COL_')]
     PART_TRIANGLES.update(part_triangles(fixed));MERGE_REPORT.update(merge_static(fixed));fixed=C.visuals()
     rows=C.export_collision(OUT/'collision.json',cols,'design world XYZ metres; phase2 fixed geometry only; instance collisions remain in reusable prop catalog')

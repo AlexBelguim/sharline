@@ -749,6 +749,48 @@
         "orm": "ext_wood_grain_orm.png",
         "height": "ext_wood_grain_height.png"
       }
+    },
+    "ext_sealed_concrete_matte": {
+      "repeat_m": 8.0,
+      "height_range_m": 0.0015,
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "target_linear": [
+        0.3,
+        0.3,
+        0.29
+      ],
+      "use": "Sealed garage concrete, matte: the basement floor fields, bays and walkways (the lanes stay ext_sealed_lane)",
+      "size": 2048,
+      "alpha": false,
+      "derived_from": "ext_sealed_concrete",
+      "maps": {
+        "albedo": "ext_sealed_concrete.png",
+        "normal": "ext_sealed_concrete_normal.png",
+        "orm": "ext_sealed_concrete_matte_orm.png",
+        "height": "ext_sealed_concrete_height.png"
+      }
+    },
+    "ext_sealed_lane_even": {
+      "repeat_m": 8.0,
+      "height_range_m": 0.002,
+      "roughness": 0.462,
+      "metalness": 0.0,
+      "target_linear": [
+        0.24,
+        0.24,
+        0.235
+      ],
+      "use": "Garage driving lane, painted evenly: the broad cloudy tone of ext_sealed_lane flattened to a third (from eye height it read as a patchwork of lighter and darker squares, playtest 2026-10-13); the wheel paths along V, the tread scuffs, drips and the polished sheen stay; its roughness is evened the same way, so the sheen does not come in patches either",
+      "size": 2048,
+      "alpha": false,
+      "derived_from": "ext_sealed_lane",
+      "maps": {
+        "albedo": "ext_sealed_lane_even.png",
+        "normal": "ext_sealed_lane_normal.png",
+        "orm": "ext_sealed_lane_even_orm.png",
+        "height": "ext_sealed_lane_height.png"
+      }
     }
   }
 }

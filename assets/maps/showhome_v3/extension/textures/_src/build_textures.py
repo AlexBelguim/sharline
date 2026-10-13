@@ -883,6 +883,8 @@ def main():
                                      'height 16-bit linear, white = high',
                     materials={k: {kk: vv for kk, vv in v.items() if kk not in ('raw',)} for k, v in FAMILIES.items()})
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf8')
+    import derive_variants                      # ORM-only variants of the families just written (the matte floor)
+    derive_variants.derive_all()
     prov = Path(raw_dir) / '_prompts.json'
     if prov.exists():
         (OUT / 'PROVENANCE.json').write_text(prov.read_text(), encoding='utf8')

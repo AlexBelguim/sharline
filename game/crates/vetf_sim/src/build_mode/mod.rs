@@ -1187,9 +1187,11 @@ pub fn inspect_map(assets_root: &Path, map_id: &str) -> Result<MapInspection, Bu
     if map_id.is_empty() || !map_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
         return Err(BuildError::Invalid("Invalid map id".into()));
     }
-    // The optimized Showhome v3 core is the core's content (its own id only changes how it is drawn).
-    let content_id =
-        if crate::maps::showhome_v3::is_optimized(map_id) { crate::maps::showhome_v3::MAP_ID } else { map_id };
+    // The optimized Showhome v3 core is the core's content (its own id only changes how it is drawn), and ShowhomeFull
+    // is the same folder's core and extension layers.
+    use crate::maps::showhome_v3 as v3;
+    let full = v3::canonical_id(map_id) == Some(v3::FULL_MAP_ID);
+    let content_id = if v3::is_optimized(map_id) || full { v3::MAP_ID } else { map_id };
     let dir = asset_path(assets_root, &PathBuf::from("maps").join(content_id))?;
     let manifest_path = dir.join("map_manifest.json");
     let manifest: MapManifest = serde_json::from_slice(&fs::read(&manifest_path)?)?;
