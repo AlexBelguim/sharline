@@ -8,6 +8,7 @@ pub mod build_mode;
 pub mod claw;
 pub mod combat;
 pub mod data;
+pub mod drill;
 pub mod emp;
 pub mod frame;
 pub mod gas;

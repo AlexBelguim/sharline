@@ -1004,6 +1004,36 @@ impl Debris {
         }
     }
 
+    /// A puff of steam or exhaust (SCRAP CLAW's speed burst, DIRECTION_LOG 34): `n` pale puffs blown from `point`
+    /// along `dir`, bigger and slower than a bullet's dust, rising as they fade.
+    pub fn steam(&mut self, d: &DebrisTuning, point: Vec3, dir: Vec3, n: u32) {
+        self.shots += 1;
+        let mut rng = SplitMix::from_parts(&[self.shots, point.x.to_bits() as u64]);
+        let range = |r: &mut SplitMix, (a, b): (f32, f32)| a + (b - a) * r.next_f32();
+        let dir = dir.normalize_or(Vec3::Y);
+        let t0 = dir.any_orthonormal_vector();
+        let b0 = dir.cross(t0);
+        for _ in 0..n {
+            let a = rng.next_f32() * TAU;
+            let v = (dir + (t0 * a.cos() + b0 * a.sin()) * 0.5 * rng.next_f32() + Vec3::Y * 0.3).normalize();
+            let size = range(&mut rng, d.puff_size_m) * 2.2;
+            self.push(
+                d.max,
+                Piece {
+                    kind: PieceKind::Puff,
+                    pos: point,
+                    vel: v * range(&mut rng, d.puff_speed) * 1.6,
+                    age_s: 0.0,
+                    life_s: range(&mut rng, d.puff_life_s) * 1.4,
+                    size: (size, size * 0.8),
+                    color: LinearRgba::rgb(0.82, 0.84, 0.86).with_alpha(d.puff_alpha * 0.9),
+                    normal: dir,
+                    spin: rng.next_f32() * TAU,
+                },
+            );
+        }
+    }
+
     fn push(&mut self, max: usize, p: Piece) {
         while self.list.len() >= max.max(1) {
             self.list.pop_front();
