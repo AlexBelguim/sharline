@@ -451,3 +451,6 @@
       also happens when am i close, also i still think thes trees look way to thin for their length". Mid-distance
       trees drew as blue, dithered ghosts. The switches between tree quality levels must be hard to notice. The trunks
       must be clearly thicker for their height: stockier and cartoon-leaning.
+      On the thick-trunked broadleaf: "liek those looke way better, not all of them should have crowns at eye livel
+      though otherwise the forests become to safe". Thicker trunks everywhere, but most trees keep their crowns above
+      head height so forests stay open at eye level; only a few have crowns down at eye level.
