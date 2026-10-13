@@ -204,6 +204,25 @@ impl PoseHistory {
     }
 }
 
+/// What a claim is checked against at a past tick: a player's recorded poses ([`PoseHistory`]), or anything else that
+/// knows where its zone boxes were then (a range drill's target, posed from its motion: `crate::drill`).
+pub trait Rewind {
+    /// Its zone boxes at the (fractional) tick; `None` when it is not known then.
+    fn boxes_at(&self, data: &GameData, tick: f32) -> Option<Vec<ZoneBox>>;
+    /// How fast it moved around the tick (m/s), for the hitbox inflation.
+    fn speed_at(&self, tick: f32, tick_hz: u32) -> f32;
+}
+
+impl Rewind for PoseHistory {
+    fn boxes_at(&self, data: &GameData, tick: f32) -> Option<Vec<ZoneBox>> {
+        self.sample(tick).map(|pose| zone_boxes(data, &pose).collect())
+    }
+
+    fn speed_at(&self, tick: f32, tick_hz: u32) -> f32 {
+        PoseHistory::speed_at(self, tick, tick_hz)
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- claims
 
 /// A shot as the host simulated it from the shooter's inputs.
@@ -336,7 +355,7 @@ fn check_hit(
     round: crate::penetration::Round,
     zone: Zone,
     point: Vec3,
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Verdict {
@@ -352,11 +371,11 @@ fn check_hit(
     }
     let max_rewind = v.max_rewind_s * hz as f32;
     let view = view_tick.clamp(server_tick as f32 - max_rewind, server_tick as f32);
-    let Some(pose) = victim.sample(view) else {
+    let Some(boxes) = victim.boxes_at(data, view) else {
         return Verdict::Rejected(Reject::NoHistory);
     };
     let inflate = v.hitbox_inflate_m + v.hitbox_inflate_per_speed_s * victim.speed_at(view, hz);
-    if !zone_boxes(data, &pose).any(|b| b.zone == zone && b.contains(point, inflate)) {
+    if !boxes.iter().any(|b| b.zone == zone && b.contains(point, inflate)) {
         return Verdict::Rejected(Reject::Hitbox);
     }
     let flight = data.penetration.trace(world, origin, dir, along, round);
@@ -375,7 +394,7 @@ pub fn validate_claim(
     world: &CollisionWorld,
     shot: &FiredShot,
     claim: &HitClaim,
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Verdict {
@@ -402,7 +421,7 @@ pub fn validate_pellets(
     seed: u64,
     claim: &HitClaim,
     pellets: &[PelletHit],
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Vec<(u8, Verdict)> {

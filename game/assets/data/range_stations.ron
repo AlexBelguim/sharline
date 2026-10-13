@@ -1,0 +1,173 @@
+// Where each map's range stations are (design/systems/RANGE_MODES.md section 1). A map lists its stations under its
+// map id; a map with none has no range modes. The drills, behaviours and scoring are range_modes.ron.
+//
+// Positions are in the design / Blender frame: metres, x east, y north, z up (the game turns them into its own:
+// bevy = (x, z, -y)). Yaws are design yaws in degrees: 0 = facing +x (east), 90 = facing +y (north).
+//
+// A station:
+// - id, name: unique within the map; the name on its board and menu.
+// - kind: Lane (a firing bay of the main range), Arena (the main range's whole field), SideRange (a small range for
+//   the aim drills) or GrenadeYard.
+// - stand: where the shooter stands (drill distances are measured from it). facing_deg: downrange.
+// - console: the console's interact point; F within reach (interact.ron reach_m, aim_cone_deg) opens the menu.
+// - board: the holo scoreboard: its centre, the way its face looks (facing_deg), its width and height.
+// - area: where targets appear.
+//   Field(min: (x, y), max: (x, y)): a rectangle on the ground (Lane, Arena); a bot's feet go on the floor under it.
+//   Wall(centre: (x, y, z), width_m, height_m): an upright rectangle facing the stand (SideRange: the orbs).
+//   Yard(min: (x, y), max: (x, y), dummies: [(x, y, z), ...]): throwables refill inside it; the dummies' feet.
+// - drills: the drills it offers (range_modes.ron ids), the first its default; empty: every drill its kind offers.
+(
+    maps: {
+        // The Yard (vetf_sim maps/range.rs, design/maps/range/diagrams/layout_data.py). Main range: the Range Deck's
+        // eight bays and the field. Side ranges: the Aim Lab's eight booths and the Recoil Lab's two bays.
+        "range": (
+            stations: [
+                (
+                    id: "lane_1", name: "LANE 1", kind: Lane,
+                    stand: (-12.25, -1.3, 0.0), facing_deg: 90.0, console: (-10.9, -1.05, 1.1),
+                    board: (centre: (-12.25, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (-15.0, 8.0), max: (-8.75, 300.0)),
+                ),
+                (
+                    id: "lane_2", name: "LANE 2", kind: Lane,
+                    stand: (-8.75, -1.3, 0.0), facing_deg: 90.0, console: (-7.4, -1.05, 1.1),
+                    board: (centre: (-8.75, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (-12.25, 8.0), max: (-5.25, 300.0)),
+                ),
+                (
+                    id: "lane_3", name: "LANE 3", kind: Lane,
+                    stand: (-5.25, -1.3, 0.0), facing_deg: 90.0, console: (-3.9, -1.05, 1.1),
+                    board: (centre: (-5.25, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (-8.75, 8.0), max: (-1.75, 300.0)),
+                ),
+                (
+                    id: "lane_4", name: "LANE 4", kind: Lane,
+                    stand: (-1.75, -1.3, 0.0), facing_deg: 90.0, console: (-0.4, -1.05, 1.1),
+                    board: (centre: (-1.75, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (-5.25, 8.0), max: (1.75, 300.0)),
+                ),
+                (
+                    id: "lane_5", name: "LANE 5", kind: Lane,
+                    stand: (1.75, -1.3, 0.0), facing_deg: 90.0, console: (3.1, -1.05, 1.1),
+                    board: (centre: (1.75, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (-1.75, 8.0), max: (5.25, 300.0)),
+                ),
+                (
+                    id: "lane_6", name: "LANE 6", kind: Lane,
+                    stand: (5.25, -1.3, 0.0), facing_deg: 90.0, console: (6.6, -1.05, 1.1),
+                    board: (centre: (5.25, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (1.75, 8.0), max: (8.75, 300.0)),
+                ),
+                (
+                    id: "lane_7", name: "LANE 7", kind: Lane,
+                    stand: (8.75, -1.3, 0.0), facing_deg: 90.0, console: (10.1, -1.05, 1.1),
+                    board: (centre: (8.75, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (5.25, 8.0), max: (12.25, 300.0)),
+                ),
+                (
+                    id: "lane_8", name: "LANE 8", kind: Lane,
+                    stand: (12.25, -1.3, 0.0), facing_deg: 90.0, console: (13.6, -1.05, 1.1),
+                    board: (centre: (12.25, 8.0, 3.2), facing_deg: -90.0, width_m: 3.0, height_m: 0.9),
+                    area: Field(min: (8.75, 8.0), max: (15.0, 300.0)),
+                ),
+                // The whole field: the range round. The console is in the Range Control alcove between bay 8 and the
+                // Recoil Lab; shoot from any bay. The board floats over the field.
+                (
+                    id: "field", name: "THE FIELD", kind: Arena,
+                    stand: (0.0, -1.3, 0.0), facing_deg: 90.0, console: (18.0, -2.0, 1.1),
+                    board: (centre: (0.0, 30.0, 6.5), facing_deg: -90.0, width_m: 8.0, height_m: 2.4),
+                    area: Field(min: (-15.0, 10.0), max: (15.0, 300.0)),
+                    drills: ["round", "lane", "ar", "sniper"],
+                ),
+                // The Aim Lab: two booths per bay (pads at y -10, consoles beside them as built). The wall of each
+                // bay: the reaction panel, in front of the precision bay's first rail, the tracking band, the gridshot
+                // backing wall.
+                (
+                    id: "reaction_a", name: "REACTION A", kind: SideRange,
+                    stand: (-69.0, -10.0, 0.0), facing_deg: 90.0, console: (-67.7, -10.0, 1.1),
+                    board: (centre: (-69.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-69.0, -2.3, 1.6), width_m: 4.0, height_m: 2.4),
+                    drills: ["flick", "gridshot", "tracking"],
+                ),
+                (
+                    id: "reaction_b", name: "REACTION B", kind: SideRange,
+                    stand: (-63.0, -10.0, 0.0), facing_deg: 90.0, console: (-61.7, -10.0, 1.1),
+                    board: (centre: (-63.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-63.0, -2.3, 1.6), width_m: 4.0, height_m: 2.4),
+                    drills: ["flick", "gridshot", "tracking"],
+                ),
+                (
+                    id: "precision_a", name: "PRECISION A", kind: SideRange,
+                    stand: (-57.0, -10.0, 0.0), facing_deg: 90.0, console: (-55.7, -10.0, 1.1),
+                    board: (centre: (-57.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-57.0, 4.6, 2.0), width_m: 5.0, height_m: 2.4),
+                    drills: ["flick", "gridshot", "tracking"],
+                ),
+                (
+                    id: "precision_b", name: "PRECISION B", kind: SideRange,
+                    stand: (-51.0, -10.0, 0.0), facing_deg: 90.0, console: (-49.7, -10.0, 1.1),
+                    board: (centre: (-51.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-51.0, 4.6, 2.0), width_m: 5.0, height_m: 2.4),
+                    drills: ["flick", "gridshot", "tracking"],
+                ),
+                (
+                    id: "tracking_a", name: "TRACKING A", kind: SideRange,
+                    stand: (-45.0, -10.0, 0.0), facing_deg: 90.0, console: (-43.7, -10.0, 1.1),
+                    board: (centre: (-45.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-45.0, 4.0, 1.6), width_m: 4.8, height_m: 2.4),
+                    drills: ["tracking", "gridshot", "flick"],
+                ),
+                (
+                    id: "tracking_b", name: "TRACKING B", kind: SideRange,
+                    stand: (-39.0, -10.0, 0.0), facing_deg: 90.0, console: (-37.7, -10.0, 1.1),
+                    board: (centre: (-39.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-39.0, 4.0, 1.6), width_m: 4.8, height_m: 2.4),
+                    drills: ["tracking", "gridshot", "flick"],
+                ),
+                (
+                    id: "gridshot_a", name: "GRIDSHOT A", kind: SideRange,
+                    stand: (-33.0, -10.0, 0.0), facing_deg: 90.0, console: (-31.7, -10.0, 1.1),
+                    board: (centre: (-33.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-33.0, 0.3, 1.6), width_m: 5.0, height_m: 2.6),
+                    drills: ["gridshot", "flick", "tracking"],
+                ),
+                (
+                    id: "gridshot_b", name: "GRIDSHOT B", kind: SideRange,
+                    stand: (-27.0, -10.0, 0.0), facing_deg: 90.0, console: (-25.7, -10.0, 1.1),
+                    board: (centre: (-27.0, 1.0, 4.2), facing_deg: -90.0, width_m: 4.0, height_m: 1.1),
+                    area: Wall(centre: (-27.0, 0.3, 1.6), width_m: 5.0, height_m: 2.6),
+                    drills: ["gridshot", "flick", "tracking"],
+                ),
+                // The Recoil Lab's two enclosed bays (the spare bays): a wall at 15 m.
+                (
+                    id: "recoil_1", name: "RECOIL 1", kind: SideRange,
+                    stand: (24.0, -1.3, 0.0), facing_deg: 90.0, console: (25.3, -1.0, 1.1),
+                    board: (centre: (24.0, 6.0, 3.0), facing_deg: -90.0, width_m: 3.0, height_m: 0.8),
+                    area: Wall(centre: (24.0, 15.0, 1.6), width_m: 3.2, height_m: 2.6),
+                    drills: ["gridshot", "flick", "tracking"],
+                ),
+                (
+                    id: "recoil_2", name: "RECOIL 2", kind: SideRange,
+                    stand: (28.0, -1.3, 0.0), facing_deg: 90.0, console: (29.3, -1.0, 1.1),
+                    board: (centre: (28.0, 6.0, 3.0), facing_deg: -90.0, width_m: 3.0, height_m: 0.8),
+                    area: Wall(centre: (28.0, 15.0, 1.6), width_m: 3.2, height_m: 2.6),
+                    drills: ["gridshot", "flick", "tracking"],
+                ),
+                // The grenade yard on the open ground north of the movement course: a throwing pad with the console
+                // and the resupply crate, a wall corner and a low wall, seven dummies.
+                (
+                    id: "yard", name: "GRENADE YARD", kind: GrenadeYard,
+                    stand: (68.0, 29.0, 0.0), facing_deg: 90.0, console: (65.6, 29.0, 1.1),
+                    board: (centre: (68.0, 62.0, 3.4), facing_deg: -90.0, width_m: 6.0, height_m: 1.8),
+                    area: Yard(
+                        min: (46.0, 26.0), max: (90.0, 66.0),
+                        dummies: [
+                            (64.0, 38.0, 0.0), (72.0, 40.0, 0.0), (68.0, 46.0, 0.0), (60.0, 52.0, 0.0),
+                            (76.0, 54.0, 0.0), (83.0, 47.0, 0.0), (59.0, 44.5, 0.0),
+                        ],
+                    ),
+                ),
+            ],
+        ),
+    },
+)
