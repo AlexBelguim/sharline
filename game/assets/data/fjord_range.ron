@@ -2,6 +2,9 @@
 // section 4). Deep polar night: the sky light is low (lighting.ron), so these lamps and the kit's emissive strips and
 // holograms light the play spaces. Visual only. Positions are the design frame: metres, x east, y north, z up.
 (
+    // The view camera's far plane on this map (m; the default is 1000): the art kit's far mountains stand up to 2 km
+    // out (DIRECTION_LOG 37). It only culls (Bevy's projection is reverse-Z and infinite).
+    camera_far_m: 2500.0,
     // Every lamp is unshadowed (the planet glow is the only shadow caster). A lamp's brightness is the illuminance it
     // gives `lux` at `at_m` metres straight ahead (lux times distance squared is its intensity in candela; the game
     // turns that into Bevy's lumens, which spread a spot's power like a point light's).
@@ -28,14 +31,14 @@
         (kind: Spot, pos: (-4.0, 495.0, 7.6), aim: (-2.0, 501.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
         (kind: Spot, pos: (4.0, 495.0, 7.6), aim: (2.0, 501.0, 0.8), lux: 2600.0, at_m: 9.0, color: (1.0, 0.93, 0.82), range_m: 25.0, outer_deg: 45.0, inner_deg: 30.0),
         // --- the deck: a cool downlight over each bay's bench
-        (kind: Spot, pos: (-12.25, -1.0, 3.9), aim: (-12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (-8.75, -1.0, 3.9), aim: (-8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (-5.25, -1.0, 3.9), aim: (-5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (-1.75, -1.0, 3.9), aim: (-1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (1.75, -1.0, 3.9), aim: (1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (5.25, -1.0, 3.9), aim: (5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (8.75, -1.0, 3.9), aim: (8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
-        (kind: Spot, pos: (12.25, -1.0, 3.9), aim: (12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-12.25, -1.0, 3.6), aim: (-12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-8.75, -1.0, 3.6), aim: (-8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-5.25, -1.0, 3.6), aim: (-5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (-1.75, -1.0, 3.6), aim: (-1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (1.75, -1.0, 3.6), aim: (1.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (5.25, -1.0, 3.6), aim: (5.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (8.75, -1.0, 3.6), aim: (8.75, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
+        (kind: Spot, pos: (12.25, -1.0, 3.6), aim: (12.25, -0.4, 0.9), lux: 520.0, at_m: 3.0, color: (0.92, 0.97, 1.0), range_m: 9.0, outer_deg: 50.0, inner_deg: 32.0),
         // --- the arena: floods from the backstop's corners and the stand roof's front corners
         (kind: Spot, pos: (31.0, 64.0, 9.0), aim: (53.0, 22.0, 0.0), lux: 1500.0, at_m: 48.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 40.0, inner_deg: 24.0),
         (kind: Spot, pos: (75.0, 64.0, 9.0), aim: (53.0, 22.0, 0.0), lux: 1500.0, at_m: 48.0, color: (1.0, 0.88, 0.7), range_m: 90.0, outer_deg: 40.0, inner_deg: 24.0),
@@ -73,13 +76,13 @@
         (kind: Point, pos: (28.0, 14.0, 3.7), aim: (0.0, 0.0, 0.0), lux: 220.0, at_m: 3.5, color: (0.95, 0.97, 1.0), range_m: 15.0, outer_deg: 0.0, inner_deg: 0.0),
     ],
     // The aurora (DIRECTION_LOG 36: animated): curtains on a sky sphere of `radius_m` round the camera (inside the
-    // camera's 1000 m far plane, behind every mountain and cliff), drawn additive, unlit and without fog, their curtain
+    // camera's far plane, behind every mountain and cliff), drawn additive, unlit and without fog, their curtain
     // texture (maps/fjord_range/sky/aurora.png) sliding along at `scroll_per_s` (texture widths a second) and
     // breathing in brightness over `pulse_s` seconds by `pulse` either way. Each band runs from `azimuth_deg.0` to
     // `.1` (clockwise from north), its foot at `foot_deg` above the horizon, `height_deg` tall, waving `wave_deg` up
     // and down `waves` times along it; `repeats`: texture widths along it.
     aurora: (
-        radius_m: 880.0,
+        radius_m: 2300.0,
         texture: "maps/fjord_range/sky/aurora.png",
         bands: [
             (azimuth_deg: (290.0, 430.0), foot_deg: 22.0, height_deg: 20.0, wave_deg: 5.0, waves: 2.5, repeats: 3.0, scroll_per_s: 0.006, brightness: 0.05, color: (0.75, 1.0, 0.9), pulse: 0.2, pulse_s: 11.0),

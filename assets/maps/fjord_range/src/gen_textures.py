@@ -1,8 +1,14 @@
 """Krea2 textures for the fjord range kit (design/maps/range/FJORD_RANGE.md section 6.2), via tools/comfy_gen.py.
 
 Run:  python gen_textures.py [name ...]      (ComfyUI on 127.0.0.1:8188; existing sources are skipped)
-Writes the raw generations to ../_work/textures_src/<name>.png (gitignored: prompts and seeds rebuild them); process_textures.py makes the game's albedo and normal maps.
-Text-to-image, no LoRA; tiling textures use the wrapper's --tileable (mirror quilt), never the word in the prompt.
+Writes the raw generations to ../_work/textures_src/<name>.png (gitignored: prompts and seeds rebuild them);
+process_textures.py makes the game's albedo and normal maps.
+
+Phase 3 (DIRECTION_LOG 37, the art pass): the rock and the snow redone from scratch (painted stylized rock with
+strata, cool blue-grey with lighter edges; soft clean snow with gentle blue shading, a little sparkle, no swirls or
+blotches), the facility's cream and graphite, concrete, ice, a lit window interior and sandbag fabric. Every one is
+generated plain (no mirror quilt, never the word "tileable"); process_textures.py makes them wrap with an offset blend
+that keeps their contrast. A few seeds per hero texture (`name@k`), the chosen one listed in PICK.
 """
 import os
 import sys
@@ -16,9 +22,51 @@ OUT = os.path.join(HERE, "..", "_work", "textures_src")
 SURF = ("Stylized hand-painted video game texture, a flat surface seen straight from above, orthographic, even flat "
         "lighting with no shadows and no perspective, clean painterly brush detail, saturated clean colours, crisp "
         "readable shapes, no objects, no text, no letters, no logos.")
+FLAT = ("Stylized hand-painted video game texture, a flat surface seen straight on, orthographic, even soft "
+        "lighting, no cast shadows, no perspective, fills the whole frame edge to edge, no border, no frame, no "
+        "objects, no text, no letters, no logos.")
 
-# name, prompt, (w, h), seed, tiling
+# name, prompt, (w, h), seeds, tiling (process_textures makes tiling ones wrap)
 JOBS = [
+    # --- phase 3: rock and snow first (the user's addendum to DIRECTION_LOG 37)
+    ("fj_rock2", "A cliff face of layered rock: bold horizontal sedimentary strata bands of different thickness, "
+     "each band made of big flat angular planes and chunky blocky facets, cool blue-grey and slate colours, every "
+     "layer's upper edge catches a lighter pale blue-grey highlight, deep cool navy shadow lines in the cracks under "
+     "each layer, a few thin vertical joints, painted with broad confident flat brush strokes, simple and readable, "
+     "stylized like a modern hero shooter's environment art. No snow, no plants, no sky. " + FLAT,
+     (1024, 1024), [701, 702, 703, 704], True),
+    ("fj_snow2", "Fresh clean snow surface: smooth soft pure white snow with very gentle broad pale blue shading, "
+     "calm and even, almost featureless, a sprinkle of tiny scattered glints of sparkle, soft painterly texture. "
+     "No ripples, no swirls, no waves, no footprints, no patterns, no stripes, no blotches, no shadows. " + SURF,
+     (1024, 1024), [711, 712, 713, 714], True),
+    ("fj_snow_trodden", "Trodden packed snow on a footpath: soft overlapping boot prints and pressed flat patches, "
+     "white with pale cool blue-grey compressed hollows, a few glints of sparkle, calm and soft, painterly. No "
+     "dirt, no mud, no swirls, no stripes. " + SURF, (1024, 1024), [721, 722, 723], True),
+    ("fj_ice2", "Clear sea ice surface: smooth deep teal and pale cyan ice with fine white crack lines, faint "
+     "trapped bubbles and soft frost patches near the cracks, glossy and clean, painterly. " + SURF,
+     (1024, 1024), [731, 732], True),
+    # --- the facility's surfaces (the panels' seams and frames are geometry; the textures carry paint and wear)
+    ("fj_cream2", "Smooth painted cream-white composite panel surface, warm off-white with very soft subtle "
+     "mottling and faint painterly brush variation, a few tiny soft scuffs, clean and new, no seams, no lines, no "
+     "rivets. " + FLAT, (1024, 1024), [741, 742], True),
+    ("fj_graphite2", "Dark graphite powder-coated metal surface, deep charcoal blue-grey with soft painterly "
+     "lighter wear and faint fine brushed grain, clean, no seams, no rivets, no lines. " + FLAT,
+     (1024, 1024), [751, 752], True),
+    ("fj_concrete2", "Smooth cool pale grey poured concrete floor surface with soft gentle mottling and faint "
+     "painterly variation, a few tiny pores, clean, no seams, no lines, no stains. " + SURF,
+     (1024, 1024), [761, 762], True),
+    ("fj_fabric", "Olive drab woven canvas sandbag fabric, coarse visible weave, soft painterly folds and slight "
+     "wear, muted green-brown. " + FLAT, (1024, 1024), [771], True),
+    # --- a lit interior for the windows (emissive, not tiling): a warm facility room seen through glass
+    ("fj_window_interior", "The inside of a warmly lit near-future arctic research station room seen straight "
+     "through a wide window: pale cream walls, dark grey equipment racks and lockers, a desk with glowing teal "
+     "screens, warm white ceiling light panels, a few crates and shelves, soft glow. Stylized hand-painted video "
+     "game art, flat orthographic front view, no people, no text, no letters, no logos, no window frame.",
+     (1024, 512), [781, 782], False),
+]
+# phase 2 (DIRECTION_LOG 36): still used where phase 3 has no replacement (deck, gravel, tunnel, rubber, slate,
+# target steel, the sky); these were made with the wrapper's mirror quilt (tiling=True)
+PHASE2 = [
     ("fj_snow_packed", "Packed wind-blown snow ground: smooth bright blue-white snow with very soft shallow ripples and "
      "faint cool blue hollows, a few tiny ice glints. " + SURF, (1024, 1024), 301, True),
     ("fj_snow_drift", "Soft deep snow surface: gentle broad wind-smoothed undulations, bright white with pale cool "
@@ -56,21 +104,32 @@ JOBS = [
      "circles, no spiral, no moon, no planet, no aurora, no clouds, no land, no mountains, no buildings, no text. The "
      "left and right ends continue the same sky.", (2048, 1024), 316, False),
 ]
+# the seed kept for each hero texture (its source is copied to <name>.png); filled in after a review of the seeds
+PICK = {}
+
+
+def jobs_for(names):
+    for name, prompt, size, seeds, tiling in JOBS:
+        if names and name not in names:
+            continue
+        for k, seed in enumerate(seeds):
+            yield name, f"{name}@{k}" if len(seeds) > 1 else name, prompt, size, seed, False
+    for name, prompt, size, seed, tiling in PHASE2:
+        if name in names:  # only on request: their sources exist
+            yield name, name, prompt, size, seed, tiling
 
 
 def main(names):
     os.makedirs(OUT, exist_ok=True)
-    for name, prompt, (w, h), seed, tiling in JOBS:
-        if names and name not in names:
-            continue
-        out = os.path.join(OUT, name + ".png")
+    for name, tag, prompt, (w, h), seed, quilt in jobs_for(names):
+        out = os.path.join(OUT, tag + ".png")
         if os.path.exists(out):
             print("exists", out)
             continue
         try:
-            comfy_gen.generate(prompt, out, w, h, seed, 8, tileable=tiling)
+            comfy_gen.generate(prompt, out, w, h, seed, 8, tileable=quilt)
         except Exception as e:  # keep going; the log says which failed
-            print("FAILED", name, e)
+            print("FAILED", tag, e)
     print("ALLDONE")
 
 

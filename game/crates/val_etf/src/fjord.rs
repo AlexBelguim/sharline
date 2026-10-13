@@ -9,6 +9,9 @@
 //! - **Aurora**: a few curtain bands on a sphere round the camera (following it, so they hang at the sky's distance
 //!   inside the far plane, behind every cliff and mountain), additive, unlit and without fog. Their curtain texture
 //!   slides along each band and their brightness breathes: two material changes a band each frame, no extra pass.
+//! - **Far plane**: the art kit's mountains stand up to 2 km out (DIRECTION_LOG 37), so on this map the view camera
+//!   culls at `camera_far_m` instead of the default 1 km (Bevy's projection is reverse-Z and infinite: the far plane
+//!   only culls), and puts it back on other maps.
 
 use crate::AppState;
 use crate::config::CurrentLevel;
@@ -27,7 +30,7 @@ impl Plugin for FjordPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(FjordData::load())
             .add_systems(OnEnter(AppState::InGame), spawn_night)
-            .add_systems(Update, (follow_camera, animate_aurora).run_if(in_state(AppState::InGame)));
+            .add_systems(Update, (follow_camera, animate_aurora, view_far).run_if(in_state(AppState::InGame)));
     }
 }
 
@@ -37,6 +40,8 @@ impl Plugin for FjordPlugin {
 #[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FjordData {
+    /// The view camera's far plane on this map (m): past the far mountains.
+    pub camera_far_m: f32,
     pub lamps: Vec<Lamp>,
     pub aurora: AuroraSpec,
 }
@@ -137,9 +142,12 @@ impl FjordData {
                 return Some(format!("lamp {i} is out of range: {l:?}"));
             }
         }
+        if !(1000.0..=5000.0).contains(&self.camera_far_m) {
+            return Some(format!("camera_far_m {} is out of range (1000..5000)", self.camera_far_m));
+        }
         let a = &self.aurora;
-        if !(100.0..990.0).contains(&a.radius_m) {
-            return Some("the aurora must sit inside the camera's 1000 m far plane".into());
+        if !(100.0..self.camera_far_m - 10.0).contains(&a.radius_m) {
+            return Some("the aurora must sit inside the camera's far plane".into());
         }
         for b in &a.bands {
             let ok = b.azimuth_deg.1 > b.azimuth_deg.0
@@ -312,6 +320,28 @@ pub fn band_mesh(b: &AuroraBand, radius: f32) -> Mesh {
         .with_inserted_indices(Indices::U32(indices))
 }
 
+/// Bevy's default far plane, restored when the camera leaves the fjord.
+const DEFAULT_FAR_M: f32 = 1000.0;
+
+/// The view camera culls at the fjord's far plane while the fjord is the level (its far mountains), else at the
+/// default.
+fn view_far(level: Res<CurrentLevel>, data: Res<FjordData>, mut cameras: Query<&mut Projection, With<ViewCamera>>) {
+    let want = if crate::showhome_v3::is_fjord(&level.name) { data.camera_far_m } else { DEFAULT_FAR_M };
+    for mut projection in &mut cameras {
+        if let Projection::Perspective(p) = &*projection {
+            // only the fjord's own value is ever undone: another map's far plane (the extraction map's) stays
+            if p.far == want || (want == DEFAULT_FAR_M && p.far != data.camera_far_m) {
+                continue;
+            }
+        } else {
+            continue;
+        }
+        if let Projection::Perspective(p) = &mut *projection {
+            p.far = want;
+        }
+    }
+}
+
 fn follow_camera(cams: Query<&GlobalTransform, With<ViewCamera>>, mut roots: Query<&mut Transform, With<AuroraRoot>>) {
     let Some(cam) = cams.iter().next() else { return };
     for mut t in &mut roots {
@@ -351,7 +381,9 @@ mod tests {
         assert!(d.aurora.texture.starts_with("maps/fjord_range/") && !d.aurora.bands.is_empty());
         assert!(crate::config::assets_root().join(&d.aurora.texture).is_file());
         // A refused value is reported, not drawn.
-        assert!(FjordData::parse(&text.replacen("radius_m: 880.0", "radius_m: 2000.0", 1)).is_err());
+        assert!(d.aurora.radius_m < d.camera_far_m && d.camera_far_m >= 2000.0, "the aurora behind the mountains");
+        assert!(FjordData::parse(&text.replacen("radius_m: 2300.0", "radius_m: 2600.0", 1)).is_err());
+        assert!(FjordData::parse(&text.replacen("camera_far_m: 2500.0", "camera_far_m: 400.0", 1)).is_err());
         assert!(FjordData::parse(&text.replacen("lux: 2600.0", "lux: -1.0", 1)).is_err());
     }
 
@@ -397,6 +429,12 @@ mod tests {
         assert_eq!(lamps, FjordData::embedded().lamps.len());
         let bands = world.query::<&AuroraBandAnim>().iter(world).count();
         assert_eq!(bands, FjordData::embedded().aurora.bands.len());
+        let far: Vec<f32> = world
+            .query_filtered::<&Projection, With<ViewCamera>>()
+            .iter(world)
+            .filter_map(|p| if let Projection::Perspective(p) = p { Some(p.far) } else { None })
+            .collect();
+        assert!(!far.is_empty() && far.iter().all(|f| *f == FjordData::embedded().camera_far_m), "{far:?}");
         drop(app);
         let _ = std::fs::remove_dir_all(&dir);
         // SAFETY: as above.

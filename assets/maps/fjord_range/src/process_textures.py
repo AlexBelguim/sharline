@@ -1,6 +1,6 @@
 """Turns the Krea2 sources (../_work/textures_src) into the fjord range's game textures (game/assets/maps/fjord_range/).
 
-Run:  python process_textures.py
+Run:  python process_textures.py [phase3]      (phase3: only the phase 3 surfaces and the procedural textures)
 - Tiling surfaces: albedo (1024 px, a light vibrant grade) and a normal map from the albedo's luminance (tangent
   space, +Y up as glTF wants), both wrapping at the edges.
 - fj_mountains: the far range's painted band, with an alpha from its skyline (the sky above the peaks is cut away).
@@ -8,6 +8,9 @@ Run:  python process_textures.py
   the planet as a thin crescent low over the fjord mouth (NE) and three small moons painted in from the hub's body
   art (art/briefs/ship_hub/planets/), then cut into Bevy's cube strip (1024 x 6144, faces +X,-X,+Y,-Y,+Z,-Z, as
   assets/maps/showhome/backdrop/sky/build_sky.py). No aurora here: the game draws it, animated.
+- Phase 3 (DIRECTION_LOG 37): the new rock, snow, ice and facility surfaces from their picked seeds, made to wrap
+  with an offset blend that keeps their contrast (no mirror quilt); the lit window interior; and procedural textures:
+  hazard stripes, the signs atlas (the kit's Barlow lettering, kit_props.SIGN_CELLS) and a soft steam plume.
 """
 import json
 import math
@@ -286,10 +289,185 @@ def aurora():
     print("aurora curtain")
 
 
+# ------------------------------------------------------------------------------------------------ phase 3
+# name: (source tag (the picked seed), normal strength, how much of the large-scale shading to flatten, saturation)
+PHASE3 = {
+    "fj_rock2": ("fj_rock2@0", 2.6, 0.55, 1.05),
+    "fj_snow2": ("fj_snow2@0", 1.0, 0.85, 1.0),
+    "fj_snow_trodden": ("fj_snow_trodden@0", 1.4, 0.7, 1.0),
+    "fj_ice2": ("fj_ice2@0", 0.8, 0.6, 1.05),
+    "fj_cream2": ("fj_cream2@0", 0.5, 0.8, 1.0),
+    "fj_graphite2": ("fj_graphite2@0", 0.6, 0.7, 1.0),
+    "fj_concrete2": ("fj_concrete2@0", 0.8, 0.7, 1.0),
+    "fj_fabric": ("fj_fabric", 2.0, 0.6, 1.0),
+}
+
+
+def picked(name):
+    """The source picked for a phase 3 texture (gen_textures.PICK overrides the default seed)."""
+    try:
+        import gen_textures
+        tag = gen_textures.PICK.get(name)
+    except Exception:
+        tag = None
+    return tag or PHASE3[name][0]
+
+
+def flatten(a, amount, sigma=None):
+    """Take `amount` of the large-scale light and dark out (it shows as a repeat when the texture tiles)."""
+    h, w = a.shape[:2]
+    sigma = sigma or w / 6
+    pad = int(sigma * 2)
+    big = np.pad(a, ((pad, pad), (pad, pad), (0, 0)), mode="wrap")
+    img = Image.fromarray(np.uint8(np.clip(big, 0, 1) * 255 + 0.5))
+    blur = np.asarray(img.filter(ImageFilter.GaussianBlur(sigma)), np.float32)[pad:-pad, pad:-pad] / 255.0
+    mean = a.mean(axis=(0, 1), keepdims=True)
+    return np.clip(a - amount * (blur - mean), 0, 1)
+
+
+def seamless(a, sharp=3.0):
+    """Wrap without mirroring: four copies offset by half the size, each weighted away from its own seams, blended so
+    the contrast is kept where they overlap (a variance-preserving blend)."""
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    sx = np.sin(np.pi * (xx + 0.5) / w) ** 2
+    sy = np.sin(np.pi * (yy + 0.5) / h) ** 2
+    cx, cy = 1 - sx, 1 - sy
+    copies = [a, np.roll(a, w // 2, axis=1), np.roll(a, h // 2, axis=0), np.roll(np.roll(a, w // 2, axis=1), h // 2, axis=0)]
+    weights = [sx * sy, cx * sy, sx * cy, cx * cy]
+    weights = [wt ** sharp for wt in weights]
+    total = sum(weights)
+    weights = [wt / total for wt in weights]
+    mean = a.mean(axis=(0, 1), keepdims=True)
+    num = sum(wt[..., None] * (c - mean) for wt, c in zip(weights, copies))
+    norm = np.sqrt(sum(wt ** 2 for wt in weights))[..., None]
+    return np.clip(mean + num / norm, 0, 1)
+
+
+def surfaces_phase3():
+    os.makedirs(TEX, exist_ok=True)
+    for name, (_, strength, flat, sat) in PHASE3.items():
+        tag = picked(name)
+        path = os.path.join(SRC, tag + ".png")
+        if not os.path.exists(path):
+            print("phase 3: no source for", name, "yet")
+            continue
+        img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
+        a = np.asarray(grade(img, sat), np.float32) / 255.0
+        a = seamless(flatten(a, flat))
+        out = Image.fromarray(np.uint8(a * 255 + 0.5))
+        out.save(os.path.join(TEX, name + ".png"))
+        normal_map(out, strength).save(os.path.join(TEX, name + "_normal.png"))
+        print("phase 3 surface", name, "from", tag)
+    # the lit interior behind the windows (not tiling): the window's UVs pick a slice of it
+    for tag in (picked_window(),):
+        path = os.path.join(SRC, tag + ".png")
+        if os.path.exists(path):
+            img = Image.open(path).convert("RGB").resize((1024, 512), Image.LANCZOS)
+            a = np.asarray(img, np.float32) / 255.0
+            # warmer and a little brighter: it is the light source seen through the glass
+            a = np.clip(a * np.array([1.12, 1.0, 0.86]) * 1.1, 0, 1)
+            Image.fromarray(np.uint8(a * 255 + 0.5)).save(os.path.join(TEX, "fj_window_interior.png"))
+            print("phase 3 window interior from", tag)
+
+
+def picked_window():
+    try:
+        import gen_textures
+        return gen_textures.PICK.get("fj_window_interior") or "fj_window_interior@0"
+    except Exception:
+        return "fj_window_interior@0"
+
+
+def hazard():
+    """Amber and graphite diagonal stripes, slightly worn (hand-painted look)."""
+    s = 256
+    yy, xx = np.mgrid[0:s, 0:s].astype(np.float32)
+    band = ((xx + yy) % 128) < 64
+    amber = np.array([0.92, 0.55, 0.12], np.float32)
+    dark = np.array([0.09, 0.1, 0.12], np.float32)
+    a = np.where(band[..., None], amber, dark)
+    rng = np.random.default_rng(5)
+    wear = np.asarray(Image.fromarray(np.uint8(rng.uniform(0, 255, (32, 32)))).resize((s, s), Image.BICUBIC),
+                      np.float32) / 255.0
+    a = a * (0.88 + 0.12 * wear[..., None])
+    Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5)).save(os.path.join(TEX, "fj_hazard.png"))
+    print("hazard stripes")
+
+
+def signs():
+    """The signs atlas: 4 x 8 cells of 512 x 128, white-teal lettering on a faint teal plate (alpha), in the kit's
+    order (kit_props.SIGN_CELLS)."""
+    import sys
+    sys.path.insert(0, HERE)
+    from PIL import ImageDraw, ImageFont
+    cells = kit_sign_cells()
+    cw, ch, cols, rows = 512, 128, 4, 8
+    img = Image.new("RGBA", (cw * cols, ch * rows), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    font_path = os.path.join(ROOT, "game", "assets", "fonts", "BarlowCondensed-SemiBold.ttf")
+    for i, text in enumerate(cells):
+        c, r = i % cols, i // cols
+        x0, y0 = c * cw, r * ch
+        numeric = text.replace(" ", "").isdigit()
+        # the plate: faint teal, a brighter frame, a corner notch
+        d.rectangle([x0 + 4, y0 + 4, x0 + cw - 5, y0 + ch - 5], fill=(20, 120, 115, 70), outline=(60, 240, 225, 230),
+                    width=4)
+        d.polygon([(x0 + cw - 40, y0 + 4), (x0 + cw - 5, y0 + 4), (x0 + cw - 5, y0 + 39)], fill=(60, 240, 225, 230))
+        size = 96 if numeric else (78 if len(text) <= 12 else 62)
+        font = ImageFont.truetype(font_path, size)
+        while d.textlength(text, font=font) > cw - 60 and size > 30:
+            size -= 4
+            font = ImageFont.truetype(font_path, size)
+        tw = d.textlength(text, font=font)
+        d.text((x0 + (cw - tw) / 2, y0 + ch / 2), text, font=font, fill=(235, 255, 252, 255), anchor="lm")
+    img.save(os.path.join(TEX, "fj_signs.png"))
+    print("signs atlas", len(cells))
+
+
+def kit_sign_cells():
+    import ast
+    src = open(os.path.join(HERE, "kit_props.py"), encoding="utf-8").read()
+    start = src.index("SIGN_CELLS = [")
+    end = src.index("]", start)
+    return ast.literal_eval(src[start + len("SIGN_CELLS = "): end + 1])
+
+
+def steam_plume():
+    """A soft steam plume (RGBA): white, its alpha fading up and to the sides, a little wispy."""
+    w, h = 128, 256
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    v = 1.0 - yy / (h - 1)  # 0 at the top row, 1 at the bottom (the vent)
+    u = (xx + 0.5) / w - 0.5
+    rng = np.random.default_rng(9)
+    n = np.asarray(Image.fromarray(np.uint8(rng.uniform(0, 255, (16, 8)))).resize((w, h), Image.BICUBIC),
+                   np.float32) / 255.0
+    width = 0.18 + 0.3 * (1 - v)
+    side = np.clip(1.0 - (np.abs(u) / width) ** 2, 0, 1)
+    alpha = side * (v ** 0.8) * (0.55 + 0.45 * n) * 0.55
+    a = np.dstack([np.full((h, w), 0.92), np.full((h, w), 0.95), np.ones((h, w)), alpha])
+    Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + 0.5), "RGBA").transpose(Image.FLIP_TOP_BOTTOM).save(
+        os.path.join(TEX, "fj_steam.png"))
+    print("steam plume")
+
+
+def procedural():
+    hazard()
+    signs()
+    steam_plume()
+
+
 if __name__ == "__main__":
-    surfaces()
-    mountains()
-    os.makedirs(SKY, exist_ok=True)
-    sky()
-    holo_grid()
-    aurora()
+    import sys
+    if sys.argv[1:] == ["phase3"]:
+        surfaces_phase3()
+        procedural()
+    else:
+        surfaces()
+        mountains()
+        os.makedirs(SKY, exist_ok=True)
+        sky()
+        holo_grid()
+        aurora()
+        surfaces_phase3()
+        procedural()
