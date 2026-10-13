@@ -447,3 +447,7 @@
     - **Smoke:** "the smokes should look more dense". A smoke grenade must be a solid wall of cover.
     - **Gas:** "the gas less dense should not be used as a smoke". The gas cloud is a thin, see-through haze: it hurts,
       but players can see through it, so it does not work as a smoke.
+    - **Trees (later the same day):** "i think this the animation between the quality version versins because this
+      also happens when am i close, also i still think thes trees look way to thin for their length". Mid-distance
+      trees drew as blue, dithered ghosts. The switches between tree quality levels must be hard to notice. The trunks
+      must be clearly thicker for their height: stockier and cartoon-leaning.
