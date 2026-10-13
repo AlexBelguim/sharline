@@ -746,25 +746,35 @@ mod tests {
         assert_eq!(app.world().resource::<HostSettings>().max_players, 10, "only shown clamped");
     }
 
-    /// WERVIK (TEST) is in the map registry (`data/maps_wervik.ron` fills `maps.ron`'s `wervik` slot): TDM and FFA,
-    /// 10 players, its card on disk, hostable once staged; PLAY offers it under the same id, and every name of it
-    /// loads the map.
+    /// One version per map (DIRECTION_LOG 38): WERVIK (TEST) and Showhome v3 full have no card on the ship console
+    /// or in HOST GAME (with every `maps_*.ron` read), but `--host wervik` still names and loads the test block, and
+    /// Landfall Valley still loads `showhome_full`'s content in its hot zone. Both Showhome v3 builds stay to compare.
     #[test]
-    fn host_game_offers_wervik_as_the_registry_lists_it() {
+    fn the_registry_has_one_version_per_map() {
         let registry = crate::hub::maps::MapRegistry::load();
         assert!(registry.problems().is_empty(), "{:?}", registry.problems());
-        let m = registry.map("wervik").expect("wervik is registered");
-        assert_eq!((m.name.as_str(), m.body.as_str(), m.max_players), ("WERVIK (TEST)", "planet", 10));
-        assert_eq!(m.modes, ["tdm", "ffa"]);
-        assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
-        assert!(registry.available("wervik"), "the staged map is there");
-        assert!(vetf_sim::maps::wervik::is_wervik(&m.id));
-        assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik")).count(), 1, "one card");
+        for gone in ["wervik", "wervik_test", "showhome_full"] {
+            assert!(registry.map(gone).is_none(), "{gone} has no card");
+        }
+        for kept in ["extraction", "showhome", "showhome_v3", "showhome_v3_opt", "wervik_town", "fjord_range"] {
+            assert!(registry.map(kept).is_some(), "{kept} keeps its card");
+        }
+        let name = |id: &str| registry.map(id).unwrap().name.clone();
+        assert_eq!(name("extraction"), "Landfall Valley");
+        assert_eq!(name("showhome"), "Model Row");
+        assert_eq!(name("wervik_town"), "Old Haven");
+        assert_eq!(registry.map("extraction").unwrap().tag.as_deref(), Some("WIP"), "the raid is not in yet");
+        assert_eq!(registry.map("wervik_town").unwrap().tag.as_deref(), Some("WIP"));
+        // the test block still loads by name, under its own title
+        assert!(vetf_sim::maps::wervik::is_wervik("wervik"));
         assert_eq!(crate::server::mode_for_map("wervik", MatchMode::Ffa), MatchMode::Ffa);
         for name in ["wervik", "WERVIK_TEST"] {
             assert_eq!(crate::showhome_v3::map_title(name), "WERVIK (TEST)");
         }
         assert_eq!(copy::mode_map_label("wervik", Some(MatchMode::Tdm)), "TDM · WERVIK (TEST)");
+        let manifest = crate::config::assets_root().join("maps/extraction/map_manifest.json");
+        let text = std::fs::read_to_string(manifest).expect("the extraction manifest");
+        assert!(text.contains("\"showhome_v3\": \"showhome_full\""), "Landfall Valley's hot zone is showhome_full");
     }
 
     /// TICK RATE and SNAPSHOTS: 120 Hz and 60 snapshots by default; at 60 Hz the 120-snapshot option is shown as

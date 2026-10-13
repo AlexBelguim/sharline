@@ -1,4 +1,4 @@
-# Extraction map: first whole-map pass (`extraction`, "EXTRACTION (WIP)")
+# Landfall Valley: the extraction map (`extraction`, "Landfall Valley (WIP)"; DIRECTION_LOG 38)
 
 The 1300 x 1100 m map of `design/maps/extraction/` (layout v0.2), built as data from the layout: terrain, roads,
 crossings, woods, fields, POI greyboxes and markers, with the real Showhome v3 in its Showhome slot. The real

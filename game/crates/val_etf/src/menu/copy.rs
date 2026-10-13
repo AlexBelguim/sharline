@@ -179,10 +179,10 @@ pub fn agent_micro(s: &LoadoutSummary) -> String {
     }
 }
 
-/// MAX PLAYERS help: "2–10 · 5 v 5 max on Showhome".
+/// MAX PLAYERS help: "2–10 · 5 v 5 max" (any map: the map's own cap is the stepper's).
 pub fn max_players_help(cap: u32, tdm_max: u32) -> String {
     let half = tdm_max / 2;
-    format!("2–{cap} · {half} v {half} max on Showhome")
+    format!("2–{cap} · {half} v {half} max")
 }
 
 /// MAX PLAYERS help in free-for-all: "2–8 · everyone for themselves".
@@ -192,19 +192,21 @@ pub fn ffa_max_players_help(cap: u32) -> String {
 
 /// CREATE LOBBY's help in free-for-all.
 pub fn ffa_create_help(score_limit: u32) -> String {
-    format!("Opens a Free-for-all lobby on Showhome · first to {score_limit} kills.")
+    format!("Opens a Free-for-all lobby · first to {score_limit} kills.")
 }
 
-/// A map's mode and name for RECENT: "TDM · Showhome", "FFA · Showhome", "Gun range"; just "Showhome" when
-/// the entry does not know its mode (files from older builds).
+/// A map's mode and name for RECENT: "TDM · Model Row", "FFA · Landfall Valley (WIP)", "Gun range"; just
+/// "Model Row" when the entry does not know its mode (files from older builds). Names are `map_title`'s; an id it
+/// does not know is shown capitalised.
 pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     use vetf_net::MatchMode;
-    let map = map.to_ascii_lowercase();
+    let map = map.trim().to_ascii_lowercase();
     if vetf_sim::maps::is_gun_range(&map) || mode == Some(MatchMode::Range) {
         return "Gun range".into();
     }
-    let name = if crate::showhome_v3::is_v3(&map) || crate::showhome_v3::is_wervik(&map) {
-        crate::showhome_v3::map_title(&map).to_owned()
+    let title = crate::showhome_v3::map_title(&map);
+    let name = if title != map {
+        title.to_owned()
     } else {
         let mut c = map.chars();
         c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
@@ -216,7 +218,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     }
 }
 
-/// A RECENT row's subline: "TDM · Showhome · code 6000-105E-PC", "Gun range · 192.168.1.40:47820", or
+/// A RECENT row's subline: "TDM · Model Row · code 6000-105E-PC", "Gun range · 192.168.1.40:47820", or
 /// "TDM · last seen 2 days ago" after a day.
 pub fn recent_subline(
     map: &str,
@@ -244,7 +246,7 @@ pub fn recent_subline(
 
 /// CREATE LOBBY's help while it starts the match directly (phase 1, before the lobby screen).
 pub fn create_help(score_limit: u32) -> String {
-    format!("Starts Team Deathmatch on Showhome · first to {score_limit}.")
+    format!("Starts Team Deathmatch · first to {score_limit}.")
 }
 
 pub const HOST_INTRO: &str =
@@ -427,22 +429,26 @@ mod tests {
     #[test]
     fn host_and_recent_copy_from_data() {
         let d = GameData::embedded();
-        assert_eq!(max_players_help(10, d.rules.tdm.max_players), "2–10 · 5 v 5 max on Showhome");
-        assert_eq!(create_help(50), "Starts Team Deathmatch on Showhome · first to 50.");
+        assert_eq!(max_players_help(10, d.rules.tdm.max_players), "2–10 · 5 v 5 max");
+        assert_eq!(create_help(50), "Starts Team Deathmatch · first to 50.");
         assert_eq!(ffa_max_players_help(d.rules.ffa.max_players), "2–8 · everyone for themselves");
-        assert_eq!(ffa_create_help(25), "Opens a Free-for-all lobby on Showhome · first to 25 kills.");
+        assert_eq!(ffa_create_help(25), "Opens a Free-for-all lobby · first to 25 kills.");
         let now = 1_700_000_000;
         let (tdm, ffa) = (Some(vetf_net::MatchMode::Tdm), Some(vetf_net::MatchMode::Ffa));
         assert_eq!(
             recent_subline("showhome", tdm, "6000-105E-PC", false, now, now),
-            "TDM · Showhome · code 6000-105E-PC"
+            "TDM · Model Row · code 6000-105E-PC"
         );
         // A free-for-all lobby is remembered as one (it used to read TDM: the label came from the map).
         assert_eq!(
             recent_subline("showhome", ffa, "6000-105E-PC", false, now, now),
-            "FFA · Showhome · code 6000-105E-PC"
+            "FFA · Model Row · code 6000-105E-PC"
         );
-        assert_eq!(mode_map_label("showhome", None), "Showhome", "an old entry without its mode");
+        assert_eq!(mode_map_label("showhome", None), "Model Row", "an old entry without its mode");
+        // DIRECTION_LOG 38's names: the ids stay, players see the new names.
+        assert_eq!(mode_map_label("extraction", Some(vetf_net::MatchMode::Ffa)), "FFA · Landfall Valley (WIP)");
+        assert_eq!(mode_map_label("wervik_town", None), "Old Haven (WIP)");
+        assert_eq!(mode_map_label("arena", None), "Arena", "an id nobody names is capitalised");
         assert_eq!(
             recent_subline("range", Some(vetf_net::MatchMode::Range), "192.168.1.40:47820", true, now - 60, now),
             "Gun range · 192.168.1.40:47820"

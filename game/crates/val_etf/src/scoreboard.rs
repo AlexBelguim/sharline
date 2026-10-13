@@ -191,7 +191,7 @@ fn rebuild(
 
 fn head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState>, my_team: Option<Team>, host: &str) {
     let tdm = m.is_some_and(|m| m.mode == MatchMode::Tdm);
-    let map = m.map_or(String::new(), |m| m.map.to_uppercase());
+    let map = m.map_or(String::new(), |m| crate::showhome_v3::map_title(&m.map).to_uppercase());
     let (title, title_color) = match m.map(|m| m.phase) {
         Some(MatchPhase::Ended { winner: Some(w), .. }) if Some(w) == my_team => ("VICTORY", ALLY),
         Some(MatchPhase::Ended { winner: Some(_), .. }) => ("DEFEAT", ENEMY),
@@ -265,7 +265,7 @@ fn ffa_head(b: &mut ChildSpawnerCommands, fonts: &UiFonts, m: Option<&MatchState
     let me = rows.iter().find(|r| r.me).map(|r| r.id);
     let name_of = |id: u64| rows.iter().find(|r| r.id == id).map(|r| r.name.clone());
     let (title, title_color) = ffa_title(m.map(|m| m.phase), me, name_of);
-    let mut parts = vec![m.map_or(String::new(), |m| m.map.to_uppercase())];
+    let mut parts = vec![m.map_or(String::new(), |m| crate::showhome_v3::map_title(&m.map).to_uppercase())];
     if let Some(v) = m.map(|m| m.settings.variant).filter(|v| *v != vetf_sim::data::Variant::Standard) {
         parts.push(v.label().to_string());
     }

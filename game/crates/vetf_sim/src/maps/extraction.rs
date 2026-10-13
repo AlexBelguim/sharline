@@ -1,4 +1,5 @@
-//! The extraction map (`design/maps/extraction/`): a whole-map greybox pass on a 1.5 x 1.3 km height field.
+//! The extraction map, LANDFALL VALLEY (`design/maps/extraction/`; id `extraction`): a whole map on a 1.5 x 1.3 km
+//! height field.
 //!
 //! Everything is data under `game/assets/maps/extraction/` (built by `assets/maps/extraction/src/`), so the host and
 //! every client build the same [`Level`] from the same files; the height and land-cover files carry a SHA-256 in
@@ -29,8 +30,10 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+/// The id stays `extraction` (saves, tests and the build tools); players see [`TITLE`].
 pub const MAP_ID: &str = "extraction";
-pub const TITLE: &str = "EXTRACTION (WIP)";
+/// LANDFALL VALLEY (DIRECTION_LOG 38): where the colonists made landfall.
+pub const TITLE: &str = "Landfall Valley (WIP)";
 
 /// Whether a map name means this map.
 pub fn is_extraction(name: &str) -> bool {

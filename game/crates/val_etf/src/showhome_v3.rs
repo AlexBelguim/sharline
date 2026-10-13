@@ -57,7 +57,11 @@ pub fn is_wervik(name: &str) -> bool {
 pub fn is_fjord(name: &str) -> bool {
     name.trim().eq_ignore_ascii_case(vetf_sim::maps::fjord_range::MAP_ID)
 }
+/// A map's name as players see it in the game (the lobby, the Esc menu, the scoreboard, the minimap, friends and
+/// history), from its id or level name. The ids stay as they were (`extraction`, `showhome`, `wervik_town`); the
+/// names are DIRECTION_LOG 38's: LANDFALL VALLEY, MODEL ROW, OLD HAVEN.
 pub fn map_title(name: &str) -> &str {
+    let name = name.trim();
     if crate::extraction::is_extraction(name) {
         vetf_sim::maps::extraction::TITLE
     } else if let Some(m) = vetf_sim::maps::wervik::by_name(name) {
@@ -69,7 +73,7 @@ pub fn map_title(name: &str) -> &str {
     } else if is_v3(name) {
         "Showhome v3 Core"
     } else if name.eq_ignore_ascii_case("showhome") {
-        "Showhome"
+        "Model Row"
     } else if name.eq_ignore_ascii_case(vetf_sim::maps::fjord_range::MAP_ID) {
         "Fjord range"
     } else if name.eq_ignore_ascii_case("range") {

@@ -1668,7 +1668,7 @@ def placements():
 def manifest(v3_files):
     m = dict(
         map_id="extraction",
-        title="EXTRACTION (WIP)",
+        title="Landfall Valley (WIP)",
         frame="design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
         terrain="terrain/terrain.json",
         kit_scenes=["kit/static.glb"],

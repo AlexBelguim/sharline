@@ -1,24 +1,19 @@
-// WERVIK (TEST) in the map registry (maps.ron's schema; read after it, game/crates/val_etf/src/hub/maps.rs).
+// OLD HAVEN in the map registry (maps.ron's schema; read after it, game/crates/val_etf/src/hub/maps.rs).
 //
-// It fills maps.ron's `wervik` slot on the planet (same id, so it replaces that entry in place): the made-up street
-// block from the Wervik town kit (assets/maps/wervik/test_map/, staged into game/assets/maps/wervik/ by
-// assets/maps/wervik/deploy.py; loaded by vetf_sim::maps::wervik, which also answers to `wervik_test`). The card is
-// the deploy's render of the main street. Hostable once the staged map is there (`requires`).
+// OLD HAVEN (DIRECTION_LOG 38; lore: the colony's first town) is the real Wervik centre at 1:1 (phase B, round 1;
+// DIRECTION_LOG 26), built from the open data in art/briefs/wervik_full/ by assets/maps/wervik/town/ and staged into
+// game/assets/maps/wervik_town/ by assets/maps/wervik/deploy.py --town. A temporary bounds wall closes the slice. Its
+// id stays `wervik_town` (same id as maps.ron's slot, so it replaces that entry in place).
+//
+// The made-up street block WERVIK (TEST) (`wervik`, assets/maps/wervik/test_map/, loaded by vetf_sim::maps::wervik)
+// has no card any more (DIRECTION_LOG 38: one version per map); `--host wervik` still loads it.
 (
     maps: [
         (
-            id: "wervik", name: "WERVIK (TEST)", body: "planet", thumbnail: "maps/wervik/thumbnail.jpg",
-            modes: ["tdm", "ffa"], max_players: 10, tag: Some("TEST"), requires: Some("maps/wervik/map_manifest.json"),
-            blurb: "A made-up Flemish town block: terraced streets, back lanes, a market square and two open corner shops.",
-        ),
-        // WERVIK TOWN: the real centre at 1:1 (phase B, round 1; DIRECTION_LOG 26), built from the open data in
-        // art/briefs/wervik_full/ by assets/maps/wervik/town/ and staged into game/assets/maps/wervik_town/ by
-        // assets/maps/wervik/deploy.py --town. A temporary bounds wall closes the slice.
-        (
-            id: "wervik_town", name: "WERVIK TOWN (WIP)", body: "planet", thumbnail: "maps/wervik_town/thumbnail.jpg",
+            id: "wervik_town", name: "Old Haven", body: "planet", thumbnail: "maps/wervik_town/thumbnail.jpg",
             modes: ["tdm", "ffa"], max_players: 16, tag: Some("WIP"),
             requires: Some("maps/wervik_town/map_manifest.json"),
-            blurb: "The real Wervik centre: Town Hall Square, Church Square and Market Square, the belfry, the quay and the Border Bridge.",
+            blurb: "The colony's first town: Town Hall Square, Church Square and Market Square, the belfry, the quay and the Border Bridge.",
         ),
     ],
 )
