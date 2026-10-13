@@ -59,6 +59,8 @@ pub fn map_title(name: &str) -> &str {
         m.title
     } else if vetf_sim::maps::showhome_v3::canonical_id(name) == Some(FULL_MAP_ID) {
         "ShowhomeFull"
+    } else if vetf_sim::maps::showhome_v3::is_optimized(name) {
+        "Showhome v3 Core (optimized)"
     } else if is_v3(name) {
         "Showhome v3 Core"
     } else if name.eq_ignore_ascii_case("showhome") {
