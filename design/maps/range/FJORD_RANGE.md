@@ -13,7 +13,7 @@ except where the build changed it:
 | Nest spots over B1-B4 | over **B2-B5**: from B1, the 500 m left plate falls outside the portal |
 | Kill house: west room roofed | **both rooms open-top**: the range modes place dummies by tracing down from above |
 | Course jet gap: a fall resets you | a **3 m water inlet with steps out** (no reset volume in the game) |
-| Lamps: ~47 | 55 unshadowed lamps, each given as lux at a distance |
+| Lamps: ~47 | 59 unshadowed lamps, each given as lux at a distance |
 | Far mountains: a painted band on a ring | **3D**: one faceted heightfield round the site (the mountainside, the slopes south, the far shore), snow-capped, up to 2 km out; the camera culls at 2.5 km on this map |
 | Textures via the wrapper's `--tileable` (mirror quilt) | **no mirror tiling** (the user saw kaleidoscopes): generated plain, wrapped by a minimum-error cut; large-scale variation from vertex colours |
 | Distance numbers drawn by the UI, never painted in | area and distance **signs** come from one atlas lettered in the game's own Barlow font |

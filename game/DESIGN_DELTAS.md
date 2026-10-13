@@ -3104,3 +3104,95 @@ in the fjord's style). Code: `vetf_sim::drill` (`console`, `run`), `val_etf/src/
   by eye; a Blender look-dev render of the console (the same parts and sizes, a mock of its screen) is the closest:
   `design/systems/range_console/console_three_quarter.jpg` and `console_shooter_view.jpg`.
   The consoles have no collision.
+
+## 89. The fjord range's art pass: strata cliffs, painted rock and soft snow, a modular HQ and deck (2026-10-13)
+
+DIRECTION_LOG 37: "the map feels kinda cheap". The quality bar is the theme B concepts, the fjord's night concepts
+and the Showhome v3 kit's level of detail, within 700 k triangles. The user added: "like the mountain textures for
+sure dont work and snow textures". So the rock and the snow were redone from scratch, alongside the HQ.
+
+- **Rock and snow textures** (`assets/maps/fjord_range/src/gen_textures.py`, Krea2 text-to-image, no LoRA):
+  - **rock** (`fj_rock2`): painted, stylized strata (big flat planes, cool blue-grey, lighter upper edges, navy cracks);
+  - **snow** (`fj_snow2`): soft and clean, gentle blue shading, a few glints, no swirls or blotches;
+  - also new: trodden snow, ice, cream panel, graphite, concrete, sandbag fabric and a lit room interior for the
+    windows (every window shows a different slice of it);
+  - procedural: hazard stripes, a signs atlas in the game's Barlow lettering, a steam plume.
+  - **No mirror tiling:** the old wrapper's mirror quilt made the kaleidoscopes the user saw. Each texture is now
+    generated plain, its large-scale light and dark taken out, and made to wrap by a **minimum-error cut** across
+    each axis (`process_textures.py`). Its overlap is cut along the seam where the two sides agree best, so there is
+    no mirror and no ghosting.
+  - **Variation the texture cannot give comes from vertex colours,** which the game multiplies in (every kit mesh has
+    COLOR_0):
+    - the snow ground's tint drifts over 30-50 m, and paths are trodden blue-grey;
+    - each strata band's rock is lighter at its top edge and darker under the ledge above;
+    - the bands alternate cool and warm.
+- **The landscape** (`kit_terrain.py`):
+  - **Strata cliffs** along the art's cliff foot: a stack of rock bands (5-11 m, gently tilted) with big flat facets
+    and snowy ledges between them. Buttresses and bays swing the face up to 13 m in or out, and tops vary from 45 to
+    115 m.
+  - A **snow drift** at the foot hides the collision's 2 m steps.
+  - The **tunnel's mouth** is cut out and framed by a portal.
+  - **One faceted heightfield** covers everything round the site: the mountainside behind the cliffs, the slopes
+    south of the site where the cliffs fade, and the far shore across the fjord, rising to snow-capped mountains up to
+    2 km out. It is clamped under the cliff faces and never crosses the tunnel. Its faces are snow or rock by slope.
+  - **The site's snow ground** is every snow slab tessellated at 2 m, with:
+    - soft lumps (at most 10 cm, never under the collision);
+    - drifts against walls (22 cm at the wall);
+    - trodden paths between the doors and areas;
+    - flat ground where lines are painted and people shoot (the field, the arena, the yard, the course, the pad).
+  - **Snow banks:** the berms, the field's ends and the arena's backstop are wind-shaped mounds, flat on top (people
+    stand there), with a low drift toe.
+  - **Water, shore and floes:** water out to the fjord's mouth, a snow bank over the shore's steps, shore ice and
+    about 70 floes.
+- **The built kit** (`kit_buildings.py`): every brush is dressed face by face, and faces another brush covers are left
+  out.
+  - **Exterior walls:** cream panels between chamfered dark pilasters, a dark plinth and cornice, recessed windows with
+    lit interiors and teal strips. The HQ adds big corner blocks, a slatted hangar door over the landing pad (its ring,
+    cross and edge lights), entrance portals, canopies, roof plant with fans, vents with steam, antennas with a
+    beacon, a dish, rails and wind-drifted snow along the roofs' edges.
+  - **Interiors:** a dark wainscot, cream panels, an acoustic upper band, a teal dado strip, and ceilings with light
+    panels.
+  - **The deck:** beams at every divider, a front beam on four columns, a light bar over each bench (the bay lamps
+    moved under them), the amber firing line, and dividers (dark frame, cream panel, teal strip).
+  - **The tunnel:** a chunky lit portal, a ribbed lining, teal strips, ceiling lights, and gantries with lamps over the
+    400 and 500 m lines.
+  - **The side rooms:** dark target walls with a holo frame, booth counters and corridor lockers.
+  - **The arena:** chamfered cover with caps, teal lines and hazard ends; lit pads with dark rims and glowing corners;
+    the stand's railing (posts, rail, glass) and downlights; the scoreboard's frame.
+  - **The grenade yard:** concrete panel walls with joints and copings, dark door and window jambs, sandbags, jersey
+    barriers, the blast pit's rim and rings, and the throw arcs.
+- **Props** (`kit_props.py`): each box of the level's new prop list (`vetf_sim::maps::fjord_range::props`, exported
+  beside the brushes) gets a piece built inside it, so the collision matches the art.
+  - Benches, dividers, deck columns, flood masts (a tapered mast, a lamp head and a junction box), lane markers and
+    distance posts with number signs.
+  - In the Ready Room: the weapon and halo walls, loadout benches, mannequin pads, the holo ops table and wall screens.
+  - On the HQ: roof parapets, plant units, vents and canopies.
+  - Booth counters, lockers, cover, the arena's platform and tower, sandbags, jerseys and plate posts.
+  - Crates and cases, and 24 small snowy pines at the cliff foot and by the shore.
+  - The props that bring their own collision were added to the level for this pass: columns, roof units and vents,
+    parapets, canopies, counters, lockers, sandbags, barriers, crates, cases and pine trunks.
+  - Cable runs, area signs and steam have no collision.
+- **The game:**
+  - The fjord's camera culls at 2.5 km (`data/fjord_range.ron` `camera_far_m`; Bevy's projection is infinite
+    reverse-Z, so the far plane only culls; other maps keep 1 km). The aurora moved to 2.3 km, behind the mountains.
+  - Seven lamps were added: downlights under the two canopies, a wash over the hangar door and the pad, and four
+    wall-washers at the HQ's south and side facades, for 59 in all.
+  - The side rooms' old console boxes are gone (the game draws consoles from the station data, section 88).
+- **Numbers:**
+  - The kit is 264 k triangles in 332 meshes (phase 2: 16 k in 258).
+    - Built: 55 k.
+    - Land: 210 k (the snow ground 86 k, the mountainside and far mountains 63 k, and the cliffs, banks, shore and
+      water 61 k).
+  - It uses 39 `M_FJ_*` materials and 31 textures. Each mesh is one material in a 128 m cell (the far terrain uses
+    256 m cells, and the runtime merge keeps them).
+  - There are 1747 collision brushes and 59 lamps.
+- **Pinned by:** `maps::fjord_range::tests::every_kit_prop_has_its_collision` (each prop's box is a brush) and
+  `the_kit_is_deployed_and_dressed` (the art pass's materials), plus `fjord::tests` (the far plane on the hosted map,
+  the aurora inside it).
+- **Not verified in play:** apart from six fixed look-dev shots, nothing ran in a window (the user playtests). Blender
+  review renders (Cycles, a night light close to the game's) and those shots are the closest:
+  - `art/briefs/fjord_range/phase3/`: rock and snow before and after at close, 20 m and 200 m
+    (`before_after_rock.jpg`, `before_after_snow.jpg`), the areas (`review_*.jpg`), the new textures, and the six
+    in-game look-dev shots (`lookdev_*.jpg`, the game's own lighting).
+  - In the game, the snow's brightness under the floods, the rock's tint under the deep-night light, the window
+    glow, the merge's draw count, and how the 2.5 km cull feels are for the playtest.
