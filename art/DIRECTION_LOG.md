@@ -608,3 +608,9 @@
       if you can just drop holo parts for the same body type onto each other to upgrade this would award fighting".
       Dropping a halo piece onto another piece of the same body slot merges them into a stronger one. It is on in the
       battle royale, and a data switch for extraction is left off for now.
+    - **Replaced: halo cores instead of pieces (the same day).** Asked whether each body part could have core sockets
+      instead, the user chose cores: "use cores but maybe also up to 8?". The halo is HEAD, TORSO, ARMS and LEGS, each
+      with **8 core sockets**. One loot item, the **HALO CORE**, is dragged onto a body slot in the inventory (and
+      dragged back out). Every core adds shield capacity to that part, and **every 2 cores raise its tier by one**, so
+      tiers stay I-IV for penetration, colours and the weight class. Both numbers are in data. There are no halo pieces
+      and no merging. Dead players drop their cores.
