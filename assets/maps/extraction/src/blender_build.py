@@ -11,6 +11,8 @@
           trees (tree_kit.glb as collection instances: LOD0 near the camera, LOD1 elsewhere), lights it like the game
           (sun azimuth 188, elevation 48, the Showhome v3 sky) and renders the review views into ../renders/.
 Views: aerial, fields, river, highway, forest, overpass (or `all`).
+--vibrant (with --render): the TEXTURE STYLE's VIBRANT look, as the game shows it: every image of a look.ron family
+          swapped for its vibrant copy where there is one, and the vibrant tree kit; renders extraction_<view>_vibrant.jpg.
 """
 import json
 import math
@@ -433,8 +435,8 @@ def tree_collections():
     """One collection per variant and LOD: LOD0 = bark + leaf cards, LOD1 = bark + its own leaf cards, IMP. The leaves
     use the game's tree leaf sheet. (`_LOD1_LEAVES` is matched before `_LEAVES`: when the kit split LOD1's leaves off,
     they landed in a stray collection and every LOD1 tree in the renders stood bare.)"""
-    from build_tree_kit import ATLAS, IMP_ATLAS, IMP_NORMALS, TREE_LEAVES, normal_mapped, textured_material
-    bpy.ops.import_scene.gltf(filepath=os.path.join(GAME, "trees", "tree_kit.glb"))
+    from build_tree_kit import ATLAS, IMP_ATLAS, IMP_NORMALS, OUT_GLB, TREE_LEAVES, normal_mapped, textured_material
+    bpy.ops.import_scene.gltf(filepath=OUT_GLB)              # tree_kit.glb, or tree_kit_vibrant.glb with --vibrant
     mats = dict(bark=textured_material("M_TREE_AtlasR", ATLAS),
                 leaves=textured_material("M_TREE_LeavesR", TREE_LEAVES),
                 imp=normal_mapped(textured_material("M_TREE_ImpR", IMP_ATLAS, cull_back=True), IMP_NORMALS))
@@ -596,6 +598,8 @@ VIEWS = {
     "river": ((661.0, 557.0, 1.25, "abs"), (626.0, 380.0, -3.2), 30),
     "highway": ((1092.0, 596.0, 1.7), (1020.0, 705.0, 2.5), 32),
     "forest": ((228.0, 905.0, 1.7), (300.0, 1010.0, 3.0), 26),
+    # the Showhome campus's north site hedges (3.4 m) beside the woods, for the TEXTURE STYLE tree comparison
+    "woods_hedge": ((300.0, 914.0, 1.7), (430.0, 940.0, 3.0), 24),
     "overpass": ((901.0, 929.0, 4.2, "abs"), (1012.0, 716.0, 1.0), 30),
     "road": ((150.0, 494.5, 1.7), (420.0, 528.0, 2.0), 32),
     "showhome": ((258.0, 676.0, 1.7), (372.0, 664.0, 3.0), 26),
@@ -684,12 +688,37 @@ def setup_world(samples, res):
     return cam
 
 
+def vibrant_images():
+    """`--vibrant`: every image in a TEXTURE STYLE family (game/assets/data/look.ron's folder pairs) shows its
+    vibrant copy where one exists, as the game does under VIBRANT (the trees come from the vibrant kit already)."""
+    import re
+    assets = os.path.join(ROOT, "game", "assets")
+    text = open(os.path.join(assets, "data", "look.ron"), encoding="utf-8").read()
+    pairs = re.findall(r'\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)', text)
+    swapped = 0
+    for img in bpy.data.images:
+        p = os.path.normpath(bpy.path.abspath(img.filepath)).replace("\\", "/")
+        for orig, vib in pairs:
+            o = os.path.normpath(os.path.join(assets, orig)).replace("\\", "/") + "/"
+            if p.startswith(o):
+                v = os.path.join(assets, vib, p[len(o):])
+                if os.path.exists(v):
+                    img.filepath = v
+                    img.reload()
+                    swapped += 1
+                break
+    print("vibrant:", swapped, "images swapped", flush=True)
+
+
 def render(views, samples, res, with_v3=True):
     objs = static_objects()
     terrain_object(2)
     showhome_v3(with_v3)
     colls = tree_collections()
     inst = tree_instances(colls)
+    vibrant = "--vibrant" in ARGS
+    if vibrant:
+        vibrant_images()
     cam = setup_world(samples, res)
     os.makedirs(RENDERS, exist_ok=True)
     for name in views:
@@ -704,7 +733,7 @@ def render(views, samples, res, with_v3=True):
         cam.rotation_euler = (Vector((tgt[0], tgt[1], tz)) - Vector((ex, ey, ez))).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = lens
         set_lod(inst, colls, np.array([ex, ey, ez]), near=0.0 if name == "aerial" else 120.0)
-        bpy.context.scene.render.filepath = os.path.join(RENDERS, f"extraction_{name}.jpg")
+        bpy.context.scene.render.filepath = os.path.join(RENDERS, f"extraction_{name}{'_vibrant' if vibrant else ''}.jpg")
         bpy.ops.render.render(write_still=True)
         print("rendered", name, flush=True)
 

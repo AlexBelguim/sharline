@@ -15,17 +15,29 @@
 use super::{CurrentExtraction, MipJobs};
 use crate::AppState;
 use crate::foliage::FoliageMaterial;
+use crate::settings::{Settings, TextureStyle};
+use crate::texture_style::{LookData, player_style};
 use crate::view_distance::{Fade, ViewDistanceData};
 use bevy::camera::visibility::VisibilityRange;
 use bevy::gltf::{Gltf, GltfMesh};
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
+use std::collections::HashMap;
 use std::sync::Arc;
 use vetf_sim::maps::extraction::ExtractionMap;
+
+/// The trees' leaf sheet (its vibrant copy is what TEXTURE STYLE shows under VIBRANT).
+const LEAVES: &str = "maps/extraction/textures/tree_leaves.png";
 
 #[derive(Resource, Default)]
 pub(crate) struct TreeKit {
     gltf: Option<Handle<Gltf>>,
+    /// The loaded kit is the vibrant one (`tree_kit_vibrant.glb`): rounder clumped crowns on the same trees.
+    vibrant: bool,
+    /// The player's style the kit was last chosen for.
+    style: Option<TextureStyle>,
+    /// The other kit, loading after a style change (the trees on show stay until it is in).
+    next: Option<(bool, Handle<Gltf>)>,
     atlas: Option<Handle<Image>>,
     impostors: Option<Handle<Image>>,
     /// The impostors' captured normals (tangent space of each quad).
@@ -35,16 +47,49 @@ pub(crate) struct TreeKit {
     leaves_normal: Option<Handle<Image>>,
     map: Option<Arc<ExtractionMap>>,
     spawned: bool,
+    /// The spawned trees' materials (dropped from the mip jobs when the kit is swapped).
+    bark: Option<Handle<StandardMaterial>>,
+    leaf_materials: Vec<Handle<FoliageMaterial>>,
+}
+
+/// Every entity of a spawned plant (so a style change can swap the kit).
+#[derive(Component, Clone, Copy)]
+pub(crate) struct TreePart;
+
+/// The vibrant kit next to the original: `trees/tree_kit.glb` -> `trees/tree_kit_vibrant.glb`.
+pub(crate) fn vibrant_kit(kit: &str) -> String {
+    match kit.strip_suffix(".glb") {
+        Some(stem) => format!("{stem}_vibrant.glb"),
+        None => format!("{kit}_vibrant"),
+    }
+}
+
+/// Whether the trees are the vibrant kit: exactly when the player's TEXTURE STYLE shows the vibrant leaf sheet
+/// (VIBRANT, the extraction family Vibrant in look.ron, the copy deployed) and the vibrant kit is deployed, so the
+/// crowns always match the sheet and impostors they are drawn with. ORIGINAL shows the original trees.
+pub(crate) fn wants_vibrant(
+    look: &LookData,
+    style: TextureStyle,
+    exists: &mut impl FnMut(&str) -> bool,
+    tree_kit: &str,
+) -> bool {
+    look.styled(LEAVES, style, &mut *exists).is_some_and(|p| p != LEAVES)
+        && exists(&format!("maps/extraction/{}", vibrant_kit(tree_kit)))
 }
 
 impl TreeKit {
-    /// Starts loading the kit for `map`; [`spawn_trees`] spawns the plants once it is in.
+    /// Starts a match on `map`: [`restyle_trees`] loads the kit the player's style wants, [`spawn_trees`] spawns
+    /// the plants once it is in.
     pub(crate) fn request(&mut self, server: &AssetServer, mips: &mut MipJobs, map: Arc<ExtractionMap>) {
-        self.gltf = Some(server.load(format!("maps/extraction/{}", map.manifest.tree_kit)));
+        self.gltf = None;
+        self.next = None;
+        self.style = None;
+        self.bark = None;
+        self.leaf_materials.clear();
         let atlas = super::load_image(server, "maps/extraction/textures/tree_atlas.png", true);
         let impostors = super::load_image(server, "maps/extraction/textures/tree_impostors.png", true);
         let impostor_normals = super::load_image(server, "maps/extraction/textures/tree_impostors_normal.png", false);
-        let leaves = super::load_image(server, "maps/extraction/textures/tree_leaves.png", true);
+        let leaves = super::load_image(server, LEAVES, true);
         let leaves_normal = super::load_image(server, "maps/extraction/textures/tree_leaves_normal.png", false);
         mips.want(&atlas, Some(0.5));
         mips.want(&impostors, Some(0.5));
@@ -59,6 +104,66 @@ impl TreeKit {
         self.map = Some(map);
         self.spawned = false;
     }
+}
+
+/// The kit the player's style wants: loaded on entering the map, and again when TEXTURE STYLE changes (the trees on
+/// show stay until the other kit is in, then every plant is respawned from it in one frame).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn restyle_trees(
+    mut commands: Commands,
+    mut kit: ResMut<TreeKit>,
+    look: Option<Res<LookData>>,
+    settings: Option<Res<Settings>>,
+    server: Res<AssetServer>,
+    parts: Query<Entity, With<TreePart>>,
+    mut mips: ResMut<MipJobs>,
+    mut exists: Local<HashMap<String, bool>>,
+) {
+    let Some(map) = kit.map.clone() else { return };
+    let style = player_style(settings.as_deref());
+    if kit.style != Some(style) {
+        kit.style = Some(style);
+        let mut file =
+            |p: &str| *exists.entry(p.to_owned()).or_insert_with(|| crate::config::assets_root().join(p).is_file());
+        let want = look.as_deref().is_some_and(|look| wants_vibrant(look, style, &mut file, &map.manifest.tree_kit));
+        let path = |vibrant: bool| {
+            let kit = &map.manifest.tree_kit;
+            format!("maps/extraction/{}", if vibrant { vibrant_kit(kit) } else { kit.clone() })
+        };
+        if kit.gltf.is_none() {
+            kit.gltf = Some(server.load(path(want)));
+            kit.vibrant = want;
+        } else if want == kit.vibrant {
+            kit.next = None; // switched back before the other kit came in
+        } else if kit.next.as_ref().is_none_or(|n| n.0 != want) {
+            kit.next = Some((want, server.load(path(want))));
+        }
+    }
+    let Some((want, handle)) = kit.next.clone() else { return };
+    if server.load_state(&handle).is_failed() {
+        warn!("the {} tree kit could not load; keeping the trees on show", if want { "vibrant" } else { "original" });
+        kit.next = None;
+        return;
+    }
+    if !server.is_loaded_with_dependencies(&handle) {
+        return;
+    }
+    for e in &parts {
+        commands.entity(e).despawn();
+    }
+    if let Some(bark) = kit.bark.take() {
+        mips.materials.retain(|m| m.id() != bark.id());
+    }
+    let old = std::mem::take(&mut kit.leaf_materials);
+    mips.foliage.retain(|m| !old.iter().any(|o| o.id() == m.id()));
+    kit.gltf = Some(handle);
+    kit.vibrant = want;
+    kit.next = None;
+    kit.spawned = false;
+    info!(
+        "Extraction trees: TEXTURE STYLE {style:?}, swapping to the {} kit",
+        if want { "vibrant" } else { "original" }
+    );
 }
 
 /// The distance from a design point to the playable rect (0 inside).
@@ -102,8 +207,10 @@ fn plant_parts(first: usize, leafy: bool) -> impl Iterator<Item = Part> {
     .filter_map(|(on, part)| on.then_some(part))
 }
 
-type PlantBundle = (Mesh3d, MeshMaterial3d<StandardMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
-type LeafBundle = (Mesh3d, MeshMaterial3d<FoliageMaterial>, Transform, VisibilityRange, DespawnOnExit<AppState>);
+type PlantBundle =
+    (Mesh3d, MeshMaterial3d<StandardMaterial>, Transform, VisibilityRange, (DespawnOnExit<AppState>, TreePart));
+type LeafBundle =
+    (Mesh3d, MeshMaterial3d<FoliageMaterial>, Transform, VisibilityRange, (DespawnOnExit<AppState>, TreePart));
 
 /// One variant's meshes: LOD0 bark and leaves, LOD1 bark and leaves (no leaves on a bare snag), impostor.
 struct VariantMeshes {
@@ -221,7 +328,7 @@ pub(crate) fn spawn_trees(
             .with_scale(Vec3::splat(p.scale));
         let m = &kits[p.variant as usize];
         let leafy = m.leaves.is_some() && m.lod1_leaves.is_some();
-        let gone = || DespawnOnExit(AppState::InGame);
+        let gone = || (DespawnOnExit(AppState::InGame), TreePart);
         for part in plant_parts(first, leafy) {
             match (part, &m.leaves, &m.lod1_leaves) {
                 (Part::Bark0, ..) => {
@@ -259,6 +366,8 @@ pub(crate) fn spawn_trees(
     commands.spawn_batch(near);
     commands.spawn_batch(leaf);
     commands.spawn_batch(far);
+    kit.bark = Some(bark);
+    kit.leaf_materials = vec![leaves, impostor];
     kit.spawned = true;
 }
 
@@ -295,35 +404,94 @@ mod tests {
         assert_eq!(parts(0, false), [Bark0, Bark1, Impostor], "a bare snag");
     }
 
-    /// The exported kit has every mesh the spawner asks for: per variant `_LOD0`, `_LOD1` and `_IMP`, and
-    /// `_LEAVES` and `_LOD1_LEAVES` when it has leaves (else the spawner waits for them forever).
-    #[test]
-    fn the_tree_kit_has_every_mesh_the_spawner_asks_for() {
+    /// A kit GLB's JSON chunk, `None` when the file is a Git LFS pointer (not fetched).
+    fn kit_json(file: &str) -> Option<serde_json::Value> {
         use std::io::Read;
-        let dir = crate::config::assets_root().join("maps/extraction/trees");
-        let mut f = std::fs::File::open(dir.join("tree_kit.glb")).unwrap();
+        let mut f = std::fs::File::open(crate::config::assets_root().join("maps/extraction/trees").join(file)).unwrap();
         let mut head = [0u8; 20];
         f.read_exact(&mut head).unwrap();
         if &head[..4] != b"glTF" {
-            eprintln!("tree_kit.glb is not fetched (a Git LFS pointer): skipped");
-            return;
+            eprintln!("{file} is not fetched (a Git LFS pointer): skipped");
+            return None;
         }
         let len = u32::from_le_bytes(head[12..16].try_into().unwrap()) as usize;
         let mut json = vec![0u8; len];
         f.read_exact(&mut json).unwrap();
-        let gltf: serde_json::Value = serde_json::from_slice(&json).unwrap();
-        let meshes: Vec<&str> = gltf["meshes"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).collect();
+        Some(serde_json::from_slice(&json).unwrap())
+    }
+
+    /// Both exported kits (the original and the TEXTURE STYLE's vibrant one) have every mesh the spawner asks for:
+    /// per variant `_LOD0`, `_LOD1` and `_IMP`, and `_LEAVES` and `_LOD1_LEAVES` when it has leaves (else the
+    /// spawner waits for them forever).
+    #[test]
+    fn the_tree_kit_has_every_mesh_the_spawner_asks_for() {
+        let dir = crate::config::assets_root().join("maps/extraction/trees");
         let species: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(dir.join("species.json")).unwrap()).unwrap();
-        for v in species["variants"].as_array().unwrap() {
-            let id = v["id"].as_str().unwrap();
-            let leafy = v["leaves_tris"].as_u64().unwrap() > 0;
-            assert_eq!(v["lod1_leaves_tris"].as_u64().unwrap() > 0, leafy, "{id}: LOD1 has leaves iff LOD0 has");
-            let leaves: &[&str] = if leafy { &["_LEAVES", "_LOD1_LEAVES"] } else { &[] };
-            for suffix in ["_LOD0", "_LOD1", "_IMP"].iter().chain(leaves) {
-                assert!(meshes.contains(&format!("{id}{suffix}").as_str()), "{id}{suffix} is missing from the kit");
+        for file in ["tree_kit.glb", "tree_kit_vibrant.glb"] {
+            let Some(gltf) = kit_json(file) else { continue };
+            let meshes: Vec<&str> =
+                gltf["meshes"].as_array().unwrap().iter().filter_map(|m| m["name"].as_str()).collect();
+            for v in species["variants"].as_array().unwrap() {
+                let id = v["id"].as_str().unwrap();
+                let leafy = v["leaves_tris"].as_u64().unwrap() > 0;
+                assert_eq!(v["lod1_leaves_tris"].as_u64().unwrap() > 0, leafy, "{id}: LOD1 has leaves iff LOD0 has");
+                let leaves: &[&str] = if leafy { &["_LEAVES", "_LOD1_LEAVES"] } else { &[] };
+                for suffix in ["_LOD0", "_LOD1", "_IMP"].iter().chain(leaves) {
+                    assert!(meshes.contains(&format!("{id}{suffix}").as_str()), "{id}{suffix} is missing from {file}");
+                }
             }
         }
+    }
+
+    /// The vibrant kit grows the same trees: every variant's bark (LOD0 and LOD1) has the original's vertices and
+    /// bounds, so the collision the game builds from species.json (the original kit's) fits both looks. Only the
+    /// leaves and impostors differ.
+    #[test]
+    fn the_vibrant_kit_keeps_the_original_bark() {
+        let (Some(a), Some(b)) = (kit_json("tree_kit.glb"), kit_json("tree_kit_vibrant.glb")) else { return };
+        let position = |g: &serde_json::Value, name: &str| -> Option<serde_json::Value> {
+            let mesh = g["meshes"].as_array()?.iter().find(|m| m["name"] == name)?;
+            let acc = mesh["primitives"][0]["attributes"]["POSITION"].as_u64()? as usize;
+            let a = &g["accessors"][acc];
+            Some(serde_json::json!([a["count"], a["min"], a["max"]]))
+        };
+        let mut checked = 0;
+        for m in a["meshes"].as_array().unwrap() {
+            let name = m["name"].as_str().unwrap();
+            if name.ends_with("_LOD0") || (name.ends_with("_LOD1") && !name.ends_with("_LOD1_LEAVES")) {
+                assert_eq!(position(&a, name), position(&b, name), "{name}: the same bark in both kits");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 28, "every variant's bark compared ({checked})");
+    }
+
+    /// The trees follow TEXTURE STYLE exactly as their leaf sheet does: VIBRANT (with the extraction family set to
+    /// Vibrant and the copies deployed) takes the vibrant kit, ORIGINAL the original; a family set to Original, a
+    /// missing vibrant sheet or a missing vibrant kit keeps the original trees.
+    #[test]
+    fn the_trees_follow_the_texture_style() {
+        assert_eq!(vibrant_kit("trees/tree_kit.glb"), "trees/tree_kit_vibrant.glb");
+        let look = LookData::embedded();
+        let kit = "trees/tree_kit.glb";
+        let mut all = |_: &str| true;
+        assert!(wants_vibrant(&look, TextureStyle::Vibrant, &mut all, kit));
+        assert!(!wants_vibrant(&look, TextureStyle::Original, &mut all, kit));
+        let mut no_kit = |p: &str| !p.ends_with("_vibrant.glb");
+        assert!(!wants_vibrant(&look, TextureStyle::Vibrant, &mut no_kit, kit));
+        let mut no_sheet = |p: &str| !p.ends_with("textures_vibrant/tree_leaves.png");
+        assert!(!wants_vibrant(&look, TextureStyle::Vibrant, &mut no_sheet, kit));
+        let mut original = look.clone();
+        for f in &mut original.families {
+            if f.name == "extraction" {
+                f.texture_style = TextureStyle::Original;
+            }
+        }
+        assert!(!wants_vibrant(&original, TextureStyle::Vibrant, &mut all, kit));
+        // the deployed files: the vibrant sheet and kit are there
+        let mut real = |p: &str| crate::config::assets_root().join(p).is_file();
+        assert!(wants_vibrant(&look, TextureStyle::Vibrant, &mut real, kit), "the vibrant trees are deployed");
     }
 
     /// With the LODs matched, the crossfades are short (the user saw the old wide ones as a "weird animation"
