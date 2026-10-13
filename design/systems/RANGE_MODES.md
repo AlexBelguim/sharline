@@ -9,7 +9,8 @@ the distance and strafe drills, the AR and sniper modes and the range round; the
 
 Everything here is **map-agnostic**. A map lists its stations in data (`game/assets/data/range_stations.ron`, keyed
 by map id); the drills, behaviours, bands, difficulties and scoring are in `game/assets/data/range_modes.ron`. The
-Yard (`range`) has its stations now; the fjord range plugs in its own later with no code change.
+Yard (`range`) has its stations now; the fjord range (DIRECTION_LOG 36: it replaces The Yard once it works) plugs in
+its own with no code change: it lists its stations under its map id (or under `range` when it takes that id).
 
 Code: the rules are engine-free in `vetf_sim::drill` (tested there); the host, the menu, the targets' look, the holo
 boards and the HUD counter are `val_etf/src/range/`. The wire types are in `vetf_net` (protocol 36).
@@ -38,6 +39,12 @@ Kinds:
 - **Lane** (main range): a firing bay. `area: Field(min, max)` is a rectangle on the ground (design x/y) where its
   bots stand. Its bots appear at the picked distance band, measured from `stand` along `facing_deg`.
 - **Arena** (main range): the whole field, for the range round and the field drills. `area: Field(...)` again, larger.
+- **Pads** (optional, either kind): `Field(min, max, pads: [(x, y, z), ...])` lists fixed spots such as pop-up pads,
+  a platform or a tower top (design x, y, z: the pad's surface). With pads, bots appear **only** on the pads whose
+  distance (from `stand` along `facing_deg`) is in the picked band, one pad at random each time; a bot stands on the
+  pad's surface (traced down from just over the given height; the height itself if nothing is there) and strafes no
+  further than `run.pad_room_m` (1 m) either side. A band with no pad in it is greyed. Without pads, bots appear
+  anywhere on the rectangle. (Added 2026-10-13 for the fjord arena; files without `pads` read as before.)
 - **SideRange**: a small range for the aim drills. `area: Wall(centre, width_m, height_m)` is a vertical rectangle
   facing the stand; the drills' orbs sit on it (gridshot cells, flicks) or move across it (tracking).
 - **GrenadeYard**: `area: Yard(min, max, dummies)`. Inside the rectangle a player's throwables are topped up at once;
@@ -54,6 +61,7 @@ Kinds:
 | `gridshot` | GRIDSHOT | Grid | SideRange | Three orbs live on a 5 x 3 grid; a hit orb is replaced in a free cell. 30 s (or 60 s). |
 | `tracking` | TRACKING | Track | SideRange | One orb drifts across the wall on a smooth path; it takes 8 hits, then a new one appears. 30 s (or 60 s). |
 | `flick` | MICROFLICK | Flick | SideRange | 30 small orbs, one at a time, anywhere on the wall, each up only briefly. |
+| `reaction` | REACTION | Flick | SideRange | 15 (or 30) orbs, each after a random 0.8-2.5 s wait, near the wall's middle; hit it as fast as you can (AVG is the reaction time). |
 
 **Kill rules** (`kill` in the data):
 - `AnyHit`: any hit downs it (the orbs).
@@ -73,9 +81,12 @@ Kinds:
 - POP-UP: rises from the ground, holds, sinks back down and waits; it can only be hit while risen.
 - MIXED: each bot rolls one of the drill's other behaviours.
 
-**Distances** (Targets drills): a band, or a custom min-max. Bands: NEAR 8-20 m, MID 20-50 m, FAR 50-100 m,
-LONG 100-300 m, WHOLE FIELD 10-300 m. CUSTOM steps 5 m. A bot's spot: a distance drawn uniformly in the band, a
-sideways offset drawn across the station's area at that distance; a band outside a station's area is not offered.
+**Distances** (Targets drills): a band, or a custom min-max. Bands: NEAR 8-16 m, MID 16-32 m, FAR 32-56 m (the fjord
+arena's three pad rings), ARENA 8-56 m, LONG 56-150 m, EXTREME 150-300 m, TUNNEL 300-500 m (the fjord's tunnel lines),
+WHOLE FIELD 8-500 m. CUSTOM steps 5 m (5-300 m). A bot's spot: a distance drawn uniformly over the part of the band
+the station reaches, a sideways offset drawn across the station's area at that distance (or a pad in the band); a band
+a station does not reach is greyed. Defaults: the free lane MID, the AR mode MID, the sniper mode EXTREME, the round
+ARENA.
 
 **Difficulty** (EASY / NORMAL / HARD): how long a bot or a flick orb stays up (`up_s`; a drill can stretch it with
 `up_mult`), the motion speeds (strafe, peek, tracking), the gap before the next spawn, and the orb size.
@@ -89,7 +100,10 @@ a best score.
 - A Targets round of N: bots appear up to `at_once`, with the difficulty's gap after each goes; a bot that is up
   past its time **escapes** (counts against you). The run is done when all N have gone (down or escaped). An endless
   run (N = 0) only stops on STOP.
-- Gridshot and tracking are timed; microflick is a round of N orbs.
+- Gridshot and tracking are timed; microflick and reaction are rounds of N orbs (reaction waits a random while
+  before each).
+- Every target downed refills one of the shooter's magazines (as a kill does in a match), so a long drill never runs
+  dry. The owner walking 45 m from the station's mark for 6 s, or leaving the game, ends the run.
 
 **Scores** (all in the data, per drill): points per kill, per headshot kill, per hit, per escape, a bonus for a kill
 within a short time of the spawn, and an accuracy weight (final = points x (0.5 + 0.5 x accuracy) when on). The
@@ -156,14 +170,17 @@ throw line (`render/throw_line.rs`) works there as everywhere.
 ## 8. Data
 
 `game/assets/data/range_modes.ron`: `bands`, `custom` (the custom band's steps), `behaviours`, `difficulties`,
-`drills` (kind, where, rounds, at once, kill rule, armor, bands, behaviours, gun, time, grid, orb sizes, scoring), the
-run rules (`countdown_s`, `done_hold_s`, `abandon`), `yard` (the refill kit, the dummies' default armor, their reset
-time, the readout's lines), `board` (texture size, colours, flicker) and `hud`. Read from disk at start-up (so it can be
+`drills` (kind, where, rounds or times, at once, kill rule, armor, bands, behaviours, escape and `up_mult`, gun, orb
+size, grid, tracking speed, `delay_s` and `wall_share` for the reaction drill, scoring), `run` (`countdown_s`, `down_s`,
+`abandon_m` / `abandon_s`, `max_targets`, `spawn_margin_m`, `pad_room_m`, `kill_refill_mags`: every target downed
+refills a magazine, as a kill does in a match), `yard` (the refill kit, the dummies' default armor, their reset time,
+the readout's lines and placement, the smoke / gas test height), `board` (texture pixels, colours, glass, scanlines,
+flicker, glow, draw distance) and `hud` (its place, how long results stay). Read from disk at start-up (so it can be
 tuned without a rebuild), else the built-in copy.
 
 `game/assets/data/range_stations.ron`: `maps: { "<map id>": (stations: [...]) }`, as in section 1.
 
-## 9. The Yard's stations
+## 9. The Yard's stations (the fjord range's later)
 
 | station | kind | where |
 |---|---|---|
@@ -173,7 +190,17 @@ tuned without a rebuild), else the built-in copy.
 | RECOIL 1-2 | SideRange | the Recoil Lab's two bays (the spare bays), a wall at 15 m |
 | GRENADE YARD | GrenadeYard | new: open ground north of the movement course (design x 46-90, y 26-66): a throwing pad, a console and a resupply crate, a corner and a low wall, seven dummies |
 
-The fjord range defines its own (a main range with lanes and an arena, side ranges, a yard) in the same file.
+The fjord range (DIRECTION_LOG 36) defines its own in the same file, with no code change:
+
+- the 300 m field's lanes (`Lane`), and a sniper nest (a `Lane` or `Arena` whose `stand` and `console` are in the
+  nest; the SNIPER drill's TUNNEL band reaches the tunnel's 400 and 500 m lines when the station's field or pads go
+  that far);
+- the 46 x 60 m random-spawn arena (`Arena` with `pads`: the 24 pop-up pads at 8-16, 16-32 and 32-56 m, the platform
+  and the tower, each pad's surface height; the board over the backstop);
+- the 4 indoor side-range rooms, 2 booths each (8 `SideRange` stations, each with its booth's wall; the rooms'
+  drills: GRIDSHOT, MICROFLICK, TRACKING, REACTION, the room's own first in its `drills`);
+- the grenade yard (`GrenadeYard`: one console; `min` / `max` covering the 5 throw spots, the kill house, the lob wall
+  and the blast pit, where throwables refill; `dummies` placed in and around them).
 
 ## 10. Not yet
 

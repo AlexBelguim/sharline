@@ -52,7 +52,7 @@ fn the_data_parses_and_the_yard_has_its_stations() {
     for id in ["static", "strafe", "peek", "popup", "mixed"] {
         assert!(m.behaviour(id).is_some(), "{id}");
     }
-    for id in ["lane", "ar", "sniper", "round", "gridshot", "tracking", "flick"] {
+    for id in ["lane", "ar", "sniper", "round", "gridshot", "tracking", "flick", "reaction"] {
         assert!(m.drill(id).is_some(), "{id}");
     }
     assert_eq!(m.drill("round").unwrap().kill, KillRule::Headshot, "a headshot kills; body shots never do");
@@ -129,14 +129,15 @@ fn random_spawns_stay_in_the_band_and_the_area() {
     for id in ["lane_1", "lane_4", "lane_8", "field"] {
         let def = station(id);
         let geo = def.geo();
-        let AreaGeo::Field { min, max } = geo.area else { panic!() };
+        let AreaGeo::Field { min, max, .. } = geo.area else { panic!() };
         for band in &m.bands {
             let Some((lo, hi)) = geo.band_fits(band.min_m, band.max_m) else { continue };
             assert!(lo >= band.min_m - 1e-4 && hi <= band.max_m + 1e-4);
             let mut rng = SplitMix::new(7);
             let (mut near, mut far) = (f32::MAX, 0.0_f32);
             for _ in 0..400 {
-                let s = geo.field_spot(&mut rng, band.min_m, band.max_m, 0.8).expect("a spot");
+                let s = geo.field_spot(&mut rng, (band.min_m, band.max_m), 0.8, 1.0).expect("a spot");
+                assert_eq!(s.z, None, "no pads: on the floor");
                 assert!((lo - 1e-3..=hi + 1e-3).contains(&s.distance), "{id} {}: {}", band.id, s.distance);
                 assert!(s.at.x >= min.x - 1e-3 && s.at.x <= max.x + 1e-3, "{id}: x {}", s.at.x);
                 assert!(s.at.y >= min.y - 1e-3 && s.at.y <= max.y + 1e-3, "{id}: y {}", s.at.y);
@@ -162,12 +163,12 @@ fn a_spot_on_a_tilted_field_respects_both_edges() {
     // A field turned 30 degrees from the stand's facing: every spot is still inside it.
     let mut def = station("lane_1");
     def.facing_deg = 60.0;
-    def.area = Area::Field { min: (0.0, 0.0), max: (20.0, 40.0) };
+    def.area = Area::Field { min: (0.0, 0.0), max: (20.0, 40.0), pads: vec![] };
     def.stand = (0.0, -5.0, 0.0);
     let geo = def.geo();
     let mut rng = SplitMix::new(3);
     for _ in 0..300 {
-        let s = geo.field_spot(&mut rng, 5.0, 60.0, 0.0).unwrap();
+        let s = geo.field_spot(&mut rng, (5.0, 60.0), 0.0, 1.0).unwrap();
         assert!((-1e-3..=20.001).contains(&s.at.x) && (-1e-3..=40.001).contains(&s.at.y), "{:?}", s.at);
     }
 }
@@ -550,7 +551,7 @@ fn an_endless_lane_keeps_one_bot_up_until_it_goes_down() {
     assert_eq!(st.tally.left(), None, "endless");
     let t = &run.live[0].target;
     let dist = (t.base - geo.stand).dot(geo.forward);
-    assert!((9.3..=20.0).contains(&dist), "near: {dist}");
+    assert!((9.3..=16.0).contains(&dist), "near: {dist}");
     assert!(matches!(t.motion, Motion::Strafe { .. }));
     assert_eq!(t.owner, Some(5));
 }
@@ -602,7 +603,7 @@ fn tracking_takes_its_hits_and_flicks_escape() {
     let AreaGeo::Wall { centre, .. } = geo.area else { panic!() };
     assert_eq!(run.live[0].target.base, centre);
     // Microflick: one small orb at a time, each up briefly.
-    let (_, geo, mut st, mut run) = started("reaction_a", |_| {});
+    let (_, geo, mut st, mut run) = started("precision_a", |_| {});
     assert_eq!(st.setup.as_ref().unwrap().drill, "flick");
     let mut tick = 0;
     steps(&mut run, &mut st, &geo, &mut tick, 60 * 10, |run, _| !run.live.is_empty());
@@ -611,6 +612,87 @@ fn tracking_takes_its_hits_and_flicks_escape() {
     assert!((radius - 0.1).abs() < 1e-4);
     steps(&mut run, &mut st, &geo, &mut tick, 60 * 5, |_, st| st.tally.escaped > 0);
     assert_eq!(st.tally.escaped, 1, "it escaped after 2.6 x 0.5 s");
+}
+
+/// The fjord arena's pop-up pads (DIRECTION_LOG 36): with pads a field's bots appear only on them, on the pads within
+/// the band, standing on the pad's surface, strafing no further than `pad_room_m`.
+#[test]
+fn a_field_with_pads_puts_bots_only_on_its_pads() {
+    let m = modes();
+    let mut def = station("field");
+    // Pads at 10, 20 and 40 m (one on a 4 m platform) and a tower top at 50 m, the stand at y -1.3.
+    let pads = vec![(-4.0, 8.7, 0.0), (4.0, 18.7, 0.0), (0.0, 38.7, 4.0), (6.0, 48.7, 9.0)];
+    def.area = Area::Field { min: (-20.0, 5.0), max: (20.0, 60.0), pads: pads.clone() };
+    let geo = def.geo();
+    assert_eq!(geo.pads().len(), 4);
+    let (a, b) = geo.band_fits(8.0, 16.0).unwrap();
+    assert!((a - 10.0).abs() < 1e-3 && (b - 10.0).abs() < 1e-3, "only the 10 m pad is NEAR");
+    assert!(geo.band_fits(60.0, 300.0).is_none(), "no pad that far");
+    let mut rng = SplitMix::new(5);
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..200 {
+        let s = geo.field_spot(&mut rng, (8.0, 56.0), 0.8, 1.0).unwrap();
+        let pad = pads.iter().find(|p| (p.0 - s.at.x).abs() < 1e-4 && (p.1 - s.at.y).abs() < 1e-4).expect("on a pad");
+        assert_eq!(s.z, Some(pad.2));
+        assert!(s.room.0 >= -1.0 - 1e-4 && s.room.1 <= 1.0 + 1e-4, "{:?}", s.room);
+        seen.insert(s.at.x.to_bits());
+    }
+    assert_eq!(seen.len(), 4, "every pad gets bots");
+    // A run puts its bots on the pads' surfaces (a flat world: the pad's own height).
+    let mut setup = Setup::default_for(&m, &def, &geo).unwrap();
+    setup.band = BandPick::Custom { min_m: 35.0, max_m: 45.0 };
+    let resolved = setup.resolve(&m, &def, &geo).unwrap();
+    let mut st = StationState::new(0, &def.id);
+    let mut run = RunCore::new(1);
+    run.start(&mut st, setup, resolved, (5, "WREN"), 0.0);
+    let d = GameData::embedded();
+    let no_floor = |p: Vec3| p.y - 100.0;
+    let ctx = StepCtx {
+        data: &d,
+        modes: &m,
+        geo: &geo,
+        tick: 1,
+        tick_hz: 60,
+        dt: 1.0 / 60.0,
+        owner_at: Some(geo.stand),
+        floor: &no_floor,
+    };
+    run.step(&mut st, &ctx);
+    let t = &run.live[0].target;
+    assert_eq!(t.base, Vec3::new(0.0, 4.0, -38.7), "35-45 m: the platform pad at 40 m, on it");
+}
+
+/// The reaction drill: a random wait before each orb (the first too), orbs near the wall's middle.
+#[test]
+fn the_reaction_drill_waits_a_random_while_and_lights_up_near_the_middle() {
+    let m = modes();
+    let r = m.drill("reaction").unwrap();
+    let (lo, hi) = r.delay_s.unwrap();
+    let (_, geo, mut st, mut run) = started("reaction_a", |_| {});
+    assert_eq!(st.setup.as_ref().unwrap().drill, "reaction", "the reaction booths' default");
+    let AreaGeo::Wall { centre, half, .. } = geo.area else { panic!() };
+    let mut tick = 0;
+    steps(&mut run, &mut st, &geo, &mut tick, 400, |_, st| st.phase == Phase::Running);
+    let mut waits = Vec::new();
+    for _ in 0..8 {
+        let before = tick;
+        steps(&mut run, &mut st, &geo, &mut tick, 600, |run, _| {
+            run.live.iter().any(|l| l.target.state == TargetState::Up)
+        });
+        waits.push((tick - before) as f32 / 60.0);
+        let l = run.live.iter().find(|l| l.target.state == TargetState::Up).unwrap();
+        let off = l.target.base - centre;
+        assert!(off.x.abs() <= half.x * r.wall_share + 1e-3 && off.y.abs() <= half.y * r.wall_share + 1e-3, "{off}");
+        let id = l.target.id;
+        let d = GameData::embedded();
+        let (w, a) = mako(&d);
+        run.shot_landed(&mut st, id, tick, |t| t.shot(&d, &w, &a, &[landed(Zone::Head, 8.0)])).unwrap();
+    }
+    assert!(waits.iter().skip(1).all(|w| *w >= lo - 0.05 && *w <= hi + 0.05), "{waits:?}");
+    let spread =
+        waits.iter().skip(1).fold(0.0_f32, |m, w| m.max(*w)) - waits.iter().skip(1).fold(9.0_f32, |m, w| m.min(*w));
+    assert!(spread > 0.2, "no rhythm: {waits:?}");
+    assert!(st.tally.avg_down_s().is_some());
 }
 
 #[test]

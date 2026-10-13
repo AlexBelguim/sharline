@@ -175,6 +175,13 @@ pub struct DrillDef {
     /// Tracking: the orb's speed across the wall (m/s) before the difficulty's `speed_mult`.
     #[serde(default)]
     pub track_mps: f32,
+    /// A random wait (s, from .. to) before each target instead of the difficulty's gap, the first one too (the
+    /// reaction drill: no rhythm to anticipate).
+    #[serde(default)]
+    pub delay_s: Option<(f32, f32)>,
+    /// Flicks: the share of the wall (around its centre) the orbs appear on (1: all of it).
+    #[serde(default = "one_f")]
+    pub wall_share: f32,
     pub score: ScoreRule,
 }
 
@@ -229,6 +236,12 @@ pub struct RunRules {
     pub abandon_s: f32,
     /// At most this many targets up at once on one station.
     pub max_targets: u8,
+    /// A bot spawns at least this far in from its area's sides (m); a peeker needs its peek plus this on its side.
+    pub spawn_margin_m: f32,
+    /// A bot on a pad strafes no further than this either side of it (m).
+    pub pad_room_m: f32,
+    /// Magazines a downed target refills for its shooter (as a kill does in a match).
+    pub kill_refill_mags: u8,
 }
 
 /// The grenade yard.
@@ -244,8 +257,10 @@ pub struct YardSpec {
     pub lines: u8,
     /// A dummy is in smoke (gas) when this high over its feet is (m).
     pub chest_m: f32,
-    /// Readouts show within this of the camera (m).
+    /// Readouts show within this of the camera (m) ...
     pub readout_m: f32,
+    /// ... this high over a dummy's feet (m).
+    pub readout_up_m: f32,
 }
 
 /// The holo boards' look.
@@ -277,6 +292,8 @@ pub struct BoardSpec {
 pub struct HudSpec {
     /// Its top, under the top of the screen (px at 1080p).
     pub top_px: f32,
+    /// How long a finished run's results stay on it (s).
+    pub done_hold_s: f32,
 }
 
 const EMBEDDED: &str = include_str!("../../../../assets/data/range_modes.ron");
@@ -381,6 +398,9 @@ impl RangeModesFile {
             if d.armor > 4 || !above_zero(d.up_mult) {
                 return e("armor 0-4, up_mult above 0");
             }
+            if d.delay_s.is_some_and(|(a, b)| !(a >= 0.0 && b >= a)) || !(d.wall_share > 0.0 && d.wall_share <= 1.0) {
+                return e("delay_s from 0 up, wall_share above 0 to 1");
+            }
             if let KillRule::Hits(0) = d.kill {
                 return e("Hits(0)");
             }
@@ -421,8 +441,20 @@ impl RangeModesFile {
             }
         }
         let r = &self.run;
-        if !(r.countdown_s >= 0.0 && r.down_s >= 0.0 && r.abandon_m > 0.0 && r.abandon_s >= 0.0 && r.max_targets > 0) {
-            return err("run: countdown_s, down_s, abandon_s 0 or more; abandon_m, max_targets above 0".into());
+        if !(r.countdown_s >= 0.0
+            && r.down_s >= 0.0
+            && r.abandon_m > 0.0
+            && r.abandon_s >= 0.0
+            && r.max_targets > 0
+            && r.spawn_margin_m >= 0.0
+            && r.pad_room_m >= 0.0)
+        {
+            return err(
+                "run: countdown_s, down_s, abandon_s, spawn_margin_m 0 or more; abandon_m, max_targets above 0".into(),
+            );
+        }
+        if !(self.hud.done_hold_s >= 0.0 && self.yard.readout_up_m >= 0.0) {
+            return err("hud.done_hold_s and yard.readout_up_m 0 or more".into());
         }
         let y = &self.yard;
         if y.armor > 4 || !(y.reset_s >= 0.0 && y.chest_m > 0.0 && y.readout_m > 0.0) {

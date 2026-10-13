@@ -4,13 +4,18 @@
 //
 // Units: metres, seconds, metres per second. Ids are what the menu sends the host; names are what it shows.
 (
-    // Distance bands: a bot's distance from the station's stand point, along its downrange direction.
+    // Distance bands: a bot's distance from the station's stand point, along its downrange direction. NEAR, MID and
+    // FAR are the fjord arena's pop-up pad rings (DIRECTION_LOG 36); ARENA all three; TUNNEL the fjord's 400 and 500 m
+    // lines. A band a station's field (or pads) does not reach is greyed in its menu.
     bands: [
-        (id: "near", name: "NEAR", min_m: 8.0, max_m: 20.0),
-        (id: "mid", name: "MID", min_m: 20.0, max_m: 50.0),
-        (id: "far", name: "FAR", min_m: 50.0, max_m: 100.0),
-        (id: "long", name: "LONG", min_m: 100.0, max_m: 300.0),
-        (id: "field", name: "WHOLE FIELD", min_m: 10.0, max_m: 300.0),
+        (id: "near", name: "NEAR", min_m: 8.0, max_m: 16.0),
+        (id: "mid", name: "MID", min_m: 16.0, max_m: 32.0),
+        (id: "far", name: "FAR", min_m: 32.0, max_m: 56.0),
+        (id: "arena", name: "ARENA", min_m: 8.0, max_m: 56.0),
+        (id: "long", name: "LONG", min_m: 56.0, max_m: 150.0),
+        (id: "extreme", name: "EXTREME", min_m: 150.0, max_m: 300.0),
+        (id: "tunnel", name: "TUNNEL", min_m: 300.0, max_m: 500.0),
+        (id: "field", name: "WHOLE FIELD", min_m: 8.0, max_m: 500.0),
     ],
     // CUSTOM: MIN and MAX steppers, in these steps, within these limits.
     custom: (step_m: 5.0, min_m: 5.0, max_m: 300.0),
@@ -51,7 +56,7 @@
             id: "lane", name: "FREE LANE", kind: Targets, on: [Lane, Arena],
             blurb: "One bot at a time at your distance, standing or moving. It stays up until it goes down.",
             rounds: [0, 10, 20], at_once: 1, kill: Player, armor: 0,
-            bands: ["mid", "near", "far", "long"], custom_band: true,
+            bands: ["mid", "near", "far", "long", "extreme", "tunnel"], custom_band: true,
             behaviours: ["static", "strafe", "peek", "popup", "mixed"], escape: false,
             score: (kill: 100, head_kill: 50, hit: 0, escape: 0, fast: None, accuracy: true),
         ),
@@ -68,16 +73,16 @@
             id: "sniper", name: "SNIPER", kind: Targets, on: [Lane, Arena],
             blurb: "Far bots standing, peeking or popping up. Real damage against T2 armor. The Warden.",
             rounds: [10, 20], at_once: 1, kill: Player, armor: 2,
-            bands: ["long", "far"], custom_band: true,
+            bands: ["extreme", "long", "tunnel"], custom_band: true,
             behaviours: ["mixed", "static", "peek", "popup"], escape: true, up_mult: 1.6,
             gun: Some("vk50_warden"),
             score: (kill: 100, head_kill: 100, hit: 0, escape: -25, fast: Some((1.5, 25)), accuracy: true),
         ),
         (
             id: "round", name: "RANGE ROUND", kind: Targets, on: [Arena, Lane],
-            blurb: "Bots appear at random across the field, two at a time. A headshot kills; body shots never do.",
+            blurb: "Bots appear at random across the arena, two at a time. A headshot kills; body shots never do.",
             rounds: [30, 15, 50], at_once: 2, kill: Headshot,
-            bands: ["field", "near", "mid", "far", "long"], custom_band: true,
+            bands: ["arena", "near", "mid", "far", "field"], custom_band: true,
             behaviours: ["mixed", "static", "strafe", "peek", "popup"], escape: true, up_mult: 1.0,
             score: (kill: 100, head_kill: 0, hit: 0, escape: 0, fast: Some((1.0, 25)), accuracy: true),
         ),
@@ -99,19 +104,34 @@
             rounds: [30, 50], at_once: 1, kill: AnyHit, orb_m: 0.1, escape: true, up_mult: 0.5,
             score: (kill: 100, head_kill: 0, hit: 0, escape: 0, fast: Some((0.6, 50)), accuracy: true),
         ),
+        // `delay_s`: a random wait before each orb (no rhythm to guess); `wall_share`: the orbs light up near the
+        // wall's centre. AVG on the board is the reaction time.
+        (
+            id: "reaction", name: "REACTION", kind: Flick, on: [SideRange],
+            blurb: "Wait for it: an orb lights up near the middle after a random pause. Hit it as fast as you can.",
+            rounds: [15, 30], at_once: 1, kill: AnyHit, orb_m: 0.22, escape: true, up_mult: 0.6,
+            delay_s: Some((0.8, 2.5)), wall_share: 0.35,
+            score: (kill: 50, head_kill: 0, hit: 0, escape: -25, fast: Some((0.45, 100)), accuracy: true),
+        ),
     ],
 
     // A run: the countdown before it; how long a downed target stays (it fades) before it goes; the owner walking
     // further than `abandon_m` from the station's stand point for `abandon_s` ends it; at most `max_targets` up at
-    // once on one station (a safety cap over `at_once`).
-    run: (countdown_s: 3.0, down_s: 0.45, abandon_m: 45.0, abandon_s: 6.0, max_targets: 6),
+    // once on one station (a safety cap over `at_once`); a bot spawns at least `spawn_margin_m` in from its area's
+    // sides (a peeker needs its peek plus this much room on its side); a bot on a pad strafes at most `pad_room_m`
+    // either side of it; every target downed refills this many of the
+    // shooter's magazines (as a kill does in a match), so a long drill never runs dry.
+    run: (
+        countdown_s: 3.0, down_s: 0.45, abandon_m: 45.0, abandon_s: 6.0, max_targets: 6, spawn_margin_m: 0.8,
+        pad_room_m: 1.0, kill_refill_mags: 1,
+    ),
 
     // The grenade yard: throwables are topped up to `kit` inside it; the dummies' default armor tier; a downed dummy
     // stands again after `reset_s`; each shows its last `lines` hits; a dummy is IN SMOKE (IN GAS) when this high over
-    // its feet is in the cloud.
+    // its feet is in the cloud. Readouts float `readout_up_m` over a dummy's feet, within `readout_m` of the camera.
     yard: (
         kit: (smoke: 3, molotov: 3, grenade: 3, knife: 2, emp: 3, gas: 3),
-        armor: 2, reset_s: 3.0, lines: 4, chest_m: 1.1, readout_m: 45.0,
+        armor: 2, reset_s: 3.0, lines: 4, chest_m: 1.1, readout_m: 45.0, readout_up_m: 2.25,
     ),
 
     // The holo boards: texture pixels per metre (capped at `max_px` wide), drawn within `draw_m` of the camera, the
@@ -122,6 +142,7 @@
         scanline_px: 4.0, scanline_alpha: 0.18, flicker: 0.12, flicker_live: 0.04, glow: 2.2,
     ),
 
-    // The HUD counter while a run of yours counts down or runs: this far under the top of the screen (px at 1080p).
-    hud: (top_px: 132.0),
+    // The HUD counter while a run of yours counts down or runs (and `done_hold_s` after it ends): this far under the
+    // top of the screen (px at 1080p).
+    hud: (top_px: 132.0, done_hold_s: 5.0),
 )

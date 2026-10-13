@@ -77,8 +77,15 @@ pub struct BoardDef {
 /// Where a station's targets appear (design frame).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub enum Area {
-    /// A rectangle on the ground (design x / y): bots stand on the floor under it.
-    Field { min: (f32, f32), max: (f32, f32) },
+    /// A rectangle on the ground (design x / y): bots stand on the floor under it. With `pads` (design x, y, z) they
+    /// appear only on those: fixed spots such as pop-up pads, a platform or a tower top (a bot's feet on the pad's
+    /// surface; it strafes no further than `run.pad_room_m` either side).
+    Field {
+        min: (f32, f32),
+        max: (f32, f32),
+        #[serde(default)]
+        pads: Vec<(f32, f32, f32)>,
+    },
     /// An upright rectangle facing the stand: the orbs' wall.
     Wall { centre: (f32, f32, f32), width_m: f32, height_m: f32 },
     /// The grenade yard: throwables refill inside the rectangle; the dummies' feet.
@@ -140,7 +147,11 @@ impl StationsFile {
                 }
                 let rect_ok = |min: (f32, f32), max: (f32, f32)| min.0 < max.0 && min.1 < max.1;
                 let fits = match (&s.area, s.kind) {
-                    (Area::Field { min, max }, StationKind::Lane | StationKind::Arena) => rect_ok(*min, *max),
+                    (Area::Field { min, max, pads }, StationKind::Lane | StationKind::Arena) => {
+                        rect_ok(*min, *max)
+                            && pads.len() <= 256
+                            && pads.iter().all(|p| p.0.is_finite() && p.1.is_finite() && p.2.is_finite())
+                    }
                     (Area::Wall { width_m, height_m, .. }, StationKind::SideRange) => *width_m > 0.0 && *height_m > 0.0,
                     (Area::Yard { min, max, dummies }, StationKind::GrenadeYard) => {
                         rect_ok(*min, *max) && dummies.len() <= 32
@@ -195,7 +206,11 @@ impl StationDef {
         let forward = design_dir(self.facing_deg);
         let b = &self.board;
         let area = match &self.area {
-            Area::Field { min, max } => AreaGeo::Field { min: Vec2::new(min.0, min.1), max: Vec2::new(max.0, max.1) },
+            Area::Field { min, max, pads } => AreaGeo::Field {
+                min: Vec2::new(min.0, min.1),
+                max: Vec2::new(max.0, max.1),
+                pads: pads.iter().map(|p| Vec3::new(p.0, p.1, p.2)).collect(),
+            },
             Area::Wall { centre, width_m, height_m } => {
                 let c = design(*centre);
                 let stand = design(self.stand);
@@ -248,9 +263,11 @@ pub struct StationGeo {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AreaGeo {
+    /// The ground rectangle, and its pads (if any) in the design frame (x east, y north, z up).
     Field {
         min: Vec2,
         max: Vec2,
+        pads: Vec<Vec3>,
     },
     /// The wall's centre, its right and its normal (toward the stand, level), and half its width and height.
     Wall {
@@ -275,6 +292,8 @@ pub struct FieldSpot {
     pub room: (f32, f32),
     /// The spot in the design plane.
     pub at: Vec2,
+    /// A pad's height (design z): the bot stands on the pad (`None`: on the floor under the spot).
+    pub z: Option<f32>,
 }
 
 impl StationGeo {
@@ -284,9 +303,31 @@ impl StationGeo {
         (Vec2::new(c, s), Vec2::new(s, -c))
     }
 
-    /// How far downrange a field area reaches from the stand: (nearest, furthest), the nearest no closer than 0.
+    /// A pad's distance downrange from the stand and its sideways offset (design frame pad).
+    fn pad_place(&self, pad: Vec3) -> (f32, f32) {
+        let (f, r) = self.axes2();
+        let d = pad.truncate() - self.stand2;
+        (d.dot(f), d.dot(r))
+    }
+
+    /// The field's pads (none: bots stand anywhere on its rectangle).
+    pub fn pads(&self) -> &[Vec3] {
+        match &self.area {
+            AreaGeo::Field { pads, .. } => pads,
+            _ => &[],
+        }
+    }
+
+    /// How far downrange a field area reaches from the stand: (nearest, furthest), the nearest no closer than 0 (with
+    /// pads: the nearest and furthest pad).
     pub fn field_reach(&self) -> Option<(f32, f32)> {
-        let AreaGeo::Field { min, max } = self.area else { return None };
+        let AreaGeo::Field { min, max, pads } = &self.area else { return None };
+        if !pads.is_empty() {
+            let ds = pads.iter().map(|p| self.pad_place(*p).0);
+            let lo = ds.clone().fold(f32::INFINITY, f32::min);
+            return Some((lo, ds.fold(f32::NEG_INFINITY, f32::max)));
+        }
+        let (min, max) = (*min, *max);
         let (f, _) = self.axes2();
         let ds = [min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)].map(|c| (c - self.stand2).dot(f));
         let lo = ds.iter().copied().fold(f32::INFINITY, f32::min).max(0.0);
@@ -294,8 +335,15 @@ impl StationGeo {
         (hi > lo).then_some((lo, hi))
     }
 
-    /// The part of a distance band (m) this station's field reaches; `None` when none of it does.
+    /// The part of a distance band (m) this station's field reaches; `None` when none of it does (with pads: the
+    /// nearest and furthest pad within the band, `None` when no pad is in it).
     pub fn band_fits(&self, min_m: f32, max_m: f32) -> Option<(f32, f32)> {
+        if !self.pads().is_empty() {
+            let ds: Vec<f32> =
+                self.pads().iter().map(|p| self.pad_place(*p).0).filter(|d| (min_m..=max_m).contains(d)).collect();
+            let lo = ds.iter().copied().fold(f32::INFINITY, f32::min);
+            return (!ds.is_empty()).then(|| (lo, ds.iter().copied().fold(f32::NEG_INFINITY, f32::max)));
+        }
         let (lo, hi) = self.field_reach()?;
         let (a, b) = (min_m.max(lo), max_m.min(hi));
         (b >= a).then_some((a, b))
@@ -303,7 +351,7 @@ impl StationGeo {
 
     /// The sideways extent of the field area at `distance` downrange: (leftmost, rightmost) offsets.
     pub fn across_at(&self, distance: f32) -> Option<(f32, f32)> {
-        let AreaGeo::Field { min, max } = self.area else { return None };
+        let AreaGeo::Field { min, max, .. } = self.area else { return None };
         let (f, r) = self.axes2();
         let p = self.stand2 + f * distance;
         // min.x <= p.x + r.x u <= max.x, and the same for y.
@@ -323,8 +371,28 @@ impl StationGeo {
     }
 
     /// A random spot within the band (m) on the field, `margin` (m) in from its sides where it can: a distance drawn
-    /// evenly over the part of the band the field reaches, then an offset drawn evenly across the field there.
-    pub fn field_spot(&self, rng: &mut SplitMix, min_m: f32, max_m: f32, margin: f32) -> Option<FieldSpot> {
+    /// evenly over the part of the band the field reaches, then an offset drawn evenly across the field there. A field
+    /// with pads: one of its pads within the band, at random, with `pad_room` (m) to strafe either side (within the
+    /// rectangle where the pad is in it).
+    pub fn field_spot(
+        &self,
+        rng: &mut SplitMix,
+        (min_m, max_m): (f32, f32),
+        margin: f32,
+        pad_room: f32,
+    ) -> Option<FieldSpot> {
+        if !self.pads().is_empty() {
+            let inside: Vec<Vec3> =
+                self.pads().iter().copied().filter(|p| (min_m..=max_m).contains(&self.pad_place(*p).0)).collect();
+            let pad = *inside.get((rng.next_u64() % inside.len().max(1) as u64) as usize)?;
+            let (distance, across) = self.pad_place(pad);
+            let (lo, hi) = self
+                .across_at(distance)
+                .filter(|(lo, hi)| (*lo..=*hi).contains(&across))
+                .unwrap_or((across - pad_room, across + pad_room));
+            let room = ((lo - across).max(-pad_room).min(0.0), (hi - across).min(pad_room).max(0.0));
+            return Some(FieldSpot { distance, across, room, at: pad.truncate(), z: Some(pad.z) });
+        }
         let (a, b) = self.band_fits(min_m, max_m)?;
         let distance = a + (b - a) * rng.next_f32();
         let (lo, hi) = self.across_at(distance)?;
@@ -332,7 +400,7 @@ impl StationGeo {
         let across = (lo + m) + (hi - lo - 2.0 * m) * rng.next_f32();
         let (f, r) = self.axes2();
         let at = self.stand2 + f * distance + r * across;
-        Some(FieldSpot { distance, across, room: (lo - across, hi - across), at })
+        Some(FieldSpot { distance, across, room: (lo - across, hi - across), at, z: None })
     }
 
     /// A point on a side range's wall: `x` right and `y` up of its centre (m).

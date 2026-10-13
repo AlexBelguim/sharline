@@ -422,7 +422,7 @@ impl RunCore {
         self.rng = SplitMix::from_parts(&[self.seed, st.runs as u64, owner.0]);
         self.t = 0.0;
         self.countdown = countdown_s.max(0.0);
-        self.next_spawn = 0.0;
+        self.next_spawn = resolved.drill.delay_s.map_or(0.0, |d| roll(&mut self.rng, d));
         self.last_cell = None;
         self.away_s = 0.0;
         st.tally = Tally { total: resolved.round, ..Tally::default() };
@@ -490,9 +490,8 @@ impl RunCore {
             return None;
         }
         let r = self.resolved.as_ref()?;
-        let gap = r.difficulty.gap_s;
+        let wait = wait_after(&r.drill, r.difficulty.gap_s, &mut self.rng);
         let rule = r.drill.score;
-        let kind = r.drill.kind;
         let t = self.t;
         let l = self.live.iter_mut().find(|l| l.target.id == id && l.target.state == TargetState::Up)?;
         let mark = land(&mut l.tough);
@@ -516,11 +515,10 @@ impl RunCore {
                 tl.points += pts;
             }
             // Gridshot puts the next orb up at once (never in the cell just hit); everything else after the
-            // difficulty's gap.
+            // difficulty's gap (or the drill's random delay).
             if l.cell.is_some() {
                 self.last_cell = l.cell;
             }
-            let wait = if kind == DrillKind::Grid { 0.0 } else { gap };
             self.next_spawn = self.next_spawn.max(t + wait);
             out.push(RunEvent::Changed(id));
         }
@@ -569,7 +567,8 @@ impl RunCore {
                     l.gone_s = Some(t);
                     st.tally.escaped = st.tally.escaped.saturating_add(1);
                     st.tally.points += r.drill.score.escape;
-                    self.next_spawn = self.next_spawn.max(t + r.difficulty.gap_s);
+                    let wait = wait_after(&r.drill, r.difficulty.gap_s, &mut self.rng);
+                    self.next_spawn = self.next_spawn.max(t + wait);
                     out.push(RunEvent::Changed(l.target.id));
                 }
             }
@@ -598,7 +597,7 @@ impl RunCore {
         while up < cap && t >= self.next_spawn && (r.round == 0 || st.tally.spawned < r.round) {
             let Some(live) = self.spawn(st, &r, ctx) else {
                 // Nowhere to put one now: try again a little later.
-                self.next_spawn = t + 0.5;
+                self.next_spawn = t + RETRY_S;
                 break;
             };
             out.push(RunEvent::Spawned(live.target.id));
@@ -617,12 +616,19 @@ impl RunCore {
         let (shape, base, yaw, across, motion, cover, cell) = match r.drill.kind {
             DrillKind::Targets => {
                 let spec = r.motions.get((self.rng.next_u64() % r.motions.len().max(1) as u64) as usize)?;
-                let spot = geo.field_spot(&mut self.rng, r.band.0, r.band.1, 0.8)?;
-                let guess = Vec3::new(spot.at.x, geo.stand.y + 30.0, -spot.at.y);
-                let base = Vec3::new(spot.at.x, (ctx.floor)(guess), -spot.at.y);
+                let margin = ctx.modes.run.spawn_margin_m;
+                let spot = geo.field_spot(&mut self.rng, r.band, margin, ctx.modes.run.pad_room_m)?;
+                // On the floor under the spot; a pad's surface (traced from just over it; its height if nothing is there).
+                let y = match spot.z {
+                    Some(z) => Some((ctx.floor)(Vec3::new(spot.at.x, z + 1.0, -spot.at.y)))
+                        .filter(|f| (f - z).abs() < 1.5)
+                        .unwrap_or(z),
+                    None => (ctx.floor)(Vec3::new(spot.at.x, geo.stand.y + 30.0, -spot.at.y)),
+                };
+                let base = Vec3::new(spot.at.x, y, -spot.at.y);
                 let (motion, cover) = match *spec {
                     MotionSpec::Peek { out_m, cover_w_m, cover_h_m, .. } => {
-                        let need = out_m + 0.4;
+                        let need = out_m + margin * 0.5;
                         let sides: Vec<f32> = [(1.0, spot.room.1), (-1.0, -spot.room.0)]
                             .into_iter()
                             .filter(|(_, room)| *room >= need)
@@ -667,8 +673,9 @@ impl RunCore {
                         (Shape::Orb { radius }, centre, 0.0, right, motion, (0.0, 0.0), None)
                     }
                     _ => {
-                        let x = self.rng.next_signed() * room;
-                        let y = self.rng.next_signed() * room_y;
+                        let share = r.drill.wall_share;
+                        let x = self.rng.next_signed() * room * share;
+                        let y = self.rng.next_signed() * room_y * share;
                         let at = centre + right * x + Vec3::Y * y;
                         (Shape::Orb { radius }, at, 0.0, right, Motion::Static, (0.0, 0.0), None)
                     }
@@ -700,6 +707,24 @@ impl RunCore {
         })
     }
 }
+
+/// Uniform in (from, to).
+fn roll(rng: &mut SplitMix, (a, b): (f32, f32)) -> f32 {
+    a + (b - a) * rng.next_f32()
+}
+
+/// The wait after a target goes before the next: none in gridshot, the drill's random delay, else the difficulty's
+/// gap.
+fn wait_after(drill: &DrillDef, gap_s: f32, rng: &mut SplitMix) -> f32 {
+    match (drill.kind, drill.delay_s) {
+        (DrillKind::Grid, _) => 0.0,
+        (_, Some(d)) => roll(rng, d),
+        _ => gap_s,
+    }
+}
+
+/// A spawn that found no spot tries again this much later (s).
+const RETRY_S: f32 = 0.5;
 
 /// To a tenth (the clock on the wire changes ten times a second at most).
 fn round_tenth(s: f32) -> f32 {
