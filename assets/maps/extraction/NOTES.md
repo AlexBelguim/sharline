@@ -121,8 +121,10 @@ step 5 rewrites it, so copy edits back first.
   - zone 8, the chapel crossroads: a south lay-by with a bus shelter and kerb, a zebra crossing to the West Gate
     footpath, a farm-gate stall, direction signs and two stalled cars on the Old Road; and the bus stop by the estate
     link (V2), the layout's greybox shelter rebuilt as the catalog shelter on a north lay-by.
-  The places are named on the minimap and the diagram (`layout_data.FILL_POIS`; `export_layout.py` leaves them out
-  of the build layout). 36 loot spots, 277 dressing props, 79 trees (with the estate's street trees). A sim test
+  The camp, the garden's shed apron and the logging yard keep the field's own cover with patches of trodden dirt
+  (`fill_layout.PAD_COVER` and `WORN`) instead of a gravel rectangle; the polytunnels stand on dirt. The places are
+  named on the minimap and the diagram (`layout_data.FILL_POIS`; `export_layout.py` leaves them out of the build
+  layout). 36 loot spots, 277 dressing props, 79 trees (with the estate's street trees). A sim test
   walks it (`the_fill_plays_as_planned`). Review views `fill_*` (`fill_mats.VIEWS`).
 - **POI greyboxes:** farm, Forester's Hut, substation,
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
@@ -213,6 +215,30 @@ leaning trunk is followed; finer near the root flare; solid wood: stops bullets 
 canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume. A sim test
 shoots and walks into cover and ordinary trunks and checks both stop at the bark.
 
+### The vibrant trees (TEXTURE STYLE, DIRECTION_LOG 31)
+
+The user likes the hedges and bushes; the trees looked photographic and scraggly next to them (small leaf sprays
+with sky through every crown). Under TEXTURE STYLE VIBRANT the game draws a second kit,
+`trees/tree_kit_vibrant.glb`, in the concept art's look: the same trees (growth, bark and so collision: a test
+compares every bark mesh), their leaf puffs merged into fewer, bigger, rounder clumps (the crown's place and size
+kept: canopy radius 0.88-1.04, height 0.94-1.05 of the original), carrying bigger painted clump cards (0.4-0.85 m,
+8-9 per m2) with softer AO, a warm light on each clump's upper side and a cool one below, and a tone per clump;
+40-60 % of the original's leaf triangles. ORIGINAL keeps `tree_kit.glb`. `extraction/trees.rs` picks the kit by
+the same rule that picks the leaf sheet (VIBRANT, the extraction family Vibrant in look.ron, both files deployed)
+and swaps it live on a style change (the trees on show stay until the other kit is in).
+
+1. `python vibrant_trees.py gen` (Krea2, claims the shared GPU flag): painterly round foliage clumps per species
+   and painted bark, raws in `art/briefs/style_pass/krea_raw/trees/` with their prompts and seeds.
+2. `python vibrant_trees.py build`: `textures_vibrant/tree_leaves.png` (+ normals; the original cell layout, each
+   clump recoloured to its species' saturated green with its painted light kept and red fruit left alone) and
+   `textures_vibrant/tree_atlas.png` (the bark strips: light taken out across each, then made to wrap round).
+3. `blender -b --factory-startup -P build_tree_kit.py -- --vibrant`: the kit, its impostors
+   (`textures_vibrant/tree_impostors*.png`), `renders/*_vibrant.jpg` and `_work/impostors_vibrant/species.json`
+   (for comparison only: the game's species.json stays the original kit's). Its numbers are in
+   `tree_species.json` "vibrant".
+
+`blender_build.py -- --render <views> --vibrant` renders the map as VIBRANT shows it (`extraction_<view>_vibrant.jpg`).
+
 ## Crop rows with the game's instanced grass
 
 Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/foliage/grass.rs`) can grow them:
@@ -245,7 +271,7 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 703 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
+- Static kit: 702 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
   537.2k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the fill
   71k (round 2 40k, most of it the polytunnels' film and hoops and the sandbags), the container park 27k). The
   plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k triangles at

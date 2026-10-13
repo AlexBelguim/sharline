@@ -143,6 +143,12 @@ pub struct RearViewSpec {
     pub hide_ads: f32,
     /// Flipped left to right like a car's mirror.
     pub mirror: bool,
+    /// The sun's shadows in the mirror (off: no shadow cascades are rendered for its camera, the biggest cost).
+    #[serde(default)]
+    pub shadows: bool,
+    /// Texture LOD bias of the mirror's camera (mip levels; 0: none): blurrier, cheaper textures in the small picture.
+    #[serde(default)]
+    pub mip_bias: f32,
 }
 
 /// What decides whether REARVIEW's mirror shows this frame.
@@ -184,6 +190,9 @@ impl RearViewSpec {
         }
         if self.hz <= 0.0 || self.far_m <= 0.0 || !(10.0..170.0).contains(&self.hfov_deg) || self.hide_ads > 1.0 {
             return Err("rear_view: hz and far_m above 0, hfov_deg within 10-170, hide_ads within 0-1".into());
+        }
+        if !(self.mip_bias.is_finite() && (0.0..=4.0).contains(&self.mip_bias)) {
+            return Err("rear_view: mip_bias within 0-4".into());
         }
         Ok(())
     }

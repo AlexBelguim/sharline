@@ -2483,3 +2483,209 @@ are English.
   Also pinned by:
   - `showhome_kit.rs`: LOD ranges meet;
   - `menu/host.rs`: the registry card.
+
+## 80. Playtest fixes: the range's loadout, a cheaper mirror, no wheel weapon switch, leaving a game (2026-10-12)
+- **The gun range takes the deathmatch loadout.** The user: the range showed "the old one again" (the AGENT column,
+  the big HALO ARMOR builder, the FRAME row at the bottom left). Now `RulesFile::fixed_loadout` gives every mode the
+  same picks: the gun and its parts (the magazine type among them), the FRAME row at the top right, then ARMOR (NO HALO
+  or one tier on the one halo core), AMMO (one type in all six magazines) and the RESULT. The range has **no points
+  limit** (`gear_budget` is none there; the RESULT says NO LIMIT). The host shapes a range loadout the same way, so an
+  old range preset (a custom halo, mixed magazines) opens as its nearest picks. The full-builder layout's code stays,
+  unused.
+  - **The range applies at once.** CONFIRM there puts the loadout on in place (the host swaps the gun, parts, halo
+    and frame; a fresh life's health and kit; no respawn). The screen says "Gun range: you wear it as soon as you
+    confirm", and the ESC menu's LOADOUT row says AT ONCE. Team deathmatch and free-for-all keep the next spawn.
+- **REARVIEW's mirror is cheaper** (the user: "too many fps"). All of it is in `frames.ron`:
+  - a 256 x 86 picture (was 384 x 128) at 12 Hz (was 20), cut at 50 m (was 60);
+  - `shadows: false`: no shadow cascades for its camera. Bevy builds the sun's cascades for every active camera;
+    `drop_mirror_cascades` empties the mirror's after they are built, so no shadow pass is rendered for it and its view
+    samples no shadow map (lit). This was the largest cost. A body in the shade behind you is lit in the mirror; the
+    occlusion stays the eye's.
+  - `mip_bias: 1.0`, a texture LOD bias for its camera. Bevy has no per-camera geometry LOD bias (visibility ranges
+    are measured from each camera's own position), so the far plane is the mirror's geometry cut.
+  - no MSAA, no debanding.
+  - **A key toggles it:** the new REAR-VIEW MIRROR action, N by default (N was free), next to Settings > HUD >
+    REAR-VIEW MIRROR, the same switch (saved with the settings). It has a row on the Keybinds tab (COMBAT).
+  - Not measured: no agent runs the game (the user plays it), and the disks were full while this was built. To
+    measure: `VETF_PERF=1` with the mirror on, then off (N).
+- **The mouse wheel no longer switches weapons** (the user: "the wheel gun switch should not be a thing, it messes up
+  the zoom"). Next and previous weapon are unbound by default; the wheel is the scope's zoom (and jump, wheel down).
+  1 / 2 / 3, the weapon wheel (Q) and the actions stay; the actions can be bound to keys. **Settings version 4** takes
+  the wheel off next and previous weapon in an older file, from either slot; keys bound to them stay.
+- **Leaving a game no longer closes the app** (the user: "stop hosting closes the game still"). STOP HOSTING (and a
+  client's LEAVE MATCH) removed the level at once, but the state only changes on the next frame: the leave's own frame
+  still ran the match's systems, and `showhome_kit::finish_kit_mips` (and the rest of that chain) read the missing
+  level and panicked. The level now goes when the menu comes up (`net::drop_level`, on entering the main menu); a
+  rejoin, which never leaves the connecting screen, drops it at once.
+  - Pinned by a headless test of the whole app (`app_tests.rs`: every game plugin, as `main` adds them through
+    `add_game`; no window, no GPU backend, real UDP on localhost). It stops hosting the range twice (hosting again in
+    between), stops from a team deathmatch lobby, has a client leave a host's game while the host plays on, and stops
+    with `--hub`. Each must land on the main menu, offline, with the app running. The test failed on the old code with
+    exactly that panic.
+- Pinned by tests: the range's layout, picks and no limit (`loadout`, `server`, `menu::copy`, `hud`); AT ONCE in the
+  ESC menu; the mirror's cheap numbers and their check (`vetf_sim::frame`); the keybinds table holding every action
+  once and fitting its card; the version 4 migration.
+
+## 81. No sun under a roof: interior volumes shut out the sun; the plant, houses, church and shops get theirs (2026-10-13)
+DIRECTION_LOG 31 ("the underground still feel lit by sunlight it should be darker"). The ShowhomeFull basement's deck
+is flat surfaces at z 0 (pours, pavers, the park lawn) over a one-sided soffit at -0.25. The kit's flat-ground rule
+(`showhome_kit::stops_casting`: an extension mesh at most 3 cm tall with its top at or below 0.1 m) stops all of them
+casting, so only the 25 cm edge rings, the beams and the services under the deck did: the sun fell through the deck
+onto the garage floor in stripes. The interior volume (section 48) only scaled the ambient. The extraction map's
+Showhome slot (ShowhomeFull in the world frame) had no volume at all, so its basement had the outdoor ambient too.
+- **Sun occluders** (`render/interior.rs`, `interiors.ron` `sun_occluders`): every volume that does not say
+  `occlude_sun: false` gets a shadow-only shell: a 30 cm slab under its top face and a 30 cm wall inside each side
+  face, 3 cm in from the faces, with its openings cut out (box subtraction). The boxes are on render layer 29, which no
+  camera draws; the level's sun is on layers 0 and 29 (`level_sun`, at the three sun spawns), so they only cast its
+  shadow. Daylight falls in through the openings (the ramp, the open foundation, a shop front, a door) and nowhere
+  else, whatever the art's ceiling does. The deck's own surfaces still cast nothing (the flat-ground rule keeps its
+  shadow-pass saving); the shell is the basement's ceiling for the sun.
+- **The sun follows the camera** like the ambient: deep inside a volume the sun's illuminance is `sun` times its
+  outdoor light (`LevelSun::outdoor_lux`, which a future time of day writes), blended back near the openings over
+  `blend_m`. The basement: ambient 0.10, sun 0.25. Looking out of the garage, the daylight reads dimmer, never brighter.
+- **More in the data:** a map can `include` others in the same design frame (extraction includes ShowhomeFull, which
+  includes the Showhome v3 core); a volume can have a `frame` (a box turned about the vertical); `layout_rooms` makes
+  one volume per room of a layout report (WERVIK TOWN's 32 open shops, the shop front each one's opening). The edge
+  blend now comes in from the four side faces only (a crouched eye is no longer "near the floor face").
+- **Every covered space checked:**
+  - ShowhomeFull basement: shell, ambient 0.10, sun 0.25 (on ShowhomeFull and the extraction map).
+  - Self-storage block (ground floor, hall, upper floor): shell, sun 0.25-0.4; the office (windows all round) lets
+    the sun in through its windows (sun 0.7).
+  - The water plant: the pump house's wet well is a basement (shell, ambient 0.10, sun 0.2); the blower house, the
+    press shed, the workshop and the chemical store have no windows (shell, ambient 0.2-0.3); the control building,
+    the pump hall, the gate house and the boiler house let the sun in through their windows (ambient 0.3-0.45, sun
+    0.6-0.75). The screen annex is a roof on columns: outdoor light.
+  - The container park: the covered bays under the ring deck (open on the courtyard side all along, so their back
+    half gets ambient 0.45), the underpass (ambient 0.25, open at both ends) and the e-waste shed (open to the south).
+    The deck slab and the fill are solid boxes and cast; the sun comes in from the open side, a little way.
+  - Houses: the core's four homes and the two north garages (Showhome v3, so ShowhomeFull and the extraction map
+    too), the extension's three homes and its finished apartment block. Homes blend in from every side
+    (`edge_blend_m` 1.5), ambient 0.35-0.4, sun 0.7-0.75, windows let the sun in; the garages are shut (shell,
+    ambient 0.2).
+  - WERVIK (TEST)'s two shops: shell (the sun only through the shop fronts), sun 0.6. WERVIK TOWN: the church's
+    tower (shell, ambient 0.18), nave, transept (its portals the openings) and choir (shell, ambient 0.3, sun 0.5) in
+    the church frame, and the 32 shops. Its shut houses are player clips (no interior).
+- Not changed: the shadow cascades' reach (section 48 already covers the garage), the sun's biases (Bevy's defaults;
+  the shell's 3 cm inset keeps a deck or facade on a face out of its shadow).
+- **Pinned by** `render/interior.rs`: the basement dims the sun (deep inside, at an opening, outdoors); every point
+  under the deck is shut to the sun, by rays against the shell and against the map's own collision, while the open
+  foundation, the ramp and the deck stay in the sun; the occluders are placed with the map on their own layer and go
+  with it; includes, frames and box subtraction; the plant's buildings, the container park's covered spaces, the
+  houses and the church sit on the maps' floors, and every town shop's back is interior light with its front and the
+  street outdoors.
+
+## 82. Dense smoke, thin gas, no decals on the viewmodel (2026-10-13)
+
+The user, after a playtest (DIRECTION_LOG 32): "i test this with the decals on the garages but like when i move to close
+they look like they show/render on my gun and arms", "the smokes should look more dense", "the gas less dense should not
+be used as a smoke".
+
+- **Decals never draw on the gun, the arms or a player** (`build_decals.rs`, `MapDecalMaterial`).
+  - **The cause:** map decals were Bevy's forward decals. Bevy draws a forward decal's quad with the depth test off
+    (`CompareFunction::Always`) and fades it only by how far, along the decal's normal, the surface seen through each
+    pixel lies from the quad (`depth_fade_factor`, 0.6 m here). That reach goes out of the wall as far as into it. The
+    viewmodel has no camera of its own: it is real geometry 0.1 to 0.9 m ahead of the eye, squeezed only across the
+    view (`render::viewmodel_lens`). So within about a metre of a wall decal, the gun and the arms were within the
+    decal's reach and took its paint, and so did anyone (or any prop) standing at a decal.
+  - **The fix:** our own decal material (`MapDecalExt`) runs Bevy's forward-decal shader unchanged (fade, parallax)
+    but keeps the depth test on (reverse-Z `GreaterEqual`, no depth write). A decal now paints only what lies at or
+    behind its quad, which floats `DECAL_LIFT_M` (4 cm) off its surface: the surface and its relief up to that height
+    still take it as before, and anything standing in front of the quad hides it, as it would hide any surface.
+    Every map decal goes through `render_decals` (Showhome v3's garages and streets, the worksite, any map, and every
+    decal placed in the build editor), so this holds everywhere. It costs nothing: fragments behind the gun are
+    dropped by the depth test before they are shaded. The viewmodel's look and cost are untouched.
+  - **What is left:** only what is pushed into the wall itself, within 4 cm of it (the last centimetres of a barrel
+    poking into the wall), is still behind the quad. Relief standing more than 4 cm proud of where the decal was
+    clicked no longer takes it (it used to be painted up to 0.6 m out).
+  - **Pinned by** `build_decals` tests: the pipeline keeps the depth test and the forward-decal shader; the CPU mirror
+    of the rule (`decal_coverage`) on the playtest case, walking up to a 1.2 m wall decal from as close as the capsule
+    allows, straight on and at an angle, from the hip and aimed: no point of the gun or the arms more than 4 cm off
+    the wall takes it (Bevy's decal painted more than 50 of them), while the wall and its shallow relief still do; a
+    ground decal under a player never paints their legs or body.
+- **A smoke grenade is a wall of cover** (`render/throw_fx.rs`, `throwables.wgsl`, `throwable_fx.ron` `smoke`).
+  - **The look:** each puff is now drawn as `thickness` (4) puffs' worth of smoke: in the shader its alpha `a`
+    becomes `1 - (1 - a)^4`, and then the cloud's density thins it (so a thinning cloud still fades out evenly). The
+    middle of each puff closes up; its outer edge stays soft (the outer tenth of a puff stays under a tenth opaque).
+    It costs nothing on the GPU: the same cards at the same sizes. The puffs also fill more of the dome (`fill` 0.95,
+    was 0.9; `base_bias` 1.6, was 1.8, so two thirds of them are still in its lower half), its rim is less thin
+    (`rim_thin` 0.3, was 0.45), and the clear bubble round the eye inside a cloud is smaller (`near_fade` 0.35 to
+    1.0 m, was 0.5 to 1.4 m).
+  - **How dense** (a CPU model of the shader, `smoke_transmittance`, on HIGH at full size): through the middle from
+    outside at body height about 0.03 % shows through on average (was 3.4 %) and under 15 % in the rare chink (was up
+    to 69 %); over the head about 2.5 % on average. Inside at eye height, 4 m out about 8 % shows (was 34 %) and 6 m out
+    4 % (was 25 %). Through the thermal sight a cloud looks as before (its puffs as painted), and so does a 40 mm
+    blast's passing smoke.
+  - **The sight rule** (`throwables.ron` `smoke`; the bots and the markers use it): its dome and `sight_chord_m`
+    (1.2 m) are unchanged. With the new look, a line the rule hides lets about 5 % through on average and about one
+    line in 25 is more than half see-through, all at the soft rim (the old look: 20 %, and one in six). A graze it lets
+    past (under 1.2 m inside the dome) shows 60 to 73 %: the rule lets go inside the look's soft edge. One number
+    changed: `sight_min_density` 0.35 → 0.25. The denser look stays a wall longer as the cloud thins: at 0.35 its
+    middle is still 92 % shut, and the bots would already see through it; at 0.25 it lets about a fifth through, as
+    the old look did when the old rule let go. No replicated type changed.
+  - **Pinned by** `render::throw_fx` tests: `a_smoke_is_a_wall_of_cover` (the middle on every preset, over the head,
+    inside, against the old look), `the_look_agrees_with_the_sight_rule` (hidden lines, grazes and the thinning
+    threshold on every preset, against the old look), `thickness_closes_the_middle_and_keeps_the_edge_soft` (and the
+    thermal and blast exceptions); the shader-compile test; `vetf_sim` `smoke_blocks_sight` (the threshold).
+- **The gas is a thin haze, not a smoke** (`throwable_fx.ron` `gas` and `status`).
+  - **The look:** each gas puff is faint (`opacity` 0.08, was 0.7), in a brighter, more saturated toxic green-yellow
+    (`tint` 0.42, 0.70, 0.10, was a dark olive 0.25, 0.33, 0.06) so even a thin layer reads as a danger zone, with
+    twice the glinting motes (`motes` 40 to 120 per preset, `mote_alpha` 0.9). The same puffs, so no GPU cost; the
+    motes are specks. Through the whole width of a cloud in the open (about 15 m) at body height, about half of
+    what is behind it shows (the old gas showed nothing: it was a smoke); from inside, about three quarters 6 m out.
+  - **In it** (`status`): you know you are in it (the tint, `gas_tint_alpha` 0.24, was 0.28), but a target stays
+    readable: lighter grime (`gas_grime_alpha` 0.35, was 0.7) and a blur that only softens (`gas_f_stops` 4 focused
+    at `gas_focus_m` 2 m, about a pixel at 20 m; it was f/0.6 at 1.2 m, a smear past arm's length).
+  - **The rules:** unchanged. The gas never blocked sight in the simulation: `ThrowWorld::sight_blocked` (the
+    bots) and `ThrowView::veiled` (the markers) only look at smoke. The damage, the fill and bots walking out of it
+    are as before.
+  - **Pinned by** `render::throw_fx` `the_gas_is_a_thin_haze_not_a_smoke` (on every preset, through it and from
+    inside, against the old look, the colour and the in-gas view), `vetf_sim::gas` `gas_hides_nothing` (sight through
+    a full cloud and out of it; a smoke in the same place hides) and `throwables` `markers_see_through_gas`.
+- **Not verified here:** how it all looks and feels in a match (the user playtests): the decal at the gun on every
+  gun, the smoke's look from outside and inside, the gas's colour against each map. The numbers above come from a
+  CPU model of the shaders without their noise and drift, which move the chinks around.
+
+## 83. Lighting pass: a LIGHTING STYLE switch, VIBRANT toward the concept art (2026-10-13)
+
+DIRECTION_LOG 32: "yes do the lighting pass". After the texture pass the flat light, pale sky and grey haze kept the
+maps from the concept art.
+
+- **One source.** `lighting.rs` + `assets/data/lighting.ron` (written 2026-10-10, never wired) now light every map:
+  the level's sun (colour, lux, direction, shadows), the sky light (`GlobalAmbientLight`), the distance fog, the sky
+  box (brightness, image), the clear colour, the tonemapper, exposure, post saturation and a bloom factor, per map
+  (range, Showhome, Showhome v3, ShowhomeFull, extraction, WERVIK (TEST), WERVIK TOWN) and per style, with a default.
+  Gone: the hard-coded suns in `render.rs` and `showhome_v3.rs`, the fog in `render.rs` and `showhome_kit.rs`, the
+  sky brightness const, the extraction manifest's sun (still in the manifest for the tools) and `view_distance.ron`'s
+  extraction fog. `build_live.rs` never existed: the file no longer claims a live reload.
+- **The switch.** Settings > Video > QUALITY, under TEXTURE STYLE: **LIGHTING STYLE (VIBRANT / ORIGINAL)**, default
+  VIBRANT, saved with the settings. Live: `apply_lighting` writes only what differs (the level sun's
+  `LevelSun::outdoor_lux`, colour, shadows and rotation; the ambient; the view camera's fog, sky brightness,
+  tonemapper, exposure, post saturation, clear colour), the kit swaps the sky box once the new one is a cube map (the
+  old stays until then), `video.rs` scales the bloom. The rear-view mirror copies the tonemapper, exposure and clear
+  colour. ORIGINAL is each map's old look value for value (pinned by a test).
+- **VIBRANT** (towns: Showhome, v3, full, Wervik): sun linear (1.0, 0.82, 0.62) at 10 500 lux (was (1.0, 0.84, 0.66),
+  9000), elevation 48 (was 54), same azimuth 188; sky light sRGB (0.7, 0.8, 1.0) at 460 cd/m2 (480 on the Wervik maps;
+  was (0.9, 0.92, 1.0) at 900): the shadow side drops from about 160 to about 70-110 sRGB on a cream wall, warm sun
+  against cool shade, never black; fog sRGB (0.66, 0.82, 1.0) x1.6 (a light clear blue, was the grey-blue (0.66, 0.76,
+  0.86)) from 150 to 700 m (was 80-420; full 160-800, Wervik 150-750, WERVIK TOWN 300-1300 (was 220-900)); a vibrant
+  copy of the painted sky (`maps/showhome_v3/sky/sky_cube_strip_vibrant.png`, recipe in its PROMPT.md: a clear blue
+  gradient behind the same clouds, made cream-white) at 1600 (the original at 650); post saturation 1.15.
+  **Extraction:** sun (1.0, 0.84, 0.64) 10 500 lux (manifest: (1.0, 0.86, 0.7), 9500, 48 degrees), sky light 640 for
+  the forest floors, fog the same blue from 260 to 1400 m (was 200-1400: the far end still hides the far LODs and the
+  edges), post saturation 1.0 (its vibrant textures already carry the colour; 1.15 went past the concept art).
+  **Range:** near neutral for aim training: sun (1.0, 0.96, 0.9) 9500 lux, same direction, sky light 700, a clear blue
+  background (0.56, 0.74, 0.98) with the fog matched to it from 150 to 700 m, post saturation 1.08.
+- **Kept on purpose:** Tony McMapface and EV100 9.7 in both styles (Tony's lifted toe keeps the deeper shadows off
+  black; the halos, tracers and smoke are lit for that exposure), so contrast and warmth come from the light itself.
+  Only grading that works at every quality setting is used: without bloom the camera has no HDR target, which skips
+  Bevy's sectional grading and white balance. No new pass, no SSAO/SSR/volumetrics, the shadow settings unchanged.
+- **Interiors stay dark.** The interior volumes' `ambient` fractions are now of the style's `interior_brightness`
+  (`InteriorReference`, 900 in both styles; never brighter than outdoors), so the lower outdoor sky light leaves the
+  basements, plant and houses as section 81 tuned them. The occluder tests (every point under the ShowhomeFull deck
+  shut to the sun, by the shell and by the map's collision; the foundation and the ramp sunlit) run with both styles'
+  suns.
+- **Pinned by** `lighting.rs`: the file parses and every map has both styles; other names find a map's entry; a map
+  without one falls back to the default; ORIGINAL is the old values (suns, ambient, fog, sky, grade, Bevy's camera
+  defaults, the extraction manifest's sun); VIBRANT goes the concept's way on every map; switching applies live in an
+  app (and keeps the interior light's fog on top); the setting saves and loads. `interior.rs`: the reference keeps an
+  interior's light. `settings/tabs/video.rs`: one control per video value (19).

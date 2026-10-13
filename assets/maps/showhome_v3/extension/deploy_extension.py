@@ -29,7 +29,7 @@ OWN_PROPS = ['site_fence_bay', 'site_fence_bay_rubber', 'site_fence_bay_tarp', '
              'extinguisher_cabinet', 'site_container', 'site_container_rust',
              'rebar_rack', 'rebar_cage', 'scaffold_bundle', 'rock_cluster', 'rubble_cluster', 'pit_ladder',
              'dewatering_pump', 'kit_tree_oak_b', 'kit_tree_apple', 'kit_tree_birch_b', 'kit_tree_hawthorn',
-             'kit_tree_hazel', 'kit_tree_beech']
+             'kit_tree_hazel', 'kit_tree_beech', 'closed_home_sage', 'closed_home_clay', 'closed_home_cedar']
 
 
 def main():

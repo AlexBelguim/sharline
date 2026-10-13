@@ -25525,6 +25525,2256 @@
       "mode": "extraction"
     },
     {
+      "id": "ext_closed_home_sage_0",
+      "prop_id": "closed_home_sage",
+      "position": [
+        310.0,
+        659.25,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sedan_car_sage_0",
+      "prop_id": "sedan_car_sage",
+      "position": [
+        300.7,
+        667.7,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_4",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        298.0,
+        669.7,
+        0
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_5",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        298.0,
+        668.8,
+        0
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_18",
+      "prop_id": "picket_panel",
+      "position": [
+        321.446,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_19",
+      "prop_id": "picket_panel",
+      "position": [
+        319.239,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_20",
+      "prop_id": "picket_panel",
+      "position": [
+        317.032,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_21",
+      "prop_id": "picket_panel",
+      "position": [
+        314.825,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_22",
+      "prop_id": "picket_panel",
+      "position": [
+        312.618,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_23",
+      "prop_id": "picket_panel",
+      "position": [
+        310.411,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_24",
+      "prop_id": "picket_panel",
+      "position": [
+        308.204,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_25",
+      "prop_id": "picket_panel",
+      "position": [
+        303.725,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1.232,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_short_0",
+      "prop_id": "picket_panel_short",
+      "position": [
+        298.2,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 0.824,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_gate_4",
+      "prop_id": "garden_gate",
+      "position": [
+        306.05,
+        670.75,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_trampoline_round_1",
+      "prop_id": "trampoline_round",
+      "position": [
+        317.0,
+        636.0,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rotary_washing_line_0",
+      "prop_id": "rotary_washing_line",
+      "position": [
+        307.5,
+        647.0,
+        0
+      ],
+      "yaw_deg": 195.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kids_bike_0",
+      "prop_id": "kids_bike",
+      "position": [
+        320.4,
+        652.4,
+        0
+      ],
+      "yaw_deg": 250.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_toy_set_0",
+      "prop_id": "toy_set",
+      "position": [
+        313.8,
+        649.8,
+        0
+      ],
+      "yaw_deg": 210.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bbq_kettle_grill_1",
+      "prop_id": "bbq_kettle_grill",
+      "position": [
+        306.6,
+        651.8,
+        0
+      ],
+      "yaw_deg": 200.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_patio_set_parasol_2",
+      "prop_id": "patio_set_parasol",
+      "position": [
+        311.8,
+        651.4,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_shed_sage_0",
+      "prop_id": "shed_sage",
+      "position": [
+        300.6,
+        628.0,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_compost_bin_cone_2",
+      "prop_id": "compost_bin_cone",
+      "position": [
+        321.4,
+        626.4,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_swing_set_0",
+      "prop_id": "swing_set",
+      "position": [
+        312.0,
+        629.5,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_5",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        319.6,
+        631.5,
+        0
+      ],
+      "yaw_deg": 220.0,
+      "scale": 0.85,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_cedar_0",
+      "prop_id": "closed_home_cedar",
+      "position": [
+        430.0,
+        659.25,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_suv_car_clay_0",
+      "prop_id": "suv_car_clay",
+      "position": [
+        439.3,
+        667.7,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_6",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        442.0,
+        669.7,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_7",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        442.0,
+        668.8,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_plant_pots_0",
+      "prop_id": "plant_pots",
+      "position": [
+        427.0,
+        666.6,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sun_lounger_0",
+      "prop_id": "sun_lounger",
+      "position": [
+        425.6,
+        646.6,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sun_lounger_1",
+      "prop_id": "sun_lounger",
+      "position": [
+        427.2,
+        646.6,
+        0
+      ],
+      "yaw_deg": 174.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_patio_set_parasol_3",
+      "prop_id": "patio_set_parasol",
+      "position": [
+        432.8,
+        650.8,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_7",
+      "prop_id": "garden_bench",
+      "position": [
+        430.0,
+        626.3,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_8",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        420.0,
+        644.0,
+        0
+      ],
+      "yaw_deg": 340.0,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_9",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        440.0,
+        631.0,
+        0
+      ],
+      "yaw_deg": 100.0,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_raised_planter_2",
+      "prop_id": "raised_planter",
+      "position": [
+        436.0,
+        627.0,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_clay_0",
+      "prop_id": "closed_home_clay",
+      "position": [
+        318.0,
+        593.75,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_city_car_2",
+      "prop_id": "city_car",
+      "position": [
+        327.3,
+        585.3,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_8",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        330.0,
+        583.3,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_9",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        330.0,
+        584.2,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_26",
+      "prop_id": "picket_panel",
+      "position": [
+        306.554,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_27",
+      "prop_id": "picket_panel",
+      "position": [
+        308.761,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_28",
+      "prop_id": "picket_panel",
+      "position": [
+        310.968,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_29",
+      "prop_id": "picket_panel",
+      "position": [
+        313.175,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_30",
+      "prop_id": "picket_panel",
+      "position": [
+        315.382,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_31",
+      "prop_id": "picket_panel",
+      "position": [
+        317.589,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_32",
+      "prop_id": "picket_panel",
+      "position": [
+        319.796,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_33",
+      "prop_id": "picket_panel",
+      "position": [
+        324.275,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.232,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_short_1",
+      "prop_id": "picket_panel_short",
+      "position": [
+        329.8,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 0.824,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_gate_5",
+      "prop_id": "garden_gate",
+      "position": [
+        321.95,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_raised_bed_sleeper_0",
+      "prop_id": "raised_bed_sleeper",
+      "position": [
+        322.5,
+        609.5,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_raised_bed_sleeper_1",
+      "prop_id": "raised_bed_sleeper",
+      "position": [
+        319.8,
+        609.5,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_greenhouse_1",
+      "prop_id": "greenhouse",
+      "position": [
+        310.0,
+        616.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_compost_bin_cone_3",
+      "prop_id": "compost_bin_cone",
+      "position": [
+        329.4,
+        618.6,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_compost_bin_cone_4",
+      "prop_id": "compost_bin_cone",
+      "position": [
+        328.4,
+        618.6,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_tools_0",
+      "prop_id": "garden_tools",
+      "position": [
+        325.2,
+        606.6,
+        0
+      ],
+      "yaw_deg": 40.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rotary_washing_line_1",
+      "prop_id": "rotary_washing_line",
+      "position": [
+        315.0,
+        604.4,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_6",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        327.4,
+        603.6,
+        0
+      ],
+      "yaw_deg": 10.0,
+      "scale": 0.85,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rain_tank_0",
+      "prop_id": "rain_tank",
+      "position": [
+        327.6,
+        599.9,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_sage_1",
+      "prop_id": "closed_home_sage",
+      "position": [
+        344.0,
+        593.75,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sedan_car_slate_0",
+      "prop_id": "sedan_car_slate",
+      "position": [
+        353.3,
+        585.3,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_10",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        356.0,
+        583.3,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_34",
+      "prop_id": "picket_panel",
+      "position": [
+        332.554,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_35",
+      "prop_id": "picket_panel",
+      "position": [
+        336.968,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_36",
+      "prop_id": "picket_panel",
+      "position": [
+        339.175,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_37",
+      "prop_id": "picket_panel",
+      "position": [
+        341.382,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_38",
+      "prop_id": "picket_panel",
+      "position": [
+        343.589,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_39",
+      "prop_id": "picket_panel",
+      "position": [
+        345.796,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_40",
+      "prop_id": "picket_panel",
+      "position": [
+        350.275,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.232,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_short_2",
+      "prop_id": "picket_panel_short",
+      "position": [
+        355.8,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 0.824,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_gate_6",
+      "prop_id": "garden_gate",
+      "position": [
+        347.95,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_shed_clay_0",
+      "prop_id": "shed_clay",
+      "position": [
+        334.6,
+        617.6,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_8",
+      "prop_id": "garden_bench",
+      "position": [
+        345.0,
+        604.0,
+        0
+      ],
+      "yaw_deg": 186.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_paddling_pool_ring_1",
+      "prop_id": "paddling_pool_ring",
+      "position": [
+        349.0,
+        609.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_compost_bin_cone_5",
+      "prop_id": "compost_bin_cone",
+      "position": [
+        355.4,
+        618.6,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_tipped_5",
+      "prop_id": "wheelie_bin_lidded_tipped",
+      "position": [
+        355.6,
+        586.4,
+        0
+      ],
+      "yaw_deg": 200.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_patio_chair_slatted_tipped_1",
+      "prop_id": "patio_chair_slatted_tipped",
+      "position": [
+        341.0,
+        601.4,
+        0
+      ],
+      "yaw_deg": 40.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_10",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        352.0,
+        614.5,
+        0
+      ],
+      "yaw_deg": 120.0,
+      "scale": 0.85,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_cedar_1",
+      "prop_id": "closed_home_cedar",
+      "position": [
+        370.0,
+        593.75,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_pickup_truck_sage_0",
+      "prop_id": "pickup_truck_sage",
+      "position": [
+        360.7,
+        585.3,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_11",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        358.0,
+        583.3,
+        0
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_12",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        358.0,
+        584.2,
+        0
+      ],
+      "yaw_deg": 270.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_short_3",
+      "prop_id": "picket_panel_short",
+      "position": [
+        358.2,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 0.824,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_41",
+      "prop_id": "picket_panel",
+      "position": [
+        363.725,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.232,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_42",
+      "prop_id": "picket_panel",
+      "position": [
+        368.204,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_43",
+      "prop_id": "picket_panel",
+      "position": [
+        370.411,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_44",
+      "prop_id": "picket_panel",
+      "position": [
+        372.618,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_45",
+      "prop_id": "picket_panel",
+      "position": [
+        374.825,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_46",
+      "prop_id": "picket_panel",
+      "position": [
+        377.032,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_47",
+      "prop_id": "picket_panel",
+      "position": [
+        379.239,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_48",
+      "prop_id": "picket_panel",
+      "position": [
+        381.446,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_gate_7",
+      "prop_id": "garden_gate",
+      "position": [
+        366.05,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_trampoline_round_2",
+      "prop_id": "trampoline_round",
+      "position": [
+        377.0,
+        609.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rotary_washing_line_2",
+      "prop_id": "rotary_washing_line",
+      "position": [
+        367.5,
+        606.0,
+        0
+      ],
+      "yaw_deg": 345.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kids_bike_1",
+      "prop_id": "kids_bike",
+      "position": [
+        380.4,
+        600.6,
+        0
+      ],
+      "yaw_deg": 290.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_toy_set_1",
+      "prop_id": "toy_set",
+      "position": [
+        373.8,
+        603.2,
+        0
+      ],
+      "yaw_deg": 330.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_bbq_kettle_grill_2",
+      "prop_id": "bbq_kettle_grill",
+      "position": [
+        366.6,
+        601.2,
+        0
+      ],
+      "yaw_deg": 340.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_patio_set_parasol_4",
+      "prop_id": "patio_set_parasol",
+      "position": [
+        371.8,
+        601.6,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_shed_sage_1",
+      "prop_id": "shed_sage",
+      "position": [
+        360.6,
+        617.0,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_compost_bin_cone_6",
+      "prop_id": "compost_bin_cone",
+      "position": [
+        381.4,
+        618.6,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_swing_set_1",
+      "prop_id": "swing_set",
+      "position": [
+        372.0,
+        615.5,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_7",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        379.6,
+        613.5,
+        0
+      ],
+      "yaw_deg": 320.0,
+      "scale": 0.85,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_clay_1",
+      "prop_id": "closed_home_clay",
+      "position": [
+        396.0,
+        593.75,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_suv_car_cream_0",
+      "prop_id": "suv_car_cream",
+      "position": [
+        405.3,
+        585.3,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_13",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        408.0,
+        583.3,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_14",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        408.0,
+        584.2,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_49",
+      "prop_id": "picket_panel",
+      "position": [
+        384.554,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_50",
+      "prop_id": "picket_panel",
+      "position": [
+        386.761,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_51",
+      "prop_id": "picket_panel",
+      "position": [
+        388.968,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_52",
+      "prop_id": "picket_panel",
+      "position": [
+        391.175,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_53",
+      "prop_id": "picket_panel",
+      "position": [
+        393.382,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_54",
+      "prop_id": "picket_panel",
+      "position": [
+        395.589,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_55",
+      "prop_id": "picket_panel",
+      "position": [
+        397.796,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.066,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_56",
+      "prop_id": "picket_panel",
+      "position": [
+        402.275,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1.232,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_picket_panel_short_4",
+      "prop_id": "picket_panel_short",
+      "position": [
+        407.8,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 0.824,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_gate_8",
+      "prop_id": "garden_gate",
+      "position": [
+        399.95,
+        582.25,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rose_bush_0",
+      "prop_id": "rose_bush",
+      "position": [
+        391.8,
+        587.5,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rose_bush_small_0",
+      "prop_id": "rose_bush_small",
+      "position": [
+        393.6,
+        587.7,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rose_bush_1",
+      "prop_id": "rose_bush",
+      "position": [
+        390.2,
+        587.5,
+        0
+      ],
+      "yaw_deg": 40.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_9",
+      "prop_id": "garden_bench",
+      "position": [
+        394.6,
+        601.0,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_plant_pots_1",
+      "prop_id": "plant_pots",
+      "position": [
+        398.6,
+        601.2,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_washing_line_1",
+      "prop_id": "washing_line",
+      "position": [
+        402.0,
+        608.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_shed_1",
+      "prop_id": "shed",
+      "position": [
+        386.6,
+        617.2,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_rose_arch_0",
+      "prop_id": "rose_arch",
+      "position": [
+        396.0,
+        612.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_8",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        389.0,
+        609.0,
+        0
+      ],
+      "yaw_deg": 70.0,
+      "scale": 0.9,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_closed_home_sage_2",
+      "prop_id": "closed_home_sage",
+      "position": [
+        422.0,
+        593.75,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sedan_car_graphite_1",
+      "prop_id": "sedan_car_graphite",
+      "position": [
+        431.3,
+        585.3,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_15",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        434.0,
+        583.3,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_wheelie_bin_lidded_16",
+      "prop_id": "wheelie_bin_lidded",
+      "position": [
+        434.0,
+        584.2,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_plant_pots_2",
+      "prop_id": "plant_pots",
+      "position": [
+        419.0,
+        586.4,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sun_lounger_2",
+      "prop_id": "sun_lounger",
+      "position": [
+        417.6,
+        606.4,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_sun_lounger_3",
+      "prop_id": "sun_lounger",
+      "position": [
+        419.2,
+        606.4,
+        0
+      ],
+      "yaw_deg": 6.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_patio_set_parasol_5",
+      "prop_id": "patio_set_parasol",
+      "position": [
+        424.8,
+        602.2,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_10",
+      "prop_id": "garden_bench",
+      "position": [
+        422.0,
+        618.7,
+        0
+      ],
+      "yaw_deg": 180.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_11",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        412.0,
+        609.0,
+        0
+      ],
+      "yaw_deg": 200.0,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_12",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        432.0,
+        614.0,
+        0
+      ],
+      "yaw_deg": 80.0,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_raised_planter_3",
+      "prop_id": "raised_planter",
+      "position": [
+        428.0,
+        618.0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_13",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        318.0,
+        569.07,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_9",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        343.0,
+        570.35,
+        0.03
+      ],
+      "yaw_deg": 73,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_birch_b_14",
+      "prop_id": "kit_tree_birch_b",
+      "position": [
+        368.0,
+        571.63,
+        0.03
+      ],
+      "yaw_deg": 146,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_kit_tree_apple_10",
+      "prop_id": "kit_tree_apple",
+      "position": [
+        393.0,
+        572.91,
+        0.03
+      ],
+      "yaw_deg": 219,
+      "scale": 0.8,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_11",
+      "prop_id": "garden_bench",
+      "position": [
+        331.0,
+        571.58,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_litter_bin_0",
+      "prop_id": "litter_bin",
+      "position": [
+        332.6,
+        571.7800000000001,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_12",
+      "prop_id": "garden_bench",
+      "position": [
+        356.0,
+        572.51,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_litter_bin_1",
+      "prop_id": "litter_bin",
+      "position": [
+        357.6,
+        572.71,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_garden_bench_13",
+      "prop_id": "garden_bench",
+      "position": [
+        381.0,
+        573.44,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_litter_bin_2",
+      "prop_id": "litter_bin",
+      "position": [
+        382.6,
+        573.6400000000001,
+        0.03
+      ],
+      "yaw_deg": 0,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_street_lamp_0",
+      "prop_id": "street_lamp",
+      "position": [
+        310.0,
+        577.4,
+        0
+      ],
+      "yaw_deg": 90,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_street_lamp_1",
+      "prop_id": "street_lamp",
+      "position": [
+        370.0,
+        577.4,
+        0
+      ],
+      "yaw_deg": 90,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
+      "id": "ext_street_lamp_2",
+      "prop_id": "street_lamp",
+      "position": [
+        430.0,
+        577.4,
+        0
+      ],
+      "yaw_deg": 90,
+      "scale": 1,
+      "color_variant": null,
+      "lootable": false,
+      "locked": false,
+      "mode": "extraction"
+    },
+    {
       "id": "ext_organic_planter_bench_0",
       "prop_id": "organic_planter_bench",
       "position": [

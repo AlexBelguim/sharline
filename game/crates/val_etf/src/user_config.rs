@@ -15,6 +15,11 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::path::PathBuf;
 
+/// Tests that point `VETF_CONFIG_DIR` somewhere hold this while they run, so they never see each other's folder (or,
+/// worse, the player's own).
+#[cfg(test)]
+pub static TEST_CONFIG_DIR: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The folder the per-user files live in (created on first save).
 pub fn config_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("VETF_CONFIG_DIR") {
@@ -145,8 +150,9 @@ mod tests {
 
     #[test]
     fn files_round_trip_and_missing_files_give_defaults() {
+        let _only_us = TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("vetf_cfg_{}", std::process::id()));
-        // SAFETY: tests in this crate that touch VETF_CONFIG_DIR run in this one test only.
+        // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
         unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
         assert_eq!(load_or_default::<Probe>("probe.ron"), Probe::default());
         let p = Probe { a: 7, b: vec!["x".into()] };

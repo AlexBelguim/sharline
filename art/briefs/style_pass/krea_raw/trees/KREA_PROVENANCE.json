@@ -1,0 +1,347 @@
+{
+  "leaf_oak_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of oak tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small lobed oak leaf shapes along its soft bumpy outline, rich saturated leaf green with warm golden yellow-green light on the upper strokes and cool deep green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 17.3
+  },
+  "leaf_oak_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of oak tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small lobed oak leaf shapes along its soft bumpy outline, rich saturated leaf green with warm golden yellow-green light on the upper strokes and cool deep green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 9.5
+  },
+  "leaf_birch_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of birch tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few tiny pointed leaf shapes along its soft bumpy outline, fresh light yellow-green with warm lemon light on the upper strokes and soft green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 12.1
+  },
+  "leaf_birch_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of birch tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few tiny pointed leaf shapes along its soft bumpy outline, fresh light yellow-green with warm lemon light on the upper strokes and soft green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 9.4
+  },
+  "leaf_poplar_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of poplar tree foliage, each clump a little taller than wide arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small round leaf shapes along its soft bumpy outline, vivid mid green with a few cool silvery mint strokes and warm light on top, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 10.9
+  },
+  "leaf_poplar_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of poplar tree foliage, each clump a little taller than wide arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small round leaf shapes along its soft bumpy outline, vivid mid green with a few cool silvery mint strokes and warm light on top, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 9.1
+  },
+  "leaf_pine_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of stylized pine tree needles arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few short soft needle tufts along its soft bumpy outline, deep teal blue-green with fresh light green tips on the upper strokes, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 15.1
+  },
+  "leaf_pine_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of stylized pine tree needles arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few short soft needle tufts along its soft bumpy outline, deep teal blue-green with fresh light green tips on the upper strokes, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 12.4
+  },
+  "leaf_apple_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of apple tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small oval leaf shapes along its soft bumpy outline, bright fresh green with warm yellow-green light on the upper strokes and deeper green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 12.1
+  },
+  "leaf_apple_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of apple tree foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small oval leaf shapes along its soft bumpy outline, bright fresh green with warm yellow-green light on the upper strokes and deeper green lower down, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 12.3
+  },
+  "leaf_apple_fruit_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of apple tree foliage, each clump with two or three small shiny bright red apples on it arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small oval leaf shapes along its soft bumpy outline, bright fresh green with warm light on top, the apples cherry red, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 18.5
+  },
+  "leaf_apple_fruit_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of apple tree foliage, each clump with two or three small shiny bright red apples on it arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small oval leaf shapes along its soft bumpy outline, bright fresh green with warm light on top, the apples cherry red, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 22.7
+  },
+  "leaf_hawthorn_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of hawthorn shrub foliage, each clump dotted with small bunches of bright red berries arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small deeply lobed leaf shapes along its soft bumpy outline, deep saturated green with warm light on top, the berries vivid red, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 28.6
+  },
+  "leaf_hawthorn_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of hawthorn shrub foliage, each clump dotted with small bunches of bright red berries arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few small deeply lobed leaf shapes along its soft bumpy outline, deep saturated green with warm light on top, the berries vivid red, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 18.1
+  },
+  "leaf_hazel_s31.jpg": {
+    "seed": 31,
+    "prompt": "a sheet of nine separate soft rounded clumps of hazel shrub foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few broad round leaf shapes along its soft bumpy outline, bright fresh spring green with warm yellow light on the upper strokes, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 23.5
+  },
+  "leaf_hazel_s47.jpg": {
+    "seed": 47,
+    "prompt": "a sheet of nine separate soft rounded clumps of hazel shrub foliage arranged in a loose three by three grid with white space between them, each clump a dense round puffy mass painted with a few big soft brush strokes, no individual leaves except a few broad round leaf shapes along its soft bumpy outline, bright fresh spring green with warm yellow light on the upper strokes, stylized hand-painted game asset, soft painterly brushwork like a modern animated film, bright saturated colourful palette, flat even lighting, no cast shadows, plain flat white background, nothing touches the edges",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      1024,
+      1024
+    ],
+    "secs": 15.5
+  },
+  "bark_oak_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of oak tree bark filling the frame, long broad smooth vertical bark plates with soft rounded grooves between them, warm chocolate and cocoa brown with soft caramel light on the plates, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 9.1
+  },
+  "bark_poplar_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of poplar tree bark filling the frame, smooth pale warm grey bark with a faint olive tint and a few soft dark diamond-shaped marks, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 9.1
+  },
+  "bark_birch_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of birch tree bark filling the frame, smooth creamy white bark with a few bold dark charcoal horizontal marks and soft pale grey shading, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 10.6
+  },
+  "bark_pine_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of scots pine bark filling the frame, long smooth vertical plates of warm terracotta and orange brown with soft darker brown grooves between them, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 25.6
+  },
+  "bark_apple_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of old apple tree bark filling the frame, smooth warm grey brown bark with soft rounded vertical cracks, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 7.5
+  },
+  "bark_shrub_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of hazel shrub stem bark filling the frame, smooth warm reddish grey brown bark with faint vertical streaks and a few small pale dots, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 7.6
+  },
+  "bark_beech_s61.jpg": {
+    "seed": 61,
+    "prompt": "Flat front view of beech tree bark filling the frame, very smooth soft blue grey bark with faint lighter mottling, stylized hand-painted game texture, clean simple painterly shapes, smooth soft gradients, bright saturated colourful palette like a modern animated film, evenly lit, flat diffuse lighting, no cast shadows, fills the whole frame, no borders, no frame, no objects, no text",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "size": [
+      512,
+      1024
+    ],
+    "secs": 7.6
+  }
+}

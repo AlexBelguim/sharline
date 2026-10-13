@@ -630,6 +630,8 @@ impl View<'_> {
             p.spawn(raw(f, TextRole::Hint, "Dead: your picks go into your next life", TEXT_MID));
         } else if self.ctx.lobby {
             p.spawn(raw(f, TextRole::Hint, "Lobby: you wear it as soon as you confirm", TEXT_MID));
+        } else if self.ctx.in_match && self.ctx.instant() {
+            p.spawn(raw(f, TextRole::Hint, "Gun range: you wear it as soon as you confirm", TEXT_MID));
         } else if self.ctx.in_match {
             p.spawn(raw(f, TextRole::Hint, "In match: changes apply on your next spawn", WARN));
         }

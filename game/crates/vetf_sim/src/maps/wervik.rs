@@ -147,6 +147,7 @@ impl WervikMap {
         }
         // Every prop is in every mode (the maps have no extraction layer yet).
         volumes.extend(instantiate_props(assets_root, &catalog, &p, Some("tdm"))?);
+        let prop_foliage = crate::build_mode::foliage::prop_foliage(assets_root, &catalog, &p, Some("tdm"))?;
         let mut world = CollisionWorld::default();
         for v in &volumes {
             world.push(brush(v));
@@ -182,6 +183,7 @@ impl WervikMap {
             play_bounds_design: manifest.play_bounds_design,
             fixed_foliage: vec![],
             foliage: vec![],
+            prop_foliage,
             asset_mode: "tdm".into(),
         })
     }

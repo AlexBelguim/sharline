@@ -489,7 +489,12 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
     px, py, pr, _ = fill_layout.POND
     cov[np.hypot(q.X - px, q.Y - py) < pr + 1.0] = C["ditch"]
     pq = at_q(pads.astype(float)) > 0.5
+    field = cov.copy()
     cov[pq] = C["pad_gravel"]
+    for k, cls in fill_layout.PAD_COVER.items():               # --- fill: yards that are not gravel
+        m = q.rect(fill_layout.PADS[k], grow=3.5)
+        cov[m] = field[m] if cls is None else C[cls]
+    cov[fill_layout.worn_mask(q.X, q.Y)] = C["dirt"]
     for p in L["pois"]:
         cls = dict(FARM="dirt", HUT="clearing", CONTAINER="pad_concrete", PLANT="pad_gravel",
                    SUBSTATION="pad_gravel", STORAGE="pad_concrete", GAS="pad_concrete", SLUICE="pad_gravel").get(p["id"])

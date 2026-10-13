@@ -1,0 +1,5284 @@
+{
+ "sources": [
+  "game/assets/maps/showhome_v3/placements.reference.json",
+  "game/assets/maps/showhome_v3/extension/placements.reference.json"
+ ],
+ "props": {
+  "ammo_box": [
+   0,
+   5
+  ],
+  "ammo_crate": [
+   0,
+   2
+  ],
+  "arbour": [
+   1,
+   0
+  ],
+  "armchair": [
+   9,
+   12
+  ],
+  "armchair_oak": [
+   0,
+   4
+  ],
+  "armchair_slate": [
+   0,
+   4
+  ],
+  "backpack": [
+   4,
+   18
+  ],
+  "barricade_car_doors": [
+   0,
+   9
+  ],
+  "barricade_furniture": [
+   2,
+   0
+  ],
+  "barricade_pallet_wall": [
+   0,
+   7
+  ],
+  "barricade_planks": [
+   1,
+   0
+  ],
+  "barricade_sheet_metal": [
+   0,
+   8
+  ],
+  "bbq_brick": [
+   1,
+   0
+  ],
+  "bbq_kettle": [
+   1,
+   0
+  ],
+  "bbq_kettle_grill": [
+   0,
+   3
+  ],
+  "bed": [
+   12,
+   14
+  ],
+  "bed_oak": [
+   0,
+   4
+  ],
+  "bed_single": [
+   0,
+   1
+  ],
+  "bed_single_oak": [
+   0,
+   1
+  ],
+  "bed_single_slate": [
+   0,
+   3
+  ],
+  "bed_slate": [
+   0,
+   4
+  ],
+  "bicycle": [
+   1,
+   0
+  ],
+  "bin_bag_heap": [
+   0,
+   15
+  ],
+  "bin_store": [
+   2,
+   0
+  ],
+  "block_pallet": [
+   0,
+   13
+  ],
+  "bollard_steel": [
+   0,
+   3
+  ],
+  "bookcase": [
+   4,
+   16
+  ],
+  "boom_barrier": [
+   0,
+   1
+  ],
+  "box_large": [
+   8,
+   17
+  ],
+  "box_medium": [
+   4,
+   1
+  ],
+  "box_medium_open": [
+   5,
+   12
+  ],
+  "box_small": [
+   12,
+   16
+  ],
+  "box_stack": [
+   0,
+   1
+  ],
+  "brick_pallet": [
+   0,
+   14
+  ],
+  "brick_pallet_used": [
+   0,
+   5
+  ],
+  "broken_glass_scatter": [
+   0,
+   2
+  ],
+  "bulldozer": [
+   0,
+   1
+  ],
+  "burnt_car": [
+   1,
+   3
+  ],
+  "cable_drum": [
+   0,
+   5
+  ],
+  "camp_sofa_wrecked": [
+   0,
+   2
+  ],
+  "camp_stove": [
+   0,
+   2
+  ],
+  "car_bonnet_loose": [
+   0,
+   1
+  ],
+  "car_boot_open": [
+   0,
+   2
+  ],
+  "car_door_loose": [
+   0,
+   1
+  ],
+  "car_on_blocks_kit": [
+   0,
+   2
+  ],
+  "car_wheel_loose": [
+   0,
+   2
+  ],
+  "cardboard_shelter": [
+   0,
+   3
+  ],
+  "cement_bag_pallet": [
+   0,
+   3
+  ],
+  "cement_mixer": [
+   0,
+   3
+  ],
+  "chest_of_drawers": [
+   4,
+   8
+  ],
+  "city_car": [
+   0,
+   3
+  ],
+  "city_car_open": [
+   1,
+   1
+  ],
+  "city_car_open_b": [
+   1,
+   0
+  ],
+  "closed_home_cedar": [
+   0,
+   2
+  ],
+  "closed_home_clay": [
+   0,
+   2
+  ],
+  "closed_home_sage": [
+   0,
+   3
+  ],
+  "coffee_table": [
+   4,
+   16
+  ],
+  "compost_bin": [
+   3,
+   0
+  ],
+  "compost_bin_cone": [
+   0,
+   7
+  ],
+  "compost_bin_plastic": [
+   2,
+   0
+  ],
+  "concrete_barrier": [
+   0,
+   1
+  ],
+  "concrete_pipe": [
+   0,
+   3
+  ],
+  "cooking_pot_rack": [
+   0,
+   1
+  ],
+  "cool_box": [
+   0,
+   2
+  ],
+  "crate_table": [
+   0,
+   3
+  ],
+  "debris_pile": [
+   0,
+   4
+  ],
+  "dewatering_pump": [
+   0,
+   2
+  ],
+  "dining_chair": [
+   16,
+   32
+  ],
+  "dining_chair_sage": [
+   0,
+   16
+  ],
+  "dining_chair_slate": [
+   0,
+   16
+  ],
+  "dining_table": [
+   4,
+   9
+  ],
+  "dining_table_oak": [
+   0,
+   4
+  ],
+  "dining_table_slate": [
+   0,
+   4
+  ],
+  "dishwasher": [
+   2,
+   7
+  ],
+  "dishwasher_oak": [
+   1,
+   4
+  ],
+  "dishwasher_slate": [
+   1,
+   5
+  ],
+  "dresser": [
+   8,
+   11
+  ],
+  "dresser_oak": [
+   0,
+   4
+  ],
+  "dresser_slate": [
+   0,
+   4
+  ],
+  "drum_cluster": [
+   0,
+   2
+  ],
+  "duffel_bag": [
+   2,
+   3
+  ],
+  "estate_car_open": [
+   1,
+   1
+  ],
+  "excavator": [
+   0,
+   1
+  ],
+  "extinguisher_cabinet": [
+   0,
+   1
+  ],
+  "extractor_hood": [
+   2,
+   7
+  ],
+  "extractor_hood_oak": [
+   1,
+   4
+  ],
+  "extractor_hood_slate": [
+   1,
+   5
+  ],
+  "fire_barrel": [
+   0,
+   9
+  ],
+  "floor_lamp": [
+   0,
+   5
+  ],
+  "floor_lamp_oak": [
+   0,
+   4
+  ],
+  "floor_lamp_slate": [
+   0,
+   4
+  ],
+  "floor_safe": [
+   0,
+   8
+  ],
+  "flush_light": [
+   0,
+   74
+  ],
+  "flytip_pile": [
+   0,
+   3
+  ],
+  "formwork_stack": [
+   0,
+   10
+  ],
+  "fridge_freezer": [
+   2,
+   7
+  ],
+  "fridge_freezer_oak": [
+   1,
+   4
+  ],
+  "fridge_freezer_slate": [
+   1,
+   5
+  ],
+  "gang_box": [
+   0,
+   1
+  ],
+  "garage_cabinet": [
+   2,
+   0
+  ],
+  "garage_shelving": [
+   0,
+   1
+  ],
+  "garden_bench": [
+   2,
+   14
+  ],
+  "garden_gate": [
+   6,
+   9
+  ],
+  "garden_tools": [
+   2,
+   1
+  ],
+  "gas_bottle": [
+   1,
+   4
+  ],
+  "generator_camp": [
+   0,
+   2
+  ],
+  "greenhouse": [
+   1,
+   2
+  ],
+  "heat_pump": [
+   2,
+   0
+  ],
+  "hedge_frame_roses": [
+   5,
+   0
+  ],
+  "holdall": [
+   6,
+   13
+  ],
+  "hot_tub": [
+   1,
+   1
+  ],
+  "ibc_tank": [
+   0,
+   3
+  ],
+  "insulation_rolls": [
+   0,
+   1
+  ],
+  "jerry_cans": [
+   0,
+   2
+  ],
+  "kids_bike": [
+   2,
+   2
+  ],
+  "kids_slide": [
+   1,
+   0
+  ],
+  "kit_tree_apple": [
+   0,
+   11
+  ],
+  "kit_tree_birch_b": [
+   0,
+   15
+  ],
+  "kit_tree_oak_b": [
+   0,
+   6
+  ],
+  "kitchen_base_1door": [
+   10,
+   15
+  ],
+  "kitchen_base_1door_oak": [
+   5,
+   4
+  ],
+  "kitchen_base_1door_slate": [
+   5,
+   9
+  ],
+  "kitchen_base_narrow": [
+   2,
+   2
+  ],
+  "kitchen_base_narrow_oak": [
+   1,
+   0
+  ],
+  "kitchen_base_narrow_slate": [
+   1,
+   1
+  ],
+  "kitchen_drawer": [
+   8,
+   18
+  ],
+  "kitchen_drawer_oak": [
+   4,
+   8
+  ],
+  "kitchen_drawer_slate": [
+   4,
+   12
+  ],
+  "kitchen_hob": [
+   2,
+   7
+  ],
+  "kitchen_hob_oak": [
+   1,
+   4
+  ],
+  "kitchen_hob_slate": [
+   1,
+   5
+  ],
+  "kitchen_island": [
+   4,
+   3
+  ],
+  "kitchen_sink_single": [
+   2,
+   7
+  ],
+  "kitchen_sink_single_oak": [
+   1,
+   4
+  ],
+  "kitchen_sink_single_slate": [
+   1,
+   5
+  ],
+  "kitchen_wall_1door": [
+   10,
+   35
+  ],
+  "kitchen_wall_1door_oak": [
+   5,
+   20
+  ],
+  "kitchen_wall_1door_slate": [
+   5,
+   25
+  ],
+  "kitchen_wall_narrow": [
+   2,
+   2
+  ],
+  "kitchen_wall_narrow_oak": [
+   1,
+   0
+  ],
+  "kitchen_wall_narrow_slate": [
+   1,
+   1
+  ],
+  "laundry_basket": [
+   4,
+   13
+  ],
+  "laundry_line_camp": [
+   0,
+   4
+  ],
+  "light_tower": [
+   0,
+   3
+  ],
+  "litter_bin": [
+   0,
+   3
+  ],
+  "lockup_garage_closed": [
+   1,
+   0
+  ],
+  "lockup_garage_half": [
+   1,
+   0
+  ],
+  "lockup_garage_open": [
+   1,
+   0
+  ],
+  "loose_construction_pipes": [
+   0,
+   3
+  ],
+  "loose_timber_boards": [
+   0,
+   2
+  ],
+  "loot_stash_tarped": [
+   0,
+   1
+  ],
+  "mattress": [
+   2,
+   2
+  ],
+  "mattress_dirty": [
+   0,
+   5
+  ],
+  "media_unit": [
+   0,
+   4
+  ],
+  "media_unit_slate": [
+   0,
+   4
+  ],
+  "mixer_truck": [
+   0,
+   1
+  ],
+  "mortar_tub": [
+   0,
+   4
+  ],
+  "moving_truck": [
+   1,
+   5
+  ],
+  "nightstand": [
+   8,
+   16
+  ],
+  "nightstand_oak": [
+   0,
+   8
+  ],
+  "nightstand_slate": [
+   0,
+   8
+  ],
+  "organic_planter_bench": [
+   0,
+   6
+  ],
+  "outdoor_kitchen": [
+   0,
+   1
+  ],
+  "paddling_pool": [
+   1,
+   0
+  ],
+  "paddling_pool_ring": [
+   0,
+   2
+  ],
+  "pallet_empty": [
+   0,
+   2
+  ],
+  "panel_van_clay": [
+   0,
+   1
+  ],
+  "panel_van_sage": [
+   0,
+   1
+  ],
+  "parasol": [
+   1,
+   0
+  ],
+  "patio_chair": [
+   4,
+   0
+  ],
+  "patio_chair_slatted": [
+   0,
+   4
+  ],
+  "patio_chair_slatted_tipped": [
+   0,
+   2
+  ],
+  "patio_set_parasol": [
+   0,
+   6
+  ],
+  "patio_table": [
+   1,
+   0
+  ],
+  "pendant_dome": [
+   0,
+   15
+  ],
+  "pendant_dome_oak": [
+   0,
+   12
+  ],
+  "pendant_dome_slate": [
+   0,
+   12
+  ],
+  "pergola": [
+   1,
+   1
+  ],
+  "picket_panel": [
+   21,
+   57
+  ],
+  "picket_panel_short": [
+   8,
+   5
+  ],
+  "pickup_truck_cream": [
+   0,
+   1
+  ],
+  "pickup_truck_sage": [
+   0,
+   1
+  ],
+  "pickup_truck_slate": [
+   0,
+   1
+  ],
+  "pipe_stack": [
+   0,
+   2
+  ],
+  "pit_ladder": [
+   0,
+   4
+  ],
+  "plant_pots": [
+   7,
+   3
+  ],
+  "plasterboard_stack": [
+   0,
+   1
+  ],
+  "playground_set": [
+   0,
+   1
+  ],
+  "portable_toilet": [
+   0,
+   4
+  ],
+  "printed_block_offcuts": [
+   0,
+   1
+  ],
+  "privacy_gate": [
+   3,
+   1
+  ],
+  "privacy_panel": [
+   24,
+   29
+  ],
+  "rain_tank": [
+   0,
+   1
+  ],
+  "raised_bed_sleeper": [
+   0,
+   2
+  ],
+  "raised_green_bed": [
+   1,
+   1
+  ],
+  "raised_planter": [
+   3,
+   4
+  ],
+  "rebar_bundle": [
+   0,
+   2
+  ],
+  "rebar_bundle_6m": [
+   0,
+   3
+  ],
+  "rebar_cage": [
+   0,
+   3
+  ],
+  "rebar_rack": [
+   0,
+   3
+  ],
+  "rock_cluster": [
+   0,
+   7
+  ],
+  "rolloff_skip_rubble": [
+   0,
+   1
+  ],
+  "rose_arch": [
+   1,
+   1
+  ],
+  "rose_blooms_low": [
+   4,
+   0
+  ],
+  "rose_bush": [
+   7,
+   2
+  ],
+  "rose_bush_large": [
+   4,
+   0
+  ],
+  "rose_bush_small": [
+   3,
+   1
+  ],
+  "rotary_washing_line": [
+   2,
+   3
+  ],
+  "roundabout": [
+   0,
+   1
+  ],
+  "rubble_cluster": [
+   0,
+   4
+  ],
+  "rug": [
+   0,
+   5
+  ],
+  "rug_oak": [
+   0,
+   4
+  ],
+  "rug_slate": [
+   0,
+   4
+  ],
+  "sandpit": [
+   0,
+   1
+  ],
+  "scaffold_bay": [
+   0,
+   7
+  ],
+  "scaffold_bay_low": [
+   0,
+   4
+  ],
+  "scaffold_bay_netted": [
+   0,
+   11
+  ],
+  "scaffold_bundle": [
+   0,
+   8
+  ],
+  "sedan_car_graphite": [
+   0,
+   2
+  ],
+  "sedan_car_sage": [
+   0,
+   1
+  ],
+  "sedan_car_slate": [
+   0,
+   1
+  ],
+  "see_saw": [
+   0,
+   1
+  ],
+  "shed": [
+   2,
+   2
+  ],
+  "shed_clay": [
+   0,
+   1
+  ],
+  "shed_sage": [
+   0,
+   2
+  ],
+  "shopping_trolley": [
+   0,
+   3
+  ],
+  "shopping_trolley_tipped": [
+   0,
+   3
+  ],
+  "shower": [
+   0,
+   13
+  ],
+  "shuttle_stop": [
+   0,
+   1
+  ],
+  "site_container": [
+   0,
+   2
+  ],
+  "site_container_rust": [
+   0,
+   2
+  ],
+  "site_dumper": [
+   0,
+   1
+  ],
+  "site_fence_bay": [
+   0,
+   105
+  ],
+  "site_fence_bay_rubber": [
+   0,
+   67
+  ],
+  "site_fence_bay_tarp": [
+   0,
+   41
+  ],
+  "site_fence_bay_tarp_torn": [
+   0,
+   12
+  ],
+  "site_fence_foot": [
+   0,
+   15
+  ],
+  "site_fence_panel_down": [
+   0,
+   5
+  ],
+  "site_generator": [
+   0,
+   3
+  ],
+  "site_office": [
+   0,
+   7
+  ],
+  "site_office_stairs": [
+   0,
+   3
+  ],
+  "sleeping_bag_pile": [
+   0,
+   3
+  ],
+  "sofa": [
+   4,
+   8
+  ],
+  "sofa_oak": [
+   0,
+   4
+  ],
+  "sofa_slate": [
+   0,
+   4
+  ],
+  "spikes_tyre_wall": [
+   0,
+   1
+  ],
+  "spring_rider": [
+   0,
+   1
+  ],
+  "spring_rider_car": [
+   0,
+   1
+  ],
+  "street_lamp": [
+   0,
+   3
+  ],
+  "string_lights": [
+   0,
+   2
+  ],
+  "suitcase": [
+   1,
+   0
+  ],
+  "suitcase_open": [
+   5,
+   3
+  ],
+  "suitcase_roller": [
+   0,
+   1
+  ],
+  "suitcase_roller_open": [
+   0,
+   2
+  ],
+  "sun_lounger": [
+   2,
+   4
+  ],
+  "suv_car": [
+   1,
+   0
+  ],
+  "suv_car_clay": [
+   1,
+   1
+  ],
+  "suv_car_cream": [
+   1,
+   1
+  ],
+  "suv_car_open": [
+   0,
+   2
+  ],
+  "suv_car_red": [
+   0,
+   1
+  ],
+  "suv_car_slate": [
+   1,
+   0
+  ],
+  "swing_set": [
+   1,
+   2
+  ],
+  "table_lamp": [
+   0,
+   5
+  ],
+  "table_lamp_oak": [
+   0,
+   4
+  ],
+  "table_lamp_slate": [
+   0,
+   4
+  ],
+  "tarp_lean_to": [
+   0,
+   4
+  ],
+  "tarped_stack": [
+   0,
+   4
+  ],
+  "telehandler": [
+   0,
+   1
+  ],
+  "temporary_guardrail": [
+   0,
+   170
+  ],
+  "tent_dome": [
+   0,
+   4
+  ],
+  "tent_dome_collapsed": [
+   0,
+   2
+  ],
+  "ticket_machine": [
+   0,
+   1
+  ],
+  "timber_pallet": [
+   0,
+   2
+  ],
+  "timber_stack": [
+   0,
+   5
+  ],
+  "toilet": [
+   0,
+   13
+  ],
+  "tool_chest": [
+   0,
+   6
+  ],
+  "toolbox": [
+   0,
+   2
+  ],
+  "tower_crane": [
+   0,
+   2
+  ],
+  "toy_set": [
+   1,
+   2
+  ],
+  "traffic_cone": [
+   4,
+   3
+  ],
+  "trampoline": [
+   1,
+   0
+  ],
+  "trampoline_round": [
+   0,
+   3
+  ],
+  "trellis_panel_roses": [
+   2,
+   0
+  ],
+  "tv_old": [
+   3,
+   6
+  ],
+  "tv_unit": [
+   4,
+   8
+  ],
+  "tyre_stack": [
+   0,
+   1
+  ],
+  "utility_pole": [
+   4,
+   0
+  ],
+  "vanity_basin": [
+   0,
+   13
+  ],
+  "wardrobe": [
+   8,
+   11
+  ],
+  "wardrobe_oak": [
+   0,
+   4
+  ],
+  "wardrobe_slate": [
+   0,
+   4
+  ],
+  "washing_line": [
+   0,
+   2
+  ],
+  "watchtower_scrap": [
+   0,
+   1
+  ],
+  "water_barrier": [
+   0,
+   1
+  ],
+  "weapon_case": [
+   0,
+   3
+  ],
+  "weapon_crate": [
+   0,
+   1
+  ],
+  "wheelbarrow": [
+   1,
+   2
+  ],
+  "wheelbarrow_tipped": [
+   0,
+   3
+  ],
+  "wheelie_bin": [
+   4,
+   0
+  ],
+  "wheelie_bin_lidded": [
+   0,
+   17
+  ],
+  "wheelie_bin_lidded_tipped": [
+   0,
+   6
+  ],
+  "workbench": [
+   0,
+   1
+  ],
+  "worktop_end": [
+   2,
+   7
+  ],
+  "worktop_end_oak": [
+   1,
+   4
+  ],
+  "worktop_end_slate": [
+   1,
+   5
+  ]
+ },
+ "images": [
+  {
+   "image": "maps/showhome_v3/textures/002a50091a1a2ce969ecf850.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_FoliageProxy",
+    "M_V3_FoliageProxyThin"
+   ],
+   "glbs": [
+    "arbour",
+    "hedge_frame_roses",
+    "pergola",
+    "raised_bed_sleeper",
+    "raised_green_bed",
+    "raised_planter",
+    "rose_arch",
+    "rose_bush",
+    "rose_bush_large",
+    "rose_bush_small",
+    "trellis_panel_roses"
+   ],
+   "off": [
+    "colour speckle"
+   ],
+   "chroma": 8.45,
+   "cnoise": 0.52,
+   "hue_sd": 3.8,
+   "fine": 1.69,
+   "macro": 0.35,
+   "L50": 51.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/00a82e1ea00bed7a146d4e1e.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Paving",
+    "M_GND_Paving"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 7.93,
+   "cnoise": 0.05,
+   "hue_sd": 0.1,
+   "fine": 0.1,
+   "macro": 0.18,
+   "L50": 11.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/02043c23fff08db60395a954.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_city_car_open_b"
+   ],
+   "glbs": [
+    "city_car_open_b"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.46,
+   "cnoise": 0.59,
+   "hue_sd": 99.4,
+   "fine": 8.78,
+   "macro": 5.45,
+   "L50": 6.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/028e6914a89ca571af9cfaef.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_GND_Ext_Sand",
+    "M_V3_GL_Sand",
+    "M_V3_Sand"
+   ],
+   "glbs": [
+    "extension.glb",
+    "sandpit",
+    "toy_set"
+   ],
+   "off": [],
+   "chroma": 6.45,
+   "cnoise": 0.05,
+   "hue_sd": 0.6,
+   "fine": 0.05,
+   "macro": 0.49,
+   "L50": 47.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/03305cff9b02e0be0a39e48b.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Interior_Paint"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [],
+   "chroma": 2.54,
+   "cnoise": 0.05,
+   "hue_sd": 0.9,
+   "fine": 0.08,
+   "macro": 0.17,
+   "L50": 41.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/0372ac5afdcd60120a433348.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_ParkingGrate",
+    "M_EXT_RampGrate"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.16,
+   "cnoise": 0.35,
+   "hue_sd": 106.7,
+   "fine": 3.92,
+   "macro": 1.22,
+   "L50": 40.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/05b548f841348eaec579ee29.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Ochre_Mark"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [],
+   "chroma": 8.45,
+   "cnoise": 0.04,
+   "hue_sd": 0.3,
+   "fine": 0.12,
+   "macro": 0.27,
+   "L50": 65.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/06e5fa7c486095e9ee4260f8.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_WetWallTiles"
+   ],
+   "glbs": [
+    "shower"
+   ],
+   "off": [],
+   "chroma": 1.44,
+   "cnoise": 0.08,
+   "hue_sd": 1.9,
+   "fine": 1.93,
+   "macro": 0.95,
+   "L50": 89.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/075767322793e58c9cc610e6.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_EarthDirt",
+    "M_EXT_EarthSite"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 4.39,
+   "cnoise": 0.17,
+   "hue_sd": 5.7,
+   "fine": 0.76,
+   "macro": 1.5,
+   "L50": 70.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/08166e1cbc1447235232d5ab.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_TREE_Atlas"
+   ],
+   "glbs": [
+    "kit_tree_apple",
+    "kit_tree_birch_b",
+    "kit_tree_oak_b"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 3.84,
+   "cnoise": 0.96,
+   "hue_sd": 33.8,
+   "fine": 4.58,
+   "macro": 13.84,
+   "L50": 38.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/083608a4b6f214ea2170d5fb.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_V3_Road_manhole"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [
+    "grime blotches",
+    "washed-out grey"
+   ],
+   "chroma": 0.64,
+   "cnoise": 0.08,
+   "hue_sd": 18.2,
+   "fine": 1.35,
+   "macro": 3.67,
+   "L50": 43.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/0956f904346e7319a5638e56.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageWall"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.62,
+   "cnoise": 0.21,
+   "hue_sd": 36.3,
+   "fine": 1.14,
+   "macro": 1.29,
+   "L50": 70.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/0b1e26daa5fb692262086389.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_Printed",
+    "M_V3_OrganicCreamPrintedConcrete",
+    "M_V3_PrintedGardenGarage"
+   ],
+   "glbs": [
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "organic_planter_bench",
+    "outdoor_kitchen"
+   ],
+   "off": [],
+   "chroma": 3.8,
+   "cnoise": 0.05,
+   "hue_sd": 0.6,
+   "fine": 0.44,
+   "macro": 0.39,
+   "L50": 84.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/11a92993c24fb2a04d4c0fa8.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_burnt_car"
+   ],
+   "glbs": [
+    "burnt_car"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.59,
+   "cnoise": 0.68,
+   "hue_sd": 68.2,
+   "fine": 5.41,
+   "macro": 5.28,
+   "L50": 11.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/129bae273a2b1cce9e54b8d8.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_BrickStack"
+   ],
+   "glbs": [
+    "brick_pallet",
+    "brick_pallet_used"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 6.12,
+   "cnoise": 1.02,
+   "hue_sd": 10.9,
+   "fine": 2.93,
+   "macro": 4.13,
+   "L50": 52.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/13114f3286c16756269e2a4e.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_Rug_Sage"
+   ],
+   "glbs": [
+    "rug"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 3.74,
+   "cnoise": 0.93,
+   "hue_sd": 31.7,
+   "fine": 2.57,
+   "macro": 5.45,
+   "L50": 85.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/132b4224cddc4b45428d28a8.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_FacadeBand",
+    "M_EXT_GarageColumn",
+    "M_EXT_GarageCore",
+    "M_EXT_RampPortal"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.46,
+   "cnoise": 0.11,
+   "hue_sd": 63.3,
+   "fine": 0.69,
+   "macro": 2.87,
+   "L50": 70.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/173d43e3dccd56e8745a035a.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_V3_Road_inspection"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [
+    "grime blotches"
+   ],
+   "chroma": 1.36,
+   "cnoise": 0.09,
+   "hue_sd": 5.4,
+   "fine": 1.22,
+   "macro": 4.57,
+   "L50": 69.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/1814f896f6d26cb3f847ff4c.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_GND_PavingWeedy"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [
+    "colour speckle"
+   ],
+   "chroma": 12.8,
+   "cnoise": 0.66,
+   "hue_sd": 3.8,
+   "fine": 0.83,
+   "macro": 0.68,
+   "L50": 25.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/195b9595121d10a81a80ebb9.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_BlanketBrown",
+    "M_V3_CharcoalFabric",
+    "M_V3_ClayFabric",
+    "M_V3_ClaySofa",
+    "M_V3_CreamFabric",
+    "M_V3_DuvetCharcoal",
+    "M_V3_DuvetCream",
+    "M_V3_DuvetSage",
+    "M_V3_GL_ClothClay",
+    "M_V3_GL_ClothCream",
+    "M_V3_GL_ClothSage",
+    "M_V3_GreyFabric",
+    "M_V3_InsulationFibre",
+    "M_V3_LampShadeFabric",
+    "M_V3_Mattress",
+    "M_V3_MustardFabric",
+    "M_V3_OatmealFabric",
+    "M_V3_PillowCream",
+    "M_V3_PillowGrey",
+    "M_V3_PillowWhite",
+    "M_V3_Rope",
+    "M_V3_RustFabric",
+    "M_V3_SageGreyFabric",
+    "M_V3_SheetCream",
+    "M_V3_SheetGrey",
+    "M_V3_SheetOat",
+    "M_V3_SleepingBagNavy",
+    "M_V3_SleepingBagOlive",
+    "M_V3_SleepingBagRed",
+    "M_V3_SofaCloth",
+    "M_V3_SofaFabric",
+    "M_V3_SofaFabricDark",
+    "M_V3_SofaPillow",
+    "M_V3_ThrowClay"
+   ],
+   "glbs": [
+    "ammo_crate",
+    "armchair_oak",
+    "barricade_furniture",
+    "bed",
+    "bed_oak",
+    "bed_single",
+    "bed_single_oak",
+    "bed_single_slate",
+    "bed_slate",
+    "camp_sofa_wrecked",
+    "cardboard_shelter",
+    "coffee_table",
+    "cooking_pot_rack",
+    "dining_chair_sage",
+    "floor_lamp",
+    "floor_lamp_oak",
+    "floor_lamp_slate",
+    "flytip_pile",
+    "insulation_rolls",
+    "kitchen_drawer",
+    "kitchen_drawer_oak",
+    "kitchen_drawer_slate",
+    "laundry_basket",
+    "laundry_line_camp",
+    "loot_stash_tarped",
+    "mattress",
+    "mattress_dirty",
+    "patio_table",
+    "rotary_washing_line",
+    "sleeping_bag_pile",
+    "sofa",
+    "sofa_oak",
+    "sofa_slate",
+    "suitcase_open",
+    "table_lamp",
+    "table_lamp_oak",
+    "table_lamp_slate",
+    "tarp_lean_to",
+    "tent_dome",
+    "tent_dome_collapsed",
+    "tv_unit",
+    "wardrobe",
+    "wardrobe_oak",
+    "wardrobe_slate",
+    "weapon_crate"
+   ],
+   "off": [],
+   "chroma": 3.19,
+   "cnoise": 0.17,
+   "hue_sd": 0.0,
+   "fine": 1.83,
+   "macro": 0.03,
+   "L50": 48.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/19723bbff146d96c7639b271.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Soil",
+    "M_GND_SoilFar"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 9.66,
+   "cnoise": 0.02,
+   "hue_sd": 0.1,
+   "fine": 0.03,
+   "macro": 0.29,
+   "L50": 22.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/19ac8b106b6bc9e4acb07ef6.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_ShedSageBoards"
+   ],
+   "glbs": [
+    "shed_sage"
+   ],
+   "off": [],
+   "chroma": 5.53,
+   "cnoise": 0.08,
+   "hue_sd": 1.0,
+   "fine": 0.61,
+   "macro": 1.08,
+   "L50": 66.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/19d1768750430e684bf66a0c.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car_red"
+   ],
+   "glbs": [
+    "suv_car_red"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 0.98,
+   "cnoise": 0.74,
+   "hue_sd": 35.8,
+   "fine": 5.92,
+   "macro": 8.17,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/1a412f8186032074458a101b.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_ACP_Body"
+   ],
+   "glbs": [
+    "armchair"
+   ],
+   "off": [],
+   "chroma": 9.54,
+   "cnoise": 0.09,
+   "hue_sd": 0.3,
+   "fine": 0.34,
+   "macro": 0.0,
+   "L50": 54.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/1a4f955cab826dec791a6a7c.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_estate_car_open"
+   ],
+   "glbs": [
+    "estate_car_open"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.39,
+   "cnoise": 0.52,
+   "hue_sd": 78.0,
+   "fine": 7.86,
+   "macro": 4.82,
+   "L50": 6.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/1d160a78583a2e73f8ca178a.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car_clay"
+   ],
+   "glbs": [
+    "suv_car_clay"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.0,
+   "cnoise": 0.75,
+   "hue_sd": 33.8,
+   "fine": 6.07,
+   "macro": 8.7,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/1d214729a3a30fffeca17c0a.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Edging",
+    "M_GND_Edging.001",
+    "M_GND_Edging.002",
+    "M_GND_Edging.003",
+    "M_GND_Edging.004",
+    "M_GND_Edging.005",
+    "M_GND_Edging.006",
+    "M_GND_Edging.007",
+    "M_GND_Edging.008",
+    "M_GND_Edging.009",
+    "M_GND_Edging.010",
+    "M_GND_Edging.011",
+    "M_GND_Edging.012",
+    "M_GND_Edging.013",
+    "M_GND_Edging.014",
+    "M_V3_ExtEdging"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 1.66,
+   "cnoise": 0.05,
+   "hue_sd": 2.4,
+   "fine": 0.2,
+   "macro": 0.39,
+   "L50": 67.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/20b4d0389a62e3d66ee89f9d.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_RidgeVerge",
+    "M_V3_ShedRidge"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb",
+    "shed"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.94,
+   "cnoise": 0.03,
+   "hue_sd": 0.9,
+   "fine": 0.17,
+   "macro": 0.33,
+   "L50": 43.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/25d46f68dabf63b4988b50b3.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_mixer_truck"
+   ],
+   "glbs": [
+    "mixer_truck"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.4,
+   "cnoise": 1.35,
+   "hue_sd": 52.4,
+   "fine": 7.79,
+   "macro": 6.32,
+   "L50": 7.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/28557adeaff198ff0661a757.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_bulldozer"
+   ],
+   "glbs": [
+    "bulldozer"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 0.8,
+   "cnoise": 1.37,
+   "hue_sd": 43.6,
+   "fine": 8.62,
+   "macro": 5.41,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/29bdb175cddc7b56eab4c3a3.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_AntiqueBronze",
+    "M_V3_BlackSteel",
+    "M_V3_BrushedSteel",
+    "M_V3_PanSteel",
+    "M_V3_SinkSteel"
+   ],
+   "glbs": [
+    "dishwasher",
+    "dishwasher_oak",
+    "dishwasher_slate",
+    "dresser",
+    "dresser_oak",
+    "dresser_slate",
+    "extractor_hood_slate",
+    "fridge_freezer",
+    "fridge_freezer_slate",
+    "kitchen_base_1door",
+    "kitchen_base_1door_oak",
+    "kitchen_base_1door_slate",
+    "kitchen_base_narrow",
+    "kitchen_base_narrow_oak",
+    "kitchen_base_narrow_slate",
+    "kitchen_drawer",
+    "kitchen_drawer_oak",
+    "kitchen_drawer_slate",
+    "kitchen_hob",
+    "kitchen_hob_oak",
+    "kitchen_hob_slate",
+    "kitchen_sink_single",
+    "kitchen_sink_single_oak",
+    "kitchen_sink_single_slate",
+    "kitchen_wall_1door",
+    "kitchen_wall_1door_oak",
+    "kitchen_wall_1door_slate",
+    "kitchen_wall_narrow",
+    "kitchen_wall_narrow_oak",
+    "kitchen_wall_narrow_slate",
+    "media_unit",
+    "media_unit_slate",
+    "nightstand",
+    "nightstand_oak",
+    "nightstand_slate",
+    "vanity_basin",
+    "wardrobe",
+    "wardrobe_oak",
+    "wardrobe_slate"
+   ],
+   "off": [
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.39,
+   "cnoise": 0.2,
+   "hue_sd": 87.4,
+   "fine": 2.58,
+   "macro": 0.06,
+   "L50": 54.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/29be0aca65254755bb19576d.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_BAG_duffel_bag"
+   ],
+   "glbs": [
+    "duffel_bag"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 2.35,
+   "cnoise": 0.66,
+   "hue_sd": 84.1,
+   "fine": 3.84,
+   "macro": 9.52,
+   "L50": 30.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/2fcfc9f9bac62b68dbe368b2.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_GlassFrost"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.92,
+   "cnoise": 0.03,
+   "hue_sd": 0.0,
+   "fine": 0.07,
+   "macro": 0.77,
+   "L50": 89.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/3114a9fcd944195bfecfc049.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_EarthClay"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 6.43,
+   "cnoise": 0.06,
+   "hue_sd": 0.4,
+   "fine": 0.22,
+   "macro": 1.25,
+   "L50": 51.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/31b16397fca3b2503ad9bf07.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_sedan_car_sage"
+   ],
+   "glbs": [
+    "sedan_car_sage"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.0,
+   "cnoise": 0.93,
+   "hue_sd": 55.9,
+   "fine": 7.52,
+   "macro": 8.57,
+   "L50": 9.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/3359fe20a59679090d9f6451.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_V3_InteriorPaint"
+   ],
+   "glbs": [
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [],
+   "chroma": 1.77,
+   "cnoise": 0.06,
+   "hue_sd": 1.5,
+   "fine": 0.34,
+   "macro": 0.69,
+   "L50": 77.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/35cda3d7cc8b5e86fb348d78.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_RampRibbed"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.4,
+   "cnoise": 0.07,
+   "hue_sd": 9.6,
+   "fine": 1.24,
+   "macro": 0.68,
+   "L50": 64.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/373ba58be0152f39546c800f.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageFloor",
+    "M_EXT_GarageFloorDark",
+    "M_EXT_GarageFloorWorn"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.45,
+   "cnoise": 0.04,
+   "hue_sd": 4.4,
+   "fine": 0.29,
+   "macro": 0.86,
+   "L50": 65.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/377524101e9a74402bd95883.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_sedan_car_graphite"
+   ],
+   "glbs": [
+    "sedan_car_graphite"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.54,
+   "cnoise": 0.83,
+   "hue_sd": 77.3,
+   "fine": 7.1,
+   "macro": 6.46,
+   "L50": 9.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/42ddf43836229891a587e907.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_Ground_paver_polygon",
+    "M_EXT_PolygonSlab"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.62,
+   "cnoise": 0.15,
+   "hue_sd": 53.0,
+   "fine": 5.11,
+   "macro": 1.84,
+   "L50": 74.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/44e7e491b48f4172204aa731.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GroundDecals"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues"
+   ],
+   "chroma": 2.46,
+   "cnoise": 0.27,
+   "hue_sd": 19.7,
+   "fine": 1.1,
+   "macro": 18.6,
+   "L50": 55.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/476c6cb5f256b2989bab996c.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_FenceRubberFoot"
+   ],
+   "glbs": [
+    "site_fence_bay_rubber",
+    "site_fence_bay_tarp_torn"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.39,
+   "cnoise": 0.16,
+   "hue_sd": 39.5,
+   "fine": 1.29,
+   "macro": 0.46,
+   "L50": 29.9
+  },
+  {
+   "image": "maps/showhome_v3/textures/4d0ce9aea2de963fab42ecbe.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_PourCracked",
+    "M_EXT_Rubble",
+    "M_EXT_RubbleConcrete"
+   ],
+   "glbs": [
+    "debris_pile",
+    "extension.glb",
+    "printed_block_offcuts",
+    "rubble_cluster"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.73,
+   "cnoise": 0.12,
+   "hue_sd": 9.8,
+   "fine": 0.42,
+   "macro": 2.17,
+   "L50": 66.9
+  },
+  {
+   "image": "maps/showhome_v3/textures/50ecbe86f063026316d7ee42.png",
+   "where": [
+    "core",
+    "extension",
+    "prop",
+    "reference_prop"
+   ],
+   "materials": [
+    "M_GND_SteelEdging",
+    "M_GND_SteelEdging.001",
+    "M_GND_SteelEdging.002",
+    "M_GND_SteelEdging.003",
+    "M_GND_SteelEdging.004",
+    "M_GND_SteelEdging.005",
+    "M_GND_SteelEdging.006",
+    "M_GND_SteelEdging.007",
+    "M_GND_SteelEdging.008",
+    "M_GND_SteelEdging.009",
+    "M_GND_SteelEdging.010",
+    "M_GND_SteelEdging.011",
+    "M_GND_SteelEdging.012",
+    "M_GND_SteelEdging.013",
+    "M_GND_SteelEdging.014",
+    "M_SHB_Metal",
+    "M_SiteSteel",
+    "M_V3_ExtGalvanised",
+    "M_V3_ExtSteelHeavy",
+    "M_V3_ExtensionSteel",
+    "M_V3_FootingRebar",
+    "M_V3_OfficeStairGalvanizedSheet",
+    "M_V3_OfficeStairStructuralSteel",
+    "M_V3_PaintTin",
+    "M_V3_Steel"
+   ],
+   "glbs": [
+    "ammo_crate",
+    "arbour",
+    "barricade_car_doors",
+    "barricade_sheet_metal",
+    "bbq_brick",
+    "bbq_kettle",
+    "bbq_kettle_grill",
+    "bicycle",
+    "bin_store",
+    "block_pallet",
+    "bollard_steel",
+    "boom_barrier",
+    "cable_drum",
+    "camp_sofa_wrecked",
+    "camp_stove",
+    "car_bonnet_loose",
+    "car_door_loose",
+    "car_on_blocks_kit",
+    "car_wheel_loose",
+    "cement_mixer",
+    "chest_of_drawers",
+    "cooking_pot_rack",
+    "dewatering_pump",
+    "drum_cluster",
+    "extension.glb",
+    "floor_safe",
+    "gang_box",
+    "garage_cabinet",
+    "garden_gate",
+    "garden_tools",
+    "gas_bottle",
+    "ground.glb",
+    "heat_pump",
+    "hedge_frame_roses",
+    "kids_bike",
+    "kitchen_island",
+    "light_tower",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "loose_construction_pipes",
+    "mortar_tub",
+    "patio_set_parasol",
+    "pergola",
+    "playground_set",
+    "privacy_gate",
+    "rain_tank",
+    "rebar_bundle",
+    "rebar_bundle_6m",
+    "rebar_rack",
+    "rolloff_skip_rubble",
+    "rose_arch",
+    "rotary_washing_line",
+    "roundabout",
+    "sandpit",
+    "scaffold_bay",
+    "scaffold_bay_low",
+    "scaffold_bay_netted",
+    "scaffold_bundle",
+    "see_saw",
+    "shed",
+    "shed_clay",
+    "shed_sage",
+    "site_container",
+    "site_container_rust",
+    "site_fence_bay",
+    "site_fence_bay_rubber",
+    "site_fence_bay_tarp",
+    "site_fence_bay_tarp_torn",
+    "site_fence_panel_down",
+    "site_generator",
+    "site_office",
+    "site_office_stairs",
+    "spring_rider",
+    "spring_rider_car",
+    "street_lamp",
+    "swing_set",
+    "tarp_lean_to",
+    "tent_dome",
+    "tent_dome_collapsed",
+    "ticket_machine",
+    "timber_stack",
+    "tool_chest",
+    "toolbox",
+    "tower_crane",
+    "trampoline",
+    "trampoline_round",
+    "tv_old",
+    "utility_pole",
+    "washing_line",
+    "watchtower_scrap",
+    "weapon_crate",
+    "wheelbarrow",
+    "wheelbarrow_tipped",
+    "wheelie_bin",
+    "workbench"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 1.06,
+   "cnoise": 0.05,
+   "hue_sd": 2.8,
+   "fine": 0.03,
+   "macro": 0.26,
+   "L50": 41.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/527f0b141245f37730e3c214.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_V3_Road_gully"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [
+    "grime blotches",
+    "washed-out grey"
+   ],
+   "chroma": 0.63,
+   "cnoise": 0.06,
+   "hue_sd": 17.7,
+   "fine": 1.15,
+   "macro": 4.73,
+   "L50": 32.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/55ba471c8f5758de774946f6.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_EarthMud"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 2.41,
+   "cnoise": 0.15,
+   "hue_sd": 2.8,
+   "fine": 0.88,
+   "macro": 1.31,
+   "L50": 40.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/591f641b9a32767391074cdb.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_V3_FloorTile"
+   ],
+   "glbs": [
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "mixed hues",
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 1.0,
+   "cnoise": 0.12,
+   "hue_sd": 16.2,
+   "fine": 2.93,
+   "macro": 1.99,
+   "L50": 79.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/5a6eadb3604b55ac687f5e25.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageLane"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.2,
+   "cnoise": 0.05,
+   "hue_sd": 6.1,
+   "fine": 0.26,
+   "macro": 1.05,
+   "L50": 62.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/5da8e9f1b11387819b15c9bc.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_Ground_paver_diamond"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.52,
+   "cnoise": 0.18,
+   "hue_sd": 75.7,
+   "fine": 4.97,
+   "macro": 1.04,
+   "L50": 64.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/5f8cdaeb5011c2b040dc82d2.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_pickup_truck_sage"
+   ],
+   "glbs": [
+    "pickup_truck_sage"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.47,
+   "cnoise": 0.48,
+   "hue_sd": 49.8,
+   "fine": 6.96,
+   "macro": 8.7,
+   "L50": 12.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/6160c9cbb6b26b9d60e8625e.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Olive_Paint"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [],
+   "chroma": 4.17,
+   "cnoise": 0.04,
+   "hue_sd": 0.3,
+   "fine": 0.13,
+   "macro": 0.3,
+   "L50": 48.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/616ef69c4b32523054be8ec2.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_ScaffoldNetting"
+   ],
+   "glbs": [
+    "scaffold_bay_netted"
+   ],
+   "off": [
+    "colour speckle",
+    "photo grain"
+   ],
+   "chroma": 3.1,
+   "cnoise": 1.51,
+   "hue_sd": 8.9,
+   "fine": 6.63,
+   "macro": 0.83,
+   "L50": 33.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/65e8bd7f69b420a07a170ae9.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_EarthTopsoil",
+    "M_EXT_OrganicPlanterSoil",
+    "M_EXT_PlanterSoil"
+   ],
+   "glbs": [
+    "extension.glb",
+    "organic_planter_bench"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues"
+   ],
+   "chroma": 2.35,
+   "cnoise": 0.45,
+   "hue_sd": 19.8,
+   "fine": 1.01,
+   "macro": 0.36,
+   "L50": 35.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/6a6c05d3433c08efbf38227d.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_DeckFrame",
+    "M_EXT_FlatDoor",
+    "M_EXT_FloorLaminate",
+    "M_EXT_OrganicSeatWood",
+    "M_EXT_PlayEdge"
+   ],
+   "glbs": [
+    "extension.glb",
+    "organic_planter_bench"
+   ],
+   "off": [],
+   "chroma": 3.26,
+   "cnoise": 0.08,
+   "hue_sd": 3.2,
+   "fine": 1.27,
+   "macro": 2.75,
+   "L50": 47.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/6d9ffd4d3de9852b020196f4.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_BlueTarp",
+    "M_V3_Fringe",
+    "M_V3_GL_CanvasSage",
+    "M_V3_GL_CanvasSand",
+    "M_V3_GL_ClothCharcoal",
+    "M_V3_GL_ClothDenim",
+    "M_V3_KnitClay",
+    "M_V3_RugBacking",
+    "M_V3_SpeakerCloth",
+    "M_V3_TarpGrey",
+    "M_V3_TentGreen",
+    "M_V3_TentOrange"
+   ],
+   "glbs": [
+    "barricade_furniture",
+    "bed_oak",
+    "cardboard_shelter",
+    "holdall",
+    "laundry_basket",
+    "laundry_line_camp",
+    "loot_stash_tarped",
+    "mattress",
+    "mattress_dirty",
+    "media_unit_slate",
+    "parasol",
+    "rug",
+    "rug_oak",
+    "rug_slate",
+    "suitcase_open",
+    "sun_lounger",
+    "tarp_lean_to",
+    "tarped_stack",
+    "tent_dome",
+    "tent_dome_collapsed",
+    "trampoline",
+    "watchtower_scrap"
+   ],
+   "off": [
+    "colour speckle",
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 4.34,
+   "cnoise": 0.4,
+   "hue_sd": 0.0,
+   "fine": 2.93,
+   "macro": 0.02,
+   "L50": 51.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/6f5722e9aa188ffc2a32d719.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Kerb",
+    "M_GND_Kerb.001",
+    "M_GND_Kerb.002",
+    "M_GND_Kerb.003",
+    "M_GND_Kerb.004",
+    "M_GND_Kerb.005",
+    "M_GND_Kerb.006",
+    "M_V3_ExtGardenKerb"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 1.66,
+   "cnoise": 0.05,
+   "hue_sd": 2.4,
+   "fine": 0.2,
+   "macro": 0.47,
+   "L50": 67.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/71e1f2752849d095784d8e06.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Lid_Paint"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [],
+   "chroma": 4.16,
+   "cnoise": 0.04,
+   "hue_sd": 0.3,
+   "fine": 0.14,
+   "macro": 0.31,
+   "L50": 51.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/73401a5937e19635ece39f5c.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_sedan_car_slate"
+   ],
+   "glbs": [
+    "sedan_car_slate"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 0.97,
+   "cnoise": 0.92,
+   "hue_sd": 85.4,
+   "fine": 7.47,
+   "macro": 8.42,
+   "L50": 9.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/750d783fc4e5433f34b501d0.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_city_car"
+   ],
+   "glbs": [
+    "city_car"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.47,
+   "cnoise": 0.47,
+   "hue_sd": 57.2,
+   "fine": 5.98,
+   "macro": 6.3,
+   "L50": 14.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/76fcad5da1580b2a70c8d1cc.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_BayDigits",
+    "M_EXT_FloorDigits",
+    "M_EXT_ParkingExitArrow",
+    "M_EXT_RampGantryArrow"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.71,
+   "cnoise": 0.0,
+   "hue_sd": 0.0,
+   "fine": 0.0,
+   "macro": 0.0,
+   "L50": 90.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/78a7d37dd73ceac2bb832085.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_pickup_truck_cream"
+   ],
+   "glbs": [
+    "pickup_truck_cream"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.39,
+   "cnoise": 0.42,
+   "hue_sd": 48.2,
+   "fine": 7.79,
+   "macro": 10.65,
+   "L50": 12.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/7aac4a5f1d0fc0219de46c38.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_PrintedConcrete"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [],
+   "chroma": 3.53,
+   "cnoise": 0.06,
+   "hue_sd": 3.9,
+   "fine": 0.45,
+   "macro": 0.43,
+   "L50": 80.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/7aef40134189fccef8d7af00.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_GND_Ext_GardenSoil",
+    "M_V3_BedSoil",
+    "M_V3_GreenhouseSoil",
+    "M_V3_PotSoil",
+    "M_V3_Soil"
+   ],
+   "glbs": [
+    "compost_bin",
+    "compost_bin_plastic",
+    "concrete_pipe",
+    "extension.glb",
+    "greenhouse",
+    "plant_pots",
+    "raised_bed_sleeper",
+    "raised_green_bed",
+    "raised_planter",
+    "spikes_tyre_wall",
+    "tv_unit"
+   ],
+   "off": [],
+   "chroma": 4.02,
+   "cnoise": 0.06,
+   "hue_sd": 0.8,
+   "fine": 0.06,
+   "macro": 0.44,
+   "L50": 8.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/7e5d71643a687e3a59d34354.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_TrackedEarth"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 6.69,
+   "cnoise": 0.01,
+   "hue_sd": 0.2,
+   "fine": 0.02,
+   "macro": 0.49,
+   "L50": 23.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/7ff7f87d8226949ba9f97223.png",
+   "where": [
+    "prop",
+    "reference_prop"
+   ],
+   "materials": [
+    "M_SHB_Timber",
+    "M_TimberH",
+    "M_V3_CommunalWarmTimber",
+    "M_V3_CrateRawWood",
+    "M_V3_DrumWood",
+    "M_V3_ExtPalletTimber",
+    "M_V3_ExtensionTimber",
+    "M_V3_GL_Pallet",
+    "M_V3_Interior",
+    "M_V3_ShelfDeck",
+    "M_V3_Timber"
+   ],
+   "glbs": [
+    "ammo_crate",
+    "arbour",
+    "barricade_pallet_wall",
+    "barricade_planks",
+    "barricade_sheet_metal",
+    "bin_store",
+    "block_pallet",
+    "brick_pallet",
+    "brick_pallet_used",
+    "cable_drum",
+    "camp_sofa_wrecked",
+    "cement_bag_pallet",
+    "chest_of_drawers",
+    "cooking_pot_rack",
+    "crate_table",
+    "drum_cluster",
+    "flytip_pile",
+    "formwork_stack",
+    "garage_shelving",
+    "garden_bench",
+    "insulation_rolls",
+    "kitchen_island",
+    "laundry_line_camp",
+    "pallet_empty",
+    "pipe_stack",
+    "plasterboard_stack",
+    "playground_set",
+    "raised_green_bed",
+    "rebar_bundle_6m",
+    "sandpit",
+    "scaffold_bay",
+    "scaffold_bay_low",
+    "scaffold_bay_netted",
+    "shed_clay",
+    "shed_sage",
+    "shuttle_stop",
+    "string_lights",
+    "tarp_lean_to",
+    "tarped_stack",
+    "temporary_guardrail",
+    "timber_pallet",
+    "timber_stack",
+    "trellis_panel_roses",
+    "watchtower_scrap",
+    "weapon_crate",
+    "workbench"
+   ],
+   "off": [],
+   "chroma": 2.22,
+   "cnoise": 0.06,
+   "hue_sd": 2.0,
+   "fine": 0.25,
+   "macro": 0.44,
+   "L50": 40.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/8022a3e57f585eef1eda2ce0.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_CorridorFloor",
+    "M_EXT_FenceBlock",
+    "M_EXT_GarageRamp",
+    "M_EXT_ParkingWheelStop",
+    "M_EXT_PlantConcrete",
+    "M_EXT_PourStained",
+    "M_EXT_RampWheelGuard",
+    "M_EXT_RockStone"
+   ],
+   "glbs": [
+    "extension.glb",
+    "rock_cluster",
+    "site_fence_bay",
+    "site_fence_bay_tarp",
+    "site_fence_foot",
+    "site_fence_panel_down",
+    "ticket_machine"
+   ],
+   "off": [
+    "mixed hues",
+    "washed-out grey"
+   ],
+   "chroma": 1.35,
+   "cnoise": 0.21,
+   "hue_sd": 36.1,
+   "fine": 0.78,
+   "macro": 2.72,
+   "L50": 62.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/83233e183b168af67f70f7b0.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_ACP_Welt"
+   ],
+   "glbs": [
+    "armchair"
+   ],
+   "off": [],
+   "chroma": 6.09,
+   "cnoise": 0.08,
+   "hue_sd": 0.6,
+   "fine": 0.29,
+   "macro": 0.0,
+   "L50": 70.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/83a16c21e8cd6395e2991e84.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_GL_Graphite"
+   ],
+   "glbs": [
+    "barricade_planks",
+    "bbq_brick",
+    "bbq_kettle",
+    "bicycle",
+    "garden_tools",
+    "gas_bottle",
+    "holdall",
+    "kids_bike",
+    "parasol",
+    "patio_chair",
+    "patio_table",
+    "sun_lounger",
+    "swing_set",
+    "toy_set",
+    "tv_old",
+    "tv_unit"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.89,
+   "cnoise": 0.01,
+   "hue_sd": 0.0,
+   "fine": 0.46,
+   "macro": 1.1,
+   "L50": 32.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/854765c0a40213a291ed8ba6.png",
+   "where": [
+    "core",
+    "extension",
+    "prop",
+    "reference_prop"
+   ],
+   "materials": [
+    "M_SH_TimberBoards",
+    "M_V3_BenchTop",
+    "M_V3_DarkPrivacyPosts",
+    "M_V3_DarkPrivacyWood",
+    "M_V3_Posts",
+    "M_V3_Sleeper"
+   ],
+   "glbs": [
+    "arbour",
+    "barricade_pallet_wall",
+    "bin_store",
+    "chest_of_drawers",
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "crate_table",
+    "extension.glb",
+    "garage_cabinet",
+    "hedge_frame_roses",
+    "houses.glb",
+    "pergola",
+    "playground_set",
+    "raised_bed_sleeper",
+    "raised_planter",
+    "sandpit",
+    "shed_clay",
+    "shed_sage",
+    "sofa",
+    "trellis_panel_roses",
+    "workbench"
+   ],
+   "off": [],
+   "chroma": 2.11,
+   "cnoise": 0.06,
+   "hue_sd": 2.1,
+   "fine": 0.25,
+   "macro": 0.29,
+   "L50": 39.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/8575e67aa6bcc3b4e0347c83.png",
+   "where": [
+    "core",
+    "prop"
+   ],
+   "materials": [
+    "M_V3_GL_Deck",
+    "M_V3_GardenDecking",
+    "M_V3_HotTubSkirt",
+    "M_V3_TerraceDecking"
+   ],
+   "glbs": [
+    "barricade_planks",
+    "ground.glb",
+    "hot_tub",
+    "houses.glb",
+    "patio_chair",
+    "patio_table"
+   ],
+   "off": [
+    "photo grain"
+   ],
+   "chroma": 2.35,
+   "cnoise": 0.2,
+   "hue_sd": 7.5,
+   "fine": 2.93,
+   "macro": 2.07,
+   "L50": 56.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/893382e4901f5ee9eaa31715.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_CoilFins"
+   ],
+   "glbs": [
+    "heat_pump"
+   ],
+   "off": [],
+   "chroma": 2.03,
+   "cnoise": 0.02,
+   "hue_sd": 0.4,
+   "fine": 0.04,
+   "macro": 0.2,
+   "L50": 54.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/8bb85d4af8e6fa5ec2942b61.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_ACP_Timber"
+   ],
+   "glbs": [
+    "armchair"
+   ],
+   "off": [],
+   "chroma": 4.24,
+   "cnoise": 0.0,
+   "hue_sd": 0.0,
+   "fine": 0.0,
+   "macro": 0.0,
+   "L50": 37.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/8d34a7fe77114b8067f15bd7.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_BoxFace",
+    "M_Cardboard",
+    "M_V3_Cardboard",
+    "M_V3_GL_Kraft"
+   ],
+   "glbs": [
+    "barricade_furniture",
+    "bbq_brick",
+    "bin_bag_heap",
+    "box_large",
+    "box_medium",
+    "box_medium_open",
+    "box_small",
+    "box_stack",
+    "camp_stove",
+    "cardboard_shelter",
+    "crate_table",
+    "flytip_pile",
+    "garage_shelving",
+    "loot_stash_tarped",
+    "mattress_dirty",
+    "shed_clay",
+    "shed_sage",
+    "tarp_lean_to",
+    "tarped_stack",
+    "wardrobe",
+    "wardrobe_oak",
+    "wardrobe_slate",
+    "workbench"
+   ],
+   "off": [],
+   "chroma": 8.09,
+   "cnoise": 0.04,
+   "hue_sd": 0.4,
+   "fine": 0.05,
+   "macro": 0.38,
+   "L50": 75.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/8f260462937822ec0bf89d4b.png",
+   "where": [
+    "prop",
+    "reference_prop"
+   ],
+   "materials": [
+    "M_V3_ApplianceLiner",
+    "M_V3_ApplianceWhite",
+    "M_V3_BinGreen",
+    "M_V3_BollardGrey",
+    "M_V3_CarClay",
+    "M_V3_CarSilver",
+    "M_V3_CarTeal",
+    "M_V3_Ceramic",
+    "M_V3_CharcoalSteel",
+    "M_V3_CoolerBlue",
+    "M_V3_CoolerWhite",
+    "M_V3_Cream",
+    "M_V3_CreamBase",
+    "M_V3_CreamCarcass",
+    "M_V3_CreamEndPanel",
+    "M_V3_CreamPanel",
+    "M_V3_CreamPlinth",
+    "M_V3_CreamShaker",
+    "M_V3_DrumBlue",
+    "M_V3_DrumRust",
+    "M_V3_Galvanised",
+    "M_V3_GeneratorRed",
+    "M_V3_GensetGreen",
+    "M_V3_HeatPumpWhite",
+    "M_V3_JerryOlive",
+    "M_V3_JerryRed",
+    "M_V3_LampGrey",
+    "M_V3_LedFrame",
+    "M_V3_LockupDoorRib_closed",
+    "M_V3_LockupDoorRib_half",
+    "M_V3_LockupDoorRib_open",
+    "M_V3_LockupDoor_closed",
+    "M_V3_LockupDoor_half",
+    "M_V3_LockupDoor_open",
+    "M_V3_OlivePaint",
+    "M_V3_PlayClayPlastic",
+    "M_V3_PlayCreamSteel",
+    "M_V3_PlayOchrePlastic",
+    "M_V3_PlaySageSteel",
+    "M_V3_PlayTealPlastic",
+    "M_V3_SafeGreen",
+    "M_V3_Sanitaryware",
+    "M_V3_SinkCeramic",
+    "M_V3_StationClay",
+    "M_V3_StationCream",
+    "M_V3_StationOchre",
+    "M_V3_StationSlate",
+    "M_V3_ToolRed",
+    "M_V3_TransformerGrey",
+    "M_V3_VanityCream"
+   ],
+   "glbs": [
+    "barricade_car_doors",
+    "barricade_sheet_metal",
+    "bollard_steel",
+    "boom_barrier",
+    "camp_stove",
+    "car_bonnet_loose",
+    "car_door_loose",
+    "car_on_blocks_kit",
+    "car_wheel_loose",
+    "cool_box",
+    "crate_table",
+    "dining_table",
+    "dining_table_oak",
+    "dining_table_slate",
+    "dishwasher",
+    "dishwasher_oak",
+    "dishwasher_slate",
+    "drum_cluster",
+    "extractor_hood_oak",
+    "fire_barrel",
+    "floor_safe",
+    "flush_light",
+    "fridge_freezer",
+    "fridge_freezer_oak",
+    "fridge_freezer_slate",
+    "garage_cabinet",
+    "garage_shelving",
+    "generator_camp",
+    "heat_pump",
+    "ibc_tank",
+    "jerry_cans",
+    "kitchen_base_1door_oak",
+    "kitchen_base_narrow_oak",
+    "kitchen_drawer_oak",
+    "kitchen_hob",
+    "kitchen_hob_oak",
+    "kitchen_island",
+    "kitchen_sink_single",
+    "kitchen_sink_single_oak",
+    "kitchen_sink_single_slate",
+    "kitchen_wall_1door",
+    "kitchen_wall_1door_oak",
+    "kitchen_wall_1door_slate",
+    "kitchen_wall_narrow",
+    "kitchen_wall_narrow_oak",
+    "kitchen_wall_narrow_slate",
+    "litter_bin",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "loot_stash_tarped",
+    "playground_set",
+    "rain_tank",
+    "rolloff_skip_rubble",
+    "rose_arch",
+    "roundabout",
+    "sandpit",
+    "see_saw",
+    "shed_clay",
+    "shed_sage",
+    "shopping_trolley",
+    "shopping_trolley_tipped",
+    "shower",
+    "shuttle_stop",
+    "spring_rider",
+    "spring_rider_car",
+    "street_lamp",
+    "toilet",
+    "tool_chest",
+    "toolbox",
+    "utility_pole",
+    "vanity_basin",
+    "wardrobe_oak",
+    "watchtower_scrap",
+    "weapon_case",
+    "workbench",
+    "worktop_end",
+    "worktop_end_oak"
+   ],
+   "off": [],
+   "chroma": 2.22,
+   "cnoise": 0.03,
+   "hue_sd": 0.6,
+   "fine": 0.04,
+   "macro": 0.43,
+   "L50": 68.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/90de3fa128b84b74982b5f8d.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_Ground_paver_basket"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.53,
+   "cnoise": 0.14,
+   "hue_sd": 60.3,
+   "fine": 3.25,
+   "macro": 2.75,
+   "L50": 57.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/9506e3d1b1dfc3ab02eb9eaf.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_ShedShiplap"
+   ],
+   "glbs": [
+    "shed"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues"
+   ],
+   "chroma": 1.69,
+   "cnoise": 0.3,
+   "hue_sd": 21.1,
+   "fine": 1.51,
+   "macro": 1.47,
+   "L50": 60.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/969a1a421ed51984b45e96bb.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_Rug_Oak"
+   ],
+   "glbs": [
+    "rug_oak"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 9.34,
+   "cnoise": 0.92,
+   "hue_sd": 14.6,
+   "fine": 2.57,
+   "macro": 9.04,
+   "L50": 53.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/977a2bc7a7a5c356b1133bb3.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_CasePolymer",
+    "M_V3_GL_BlackPlastic"
+   ],
+   "glbs": [
+    "bicycle",
+    "gas_bottle",
+    "holdall",
+    "kids_bike",
+    "parasol",
+    "rotary_washing_line",
+    "suitcase",
+    "suitcase_open",
+    "trampoline",
+    "tv_old",
+    "tv_unit",
+    "weapon_case",
+    "wheelie_bin"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.48,
+   "cnoise": 0.03,
+   "hue_sd": 0.0,
+   "fine": 1.88,
+   "macro": 0.09,
+   "L50": 33.9
+  },
+  {
+   "image": "maps/showhome_v3/textures/984d5551dca130d7f26fb00c.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_pickup_truck_slate"
+   ],
+   "glbs": [
+    "pickup_truck_slate"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.46,
+   "cnoise": 0.45,
+   "hue_sd": 74.6,
+   "fine": 6.94,
+   "macro": 8.65,
+   "L50": 12.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/98f1fdea92b89d9393bedfb9.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car_cream"
+   ],
+   "glbs": [
+    "suv_car_cream"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.39,
+   "cnoise": 0.33,
+   "hue_sd": 44.6,
+   "fine": 6.87,
+   "macro": 11.67,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/9e0288c201e5e8daf97b46cf.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_RampStreaks",
+    "M_EXT_WallStreaks"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "grime blotches",
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.5,
+   "cnoise": 0.05,
+   "hue_sd": 12.8,
+   "fine": 2.45,
+   "macro": 4.46,
+   "L50": 38.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/9fc149b26f7d0cf87ab4c740.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_telehandler"
+   ],
+   "glbs": [
+    "telehandler"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.02,
+   "cnoise": 1.14,
+   "hue_sd": 57.9,
+   "fine": 6.94,
+   "macro": 5.01,
+   "L50": 7.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/a00a166b817450ab3908039e.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_GL_WhiteWorn",
+    "M_V3_PicketPostWhiteWorn",
+    "M_V3_PicketWhiteWorn",
+    "M_V3_ShedPaintCream"
+   ],
+   "glbs": [
+    "barricade_planks",
+    "garden_gate",
+    "picket_panel",
+    "picket_panel_short",
+    "shed"
+   ],
+   "off": [],
+   "chroma": 2.32,
+   "cnoise": 0.08,
+   "hue_sd": 3.4,
+   "fine": 1.84,
+   "macro": 1.54,
+   "L50": 83.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/a096ba73217f9f873d8b0f28.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_ACP_Cushion"
+   ],
+   "glbs": [
+    "armchair"
+   ],
+   "off": [],
+   "chroma": 9.27,
+   "cnoise": 0.08,
+   "hue_sd": 0.3,
+   "fine": 0.31,
+   "macro": 0.0,
+   "L50": 58.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/a1eefc1da8e78e8ff3500beb.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car"
+   ],
+   "glbs": [
+    "suv_car"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.5,
+   "cnoise": 0.39,
+   "hue_sd": 33.7,
+   "fine": 6.05,
+   "macro": 8.36,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/a59eb8265ecfd1b6e25d5af5.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Olive_Stencil"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [],
+   "chroma": 4.08,
+   "cnoise": 0.15,
+   "hue_sd": 4.3,
+   "fine": 1.25,
+   "macro": 2.61,
+   "L50": 48.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/a77a840af02a063c4445e299.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_Ground_paver_diamond_worn"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.06,
+   "cnoise": 0.85,
+   "hue_sd": 53.8,
+   "fine": 3.84,
+   "macro": 1.77,
+   "L50": 62.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/a96aaaa9d7f9d9b7cd6ab1ad.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_GND_AsphaltOld"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 5.17,
+   "cnoise": 0.05,
+   "hue_sd": 0.0,
+   "fine": 0.09,
+   "macro": 0.11,
+   "L50": 12.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/a98cc422255ad0a0e77e9331.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_moving_truck"
+   ],
+   "glbs": [
+    "moving_truck"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.79,
+   "cnoise": 0.72,
+   "hue_sd": 33.4,
+   "fine": 6.93,
+   "macro": 21.91,
+   "L50": 16.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/ac32aeda7f1294bb61d0f694.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_EarthRubble"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "grime blotches",
+    "mixed hues"
+   ],
+   "chroma": 1.94,
+   "cnoise": 0.21,
+   "hue_sd": 33.3,
+   "fine": 1.86,
+   "macro": 3.6,
+   "L50": 58.9
+  },
+  {
+   "image": "maps/showhome_v3/textures/ad3c860765e84ce530d3c8e2.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_GND_Asphalt"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 5.83,
+   "cnoise": 0.22,
+   "hue_sd": 0.0,
+   "fine": 0.47,
+   "macro": 0.18,
+   "L50": 14.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/ad486e6bd3d2bac810bafe87.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Gravel",
+    "M_GND_Ext_HaulGravel"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 7.03,
+   "cnoise": 0.05,
+   "hue_sd": 0.1,
+   "fine": 0.06,
+   "macro": 0.23,
+   "L50": 10.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/adca0a656664db222845f2fc.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_V3_GL_Oak",
+    "M_V3_GL_OakDark",
+    "M_V3_OakFloor"
+   ],
+   "glbs": [
+    "barricade_furniture",
+    "bbq_brick",
+    "coffee_table",
+    "dining_chair",
+    "extension.glb",
+    "garden_tools",
+    "houses.glb",
+    "tv_unit"
+   ],
+   "off": [
+    "colour speckle"
+   ],
+   "chroma": 6.68,
+   "cnoise": 0.28,
+   "hue_sd": 3.9,
+   "fine": 1.91,
+   "macro": 2.87,
+   "L50": 57.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/af5d547db0019c45426fbc04.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageColumnBand"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 7.18,
+   "cnoise": 1.26,
+   "hue_sd": 20.8,
+   "fine": 3.32,
+   "macro": 5.29,
+   "L50": 63.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/af77b67d355df61422d1a3bb.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_ExtPlantYellow",
+    "M_V3_OfficeStairNosingPaint",
+    "M_V3_OfficeStairSafetyRail",
+    "M_V3_WorksiteSteel"
+   ],
+   "glbs": [
+    "gang_box",
+    "light_tower",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "site_generator",
+    "site_office_stairs",
+    "ticket_machine"
+   ],
+   "off": [],
+   "chroma": 12.24,
+   "cnoise": 0.04,
+   "hue_sd": 0.3,
+   "fine": 0.04,
+   "macro": 0.42,
+   "L50": 70.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/b36d0171324735ded25f4297.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_SolarPanel"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "photo grain"
+   ],
+   "chroma": 3.97,
+   "cnoise": 0.2,
+   "hue_sd": 1.6,
+   "fine": 3.04,
+   "macro": 1.63,
+   "L50": 27.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/b3b071f91dbd5c2791e48931.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_CognacLeather",
+    "M_V3_GL_Leather"
+   ],
+   "glbs": [
+    "armchair_slate",
+    "bed_slate",
+    "bicycle",
+    "dining_chair_slate",
+    "sofa_slate"
+   ],
+   "off": [
+    "colour speckle",
+    "photo grain"
+   ],
+   "chroma": 5.71,
+   "cnoise": 0.35,
+   "hue_sd": 0.0,
+   "fine": 2.08,
+   "macro": 0.08,
+   "L50": 44.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/b90ca5df2f428a4c5c82f695.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_Rug_Slate"
+   ],
+   "glbs": [
+    "rug_slate"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues"
+   ],
+   "chroma": 1.02,
+   "cnoise": 0.32,
+   "hue_sd": 34.0,
+   "fine": 1.34,
+   "macro": 4.85,
+   "L50": 31.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/bbb64b0b9658b196b71bde56.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_V3_DeckFrame",
+    "M_V3_PorchTimber",
+    "M_V3_RoughSleeper",
+    "M_V3_ShedBearer"
+   ],
+   "glbs": [
+    "barricade_planks",
+    "closed_home_cedar",
+    "compost_bin",
+    "extension.glb",
+    "ground.glb",
+    "houses.glb",
+    "shed"
+   ],
+   "off": [
+    "photo grain"
+   ],
+   "chroma": 3.4,
+   "cnoise": 0.24,
+   "hue_sd": 3.2,
+   "fine": 2.1,
+   "macro": 1.44,
+   "L50": 36.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/bc1dc4ced1f90621af1c0efd.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_EarthGravel"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues"
+   ],
+   "chroma": 2.6,
+   "cnoise": 0.34,
+   "hue_sd": 14.5,
+   "fine": 1.5,
+   "macro": 1.59,
+   "L50": 61.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/bd619b03f7da51f5c7e1ea35.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_BoardedDoor",
+    "M_EXT_BoardedWindow",
+    "M_EXT_DeckBoards",
+    "M_EXT_FootingForm",
+    "M_EXT_FormworkPly",
+    "M_EXT_GardenWood"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "extension.glb",
+    "formwork_stack",
+    "loose_timber_boards",
+    "mortar_tub",
+    "rebar_cage",
+    "scaffold_bundle"
+   ],
+   "off": [],
+   "chroma": 3.71,
+   "cnoise": 0.12,
+   "hue_sd": 3.8,
+   "fine": 1.52,
+   "macro": 2.89,
+   "L50": 48.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/beadaa994f491c0b0dcde21c.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_city_car_open"
+   ],
+   "glbs": [
+    "city_car_open"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 0.98,
+   "cnoise": 1.19,
+   "hue_sd": 47.4,
+   "fine": 6.76,
+   "macro": 4.16,
+   "L50": 7.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/bf27bb4419648da053e419b1.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_TREE_Leaves"
+   ],
+   "glbs": [
+    "kit_tree_apple",
+    "kit_tree_birch_b",
+    "kit_tree_oak_b"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 7.29,
+   "cnoise": 0.65,
+   "hue_sd": 8.3,
+   "fine": 2.62,
+   "macro": 4.73,
+   "L50": 41.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/bfe84cadbdad823abf1a69dc.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Steel"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.4,
+   "cnoise": 0.02,
+   "hue_sd": 2.0,
+   "fine": 0.26,
+   "macro": 0.01,
+   "L50": 48.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/c0dfd1861e3388170797d237.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car_slate"
+   ],
+   "glbs": [
+    "suv_car_slate"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.52,
+   "cnoise": 0.38,
+   "hue_sd": 50.9,
+   "fine": 5.94,
+   "macro": 8.21,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/c10db3620f37fb75eaaa0d7b.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_ShedClayBoards"
+   ],
+   "glbs": [
+    "shed_clay"
+   ],
+   "off": [],
+   "chroma": 10.44,
+   "cnoise": 0.12,
+   "hue_sd": 0.6,
+   "fine": 0.63,
+   "macro": 1.16,
+   "L50": 68.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/c19273e0de0e26e297566749.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_Ground_paver_polygon_worn"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues",
+    "photo grain",
+    "washed-out grey"
+   ],
+   "chroma": 0.97,
+   "cnoise": 0.67,
+   "hue_sd": 40.2,
+   "fine": 4.22,
+   "macro": 3.14,
+   "L50": 72.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/c7c7e45b6507eceeaa6fec3f.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_BAG_backpack"
+   ],
+   "glbs": [
+    "backpack"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 2.46,
+   "cnoise": 0.54,
+   "hue_sd": 23.5,
+   "fine": 3.87,
+   "macro": 9.48,
+   "L50": 34.8
+  },
+  {
+   "image": "maps/showhome_v3/textures/c801a201c3cccaa6b46274b6.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_site_dumper"
+   ],
+   "glbs": [
+    "site_dumper"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.89,
+   "cnoise": 1.02,
+   "hue_sd": 40.9,
+   "fine": 5.95,
+   "macro": 6.94,
+   "L50": 20.7
+  },
+  {
+   "image": "maps/showhome_v3/textures/c94682bccac0a3435e618db1.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageSoffit"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.52,
+   "cnoise": 0.16,
+   "hue_sd": 51.6,
+   "fine": 0.42,
+   "macro": 0.98,
+   "L50": 52.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/cc481e0f4616fb577ecf8786.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SHB_Clad",
+    "M_SH_FibreCementPaintedFace",
+    "M_V3_BarrierCream",
+    "M_V3_BarrierOrange",
+    "M_V3_BookClay",
+    "M_V3_BookCream",
+    "M_V3_BookNavy",
+    "M_V3_BookSage",
+    "M_V3_Clay",
+    "M_V3_ClayAccent",
+    "M_V3_ClayPaint",
+    "M_V3_Drawing",
+    "M_V3_ExtensionCream",
+    "M_V3_ExtensionCreamPlastic",
+    "M_V3_ExtensionOrange",
+    "M_V3_ExtensionToiletPlastic",
+    "M_V3_FlatMembrane",
+    "M_V3_GL_BinGreen",
+    "M_V3_GL_BonePlastic",
+    "M_V3_GL_ClayEnamel",
+    "M_V3_GL_ClayPaint",
+    "M_V3_GL_ClayPlastic",
+    "M_V3_GL_PoolTeal",
+    "M_V3_GL_SageGlaze",
+    "M_V3_GL_SagePaint",
+    "M_V3_GL_SagePlastic",
+    "M_V3_GreenhouseFrame",
+    "M_V3_GrowBag",
+    "M_V3_HotTubRim",
+    "M_V3_HotTubShell",
+    "M_V3_IslandSage",
+    "M_V3_LampGlaze",
+    "M_V3_OliveSteel",
+    "M_V3_Pegboard",
+    "M_V3_RedSteel",
+    "M_V3_RetroClay",
+    "M_V3_RustPaint",
+    "M_V3_Sage",
+    "M_V3_SageCarcass",
+    "M_V3_SageFront",
+    "M_V3_SandCanvas",
+    "M_V3_ShadePaint",
+    "M_V3_ShelterFascia",
+    "M_V3_SlateCarcass",
+    "M_V3_SlateEndPanel",
+    "M_V3_SlateFront",
+    "M_V3_TankSage",
+    "M_V3_Terracotta",
+    "M_V3_TinLabel",
+    "M_V3_TinLabelCream",
+    "M_V3_WateringCan"
+   ],
+   "glbs": [
+    "barricade_pallet_wall",
+    "bbq_kettle",
+    "bicycle",
+    "bookcase",
+    "chest_of_drawers",
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "compost_bin_plastic",
+    "concrete_barrier",
+    "dining_table_oak",
+    "dishwasher",
+    "dishwasher_oak",
+    "dishwasher_slate",
+    "dresser",
+    "dresser_oak",
+    "dresser_slate",
+    "extension.glb",
+    "floor_lamp",
+    "fridge_freezer",
+    "fridge_freezer_oak",
+    "fridge_freezer_slate",
+    "garage_cabinet",
+    "garage_shelving",
+    "gas_bottle",
+    "greenhouse",
+    "hot_tub",
+    "houses.glb",
+    "kids_bike",
+    "kids_slide",
+    "kitchen_base_1door",
+    "kitchen_base_1door_slate",
+    "kitchen_base_narrow",
+    "kitchen_base_narrow_slate",
+    "kitchen_drawer",
+    "kitchen_drawer_slate",
+    "kitchen_hob",
+    "kitchen_hob_oak",
+    "kitchen_hob_slate",
+    "kitchen_island",
+    "kitchen_sink_single",
+    "kitchen_sink_single_oak",
+    "kitchen_sink_single_slate",
+    "kitchen_wall_1door",
+    "kitchen_wall_1door_slate",
+    "kitchen_wall_narrow",
+    "kitchen_wall_narrow_slate",
+    "laundry_basket",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "media_unit",
+    "nightstand",
+    "nightstand_oak",
+    "nightstand_slate",
+    "paddling_pool",
+    "pendant_dome",
+    "pendant_dome_oak",
+    "pendant_dome_slate",
+    "plant_pots",
+    "portable_toilet",
+    "rain_tank",
+    "rotary_washing_line",
+    "shed",
+    "shed_clay",
+    "shed_sage",
+    "shuttle_stop",
+    "site_office",
+    "suitcase",
+    "suitcase_open",
+    "swing_set",
+    "table_lamp",
+    "table_lamp_oak",
+    "tower_crane",
+    "toy_set",
+    "tv_old",
+    "tv_unit",
+    "vanity_basin",
+    "wardrobe",
+    "wardrobe_slate",
+    "watchtower_scrap",
+    "wheelie_bin",
+    "workbench",
+    "worktop_end_slate"
+   ],
+   "off": [],
+   "chroma": 7.92,
+   "cnoise": 0.02,
+   "hue_sd": 0.0,
+   "fine": 0.12,
+   "macro": 0.86,
+   "L50": 66.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/cd611686a2ecf986cc8997f4.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_StoneCladding"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.59,
+   "cnoise": 0.45,
+   "hue_sd": 26.6,
+   "fine": 2.08,
+   "macro": 0.92,
+   "L50": 58.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/d0d805ead64aa1c666760f1c.png",
+   "where": [
+    "core",
+    "extension",
+    "prop",
+    "reference_prop"
+   ],
+   "materials": [
+    "M_CementBag",
+    "M_SH_Concrete",
+    "M_SiteOrange",
+    "M_TrimCream",
+    "M_V3_CinderBlock",
+    "M_V3_Concrete",
+    "M_V3_ConcreteBlock",
+    "M_V3_ConcreteWorktop",
+    "M_V3_ExtensionConcrete",
+    "M_V3_FootingConcrete",
+    "M_V3_GreenhouseSlab",
+    "M_V3_OrganicCreamCoping",
+    "M_V3_PipeConcrete",
+    "M_V3_PoleConcrete",
+    "M_V3_Rubble",
+    "M_V3_StoneWorktop",
+    "M_V3_Worktop"
+   ],
+   "glbs": [
+    "arbour",
+    "bbq_brick",
+    "block_pallet",
+    "bollard_steel",
+    "boom_barrier",
+    "car_bonnet_loose",
+    "car_on_blocks_kit",
+    "cardboard_shelter",
+    "cement_bag_pallet",
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "concrete_barrier",
+    "concrete_pipe",
+    "cooking_pot_rack",
+    "dishwasher",
+    "dishwasher_slate",
+    "extension.glb",
+    "fire_barrel",
+    "greenhouse",
+    "heat_pump",
+    "hedge_frame_roses",
+    "houses.glb",
+    "kitchen_base_1door",
+    "kitchen_base_1door_slate",
+    "kitchen_base_narrow",
+    "kitchen_base_narrow_slate",
+    "kitchen_drawer",
+    "kitchen_drawer_slate",
+    "kitchen_hob",
+    "kitchen_hob_slate",
+    "kitchen_island",
+    "kitchen_sink_single",
+    "kitchen_sink_single_slate",
+    "laundry_line_camp",
+    "litter_bin",
+    "lockup_garage_closed",
+    "lockup_garage_half",
+    "lockup_garage_open",
+    "organic_planter_bench",
+    "outdoor_kitchen",
+    "pergola",
+    "playground_set",
+    "rain_tank",
+    "raised_green_bed",
+    "rolloff_skip_rubble",
+    "rotary_washing_line",
+    "roundabout",
+    "see_saw",
+    "spring_rider",
+    "spring_rider_car",
+    "string_lights",
+    "tarped_stack",
+    "tower_crane",
+    "traffic_cone",
+    "utility_pole",
+    "water_barrier",
+    "worktop_end",
+    "worktop_end_slate"
+   ],
+   "off": [],
+   "chroma": 2.03,
+   "cnoise": 0.04,
+   "hue_sd": 1.4,
+   "fine": 0.05,
+   "macro": 0.39,
+   "L50": 65.9
+  },
+  {
+   "image": "maps/showhome_v3/textures/d15d32864214bf4667872b35.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_V3_CedarCladding"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "photo grain"
+   ],
+   "chroma": 5.41,
+   "cnoise": 0.79,
+   "hue_sd": 8.6,
+   "fine": 4.7,
+   "macro": 3.41,
+   "L50": 51.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/d1cc9287f5c8e0d5c449d6ce.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_SiteTarpBlue"
+   ],
+   "glbs": [
+    "site_fence_bay_tarp",
+    "site_fence_bay_tarp_torn"
+   ],
+   "off": [
+    "colour speckle"
+   ],
+   "chroma": 13.29,
+   "cnoise": 0.38,
+   "hue_sd": 2.8,
+   "fine": 0.4,
+   "macro": 1.81,
+   "L50": 50.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/d216405a80c26f376415b55c.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_GND_AsphaltPatch"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 5.17,
+   "cnoise": 0.02,
+   "hue_sd": 0.0,
+   "fine": 0.03,
+   "macro": 0.15,
+   "L50": 12.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/d428d2d1ab5197e02412fd94.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Lane",
+    "M_GND_Ext_SiteGravel",
+    "M_GND_Gravel"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 9.12,
+   "cnoise": 0.04,
+   "hue_sd": 0.1,
+   "fine": 0.06,
+   "macro": 0.2,
+   "L50": 22.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/d7ea7f312e25268fe1462bb8.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Grass.001"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [],
+   "chroma": 3.76,
+   "cnoise": 0.02,
+   "hue_sd": 0.0,
+   "fine": 0.02,
+   "macro": 0.1,
+   "L50": 5.4
+  },
+  {
+   "image": "maps/showhome_v3/textures/d905e1b5e8823cca351a33dd.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_FacadeRender",
+    "M_EXT_FootingPour",
+    "M_EXT_GardenCoping",
+    "M_EXT_MortarMix",
+    "M_EXT_ParkCoping",
+    "M_EXT_PourFresh",
+    "M_EXT_PourFreshWarm",
+    "M_EXT_WindowSill"
+   ],
+   "glbs": [
+    "cement_mixer",
+    "extension.glb",
+    "mortar_tub",
+    "wheelbarrow_tipped"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 1.1,
+   "cnoise": 0.06,
+   "hue_sd": 3.0,
+   "fine": 0.26,
+   "macro": 1.75,
+   "L50": 74.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/dc8a85b129141013d3fe9323.png",
+   "where": [
+    "extension"
+   ],
+   "materials": [
+    "M_EXT_GarageLineWhite",
+    "M_EXT_GarageLineYellow",
+    "M_EXT_RoadYellow"
+   ],
+   "glbs": [
+    "extension.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "washed-out grey"
+   ],
+   "chroma": 6.48,
+   "cnoise": 0.29,
+   "hue_sd": 2.5,
+   "fine": 1.77,
+   "macro": 0.83,
+   "L50": 86.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/dce040f079e8855548aca168.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_GND_Ext_DryDirt",
+    "M_V3_GL_WornDirt"
+   ],
+   "glbs": [
+    "extension.glb",
+    "swing_set"
+   ],
+   "off": [],
+   "chroma": 4.38,
+   "cnoise": 0.06,
+   "hue_sd": 0.9,
+   "fine": 0.05,
+   "macro": 0.38,
+   "L50": 27.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/dd043a6e97347f96a3dccc15.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_AshDark",
+    "M_V3_CabinetInside",
+    "M_V3_CrateOliveWood",
+    "M_V3_HoneyOak",
+    "M_V3_HoneyOakSolid",
+    "M_V3_OakDark",
+    "M_V3_OakWorktop",
+    "M_V3_PaleAsh",
+    "M_V3_SawnPine",
+    "M_V3_VanityAsh",
+    "M_V3_Walnut",
+    "M_V3_WalnutDark",
+    "M_V3_WalnutSolid"
+   ],
+   "glbs": [
+    "ammo_crate",
+    "armchair_oak",
+    "bed",
+    "bed_oak",
+    "bed_single",
+    "bed_single_oak",
+    "bed_slate",
+    "bookcase",
+    "dining_chair_sage",
+    "dining_table",
+    "dining_table_oak",
+    "dining_table_slate",
+    "dishwasher_oak",
+    "dresser",
+    "dresser_oak",
+    "dresser_slate",
+    "extractor_hood_oak",
+    "floor_lamp_oak",
+    "kitchen_base_1door",
+    "kitchen_base_1door_oak",
+    "kitchen_base_1door_slate",
+    "kitchen_base_narrow",
+    "kitchen_base_narrow_oak",
+    "kitchen_base_narrow_slate",
+    "kitchen_drawer",
+    "kitchen_drawer_oak",
+    "kitchen_drawer_slate",
+    "kitchen_hob",
+    "kitchen_hob_oak",
+    "kitchen_hob_slate",
+    "kitchen_sink_single",
+    "kitchen_sink_single_oak",
+    "kitchen_sink_single_slate",
+    "kitchen_wall_1door",
+    "kitchen_wall_1door_oak",
+    "kitchen_wall_1door_slate",
+    "kitchen_wall_narrow",
+    "kitchen_wall_narrow_oak",
+    "kitchen_wall_narrow_slate",
+    "media_unit",
+    "media_unit_slate",
+    "nightstand",
+    "nightstand_oak",
+    "nightstand_slate",
+    "sofa_oak",
+    "timber_stack",
+    "vanity_basin",
+    "wardrobe",
+    "wardrobe_oak",
+    "wardrobe_slate",
+    "weapon_crate",
+    "worktop_end_oak"
+   ],
+   "off": [],
+   "chroma": 5.39,
+   "cnoise": 0.03,
+   "hue_sd": 0.4,
+   "fine": 0.05,
+   "macro": 0.33,
+   "L50": 64.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/de2a1bff16e21a8cd76af9b4.png",
+   "where": [
+    "core",
+    "extension"
+   ],
+   "materials": [
+    "M_GND_Ext_Grass",
+    "M_GND_Ext_Grass.002",
+    "M_GND_Grass",
+    "M_V3_ExtensionFarField_0",
+    "M_V3_ExtensionFarField_1",
+    "M_V3_ExtensionFarField_2"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 7.15,
+   "cnoise": 0.04,
+   "hue_sd": 0.1,
+   "fine": 0.1,
+   "macro": 0.71,
+   "L50": 30.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/dee912b97e21282b7f09a3c8.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_ContainerSteel32",
+    "M_EXT_ContainerSteel62",
+    "M_EXT_TrenchSheet"
+   ],
+   "glbs": [
+    "extension.glb",
+    "site_container",
+    "site_container_rust"
+   ],
+   "off": [
+    "colour speckle",
+    "washed-out grey"
+   ],
+   "chroma": 5.93,
+   "cnoise": 0.3,
+   "hue_sd": 23.1,
+   "fine": 1.48,
+   "macro": 2.5,
+   "L50": 60.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/e2a53cffc3c04f43ec6637b8.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_panel_van_sage"
+   ],
+   "glbs": [
+    "panel_van_sage"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.47,
+   "cnoise": 0.5,
+   "hue_sd": 47.2,
+   "fine": 6.99,
+   "macro": 9.65,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/e4b262602279ecdd95d0b492.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_AMC_Grip"
+   ],
+   "glbs": [
+    "ammo_box"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.63,
+   "cnoise": 0.05,
+   "hue_sd": 1.8,
+   "fine": 0.34,
+   "macro": 0.02,
+   "L50": 32.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/e8c031c89e0091fa974d58a3.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_panel_van_clay"
+   ],
+   "glbs": [
+    "panel_van_clay"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 0.87,
+   "cnoise": 0.87,
+   "hue_sd": 41.6,
+   "fine": 7.0,
+   "macro": 9.75,
+   "L50": 0.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/eaa0b99ac18e2e309d848f26.png",
+   "where": [
+    "core"
+   ],
+   "materials": [
+    "M_GND_GrassDry"
+   ],
+   "glbs": [
+    "ground.glb"
+   ],
+   "off": [],
+   "chroma": 10.86,
+   "cnoise": 0.03,
+   "hue_sd": 0.1,
+   "fine": 0.05,
+   "macro": 0.42,
+   "L50": 27.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/ec52557ef22d344822d5e9e0.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_TrimSheet"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.92,
+   "cnoise": 0.21,
+   "hue_sd": 59.2,
+   "fine": 2.23,
+   "macro": 18.28,
+   "L50": 58.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/ed7a93a2981a1ac56878107b.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_GL_PrintedBlock"
+   ],
+   "glbs": [
+    "bbq_brick"
+   ],
+   "off": [],
+   "chroma": 5.41,
+   "cnoise": 0.05,
+   "hue_sd": 0.4,
+   "fine": 0.42,
+   "macro": 0.48,
+   "L50": 79.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/ee93606351cfe3e0d6c82472.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_GND_Ext_Mulch",
+    "M_GND_Mulch",
+    "M_V3_BarkMulch"
+   ],
+   "glbs": [
+    "extension.glb",
+    "ground.glb",
+    "rose_bush",
+    "rose_bush_large",
+    "rose_bush_small"
+   ],
+   "off": [],
+   "chroma": 5.5,
+   "cnoise": 0.03,
+   "hue_sd": 0.2,
+   "fine": 0.05,
+   "macro": 0.2,
+   "L50": 13.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/f092e451c8fe2b185c991d20.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_suv_car_open"
+   ],
+   "glbs": [
+    "suv_car_open"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "photo grain"
+   ],
+   "chroma": 0.49,
+   "cnoise": 0.46,
+   "hue_sd": 46.0,
+   "fine": 6.41,
+   "macro": 6.27,
+   "L50": 4.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/f0abc7016979eed209c6a3f8.png",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_V3_RoofLichen",
+    "M_V3_ShedFelt"
+   ],
+   "glbs": [
+    "shed",
+    "shed_clay",
+    "shed_sage"
+   ],
+   "off": [
+    "washed-out grey"
+   ],
+   "chroma": 0.94,
+   "cnoise": 0.04,
+   "hue_sd": 3.1,
+   "fine": 0.55,
+   "macro": 0.5,
+   "L50": 43.5
+  },
+  {
+   "image": "maps/showhome_v3/textures/f27dd70b71f877cfa0e89563.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_EXT_BrickRubble",
+    "M_EXT_FacadeBrick",
+    "M_EXT_GardenBrick",
+    "M_EXT_RubbleBrick"
+   ],
+   "glbs": [
+    "debris_pile",
+    "extension.glb",
+    "printed_block_offcuts",
+    "rubble_cluster"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues"
+   ],
+   "chroma": 7.11,
+   "cnoise": 0.91,
+   "hue_sd": 12.2,
+   "fine": 1.54,
+   "macro": 3.66,
+   "L50": 53.3
+  },
+  {
+   "image": "maps/showhome_v3/textures/f49f7d3679fcb6abf7fd263b.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_car_boot_open"
+   ],
+   "glbs": [
+    "car_boot_open"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.27,
+   "cnoise": 1.0,
+   "hue_sd": 67.2,
+   "fine": 6.97,
+   "macro": 6.65,
+   "L50": 12.0
+  },
+  {
+   "image": "maps/showhome_v3/textures/f8d25f1dc8ac0805d72ef6bd.jpg",
+   "where": [
+    "prop"
+   ],
+   "materials": [
+    "M_VEH_excavator"
+   ],
+   "glbs": [
+    "excavator"
+   ],
+   "off": [
+    "colour speckle",
+    "grime blotches",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.7,
+   "cnoise": 1.53,
+   "hue_sd": 44.7,
+   "fine": 7.2,
+   "macro": 5.2,
+   "L50": 7.6
+  },
+  {
+   "image": "maps/showhome_v3/textures/f914de04badf7a7a8ab9a971.png",
+   "where": [
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_GND_Ext_PavingMoss",
+    "M_V3_StopPaving"
+   ],
+   "glbs": [
+    "extension.glb",
+    "shuttle_stop"
+   ],
+   "off": [],
+   "chroma": 1.9,
+   "cnoise": 0.14,
+   "hue_sd": 6.4,
+   "fine": 0.5,
+   "macro": 0.72,
+   "L50": 11.2
+  },
+  {
+   "image": "maps/showhome_v3/textures/fb7f062bbf0bc1bb4615ad9f.png",
+   "where": [
+    "core",
+    "extension",
+    "prop"
+   ],
+   "materials": [
+    "M_SH_RoofShingle"
+   ],
+   "glbs": [
+    "closed_home_cedar",
+    "closed_home_clay",
+    "closed_home_sage",
+    "extension.glb",
+    "houses.glb"
+   ],
+   "off": [
+    "colour speckle",
+    "mixed hues",
+    "photo grain"
+   ],
+   "chroma": 1.14,
+   "cnoise": 0.61,
+   "hue_sd": 46.7,
+   "fine": 2.05,
+   "macro": 1.59,
+   "L50": 42.1
+  },
+  {
+   "image": "maps/showhome_v3/textures/fe7703dda9973947204c6e71.png",
+   "where": [
+    "core",
+    "prop"
+   ],
+   "materials": [
+    "M_V3_FenceBoardsDark",
+    "M_V3_FencePostsDark",
+    "M_V3_GL_FenceBoards",
+    "M_V3_GL_FenceWeathered",
+    "M_V3_ShedLiner",
+    "M_V3_TerracePrivacyWood"
+   ],
+   "glbs": [
+    "barricade_planks",
+    "compost_bin",
+    "houses.glb",
+    "privacy_gate",
+    "privacy_panel",
+    "shed"
+   ],
+   "off": [
+    "colour speckle",
+    "photo grain"
+   ],
+   "chroma": 5.93,
+   "cnoise": 0.49,
+   "hue_sd": 6.8,
+   "fine": 3.62,
+   "macro": 2.86,
+   "L50": 53.5
+  }
+ ]
+}

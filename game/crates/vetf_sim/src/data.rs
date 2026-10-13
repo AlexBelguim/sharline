@@ -1511,12 +1511,12 @@ impl RulesFile {
         }
     }
 
-    /// The loadout rules of a mode with picks and points: team deathmatch and free-for-all share one
-    /// ([`DeathmatchLoadout`]); the gun range has none (any halo core, a tier per arc, ammo per magazine).
+    /// The loadout rules of a mode: every mode sells the same picks ([`DeathmatchLoadout`]: an armor tier on the one
+    /// halo core, one ammo type in all its magazines). The gun range takes them too (user, 2026-10-12: the range's
+    /// loadout is the deathmatch one), with no points limit (`gear::gear_budget`). `Option` for a mode without picks.
     pub fn fixed_loadout(&self, mode: Mode) -> Option<&DeathmatchLoadout> {
         match mode {
-            Mode::Tdm | Mode::Ffa => Some(&self.deathmatch_loadout),
-            Mode::Range => None,
+            Mode::Tdm | Mode::Ffa | Mode::Range => Some(&self.deathmatch_loadout),
         }
     }
 }

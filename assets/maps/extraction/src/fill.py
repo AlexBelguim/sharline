@@ -970,8 +970,7 @@ def line_junction(rng):
 def logging_camp(rng):
     """A new clearing on the Forest Track (fill_layout.CLEARINGS) with a logging camp: a forester's cabin, log
     stacks along the track, a site cabin, a bunded fuel tank, a generator, a pickup and a workbench."""
-    Y = Z(752.0, 951.0)
-    flat("PGravel", rect(740.5, 941.0, 768.0, 960.5), Y + 0.03)
+    Y = Z(752.0, 951.0)                                      # (the yard: trodden dirt, fill_layout.WORN)
     prop("foresters_hut", 748.5, 953.5, Y, front=(0.0, -1.0))
     # (the catalog cabin's door leaf leaves 0.6 m: a closed building, so its L2 chest stands by the workbench)
     container("tool_chest", 742.4, 951.5, Y, 90.0, "fill_tools", "L2", "by the forester's workbench")

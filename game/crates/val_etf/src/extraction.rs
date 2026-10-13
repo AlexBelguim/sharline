@@ -7,8 +7,8 @@
 //!   material) is spawned as one scene;
 //! - the trees and shrubs ([`trees`]) are spawned from the tree kit as shared meshes (Bevy batches identical meshes
 //!   and materials into instanced draws), each with LOD0, LOD1 and an impostor on visibility ranges;
-//! - the view camera's far plane opens up to the map's size, the fog comes from `view_distance.ron`, and the sun
-//!   follows the map's manifest.
+//! - the view camera's far plane opens up to the map's size; the sun, the fog and the sky are the map's lighting
+//!   (`lighting.ron`, per LIGHTING STYLE; ORIGINAL keeps the manifest's sun and the old `view_distance.ron` fog).
 //!
 //! Every texture this map uses gets a mip chain (alpha-coverage preserving for the leaf cards and impostors) on a
 //! background task, so distant ground and foliage do not shimmer.
@@ -21,7 +21,7 @@ use crate::config::CurrentLevel;
 use crate::render::ViewCamera;
 use bevy::asset::{AssetId, RenderAssetUsages};
 use bevy::image::{ImageAddressMode, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
-use bevy::light::{NotShadowCaster, Skybox};
+use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureDataOrder, TextureFormat};
 use bevy::tasks::{AsyncComputeTaskPool, ComputeTaskPool, Task, futures::check_ready};
@@ -74,7 +74,7 @@ impl Plugin for ExtractionPlugin {
             .add_systems(OnEnter(AppState::InGame), spawn_world)
             .add_systems(
                 Update,
-                (trees::spawn_trees, view_settings, finish_mips, hide_v3_backdrop)
+                ((trees::restyle_trees, trees::spawn_trees).chain(), view_settings, finish_mips, hide_v3_backdrop)
                     .run_if(in_state(AppState::InGame))
                     .run_if(on_map),
             );
@@ -100,24 +100,22 @@ fn spawn_world(
     mut mips: ResMut<MipJobs>,
     mut kit: ResMut<trees::TreeKit>,
     view: Res<crate::view_distance::ViewDistanceData>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<crate::settings::Settings>>,
 ) {
     let Some(map) = map.filter(|_| is_extraction(&level.name)) else { return };
     let map = map.0.clone();
     let m = &map.manifest;
     // a fresh match: forget the last one's materials and jobs (images that kept their mips are skipped again)
     *mips = MipJobs::default();
-    // sun
-    let (az, el) = (m.sun.azimuth_deg.to_radians(), m.sun.elevation_deg.to_radians());
-    let toward_sun = Vec3::new(az.sin() * el.cos(), el.sin(), -az.cos() * el.cos());
+    // sun: the map's lighting in the player's LIGHTING STYLE (lighting.ron; its ORIGINAL is the manifest's sun)
+    let (sun, sun_place) = crate::lighting::map_sun(&lighting, &level.name, settings.as_deref());
     commands.spawn((
         Name::new("Extraction sun"),
-        DirectionalLight {
-            color: Color::linear_rgb(m.sun.linear_rgb[0], m.sun.linear_rgb[1], m.sun.linear_rgb[2]),
-            illuminance: m.sun.illuminance,
-            shadow_maps_enabled: true,
-            ..default()
-        },
-        Transform::default().looking_to(-toward_sun, Vec3::Y),
+        // dims in a covered space and sees the sun occluders (render/interior.rs)
+        crate::render::interior::level_sun(&sun),
+        sun,
+        sun_place,
         DespawnOnExit(AppState::InGame),
     ));
     // the static kit
@@ -241,32 +239,20 @@ fn collect_kit_textures(
     }
 }
 
-/// The view camera's far plane and fog for a 1.5 km map, once per camera after the Showhome kit's sky (which
-/// brings Showhome's own 420 m fog) is on it, or after a few seconds without one. The fog is then the outdoor fog
-/// the interior light reads.
+/// The view camera's far plane for a 1.5 km map, once per camera. Its fog, like every map's, is the map's lighting
+/// (`lighting.ron`): by distance, so the same through a scope.
 fn view_settings(
     map: Res<CurrentExtraction>,
-    view: Res<crate::view_distance::ViewDistanceData>,
-    mut cameras: Query<(Entity, &mut Projection, Option<&mut DistanceFog>, Has<Skybox>), With<ViewCamera>>,
+    mut cameras: Query<(Entity, &mut Projection), With<ViewCamera>>,
     mut done: Local<Option<Entity>>,
-    mut waited: Local<u32>,
 ) {
     let m = &map.0.manifest;
-    for (entity, mut projection, fog, sky) in &mut cameras {
+    for (entity, mut projection) in &mut cameras {
         if *done == Some(entity) {
-            continue;
-        }
-        *waited += 1;
-        if !sky && *waited < 600 {
             continue;
         }
         if let Projection::Perspective(p) = &mut *projection {
             p.far = m.camera_far_m;
-        }
-        // the map's fog (view_distance.ron): by distance, so the same through a scope
-        if let (Some(mut fog), Some(f)) = (fog, view.maps.get(&m.map_id).and_then(|v| v.fog)) {
-            fog.color = Color::srgb(f.srgb.0, f.srgb.1, f.srgb.2);
-            fog.falloff = FogFalloff::Linear { start: f.start_m, end: f.end_m };
         }
         *done = Some(entity);
     }

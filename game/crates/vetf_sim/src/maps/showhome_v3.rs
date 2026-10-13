@@ -4,7 +4,7 @@ use crate::build_mode::collision::{
     CollisionDocument, ConvexVolume, design_basis, design_to_bevy, design_to_bevy_matrix,
     glb_node_world_matrices_lenient, instance_design_matrix, instantiate_props,
 };
-use crate::build_mode::foliage::{FoliageExport, export_foliage};
+use crate::build_mode::foliage::{FoliageExport, PropFoliage, export_foliage, prop_foliage};
 use crate::build_mode::{BuildError, FoliageVolume, Placements, PlayerClip, PropCatalog};
 use crate::interact::{DoorPiece, DoorSpec};
 use crate::level::{Level, SpawnPoint, Team};
@@ -41,6 +41,8 @@ pub struct CorePreview {
     pub play_bounds_design: [f64; 4],
     pub fixed_foliage: Vec<FoliageVolume>,
     pub foliage: Vec<FoliageExport>,
+    /// The placed props' hedge proxies (rose bushes, climbers, planter beds): the renderer grows their leaf shells.
+    pub prop_foliage: Vec<PropFoliage>,
     pub asset_mode: String,
 }
 #[derive(Deserialize)]
@@ -179,6 +181,7 @@ pub fn load_with_placements(
         volumes.retain(|v| v.phys != "foliage_dense" && v.phys != "foliage_thin");
     }
     volumes.extend(instantiate_props(assets_root, &catalog, &p, Some(mode))?);
+    let prop_foliage = prop_foliage(assets_root, &catalog, &p, Some(mode))?;
     let editable = export_foliage(&p, Some(mode))?;
     volumes.extend(editable.iter().map(|f| f.collision.clone()));
     let mut fixed_document = Placements::empty(id);
@@ -219,6 +222,7 @@ pub fn load_with_placements(
         play_bounds_design: bounds,
         fixed_foliage: fixed,
         foliage,
+        prop_foliage,
         asset_mode: mode.into(),
     })
 }

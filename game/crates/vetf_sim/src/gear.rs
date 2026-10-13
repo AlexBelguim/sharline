@@ -300,8 +300,10 @@ mod tests {
         assert_eq!(capped.tier_range(), Some((2, 4)));
     }
 
+    /// The full builder's pricing (`gear_cost`: a custom halo's arc tiers plus every magazine's ammo). No mode uses it
+    /// since the gun range takes the deathmatch picks (2026-10-12): the range prices those, with no limit.
     #[test]
-    fn the_range_prices_halo_tiers_plus_every_magazine() {
+    fn gear_cost_prices_halo_tiers_plus_every_magazine() {
         let d = GameData::embedded();
         let mako = d.weapon("ar7_mako").unwrap();
         let ap = |tier| AmmoChoice { kind: AmmoKind::ArmorPiercing, tier };
@@ -314,7 +316,8 @@ mod tests {
         let rip = AmmoChoice { kind: AmmoKind::Rip, tier: 3 };
         assert_eq!(gear_cost(&d, mako, &h, &[rip]).ammo, 0);
         let drum = ["mag_drum60".to_string()];
-        assert_eq!(loadout_cost(&d, Mode::Range, mako, &h, &[ap(2); 4], &drum), gear_cost(&d, mako, &h, &[ap(2); 4]));
+        let range = loadout_cost(&d, Mode::Range, mako, &h, &[ap(2); 4], &drum);
+        assert_eq!(range, loadout_cost(&d, Mode::Tdm, mako, &h, &[ap(2); 4], &drum), "the range prices the picks");
         assert_eq!(gear_budget(&d, Mode::Tdm), Some(d.rules.tdm.gear_budget));
         assert_eq!(gear_budget(&d, Mode::Range), None);
         assert_eq!(gear_budget(&d, Mode::Ffa), Some(d.rules.ffa.gear_budget));
@@ -358,8 +361,8 @@ mod tests {
         assert!(!HaloChoice::of_tier(kit, 0).is_lit());
     }
 
-    /// The variable 1-3x optic costs a point in the deathmatches where the fixed 3x and every other optic are
-    /// free (item 8d); the gun range never prices parts. With no optic named, a gun's default optic is free.
+    /// The variable 1-3x optic costs a point where the fixed 3x and every other optic are free (item 8d), the gun
+    /// range too (it shows the points, with no limit). With no optic named, a gun's default optic is free.
     #[test]
     fn the_variable_optic_costs_more_than_the_fixed_3x() {
         let d = GameData::embedded();
@@ -370,13 +373,12 @@ mod tests {
         for gun in ["ar7_mako", "vk50_warden"] {
             let w = d.weapon(gun).unwrap();
             let cost = |mode, parts: &[&str]| loadout_cost(&d, mode, w, &t2, &std, &ids(parts));
-            for mode in [Mode::Tdm, Mode::Ffa] {
+            for mode in Mode::ALL {
                 assert_eq!(cost(mode, &["optic_1_3x"]).optic, 1, "{gun}: the variable optic");
                 assert_eq!(cost(mode, &["optic_3x"]).optic, 0, "{gun}: the fixed 3x is free");
                 assert_eq!(cost(mode, &[]).optic, 0, "{gun}: its default optic");
                 assert_eq!(cost(mode, &["optic_1_3x"]).total(), cost(mode, &["optic_3x"]).total() + 1);
             }
-            assert_eq!(cost(Mode::Range, &["optic_1_3x"]).optic, 0, "the gun range has no part prices");
         }
         assert!(kit.optic_points("optic_1_3x") > kit.optic_points("optic_3x"));
         let skink = d.weapon("sk9_skink").unwrap();
@@ -487,9 +489,9 @@ mod tests {
         assert!(!fits(4, AmmoChoice::STANDARD), "T4 never sits with a full T3 Mako");
         assert!(!fits(4, ap(3)) && !fits(3, ap(1)), "nor T3 armour with any AP");
         assert!(fits(2, AmmoChoice::STANDARD) && fits(0, ap(2)) && fits(1, ap(1)), "the cheap halves do");
-        // the gun range prices no parts
+        // the gun range prices them too (its points show, with no limit)
         let h = HaloChoice::of_tier(kit, 2);
-        assert_eq!(loadout_cost(&d, Mode::Range, mako, &h, &[AmmoChoice::STANDARD], &t3).parts, 0);
+        assert_eq!(loadout_cost(&d, Mode::Range, mako, &h, &[AmmoChoice::STANDARD], &t3).parts, 6);
         // each category is counted once, first part that fits first (the host refuses doubles separately)
         let doubled = ids(&["grip_t3", "grip_t2", "comp_556_t3"]);
         assert_eq!(kit_cost(&d, kit, mako, 0, AmmoChoice::STANDARD, &doubled).parts, 4);

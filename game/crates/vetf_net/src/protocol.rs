@@ -1135,10 +1135,9 @@ mod tests {
         assert_eq!(protocol_id() ^ 0x5641_4c5f_4554_4600, PROTOCOL_VERSION);
     }
 
-    /// Team deathmatch and free-for-all: whatever a client asks for (another core, a halo that is no armor
-    /// tier, a mix of ammo, fewer magazines) is shaped to the picks it pays for: an armor tier on the one
-    /// halo core, and the mode's count of magazines with slot 1's ammo. The gun range takes the loadout as it
-    /// is.
+    /// Every mode (team deathmatch, free-for-all and, since 2026-10-12, the gun range): whatever a client asks for
+    /// (another core, a halo that is no armor tier, a mix of ammo, fewer magazines) is shaped to the picks it pays
+    /// for: an armor tier on the one halo core, and the mode's count of magazines with slot 1's ammo.
     #[test]
     fn deathmatch_loadouts_become_an_armor_tier_and_one_ammo_type() {
         use vetf_sim::ZoneTable;
@@ -1155,7 +1154,7 @@ mod tests {
             sidearm: None,
             frame: "rearview".into(),
         };
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        for mode in MatchMode::ALL {
             let kit = d.rules.fixed_loadout(mode).unwrap();
             let s = rich.for_mode(&d, mode);
             assert_eq!(s.mags, vec![ap(3); kit.mags as usize], "{mode:?}: slot 1's ammo in all six magazines");
@@ -1167,7 +1166,6 @@ mod tests {
             assert_eq!(s.for_mode(&d, mode), s, "shaping twice changes nothing");
             roundtrip(&LoadoutUpdate { loadout: s });
         }
-        assert_eq!(rich.for_mode(&d, MatchMode::Range), rich);
         let none = LoadoutChoice { mags: vec![], ..rich.clone() };
         assert_eq!(none.ammo(), AmmoChoice::STANDARD);
         assert!(none.for_mode(&d, MatchMode::Tdm).mags.iter().all(|m| *m == AmmoChoice::STANDARD));

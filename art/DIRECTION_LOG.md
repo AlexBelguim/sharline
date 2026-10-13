@@ -421,3 +421,45 @@
         faster; the cost is one-handed guns only.
       - **The hitboxes match the shapes:** SC2's arm box grows to the claw, SC5's to its plate, and SC3 gets a squat
         profile when they are built.
+
+31. **Underground light and a vibrant-style texture pass (2026-10-12).**
+    - **Underground:** "the underground still feel lit by sunlight it should be drker right". The worksite basement and
+      parking (and every underground or roofed space) must not get direct sun: dark, lit by its own lamps.
+    - **Texture style:** "alot of the textures dont really fit the game style, like non of the wervik test, and some of
+      the worksite and garbage, and waterplant, the showroom is great, but look at the concept art it is highly
+      saturated and colorfull like more cartoon style right, should be vibrand like the playground and the showroom".
+      - **The reference is the Showhome (v3) materials, the playground props and the concept art:** saturated,
+        colourful, cartoon-leaning, clean.
+      - **To bring in line:** every Wervik texture, parts of the worksite, the container park ("garbage") and the
+        water treatment plant.
+      - **The user, later:** "dont delete any texure lets just switch them and make sure we can switch back". The vibrant
+        set is a separate copy, the originals stay, and a TEXTURE STYLE switch (VIBRANT / ORIGINAL) flips between them.
+      - **Also the whole extraction map** (terrain, fields, roads, farms, sites). "Showroom is fine". The style is "a
+        colourful land, a little futuristic", fitting the concept art: saturated greens and golden fields, clean surfaces,
+        bright accents on man-made things, and a subtle 2060s touch (not sci-fi chrome).
+
+32. **Lighting pass, decals on the viewmodel, smoke and gas (2026-10-13).**
+    - **Lighting:** "yes do the lighting pass". After the texture pass, the haze and flat light are what keep the maps
+      from the concept art. Tune toward it: a strong warm sun, deeper but not black shadows, a clear blue sky, less grey
+      fog. Switchable the same way as TEXTURE STYLE, with the current look kept as ORIGINAL.
+    - **Decals:** "when i move to close they look like they show/render on my gun and arms" (the garage decals). Map
+      decals must never draw on the first-person gun or arms.
+    - **Smoke:** "the smokes should look more dense". A smoke grenade must be a solid wall of cover.
+    - **Gas:** "the gas less dense should not be used as a smoke". The gas cloud is a thin, see-through haze: it hurts,
+      but players can see through it, so it does not work as a smoke.
+    - **Trees (later the same day):** "i think this the animation between the quality version versins because this
+      also happens when am i close, also i still think thes trees look way to thin for their length". Mid-distance
+      trees drew as blue, dithered ghosts. The switches between tree quality levels must be hard to notice. The trunks
+      must be clearly thicker for their height: stockier and cartoon-leaning.
+      On the thick-trunked broadleaf: "liek those looke way better, not all of them should have crowns at eye livel
+      though otherwise the forests become to safe". Thicker trunks everywhere, but most trees keep their crowns above
+      head height so forests stay open at eye level; only a few have crowns down at eye level.
+
+33. **Robot materials, a Showhome performance pass, Wervik's 7 fps (2026-10-13).**
+    - **Robots:** "yes do the robot". Apply the in-world material tweak to the player robots: lighter paint (about 1.5x
+      linear), ambient occlusion baked only once, gunmetal metallic capped at 0.45, emissive 4 → 2.5, softer painted edges.
+    - **Wervik:** the 7 fps was ComfyUI holding the VRAM, not the map. Its performance pass is not urgent.
+    - **Showhome performance:** "we could maybe try to optimize the showroom small map, and show both the unoptimized and
+      optimized in game, because this on is close to done". The user runs 270–320 fps on Showhome and close to 500 in
+      Valorant. Make an optimized Showhome v3 (TDM map) that looks the same, and keep the original next to it in HOST
+      GAME, so the user can compare the two in game.
