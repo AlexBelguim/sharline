@@ -74,7 +74,7 @@ impl Plugin for ExtractionPlugin {
             .add_systems(OnEnter(AppState::InGame), spawn_world)
             .add_systems(
                 Update,
-                (trees::spawn_trees, view_settings, finish_mips, hide_v3_backdrop)
+                ((trees::restyle_trees, trees::spawn_trees).chain(), view_settings, finish_mips, hide_v3_backdrop)
                     .run_if(in_state(AppState::InGame))
                     .run_if(on_map),
             );

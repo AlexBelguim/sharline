@@ -215,6 +215,30 @@ leaning trunk is followed; finer near the root flare; solid wood: stops bullets 
 canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume. A sim test
 shoots and walks into cover and ordinary trunks and checks both stop at the bark.
 
+### The vibrant trees (TEXTURE STYLE, DIRECTION_LOG 31)
+
+The user likes the hedges and bushes; the trees looked photographic and scraggly next to them (small leaf sprays
+with sky through every crown). Under TEXTURE STYLE VIBRANT the game draws a second kit,
+`trees/tree_kit_vibrant.glb`, in the concept art's look: the same trees (growth, bark and so collision: a test
+compares every bark mesh), their leaf puffs merged into fewer, bigger, rounder clumps (the crown's place and size
+kept: canopy radius 0.88-1.04, height 0.94-1.05 of the original), carrying bigger painted clump cards (0.4-0.85 m,
+8-9 per m2) with softer AO, a warm light on each clump's upper side and a cool one below, and a tone per clump;
+40-60 % of the original's leaf triangles. ORIGINAL keeps `tree_kit.glb`. `extraction/trees.rs` picks the kit by
+the same rule that picks the leaf sheet (VIBRANT, the extraction family Vibrant in look.ron, both files deployed)
+and swaps it live on a style change (the trees on show stay until the other kit is in).
+
+1. `python vibrant_trees.py gen` (Krea2, claims the shared GPU flag): painterly round foliage clumps per species
+   and painted bark, raws in `art/briefs/style_pass/krea_raw/trees/` with their prompts and seeds.
+2. `python vibrant_trees.py build`: `textures_vibrant/tree_leaves.png` (+ normals; the original cell layout, each
+   clump recoloured to its species' saturated green with its painted light kept and red fruit left alone) and
+   `textures_vibrant/tree_atlas.png` (the bark strips: light taken out across each, then made to wrap round).
+3. `blender -b --factory-startup -P build_tree_kit.py -- --vibrant`: the kit, its impostors
+   (`textures_vibrant/tree_impostors*.png`), `renders/*_vibrant.jpg` and `_work/impostors_vibrant/species.json`
+   (for comparison only: the game's species.json stays the original kit's). Its numbers are in
+   `tree_species.json` "vibrant".
+
+`blender_build.py -- --render <views> --vibrant` renders the map as VIBRANT shows it (`extraction_<view>_vibrant.jpg`).
+
 ## Crop rows with the game's instanced grass
 
 Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/foliage/grass.rs`) can grow them:
