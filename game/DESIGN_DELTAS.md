@@ -2644,3 +2644,48 @@ be used as a smoke".
 - **Not verified here:** how it all looks and feels in a match (the user playtests): the decal at the gun on every
   gun, the smoke's look from outside and inside, the gas's colour against each map. The numbers above come from a
   CPU model of the shaders without their noise and drift, which move the chinks around.
+
+## 83. Lighting pass: a LIGHTING STYLE switch, VIBRANT toward the concept art (2026-10-13)
+
+DIRECTION_LOG 32: "yes do the lighting pass". After the texture pass the flat light, pale sky and grey haze kept the
+maps from the concept art.
+
+- **One source.** `lighting.rs` + `assets/data/lighting.ron` (written 2026-10-10, never wired) now light every map:
+  the level's sun (colour, lux, direction, shadows), the sky light (`GlobalAmbientLight`), the distance fog, the sky
+  box (brightness, image), the clear colour, the tonemapper, exposure, post saturation and a bloom factor, per map
+  (range, Showhome, Showhome v3, ShowhomeFull, extraction, WERVIK (TEST), WERVIK TOWN) and per style, with a default.
+  Gone: the hard-coded suns in `render.rs` and `showhome_v3.rs`, the fog in `render.rs` and `showhome_kit.rs`, the
+  sky brightness const, the extraction manifest's sun (still in the manifest for the tools) and `view_distance.ron`'s
+  extraction fog. `build_live.rs` never existed: the file no longer claims a live reload.
+- **The switch.** Settings > Video > QUALITY, under TEXTURE STYLE: **LIGHTING STYLE (VIBRANT / ORIGINAL)**, default
+  VIBRANT, saved with the settings. Live: `apply_lighting` writes only what differs (the level sun's
+  `LevelSun::outdoor_lux`, colour, shadows and rotation; the ambient; the view camera's fog, sky brightness,
+  tonemapper, exposure, post saturation, clear colour), the kit swaps the sky box once the new one is a cube map (the
+  old stays until then), `video.rs` scales the bloom. The rear-view mirror copies the tonemapper, exposure and clear
+  colour. ORIGINAL is each map's old look value for value (pinned by a test).
+- **VIBRANT** (towns: Showhome, v3, full, Wervik): sun linear (1.0, 0.82, 0.62) at 10 500 lux (was (1.0, 0.84, 0.66),
+  9000), elevation 48 (was 54), same azimuth 188; sky light sRGB (0.7, 0.8, 1.0) at 460 cd/m2 (480 on the Wervik maps;
+  was (0.9, 0.92, 1.0) at 900): the shadow side drops from about 160 to about 70-110 sRGB on a cream wall, warm sun
+  against cool shade, never black; fog sRGB (0.66, 0.82, 1.0) x1.6 (a light clear blue, was the grey-blue (0.66, 0.76,
+  0.86)) from 150 to 700 m (was 80-420; full 160-800, Wervik 150-750, WERVIK TOWN 300-1300 (was 220-900)); a vibrant
+  copy of the painted sky (`maps/showhome_v3/sky/sky_cube_strip_vibrant.png`, recipe in its PROMPT.md: a clear blue
+  gradient behind the same clouds, made cream-white) at 1600 (the original at 650); post saturation 1.15.
+  **Extraction:** sun (1.0, 0.84, 0.64) 10 500 lux (manifest: (1.0, 0.86, 0.7), 9500, 48 degrees), sky light 640 for
+  the forest floors, fog the same blue from 260 to 1400 m (was 200-1400: the far end still hides the far LODs and the
+  edges), post saturation 1.0 (its vibrant textures already carry the colour; 1.15 went past the concept art).
+  **Range:** near neutral for aim training: sun (1.0, 0.96, 0.9) 9500 lux, same direction, sky light 700, a clear blue
+  background (0.56, 0.74, 0.98) with the fog matched to it from 150 to 700 m, post saturation 1.08.
+- **Kept on purpose:** Tony McMapface and EV100 9.7 in both styles (Tony's lifted toe keeps the deeper shadows off
+  black; the halos, tracers and smoke are lit for that exposure), so contrast and warmth come from the light itself.
+  Only grading that works at every quality setting is used: without bloom the camera has no HDR target, which skips
+  Bevy's sectional grading and white balance. No new pass, no SSAO/SSR/volumetrics, the shadow settings unchanged.
+- **Interiors stay dark.** The interior volumes' `ambient` fractions are now of the style's `interior_brightness`
+  (`InteriorReference`, 900 in both styles; never brighter than outdoors), so the lower outdoor sky light leaves the
+  basements, plant and houses as section 81 tuned them. The occluder tests (every point under the ShowhomeFull deck
+  shut to the sun, by the shell and by the map's collision; the foundation and the ramp sunlit) run with both styles'
+  suns.
+- **Pinned by** `lighting.rs`: the file parses and every map has both styles; other names find a map's entry; a map
+  without one falls back to the default; ORIGINAL is the old values (suns, ambient, fog, sky, grade, Bevy's camera
+  defaults, the extraction manifest's sun); VIBRANT goes the concept's way on every map; switching applies live in an
+  app (and keeps the interior light's fog on top); the setting saves and loads. `interior.rs`: the reference keeps an
+  interior's light. `settings/tabs/video.rs`: one control per video value (19).

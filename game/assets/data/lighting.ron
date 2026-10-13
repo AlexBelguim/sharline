@@ -1,39 +1,299 @@
-// Map lighting (src/lighting.rs): the sun, the sky ambient, the distance fog and the sky box's brightness. Read at
-// start-up; in a solo session on Showhome v3 (the builder) the game also re-reads this file the moment it changes on
-// disk, so the look can be tuned live (src/build_live.rs). Colours: the sun in linear RGB, the ambient and the fog in
-// sRGB. Angles in degrees: the sun's azimuth clockwise from north (design +Y), its elevation above the horizon.
-// A map without its own entry uses `default`. The values are the ones the maps used before this file.
+// Map lighting (src/lighting.rs, DIRECTION_LOG 32): per map and per LIGHTING STYLE (Settings > Video), the sun, the sky
+// light (ambient), the distance fog, the sky and the view's grade. Read at start-up; the style switches live.
+//
+// - `original`: the look every map had before the lighting pass, value for value. Do not tune it: it is the way back.
+// - `vibrant`: the concept-art look (a colourful land, a little futuristic): a strong warm sun, deeper cool shadows
+//   that never go black, a clear blue sky, a light blue fog far out for depth only, a little more colour.
+// A map without its own entry uses `default`. Map keys are map ids (`showhome_v3`, `showhome_full`, `wervik`,
+// `wervik_town`, `extraction`, `range`, `showhome`); Showhome v3's and Wervik's other names find theirs.
+//
+// Units and spaces:
+// - sun: `color` linear RGB; `illuminance` lux; `azimuth_deg` clockwise from north (design +Y), `elevation_deg` above
+//   the horizon; shadow biases: None keeps Bevy's (the VETF_V3_SHADOW_* look-dev overrides still win on the authored
+//   maps).
+// - ambient: `color` sRGB; `brightness` cd/m2. `interior_brightness`: the sky light the interior volumes'
+//   `ambient` fractions (interiors.ron) are taken of, so a style with darker outdoor shadows leaves the basements and
+//   houses as they were tuned (900 = the original).
+// - fog: `color` sRGB times `intensity` (above 1: a light fog against the sunlit scene; it is added before
+//   tonemapping), linear from `start_m` (0 %) to `end_m` (100 %).
+// - sky: `brightness` of the painted sky box (cd/m2); `image` the sky box this style shows (None: the map's own);
+//   `clear_color` sRGB, the background where there is no sky box (the gun range).
+// - grade: `tonemapping` (TonyMcMapface, AcesFitted, KhronosPbrNeutral, AgX, BlenderFilmic,
+//   SomewhatBoringDisplayTransform, Reinhard, ReinhardLuminance, None); `exposure_ev100` (9.7 is Bevy's default; the
+//   halos, tracers and smoke are lit for it); `post_saturation` (1: none); `bloom` a factor on the BLOOM setting's
+//   intensity (BLOOM OFF stays off). All of it is free: no extra pass, the same shadows.
+// Only what works at every quality setting is graded (a camera without bloom renders without an HDR target, which
+// skips the sectional colour grading and the white balance), so contrast and warmth come from the light itself.
 (
     default: (
-        sun: (
-            color: (1.0, 0.84, 0.66),
-            illuminance: 9000.0,
-            azimuth_deg: 188.0,
-            elevation_deg: 54.0,
-            shadows: true,
-            // Shadow biases; none: Bevy's defaults. VETF_V3_SHADOW_* environment overrides still win on v3.
-            shadow_depth_bias: None,
-            shadow_normal_bias: None,
-        ),
-        ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0),
-        fog: (color: (0.66, 0.76, 0.86), start_m: 80.0, end_m: 420.0),
-        sky_brightness: 650.0,
-    ),
-    maps: {
-        // The gun range keeps its white sun (the same direction as Showhome's, give or take half a degree).
-        "range": (
+        original: (
             sun: (
-                color: (1.0, 1.0, 1.0),
+                color: (1.0, 0.84, 0.66),
                 illuminance: 9000.0,
-                azimuth_deg: 187.8,
-                elevation_deg: 53.5,
+                azimuth_deg: 188.0,
+                elevation_deg: 54.0,
                 shadows: true,
                 shadow_depth_bias: None,
                 shadow_normal_bias: None,
             ),
-            ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0),
-            fog: (color: (0.66, 0.76, 0.86), start_m: 80.0, end_m: 420.0),
-            sky_brightness: 650.0,
+            ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+            fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+            sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+            grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+        ),
+        vibrant: (
+            sun: (
+                color: (1.0, 0.82, 0.62),
+                illuminance: 10500.0,
+                azimuth_deg: 188.0,
+                elevation_deg: 48.0,
+                shadows: true,
+                shadow_depth_bias: None,
+                shadow_normal_bias: None,
+            ),
+            ambient: (color: (0.7, 0.8, 1.0), brightness: 460.0, interior_brightness: 900.0),
+            fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 150.0, end_m: 700.0),
+            sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+            grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+        ),
+    ),
+    maps: {
+        // Aim training: neutral enough to read targets, with a little more colour. The sun keeps its direction; no sky
+        // box here, the background is the clear colour, and the fog matches it.
+        "range": (
+            original: (
+                sun: (
+                    color: (1.0, 1.0, 1.0),
+                    illuminance: 9000.0,
+                    azimuth_deg: 187.7652,
+                    elevation_deg: 53.4941,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.96, 0.9),
+                    illuminance: 9500.0,
+                    azimuth_deg: 187.7652,
+                    elevation_deg: 53.4941,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.82, 0.88, 1.0), brightness: 700.0, interior_brightness: 900.0),
+                fog: (color: (0.56, 0.74, 0.98), intensity: 1.0, start_m: 150.0, end_m: 700.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.08, bloom: 1.0),
+            ),
+        ),
+        // The original Showhome kit (its own painted sky in ORIGINAL).
+        "showhome": (
+            original: (
+                sun: (
+                    color: (1.0, 0.84, 0.66),
+                    illuminance: 9000.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 54.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.82, 0.62),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 460.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 150.0, end_m: 700.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
+        ),
+        // The TDM map (Showhome v3 core).
+        "showhome_v3": (
+            original: (
+                sun: (
+                    color: (1.0, 0.84, 0.66),
+                    illuminance: 9000.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 54.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.82, 0.62),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 460.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 150.0, end_m: 700.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
+        ),
+        // Showhome v3 full: the core, the worksite and its basement parking (the interior volumes keep it dark).
+        "showhome_full": (
+            original: (
+                sun: (
+                    color: (1.0, 0.84, 0.66),
+                    illuminance: 9000.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 54.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.82, 0.62),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 460.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 160.0, end_m: 800.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
+        ),
+        // The extraction map (1.3 x 1.1 km). Its sun used to come from its manifest (map_manifest.json `sun`, still
+        // there for the tools); ORIGINAL is that sun and view_distance.ron's old fog. VIBRANT keeps the fog's far end
+        // where it hides the far LODs and the map's edges, starts it later and makes it light blue instead of grey; more
+        // sky light than the towns, so the forest floor under the canopies stays readable; no extra saturation: its
+        // vibrant textures (look.ron) already carry the colour (with 1.15 the forest went past the concept art's).
+        "extraction": (
+            original: (
+                sun: (
+                    color: (1.0, 0.86, 0.7),
+                    illuminance: 9500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.7, 0.78, 0.86), intensity: 1.0, start_m: 200.0, end_m: 1400.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.84, 0.64),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 640.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 260.0, end_m: 1400.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+        ),
+        // WERVIK (TEST): the town kit on a small plot.
+        "wervik": (
+            original: (
+                sun: (
+                    color: (1.0, 0.84, 0.66),
+                    illuminance: 9000.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 54.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 80.0, end_m: 420.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.82, 0.62),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 480.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 150.0, end_m: 750.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
+        ),
+        // WERVIK TOWN: half a kilometre of town seen from a 30 m belfry, so its fog starts further out. Tall facades
+        // shade its streets and squares: a little more sky light than the Showhome.
+        "wervik_town": (
+            original: (
+                sun: (
+                    color: (1.0, 0.84, 0.66),
+                    illuminance: 9000.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 54.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.76, 0.86), intensity: 1.0, start_m: 220.0, end_m: 900.0),
+                sky: (brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.0, bloom: 1.0),
+            ),
+            vibrant: (
+                sun: (
+                    color: (1.0, 0.82, 0.62),
+                    illuminance: 10500.0,
+                    azimuth_deg: 188.0,
+                    elevation_deg: 48.0,
+                    shadows: true,
+                    shadow_depth_bias: None,
+                    shadow_normal_bias: None,
+                ),
+                ambient: (color: (0.7, 0.8, 1.0), brightness: 480.0, interior_brightness: 900.0),
+                fog: (color: (0.66, 0.82, 1.0), intensity: 1.6, start_m: 300.0, end_m: 1300.0),
+                sky: (brightness: 1600.0, image: Some("maps/showhome_v3/sky/sky_cube_strip_vibrant.png"), clear_color: (0.56, 0.74, 0.98)),
+                grade: (tonemapping: TonyMcMapface, exposure_ev100: 9.7, post_saturation: 1.15, bloom: 1.0),
+            ),
         ),
     },
 )

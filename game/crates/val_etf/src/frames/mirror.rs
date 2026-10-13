@@ -21,8 +21,9 @@ use crate::render::{VIEW_NEAR, ViewCamera};
 use crate::screens::Screens;
 use crate::settings::{Action, Settings};
 use crate::ui_kit as kit;
+use bevy::camera::Exposure;
 use bevy::camera::RenderTarget;
-use bevy::core_pipeline::tonemapping::DebandDither;
+use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
 use bevy::light::{Cascades, SimulationLightSystems, Skybox};
 use bevy::prelude::*;
 use bevy::render::camera::MipBias;
@@ -241,7 +242,14 @@ fn drive_mirror(
     mirror: Option<ResMut<Mirror>>,
     me: Query<(&Vitals, Option<&PlayerWeapon>), With<Controlled>>,
     view: Query<
-        (&Transform, Option<&DistanceFog>, Option<&ColorGrading>, Option<&Skybox>, Option<&AmbientLight>),
+        (
+            &Transform,
+            Option<&DistanceFog>,
+            Option<&ColorGrading>,
+            Option<&Skybox>,
+            Option<&AmbientLight>,
+            (Option<&Tonemapping>, Option<&Exposure>, Option<&Camera>),
+        ),
         (With<ViewCamera>, Without<MirrorCamera>),
     >,
     mut cameras: Query<(&mut Camera, &mut Transform), (With<MirrorCamera>, Without<ViewCamera>)>,
@@ -269,7 +277,9 @@ fn drive_mirror(
         }
     }
     let Ok((mut camera, mut transform)) = cameras.get_mut(m.camera) else { return };
-    let Some((eye, fog, grading, sky, ambient)) = view.iter().next().filter(|_| shown) else {
+    let Some((eye, fog, grading, sky, ambient, (tonemapping, exposure, view_camera))) =
+        view.iter().next().filter(|_| shown)
+    else {
         camera.is_active = false;
         m.shown = false;
         return;
@@ -299,6 +309,16 @@ fn drive_mirror(
         Some(a) => c.insert(a.clone()),
         None => c.remove::<AmbientLight>(),
     };
+    // the map's LIGHTING STYLE (lighting.rs): its tonemapper, exposure and background
+    if let Some(t) = tonemapping {
+        c.insert(*t);
+    }
+    if let Some(e) = exposure {
+        c.insert(*e);
+    }
+    if let Some(v) = view_camera {
+        camera.clear_color = v.clear_color;
+    }
 }
 
 #[cfg(test)]

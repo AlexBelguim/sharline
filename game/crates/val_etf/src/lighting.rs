@@ -1,12 +1,31 @@
-//! Map lighting from data (`assets/data/lighting.ron`): the sun, the sky ambient, the distance fog and the sky
-//! box's brightness, per map with a default. Applied every frame to the map's sun ([`MapSun`]), the ambient
-//! resource and the view camera's fog and sky, writing only what differs, so a changed [`Lighting`] (the builder's
-//! live reload re-reads the file, `build_live.rs`) shows at once and an unchanged one costs nothing.
+//! Map lighting from data (`assets/data/lighting.ron`, DIRECTION_LOG 32): per map and per LIGHTING STYLE (Settings >
+//! Video, [`LightingStyle`]), the sun, the sky light (ambient), the distance fog, the sky and the view's grade, with a
+//! default for a map without its own entry. ORIGINAL is the look every map had before the lighting pass; VIBRANT the
+//! concept art's (a strong warm sun, deeper cool shadows that never go black, a clear blue sky, a light blue fog far
+//! out, a little more colour).
+//!
+//! [`apply_lighting`] puts the current map's lighting in the player's style on, every frame, writing only what differs,
+//! so switching the style shows at once and an unchanged look costs nothing:
+//! - the level's sun ([`LevelSun`]: its outdoor brightness, which the interior light dims inside, its colour, shadows
+//!   and direction);
+//! - `GlobalAmbientLight`, and the sky light the interior volumes' fractions are taken of ([`InteriorReference`]);
+//! - the view camera's fog (only when the wanted fog changes: the interior light puts its own on top, see
+//!   `render/interior.rs`), sky box brightness, tonemapper, exposure, post saturation and clear colour.
+//!
+//! The sky box's image is the Showhome kit's (`showhome_kit::attach_sky`, which asks [`sky_image`]); the bloom factor
+//! is the video settings' (`video.rs`). The level's sun and the view camera are spawned with this data too
+//! ([`sun_light`], [`sun_transform`], [`view_fog`]). Nothing here adds a render pass: tonemapping and post saturation
+//! are part of the passes the view already runs, and the shadow settings are unchanged.
 
 use crate::config::CurrentLevel;
 use crate::render::ViewCamera;
+use crate::render::interior::{InteriorReference, LevelSun};
+use crate::settings::{LightingStyle, Settings};
+use bevy::camera::{ClearColorConfig, Exposure};
+use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::light::Skybox;
 use bevy::prelude::*;
+use bevy::render::view::ColorGrading;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -30,48 +49,129 @@ pub struct AmbientSpec {
     /// sRGB.
     pub color: (f32, f32, f32),
     pub brightness: f32,
+    /// The sky light the interior volumes' `ambient` fractions are taken of (`interiors.ron`).
+    pub interior_brightness: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct FogSpec {
-    /// sRGB.
+    /// sRGB, times `intensity` in linear.
     pub color: (f32, f32, f32),
+    pub intensity: f32,
     pub start_m: f32,
     pub end_m: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SkySpec {
+    /// The sky box's brightness (cd/m2).
+    pub brightness: f32,
+    /// The sky box image this style shows (an asset path); none: the map's own.
+    #[serde(default)]
+    pub image: Option<String>,
+    /// sRGB: the view's background where no sky box is drawn.
+    pub clear_color: (f32, f32, f32),
+}
+
+/// Bevy's tonemappers, by name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Tonemapper {
+    None,
+    Reinhard,
+    ReinhardLuminance,
+    AcesFitted,
+    AgX,
+    SomewhatBoringDisplayTransform,
+    TonyMcMapface,
+    BlenderFilmic,
+    KhronosPbrNeutral,
+}
+
+impl Tonemapper {
+    pub fn bevy(self) -> Tonemapping {
+        match self {
+            Tonemapper::None => Tonemapping::None,
+            Tonemapper::Reinhard => Tonemapping::Reinhard,
+            Tonemapper::ReinhardLuminance => Tonemapping::ReinhardLuminance,
+            Tonemapper::AcesFitted => Tonemapping::AcesFitted,
+            Tonemapper::AgX => Tonemapping::AgX,
+            Tonemapper::SomewhatBoringDisplayTransform => Tonemapping::SomewhatBoringDisplayTransform,
+            Tonemapper::TonyMcMapface => Tonemapping::TonyMcMapface,
+            Tonemapper::BlenderFilmic => Tonemapping::BlenderFilmic,
+            Tonemapper::KhronosPbrNeutral => Tonemapping::KhronosPbrNeutral,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GradeSpec {
+    pub tonemapping: Tonemapper,
+    pub exposure_ev100: f32,
+    /// After tonemapping (1: none).
+    pub post_saturation: f32,
+    /// A factor on the BLOOM setting's intensity.
+    pub bloom: f32,
+}
+
+/// One map's look in one style.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct MapLighting {
     pub sun: SunSpec,
     pub ambient: AmbientSpec,
     pub fog: FogSpec,
-    pub sky_brightness: f32,
+    pub sky: SkySpec,
+    pub grade: GradeSpec,
+}
+
+/// One map's look in each style.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MapStyles {
+    pub original: MapLighting,
+    pub vibrant: MapLighting,
+}
+
+impl MapStyles {
+    pub fn style(&self, style: LightingStyle) -> &MapLighting {
+        match style {
+            LightingStyle::Vibrant => &self.vibrant,
+            LightingStyle::Original => &self.original,
+        }
+    }
 }
 
 #[derive(Resource, Debug, Clone, PartialEq, Deserialize)]
 pub struct Lighting {
-    pub default: MapLighting,
+    pub default: MapStyles,
     #[serde(default)]
-    pub maps: BTreeMap<String, MapLighting>,
+    pub maps: BTreeMap<String, MapStyles>,
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/lighting.ron");
 pub const FILE: &str = "data/lighting.ron";
 
-/// The sun on a map, marked so the lighting can find it.
-#[derive(Component)]
-pub struct MapSun;
-
 impl Lighting {
     pub fn parse(text: &str) -> Result<Self, String> {
         let l: Self = ron::from_str(text).map_err(|e| e.to_string())?;
-        for (name, m) in std::iter::once(("default", &l.default)).chain(l.maps.iter().map(|(k, v)| (k.as_str(), v))) {
-            let s = &m.sun;
-            if !(s.illuminance >= 0.0 && m.ambient.brightness >= 0.0 && m.sky_brightness >= 0.0)
-                || !(m.fog.start_m >= 0.0 && m.fog.end_m > m.fog.start_m)
-                || !(-90.0..=90.0).contains(&s.elevation_deg)
-            {
-                return Err(format!("lighting.ron: {name} has an invalid value"));
+        let all = std::iter::once(("default", &l.default)).chain(l.maps.iter().map(|(k, v)| (k.as_str(), v)));
+        for (name, styles) in all {
+            for (style, m) in [("original", &styles.original), ("vibrant", &styles.vibrant)] {
+                let (s, g) = (&m.sun, &m.grade);
+                let finite = [
+                    s.illuminance,
+                    m.ambient.brightness,
+                    m.ambient.interior_brightness,
+                    m.fog.intensity,
+                    m.sky.brightness,
+                    g.exposure_ev100,
+                    g.post_saturation,
+                    g.bloom,
+                ];
+                if !finite.iter().all(|v| v.is_finite() && *v >= 0.0)
+                    || !(m.fog.start_m >= 0.0 && m.fog.end_m > m.fog.start_m)
+                    || !(-90.0..=90.0).contains(&s.elevation_deg)
+                {
+                    return Err(format!("lighting.ron: {name} ({style}) has an invalid value"));
+                }
             }
         }
         Ok(l)
@@ -92,11 +192,21 @@ impl Lighting {
         }
     }
 
-    /// The lighting of a map: its own entry (Showhome v3's variants share `showhome_v3`), else the default.
-    pub fn for_map(&self, name: &str) -> &MapLighting {
-        let key = vetf_sim::maps::showhome_v3::canonical_id(name).unwrap_or(name).to_ascii_lowercase();
-        self.maps.get(&key).or_else(|| self.maps.get(name)).unwrap_or(&self.default)
+    /// A map's lighting in both styles: its own entry (by map id: Showhome v3's and Wervik's other names find
+    /// theirs), else the default.
+    pub fn for_map(&self, name: &str) -> &MapStyles {
+        self.maps.get(&crate::render::interior::map_key(name)).unwrap_or(&self.default)
     }
+
+    /// A map's lighting in a style.
+    pub fn get(&self, name: &str, style: LightingStyle) -> &MapLighting {
+        self.for_map(name).style(style)
+    }
+}
+
+/// The player's LIGHTING STYLE (VIBRANT without settings).
+pub fn player_style(settings: Option<&Settings>) -> LightingStyle {
+    settings.map_or(LightingStyle::Vibrant, |s| s.video.lighting_style)
 }
 
 /// The sun's transform: shining from `azimuth_deg` (clockwise from north, design +Y = Bevy -Z) and `elevation_deg`.
@@ -106,9 +216,10 @@ pub fn sun_transform(azimuth_deg: f32, elevation_deg: f32) -> Transform {
     Transform::default().looking_to(-toward_sun, Vec3::Y)
 }
 
-/// The sun's light; on Showhome v3 the VETF_V3_SHADOW_* look-dev overrides still win when set.
-pub fn sun_light(spec: &SunSpec, v3: bool) -> DirectionalLight {
-    let mut light = DirectionalLight {
+/// The sun's light. On the authored maps (Showhome v3, Wervik: `look_dev`) the VETF_V3_SHADOW_* look-dev overrides
+/// win when set.
+pub fn sun_light(spec: &SunSpec, look_dev: bool) -> DirectionalLight {
+    let light = DirectionalLight {
         color: Color::linear_rgb(spec.color.0, spec.color.1, spec.color.2),
         illuminance: spec.illuminance,
         shadow_maps_enabled: spec.shadows,
@@ -116,90 +227,149 @@ pub fn sun_light(spec: &SunSpec, v3: bool) -> DirectionalLight {
         shadow_normal_bias: spec.shadow_normal_bias.unwrap_or(DirectionalLight::DEFAULT_SHADOW_NORMAL_BIAS),
         ..default()
     };
-    if v3 {
-        let env = crate::showhome_v3::preview_sun();
-        if std::env::var("VETF_V3_SHADOW_MAPS").is_ok() {
-            light.shadow_maps_enabled = env.shadow_maps_enabled;
-        }
-        if std::env::var("VETF_V3_SHADOW_DEPTH_BIAS").is_ok() {
-            light.shadow_depth_bias = env.shadow_depth_bias;
-        }
-        if std::env::var("VETF_V3_SHADOW_NORMAL_BIAS").is_ok() {
-            light.shadow_normal_bias = env.shadow_normal_bias;
-        }
-    }
-    light
+    if look_dev { crate::showhome_v3::preview_sun(light) } else { light }
+}
+
+/// Whether a map takes the Showhome v3 look-dev sun overrides.
+fn look_dev(name: &str) -> bool {
+    crate::showhome_v3::is_v3(name) || crate::showhome_v3::is_wervik(name)
+}
+
+/// The current map's sun in the player's style, to spawn the level's sun with: its light and its place.
+pub fn map_sun(lighting: &Lighting, map: &str, settings: Option<&Settings>) -> (DirectionalLight, Transform) {
+    let m = lighting.get(map, player_style(settings));
+    (sun_light(&m.sun, look_dev(map)), sun_transform(m.sun.azimuth_deg, m.sun.elevation_deg))
 }
 
 fn srgb(c: (f32, f32, f32)) -> Color {
     Color::srgb(c.0, c.1, c.2)
 }
 
+/// The view's distance fog for a style's fog.
+pub fn fog(spec: &FogSpec) -> DistanceFog {
+    let c = srgb(spec.color).to_linear() * spec.intensity;
+    DistanceFog {
+        color: Color::LinearRgba(LinearRgba { alpha: 1.0, ..c }),
+        falloff: FogFalloff::Linear { start: spec.start_m, end: spec.end_m },
+        ..default()
+    }
+}
+
+/// The view camera's fog for the current map in the player's style (the camera is spawned with it).
+pub fn view_fog(lighting: &Lighting, map: &str, settings: Option<&Settings>) -> DistanceFog {
+    fog(&lighting.get(map, player_style(settings)).fog)
+}
+
+/// The sky box image a map shows in the player's style: the style's own, else `own` (the map's).
+pub fn sky_image<'a>(lighting: &'a Lighting, map: &str, settings: Option<&Settings>, own: &'a str) -> &'a str {
+    lighting.get(map, player_style(settings)).sky.image.as_deref().unwrap_or(own)
+}
+
+/// What the lighting last put on a view camera's fog: it writes the fog again only when this changes, so the interior
+/// light's look on top of it stays.
+#[derive(Component, Debug, Clone, PartialEq)]
+pub struct LitFog(FogSpec);
+
 pub struct LightingPlugin;
 
 impl Plugin for LightingPlugin {
     fn build(&self, app: &mut App) {
         let lighting = Lighting::load();
-        let ambient = &lighting.default.ambient;
+        let ambient = &lighting.default.vibrant.ambient;
         app.insert_resource(GlobalAmbientLight {
             color: srgb(ambient.color),
             brightness: ambient.brightness,
             ..default()
         })
         .insert_resource(lighting)
+        .init_resource::<InteriorReference>()
         .add_systems(Update, apply_lighting);
     }
 }
 
-/// Puts the current map's lighting on the sun, the ambient and the view camera, changing only what differs.
-fn apply_lighting(
+/// Puts the current map's lighting in the player's style on the sun, the ambient and the view camera, changing only
+/// what differs.
+pub fn apply_lighting(
+    mut commands: Commands,
     lighting: Res<Lighting>,
     level: Option<Res<CurrentLevel>>,
+    settings: Option<Res<Settings>>,
     mut ambient: ResMut<GlobalAmbientLight>,
-    mut suns: Query<(&mut DirectionalLight, &mut Transform), With<MapSun>>,
-    mut fogs: Query<&mut DistanceFog, With<ViewCamera>>,
-    mut skies: Query<&mut Skybox, With<ViewCamera>>,
+    mut reference: ResMut<InteriorReference>,
+    mut suns: Query<(&mut LevelSun, &mut DirectionalLight, &mut Transform)>,
+    mut cameras: Query<
+        (
+            Entity,
+            &mut Camera,
+            Option<&LitFog>,
+            Option<&mut Skybox>,
+            Option<&Tonemapping>,
+            Option<&Exposure>,
+            Option<&mut ColorGrading>,
+        ),
+        With<ViewCamera>,
+    >,
 ) {
     let name = level.as_ref().map_or("", |l| l.name.as_str());
-    let m = lighting.for_map(name);
+    let m = lighting.get(name, player_style(settings.as_deref()));
+
     let want = srgb(m.ambient.color);
     if ambient.color != want || ambient.brightness != m.ambient.brightness {
         ambient.color = want;
         ambient.brightness = m.ambient.brightness;
     }
-    let v3 = crate::showhome_v3::is_v3(name);
-    let light = sun_light(&m.sun, v3);
+    if reference.ambient_brightness != Some(m.ambient.interior_brightness) {
+        reference.ambient_brightness = Some(m.ambient.interior_brightness);
+    }
+
+    let light = sun_light(&m.sun, look_dev(name));
     let place = sun_transform(m.sun.azimuth_deg, m.sun.elevation_deg);
-    for (mut sun, mut t) in &mut suns {
+    for (mut level_sun, mut sun, mut t) in &mut suns {
+        if level_sun.outdoor_lux != light.illuminance {
+            level_sun.outdoor_lux = light.illuminance;
+        }
         if sun.color != light.color
-            || sun.illuminance != light.illuminance
             || sun.shadow_maps_enabled != light.shadow_maps_enabled
             || sun.shadow_depth_bias != light.shadow_depth_bias
             || sun.shadow_normal_bias != light.shadow_normal_bias
         {
             sun.color = light.color;
-            sun.illuminance = light.illuminance;
             sun.shadow_maps_enabled = light.shadow_maps_enabled;
             sun.shadow_depth_bias = light.shadow_depth_bias;
             sun.shadow_normal_bias = light.shadow_normal_bias;
         }
-        if t.rotation.angle_between(place.rotation) > 1e-4 {
+        if t.rotation != place.rotation {
             t.rotation = place.rotation;
         }
     }
-    let falloff = FogFalloff::Linear { start: m.fog.start_m, end: m.fog.end_m };
-    let fog_color = srgb(m.fog.color);
-    for mut fog in &mut fogs {
-        let same = fog.color == fog_color
-            && matches!(fog.falloff, FogFalloff::Linear { start, end } if start == m.fog.start_m && end == m.fog.end_m);
-        if !same {
-            fog.color = fog_color;
-            fog.falloff = falloff;
+
+    let tonemapping = m.grade.tonemapping.bevy();
+    let clear = ClearColorConfig::Custom(srgb(m.sky.clear_color));
+    for (entity, mut camera, lit, sky, tm, exposure, grading) in &mut cameras {
+        let mut c = commands.entity(entity);
+        if lit.is_none_or(|f| f.0 != m.fog) {
+            c.insert((fog(&m.fog), LitFog(m.fog.clone())));
         }
-    }
-    for mut sky in &mut skies {
-        if sky.brightness != m.sky_brightness {
-            sky.brightness = m.sky_brightness;
+        if let Some(mut sky) = sky
+            && sky.brightness != m.sky.brightness
+        {
+            sky.brightness = m.sky.brightness;
+        }
+        if tm != Some(&tonemapping) {
+            c.insert(tonemapping);
+        }
+        if exposure.is_none_or(|e| e.ev100 != m.grade.exposure_ev100) {
+            c.insert(Exposure { ev100: m.grade.exposure_ev100 });
+        }
+        if let Some(mut g) = grading
+            && g.global.post_saturation != m.grade.post_saturation
+        {
+            g.global.post_saturation = m.grade.post_saturation;
+        }
+        let same = matches!((camera.clear_color, clear),
+            (ClearColorConfig::Custom(a), ClearColorConfig::Custom(b)) if a == b);
+        if !same {
+            camera.clear_color = clear;
         }
     }
 }
@@ -207,28 +377,240 @@ fn apply_lighting(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Settings;
+
+    const MAPS: [&str; 7] =
+        ["range", "showhome", "showhome_v3", "showhome_full", "extraction", "wervik", "wervik_town"];
+
+    /// Two lights shine the same way (to 1e-5 per axis), up the same way.
+    fn same_way(a: &Transform, b: &Transform) -> bool {
+        a.forward().as_vec3().abs_diff_eq(b.forward().as_vec3(), 1e-5)
+            && a.up().as_vec3().abs_diff_eq(b.up().as_vec3(), 1e-5)
+    }
 
     #[test]
-    fn the_file_parses_and_keeps_the_old_look() {
+    fn the_file_parses_and_every_map_has_both_styles() {
         let l = Lighting::embedded();
-        let d = &l.default;
-        assert_eq!(d.sun.color, (1.0, 0.84, 0.66));
-        assert_eq!((d.sun.illuminance, d.sun.azimuth_deg, d.sun.elevation_deg), (9000.0, 188.0, 54.0));
-        assert_eq!((d.fog.start_m, d.fog.end_m, d.sky_brightness), (80.0, 420.0, 650.0));
-        assert_eq!(d.ambient.brightness, 900.0);
-        // Showhome and its v3 variants use the default; the range has its own white sun.
-        assert_eq!(l.for_map("showhome_v3"), d);
-        assert_eq!(l.for_map("showhome"), d);
-        assert_eq!(l.for_map("range").sun.color, (1.0, 1.0, 1.0));
-        // The default sun is where the old hard-coded one was.
-        let old = crate::showhome_kit::sun_transform();
-        assert!(sun_transform(188.0, 54.0).rotation.angle_between(old.rotation) < 1e-4);
+        assert_eq!(Lighting::load(), l, "the data folder's copy is the built-in one");
+        for map in MAPS {
+            assert!(l.maps.contains_key(map), "{map} has its own entry");
+        }
+        // Other names of a map find its entry; a map without one falls back to the default, in both styles.
+        assert_eq!(l.for_map("ShowhomeFull"), &l.maps["showhome_full"]);
+        assert_eq!(l.for_map("showhome_v3_core"), &l.maps["showhome_v3"]);
+        assert_eq!(l.for_map("wervik_test"), &l.maps["wervik"]);
+        assert_eq!(l.for_map(" Range "), &l.maps["range"]);
+        for style in [LightingStyle::Vibrant, LightingStyle::Original] {
+            assert_eq!(l.get("no_such_map", style), l.default.style(style));
+            assert_eq!(l.get("", style), l.default.style(style));
+        }
+        // Every VIBRANT sky image exists.
+        for (name, styles) in l.maps.iter().map(|(k, v)| (k.as_str(), v)).chain([("default", &l.default)]) {
+            for m in [&styles.original, &styles.vibrant] {
+                if let Some(image) = &m.sky.image {
+                    assert!(crate::config::assets_root().join(image).is_file(), "{name}: {image}");
+                }
+            }
+        }
     }
 
     #[test]
     fn broken_values_are_refused() {
         let bad = EMBEDDED.replacen("end_m: 420.0", "end_m: 10.0", 1);
         assert!(Lighting::parse(&bad).is_err());
+        let bad = EMBEDDED.replacen("intensity: 1.6", "intensity: -1.0", 1);
+        assert!(Lighting::parse(&bad).is_err());
         assert!(Lighting::parse("(").is_err());
+    }
+
+    /// ORIGINAL is every map's look from before the lighting pass, value for value: the suns render.rs, showhome_v3.rs
+    /// and the extraction manifest spawned, the ambient and clear colour render.rs set, the fog render.rs,
+    /// showhome_kit.rs and view_distance.ron put on the camera, the sky box brightness, Bevy's default tonemapper and
+    /// exposure, no grade.
+    #[test]
+    fn original_is_the_old_look() {
+        let l = Lighting::embedded();
+        let warm = (1.0, 0.84, 0.66);
+        let old_showhome_sun = {
+            let (a, e) = (188.0_f32.to_radians(), 54.0_f32.to_radians());
+            Transform::default().looking_to(-Vec3::new(a.sin() * e.cos(), e.sin(), -a.cos() * e.cos()), Vec3::Y)
+        };
+        let old_range_sun = Transform::from_xyz(30.0, 60.0, 20.0).looking_at(Vec3::new(36.0, 0.0, -24.0), Vec3::Y);
+        for map in MAPS.into_iter().chain(["no_such_map"]) {
+            let m = l.get(map, LightingStyle::Original);
+            let s = &m.sun;
+            let place = sun_transform(s.azimuth_deg, s.elevation_deg);
+            assert!(s.shadows && s.shadow_depth_bias.is_none() && s.shadow_normal_bias.is_none(), "{map}");
+            match map {
+                "range" => {
+                    assert_eq!((s.color, s.illuminance), ((1.0, 1.0, 1.0), 9000.0));
+                    assert!(same_way(&place, &old_range_sun), "{map}");
+                }
+                "extraction" => {
+                    let manifest: serde_json::Value = serde_json::from_slice(
+                        &std::fs::read(crate::config::assets_root().join("maps/extraction/map_manifest.json")).unwrap(),
+                    )
+                    .unwrap();
+                    let sun = &manifest["sun"];
+                    let f = |v: &serde_json::Value| v.as_f64().unwrap() as f32;
+                    let rgb = &sun["linear_rgb"];
+                    assert_eq!(s.color, (f(&rgb[0]), f(&rgb[1]), f(&rgb[2])), "the manifest's sun");
+                    assert_eq!(
+                        (s.illuminance, s.azimuth_deg, s.elevation_deg),
+                        (f(&sun["illuminance"]), f(&sun["azimuth_deg"]), f(&sun["elevation_deg"]))
+                    );
+                }
+                _ => {
+                    assert_eq!((s.color, s.illuminance), (warm, 9000.0), "{map}");
+                    assert!(same_way(&place, &old_showhome_sun), "{map}");
+                }
+            }
+            assert_eq!(
+                m.ambient,
+                AmbientSpec { color: (0.9, 0.92, 1.0), brightness: 900.0, interior_brightness: 900.0 }
+            );
+            let (fog_color, fog_range) = match map {
+                "extraction" => ((0.7, 0.78, 0.86), (200.0, 1400.0)),
+                "wervik_town" => ((0.66, 0.76, 0.86), (220.0, 900.0)),
+                _ => ((0.66, 0.76, 0.86), (80.0, 420.0)),
+            };
+            assert_eq!(
+                m.fog,
+                FogSpec { color: fog_color, intensity: 1.0, start_m: fog_range.0, end_m: fog_range.1 },
+                "{map}"
+            );
+            assert_eq!(m.sky, SkySpec { brightness: 650.0, image: None, clear_color: (0.62, 0.74, 0.86) }, "{map}");
+            assert_eq!(
+                m.grade,
+                GradeSpec {
+                    tonemapping: Tonemapper::TonyMcMapface,
+                    exposure_ev100: 9.7,
+                    post_saturation: 1.0,
+                    bloom: 1.0
+                }
+            );
+            // ...which is what Bevy's camera has without them.
+            assert_eq!(m.grade.tonemapping.bevy(), Tonemapping::default());
+            assert_eq!(m.grade.exposure_ev100, Exposure::default().ev100);
+            assert_eq!(m.grade.post_saturation, ColorGrading::default().global.post_saturation);
+            // the camera's fog is that colour
+            let shown = fog(&m.fog).color.to_srgba();
+            let (r, g, b) = fog_color;
+            assert!(
+                (shown.red - r).abs() < 1e-4 && (shown.green - g).abs() < 1e-4 && (shown.blue - b).abs() < 1e-4,
+                "{map}: {shown:?}"
+            );
+        }
+    }
+
+    /// VIBRANT, per DIRECTION_LOG 32: a stronger, warmer sun, deeper (lower) sky light whose interiors keep their
+    /// tuned light, a fog further out, lighter and bluer, a clear sky, more colour; never darker in the exposure (the
+    /// halos and smoke are lit for it). The gun range stays near neutral.
+    #[test]
+    fn vibrant_is_the_concept_direction() {
+        let l = Lighting::embedded();
+        let lum = |c: (f32, f32, f32)| 0.2126 * c.0 + 0.7152 * c.1 + 0.0722 * c.2;
+        for map in MAPS.into_iter().chain(["no_such_map"]) {
+            let (o, v) = (l.get(map, LightingStyle::Original), l.get(map, LightingStyle::Vibrant));
+            assert!(v.sun.illuminance >= o.sun.illuminance, "{map}: a stronger sun");
+            assert!(v.ambient.brightness < o.ambient.brightness, "{map}: deeper shadows");
+            assert!(v.ambient.brightness >= 0.4 * o.ambient.brightness, "{map}: never black");
+            assert_eq!(v.ambient.interior_brightness, o.ambient.interior_brightness, "{map}: interiors as tuned");
+            assert!(v.fog.start_m > o.fog.start_m && v.fog.end_m >= o.fog.end_m, "{map}: fog further out");
+            let blue = |f: &FogSpec| f.color.2 - f.color.0;
+            assert!(blue(&v.fog) > blue(&o.fog), "{map}: a bluer fog");
+            // more colour, except on the extraction map, whose vibrant textures already carry it
+            assert!(v.grade.post_saturation > 1.0 || map == "extraction", "{map}: more colour");
+            assert!((1.0..=1.25).contains(&v.grade.post_saturation), "{map}: never less colour, never neon");
+            assert_eq!(v.grade.exposure_ev100, o.grade.exposure_ev100, "{map}");
+            if map == "range" {
+                assert!(v.grade.post_saturation <= 1.1 && v.sun.color.2 >= 0.85, "the range stays near neutral");
+                assert!(v.sky.image.is_none(), "no sky box on the range");
+            } else {
+                assert!(v.sun.color.2 < o.sun.color.2 || v.sun.illuminance > o.sun.illuminance, "{map}: warmer");
+                assert!(v.sky.image.is_some(), "{map}: the clear blue sky");
+                assert!(lum(v.fog.color) * v.fog.intensity > lum(o.fog.color), "{map}: a lighter fog");
+            }
+        }
+    }
+
+    #[test]
+    fn the_sun_points_where_its_angles_say() {
+        // Straight up: the light shines down; from the south at 30 degrees: it shines north (Bevy -Z) and down.
+        let up = sun_transform(0.0, 90.0);
+        assert!(up.forward().as_vec3().abs_diff_eq(Vec3::NEG_Y, 1e-5));
+        let south = sun_transform(180.0, 30.0).forward().as_vec3();
+        assert!(south.z < -0.8 && south.y < -0.45 && south.x.abs() < 1e-5, "{south}");
+    }
+
+    /// LIGHTING STYLE: VIBRANT by default, saved with the settings and read back; an older file without it takes the
+    /// default.
+    #[test]
+    fn the_style_setting_saves_and_loads() {
+        assert_eq!(Settings::default().video.lighting_style, LightingStyle::Vibrant);
+        assert_eq!(player_style(None), LightingStyle::Vibrant);
+        let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!("vetf_lighting_{}", std::process::id()));
+        // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+        unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+        let mut s = Settings::default();
+        s.video.lighting_style = LightingStyle::Original;
+        crate::user_config::save(crate::settings::FILE, &s).unwrap();
+        let back: Settings = crate::user_config::load_or_default(crate::settings::FILE);
+        assert_eq!(back.video.lighting_style, LightingStyle::Original);
+        assert_eq!(player_style(Some(&back)), LightingStyle::Original);
+        assert_eq!(back, s);
+        std::fs::write(dir.join(crate::settings::FILE), "(video: (vsync: true))").unwrap();
+        let old: Settings = crate::user_config::load_or_default(crate::settings::FILE);
+        assert_eq!(old.video.lighting_style, LightingStyle::Vibrant);
+        let _ = std::fs::remove_dir_all(&dir);
+        unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+    }
+
+    /// In the app: the style shows at once on the sun, the ambient and the view camera, and only the fog the lighting
+    /// wrote is ever rewritten (the interior light's look on top of it stays until the wanted fog changes).
+    #[test]
+    fn switching_the_style_applies_live() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(Lighting::embedded())
+            .insert_resource(GlobalAmbientLight::default())
+            .init_resource::<InteriorReference>()
+            .insert_resource(CurrentLevel(std::sync::Arc::new(vetf_sim::maps::by_name("range").unwrap())))
+            .insert_resource(Settings::default())
+            .add_systems(Update, apply_lighting);
+        let light = DirectionalLight::default();
+        let sun = app.world_mut().spawn((crate::render::interior::level_sun(&light), light, Transform::default())).id();
+        let cam = app.world_mut().spawn((ViewCamera, Camera::default(), ColorGrading::default())).id();
+        app.update();
+        app.update();
+        let l = Lighting::embedded();
+        let check = |app: &App, style: LightingStyle| {
+            let m = l.get("range", style);
+            let w = app.world();
+            assert_eq!(w.resource::<GlobalAmbientLight>().brightness, m.ambient.brightness);
+            assert_eq!(w.resource::<InteriorReference>().ambient_brightness, Some(m.ambient.interior_brightness));
+            assert_eq!(w.get::<LevelSun>(sun).unwrap().outdoor_lux, m.sun.illuminance);
+            let c = m.sun.color;
+            assert_eq!(w.get::<DirectionalLight>(sun).unwrap().color, Color::linear_rgb(c.0, c.1, c.2));
+            let falloff = &w.get::<DistanceFog>(cam).unwrap().falloff;
+            assert!(
+                matches!(*falloff, FogFalloff::Linear { start, end } if start == m.fog.start_m && end == m.fog.end_m),
+                "{style:?}: {falloff:?}"
+            );
+            assert_eq!(w.get::<ColorGrading>(cam).unwrap().global.post_saturation, m.grade.post_saturation);
+            assert_eq!(w.get::<Exposure>(cam).unwrap().ev100, m.grade.exposure_ev100);
+            assert_eq!(*w.get::<Tonemapping>(cam).unwrap(), m.grade.tonemapping.bevy());
+        };
+        check(&app, LightingStyle::Vibrant);
+        // the interior light's look on the fog stays while the wanted fog is the same
+        app.world_mut().get_mut::<DistanceFog>(cam).unwrap().falloff = FogFalloff::Linear { start: 500.0, end: 900.0 };
+        app.update();
+        let kept = &app.world().get::<DistanceFog>(cam).unwrap().falloff;
+        assert!(matches!(*kept, FogFalloff::Linear { start, .. } if start == 500.0), "{kept:?}");
+        app.world_mut().resource_mut::<Settings>().video.lighting_style = LightingStyle::Original;
+        app.update();
+        app.update();
+        check(&app, LightingStyle::Original);
     }
 }

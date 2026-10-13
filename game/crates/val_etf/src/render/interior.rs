@@ -27,7 +27,9 @@
 //!
 //! **Composition with other lighting writers.** This runs in `PostUpdate` ([`InteriorSystems`]), after every
 //! `Update` system. It never writes `GlobalAmbientLight`; it reads it every frame and scales it, so a system that
-//! rewrites the global light (a time of day, a map's lighting data) still drives the interior. The camera's
+//! rewrites the global light (a time of day, a map's lighting data) still drives the interior. A volume's `ambient`
+//! fraction is of [`InteriorReference`] when the map's lighting sets one (`lighting.rs`: a LIGHTING STYLE with darker
+//! outdoor shadows keeps the interiors as tuned), else of the outdoor light; never brighter than outdoors. The camera's
 //! `DistanceFog` is shared: whatever fog another system last wrote there is taken as the outdoor fog (it is noticed by
 //! its change tick), and the interior look goes on top of it until the camera leaves. A writer should therefore
 //! compute the fog from its own data, never from the camera's current fog (which may hold the interior look). The
@@ -515,9 +517,18 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
 }
 
+/// The sky light (cd/m²) a covered space's `ambient` fraction is taken of, when the map's lighting says
+/// (`lighting.rs`): a lighting style with darker outdoor shadows (a lower outdoor ambient) leaves the interiors lit
+/// as they were tuned. None: the outdoor ambient itself.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+pub struct InteriorReference {
+    pub ambient_brightness: Option<f32>,
+}
+
 /// The camera's ambient light at interior weight `w` (0 outdoors, 1 deep inside): the outdoor (global) light,
-/// scaled toward the volume's fraction and tinted toward its colour.
-pub fn interior_ambient(outdoor: &GlobalAmbientLight, v: &InteriorVolume, w: f32) -> AmbientLight {
+/// going toward the volume's fraction of the `reference` sky light (never brighter than outdoors) and tinted toward
+/// its colour.
+pub fn interior_ambient(outdoor: &GlobalAmbientLight, reference: f32, v: &InteriorVolume, w: f32) -> AmbientLight {
     let w = w.clamp(0.0, 1.0);
     let color = match v.ambient_srgb {
         Some([r, g, b]) => {
@@ -531,9 +542,10 @@ pub fn interior_ambient(outdoor: &GlobalAmbientLight, v: &InteriorVolume, w: f32
         }
         None => outdoor.color,
     };
+    let inside = (reference * v.ambient.max(0.0)).min(outdoor.brightness);
     AmbientLight {
         color,
-        brightness: outdoor.brightness * lerp(1.0, v.ambient.max(0.0), w),
+        brightness: lerp(outdoor.brightness, inside, w),
         affects_lightmapped_meshes: outdoor.affects_lightmapped_meshes,
     }
 }
@@ -663,6 +675,7 @@ fn light_interiors(
     data: Res<InteriorData>,
     active: Res<ActiveInteriors>,
     global: Option<Res<GlobalAmbientLight>>,
+    reference: Option<Res<InteriorReference>>,
     mut cameras: Query<
         (Entity, &GlobalTransform, Option<&mut InteriorView>, Option<&mut DistanceFog>, Option<&mut AmbientLight>),
         With<ViewCamera>,
@@ -670,6 +683,7 @@ fn light_interiors(
     mut suns: Query<(&LevelSun, &mut DirectionalLight)>,
 ) {
     let outdoor = global.as_deref().cloned().unwrap_or_default();
+    let reference = reference.and_then(|r| r.ambient_brightness).unwrap_or(outdoor.brightness);
     let dt = time.delta_secs();
     let mut sun_inside: Option<(usize, f32)> = None;
     for (entity, transform, view, fog, ambient) in &mut cameras {
@@ -694,11 +708,11 @@ fn light_interiors(
 
         match (best, ambient) {
             (Some((i, w)), Some(mut light)) => {
-                *light = interior_ambient(&outdoor, &active.volumes[i], w);
+                *light = interior_ambient(&outdoor, reference, &active.volumes[i], w);
                 view.owns_ambient = true;
             }
             (Some((i, w)), None) => {
-                commands.entity(entity).insert(interior_ambient(&outdoor, &active.volumes[i], w));
+                commands.entity(entity).insert(interior_ambient(&outdoor, reference, &active.volumes[i], w));
                 view.owns_ambient = true;
             }
             (None, Some(_)) if view.owns_ambient => {
@@ -916,14 +930,21 @@ mod tests {
     fn interior_ambient_and_fog_blend_with_the_weight() {
         let v = basement();
         let outdoor = GlobalAmbientLight { color: Color::srgb(0.9, 0.92, 1.0), brightness: 900.0, ..default() };
-        let light = interior_ambient(&outdoor, &v, 0.0);
+        let light = interior_ambient(&outdoor, 900.0, &v, 0.0);
         assert_eq!((light.brightness, light.color.to_linear()), (900.0, outdoor.color.to_linear()));
-        let light = interior_ambient(&outdoor, &v, 1.0);
+        let light = interior_ambient(&outdoor, 900.0, &v, 1.0);
         assert!((light.brightness - 900.0 * v.ambient).abs() < 1e-3);
         let [r, g, b] = v.ambient_srgb.unwrap();
         let (got, want) = (light.color.to_linear(), Color::srgb(r, g, b).to_linear());
         assert!((got.red - want.red).abs() < 1e-5 && (got.blue - want.blue).abs() < 1e-5);
-        assert!((interior_ambient(&outdoor, &v, 0.5).brightness - 900.0 * (1.0 + v.ambient) * 0.5).abs() < 1e-3);
+        assert!((interior_ambient(&outdoor, 900.0, &v, 0.5).brightness - 900.0 * (1.0 + v.ambient) * 0.5).abs() < 1e-3);
+        // A lighting style with a darker outdoor sky light (lighting.rs) keeps the interior as tuned against its
+        // reference, and a space is never lit brighter than outdoors.
+        let dim = GlobalAmbientLight { brightness: 460.0, ..outdoor.clone() };
+        assert_eq!(interior_ambient(&dim, 900.0, &v, 0.0).brightness, 460.0);
+        assert!((interior_ambient(&dim, 900.0, &v, 1.0).brightness - 900.0 * v.ambient).abs() < 1e-3);
+        let bright = InteriorVolume { ambient: 0.9, ..v.clone() };
+        assert_eq!(interior_ambient(&dim, 900.0, &bright, 1.0).brightness, 460.0);
 
         let fog = DistanceFog {
             color: Color::srgb(0.66, 0.76, 0.86),
@@ -987,10 +1008,17 @@ mod tests {
         (far >= near.max(0.0)).then_some(near.max(0.0))
     }
 
-    /// The sun's direction (toward it) in the design frame, from the Showhome sun.
-    fn toward_sun() -> Vec3 {
-        let back = crate::showhome_kit::sun_transform().back().as_vec3();
-        bevy_to_design(back, [0.0; 3])
+    /// ShowhomeFull's sun in each LIGHTING STYLE (`lighting.ron`): its direction (toward it) in the design frame.
+    fn suns() -> Vec<(crate::settings::LightingStyle, Vec3)> {
+        let lighting = crate::lighting::Lighting::embedded();
+        [crate::settings::LightingStyle::Original, crate::settings::LightingStyle::Vibrant]
+            .into_iter()
+            .map(|style| {
+                let s = &lighting.get("showhome_full", style).sun;
+                let back = crate::lighting::sun_transform(s.azimuth_deg, s.elevation_deg).back().as_vec3();
+                (style, bevy_to_design(back, [0.0; 3]))
+            })
+            .collect()
     }
 
     /// The sun occluders: every point under the deck sees the sun only through an occluder, and the open foundation,
@@ -1001,28 +1029,29 @@ mod tests {
         let v = basement();
         let boxes = v.occluder_boxes(&data.sun_occluders);
         assert!(!boxes.is_empty());
-        let sun = toward_sun();
-        assert!(sun.z > 0.5, "the sun is up: {sun}");
-        let blocked = |p: Vec3| boxes.iter().any(|b| ray_box(p, sun, *b).is_some());
-        let mut checked = 0;
-        for x in (341..450).step_by(3) {
-            for y in (746..895).step_by(3) {
-                for z in [-3.15, -1.6, -0.4] {
-                    let p = Vec3::new(x as f32, y as f32, z);
-                    if v.weight_at(p) < 1.0 {
-                        continue; // in or near an opening: daylight may fall in there
+        for (style, sun) in suns() {
+            assert!(sun.z > 0.5, "{style:?}: the sun is up: {sun}");
+            let blocked = |p: Vec3| boxes.iter().any(|b| ray_box(p, sun, *b).is_some());
+            let mut checked = 0;
+            for x in (341..450).step_by(3) {
+                for y in (746..895).step_by(3) {
+                    for z in [-3.15, -1.6, -0.4] {
+                        let p = Vec3::new(x as f32, y as f32, z);
+                        if v.weight_at(p) < 1.0 {
+                            continue; // in or near an opening: daylight may fall in there
+                        }
+                        assert!(blocked(p), "{style:?}: {p} under the deck sees the sun");
+                        checked += 1;
                     }
-                    assert!(blocked(p), "{p} under the deck sees the sun");
-                    checked += 1;
                 }
             }
-        }
-        assert!(checked > 4000, "{checked} points");
-        // In the open foundation and on the ramp the sun comes in; on the deck and the lawn the sun is clear.
-        assert!(!blocked(Vec3::new(410.0, 865.0, -3.1)), "the foundation's floor");
-        assert!(!blocked(Vec3::new(447.0, 860.0, -1.0)), "the ramp");
-        for p in [Vec3::new(384.0, 770.0, 0.02), Vec3::new(384.0, 820.0, 1.6), Vec3::new(330.0, 770.0, 0.0)] {
-            assert!(!blocked(p), "{p} outdoors is in the sun");
+            assert!(checked > 4000, "{checked} points");
+            // In the open foundation and on the ramp the sun comes in; on the deck and the lawn the sun is clear.
+            assert!(!blocked(Vec3::new(410.0, 865.0, -3.1)), "{style:?}: the foundation's floor");
+            assert!(!blocked(Vec3::new(447.0, 860.0, -1.0)), "{style:?}: the ramp");
+            for p in [Vec3::new(384.0, 770.0, 0.02), Vec3::new(384.0, 820.0, 1.6), Vec3::new(330.0, 770.0, 0.0)] {
+                assert!(!blocked(p), "{style:?}: {p} outdoors is in the sun");
+            }
         }
         // The shell stays inside the volume's box, below the deck's top: it never shades the deck or a facade.
         for (lo, hi) in &boxes {
@@ -1044,30 +1073,31 @@ mod tests {
         let world = &preview.level.world;
         let origin = preview.origin;
         let v = basement();
-        let sun = toward_sun();
         let to_bevy = |p: Vec3| design_to_bevy(p, origin);
         // 30 m toward the sun: past any deck, under the map's ceiling clip (40 m)
         let reach = 30.0;
-        let (mut shut, mut checked) = (0, 0);
-        for x in (343..448).step_by(7) {
-            for y in (748..893).step_by(7) {
-                let p = Vec3::new(x as f32 + 0.5, y as f32 + 0.5, -1.6);
-                if v.weight_at(p) < 1.0 || world.solid_at(to_bevy(p)) {
-                    continue;
-                }
-                checked += 1;
-                let t = world.trace_solid(to_bevy(p), to_bevy(p + sun * reach), Vec3::ZERO);
-                if t.hit() {
-                    shut += 1;
+        for (style, sun) in suns() {
+            let (mut shut, mut checked) = (0, 0);
+            for x in (343..448).step_by(7) {
+                for y in (748..893).step_by(7) {
+                    let p = Vec3::new(x as f32 + 0.5, y as f32 + 0.5, -1.6);
+                    if v.weight_at(p) < 1.0 || world.solid_at(to_bevy(p)) {
+                        continue;
+                    }
+                    checked += 1;
+                    let t = world.trace_solid(to_bevy(p), to_bevy(p + sun * reach), Vec3::ZERO);
+                    if t.hit() {
+                        shut += 1;
+                    }
                 }
             }
+            assert!(checked > 200, "{checked} points");
+            assert_eq!(shut, checked, "{style:?}: every point under the deck has the deck between it and the sun");
+            // The open foundation's floor sees the sky.
+            let pit = Vec3::new(410.0, 865.0, -1.6);
+            let t = world.trace_solid(to_bevy(pit), to_bevy(pit + sun * reach), Vec3::ZERO);
+            assert!(!t.hit(), "{style:?}: {:?}", bevy_to_design(t.end, origin));
         }
-        assert!(checked > 200, "{checked} points");
-        assert_eq!(shut, checked, "every point under the deck has the deck between it and the sun");
-        // The open foundation's floor sees the sky.
-        let pit = Vec3::new(410.0, 865.0, -1.6);
-        let t = world.trace_solid(to_bevy(pit), to_bevy(pit + sun * reach), Vec3::ZERO);
-        assert!(!t.hit(), "{:?}", bevy_to_design(t.end, origin));
     }
 
     /// The camera in the app: the interior look goes on inside, and comes off outside. Another system's fog becomes
