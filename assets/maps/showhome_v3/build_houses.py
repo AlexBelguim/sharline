@@ -61,6 +61,7 @@ def roof_bot(u):return roof_top(u)-RT
 GF_SILL=.80;GF_HEAD=2.40;UF_SILL=4.00;UF_HEAD=5.60;DOOR_HEAD=2.40;KIT_SILL=1.05;BATH_SILL=4.40
 IDOOR_HEAD=2.20;UDOOR_HEAD=ZU+2.20
 STAIR_U0,STAIR_U1,STAIR_V0=4.94,9.44,10.85      # top end, bottom end, open side (to PC-.15=12.0)
+GARAGE_U0=.15                                    # the attached garage's garden wall, set back from the garden facade
 VOID_U1=8.20
 # ------------------------------------------------------------------------------------------------ materials
 FAM={k:json.loads((C.V2/'manifest.json').read_text(encoding='utf8'))['materials'] for k in ('m',)}['m']
@@ -322,7 +323,9 @@ class Home:
         else:clad=(TL,ZU+BAND,PC-PIL,ZE);grid=GRID_L
         timber=s.timber and f=='drive'
         if s.north and f=='gable':
-            cover=cover+[(span[0],0.0,span[1],ZU)]               # inside the attached garage
+            # inside the attached garage; its garden wall stands 15 cm back from the garden facade, so the gable's
+            # ground-floor strip beside it stays printed (it was an open slit: check_shell_leaks.py)
+            cover=cover+[(GARAGE_U0,0.0,span[1],ZU)]
         bay=(8.90,0.0,PC-PIL,ZU) if timber else None             # cedar entrance bay round the front door
         # printed concrete everywhere outside the cladding zone (and the timber bay)
         base=[(span[0],0.0,span[1],ZE)]
@@ -1143,7 +1146,7 @@ class Home:
         """Attached single garage on the north gable (home frame v -5.85..0): half-open roller shutter to the
         drive (slide-only 1.1 m gap), a side door to the garden, a door into the living room, and a standable
         terrace on its roof with glass balustrades and a dark timber privacy screen on the garden side."""
-        g0=-5.85;u0=.15;acc=s.acc['shell']
+        g0=-5.85;u0=GARAGE_U0;acc=s.acc['shell']
         sh0,sh1=-5.15,-1.15;SH=1.1
         side=(-4.3,-3.2)
         walls=[('GardenWall',0,u0,u0+TO,g0,0.0,[(side[0],ZF,side[1],ZF+2.2)],-1),('StreetWall',1,g0,g0+TO,u0,D,[],-1),('DriveWall',0,D-TO,D,g0,0.0,[(sh0,0.0,sh1,2.6)],1)]

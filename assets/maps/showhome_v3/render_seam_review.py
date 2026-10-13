@@ -103,11 +103,13 @@ def vibrant(assets):
     """TEXTURE STYLE VIBRANT: images with a copy in the vibrant folder show the copy."""
     vib = assets / 'maps/showhome_v3/textures_vibrant'
     n = 0
-    for img in bpy.data.images:
+    for img in list(bpy.data.images):
         p = Path(bpy.path.abspath(img.filepath)) if img.filepath else None
         if p and (vib / p.name).is_file():
-            img.filepath = str(vib / p.name)
-            img.reload()
+            # the importer packs its images, so a new datablock takes over every user of the original
+            new = bpy.data.images.load(str(vib / p.name), check_existing=False)
+            new.colorspace_settings.name = img.colorspace_settings.name
+            img.user_remap(new)
             n += 1
     print('VIBRANT_SWAPPED', n, flush=True)
 

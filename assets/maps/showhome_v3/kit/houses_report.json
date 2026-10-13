@@ -2,11 +2,11 @@
   "design": "2026-10-11 rebuild: one home design on a 1.2 m facade module, party wall halves per home, real GF living room + kitchen-diner, hall stair to a gallery landing",
   "triangles": {
     "sage_south": 41111,
-    "sage_north": 41671,
+    "sage_north": 41991,
     "clay_south": 41327,
-    "clay_north": 41787
+    "clay_north": 42107
   },
-  "total_triangles": 165896,
+  "total_triangles": 166536,
   "collision_volumes": 476,
   "openings": [
     {

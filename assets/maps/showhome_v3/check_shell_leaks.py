@@ -13,7 +13,8 @@ is a hole):
    corner that does not close, an open roof verge, a slab edge cut without a face. Samples run on scanlines over every
    exposed face of the selected volumes (4 mm along the line, both directions, plus 45-degree rays), so slits a few
    millimetres wide are found. "A camera can stand there" is a flood fill of the air from outside the selection's box
-   (lofts and wall voids are sealed off), so faces nobody can see are not counted.
+   (lofts and wall voids are sealed off), so faces nobody can see are not counted. Rays that cross less than 5 cm
+   of solid (--depth) only graze an edge (a printed corner rounded inside its square collision) and are not counted.
 2. ORIENTATION (--orient REGEX of visual object names): after welding at 0.5 mm, two triangles that share an edge
    must run it in opposite directions. A same-direction pair is a flipped face: seen from its outside it is culled
    (the gutters that showed only as a line from above).
@@ -36,12 +37,13 @@ DEFAULT_SELECT = (r'(Wall_|PartyWall|Gable_Loft|PartyGable_Loft|ClosedGable|Grou
                   r'|GF_P|UF_Rear|UF_Corridor|UF_P2|UF_Bath|UF_Beds|UF_Ensuite|Chimney|Garage(Wall|Floor|Roof)'
                   r'|PartyWall_)')
 SOLID_SKIP_PHYS = {'glass', 'foliage_dense', 'foliage_thin', 'fabric'}
+SHIFT = np.zeros(3)
 
 
 def parse():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     out = dict(glb=[], collision=[], select=DEFAULT_SELECT, exclude=None, out=None, orient=None, quick=False,
-               voxel=.1, min_z=0.0, spacing=.25, step=.004, ostep=.010, start=.25, tol=.004, offset=(0.0, 0.0, 0.0))
+               voxel=.1, min_z=0.0, spacing=.25, step=.004, ostep=.010, start=.25, tol=.004, depth=.05, offset=(0.0, 0.0, 0.0))
     i = 0
     while i < len(a):
         k = a[i]
@@ -49,7 +51,7 @@ def parse():
             out[k[2:]].append(a[i + 1]); i += 2
         elif k in ('--select', '--exclude', '--out', '--orient'):
             out[k[2:]] = a[i + 1]; i += 2
-        elif k in ('--voxel', '--min-z', '--spacing', '--step', '--ostep', '--start', '--tol'):
+        elif k in ('--voxel', '--min-z', '--spacing', '--step', '--ostep', '--start', '--tol', '--depth'):
             out[k[2:].replace('-', '_')] = float(a[i + 1]); i += 2
         elif k == '--offset':
             out['offset'] = tuple(float(v) for v in a[i + 1].split(',')); i += 2
@@ -105,7 +107,11 @@ def load_visuals(paths):
         OB.append(np.full(nt, oi, np.int32))
     V = np.concatenate(V)
     T = np.concatenate(T)
-    bvh = BVHTree.FromPolygons([tuple(v) for v in V], [tuple(t) for t in T], all_triangles=True, epsilon=0.0)
+    # mathutils works in single precision: map coordinates hundreds of metres from the origin, a step past a
+    # triangle could land on it again. The tree is built about the scene's centre (SHIFT) instead.
+    global SHIFT
+    SHIFT = (V.min(0) + V.max(0)) / 2
+    bvh = BVHTree.FromPolygons([tuple(v) for v in V - SHIFT], [tuple(t) for t in T], all_triangles=True, epsilon=0.0)
     return objs, V, T, np.concatenate(F), np.concatenate(OB), bvh
 
 
@@ -298,7 +304,7 @@ def leak_check(cfg, vols, bvh, flags):
 
     def first_front(o, d, far):
         t = 0.0
-        o = Vector(o)
+        o = Vector(o - SHIFT)
         dv = Vector(d)
         for _ in range(96):
             loc, n, i, dist = bvh.ray_cast(o, dv, far - t)
@@ -308,8 +314,8 @@ def leak_check(cfg, vols, bvh, flags):
             f = flags[i]
             if f != 2 and (f == 1 or n.dot(dv) < 0):
                 return t
-            o = loc + dv * 2e-5
-            t += 2e-5
+            o = loc + dv * 2e-4                       # 0.2 mm past the face just found
+            t += 2e-4
         return math.inf
 
     def union_exit(v, cands, O, d):
@@ -365,6 +371,8 @@ def leak_check(cfg, vols, bvh, flags):
                     TX = union_exit(v, near, O, d)
                     rays += len(P)
                     for p, o, tx in zip(P, O, TX):
+                        if tx - S < cfg['depth']:
+                            continue        # grazes an edge (a rounded corner inside a square volume), not a slit
                         th = first_front(o, d, tx + 2.0)
                         if th > tx + tol:
                             leaks.append([round(float(x), 4) for x in p])
@@ -443,7 +451,8 @@ def main():
         vols += [Vol(r, cfg['offset']) for r in json.loads(Path(p).read_text(encoding='utf8'))['volumes']]
     report = dict(glb=cfg['glb'], collision=cfg['collision'], select=cfg['select'], exclude=cfg['exclude'],
                   sampling=dict(spacing_m=cfg['spacing'], step_m=cfg['step'], oblique_step_m=cfg['ostep'],
-                                start_m=cfg['start'], tolerance_m=cfg['tol'], voxel_m=cfg['voxel']))
+                                start_m=cfg['start'], tolerance_m=cfg['tol'], min_depth_m=cfg['depth'],
+                                voxel_m=cfg['voxel']))
     report['leaks'] = leak_check(cfg, vols, bvh, flags)
     if cfg['orient']:
         report['orientation'] = orientation_check(objs, cfg['orient'])
