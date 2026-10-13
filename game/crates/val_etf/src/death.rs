@@ -305,9 +305,12 @@ fn follow_death(
     mut screens: ResMut<Screens>,
     mut state: ResMut<DeathState>,
     mut view: ResMut<DeathView>,
+    spectate: Option<Res<crate::royale::view::Spectate>>,
 ) {
     let live = matches.iter().next().is_none_or(|m| m.phase == MatchPhase::Live);
-    let dead = live && me.iter().next().is_some_and(|v| v.health.dead && v.awaiting_respawn);
+    // The battle royale: SPECTATE closes the screen (nobody respawns there).
+    let watching = spectate.is_some_and(|s| s.on);
+    let dead = live && !watching && me.iter().next().is_some_and(|v| v.health.dead && v.awaiting_respawn);
     if dead && !state.dead {
         state.dead = true;
         state.asked = false;
@@ -367,6 +370,7 @@ fn actions(
     mut senders: Query<&mut MessageSender<RespawnRequest>, With<Client>>,
     mut was_top: Local<bool>,
     (data, matches): (Res<Data>, Query<&MatchState>),
+    mut spectate: ResMut<crate::royale::view::Spectate>,
 ) {
     // Keys count only when the screen was on top the frame before too: the Enter that closed the ESC menu
     // over it must not respawn as well.
@@ -375,7 +379,8 @@ fn actions(
     if !top {
         return;
     }
-    let ready = me.iter().next().is_some_and(|v| respawn_left(v) <= 0.0);
+    let royale = matches.iter().next().is_some_and(|m| m.mode.is_royale());
+    let ready = royale || me.iter().next().is_some_and(|v| respawn_left(v) <= 0.0);
     let mut act = btns.iter().find(|(i, _)| **i == Interaction::Pressed).map(|(_, b)| *b);
     if keys_on && keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter, KeyCode::Space]) {
         act = Some(DeathBtn::Respawn);
@@ -384,6 +389,8 @@ fn actions(
     }
     let loadout = loadout_open(&data, &matches);
     match act {
+        // The battle royale: the button is SPECTATE.
+        Some(DeathBtn::Respawn) if royale => spectate.on = true,
         Some(DeathBtn::Respawn) if ready => ask_respawn(&mut state, &mut senders),
         Some(DeathBtn::Loadout) if loadout => screens.push(Screen::Loadout),
         _ => {}
@@ -393,7 +400,9 @@ fn actions(
 /// The Loadout screen has something to pick in this match: a variant whose loadout is all its own (LAUNCHERS) has
 /// not (SKYSHOT has: the optic).
 fn loadout_open(data: &GameData, matches: &Query<&MatchState>) -> bool {
-    matches.iter().next().is_none_or(|m| !m.mode.is_deathmatch() || data.rules.loadout_screen(m.settings.variant))
+    matches.iter().next().is_none_or(|m| {
+        !m.mode.is_royale() && (!m.mode.is_deathmatch() || data.rules.loadout_screen(m.settings.variant))
+    })
 }
 
 /// The LOADOUT button shows only where the Loadout screen has something to pick (the only system that sets it).
@@ -511,11 +520,14 @@ fn spawn_root(
     roots: Query<&ScreenRoot>,
     data: Res<DeathScreenData>,
     fonts: Res<UiFonts>,
+    matches: Query<&MatchState>,
     mut commands: Commands,
 ) {
     if !screens.contains(Screen::Death) || roots.iter().any(|r| r.0 == Screen::Death) {
         return;
     }
+    // The battle royale has no respawn: the button spectates.
+    let action = if matches.iter().next().is_some_and(|m| m.mode.is_royale()) { "Spectate" } else { "Respawn" };
     let l = &data.layout;
     let fonts = &*fonts;
     let vignette = BackgroundGradient::from(RadialGradient::new(
@@ -560,7 +572,7 @@ fn spawn_root(
                     },
                 ),
             ));
-            respawn_bar(r, fonts, l);
+            respawn_bar(r, fonts, l, action);
         });
 }
 
@@ -615,7 +627,7 @@ fn killer_card(r: &mut ChildSpawnerCommands, fonts: &UiFonts, data: &DeathScreen
     });
 }
 
-fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec) {
+fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec, action: &str) {
     r.spawn(Node {
         justify_content: JustifyContent::Center,
         ..abs(Some(0.0), Some(0.0), None, Some(l.respawn_bottom))
@@ -663,7 +675,7 @@ fn respawn_bar(r: &mut ChildSpawnerCommands, fonts: &UiFonts, l: &LayoutSpec) {
                         looks,
                         Disabled,
                         children![
-                            (fonts.role_color(TextRole::Btn, "Respawn", looks.idle.ink), Ink),
+                            (fonts.role_color(TextRole::Btn, action, looks.idle.ink), Ink),
                             keycap(fonts, "Space", KeyStyle::Ghost, 20.0)
                         ],
                     ));
@@ -797,6 +809,7 @@ fn refresh(
     mut fill: Query<&mut Node, With<TimerFill>>,
     mut card: Query<&mut Node, (With<KillerCard>, Without<TimerFill>)>,
     mut commands: Commands,
+    (royale, seat): (Query<&RoyaleState>, Query<&RoyaleSeat, With<Controlled>>),
 ) {
     if !screens.contains(Screen::Death) {
         return;
@@ -812,8 +825,11 @@ fn refresh(
     let mode = matches.iter().next().map_or(MatchMode::Range, |m| m.mode);
     let rules = game.rules.deathmatch(mode);
     let left = respawn_left(v);
-    let (count, title, note) = respawn_lines(left, rules.auto_respawn_s + v.respawn_s.min(0.0), state.asked);
-    let ready = left <= 0.0 && !state.asked;
+    let (count, title, note) = match (mode.is_royale(), royale.iter().next(), seat.iter().next()) {
+        (true, Some(s), Some(seat)) => crate::royale::view::out_lines(seat, s),
+        _ => respawn_lines(left, rules.auto_respawn_s + v.respawn_s.min(0.0), state.asked),
+    };
+    let ready = mode.is_royale() || (left <= 0.0 && !state.asked);
     for (field, mut text) in &mut texts {
         let want: &str = match field {
             Field::Title => &lines.title,

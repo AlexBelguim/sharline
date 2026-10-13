@@ -101,7 +101,7 @@ impl Plugin for RenderPlugin {
                     holster::step_view_holster.before(update_camera),
                     dry_fire::step_held_dry_fire.before(update_player_visuals),
                     smooth_step_eye.before(update_camera),
-                    update_camera,
+                    update_camera.in_set(UpdateCameraSet),
                 )
                     .run_if(in_state(AppState::InGame)),
             )
@@ -136,6 +136,10 @@ pub(crate) struct MenuCamera;
 /// The first-person camera.
 #[derive(Component)]
 pub struct ViewCamera;
+
+/// Where the view camera is placed each frame: what decides it this frame runs before (the battle royale's camera).
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct UpdateCameraSet;
 
 /// The first-person gun; remembers what it was built as.
 #[derive(Component)]
@@ -1073,13 +1077,30 @@ fn update_camera(
         Option<Res<CurrentLevel>>,
         Res<crate::death::DeathView>,
         Option<Res<crate::build_editor::EditorActive>>,
+        Option<Res<crate::royale::RoyaleCam>>,
     ),
     mut logged: Local<Option<(f32, f32)>>,
 ) {
     let Some((mv, smoothed, loadout, vitals, weapon)) = me.iter().next() else { return };
     let held = weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0));
-    let (game, level, death, editor) = world;
+    let (game, level, death, editor, royale_cam) = world;
     if editor.is_some_and(|e| e.0) {
+        for (_, mut v) in &mut viewmodel {
+            *v = Visibility::Hidden;
+        }
+        return;
+    }
+    // The battle royale's own views: the drop pod's chase cam and spectating another robot (`royale::view`).
+    if let Some(cam) = royale_cam.and_then(|c| c.0) {
+        for (mut t, mut projection) in &mut camera {
+            *t = cam.transform;
+            let want = cam.fov_deg.to_radians();
+            if let Projection::Perspective(p) = &mut *projection
+                && (p.fov - want).abs() > 1e-6
+            {
+                p.fov = want;
+            }
+        }
         for (_, mut v) in &mut viewmodel {
             *v = Visibility::Hidden;
         }

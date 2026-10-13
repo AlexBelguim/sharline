@@ -178,9 +178,9 @@
         tdm: (bleeding: false, injuries: false, regional_items: false),
         ffa: (bleeding: false, injuries: false, regional_items: false),
         range: (bleeding: true, injuries: true, regional_items: true),
-        // The battle royale plays the full rules, like the raids it tests the map for: what you loot heals what it
-        // heals.
-        br: (bleeding: true, injuries: true, regional_items: true),
+        // The battle royale (DIRECTION_LOG 41): no bleeding; broken parts and the part-by-part heals stay (REPAIR
+        // PATCH repairs one part, SHIELD PATCH one arc, REPAIR KIT every part, SHIELD CELL the whole shield).
+        br: (bleeding: false, injuries: true, regional_items: true),
     ),
     default_loadout: (
         primary: "ar7_mako",

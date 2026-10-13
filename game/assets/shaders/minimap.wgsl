@@ -21,6 +21,11 @@ struct MapUniform {
     outside: vec4<f32>,
     // the rim line (linear rgb, a = strength)
     border: vec4<f32>,
+    // The battle royale's circle now and the next one, in image uv: xy the centre, zw the radius along u and v.
+    zone_now: vec4<f32>,
+    zone_next: vec4<f32>,
+    // x: the circle now shows (1) or not (0), y: the next one shows, z: how strongly outside is tinted (0..1)
+    zone_fx: vec4<f32>,
 }
 
 @group(1) @binding(0) var<uniform> m: MapUniform;
@@ -31,6 +36,14 @@ fn hash(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(123.34, 456.21));
     let r = q + dot(q, q + 45.32);
     return fract(r.x * r.y);
+}
+
+// A circle's edge in screen pixels from `uv` (negative inside): the distance in its radii, scaled to the radius along
+// u and to one pixel's step in u.
+fn zone_px(uv: vec2<f32>, z: vec4<f32>, px_u: f32) -> f32 {
+    let q = (uv - z.xy) / max(z.zw, vec2<f32>(1e-6));
+    let d = (length(q) - 1.0) * z.z;
+    return d / max(px_u, 1e-7);
 }
 
 // Signed distance to the outline in widget units (the half size is 1), negative inside.
@@ -60,6 +73,23 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let texel = textureSample(map_texture, map_sampler, clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)));
     let on_map = all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0));
     var col = select(m.outside.rgb, texel.rgb, on_map);
+
+    // The battle royale: outside the circle the picture goes red, the circle's edge is a bright red line and the next
+    // circle a white one.
+    // one screen pixel's step in u (taken here, in uniform control flow)
+    let px_u = fwidth(uv.x);
+    if m.zone_fx.x > 0.5 {
+        let d = zone_px(uv, m.zone_now, px_u);
+        if d > 0.0 {
+            col = mix(col, vec3<f32>(0.62, 0.08, 0.10), clamp(m.zone_fx.z, 0.0, 1.0));
+        }
+        let edge = 1.0 - smoothstep(1.2, 2.6, abs(d));
+        col = mix(col, vec3<f32>(1.0, 0.28, 0.22), edge);
+    }
+    if m.zone_fx.y > 0.5 {
+        let line = 1.0 - smoothstep(0.8, 2.0, abs(zone_px(uv, m.zone_next, px_u)));
+        col = mix(col, vec3<f32>(0.96, 0.96, 0.92), line * 0.9);
+    }
 
     // static and a rolling scan line while scrambled
     let grain = hash(floor(in.position.xy * 0.5) + vec2<f32>(floor(t * 30.0) * 17.0, floor(t * 30.0) * 5.0));

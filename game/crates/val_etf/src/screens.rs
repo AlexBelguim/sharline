@@ -72,6 +72,9 @@ pub enum Screen {
     Comms(CommsTab),
     /// A gun range station's menu (`range::menu`): F at its console.
     Station,
+    /// The battle royale's landing pick (`royale::map`): the full map to click a landing spot on, at the bottom of the
+    /// stack while the pick runs.
+    RoyalePick,
 }
 
 impl Screen {

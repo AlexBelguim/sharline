@@ -328,8 +328,8 @@ fn the_shader_compiles() {
     let mut v = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all());
     v.validate(&module).unwrap_or_else(|e| panic!("{e:?}"));
     assert!(module.entry_points.iter().any(|e| e.name == "fragment"));
-    // the uniform the shader reads is the one the material sends: six vec4s
-    assert_eq!(std::mem::size_of::<MapUniform>(), 6 * 16);
+    // the uniform the shader reads is the one the material sends: nine vec4s (six, and the battle royale's circles)
+    assert_eq!(std::mem::size_of::<MapUniform>(), 9 * 16);
 }
 
 /// SHOW MINIMAP is on and ROTATE is the default; a file from before the minimap (its MINIMAP row was disabled, so

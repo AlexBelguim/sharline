@@ -152,6 +152,7 @@ pub(super) struct Inputs<'w, 's> {
     control: Option<Res<'w, LocalControl>>,
     objectives: Res<'w, MinimapObjectives>,
     matches: Query<'w, 's, &'static MatchState>,
+    royale: Query<'w, 's, &'static RoyaleState>,
     me: Query<'w, 's, (&'static PlayerId, &'static PlayerInfo, &'static PlayerMove), With<Controlled>>,
     others: Query<
         'w,
@@ -581,6 +582,10 @@ pub(super) fn update_views(
         return;
     };
 
+    // The battle royale's circles (none in other modes).
+    let royale = inputs.matches.iter().next().filter(|m| m.mode.is_royale()).and(inputs.royale.iter().next());
+    let zones = crate::royale::map::zone_uniforms(&bounds, royale);
+
     // --- the minimap
     let mini_on = snap.ready && snap.shown && settings.hud.show_minimap;
     let w = &look.widget;
@@ -607,6 +612,9 @@ pub(super) fn update_views(
                 fx: Vec4::new(scrambled, state.clock, 1.0, 0.0),
                 outside: lin(outside).with_w(1.0),
                 border: lin(hex(c.border)),
+                zone_now: zones.0,
+                zone_next: zones.1,
+                zone_fx: zones.2,
             };
             if m.map != state.image {
                 m.map = state.image.clone();
@@ -655,6 +663,9 @@ pub(super) fn update_views(
                     fx: Vec4::new(scrambled, state.clock, 1.0, 0.0),
                     outside: lin(outside).with_w(1.0),
                     border: lin(hex(c.border)),
+                    zone_now: zones.0,
+                    zone_next: zones.1,
+                    zone_fx: zones.2,
                 };
                 if m.map != state.image {
                     m.map = state.image.clone();
