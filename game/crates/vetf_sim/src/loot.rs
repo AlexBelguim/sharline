@@ -13,6 +13,9 @@
 //! Rolling is a pure function of a seed (the raid's and the spot's id), so it is the same on every machine. Nothing
 //! carries looted guns, halos or rounds yet (no inventory); what spawns in the world today is the keys
 //! ([`LootFile::keys_in`]). Numbers: `game/assets/data/loot.ron`.
+//!
+//! Searching a container (the inventory's short scan, DIRECTION_LOG 30) is not built yet. When it is, its time comes
+//! from [`crate::frame::search_time_s`] with the searcher's frame: SCRAP CLAW pries crates open faster.
 
 use crate::build_mode::LootSpot;
 use crate::data::{AmmoChoice, AmmoKind, WeaponClass};

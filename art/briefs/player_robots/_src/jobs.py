@@ -539,6 +539,98 @@ F2V2 = {
               "glowing mouth bar, is set into the front of that dome near the top. Heavy rounded shoulders sit low "
               "on the sides of the dome, with sturdy arms, a compact pelvis and sturdy legs of normal length."),
 }
+# ---------------------------------------------------------------- scrap robots (free runs, DIRECTION_LOG 29)
+# User: "design a few of these scrap robots, should like really rusty and maybe half broken mabye some lsot a leg or arm
+# that have some gameplay gimick". Junk frames from the ship's salvage pile, run by a partly erased copy of the mind.
+# Five body plans, each damaged in the way its gimmick comes from. STYLE_SCRAP keeps the painted game style but swaps
+# STYLE2's "light stylized wear" for heavy stylized rust, faded paint, mismatched parts, welds and wiring.
+STYLE_SCRAP = ("Stylized 3D character art in a painted hero-shooter game style: clean, readable hard-surface shapes "
+               "with chamfered bevels and crisp edge highlights, hand-painted materials. This robot is old salvage: "
+               "heavy stylized rust in orange-brown patches and streaks, faded and chipped old paint, mismatched "
+               "salvaged panels in different colours, weld seams and bolted patch plates, dents and scrapes, exposed "
+               "wiring and cable bundles at the joints. Grounded near-future design, not cyberpunk, no neon, original "
+               "design. Plain light grey studio background, soft even lighting. Absolutely no text, no letters and no "
+               "numbers anywhere, no logos, no weapons.")
+BODY_SCRAP = ("An original salvaged scrap robot about 1.70 metres tall to the top of its head, built from separate rigid "
+              "armoured shells on a mechanical skeleton, linked by visible mechanical joints; wherever it still has a "
+              "hand, the hand has five fingers. Nothing soft. Nothing rises above the top of its head: no antennas, no "
+              "crest, only empty space above it.")
+SCRAP = {
+    "SC1": ("Scrap robot 'peg-leg': a stocky, top-heavy dock-labourer robot with a broad hunched back, thick arms "
+            "and a small low head. Its left leg is gone below the hip and replaced by a crude peg leg: a bent steel "
+            "pipe welded to a hip bracket, wrapped with wire, ending in a worn rubber foot cap. Its right leg is a "
+            "normal sturdy robot leg with a big foot, and it leans its weight onto that good leg. Its head is a small "
+            "dented box with one round lamp eye and one broken, empty eye socket. Faded ochre-yellow paint on the "
+            "original plates, one mismatched grey replacement shoulder plate."),
+    "SC2": ("Scrap robot 'claw': a tall, lanky, asymmetric robot. Its right arm is a normal thin robot arm with a "
+            "five-fingered hand. Its left arm is gone and replaced by a long salvaged crane arm ending in a big "
+            "three-pronged industrial grabber claw with hydraulic hoses, heavier and longer than the right arm, "
+            "hanging almost to its knee. Long thin legs with mismatched shins. Its head is an old bucket-shaped "
+            "housing with two small round optics, one of them cracked. Faded teal-green paint over rust, the claw arm "
+            "in chipped orange-red paint from another machine."),
+    "SC3": ("Scrap robot 'sparky': a short, squat robot with a round barrel-shaped body like an old water tank, short "
+            "thick legs and two short arms with five-fingered hands. A big cracked battery pack is strapped to its "
+            "back with straps and twisted wire, leaking a faint glowing teal fluid, with loose cables throwing small "
+            "blue-white electric sparks. Its head is a small dome set low into the top of the barrel body, with a "
+            "dark visor slit. Faded coral-red paint over heavy rust, mismatched bolted patch plates."),
+    "SC4": ("Scrap robot 'cyclops': a thin, gaunt, long-limbed robot with a narrow ribcage of exposed frame struts; "
+            "most of its chest plates are missing, so cable bundles and wiring show through. Its head is one big round "
+            "camera lens in a rusty housing, the lens glass cracked in a spider-web pattern, with a dim amber glow "
+            "behind the crack. Its right arm is a mismatched replacement from a different robot, thicker and painted "
+            "another colour. Faded bone-white paint flaking off rusty metal."),
+    "SC5": ("Scrap robot 'shield-side': a heavy, broad-chested robot. A big slab of thick steel plate, like a cut-out "
+            "car door with no window, is welded onto its left forearm like a shield, covering its left side from the "
+            "shoulder down to the hip, dented and pocked with old impact dents; its left hand sticks out below the "
+            "plate. Its right arm is a strong robot arm with a five-fingered hand. Sturdy legs. Its head is a squat "
+            "welded box with one narrow horizontal glowing slit. Faded olive-drab paint, the plate in bare rusty "
+            "steel with weld beads."),
+}
+# Scrap v2, after reviewing v1: SC1 got two normal legs (no peg leg), SC4's chest stayed plated, and all five read
+# as worn rather than "really rusty, half broken". v2 asks for more rust than paint, missing panels and dangling
+# cables, and spells out the peg leg and the open ribcage.
+STYLE_SCRAP2 = STYLE_SCRAP.replace(
+    "This robot is old salvage: heavy stylized rust in orange-brown patches and streaks, faded and chipped old paint,",
+    "This robot is old, half-broken salvage, really rusty: more rust than paint, thick stylized orange-brown rust "
+    "over most surfaces with only faded patches of the old paint left, a few panels missing so the inner frame shows, "
+    "torn cables dangling from the gaps,")
+assert STYLE_SCRAP2 != STYLE_SCRAP
+SCRAP2 = dict(SCRAP)
+SCRAP2["SC1"] = ("Scrap robot 'peg-leg': a stocky, top-heavy dock-labourer robot with a broad hunched back, thick arms "
+                 "and a small low head. It has only one real leg. Its right leg is a sturdy robot leg with a big foot. "
+                 "Its left leg is missing from the hip down: in its place is a crude peg leg, one plain straight steel "
+                 "pipe as thin as a broom handle, welded to a bracket at the hip, wrapped in wire, ending in a worn "
+                 "rubber cap on the floor, like a pirate's peg leg made of plumbing. It leans its weight onto the good "
+                 "leg. Its head is a small dented box with one round lamp eye and one broken, empty eye socket. Faded "
+                 "ochre-yellow paint, one mismatched grey replacement shoulder plate.")
+SCRAP2["SC4"] = ("Scrap robot 'cyclops': a thin, gaunt, long-limbed robot. Its chest is open: the chest plates are "
+                 "gone, leaving a ribcage of thin frame struts with cable bundles and wiring visible through it. Its "
+                 "head is one big round camera lens in a rusty housing, and the lens glass is badly cracked right "
+                 "across in a spider-web pattern, with a dim amber glow behind the crack. Its right arm is a "
+                 "mismatched replacement from a different robot, thicker and painted olive green. Faded bone-white "
+                 "paint flaking off rusty metal.")
+# Scrap v3: v2 still drew SC1 with two legs in every turnaround and the rust stayed moderate. The generator weights
+# the start of a prompt most, so v3 opens with the damage itself (SCRAP_LEAD) before the view text.
+SCRAP_LEAD = {
+    "SC1": ("A badly rusted, half-broken one-legged robot: it stands on one sturdy robot leg and one thin bare steel "
+            "pipe peg leg, the two legs clearly different."),
+    "SC2": "A badly rusted, half-broken robot covered in orange-brown rust, with a crane claw instead of a left arm.",
+    "SC3": "A badly rusted, half-broken barrel-bodied robot covered in orange-brown rust, a leaking battery on its back.",
+    "SC4": "A badly rusted, half-broken skeletal robot with an open ribcage and one big cracked camera-lens eye.",
+    "SC5": "A badly rusted, half-broken robot covered in orange-brown rust, a steel slab welded to its left forearm.",
+}
+# SC1 v4: three tries never drew a thin pipe peg leg (the generator keeps two legs and only changes the paint), so the
+# lost lower leg becomes a thing it can draw: a big coil spring, which also explains the hop.
+SC1_SPRING = ("Scrap robot 'spring-leg': a stocky, top-heavy dock-labourer robot with a broad hunched back, thick arms "
+              "and a small low head. Its right leg is a sturdy robot leg with a big foot. Its left leg is broken off "
+              "below the knee and replaced by a big heavy steel coil spring, like a truck's suspension spring, "
+              "bolted under the knee and ending in a round rubber foot pad, so its two legs are clearly different. "
+              "Its head is a small dented box with one round lamp eye and one broken, empty eye socket. Faded "
+              "ochre-yellow paint, one mismatched grey replacement shoulder plate.")
+SC1_SPRING_LEAD = ("A badly rusted, half-broken robot whose left lower leg is a big coil spring with a rubber foot pad "
+                   "instead of a shin and foot.")
+VIEW_SCRAP_HERO = ("Full-body front three-quarter view: the robot stands in a characterful pose that shows off its "
+                   "damage and its salvaged parts, the whole figure in frame with clear empty space above the head.")
+
 VIEW_REAR_HERO = ("Full-body back three-quarter view: the robot stands alert, seen from behind and to one side, "
                   "glancing back over its shoulder toward the viewer, so its back and its rear camera face the "
                   "viewer; the whole figure in frame with clear empty space above the head.")
@@ -586,6 +678,20 @@ def all_jobs():
             paint = f"Signature paint scheme: {sig}."
             jobs[f"{k}_turn"] = dict(prompt=f"{TURN} {BODY_RIG} {shape} {paint} {STYLE2}", w=W_T, h=H_T)
             jobs[f"{k}_hero"] = dict(prompt=f"{hero} {BODY_RIG} {shape} {paint} {STYLE2}", w=W_V, h=H_V)
+    # scrap robots
+    for k, shape in SCRAP.items():
+        jobs[f"{k}_turn"] = dict(prompt=f"{TURN} {BODY_SCRAP} {shape} {STYLE_SCRAP}", w=W_T, h=H_T)
+        jobs[f"{k}_hero"] = dict(prompt=f"{VIEW_SCRAP_HERO} {BODY_SCRAP} {shape} {STYLE_SCRAP}", w=W_V, h=H_V)
+    for k, shape in SCRAP2.items():
+        jobs[f"{k}v2_turn"] = dict(prompt=f"{TURN} {BODY_SCRAP} {shape} {STYLE_SCRAP2}", w=W_T, h=H_T)
+        jobs[f"{k}v2_hero"] = dict(prompt=f"{VIEW_SCRAP_HERO} {BODY_SCRAP} {shape} {STYLE_SCRAP2}", w=W_V, h=H_V)
+        lead = SCRAP_LEAD[k]
+        jobs[f"{k}v3_turn"] = dict(prompt=f"{lead} {TURN} {BODY_SCRAP} {shape} {STYLE_SCRAP2}", w=W_T, h=H_T)
+        jobs[f"{k}v3_hero"] = dict(prompt=f"{lead} {VIEW_SCRAP_HERO} {BODY_SCRAP} {shape} {STYLE_SCRAP2}",
+                                   w=W_V, h=H_V)
+    jobs["SC1v4_turn"] = dict(prompt=f"{SC1_SPRING_LEAD} {TURN} {BODY_SCRAP} {SC1_SPRING} {STYLE_SCRAP2}", w=W_T, h=H_T)
+    jobs["SC1v4_hero"] = dict(prompt=f"{SC1_SPRING_LEAD} {VIEW_SCRAP_HERO} {BODY_SCRAP} {SC1_SPRING} {STYLE_SCRAP2}",
+                              w=W_V, h=H_V)
     return jobs
 
 

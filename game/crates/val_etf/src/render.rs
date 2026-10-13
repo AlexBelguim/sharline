@@ -10,6 +10,7 @@
 
 mod bounty_reveal;
 mod camera_fx;
+pub mod claw;
 pub mod dry_fire;
 pub mod executor;
 pub mod feel;

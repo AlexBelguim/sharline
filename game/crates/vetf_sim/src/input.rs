@@ -72,6 +72,10 @@ pub struct InputFrame {
     /// at once (the wheel's tap). 0 for none. Sent for one tick.
     #[serde(default)]
     pub throw_pick: u8,
+    /// The Melee key was pressed (SCRAP CLAW's claw swipe, [`crate::claw`]; other frames ignore it). Sent for one
+    /// tick, like the picks above: the button mask has no bit left.
+    #[serde(default)]
+    pub melee: bool,
 }
 
 /// [`InputFrame::throw_pick`]'s flag: throw the picked kind at once (a tap of the grenade wheel).
@@ -172,8 +176,10 @@ mod tests {
             use_zone: 1,
             slot: 4,
             throw_pick: 0x7f,
+            melee: true,
         }
         .sanitized();
+        assert!(f.melee, "a press stays a press");
         assert_eq!(f.movement, Vec2::ZERO);
         assert_eq!((f.reload_slot, f.use_item, f.use_zone), (0, 0, 0));
         assert_eq!((f.slot, f.throw_pick), (0, 0), "no fourth weapon slot, no such throwable");

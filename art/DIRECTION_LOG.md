@@ -463,3 +463,17 @@
       optimized in game, because this on is close to done". The user runs 270–320 fps on Showhome and close to 500 in
       Valorant. Make an optimized Showhome v3 (TDM map) that looks the same, and keep the original next to it in HOST
       GAME, so the user can compare the two in game.
+
+34. **SCRAP CLAW becomes melee only, fast, with an energy meter (2026-10-13).** Asked whether SC2 should keep its
+    pistol (its thin right arm hides under the bucket head) or go melee only, the user: "melee only, maybe we make it a
+    faster bot, but it fast mode has a energy that they can use and the need to wait to refile like how mana works in
+    lol but fast, because we could make it like genji give a moment it has more speed, and maybe make it so i can swig
+    it claw in front of him to block bullets, but should not be constanly you know, this is a free frame, later on we
+    could disable these abilties and just make it more tanky for a zombie wave shooter mode".
+    - **Melee only:** no guns. The claw is its weapon.
+    - **Faster** than the other frames.
+    - **Energy:** a meter it spends and that refills on its own, quickly, after a short wait (like mana, but fast).
+    - **Speed burst:** spend energy for a moment of extra speed (Genji-like).
+    - **Claw guard:** swing the claw up in front to block bullets, paid with energy, so it can't be held up all the time.
+    - **Later:** a zombie wave mode may switch these abilities off and make the claw tankier instead, so the abilities
+      must be switchable in data.

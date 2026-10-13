@@ -30,7 +30,8 @@ FID = A.frame.lower()
 mod = importlib.import_module(f"frame_{FID}")
 P = mod.PREFIX
 OUT_DIR = R.HERE / FID
-WORK = R.HERE / "_work" / FID
+# Bakes and render tiles (big, never committed): VALETF_ROBOT_WORK moves them off the repo drive.
+WORK = Path(os.environ.get("VALETF_ROBOT_WORK") or (R.HERE / "_work")) / FID
 GAME_DIR = R.GAME_CHARS / FID
 STATS = {"frame": FID, "prefix": P}
 
@@ -134,6 +135,8 @@ if not A.quick and not A.no_export:
     R.rest_pose(rig)
     R.export_glb(GAME_DIR / f"{FID}.glb", [rig, lod0, lod1] + SOCKETS, rig, animations=True)
     hand_sockets = [bpy.data.objects[f"{P}_SOCKET_HandR"], bpy.data.objects[f"{P}_SOCKET_HandL"]]
+    # The arms' own sockets too (SC2's claw jaw hinges).
+    hand_sockets += [o for o in SOCKETS if o.parent_bone in ARM_BONES and o not in hand_sockets]
     R.export_glb(GAME_DIR / f"{FID}_arms.glb", [rig, arms] + hand_sockets, rig, animations=False)
     STATS["glb_mb"] = round((GAME_DIR / f"{FID}.glb").stat().st_size / 1e6, 2)
     STATS["arms_glb_mb"] = round((GAME_DIR / f"{FID}_arms.glb").stat().st_size / 1e6, 2)

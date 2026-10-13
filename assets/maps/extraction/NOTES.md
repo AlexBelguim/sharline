@@ -153,7 +153,7 @@ the hedge cards (a dark inner mass, lighter leaves on top, lit from the top left
 The hedge sheet stays for hedges and bushes. LOD1 uses the same sheet (the tree atlas's leaf quadrant, a copy of
 it, is no longer used).
 
-**Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with a short
+**Cover trees**: trunks 1.75-2 m across at chest height (veteran oak about 2.0 m, beech about 1.75 m) with a
 root flare that sinks into the ground (no surface roots) and a low first fork. Every trunk starts 0.6 m below the
 ground, so it sinks into slopes instead of standing on them. `build_map_data.py` places 149 where fights happen (a few metres inside forest edges,
 about one per 40-80 m in the woods, hedgerow corners and ends, along the roads near the POIs; at least 35 m apart,
@@ -166,7 +166,18 @@ toward their points, one segment a step, bent by the species' tropism (the birch
 up, the pine's branches stay flat). The oak grows its scaffold first (a few far points: 4-6 heavy limbs leaving a
 short bole at different heights), then the twigs. Radii follow the pipe rule (r^2.4 of a branch = the sum over
 its children, a little more each segment so limbs taper), scaled so the trunk has the species' radius, with a root
-flare: oak 0.8-1.0 m across, pine 0.5 m, poplar 0.5 m, birch 0.25-0.3 m.
+flare (`flare` times wider at the ground, fading over `flare_h` metres).
+
+**Stocky trunks** (the user, 2026-10-13: the trees looked "way too thin for their length"; the thick-trunked
+broadleaves "look way better"). Both kits share the skeletons, so the collision is one: chest-height diameter
+now 3.7-12 % of the height (was 1.8-9 %): oak 1.4-1.5 m (was 0.8-1.0), pine 1.0-1.1 m (0.45-0.5), poplar 0.9 m
+(0.5), birch 1.1-1.25 m (0.25-0.33; first 0.55-0.65, doubled again after the user's "the birch ones still look too
+thin", with a flare of 0.7 over 0.9 m: sturdy cartoon birches, `renders/tree_birch_trunks.jpg` before/after from
+`tree_compare_render.py`), apple 0.5 m (0.3). The pines are shorter and less pencil-like (20 and 17.5 m,
+were 23 and 20; crown_frac 0.5). The crowns stay up: no crown was lowered, so a forest keeps its clear view at
+eye level. The lowest leaves (vibrant kit): oak 6.4 / 4.5 m, poplar 4.2, birch 5.7 / 4.3, pine 10.1 / 8.3 (were
+13.1 / 11.5), veteran oak 4.4, beech 6.9, willow 2.5; only the apple (1.5 m) and the shrubs reach eye level.
+`val_etf extraction::trees` tests check the trunk collision against both kits' bark at chest height.
 
 **Leaves: the hedge's own algorithm.** Leaf puffs sit on the outer twigs (the last 1.3-2.2 m before each tip; none
 on the inner underside of a tree's crown, so its limbs show from below). On the union of those puffs the builder

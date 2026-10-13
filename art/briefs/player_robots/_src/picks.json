@@ -1,5 +1,30 @@
 {
   "sheets": [
+    {"out": "_S_scrap", "folder": "scrap", "width": 1800,
+     "title": "Scrap robots for free runs: salvage-pile junk frames, each damaged where its gimmick comes from (turnaround + hero)",
+     "rows": [
+       [["clean/SC1v4_turn_s11", "SC1_springleg_turnaround_s11", "SC1 spring-leg: left shin a truck coil spring (only the back view shows it here)"],
+        ["clean/SC1v4_hero_s11", "SC1_springleg_hero_s11", "SC1 hero: the spring leg"]],
+       [["clean/SC2v3_turn_s11", "SC2_claw_turnaround_s11", "SC2 claw: left arm a crane grabber, bucket head, one cracked optic"],
+        ["clean/SC2v2_hero_s11", "SC2_claw_hero_s11", "SC2 hero"]],
+       [["clean/SC3v2_turn_s11", "SC3_sparky_turnaround_s11", "SC3 sparky: barrel body, a leaking battery pack on its back"],
+        ["clean/SC3v2_hero_s11", "SC3_sparky_hero_s11", "SC3 hero: sparks"]],
+       [["clean/SC4v2_turn_s11", "SC4_cyclops_turnaround_s11", "SC4 cyclops: open ribcage, one big cracked lens, olive replacement arm"],
+        ["clean/SC4v2_hero_s11", "SC4_cyclops_hero_s11", "SC4 hero"]],
+       [["clean/SC5v2_turn_s11", "SC5_shieldside_turnaround_s11", "SC5 shield-side: a car-door slab welded to its left forearm"],
+        ["clean/SC5v2_hero_s11", "SC5_shieldside_hero_s11", "SC5 hero"]]
+     ]},
+    {"out": "_S_scrap_alts", "folder": "scrap", "width": 1800,
+     "title": "Scrap robots, second seeds and tries (SC1's peg leg never drew; the spring leg did, in hero shots)",
+     "rows": [
+       [["clean/SC1v4_hero_s12", "SC1_springleg_hero_s12", "SC1 s12"], ["clean/SC2v2_hero_s12", "SC2_claw_hero_s12", "SC2 s12"],
+        ["clean/SC3v2_hero_s12", "SC3_sparky_hero_s12", "SC3 s12"], ["clean/SC4v2_hero_s12", "SC4_cyclops_hero_s12", "SC4 s12"],
+        ["clean/SC5v2_hero_s12", "SC5_shieldside_hero_s12", "SC5 s12"]],
+       [["clean/SC2v2_turn_s12", "SC2_claw_turnaround_s12", "SC2 s12"], ["clean/SC3v2_turn_s12", "SC3_sparky_turnaround_s12", "SC3 s12"]],
+       [["clean/SC4v2_turn_s12", "SC4_cyclops_turnaround_s12", "SC4 s12"], ["clean/SC5v2_turn_s12", "SC5_shieldside_turnaround_s12", "SC5 s12"]],
+       [["raw/SC1v3_turn_s13", "SC1_pegleg_attempt_s13", "SC1 as a pipe peg leg, third try: still two legs (only the paint differs)"],
+        ["raw/SC1v4_turn_s12", "SC1_springleg_turnaround_s12", "SC1 spring-leg turnaround s12: no spring either"]]
+     ]},
     {"out": "_P5_rearview", "folder": "painted", "width": 1800,
      "title": "Round 5, R rear-view redesign: three body plans, olive drab + teal, the rear camera on the upper back",
      "rows": [

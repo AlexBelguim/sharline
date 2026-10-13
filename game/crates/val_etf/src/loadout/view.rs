@@ -125,7 +125,8 @@ impl View<'_> {
                 d.gear(self.data).total(),
             )),
             Section::Agents => hash_of(&d.agent),
-            Section::Tabs => hash_of(&(guns, &d.locked)),
+            // The frame decides which guns the tabs offer (SCRAP CLAW: one-handed ones only).
+            Section::Tabs => hash_of(&(guns, &d.locked, &d.frame)),
             Section::Preview => {
                 hash_of(&(guns, parts, self.st.pop, preview, self.model.is_some(), self.has_model, &d.locked))
             }
@@ -609,8 +610,15 @@ impl View<'_> {
                 TextLayout::no_wrap(),
             ));
         }
+        // A gun the frame cannot hold (SCRAP CLAW: one-handed guns only): the rule, by name.
+        let gun_rule = problems
+            .contains(&super::model::Problem::OneHanded)
+            .then(|| self.data.frame(&d.frame).gun_rule())
+            .flatten();
         if self.warned {
             p.spawn(raw(f, TextRole::Hint, "Over the points: fix it, or press Esc again to discard", BAD));
+        } else if let Some(rule) = gun_rule {
+            p.spawn(raw(f, TextRole::Hint, rule, BAD));
         } else if let Some((used, budget)) = over {
             let hint = if self.ctx.simple() {
                 format!("Over by {}: lower the armor, the ammo or the magazine", used - budget)
@@ -877,9 +885,10 @@ impl View<'_> {
                 }
             });
         }
-        let kind = d.editing_kind();
+        // The guns the frame takes in this slot (SCRAP CLAW: pistols and hand cannons only, in every slot).
+        let guns = d.tab_guns(self.data);
         let none = d.editing != vetf_sim::weapon::WeaponSlot::Primary && d.locked.is_none();
-        let n = (self.data.offered_for(kind).count() + none as usize).max(1);
+        let n = (guns.len() + none as usize).max(1);
         // Next to the slots a tab under 150 px gets the smallest type and less padding.
         let narrow = (872.0 - if chips { 130.0 } else { 0.0 }) / (n as f32) < 150.0;
         let pad = if narrow { 10.0 } else { 16.0 };
@@ -894,7 +903,7 @@ impl View<'_> {
         let silhouettes = n <= 3;
         // A variant's own loadout (SKYSHOT): its gun's tab alone.
         let locked = d.locked.is_some();
-        for (i, w) in self.data.offered_for(kind).filter(|(_, w)| !locked || w.id == d.weapon) {
+        for (i, w) in guns.into_iter().filter(|(_, w)| !locked || w.id == d.weapon) {
             let on = w.id == d.gun();
             p.spawn((
                 Button,

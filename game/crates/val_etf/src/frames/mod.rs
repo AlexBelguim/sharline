@@ -8,12 +8,14 @@
 //! - The HUD's ultimate meter (`ult_hud.rs`) and REARVIEW's mirror (`mirror.rs`), both outside `hud.rs`.
 //! - The FRAME row (`picker.rs`): a loadout row any screen can host (the Loadout screen; the ship console's LOADOUT
 //!   tab).
+//! - SCRAP CLAW's claw swipe (`swipe.rs`): the host's lag-compensated hit and the claw's sounds.
 //!
 //! A new frame is a `frames.ron` entry. A new passive or ultimate gimmick adds a variant in `vetf_sim::frame` and one
 //! module: here for what only its player sees (like `mirror.rs`), or a host system reading [`UltimateFired`].
 
 pub mod mirror;
 pub mod picker;
+pub mod swipe;
 mod ult_hud;
 
 use crate::AppState;
@@ -34,8 +36,10 @@ use vetf_sim::frame::{LifeTotals, UltimateKind, UltimateTracker};
 
 pub struct FramesPlugin;
 
-/// Each frame's portrait for the menus (`ui/frames/<frame id>.png`: REARVIEW and WORKFRAME rendered from their
-/// models, the others from the concept art until they are modelled); a frame without one shows STANDARD's.
+/// Each frame's portrait for the menus (`ui/frames/<frame id>.png`: REARVIEW, WORKFRAME and SCRAP CLAW rendered from
+/// their models by `assets/characters/robots/render_hold.py` `portrait`, the others from the concept art until they
+/// are modelled); a frame without one shows STANDARD's. A portrait is a square, opaque 160 x 160 px PNG of the robot's
+/// head and shoulders, three-quarter front, on a plain light grey ground (the lobby's player rows show it at 48 px).
 #[derive(Resource, Debug, Default, Clone)]
 pub struct FramePortraits(std::collections::HashMap<String, Handle<Image>>);
 
@@ -69,7 +73,7 @@ impl Plugin for FramesPlugin {
             .add_systems(Update, (give_abilities, receive_ultimate_requests).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, charge_ultimates.in_set(SimSystems::Resolve).run_if(is_hosting))
             .add_systems(Update, request_ultimate.run_if(in_state(AppState::InGame)))
-            .add_plugins((mirror::MirrorPlugin, ult_hud::UltHudPlugin));
+            .add_plugins((mirror::MirrorPlugin, ult_hud::UltHudPlugin, swipe::SwipePlugin));
     }
 }
 
@@ -196,19 +200,30 @@ mod tests {
     use vetf_net::{Hit, LifeLog};
     use vetf_sim::Zone;
 
-    /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), and a frame without one would show
-    /// STANDARD's.
+    /// Frames whose portrait is still to be rendered: they show STANDARD's until `ui/frames/<id>.png` exists.
+    const PORTRAIT_PENDING: [&str; 0] = [];
+
+    /// Every frame has its portrait for the menus (`ui/frames/<id>.png`), but one still to be rendered (none now),
+    /// which shows STANDARD's meanwhile; every portrait there is is a square (160 px so far) of at least 96 px.
     #[test]
     fn every_frame_has_a_portrait() {
         let data = vetf_sim::GameData::embedded();
         let root = crate::config::assets_root();
         let found = portrait_paths(&data, |p| root.join(p).exists());
         for f in &data.frames.frames {
-            assert!(found.iter().any(|(id, _)| *id == f.id), "ui/frames/{}.png", f.id);
+            let has = found.iter().any(|(id, _)| *id == f.id);
+            assert!(has || PORTRAIT_PENDING.contains(&f.id.as_str()), "ui/frames/{}.png", f.id);
+        }
+        for (_, path) in &found {
+            let bytes = std::fs::read(root.join(path)).unwrap();
+            let be = |at: usize| u32::from_be_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]);
+            let (w, h) = (be(16), be(20));
+            assert!(w == h && w >= 96, "{path}: a square of at least 96 px, not {w} x {h} (the PNG header)");
         }
         let mut p = FramePortraits::default();
         p.0.insert("standard".into(), Handle::default());
         assert_eq!(p.get("unknown"), Handle::default(), "falls back to STANDARD's");
+        assert_eq!(p.get("scrap_claw"), Handle::default(), "so does a portrait still to be rendered");
     }
 
     /// The life's totals come from the host's recap log: shield and health damage dealt, and kills.

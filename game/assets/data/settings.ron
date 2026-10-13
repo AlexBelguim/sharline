@@ -70,7 +70,7 @@
     defaults: (
         // The settings file format (settings::SETTINGS_VERSION). A saved file of an older version is migrated
         // once on load: a value that still holds an old default moves to the new one (settings/model.rs).
-        version: 4,
+        version: 5,
         last_tab: MouseAim,
         gameplay: (
             // Moving forward sprints; hold Walk (Shift) to walk (user direction 2026-10-08).
@@ -132,8 +132,9 @@
             FireMode: (Some("KeyH"), None),
             Underbarrel: (Some("KeyG"), None),
             Laser: (Some("KeyV"), None),
-            // The knife's slash is RMB with the knife in hand (weapon slots round); 3 draws the sidearm now.
-            Melee: (None, None),
+            // Melee: SCRAP CLAW's claw swipe (frames.ron; other frames have no melee yet). 5, next to the weapon keys
+            // (1 / 2 / 3) and the throwable wheel (4). The knife's slash is RMB with the knife in hand.
+            Melee: (Some("Digit5"), None),
             HoldBreath: (Some("ShiftLeft"), None),
             // Aimed with a variable scope the wheel zooms (and does not jump).
             ZoomIn: (Some("WheelUp"), None),
