@@ -415,6 +415,8 @@ mod tests {
         let level = vetf_sim::maps::fjord_range();
         let feet = Vec3::new(0.0, 0.0, -50.0);
         assert_eq!(look_under(&level.world, feet), Some(Look::Snow), "the field is snow");
+        // design (150, -20): the shore ice along the course's water side
+        assert_eq!(look_under(&level.world, Vec3::new(150.0, 0.0, 20.0)), Some(Look::Ice), "walkable shore ice");
         assert_eq!(surface_of(Look::Snow), Surface::Snow);
         assert_eq!(surface_of(Look::Ice), Surface::Ice);
         assert_eq!((Phys::for_look(Look::Snow), Phys::for_look(Look::Ice)), (Phys::Snow, Phys::Ice));

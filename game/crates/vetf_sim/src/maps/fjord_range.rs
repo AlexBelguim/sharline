@@ -82,6 +82,10 @@ const HQ_BLOCK: Rect = Rect::new(-24.0, -60.0, 30.0, -10.0);
 const HQ_H: f32 = 8.0;
 const HALL_Y: (f32, f32) = (-20.0, -15.0);
 const LANDING_PAD: Rect = Rect::new(-13.0, -95.0, 13.0, -69.0);
+/// Walkable ice (DIRECTION_LOG 36: its own surface): the shore ice along the course's water side and two frozen
+/// pools on open snow, clear of the lanes, the arena and the drills.
+pub(crate) const ICE: [Rect; 3] =
+    [Rect::new(148.0, -60.0, 152.0, 20.0), Rect::new(20.0, -78.0, 32.0, -68.0), Rect::new(80.0, 30.0, 94.0, 42.0)];
 
 // ---------------------------------------------------------------- 2. Main range: deck, bays, Recoil Lab, nest
 const DECK: Rect = Rect::new(-20.0, -10.0, 30.0, 0.0);
@@ -658,6 +662,9 @@ fn course(b: &mut Builder, g: &mut FloorPlan) {
     }
     g.patch(START_GRID, L::Accent);
     g.patch(START_GATE, L::Accent);
+    for r in ICE {
+        g.patch(r, L::Ice);
+    }
     b.ramp(S2_RAMP, 0.0, S2_HEIGHT, Dir::North, BrushKind::Solid, L::Concrete);
     b.solid(S2_PLATFORM, 0.0, S2_HEIGHT, L::Concrete);
     b.ramp(S2_CHUTE, 0.0, S2_HEIGHT, Dir::South, BrushKind::Solid, L::Concrete);
