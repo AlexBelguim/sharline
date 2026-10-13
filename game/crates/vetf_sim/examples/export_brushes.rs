@@ -76,7 +76,22 @@ fn main() -> ExitCode {
         .collect();
     let zip: Vec<_> =
         level.ziplines.iter().map(|z| json!({ "a": [z.a.x, -z.a.z, z.a.y], "b": [z.b.x, -z.b.z, z.b.y] })).collect();
-    let doc = json!({ "map_id": level.name, "frame": "design: x east, y north, z up (metres)", "brushes": brushes, "ziplines": zip });
+    // The fjord range's kit props: the boxes the art builds detailed pieces in (fjord_range::props).
+    let props: Vec<_> = if id == maps::fjord_range::MAP_ID {
+        maps::fjord_range::props::kit_props()
+            .iter()
+            .map(|p| json!({ "kind": p.kind, "min": p.min, "max": p.max, "collide": p.collide }))
+            .collect()
+    } else {
+        vec![]
+    };
+    let doc = json!({
+        "map_id": level.name,
+        "frame": "design: x east, y north, z up (metres)",
+        "brushes": brushes,
+        "ziplines": zip,
+        "props": props,
+    });
     if let Some(dir) = std::path::Path::new(out).parent() {
         let _ = std::fs::create_dir_all(dir);
     }

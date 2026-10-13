@@ -282,6 +282,24 @@ fn the_build_mode_files_match_the_level() {
     assert!(json.to_string().contains(MAP_ID), "{json}");
 }
 
+/// Every kit prop has its box in the level (the art builds its piece there): a tagged one matches a brush the level
+/// already has, a new one brings its brush; none starts inside a spawn's standing space.
+#[test]
+fn every_kit_prop_has_its_collision() {
+    let l = level();
+    let design_box =
+        |b: &crate::movement::collision::Brush| ([b.min.x, -b.max.z, b.min.y], [b.max.x, -b.min.z, b.max.y]);
+    let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 0.01);
+    for p in props::kit_props() {
+        let found = l.world.brushes.iter().any(|b| {
+            let (mn, mx) = design_box(b);
+            near(mn, p.min) && near(mx, p.max)
+        });
+        assert!(found, "{} at {:?}..{:?} has no brush", p.kind, p.min, p.max);
+    }
+    assert_spawns_grounded(&l);
+}
+
 #[test]
 fn brush_budget() {
     let n = level().world.brushes.len();

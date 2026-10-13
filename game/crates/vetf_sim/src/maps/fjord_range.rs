@@ -706,6 +706,10 @@ pub fn fjord_range() -> Level {
     arena(&mut b, &mut g);
     grenade_yard(&mut b, &mut g);
     course(&mut b, &mut g);
+    // The art kit's props that bring their own collision (columns, roof units, counters, crates, sandbags, pines).
+    for p in props::kit_props().into_iter().filter(|p| p.collide) {
+        b.solid(Rect::new(p.min[0], p.min[1], p.max[0], p.max[1]), p.min[2], p.max[2], p.look);
+    }
     for &(r, look) in g.pieces() {
         b.solid(r, GROUND_BOTTOM, 0.0, look);
     }
@@ -865,6 +869,9 @@ pub const COURSE_SHIFT: f32 = COURSE_DX;
 
 #[path = "fjord_stations.rs"]
 pub mod stations;
+
+#[path = "fjord_props.rs"]
+pub mod props;
 
 #[cfg(test)]
 #[path = "fjord_range_tests.rs"]
