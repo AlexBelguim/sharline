@@ -1148,6 +1148,7 @@ fn depth_image(height: &Image) -> Option<Image> {
     Some(depth)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_kit_depth(
     level: Res<CurrentLevel>,
     quality: Res<SurfaceDepthLevel>,
@@ -1157,10 +1158,26 @@ fn apply_kit_depth(
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     imported: Query<(&MeshMaterial3d<StandardMaterial>, &GltfMaterialName, &GltfMaterialExtras), With<ShowhomeKitMesh>>,
+    look: Res<crate::texture_style::LookData>,
+    settings: Option<Res<crate::settings::Settings>>,
+    mut exists: Local<HashMap<String, bool>>,
+    mut style: Local<Option<crate::settings::TextureStyle>>,
 ) {
     if !is_showhome(&level) {
         return;
     }
+    // The texture style (texture_style.rs): a height with a vibrant copy (a family rebuilt from clean raws) reads
+    // the copy with VIBRANT. On a switch every material takes the other depth once it is in (no frame without).
+    let now = crate::texture_style::player_style(settings.as_deref());
+    if *style != Some(now) {
+        *style = Some(now);
+        for target in state.targets.values_mut() {
+            target.shown = None;
+        }
+    }
+    let mut height_path = |path: &str| {
+        crate::texture_style::styled_path(&look, now, &mut exists, path).unwrap_or_else(|| path.to_owned())
+    };
     for (handle, name, extras) in &imported {
         let id = handle.id();
         if state.targets.contains_key(&id) || state.rejected.contains(&id) {
@@ -1180,7 +1197,8 @@ fn apply_kit_depth(
     if q.on() {
         let KitDepthState { targets, heights, .. } = &mut *state;
         for target in targets.values() {
-            heights.entry(target.spec.path.clone()).or_insert_with(|| PendingHeight {
+            let path = height_path(&target.spec.path);
+            heights.entry(path.clone()).or_insert_with(|| PendingHeight {
                 // Read once on the CPU (below) and never drawn: main world only.
                 source: Some(
                     server
@@ -1189,7 +1207,7 @@ fn apply_kit_depth(
                             s.is_srgb = false;
                             s.asset_usage = RenderAssetUsages::MAIN_WORLD;
                         })
-                        .load(target.spec.path.clone()),
+                        .load(path),
                 ),
                 depth: None,
                 failed: false,
@@ -1220,7 +1238,7 @@ fn apply_kit_depth(
     }
     let KitDepthState { targets, heights, .. } = &mut *state;
     for target in targets.values_mut() {
-        let depth = heights.get(&target.spec.path).and_then(|h| h.depth.as_ref());
+        let depth = heights.get(&height_path(&target.spec.path)).and_then(|h| h.depth.as_ref());
         if target.shown == Some(q) || (q.on() && depth.is_none()) {
             continue;
         }

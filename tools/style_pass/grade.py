@@ -324,8 +324,13 @@ def grade_array(src, dst, rows, layer_params):
     a = np.asarray(im.convert('RGBA'))
     h = a.shape[0] // rows
     out = a.copy()
+    kept = np.asarray(Image.open(dst).convert('RGBA')) if Path(dst).is_file() else None
     for i, p in enumerate(layer_params):
         if p is None:
+            continue
+        if p == 'keep':
+            if kept is not None and kept.shape == a.shape:
+                out[i * h:(i + 1) * h] = kept[i * h:(i + 1) * h]
             continue
         layer = a[i * h:(i + 1) * h, :, :3].astype(np.float32) / 255.0
         out[i * h:(i + 1) * h, :, :3] = np.clip(np.round(grade_rgb(layer, p) * 255.0), 0, 255).astype(np.uint8)
@@ -344,6 +349,8 @@ def jobs(family):
     out = []
     if family in ('wervik', 'all'):
         for img in sets.wervik_targets():
+            if img.split('/')[-1][:-4] in sets.WERVIK_REBUILT:
+                continue  # rebuilt from clean Krea2 raws (krea_wervik.py)
             out.append(('wervik', img, params_for('wervik', img.split('/')[-1])))
     if family in ('worksite', 'all'):
         # the Showhome v3 full map's reviewed list (sets.SHOWHOME_FULL): the worksite, basement, parking, ramp,
@@ -398,6 +405,7 @@ def main():
         # a copy this script made earlier for a texture no longer on its list goes (its own output only: the log
         # says it made it; originals are never touched)
         wanted = {img for _, img, _ in planned} | {'maps/wervik/ground_arrays/albedo_array.png'}
+        wanted |= {f'maps/wervik/textures/{n}.png' for n in sets.WERVIK_REBUILT}
         fams = {'wervik', 'wervik_ground', 'worksite', 'extraction'} if a.family == 'all' else {a.family}
         for img in [i for i, e in log.items() if e['family'] in fams and i not in wanted]:
             stale = sets.ASSETS / log[img]['vibrant']
@@ -420,18 +428,21 @@ def main():
         overlays = {'worn_dirt', 'gravel', 'grass_verge_weeds', 'construction_sand', 'worksite_mud_tracks'}
         lp = [None] * rows
         for n, i in layers:
-            if n not in overlays:  # the overlay layers are the Showhome's own: in style already
+            if n in sets.WERVIK_REBUILT_LAYERS:
+                lp[i] = 'keep'  # the rebuilt cobbles (krea_wervik.py): kept from the current vibrant array
+            elif n not in overlays:  # the overlay layers are the Showhome's own: in style already
                 lp[i] = params_for('wervik_ground', n)
         img = 'maps/wervik/ground_arrays/albedo_array.png'
         src = sets.ASSETS / img
         dst = sets.ASSETS / sets.vibrant_path(img)
         h = hashlib.sha256(src.read_bytes())
-        h.update(json.dumps([asdict(x) if x else None for x in lp], sort_keys=True).encode())
+        h.update(json.dumps([asdict(x) if isinstance(x, Grade) else x for x in lp], sort_keys=True).encode())
         h.update(_code_digest().encode())
         dig = h.hexdigest()[:20]
         if a.force or not dst.is_file() or log.get(img, {}).get('digest') != dig:
             todo.append((('array', src, dst, (rows, lp)), img, 'wervik_ground', dig,
-                         {n: (asdict(lp[i]) if lp[i] else 'copied') for n, i in layers}))
+                         {n: (asdict(lp[i]) if isinstance(lp[i], Grade) else (lp[i] or 'copied'))
+                          for n, i in layers}))
     if not todo:
         print('vibrant set up to date')
         return

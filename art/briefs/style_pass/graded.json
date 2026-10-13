@@ -3162,7 +3162,7 @@
   "vibrant": "maps/showhome_v3/textures_vibrant/f8d25f1dc8ac0805d72ef6bd.jpg"
  },
  "maps/wervik/ground_arrays/albedo_array.png": {
-  "digest": "cd69d40154b77c09e349",
+  "digest": "6f1349b60c04dd602d95",
   "family": "wervik_ground",
   "params": {
    "construction_sand": "copied",
@@ -3430,89 +3430,14 @@
     "shape_keep": 0.85,
     "stain_keep": 0.35
    },
-   "wv_setts_fan": {
-    "atlas": false,
-    "bil_color": 0.07,
-    "bil_space": 3.0,
-    "cap": 0.16,
-    "chroma_keep": 0.35,
-    "chroma_sigma": 2.0,
-    "floor": 0.036,
-    "force_hue": 78.0,
-    "gain": 1.6,
-    "gamma": 0.9,
-    "grain_keep": 0.25,
-    "hue_pull": 0.85,
-    "hue_window": [
-     90.0,
-     140.0
-    ],
-    "knee": 0.8,
-    "knee_keep": 0.65,
-    "lift": 0.0,
-    "macro_keep": 0.4,
-    "modes": 3,
-    "neutral_hue": 75.0,
-    "shape_keep": 0.85,
-    "stain_keep": 0.3
-   },
-   "wv_setts_rows": {
-    "atlas": false,
-    "bil_color": 0.07,
-    "bil_space": 3.0,
-    "cap": 0.16,
-    "chroma_keep": 0.35,
-    "chroma_sigma": 2.0,
-    "floor": 0.036,
-    "force_hue": 78.0,
-    "gain": 1.6,
-    "gamma": 0.9,
-    "grain_keep": 0.25,
-    "hue_pull": 0.85,
-    "hue_window": [
-     90.0,
-     140.0
-    ],
-    "knee": 0.8,
-    "knee_keep": 0.65,
-    "lift": 0.0,
-    "macro_keep": 0.4,
-    "modes": 3,
-    "neutral_hue": 75.0,
-    "shape_keep": 0.85,
-    "stain_keep": 0.3
-   },
-   "wv_setts_rows_weedy": {
-    "atlas": false,
-    "bil_color": 0.07,
-    "bil_space": 3.0,
-    "cap": 0.16,
-    "chroma_keep": 0.35,
-    "chroma_sigma": 2.0,
-    "floor": 0.036,
-    "force_hue": 78.0,
-    "gain": 1.6,
-    "gamma": 0.9,
-    "grain_keep": 0.25,
-    "hue_pull": 0.85,
-    "hue_window": [
-     45.0,
-     75.0
-    ],
-    "knee": 0.8,
-    "knee_keep": 0.65,
-    "lift": 0.0,
-    "macro_keep": 0.4,
-    "modes": 3,
-    "neutral_hue": 75.0,
-    "shape_keep": 0.85,
-    "stain_keep": 0.3
-   }
+   "wv_setts_fan": "keep",
+   "wv_setts_rows": "keep",
+   "wv_setts_rows_weedy": "keep"
   },
   "vibrant": "maps/wervik/ground_arrays_vibrant/albedo_array.png"
  },
  "maps/wervik/textures/wv_asphalt_worn.png": {
-  "digest": "b5929ce17d895ded683c",
+  "digest": "0c4ba4119d2fe7260149",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3543,7 +3468,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_asphalt_worn.png"
  },
  "maps/wervik/textures/wv_awning_canvas.png": {
-  "digest": "c63efc3cc12bec802e93",
+  "digest": "f1179992f07a6ee519bd",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3574,7 +3499,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_awning_canvas.png"
  },
  "maps/wervik/textures/wv_bluestone.png": {
-  "digest": "be7e839d3f1277bd9033",
+  "digest": "55629a305642932ba70a",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3729,7 +3654,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_painted_white.png"
  },
  "maps/wervik/textures/wv_brick_red_damp.png": {
-  "digest": "5b6af0bc8382fd43232b",
+  "digest": "cf1044c3bb48a286010c",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3760,7 +3685,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_red_damp.png"
  },
  "maps/wervik/textures/wv_brick_red_flemish.png": {
-  "digest": "c485cd1c88e41453dd3c",
+  "digest": "3cc14ecab7b30177bc77",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3791,7 +3716,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_red_flemish.png"
  },
  "maps/wervik/textures/wv_brick_red_soot.png": {
-  "digest": "647c0915fe88cde5dbb4",
+  "digest": "113a25e9a1476a45f5e0",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3822,7 +3747,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_red_soot.png"
  },
  "maps/wervik/textures/wv_brick_red_stretcher.png": {
-  "digest": "06a9f2de9ce871400149",
+  "digest": "58135a09fb0058782ad6",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3853,7 +3778,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_red_stretcher.png"
  },
  "maps/wervik/textures/wv_brick_yellow_damp.png": {
-  "digest": "1b4408daf36a99bb6402",
+  "digest": "f5bfe32af61ebacbce06",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3884,7 +3809,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_yellow_damp.png"
  },
  "maps/wervik/textures/wv_brick_yellow_flemish.png": {
-  "digest": "aca02499f80c327505ce",
+  "digest": "8dc1c823ef7aca9c091a",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3915,7 +3840,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_yellow_flemish.png"
  },
  "maps/wervik/textures/wv_brick_yellow_stained.png": {
-  "digest": "38540e69c6996ad5b477",
+  "digest": "aa5b358dbd03d826168b",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3946,7 +3871,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_yellow_stained.png"
  },
  "maps/wervik/textures/wv_brick_yellow_stretcher.png": {
-  "digest": "75ed1e23df0737cd8d5a",
+  "digest": "2e662ce59e7e4d6d31b1",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -3977,7 +3902,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_brick_yellow_stretcher.png"
  },
  "maps/wervik/textures/wv_concrete_cast.png": {
-  "digest": "2c88d856f11867ef8ee5",
+  "digest": "f2844d89864ba050c162",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4008,7 +3933,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_concrete_cast.png"
  },
  "maps/wervik/textures/wv_concrete_tiles.png": {
-  "digest": "dae1fa7991dd996a32ad",
+  "digest": "ff5625dbd20fe12bf8cc",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4039,7 +3964,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_concrete_tiles.png"
  },
  "maps/wervik/textures/wv_iron_painted.png": {
-  "digest": "329d28575699fe24c8dd",
+  "digest": "eb4265ce30de8cdbc2c2",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4070,7 +3995,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_iron_painted.png"
  },
  "maps/wervik/textures/wv_kerb_granite.png": {
-  "digest": "ce1f357ecc813238a1fc",
+  "digest": "a6347bc99ad058d38ecb",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4101,7 +4026,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_kerb_granite.png"
  },
  "maps/wervik/textures/wv_render_smooth.png": {
-  "digest": "64b5e8dcdea2f86e7bf3",
+  "digest": "43b77e235ccbd86ec145",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4163,7 +4088,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_render_spalled.png"
  },
  "maps/wervik/textures/wv_road_markings.png": {
-  "digest": "158e6e3a78660f2be8b0",
+  "digest": "ea58a68adffd64adb2af",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4194,7 +4119,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_road_markings.png"
  },
  "maps/wervik/textures/wv_roof_pantile.png": {
-  "digest": "5d5c5cc5d0acd0d8859b",
+  "digest": "071eab984af05f85e0ca",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4225,7 +4150,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_roof_pantile.png"
  },
  "maps/wervik/textures/wv_roof_pantile_moss.png": {
-  "digest": "2c9aa23809a9ecca5891",
+  "digest": "e888bcccd1c2e1a40a34",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4256,7 +4181,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_roof_pantile_moss.png"
  },
  "maps/wervik/textures/wv_roof_slate.png": {
-  "digest": "29e4903c124a04a31f35",
+  "digest": "10776e84422eb7ebe738",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4287,7 +4212,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_roof_slate.png"
  },
  "maps/wervik/textures/wv_roof_slate_moss.png": {
-  "digest": "d53762eb340f8c3977fb",
+  "digest": "7cd9bbb66011605daca6",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4318,7 +4243,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_roof_slate_moss.png"
  },
  "maps/wervik/textures/wv_shutter_rusted.png": {
-  "digest": "59cc614fcece728f6d86",
+  "digest": "b843d183e6b3dfeb49f5",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4380,7 +4305,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_stone_plinth.png"
  },
  "maps/wervik/textures/wv_wood_boarding.png": {
-  "digest": "bddc8b79e70a4a256fb2",
+  "digest": "7a055b2246dd55df984d",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4411,7 +4336,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_boarding.png"
  },
  "maps/wervik/textures/wv_wood_paint_cream.png": {
-  "digest": "27eb7d5f3aa27b316fa9",
+  "digest": "df5bbc694b270ce34775",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4442,7 +4367,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_paint_cream.png"
  },
  "maps/wervik/textures/wv_wood_paint_green.png": {
-  "digest": "ea0933820147692a4b95",
+  "digest": "efa36f864f9d3fe34b1f",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4473,7 +4398,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_paint_green.png"
  },
  "maps/wervik/textures/wv_wood_paint_green_faded.png": {
-  "digest": "addc2d2503ea8c7dad69",
+  "digest": "1c7db3ba29db6b206c0f",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4504,7 +4429,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_paint_green_faded.png"
  },
  "maps/wervik/textures/wv_wood_paint_oxblood.png": {
-  "digest": "799bc99bc6481e3e4bc1",
+  "digest": "6b9087167bd00d5e8b04",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4535,7 +4460,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_paint_oxblood.png"
  },
  "maps/wervik/textures/wv_wood_paint_oxblood_faded.png": {
-  "digest": "3f4eb64604f8c4051df1",
+  "digest": "b43257f88e9acff77f14",
   "family": "wervik",
   "params": {
    "atlas": false,
@@ -4566,7 +4491,7 @@
   "vibrant": "maps/wervik/textures_vibrant/wv_wood_paint_oxblood_faded.png"
  },
  "maps/wervik/textures/wv_zinc_seam.png": {
-  "digest": "b096a3c4c202832b5f2b",
+  "digest": "e3d88d3b02acce7f541b",
   "family": "wervik",
   "params": {
    "atlas": false,

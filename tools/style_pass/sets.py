@@ -299,6 +299,13 @@ def krea_terrain():
     return [f'maps/extraction/textures/{n}.png' for n in sorted(KREA_TERRAIN)]
 
 
+# Rebuilt with the kit's own builder from clean Krea2 raws (tools/style_pass/krea_wervik.py, review 2026-10-13: the
+# painted and whitewashed facades' blotches, the grey church stone and the grey cobbles): grade.py leaves them alone.
+WERVIK_REBUILT = {'wv_brick_painted_white', 'wv_brick_painted_bone', 'wv_brick_painted_sage',
+                  'wv_brick_painted_bone_peeling', 'wv_render_spalled', 'wv_stone_plinth'}
+WERVIK_REBUILT_LAYERS = {'wv_setts_rows', 'wv_setts_rows_weedy', 'wv_setts_fan'}
+
+
 def wervik_targets():
     d = ASSETS / 'maps/wervik/textures'
     return sorted(f'maps/wervik/textures/{p.name}' for p in d.glob('wv_*.png') if is_colour_name(p.name))
