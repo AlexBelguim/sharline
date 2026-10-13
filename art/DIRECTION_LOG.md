@@ -590,3 +590,17 @@
         without putting tickets back) → roll the **item type** by the ticket's type weights (an ammo box's tickets are
         all ammo; a duffel's mix) → roll the **rarity top-down with that type's chances**, raised by the ticket → pick
         the item within that type and rarity.
+
+41. **Item models, one simple halo, and robot heals (2026-10-14).**
+    - **Item models:** "pls do". Every item that can lie in the world gets a small, stylized 3D model (not sprites).
+      The inventory icons are rendered from the same models. TRELLIS may be used where needed (soft gear such as
+      bags and rigs; never architecture or maps).
+    - **The halo, simplified:** "just one type, and a slot for the torso, head, legs and arms with each the tiers
+      players can swap them out, dorp them etc". There are no more core types and no more halo presets. The halo is
+      four separate pieces (HEAD, TORSO, ARMS, LEGS), each an item of its own with a tier (I-IV), in four slots.
+      Players loot, equip, swap and drop each piece. The weight class is still the sum of the tiers, and everyone
+      can still read it from the halo.
+    - **Heals:** "lets out bleedign in the battle royal just full heals and shield and heal and shield per body part,
+      also they should be in the robot lore them so shield and repair kit maybe?". The battle royale has **no
+      bleeding**. It has four heals: a full repair, a full shield, a repair for one body part and a shield for one
+      arc. Every heal gets a name that fits robots (repair and shield instead of medical names).
