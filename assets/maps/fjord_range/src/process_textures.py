@@ -306,7 +306,8 @@ PHASE3 = {
 
 
 # a texture's average colour after flattening (the snow whiter than Krea2 paints it; the vertex colours shade it)
-TARGET_MEAN = {"fj_snow2": (0.9, 0.93, 0.97)}
+# (the rock a little lighter than painted: under the deep night's faint light it read too dark in the game)
+TARGET_MEAN = {"fj_snow2": (0.9, 0.93, 0.97), "fj_rock2": (0.4, 0.46, 0.54)}
 
 
 def picked(name):

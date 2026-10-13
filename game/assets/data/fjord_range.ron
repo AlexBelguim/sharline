@@ -59,6 +59,11 @@
         (kind: Spot, pos: (31.8, -17.5, 3.3), aim: (31.8, -17.5, 0.0), lux: 320.0, at_m: 3.3, color: (1.0, 0.86, 0.66), range_m: 12.0, outer_deg: 55.0, inner_deg: 35.0),
         (kind: Spot, pos: (-34.0, -19.7, 3.3), aim: (-34.0, -19.7, 0.0), lux: 320.0, at_m: 3.3, color: (1.0, 0.86, 0.66), range_m: 12.0, outer_deg: 55.0, inner_deg: 35.0),
         (kind: Spot, pos: (0.0, -62.5, 9.5), aim: (0.0, -80.0, 0.0), lux: 420.0, at_m: 20.0, color: (1.0, 0.88, 0.7), range_m: 45.0, outer_deg: 40.0, inner_deg: 24.0),
+        // the HQ's south and west facades: low wall-washers at their feet, so the cream panels read at night
+        (kind: Spot, pos: (-16.0, -61.6, 0.3), aim: (-16.0, -60.0, 6.0), lux: 160.0, at_m: 5.0, color: (1.0, 0.92, 0.8), range_m: 12.0, outer_deg: 50.0, inner_deg: 30.0),
+        (kind: Spot, pos: (17.0, -61.6, 0.3), aim: (17.0, -60.0, 6.0), lux: 160.0, at_m: 5.0, color: (1.0, 0.92, 0.8), range_m: 12.0, outer_deg: 50.0, inner_deg: 30.0),
+        (kind: Spot, pos: (-25.6, -45.0, 0.3), aim: (-24.0, -45.0, 6.0), lux: 160.0, at_m: 5.0, color: (1.0, 0.92, 0.8), range_m: 12.0, outer_deg: 50.0, inner_deg: 30.0),
+        (kind: Spot, pos: (31.6, -45.0, 0.3), aim: (30.0, -45.0, 6.0), lux: 160.0, at_m: 5.0, color: (1.0, 0.92, 0.8), range_m: 12.0, outer_deg: 50.0, inner_deg: 30.0),
         // --- the Ready Room
         (kind: Point, pos: (-9.0, -32.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
         (kind: Point, pos: (9.0, -32.0, 5.5), aim: (0.0, 0.0, 0.0), lux: 260.0, at_m: 4.0, color: (0.96, 0.97, 1.0), range_m: 18.0, outer_deg: 0.0, inner_deg: 0.0),
