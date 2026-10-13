@@ -562,3 +562,6 @@
     - **Battle royale (a test mode for the map):** players pick a frame and a pistol, then find the rest. Loot boxes,
       plus loot that just lies on the floor at spawn places. A circle closes in, and outside it the damage is heavy.
     - **Inventory and loot boxes are finished** (item 30's design), so players can pick up and carry what they find.
+    - **Battle royale, the user's answers:** solo first (squads later); players enter by **drop pod** after picking a
+      landing spot; about **15 minutes in 6 circle phases**, with heavy damage outside from the start; bots "if its is
+      easy to make the bots move and a bit smarter otherwise no bots".
