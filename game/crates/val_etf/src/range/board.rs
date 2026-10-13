@@ -92,7 +92,7 @@ pub fn board_content(def: &StationDef, st: Option<&StationState>, modes: &RangeM
         return BoardContent {
             title,
             drill: "THROWABLES TEST".into(),
-            big: "THROW AWAY".into(),
+            big: "READY".into(),
             owner: String::new(),
             stats: vec![
                 ("DUMMY ARMOR".into(), if armor == 0 { "NONE".into() } else { format!("T{armor}") }),
@@ -166,7 +166,7 @@ pub fn board_content(def: &StationDef, st: Option<&StationState>, modes: &RangeM
         _ if kind == DrillKind::Targets && drill.is_some_and(|d| d.kill == vetf_sim::drill::KillRule::Headshot) => {
             "HEADSHOTS KILL · BODY SHOTS DO NOT".into()
         }
-        _ => drill.map_or(String::new(), |d| d.blurb.to_uppercase()),
+        _ => String::new(),
     };
     BoardContent {
         title,
