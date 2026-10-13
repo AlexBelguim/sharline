@@ -532,3 +532,16 @@
       Showhome v3 and Showhome v3 (opt) both stay until the user has compared their fps.
     - **Renames:** the old Showhome (v2) stays and becomes **MODEL ROW**; WERVIK TOWN becomes **OLD HAVEN** (lore: the
       colony's first town). **Wervik (test) is removed.**
+
+39. **The version line, a good-looking launcher and an account page (2026-10-13).** The user: "can we make it ingame
+    shows the same number like the launcher? can we make the laucher good looking, have an account page where use can
+    delete and watch their data, (are name chances possible? maybe we work with id's and use a display name) can they
+    move their account to other devices? how do we make sure it can only be online one at a time?"
+    - **Version:** the game's version line shows the same version number as the launcher's release (no more fixed
+      "v0.1.0-proto").
+    - **Launcher:** a real visual design, in the game's menu style.
+    - **Accounts (answers):** IDs plus a changeable display name (as today). **Newest sign-in wins** when one account is
+      on two devices: the older device is told it was signed in elsewhere and goes offline. **Move an account** with a
+      pairing code over an encrypted link, plus a password-encrypted backup file. **Delete my data** wipes everything on
+      the device and asks every friend's game to forget the player (best effort, and the page says so). **Stay
+      serverless.** An account page shows the player all their data.
