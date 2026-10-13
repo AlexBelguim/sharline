@@ -668,6 +668,56 @@ mod tests {
         }
     }
 
+    /// No prop placed at grade stands over a hole in the deck (playtest 2026-10-13: a storage rack and its boxes
+    /// floated over the vehicle ramp's pit). The parts of each placed prop that reach down to its base (a crane's jib
+    /// may pass over) keep clear of the deck's openings: the ramp's roof opening and the open foundation.
+    #[test]
+    fn full_map_props_at_grade_stand_clear_of_the_deck_openings() {
+        let p = load_with_placements(&assets(), FULL_MAP_ID, None).unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(assets().join("maps/showhome_v3/extension/parking_report.json")).unwrap())
+                .unwrap();
+        let rect = |v: &serde_json::Value| -> [f64; 4] {
+            let a = v.as_array().expect("a rectangle");
+            [0, 1, 2, 3].map(|i| a[i].as_f64().unwrap())
+        };
+        let foundation = report["foundation_building_index"].as_u64().unwrap() as usize;
+        let openings = [
+            ("vehicle ramp", rect(&report["vehicle_ramp"]["roof_opening"])),
+            ("open foundation", rect(&report["building_bounds"][foundation])),
+        ];
+        let base: std::collections::BTreeMap<&str, f64> =
+            p.placements.instances.iter().map(|r| (r.id.as_str(), r.position[2])).collect();
+        let to_design = design_to_bevy_matrix(p.origin).inverse();
+        let (mut checked, mut bad) = (0, vec![]);
+        for v in &p.volumes {
+            let Some(id) = v.extras.get("instance_id").and_then(|i| i.as_str()) else { continue };
+            let z0 = base[id];
+            if z0 < -0.5 {
+                continue; // a prop in the basement stands on its floor
+            }
+            let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
+            for q in &v.vertices {
+                let d = to_design.transform_point3(glam::DVec3::from_array(*q)).to_array();
+                for k in 0..3 {
+                    lo[k] = lo[k].min(d[k]);
+                    hi[k] = hi[k].max(d[k]);
+                }
+            }
+            if lo[2] > z0 + 0.3 {
+                continue; // not a part that stands on the ground
+            }
+            checked += 1;
+            for (name, o) in &openings {
+                if hi[0].min(o[2]) - lo[0].max(o[0]) > 0.05 && hi[1].min(o[3]) - lo[1].max(o[1]) > 0.05 {
+                    bad.push(format!("{id} ({}) stands over the {name}", v.name));
+                }
+            }
+        }
+        assert!(checked > 1000, "the props' ground parts were found ({checked})");
+        assert!(bad.is_empty(), "{bad:#?}");
+    }
+
     #[test]
     fn ephemeral_overlay_changes_exact_collision_without_writing_user_document() {
         let before = fs::read(assets().join("maps/showhome_v3/placements.ron")).unwrap();

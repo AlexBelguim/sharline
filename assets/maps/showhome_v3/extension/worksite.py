@@ -6,6 +6,7 @@ along the south strip to the brick yard and on up the west lane to the skeleton'
 excavation and the cabins, or onto the deck's east wing to supply the part-done building with bricks. The tyre
 ruts (site_tracks.PATHS) follow exactly those lanes; the machines stand where their work stopped.
 """
+import json
 import math
 import random
 
@@ -33,9 +34,43 @@ EQUIPMENT = [
     ('debris_pile', 341.8, 872.0, 0, 30, False), ('debris_pile', 392.0, 900.6, 0, 120, False),
     ('site_generator', 455.4, 878.0, 0, 0, False), ('debris_pile', 436.4, 830.0, 0, 70, False),
     ('wheelbarrow_tipped', 342.0, 815.0, 0, 200, False),
-    # The cabin yard's outdoor workshop.
-    ('workbench', 441.6, 866.2, 0, 0, False), ('garage_shelving', 446.6, 862.9, 0, 0, False),
+    # The cabin yard's outdoor workshop: the rack stands beside the bench, on the deck west of the vehicle ramp (it
+    # stood over the ramp's open pit at x 446.6; playtest 2026-10-13). PROPS_CLEAR_OF keeps every grade prop off
+    # the deck's openings; the game's full_map_props_at_grade_stand_clear_of_the_deck_openings test checks the same.
+    ('workbench', 441.6, 866.2, 0, 0, False), ('garage_shelving', 438.4, 866.25, 0, 0, False),
 ]
+
+
+def props_over_openings(instances, catalog, openings):
+    """Placed props at grade whose ground parts stand over a hole in the deck: [(instance, volume, opening)].
+
+    A prop's ground parts are its collision volumes reaching within 0.3 m of its base (a crane's jib may pass over
+    an opening, its mast may not). openings: [(name, [x0, y0, x1, y1])]; instances below -0.5 m stand on the
+    basement floor and are skipped."""
+    out, cache = [], {}
+    for r in instances:
+        x, y, z = r['position']
+        row = catalog.get(r['prop_id'])
+        if z < -.5 or not row or not row.get('collision'):
+            continue
+        if r['prop_id'] not in cache:
+            path = C.ROOT / 'assets' / row['collision']
+            cache[r['prop_id']] = json.loads(path.read_text(encoding='utf8'))['volumes'] if path.exists() else []
+        a = math.radians(r.get('yaw_deg', 0))
+        c, s = math.cos(a), math.sin(a)
+        k = r.get('scale', 1) or 1
+        for v in cache[r['prop_id']]:
+            pts = [(x + k * (c * p[0] - s * p[1]), y + k * (s * p[0] + c * p[1]), z + k * p[2]) for p in v['vertices']]
+            if min(p[2] for p in pts) > z + .3:
+                continue
+            lo = [min(p[i] for p in pts) for i in (0, 1)]
+            hi = [max(p[i] for p in pts) for i in (0, 1)]
+            for name, o in openings:
+                if min(hi[0], o[2]) - max(lo[0], o[0]) > .05 and min(hi[1], o[3]) - max(lo[1], o[1]) > .05:
+                    out.append((r['id'], v['name'], name))
+    return out
+
+
 # Trucks where their deliveries stopped, on the route (moving_truck is a shared prop: placements only).
 TRUCKS = [(336.6, 801.2, 180), (334.6, 834.0, 90), (470.2, 806.0, 0), (459.0, 740.6, 90), (470.6, 774.0, 180)]
 
