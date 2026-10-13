@@ -169,3 +169,94 @@ fn leaving_a_game_returns_to_the_menu_and_keeps_the_app_running() {
     // SAFETY: as above.
     unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
 }
+
+/// Station requests sent as the station menu sends them: through the app's own client.
+fn request(app: &mut App, station: u16, action: vetf_sim::drill::run::StationAction) {
+    use lightyear::prelude::{Client, MessageSender};
+    let mut q = app.world_mut().query_filtered::<&mut MessageSender<vetf_net::StationRequest>, With<Client>>();
+    for mut s in q.iter_mut(app.world_mut()) {
+        s.send::<vetf_net::ReliableChannel>(vetf_net::StationRequest { station, action: action.clone() });
+    }
+}
+
+/// A station's replicated state as `app` sees it.
+fn station(app: &mut App, index: u16) -> Option<vetf_sim::drill::StationState> {
+    let mut q = app.world_mut().query::<&vetf_net::RangeStation>();
+    q.iter(app.world()).find(|s| s.0.index == index).map(|s| s.0.clone())
+}
+
+/// The drill targets `app` sees (their owners).
+fn targets(app: &mut App) -> Vec<Option<u64>> {
+    let mut q = app.world_mut().query::<&vetf_net::DrillTarget>();
+    q.iter(app.world()).map(|t| t.0.owner).collect()
+}
+
+/// The range modes over the network (DESIGN_DELTAS 86): the host puts up The Yard's stations and a joined client sees
+/// them; the host and the client each start a drill on their own station (as the menu sends it), both run at once and
+/// both see every target; the client cannot stop the host's run; the host's STOP ends it and takes its bots down.
+#[test]
+fn the_range_runs_two_players_drills_at_once() {
+    use vetf_sim::drill::run::StationAction;
+    use vetf_sim::drill::{Phase, Setup};
+    let _only_us = crate::user_config::TEST_CONFIG_DIR.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("vetf_app_tests_range_{}", std::process::id()));
+    // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
+    unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
+
+    let port = free_port();
+    let mut host = headless(Cli { host: Some("range".into()), live: true, port: Some(port), ..Cli::default() });
+    assert!(run(&mut [&mut host], 600, |a| state(a[0]) == AppState::InGame), "the host never got in game");
+    let mut client = headless(Cli { join: Some(format!("127.0.0.1:{port}")), ..Cli::default() });
+    assert!(run(&mut [&mut host, &mut client], 900, |a| state(a[1]) == AppState::InGame), "the client never joined");
+    let data = crate::range::RangeData::clone(host.world().resource());
+    let defs = data.stations.for_map("range").to_vec();
+    let (field, lane3) = (8u16, 2u16);
+    assert_eq!((defs[field as usize].id.as_str(), defs[lane3 as usize].id.as_str()), ("field", "lane_3"));
+    let mut seen = false;
+    for _ in 0..300 {
+        settle(&mut [&mut host, &mut client], 1);
+        if station(&mut client, field).is_some() && station(&mut client, lane3).is_some() {
+            seen = true;
+            break;
+        }
+    }
+    assert!(seen, "the client sees the host's stations");
+
+    let setup = |i: u16| Setup::default_for(&data.modes, &defs[i as usize], &defs[i as usize].geo()).unwrap();
+    request(&mut host, field, StationAction::Start(setup(field)));
+    request(&mut client, lane3, StationAction::Start(setup(lane3)));
+    // The countdown, then the runs.
+    settle(&mut [&mut host, &mut client], 60 * 4);
+    let (f, l) = (station(&mut host, field).unwrap(), station(&mut host, lane3).unwrap());
+    assert_eq!(f.phase, Phase::Running, "{f:?}");
+    assert_eq!(l.phase, Phase::Running, "{l:?}");
+    assert_eq!(f.owner, Some(0), "the host's own run");
+    let client_id = l.owner.expect("the client's run");
+    assert_ne!(client_id, 0);
+    let on_host = targets(&mut host);
+    assert!(on_host.iter().filter(|o| **o == Some(0)).count() >= 2, "the round's two bots: {on_host:?}");
+    assert!(on_host.contains(&Some(client_id)), "the lane's bot: {on_host:?}");
+    let on_client = targets(&mut client);
+    assert_eq!(on_client.len(), on_host.len(), "the client sees every target");
+    assert_eq!(station(&mut client, lane3).unwrap().owner, Some(client_id));
+
+    // Someone else's live run is not the client's to stop; the host's STOP ends it.
+    request(&mut client, field, StationAction::Stop);
+    settle(&mut [&mut host, &mut client], 30);
+    assert_eq!(station(&mut host, field).unwrap().phase, Phase::Running, "the client cannot stop the host's run");
+    request(&mut host, field, StationAction::Stop);
+    settle(&mut [&mut host, &mut client], 30);
+    assert_eq!(station(&mut host, field).unwrap().phase, Phase::Done { stopped: true });
+    assert!(!targets(&mut host).contains(&Some(0)), "its bots went");
+    assert_eq!(station(&mut client, field).unwrap().phase, Phase::Done { stopped: true }, "the client's board knows");
+    assert_eq!(station(&mut host, lane3).unwrap().phase, Phase::Running, "the client's run goes on");
+
+    confirm_leave(&mut client);
+    settle(&mut [&mut host, &mut client], 120);
+    confirm_leave(&mut host);
+    assert_back_on_the_menu(&mut host, "stop hosting the range");
+    drop((host, client));
+    let _ = std::fs::remove_dir_all(&dir);
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("VETF_CONFIG_DIR") };
+}

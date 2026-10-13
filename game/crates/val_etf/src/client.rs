@@ -951,9 +951,11 @@ fn fire_claims(
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
+    (my_id, targets): (Query<&PlayerId, With<Controlled>>, Query<&DrillTarget>),
 ) {
     let Some(level) = level else { return };
     let Some((loadout, my_info, weapon)) = me.iter().next() else { return };
+    let my_id = my_id.iter().next().map(|p| p.0);
     let ads = weapon.map_or(0.0, |w| w.0.ads);
     let view_tick = match (&session.role, interp) {
         (Role::Client, Some(i)) if i.is_synced() => i.tick().0 as f32 + i.overstep().to_f32(),
@@ -1015,6 +1017,17 @@ fn fire_claims(
                     best = Some((id.0, zone, t, pose));
                 }
             }
+            // The gun range's drill targets that are ours to hit (DIRECTION_LOG 35, `range`), where we see them: a
+            // claim like a player's, with the target's id as the victim.
+            for target in targets.iter().filter(|t| my_id.is_some_and(|me| t.0.hittable_by(me))) {
+                let t = &target.0;
+                if let Some((zone, at)) = t.ray(&data, view_tick, data.net.tick_hz, s.origin, dir, world_t)
+                    && best.is_none_or(|b| at < b.2)
+                {
+                    let pose = t.pose_at(view_tick, data.net.tick_hz);
+                    best = Some((t.id, zone, at, Pose::new(pose.pos, pose.yaw, vetf_sim::movement::Stance::Stand)));
+                }
+            }
             debug!(
                 "local shot {} spread {:.2} hit {:?} (world at {world_t:.1} m)",
                 s.shot.seq, s.shot.spread_deg, best
@@ -1034,7 +1047,10 @@ fn fire_claims(
         for claim in shot_claims(s.shot.seq, (s.origin, dir, view_tick), dirs.len() > 1, &hits) {
             // Where on them it hit (the first pellet), for the hit marker once the host confirms it.
             let pose = hits.iter().find(|h| h.1 == claim.victim).map(|h| h.4).expect("a hit for each claim");
-            feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
+            // A range target's marker stays where the shot landed (the confirm's point); a player's rides on them.
+            if !vetf_sim::drill::is_target_id(claim.victim) {
+                feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
+            }
             for mut sender in &mut senders {
                 sender.send::<ClaimChannel>(claim.clone());
             }

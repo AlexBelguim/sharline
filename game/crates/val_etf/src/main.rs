@@ -38,6 +38,7 @@ mod minimap;
 mod net;
 mod perf_probe;
 mod radial;
+mod range;
 mod render;
 mod scope_zoom;
 mod scoreboard;
@@ -199,6 +200,8 @@ fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
     app.add_plugins(throwables::ThrowablesPlugin);
     // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
     app.add_plugins(interact::InteractPlugin);
+    // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).
+    app.add_plugins(range::RangePlugin);
     // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter, REARVIEW's mirror.
     app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).

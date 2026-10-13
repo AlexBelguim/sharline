@@ -249,6 +249,20 @@ pub(crate) struct PendingClaim {
 #[derive(Resource, Default)]
 pub(crate) struct PendingClaims(Vec<PendingClaim>);
 
+impl PendingClaims {
+    /// Take out the claims `pick` wants (a range drill target's: `range::host`), each with its link and age.
+    pub(crate) fn take_where(&mut self, pick: impl Fn(&ShotClaim) -> bool) -> Vec<(Entity, ShotClaim, u32)> {
+        let (taken, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.0).into_iter().partition(|p| pick(&p.claim));
+        self.0 = keep;
+        taken.into_iter().map(|p| (p.link, p.claim, p.age)).collect()
+    }
+
+    /// Put a claim back to wait for its shot (`age` ticks old).
+    pub(crate) fn put_back(&mut self, link: Entity, claim: ShotClaim, age: u32) {
+        self.0.push(PendingClaim { link, claim, age });
+    }
+}
+
 /// Seconds between the end of a match and the next one.
 const INTERMISSION_S: f32 = 8.0;
 
@@ -792,16 +806,16 @@ fn variant_for(data: &GameData, variant: Variant, mode: MatchMode, sp: &ServerPl
 }
 
 /// Deterministic shield-bypass roll for one hit (shooter, shot number, victim).
-fn bypass_roll(shooter: u64, seq: u32, victim: u64) -> f32 {
+pub(crate) fn bypass_roll(shooter: u64, seq: u32, victim: u64) -> f32 {
     vetf_sim::rng::SplitMix::from_parts(&[shooter, seq as u64, victim, 0x4259_5041_5353]).next_f32()
 }
 
 /// What a player's gear is made of on the host, to equip a new loadout at once.
-type Gear<'a> =
+pub(crate) type Gear<'a> =
     (Mut<'a, PlayerLoadout>, Mut<'a, PlayerWeapon>, Mut<'a, PlayerItems>, Mut<'a, Vitals>, Mut<'a, PlayerMove>);
 
 /// Put a loadout on a living player now: a fresh gun, kit, halo and fuel (a hello, or a change in the lobby).
-fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
+pub(crate) fn equip(data: &GameData, l: Loadout, mode: MatchMode, gear: Gear) {
     let (mut lo, mut w, mut it, mut v, mut mv) = gear;
     *w = PlayerWeapon(WeaponState::new(data, &l.weapon));
     *it = PlayerItems(ItemState::for_loadout(&l));
@@ -1685,7 +1699,7 @@ struct Shooter {
 }
 
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-fn resolve_claims(
+pub(crate) fn resolve_claims(
     data: Res<Data>,
     level: Option<Res<CurrentLevel>>,
     timeline: Res<LocalTimeline>,
