@@ -10,8 +10,8 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
 - `art/STYLE_GUIDE.md`: the art bible. It covers axes and handedness (front = −Y, a character's or shooter's
   RIGHT = −X), palette, budgets and tools.
 - `art/WEAPON_MODULAR_SPEC.md`: modular weapons, socket names and rail standard.
-- `art/HALO_SHIELD_SPEC.md`: armor is a halo shield above the head. It encodes tier, coverage, core type and
-  weight class.
+- `art/HALO_SHIELD_SPEC.md`: the halo shield's look (tier colours, the per-part arcs, the hit and break effects).
+  Since DIRECTION_LOG 41-42 the halo is built from halo cores and is not shown above players; see the note at its top.
 - `design/`: game design for the slice (systems + netcode GDD, maps, UI). Its numbers are the source of truth
   for gameplay.
 
@@ -19,8 +19,10 @@ small team deathmatch map. Multiplayer is host-and-join: the user hosts from ins
 - **No exact ammo counters anywhere**, on guns or in the HUD. Players mag-check for an estimate. One user-approved
   exception (DIRECTION_LOG 18): an optional setting (a host match setting in TDM/FFA, a personal toggle on the
   range; off by default) shows a permanent exact ammo counter on the HUD and in the mag-check popup.
-- Armor is equipment any agent can wear (a halo). Characters have no built-in armor tiers.
-- Everyone can read an enemy's weight class (Light / Medium / Heavy) from their halo.
+- Armor is equipment any agent can wear: halo cores socketed into the head, torso, arms and legs (DIRECTION_LOG 41).
+  Characters have no built-in armor tiers.
+- No halo is shown above players (DIRECTION_LOG 42). Players read an enemy's shield with the SCAN (hold the
+  crosshair on them for about a second; it has a cooldown) and from the shield flash when they hit.
 - Original designs only. Never copy assets, code or maps from other games.
 
 ## Engine and tech
