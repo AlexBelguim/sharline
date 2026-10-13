@@ -328,8 +328,10 @@ for the sun, ambient, fog, sky box and grade. Proposed starting values (phase 2 
 | 400–500 m (tunnel) | bright targets in a lit, dark-walled frame: the most readable spot on the map; halos |
 
 - **The holo rim** is a range-only target rim, made from the ally-rim shader idea (`ally_rim.wgsl`) in the target
-  colour. It is on for all range targets and drills, and **off in the arena round** if the user wants it to feel like a
-  match (DIRECTION_LOG 17: in matches, enemies look plain).
+  colour. It must stay a thin line: concept 02 shows that a whole-body tint is too much (section 10).
+  - It is on for all range targets and drills.
+  - It is **off in the arena round** if the user wants that round to feel like a match (DIRECTION_LOG 17: in matches,
+    enemies look plain).
 - **Halos never change:** tier colours (T1 white-grey, T2 blue, T3 violet, T4 gold) and the weight-class size and shape,
   as in every map, so the range teaches the real read.
 - **Snow as a bright ground:** packed snow with a light blue-white albedo of about 0.7, not 0.9, so it doesn't blow out
@@ -506,19 +508,49 @@ tutorial, so new players learn the mag check.
 - **Order:** blockout and collision first, so the user can playtest sizes. Then the kit and textures, then light and
   sky, then the holo dressing.
 
-## 10. Questions for the user
+## 10. The concept images
 
-The coordinator asks these as popups. Each has its images, its options and a recommended default.
+Location: `art/briefs/fjord_range/`, with all of them on `contact_sheet.jpg`. They were made with Krea2 in ComfyUI,
+and `gen_concepts.py` holds every prompt and seed.
+- **Edits of the theme B concepts** (`--ref`, the wrapper's identity edit): the overviews and the deck views. They keep
+  the concept's buildings and layout and change the season, the time and the sky.
+- **Text-to-image for the new places:** the arena, the grenade yard, the side range, the scoreboard and the tunnel. They
+  use the same style prompt the theme B concepts were made with. The identity edit keeps its reference's composition
+  even at a low strength, so it could not draw a new place.
 
-1. **How dark?** Deep polar night / **planet-lit polar night (default)** / blue-hour twilight.
-2. **The aurora?** None / **painted into the sky (default), animated later if you like it** / animated from the start.
-3. **Sniper lane length?** 300 m like The Yard / **300 m open + lit tunnel to 500 m (default)** / 500 m open field.
-4. **Arena size?** Compact 30 × 36 m / **46 × 60 m, 8–56 m (default)** / large 60 × 90 m.
-5. **Side ranges: how many and how enclosed?** **4 open-air walled ranges, 8 booths (default)** / 4 indoor rooms /
-   6 open booths without walls.
-6. **Where does the grenade yard go?** **South-west against the cliff (default)** / east by the shore past the arena /
-   out on the main field at 100–150 m.
-7. **The Yard?** **Keep it as a second range for now, decide after the fjord playtest (default)** / the fjord replaces
-   it / keep it as the tutorial-free "classic" range for good.
-8. **Movement course?** **Keep all of it, moved to the shore (default)** / a short loop (sprint, slide, jet, zipline) /
-   all of it plus a water section (zip to an ice floe).
+| Image | Shows |
+|---|---|
+| `01_overview_night.jpg` | the recommended look: planet-lit polar night, snow, the planet over the fjord, the aurora |
+| `02_deck_view_night.jpg` | from a bay: flood pools, halos. The red-orange "holo rim" came out as a full red tint, far too strong |
+| `02_deck_view_night_v2.jpg` | the same with no rim: dark graphite robots read clearly on the bright snow |
+| `02b_deck_view_holo_board.jpg` | from a bay: floodlight masts, a holo board over the field, the planet |
+| `03_arena_random_spawn.jpg` | the arena from the stand: bots rising from glowing hatches, the holo scoreboard, floods |
+| `04_grenade_yard.jpg` | the throw deck, the kill house, dummies around a marker, a smoke dome on the ground |
+| `05_side_range_drill.jpg` | a side range: a dark walled yard, a red-orange holo target grid, the sky above |
+| `06_holo_scoreboard.jpg` | the holo scoreboard above the arena's backstop |
+| `07_tunnel_sniper_lane.jpg` | the lit tunnel portal in the cliff with targets inside |
+| `08_overview_twilight.jpg` | darkness option C: blue-hour twilight with the suns' glow on the horizon |
+| `09_overview_deep_night.jpg` | darkness option A: deep night, the planet a crescent, lit only by the facility |
+| `sky_01_planet_aurora.jpg` | the hub's planet huge over the fjord, three moons, stars, the aurora |
+| `sky_02_planet_no_aurora.jpg` | the same sky without the aurora |
+
+**What the images settle for phase 2:**
+- **Snow carries the night:** in 01 and 02v2 the targets read on the snow without help.
+- **The target rim must stay a thin line:** a whole-body tint (02) reads as a team colour. Phase 2 tries a 1–2 px rim
+  past 100 m only, judged on screenshots.
+
+## 11. Questions for the user
+
+The coordinator asks these as popups. The images are under `art/briefs/fjord_range/`; the diagram is
+`design/maps/range/diagrams/fjord_layout.png`. The default is the first option in each row.
+
+| # | Question | Images | Options (default first) |
+|---|---|---|---|
+| 1 | How dark should the polar night be? | `01_overview_night.jpg`, `09_overview_deep_night.jpg`, `08_overview_twilight.jpg` | **planet-lit polar night** (01) / deep polar night (09) / blue-hour twilight (08) |
+| 2 | Do you want the aurora? | `sky_01_planet_aurora.jpg`, `sky_02_planet_no_aurora.jpg`, `01_overview_night.jpg` | **yes, painted into the sky; animate it later if you like it** / yes, animated from the start / no aurora |
+| 3 | How long should the sniper lane be? | `07_tunnel_sniper_lane.jpg`, `01_overview_night.jpg`, the diagram (panel A) | **300 m open field plus a lit tunnel to 500 m** / 300 m like The Yard / a 500 m open field |
+| 4 | How big should the random-spawn arena be? | `03_arena_random_spawn.jpg`, `06_holo_scoreboard.jpg`, the diagram (panel B) | **46 × 60 m, bots at 8–56 m** / compact 30 × 36 m, 5–30 m / large 60 × 90 m, out to 80 m |
+| 5 | Side ranges for the Aim Lab drills: how many, and how enclosed? | `05_side_range_drill.jpg`, the diagram (panel B) | **4 open-air ranges with walls, 2 booths each (8 spots)** / 4 indoor rooms / 6 open booths without walls |
+| 6 | Where does the grenade yard go? | `04_grenade_yard.jpg`, the diagram (panel B) | **south-west, against the cliff, next to the side ranges** / east by the shore, past the arena / out on the main field at 100–150 m |
+| 7 | What happens to The Yard (the current range moon map)? | `design/maps/range/diagrams/site_layout.png`, `01_overview_night.jpg` | **keep it as a second range for now; decide after you playtest the fjord** / the fjord range replaces it / keep both for good |
+| 8 | How much of the movement course do you want? | `01_overview_night.jpg`, the diagram (panel B) | **all of it, moved onto the shore (the jet gap becomes water)** / a short loop: sprint, slide, jet, zipline / all of it plus a water section (zipline to an ice floe) |
