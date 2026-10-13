@@ -271,19 +271,25 @@ KREA_TERRAIN = {'meadow', 'wheat_rows', 'maize_rows', 'ploughed', 'forest_floor'
 # The terrain's other families (extraction terrain.json) and the tree kit's textures (extraction/trees.rs).
 EXTRA_TERRAIN = ['dirt', 'yard']
 FOLIAGE = ['tree_atlas', 'tree_leaves', 'tree_impostors']
+# Vibrant copies another tool owns: the tree kit's (assets/maps/extraction/src/vibrant_trees.py and the vibrant kit
+# build put its leaf sheet, normals, bark atlas and impostors into textures_vibrant/ under the original names).
+# The grade never writes, regrades or prunes these.
+OWNED_ELSEWHERE = {'tree_atlas', 'tree_leaves', 'tree_leaves_normal', 'tree_impostors', 'tree_impostors_normal'}
 
 
 def extraction_targets(use):
     """The whole extraction map (DIRECTION_LOG 31, scope widened 2026-10-12): every colour texture of its static kit
-    (the treatment plant and container park M_X_P*, the self storage M_X_S*, roads, kerbs, farms and fill), its terrain
-    families and its tree kit. Showhome v3 in its slot stays as it is (the reference)."""
+    (the treatment plant and container park M_X_P*, the self storage M_X_S*, roads, kerbs, farms and fill) and its dirt
+    and yard terrain. Not the tree kit (OWNED_ELSEWHERE) nor the Krea2 terrain (krea_terrain.py). Showhome v3 in its
+    slot stays as it is (the reference)."""
     out = set()
     for img, rows in use.items():
         if not img.startswith('maps/extraction/textures/') or not is_colour_name(img):
             continue
-        if any(s == 'base' for _, _, s in rows) and img.split('/')[-1] not in SKIP_EXTRACTION:
+        if any(s == 'base' for _, _, s in rows) and img.split('/')[-1] not in SKIP_EXTRACTION \
+                and img.split('/')[-1][:-4] not in OWNED_ELSEWHERE:
             out.add(img)
-    for n in EXTRA_TERRAIN + FOLIAGE:
+    for n in EXTRA_TERRAIN:
         if (ASSETS / f'maps/extraction/textures/{n}.png').is_file():
             out.add(f'maps/extraction/textures/{n}.png')
     return sorted(out)
