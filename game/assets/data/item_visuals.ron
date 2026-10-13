@@ -31,8 +31,14 @@
         "halo_cell": (model: Some("models/items/heals/halo_cell.glb"), icon: "ui/items/halo_cell.png", cells: (1, 2), centre: 0.0865),
     },
     throws: {
+        Smoke: (model: Some("models/items/throwables/smoke.glb"), icon: "ui/items/throw_smoke.png", cells: (1, 1), centre: 0.072),
+        Molotov: (model: Some("models/items/throwables/molotov.glb"), icon: "ui/items/throw_molotov.png", cells: (1, 2), centre: 0.1316, ground_hide: ["_Flame"]),
+        Grenade: (model: Some("models/items/throwables/grenade.glb"), icon: "ui/items/throw_grenade.png", cells: (1, 1), centre: 0.0535),
+        Knife: (model: Some("models/weapons/knife/knife_throw_ground.glb"), icon: "ui/items/throw_knife.png", cells: (1, 1)),
+        Emp: (model: Some("models/items/throwables/emp.glb"), icon: "ui/items/throw_emp.png", cells: (1, 1), centre: 0.0237),
+        Gas: (model: Some("models/items/throwables/gas.glb"), icon: "ui/items/throw_gas.png", cells: (1, 1), centre: 0.0637),
     },
-    launched_round: None,
+    launched_round: Some((model: "models/items/throwables/grenade_40mm.glb", centre: 0.046)),
     rounds: Some((
         classes: {
             smg: (model: "models/items/ammo/ammo_smg.glb", cells: (1, 1)),
@@ -69,12 +75,6 @@
     parts: {
     },
     pending: [
-        "throw:Smoke",
-        "throw:Molotov",
-        "throw:Grenade",
-        "throw:Knife",
-        "throw:Emp",
-        "throw:Gas",
         "halo_core",
         "key:key_storage_r1e10",
         "key:key_storage_r3e05",
