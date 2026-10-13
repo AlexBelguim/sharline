@@ -2689,3 +2689,77 @@ maps from the concept art.
   defaults, the extraction manifest's sun); VIBRANT goes the concept's way on every map; switching applies live in an
   app (and keeps the interior light's fog on top); the setting saves and loads. `interior.rs`: the reference keeps an
   interior's light. `settings/tabs/video.rs`: one control per video value (19).
+
+## 84. Showhome v3 (opt): the same map in a fifth of the draws, next to the original in HOST GAME (2026-10-13)
+
+DIRECTION_LOG 33: "we could maybe try to optimize the showroom small map, and show both the unoptimized and optimized
+in game". The user runs 270-320 fps on Showhome v3 and close to 500 in Valorant on the same PC (i9-14900KF, RTX 5080).
+
+- **Two entries.** HOST GAME lists **SHOWHOME V3 (OPT)** (`showhome_v3_opt`, tag OPTIMIZED, the v3 thumbnail, TDM, FFA,
+  SKYSHOT, LAUNCHERS) right after SHOWHOME V3. It is the same map: `canonical_id` gives it the core's placements,
+  collision, doors, spawns, lighting (both styles), interiors, sun shadow reach and minimap, and `build_mode_check`
+  inspects it as the core (the same map version hashes). Only its level name differs (`level_id`), so the client and
+  the renderer can tell the two apart; the title reads "Showhome v3 Core (optimized)". `Play Showhome v3 opt.cmd` hosts
+  it live like `Play Showhome v3.cmd`.
+- **A per-map profile, as data.** `assets/data/map_perf.ron` (`map_perf.rs`): a listed map is drawn with its profile,
+  every other map exactly as before (all switches off). Only `showhome_v3_opt` is listed:
+  - `merge` (cell 32 m): once the kit and the 400 placed props have spawned and settled (every scene in, meshes,
+    materials, ground blend and glTF normal strengths applied, 30 quiet frames; a 90 s timeout), their static opaque
+    meshes are baked into one mesh per material, part, shadow setting and vertex layout per 32 m cell, off the main
+    thread (`map_perf/merge.rs`), and swapped in in one frame. Members are baked as Bevy's mesh shader places them
+    (positions through the world transform, normals through the inverse transpose and normalized, tangents through
+    the 3x3 with their handedness flipped by a mirror, index order kept so the winding and culling stay). Equal
+    standard materials from different prop files (the same glTF name, extras, normal strength and every value) become
+    one first (724 -> 266). Kept as they are: doors that swing or roll (25), glass and other see-through meshes (146,
+    sorted one by one), the hedge boxes the foliage hides and shows (58), the lawn the grass reads, and meshes alone in
+    their cell and material (216). The merged meshes keep the components the kit's systems read (part, glTF material
+    name and extras, normal strength, shadow flags), so bullet marks, the texture and lighting styles, the parallax
+    preset and the flat-ground shadow rule treat them as before.
+  - `drop_kit_lights`: the houses' 24 glTF lamp lights were exported at the scene origin, over 700 m from the houses
+    with a 7 m range (pinned by a test): they lit nothing. They are left out.
+  - `settled_scans`: the kit's per-frame systems stop rescanning what they have handled: the hedge check (every kit
+    mesh's names, every frame), the glTF normal strengths, the parallax depth targets (every kit mesh, and each target's
+    texture-style height path built as strings, every frame) and the 169 decals (cloned and re-posed every frame).
+  - The build editor (F8) refuses the merged map: edit Showhome v3.
+- **What it spawns** (`map_perf::census`, headless whole game, HIGH preset, VIBRANT; the test prints the table):
+
+  | | Showhome v3 | (opt) |
+  |---|---:|---:|
+  | entities | 18 317 | 12 104 |
+  | mesh entities / drawn | 7 668 / 7 526 | 1 479 / 1 337 |
+  | unique meshes | 3 518 | 1 034 |
+  | triangles drawn | 1 266 791 | 1 266 791 |
+  | shadow casters (triangles) | 6 879 (889 210) | 979 (889 210) |
+  | lights | 25 | 1 (the sun) |
+  | standard materials in use (equal to another) | 777 (499) | 360 (82) |
+  | ground / grass / foliage / decal materials | 47 / 2 / 1 / 16 | the same |
+  | textures, estimated GPU memory | 186, 2 156 MiB | the same |
+  | alpha-blended / alpha-masked meshes | 150 / 66 | the same |
+  | parallax meshes (triangles) | 2 738 (283 862) | 181 (283 862) |
+  | ground blend meshes | 621 | 67 |
+  | hedge shells, cards; lawn chunks, layers, triangles; tufts | 58, 58 103; 8, 14, 7 696; 49 998 | the same |
+  | decals | 169 | 169 |
+  | main world per update (headless test build, median) | about 7.9 ms | about 2.8 ms |
+
+  The main world's time (the host's simulation, the game's systems, Bevy's visibility passes; no render world in a
+  headless run, and the test build's game code is opt-level 1, so release is several times faster) split by switch:
+  the settled scans about 1 ms, the merge about 4.5 ms. The render world's per-entity work (binning, batching and
+  drawing per view and per cascade) shrinks with the entity count but is not measured headless.
+- **Where the frame goes** (for the Valorant gap): the frame is CPU-bound (`render/executor.rs`), and per mesh entity
+  both worlds pay for each view and shadow cascade: 5 900 of the 7 500 came from 400 props of about 15 sub-meshes each.
+  Inherent: Bevy's per-entity and per-system overhead, the host running the server in the same app, real-time sun
+  shadows (2 cascades on MEDIUM, every caster in the far one), a depth prepass that is always on here (the decals need
+  it). Left alone because they would change the look: parallax (283 862 triangles, 12 layers and 4 relief steps on
+  HIGH, sampled at mip 0 at every distance), the alpha-tested hedge cards and the 14-layer lawn shell (overdraw), the
+  shadow reach, uncompressed RGBA8 textures (2.2 GB estimated; the five 4096 px TRELLIS car textures alone 427 MiB),
+  no prop LODs (the catalog's `lod1` files are unused) and no occlusion culling for the furnished interiors.
+- **Pinned by** `map_perf/tests.rs`: the profile parses (the built-in copy, unknown switches rejected), only the
+  optimized core has one; the entry sits next to the core with its thumbnail and modes and the core's lighting (both
+  styles), interiors and shadow reach; the kit's lights are over ten times their range from every kit mesh; and, on the
+  real map in the headless game, the optimized core spawns no more than the original on every census count, draws the
+  same kit (per part, shadow setting, material name and values: the same triangle counts, areas and centres) in VIBRANT
+  and again after both styles switch to ORIGINAL (no vibrant image left on either). `map_perf/merge.rs`: baking matches
+  the shader's placement (non-uniform scale, a mirror, zero normals), only one layout merges, unindexed members.
+  `vetf_sim`: the optimized core loads the core's collision, spawns, doors and kit under its own name; it inspects as
+  the core. The perf probe's JSON (`VETF_PERF=1`) carries the census (in a real run it can count only what the main
+  world keeps: textures and the foliage's meshes live in the render world only).
