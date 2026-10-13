@@ -454,3 +454,12 @@
       On the thick-trunked broadleaf: "liek those looke way better, not all of them should have crowns at eye livel
       though otherwise the forests become to safe". Thicker trunks everywhere, but most trees keep their crowns above
       head height so forests stay open at eye level; only a few have crowns down at eye level.
+
+33. **Robot materials, a Showhome performance pass, Wervik's 7 fps (2026-10-13).**
+    - **Robots:** "yes do the robot". Apply the in-world material tweak to the player robots: lighter paint (about 1.5x
+      linear), ambient occlusion baked only once, gunmetal metallic capped at 0.45, emissive 4 → 2.5, softer painted edges.
+    - **Wervik:** the 7 fps was ComfyUI holding the VRAM, not the map. Its performance pass is not urgent.
+    - **Showhome performance:** "we could maybe try to optimize the showroom small map, and show both the unoptimized and
+      optimized in game, because this on is close to done". The user runs 270–320 fps on Showhome and close to 500 in
+      Valorant. Make an optimized Showhome v3 (TDM map) that looks the same, and keep the original next to it in HOST
+      GAME, so the user can compare the two in game.
