@@ -1,24 +1,27 @@
 # Robot player frames: build notes
 
-The first two playable robot bodies (DIRECTION_LOG 24, `art/briefs/player_robots/README.md`): **R6** (the V-frame,
-REARVIEW's body) and **C3** (the work-frame, WORKFRAME's body). Original designs, built procedurally in Blender; no
-TRELLIS, nothing copied.
+The playable robot bodies (DIRECTION_LOG 24, `art/briefs/player_robots/README.md`): **R6** (the V-frame, REARVIEW's
+body), **C3** (the work-frame, WORKFRAME's body) and **SC2** (the first scrap robot, SCRAP CLAW's body; DIRECTION_LOG
+30). Original designs, built procedurally in Blender; no TRELLIS, nothing copied.
 
 ## Rebuild
 ```
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- r6   # ~2.5 min
 $B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- c3
+$B -b --factory-startup --python-exit-code 1 -P assets/characters/robots/build_robot.py -- sc2
 ```
 Flags: `--quick` (flat zone colours, no bake, no export), `--no-export`, `--no-render`, `--views turnaround`,
-`--tex 2048`, `--samples 24`. Everything renders and bakes on the CPU (Cycles).
+`--tex 2048`, `--samples 24`. Everything renders and bakes on the CPU (Cycles). The bakes and render tiles go to
+`_work/` (never committed), or to `$VALETF_ROBOT_WORK` to keep them off the repo's drive.
 
 Writes `game/assets/characters/<id>/<id>.glb` and `<id>_arms.glb`, `<id>/<id>.blend`, `<id>/stats.json` (triangles
 per LOD and per bone, sockets, bounds) and `art/briefs/player_robots/models/<id>_turnaround.jpg` and
 `<id>_vs_concept.jpg`. The renders with a gun come from the saved .blend, held the way the game holds it:
 ```
 $B -b --factory-startup --python-exit-code 1 assets/characters/robots/r6/r6.blend \
-   -P assets/characters/robots/render_hold.py -- r6 [--views hero,poses,arms,guns,compare] [--before old.blend]
+   -P assets/characters/robots/render_hold.py -- r6 [--views hero,poses,arms,guns,compare,claw,portrait] \
+   [--before old.blend]
 ```
 `robot_hold.py` is the game's third-person hold ported to Blender (`render::rain` `pose_rain`): the butt at the right
 shoulder joint plus `hold.pocket` plus the frame's `gun_offset`, the slide back when the left hand cannot reach, the
@@ -40,22 +43,42 @@ two-bone IK onto the grip and the support, the grip kinds' finger poses.
 - **Paint** (baked, Cycles): zone colours with a per-panel tone, the brush-stroke multiply (`art/textures/
   worn_paint.png`, box-projected), soft value blotches, top light, AO in the creases, light edges along the bevel
   crests, chipped paint showing dark metal with a lighter rim, rust streaks and dirt toward the feet, diagonal hazard
-  stripes on `hazard` zones (C3's forearm bands). Maps: base colour and ORM (AO, roughness, metallic) 2048,
-  emissive 1024 (R6's teal optics, C3's warm lamps; glTF emissive strength 4).
-- **Sockets**: `<P>_SOCKET_Halo` 0.22 m over the head top (1.924 m on both), `<P>_SOCKET_HeadTop` (for head props;
-  the halo rises by a prop's height), `<P>_SOCKET_HandR/HandL` (where Rain's are relative to the hand bones, so every
-  gun's grip and the IK fit), `<P>_SOCKET_Back` (the jetpack mount), R6's `R6_SOCKET_RearCam` (the mirror's lens).
+  stripes on `hazard` zones (C3's forearm bands); on SC2 also rust spreading in from every edge (`rust_edge`: the
+  Bevel node's rounded normal, broken up by noise) and rust-coloured chips. Maps: base colour and ORM (occlusion,
+  roughness, metallic) 2048, emissive 1024 (R6's teal optics, C3's warm lamps, SC2's one lit lens).
+- **In the maps' light** (DIRECTION_LOG 33, from the in-world review `_in_world_tweak.jpg`): R6 and C3 read too dark,
+  so their paint is 1.5x lighter (`LOOK` `paint_gain`, linear), their AO is soft (`ao_floor` 0.75) and their painted
+  edges softer (`edge` 0.5, `edge_lift` 1.6), their emissive strength 2.5 (was 4). For every robot the AO is baked
+  once, into the base colour: the ORM's occlusion is white (`orm_ao` (1, 0)), since Bevy would darken the sky light
+  in the creases a second time; and the metallic is capped at 0.45 (`metal_max`; the gunmetal zones went dark under
+  the sky light). SC2 keeps its dark, rusty paint (no gain, its own AO floor 0.42 and edges, emissive 4 on its one
+  small lens).
+- **Sockets**: `<P>_SOCKET_Halo` 0.22 m over the head top (1.924 m on R6 and C3, 1.94 m on SC2),
+  `<P>_SOCKET_HeadTop` (for head props; the halo rises by a prop's height), `<P>_SOCKET_HandR/HandL` (where Rain's
+  are relative to the hand bones, so every gun's grip and the IK fit), `<P>_SOCKET_Back` (the jetpack mount), R6's
+  `R6_SOCKET_RearCam` (the mirror's lens), SC2's `SC2_SOCKET_JawA/JawB` (the claw's jaw hinges, below).
 - **First-person arms** (`<id>_arms.glb`): the arm, hand and finger shells on the same skeleton, with their own
-  2048 atlas (the hands favoured), no clips, the hand sockets.
+  2048 atlas (the hands favoured), no clips, the hand sockets and any other socket on an arm bone (SC2's jaws).
 - Nothing rises above the head top: the build stops if anything does (the halo goes there). R6's shoulder stalk tops
   out at 1.62 m.
 
+## SC2, the scrap claw (`frame_sc2.py`)
+Tall and lanky (the clavicles +6.5 cm, the arms +7 cm), faded teal paint rusted at every edge, salvaged mismatched
+parts (a tan knee guard, a lighter right forearm, a welded rust patch), a bucket head with one lit cracked optic. The
+left arm is an orange crane arm: a box beam with a hydraulic ram, hoses over the elbow, a wrist rotator and a two-jaw
+grabber instead of a hand. The upper jaw rides `middle_metacarpal_l`, the lower `thumb_01_l`; each has a hinge socket
+(`SC2_SOCKET_JawA`, `JawB`, its X axis the hinge, a positive turn opens it), which `render::claw` turns to open and
+shut the jaws (`player_anim.ron` `claw`: 8 degrees at rest, 34 drawn back for a swipe, -4 clamped as it lands). The
+right arm has a five-finger hand: the frame holds one-handed guns only. In the game the claw hangs at the left side,
+draws back during the swipe's hydraulic wind-up and sweeps across the front (third person from the left shoulder,
+first person low on the left of the view); `<id>_claw.jpg` shows the keys.
+
 ## Numbers
-| | R6 | C3 |
-|---|---|---|
-| LOD0 / LOD1 / arms triangles | 35,704 / 8,000 / 9,032 | 32,412 / 8,000 / 8,432 |
-| head top, halo socket | 1.704 m, 1.924 m | 1.700 m, 1.920 m |
-| widest (head, shoulders) | hammerhead 0.43 m, pauldrons 0.75 m | head 0.30 m, caps 0.56 m |
+| | R6 | C3 | SC2 |
+|---|---|---|---|
+| LOD0 / LOD1 / arms triangles | 35,704 / 8,000 / 9,032 | 32,412 / 8,000 / 8,432 | 31,240 / 7,998 / 10,356 |
+| head top, halo socket | 1.704 m, 1.924 m | 1.700 m, 1.920 m | 1.720 m, 1.940 m |
+| widest (head, shoulders) | hammerhead 0.43 m, pauldrons 0.75 m | head 0.30 m, caps 0.56 m | head 0.23 m, shoulders 0.52 m |
 
 ## Hitboxes
 The shells are bulkier than Rain. C3 keeps the standard boxes. **REARVIEW (R6) wears the `hammerhead` profile**
@@ -64,6 +87,12 @@ with the head in two, the neck and the bar's mount at the standard head's width 
 over it, 0.44 m across, up to 1.70 m, from 0.175 m ahead to 0.14 m behind. The rear-view mirror is paid for with a
 bigger head to hit. Tests hold R6's head-bone vertices inside those boxes (`render::rain`) and check a rewound shot on
 the bar's end (`vetf_sim` `frame_tests`). The pauldrons still reach past the arm boxes.
+
+**SCRAP CLAW (SC2) wears the `claw` profile**: the standard boxes, but the left arm is two arm boxes fitted to the
+hanging crane arm and claw (DIRECTION_LOG 30: "the hitboxes match the shapes"): the arm from the shoulder to the
+wrist (x -0.40 to -0.19, 0.80-1.42 m, z -0.11 to 0.13 with the hoses behind) and the claw (x -0.345 to -0.045,
+0.50-0.85 m, a little ahead of the thigh). `render::rain` `the_claw_profile_holds_the_claw` poses sc2.glb as the game
+does and checks every forearm and claw vertex is inside them (and prints the bounds to tune by).
 
 ## Holding a gun
 The game seats a stocked gun's butt at the right shoulder joint plus Rain's pocket (`player_anim.ron` `hold.pocket`).
@@ -89,5 +118,17 @@ torso), so it has no offset.
 `<id>_vs_concept.jpg` (the concept turnaround above ours at its three views), `<id>_turnaround.jpg`, and from
 `render_hold.py`: `<id>_hero.jpg` (Rain's jog), `<id>_poses.jpg` (run, aim, crouch, reload from the front and from
 behind), `<id>_arms.jpg` (the first-person arms on the gun), `<id>_hold_guns.jpg` and `.txt` (every gun in idle, aim
-up, run, crouch and reload, with the slide, the hands' misses and the stock points inside the torso) and
-`<id>_hold_compare.jpg` (before and after the offset, front and three-quarter).
+up, run, crouch and reload, with the slide, the hands' misses and the stock points inside the torso; SC2 only its
+pistols), `<id>_hold_compare.jpg` (before and after the offset, front and three-quarter), SC2's `sc2_claw.jpg` (the
+claw through a swipe) and the menus' portraits (`game/assets/ui/frames/<frame id>.png`).
+
+**In the maps** (`render_in_world.py`): all three robots in Showhome v3, the extraction map's container park and
+WERVIK (TEST), lit by `lighting.ron` (LIGHTING STYLE VIBRANT by default, the game's default) with the TEXTURE STYLE
+VIBRANT textures, fogged, bloomed, tonemapped and graded like the game, with measurements. `_in_world.jpg` is every
+shot; `_in_world_before.jpg` pairs each shot with the robots as they were before the material tweak (DIRECTION_LOG
+33), with the robots' and the ground's lightness (CIE L*) under each. After the tweak, under VIBRANT: the albedo's
+linear luminance went from 0.08 to 0.13 on R6 and C3 (SC2 stays 0.10), below the ground's 0.135-0.22 in every map;
+rendered, every robot stays darker than the ground it stands on (L* 22-49 against 28-64; R6 and C3 gained 2-7 L*,
+most in the sun) and reads as its colours. VIBRANT's lower sky light (460-640, was 900) makes the shaded sides darker
+than under ORIGINAL; the lighter paint roughly makes up for it. `render_in_world.py -- sheet --compare
+before` builds the pair sheet after a `--variant before` render of the old builds (pose them first).

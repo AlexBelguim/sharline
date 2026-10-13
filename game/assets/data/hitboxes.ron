@@ -1,5 +1,6 @@
 // Per-zone hitboxes in player-local space (Bevy axes: +Y up, -Z = the way the player faces, feet at the origin).
-// The boxes are mirror-symmetric, so handedness does not matter here.
+// The standard boxes are mirror-symmetric, so handedness does not matter for them; a profile may not be (`claw`):
+// facing -Z, the body's right is +X and its left -X.
 // Front-view sizes come from the range training dummy (design/maps/range/diagrams/layout_data.py, DUMMY_ZONES);
 // depths are placeholders. Checked against Rain, the player model (assets/characters/rain/, DESIGN_DELTAS 51): her
 // head in her idle stance spans about 1.39-1.67 m (chin to scalp), so the head box sits 6.5 cm lower than the
@@ -32,6 +33,23 @@
             (zone: head, center: (0.0, 1.495, 0.0), half: (0.11, 0.09, 0.12)),
             (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
             (zone: arms, center: (-0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+            (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+        ]),
+        // SCRAP CLAW's SC2 (DIRECTION_LOG 30: "the hitboxes match the shapes"): the standard boxes, but the left arm is
+        // the crane arm and its claw, counted as the arm: a bigger target is the price of the bigger weapon. Fitted to
+        // sc2.glb with the claw hanging as the game poses it (player_anim.ron `claw.hang`; render/rain.rs
+        // `the_claw_profile_holds_the_claw` checks every vertex): the crane arm stands out to x -0.39 and its hoses
+        // reach 0.12 m behind; the claw hangs from the wrist (0.85 m) to 0.51 m, a little ahead of the thigh, 0.28 m
+        // across with its jaws a little open.
+        (id: "claw", scale: (1.0, 1.0, 1.0), boxes: [
+            (zone: head, center: (0.0, 1.535, 0.0), half: (0.11, 0.13, 0.12)),
+            (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
+            // The crane arm, shoulder to wrist: x -0.40 to -0.19, 0.80-1.42 m up, z -0.11 to 0.13.
+            (zone: arms, center: (-0.295, 1.11, 0.01), half: (0.105, 0.31, 0.12)),
+            // The claw under the wrist: x -0.345 to -0.045, 0.50-0.85 m up, z -0.235 to 0.035 (ahead of the thigh).
+            (zone: arms, center: (-0.195, 0.675, -0.1), half: (0.15, 0.175, 0.135)),
             (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
             (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
             (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),

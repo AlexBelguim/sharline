@@ -115,6 +115,8 @@ pub struct LocalControl {
     pub throw_pick: u8,
     /// The kind last picked on the throwable wheel: its tap throws it.
     pub last_throw: Option<vetf_sim::throwable::ThrowKind>,
+    /// The Melee key was pressed (SCRAP CLAW's claw swipe), sent with the next tick's input.
+    pub melee: bool,
 }
 
 impl Default for LocalControl {
@@ -142,6 +144,7 @@ impl Default for LocalControl {
             slot_pick: 0,
             throw_pick: 0,
             last_throw: None,
+            melee: false,
         }
     }
 }
@@ -490,6 +493,7 @@ fn gather_input(
         control.throw_wheel.reset();
         control.slot_pick = 0;
         control.throw_pick = 0;
+        control.melee = false;
         // The click on RESUME (or on a screen's CONFIRM) is still down when play resumes: not a shot.
         control.mouse_block = true;
         return;
@@ -799,6 +803,10 @@ fn weapon_input(
     if kb.just_pressed(Action::ThrowKnife, input) && items.throw.left.knife > 0 {
         control.throw_pick = encode_throw_pick(ThrowKind::Knife, false);
     }
+    // Melee: SCRAP CLAW's claw swipe (the sim ignores it on other frames). Not while a ring has the keys.
+    if kb.just_pressed(Action::Melee, input) {
+        control.melee = true;
+    }
 }
 
 /// How the ring menus open and pick: the Gameplay tab's radial hold time and pick mode, and the cursor's tuning
@@ -893,6 +901,7 @@ fn write_inputs(
             use_zone: control.item_pick.1,
             slot: control.slot_pick,
             throw_pick: control.throw_pick,
+            melee: control.melee,
         };
     }
     control.latched = 0;
@@ -900,6 +909,7 @@ fn write_inputs(
     control.item_pick = (0, 0);
     control.slot_pick = 0;
     control.throw_pick = 0;
+    control.melee = false;
 }
 
 fn record_smoothing(

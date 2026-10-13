@@ -146,10 +146,10 @@ impl Action {
     }
 
     /// Bindable, but the feature is not in the prototype yet (the row shows LATER). The Ultimate fires the frame's
-    /// (frames, `frames.ron`).
+    /// (frames, `frames.ron`); Melee is SCRAP CLAW's claw swipe (other frames have no melee yet).
     pub fn later(self) -> bool {
         use Action::*;
-        matches!(self, Laser | Melee | HoldBreath | Ability1 | Signature | Ping | Chat | ChangeLoadout)
+        matches!(self, Laser | HoldBreath | Ability1 | Signature | Ping | Chat | ChangeLoadout)
     }
 }
 

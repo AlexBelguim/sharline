@@ -1,0 +1,11 @@
+SC2 gun_offset (0.0, 0.0, 0.0): slide (m), miss_r / miss_l (m), stock points in the torso (of 45), torso shell boxes the stock's box overlaps
+MASTIFF     IDLE       slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     AIM UP 20  slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     RUN        slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     CROUCH     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+MASTIFF     RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WREN        IDLE       slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WREN        AIM UP 20  slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WREN        RUN        slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WREN        CROUCH     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0
+WREN        RELOAD     slide 0.000 miss_r 0.000 miss_l 0.000 in  0 boxes 0

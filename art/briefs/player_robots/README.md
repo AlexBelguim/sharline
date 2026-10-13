@@ -40,6 +40,9 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 | Sheet | What |
 |---|---|
 | **`_P_lineup.jpg`** | **The frame family now:** A, F1, F2a, R6, H2 and C3 side by side in the painted style at their design heights, with their silhouettes below (assembled from each frame's own turnaround). F2a and R6 are my picks among the round-5 options. |
+| **`_S_scrap.jpg`** | **Scrap robots for free runs** (section 7): SC1 spring-leg, SC2 claw, SC3 sparky, SC4 cyclops, SC5 shield-side, a turnaround and a hero shot each. |
+| **`_S_scrap_lineup.jpg`** | The five scrap robots beside the frame family (A, F1, F2a, R6, H2, C3) for scale, with silhouettes. |
+| `_S_scrap_alts.jpg` | The scrap robots' second seeds, and the peg-leg tries that kept drawing two legs. |
 | **`_P_lineup_options.jpg`** | The same, with all three round-5 options for F2 (a, b, c) and for R (5, 6, 7) between the kept frames. |
 | **`_P5_rearview.jpg`** | Round 5: R redesigned, three body plans (R6 V-frame, R5 periscope, R7 crouched sprinter), turnarounds and back three-quarter heroes. |
 | **`_P5_lantern.jpg`** | Round 5: F2 redesigned, three body plans (F2a stocky, F2b slender, F2c heavy-shouldered), turnarounds and heroes. |
@@ -59,7 +62,7 @@ prompt describes original shapes, and seeds that drifted toward them were reject
 | `_H_hover.jpg` | Round 2: H v1, **superseded** ("a normal one with its legs chopped off"). |
 | `_lineup_generated.jpg` | Round 2 lineups straight from the generator: mood only (cartoon heads, fins over the head, no rear camera). |
 
-Single images are in `painted/` (rounds 4-5), `frames/` (rounds 2-3), `A_android/` and `C_workframe/` (rounds 1 and
+Single images are in `scrap/` (scrap robots), `painted/` (rounds 4-5), `frames/` (rounds 2-3), `A_android/` and `C_workframe/` (rounds 1 and
 3), named `<frame>_<view>_s<seed>.jpg`.
 
 ## 2. Why robots are easier to make than humans
@@ -213,7 +216,40 @@ shows how the first hover frame's pod would map to the legs zone.
 - **Texture swaps** reuse the frame's UVs: one base-colour atlas per skin, or a decal layer over the colourway.
 - **Cheap to make:** each prop is a small rigid mesh on one socket; no prop deforms.
 
-## 7. Recommendation
+## 7. Scrap robots (free runs) (`_S_scrap.jpg`, `_S_scrap_lineup.jpg`)
+
+The lore (`design/LORE.md`, DIRECTION_LOG 29): in a free run a partly erased copy of the mind runs a junk frame the
+ship pulled off the salvage pile. The user: "really rusty and maybe half broken, maybe some lost a leg or arm, that
+have some gameplay gimmick". Five body plans, each damaged where its gimmick comes from:
+
+| Scrap robot | Body and damage | Upside | Cost | Tell (how others read it) | Hitbox |
+|---|---|---|---|---|---|
+| **SC1 spring-leg** | stocky, hunched dock labourer, ochre; left shin a truck coil spring; one lamp eye, one empty socket; ~1.60 m | **Hop:** a spring hop, higher than a jump (~1.2 m), ~3 s cooldown; clears waist-high cover | **no slide**; sprint −15 % | a clank-and-squeak on every left step; the hop's spring sound | standard: the spring is as wide as a shin, so the left leg box stays |
+| **SC2 claw** | tall, lanky, teal-green; left arm a crane grabber claw with hoses; bucket head, one cracked optic; ~1.72 m | **Claw:** a fast (~0.4 s), long (~2 m), heavy melee swipe; also pries locked loot crates open faster | **one-handed guns only** (pistols, machine pistols, throwables) | the big orange claw; a hydraulic hiss before a swipe | proposal: the left arm box grows to the claw (wider, reaches lower): a bigger target is the price of a bigger weapon |
+| **SC3 sparky** | squat barrel body, coral-red; a cracked battery pack on its back leaking teal; ~1.50 m | **Immune to EMP and scrambler effects** (when that gear exists); until then its spare charge **refills the jetpack faster** | **spark bursts:** every 30-45 s its own HUD scrambles for ~1.5 s (minimap, compass, halo readout), warned by a crackle 0.5 s before; the burst lights it up for enemies | visible sparks and a teal drip | proposal: a `squat` profile, ~0.88 height and ~1.1 width and depth (shorter, wider) |
+| **SC4 cyclops** | gaunt, bone-white; open ribcage of struts and cables; one big cracked camera lens; mismatched olive arm; ~1.70 m | **Thermal flicker:** every ~6 s the crack flickers to thermal for ~0.4 s, outlining powered robots within ~30 m in its view (reuses the thermal optic's render, `design/systems/ROUND5_GUNS.md`) | **narrower view:** field of view −15°, a crack overlay at one edge of the screen | its lens glows amber when the flicker fires | standard: the open ribcage still counts as torso |
+| **SC5 shield-side** | heavy, olive drab; a bare-steel car-door slab welded to its left forearm; slit-visor box head; ~1.68 m | **The plate:** hits on it take −60 %; held low, it covers the left half of the torso from the front-left | **heavy:** move speed −8 %, aiming down sights ~15 % slower; the plate cannot be dropped | the big bare-steel slab | proposal: the left arm box widens to the plate and is tagged as plate (the −60 % applies there) |
+
+- **All numbers are placeholders** for data (`frames.ron`: `hp_mult`, `move_speed_mult`, `hitbox`, `passive`). A
+  proposal for all five: **`hp_mult` 0.9 and no ultimate**, so a free robot stays weaker than a built frame; the
+  gimmick is its passive.
+- **Every gimmick is visible on the body** (spring, claw, sparks, lens glow, plate), so an enemy can read it at a
+  glance, and each upside has a cost of the same size.
+- **Rig:** all five keep Rain's skeleton. SC1's spring is a rigid mesh on `calf_l` that squashes procedurally on
+  landing and hop; SC2's claw rides `lowerarm_l`/`hand_l` (the finger bones drive the three prongs) and its
+  first-person arm needs one-handed holds; SC5's plate is rigid on `lowerarm_l`.
+- **Extraction (the open question in LORE.md):** if a free-run robot comes back "in part", its junk parts (the
+  claw, the spring leg, the door plate, the cracked lens) could become **skin props for real frames** on the same
+  sockets as the skins in section 6: a cheap reward that shows where it came from.
+- **What the generator would not draw:** a thin pipe peg leg (three tries; it always drew two legs, at most in
+  different paint), so SC1 has a coil spring instead, which it draws in hero shots but rarely in turnarounds. The
+  rust stays painted-style (orange-brown patches and streaks over faded paint) rather than photo-real corrosion;
+  heavier rust is a texture decision when they are built.
+- **My picks to build first:** **SC2 claw** (the clearest read and the simplest gimmick), **SC1 spring-leg** (a
+  movement gimmick no frame has), then **SC4 cyclops** (its thermal reuses the thermal sight). SC5 needs plate-hit
+  code; SC3's main upside waits for an EMP to exist.
+
+## 8. Recommendation
 **Build the frames as one family of rigid robots on Rain's skeleton, starting with A (the android) as the base
 frame.** It has human proportions, so the UAL clips, the rifle IK and the hitboxes work unchanged. Its slim
 build keeps rigid shells from clipping in the rifle hold, it reads as a neutral silhouette, so the halo still
@@ -225,8 +261,17 @@ Order: A in its painted signature colourway, then the six-face head kit (`_P_hea
 swaps, then F1 and C3 (human proportions, new shells), then R6 and F2a (new proportions: check the rifle hold and
 the hitboxes), then H2.
 
-## 8. Questions for the user
+## 9. Questions for the user
 Answered already: height (~1.70 m), hands (five-finger), upgrades (may add bulk), tall head props (the halo rises).
+
+Scrap robots:
+- **Which scrap robots to build:** SC2 claw, SC1 spring-leg and SC4 cyclops first (my picks), or others?
+- **Spring instead of a peg leg** for SC1: fine, or should a modeller make the pipe peg leg the generator would not
+  draw?
+- **Hitboxes:** grow SC2's arm box to its claw and SC5's to its plate, and give SC3 a squat profile (proposals), or
+  keep all five on the standard set?
+
+Frames:
 
 1. **F2's body:** F2a stocky (my pick), F2b slender or F2c heavy-shouldered? (`_P5_lantern.jpg`)
 2. **R's body:** R6 V-frame (my pick), R5 periscope or R7 crouched sprinter? (`_P5_rearview.jpg`)
@@ -236,7 +281,7 @@ Answered already: height (~1.70 m), hands (five-finger), upgrades (may add bulk)
 5. **R5's tall head** would be an easy head shot. If R5 is picked, accept that as its cost, or count the upper part
    of the periscope as a non-crit zone?
 
-## 9. Prompts, seeds and settings
+## 10. Prompts, seeds and settings
 - **Generator:** local ComfyUI, Krea2 Turbo (`krea2_turbo_fp8_scaled`, Qwen3-VL 4B text encoder, Qwen image VAE),
   **no LoRAs**, text-to-image only. 8 steps, CFG 1.0, euler / simple. Turnarounds and sheets 1792x1024, single
   views 896x1344. Seeds 11 and 12 for everything (13 for an extra C turnaround; 13 and 14 for re-rolls).
@@ -255,7 +300,10 @@ Answered already: height (~1.70 m), hands (five-finger), upgrades (may add bulk)
   over the head, the lens on R5's head back never drawn). The sheets use **v2** (`*v2`), which pushes each shape
   harder, takes the head sheet's wording for the bar face and makes F2 two-tone. Turnarounds and R heroes are
   antenna-cleaned (`clean/`); the F2 heroes are raw because `deantenna.py` clips a raised waving hand.
-- **Lineups:** `make_lineup.py <scratch> <out> family|options|round4`; the silhouette row is the cut-out mask with
+- **Scrap robots** (`SCRAP`, `SCRAP2`, `SCRAP_LEAD`, `SC1_SPRING` in `jobs.py`, style `STYLE_SCRAP2`): v1 then v2
+  (more rust, missing panels, the peg leg and open ribcage spelled out), v3 opens each prompt with the damage, v4
+  is SC1's coil spring. The sheets use SC1 v4, SC2 v3 (turnaround) and v2 (hero), and v2 for SC3-SC5.
+- **Lineups:** `make_lineup.py <scratch> <out> family|options|round4|scrap`; the silhouette row is the cut-out mask with
   the floor shadow removed.
 - **Prompt lessons:** the model draws a halo, antennas and digits unless told not to, and still adds a small
   antenna on some seeds; "number plates" become real digits (round-4 v2 style bans them); a camera "on the back of

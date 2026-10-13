@@ -90,6 +90,17 @@ def gun_offset(model):
     return (0.0, 0.0, 0.0)
 
 
+def one_handed(model):
+    """Whether the frame wearing `model` holds one-handed guns only (frames.ron `one_handed`: SCRAP CLAW)."""
+    return any(f.get("model") == model and f.get("one_handed") for f in FRAMES)
+
+
+def claw_place(key):
+    """A claw key's place from the left shoulder (`player_anim.ron` claw, the player's axes), in Blender's."""
+    c = ANIM["claw"]
+    return gun_axes(c[{"rest": "hang", "windup": "windup", "from": "sweep_from", "to": "sweep_to"}[key]])
+
+
 # ------------------------------------------------------------------------------------------------ the rig
 
 
@@ -107,6 +118,15 @@ class Hold:
             pb.location = (0, 0, 0)
         self.update()
         self.hands = {s: self.hand_rig(s) for s in ("r", "l")}
+        # A claw's jaws (SC2): each hinge socket's X axis in its bone's rest frame.
+        self.jaws = []
+        for s in ("JawA", "JawB"):
+            sock = bpy.data.objects.get(f"{prefix}_SOCKET_{s}")
+            if sock is None:
+                continue
+            b = rig.data.bones[sock.parent_bone]
+            ax = sock.matrix_world.to_3x3().col[0].normalized()
+            self.jaws.append((b.name, ((rig.matrix_world.to_3x3() @ b.matrix_local.to_3x3()).inverted() @ ax).normalized()))
 
     def update(self):
         bpy.context.view_layer.update()
@@ -324,7 +344,28 @@ class Hold:
                     bpy.data.objects.remove(o, do_unlink=True)
         self.gun = None
 
-    def hold(self, offset, pitch_deg=0.0, lowered=False, reload=None):
+    def pose_jaws(self, deg):
+        """The claw's jaws open `deg` each about their hinges (the game's ClawRig)."""
+        for bone, axis in self.jaws:
+            pb = self.rig.pose.bones[bone]
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = Quaternion(axis, math.radians(deg))
+        self.update()
+
+    def claw(self, key="rest", deg=None, toward=None, u=1.0):
+        """The claw arm (a one-handed frame's left arm) at a key's place (or `u` of the way from `toward`'s), lined
+        up with the arm as the game does (`render::claw::reach_turn`), the elbow toward its pole; the jaws at `deg`
+        (the rest angle by default)."""
+        c = ANIM["claw"]
+        sl = self.world("upperarm_l").translation
+        at = sl + (claw_place(toward).lerp(claw_place(key), u) if toward else claw_place(key))
+        sock = self.socket["l"].matrix_world
+        was, want = (sock.translation - sl).normalized(), (at - sl).normalized()
+        turn = was.rotation_difference(want) @ rot(sock)
+        self.reach("l", trs(at, turn), tuple(gun_axes(c["pole"])))
+        self.pose_jaws(c["rest_deg"] if deg is None else deg)
+
+    def hold(self, offset, pitch_deg=0.0, lowered=False, reload=None, one_handed=False):
         """Seats the gun like the game and puts both hands on it. Lowered (sprint, `reload`: reload by default) the gun
         is in the right hand as the clip has it, moved by the offset with the right hand following (a robot's stock
         stays out of its chest); the left hand plays the reload, else holds the support. Returns the numbers the
@@ -354,7 +395,7 @@ class Hold:
                 origin = hand.translation.copy()  # a pistol: in the right hand as the clip has it
             root.matrix_world = trs(origin, look)
             self.update()
-            if g["left"] is not None and g["butt"] is not None:
+            if g["left"] is not None and g["butt"] is not None and not one_handed:
                 left_t = (g["left"].matrix_world @ frame_b(grip_place(grip_l))).translation
                 over = (left_t - sl).length - self.arm_length("l") * HOLD["reach"]
                 if over > 0:
@@ -367,7 +408,9 @@ class Hold:
             target_r = root.matrix_world @ frame_b(grip_place(grip_r))
             miss_r = self.reach("r", target_r, (0.1 * -1, 0.0, -0.3))
             sides.append(("r", grip_r))
-        if not reload and g["left"] is not None:
+        if one_handed:
+            self.claw()
+        elif not reload and g["left"] is not None:
             target_l = g["left"].matrix_world @ frame_b(grip_place(grip_l))
             miss_l = self.reach("l", target_l, (0.1, 0.0, -0.3))
             sides.append(("l", grip_l))

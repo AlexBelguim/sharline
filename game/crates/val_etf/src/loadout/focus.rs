@@ -40,7 +40,7 @@ pub fn columns(draft: &Draft, data: &GameData, ui: &LoadoutUiData, arc: Zone) ->
     if tabs.len() < 2 {
         tabs.clear();
     }
-    tabs.extend(data.offered_for(draft.editing_kind()).map(|(i, _)| Act::Weapon(i)));
+    tabs.extend(draft.tab_guns(data).into_iter().map(|(i, _)| Act::Weapon(i)));
     if draft.editing != WeaponSlot::Primary {
         tabs.push(Act::NoGun);
     }
@@ -266,8 +266,8 @@ mod tests {
         assert_eq!(rows.len(), 4, "the frames, armor, ammo, the buttons");
         assert_eq!(
             rows[0],
-            [Act::Frame(0), Act::Frame(1), Act::Frame(3)],
-            "STANDARD, REARVIEW and WORKFRAME (HOVER waits for its art)"
+            [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4)],
+            "STANDARD, REARVIEW, WORKFRAME and SCRAP CLAW (HOVER waits for its art)"
         );
         assert_eq!(rows[1], (0..=4).map(Act::Armor).collect::<Vec<_>>(), "NO HALO first, then T1-T4");
         assert_eq!(rows[2][0], Act::Ammo(AmmoChoice::STANDARD));

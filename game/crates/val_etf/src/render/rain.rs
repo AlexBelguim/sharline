@@ -23,7 +23,8 @@
 //! broad chest pushes it out to the shoulder plate by its frame's `gun_offset`, [`gun_offset`]); her right
 //! hand grips it and her left hand holds its `*_SOCKET_LeftHand` (a foregrip's first) by two-bone IK, so the hands
 //! fit every gun, stock and grip. A gun without a stock sits in her right hand. While the gun is lowered (sprint,
-//! reload) it follows her hand instead, and during a reload her left hand plays the reload. Her ponytail, hair strand
+//! reload) it follows her hand instead, and during a reload her left hand plays the reload. A one-handed frame
+//! (SCRAP CLAW) keeps its left arm off the gun: its crane claw hangs, swipes and opens and shuts ([`super::claw`]). Her ponytail, hair strand
 //! and scarf swing on springs ([`super::rain_springs`]). A dead body plays the death clip and stays `corpse_s`,
 //! without its gun or halo. Past `lod1_m` she draws her ~17k-triangle mesh. Numbers: `player_anim.ron`.
 
@@ -104,6 +105,8 @@ pub struct PlayerAnimData {
     pub hold: HoldData,
     pub springs: SpringData,
     pub first_person: super::fp_arms::FpArmsData,
+    /// SCRAP CLAW's claw arm.
+    pub claw: super::claw::ClawAnim,
     pub hands: HandsData,
 }
 
@@ -162,8 +165,14 @@ impl PlayerAnimData {
     /// From the data folder (so it can be tuned without a rebuild), else the built-in copy.
     pub fn load() -> PlayerAnimData {
         let path = assets_root().join("data").join("player_anim.ron");
-        match std::fs::read_to_string(&path).map(|text| ron::from_str(&text)) {
-            Ok(Ok(d)) => d,
+        match std::fs::read_to_string(&path).map(|text| ron::from_str::<PlayerAnimData>(&text)) {
+            Ok(Ok(d)) => match d.claw.validate() {
+                Ok(()) => d,
+                Err(e) => {
+                    error!("{}: {e}; using the built-in copy", path.display());
+                    Self::embedded().clone()
+                }
+            },
             Ok(Err(e)) => {
                 error!("{} is invalid ({e}); using the built-in copy", path.display());
                 Self::embedded().clone()
@@ -275,10 +284,11 @@ pub const SOCKET_HAND_L: &str = "_SOCKET_HandL";
 pub const LODS: [&str; 2] = ["_LOD0", "_LOD1"];
 
 /// The key a body's node is found by: the suffix of its rig, socket and LOD nodes (`R6_SOCKET_Halo` is
-/// [`SOCKET_HALO`]), any other node's (a bone's) own name.
+/// [`SOCKET_HALO`], SC2's claw hinges [`super::claw::SOCKET_JAWS`]), any other node's (a bone's) own name.
 pub fn rig_key(name: &str) -> &str {
     [RIG_ROOT, SOCKET_HALO, SOCKET_HAND_R, SOCKET_HAND_L, LODS[0], LODS[1]]
         .into_iter()
+        .chain(super::claw::SOCKET_JAWS)
         .find(|k| name.len() > k.len() && name.ends_with(k))
         .unwrap_or(name)
 }
@@ -863,6 +873,8 @@ pub struct RainRig {
     fingers: Option<[HandRig; 2]>,
     /// How her arms roll (right, left).
     rolls: [Option<ArmRoll>; 2],
+    /// SCRAP CLAW's claw jaws (the bodies with a claw for a left arm).
+    claw: Option<super::claw::ClawRig>,
     halo: Entity,
     lods: [Entity; 2],
     far: bool,
@@ -967,12 +979,18 @@ fn rain_ready(
         graph: false,
         fingers: None,
         rolls: [None, None],
+        claw: None,
     };
     let hand = |side: &str, socket: Entity| {
         HandRig::new(side, socket, get, |e| Some(local_to(e, body, &parents, &transforms)))
             .map(|h| h.with_rest(|e| transforms.get(e).ok().map(|t| t.rotation)))
     };
     rig.fingers = hand("r", socket).zip(hand("l", socket_l)).map(|(r, l)| [r, l]);
+    rig.claw = super::claw::ClawRig::new(
+        get,
+        |e| parents.get(e).ok().map(ChildOf::parent),
+        |e| transforms.get(e).ok().copied(),
+    );
     // Her arms' roll, from the rest pose (she faces +Z below her scene root).
     for (k, (side, arm, sock)) in [("r", &rig.hand, socket), ("l", &rig.hand_l, socket_l)].into_iter().enumerate() {
         let chain = ArmChain { upper: arm[1], lower: arm[2], hand: arm[3], socket: sock, roll: None };
@@ -1110,7 +1128,7 @@ fn drive_rain(
 fn pose_rain(
     data: Res<PlayerAnimData>,
     game: Option<Res<Data>>,
-    players: Query<(&PlayerLook, Option<&PlayerLoadout>, &Children), With<PlayerVisual>>,
+    players: Query<(&PlayerLook, Option<&PlayerLoadout>, Option<&PlayerItems>, &Children), With<PlayerVisual>>,
     bodies: Query<(&ChildOf, &RainRig, &AnimState, &RainBody)>,
     halos: Query<(), With<Body>>,
     guns: Query<(), With<HeldGun>>,
@@ -1121,7 +1139,10 @@ fn pose_rain(
 ) {
     let aim = &data.aim;
     for (child_of, rig, state, worn) in &bodies {
-        let Ok((look, loadout, children)) = players.get(child_of.parent()) else { continue };
+        let Ok((look, loadout, items, children)) = players.get(child_of.parent()) else { continue };
+        // A frame with one hand for guns (SCRAP CLAW): its left arm is its own (the claw), never on the gun.
+        let spec = game.as_deref().map(|d| d.frame(loadout.map_or("", |l| l.0.frame.as_str())));
+        let one_handed = spec.is_some_and(|f| f.one_handed());
         if state.dead_s.is_some() {
             continue; // the death clip as it is; her gun and halo are hidden (`drive_rain`)
         }
@@ -1204,6 +1225,25 @@ fn pose_rain(
         };
         let (limb_r, limb_l) =
             (arm_limb(&transforms, base_r, &right, None), arm_limb(&transforms, base_l, &left, None));
+        // The claw arm: hanging, or through a swipe; its jaws open and shut.
+        if one_handed && let Some(l) = limb_l {
+            let tick_hz = game.as_deref().map_or(60, |d| (1.0 / d.tick_dt()).round() as u32);
+            let swipe = spec.and_then(|f| f.claw()).map(|c| c.swipe);
+            let (since, after) = match (swipe, items) {
+                (Some(sw), Some(it)) => super::claw::claw_clock(&it.0.claw, &sw, tick_hz),
+                _ => (None, None),
+            };
+            let motion = super::claw::claw_motion(&data.claw, &swipe.unwrap_or(super::claw::RESTING), since, after);
+            let at = l.shoulder + motion.place(|k| data.claw.third_person(k));
+            let (_, hand_rot, hand_at) = chain(&transforms, rig.base.iter().chain(&rig.spine[..4]).chain(&rig.hand_l))
+                .to_scale_rotation_translation();
+            let turn = super::claw::reach_turn(hand_rot, hand_at - l.shoulder, at - l.shoulder);
+            let target = Affine3A::from_rotation_translation(turn, at);
+            reach(&mut transforms, base_l, &left, target, l.elbow + v3(data.claw.pole), 1.0, None);
+            if let Some(claw) = &rig.claw {
+                claw.pose(&mut transforms, motion.jaw_deg);
+            }
+        }
         let mut pos = hand_pos;
         let offset = gun_offset(game.as_deref().map(|d| d.0.as_ref()), loadout, worn);
         // Whether the right hand follows a lowered gun moved off it (a robot's offset).
@@ -1214,7 +1254,7 @@ fn pose_rain(
             && let Some(butt) = g.butt
         {
             let mut at = seat(r.shoulder, rot, root, butt, v3(hold.pocket) + offset);
-            if let (Some(l), Some(limb)) = (support, limb_l) {
+            if let (Some(l), Some(limb), false) = (support, limb_l, one_handed) {
                 let grip = (Affine3A::from_rotation_translation(rot, at) * root * l).translation;
                 let over = Vec3::from(grip).distance(limb.shoulder) - limb.reach() * hold.reach;
                 if over > 0.0 {
@@ -1238,10 +1278,13 @@ fn pose_rain(
         let frame = Affine3A::from_rotation_translation(rot, pos) * root;
         // The right hand on the grip (the gun's origin), the left on its support socket; elbows down.
         let w_r = if follows { 1.0 } else { 1.0 - state.lowered };
-        let w_l = 1.0 - state.reload_share(&data);
+        // The left hand on the support, unless it is busy reloading, or a claw.
+        let w_l = if one_handed { 0.0 } else { 1.0 - state.reload_share(&data) };
         let pole_r = r.elbow + Vec3::new(0.1, -0.3, 0.0);
         reach(&mut transforms, base_r, &right, frame * grip_place(grip_r), pole_r, w_r, None);
-        reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w_l, None);
+        if !one_handed {
+            reach(&mut transforms, base_l, &left, frame * support, l.elbow + Vec3::new(-0.1, -0.3, 0.0), w_l, None);
+        }
         // Her fingers round the grip and the support.
         if let Some(fingers) = &rig.fingers {
             for (hand, (pose, w)) in fingers.iter().zip([(&grip_r.pose, w_r), (&grip_l.pose, w_l)]) {
@@ -1597,6 +1640,7 @@ mod tests {
             graph: true,
             fingers: None,
             rolls: [None, None],
+            claw: None,
         };
         world.entity_mut(player).insert((PlayerVisual, PlayerLook { yaw: 0.0, pitch }));
         world.entity_mut(body).insert(Body);
@@ -2132,6 +2176,7 @@ mod tests {
             hand_l: [at(HAND_L[0]), at(HAND_L[1]), at(HAND_L[2]), at(HAND_L[3]), at(SOCKET_HAND_L)],
             fingers: None,
             rolls: [None, None],
+            claw: None,
             halo: at(SOCKET_HALO),
             lods: LODS.map(&at),
             far: false,
@@ -2324,7 +2369,8 @@ mod tests {
             return;
         }
         let mut checked = 0;
-        for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL) {
+        // A one-handed frame (SCRAP CLAW) holds no stocked gun: its loadout refuses them, and its left arm is a claw.
+        for f in game.frames.frames.iter().filter(|f| f.model != FALLBACK_MODEL && !f.one_handed()) {
             let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { continue };
             let mut bad = Vec::new();
             for (name, grips, stock) in &guns {
@@ -2344,6 +2390,88 @@ mod tests {
             checked += 1;
         }
         eprintln!("{checked} robot frames checked");
+    }
+
+    /// A posed body's LOD0 points on the given bones (skinned by the world's node places).
+    fn posed_points(
+        world: &World,
+        json: &serde_json::Value,
+        bin: &[u8],
+        nodes: &[Entity],
+        bones: &[&str],
+    ) -> Vec<Vec3> {
+        let joints: Vec<usize> =
+            json["skins"][0]["joints"].as_array().unwrap().iter().map(|j| j.as_u64().unwrap() as usize).collect();
+        let ibm = accessor(json, bin, json["skins"][0]["inverseBindMatrices"].as_u64().unwrap() as usize, 16);
+        let mesh = json["meshes"].as_array().unwrap().iter().find(|m| rig_key(m["name"].as_str().unwrap()) == LODS[0]);
+        let prim = &mesh.expect("LOD0")["primitives"][0];
+        let at = |k: &str| prim["attributes"][k].as_u64().unwrap() as usize;
+        let pos = accessor(json, bin, at("POSITION"), 3);
+        let jnt = accessor(json, bin, at("JOINTS_0"), 4);
+        pos.iter()
+            .zip(&jnt)
+            .filter_map(|(p, j)| {
+                let k = j[0] as usize;
+                let name = json["nodes"][joints[k]]["name"].as_str().unwrap();
+                bones.contains(&name).then(|| {
+                    let m = placed(world, nodes[joints[k]]) * Affine3A::from_mat4(Mat4::from_cols_slice(&ibm[k]));
+                    m.transform_point3(Vec3::from_slice(p))
+                })
+            })
+            .collect()
+    }
+
+    /// SCRAP CLAW's hitboxes match its shape (DIRECTION_LOG 30; hitboxes.ron `claw`): with the claw hanging as the
+    /// game poses it (`pose_rain`, a one-handed frame, the Idle clip's first frame), every point of the crane forearm,
+    /// the wrist and the claw is inside the profile's left-arm boxes, and the standard boxes miss much of the claw.
+    #[test]
+    fn the_claw_profile_holds_the_claw() {
+        use bevy::ecs::system::RunSystemOnce;
+        use vetf_sim::hitbox::{Pose, zone_boxes};
+        let game = GameData::embedded();
+        let Some(f) = game.frames.get("scrap_claw") else { return };
+        let Some((json, bin)) = glb_at(&model_files(&f.model).0) else { return };
+        let mut world = World::new();
+        world.insert_resource(data().clone());
+        world.insert_resource(Data(std::sync::Arc::new(game.clone())));
+        // A pistol in the right hand (no stock): the left arm is the claw.
+        let grips = GunGrips { left: Some(Transform::from_xyz(0.0, -0.07, 0.03)), ..default() };
+        let (nodes, _) = body_world(&mut world, (&json, &bin), &game, (&f.model, &f.id), grips);
+        world.run_system_once(pose_rain).unwrap();
+        let bones = ["lowerarm_l", "lowerarm_twist_01_l", "hand_l", "middle_metacarpal_l", "thumb_01_l"];
+        let claw = posed_points(&world, &json, &bin, &nodes, &bones);
+        assert!(claw.len() > 500, "{} claw points", claw.len());
+        // The bounds, to tune the boxes by (hitboxes.ron `claw`).
+        for (part, bs) in [
+            ("upper arm", &["upperarm_l", "upperarm_twist_01_l"][..]),
+            ("forearm", &["lowerarm_l", "lowerarm_twist_01_l"][..]),
+            ("claw", &["hand_l", "middle_metacarpal_l", "thumb_01_l"][..]),
+        ] {
+            let ps = posed_points(&world, &json, &bin, &nodes, bs);
+            let (lo, hi) = ps.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+            eprintln!("{part}: {} points, {lo:.3} .. {hi:.3}", ps.len());
+        }
+        let low = claw.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+        assert!((0.4..0.7).contains(&low), "the claw hangs to {low} m");
+        let arms = |body: u8| {
+            zone_boxes(&game, &Pose::new(Vec3::ZERO, 0.0, Stance::Stand).with_body(body))
+                .filter(|b| b.zone == Zone::Arms)
+                .collect::<Vec<_>>()
+        };
+        let profile = arms(game.body_of(&f.id));
+        let out: Vec<&Vec3> = claw.iter().filter(|p| !profile.iter().any(|b| b.contains(**p, 0.02))).collect();
+        assert!(
+            out.is_empty(),
+            "{} of {} claw points outside the claw's arm boxes, e.g. {:?}",
+            out.len(),
+            claw.len(),
+            out.iter().take(4).collect::<Vec<_>>()
+        );
+        let standard = arms(0);
+        let missed = claw.iter().filter(|p| !standard.iter().any(|b| b.contains(**p, 0.02))).count();
+        assert!(missed > claw.len() / 4, "the standard arm boxes miss the claw ({missed} of {})", claw.len());
+        // the claw stays an arm: its boxes are on the left (-x), clear of the legs' middle
+        assert!(profile.iter().filter(|b| b.center.x < -0.1).count() >= 2);
     }
 
     /// Every (i, j, k) below (ni, nj, nk).

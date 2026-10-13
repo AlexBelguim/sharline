@@ -25,7 +25,9 @@ use vetf_sim::level::{Level, SpawnPoint, Team};
 use vetf_sim::movement::MoveState;
 use vetf_sim::player::{self, Loadout, Wounds};
 use vetf_sim::streak;
-use vetf_sim::weapon::{MAX_MAGS, WeaponLoadout, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed};
+use vetf_sim::weapon::{
+    MAX_MAGS, WeaponLoadout, WeaponSlot, WeaponState, pellet_pattern, shot_direction, shot_dirs, shot_seed,
+};
 
 pub struct ServerPlugin;
 
@@ -38,6 +40,7 @@ impl Plugin for ServerPlugin {
             .add_message::<StreakOut>()
             .add_message::<crate::throwables::ThrowLaunched>()
             .add_message::<crate::throwables::KnifeSlashed>()
+            .add_message::<crate::frames::swipe::ClawSwiped>()
             .add_message::<crate::interact::InteractPressed>()
             .init_resource::<crate::interact::HostPickups>()
             .init_resource::<crate::throwables::HostThrows>()
@@ -67,6 +70,7 @@ impl Plugin for ServerPlugin {
                 (
                     resolve_claims,
                     crate::throwables::host_step,
+                    crate::frames::swipe::host_swipes,
                     handle_deaths,
                     send_kill_feed,
                     send_streak_news,
@@ -582,6 +586,9 @@ pub enum LoadoutError {
     },
     /// A gun in a slot it does not go in (a sidearm as a main gun, a rifle as the sidearm).
     WrongSlot,
+    /// A two-handed gun on a frame that holds one-handed guns only (SCRAP CLAW: pistols and hand cannons, in every
+    /// slot; `frames.ron` `one_handed`).
+    OneHandedOnly,
     /// A frame (`frames.ron`) that does not exist.
     UnknownFrame,
     /// A frame kept out of the loadout until its art exists (HOVER).
@@ -634,6 +641,15 @@ fn build_loadout(
         vetf_sim::frame::FrameRefusal::Unknown => LoadoutError::UnknownFrame,
         vetf_sim::frame::FrameRefusal::Hidden => LoadoutError::HiddenFrame,
     })?;
+    // Each gun in a slot the frame takes it in: its own kind of slot, and on a one-handed frame (SCRAP CLAW)
+    // one-handed guns only, in every slot. A crafted loadout that breaks it is refused (the screen never sends one).
+    let body = data.frame(frame);
+    let fits = |slot: WeaponSlot, gun: &vetf_sim::data::WeaponSpec| {
+        body.check_gun(slot, gun).map_err(|r| match r {
+            vetf_sim::frame::GunRefusal::WrongSlot => LoadoutError::WrongSlot,
+            vetf_sim::frame::GunRefusal::TwoHanded => LoadoutError::OneHandedOnly,
+        })
+    };
     let choice = &choice.for_mode(data, mode);
     for m in &choice.mags {
         data.ammo_for(spec, *m).filter(|a| a.player_loadout).ok_or(LoadoutError::Ammo)?;
@@ -646,25 +662,21 @@ fn build_loadout(
         }
         cats.push(a.cat);
     }
-    if spec.is_sidearm() {
-        return Err(LoadoutError::WrongSlot);
-    }
+    fits(WeaponSlot::Primary, spec)?;
     let weapon = WeaponLoadout::resolve(data, &choice.weapon, &choice.mags, &choice.attachments)
         .ok_or(LoadoutError::UnknownWeapon)?;
     // The extra guns the mode carries (the choice is shaped to them): each in its own slot, its parts fitting it, its
     // magazines the slot's count with the loadout's ammo where it can load it.
     let slots = &data.rules.weapon_slots;
     let arm = |c: &GunChoice,
-               sidearm: bool,
+               slot: WeaponSlot,
                mags: u8|
      -> Result<(WeaponLoadout, &vetf_sim::data::WeaponSpec), LoadoutError> {
         let s = data.weapon(&c.weapon).ok_or(LoadoutError::UnknownWeapon)?;
         if s.hidden && !hidden_ok {
             return Err(LoadoutError::HiddenWeapon);
         }
-        if s.is_sidearm() != sidearm {
-            return Err(LoadoutError::WrongSlot);
-        }
+        fits(slot, s)?;
         let mut cats = Vec::new();
         for id in &c.attachments {
             let a = data.attachment(id).filter(|a| a.fits.contains(&c.weapon)).ok_or(LoadoutError::Attachment)?;
@@ -677,8 +689,8 @@ fn build_loadout(
             .ok_or(LoadoutError::UnknownWeapon)?;
         Ok((gun, s))
     };
-    let primary2 = choice.primary2.as_ref().map(|c| arm(c, false, slots.primary2_mags)).transpose()?;
-    let sidearm = choice.sidearm.as_ref().map(|c| arm(c, true, slots.sidearm_mags)).transpose()?;
+    let primary2 = choice.primary2.as_ref().map(|c| arm(c, WeaponSlot::Primary2, slots.primary2_mags)).transpose()?;
+    let sidearm = choice.sidearm.as_ref().map(|c| arm(c, WeaponSlot::Sidearm, slots.sidearm_mags)).transpose()?;
     let extra: Vec<(&vetf_sim::data::WeaponSpec, &[String])> =
         [(&primary2, &choice.primary2), (&sidearm, &choice.sidearm)]
             .into_iter()
@@ -746,6 +758,9 @@ pub fn variant_loadout(
     let rules = data.rules.variant(variant)?;
     let fixed = rules.fixed_loadout.as_ref()?;
     let picked = pick.filter(|p| p.weapon == fixed.weapon).map_or(&[][..], |p| p.attachments.as_slice());
+    // A variant fixes the guns, not the body: the pick's frame where it is one players may pick and it can hold the
+    // variant's gun (SCRAP CLAW cannot hold SKYSHOT's Warden: the default frame then).
+    let frame = pick.and_then(|p| vetf_sim::frame::check_pick(&data.frames, &p.frame).ok()).unwrap_or("");
     let choice = LoadoutChoice {
         weapon: fixed.weapon.clone(),
         mags: vec![vetf_sim::data::AmmoChoice::STANDARD; (data.rules.deathmatch_loadout.mags as usize).max(1)],
@@ -754,8 +769,7 @@ pub fn variant_loadout(
         agent: crate::config::DEFAULT_AGENT.into(),
         primary2: None,
         sidearm: None,
-        // A variant fixes the guns, not the body: the pick's frame where it is one players may pick.
-        frame: pick.and_then(|p| vetf_sim::frame::check_pick(&data.frames, &p.frame).ok()).unwrap_or("").into(),
+        frame: data.frames.holding(frame, data.weapon(&fixed.weapon)).into(),
     };
     match build_loadout(data, &choice, mode, None, true) {
         Ok(l) => Some(l.with_throws(rules.throwables)),
@@ -767,12 +781,12 @@ pub fn variant_loadout(
 }
 
 /// [`variant_loadout`] on a player: their own frame comes with them (the last loadout they sent), since a variant fixes
-/// the guns, not the body.
+/// the guns, not the body (unless the frame cannot hold the variant's guns: SCRAP CLAW and a rifle wear the default).
 fn variant_for(data: &GameData, variant: Variant, mode: MatchMode, sp: &ServerPlayer) -> Option<Loadout> {
     let l = variant_loadout(data, variant, mode, sp.variant_pick.as_ref())?;
     let own = sp.choice.as_ref().and_then(|c| vetf_sim::frame::check_pick(&data.frames, &c.frame).ok());
     Some(match own {
-        Some(frame) => l.with_frame(frame),
+        Some(frame) => l.wearing(data, frame),
         None => l,
     })
 }
@@ -850,7 +864,7 @@ fn receive_hellos(
                         // A variant with its own loadout (SKYSHOT) overrides the pick; the pick is kept for later.
                         let own = l.frame.clone();
                         let l = variant_loadout(&data, variant, mode, sp.variant_pick.as_ref())
-                            .map_or(l, |v| v.with_frame(own));
+                            .map_or(l, |v| v.wearing(&data, &own));
                         info!("{}: loadout {}", info.name, loadout_words(&data, &l));
                         equip(&data, l, mode, (lo, w, it, v, mv));
                         // Kept for every respawn (a LoadoutUpdate replaces it).
@@ -1329,10 +1343,11 @@ pub(crate) fn simulate_authoritative(
     mut feedback: ResMut<crate::client::Feedback>,
     mut claims: ResMut<PendingClaims>,
     infos: Query<&PlayerInfo>,
-    (mut launches, mut interacts, mut slashes): (
+    (mut launches, mut interacts, mut slashes, mut swipes): (
         MessageWriter<crate::throwables::ThrowLaunched>,
         MessageWriter<crate::interact::InteractPressed>,
         MessageWriter<crate::throwables::KnifeSlashed>,
+        MessageWriter<crate::frames::swipe::ClawSwiped>,
     ),
 ) {
     if editor.is_some_and(|e| e.0) {
@@ -1369,6 +1384,16 @@ pub(crate) fn simulate_authoritative(
             let team = infos.get(entity).ok().and_then(|i| i.team);
             let (eye, yaw, pitch) = (mv.0.eye_pos(), frame.yaw, frame.pitch);
             slashes.write(crate::throwables::KnifeSlashed { attacker: id.0, team, eye, yaw, pitch });
+        }
+        // SCRAP CLAW's swipe: starting one ends spawn protection, as a shot does; where it lands is the host's, on the
+        // others rewound to where the swiper saw them (`frames::swipe::host_swipes`, after this tick's poses).
+        if ev.claw.started {
+            vitals.protected_s = 0.0;
+        }
+        if ev.claw.swiped {
+            let team = infos.get(entity).ok().and_then(|i| i.team);
+            let (eye, yaw, pitch) = (mv.0.eye_pos(), frame.yaw, frame.pitch);
+            swipes.write(crate::frames::swipe::ClawSwiped { attacker: entity, team, eye, yaw, pitch, tick });
         }
         // The gun the shot came from (its slot rides on the shot).
         let held =
@@ -3933,6 +3958,46 @@ mod tests {
         assert_eq!(default_choice(&d).frame, "standard");
     }
 
+    /// SCRAP CLAW holds one-handed guns only (DIRECTION_LOG 30), and the host holds it to that in every mode: a hand
+    /// cannon or a pistol as its PRIMARY goes through (its life at 0.9 of the HP, on the claw's hitboxes), a rifle in
+    /// any slot is refused (a crafted loadout: the screen never sends one); the other frames keep their slot rules (no
+    /// pistol as a main gun).
+    #[test]
+    fn the_host_holds_scrap_claw_to_one_handed_guns() {
+        let d = GameData::embedded();
+        let claw =
+            |weapon: &str| LoadoutChoice { frame: "scrap_claw".into(), ..picks(weapon, 1, AmmoChoice::STANDARD, &[]) };
+        for mode in MatchMode::ALL {
+            for gun in ["hc50_mastiff", "fp57_wren"] {
+                let l = super::loadout_from_choice(&d, &claw(gun), mode).unwrap();
+                assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("scrap_claw", gun), "{mode:?}");
+                assert_eq!(l.body(&d), d.body_of("scrap_claw"));
+                let v = fresh_vitals(&d, &l, mode);
+                assert!((v.health.max.torso - d.armor.zone_hp.torso * 0.9).abs() < 1e-4, "{mode:?}: 90 % HP");
+            }
+            for gun in ["ar7_mako", "vk50_warden", "bk12_bison"] {
+                let err = super::loadout_from_choice(&d, &claw(gun), mode).err();
+                assert_eq!(err, Some(LoadoutError::OneHandedOnly), "{mode:?} {gun}");
+            }
+            // A rifle as its sidearm (a crafted loadout) is refused too; a pistol sidearm goes through.
+            let side = |g: &str| LoadoutChoice { sidearm: Some(GunChoice::new(g)), ..claw("hc50_mastiff") };
+            assert_eq!(
+                super::loadout_from_choice(&d, &side("ar7_mako"), mode).err(),
+                Some(LoadoutError::OneHandedOnly)
+            );
+            assert!(super::loadout_from_choice(&d, &side("fp57_wren"), mode).is_ok(), "{mode:?}");
+            // The other frames: no pistol as a main gun.
+            let plain = picks("hc50_mastiff", 1, AmmoChoice::STANDARD, &[]);
+            assert_eq!(super::loadout_from_choice(&d, &plain, mode).err(), Some(LoadoutError::WrongSlot), "{mode:?}");
+        }
+        // PRIMARY 2 (the gun range carries it): a hand cannon is taken, a rifle refused.
+        let two = |g: &str| LoadoutChoice { primary2: Some(GunChoice::new(g)), ..claw("fp57_wren") };
+        let l = super::loadout_from_choice(&d, &two("hc50_mastiff"), MatchMode::Range).unwrap();
+        assert_eq!(l.primary2.map(|g| g.spec(&d).id.clone()).as_deref(), Some("hc50_mastiff"));
+        let err = super::loadout_from_choice(&d, &two("dm4_heron"), MatchMode::Range).err();
+        assert_eq!(err, Some(LoadoutError::OneHandedOnly));
+    }
+
     /// A variant fixes the guns, not the body: SKYSHOT's own loadout wears the frame the player picked (their loadout,
     /// or their pick on the variant's screen); a frame they may not pick falls back to the default.
     #[test]
@@ -3949,6 +4014,16 @@ mod tests {
         let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, Some(&pick)).unwrap();
         assert_eq!(l.frame, "rearview", "a pick on the variant's own screen");
         assert!(variant_for(&d, Variant::Standard, MatchMode::Tdm, &sp).is_none(), "Standard: the player's loadout");
+        // SCRAP CLAW cannot hold the variant's Warden: the variant's gun wins, on the default frame.
+        let claw = LoadoutChoice { frame: "scrap_claw".into(), ..default_choice(&d) };
+        sp.choice = Some(claw.clone());
+        let l = variant_for(&d, Variant::Skyshot, MatchMode::Tdm, &sp).unwrap();
+        assert_eq!((l.frame.as_str(), l.weapon.spec(&d).id.as_str()), ("standard", "vk50_warden"));
+        let l = variant_loadout(&d, Variant::Skyshot, MatchMode::Tdm, Some(&claw)).unwrap();
+        assert_eq!(l.frame, "standard", "a claw pick on the variant's screen too");
+        let launchers = GameData::embedded().with_variant(Variant::Launchers);
+        let l = variant_for(&launchers, Variant::Launchers, MatchMode::Tdm, &sp).unwrap();
+        assert_eq!((l.frame.as_str(), l.weapon.spec(&launchers).id.as_str()), ("standard", "gl6_bullfrog"));
     }
 
     /// Test bots wear STANDARD, whatever gun the tuning gives them.
@@ -4220,6 +4295,7 @@ mod bot_tests {
         app.add_message::<FeedOut>().add_message::<StreakOut>();
         app.add_message::<crate::throwables::ThrowLaunched>().init_resource::<crate::throwables::HostThrows>();
         app.add_message::<crate::throwables::KnifeSlashed>().add_message::<crate::interact::InteractPressed>();
+        app.add_message::<crate::frames::swipe::ClawSwiped>();
         app.init_resource::<crate::interact::HostPickups>();
         let d = GameData::embedded();
         let rules = d.rules.deathmatch(mode);
@@ -4252,6 +4328,7 @@ mod bot_tests {
                 simulate_authoritative,
                 resolve_claims,
                 crate::throwables::host_step,
+                crate::frames::swipe::host_swipes,
                 handle_deaths,
                 respawn_players,
             )
@@ -4829,5 +4906,90 @@ mod bot_tests {
         assert_eq!(app.world().get::<Score>(bot).unwrap().kills, 1);
         let recap = app.world().get::<ServerPlayer>(me).unwrap().life.recap(Some(bot_id(1)), None);
         assert!(recap.taken.iter().any(|t| t.weapon == "bk12_bison"), "{:?}", recap.taken);
+    }
+
+    /// SCRAP CLAW's swipe through the host's tick (DIRECTION_LOG 30): the claw player presses Melee once (the input
+    /// comes in as a bot's would), the swipe starts and ends its spawn protection, and when it lands the host hits the
+    /// enemy 1.9 m ahead once, on the head at eye level, for the swipe's damage through the halo arc first and then
+    /// health, on the swiper's account (their life's damage dealt, the victim's last attacker). An enemy 2.2 m ahead
+    /// is out of reach; a STANDARD player's press does nothing; nobody is hurt in the lobby.
+    #[test]
+    fn a_claw_swipe_hurts_the_enemy_in_reach_on_the_host() {
+        use vetf_sim::data::AmmoChoice;
+        use vetf_sim::input::InputFrame;
+        let d = GameData::embedded();
+        let swipe = d.frame("scrap_claw").claw().unwrap().swipe;
+        for (frame, dist, phase, lands) in [
+            ("scrap_claw", 1.9, MatchPhase::Live, true),
+            ("scrap_claw", 2.2, MatchPhase::Live, false),
+            ("standard", 1.9, MatchPhase::Live, false),
+            ("scrap_claw", 1.9, MatchPhase::Lobby, false),
+        ] {
+            let mut app = host(MatchMode::Range, phase, 8);
+            let swiper = host_player(&mut app, Vec3::ZERO, None);
+            let mut l = Loadout::default_for(&d, MatchMode::Range).with_frame(frame);
+            l.weapon = WeaponLoadout::resolve(&d, "hc50_mastiff", &[AmmoChoice::STANDARD; 4], &[]).unwrap();
+            let press = BotControl { frame: InputFrame { melee: true, ..Default::default() }, last_shot: None };
+            app.world_mut().entity_mut(swiper).insert((
+                PlayerItems(ItemState::for_loadout(&l)),
+                PlayerLoadout(l),
+                press,
+            ));
+            app.world_mut().get_mut::<Vitals>(swiper).unwrap().protected_s = 1.0;
+            let spawn = SpawnPoint { pos: Vec3::new(0.0, 0.0, -dist), yaw: 0.0, team: None };
+            let info = PlayerInfo { name: "TARGET".into(), team: None, bot: false };
+            let sp = ServerPlayer::new(Entity::PLACEHOLDER, PeerId::Local(7));
+            let victim = app
+                .world_mut()
+                .spawn((
+                    new_player(&d, MatchMode::Range, 7, info, spawn, sp),
+                    Replicate::to_clients(NetworkTarget::All),
+                ))
+                .id();
+            app.world_mut().get_mut::<Vitals>(victim).unwrap().protected_s = 0.0;
+            let pool = |app: &App| {
+                let v = app.world().get::<Vitals>(victim).unwrap();
+                v.health.hp.iter().map(|(_, h)| *h).sum::<f32>() + v.halo.total()
+            };
+            let before = pool(&app);
+            tick(&mut app);
+            app.world_mut().get_mut::<BotControl>(swiper).unwrap().frame.melee = false;
+            let swiping = app.world().get::<PlayerItems>(swiper).unwrap().0.claw;
+            assert_eq!(swiping.swipe.is_some(), frame == "scrap_claw", "{frame}: the press starts a swipe");
+            if frame == "scrap_claw" {
+                assert_eq!(
+                    app.world().get::<Vitals>(swiper).unwrap().protected_s,
+                    0.0,
+                    "a swipe ends spawn protection"
+                );
+            }
+            for _ in 0..2 * swipe.total_ticks(d.net.tick_hz) {
+                tick(&mut app);
+            }
+            let taken = before - pool(&app);
+            let sp = app.world().get::<ServerPlayer>(swiper).unwrap();
+            let dealt = crate::frames::life_totals(&sp.life, true).dealt;
+            if lands {
+                assert!((taken - swipe.damage.head).abs() < 0.5, "{frame} at {dist} m: took {taken}");
+                assert!((dealt - swipe.damage.head).abs() < 0.5, "on the swiper's account: {dealt}");
+                let vsp = app.world().get::<ServerPlayer>(victim).unwrap();
+                assert_eq!(vsp.last_attacker, Some(swiper));
+                assert_eq!(app.world().get::<PlayerItems>(swiper).unwrap().0.claw.count, 1, "one swipe");
+            } else {
+                assert!(taken.abs() < 1e-3 && dealt == 0.0, "{frame} at {dist} m in {phase:?}: took {taken}");
+            }
+        }
+    }
+
+    /// The swipe's lag compensation reads the swiper's interpolation delay as lightyear reports it with their inputs
+    /// (fractional ticks); without one (the host's own player, a bot) the others are where they are.
+    #[test]
+    fn the_swipe_rewinds_by_the_swipers_interpolation_delay() {
+        use crate::frames::swipe::delay_ticks;
+        assert_eq!(delay_ticks(None), 0.0);
+        let delay = InterpolationDelay { delay: lightyear::core::time::PositiveTickDelta::lit("6.5") };
+        assert!((delay_ticks(Some(&delay)) - 6.5).abs() < 1e-3);
+        let d = GameData::embedded();
+        assert!((vetf_sim::claw::view_tick(&d, 100, delay_ticks(Some(&delay))) - 93.5).abs() < 1e-3);
     }
 }

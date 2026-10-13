@@ -97,6 +97,28 @@
         mag_drop_m: 0.1,
         reload: [(0.0, Hand), (0.15, Mag), (0.4, Pouch), (0.62, Mag), (0.8, Mag), (1.0, Hand)],
     ),
+    // SCRAP CLAW's crane claw for a left arm (src/render/claw.rs; the swipe's timing and reach are frames.ron's
+    // `Claw`). The jaws stand open `rest_deg` each, open to `open_deg` drawn back for a swipe and clamp to `shut_deg`
+    // as it lands. The arm hangs at rest, draws back over the wind-up, swings to the sweep's start (`lead` of the
+    // sweep) and across to its end, then settles back over `recover_s`. Third person: from the left shoulder in the
+    // player's axes (+X right, +Y up, -Z ahead), the elbow bending toward itself plus `pole`. First person: the same
+    // places in view axes (`fp_*`), at rest low on the left so the claw shows at the edge of the view.
+    claw: (
+        rest_deg: 8.0,
+        open_deg: 34.0,
+        shut_deg: -4.0,
+        lead: 0.3,
+        recover_s: 0.3,
+        hang: (-0.07, -0.5, -0.1),
+        windup: (-0.24, -0.26, 0.3),
+        sweep_from: (-0.42, -0.1, -0.28),
+        sweep_to: (0.3, -0.12, -0.42),
+        pole: (-0.22, -0.1, 0.25),
+        fp_rest: (-0.3, -0.33, -0.45),
+        fp_windup: (-0.46, -0.24, -0.24),
+        fp_sweep_from: (-0.4, -0.12, -0.55),
+        fp_sweep_to: (0.3, -0.1, -0.5),
+    ),
     // How each hand holds what it holds (src/render/rain_ik.rs, first and third person alike). A gun's support
     // socket (`*_SOCKET_LeftHand`, an attached grip's or launcher's before the gun's own, wherever the gun art puts
     // it) gets the first `support` rule whose text is in the socket's name, else `default_support`; the grip's kind

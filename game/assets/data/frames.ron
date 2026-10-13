@@ -21,6 +21,9 @@
 //   z back), added to the shoulder pocket (player_anim.ron hold.pocket); a lowered gun (sprint, reload) moves by it
 //   too, the right hand following. A broad chest pushes the stock out to the shoulder plate so it does not sink
 //   into the shell. Omitted: zero (Rain). Only how the gun looks to others.
+// - one_handed: Some((gun: ...)) for a frame with one hand for guns (SCRAP CLAW): one-handed guns only (pistols and
+//   hand cannons) in every weapon slot, on the loadout screen and on the host; `gun` is the one its PRIMARY gets when
+//   the frame is picked with a gun it cannot hold. Omitted: two hands (every gun in its own kind of slot).
 // - description: one line for the loadout.
 (
     // A loadout that names no frame (saved before frames) or one this build does not know wears this one.
@@ -115,6 +118,52 @@
             passive: None,
             ultimate: None,
             description: "A salvaged work frame. No passive, no ultimate yet.",
+        ),
+        (
+            id: "scrap_claw",
+            name: "SCRAP CLAW",
+            // SC2, the first scrap robot (DIRECTION_LOG 30): tall, lanky and rusty, its left arm a crane grabber claw.
+            // A free-run frame later (free runs will own it); for now everyone can pick it. Until sc2.glb exists it
+            // wears Rain.
+            model: "sc2",
+            // The scrap robots' proposal (art/briefs/player_robots/README.md section 7): a little less HP than a built
+            // frame and no ultimate; the gimmick is the passive.
+            hp_mult: 0.9,
+            move_speed_mult: 1.0,
+            // The hitboxes match the shapes: the left arm's box grows down over the claw (hitboxes.ron `claw`), a bigger
+            // target as the price of the bigger weapon.
+            hitbox: "claw",
+            // The cost of the claw: one hand for guns. Pistols and hand cannons only, in every slot (its PRIMARY too).
+            // Picked with a rifle, the loadout screen puts this in the PRIMARY (and empties a two-handed PRIMARY 2).
+            one_handed: Some((gun: "hc50_mastiff")),
+            passive: Some(Claw((
+                // The swipe (the Melee key; vetf_sim/src/claw.rs), with a gun drawn too: the claw is its own arm.
+                swipe: (
+                    // A short hydraulic wind-up (the hiss, the claw drawing back), then the sweep: 0.4 s in all. It
+                    // lands 0.27 s after the press, early in the sweep.
+                    windup_s: 0.15,
+                    swipe_s: 0.25,
+                    hit_s: 0.27,
+                    // After a swipe, this long before the next: one every 1.4 s at most.
+                    cooldown_s: 1.0,
+                    // Long: 2 m from the eye (the knife's slash reaches 2.2 m, but along a 12-degree fan), across an
+                    // 80-degree sweep centred on the view. It meets the nearest enemy in it, not behind a wall.
+                    reach_m: 2.0,
+                    arc_deg: 80.0,
+                    // Heavy, through the halo arc first (1:1, like a blast) and then health. 85 on the head or body is
+                    // about a hand cannon's body shot (Mastiff 78) and nearly two rifle bullets (Mako 46); the knife's
+                    // slash does 50. It never kills through a full halo: the weakest full head (a Phase T4 arc, 90 x 0.6
+                    // = 54, over 45 head HP) holds 99, and 105 in team deathmatch's T4 (Mender). It does kill a head
+                    // with no halo, T1 or T2 (69 and 81), as a rifle headshot (69) kills a bare one; the body (120 HP)
+                    // always survives one. A limb takes less.
+                    damage: (head: 85.0, torso: 85.0, arms: 70.0, legs: 70.0),
+                ),
+                // The claw pries a locked loot crate open faster: its search takes its time / 1.6 (the hook for the
+                // inventory's container search: vetf_sim frame::search_time_s).
+                pry_speed_mult: 1.6,
+            ))),
+            ultimate: None,
+            description: "A scrap robot with a crane claw for a left arm. Passive: a fast, long, heavy claw swipe (Melee) and faster crate prying. Cost: one-handed guns only, a little less HP and a bigger arm to hit.",
         ),
     ],
 )
