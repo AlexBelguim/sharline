@@ -604,3 +604,7 @@
       also they should be in the robot lore them so shield and repair kit maybe?". The battle royale has **no
       bleeding**. It has four heals: a full repair, a full shield, a repair for one body part and a shield for one
       arc. Every heal gets a name that fits robots (repair and shield instead of medical names).
+    - **Merging halo pieces to upgrade (the same day):** "in battle royal and i think later the extracion i would like it
+      if you can just drop holo parts for the same body type onto each other to upgrade this would award fighting".
+      Dropping a halo piece onto another piece of the same body slot merges them into a stronger one. It is on in the
+      battle royale, and a data switch for extraction is left off for now.
