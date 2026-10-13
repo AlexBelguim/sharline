@@ -156,6 +156,19 @@ fn hosted<T>(map: &str, frames: usize, mut then: impl FnMut(&mut App) -> T) -> T
     then(&mut app)
 }
 
+/// The median time of `frames` updates (ms).
+fn main_world_ms(app: &mut App, frames: usize) -> f64 {
+    let mut times: Vec<f64> = (0..frames)
+        .map(|_| {
+            let t0 = std::time::Instant::now();
+            app.update();
+            t0.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    times.sort_by(f64::total_cmp);
+    times[times.len() / 2]
+}
+
 fn table(rows: &[(String, f64, f64)]) -> String {
     let mut out = format!("{:<40} {:>14} {:>14}\n", "", "showhome_v3", "showhome_v3_opt");
     for (k, a, b) in rows {
@@ -174,14 +187,14 @@ fn the_optimized_core_draws_the_same_kit_with_fewer_of_everything() {
     // SAFETY: tests that touch VETF_CONFIG_DIR hold TEST_CONFIG_DIR while they run.
     unsafe { std::env::set_var("VETF_CONFIG_DIR", &dir) };
 
-    let frames = 12_000;
-    let (core, core_sum) = hosted(MAP_ID, frames, |app| (census(app.world_mut()), kit_checksum(app.world_mut())));
-    let (opt, opt_sum, report, styled) = hosted(OPTIMIZED_MAP_ID, frames, |app| {
+    // Each entry: its census and kit in VIBRANT, its main world's time per update (headless: no render world, so
+    // this is the host's simulation, the game's systems and Bevy's main-world passes such as visibility), and its kit
+    // again once both texture and lighting styles are switched to ORIGINAL and it has settled again.
+    let measure = |app: &mut App| {
         let census = census(app.world_mut());
         let sum = kit_checksum(app.world_mut());
-        let report = app.world().resource::<KitMerge>().report().cloned().unwrap();
-        // Both texture and lighting styles switched to ORIGINAL on the merged map: it settles again, and every
-        // merged material takes its original images like the rest.
+        let report = app.world().resource::<KitMerge>().report().cloned();
+        let ms = main_world_ms(app, 300);
         {
             let mut settings = app.world_mut().resource_mut::<Settings>();
             settings.video.texture_style = TextureStyle::Original;
@@ -194,13 +207,18 @@ fn the_optimized_core_draws_the_same_kit_with_fewer_of_everything() {
         for _ in 0..10 {
             app.update();
         }
-        (census, sum, report, kit_checksum(app.world_mut()))
-    });
+        (census, sum, report, ms, kit_checksum(app.world_mut()))
+    };
+    let frames = 12_000;
+    let (core, core_sum, _, core_ms, core_styled) = hosted(MAP_ID, frames, measure);
+    let (opt, opt_sum, report, opt_ms, styled) = hosted(OPTIMIZED_MAP_ID, frames, measure);
+    let report = report.expect("the optimized core merged");
 
     let rows: Vec<(String, f64, f64)> =
         core.rows().into_iter().zip(opt.rows()).map(|((k, a), (_, b))| (k, a, b)).collect();
     println!("Showhome v3 census (headless, HIGH preset, VIBRANT):\n{}", table(&rows));
     println!("merge: {report:?}");
+    println!("main world per update (headless median, ms): showhome_v3 {core_ms:.3}, showhome_v3_opt {opt_ms:.3}");
     for (k, a, b) in &rows {
         assert!(*b <= *a + 1e-6, "{k}: the optimized core has more ({b}) than the original ({a})");
     }
@@ -227,10 +245,15 @@ fn the_optimized_core_draws_the_same_kit_with_fewer_of_everything() {
             assert!((centre[k] - centre2[k]).abs() <= 1e-5 * (*n as f64).max(1.0) * 100.0, "{key}: centres");
         }
     }
-    // ORIGINAL: the merged map's kit shows the original images (no vibrant path left), over the same triangles.
-    assert_eq!(styled.values().map(|v| v.0).sum::<u64>(), opt_sum.values().map(|v| v.0).sum::<u64>());
-    assert!(styled.keys().all(|k| !k.contains("textures_vibrant")), "ORIGINAL shows no vibrant image");
+    // ORIGINAL: both entries' kits show the original images (no vibrant path left), and again the same kit.
     assert!(opt_sum.keys().any(|k| k.contains("textures_vibrant")), "VIBRANT showed vibrant images");
+    assert!(styled.keys().all(|k| !k.contains("textures_vibrant")), "ORIGINAL shows no vibrant image");
+    assert_eq!(core_styled.keys().collect::<Vec<_>>(), styled.keys().collect::<Vec<_>>(), "ORIGINAL: the same");
+    for (key, (n, area, _)) in &core_styled {
+        let (m, area2, _) = &styled[key];
+        assert_eq!(n, m, "ORIGINAL {key}: triangles");
+        assert!((area - area2).abs() <= 1e-4 * area.max(1.0), "ORIGINAL {key}: area");
+    }
 
     let _ = std::fs::remove_dir_all(&dir);
     // SAFETY: as above.
