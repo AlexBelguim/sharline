@@ -3363,3 +3363,74 @@ The game's match protocol is unchanged (still 37); the friends protocol keeps it
   the takeover between two real PCs, and the forget reaching friends are for the playtest.
 - **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is
   also a default member, so a bare `cargo test` runs it).
+
+## 92. Landfall Valley finished around its POIs: highway traffic, fields, paths, banks, bridges, woods (2026-10-14)
+
+DIRECTION_LOG 40: "finish the map, like the path textures tree placement the riverbanks and the bridges the hay or
+corn fiels tracktors in the field etc ... finish off the highways with cars etc, like fully, so its is play ready
+just leaving out any poi that has to be build". No POI or site was built or changed. Also, no loot container was
+placed: the battle royale keeps its loot in files of its own.
+
+The build is `assets/maps/extraction/src/dress.py` (with `dress_mats.py`), called by `build_map_data.py`;
+`assets/maps/extraction/NOTES.md` "The finish" has the details.
+
+- **Highway:**
+  - The greybox boxes are replaced by 138 catalog vehicles in a stalled-traffic queue behind a crash. An articulated
+    lorry is slewed across the northbound carriageway with two burnt cars, a third car, debris and a cone taper
+    behind it. The southbound carriageway has a rubberneck queue, and the rest of the highway has a few abandoned
+    vehicles.
+  - Every 36-52 m a 4.6 m walk-through gap crosses each dense carriageway. 27 of the cars have open doors or boots,
+    some caravans are on tow, and luggage lies by the coach.
+  - The greybox gantries, median and lamps are the catalog's sign gantries, 222 median barriers and 12 double lamps.
+    The edge rails are galvanised beams on posts.
+  - The queue is cover, not a wall. `the_stalled_traffic_leaves_ways_across_the_highway` traces a way across each
+    carriageway at least every 60 m.
+- **Fields:**
+  - F_W and the east half of F_SE are cut (a new `stubble` land cover), with 41 round bales in windrows. The new
+    combine stands at F_SE's harvest edge with a tractor and tipping trailer; in F_W a tractor and bale trailer
+    gather bales.
+  - The two maize fields stand as rows of 2.25 m alpha cards, with tramlines to walk. They hide a standing player but
+    stop no bullet (no collision).
+  - The 51 greybox hay stacks are catalog straw stacks, wrapped silage stacks or groups of round bales.
+  - The pasture has troughs. Six field gates have post-and-rail fence either side.
+  - The layout's greybox tractor, camper, stalled lorry and wreck are catalog vehicles.
+- **Paths:** footpaths, towpaths, field tracks (two ruts with the meadow between) and gravel lanes are textured strips
+  with a ragged alpha edge into whatever ground they cross. The bed classes under them, which drew a stepped 1 m band,
+  are gone.
+- **River:** the riprap stays only near the crossings, the sluice and the plant's outfall. Elsewhere a grass bank meets
+  the water with a ragged mud strip and 208 reed clumps.
+- **Bridges:**
+  - C2 and O1 are in the plant's concrete. C2 has a coping, abutments and four lamps against its parapets (its
+    footpaths stay open). Its two greybox wrecks are catalog cars with no open doors, so the walk across stays clear.
+  - C1 has boards on stringers, a mid rail and stone piers and abutments.
+  - Warning signs stand at the ends of C1, C2 and O1.
+  - `a_runner_sprints_across_every_bridge` still passes.
+- **Woods:** shrub belts in clumps along every wood's edge (no collision, like the hedgerows' shrubs). The West Woods
+  plantation's grid is broken up (2.6x the jitter, 12 % thinned). No plant stands in a new prop.
+- **Roadside:** 26 utility poles with wires along the Old Road, signposts at its junctions, benches with bins on the
+  towpaths, cones at the underpass. The pylons are galvanised.
+- **New props (TRELLIS.2 from original Krea2 references, placeholders per DIRECTION_LOG 11):** `semi_truck`,
+  `coach`, `tipping_trailer` and `combine_harvester`. A front three-quarter reference made the long vehicles too
+  wide, so they are fitted by height and narrowed (`process_vehicle.py` `VEH_XSCALE`). The lorry is 12.9 m long, not
+  a real 16.5 m, and the coach 9.6 m.
+- **New textures (Krea2, wrapped with a minimum-error cut):** the path, track, gravel and mud strips, the stubble, and
+  the maize and reed cards. They are new files in `textures_vibrant/` and quieter copies in `textures/`; no existing
+  texture changed.
+- **Draw cost:**
+  - Placed catalog props on this map now draw only to a distance by their size (`view_distance.ron` `props`: 70 m
+    to 0.8 m, 160 m to 2 m, 380 m to 5.5 m, 500 m to 7 m, larger always). They swap to their LOD1 past 45 m from
+    3,000 triangles up, and cast a shadow only from 2.5 m. Loot containers keep no range.
+  - Before the finish, every one of the map's 1,209 props drew at LOD0 at any distance: 2.06 M triangles if all were
+    in view.
+  - Now there are 1,796 props, 587 of them the finish's. They draw 0.65 M triangles around the map's centre, 0.44 M in
+    the south-west fields, 1.54 M on the storage road and 1.82 M at the highway crash (all directions, before
+    frustum culling).
+  - The static kit went from 551 k to 590 k triangles (+7 %: maize cards 16 k, the mud strip 9 k, reeds 4 k, rail
+    posts 5 k). Its meshes went from 717 to 706, and its collision volumes from 5,317 to 5,114 (the greybox vehicles,
+    gantries, median and hay are catalog props with their own hulls now).
+  - Plants went from 11,200 to 12,976 (the edge belts, mostly without collision; 5,338 collide, was 5,264).
+  - Distinct catalog props went from 193 to 212 (the instancing batches).
+- **Audit:** `audit_terrain.py`'s `fix` lines are the 16 known hidden ones from 90, nothing new.
+- **Not verified in play:** Blender review renders only (`assets/maps/extraction/renders/landfall/finish/`,
+  `sheet_<area>.jpg`, before and after for each area). Frame time on the highway, the maize's look and overdraw, the
+  cards' mip-mapped alpha at range and the mud strip on the bank are for the playtest.

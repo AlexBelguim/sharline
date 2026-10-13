@@ -13,7 +13,9 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
    ditches, hedge-banks, yards and pond (`fill_layout.py`; `build_map_data.py` reads the same additions).
 3. `bash gen_textures.sh <flag dir>` (GPU, Krea2) then `python make_textures.py`: terrain, tree atlas, greybox grid;
    `python paint_plant.py`: the treatment plant's painted textures (decals, weeds, grating, egg plates, ...);
-   `python paint_storage.py`: the storage site's (blockwork, roll-up curtains, teal metal, weld mesh).
+   `python paint_storage.py`: the storage site's (blockwork, roll-up curtains, teal metal, weld mesh);
+   `python gen_landfall_textures.py` (GPU, Krea2) then `python landfall_textures.py`: the finish's path strips,
+   stubble, mud strip and maize and reed cards (see "The finish" below).
 4. `blender -b --factory-startup -P build_tree_kit.py`: the tree kit (`trees/tree_kit.glb`, `trees/species.json`,
    the impostor atlases, `renders/tree_kit_lineup.jpg`). `tree_lod_strip.py` renders the LOD switches of an older kit
    next to the current one (`renders/tree_lod_strip.jpg`; usage in its docstring).
@@ -181,6 +183,55 @@ The map's roads, paths and crossings, made usable before any more POI work. `aud
   - the pylon leg on FD_FARM_SOUTH;
   - surfaces the audit finds under floors and in walls (the pump house, the U1 walls' tops, the jetty's piles).
 
+## The finish (Landfall Valley, DIRECTION_LOG 40; game/DESIGN_DELTAS.md 92)
+
+The open map dressed to play, around the POIs (none built or changed). `src/dress.py` (called by
+`build_map_data.py` after the sites and the fill) places catalog props (`dress_*` instances in `placements.ron`; no
+loot containers: the battle royale keeps its loot in files of its own) and emits kit geometry; `src/dress_mats.py`
+holds its materials. Every number is a constant at the top of its section in `dress.py`.
+
+- **Highway** (`dress.highway`): catalog vehicles in a stalled-traffic queue. Right-hand traffic: the carriageway
+  east of the median runs north and is blocked by the articulated lorry slewed across it at `lorry_y`, with two burnt
+  cars, a third car, debris and a cone taper behind it. `QUEUE_E` and `QUEUE_W` give the density along the line, from
+  bumper to bumper (a 1.8 m gap) to sparse (up to 55 m). Every 36-52 m a 4.6 m walk-through gap crosses each dense
+  carriageway. Lorries keep out of the fast lane, a quarter of the SUVs and pickups tow a caravan, and open-door cars
+  are more common near the crash. Luggage lies by the coach and some open cars. Each vehicle is pitched to the deck's
+  grade and kept clear of the median and edge rails. The catalog sign gantries (signs facing the oncoming
+  traffic), 4 m median barriers and double lamps replace the greybox; the edge rails are galvanised beams on posts.
+- **Fields:** F_W and the east half of F_SE (`terrain.HARVEST_EDGE`, a line along its rows) are cut: the `stubble`
+  class (texture `lf_stubble`) with round bales in windrows (`dress.bales`). The combine stands at F_SE's harvest
+  edge facing the standing wheat, a tractor and tipping trailer beside it; a tractor and bale trailer work in F_W.
+  The maize fields (F_SW_C, F_MID_E) carry rows of vertical alpha cards (`dress.maize`, `LfMaize`: 2.25 m tall, rows
+  2.6 m apart along the crop rows, a 3.5 m headland, two rows in nine left out as tramlines). The cards have no
+  collision: they hide a player but stop no bullet. The layout's 51 greybox hay stacks are catalog straw and silage
+  stacks or groups of round bales (`dress.hay_stacks`). The pasture has troughs with a bale beside each, and every
+  field has a gate set back from its lane with post-and-rail fence either side (fill.py's gate and fence). The
+  layout's greybox tractor, camper, stalled lorry and wreck are catalog vehicles.
+- **Paths:** footpaths, towpaths, field tracks and gravel lanes are textured strips (`LfPath`, `LfLane`, `LfGravel`,
+  `build_map_data.path_strip`). U runs 0..1 across, and each strip is drawn `STRIP_WIDEN` wider than its path, so
+  the ragged alpha edge keeps the path's mean width. The terrain under them keeps its own class (meadow, crop,
+  forest floor), so the edges and a track's middle show the ground they cross; the old bed classes drew a stepped
+  1 m band.
+- **River:** riprap only within `terrain.RIPRAP_NEAR` of the crossings, at the sluice and at the plant's outfall.
+  Elsewhere the bank is grass with a ragged mud strip at the water (`dress.shore`, `LfMud`, fitted 3 cm over the
+  slope) and 208 reed clumps of two or three crossed cards (`dress.reeds`), in beds and gaps.
+- **Bridges:** C2 and O1 are in the plant's concrete, and C2 has a coping, abutments, four lamps against its
+  parapets (the footpaths stay open) and its two wrecks as catalog cars with no open doors (the walk across stays
+  clear). C1 has stained boards on two stringers, a mid rail and stone piers and abutments. Warning signs stand at
+  the ends of C1, C2 and O1. The abutments start where the bank has dropped under the deck (`clear_under`).
+- **Woods:** a shrub belt in clumps along every wood's edge (hawthorn, hazel, a young birch; `dress.wood_edges`;
+  the shrubs have no collision, like the hedgerows' shrubs). The West Woods plantation's grid is broken up
+  (`WEST_JITTER`, `WEST_THIN`). No plant stands in a finish prop.
+- **Roadside:** 26 utility poles with wires along the Old Road's north verge, signposts where side roads meet it,
+  benches with a bin on the towpaths, cones at the underpass, and galvanised pylons.
+- **Draw cost:** placed props get a distance range by size, a LOD1 swap past 45 m and shadows only from 2.5 m
+  (`game/assets/data/view_distance.ron` `props`). Before the finish every prop drew at LOD0 at any distance.
+- **Review:** `blender_build.py -- --render finish --tag before|after --terrain-step 1 --vibrant` (or an area prefix:
+  `fin_hw`, `fin_fld`, ...), then `python review_sheet.py --finish`: `renders/landfall/finish/sheet_<area>.jpg`.
+- **New vehicles** (TRELLIS, `assets/props/vehicles/_trellis/process_vehicle.py`): `semi_truck`, `coach`,
+  `tipping_trailer` and `combine_harvester`. A front three-quarter reference made the long ones too wide, so they are
+  fitted by height and narrowed (`VEH_XSCALE`): the lorry is 12.9 m and the coach 9.6 m.
+
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
 Fourteen variants: oak (a forest oak and a low-forking field oak with a dead limb), a dead oak snag, Lombardy
@@ -297,7 +348,8 @@ and swaps it live on a style change (the trees on show stay until the other kit 
 
 ## Crop rows with the game's instanced grass
 
-Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/foliage/grass.rs`) can grow them:
+The maize stands as kit cards since the finish (`dress.maize`); the wheat's rows are still its texture's. The grass
+tufts (`val_etf/src/foliage/grass.rs`) could grow both instead, nearer the camera:
 1. Add a `crops` block to `foliage.ron` (wheat: 0.9-1.1 m blades in rows 0.3 m apart; maize: 1.8-2.3 m in rows
    0.75 m apart; widths, colours, sway), separate from `tufts` (its tests cap tufts at 0.25 m).
 2. Generate `Tuft`s along the rows instead of `place_tufts`: for the cover map's wheat and maize quads within about
@@ -346,5 +398,6 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 ## Known limits
 
 - POIs are greyboxes; footstep and bullet-mark lookups do not know the terrain yet (default sounds, no decals on
-  the ground); no wind on the impostors (LOD1 sways as LOD0 does); no crop rows yet; the basement interior light of Showhome v3 is keyed
+  the ground); no wind on the impostors (LOD1 sways as LOD0 does); the wheat's rows are texture only (the maize's cards do not
+  sway); the basement interior light of Showhome v3 is keyed
   to `showhome_full` in `interiors.ron` only.

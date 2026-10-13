@@ -6,12 +6,11 @@ Writes new files only (no existing texture is replaced): the VIBRANT copy into
 game/assets/maps/extraction/textures_vibrant/<name>.png as generated (graded), the ORIGINAL style's into textures/
 (quieter: less saturation, a little darker), and the shared normal maps into textures/<name>_normal.png.
 
-- surfaces (terrain families, wrap both ways): lf_stubble (a harvested wheat field, rows along V like wheat_rows),
-  lf_bank_mud (the river's wet margin);
+- surfaces (terrain families, wrap both ways): lf_stubble (a harvested wheat field, rows along V like wheat_rows);
 - strips (path ribbons: U runs across the path, 0 to 1 over its width plus a fringe each side; they wrap along V
   only; the alpha is a ragged edge that the kit's MASK cuts, so the terrain's grass shows between the tufts):
   lf_path_strip (trodden earth footpaths), lf_lane_strip (a farm track's two ruts: the grass between them is the
-  terrain's own), lf_gravel_strip (crushed gravel lanes);
+  terrain's own), lf_gravel_strip (crushed gravel lanes), lf_mud_strip (the river's wet margin at the water);
 - cards (alpha cut out of the white backdrop, wrap along U): lf_maize_card (a row of maize, feet on the bottom
   edge), lf_reeds_card (a reed belt).
 
@@ -141,11 +140,6 @@ def surfaces():
         a = np.asarray(img(a).resize((a.shape[1], a.shape[1]), Image.LANCZOS), np.float32) / 255.0
         a = seamless_soft(flatten(sat(a, 0.92, 0.98), 0.45, 180), feather=10.0)
         save("lf_stubble", a, strength=1.6, size=(1024, 1024))
-    a = load("bank_mud")
-    if a is not None:
-        a = np.asarray(img(a).resize((1100, 1100), Image.LANCZOS), np.float32) / 255.0
-        a = seamless(flatten(sat(a, 1.05, 1.06), 0.5, 180))
-        save("lf_bank_mud", a, strength=1.4, size=(1024, 1024))
 
 
 def strip(a, rng, core, fringe, earth=None, out=(512, 1024)):
@@ -185,8 +179,15 @@ def strips():
         save("lf_path_strip", strip(a[:, 140:-140], rng, 0.64, 0.18))
     a = load("gravel_track")
     if a is not None:
-        a = flatten(sat(a, 1.0, 1.03), 0.4, 160)
-        save("lf_gravel_strip", strip(a[:, 120:-120], rng, 0.8, 0.1))
+        # wrapped both ways and laid twice across, four times along: stones of a few centimetres on a 4.5 m strip
+        a = seamless(flatten(sat(a, 1.0, 1.03), 0.4, 160))
+        a = np.tile(a, (4, 2, 1))
+        save("lf_gravel_strip", strip(a, rng, 0.8, 0.1))
+    a = load("bank_mud")
+    if a is not None:
+        # the river's wet margin at the water (dress.shore()): wrapped both ways, laid twice along, a wide ragged edge
+        a = seamless(flatten(sat(a, 1.05, 1.06), 0.5, 160))
+        save("lf_mud_strip", strip(np.tile(a, (2, 1, 1)), rng, 0.6, 0.24))
     a = load("track_lane")
     if a is not None:
         # the ruts: earth is warm and not green; crop round the two ruts (columns that are mostly earth)
@@ -204,7 +205,9 @@ def strips():
         save("lf_lane_strip", strip(flatten(a[:, x0:x1], 0.3, 160), rng, 0.9, 0.06, earth=earth[:, x0:x1]))
 
 
-def card(key, name, out):
+def card(key, name, out, lift=1.0, gamma=1.0):
+    """`lift`, `gamma`: brighter cards (a card row stands in its neighbour's shadow most of the day, and the source's
+    stalks are painted in deep shade)."""
     a = load(key)
     if a is None:
         return
@@ -212,6 +215,7 @@ def card(key, name, out):
     spread = a.max(axis=2) - lo
     alpha = np.clip((0.9 - lo) / 0.12 + spread * 2.0, 0, 1)            # the white backdrop out
     alpha = np.asarray(img(alpha).filter(ImageFilter.MedianFilter(3)), np.float32) / 255.0
+    a = np.clip(a ** gamma * lift, 0, 1)                               # (after the key: the backdrop stays out)
     rgb = bleed(a, alpha, 6.0)
     rgba = np.concatenate([rgb, alpha[..., None]], axis=2)
     rgba = _wrap_x(rgba, int(rgba.shape[1] * 0.12))                   # the row wraps along U
@@ -227,8 +231,8 @@ def main():
     os.makedirs(VIB, exist_ok=True)
     surfaces()
     strips()
-    card("maize_card", "lf_maize_card", (1024, 512))
-    card("reeds_card", "lf_reeds_card", (1024, 512))
+    card("maize_card", "lf_maize_card", (1024, 512), lift=1.18, gamma=0.8)
+    card("reeds_card", "lf_reeds_card", (1024, 512), lift=1.1, gamma=0.9)
 
 
 if __name__ == "__main__":

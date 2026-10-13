@@ -56,16 +56,16 @@ impl Ground {
             "riverbed" => Ground::Water,
             "road_bed" | "deck" => Ground::Asphalt,
             "pad_concrete" => Ground::Paving,
-            // the beds under the finish's path strips (DIRECTION_LOG 40) still draw as their paths
-            "pad_gravel" | "gravel_bed" => Ground::Gravel,
+            "pad_gravel" => Ground::Gravel,
             "riprap" => Ground::Rock,
             "forest" => Ground::Forest,
+            // (stubble: the finish's cut wheat, DIRECTION_LOG 40)
             "wheat" | "maize" | "ploughed" | "fallow" | "stubble" => Ground::Field,
-            "dirt" | "site" | "nursery" | "path_bed" | "mud" => Ground::Dirt,
+            "dirt" | "site" | "nursery" => Ground::Dirt,
             _ => match family {
                 "forest" => Ground::Forest,
                 "wheat" | "maize" | "plough" | "stubble" => Ground::Field,
-                "soil" | "mud" => Ground::Dirt,
+                "soil" => Ground::Dirt,
                 "rock" => Ground::Rock,
                 "pad" => Ground::Paving,
                 _ => Ground::Grass,
