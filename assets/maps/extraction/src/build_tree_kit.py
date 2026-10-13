@@ -680,8 +680,9 @@ class Tree:
                 break
             i = max(kids[i], key=lambda c: rad[c])
         if not self.shrub:
-            flare = v.get("flare", 0.45)
-            rad = np.where(trunk, rad * (1.0 + flare * np.exp(-np.maximum(z, 0.0) / 0.45)), rad)   # root flare
+            # root flare: `flare` times wider at the ground, fading over `flare_h` metres up the bole
+            flare, flare_h = v.get("flare", 0.45), v.get("flare_h", 0.45)
+            rad = np.where(trunk, rad * (1.0 + flare * np.exp(-np.maximum(z, 0.0) / flare_h)), rad)
         self.rad = rad
         self.to_tip = to_tip
         self.trunk = trunk
