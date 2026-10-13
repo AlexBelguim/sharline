@@ -565,3 +565,14 @@
     - **Battle royale, the user's answers:** solo first (squads later); players enter by **drop pod** after picking a
       landing spot; about **15 minutes in 6 circle phases**, with heavy damage outside from the start; bots "if its is
       easy to make the bots move and a bit smarter otherwise no bots".
+    - **Loot rolls, the user's design:** "loot should be split in rarity yes, and each loot check should first check rarity
+      then item in that rareity so increasing the loot pool doesnt fuck with the percentages, also should we make it so
+      some loot boxes have a higher chance at better loot if so the lootbox check itself should do the 7bag algo right?
+      so if we say the bag contains 7 items with 1 good one, and it pull 7 items the good one should be in it be the
+      boxy doesnt always pull 7 right?" And: loot is only rolled when a box is opened, against ESP hacks.
+      - Two-stage roll: rarity first, then an item within that rarity, so adding items never shifts rarity odds.
+      - Box tiers with better rarity odds.
+      - A shuffle bag per box: a box type has a bag of rarity tickets (for example 7 with 1 good); the box draws its
+        pulls from it without replacement, and a box doesn't always draw all of them.
+      - Contents are rolled when a box is first opened, kept on the host, and sent only to the players looking into
+        it.
