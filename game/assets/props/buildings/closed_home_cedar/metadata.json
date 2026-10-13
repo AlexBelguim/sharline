@@ -12,12 +12,12 @@
   "licence": "project original",
   "openable_parts": [],
   "size_m": [
-    12.8101806640625,
+    12.8121337890625,
     12.4449462890625,
     13.255000114440918
   ],
-  "triangles": 43310,
-  "collision_volumes": 73,
+  "triangles": 52276,
+  "collision_volumes": 76,
   "loot_slots": [],
-  "lod1_triangles": 3787
+  "lod1_triangles": 3922
 }

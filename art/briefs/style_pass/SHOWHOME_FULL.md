@@ -148,3 +148,13 @@ Surfaces whose colour is a glTF factor over a shared neutral texture take a VIBR
 Every other image the extension and the props use measured in style (clean painted colour, one hue, no
 speckle) and stays; the ground-blend surfaces (`M_GND_*`) are drawn from the Showhome ground arrays, which
 are the reference too.
+
+## 2026-10-13: the basement floor and lanes (playtest seam fixes)
+
+- The bare basement floor (`M_EXT_GarageFloor`, one material now; the Worn and Dark shades are gone) keeps the
+  sealed concrete's albedo `373ba58b` and so its vibrant copy; only its ORM is new (`ext_sealed_concrete_matte`,
+  roughness 0.80): no ORM has a vibrant copy, so the roughness is the same in both styles.
+- `M_EXT_GarageLane` uses `ext_sealed_lane_even` (albedo `6e0f44ec`, the lane's broad cloudy tone flattened). Its vibrant
+  copy `textures_vibrant/6e0f44ece5853aae8b8ec004.png` is made from `5a6eadb3`'s vibrant copy by the same flattening
+  (`assets/maps/showhome_v3/extension/textures/_src/derive_variants.py`, run by the extension's deploy), not by
+  the grade tools: rerunning the grade would leave the lane without one until the deploy runs again.

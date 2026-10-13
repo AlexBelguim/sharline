@@ -27,10 +27,12 @@ BM = {}
 def basement_materials():
     BM.clear()
     BM.update(
-        floor=[E.tm('GarageFloor', 'concrete', 'ext_sealed_concrete'),
-               E.tm('GarageFloorWorn', 'concrete', 'ext_sealed_concrete', (1.07, 1.04, 1.0)),
-               E.tm('GarageFloorDark', 'concrete', 'ext_sealed_concrete', (.86, .88, .88))],
-        lane=E.tm('GarageLane', 'concrete', 'ext_sealed_lane'),
+        # The bare floor (bays, walkways, the slab between the lanes) is the matte variant of the sealed concrete; only
+        # the painted driving lanes keep a polished sheen (playtest 2026-10-13: "a bit too glossy ... fine for the
+        # roads underground, not for the other parts").
+        floor=[E.tm('GarageFloor', 'concrete', 'ext_sealed_concrete_matte')],
+        # the lanes' broad cloudy tone flattened (it read as a patchwork of squares, same playtest)
+        lane=E.tm('GarageLane', 'concrete', 'ext_sealed_lane_even'),
         wall=E.tm('GarageWall', 'concrete', 'ext_board_formed'),
         soffit=E.tm('GarageSoffit', 'concrete', 'ext_concrete_soffit'),
         column=E.tm('GarageColumn', 'concrete', 'ext_concrete_formwork'),
@@ -259,11 +261,20 @@ def band(root, x, y):
     ob["part"] = "parking_basement/columns"
 
 
+def floor_tone(x, y):
+    """Broad, smooth tone drift of the bare floor (vertex colour, 20-50 m waves, about +-7 %): the 8 m texture repeat
+    never lines up into a grid, and nothing steps at a line."""
+    return 1 + .045 * math.sin(x / 7.3 + 1.1) * math.sin(y / 9.1 + .4) + .03 * math.sin((x + y) / 13.7 + 2.0)
+
+
 def floor_surfaces(root, bounds, lanes):
-    """Sealed concrete in 12 m fields (three shades, each with its own UV offset and turn, so no 8 m repeat lines
-    up) and the lane family in the driving lanes, its wheel paths running along each lane (lanes: (rect, axis))."""
-    import random
-    rng = random.Random(31)
+    """The bare floor in one continuous world UV with a smooth tone drift, and the lane family in the driving lanes,
+    its wheel paths running along each lane (lanes: (rect, axis)).
+
+    The floor used to be 12 m fields in three shades, each with its own UV offset and quarter turn: every field edge
+    was a straight texture seam with a step in brightness, and from eye height the fields read as a patchwork of
+    lighter and darker blocks (playtest 2026-10-13, "in the underground you can see the seams of the textures").
+    The bare floor cells are cut into quads of at most 3 m so the vertex colour carries the drift."""
     x0, y0, x1, y1 = bounds
     xs = sorted({x0, x1} | {v for r, _ in lanes for v in (r[0], r[2])} | set(range(int(x0 // 12 * 12 + 12), int(x1), 12)))
     ys = sorted({y0, y1} | {v for r, _ in lanes for v in (r[1], r[3])} | set(range(int(y0 // 12 * 12 + 12), int(y1), 12)))
@@ -272,33 +283,39 @@ def floor_surfaces(root, bounds, lanes):
         for b, d in zip(ys, ys[1:]):
             cx, cy = (a + c) / 2, (b + d) / 2
             lane = next((k for k, (r, _) in enumerate(lanes) if r[0] <= cx <= r[2] and r[1] <= cy <= r[3]), None)
-            key = 'lane' if lane is not None else rng.randrange(3)
-            groups.setdefault(key, []).append((a, b, c, d, lane))
+            if lane is not None:
+                groups.setdefault('lane', []).append((a, b, c, d, lane))
+                continue
+            nu, nv = max(1, math.ceil((c - a) / 3)), max(1, math.ceil((d - b) / 3))
+            for i in range(nu):
+                for j in range(nv):
+                    groups.setdefault('floor', []).append((a + (c - a) * i / nu, b + (d - b) * j / nv,
+                                                           a + (c - a) * (i + 1) / nu, b + (d - b) * (j + 1) / nv, None))
     for key, quads in groups.items():
-        mat = BM['lane'] if key == 'lane' else BM['floor'][key]
+        mat = BM['lane'] if key == 'lane' else BM['floor'][0]
         rep = mat.get('repeat_m', 6)
-        verts, faces, uvs = [], [], []
+        verts, faces, uvs, tones = [], [], [], []
         for a, b, c, d, lane in quads:
             n = len(verts)
-            ou, ov, turn = rng.random(), rng.random(), rng.randrange(4)
             for x, y in ((a, b), (c, b), (c, d), (a, d)):
                 if lane is not None:
                     (lx0, ly0, lx1, ly1), axis = lanes[lane]
-                    u, v = ((x - lx0) / rep, y / rep) if axis == 'y' else ((y - ly0) / rep, x / rep)
-                    uvs.append((u, v))
-                    verts.append((x, y, FLOOR_Z))
-                    continue
-                u, v = x / rep, y / rep
-                for _ in range(turn):
-                    u, v = -v, u
+                    uvs.append(((x - lx0) / rep, y / rep) if axis == 'y' else ((y - ly0) / rep, x / rep))
+                    tones.append(1.0)
+                else:
+                    uvs.append((x / rep, y / rep))
+                    tones.append(floor_tone(x, y))
                 verts.append((x, y, FLOOR_Z))
-                uvs.append((u + ou, v + ov))
             faces.append((n, n + 1, n + 2, n + 3))
-        ob = E.mesh("EXT_ParkingFloor_" + str(key), verts, faces, mat, root, uv=None)
+        ob = E.mesh("EXT_ParkingFloor_" + key, verts, faces, mat, root, uv=None)
         layer = ob.data.uv_layers.new(name="UVMap")
+        col = ob.data.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
         for f in ob.data.polygons:
             for li in f.loop_indices:
-                layer.data[li].uv = uvs[ob.data.loops[li].vertex_index]
+                vi = ob.data.loops[li].vertex_index
+                layer.data[li].uv = uvs[vi]
+                t = tones[vi]
+                col.data[li].color = (t, t, t, 1.0)
         ob["part"] = "parking_basement/floor"
 
 

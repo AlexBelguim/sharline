@@ -69,6 +69,10 @@ def main():
     byid.update({r['id']: r for r in chosen})
     current['props'] = [byid[i] for i in order] + [r for r in chosen if r['id'] not in order]
     catpath.write_text(json.dumps(current, indent=2) + '\n', encoding='utf8')
+    # Derived albedo variants (the even basement lanes) take their TEXTURE STYLE VIBRANT copy from their parent's.
+    sys.path.insert(0, str(HERE / 'textures/_src'))
+    import derive_variants
+    print('VIBRANT COPIES', derive_variants.stage_vibrant(D.ASSETS / 'maps'))
     print('STAGED extension and', len(chosen), 'props; user placements preserved')
 
 
