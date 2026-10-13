@@ -8,6 +8,7 @@ use eframe::egui::{self, Align, Color32, Layout, vec2};
 use iroh::{Endpoint, SecretKey};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use vetf_account::backup::KdfParams;
@@ -33,6 +34,8 @@ pub struct AccountPage {
     task: Option<tokio::task::JoinHandle<()>>,
     /// While SEND waits: the code and when it was made.
     send_code: Option<(String, Instant)>,
+    /// SEND's endpoint is reachable through a relay: the code is worth typing now.
+    send_ready: Arc<AtomicBool>,
     receive_code: String,
     replace_ok: bool,
     export_open: bool,
@@ -73,6 +76,7 @@ impl AccountPage {
             op: Arc::new(Mutex::new(Work::Idle)),
             task: None,
             send_code: None,
+            send_ready: Arc::new(AtomicBool::new(false)),
             receive_code: String::new(),
             replace_ok: false,
             export_open: false,
@@ -131,6 +135,7 @@ impl AccountPage {
             }
             1 => {
                 self.send_code = Some(("K7Q2-M9XD-4RPA".into(), Instant::now()));
+                self.send_ready.store(true, Ordering::Relaxed);
                 set_work(&self.op, Work::Running("Waiting for the other PC… type the code there (RECEIVE).".into()));
             }
             2 => {
@@ -474,6 +479,12 @@ impl AccountPage {
                 cols[0].with_layout(egui::Layout::top_down(Align::LEFT), |ui| {
                     ui.label(text("Send from this PC", semibold(14.5), TEXT));
                     match &self.send_code {
+                        Some(_) if !self.send_ready.load(Ordering::Relaxed) => {
+                            ui.horizontal(|ui| {
+                                ui.spinner();
+                                ui.label(text("Getting ready (reaching the relay)…", body(12.5), TEXT_2));
+                            });
+                        }
                         Some((code, since)) => {
                             ui.label(text("Type this code on the new PC (ACCOUNT > RECEIVE):", body(12.5), TEXT_2));
                             egui::Frame::new()
@@ -506,7 +517,7 @@ impl AccountPage {
                             if button(ui, "SEND", Kind::Primary, vec2(110.0, 36.0), ok || self.demo).clicked()
                                 && !self.demo
                             {
-                                self.send(core, rt);
+                                self.send(rt);
                             }
                         }
                     }
@@ -888,7 +899,7 @@ impl AccountPage {
         }));
     }
 
-    fn send(&mut self, core: Option<&Core>, rt: &tokio::runtime::Runtime) {
+    fn send(&mut self, rt: &tokio::runtime::Runtime) {
         let bundle = match vetf_account::backup::Bundle::collect(&self.places.game_config) {
             Ok(b) => b,
             Err(e) => {
@@ -896,13 +907,18 @@ impl AccountPage {
                 return;
             }
         };
-        let _ = core;
         let code = PairingCode::random();
         self.send_code = Some((code.text(), Instant::now()));
-        let (places, op) = (self.places.clone(), self.op.clone());
-        set_work(&op, Work::Running("Waiting for the other PC… type the code there (ACCOUNT > RECEIVE).".into()));
+        self.send_ready = Arc::new(AtomicBool::new(false));
+        let (places, op, ready) = (self.places.clone(), self.op.clone(), self.send_ready.clone());
+        set_work(&op, Work::Running("Getting ready…".into()));
         self.task = Some(rt.spawn(async move {
-            match transfer::send(code, &bundle, Net::Internet, transfer::CODE_TTL, |_| {}).await {
+            let shown = op.clone();
+            let on_ready = move |_| {
+                ready.store(true, Ordering::Relaxed);
+                set_work(&shown, Work::Running("Waiting for the other PC… type the code there (ACCOUNT > RECEIVE).".into()));
+            };
+            match transfer::send(code, &bundle, Net::Internet, transfer::CODE_TTL, on_ready).await {
                 Ok(device) => {
                     let _ = acct::moved_away(&places, device);
                     set_work(

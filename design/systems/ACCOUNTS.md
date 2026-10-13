@@ -247,7 +247,7 @@ ACCOUNT › **DELETE MY DATA** opens a confirm that lists exactly what goes. You
 
 ### 6.1 Tell friends
 
-The launcher (or the game) sends a signed **Forget** to every player whose game holds your data:
+The launcher sends a signed **Forget** to every player whose game holds your data:
 
 - your friends;
 - requests, either way;
@@ -316,6 +316,13 @@ After the wipe the launcher closes. The next start is a new player, `UNKNOWN`, w
 
 **In the game: COMMS › PROFILE › ACCOUNT.** It shows the sign-in status, SIGN IN HERE when signed out, the device
 label, and the line "Data, backups, moving and deleting: SHARD/LINE launcher › ACCOUNT".
+
+Paths on the page show the player's own folders as `%APPDATA%`, `%LOCALAPPDATA%` or `%USERPROFILE%`, so the Windows
+user name never appears on screen or in a screenshot someone shares.
+
+**Trying it on one PC.** A launcher started with `--profile <name>` has its own launcher, install and game config
+folders (`%APPDATA%\shardline-<name>`, passed to the game as `VETF_CONFIG_DIR`), so it acts as a second PC for
+SEND/RECEIVE, backups and the takeover.
 
 ## 8. Migration
 
