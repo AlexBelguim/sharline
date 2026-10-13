@@ -1,6 +1,6 @@
 {
  "maps/extraction/textures/asphalt.png": {
-  "digest": "e55068c2710256f98486",
+  "digest": "3fbdef96e00df59af1b9",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -31,7 +31,7 @@
   "vibrant": "maps/extraction/textures_vibrant/asphalt.png"
  },
  "maps/extraction/textures/asphalt_aged.png": {
-  "digest": "46c2fe7cde8dab048eff",
+  "digest": "78a93d98ab66751f14a0",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -40,7 +40,7 @@
    "cap": 0.16,
    "chroma_keep": 0.6,
    "chroma_sigma": 2.0,
-   "floor": 0.02,
+   "floor": 0.012,
    "force_hue": -1.0,
    "gain": 1.6,
    "gamma": 0.94,
@@ -55,14 +55,14 @@
    "lift": 0.0,
    "macro_keep": 0.55,
    "modes": 3,
-   "neutral_hue": 265.0,
+   "neutral_hue": 250.0,
    "shape_keep": 0.9,
    "stain_keep": 0.5
   },
   "vibrant": "maps/extraction/textures_vibrant/asphalt_aged.png"
  },
  "maps/extraction/textures/brick_red.png": {
-  "digest": "f6cb8f34c8c0d2e4f7d0",
+  "digest": "4d8197d302db5c68308b",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -93,7 +93,7 @@
   "vibrant": "maps/extraction/textures_vibrant/brick_red.png"
  },
  "maps/extraction/textures/ceiling_tiles.png": {
-  "digest": "725a93adb87f0362cc89",
+  "digest": "1f22559af45880b4feb3",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -124,7 +124,7 @@
   "vibrant": "maps/extraction/textures_vibrant/ceiling_tiles.png"
  },
  "maps/extraction/textures/concrete_smooth.png": {
-  "digest": "94a34983b2e61f19785c",
+  "digest": "50e06f6c7f44cc0ac9f0",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -155,7 +155,7 @@
   "vibrant": "maps/extraction/textures_vibrant/concrete_smooth.png"
  },
  "maps/extraction/textures/concrete_yard.png": {
-  "digest": "e9c93e66dcf333a3a869",
+  "digest": "e867f81ca387910df64c",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -164,8 +164,8 @@
    "cap": 0.16,
    "chroma_keep": 0.6,
    "chroma_sigma": 2.0,
-   "floor": 0.038,
-   "force_hue": -1.0,
+   "floor": 0.05,
+   "force_hue": 80.0,
    "gain": 1.6,
    "gamma": 0.94,
    "grain_keep": 0.4,
@@ -186,7 +186,7 @@
   "vibrant": "maps/extraction/textures_vibrant/concrete_yard.png"
  },
  "maps/extraction/textures/console_paint.png": {
-  "digest": "cbbecc45579a74db620f",
+  "digest": "894c90e8777cae3c2d1a",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -217,7 +217,7 @@
   "vibrant": "maps/extraction/textures_vibrant/console_paint.png"
  },
  "maps/extraction/textures/dirt.png": {
-  "digest": "3147b654847616837c12",
+  "digest": "788a137bb09d66ee5f93",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -248,7 +248,7 @@
   "vibrant": "maps/extraction/textures_vibrant/dirt.png"
  },
  "maps/extraction/textures/egg_plates.png": {
-  "digest": "c4f45b64b90fe6dd4919",
+  "digest": "ded5ec19bb19c3c428aa",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -279,7 +279,7 @@
   "vibrant": "maps/extraction/textures_vibrant/egg_plates.png"
  },
  "maps/extraction/textures/ewaste_stack.png": {
-  "digest": "ec0d6098441a8ced730c",
+  "digest": "b44d69f466b220470e27",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -310,7 +310,7 @@
   "vibrant": "maps/extraction/textures_vibrant/ewaste_stack.png"
  },
  "maps/extraction/textures/fibercement_panel.png": {
-  "digest": "eecc9d76535e33b4021e",
+  "digest": "69e65c5db0df20f8160d",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -341,7 +341,7 @@
   "vibrant": "maps/extraction/textures_vibrant/fibercement_panel.png"
  },
  "maps/extraction/textures/foundation_slab.png": {
-  "digest": "c9fb74b9c944c985fd34",
+  "digest": "dbdc8836c30d70246d86",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -372,7 +372,7 @@
   "vibrant": "maps/extraction/textures_vibrant/foundation_slab.png"
  },
  "maps/extraction/textures/gravel.png": {
-  "digest": "c0a85f21544816f5f45b",
+  "digest": "e5918e4fe800df959e10",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -403,7 +403,7 @@
   "vibrant": "maps/extraction/textures_vibrant/gravel.png"
  },
  "maps/extraction/textures/gravel_compacted.png": {
-  "digest": "c2fb7e9013cf8658c05d",
+  "digest": "73a12e066fef9ff15487",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -434,7 +434,7 @@
   "vibrant": "maps/extraction/textures_vibrant/gravel_compacted.png"
  },
  "maps/extraction/textures/kerb_concrete.png": {
-  "digest": "240b1c93f5cc13e01772",
+  "digest": "a0812be4380899737419",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -465,7 +465,7 @@
   "vibrant": "maps/extraction/textures_vibrant/kerb_concrete.png"
  },
  "maps/extraction/textures/metal_corrugated_site.png": {
-  "digest": "4f16d6d00e6b2dda95af",
+  "digest": "fe238f825d90ddd06af2",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -496,7 +496,7 @@
   "vibrant": "maps/extraction/textures_vibrant/metal_corrugated_site.png"
  },
  "maps/extraction/textures/metal_painted_yellow.png": {
-  "digest": "e7845e3bee85bc9dc1f1",
+  "digest": "ff0a2f0ca150d286fdd6",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -527,7 +527,7 @@
   "vibrant": "maps/extraction/textures_vibrant/metal_painted_yellow.png"
  },
  "maps/extraction/textures/metal_scaffold_tube.png": {
-  "digest": "1b2a59ca8ef60a2bdb3e",
+  "digest": "6ecb1d1e531017ade61b",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -558,7 +558,7 @@
   "vibrant": "maps/extraction/textures_vibrant/metal_scaffold_tube.png"
  },
  "maps/extraction/textures/mimic_panel.png": {
-  "digest": "dacc1f932907e8da9880",
+  "digest": "90302601fc7707d02887",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -589,7 +589,7 @@
   "vibrant": "maps/extraction/textures_vibrant/mimic_panel.png"
  },
  "maps/extraction/textures/paving_slabs.png": {
-  "digest": "9fddb16e55adc2d35726",
+  "digest": "af53008e37a844aec30e",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -620,7 +620,7 @@
   "vibrant": "maps/extraction/textures_vibrant/paving_slabs.png"
  },
  "maps/extraction/textures/plant_concrete.png": {
-  "digest": "19cbcd95cdd10a4fb9e0",
+  "digest": "a946a2253aa41221223b",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -651,7 +651,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plant_concrete.png"
  },
  "maps/extraction/textures/plant_concrete_stain.png": {
-  "digest": "cfc7ba48f01846caed52",
+  "digest": "95803b1b38bbf9315bbe",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -682,7 +682,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plant_concrete_stain.png"
  },
  "maps/extraction/textures/plant_decals.png": {
-  "digest": "5d04c120a367bfe1be00",
+  "digest": "af9664ba552195aec9fd",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -713,7 +713,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plant_decals.png"
  },
  "maps/extraction/textures/plant_signs.png": {
-  "digest": "a2e493941d2954e7c2c6",
+  "digest": "686238142d7f637104e9",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -744,7 +744,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plant_signs.png"
  },
  "maps/extraction/textures/plant_weeds.png": {
-  "digest": "997a7fb135d531bbd7e4",
+  "digest": "3445edc7f569b89f6185",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -775,7 +775,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plant_weeds.png"
  },
  "maps/extraction/textures/plaster_interior_stained.png": {
-  "digest": "ce0ce4d36632c2cadf61",
+  "digest": "737cf5d29bb133638770",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -806,7 +806,7 @@
   "vibrant": "maps/extraction/textures_vibrant/plaster_interior_stained.png"
  },
  "maps/extraction/textures/polytunnel_film.png": {
-  "digest": "d61482125d20e8051f14",
+  "digest": "b8f67c64cde193c52c4b",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -837,7 +837,7 @@
   "vibrant": "maps/extraction/textures_vibrant/polytunnel_film.png"
  },
  "maps/extraction/textures/recycle_signs.png": {
-  "digest": "2ea372ec37a0d8fc6f9a",
+  "digest": "59d227c6a56039c6f1f7",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -868,7 +868,7 @@
   "vibrant": "maps/extraction/textures_vibrant/recycle_signs.png"
  },
  "maps/extraction/textures/road_markings.png": {
-  "digest": "a46f85a3b00ba5f46ba2",
+  "digest": "44fe5772d828183de435",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -899,7 +899,7 @@
   "vibrant": "maps/extraction/textures_vibrant/road_markings.png"
  },
  "maps/extraction/textures/steel_grating.png": {
-  "digest": "1509898320837fa518e6",
+  "digest": "c1c463629f8d5d84a2c9",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -930,7 +930,7 @@
   "vibrant": "maps/extraction/textures_vibrant/steel_grating.png"
  },
  "maps/extraction/textures/steel_painted.png": {
-  "digest": "c52c673b7fb4f94212ea",
+  "digest": "406038d654259de50fe0",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -961,7 +961,7 @@
   "vibrant": "maps/extraction/textures_vibrant/steel_painted.png"
  },
  "maps/extraction/textures/storage_curtain.png": {
-  "digest": "6f4847f3e8f997f0b4d1",
+  "digest": "f51a03aa0f182caeafca",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -992,7 +992,7 @@
   "vibrant": "maps/extraction/textures_vibrant/storage_curtain.png"
  },
  "maps/extraction/textures/storage_mesh.png": {
-  "digest": "563904171c2142808dd3",
+  "digest": "d516080f24fc89d1645c",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1023,7 +1023,7 @@
   "vibrant": "maps/extraction/textures_vibrant/storage_mesh.png"
  },
  "maps/extraction/textures/storage_render.png": {
-  "digest": "7ed58641dad5f8a4c69a",
+  "digest": "021d9a96d5b4f042ffab",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1054,7 +1054,7 @@
   "vibrant": "maps/extraction/textures_vibrant/storage_render.png"
  },
  "maps/extraction/textures/storage_render_teal.png": {
-  "digest": "ecd9325574a050cd6b9f",
+  "digest": "afbbc26153fb4bbf20dc",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1085,7 +1085,7 @@
   "vibrant": "maps/extraction/textures_vibrant/storage_render_teal.png"
  },
  "maps/extraction/textures/storage_teal_metal.png": {
-  "digest": "cae68f78032b19dbc88b",
+  "digest": "b3dbebd8ffbde42f2529",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1116,7 +1116,7 @@
   "vibrant": "maps/extraction/textures_vibrant/storage_teal_metal.png"
  },
  "maps/extraction/textures/tile_floor_grimy.png": {
-  "digest": "f3cbcc883853683ade92",
+  "digest": "d8ce0d8066543ac51fdb",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1147,7 +1147,7 @@
   "vibrant": "maps/extraction/textures_vibrant/tile_floor_grimy.png"
  },
  "maps/extraction/textures/tree_atlas.png": {
-  "digest": "48268535a4f7a54c2e26",
+  "digest": "cb9fd0434c57ec0c0173",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1178,7 +1178,7 @@
   "vibrant": "maps/extraction/textures_vibrant/tree_atlas.png"
  },
  "maps/extraction/textures/tree_impostors.png": {
-  "digest": "2cea41076b566d38c7f6",
+  "digest": "f150b9fc44ec29bcc269",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1209,7 +1209,7 @@
   "vibrant": "maps/extraction/textures_vibrant/tree_impostors.png"
  },
  "maps/extraction/textures/tree_leaves.png": {
-  "digest": "4c4c5721123f56039530",
+  "digest": "9d3078319442f7352b26",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1240,7 +1240,7 @@
   "vibrant": "maps/extraction/textures_vibrant/tree_leaves.png"
  },
  "maps/extraction/textures/water_scum.png": {
-  "digest": "a840f66b6378ed4f6189",
+  "digest": "a5469abd56bc019befeb",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1271,7 +1271,7 @@
   "vibrant": "maps/extraction/textures_vibrant/water_scum.png"
  },
  "maps/extraction/textures/weld_mesh.png": {
-  "digest": "7dbf63b10533e5572dfd",
+  "digest": "418ec1786a563eb5e258",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1302,7 +1302,7 @@
   "vibrant": "maps/extraction/textures_vibrant/weld_mesh.png"
  },
  "maps/extraction/textures/wood_boards_stained.png": {
-  "digest": "7089f7e7703c729cac22",
+  "digest": "10f57d3e4ccff6af7625",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1333,7 +1333,7 @@
   "vibrant": "maps/extraction/textures_vibrant/wood_boards_stained.png"
  },
  "maps/extraction/textures/worn_dirt.png": {
-  "digest": "7c600187e7f73cd35253",
+  "digest": "cc093fd45b06e782f092",
   "family": "extraction",
   "params": {
    "atlas": false,
@@ -1364,7 +1364,7 @@
   "vibrant": "maps/extraction/textures_vibrant/worn_dirt.png"
  },
  "maps/extraction/textures/yard.png": {
-  "digest": "80925fe6338cf6d07da4",
+  "digest": "bb28e6e2215ca2b8e5ac",
   "family": "extraction",
   "params": {
    "atlas": false,

@@ -32,17 +32,17 @@ Made by `python tools/style_pass/measure.py` (raw numbers per texture in `measur
 | playground | 7 | 0.21 | 2.2 | 2.3 | 67 | 68 | 69 | 0.7 | 1 | 1 | 0.04 | 0.07 | 0.53 | 0.04 |
 | concept | 15 | 0.28 | 3.8 | 6.8 | 22 | 48 | 83 | 20.0 | 73 | 4 | 3.51 | 4.83 | 14.38 | 0.64 |
 | wervik | 36 | 0.21 | 3.5 | 4.0 | 46 | 59 | 69 | 5.8 | 11 | 2 | 1.23 | 2.22 | 2.18 | 0.45 |
-| wervik.vibrant | 36 | 0.31 | 5.5 | 7.5 | 54 | 62 | 67 | 3.3 | 4 | 1 | 0.93 | 1.58 | 0.87 | 0.32 |
+| wervik.vibrant | 36 | 0.29 | 5.2 | 6.5 | 57 | 62 | 69 | 3.2 | 4 | 1 | 0.77 | 1.37 | 0.86 | 0.24 |
 | wervik_ground | 18 | 0.16 | 2.4 | 3.3 | 45 | 58 | 62 | 3.9 | 14 | 2 | 1.21 | 1.61 | 1.48 | 0.19 |
-| wervik_ground.vibrant | 18 | 0.24 | 3.4 | 4.1 | 53 | 59 | 61 | 1.8 | 3 | 2 | 0.58 | 0.95 | 0.70 | 0.12 |
+| wervik_ground.vibrant | 18 | 0.25 | 3.7 | 4.1 | 53 | 69 | 72 | 1.8 | 3 | 1 | 0.58 | 0.95 | 0.93 | 0.12 |
 | showhome_full | 71 | 0.09 | 0.9 | 1.8 | 36 | 53 | 66 | 9.8 | 37 | 2 | 1.61 | 3.89 | 4.38 | 0.26 |
 | showhome_full.vibrant | 71 | 0.24 | 3.5 | 5.5 | 44 | 55 | 64 | 6.3 | 9 | 1 | 1.50 | 3.11 | 2.08 | 0.19 |
 | extraction_terrain | 23 | 0.37 | 6.5 | 8.1 | 56 | 62 | 67 | 4.4 | 4 | 2 | 1.37 | 1.87 | 2.28 | 0.24 |
-| extraction_terrain.vibrant | 23 | 0.67 | 9.6 | 14.1 | 61 | 66 | 73 | 5.9 | 5 | 1 | 1.17 | 2.21 | 3.17 | 0.31 |
+| extraction_terrain.vibrant | 23 | 0.67 | 9.6 | 14.5 | 61 | 66 | 73 | 5.9 | 5 | 1 | 1.17 | 2.21 | 3.17 | 0.31 |
 | extraction_kit | 6 | 0.06 | 1.3 | 1.5 | 63 | 66 | 67 | 0.9 | 2 | 1 | 0.13 | 0.20 | 0.62 | 0.04 |
 | extraction_kit.vibrant | 6 | 0.16 | 1.9 | 2.3 | 66 | 67 | 68 | 0.5 | 1 | 1 | 0.06 | 0.13 | 0.32 | 0.04 |
 | extraction_sites | 41 | 0.18 | 2.7 | 3.0 | 54 | 65 | 70 | 2.3 | 4 | 1 | 0.34 | 0.58 | 1.19 | 0.08 |
-| extraction_sites.vibrant | 41 | 0.24 | 4.2 | 4.6 | 60 | 66 | 69 | 1.2 | 1 | 1 | 0.19 | 0.33 | 0.52 | 0.07 |
+| extraction_sites.vibrant | 41 | 0.25 | 4.2 | 4.6 | 60 | 66 | 69 | 1.2 | 1 | 1 | 0.19 | 0.33 | 0.52 | 0.07 |
 
 ## Whole frames: the maps' review renders (originals)
 
@@ -95,10 +95,10 @@ numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 | wv_asphalt_worn.png@M_WV_wv_asphalt_worn | 1.1 | 2.0 | 51 | 53 | 3.1 | 1.7 | 1.28 | 0.59 | 0.92 | 0.37 |
 | wv_awning_canvas.png@M_WV_Canvas | 3.8 | 6.1 | 56 | 60 | 21.6 | 16.6 | 2.31 | 1.89 | 16.44 | 12.90 |
 | wv_bluestone.png@M_WV_Bluestone | 1.7 | 2.8 | 48 | 51 | 2.7 | 1.2 | 0.54 | 0.30 | 1.83 | 0.72 |
-| wv_brick_painted_bone.png@M_WV_wv_brick_painted_bone | 2.8 | 4.4 | 80 | 80 | 8.9 | 4.7 | 1.60 | 1.34 | 4.32 | 1.77 |
-| wv_brick_painted_bone_peeling.png@M_WV_wv_brick_painted_bone_peeling | 3.4 | 5.4 | 74 | 73 | 11.8 | 6.1 | 1.82 | 1.60 | 6.95 | 2.71 |
-| wv_brick_painted_sage.png@M_WV_wv_brick_painted_sage | 5.2 | 8.2 | 72 | 72 | 6.5 | 3.5 | 1.09 | 0.94 | 3.54 | 1.38 |
-| wv_brick_painted_white.png@M_WV_wv_brick_painted_white | 2.3 | 3.6 | 92 | 86 | 12.1 | 5.0 | 1.92 | 1.41 | 7.54 | 2.40 |
+| wv_brick_painted_bone.png@M_WV_wv_brick_painted_bone | 2.8 | 3.4 | 80 | 84 | 8.9 | 3.7 | 1.60 | 0.75 | 4.32 | 1.55 |
+| wv_brick_painted_bone_peeling.png@M_WV_wv_brick_painted_bone_peeling | 3.4 | 3.4 | 74 | 85 | 11.8 | 4.9 | 1.82 | 0.85 | 6.95 | 2.51 |
+| wv_brick_painted_sage.png@M_WV_wv_brick_painted_sage | 5.2 | 7.5 | 72 | 75 | 6.5 | 3.2 | 1.09 | 0.62 | 3.54 | 1.45 |
+| wv_brick_painted_white.png@M_WV_wv_brick_painted_white | 2.3 | 1.7 | 92 | 92 | 12.1 | 5.4 | 1.92 | 1.03 | 7.54 | 2.48 |
 | wv_brick_red_damp.png@M_WV_wv_brick_red_damp | 5.9 | 9.4 | 42 | 45 | 10.7 | 6.2 | 1.44 | 1.20 | 4.82 | 1.90 |
 | wv_brick_red_flemish.png@M_WV_wv_brick_red_flemish | 6.6 | 10.4 | 43 | 47 | 11.5 | 7.1 | 1.58 | 1.40 | 2.15 | 0.87 |
 | wv_brick_red_soot.png@M_WV_wv_brick_red_soot | 5.7 | 9.0 | 38 | 41 | 8.5 | 5.0 | 1.06 | 0.86 | 2.88 | 1.16 |
@@ -113,14 +113,14 @@ numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 | wv_kerb_granite.png@M_WV_wv_kerb_granite | 0.5 | 1.5 | 67 | 69 | 6.6 | 3.3 | 2.48 | 1.34 | 1.86 | 0.67 |
 | wv_render_smooth.png@M_WV_Reveal | 3.2 | 4.7 | 78 | 77 | 0.8 | 0.2 | 0.15 | 0.05 | 0.63 | 0.16 |
 | wv_render_smooth.png@M_WV_wv_render_smooth | 2.8 | 4.5 | 85 | 84 | 0.9 | 0.2 | 0.16 | 0.05 | 0.68 | 0.17 |
-| wv_render_spalled.png@M_WV_wv_render_spalled | 3.7 | 5.9 | 74 | 74 | 9.0 | 4.6 | 1.43 | 1.22 | 6.14 | 2.39 |
+| wv_render_spalled.png@M_WV_wv_render_spalled | 3.7 | 3.1 | 74 | 90 | 9.0 | 1.3 | 1.43 | 0.45 | 6.14 | 0.67 |
 | wv_road_markings.png@M_WV_wv_road_markings | 2.1 | 2.4 | 91 | 87 | 3.7 | 1.5 | 0.39 | 0.19 | 1.64 | 0.67 |
 | wv_roof_pantile.png@M_WV_wv_roof_pantile | 10.6 | 14.0 | 54 | 56 | 5.3 | 2.9 | 1.18 | 0.91 | 2.94 | 1.16 |
 | wv_roof_pantile_moss.png@M_WV_wv_roof_pantile_moss | 9.6 | 13.9 | 51 | 53 | 6.3 | 3.7 | 1.83 | 1.34 | 3.03 | 1.20 |
 | wv_roof_slate.png@M_WV_wv_roof_slate | 1.7 | 3.0 | 37 | 40 | 4.0 | 2.4 | 1.47 | 1.13 | 2.11 | 0.85 |
 | wv_roof_slate_moss.png@M_WV_wv_roof_slate_moss | 2.1 | 3.1 | 37 | 40 | 7.0 | 4.4 | 1.94 | 1.61 | 2.91 | 1.17 |
 | wv_shutter_rusted.png@M_WV_Shutter | 2.8 | 4.4 | 57 | 58 | 6.0 | 3.5 | 0.83 | 0.57 | 1.65 | 0.66 |
-| wv_stone_plinth.png@M_WV_Plinth | 2.2 | 3.4 | 64 | 66 | 3.1 | 1.3 | 0.32 | 0.16 | 2.53 | 0.97 |
+| wv_stone_plinth.png@M_WV_Plinth | 2.2 | 6.5 | 64 | 76 | 3.1 | 2.6 | 0.32 | 0.33 | 2.53 | 1.84 |
 | wv_wood_boarding.png@M_WV_Boards | 2.5 | 4.0 | 56 | 58 | 9.8 | 6.0 | 1.79 | 1.62 | 3.91 | 1.54 |
 | wv_wood_paint_cream.png@M_WV_Frame | 3.5 | 5.7 | 85 | 84 | 5.1 | 2.8 | 1.54 | 1.13 | 1.92 | 0.69 |
 | wv_wood_paint_green.png@M_WV_BenchWood | 4.4 | 7.0 | 39 | 42 | 3.2 | 2.0 | 0.97 | 0.77 | 1.21 | 0.48 |
@@ -148,9 +148,9 @@ numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 | wv_market_slabs_plain | 2.5 | 3.0 | 67 | 69 | 7.1 | 4.5 | 2.39 | 2.02 | 3.89 | 1.73 |
 | wv_pavers_herringbone | 8.7 | 13.7 | 49 | 51 | 3.8 | 1.8 | 0.73 | 0.40 | 1.87 | 0.78 |
 | wv_pavers_stretcher | 8.8 | 13.9 | 50 | 52 | 4.0 | 1.9 | 0.81 | 0.46 | 2.06 | 0.86 |
-| wv_setts_fan | 1.8 | 3.5 | 54 | 57 | 7.1 | 3.8 | 1.24 | 0.84 | 1.47 | 0.53 |
-| wv_setts_rows | 1.7 | 3.5 | 53 | 56 | 6.6 | 3.5 | 1.10 | 0.77 | 1.47 | 0.53 |
-| wv_setts_rows_weedy | 2.4 | 3.6 | 52 | 55 | 5.5 | 2.9 | 1.27 | 0.79 | 1.49 | 0.54 |
+| wv_setts_fan | 1.8 | 5.6 | 54 | 73 | 7.1 | 14.2 | 1.24 | 2.71 | 1.47 | 1.90 |
+| wv_setts_rows | 1.7 | 5.6 | 53 | 72 | 6.6 | 13.2 | 1.10 | 2.34 | 1.47 | 2.08 |
+| wv_setts_rows_weedy | 2.4 | 6.2 | 52 | 71 | 5.5 | 11.4 | 1.27 | 2.18 | 1.49 | 2.06 |
 
 ### showhome_full
 
@@ -250,7 +250,7 @@ numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 | meadow@verge | 7.5 | 16.5 | 66 | 75 | 4.6 | 6.2 | 1.42 | 1.24 | 2.60 | 3.65 |
 | ploughed@ploughed | 4.9 | 7.3 | 43 | 42 | 10.1 | 15.2 | 3.06 | 2.20 | 0.75 | 1.88 |
 | riprap@riprap | 1.0 | 2.7 | 57 | 55 | 9.5 | 12.8 | 1.95 | 1.12 | 2.68 | 8.95 |
-| wheat_rows@wheat | 11.8 | 12.8 | 74 | 71 | 8.2 | 12.2 | 2.37 | 3.61 | 2.91 | 3.10 |
+| wheat_rows@wheat | 11.8 | 13.2 | 74 | 74 | 8.2 | 6.4 | 2.37 | 1.91 | 2.91 | 1.63 |
 | yard@deck | 0.7 | 2.6 | 50 | 51 | 0.7 | 0.4 | 0.08 | 0.04 | 0.51 | 0.27 |
 | yard@pad_concrete | 1.3 | 3.8 | 67 | 68 | 1.0 | 0.5 | 0.11 | 0.06 | 0.68 | 0.35 |
 | yard@pad_gravel | 2.1 | 4.4 | 62 | 64 | 0.9 | 0.5 | 0.11 | 0.06 | 0.64 | 0.33 |
@@ -275,7 +275,7 @@ numbers but read timid on screen; the renders (sheet_*.jpg) are the judge.
 | brick_red.png@M_X_PBrick | 8.5 | 13.5 | 45 | 47 | 6.3 | 4.4 | 1.78 | 1.46 | 1.64 | 0.88 |
 | ceiling_tiles.png@M_X_PCeiling | 1.7 | 3.8 | 80 | 81 | 3.3 | 1.4 | 1.55 | 0.64 | 1.50 | 0.64 |
 | concrete_smooth.png@M_X_PConcreteDark | 1.4 | 3.2 | 70 | 71 | 0.7 | 0.4 | 0.04 | 0.03 | 0.54 | 0.27 |
-| concrete_yard.png@M_X_PYard | 1.3 | 3.8 | 67 | 68 | 5.2 | 3.4 | 1.76 | 1.35 | 2.66 | 1.40 |
+| concrete_yard.png@M_X_PYard | 1.3 | 5.0 | 67 | 68 | 5.2 | 3.4 | 1.76 | 1.34 | 2.66 | 1.40 |
 | console_paint.png@M_X_PConsole | 2.7 | 4.2 | 65 | 66 | 8.5 | 6.0 | 3.95 | 3.38 | 2.07 | 1.10 |
 | egg_plates.png@M_X_PEgg | 0.6 | 3.0 | 68 | 69 | 5.1 | 2.8 | 1.51 | 0.92 | 3.31 | 1.74 |
 | ewaste_stack.png@M_X_PStack | 1.3 | 2.0 | 26 | 34 | 20.7 | 14.4 | 4.38 | 3.87 | 9.88 | 6.83 |

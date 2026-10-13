@@ -161,7 +161,8 @@ OVERRIDES = {
         ('ewaste_stack.png', dict(hue_pull=0.35, chroma_keep=0.8, macro_keep=0.8, floor=0.0)),
         ('plant_weeds.png', dict(macro_keep=1.0, stain_keep=0.8)),
         ('water_scum.png', dict(neutral_hue=150.0)),
-        ('asphalt_aged.png', dict(neutral_hue=265.0, floor=0.02)),
+        ('asphalt_aged.png', dict(neutral_hue=250.0, floor=0.012)),
+        ('concrete_yard.png', dict(force_hue=80.0, floor=0.05)),  # yards: warm sand, not grey
         ('asphalt.png', dict(neutral_hue=265.0, floor=0.02)),
         ('road_markings.png', dict(grain_keep=0.6, stain_keep=0.6, macro_keep=0.7, floor=0.0, gain=1.15)),
         ('polytunnel_film.png', dict(floor=0.0, gain=1.15)),

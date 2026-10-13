@@ -61,6 +61,10 @@ BUILD = {'meadow': (2.0, None, 1.0, False), 'wheat_rows': (2.5, None, 0.95, True
          'forest_floor': (2.5, None, 1.0, False), 'riprap': (3.5, None, 0.75, False)}
 
 
+# The lightness contrast a terrain keeps (1 = all of it).
+CONTRAST = {'wheat_rows': 0.5}
+
+
 def generate(only, force):
     sys.path.insert(0, str(sets.ROOT / 'tools'))
     import comfy_gen
@@ -160,6 +164,12 @@ def build():
             print(f'  {name}: {n} rows of {period:.1f} px')
         else:
             a = periodic(a)
+        if name in CONTRAST:
+            # a softer pattern: the wheat ears' strong light-dark rows read as tiles across a whole field
+            lab = sl.srgb_to_oklab(a.astype(np.float32))
+            m = float(lab[..., 0].mean())
+            lab[..., 0] = m + (lab[..., 0] - m) * CONTRAST[name]
+            a = sl.oklab_to_srgb(lab).astype(np.float64)
         if chroma != 1.0:
             lab = sl.srgb_to_oklab(a.astype(np.float32))
             lab[..., 1:] *= chroma
