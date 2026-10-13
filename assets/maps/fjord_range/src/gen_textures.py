@@ -29,22 +29,25 @@ FLAT = ("Stylized hand-painted video game texture, a flat surface seen straight 
 # name, prompt, (w, h), seeds, tiling (process_textures makes tiling ones wrap)
 JOBS = [
     # --- phase 3: rock and snow first (the user's addendum to DIRECTION_LOG 37)
-    ("fj_rock2", "A cliff face of layered rock: bold horizontal sedimentary strata bands of different thickness, "
-     "each band made of big flat angular planes and chunky blocky facets, cool blue-grey and slate colours, every "
-     "layer's upper edge catches a lighter pale blue-grey highlight, deep cool navy shadow lines in the cracks under "
-     "each layer, a few thin vertical joints, painted with broad confident flat brush strokes, simple and readable, "
-     "stylized like a modern hero shooter's environment art. No snow, no plants, no sky. " + FLAT,
-     (1024, 1024), [701, 702, 703, 704], True),
+    # (the first rock prompt, "bold strata bands of big flat angular planes and blocky facets", came out as masonry:
+    # coursed stone blocks with mortar lines; the rock is described as a natural cliff instead)
+    ("fj_rock2", "A natural mountain cliff face of layered slate rock seen straight on: long uneven horizontal rock "
+     "layers of varying thickness that wave, thin out and pinch, broken by irregular angular fractures and slanted "
+     "cracks, big flat fractured faces, cool blue-grey and slate colours, the upper edge of each layer catches a pale "
+     "cool highlight, deep navy shadow lines under the overhanging layers, painted with broad flat brush strokes, "
+     "simple and readable, stylized hand-painted environment art like a modern hero shooter. Natural irregular rock, "
+     "not a wall, no bricks, no masonry, no mortar, no snow, no plants, no sky. " + FLAT,
+     (1024, 1024), [705, 706, 707, 708], True),
     ("fj_snow2", "Fresh clean snow surface: smooth soft pure white snow with very gentle broad pale blue shading, "
      "calm and even, almost featureless, a sprinkle of tiny scattered glints of sparkle, soft painterly texture. "
      "No ripples, no swirls, no waves, no footprints, no patterns, no stripes, no blotches, no shadows. " + SURF,
      (1024, 1024), [711, 712, 713, 714], True),
-    ("fj_snow_trodden", "Trodden packed snow on a footpath: soft overlapping boot prints and pressed flat patches, "
-     "white with pale cool blue-grey compressed hollows, a few glints of sparkle, calm and soft, painterly. No "
-     "dirt, no mud, no swirls, no stripes. " + SURF, (1024, 1024), [721, 722, 723], True),
-    ("fj_ice2", "Clear sea ice surface: smooth deep teal and pale cyan ice with fine white crack lines, faint "
-     "trapped bubbles and soft frost patches near the cracks, glossy and clean, painterly. " + SURF,
-     (1024, 1024), [731, 732], True),
+    # (a trodden-snow texture came out as cartoon boot prints, far too literal at 4 m: the paths are trodden by the
+    # snow ground's vertex colours instead. The first ice prompt gave big round cells; this one asks for lake ice.)
+    ("fj_ice2", "Flat frozen lake ice seen from above: smooth glossy deep teal and dark cyan ice with long thin white "
+     "crack lines running across it at different angles, faint frosty white streaks and patches, a few tiny trapped "
+     "bubbles, calm and clean, painterly. No circles, no cells, no tiles. " + SURF, (1024, 1024), [733, 734, 735],
+     True),
     # --- the facility's surfaces (the panels' seams and frames are geometry; the textures carry paint and wear)
     ("fj_cream2", "Smooth painted cream-white composite panel surface, warm off-white with very soft subtle "
      "mottling and faint painterly brush variation, a few tiny soft scuffs, clean and new, no seams, no lines, no "
@@ -105,7 +108,8 @@ PHASE2 = [
      "left and right ends continue the same sky.", (2048, 1024), 316, False),
 ]
 # the seed kept for each hero texture (its source is copied to <name>.png); filled in after a review of the seeds
-PICK = {}
+PICK = {"fj_rock2": "fj_rock2@2", "fj_snow2": "fj_snow2@2", "fj_ice2": "fj_ice2@2", "fj_cream2": "fj_cream2@0",
+        "fj_graphite2": "fj_graphite2@0", "fj_concrete2": "fj_concrete2@0"}
 
 
 def jobs_for(names):

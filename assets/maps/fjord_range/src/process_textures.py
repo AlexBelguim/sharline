@@ -3,7 +3,7 @@
 Run:  python process_textures.py [phase3]      (phase3: only the phase 3 surfaces and the procedural textures)
 - Tiling surfaces: albedo (1024 px, a light vibrant grade) and a normal map from the albedo's luminance (tangent
   space, +Y up as glTF wants), both wrapping at the edges.
-- fj_mountains: the far range's painted band, with an alpha from its skyline (the sky above the peaks is cut away).
+- fj_mountains (phase 2, retired: the far mountains are 3D now): the painted band, alpha from its skyline.
 - fj_sky: the polar-night panorama turned to put its twilight glow on the suns' bearing (south, azimuth 190), with
   the planet as a thin crescent low over the fjord mouth (NE) and three small moons painted in from the hub's body
   art (art/briefs/ship_hub/planets/), then cut into Bevy's cube strip (1024 x 6144, faces +X,-X,+Y,-Y,+Z,-Z, as
@@ -27,9 +27,9 @@ TEX = os.path.join(GAME, "textures")
 SKY = os.path.join(GAME, "sky")
 PLANETS = os.path.join(ROOT, "art", "briefs", "ship_hub", "planets")
 
-TILING = ["fj_snow_packed", "fj_snow_drift", "fj_granite", "fj_ice", "fj_gravel", "fj_panel_cream",
-          "fj_metal_graphite", "fj_deck", "fj_concrete", "fj_tunnel_ribbed", "fj_rubber", "fj_slate_floor",
-          "fj_target_steel"]
+# the phase 2 surfaces still in use (phase 3 replaced the snow, granite, ice, cream panel, graphite and concrete, and
+# the painted mountain band: the far mountains are 3D now)
+TILING = ["fj_gravel", "fj_deck", "fj_tunnel_ribbed", "fj_rubber", "fj_slate_floor", "fj_target_steel"]
 # normal strength per texture (how much the luminance reads as relief)
 STRENGTH = {"fj_snow_packed": 1.2, "fj_snow_drift": 1.6, "fj_granite": 3.0, "fj_ice": 0.8, "fj_gravel": 3.0,
             "fj_panel_cream": 1.5, "fj_metal_graphite": 0.8, "fj_deck": 2.5, "fj_concrete": 1.2,
@@ -290,17 +290,23 @@ def aurora():
 
 
 # ------------------------------------------------------------------------------------------------ phase 3
-# name: (source tag (the picked seed), normal strength, how much of the large-scale shading to flatten, saturation)
+# name: (source tag (the picked seed), normal strength, how much of the large-scale shading to flatten, saturation,
+# the flattening's scale (a fraction of the texture: the light and dark wider than that go))
 PHASE3 = {
-    "fj_rock2": ("fj_rock2@0", 2.6, 0.55, 1.05),
-    "fj_snow2": ("fj_snow2@0", 1.0, 0.85, 1.0),
-    "fj_snow_trodden": ("fj_snow_trodden@0", 1.4, 0.7, 1.0),
-    "fj_ice2": ("fj_ice2@0", 0.8, 0.6, 1.05),
-    "fj_cream2": ("fj_cream2@0", 0.5, 0.8, 1.0),
-    "fj_graphite2": ("fj_graphite2@0", 0.6, 0.7, 1.0),
-    "fj_concrete2": ("fj_concrete2@0", 0.8, 0.7, 1.0),
-    "fj_fabric": ("fj_fabric", 2.0, 0.6, 1.0),
+    "fj_rock2": ("fj_rock2@2", 2.6, 0.55, 1.05, 1 / 6),
+    # the snow keeps only its fine grain and glints: its soft shading comes from the kit's vertex colours and the
+    # light, so no repeat shows even across the field
+    "fj_snow2": ("fj_snow2@2", 1.2, 1.0, 1.0, 1 / 24),
+    "fj_ice2": ("fj_ice2@2", 0.8, 0.6, 1.05, 1 / 6),
+    "fj_cream2": ("fj_cream2@0", 0.5, 0.8, 1.0, 1 / 6),
+    "fj_graphite2": ("fj_graphite2@0", 0.6, 0.7, 1.0, 1 / 6),
+    "fj_concrete2": ("fj_concrete2@0", 0.8, 0.7, 1.0, 1 / 6),
+    "fj_fabric": ("fj_fabric", 2.0, 1.0, 1.0, 1 / 24),  # the weave only (its folds would show the cut)
 }
+
+
+# a texture's average colour after flattening (the snow whiter than Krea2 paints it; the vertex colours shade it)
+TARGET_MEAN = {"fj_snow2": (0.9, 0.93, 0.97)}
 
 
 def picked(name):
@@ -326,21 +332,26 @@ def flatten(a, amount, sigma=None):
 
 
 def _min_cut(err):
-    """The cheapest top-to-bottom path through an error strip (rows x columns), one column step at most a row."""
+    """The cheapest top-to-bottom path through an error strip (rows x columns), one column step at most a row. It
+    ends where it starts, so the cut itself wraps (the other axis's wrap stays intact)."""
     h, o = err.shape
-    cost = err.astype(np.float64).copy()
-    back = np.zeros((h, o), np.int64)
-    for y in range(1, h):
-        prev = cost[y - 1]
-        cand = np.vstack([np.r_[np.inf, prev[:-1]], prev, np.r_[prev[1:], np.inf]])
-        k = np.argmin(cand, axis=0)
-        cost[y] += cand[k, np.arange(o)]
-        back[y] = k - 1
-    path = np.zeros(h, np.int64)
-    path[-1] = int(np.argmin(cost[-1]))
-    for y in range(h - 1, 0, -1):
-        path[y - 1] = path[y] + back[y, path[y]]
-    return path
+    best = None
+    for p0 in range(4, o - 4, max(1, o // 24)):
+        cost = np.full(o, np.inf)
+        cost[p0] = err[0, p0]
+        back = np.zeros((h, o), np.int64)
+        for y in range(1, h):
+            cand = np.vstack([np.r_[np.inf, cost[:-1]], cost, np.r_[cost[1:], np.inf]])
+            k = np.argmin(cand, axis=0)
+            cost = cand[k, np.arange(o)] + err[y]
+            back[y] = k - 1
+        if best is None or cost[p0] < best[0]:
+            path = np.zeros(h, np.int64)
+            path[-1] = p0
+            for y in range(h - 1, 0, -1):
+                path[y - 1] = path[y] + back[y, path[y]]
+            best = (cost[p0], path)
+    return best[1]
 
 
 def _wrap_x(a, overlap, feather=3.0):
@@ -372,7 +383,7 @@ def seamless(a, overlap_frac=0.16):
 
 def surfaces_phase3():
     os.makedirs(TEX, exist_ok=True)
-    for name, (_, strength, flat, sat) in PHASE3.items():
+    for name, (_, strength, flat, sat, scale) in PHASE3.items():
         tag = picked(name)
         path = os.path.join(SRC, tag + ".png")
         if not os.path.exists(path):
@@ -380,29 +391,29 @@ def surfaces_phase3():
             continue
         img = Image.open(path).convert("RGB").resize((1024, 1024), Image.LANCZOS)
         a = np.asarray(grade(img, sat), np.float32) / 255.0
-        a = seamless(flatten(a, flat))
+        a = seamless(flatten(a, flat, 1024 * scale))
+        if name in TARGET_MEAN:
+            a = np.clip(a * (np.array(TARGET_MEAN[name]) / a.mean(axis=(0, 1))), 0, 1)
         out = Image.fromarray(np.uint8(a * 255 + 0.5)).resize((1024, 1024), Image.LANCZOS)
         out.save(os.path.join(TEX, name + ".png"))
         normal_map(out, strength).save(os.path.join(TEX, name + "_normal.png"))
         print("phase 3 surface", name, "from", tag)
-    # the lit interior behind the windows (not tiling): the window's UVs pick a slice of it
-    for tag in (picked_window(),):
+    # the lit interiors behind the windows (not tiling): both rooms side by side, each cropped inside the window frame
+    # Krea2 painted round it anyway; a window's UVs pick a slice of one of them
+    rooms = []
+    for tag in ("fj_window_interior@0", "fj_window_interior@1"):
         path = os.path.join(SRC, tag + ".png")
         if os.path.exists(path):
-            img = Image.open(path).convert("RGB").resize((1024, 512), Image.LANCZOS)
+            img = Image.open(path).convert("RGB")
+            w, h = img.size
+            img = img.crop((int(w * 0.09), int(h * 0.15), int(w * 0.91), int(h * 0.85))).resize((1024, 512), Image.LANCZOS)
             a = np.asarray(img, np.float32) / 255.0
             # warmer and a little brighter: it is the light source seen through the glass
-            a = np.clip(a * np.array([1.12, 1.0, 0.86]) * 1.1, 0, 1)
-            Image.fromarray(np.uint8(a * 255 + 0.5)).save(os.path.join(TEX, "fj_window_interior.png"))
-            print("phase 3 window interior from", tag)
-
-
-def picked_window():
-    try:
-        import gen_textures
-        return gen_textures.PICK.get("fj_window_interior") or "fj_window_interior@0"
-    except Exception:
-        return "fj_window_interior@0"
+            rooms.append(np.clip(a * np.array([1.12, 1.0, 0.86]) * 1.1, 0, 1))
+    if len(rooms) == 2:
+        atlas = np.concatenate(rooms, axis=1)
+        Image.fromarray(np.uint8(atlas * 255 + 0.5)).save(os.path.join(TEX, "fj_window_interior.png"))
+        print("phase 3 window interiors (2 rooms)")
 
 
 def hazard():
@@ -490,7 +501,6 @@ if __name__ == "__main__":
         procedural()
     else:
         surfaces()
-        mountains()
         os.makedirs(SKY, exist_ok=True)
         sky()
         holo_grid()

@@ -1,7 +1,8 @@
 # Fjord range: the gun range on the ice moon at polar night (phase 1 plan, built in phase 2)
 
-**Status:** built (phase 2, 2026-10-13; `game/DESIGN_DELTAS.md` 87). The user's answers are DIRECTION_LOG 36. This
-plan stays as written below, except where the build changed it:
+**Status:** built (phase 2, 2026-10-13; `game/DESIGN_DELTAS.md` 87), art pass done (phase 3, DIRECTION_LOG 37;
+DESIGN_DELTAS 89, section 6.3 below). The user's answers are DIRECTION_LOG 36. This plan stays as written below,
+except where the build changed it:
 
 | Plan | As built |
 |---|---|
@@ -12,7 +13,11 @@ plan stays as written below, except where the build changed it:
 | Nest spots over B1-B4 | over **B2-B5**: from B1, the 500 m left plate falls outside the portal |
 | Kill house: west room roofed | **both rooms open-top**: the range modes place dummies by tracing down from above |
 | Course jet gap: a fall resets you | a **3 m water inlet with steps out** (no reset volume in the game) |
-| Lamps: ~47 | 52 unshadowed lamps, each given as lux at a distance |
+| Lamps: ~47 | 55 unshadowed lamps, each given as lux at a distance |
+| Far mountains: a painted band on a ring | **3D**: one faceted heightfield round the site (the mountainside, the slopes south, the far shore), snow-capped, up to 2 km out; the camera culls at 2.5 km on this map |
+| Textures via the wrapper's `--tileable` (mirror quilt) | **no mirror tiling** (the user saw kaleidoscopes): generated plain, wrapped by a minimum-error cut; large-scale variation from vertex colours |
+| Distance numbers drawn by the UI, never painted in | area and distance **signs** come from one atlas lettered in the game's own Barlow font |
+| Holo consoles at every bay and booth | the game draws **one console per station** from the station data (DESIGN_DELTAS 88); the kit leaves their places clear |
 
 The layout data (`diagrams/fjord_layout.py`) and the diagram show the map as built. The game's level is
 `vetf_sim::maps::fjord_range`.
@@ -455,6 +460,39 @@ set. They are 2048 px unless noted. Each material gets its `phys` id (`art/brief
 - **Snow and ice need physical ids:** `MAP_MATERIALS_SPEC.md` asks before new ids are invented. Phase 2 asks the
   user for `snow` and `ice`; meanwhile it uses the closest ids.
 - **Holograms are shader materials,** not textures: teal and red-orange emissive with scanlines and a soft edge.
+
+### 6.3 The art pass (phase 3, DIRECTION_LOG 37: "the map feels kinda cheap")
+
+The bar: the theme B concepts, the night concepts and the Showhome v3 kit's level of detail, within 700 k triangles.
+The kit stays procedural (headless Blender, `assets/maps/fjord_range/src/`):
+
+- **`kit_terrain.py`:** the land.
+  - **Cliffs:** strata cliffs along the art's cliff foot. Rock bands with big flat facets and snowy ledges climb
+    from a snow drift at the foot (it hides the collision's 2 m steps) to the mountainside. Facets that face up hold
+    snow.
+  - **The heightfield:** one faceted heightfield for the mountainside and far mountains.
+  - **The snow ground:** smooth, with lumps, wall drifts, trodden paths and a tint that never repeats.
+  - **Snow banks** on the berms and the backstop.
+  - **The water,** the shore bank, shore ice and floes.
+- **`kit_buildings.py`:** every brush dressed face by face.
+  - Exterior walls: cream panels between chamfered dark pilasters, a plinth, a cornice, recessed lit windows and
+    teal strips.
+  - Interiors: a dark wainscot, cream panels, an acoustic band and a teal dado.
+  - Roofs with wind-drifted snow, and ceilings with lights.
+  - Area pieces:
+    - the HQ's corner blocks, hangar door, entrance portals, antennas and landing-pad markings;
+    - the deck's beams and bay light bars;
+    - the tunnel's portal, lining, ribs, lights and the 400 and 500 m gantries;
+    - the side rooms' holo target walls;
+    - the arena's stand railing, downlights and scoreboard frame;
+    - the grenade yard's rings and pit rim.
+- **`kit_props.py`:** one detailed piece in each box of the level's prop list (`vetf_sim` `fjord_range::props`); the
+  ones that are new to this pass bring their own collision. Plus signs, cable runs and steam.
+- **Textures** (`gen_textures.py`, `process_textures.py`): new painted rock with strata, soft clean snow, trodden
+  snow, ice, cream, graphite, concrete, fabric and a lit room interior for the windows, plus procedural hazard
+  stripes, signs and steam.
+- **Review renders:** `art/briefs/fjord_range/phase3/`, with the rock and snow before and after at close, 20 m and
+  200 m.
 
 ## 7. The tutorial route (first sketch; built after the map)
 

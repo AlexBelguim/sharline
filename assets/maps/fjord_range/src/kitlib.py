@@ -23,7 +23,6 @@ CELL = 128.0
 MATS = {
     # ground and rock (DIRECTION_LOG 37: painted rock with strata, soft clean snow; no mirror tiling)
     "Snow": ("fj_snow2", 7.0, 0.85, 0.0, "snow", None, "OPAQUE", (1, 1, 1)),
-    "SnowTrodden": ("fj_snow_trodden", 4.0, 0.8, 0.0, "snow", None, "OPAQUE", (1, 1, 1)),
     "SnowDrift": ("fj_snow2", 9.0, 0.9, 0.0, "snow", None, "OPAQUE", (1, 1, 1)),
     "Rock": ("fj_rock2", 22.0, 0.85, 0.0, "concrete", None, "OPAQUE", (1, 1, 1)),
     "RockFar": ("fj_rock2", 90.0, 0.95, 0.0, "concrete", None, "OPAQUE", (0.9, 0.93, 1.0)),
@@ -69,11 +68,8 @@ MATS = {
     "Signs": ("fj_signs", 1.0, 0.4, 0.0, "glass", ((1.0, 1.0, 1.0), 2.2), "BLEND", (1, 1, 1)),
     "RingRed": (None, 1.0, 0.6, 0.0, "plastic", ((1.0, 0.3, 0.12), 1.6), "OPAQUE", (0.9, 0.3, 0.1)),
 }
-# until a phase 3 texture is generated, the phase 2 one it replaces
-FALLBACK = {"fj_snow2": "fj_snow_packed", "fj_snow_trodden": "fj_snow_packed", "fj_rock2": "fj_granite",
-            "fj_ice2": "fj_ice", "fj_cream2": "fj_panel_cream", "fj_graphite2": "fj_metal_graphite",
-            "fj_concrete2": "fj_concrete", "fj_window_interior": None, "fj_fabric": None, "fj_hazard": None,
-            "fj_signs": None}
+# a texture that is not made yet falls back to another (none now: phase 3's are all deployed)
+FALLBACK = {}
 # the colour a textured material takes while its texture is not made yet
 FALLBACK_TINT = {"Fabric": (0.36, 0.36, 0.26), "Window": (1.0, 0.8, 0.55), "Hazard": (0.85, 0.45, 0.1),
                  "Signs": (0.3, 0.95, 0.9)}

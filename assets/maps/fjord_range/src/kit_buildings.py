@@ -149,10 +149,12 @@ def bays(f, target=6.0):
 
 
 def window_uvs(seed):
-    """A window's slice of the lit-interior painting (each window shows a different part)."""
-    u0 = (K.hash2(seed, 3) * 0.62)
-    v0 = K.hash2(seed, 5) * 0.25
-    return [(u0, v0), (u0 + 0.38, v0), (u0 + 0.38, v0 + 0.72), (u0, v0 + 0.72)]
+    """A window's slice of the lit interiors (fj_window_interior: two rooms side by side): each window shows a
+    different part of one room, at about the window's proportions."""
+    room = 0.5 if K.hash2(seed, 7) > 0.5 else 0.0
+    u0 = room + K.hash2(seed, 3) * (0.5 - 0.24)
+    v0 = 0.12 + K.hash2(seed, 5) * 0.2
+    return [(u0, v0), (u0 + 0.24, v0), (u0 + 0.24, v0 + 0.55), (u0, v0 + 0.55)]
 
 
 def exterior_wall(acc, f, top_exposed, seed):

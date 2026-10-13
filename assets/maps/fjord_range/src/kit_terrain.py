@@ -402,14 +402,24 @@ def cliffs(acc, cols):
                 c0 = rock_col(ROCK_V.get(tag, 0.7) * tint, cool + cool_a)
                 c1 = rock_col(ROCK_V.get(tag1, 0.7) * tint, cool + cool_a)
             alt = float(nhash(i, r, 61)) > 0.5
-            tris = (((p00, p10, p11), (c0, c0, c1)), ((p00, p11, p01), (c0, c1, c1))) if alt else                 (((p00, p10, p01), (c0, c0, c1)), ((p10, p11, p01), (c0, c1, c1)))
+            # the rock's strata run along the cliff: u along the foot, v up (every facet, whichever way it faces)
+            rep = K.REPEAT["Rock"]
+            uv = {id(p00): (a.s / rep, za / rep), id(p10): (b.s / rep, zb / rep), id(p11): (b.s / rep, zb1 / rep),
+                  id(p01): (a.s / rep, za1 / rep)}
+            if alt:
+                tris = (((p00, p10, p11), (c0, c0, c1)), ((p00, p11, p01), (c0, c1, c1)))
+            else:
+                tris = (((p00, p10, p01), (c0, c0, c1)), ((p10, p11, p01), (c0, c1, c1)))
             for m, (tri, tc) in enumerate(tris):
                 # a rock facet that faces up enough holds snow (each triangle by itself: ragged, not blocky)
                 up = K.normal(list(tri))[2]
                 snowy = ledge or up > 0.6 + 0.25 * float(nhash(i * 2 + m, r, 67))
                 if snowy and not ledge:
                     tc = (snow_col(0.95, 0.5),) * 3
-                acc.face("Snow" if snowy else "Rock", list(tri), cols=list(tc))
+                if snowy:
+                    acc.face("Snow", list(tri), cols=list(tc))
+                else:
+                    acc.face("Rock", list(tri), cols=list(tc), uvs=[uv[id(q)] for q in tri])
 
 
 # ---------------------------------------------------------------------------------------------- outer terrain
@@ -557,12 +567,75 @@ def flat_weight(x, y):
     return w
 
 
+class SnowCover:
+    """Where the site's snow floor is (a 0.5 m raster of the snow slabs), and how far each point is from its edge
+    (from where it meets a pad, a floor of another kind, the water, the cliffs or the site's edge)."""
+
+    RES = 0.5
+
+    def __init__(self, slabs):
+        x0, y0, x1, y1 = LY.SITE
+        self.x0, self.y0 = x0, y0
+        nx, ny = int((x1 - x0) / self.RES) + 1, int((y1 - y0) / self.RES) + 1
+        m = np.zeros((ny, nx), bool)
+        for (a, b, c, d) in slabs:
+            i0, i1 = int(round((a - x0) / self.RES)), int(round((c - x0) / self.RES))
+            j0, j1 = int(round((b - y0) / self.RES)), int(round((d - y0) / self.RES))
+            m[j0:j1, i0:i1] = True
+        # distance to the nearest uncovered cell, in cells, up to 5 (a few erosions)
+        dist = np.zeros(m.shape, np.float32)
+        cur = m.copy()
+        for k in range(1, 6):
+            dist[cur] = k
+            nxt = cur.copy()
+            nxt[1:, :] &= cur[:-1, :]
+            nxt[:-1, :] &= cur[1:, :]
+            nxt[:, 1:] &= cur[:, :-1]
+            nxt[:, :-1] &= cur[:, 1:]
+            nxt[0, :] = nxt[-1, :] = False
+            nxt[:, 0] = nxt[:, -1] = False
+            cur = nxt
+        self.dist = dist
+
+    def edge_m(self, x, y):
+        """Metres to the snow's edge (0 on it, up to 2.5)."""
+        i = (x - self.x0) / self.RES
+        j = (y - self.y0) / self.RES
+        best = 99.0
+        for jj in (int(np.floor(j - 0.5)), int(np.ceil(j - 0.5))):
+            for ii in (int(np.floor(i - 0.5)), int(np.ceil(i - 0.5))):
+                if 0 <= jj < self.dist.shape[0] and 0 <= ii < self.dist.shape[1]:
+                    best = min(best, float(self.dist[jj, ii]))
+                else:
+                    best = 0.0
+        return max(0.0, best - 1.0) * self.RES
+
+
+def slab_lines(slabs):
+    """Every slab's corner coordinates, by the line they sit on: a slab's grid takes its neighbours' corners on its
+    own edges too, so neighbouring grids share every edge vertex (no T-junctions, no cracks)."""
+    xs_on_y, ys_on_x = {}, {}
+    for (a, b, c, d) in slabs:
+        for yy in (b, d):
+            xs_on_y.setdefault(round(yy, 3), []).extend([a, c])
+        for xx in (a, c):
+            ys_on_x.setdefault(round(xx, 3), []).extend([b, d])
+    return xs_on_y, ys_on_x
+
+
 def snow_ground(acc, slabs, walls):
-    """Each snow floor slab as a smooth grid: lumps, wall drifts, trodden paths, a tint that never repeats."""
+    """Each snow floor slab as a smooth grid: lumps, wall drifts, trodden paths, a tint that never repeats. The lumps
+    run on across slabs (their edges share vertices) and only fade where the snow meets something else."""
     tris = 0
+    cover = SnowCover(slabs)
+    xs_on_y, ys_on_x = slab_lines(slabs)
     for (x0, y0, x1, y1) in slabs:
-        xs = sorted(set([x0, x1] + [v for v in np.arange(math.ceil(x0 / 2.0) * 2.0, x1, 2.0) if x0 + 0.2 < v < x1 - 0.2]))
-        ys = sorted(set([y0, y1] + [v for v in np.arange(math.ceil(y0 / 2.0) * 2.0, y1, 2.0) if y0 + 0.2 < v < y1 - 0.2]))
+        extra_x = [v for yy in (y0, y1) for v in xs_on_y.get(round(yy, 3), []) if x0 + 0.05 < v < x1 - 0.05]
+        extra_y = [v for xx in (x0, x1) for v in ys_on_x.get(round(xx, 3), []) if y0 + 0.05 < v < y1 - 0.05]
+        xs = sorted(set([x0, x1] + extra_x + [v for v in np.arange(math.ceil(x0 / 2.0) * 2.0, x1, 2.0)
+                                              if x0 + 0.05 < v < x1 - 0.05]))
+        ys = sorted(set([y0, y1] + extra_y + [v for v in np.arange(math.ceil(y0 / 2.0) * 2.0, y1, 2.0)
+                                              if y0 + 0.05 < v < y1 - 0.05]))
         X, Y = np.meshgrid(np.array(xs), np.array(ys))
         lump = 0.05 * nfbm(X / 5.0, Y / 5.0, 71, 3) + 0.05 * nfbm(X / 23.0, Y / 23.0, 72, 2)
         macro = nfbm(X / 45.0, Y / 45.0, 73, 3)
@@ -572,15 +645,14 @@ def snow_ground(acc, slabs, walls):
         for j, y in enumerate(ys):
             row = []
             for i, x in enumerate(xs):
-                edge = min(x - x0, x1 - x, y - y0, y1 - y)
-                fe = min(1.0, edge / 1.0)
+                fe = min(1.0, cover.edge_m(x, y) / 1.5)
                 pf = path_factor(x, y, float(wobble[j, i]))
                 fw = flat_weight(x, y)
                 wd = walls.dist(x, y)
                 drift = 0.22 * max(0.0, 1.0 - wd / 1.8) ** 1.5 if wd < 1.8 else 0.0
                 z = (float(lump[j, i]) * (1.0 - pf) * (1.0 - fw) + drift * (1.0 - fw) * (1.0 - pf)) * fe
-                v = 0.9 + 0.12 * float(macro[j, i]) - 0.16 * pf - (0.14 * (1.0 - wd / 0.5) if wd < 0.5 else 0.0)
-                blue = 0.5 * float(cool[j, i]) + 1.2 * pf
+                v = 0.86 + 0.17 * float(macro[j, i]) - 0.16 * pf - (0.14 * (1.0 - wd / 0.5) if wd < 0.5 else 0.0)
+                blue = 0.8 * float(cool[j, i]) + 1.2 * pf
                 row.append(((x, y, z), snow_col(v, blue)))
             grid_pts.append(row)
         acc.grid("Snow", grid_pts)
@@ -598,10 +670,16 @@ def snow_bank(acc, x0, y0, x1, y1, h, seed, toe_sides=("w", "e", "s", "n")):
     n = max(2, int(length / 2.5))
     # cross-section (offset from the box's side, z) from one side's toe over the top to the other's
     def section(u, side):
+        # the side carved inward by the wind (inside the box: nobody stands there), a cornice lip at the top, a low
+        # toe outside it
         r = float(nvalue(np.array([u / 6.0]), np.array([side * 3.1 + seed]), seed + 5))
+        q = float(nvalue(np.array([u / 3.5 + 7.0]), np.array([side * 1.7 + seed]), seed + 9))
         toe = 0.5 + 0.5 * r
-        bul = 0.12 * r
-        return [(-toe - 0.3, 0.0), (-0.3, 0.25 + 0.1 * r), (bul, 0.55 * h), (0.0, h - 0.35), (0.35, h - 0.05)]
+        if h < 2.5:
+            return [(-toe - 0.3, 0.0), (-0.3, 0.25 + 0.1 * r), (0.15 * q, 0.6 * h), (0.0, h - 0.25), (0.3, h - 0.04)]
+        scoop = 0.35 + 0.75 * q
+        return [(-toe - 0.3, 0.0), (-0.25, 0.3 + 0.1 * r), (scoop, 0.35 * h), (0.6 * scoop + 0.1, 0.72 * h),
+                (-0.04, h - 0.35), (0.35, h - 0.05)]
     rows = []
     for k in range(n + 1):
         u = length * k / n
