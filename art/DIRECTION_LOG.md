@@ -614,3 +614,6 @@
       dragged back out). Every core adds shield capacity to that part, and **every 2 cores raise its tier by one**, so
       tiers stay I-IV for penetration, colours and the weight class. Both numbers are in data. There are no halo pieces
       and no merging. Dead players drop their cores.
+      **Refined:** "could we make it legs and arms also go up to tier 4 but just with less cores". **Head and torso have
+      8 sockets** (2 cores per tier); **arms and legs have 4 sockets** (1 core per tier, no half steps). All four parts
+      reach T4, and a T4 arm or leg acts like any T4.
