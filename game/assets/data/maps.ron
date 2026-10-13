@@ -90,6 +90,14 @@
             modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
             blurb: "The rebuilt suburb's core: new homes, gardens and the worksite.",
         ),
+        // The same map drawn with its performance profile (data/map_perf.ron, DESIGN_DELTAS 84): play both and compare
+        // the FPS. It loads Showhome v3's content, collision and spawns.
+        (
+            id: "showhome_v3_opt", name: "Showhome v3 (opt)", body: "ocean_moon",
+            thumbnail: "ui/maps/showhome_v3.jpg", modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,
+            tag: Some("OPTIMIZED"),
+            blurb: "Showhome v3 as it looks, drawn in fewer draw calls. Compare its FPS with Showhome v3.",
+        ),
         (
             id: "showhome_full", name: "Showhome v3 full", body: "ocean_moon", thumbnail: "ui/maps/showhome_full.jpg",
             modes: ["tdm", "ffa", "skyshot", "launchers"], max_players: 10,

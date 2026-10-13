@@ -220,11 +220,19 @@ struct Pending {
 }
 
 #[derive(Resource, Default)]
-struct Restyle {
+pub(crate) struct Restyle {
     /// The style the materials were last brought to.
     style: Option<TextureStyle>,
     exists: HashMap<String, bool>,
     pending: Vec<Pending>,
+}
+
+impl Restyle {
+    /// Images still loading before they go into a material (`map_perf`'s tests wait for none).
+    #[cfg(test)]
+    pub(crate) fn pending(&self) -> usize {
+        self.pending.len()
+    }
 }
 
 /// Alpha-tested foliage keeps its coverage in every mip (the extraction map's tree cards: atlas, leaves, impostors).

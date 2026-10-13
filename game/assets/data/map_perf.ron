@@ -1,0 +1,26 @@
+// Per-map performance profiles (val_etf/src/map_perf.rs, DESIGN_DELTAS 84; DIRECTION_LOG 33: "optimize the showroom
+// small map, and show both the unoptimized and optimized in game"). A map id listed here is drawn with its profile; a
+// map that is not listed (Showhome v3 itself, every other map) is drawn exactly as before: every switch off.
+//
+// - `merge`: once the map's art kit and props have spawned and settled, their static opaque meshes are merged into
+//   one mesh per material, part, shadow setting and vertex layout in each `cell_m` x `cell_m` cell of the map (x/z).
+//   Materials that are the same (same glTF name, extras, normal strength and every value, from two prop files) become
+//   one first, so more meshes share a merge. The triangles, materials, shadows and colours stay exactly as they were:
+//   the map is drawn the same in far fewer draw calls (the frame is CPU-bound, and every mesh entity costs the main
+//   and the render world per view and per shadow cascade). Left as they are: doors that swing or roll, glass and
+//   other see-through surfaces (they are sorted one by one), the hedge boxes and lawns the foliage reads, anything
+//   hidden. The merge waits until nothing new has arrived for `settle_frames` frames (or `timeout_s` seconds after the
+//   map started loading), then builds off the main thread.
+// - `drop_kit_lights`: the kit scenes' glTF point lights are left out. The houses' 24 lamp lights were exported at
+//   the scene's origin, about 720 m from the houses, with a 7 m range: they light nothing anyone sees.
+// - `settled_scans`: the kit's per-frame systems stop looking at meshes and materials they have already handled (the
+//   hedge check, the normal strengths, the parallax depth targets and their texture-style paths).
+(
+    maps: {
+        "showhome_v3_opt": (
+            merge: Some((cell_m: 32.0, settle_frames: 30, timeout_s: 90.0)),
+            drop_kit_lights: true,
+            settled_scans: true,
+        ),
+    },
+)
