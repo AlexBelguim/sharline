@@ -2763,3 +2763,62 @@ in game". The user runs 270-320 fps on Showhome v3 and close to 500 in Valorant 
   `vetf_sim`: the optimized core loads the core's collision, spawns, doors and kit under its own name; it inspects as
   the core. The perf probe's JSON (`VETF_PERF=1`) carries the census (in a real run it can count only what the main
   world keeps: textures and the foliage's meshes live in the render world only).
+
+## 85. SCRAP CLAW: melee only, faster, energy for a speed burst and a claw guard (2026-10-13)
+
+DIRECTION_LOG 30 built SC2, the first scrap robot (`frames.ron` `scrap_claw`: a crane claw for a left arm, a heavy
+swipe on Melee, one-handed guns); DIRECTION_LOG 34 (the user: "melee only, maybe we make it a faster bot ... energy
+... like how mana works in lol but fast ... like genji ... swing it claw in front of him to block bullets, but should
+not be constantly ... later on we could disable these abilities and just make it more tanky for a zombie wave
+shooter mode") makes it a melee frame.
+
+- **Melee only** (`frames.ron` `melee_only: true`; `FrameSpec::melee_only`). No guns: `check_gun` refuses every gun
+  in every slot (`GunRefusal::MeleeOnly`), and a variant that fixes guns puts the player on the default frame. The
+  host turns guns away rather than refusing the loadout: the choice always names a PRIMARY, so that gun rides along
+  stowed (never drawn, fired, aimed, reloaded or checked; it weighs nothing for the speed and costs nothing: the
+  frame pays for its halo only), its parts are dropped and PRIMARY 2 and the sidearm are emptied. The loadout screen
+  shows the claw (CRANE CLAW, MELEE ONLY · NO GUNS) where the gun tabs go, a panel of what the claw does where the gun
+  preview goes, no attachment, magazine, stats or ammo cards and no gun slots, and counts the halo's points only. No
+  gun shows in first or third person. **Throwables stay** (smoke, gas, molotov, EMP, knife, grenade: they are not
+  guns; the user may veto this). **Primary fire swipes** (held: again as soon as the cooldown allows) as the Melee key
+  does, unless a throwable is in hand.
+- **Faster:** `move_speed_mult` 1.1 (10 % on the ground over its frame's base; no gun weighs on it, so it is faster
+  still than a STANDARD frame carrying a rifle).
+- **Energy** (`frames.ron` `Claw` `abilities`: `energy`, `burst`, `guard`; `None` switches all of it off, the hook
+  for a later zombie-wave mode that wants a tankier claw instead): a 100-point pool, refilling 0.6 s after the last
+  spend, empty to full in 3 s. State in `ClawState` (`spent`, `refill_wait`, `burst`, `guard`, `guard_rest`,
+  `blocks`, `spent_out`), stepped first in the player's tick (`ClawState::step_abilities`) so the burst and the guard
+  change that tick's speed; predicted by the owner, replicated to everyone in `PlayerItems`. Running the pool out
+  stops an ability until its key is let go.
+- **Speed burst** while the frame's ability key is held: **Signature (E)** (the frames' ability slot in the bindings;
+  X stays the ultimate, a press; Signature was unused and leaves LATER), sent held as `InputFrame::ability`. +45 %
+  ground speed, draining 66.7 a second (1.5 s from a full pool), from 10 points; not behind a raised guard. Its tell:
+  a hydraulic hiss and a puff of steam from the robot's back; the body leans 16 degrees forward over the spine.
+- **Claw guard** while the aim button is held (a melee-only frame has no sights; hold or toggle as the ADS setting
+  says): the claw raised in front of the chest and chin, jaws shut; 25 energy a second, 6 per bullet it stops, 70 %
+  speed, no swipe while it is up, up in 0.12 s, and 0.5 s of rest once it drops; it needs 10 points to rise. **The
+  host decides the blocks:** with the guard up the pose history records the frame's `guard_hitbox` profile
+  (`hitboxes.ron` `claw_guard`: the hanging claw's box gone, the raised forearm and claw one box tagged `guard`, fitted
+  to sc2.glb's guard pose by a vertex test). Each bullet or pellet of a claim is checked on the victim's pose rewound
+  to the shooter's view (`hitbox::guard_blocks`): if the first box its line meets is the guard box and the shooter is
+  within 50 degrees of the robot's facing either side, it is blocked: no damage, the energy cost on the host's state
+  (the owner's prediction rolls back to it), sparks and a metal ring for everyone (`GuardSpark`). From the side or
+  behind the raised claw is an arm. Above 1.55 m the head is open. Explosions, fire, gas, knives and swipes are not
+  blocked (bullets only).
+- **HUD:** an energy bar where the ultimate meter sits (SCRAP CLAW has no ultimate): the Signature key's cap, the
+  pool, ENERGY / BURST / GUARD, dimmed while too low to start either; no number.
+- **Presentation** (`render::claw`, `player_anim.ron` `claw`): the guard pose blends up and back down; the free right
+  arm (Rain's clips hold a rifle: her hand hardly moves) hangs beside the hip and swings opposite the right foot; in
+  first person the right hand rests low on the right, bobbing with the stride, and the claw rises into view as the
+  guard. Sheet: `art/briefs/player_robots/models/sc2_claw.jpg`.
+- **Wire:** protocol 35 (the claw state's energy fields, `InputFrame` / `PlayerInput` `ability`, `GuardSpark`).
+  Settings keep version 5 (Melee on 5, DESIGN_DELTAS 80's wheel change is version 4).
+- **Pinned by** `vetf_sim` `claw_tests` (the numbers; the drain, the pause and the fast refill; the burst's +45 % and
+  its 1.5 s limit and the spent-out key; the guard's rise, drain, block cost, drop and rest; the front arc against
+  the side, behind and the legs; speed, burst and guard through the player's tick, the stowed gun never aiming or
+  firing), `frame_tests` (melee only refuses every gun; the guard needs its hitbox), `vetf_net` (the energy, the input
+  and the spark round-trip; a mispredicted guard rolls back), `server` (the host turns the guns away and charges the
+  halo only; the guard's split of a claim: front blocked, side and behind not, rewound to when the shooter saw it,
+  pellets each), `render::rain` (the guard box holds the raised claw's vertices; the burst leans the head forward; the
+  free hand hangs), `render::claw`, `frames::claw_hud`, `frames::claw_fx`, `loadout::model` (the draft goes melee
+  only).

@@ -17,7 +17,9 @@ third-person hold). Opens the frame's built .blend (build_robot.py writes it) an
   how many torso shells' bounds the stock's bounds overlap (`boxes`, the game's test checks the aim pose);
 - compare: `<id>_hold_compare.jpg`, BEFORE (`--before`: an older build of the frame, held at Rain's pocket with no
   offset) above AFTER (this build with its frames.ron `gun_offset`), from the front and the front three-quarter;
-- claw (a one-handed frame, SCRAP CLAW): `<id>_claw.jpg`, the claw through a swipe from the front and from above;
+- claw (a frame whose left arm is a claw, SCRAP CLAW): `<id>_claw.jpg`, the claw through a swipe and raised as the
+  guard, from the front and from above; melee only (DIRECTION_LOG 34) with no gun, the right arm free, and a row of
+  the moves: the free arm on the run, the speed burst's lean, the guard on the move;
 - portrait: the menus' portrait of the frame that wears this model (`game/assets/ui/frames/<frame id>.png`, 160 px,
   opaque, head and shoulders, three-quarter front on the portraits' light grey; `frames::FramePortraits`).
 
@@ -74,8 +76,9 @@ def loadout(prefix, extra=()):
     return g, parts + list(extra)
 
 
-# A one-handed frame (SCRAP CLAW) holds the pistols in its right hand; its left arm is the claw.
+# A frame whose left arm is a claw (SCRAP CLAW) never puts it on the gun; melee only, it carries no gun at all.
 ONE = H.one_handed(FID)
+MELEE = H.melee_only(FID)
 MAIN = "MASTIFF" if ONE else "MAKO"
 GUNS = [("MAKO", "MAKO", ()), ("HORNET", "HORNET", ()), ("BISON", "BISON", ()), ("WARDEN", "WARDEN", ()),
         ("HERON", "HERON", ()), ("MASTIFF", "MASTIFF", ()), ("WREN", "WREN", ()), ("MAKO + UGL", "MAKO", ("ugl_launcher",))]
@@ -105,8 +108,8 @@ class Robot:
                 o.hide_render = True
         self.hold = H.Hold(self.rig, P)
 
-    def pose(self, clip_name, t, pitch=0.0, lowered=False):
-        self.hold.pose_clip(clip(clip_name, "Idle"), t, pitch, lowered)
+    def pose(self, clip_name, t, pitch=0.0, lowered=False, lean=0.0):
+        self.hold.pose_clip(clip(clip_name, "Idle"), t, pitch, lowered, lean, no_gun=MELEE)
 
     def chest(self):
         return self.hold.world("spine_03").translation.copy()
@@ -276,35 +279,59 @@ def view_portrait(robot):
 
 
 def view_claw(robot):
-    """A one-handed frame's claw through a swipe: hanging, drawn back (jaws open), the sweep's start and end (shut),
-    from the front on its left and from above, holding its pistol."""
+    """A claw frame's claw through a swipe: hanging, drawn back (jaws open), the sweep's start and end (shut), and
+    raised as the guard (shut), from the front on its left and from above. Melee only (SCRAP CLAW) there is no gun and
+    the right arm is free, and a third row shows the moves from the front on its right: the free arm on the run, the
+    speed burst's lean on the sprint, the guard on the run, the guard crouched."""
     if not ONE:
         return None
     c = H.ANIM["claw"]
-    g, parts = loadout(MAIN)
-    robot.hold.assemble(g, parts)
+    if not MELEE:
+        g, parts = loadout(MAIN)
+        robot.hold.assemble(g, parts)
     tiles, caps = [], []
-    steps = (("REST", "rest", c["rest_deg"]), ("WIND-UP", "windup", c["open_deg"]),
-             ("SWEEP START", "from", c["open_deg"]), ("SWEEP END", "to", c["shut_deg"]))
+    steps = [("REST", "rest", c["rest_deg"]), ("WIND-UP", "windup", c["open_deg"]),
+             ("SWEEP START", "from", c["open_deg"]), ("SWEEP END", "to", c["shut_deg"])]
+    if MELEE:
+        steps.append(("GUARD", "guard", c["guard_deg"]))
+    n = len(steps)
     for d, tag in (((0.8, -1.0, 0.25), "front"), ((0.15, -0.35, 1.0), "top")):
         for label_, key, deg in steps:
             robot.pose("Idle", 0.0)
-            robot.hold.hold(OFFSET, one_handed=True)
+            if MELEE:
+                robot.hold.free_arm()
+            else:
+                robot.hold.hold(OFFSET, one_handed=True)
             robot.hold.claw(key, deg)
             c0 = robot.chest() + Vector((0.08, -0.15, -0.15))
             tiles.append(shot(TMP / f"claw_{key}_{tag}.png", d, c0, 1.35, (420, 480), samples=max(12, A.samples // 2)))
             caps.append(label(f"{label_}  jaws {deg:+.0f} deg", tiles[-1].shape[1], 34, size=0.45))
+    if MELEE:
+        moves = (("FREE ARM, RUN", "Jog_F", 0.3, 0.0, "rest"), ("BURST LEAN, SPRINT", "Sprint_F", 0.3, c["burst_lean_deg"], "rest"),
+                 ("GUARD, RUN", "Jog_F", 0.3, 0.0, "guard"), ("GUARD, CROUCH", "Crouch_F", 0.3, 0.0, "guard"),
+                 ("FREE ARM, IDLE", "Idle", 0.5, 0.0, "rest"))
+        for label_, clip_name, t, lean, key in moves:
+            robot.pose(clip_name, t, lean=lean)
+            robot.hold.free_arm()
+            robot.hold.claw(key)
+            c0 = Vector((0, 0, 0.62 if clip_name == "Crouch_F" else 0.9))
+            tiles.append(shot(TMP / f"move_{clip_name}_{key}_{int(lean)}.png", FRONT_R, c0, 1.95, (420, 480),
+                              samples=max(12, A.samples // 2)))
+            caps.append(label(label_, tiles[-1].shape[1], 34, size=0.45))
     robot.hold.clear()
-    rows = [label(f"{P}  the claw through a swipe (player_anim.ron claw; timing frames.ron)", tiles[0].shape[1] * 4, 44,
-                  size=0.45)]
-    for r in range(2):
-        rows.append(hcat([vcat([tiles[r * 4 + i], caps[r * 4 + i]]) for i in range(4)]))
+    what = "a swipe and the guard" if MELEE else "a swipe"
+    rows = [label(f"{P}  the claw through {what} (player_anim.ron claw; timing frames.ron)", tiles[0].shape[1] * n,
+                  44, size=0.45)]
+    for r in range(len(tiles) // n):
+        rows.append(hcat([vcat([tiles[r * n + i], caps[r * n + i]]) for i in range(n)]))
     out = OUT / f"{FID}_claw.jpg"
     R.save_jpeg(vcat(rows), out)
     return out
 
 
 def view_guns(robot):
+    if MELEE:
+        return None  # no guns
     lines = [f"{P} gun_offset {OFFSET}: slide (m), miss_r / miss_l (m), stock points in the torso (of 45), "
              "torso shell boxes the stock's box overlaps"]
     tile = (340, 400)
@@ -337,9 +364,13 @@ def view_guns(robot):
 def view_hero(robot):
     clip_name, t, d = mod.HERO
     robot.pose(clip_name, t)
-    g, parts = loadout(MAIN)
-    robot.hold.assemble(g, parts)
-    robot.hold.hold(OFFSET, one_handed=ONE)
+    if MELEE:
+        robot.hold.free_arm()
+        robot.hold.claw("rest")
+    else:
+        g, parts = loadout(MAIN)
+        robot.hold.assemble(g, parts)
+        robot.hold.hold(OFFSET, one_handed=ONE)
     path = R.shoot(TMP / f"{FID}_hero.png", d, Vector((0, -0.05, 0.9)), 1.95, res=res(1100, 1400), lens=50,
                    samples=A.samples * 2)
     robot.hold.clear()
@@ -349,6 +380,8 @@ def view_hero(robot):
 
 
 def view_poses(robot):
+    if MELEE:
+        return None  # no gun to hold: the claw sheet shows its moves
     shots = []
     g, parts = loadout(MAIN)
     robot.hold.assemble(g, parts)
@@ -366,13 +399,18 @@ def view_poses(robot):
 
 
 def view_arms(robot):
-    """The first-person arms on the Mako, both hands on it as the hold puts them."""
+    """The first-person arms on the Mako, both hands on it as the hold puts them; melee only, the claw raised as the
+    guard and the free right hand."""
     if robot.arms is None:
         return None
     robot.pose("Idle", 0.0)
-    g, parts = loadout(MAIN)
-    robot.hold.assemble(g, parts)
-    robot.hold.hold(OFFSET, one_handed=ONE)
+    if MELEE:
+        robot.hold.free_arm()
+        robot.hold.claw("guard")
+    else:
+        g, parts = loadout(MAIN)
+        robot.hold.assemble(g, parts)
+        robot.hold.hold(OFFSET, one_handed=ONE)
     robot.lod0.hide_render = True
     robot.arms.hide_render = False
     hand_r = bpy.data.objects[f"{P}_SOCKET_HandR"].matrix_world.translation

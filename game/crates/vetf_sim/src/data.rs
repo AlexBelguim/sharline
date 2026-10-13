@@ -1364,6 +1364,10 @@ pub struct HitboxSpec {
     pub zone: Zone,
     pub center: (f32, f32, f32),
     pub half: (f32, f32, f32),
+    /// A raised claw guard's box (SCRAP CLAW's `claw_guard` profile): a bullet from the front that meets it first is
+    /// blocked ([`crate::hitbox::guard_blocks`]); from the side or behind it is its zone.
+    #[serde(default)]
+    pub guard: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

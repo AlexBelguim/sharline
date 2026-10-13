@@ -13,6 +13,8 @@
 //! A new frame is a `frames.ron` entry. A new passive or ultimate gimmick adds a variant in `vetf_sim::frame` and one
 //! module: here for what only its player sees (like `mirror.rs`), or a host system reading [`UltimateFired`].
 
+pub mod claw_fx;
+mod claw_hud;
 pub mod mirror;
 pub mod picker;
 pub mod swipe;
@@ -73,7 +75,13 @@ impl Plugin for FramesPlugin {
             .add_systems(Update, (give_abilities, receive_ultimate_requests).chain().run_if(is_hosting))
             .add_systems(FixedUpdate, charge_ultimates.in_set(SimSystems::Resolve).run_if(is_hosting))
             .add_systems(Update, request_ultimate.run_if(in_state(AppState::InGame)))
-            .add_plugins((mirror::MirrorPlugin, ult_hud::UltHudPlugin, swipe::SwipePlugin));
+            .add_plugins((
+                mirror::MirrorPlugin,
+                ult_hud::UltHudPlugin,
+                swipe::SwipePlugin,
+                claw_fx::ClawFxPlugin,
+                claw_hud::ClawHudPlugin,
+            ));
     }
 }
 
