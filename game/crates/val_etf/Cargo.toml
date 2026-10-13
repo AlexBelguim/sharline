@@ -9,7 +9,8 @@ publish.workspace = true
 [dependencies]
 vetf_sim.workspace = true
 vetf_net.workspace = true
-bevy = { workspace = true, features = ["default", "jpeg", "system_clipboard"] }
+vetf_account.workspace = true
+bevy ={ workspace = true, features = ["default", "jpeg", "system_clipboard"] }
 lightyear.workspace = true
 serde.workspace = true
 ron.workspace = true

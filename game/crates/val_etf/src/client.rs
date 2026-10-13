@@ -115,6 +115,10 @@ pub struct LocalControl {
     pub throw_pick: u8,
     /// The kind last picked on the throwable wheel: its tap throws it.
     pub last_throw: Option<vetf_sim::throwable::ThrowKind>,
+    /// The Melee key was pressed (SCRAP CLAW's claw swipe), sent with the next tick's input.
+    pub melee: bool,
+    /// The frame's ability key (Signature) is held: SCRAP CLAW's speed burst. Sent while held.
+    pub ability: bool,
 }
 
 impl Default for LocalControl {
@@ -142,6 +146,8 @@ impl Default for LocalControl {
             slot_pick: 0,
             throw_pick: 0,
             last_throw: None,
+            melee: false,
+            ability: false,
         }
     }
 }
@@ -184,6 +190,9 @@ pub struct Feedback {
     /// Other players' new shots (who, from where, suppressed or not); `minimap` pings an enemy's unsuppressed
     /// shot close by.
     pub gunfire: Vec<vetf_sim::minimap::Gunshot>,
+    /// Bullets SCRAP CLAW's raised guard blocked (where, and where the shot came from); `frames::claw_fx` throws
+    /// sparks off the claw and rings it.
+    pub guard_sparks: Vec<(Vec3, Vec3)>,
 }
 
 /// One kill feed line: "KILLER + HELPER +N > VICTIM", or for a death no player caused,
@@ -490,6 +499,8 @@ fn gather_input(
         control.throw_wheel.reset();
         control.slot_pick = 0;
         control.throw_pick = 0;
+        control.melee = false;
+        control.ability = false;
         // The click on RESUME (or on a screen's CONFIRM) is still down when play resumes: not a shot.
         control.mouse_block = true;
         return;
@@ -605,6 +616,8 @@ fn gather_input(
     }
     control.latched |= bits & !control.held;
     control.held = bits;
+    // The frame's ability key, held (SCRAP CLAW's speed burst; other frames ignore it): not while a ring has the keys.
+    control.ability = !ring_open && held(Action::Signature);
     if tap_reload {
         control.latched |= Buttons::RELOAD;
     }
@@ -699,8 +712,8 @@ fn heal_input(
     }
 }
 
-/// The weapon keys and the two wheels (weapon slots round): 1 / 2 / 3 draw a slot, the wheel (Next / Previous weapon)
-/// cycles the carried slots, the Knife key takes a knife in hand; the weapon wheel picks a slot or the knife (a tap: the
+/// The weapon keys and the two wheels (weapon slots round): 1 / 2 / 3 draw a slot, Next / Previous weapon (unbound by
+/// default: the mouse wheel is the scope's zoom) cycle the carried slots, the Knife key takes a knife in hand; the weapon wheel picks a slot or the knife (a tap: the
 /// last weapon) and the throwable wheel a kind to take in hand (a tap throws the last one picked at once). None of it
 /// while another ring has the mouse; a wheel opening closes the heal ring and the reload radial.
 #[allow(clippy::type_complexity)]
@@ -799,6 +812,10 @@ fn weapon_input(
     if kb.just_pressed(Action::ThrowKnife, input) && items.throw.left.knife > 0 {
         control.throw_pick = encode_throw_pick(ThrowKind::Knife, false);
     }
+    // Melee: SCRAP CLAW's claw swipe (the sim ignores it on other frames). Not while a ring has the keys.
+    if kb.just_pressed(Action::Melee, input) {
+        control.melee = true;
+    }
 }
 
 /// How the ring menus open and pick: the Gameplay tab's radial hold time and pick mode, and the cursor's tuning
@@ -893,6 +910,8 @@ fn write_inputs(
             use_zone: control.item_pick.1,
             slot: control.slot_pick,
             throw_pick: control.throw_pick,
+            melee: control.melee,
+            ability: control.ability,
         };
     }
     control.latched = 0;
@@ -900,6 +919,7 @@ fn write_inputs(
     control.item_pick = (0, 0);
     control.slot_pick = 0;
     control.throw_pick = 0;
+    control.melee = false;
 }
 
 fn record_smoothing(
@@ -935,15 +955,17 @@ fn fire_claims(
     interp: Option<Res<InterpolationTimeline>>,
     me: Query<(&PlayerLoadout, &PlayerInfo, Option<&PlayerWeapon>), With<Controlled>>,
     others: Query<
-        (&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>),
+        (&PlayerId, &PlayerInfo, &PlayerMove, &PlayerLook, &Vitals, Option<&PlayerLoadout>, Option<&PlayerItems>),
         Without<Controlled>,
     >,
     mut senders: Query<&mut MessageSender<ShotClaim>, With<Client>>,
     mut control: ResMut<LocalControl>,
     mut feedback: ResMut<Feedback>,
+    (my_id, targets): (Query<&PlayerId, With<Controlled>>, Query<&DrillTarget>),
 ) {
     let Some(level) = level else { return };
     let Some((loadout, my_info, weapon)) = me.iter().next() else { return };
+    let my_id = my_id.iter().next().map(|p| p.0);
     let ads = weapon.map_or(0.0, |w| w.0.ads);
     let view_tick = match (&session.role, interp) {
         (Role::Client, Some(i)) if i.is_synced() => i.tick().0 as f32 + i.overstep().to_f32(),
@@ -992,17 +1014,33 @@ fn fire_claims(
             let flight = data.penetration.trace(&level.world, s.origin, dir, range, round);
             let world_t = flight.end;
             let mut best: Option<(u64, vetf_sim::Zone, f32, Pose)> = None;
-            for (id, info, mv, look, vitals, lo) in &others {
+            for (id, info, mv, look, vitals, lo, it) in &others {
                 if vitals.health.dead || (my_info.team.is_some() && info.team == my_info.team) {
                     continue;
                 }
-                // Their frame's body (a smaller frame has smaller hitboxes), as the host checks it.
-                let body = lo.map_or(0, |l| l.0.body(&data));
+                // Their frame's body (a smaller frame has smaller hitboxes; SCRAP CLAW's raised guard its own), as the
+                // host checks it.
+                let body = match (lo, it) {
+                    (Some(l), Some(i)) => l.0.body_now(&data, &i.0),
+                    (Some(l), None) => l.0.body(&data),
+                    _ => 0,
+                };
                 let pose = Pose::new(mv.0.pos, look.yaw, mv.0.stance).with_body(body);
                 if let Some((zone, t)) = hitbox::raycast(&data, &pose, s.origin, dir, world_t)
                     && best.is_none_or(|b| t < b.2)
                 {
                     best = Some((id.0, zone, t, pose));
+                }
+            }
+            // The gun range's drill targets that are ours to hit (DIRECTION_LOG 35, `range`), where we see them: a
+            // claim like a player's, with the target's id as the victim.
+            for target in targets.iter().filter(|t| my_id.is_some_and(|me| t.0.hittable_by(me))) {
+                let t = &target.0;
+                if let Some((zone, at)) = t.ray(&data, view_tick, data.net.tick_hz, s.origin, dir, world_t)
+                    && best.is_none_or(|b| at < b.2)
+                {
+                    let pose = t.pose_at(view_tick, data.net.tick_hz);
+                    best = Some((t.id, zone, at, Pose::new(pose.pos, pose.yaw, vetf_sim::movement::Stance::Stand)));
                 }
             }
             debug!(
@@ -1024,7 +1062,10 @@ fn fire_claims(
         for claim in shot_claims(s.shot.seq, (s.origin, dir, view_tick), dirs.len() > 1, &hits) {
             // Where on them it hit (the first pellet), for the hit marker once the host confirms it.
             let pose = hits.iter().find(|h| h.1 == claim.victim).map(|h| h.4).expect("a hit for each claim");
-            feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
+            // A range target's marker stays where the shot landed (the confirm's point); a player's rides on them.
+            if !vetf_sim::drill::is_target_id(claim.victim) {
+                feedback.claims.push(ClaimedHit::new(s.shot.seq, claim.victim, claim.hit.point, pose.pos, pose.yaw));
+            }
             for mut sender in &mut senders {
                 sender.send::<ClaimChannel>(claim.clone());
             }
@@ -1115,6 +1156,7 @@ fn receive_feedback(
     mut damage: Query<&mut MessageReceiver<DamageTaken>, With<Client>>,
     mut kills: Query<&mut MessageReceiver<KillFeed>, With<Client>>,
     mut fx: Query<&mut MessageReceiver<ShotFx>, With<Client>>,
+    mut sparks: Query<&mut MessageReceiver<GuardSpark>, With<Client>>,
     players: Query<(&PlayerId, &PlayerInfo)>,
     loadouts: Query<(&PlayerId, &PlayerLoadout, Option<&PlayerWeapon>)>,
     me: Query<&PlayerId, With<Controlled>>,
@@ -1159,6 +1201,11 @@ fn receive_feedback(
                 feedback.assist_s = ASSIST_POPUP_S;
                 sounds.write(crate::sound::FeedbackSound::Assist);
             }
+        }
+    }
+    for mut rx in &mut sparks {
+        for s in rx.receive() {
+            feedback.guard_sparks.push((s.at, s.from));
         }
     }
     for mut rx in &mut fx {

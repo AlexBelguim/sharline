@@ -26,6 +26,8 @@ game measures how far a bullet travels inside each collision volume.
 | `soil` / `grass` / `gravel` / `sand` | ground surfaces | stop | puff (no mark on lawns), footsteps |
 | `asphalt` / `paving` | roads, pavements, patios | stop | pock mark, footsteps |
 | `water` | ponds, puddles deeper than 5 cm | stop after ~50 cm | splash |
+| `snow` | packed snow, drifts, snow berms (the fjord range; DIRECTION_LOG 36, user-approved) | stop | white powder puff, footsteps crunch |
+| `ice` | shore ice, frozen puddles, floes (DIRECTION_LOG 36, user-approved) | stop | star crack, pale chips, footsteps click |
 
 A bullet can cross at most two penetrable volumes. Each crossing costs damage by material × distance travelled
 inside it. AP rounds lose less (user-confirmed: the ammo pick matters for wallbangs). So the corner of a thick hedge (20 cm of leaves) lets a bullet through and its

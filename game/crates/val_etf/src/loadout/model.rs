@@ -10,6 +10,11 @@
 //! Weapon slots (DESIGN_DELTAS.md section 63): besides the PRIMARY a loadout may carry PRIMARY 2 and a SIDEARM, as the
 //! mode allows (`rules.ron` `weapon_slots`). The gun tabs and the attachment cards edit one slot at a time
 //! ([`Draft::editing`]); the magazines and the ammo stay the PRIMARY's (the extra guns load the loadout's ammo).
+//!
+//! The frame decides which guns a slot takes ([`vetf_sim::frame::FrameSpec::check_gun`], as the host checks them): a
+//! one-handed frame (SCRAP CLAW) takes pistols and hand cannons only, in every slot. Picking it with a two-handed gun
+//! puts its own one-handed gun in the PRIMARY and empties PRIMARY 2 ([`Draft::set_frame`]); a two-handed frame picked
+//! with a pistol in the PRIMARY gets the default loadout's gun back.
 
 use std::collections::BTreeMap;
 use vetf_net::{GunChoice, LoadoutChoice, MatchMode};
@@ -17,8 +22,8 @@ use vetf_sim::GameData;
 use vetf_sim::Zone;
 use vetf_sim::ZoneTable;
 use vetf_sim::data::{
-    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, SlotKind, SlotRule,
-    VariantLoadout, WeaponSpec, Zoom,
+    AmmoChoice, AmmoKind, AttachmentCategory, AttachmentSpec, Core, DeathmatchLoadout, SlotRule, VariantLoadout,
+    WeaponSpec, Zoom,
 };
 use vetf_sim::gear::{GearCost, HaloChoice, gear_cost, kit_arms_cost, kit_cost};
 use vetf_sim::weapon::{MAX_MAGS, WeaponSlot};
@@ -53,6 +58,9 @@ pub struct Draft {
     pub slots: SlotRule,
     /// The slot the gun tabs and the attachment cards edit (the PRIMARY when the screen opens).
     pub editing: WeaponSlot,
+    /// The frame carries no guns (SCRAP CLAW, DIRECTION_LOG 34): the screen shows the claw instead of the gun slots,
+    /// and the points count the halo only. Follows the frame.
+    pub melee_only: bool,
 }
 
 /// Why CONFIRM is off.
@@ -68,6 +76,9 @@ pub enum Problem {
     Ammo,
     /// No magazine at all (slot 1 must hold one).
     NoMag,
+    /// A gun the frame cannot hold (a two-handed gun on a one-handed frame): [`vetf_sim::frame::FrameSpec::gun_rule`]
+    /// says why.
+    OneHanded,
 }
 
 impl Draft {
@@ -80,13 +91,19 @@ impl Draft {
         fixed: Option<DeathmatchLoadout>,
     ) -> Self {
         let c = &c.shaped(fixed.as_ref());
-        // An unknown or hidden gun (the SK-9 Skink, out for now) opens as the default gun.
-        let weapon = data.offered_weapon_or_default(&c.weapon).to_string();
-        // The extra guns: offered ones in their own kind of slot (else the slot opens empty).
-        let arm = |g: &Option<GunChoice>, kind: SlotKind| {
-            g.as_ref().filter(|g| data.offered_weapon(&g.weapon).is_some_and(|w| w.slot == kind)).cloned()
+        let frame = data.frames.offered_or_default(&c.frame).to_string();
+        let body = data.frame(&frame);
+        // An unknown or hidden gun (the SK-9 Skink, out for now), or one the frame does not take as its PRIMARY, opens
+        // as the frame's own gun (SCRAP CLAW's) or the default gun.
+        let weapon = match data.offered_weapon(&c.weapon).filter(|w| body.fits(WeaponSlot::Primary, w)) {
+            Some(w) => w.id.clone(),
+            None => primary_for(data, body).to_string(),
         };
-        let (primary2, sidearm) = (arm(&c.primary2, SlotKind::Primary), arm(&c.sidearm, SlotKind::Sidearm));
+        // The extra guns: offered ones the frame takes in their slot (else the slot opens empty).
+        let arm = |g: &Option<GunChoice>, slot: WeaponSlot| {
+            g.as_ref().filter(|g| data.offered_weapon(&g.weapon).is_some_and(|w| body.fits(slot, w))).cloned()
+        };
+        let (primary2, sidearm) = (arm(&c.primary2, WeaponSlot::Primary2), arm(&c.sidearm, WeaponSlot::Sidearm));
         let mut parts = BTreeMap::new();
         for w in &data.weapons.weapons {
             let extra = [&primary2, &sidearm].into_iter().flatten().find(|g| g.weapon == w.id);
@@ -116,7 +133,7 @@ impl Draft {
         let slots = if fixed.is_some() { rules.tdm } else { rules.range };
         Self {
             agent: c.agent.clone(),
-            frame: data.frames.offered_or_default(&c.frame).to_string(),
+            frame,
             weapon,
             parts,
             mags,
@@ -128,6 +145,7 @@ impl Draft {
             sidearm: sidearm.map(|g| g.weapon),
             slots,
             editing: WeaponSlot::Primary,
+            melee_only: body.melee_only(),
         }
     }
 
@@ -175,13 +193,48 @@ impl Draft {
         self
     }
 
-    /// Pick frame `id` (the FRAME row). False when it is not one players may pick, or already the pick.
+    /// Pick frame `id` (the FRAME row). False when it is not one players may pick, already the pick, or one that
+    /// cannot hold the gun of a variant's own loadout (whose gun is fixed: SKYSHOT's Warden and SCRAP CLAW). The guns
+    /// follow the frame ([`Draft::fit_guns`]): SCRAP CLAW picked with a rifle gets its own one-handed gun.
     pub fn set_frame(&mut self, id: &str, data: &GameData) -> bool {
-        if data.frames.offered(id).is_none() || self.frame == id {
+        let Some(f) = data.frames.offered(id) else { return false };
+        let fixed_gun = self.locked.is_some() && data.weapon(&self.weapon).is_some_and(|w| !f.holds(w));
+        if self.frame == id || fixed_gun {
             return false;
         }
         self.frame = id.to_string();
+        self.melee_only = f.melee_only();
+        self.editing = WeaponSlot::Primary;
+        self.fit_guns(data);
         true
+    }
+
+    /// Each gun in a slot its frame takes it in, as the host checks them: a PRIMARY the frame cannot take becomes the
+    /// frame's own one-handed gun (SCRAP CLAW's Mastiff), or for a two-handed frame the default loadout's gun; a
+    /// PRIMARY 2 or SIDEARM it cannot take is emptied. Returns the magazine slots (0-based) whose ammo the new PRIMARY
+    /// cannot load (now STANDARD).
+    fn fit_guns(&mut self, data: &GameData) -> Vec<usize> {
+        let body = data.frame(&self.frame);
+        let fits = |slot: WeaponSlot, id: &str| data.weapon(id).is_some_and(|w| body.fits(slot, w));
+        if self.primary2.as_deref().is_some_and(|g| !fits(WeaponSlot::Primary2, g)) {
+            self.primary2 = None;
+        }
+        if self.sidearm.as_deref().is_some_and(|g| !fits(WeaponSlot::Sidearm, g)) {
+            self.sidearm = None;
+        }
+        if fits(WeaponSlot::Primary, &self.weapon) {
+            return Vec::new();
+        }
+        let id = primary_for(data, body).to_string();
+        self.set_primary(&id, data)
+    }
+
+    /// The guns the gun tabs offer for the edited slot: the offered guns its frame takes there (two hands: main guns
+    /// in the PRIMARY and PRIMARY 2, sidearms in the SIDEARM; SCRAP CLAW: pistols and hand cannons in every slot),
+    /// with their index in `weapons.ron`.
+    pub fn tab_guns<'a>(&self, data: &'a GameData) -> Vec<(usize, &'a WeaponSpec)> {
+        let body = data.frame(&self.frame);
+        data.offered_weapons().filter(|(_, w)| body.fits(self.editing, w)).collect()
     }
 
     /// Slot `cat` can change: every slot, or in a variant only the ones it lets players choose.
@@ -200,9 +253,10 @@ impl Draft {
         }
     }
 
-    /// The slots the screen switches between (none in a variant's own loadout, which has one gun).
+    /// The slots the screen switches between (none in a variant's own loadout, which has one gun, nor on a melee-only
+    /// frame, which carries none).
     pub fn edit_slots(&self) -> Vec<WeaponSlot> {
-        if self.locked.is_some() {
+        if self.locked.is_some() || self.melee_only {
             return Vec::new();
         }
         WeaponSlot::ALL.into_iter().filter(|s| self.carries(*s)).collect()
@@ -234,11 +288,6 @@ impl Draft {
     /// The gun being edited (None: an empty slot).
     pub fn gun_spec<'a>(&self, data: &'a GameData) -> Option<&'a WeaponSpec> {
         data.weapon(self.gun())
-    }
-
-    /// The kind of gun the edited slot takes (its tabs).
-    pub fn editing_kind(&self) -> SlotKind {
-        if self.editing == WeaponSlot::Sidearm { SlotKind::Sidearm } else { SlotKind::Primary }
     }
 
     /// Magazines the edited gun carries in a mode with picks: the kit's for the PRIMARY, the slot's own count
@@ -348,28 +397,34 @@ impl Draft {
         self.slot_gun(slot).and_then(|g| self.parts.get(g)).cloned().unwrap_or_default()
     }
 
-    /// Switch the edited slot's gun (not to a hidden one, nor to a gun of another kind of slot). Its attachments come
-    /// back as it had them last (or its defaults); for the PRIMARY, magazines it cannot load turn to STANDARD. Returns
-    /// the magazine slots (0-based) that changed, for the warning flash.
+    /// Switch the edited slot's gun (not to a hidden one, nor to one the frame does not take in that slot: a gun of
+    /// another kind of slot, or a two-handed gun on SCRAP CLAW). Its attachments come back as it had them last (or its
+    /// defaults); for the PRIMARY, magazines it cannot load turn to STANDARD. Returns the magazine slots (0-based) that
+    /// changed, for the warning flash.
     pub fn switch_weapon(&mut self, id: &str, data: &GameData) -> Vec<usize> {
-        let kind = self.editing_kind();
-        let Some(spec) = data.offered_weapon(id).filter(|w| self.locked.is_none() && w.slot == kind) else {
+        let body = data.frame(&self.frame);
+        if self.locked.is_some() || !data.offered_weapon(id).is_some_and(|w| body.fits(self.editing, w)) {
             return Vec::new();
-        };
+        }
         if !self.parts.contains_key(id) {
             self.parts.insert(id.to_string(), normalize_parts(data, id, None));
         }
         match self.editing {
-            WeaponSlot::Primary => self.weapon = id.to_string(),
-            WeaponSlot::Primary2 => {
-                self.primary2 = Some(id.to_string());
-                return Vec::new();
-            }
-            WeaponSlot::Sidearm => {
-                self.sidearm = Some(id.to_string());
-                return Vec::new();
-            }
+            WeaponSlot::Primary => return self.set_primary(id, data),
+            WeaponSlot::Primary2 => self.primary2 = Some(id.to_string()),
+            WeaponSlot::Sidearm => self.sidearm = Some(id.to_string()),
         }
+        Vec::new()
+    }
+
+    /// Put gun `id` in the PRIMARY (its parts as it had them last, or its defaults); magazines it cannot load turn to
+    /// STANDARD. Returns those magazine slots (0-based).
+    fn set_primary(&mut self, id: &str, data: &GameData) -> Vec<usize> {
+        let Some(spec) = data.weapon(id) else { return Vec::new() };
+        if !self.parts.contains_key(id) {
+            self.parts.insert(id.to_string(), normalize_parts(data, id, None));
+        }
+        self.weapon = id.to_string();
         let mut changed = Vec::new();
         for (i, m) in self.mags.iter_mut().enumerate() {
             if !ammo_ok(data, spec, *m) {
@@ -545,6 +600,14 @@ impl Draft {
     /// magazine's ammo.
     pub fn gear(&self, data: &GameData) -> GearCost {
         let spec = self.spec(data);
+        // A melee-only frame (SCRAP CLAW) pays for its halo only: no gun, no gun points (as the host prices it).
+        if self.melee_only {
+            let all = match (&self.fixed, self.armor_tier()) {
+                (Some(kit), Some(tier)) => kit_cost(data, kit, spec, tier, self.ammo(), &[]),
+                _ => gear_cost(data, spec, &self.halo, &self.mags),
+            };
+            return GearCost { halo: all.halo, ..GearCost::default() };
+        }
         match (&self.fixed, self.armor_tier()) {
             (Some(kit), Some(tier)) => {
                 let parts = self.parts.get(&self.weapon).cloned().unwrap_or_default();
@@ -588,6 +651,13 @@ impl Draft {
         if !self.halo.within_caps(data.armor.loadout_tier_caps) {
             out.push(Problem::TierCap);
         }
+        // A gun its frame cannot hold (the host refuses it): a two-handed gun on a one-handed frame. A melee-only frame
+        // (SCRAP CLAW) carries none: its PRIMARY is stowed, the host drops the rest.
+        let body = data.frame(&self.frame);
+        let carried = WeaponSlot::ALL.into_iter().filter(|s| self.carries(*s));
+        if !body.melee_only() && carried.filter_map(|s| data.weapon(self.slot_gun(s)?)).any(|w| !body.holds(w)) {
+            out.push(Problem::OneHanded);
+        }
         let used = self.gear(data).total();
         if let Some(budget) = budget
             && used > budget
@@ -612,6 +682,12 @@ fn kind_order(k: AmmoKind) -> u8 {
         AmmoKind::Slug => 3,
         AmmoKind::Shrapnel => 4,
     }
+}
+
+/// The PRIMARY a frame gets when its PRIMARY cannot stay: a one-handed frame's own gun (SCRAP CLAW's Mastiff), else the
+/// default loadout's gun.
+fn primary_for<'a>(data: &'a GameData, body: &'a vetf_sim::frame::FrameSpec) -> &'a str {
+    body.one_handed.as_ref().map_or(data.rules.default_loadout.primary.as_str(), |o| o.gun.as_str())
 }
 
 /// A player may load this ammo in this gun.
@@ -893,6 +969,53 @@ mod tests {
         let fixed = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.clone()).unwrap();
         let sky = Draft::for_variant(&fixed, &BTreeMap::new(), &d, "kestrel").with_frame("rearview", &d);
         assert_eq!(sky.choice().frame, "rearview");
+    }
+
+    /// SCRAP CLAW carries no guns (DIRECTION_LOG 34). Picked with the Mako, a Warden in PRIMARY 2 and the Wren sidearm,
+    /// the draft goes melee only: no gun slots to edit, no guns in the tabs, PRIMARY 2 and the sidearm empty, no gun
+    /// takes; nothing is wrong, the points count the halo only, the choice opens again the same and the host takes it.
+    /// Back on STANDARD the gun slots return (empty extras, the default gun). A variant's draft (SKYSHOT's Warden)
+    /// refuses the claw.
+    #[test]
+    fn scrap_claw_carries_no_guns() {
+        use WeaponSlot::{Primary, Primary2};
+        let (d, mut dr) = draft();
+        assert!(!dr.melee_only && !dr.edit_slots().is_empty());
+        assert!(dr.set_editing(Primary2));
+        dr.switch_weapon("vk50_warden", &d);
+        assert!(dr.set_editing(Primary2));
+        assert!(dr.set_frame("scrap_claw", &d));
+        assert!(dr.melee_only);
+        assert_eq!(dr.editing, Primary, "back on the PRIMARY");
+        assert!(dr.edit_slots().is_empty(), "no gun slots to edit");
+        assert!(dr.tab_guns(&d).is_empty(), "no guns in the tabs");
+        assert_eq!((dr.primary2.as_deref(), dr.sidearm.as_deref()), (None, None));
+        let before = dr.weapon.clone();
+        for gun in ["ar7_mako", "fp57_wren", "hc50_mastiff"] {
+            assert!(dr.switch_weapon(gun, &d).is_empty() && dr.weapon == before, "{gun}: no gun takes");
+        }
+        assert!(dr.problems(&d, None).is_empty());
+        let g = dr.gear(&d);
+        assert_eq!(g.total(), g.halo, "the halo's points only");
+        let c = dr.choice();
+        assert_eq!(Draft::from_choice(&c, &dr.parts, &d, None), dr, "it opens again the same");
+        for mode in [MatchMode::Range, MatchMode::Tdm] {
+            let l = crate::server::loadout_from_choice(&d, &c, mode).unwrap();
+            assert_eq!(l.frame, "scrap_claw", "{mode:?}");
+            assert!(l.primary2.is_none() && l.sidearm.is_none());
+        }
+        // Back on STANDARD.
+        let mut back = dr.clone();
+        assert!(back.set_frame("standard", &d));
+        assert!(!back.melee_only && !back.edit_slots().is_empty());
+        assert_eq!(back.weapon, d.rules.default_loadout.primary, "the default gun");
+        assert!(back.problems(&d, None).is_empty());
+        assert!(!back.tab_guns(&d).is_empty());
+        // SKYSHOT's own loadout: the Warden is fixed, so the claw cannot be picked there.
+        let fixed = d.rules.variant(vetf_sim::data::Variant::Skyshot).and_then(|r| r.fixed_loadout.clone()).unwrap();
+        let mut sky = Draft::for_variant(&fixed, &BTreeMap::new(), &d, "kestrel");
+        assert!(!sky.set_frame("scrap_claw", &d) && sky.frame == "standard" && sky.weapon == "vk50_warden");
+        assert!(sky.set_frame("rearview", &d));
     }
 
     #[test]

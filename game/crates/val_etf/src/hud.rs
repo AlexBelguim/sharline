@@ -933,12 +933,15 @@ fn update_ammo_counter(
     me: Query<(&PlayerWeapon, &PlayerLoadout, &Vitals), With<Controlled>>,
     matches: Query<&MatchState>,
     settings: Res<Settings>,
+    data: Option<Res<Data>>,
     mut root: Query<&mut Node, With<AmmoCounterRoot>>,
     mut rounds: Query<&mut Text, (With<AmmoCounterRounds>, Without<AmmoCounterMag>)>,
     mut mag: Query<&mut Text, (With<AmmoCounterMag>, Without<AmmoCounterRounds>)>,
 ) {
     let mode = current_mag_check(&matches, &settings);
-    let shown = me.iter().next().filter(|(.., v)| !v.health.dead).and_then(|(w, lo, _)| {
+    // A melee-only frame (SCRAP CLAW) carries no gun: no rounds to count (its PRIMARY is stowed).
+    let armed = |lo: &PlayerLoadout| data.as_ref().is_none_or(|d| !d.frame(&lo.0.frame).melee_only());
+    let shown = me.iter().next().filter(|(_, lo, v)| !v.health.dead && armed(lo)).and_then(|(w, lo, _)| {
         let gun = lo.0.held(&w.0);
         let text = ammo_counter_text(mode, w.0.mag(), gun.mag_capacity)?;
         Some((text, format!("MAG {}  {}", w.0.loaded + 1, gun.ammo(w.0.loaded).label)))
@@ -1926,7 +1929,8 @@ mod tests {
         assert_eq!((title.as_str(), sub.as_str()), ("00:59", "FFA  /  FIRST TO 25"));
     }
 
-    /// One halo for everyone (team deathmatch, free-for-all): the header names the weight class, not a core.
+    /// One halo for everyone (team deathmatch, free-for-all, and the gun range since it takes the same loadout): the
+    /// header names the weight class, not a core.
     #[test]
     fn the_vitals_header_names_the_core_only_where_cores_differ() {
         use vetf_sim::data::{Core, WeightClass};
@@ -1934,8 +1938,9 @@ mod tests {
         assert_eq!(halo_header(Some(Core::Mender), WeightClass::Medium, true), "HALO  /  MEDIUM");
         assert_eq!(halo_header(None, WeightClass::None, true), "NO HALO");
         let d = vetf_sim::GameData::embedded();
-        assert!(d.rules.fixed_loadout(MatchMode::Tdm).is_some() && d.rules.fixed_loadout(MatchMode::Ffa).is_some());
-        assert!(d.rules.fixed_loadout(MatchMode::Range).is_none(), "the range keeps its cores");
+        for mode in MatchMode::ALL {
+            assert!(d.rules.fixed_loadout(mode).is_some(), "{mode:?}: one halo core");
+        }
     }
 
     #[test]

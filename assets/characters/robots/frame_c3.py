@@ -24,7 +24,7 @@ FRONT_ = -R.Y
 
 PREFIX = "C3"
 LOD1_TRIS = 8000
-EMIT_STRENGTH = 4.0
+EMIT_STRENGTH = 2.5
 SKELETON = {"clavicle": 0.05, "upperarm": 0.05, "lowerarm": 0.075}
 CONCEPT = str(R.REPO / "art" / "briefs" / "player_robots" / "painted" / "C3_workframe_turnaround_s11.jpg")
 # The hero: Rain's jog, from the front on its right (the lamps and the gun read).
@@ -37,15 +37,18 @@ PALETTE = {
     "yellow": dict(color=(0.6, 0.29, 0.016), rough=0.5, metal=0.0, wear=0.5, vary=0.05),
     "hazard": dict(color=(0.6, 0.29, 0.016), rough=0.5, metal=0.0, wear=0.5, vary=0.0, pattern=1),
     "graphite": dict(color=(0.02, 0.022, 0.026), rough=0.6, metal=0.3, wear=0.05, vary=0.08),
-    "gunmetal": dict(color=(0.11, 0.113, 0.118), rough=0.38, metal=0.8, wear=0.08, vary=0.08),
+    "gunmetal": dict(color=(0.11, 0.113, 0.118), rough=0.38, metal=0.45, wear=0.08, vary=0.08),
     "rubber": dict(color=(0.024, 0.024, 0.026), rough=0.88, metal=0.0, wear=0.0, vary=0.0),
     "lamp": dict(color=(0.85, 0.80, 0.60), rough=0.2, metal=0.0, wear=0.0, vary=0.0, emit=(1.0, 0.88, 0.6)),
 }
 LOOK = dict(
-    edge=0.8, edge_lift=1.9, edge_power=1.1, chip_color=(0.05, 0.05, 0.052, 1.0), chip_rim=0.4, chip_scale=30.0,
+    edge=0.5, edge_lift=1.6, edge_power=1.1, chip_color=(0.05, 0.05, 0.052, 1.0), chip_rim=0.4, chip_scale=30.0,
     rust=0.3, stain_color=(0.3, 0.12, 0.04, 1.0), stain_max=0.55, dirt_height=0.42, brush=0.78, brush_scale=2.6,
-    blot=0.16, ao_floor=0.44, ao_distance=0.07, lit_base=0.88, lit_gain=0.08, stripes=True, stripe_m=0.045,
+    blot=0.16, ao_floor=0.75, ao_distance=0.07, lit_base=0.88, lit_gain=0.08, stripes=True, stripe_m=0.045,
     stripe_color=(0.025, 0.025, 0.03, 1.0),
+    # DIRECTION_LOG 33 (the in-world review, _in_world_tweak.jpg): 1.5x lighter paint, the AO baked once (in the base
+    # colour, softer), softer edges; robot_lib caps the metal at 0.45.
+    paint_gain=1.5,
 )
 SOCKETS = {
     # The lifting pack's centre on the back (the jetpack mount).

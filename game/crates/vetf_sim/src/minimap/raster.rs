@@ -42,7 +42,10 @@ impl Ground {
             Look::Asphalt => Some(Ground::Asphalt),
             Look::Paving | Look::TeamA | Look::TeamB => Some(Ground::Paving),
             Look::Gravel => Some(Ground::Gravel),
-            Look::Water => Some(Ground::Water),
+            Look::Water | Look::Ice => Some(Ground::Water),
+            // the fjord range: packed snow reads as the light paving, the cliffs as rock
+            Look::Snow => Some(Ground::Paving),
+            Look::Rock => Some(Ground::Rock),
             _ => None,
         }
     }

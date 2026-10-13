@@ -783,6 +783,30 @@ def paint_nodes(mat, ao_img, look):
     rim = N.math("MULTIPLY", N.math("SUBTRACT", rim_e, chip), look.get("chip_rim", 0.55))
     base = N.mix(N.math("MAXIMUM", rim, 0.0), base, N.mulc(base, 1.7))
     base = N.mix(N.math("MULTIPLY", chip, 0.9), base, look.get("chip_color", (0.05, 0.05, 0.05, 1.0)))
+    # Rust spreading in from the edges (a scrap frame, `rust_edge`: the band's reach in metres): how near an edge
+    # comes from the Bevel node's rounded normal, broken up by noise, more toward the feet, in two rust tones. Zones
+    # without wear stay clean.
+    rust_mask = None
+    if look.get("rust_edge", 0.0) > 0:
+        bev = N.node("ShaderNodeBevel")
+        bev.samples = 8
+        bev.inputs["Radius"].default_value = look["rust_edge"]
+        dot = N.node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        N.link(bev.outputs["Normal"], dot.inputs[0])
+        N.link(geo.outputs["Normal"], dot.inputs[1])
+        near = N.math("SUBTRACT", 1.0, dot.outputs["Value"])
+        rn = noise(look.get("rust_scale", 9.0), 4.0, 0.7)
+        amt = N.math("ADD", N.math("MULTIPLY", near, look.get("rust_gain", 8.0)),
+                     N.math("MULTIPLY", N.math("SUBTRACT", rn, 0.5), look.get("rust_breakup", 1.6)))
+        low_r = N.math("SUBTRACT", 1.0, N.smooth(0.05, look.get("dirt_height", 0.4), pz))
+        amt = N.math("ADD", amt, N.math("MULTIPLY", low_r, look.get("rust_low", 0.35)))
+        amt = N.math("ADD", amt, N.math("MULTIPLY", N.math("SUBTRACT", 0.5, blot), look.get("rust_blot", 0.5)))
+        amt = N.math("MULTIPLY", amt, N.math("MINIMUM", N.math("MULTIPLY", wear, 1.7), 1.0))
+        rust_mask = N.smooth(0.45, 0.62, amt)
+        tone_r = noise(5.0, 3.0, 0.6)
+        rcol = N.mix(N.smooth(0.35, 0.65, tone_r), look.get("rust_dark", (0.1, 0.035, 0.014, 1.0)),
+                     look.get("rust_light", (0.3, 0.11, 0.035, 1.0)))
+        base = N.mix(rust_mask, base, rcol)
     # Rust streaks: thin vertical runs (a noise stretched along Z), where the paint wears.
     if look.get("rust", 0.0) > 0:
         sm = N.node("ShaderNodeMapping")
@@ -803,14 +827,27 @@ def paint_nodes(mat, ao_img, look):
     stain = N.math("MULTIPLY", stain, N.smooth(0.35, 0.75, blot))
     base = N.mix(N.math("MINIMUM", stain, look.get("stain_max", 0.45)), base,
                  N.mix(1.0, base, look.get("stain_color", (0.30, 0.17, 0.08, 1.0)), "MULTIPLY"))
+    # The whole paint a little lighter or darker (linear; DIRECTION_LOG 33: the player robots read too dark in the
+    # maps' light, so their paint is 1.5x).
+    if look.get("paint_gain", 1.0) != 1.0:
+        base = N.mulc(base, look["paint_gain"])
 
-    # ORM: soft AO (Bevy only darkens ambient light with it), roughness with a little noise, metal (chips show
-    # metal on painted zones).
+    # ORM: roughness with a little noise, metal (chips show metal on painted zones; a rusty frame's chips are rust:
+    # `chip_metal`, `chip_rough`), capped at `metal_max` (DIRECTION_LOG 33: 0.45, so gunmetal reads as painted metal
+    # under the game's sky light rather than going dark), and the occlusion `orm_ao` = (a, b): a + b x AO. The AO is
+    # baked once: it is in the base colour already (`ao_floor`), so the occlusion map stays white by default (Bevy
+    # would darken the sky light in the creases a second time).
     r = N.math("ADD", rough, N.math("MULTIPLY", N.math("SUBTRACT", brush, 0.78), 0.25))
-    r = N.math("ADD", r, N.math("MULTIPLY", chip, -0.12))
+    r = N.math("ADD", r, N.math("MULTIPLY", chip, look.get("chip_rough", -0.12)))
+    if rust_mask is not None:
+        r = N.math("ADD", r, N.math("MULTIPLY", rust_mask, 0.22))
     r = N.math("MAXIMUM", N.math("MINIMUM", r, 1.0), 0.18)
-    m = N.math("MAXIMUM", metal, N.math("MULTIPLY", chip, 0.5))
-    o = N.math("ADD", 0.4, N.math("MULTIPLY", ao, 0.6))
+    m = N.math("MAXIMUM", metal, N.math("MULTIPLY", chip, look.get("chip_metal", 0.5)))
+    if rust_mask is not None:
+        m = N.math("ADD", N.math("MULTIPLY", m, N.math("SUBTRACT", 1.0, rust_mask)), N.math("MULTIPLY", rust_mask, 0.1))
+    m = N.math("MINIMUM", m, look.get("metal_max", 0.45))
+    oa, ob = look.get("orm_ao", (1.0, 0.0))
+    o = N.math("ADD", oa, N.math("MULTIPLY", ao, ob))
     orm = N.rgb(o, r, m)
     emissive = emit_n.outputs["Color"]
     return base, orm, emissive

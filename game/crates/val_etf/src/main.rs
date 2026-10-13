@@ -15,11 +15,13 @@ mod build_hotbar;
 mod build_notes;
 mod client;
 mod config;
+mod crossfade;
 mod death;
 mod demo_mode;
 mod esc_menu;
 mod extraction;
 mod first_run;
+mod fjord;
 mod foliage;
 mod frames;
 mod hub;
@@ -28,14 +30,17 @@ mod impacts;
 mod interact;
 mod invite;
 mod iroh_transport;
+mod lighting;
 mod loadout;
 mod lobby;
 mod map_materials;
+mod map_perf;
 mod menu;
 mod minimap;
 mod net;
 mod perf_probe;
 mod radial;
+mod range;
 mod render;
 mod scope_zoom;
 mod scoreboard;
@@ -49,6 +54,7 @@ mod showhome_v3;
 mod social;
 mod sound;
 mod streaks;
+mod texture_style;
 mod throwables;
 mod ui_kit;
 mod user_config;
@@ -70,10 +76,40 @@ pub enum AppState {
     InGame,
 }
 
+/// The stack each IO and async-compute thread gets (bytes).
+const TASK_THREAD_STACK: usize = 64 << 20;
+
+/// Bevy's IO and async-compute task pools, made before `TaskPoolPlugin` (it keeps pools that already exist) with
+/// the same thread counts but a far bigger stack. Asset loading runs on the IO pool, and Bevy's glTF loader computes
+/// missing tangents with mikktspace, whose grouping step recurses once per connected triangle. A large smooth
+/// surface in the extraction kit overflowed the default 2 MiB stack ("IO Task Pool has overflowed its stack").
+/// The stack is reserved address space; Windows commits it only as it is used.
+fn big_stack_task_pools(env_threads: Option<&str>) {
+    use bevy::tasks::{AsyncComputeTaskPool, IoTaskPool, TaskPoolBuilder};
+    let total = env_threads
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|n| *n > 0)
+        .map(|n| n.max(2))
+        .unwrap_or_else(bevy::tasks::available_parallelism);
+    // TaskPoolOptions' defaults: a quarter of the threads each, at least 1 and at most 4.
+    let quarter = |n: usize| ((n as f32 * 0.25).round() as usize).clamp(1, 4);
+    let io = quarter(total);
+    let async_compute = quarter(total);
+    IoTaskPool::get_or_init(|| {
+        TaskPoolBuilder::new().num_threads(io).thread_name("IO Task Pool".into()).stack_size(TASK_THREAD_STACK).build()
+    });
+    AsyncComputeTaskPool::get_or_init(|| {
+        TaskPoolBuilder::new()
+            .num_threads(async_compute)
+            .thread_name("Async Compute Task Pool".into())
+            .stack_size(TASK_THREAD_STACK)
+            .build()
+    });
+}
+
 fn main() -> AppExit {
     let cli = Cli::parse();
     let data = config::load_game_data();
-    let tick = Duration::from_secs_f64(1.0 / data.net.tick_hz as f64);
 
     // Screenshot and demo runs ignore the desktop's display scale, so W x H is the image size in pixels
     // (on a 200 % Windows display a 1920x1080 request would otherwise make a 3840x2160 window).
@@ -81,6 +117,7 @@ fn main() -> AppExit {
     if cli.demo_mode() {
         resolution = resolution.with_scale_factor_override(1.0);
     }
+    big_stack_task_pools(std::env::var("VETF_THREADS").ok().as_deref());
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -107,6 +144,14 @@ fn main() -> AppExit {
                 ..default()
             }),
     );
+    add_game(&mut app, cli, data);
+    app.run()
+}
+
+/// Everything of the game on top of Bevy's own plugins: the net stack, the session, every game plugin and the menu
+/// (the 2D menu, or the ship with `--hub`). `main` runs it in a window; the app tests (`app_tests.rs`) headless.
+fn add_game(app: &mut App, cli: Cli, data: vetf_sim::GameData) {
+    let tick = Duration::from_secs_f64(1.0 / data.net.tick_hz as f64);
     // The frame's schedules on the executor that measured faster (render/executor.rs).
     app.add_plugins(render::executor::ExecutorPlugin);
     // Both lightyear plugin groups, always: the same binary hosts or joins (same tick on both). They start at
@@ -157,16 +202,29 @@ fn main() -> AppExit {
     app.add_plugins(throwables::ThrowablesPlugin);
     // F to interact: doors and pick-ups (the host decides; every client draws them and the prompt).
     app.add_plugins(interact::InteractPlugin);
+    // The gun range's modes: stations, drills and target bots, the grenade yard, the holo boards (DIRECTION_LOG 35).
+    app.add_plugins(range::RangePlugin);
     // Frames (the body a player picks): the host's ultimates, the Ultimate key, the HUD meter, REARVIEW's mirror.
     app.add_plugins(frames::FramesPlugin);
     // Showhome's hedges and lawn grass (after the map materials it reads).
     app.add_plugins(foliage::FoliagePlugin);
     // The art exports are already in Bevy's design frame; the ground interprets their RGBA blend masks.
     app.add_plugins((showhome_kit::ShowhomeKitPlugin, showhome_ground::ShowhomeGroundPlugin));
+    // Per-map performance profiles (map_perf.ron, DESIGN_DELTAS 84): Showhome v3 (optimized) merges its static meshes.
+    app.add_plugins(map_perf::MapPerfPlugin);
+    // The fjord range's lamps and animated aurora (fjord_range.ron, DIRECTION_LOG 35, 36).
+    app.add_plugins(fjord::FjordPlugin);
+    // Settings > Video > TEXTURE STYLE: the maps' vibrant texture set or the originals (look.ron, DIRECTION_LOG 31).
+    app.add_plugins(texture_style::TextureStylePlugin);
+    // Every map's sun, sky light, fog, sky and grade per Settings > Video > LIGHTING STYLE (lighting.ron,
+    // DIRECTION_LOG 32).
+    app.add_plugins(lighting::LightingPlugin);
     app.add_plugins(build_editor::BuildEditorPlugin);
     // The extraction map's terrain, static kit and trees (only while it is the level); LOD fades, LOD that
     // follows a scope's zoom, per-map fog (every map).
     app.add_plugins((extraction::ExtractionPlugin, view_distance::ViewDistancePlugin));
+    // The LOD crossfade dither in the prepass too (a depth-only prepass left pale blue ghosts of fading LODs).
+    app.add_plugins(crossfade::CrossfadePlugin);
     // Hub screens over the menu or the match.
     app.add_plugins((
         screens::ScreensPlugin,
@@ -195,8 +253,10 @@ fn main() -> AppExit {
     app.add_systems(Startup, || info!("assets from {}", config::assets_root().display()));
     // First launch on this machine: ask for a callsign over the main menu.
     app.add_plugins(first_run::FirstRunPlugin);
-    app.run()
 }
+
+#[cfg(test)]
+mod app_tests;
 
 /// Scripted runs (and `--monitor N`) start hidden. Once the monitors are known, move the window to the
 /// requested monitor, or by default to the first one that is not primary, then show it. With a single

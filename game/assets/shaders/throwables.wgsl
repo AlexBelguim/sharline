@@ -74,7 +74,8 @@ struct ThrowFx {
     // smoke: x, y puffs fade out from y to x metres from the camera (and vanish closer), w live bullet tunnels;
     // fire: x, y, w where a flame's red rim, orange and yellow give way to the next band; z: soft depth (m)
     fade: vec4<f32>,
-    // smoke: x tunnel radius (m), y its soft edge (m); fire: rgb the char's colour, a its opacity
+    // smoke: x tunnel radius (m), y its soft edge (m), z each puff's thickness (puffs' worth of smoke, 1 or more);
+    // fire: rgb the char's colour, a its opacity
     tunnel: vec4<f32>,
     // smoke: x the dome's rise (0..1), y the ground fade (m), z the puff noise's frequency, w its turning (rad/s)
     // fire: x the flames' size (the burn's curve), y, z the wind (m/s, x and z), w the scorch's heat (0..1)
@@ -192,7 +193,8 @@ fn vertex(vertex: Vertex) -> VertexOutput {
         let v = normalize(cam - centre);
         let back = pow(saturate(dot(-v, L)), fx.shape.z) * fx.shape.y;
         let lit = data.r * fx.sun_dir.w;
-        color = vec4<f32>(diffuse * lit, data.g, back * lit, fx.tint.a * alpha * near * opacity);
+        // The cloud's density (`alpha`) thins the puff in the fragment stage, after its thickness.
+        color = vec4<f32>(diffuse * lit, data.g, back * lit, fx.tint.a * near * opacity);
         // The fragment stage's puff: its phase and the ground under it (world height), its middle's height and its
         // half size.
         uv_b = vec2<f32>(phase, origin.y + ground_here);
@@ -425,6 +427,10 @@ fn fragment(in: VertexOutput) -> FragmentOutput {
         let sun = fx.sun.rgb * (in.color.r * shade + in.color.b * (1.0 - 0.6 * dens));
         rgb = albedo * (fx.ambient.rgb * mix(0.7, 1.0, under * rim) + sun);
         a = in.color.a * dens;
+        // Thickness (DIRECTION_LOG 32, "the smokes should look more dense"): the puff drawn as `tunnel.z` puffs' worth
+        // of smoke, 1 - (1 - a)^k, so the cloud's middle closes up while each puff keeps its soft edge; then the
+        // cloud's density (state.z) thins it, so a thinning cloud fades out evenly as before.
+        a = (1.0 - pow(max(1.0 - saturate(a), 1e-6), max(fx.tunnel.z, 1.0))) * fx.state.z;
         // Fades out toward the ground under it: no hard line where the cloud meets the ground.
         if fx.smoke.y > 0.0 {
             a *= smoothstep(0.0, fx.smoke.y, in.world_position.y - in.uv_b.y);

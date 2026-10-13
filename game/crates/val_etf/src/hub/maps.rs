@@ -255,10 +255,13 @@ mod tests {
     fn the_places_are_where_the_user_put_them() {
         let r = MapRegistry::embedded();
         let on = |body: &str| r.maps_on(body).map(|m| m.id.as_str()).collect::<Vec<_>>();
-        assert!(on("planet").contains(&"extraction"));
-        assert!(on("planet").contains(&"wervik"), "the WERVIK (TEST) slot");
-        assert_eq!(&on("ocean_moon")[..2], ["showhome", "showhome_v3"]);
-        assert_eq!(on("range_moon"), ["range"]);
+        // DIRECTION_LOG 38: one version per map; LANDFALL VALLEY and OLD HAVEN on the planet, MODEL ROW and both
+        // Showhome v3 builds (the user compares their FPS) on the ocean moon
+        assert_eq!(on("planet"), ["extraction", "wervik_town"]);
+        assert_eq!(on("ocean_moon"), ["showhome", "showhome_v3", "showhome_v3_opt"]);
+        // the gun range is the fjord range on the ice moon (DIRECTION_LOG 36); The Yard left the range moon
+        assert_eq!(on("ice_moon"), ["fjord_range"]);
+        assert!(on("range_moon").is_empty());
         let v3 = r.map("showhome_v3").unwrap();
         let ids: Vec<_> = r.modes_for(v3).iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["tdm", "ffa", "skyshot", "launchers"]);
@@ -274,7 +277,7 @@ mod tests {
     #[test]
     fn the_mode_picker_filters() {
         let r = MapRegistry::embedded();
-        let range = r.map("range").unwrap();
+        let range = r.map("fjord_range").unwrap();
         let ids: Vec<_> = r.modes_for(range).iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["range"], "no TDM on the range");
         assert_eq!(r.pick_mode(range, "ffa").map(|m| m.id.as_str()), Some("range"), "falls back to the map's first");

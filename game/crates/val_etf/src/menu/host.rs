@@ -723,7 +723,7 @@ fn create_help(data: &vetf_sim::GameData, mode: MatchMode) -> String {
 /// What CREATE LOBBY starts: the range, a variant's own line, or the mode's rules.
 fn create_help_for(data: &vetf_sim::GameData, reg: &MapRegistry, map: &str, mode: &str) -> String {
     match reg.mode(mode) {
-        _ if map.eq_ignore_ascii_case("range") => "Gun range · practice and targets.".into(),
+        _ if vetf_sim::maps::is_gun_range(map) => "Gun range · practice and targets.".into(),
         Some(m) if m.mode == MatchMode::Range => "Gun range · practice and targets.".into(),
         Some(m) if m.variant != Variant::Standard && !m.blurb.is_empty() => m.blurb.clone(),
         Some(m) => create_help(data, m.mode),
@@ -1254,8 +1254,14 @@ mod tests {
     fn host_game_lists_the_registry_maps() {
         let reg = reg();
         let ids: Vec<&str> = reg.maps.iter().map(|m| m.id.as_str()).collect();
-        for id in ["showhome", "showhome_v3", "showhome_full", "extraction", "range"] {
+        for id in ["showhome", "showhome_v3", "showhome_v3_opt", "extraction", "fjord_range"] {
             assert!(ids.contains(&id), "{id} is a card");
+        }
+        assert!(!ids.contains(&"range"), "the fjord range replaced The Yard (DIRECTION_LOG 36)");
+        // one version per map (DIRECTION_LOG 38): the full suburb lives on inside Landfall Valley, the Wervik test
+        // block is gone from the menus
+        for id in ["showhome_full", "wervik"] {
+            assert!(!ids.contains(&id), "{id} has no card");
         }
         assert_eq!(map_index(&reg, "showhome_v3"), ids.iter().position(|i| *i == "showhome_v3").unwrap());
         let from = map_index(&reg, "showhome");
@@ -1287,16 +1293,16 @@ mod tests {
         let reg = reg();
         let ids = |map: &str| map_modes(&reg, map).iter().map(|m| m.id.clone()).collect::<Vec<_>>();
         assert_eq!(ids("showhome"), ["tdm", "ffa", "skyshot", "launchers"]);
-        assert_eq!(ids("range"), ["range"]);
+        assert_eq!(ids("fjord_range"), ["range"]);
         assert_eq!(ids("extraction"), ["tdm", "ffa"]);
         assert_eq!(mode_on_map(&reg, "extraction", "skyshot", MatchMode::Tdm).unwrap().id, "tdm");
         assert_eq!(mode_on_map(&reg, "extraction", "ffa", MatchMode::Ffa).unwrap().id, "ffa");
-        assert_eq!(mode_on_map(&reg, "range", "tdm", MatchMode::Tdm).unwrap().id, "range");
+        assert_eq!(mode_on_map(&reg, "fjord_range", "tdm", MatchMode::Tdm).unwrap().id, "range");
         assert_eq!(mode_on_map(&reg, "showhome", "launchers", MatchMode::Tdm).unwrap().id, "launchers");
         assert_eq!(mode_index(&reg, "showhome", "skyshot"), 2);
         let d = vetf_sim::GameData::embedded();
         assert!(create_help_for(&d, &reg, "showhome_v3", "tdm").contains("Team Deathmatch"));
-        assert!(create_help_for(&d, &reg, "range", "range").starts_with("Gun range"));
+        assert!(create_help_for(&d, &reg, "fjord_range", "range").starts_with("Gun range"));
         let sky = reg.mode("skyshot").unwrap();
         assert_eq!(create_help_for(&d, &reg, "showhome", "skyshot"), sky.blurb, "a variant's own line");
     }
@@ -1348,7 +1354,7 @@ mod tests {
         assert_eq!(app.world().resource::<HostSettings>().map, "extraction");
         assert_eq!(app.world().resource::<HostMode>().0, "tdm");
         // The range: RANGE only, and no lobby.
-        app.world_mut().get_mut::<SegValue>(map).unwrap().0 = map_index(&reg, "range");
+        app.world_mut().get_mut::<SegValue>(map).unwrap().0 = map_index(&reg, "fjord_range");
         app.update();
         app.update();
         assert_eq!(app.world().resource::<HostMode>().0, "range");
@@ -1356,22 +1362,24 @@ mod tests {
         app.world_mut().write_message(MenuAction::CreateLobby);
         app.update();
         let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
-        assert!(sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: false } if map == "range")), "{sent:?}");
+        let range = |r: &NetRequest| matches!(r, NetRequest::Host { map, lobby: false } if map == "fjord_range");
+        assert!(sent.iter().any(range), "{sent:?}");
     }
 
-    /// WERVIK TOWN (the real centre, phase B) is in the registry too: its own card on the planet (maps_wervik.ron
-    /// fills maps.ron's slot), TDM and FFA, hostable once staged, and its id loads the town.
+    /// OLD HAVEN (`wervik_town`, the real Wervik centre, phase B; DIRECTION_LOG 38) is in the registry too: its own
+    /// card on the planet (maps_wervik.ron fills maps.ron's slot), TDM and FFA, hostable once staged, and its id
+    /// loads the town.
     #[test]
-    fn host_game_offers_the_wervik_town_slice() {
+    fn host_game_offers_old_haven() {
         let registry = crate::hub::maps::MapRegistry::load();
         let m = registry.map("wervik_town").expect("wervik_town is registered");
-        assert_eq!((m.name.as_str(), m.body.as_str()), ("WERVIK TOWN (WIP)", "planet"));
+        assert_eq!((m.name.as_str(), m.body.as_str()), ("Old Haven", "planet"));
         assert_eq!(m.modes, ["tdm", "ffa"]);
         assert!(crate::config::assets_root().join(&m.thumbnail).is_file(), "{}", m.thumbnail);
         assert!(registry.available("wervik_town"), "the staged town is there");
         assert_eq!(registry.maps.iter().filter(|x| x.id.eq_ignore_ascii_case("wervik_town")).count(), 1);
         assert_eq!(vetf_sim::maps::wervik::by_name(&m.id), Some(vetf_sim::maps::wervik::TOWN));
-        assert_eq!(crate::showhome_v3::map_title("wervik_town"), "WERVIK TOWN (WIP)");
+        assert_eq!(crate::showhome_v3::map_title("wervik_town"), "Old Haven (WIP)");
         assert!(crate::showhome_v3::is_wervik("wervik_town"), "drawn with the Wervik kit and ground arrays");
     }
 

@@ -746,11 +746,11 @@ impl View<'_> {
         let locked = d.locked.is_some();
         let micro = format!("{} · {} · NOTHING AT RISK", d.editing.label(), self.ctx.note);
         p.spawn(col_header(f, "ARMORY", &micro, TextRole::H2, 10.0));
-        let kind = d.editing_kind();
         let none = d.editing != WeaponSlot::Primary && !locked;
         p.spawn(Node { flex_wrap: FlexWrap::Wrap, column_gap: px(6), row_gap: px(6), ..default() }).with_children(
             |g| {
-                for (i, w) in self.data.offered_for(kind).filter(|(_, w)| !locked || w.id == d.weapon) {
+                // The guns the frame takes in this slot (a melee-only frame: none).
+                for (i, w) in d.tab_guns(self.data).into_iter().filter(|(_, w)| !locked || w.id == d.weapon) {
                     let on = w.id == d.gun();
                     let mut tile = g.spawn((
                         Button,

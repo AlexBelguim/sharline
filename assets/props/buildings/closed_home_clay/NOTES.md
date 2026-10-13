@@ -1,0 +1,2 @@
+A closed street home (estate V2, DIRECTION_LOG 25/26): the extension's street home (sage_south) with no inside. Built by extension/build_closed_homes.py from kit/houses.blend; rebuild when the house kit changes.
+Front door facade toward -Y; footprint 12.3 x 10.3 m centred on the origin. Windows are backed by blinds, curtains or blackout at the inner wall face, broken ones boarded outside; the doors are locked leaves; one convex fill keeps everyone out. LOD1 is a 4220-triangle shell from the collision walls and roof with the cladding, trims, panels and doors.

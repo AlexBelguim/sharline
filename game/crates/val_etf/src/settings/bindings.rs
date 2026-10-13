@@ -49,10 +49,12 @@ pub enum Action {
     ChangeLoadout,
     /// The full map (a toggle).
     Map,
+    /// REARVIEW's rear-view mirror on / off (a toggle; the same switch as Settings > HUD).
+    RearView,
 }
 
 impl Action {
-    pub const ALL: [Action; 40] = [
+    pub const ALL: [Action; 41] = [
         Action::MoveForward,
         Action::MoveLeft,
         Action::MoveBack,
@@ -93,6 +95,7 @@ impl Action {
         Action::Chat,
         Action::ChangeLoadout,
         Action::Map,
+        Action::RearView,
     ];
 
     pub const MOVE: [Action; 4] = [Action::MoveForward, Action::MoveLeft, Action::MoveBack, Action::MoveRight];
@@ -138,22 +141,25 @@ impl Action {
             Chat => "Chat",
             ChangeLoadout => "Change loadout",
             Map => "Map",
+            RearView => "Rear-view mirror",
         }
     }
 
     /// Bindable, but the feature is not in the prototype yet (the row shows LATER). The Ultimate fires the frame's
-    /// (frames, `frames.ron`).
+    /// (frames, `frames.ron`); Melee is SCRAP CLAW's claw swipe (other frames have no melee yet); Signature, held, is the
+    /// frame's ability (SCRAP CLAW's speed burst, DIRECTION_LOG 34).
     pub fn later(self) -> bool {
         use Action::*;
-        matches!(self, Laser | Melee | HoldBreath | Ability1 | Signature | Ping | Chat | ChangeLoadout)
+        matches!(self, Laser | HoldBreath | Ability1 | Ping | Chat | ChangeLoadout)
     }
 }
 
 /// Pairs that may share an input. Hold breath only works while scoped, where Shift doing both is what the player
 /// wants: by default Shift walks (auto-sprint is on) and steadies the scope at once; a player who sprints on
 /// Shift instead gets the same. Zoom in / out only work aimed with a variable scope, and then they take the input
-/// (`scope_zoom`): by default the wheel jumps (wheel down) and cycles the weapons (wheel up), and aimed through such
-/// a scope it zooms instead.
+/// (`scope_zoom`): by default the wheel jumps (wheel down), and aimed through such a scope it zooms instead. Next /
+/// previous weapon are unbound by default (settings version 4: the wheel is the zoom's); a player who binds the wheel
+/// to them gets the zoom first through a scope, as before.
 pub const ALLOWED_SHARES: [(Action, Action); 7] = [
     (Action::Walk, Action::HoldBreath),
     (Action::Sprint, Action::HoldBreath),

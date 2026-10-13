@@ -71,6 +71,13 @@ const RECOIL_WALLS: [Rect; 4] = [
     Rect::new(22.0, 28.0, 30.0, 29.0),
 ];
 const RECOIL_WALL_H: f32 = 4.0;
+/// Range station consoles (`range_stations.ron`, DIRECTION_LOG 35): each bay's monitor (relative to the bay centre),
+/// the Range Control alcove's master console between bay 8 and the Recoil Lab, each Recoil Lab bay's (relative to its
+/// centre). 0.4 m square, 1.1 m tall (assumption); the field console 0.8 x 0.5.
+const BAY_CONSOLE: (f32, f32) = (1.35, -1.05);
+const CONTROL_CONSOLE: (f32, f32) = (18.0, -2.0);
+const RECOIL_CONSOLE: (f32, f32) = (1.3, -1.0);
+const CONSOLE_H: f32 = 1.1;
 
 // ---------------------------------------------------------------- 3. Range field
 const BERM_W: Rect = Rect::new(-22.0, 0.0, -16.0, 305.0);
@@ -118,6 +125,19 @@ enum AimMode {
     Tracking,
     Gridshot,
 }
+
+// ---------------------------------------------------------------- 4b. Grenade yard (DIRECTION_LOG 35)
+/// Open ground north of the movement course: throwables refill inside it (`range_stations.ron`), dummies stand on it.
+const YARD: Rect = Rect::new(46.0, 26.0, 90.0, 66.0);
+/// The throwing pad, its console and the resupply crate (0.9 x 0.7, 0.7 m tall).
+const YARD_PAD: Rect = Rect::new(66.0, 27.5, 70.0, 30.5);
+const YARD_CONSOLE: (f32, f32) = (66.6, 29.0);
+const YARD_CRATE: (f32, f32) = (70.6, 29.0);
+/// A wall corner a dummy stands in (2.6 m), and a low wall a dummy stands behind (1.0 m).
+const YARD_CORNER: [Rect; 2] = [Rect::new(80.0, 44.0, 86.0, 44.4), Rect::new(85.6, 44.4, 86.0, 50.0)];
+const YARD_CORNER_H: f32 = 2.6;
+const YARD_LOW_WALL: Rect = Rect::new(56.0, 42.8, 62.0, 43.2);
+const YARD_LOW_WALL_H: f32 = 1.0;
 
 // ---------------------------------------------------------------- 5. Movement course
 const COURSE_PATH: [Rect; 2] = [Rect::new(18.0, -20.0, 36.0, -15.0), Rect::new(32.0, -50.0, 36.0, -15.0)];
@@ -237,6 +257,7 @@ pub fn range_areas() -> Vec<(&'static str, Vec3)> {
         ("300 M", design(0.0, 300.0, 0.0)),
         ("AIM LAB", c(AIM_HALL)),
         ("MOVEMENT COURSE", design(62.0, -16.0, 0.0)),
+        ("GRENADE YARD", c(YARD)),
     ]
 }
 
@@ -303,7 +324,11 @@ fn deck(b: &mut Builder, g: &mut FloorPlan) {
         b.solid(Rect::new(xc + f.x0, f.y0, xc + f.x1, f.y1), 0.0, BENCH_H, L::Prop);
         let (dx, y) = LANE_READOUT;
         b.solid(centred(xc + dx, y, 1.2, 0.3), 0.0, LANE_READOUT_TOP, L::Accent);
+        let (cx, cy) = BAY_CONSOLE;
+        b.solid(centred(xc + cx, cy, 0.4, 0.4), 0.0, CONSOLE_H, L::Prop);
     }
+    let (cx, cy) = CONTROL_CONSOLE;
+    b.solid(centred(cx, cy, 0.8, 0.5), 0.0, CONSOLE_H, L::Prop);
 
     // Recoil Lab: two enclosed lanes, roofed at the deck height.
     for r in RECOIL_WALLS {
@@ -312,7 +337,22 @@ fn deck(b: &mut Builder, g: &mut FloorPlan) {
     b.solid(Rect::new(RECOIL_LAB.x0, DECK_ROOF.y1, RECOIL_LAB.x1, RECOIL_LAB.y1), z, z + ROOF_T, L::Roof);
     for xc in RECOIL_BAY_CENTRES {
         b.solid(Rect::new(xc - 0.4, -0.8, xc + 0.4, 0.0), 0.0, BENCH_H, L::Prop);
+        let (cx, cy) = RECOIL_CONSOLE;
+        b.solid(centred(xc + cx, cy, 0.4, 0.4), 0.0, CONSOLE_H, L::Prop);
     }
+}
+
+fn grenade_yard(b: &mut Builder, g: &mut FloorPlan) {
+    g.patch(YARD, L::Concrete);
+    g.patch(YARD_PAD, L::Accent);
+    let (x, y) = YARD_CONSOLE;
+    b.solid(centred(x, y, 0.5, 0.5), 0.0, CONSOLE_H, L::Prop);
+    let (x, y) = YARD_CRATE;
+    b.solid(centred(x, y, 0.9, 0.7), 0.0, 0.7, L::Metal);
+    for r in YARD_CORNER {
+        b.solid(r, 0.0, YARD_CORNER_H, L::Concrete);
+    }
+    b.solid(YARD_LOW_WALL, 0.0, YARD_LOW_WALL_H, L::Concrete);
 }
 
 fn field(b: &mut Builder) {
@@ -422,6 +462,7 @@ pub fn range() -> Level {
     field(&mut b);
     aim_lab(&mut b, &mut g);
     course(&mut b, &mut g);
+    grenade_yard(&mut b, &mut g);
     for &(r, look) in g.pieces() {
         b.solid(r, GROUND_BOTTOM, 0.0, look);
     }
@@ -535,6 +576,49 @@ mod tests {
         }
         // ... and a wall elsewhere.
         assert!(l.world.trace_box(design(0.0, -38.0, y), design(0.0, -45.0, y), HALF).hit());
+    }
+
+    /// The range stations' consoles stand where `range_stations.ron` puts them, and every bot the field's stations put
+    /// up stands on the field's floor with a clear line from its bay; the grenade yard is flat open ground.
+    #[test]
+    fn range_stations_fit_the_yard() {
+        use crate::drill::{StationKind, StationsFile};
+        let l = range();
+        let stations = StationsFile::embedded();
+        let eye = |p: Vec3| p + Vec3::Y * 1.6;
+        for s in stations.for_map("range") {
+            let geo = s.geo();
+            // A console: a solid top under its interact point, reachable from the stand.
+            let below =
+                l.world.raycast(geo.console + Vec3::Y * 0.5, Vec3::NEG_Y, 3.0).map(|(d, _)| geo.console.y + 0.5 - d);
+            assert!(below.is_some_and(|y| (y - CONSOLE_H).abs() < 0.05), "{}: console top {below:?}", s.id);
+            // The field's console is the Range Control alcove's (shoot from any bay); the rest stand by their mark.
+            if s.kind != StationKind::Arena {
+                assert!(eye(geo.stand).distance(geo.console) < 2.2, "{}: console out of reach", s.id);
+            }
+            // The shooter's mark is open floor.
+            let top = surface_below(&l, geo.stand + Vec3::Y * 1.0);
+            assert!(top.abs() < 0.01, "{}: stand on {top}", s.id);
+            if s.kind == StationKind::Lane || s.kind == StationKind::Arena {
+                let (near, far) = geo.field_reach().unwrap();
+                for d in [near + 1.0, 50.0, far - 1.0] {
+                    let (a, z) = geo.across_at(d).unwrap();
+                    for u in [a + 0.8, (a + z) / 2.0, z - 0.8] {
+                        let at = geo.stand + geo.forward * d + geo.right * u;
+                        assert!(surface_below(&l, at + Vec3::Y * 5.0).abs() < 0.01, "{}: floor at {at}", s.id);
+                    }
+                }
+            }
+        }
+        // The yard: open ground over its rectangle (bar its walls), its dummies on the floor.
+        let yard = stations.for_map("range").iter().find(|s| s.kind == StationKind::GrenadeYard).unwrap().geo();
+        if let crate::drill::stations::AreaGeo::Yard { dummies, .. } = &yard.area {
+            for d in dummies {
+                assert!(surface_below(&l, *d + Vec3::Y * 3.0).abs() < 0.01, "dummy at {d}");
+                assert!(yard.in_yard(*d));
+            }
+        }
+        assert!(l.world.line_of_sight(eye(yard.stand), design(68.0, 46.0, 1.6)), "the pad sees the open dummy");
     }
 
     #[test]

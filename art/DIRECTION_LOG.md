@@ -421,3 +421,144 @@
         faster; the cost is one-handed guns only.
       - **The hitboxes match the shapes:** SC2's arm box grows to the claw, SC5's to its plate, and SC3 gets a squat
         profile when they are built.
+
+31. **Underground light and a vibrant-style texture pass (2026-10-12).**
+    - **Underground:** "the underground still feel lit by sunlight it should be drker right". The worksite basement and
+      parking (and every underground or roofed space) must not get direct sun: dark, lit by its own lamps.
+    - **Texture style:** "alot of the textures dont really fit the game style, like non of the wervik test, and some of
+      the worksite and garbage, and waterplant, the showroom is great, but look at the concept art it is highly
+      saturated and colorfull like more cartoon style right, should be vibrand like the playground and the showroom".
+      - **The reference is the Showhome (v3) materials, the playground props and the concept art:** saturated,
+        colourful, cartoon-leaning, clean.
+      - **To bring in line:** every Wervik texture, parts of the worksite, the container park ("garbage") and the
+        water treatment plant.
+      - **The user, later:** "dont delete any texure lets just switch them and make sure we can switch back". The vibrant
+        set is a separate copy, the originals stay, and a TEXTURE STYLE switch (VIBRANT / ORIGINAL) flips between them.
+      - **Also the whole extraction map** (terrain, fields, roads, farms, sites). "Showroom is fine". The style is "a
+        colourful land, a little futuristic", fitting the concept art: saturated greens and golden fields, clean surfaces,
+        bright accents on man-made things, and a subtle 2060s touch (not sci-fi chrome).
+
+32. **Lighting pass, decals on the viewmodel, smoke and gas (2026-10-13).**
+    - **Lighting:** "yes do the lighting pass". After the texture pass, the haze and flat light are what keep the maps
+      from the concept art. Tune toward it: a strong warm sun, deeper but not black shadows, a clear blue sky, less grey
+      fog. Switchable the same way as TEXTURE STYLE, with the current look kept as ORIGINAL.
+    - **Decals:** "when i move to close they look like they show/render on my gun and arms" (the garage decals). Map
+      decals must never draw on the first-person gun or arms.
+    - **Smoke:** "the smokes should look more dense". A smoke grenade must be a solid wall of cover.
+    - **Gas:** "the gas less dense should not be used as a smoke". The gas cloud is a thin, see-through haze: it hurts,
+      but players can see through it, so it does not work as a smoke.
+    - **Trees (later the same day):** "i think this the animation between the quality version versins because this
+      also happens when am i close, also i still think thes trees look way to thin for their length". Mid-distance
+      trees drew as blue, dithered ghosts. The switches between tree quality levels must be hard to notice. The trunks
+      must be clearly thicker for their height: stockier and cartoon-leaning.
+      On the thick-trunked broadleaf: "liek those looke way better, not all of them should have crowns at eye livel
+      though otherwise the forests become to safe". Thicker trunks everywhere, but most trees keep their crowns above
+      head height so forests stay open at eye level; only a few have crowns down at eye level.
+
+33. **Robot materials, a Showhome performance pass, Wervik's 7 fps (2026-10-13).**
+    - **Robots:** "yes do the robot". Apply the in-world material tweak to the player robots: lighter paint (about 1.5x
+      linear), ambient occlusion baked only once, gunmetal metallic capped at 0.45, emissive 4 → 2.5, softer painted edges.
+    - **Wervik:** the 7 fps was ComfyUI holding the VRAM, not the map. Its performance pass is not urgent.
+    - **Showhome performance:** "we could maybe try to optimize the showroom small map, and show both the unoptimized and
+      optimized in game, because this on is close to done". The user runs 270–320 fps on Showhome and close to 500 in
+      Valorant. Make an optimized Showhome v3 (TDM map) that looks the same, and keep the original next to it in HOST
+      GAME, so the user can compare the two in game.
+
+34. **SCRAP CLAW becomes melee only, fast, with an energy meter (2026-10-13).** Asked whether SC2 should keep its
+    pistol (its thin right arm hides under the bucket head) or go melee only, the user: "melee only, maybe we make it a
+    faster bot, but it fast mode has a energy that they can use and the need to wait to refile like how mana works in
+    lol but fast, because we could make it like genji give a moment it has more speed, and maybe make it so i can swig
+    it claw in front of him to block bullets, but should not be constanly you know, this is a free frame, later on we
+    could disable these abilties and just make it more tanky for a zombie wave shooter mode".
+    - **Melee only:** no guns. The claw is its weapon.
+    - **Faster** than the other frames.
+    - **Energy:** a meter it spends and that refills on its own, quickly, after a short wait (like mana, but fast).
+    - **Speed burst:** spend energy for a moment of extra speed (Genji-like).
+    - **Claw guard:** swing the claw up in front to block bullets, paid with energy, so it can't be held up all the time.
+    - **Later:** a zombie wave mode may switch these abilities off and make the claw tankier instead, so the abilities
+      must be switchable in data.
+
+35. **A new gun range on a frozen moon: the fjord range at polar night, range modes, later the tutorial (2026-10-13).**
+    The user: "should we in the mean time also build the gun range map, like the fjord concept art can be on one of the
+    frozen moons lets keep it dark like how areas neer the pools are half the year, and show the plannet and some moons
+    in the skybox like the concept art of that".
+    - **Setting:** the Nordic fjord range concept (item 10, `design/maps/range/concepts/themeB_*`): the HQ facility by
+      the fjord, cliffs, the long range toward a tunnel in the cliff, the course by the water. It moves to the **ice
+      moon** and is **dark: polar night**, lit by the facility, its holo signs and the sky.
+    - **Sky:** the big planet and some moons in the sky, like `art/briefs/ship_hub/planets/01_sky_view.jpg` and the
+      body art beside it.
+    - **Look:** vibrant but in line with the fjord concept, and "more futuristic": the scoreboard can be a hologram.
+      Textures made with Krea2 in ComfyUI ("use comfy again").
+    - **Modes:** "strafing bots, just standing still bots, maybe choose how far they can spawn, a mode for asualt riffel
+      and a mode for snipers"; one mode "like the gun range in valo just randomly spanwing bots that are only one shot
+      kill with headshot and should have a scoreing board and how many bots are left in this round"; "the smaller
+      ranges can maybe have more aimlab like shooting experinces"; "a place to test the nades".
+    - **Tutorial:** "this should be able to be used as the tutorial map, maybe create the tutoorail after map is done".
+
+36. **The fjord range: the user's answers (2026-10-13).** From the phase 1 plan (`design/maps/range/FJORD_RANGE.md`,
+    `art/briefs/fjord_range/contact_sheet.jpg`, `design/maps/range/diagrams/fjord_layout.png`):
+    - **Darkness: deep polar night** (image 09), not the planet-lit default. The base's own lights, the holo strips and
+      the sky carry the scene; targets must still read at every range.
+    - **Aurora: yes, animated from the start.**
+    - **Sniper lane:** the 300 m open field plus a lit tunnel in the cliff with 400 and 500 m lines.
+    - **Random-spawn arena:** 46 × 60 m, bots at 8–56 m, the holo scoreboard over the backstop.
+    - **Side ranges (Aim Lab drills): 4 indoor rooms**, not open-air yards.
+    - **Grenade yard:** south-west, against the cliff, next to the side ranges.
+    - **The Yard: the fjord range replaces it.** The fjord range becomes the gun range; The Yard goes once the fjord
+      range works.
+    - **Movement course:** all of it, moved onto the shore; the jetpack gap becomes a water inlet.
+    - **Snow and ice get their own surface types** (footsteps, impacts, bullet marks).
+
+37. **The fjord range after the first playtest (2026-10-13).** With a reference screenshot of a console and score
+    board from another game's range (function and layout only; our design stays original): "the map feels kinda cheap,
+    also, the big range not each lane hast to be a range, it should just be one, the holo should be closer and the
+    consols dont show for half of them, concosle can be more like this and the point halo much simpler".
+    - **Art:** the range "feels kinda cheap". It needs the real art pass toward the concept (the next step).
+    - **One big range:** the main range is ONE station with one console, not eight lane stations.
+    - **Boards:** closer to the player, and much simpler: big SCORE and REMAINING numbers, little else.
+    - **Consoles:** half of them don't show (a bug). They should be a physical, angled screen at bench height in front
+      of the shooter, with the drill's start and options on the screen itself, like the reference's layout, in our
+      own style.
+
+38. **Landfall Valley: terrain and bridges first, POIs paused; one version of each map; new names (2026-10-13).**
+    The user: "could we fix the terrain on the extraction map now? make sure we only how one version of the map in the
+    game, and give it a proper name, like we have been focusing on the poi but lets pause that just fix the terrains
+    and like the bridges and so, then we can already use the map and add any poi we still want".
+    - **The extraction map is now LANDFALL VALLEY** (lore: the first planet the colonists build on, where they made
+      landfall).
+    - **POI work is paused.** Fix the terrain, the bridges, roads and river crossings so the map is usable now; POIs get
+      added later.
+    - **One version:** "Showhome v3 full" leaves HOST GAME (its area lives inside Landfall Valley as the hot zone).
+      Showhome v3 and Showhome v3 (opt) both stay until the user has compared their fps.
+    - **Renames:** the old Showhome (v2) stays and becomes **MODEL ROW**; WERVIK TOWN becomes **OLD HAVEN** (lore: the
+      colony's first town). **Wervik (test) is removed.**
+
+39. **The version line, a good-looking launcher and an account page (2026-10-13).** The user: "can we make it ingame
+    shows the same number like the launcher? can we make the laucher good looking, have an account page where use can
+    delete and watch their data, (are name chances possible? maybe we work with id's and use a display name) can they
+    move their account to other devices? how do we make sure it can only be online one at a time?"
+    - **Version:** the game's version line shows the same version number as the launcher's release (no more fixed
+      "v0.1.0-proto").
+    - **Launcher:** a real visual design, in the game's menu style.
+    - **Accounts (answers):** IDs plus a changeable display name (as today). **Newest sign-in wins** when one account is
+      on two devices: the older device is told it was signed in elsewhere and goes offline. **Move an account** with a
+      pairing code over an encrypted link, plus a password-encrypted backup file. **Delete my data** wipes everything on
+      the device and asks every friend's game to forget the player (best effort, and the page says so). **Stay
+      serverless.** An account page shows the player all their data.
+    - **The launcher's own look (later the same day):** "dont use same art in launcher like in game pls". The launcher
+      gets its own visual identity and art; it does not reuse the game's menu art.
+
+40. **Finish Landfall Valley, a battle royale test mode, and finish the inventory and loot (2026-10-13).** The user: "i
+    meant to finish the map, like the path textures tree placement the riverbanks and the bridges the hay or corn
+    fiels tracktors in the field etc you can use trellis to make the last needed propts finish off the highways with
+    cars etc, like fully, so its is play ready just leaving out any poi that has to be build", and "lets just make a
+    battle royal mode to test the map out, palyers choose frame and pistol, and we should finish the inventory and the
+    loot boxes so players can find the loot a cirlce that closes that does dm outside the cirlce alot, maybe some
+    spawn places it just spawn on the floor".
+    - **Landfall Valley, play ready:** path textures, tree placement, riverbanks, bridges, hay and maize fields,
+      tractors in the fields, the highways with cars, and anything else the open map needs. POIs that still have to be
+      built stay out. TRELLIS may make the last props needed (vehicles and small or organic props only; never
+      architecture or the map itself, item 11).
+    - **Battle royale (a test mode for the map):** players pick a frame and a pistol, then find the rest. Loot boxes,
+      plus loot that just lies on the floor at spawn places. A circle closes in, and outside it the damage is heavy.
+    - **Inventory and loot boxes are finished** (item 30's design), so players can pick up and carry what they find.

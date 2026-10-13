@@ -955,7 +955,7 @@ fn refresh(
     // The host steps these above (the steppers show them); everyone else reads them here, live.
     let stepped = |row: &str| host && ["Score limit", "Time limit", "Players", "Respawn", "Kill refill"].contains(&row);
     let rows = [
-        ("Map", m.map.to_uppercase()),
+        ("Map", crate::showhome_v3::map_title(&m.map).to_uppercase()),
         ("Mode", mode_title(m.mode).to_string()),
         (
             "Score limit",

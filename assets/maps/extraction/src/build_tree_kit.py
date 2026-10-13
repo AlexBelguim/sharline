@@ -48,21 +48,41 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 SPEC = json.load(open(os.path.join(HERE, "tree_species.json"), encoding="utf-8"))
 GAME = os.path.join(ROOT, "game", "assets", "maps", "extraction")
-ATLAS = os.path.join(GAME, "textures", "tree_atlas.png")
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+# `--vibrant`: the TEXTURE STYLE's VIBRANT kit (DIRECTION_LOG 31): the same trees (skeletons, bark, collision), their
+# leaf puffs merged into fewer, bigger, rounder clumps carrying bigger painted clump cards with warm light on top
+# (tree_species.json "vibrant"), on the vibrant leaf sheet and bark (vibrant_trees.py). It writes
+# trees/tree_kit_vibrant.glb and the vibrant impostors; species.json (the game's collision and LODs) stays the
+# original kit's.
+VIBRANT = "--vibrant" in ARGS
+TEX = os.path.join(GAME, "textures_vibrant" if VIBRANT else "textures")
+SUFFIX = "_vibrant" if VIBRANT else ""
+ATLAS = os.path.join(TEX, "tree_atlas.png")
 HEDGE_CARDS = os.path.join(ROOT, "game", "assets", "textures", "foliage", "hedge_cards.png")
-TREE_LEAVES = os.path.join(GAME, "textures", "tree_leaves.png")         # paint_leaves.py: per-species leaf cards
+TREE_LEAVES = os.path.join(TEX, "tree_leaves.png")         # paint_leaves.py (vibrant_trees.py): per-species leaf cards
 HEDGE_TINT = (0.8, 0.74, 0.7)          # foliage.ron hedge.tint: the foliage material's base colour
-IMP_ATLAS = os.path.join(GAME, "textures", "tree_impostors.png")
-IMP_NORMALS = os.path.join(GAME, "textures", "tree_impostors_normal.png")
+IMP_ATLAS = os.path.join(TEX, "tree_impostors.png")
+IMP_NORMALS = os.path.join(TEX, "tree_impostors_normal.png")
 LOD1_CARD_SCALE = 2.2                  # LOD1 cards are this much bigger than LOD0's, and 1 / scale^2 as many
 LOD1_SINK = 0.3                        # ...and sit this share of their extra half-size deeper, so the crown keeps its size
 HEDGE_CORE = os.path.join(ROOT, "game", "assets", "textures", "showhome", "hedge_leaves.png")
-MEADOW = os.path.join(GAME, "textures", "meadow.png")
-OUT_GLB = os.path.join(GAME, "trees", "tree_kit.glb")
+MEADOW = os.path.join(TEX, "meadow.png")
+OUT_GLB = os.path.join(GAME, "trees", f"tree_kit{SUFFIX}.glb")
 OUT_INFO = os.path.join(GAME, "trees", "species.json")
 RENDERS = os.path.join(HERE, "..", "renders")
-WORK = os.path.join(HERE, "..", "_work", "impostors")
-ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+WORK = os.path.join(HERE, "..", "_work", f"impostors{SUFFIX}")
+
+
+def variant_spec(var):
+    """A variant as this build grows it: the vibrant build lays tree_species.json's "vibrant" numbers (its defaults,
+    then the species', then the variant's) over the variant's leaf look; the growth numbers stay the original's."""
+    if not VIBRANT:
+        return var
+    vib = SPEC["vibrant"]
+    out = dict(var)
+    for layer in (vib["defaults"], vib["species"].get(var["species"], {}), vib["variants"].get(var["id"], {})):
+        out.update(layer)
+    return out
 IMP_CELL = 512                         # capture size; shrunk 2x into the atlas
 IMP_PLANES = 3                         # crossed quads per impostor, each with its own captured view
 IMP_GRID = 8                           # atlas cells per side: 8 x 8 cells of 256 px
@@ -282,6 +302,9 @@ class Tree:
         self.trunk_top = 0
         getattr(self, "grow_" + var["species"])()
         self.finish()
+        self.puff_tone = np.ones((len(self.puff_c), 3))
+        if VIBRANT and len(self.puff_c) and "clump" in var:
+            self.clump()
 
     # -- building blocks
     def node(self, p, parent, active=False, dead=False):
@@ -657,8 +680,9 @@ class Tree:
                 break
             i = max(kids[i], key=lambda c: rad[c])
         if not self.shrub:
-            flare = v.get("flare", 0.45)
-            rad = np.where(trunk, rad * (1.0 + flare * np.exp(-np.maximum(z, 0.0) / 0.45)), rad)   # root flare
+            # root flare: `flare` times wider at the ground, fading over `flare_h` metres up the bole
+            flare, flare_h = v.get("flare", 0.45), v.get("flare_h", 0.45)
+            rad = np.where(trunk, rad * (1.0 + flare * np.exp(-np.maximum(z, 0.0) / flare_h)), rad)
         self.rad = rad
         self.to_tip = to_tip
         self.trunk = trunk
@@ -686,6 +710,48 @@ class Tree:
             jitter = r.normal(0, 0.12, (m, 3)) * size[:, None]
             self.puff_c = self.pos[sel] + jitter + np.array([0, 0, v.get("puff_lift", 0.15)]) * size[:, None]
             self.puff_r = size[:, None] * shape[None] * r.uniform(0.85, 1.15, (m, 3))
+
+    def clump(self):
+        """The vibrant crown: the leaf puffs merged into fewer, bigger, rounder clumps (the concept art's trees are a
+        handful of soft round masses), each an ellipsoid round the puffs it gathers, so the crown keeps its place and
+        about its size. Seeds are spread over the puffs (farthest first, from the top), every puff joins its nearest
+        seed (three k-means rounds), and each clump's radius is about what holds its puffs, `clump` = [min, max]
+        metres, times `clump_shape`; a clump of one small puff stays a little smaller. Each clump gets its own tone
+        (value and warmth), as a painter varies the masses. A separate random stream: the puffs' are untouched."""
+        v = self.v
+        rng = np.random.default_rng(v["seed"] * 7 + 3)
+        C, R = self.puff_c, self.puff_r
+        lo, hi = v["clump"]
+        shape = np.asarray(v.get("clump_shape", [1.0, 1.0, 0.92]), float)
+        spacing = 0.5 * (lo + hi) * v.get("clump_spacing", 1.25)
+        seeds = [int(np.argmax(C[:, 2]))]
+        d = np.linalg.norm(C - C[seeds[0]], axis=1)
+        while d.max() > spacing:
+            j = int(np.argmax(d))
+            seeds.append(j)
+            d = np.minimum(d, np.linalg.norm(C - C[j], axis=1))
+        centres = C[seeds].copy()
+        vol = R.prod(1)
+        for _ in range(3):
+            own = np.linalg.norm(C[:, None] - centres[None], axis=-1).argmin(1)
+            for k in range(len(centres)):
+                m = own == k
+                if m.any():
+                    centres[k] = (C[m] * vol[m, None]).sum(0) / vol[m].sum()
+        own = np.linalg.norm(C[:, None] - centres[None], axis=-1).argmin(1)
+        cc, cr, tone = [], [], []
+        for k in range(len(centres)):
+            m = own == k
+            if not m.any():
+                continue
+            reach = (np.abs(C[m] - centres[k]) + R[m]).max(0)               # what holds its puffs, per axis
+            r = np.clip(reach.mean() * 0.88, lo, hi) if m.sum() > 1 else np.clip(R[m].max() * 1.15, lo * 0.7, hi)
+            cc.append(centres[k] + [0.0, 0.0, 0.05 * r])
+            cr.append(r * shape * rng.uniform(0.92, 1.08, 3))
+            value = rng.uniform(0.93, 1.07)
+            warm = rng.uniform(-0.04, 0.04)
+            tone.append([value * (1 + warm), value, value * (1 - warm)])
+        self.puff_c, self.puff_r, self.puff_tone = np.array(cc), np.array(cr), np.array(tone)
 
     def buttresses(self):
         """The root flare of an old tree (`buttress` = how many lobes): short swellings from the trunk's foot that
@@ -848,8 +914,13 @@ class Tree:
             return d.min(1)
 
         golden = math.pi * (3.0 - math.sqrt(5.0))
+        # the AO's floor and depth, and the light over a clump (the vibrant kit: brighter, cleaner, warm on top)
+        ao_floor = v.get("ao_floor", 0.42)
+        crown_ao = v.get("crown_ao", 0.42)
+        warm, cool = (np.asarray(x, float) for x in v.get("light", [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]))
         for i in range(len(C)):
             c, rr = C[i], R[i]
+            tone = self.puff_tone[i]
             a, b, cc = rr
             area = 4.0 * math.pi * ((a * b) ** 1.6 + (a * cc) ** 1.6 + (b * cc) ** 1.6) ** (1 / 1.6) / 3 ** (1 / 1.6)
             m = max(6, int(area * density))
@@ -910,17 +981,21 @@ class Tree:
                 sphere = unit(corners - clump)
                 soft = unit(env_n * 0.45 + puff_n * 0.55)
                 bent = unit(soft * 0.73 + card_n * 0.15 + sphere * 0.12)
-                ao_l = 0.42 + 0.58 * smoothstep(-0.3, 0.06, depth_l)
-                ao_c = 1.0 - 0.42 * smoothstep(0.08, 0.85, depth_c)
+                ao_l = ao_floor + (1.0 - ao_floor) * smoothstep(-0.3, 0.06, depth_l)
+                ao_c = 1.0 - crown_ao * smoothstep(0.08, 0.85, depth_c)
                 shade = 0.85 + 0.15 * smoothstep(-0.75, 0.6, sphere[:, 2])
                 hf = 0.86 + 0.14 * np.clip((corners[:, 2] - low) / max(top - low, 1e-3), 0, 1)
                 ground = 0.62 + 0.38 * smoothstep(0.0, 1.0, corners[:, 2]) if self.shrub else 1.0
                 ao = ao_l * ao_c * shade * hf * ground
+                lit = smoothstep(-0.55, 0.85, puff_n[:, 2])[:, None]          # the clump's upper side
+                light = cool[None] + (warm - cool)[None] * lit
                 sway = np.clip(0.25 + 0.75 * np.clip(np.hypot(corners[:, 0], corners[:, 1]) / max(hw, 1e-3), 0, 1)
                                + 0.2 * (depth_l + 0.08) / 0.3, 0.0, 1.0)
                 uvs = [(u0 + du if (sx > 0) != flip else u0, vb + dv if sy > 0 else vb)
                        for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
-                cols = jit[None] * ao[:, None]
+                cols = (jit * tone)[None] * ao[:, None] * light
+                if VIBRANT:
+                    cols = np.clip(cols, 0.0, 1.0)
                 if bake is not None:
                     got = bake.at(corners, max(hw_, hh_))
                     if got is not None:
@@ -1343,8 +1418,9 @@ def main():
         # growth and triangle counts only (no meshes, renders or files)
         import time
         for var in SPEC["variants"]:
-            if len(ARGS) > 1 and var["id"] not in ARGS:
+            if len([a for a in ARGS if not a.startswith("--")]) and var["id"] not in ARGS:
                 continue
+            var = variant_spec(var)
             t0 = time.time()
             t = Tree(var)
             t1 = time.time()
@@ -1367,6 +1443,7 @@ def main():
     bpy.context.scene.cycles.use_denoising = False
     info = []
     for i, var in enumerate(SPEC["variants"]):
+        var = variant_spec(var)
         t = Tree(var)
         half_w, top, crown_low = t.bounds()
         size = max(top, 2 * half_w) * 1.04
@@ -1450,7 +1527,20 @@ def main():
                 canopy_r=round(half_w * 0.75, 2),
                 canopy_z=[round(0.15 if t.shrub else crown_low + 0.4, 2), round(top * 0.95, 2)],
                 canopy_phys="foliage_thin")))
-    with open(OUT_INFO, "w", encoding="utf-8", newline="\n") as f:
+    if VIBRANT:
+        # the game keeps the original kit's species.json (collision, LODs): the vibrant crowns must stay its size
+        orig = {v["id"]: v for v in json.load(open(OUT_INFO, encoding="utf-8"))["variants"]}
+        for v in out_info["variants"]:
+            o = orig.get(v["id"])
+            if o and v["leaves_tris"]:
+                c, oc = v["collision"], o["collision"]
+                bark_same = v["lod0_tris"] - v["leaves_tris"] == o["lod0_tris"] - o["leaves_tris"]
+                print(f"CROWN {v['id']:14s} height {v['height'] / o['height']:.2f} canopy_r "
+                      f"{c['canopy_r'] / max(oc['canopy_r'], 1e-3):.2f} canopy_z {c['canopy_z']} vs "
+                      f"{oc['canopy_z']}, bark same {bark_same}, leaves {v['leaves_tris']} vs "
+                      f"{o['leaves_tris']} tris", flush=True)
+    with open(os.path.join(WORK, "species.json") if VIBRANT else OUT_INFO, "w", encoding="utf-8",
+              newline="\n") as f:
         json.dump(out_info, f, indent=1)
         f.write("\n")
     bpy.ops.object.select_all(action="DESELECT")
@@ -1527,7 +1617,7 @@ def lineup(info, cam):
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.color_mode = "RGB"
     sc.render.image_settings.quality = 88
-    sc.render.filepath = os.path.join(RENDERS, "tree_kit_lineup.jpg")
+    sc.render.filepath = os.path.join(RENDERS, f"tree_kit_lineup{SUFFIX}.jpg")
     bpy.ops.render.render(write_still=True)
     print("lineup", sc.render.filepath)
 
@@ -1754,7 +1844,7 @@ def views(cam):
     for name, loc, rot in shots:
         cam.location = loc
         cam.rotation_euler = rot
-        sc.render.filepath = os.path.join(RENDERS, name)
+        sc.render.filepath = os.path.join(RENDERS, name.replace(".jpg", f"{SUFFIX}.jpg"))
         bpy.ops.render.render(write_still=True)
         print("view", sc.render.filepath, flush=True)
 

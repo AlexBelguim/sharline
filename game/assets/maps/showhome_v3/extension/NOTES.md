@@ -19,16 +19,45 @@ Z up; glTF is `(x, z, -y)`. Built by `build_extension.py` and the modules beside
 | `apartment_interiors.py` | The finished block: at most three enterable flats per floor (`ENTERABLE`), furnished with sets A/B/C (kitchens on the 60 cm grid, bathrooms, living rooms, bedrooms, lights, loot); every other flat shut (locked door, some boarded, no rooms behind, blinds/curtains/blackout with a solid panel behind its windows); corridor lights, lift doors with call panels, floor plates, mailboxes. |
 | `material_yards.py` | The laydown yard (west) and the rebar yard (east) as fight spaces: staggered clusters, lanes with jogs, full/crouch/low cover, container roofs as raised spots, two or three entries; `review_yards.py` draws their cover diagrams. |
 | `earthworks.py` | Five pits, each different (benches, shored walls, a machine ramp, pooled water, a collapsed edge; the footing pit unchanged) and seven spoil heaps (dirt, rubble, gravel, topsoil, clay; windrow, cone, hill, tip), rocks and rubble, ladders and pumps. |
+| `estate.py` | Estate V2 (DIRECTION_LOG 25/26): seven closed street homes round the core, P1/P2 on the pads facing the street and S1-S5 in a row across the south facing the Old Road, on 26 m plots with gardens that differ (family, let go, landscaped, veg, elderly), picket fronts with gates (a low hedge on the landscaped plots), hedges between the plots, a car on each drive; the green by the Old Road with young trees, benches and lamps. The roads and footpaths are the extraction builder's; `report()['v3_rects_for_the_terrain']` gives it the plots. |
+| `build_closed_homes.py` | The closed homes as catalog props (`closed_home_sage`, `_clay`, `_cedar`): the extension's street home with no inside, windows backed by blinds, curtains or blackout (broken ones boarded), locked doors, one convex fill; LOD1 a 4k shell from the home's own collision walls with the cladding, trims, panels and doors. Writes `closed_homes_report.json` (the openings in the prop frame). |
+| `render_estate.py` | Review renders of the estate in the extraction map (its kit, terrain and trees through the extraction builder's loaders, both far-field grounds dropped). |
 | `build_kit_trees.py` | The terrain agent's tree kit wrapped as catalog props (`kit_tree_*`), its own LOD1 and collision; rebuild when the kit changes. |
-| `parking_basement.py` | The shared basement: epoxy floor fields and polished lanes, board-formed walls, dark soffit, formwork columns with hazard bands, line paint, ramp and cores. |
+| `parking_basement.py` | The shared basement: a matte sealed floor (one continuous UV, a smooth tone drift) and polished even lanes, board-formed walls, dark soffit, formwork columns with hazard bands, line paint, ramp and cores. |
 | `build_ext_props.py` | New library props (fence bays and feet, tarp variants, brick pallets, mortar tub, wheelbarrows, cement mixer, formwork stack, generator, light tower, debris, loose pipes, boards and offcuts; garden life under the extension's own ids: `bbq_kettle_grill`, `patio_set_parasol`, `patio_chair_slatted(_tipped)`, `washing_line`, `paddling_pool_ring`, `trampoline_round`, `wheelie_bin_lidded(_tipped)`, `suitcase_roller(_open)`, `compost_bin_cone`; the shared ids belong to the core agent's versions). |
 | `_trellis/` | TRELLIS placeholders: an abandoned hatchback with its boot open, excavator, site dumper, mixer truck, telehandler (Krea2 input, TRELLIS.2, the shared vehicle budget pass). |
 | `textures/` | The extension's own painted texture families (albedo, normal, ORM, 16-bit height), built by `textures/_src/build_textures.py` from Krea2 raws (`textures/_src/generate_raws.py`, prompts and seeds in `textures/PROVENANCE.json`). |
+
+## 2026-10-13 seam fixes (playtest)
+
+- **Homes standing alone** (the three street homes and the estate's closed homes): `residential.finish_party_wall` now
+  also mirrors the gable's corners onto the party side (the printed corner's gable side and its 5 cm round: without them
+  the second gable stopped 0.3 m short of both corners, an open slit through the house), and step 3b finishes the
+  roof's party end: the gable end's 0.4 m overhang strip (shingles, ridge cap, eave soffits, fascia, gutters) is cut at
+  the party line's mirror and mirrored onto the party end, with a matching collision strip
+  (`PartyRoof_Overhang*`); the gable's own loft wall, mirrored (`PartyGable_Mirrored`), fills the 15 cm the
+  thickened party wall added behind the second gable's cladding. The core's own fixes (joint floors behind the
+  cladding, closed barge boards, gutters, the chimney's party face) come with the cloned kit. `../check_shell_leaks.py`
+  on a closed home: 68,960 leaking rays of 2.6 M before, 231 after (shingle course edges, corner ends) plus about 5,100
+  on the ground slab's sides below z 0, which the terrain covers; the three street homes: 739 of 20.2 M.
+- **Basement floor.** The bare floor is one continuous world UV with a smooth tone drift in its vertex colour
+  (`parking_basement.floor_tone`) instead of 12 m fields in three shades with their own UV offsets and turns, whose
+  edges were straight texture seams and read as a patchwork of lighter and darker blocks. It uses
+  `ext_sealed_concrete_matte` (roughness 0.80 mean instead of 0.42); the driving lanes keep their polish on
+  `ext_sealed_lane_even` (the lane's broad cloudy tone flattened to about a third, wheel paths and drips kept). Both are
+  derived families (`textures/_src/derive_variants.py`, called by build_textures.py); the even lane's vibrant copy is
+  made from the lane's vibrant copy by the same function (`derive_variants.vibrant_copy`) under the deployed albedo's
+  name. No ORM in maps/showhome_v3/textures_vibrant: the roughness is the same in both TEXTURE STYLEs.
+- **Ramp.** The cabin yard's shelving stands beside the workbench (it stood over the ramp's pit). The build asserts
+  that no prop at grade stands over the ramp's roof opening or the open foundation (`worksite.props_over_openings`, by
+  the props' ground-level collision), and the game test `full_map_props_at_grade_stand_clear_of_the_deck_openings`
+  checks the deployed placements the same way.
 
 ## Rebuild and check (from the repository root)
 
 ```
 blender -b --factory-startup -P assets/maps/showhome_v3/extension/build_extension.py -- --skip-props
+blender -b --factory-startup -P assets/maps/showhome_v3/extension/build_closed_homes.py
 python assets/maps/showhome_v3/extension/verify_extension.py
 python assets/maps/showhome_v3/extension/verify_cabin_routes.py
 python assets/maps/showhome_v3/extension/deploy_extension.py

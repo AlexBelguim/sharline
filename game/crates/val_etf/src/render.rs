@@ -10,6 +10,7 @@
 
 mod bounty_reveal;
 mod camera_fx;
+pub mod claw;
 pub mod dry_fire;
 pub mod executor;
 pub mod feel;
@@ -53,8 +54,9 @@ pub struct RenderPlugin;
 
 impl Plugin for RenderPlugin {
     fn build(&self, app: &mut App) {
+        // The menus' background. In a match the view camera clears to its map's own colour, and the sun, the sky
+        // light and the fog are the map's (`lighting.rs`, `lighting.ron`).
         app.insert_resource(ClearColor(Color::srgb(0.62, 0.74, 0.86)))
-            .insert_resource(GlobalAmbientLight { color: Color::srgb(0.9, 0.92, 1.0), brightness: 900.0, ..default() })
             .init_resource::<ViewmodelRig>()
             .insert_resource(feel::FeelData::load())
             .init_resource::<camera_fx::ViewFeel>()
@@ -333,6 +335,9 @@ pub(crate) fn look_color(look: Look) -> (Color, f32) {
         Look::Gravel => Color::srgb_u8(173, 153, 137),
         Look::CladSage => Color::srgb_u8(145, 153, 114),
         Look::CladClay => Color::srgb_u8(207, 134, 96),
+        Look::Snow => Color::srgb_u8(214, 226, 240),
+        Look::Ice => Color::srgb_u8(150, 205, 228),
+        Look::Rock => Color::srgb_u8(70, 78, 92),
         Look::Invisible => Color::NONE,
     };
     let rough = match look {
@@ -346,6 +351,8 @@ pub(crate) fn look_color(look: Look) -> (Color, f32) {
 fn spawn_level(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<Settings>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
@@ -353,24 +360,13 @@ fn spawn_level(
         // Its terrain, kit, trees and sun come from ExtractionPlugin; its thousands of brushes are collision only.
         return;
     }
+    // The map's sun in the player's LIGHTING STYLE (lighting.ron; `lighting::apply_lighting` follows a change).
+    let (sun, sun_place) = crate::lighting::map_sun(&lighting, &level.name, settings.as_deref());
     let showhome = crate::showhome_kit::is_showhome(&level);
     if showhome {
         // Showhome's real art scenes and sagging zipline are loaded by ShowhomeKitPlugin. The simulation
         // still uses these brushes for collision; drawing them too would obscure the kit with boxes.
-        commands.spawn((
-            if crate::showhome_v3::is_v3(&level.name) || crate::showhome_v3::is_wervik(&level.name) {
-                crate::showhome_v3::preview_sun()
-            } else {
-                DirectionalLight {
-                    color: Color::linear_rgb(1.0, 0.84, 0.66),
-                    illuminance: 9000.0,
-                    shadow_maps_enabled: true,
-                    ..default()
-                }
-            },
-            crate::showhome_kit::sun_transform(),
-            DespawnOnExit(AppState::InGame),
-        ));
+        commands.spawn((interior::level_sun(&sun), sun, sun_place, DespawnOnExit(AppState::InGame)));
         return;
     }
     let mut mats: HashMap<Look, Handle<StandardMaterial>> = HashMap::new();
@@ -427,11 +423,7 @@ fn spawn_level(
             ChildOf(root),
         ));
     }
-    commands.spawn((
-        DirectionalLight { color: Color::WHITE, illuminance: 9000.0, shadow_maps_enabled: true, ..default() },
-        Transform::from_xyz(30.0, 60.0, 20.0).looking_at(Vec3::new(36.0, 0.0, -24.0), Vec3::Y),
-        DespawnOnExit(AppState::InGame),
-    ));
+    commands.spawn((interior::level_sun(&sun), sun, sun_place, DespawnOnExit(AppState::InGame)));
 }
 
 /// A ramp's wedge, built rising along +X and rotated to its rise direction. Every face winds counter-clockwise
@@ -653,10 +645,18 @@ fn sync_held_guns(
     mut box_material: Local<Option<Handle<StandardMaterial>>>,
 ) {
     for (loadout, weapon, children) in &players {
+        // A melee-only frame (SCRAP CLAW) shows no gun: its PRIMARY is stowed for good.
+        let melee = data.frame(&loadout.0.frame).melee_only();
         // The gun in their hands (weapon slots round).
         let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
         let mut iter = held.iter_many_mut(children);
         while let Some((e, mut gun)) = iter.fetch_next() {
+            if melee {
+                if gun.look.take().is_some() {
+                    commands.entity(e).despawn_children();
+                }
+                continue;
+            }
             if gun.look.as_ref() == Some(&look) {
                 continue;
             }
@@ -815,18 +815,20 @@ pub fn clear_view_eye(world: &CollisionWorld, sim_eye: Vec3, want: Vec3, clearan
     world.trace_box(sim_eye, want, Vec3::splat(clearance)).end
 }
 
-fn spawn_view_camera(mut commands: Commands, settings: Res<Settings>) {
+fn spawn_view_camera(
+    mut commands: Commands,
+    settings: Res<Settings>,
+    level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+) {
     let fov = camera_fov(&settings.mouse, 1.0, 0.0);
     commands
         .spawn((
             ViewCamera,
             Camera3d::default(),
             Projection::from(PerspectiveProjection { fov: fov.to_radians(), near: VIEW_NEAR, ..default() }),
-            DistanceFog {
-                color: Color::srgb(0.66, 0.76, 0.86),
-                falloff: FogFalloff::Linear { start: 80.0, end: 420.0 },
-                ..default()
-            },
+            // the map's fog in the player's LIGHTING STYLE (`lighting.rs` puts the rest of its look on)
+            crate::lighting::view_fog(&lighting, &level.name, Some(&settings)),
             Transform::from_xyz(0.0, 1.6, 0.0),
             DespawnOnExit(AppState::InGame),
         ))
@@ -980,9 +982,18 @@ fn sync_viewmodel(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     let Some((loadout, weapon)) = me.iter().next() else { return };
+    // A melee-only frame (SCRAP CLAW) has no gun in first person: its arms show alone (`fp_arms`).
+    let melee = data.frame(&loadout.0.frame).melee_only();
     // The gun in hand: a swap rebuilds the viewmodel once the old gun is put away.
     let look = models.look(&data, weapon.map_or(&loadout.0.weapon, |w| loadout.0.held(&w.0)));
     for (e, mut vm) in &mut viewmodel {
+        if melee {
+            if vm.0.take().is_some() {
+                commands.entity(e).despawn_children();
+                *rig = ViewmodelRig::default();
+            }
+            continue;
+        }
         if vm.0.as_ref() == Some(&look) {
             continue;
         }

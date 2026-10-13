@@ -2483,3 +2483,883 @@ are English.
   Also pinned by:
   - `showhome_kit.rs`: LOD ranges meet;
   - `menu/host.rs`: the registry card.
+
+## 80. Playtest fixes: the range's loadout, a cheaper mirror, no wheel weapon switch, leaving a game (2026-10-12)
+- **The gun range takes the deathmatch loadout.** The user: the range showed "the old one again" (the AGENT column,
+  the big HALO ARMOR builder, the FRAME row at the bottom left). Now `RulesFile::fixed_loadout` gives every mode the
+  same picks: the gun and its parts (the magazine type among them), the FRAME row at the top right, then ARMOR (NO HALO
+  or one tier on the one halo core), AMMO (one type in all six magazines) and the RESULT. The range has **no points
+  limit** (`gear_budget` is none there; the RESULT says NO LIMIT). The host shapes a range loadout the same way, so an
+  old range preset (a custom halo, mixed magazines) opens as its nearest picks. The full-builder layout's code stays,
+  unused.
+  - **The range applies at once.** CONFIRM there puts the loadout on in place (the host swaps the gun, parts, halo
+    and frame; a fresh life's health and kit; no respawn). The screen says "Gun range: you wear it as soon as you
+    confirm", and the ESC menu's LOADOUT row says AT ONCE. Team deathmatch and free-for-all keep the next spawn.
+- **REARVIEW's mirror is cheaper** (the user: "too many fps"). All of it is in `frames.ron`:
+  - a 256 x 86 picture (was 384 x 128) at 12 Hz (was 20), cut at 50 m (was 60);
+  - `shadows: false`: no shadow cascades for its camera. Bevy builds the sun's cascades for every active camera;
+    `drop_mirror_cascades` empties the mirror's after they are built, so no shadow pass is rendered for it and its view
+    samples no shadow map (lit). This was the largest cost. A body in the shade behind you is lit in the mirror; the
+    occlusion stays the eye's.
+  - `mip_bias: 1.0`, a texture LOD bias for its camera. Bevy has no per-camera geometry LOD bias (visibility ranges
+    are measured from each camera's own position), so the far plane is the mirror's geometry cut.
+  - no MSAA, no debanding.
+  - **A key toggles it:** the new REAR-VIEW MIRROR action, N by default (N was free), next to Settings > HUD >
+    REAR-VIEW MIRROR, the same switch (saved with the settings). It has a row on the Keybinds tab (COMBAT).
+  - Not measured: no agent runs the game (the user plays it), and the disks were full while this was built. To
+    measure: `VETF_PERF=1` with the mirror on, then off (N).
+- **The mouse wheel no longer switches weapons** (the user: "the wheel gun switch should not be a thing, it messes up
+  the zoom"). Next and previous weapon are unbound by default; the wheel is the scope's zoom (and jump, wheel down).
+  1 / 2 / 3, the weapon wheel (Q) and the actions stay; the actions can be bound to keys. **Settings version 4** takes
+  the wheel off next and previous weapon in an older file, from either slot; keys bound to them stay.
+- **Leaving a game no longer closes the app** (the user: "stop hosting closes the game still"). STOP HOSTING (and a
+  client's LEAVE MATCH) removed the level at once, but the state only changes on the next frame: the leave's own frame
+  still ran the match's systems, and `showhome_kit::finish_kit_mips` (and the rest of that chain) read the missing
+  level and panicked. The level now goes when the menu comes up (`net::drop_level`, on entering the main menu); a
+  rejoin, which never leaves the connecting screen, drops it at once.
+  - Pinned by a headless test of the whole app (`app_tests.rs`: every game plugin, as `main` adds them through
+    `add_game`; no window, no GPU backend, real UDP on localhost). It stops hosting the range twice (hosting again in
+    between), stops from a team deathmatch lobby, has a client leave a host's game while the host plays on, and stops
+    with `--hub`. Each must land on the main menu, offline, with the app running. The test failed on the old code with
+    exactly that panic.
+- Pinned by tests: the range's layout, picks and no limit (`loadout`, `server`, `menu::copy`, `hud`); AT ONCE in the
+  ESC menu; the mirror's cheap numbers and their check (`vetf_sim::frame`); the keybinds table holding every action
+  once and fitting its card; the version 4 migration.
+
+## 81. No sun under a roof: interior volumes shut out the sun; the plant, houses, church and shops get theirs (2026-10-13)
+DIRECTION_LOG 31 ("the underground still feel lit by sunlight it should be darker"). The ShowhomeFull basement's deck
+is flat surfaces at z 0 (pours, pavers, the park lawn) over a one-sided soffit at -0.25. The kit's flat-ground rule
+(`showhome_kit::stops_casting`: an extension mesh at most 3 cm tall with its top at or below 0.1 m) stops all of them
+casting, so only the 25 cm edge rings, the beams and the services under the deck did: the sun fell through the deck
+onto the garage floor in stripes. The interior volume (section 48) only scaled the ambient. The extraction map's
+Showhome slot (ShowhomeFull in the world frame) had no volume at all, so its basement had the outdoor ambient too.
+- **Sun occluders** (`render/interior.rs`, `interiors.ron` `sun_occluders`): every volume that does not say
+  `occlude_sun: false` gets a shadow-only shell: a 30 cm slab under its top face and a 30 cm wall inside each side
+  face, 3 cm in from the faces, with its openings cut out (box subtraction). The boxes are on render layer 29, which no
+  camera draws; the level's sun is on layers 0 and 29 (`level_sun`, at the three sun spawns), so they only cast its
+  shadow. Daylight falls in through the openings (the ramp, the open foundation, a shop front, a door) and nowhere
+  else, whatever the art's ceiling does. The deck's own surfaces still cast nothing (the flat-ground rule keeps its
+  shadow-pass saving); the shell is the basement's ceiling for the sun.
+- **The sun follows the camera** like the ambient: deep inside a volume the sun's illuminance is `sun` times its
+  outdoor light (`LevelSun::outdoor_lux`, which a future time of day writes), blended back near the openings over
+  `blend_m`. The basement: ambient 0.10, sun 0.25. Looking out of the garage, the daylight reads dimmer, never brighter.
+- **More in the data:** a map can `include` others in the same design frame (extraction includes ShowhomeFull, which
+  includes the Showhome v3 core); a volume can have a `frame` (a box turned about the vertical); `layout_rooms` makes
+  one volume per room of a layout report (WERVIK TOWN's 32 open shops, the shop front each one's opening). The edge
+  blend now comes in from the four side faces only (a crouched eye is no longer "near the floor face").
+- **Every covered space checked:**
+  - ShowhomeFull basement: shell, ambient 0.10, sun 0.25 (on ShowhomeFull and the extraction map).
+  - Self-storage block (ground floor, hall, upper floor): shell, sun 0.25-0.4; the office (windows all round) lets
+    the sun in through its windows (sun 0.7).
+  - The water plant: the pump house's wet well is a basement (shell, ambient 0.10, sun 0.2); the blower house, the
+    press shed, the workshop and the chemical store have no windows (shell, ambient 0.2-0.3); the control building,
+    the pump hall, the gate house and the boiler house let the sun in through their windows (ambient 0.3-0.45, sun
+    0.6-0.75). The screen annex is a roof on columns: outdoor light.
+  - The container park: the covered bays under the ring deck (open on the courtyard side all along, so their back
+    half gets ambient 0.45), the underpass (ambient 0.25, open at both ends) and the e-waste shed (open to the south).
+    The deck slab and the fill are solid boxes and cast; the sun comes in from the open side, a little way.
+  - Houses: the core's four homes and the two north garages (Showhome v3, so ShowhomeFull and the extraction map
+    too), the extension's three homes and its finished apartment block. Homes blend in from every side
+    (`edge_blend_m` 1.5), ambient 0.35-0.4, sun 0.7-0.75, windows let the sun in; the garages are shut (shell,
+    ambient 0.2).
+  - WERVIK (TEST)'s two shops: shell (the sun only through the shop fronts), sun 0.6. WERVIK TOWN: the church's
+    tower (shell, ambient 0.18), nave, transept (its portals the openings) and choir (shell, ambient 0.3, sun 0.5) in
+    the church frame, and the 32 shops. Its shut houses are player clips (no interior).
+- Not changed: the shadow cascades' reach (section 48 already covers the garage), the sun's biases (Bevy's defaults;
+  the shell's 3 cm inset keeps a deck or facade on a face out of its shadow).
+- **Pinned by** `render/interior.rs`: the basement dims the sun (deep inside, at an opening, outdoors); every point
+  under the deck is shut to the sun, by rays against the shell and against the map's own collision, while the open
+  foundation, the ramp and the deck stay in the sun; the occluders are placed with the map on their own layer and go
+  with it; includes, frames and box subtraction; the plant's buildings, the container park's covered spaces, the
+  houses and the church sit on the maps' floors, and every town shop's back is interior light with its front and the
+  street outdoors.
+
+## 82. Dense smoke, thin gas, no decals on the viewmodel (2026-10-13)
+
+The user, after a playtest (DIRECTION_LOG 32): "i test this with the decals on the garages but like when i move to close
+they look like they show/render on my gun and arms", "the smokes should look more dense", "the gas less dense should not
+be used as a smoke".
+
+- **Decals never draw on the gun, the arms or a player** (`build_decals.rs`, `MapDecalMaterial`).
+  - **The cause:** map decals were Bevy's forward decals. Bevy draws a forward decal's quad with the depth test off
+    (`CompareFunction::Always`) and fades it only by how far, along the decal's normal, the surface seen through each
+    pixel lies from the quad (`depth_fade_factor`, 0.6 m here). That reach goes out of the wall as far as into it. The
+    viewmodel has no camera of its own: it is real geometry 0.1 to 0.9 m ahead of the eye, squeezed only across the
+    view (`render::viewmodel_lens`). So within about a metre of a wall decal, the gun and the arms were within the
+    decal's reach and took its paint, and so did anyone (or any prop) standing at a decal.
+  - **The fix:** our own decal material (`MapDecalExt`) runs Bevy's forward-decal shader unchanged (fade, parallax)
+    but keeps the depth test on (reverse-Z `GreaterEqual`, no depth write). A decal now paints only what lies at or
+    behind its quad, which floats `DECAL_LIFT_M` (4 cm) off its surface: the surface and its relief up to that height
+    still take it as before, and anything standing in front of the quad hides it, as it would hide any surface.
+    Every map decal goes through `render_decals` (Showhome v3's garages and streets, the worksite, any map, and every
+    decal placed in the build editor), so this holds everywhere. It costs nothing: fragments behind the gun are
+    dropped by the depth test before they are shaded. The viewmodel's look and cost are untouched.
+  - **What is left:** only what is pushed into the wall itself, within 4 cm of it (the last centimetres of a barrel
+    poking into the wall), is still behind the quad. Relief standing more than 4 cm proud of where the decal was
+    clicked no longer takes it (it used to be painted up to 0.6 m out).
+  - **Pinned by** `build_decals` tests: the pipeline keeps the depth test and the forward-decal shader; the CPU mirror
+    of the rule (`decal_coverage`) on the playtest case, walking up to a 1.2 m wall decal from as close as the capsule
+    allows, straight on and at an angle, from the hip and aimed: no point of the gun or the arms more than 4 cm off
+    the wall takes it (Bevy's decal painted more than 50 of them), while the wall and its shallow relief still do; a
+    ground decal under a player never paints their legs or body.
+- **A smoke grenade is a wall of cover** (`render/throw_fx.rs`, `throwables.wgsl`, `throwable_fx.ron` `smoke`).
+  - **The look:** each puff is now drawn as `thickness` (4) puffs' worth of smoke: in the shader its alpha `a`
+    becomes `1 - (1 - a)^4`, and then the cloud's density thins it (so a thinning cloud still fades out evenly). The
+    middle of each puff closes up; its outer edge stays soft (the outer tenth of a puff stays under a tenth opaque).
+    It costs nothing on the GPU: the same cards at the same sizes. The puffs also fill more of the dome (`fill` 0.95,
+    was 0.9; `base_bias` 1.6, was 1.8, so two thirds of them are still in its lower half), its rim is less thin
+    (`rim_thin` 0.3, was 0.45), and the clear bubble round the eye inside a cloud is smaller (`near_fade` 0.35 to
+    1.0 m, was 0.5 to 1.4 m).
+  - **How dense** (a CPU model of the shader, `smoke_transmittance`, on HIGH at full size): through the middle from
+    outside at body height about 0.03 % shows through on average (was 3.4 %) and under 15 % in the rare chink (was up
+    to 69 %); over the head about 2.5 % on average. Inside at eye height, 4 m out about 8 % shows (was 34 %) and 6 m out
+    4 % (was 25 %). Through the thermal sight a cloud looks as before (its puffs as painted), and so does a 40 mm
+    blast's passing smoke.
+  - **The sight rule** (`throwables.ron` `smoke`; the bots and the markers use it): its dome and `sight_chord_m`
+    (1.2 m) are unchanged. With the new look, a line the rule hides lets about 5 % through on average and about one
+    line in 25 is more than half see-through, all at the soft rim (the old look: 20 %, and one in six). A graze it lets
+    past (under 1.2 m inside the dome) shows 60 to 73 %: the rule lets go inside the look's soft edge. One number
+    changed: `sight_min_density` 0.35 → 0.25. The denser look stays a wall longer as the cloud thins: at 0.35 its
+    middle is still 92 % shut, and the bots would already see through it; at 0.25 it lets about a fifth through, as
+    the old look did when the old rule let go. No replicated type changed.
+  - **Pinned by** `render::throw_fx` tests: `a_smoke_is_a_wall_of_cover` (the middle on every preset, over the head,
+    inside, against the old look), `the_look_agrees_with_the_sight_rule` (hidden lines, grazes and the thinning
+    threshold on every preset, against the old look), `thickness_closes_the_middle_and_keeps_the_edge_soft` (and the
+    thermal and blast exceptions); the shader-compile test; `vetf_sim` `smoke_blocks_sight` (the threshold).
+- **The gas is a thin haze, not a smoke** (`throwable_fx.ron` `gas` and `status`).
+  - **The look:** each gas puff is faint (`opacity` 0.08, was 0.7), in a brighter, more saturated toxic green-yellow
+    (`tint` 0.42, 0.70, 0.10, was a dark olive 0.25, 0.33, 0.06) so even a thin layer reads as a danger zone, with
+    twice the glinting motes (`motes` 40 to 120 per preset, `mote_alpha` 0.9). The same puffs, so no GPU cost; the
+    motes are specks. Through the whole width of a cloud in the open (about 15 m) at body height, about half of
+    what is behind it shows (the old gas showed nothing: it was a smoke); from inside, about three quarters 6 m out.
+  - **In it** (`status`): you know you are in it (the tint, `gas_tint_alpha` 0.24, was 0.28), but a target stays
+    readable: lighter grime (`gas_grime_alpha` 0.35, was 0.7) and a blur that only softens (`gas_f_stops` 4 focused
+    at `gas_focus_m` 2 m, about a pixel at 20 m; it was f/0.6 at 1.2 m, a smear past arm's length).
+  - **The rules:** unchanged. The gas never blocked sight in the simulation: `ThrowWorld::sight_blocked` (the
+    bots) and `ThrowView::veiled` (the markers) only look at smoke. The damage, the fill and bots walking out of it
+    are as before.
+  - **Pinned by** `render::throw_fx` `the_gas_is_a_thin_haze_not_a_smoke` (on every preset, through it and from
+    inside, against the old look, the colour and the in-gas view), `vetf_sim::gas` `gas_hides_nothing` (sight through
+    a full cloud and out of it; a smoke in the same place hides) and `throwables` `markers_see_through_gas`.
+- **Not verified here:** how it all looks and feels in a match (the user playtests): the decal at the gun on every
+  gun, the smoke's look from outside and inside, the gas's colour against each map. The numbers above come from a
+  CPU model of the shaders without their noise and drift, which move the chinks around.
+
+## 83. Lighting pass: a LIGHTING STYLE switch, VIBRANT toward the concept art (2026-10-13)
+
+DIRECTION_LOG 32: "yes do the lighting pass". After the texture pass the flat light, pale sky and grey haze kept the
+maps from the concept art.
+
+- **One source.** `lighting.rs` + `assets/data/lighting.ron` (written 2026-10-10, never wired) now light every map:
+  the level's sun (colour, lux, direction, shadows), the sky light (`GlobalAmbientLight`), the distance fog, the sky
+  box (brightness, image), the clear colour, the tonemapper, exposure, post saturation and a bloom factor, per map
+  (range, Showhome, Showhome v3, ShowhomeFull, extraction, WERVIK (TEST), WERVIK TOWN) and per style, with a default.
+  Gone: the hard-coded suns in `render.rs` and `showhome_v3.rs`, the fog in `render.rs` and `showhome_kit.rs`, the
+  sky brightness const, the extraction manifest's sun (still in the manifest for the tools) and `view_distance.ron`'s
+  extraction fog. `build_live.rs` never existed: the file no longer claims a live reload.
+- **The switch.** Settings > Video > QUALITY, under TEXTURE STYLE: **LIGHTING STYLE (VIBRANT / ORIGINAL)**, default
+  VIBRANT, saved with the settings. Live: `apply_lighting` writes only what differs (the level sun's
+  `LevelSun::outdoor_lux`, colour, shadows and rotation; the ambient; the view camera's fog, sky brightness,
+  tonemapper, exposure, post saturation, clear colour), the kit swaps the sky box once the new one is a cube map (the
+  old stays until then), `video.rs` scales the bloom. The rear-view mirror copies the tonemapper, exposure and clear
+  colour. ORIGINAL is each map's old look value for value (pinned by a test).
+- **VIBRANT** (towns: Showhome, v3, full, Wervik): sun linear (1.0, 0.82, 0.62) at 10 500 lux (was (1.0, 0.84, 0.66),
+  9000), elevation 48 (was 54), same azimuth 188; sky light sRGB (0.7, 0.8, 1.0) at 460 cd/m2 (480 on the Wervik maps;
+  was (0.9, 0.92, 1.0) at 900): the shadow side drops from about 160 to about 70-110 sRGB on a cream wall, warm sun
+  against cool shade, never black; fog sRGB (0.66, 0.82, 1.0) x1.6 (a light clear blue, was the grey-blue (0.66, 0.76,
+  0.86)) from 150 to 700 m (was 80-420; full 160-800, Wervik 150-750, WERVIK TOWN 300-1300 (was 220-900)); a vibrant
+  copy of the painted sky (`maps/showhome_v3/sky/sky_cube_strip_vibrant.png`, recipe in its PROMPT.md: a clear blue
+  gradient behind the same clouds, made cream-white) at 1600 (the original at 650); post saturation 1.15.
+  **Extraction:** sun (1.0, 0.84, 0.64) 10 500 lux (manifest: (1.0, 0.86, 0.7), 9500, 48 degrees), sky light 640 for
+  the forest floors, fog the same blue from 260 to 1400 m (was 200-1400: the far end still hides the far LODs and the
+  edges), post saturation 1.0 (its vibrant textures already carry the colour; 1.15 went past the concept art).
+  **Range:** near neutral for aim training: sun (1.0, 0.96, 0.9) 9500 lux, same direction, sky light 700, a clear blue
+  background (0.56, 0.74, 0.98) with the fog matched to it from 150 to 700 m, post saturation 1.08.
+- **Kept on purpose:** Tony McMapface and EV100 9.7 in both styles (Tony's lifted toe keeps the deeper shadows off
+  black; the halos, tracers and smoke are lit for that exposure), so contrast and warmth come from the light itself.
+  Only grading that works at every quality setting is used: without bloom the camera has no HDR target, which skips
+  Bevy's sectional grading and white balance. No new pass, no SSAO/SSR/volumetrics, the shadow settings unchanged.
+- **Interiors stay dark.** The interior volumes' `ambient` fractions are now of the style's `interior_brightness`
+  (`InteriorReference`, 900 in both styles; never brighter than outdoors), so the lower outdoor sky light leaves the
+  basements, plant and houses as section 81 tuned them. The occluder tests (every point under the ShowhomeFull deck
+  shut to the sun, by the shell and by the map's collision; the foundation and the ramp sunlit) run with both styles'
+  suns.
+- **Pinned by** `lighting.rs`: the file parses and every map has both styles; other names find a map's entry; a map
+  without one falls back to the default; ORIGINAL is the old values (suns, ambient, fog, sky, grade, Bevy's camera
+  defaults, the extraction manifest's sun); VIBRANT goes the concept's way on every map; switching applies live in an
+  app (and keeps the interior light's fog on top); the setting saves and loads. `interior.rs`: the reference keeps an
+  interior's light. `settings/tabs/video.rs`: one control per video value (19).
+
+## 84. Showhome v3 (opt): the same map in a fifth of the draws, next to the original in HOST GAME (2026-10-13)
+
+DIRECTION_LOG 33: "we could maybe try to optimize the showroom small map, and show both the unoptimized and optimized
+in game". The user runs 270-320 fps on Showhome v3 and close to 500 in Valorant on the same PC (i9-14900KF, RTX 5080).
+
+- **Two entries.** HOST GAME lists **SHOWHOME V3 (OPT)** (`showhome_v3_opt`, tag OPTIMIZED, the v3 thumbnail, TDM, FFA,
+  SKYSHOT, LAUNCHERS) right after SHOWHOME V3. It is the same map: `canonical_id` gives it the core's placements,
+  collision, doors, spawns, lighting (both styles), interiors, sun shadow reach and minimap, and `build_mode_check`
+  inspects it as the core (the same map version hashes). Only its level name differs (`level_id`), so the client and
+  the renderer can tell the two apart; the title reads "Showhome v3 Core (optimized)". `Play Showhome v3 opt.cmd` hosts
+  it live like `Play Showhome v3.cmd`.
+- **A per-map profile, as data.** `assets/data/map_perf.ron` (`map_perf.rs`): a listed map is drawn with its profile,
+  every other map exactly as before (all switches off). Only `showhome_v3_opt` is listed:
+  - `merge` (cell 32 m): once the kit and the 400 placed props have spawned and settled (every scene in, meshes,
+    materials, ground blend and glTF normal strengths applied, 30 quiet frames; a 90 s timeout), their static opaque
+    meshes are baked into one mesh per material, part, shadow setting and vertex layout per 32 m cell, off the main
+    thread (`map_perf/merge.rs`), and swapped in in one frame. Members are baked as Bevy's mesh shader places them
+    (positions through the world transform, normals through the inverse transpose and normalized, tangents through
+    the 3x3 with their handedness flipped by a mirror, index order kept so the winding and culling stay). Equal
+    standard materials from different prop files (the same glTF name, extras, normal strength and every value) become
+    one first (724 -> 266). Kept as they are: doors that swing or roll (25), glass and other see-through meshes (146,
+    sorted one by one), the hedge boxes the foliage hides and shows (58), the lawn the grass reads, and meshes alone in
+    their cell and material (216). The merged meshes keep the components the kit's systems read (part, glTF material
+    name and extras, normal strength, shadow flags), so bullet marks, the texture and lighting styles, the parallax
+    preset and the flat-ground shadow rule treat them as before.
+  - `drop_kit_lights`: the houses' 24 glTF lamp lights were exported at the scene origin, over 700 m from the houses
+    with a 7 m range (pinned by a test): they lit nothing. They are left out.
+  - `settled_scans`: the kit's per-frame systems stop rescanning what they have handled: the hedge check (every kit
+    mesh's names, every frame), the glTF normal strengths, the parallax depth targets (every kit mesh, and each target's
+    texture-style height path built as strings, every frame) and the 169 decals (cloned and re-posed every frame).
+  - The build editor (F8) refuses the merged map: edit Showhome v3.
+- **What it spawns** (`map_perf::census`, headless whole game, HIGH preset, VIBRANT; the test prints the table):
+
+  | | Showhome v3 | (opt) |
+  |---|---:|---:|
+  | entities | 18 317 | 12 104 |
+  | mesh entities / drawn | 7 668 / 7 526 | 1 479 / 1 337 |
+  | unique meshes | 3 518 | 1 034 |
+  | triangles drawn | 1 266 791 | 1 266 791 |
+  | shadow casters (triangles) | 6 879 (889 210) | 979 (889 210) |
+  | lights | 25 | 1 (the sun) |
+  | standard materials in use (equal to another) | 777 (499) | 360 (82) |
+  | ground / grass / foliage / decal materials | 47 / 2 / 1 / 16 | the same |
+  | textures, estimated GPU memory | 186, 2 156 MiB | the same |
+  | alpha-blended / alpha-masked meshes | 150 / 66 | the same |
+  | parallax meshes (triangles) | 2 738 (283 862) | 181 (283 862) |
+  | ground blend meshes | 621 | 67 |
+  | hedge shells, cards; lawn chunks, layers, triangles; tufts | 58, 58 103; 8, 14, 7 696; 49 998 | the same |
+  | decals | 169 | 169 |
+  | main world per update (headless test build, median) | about 7.9 ms | about 2.8 ms |
+
+  The main world's time (the host's simulation, the game's systems, Bevy's visibility passes; no render world in a
+  headless run, and the test build's game code is opt-level 1, so release is several times faster) split by switch:
+  the settled scans about 1 ms, the merge about 4.5 ms. The render world's per-entity work (binning, batching and
+  drawing per view and per cascade) shrinks with the entity count but is not measured headless.
+- **Where the frame goes** (for the Valorant gap): the frame is CPU-bound (`render/executor.rs`), and per mesh entity
+  both worlds pay for each view and shadow cascade: 5 900 of the 7 500 came from 400 props of about 15 sub-meshes each.
+  Inherent: Bevy's per-entity and per-system overhead, the host running the server in the same app, real-time sun
+  shadows (2 cascades on MEDIUM, every caster in the far one), a depth prepass that is always on here (the decals need
+  it). Left alone because they would change the look: parallax (283 862 triangles, 12 layers and 4 relief steps on
+  HIGH, sampled at mip 0 at every distance), the alpha-tested hedge cards and the 14-layer lawn shell (overdraw), the
+  shadow reach, uncompressed RGBA8 textures (2.2 GB estimated; the five 4096 px TRELLIS car textures alone 427 MiB),
+  no prop LODs (the catalog's `lod1` files are unused) and no occlusion culling for the furnished interiors.
+- **Pinned by** `map_perf/tests.rs`: the profile parses (the built-in copy, unknown switches rejected), only the
+  optimized core has one; the entry sits next to the core with its thumbnail and modes and the core's lighting (both
+  styles), interiors and shadow reach; the kit's lights are over ten times their range from every kit mesh; and, on the
+  real map in the headless game, the optimized core spawns no more than the original on every census count, draws the
+  same kit (per part, shadow setting, material name and values: the same triangle counts, areas and centres) in VIBRANT
+  and again after both styles switch to ORIGINAL (no vibrant image left on either). `map_perf/merge.rs`: baking matches
+  the shader's placement (non-uniform scale, a mirror, zero normals), only one layout merges, unindexed members.
+  `vetf_sim`: the optimized core loads the core's collision, spawns, doors and kit under its own name; it inspects as
+  the core. The perf probe's JSON (`VETF_PERF=1`) carries the census (in a real run it can count only what the main
+  world keeps: textures and the foliage's meshes live in the render world only).
+
+## 85. SCRAP CLAW: melee only, faster, energy for a speed burst and a claw guard (2026-10-13)
+
+DIRECTION_LOG 30 built SC2, the first scrap robot (`frames.ron` `scrap_claw`: a crane claw for a left arm, a heavy
+swipe on Melee, one-handed guns); DIRECTION_LOG 34 (the user: "melee only, maybe we make it a faster bot ... energy
+... like how mana works in lol but fast ... like genji ... swing it claw in front of him to block bullets, but should
+not be constantly ... later on we could disable these abilities and just make it more tanky for a zombie wave
+shooter mode") makes it a melee frame.
+
+- **Melee only** (`frames.ron` `melee_only: true`; `FrameSpec::melee_only`). No guns: `check_gun` refuses every gun
+  in every slot (`GunRefusal::MeleeOnly`), and a variant that fixes guns puts the player on the default frame. The
+  host turns guns away rather than refusing the loadout: the choice always names a PRIMARY, so that gun rides along
+  stowed (never drawn, fired, aimed, reloaded or checked; it weighs nothing for the speed and costs nothing: the
+  frame pays for its halo only), its parts are dropped and PRIMARY 2 and the sidearm are emptied. The loadout screen
+  shows the claw (CRANE CLAW, MELEE ONLY · NO GUNS) where the gun tabs go, a panel of what the claw does where the gun
+  preview goes, no attachment, magazine, stats or ammo cards and no gun slots, and counts the halo's points only. No
+  gun shows in first or third person. **Throwables stay** (smoke, gas, molotov, EMP, knife, grenade: they are not
+  guns; the user may veto this). **Primary fire swipes** (held: again as soon as the cooldown allows) as the Melee key
+  does, unless a throwable is in hand.
+- **Faster:** `move_speed_mult` 1.1 (10 % on the ground over its frame's base; no gun weighs on it, so it is faster
+  still than a STANDARD frame carrying a rifle).
+- **Energy** (`frames.ron` `Claw` `abilities`: `energy`, `burst`, `guard`; `None` switches all of it off, the hook
+  for a later zombie-wave mode that wants a tankier claw instead): a 100-point pool, refilling 0.6 s after the last
+  spend, empty to full in 3 s. State in `ClawState` (`spent`, `refill_wait`, `burst`, `guard`, `guard_rest`,
+  `blocks`, `spent_out`), stepped first in the player's tick (`ClawState::step_abilities`) so the burst and the guard
+  change that tick's speed; predicted by the owner, replicated to everyone in `PlayerItems`. Running the pool out
+  stops an ability until its key is let go.
+- **Speed burst** while the frame's ability key is held: **Signature (E)** (the frames' ability slot in the bindings;
+  X stays the ultimate, a press; Signature was unused and leaves LATER), sent held as `InputFrame::ability`. +45 %
+  ground speed, draining 66.7 a second (1.5 s from a full pool), from 10 points; not behind a raised guard. Its tell:
+  a hydraulic hiss and a puff of steam from the robot's back; the body leans 16 degrees forward over the spine.
+- **Claw guard** while the aim button is held (a melee-only frame has no sights; hold or toggle as the ADS setting
+  says): the claw raised in front of the chest and chin, jaws shut; 25 energy a second, 6 per bullet it stops, 70 %
+  speed, no swipe while it is up, up in 0.12 s, and 0.5 s of rest once it drops; it needs 10 points to rise. **The
+  host decides the blocks:** with the guard up the pose history records the frame's `guard_hitbox` profile
+  (`hitboxes.ron` `claw_guard`: the hanging claw's box gone, the raised forearm and claw one box tagged `guard`, fitted
+  to sc2.glb's guard pose by a vertex test). Each bullet or pellet of a claim is checked on the victim's pose rewound
+  to the shooter's view (`hitbox::guard_blocks`): if the first box its line meets is the guard box and the shooter is
+  within 50 degrees of the robot's facing either side, it is blocked: no damage, the energy cost on the host's state
+  (the owner's prediction rolls back to it), sparks and a metal ring for everyone (`GuardSpark`). From the side or
+  behind the raised claw is an arm. Above 1.55 m the head is open. Explosions, fire, gas, knives and swipes are not
+  blocked (bullets only).
+- **HUD:** an energy bar where the ultimate meter sits (SCRAP CLAW has no ultimate): the Signature key's cap, the
+  pool, ENERGY / BURST / GUARD, dimmed while too low to start either; no number.
+- **Presentation** (`render::claw`, `player_anim.ron` `claw`): the guard pose blends up and back down; the free right
+  arm (Rain's clips hold a rifle: her hand hardly moves) hangs beside the hip and swings opposite the right foot; in
+  first person the right hand rests low on the right, bobbing with the stride, and the claw rises into view as the
+  guard. Sheet: `art/briefs/player_robots/models/sc2_claw.jpg`.
+- **Wire:** protocol 35 (the claw state's energy fields, `InputFrame` / `PlayerInput` `ability`, `GuardSpark`).
+  Settings keep version 5 (Melee on 5, DESIGN_DELTAS 80's wheel change is version 4).
+- **Pinned by** `vetf_sim` `claw_tests` (the numbers; the drain, the pause and the fast refill; the burst's +45 % and
+  its 1.5 s limit and the spent-out key; the guard's rise, drain, block cost, drop and rest; the front arc against
+  the side, behind and the legs; speed, burst and guard through the player's tick, the stowed gun never aiming or
+  firing), `frame_tests` (melee only refuses every gun; the guard needs its hitbox), `vetf_net` (the energy, the input
+  and the spark round-trip; a mispredicted guard rolls back), `server` (the host turns the guns away and charges the
+  halo only; the guard's split of a claim: front blocked, side and behind not, rewound to when the shooter saw it,
+  pellets each), `render::rain` (the guard box holds the raised claw's vertices; the burst leans the head forward; the
+  free hand hangs), `render::claw`, `frames::claw_hud`, `frames::claw_fx`, `loadout::model` (the draft goes melee
+  only).
+
+## 86. Range modes: stations, target bots, the range round, aim drills, the grenade yard, holo boards (2026-10-13)
+
+DIRECTION_LOG 35: "strafing bots, just standing still bots, maybe choose how far they can spawn, a mode for asualt
+riffel and a mode for snipers"; a mode "like the gun range in valo just randomly spanwing bots that are only one shot
+kill with headshot and should have a scoreing board and how many bots are left in this round"; "the smaller ranges can
+maybe have more aimlab like shooting experinces"; "a place to test the nades"; the scoreboard "can be a hologram".
+Layout direction: one main range (lanes, distance and strafe drills, AR and sniper modes, the round) with smaller side
+ranges (the aim drills). Design: `design/systems/RANGE_MODES.md`. Code: `vetf_sim::drill` (the rules, engine-free) and
+`val_etf/src/range/` (host, view, boards, menu). Data: `range_modes.ron`, `range_stations.ron`. Protocol 36 (34 is
+main; 35 is the robots round's).
+
+- **Stations, map-agnostic** (the fjord range, which replaces The Yard once it works, only adds its station data).
+  `range_stations.ron` lists each map's stations under its map id, in the design / Blender
+  frame (x east, y north, z up; `bevy = (x, z, -y)`): an id and name, a kind (`Lane`, `Arena`, `SideRange`,
+  `GrenadeYard`), the shooter's `stand` and downrange `facing_deg`, the `console` (F within `interact.ron` reach), the
+  holo `board` (centre, facing, size), the `area` (a ground rectangle for lanes and arenas, an upright wall for a side
+  range, the yard's rectangle and dummy spots) and the drills it offers. A target's feet go on the floor the level has
+  under its spot (a trace down), so stations work on terrain. The fjord range fills the same schema; no code changes.
+- **The Yard's 20 stations.** LANE 1-8 (the Range Deck's bays: a console at each bay's monitor, bots within 3.5 m of
+  the bay's line out to 300 m, a board floating over the lane at 8 m), THE FIELD (the round: the console in the Range
+  Control alcove, bots anywhere on the field, a large board over it at 30 m), REACTION / PRECISION / TRACKING /
+  GRIDSHOT A-B (the Aim Lab's eight booths: walls on the reaction panel, before the first precision rail, on the
+  tracking band, on the gridshot backing wall) and RECOIL 1-2 (the Recoil Lab's two bays, a wall at 15 m) as side
+  ranges, and the new GRENADE YARD north of the movement course (design x 46-90, y 26-66: a throwing pad with its
+  console and a resupply crate, a wall corner, a low wall, seven dummies). `maps/range.rs` builds the consoles, the
+  yard's walls and pad, and a GRENADE YARD minimap label.
+- **Drills** (`range_modes.ron` `drills`): FREE LANE (one bot at a time at your distance and behaviour, endless or
+  10 / 20, real damage), ASSAULT RIFLE (20 or 40 bots at NEAR / MID, mostly strafing, each up for the difficulty's
+  time, real damage against T2 armor, hands you the Mako), SNIPER (10 or 20 at FAR / LONG, standing, peeking or
+  popping up, up 1.6x longer, T2, the Warden), RANGE ROUND (30, 15 or 50 bots at random spots over the field, two at a
+  time, each up briefly: **a headshot kills, body shots never do**: they count as hits, lower the headshot share and
+  leave the bot up), GRIDSHOT (three orbs live on a 5 x 3 wall grid, a hit one replaced at once in another cell,
+  30 / 60 s), TRACKING (an orb drifting across the wall on a smooth path, eight hits per orb, 30 / 60 s), MICROFLICK
+  (30 / 50 small orbs, one at a time anywhere on the wall, each up half the difficulty's time), REACTION (15 / 30 orbs,
+  each after a random 0.8-2.5 s wait, near the wall's middle: the board's AVG is the reaction time).
+- **Behaviours:** STANDING; STRAFING (A-D legs of 0.8-3 m at up to 5 m/s with a smoothstep's accelerate and brake,
+  0.05-0.35 s pauses, never more than 3 m from its spot or out of the area); PEEKING (behind a 1.3 x 2 m hard-light
+  panel: hidden 0.5 m behind its edge, out 0.9 m past it; only what is past the edge can be hit); POP-UP (rises out of
+  the ground in 0.25 s, holds, sinks 2 m; hit only while up); MIXED. All are deterministic curves of the time since
+  the spawn and a seed (`vetf_sim::drill::motion`), so every client poses every target itself.
+- **Distances:** NEAR 8-16, MID 16-32, FAR 32-56 (the fjord arena's pad rings, DIRECTION_LOG 36), ARENA 8-56, LONG
+  56-150, EXTREME 150-300, TUNNEL 300-500 (the fjord's tunnel), WHOLE FIELD 8-500 m, or CUSTOM (MIN / MAX in 5 m
+  steps). A spot: a distance even over the part of the band the station's field reaches, then a sideways offset even
+  across the field there (0.8 m in from its sides). A field may list **pads** (`Field(min, max, pads: [(x, y, z)])`:
+  the fjord arena's pop-up pads, platform and tower): then bots appear only on the pads in the band, on the pad's
+  surface, strafing at most 1 m either side. A band a station does not reach is greyed in its menu.
+- **Difficulty** (EASY / NORMAL / HARD): a target's time up (4.0 / 2.6 / 1.7 s, before the drill's `up_mult`), motion
+  speed (x0.75 / 1 / 1.3), the gap before the next spawn, and orb size (x1.25 / 1 / 0.8).
+- **Kill rules:** `AnyHit` (orbs), `Headshot` (the round), `Hits(n)` (tracking), `Player` (the gun's own damage with
+  falloff, zone, ammo and what walls left of it, through the picked armor tier's halo into a player's zone health:
+  real times to kill; ARMOR NONE / T1-T4 in the menu).
+- **A run:** START (a 3 s countdown) → running → done (results stay) → START again or RESET; STOP ends it early (no
+  best). A bot up past its time escapes (it counts against you). Every target downed refills a magazine
+  (`run.kill_refill_mags`), as a kill does in a match. The owner walking 45 m from the station's mark for 6 s, or
+  leaving, ends the run.
+- **Scores:** points per kill, head kill, hit and escape, a fast-kill bonus, weighted by accuracy x (0.5 + 0.5 x
+  accuracy) (all per drill in the data). Boards and the HUD show SCORE, BEST (the owner's best this session on the same
+  drill, distance, behaviour, difficulty, round or time and armor), KILLS (x / N), BOTS LEFT, HS % (head hits / hits),
+  ACC % (hits / shots fired during the run; a shotgun shot counts once), the clock and AVG (spawn to down). **No ammo
+  anywhere** (pinned by tests on the board's and the HUD's text); MAG CHECK EXACT stays the only exception.
+- **Controls:** looking at a console within reach shows `[F]  LANE 3  ·  FREE LANE` under the crosshair (the game had
+  no interact prompt on screen; `interact.rs` computed one nobody drew). F opens the station menu (`Screen::Station`:
+  cursor free, the game runs on, Esc closes): DRILL, DISTANCE (+ MIN · MAX for CUSTOM), BEHAVIOUR, DIFFICULTY, ROUND /
+  TIME / ORBS, ARMOR, USE THE <GUN> (on by default), then START, STOP, RESET, CLOSE. Mouse only; the wheel is untouched.
+  The yard's menu: DUMMY ARMOR and RESET DUMMIES.
+- **The drill's gun:** START with USE THE MAKO / WARDEN on puts the player's own loadout with that gun (default parts;
+  their ammo where it fits, else standard) on at once and keeps it as their loadout, as the range's CONFIRM does
+  (section 80).
+- **Multiplayer (host-authoritative):** one replicated `RangeStation` per station (setup, phase, clock, tally, best)
+  and one `DrillTarget` per target (id, station, owner, shape, base, facing, sideways axis, motion and seed, spawn tick,
+  state, armor, cover, a dummy's readout), sent only when they change. `StationRequest` (client to host: START with a
+  setup, STOP, RESET, the yard's armor and reset). The host checks every request (a live run is its owner's or the
+  host's to stop; a setup must fit the station). Each station runs one player's drill; several run at once; one run
+  per player (starting another stops the first); others watch the boards. **Only the owner can hit a run's
+  targets** (everyone else's bullets pass through, so nobody spoils a score); the yard's dummies are everyone's.
+- **Hits:** a shot at a target is an ordinary `ShotClaim` with the target's id as the victim (`0xD211 << 48 | station
+  << 32 | serial`). The client tests targets with players (`client::fire_claims`) at the tick it draws them;
+  `range::host::resolve_target_claims` takes those claims out before the players' are resolved, waits for the shot
+  like a player's claim, and checks them with the same rules: `hitbox::validate_claim` / `validate_pellets` now take
+  anything that can be rewound (`hitbox::Rewind`: a player's `PoseHistory`, or a target posed from its motion), plus
+  the cover check. The shooter gets the usual `HitConfirm` (marker and sound; a target's marker stays at the hit
+  point).
+- **The grenade yard:** throwables refill at once inside it (to `yard.kit`: 3 smoke, molotov, hand grenade, EMP,
+  gas, 2 knives; never fewer than you carry). Dummies (armor T2 by default) take each throwable through the player
+  rules: a frag's blast (its reach and line of sight), fire and gas pulses, a thrown knife (`HostThrows::dummies` makes
+  them bodies the grenades and knives meet), the EMP's stun; and bullets. Each shows over it its halo and health left,
+  the last four hits (`-40 SH -21 HP  FRAG TORSO`) and IN SMOKE (its chest in a dense cloud), IN GAS, BURNING,
+  STUNNED, DOWN; a downed dummy stands again after 3 s. The thrower gets hit markers. The throw line works there as
+  anywhere.
+- **Holo boards:** each station's board is a UI tree drawn by its own camera into a texture, shown on an unlit,
+  over-bright, alpha-blended quad (it blooms) with teal text on dark glass, tiled scanlines and a slight flicker
+  (calmer while a run is live). The camera draws only on the frames after its station's numbers change (ten times a
+  second at most), boards past `board.draw_m` hide. Idle boards say READY / F AT THE CONSOLE. A **HUD counter** (top
+  centre) shows the owner's live numbers, and the result for 5 s after a run ends.
+- **The targets' look:** a bot is its hitboxes drawn as hard-light blocks (what you see is what you hit), warm orange
+  with a brighter head, a halo ring in its armor tier's colour; dummies bone-grey; orbs teal; peek panels teal glass.
+  Downed or escaped ones shrink away over 0.45 s. No art yet: an art pass can replace them.
+- **Not yet / not verified:** bests last for the host's session (not saved to the profile); no sounds of their own
+  (the hit and kill cues play); the range minimap picture is the cached one (run `make_minimaps -- range` to draw the
+  yard on it); nothing here was seen running (the user playtests): the boards' look, the text sizes on the textures,
+  the flicker and the menu's layout are untested by eye.
+- **Pinned by** `vetf_sim::drill::tests` (the data and The Yard's stations; the design frame; random spawns inside the
+  band and the area, also on a tilted field; strafe room, top speed, pauses and determinism; faster difficulties;
+  peeks and pop-ups; tracking inside the wall under its speed; a headshot kills in one and body shots never do; real
+  damage through armor; only the exposed part can be hit; the host's rewind check on a moving target; the round's
+  countdown, two-at-a-time spawns, bots-left counter, escapes and end; escapes by difficulty; stop, reset and walking
+  away; an endless lane; gridshot's cells; tracking's hits and flick escapes; scores, the fast bonus and bests; setups
+  checked against the station; the yard's dummies), `maps::range::tests::range_stations_fit_the_yard` (consoles where
+  the data says, open floor under every spawn, the yard's dummies), `vetf_net` (`range_modes_roundtrip`, protocol 36),
+  `range::host` (the yard's top-up, hit markers, the drill's gun, ids), `range::view` (readouts, fading, the cover's
+  place), `range::board` (idle and round boards, no ammo words, clocks, texture sizes, the flicker's range),
+  `range::menu` (the console in reach, the menu's rows and picks, the HUD's lines).
+
+## 87. The fjord range: the gun range on the ice moon at deep polar night, replacing The Yard (2026-10-13)
+
+DIRECTION_LOG 35 and 36 (the user's answers to the phase 1 plan, `design/maps/range/FJORD_RANGE.md`): deep polar
+night, an animated aurora, a 300 m field plus a lit tunnel to 400 and 500 m, a 46 x 60 m arena, four indoor drill
+rooms, the grenade yard by the cliff, the whole course on the shore, snow and ice as their own surfaces, and the fjord
+range replacing The Yard.
+
+- **The level** (`vetf_sim::maps::fjord_range`, `fjord_range()`): code-built like The Yard, in its design frame
+  (origin the main firing line's centre, x east, y north, z up), with a grid index (1608 brushes).
+  - Kept from The Yard: the Ready Room (10 spawns), the deck's 8 bays (3.5 m), the Recoil Lab, the 32 x 305 m field
+    and its lane gear.
+  - New:
+    - the HQ shell round the Ready Room, with west and east halls;
+    - snow berms with 12 flood masts;
+    - the north cliff with the **tunnel** (18 x 8 m, its end wall at 512 m, the 400 and 500 m lines);
+    - the **sniper nest** on the deck roof (z 4.3, a ramp up through the roof, spots over bays B2-B5 that each see
+      every tunnel target);
+    - the **side hall**: a corridor and four indoor rooms, 12 x 35 m, with two booths each;
+    - the **arena** (46 x 60 m, a raised roofed stand, 24 pads at 8-56 m including a platform and a tower, 9 cover
+      pieces);
+    - the **grenade yard** (throw deck and balcony, open-top kill house, lob wall, blast pit, launcher plates);
+    - the **course**, The Yard's whole loop moved 50 m east: its jet gap is a 3 m water inlet with steps out;
+    - the mountainside and the fjord. Their collision steps every 2 m along the cliff foot and the waterline, so the
+      art's smooth faces stay within a metre of it. The water is a bullet-only sheet under a player clip.
+  - Static target positions: `fjord_targets()`. The 300 m line moved to the flanks so the tunnel's window stays
+    clear. Minimap areas: `fjord_areas()`.
+  - New looks: Snow, Ice and Rock.
+- **Drawn** as an authored-map snapshot over the code-built level (`fjord_range::preview`, the `showhome_v3::load`
+  path, `is_fjord` in `is_showhome`). It gets the kit systems: mips, the sky box, the `map_perf` merge (profile
+  `fjord_range`: 32 m cells), interiors and lighting. It skips the Showhome's ground arrays. Bullet marks use the
+  collision's looks (the kit stands on it).
+- **The art kit** (`assets/maps/fjord_range/src`; procedural, no image-to-3D):
+  - `export_brushes` writes the level's brushes.
+  - `build_kit.py` (headless Blender 5.2) dresses every brush in place with world-planar UVs. It adds the cliff faces
+    (noise relief, snow caps) with the tunnel portal, the tunnel's lining and ribs, the fjord, shore ice and the
+    far-mountain ring (an alpha-cut painted band).
+  - It also adds the emissive details: teal and amber strips, lit windows, graphite pilasters, holo lane lines to
+    100 m, amber distance lines, flood heads, the scoreboard's frame on two pylons, and the grenade yard's distance
+    arcs and blast rings.
+  - Output: 248 meshes, about 15 k triangles and 24 `M_FJ_*` materials, each with its `phys`, merged per material in
+    64 m cells, in one `kit.glb` whose images are named external files.
+  - **Textures:** 13 tiling surfaces, the mountain band and the night sky, from Krea2 (`gen_textures.py`:
+    text-to-image, no LoRA, the wrapper's `--tileable`). The raw images are gitignored in `_work`; prompts and seeds
+    rebuild them.
+  - `process_textures.py` makes the 1024 px albedo and normal maps, the band's skyline alpha, and the sky's cube strip.
+    The sky gets a crescent planet and three moons painted in from the hub's body art; the suns' twilight sits on the
+    NE horizon under the planet.
+- **The night:**
+  - **Lighting** (`lighting.ron` `fjord_range`):
+    - VIBRANT is the chosen deep night: a faint cool NE glow (650 lux, the only shadow caster), sky light 90, a navy
+      fog from 300 to 2200 m (the 500 m line keeps its contrast), saturation 1.12 and bloom x1.4.
+    - ORIGINAL is a plainer, lighter night.
+    - Exposure is 9.7 in both, as every map.
+  - **Lamps and aurora** (`val_etf::fjord`, `data/fjord_range.ron`):
+    - 52 unshadowed lamps, each given as lux at a distance (lumens = lux x d² x 4π): 12 field floods, the tunnel's
+      lines, the bays' downlights, the arena, the yard, the course, the Ready Room, the side rooms and the Recoil Lab.
+    - The **aurora** is three curtain bands on a sphere that follows the camera (880 m, inside the far plane),
+      additive, unlit and without fog. Their texture slides and their brightness breathes: two material values per
+      band per frame.
+  - **Interiors** (`interiors.ron`): the Ready Room, the side hall, the deck under its roof, the Recoil Lab and the
+    tunnel are lit rooms (shares of the 900 interior light) against the dark.
+- **Stations** (`range_stations.ron` `fjord_range`, written by `design/maps/range/diagrams/make_fjord_stations.py`),
+  25 in all:
+  - 8 lanes;
+  - the field, from the deck roof;
+  - 4 nest spots with pads over the field (60-300 m) and in the tunnel (310-500 m: the TUNNEL band under the roof,
+    where a plain field's 30 m trace would start in the rock);
+  - the arena on its 24 pads, its board the scoreboard;
+  - the 4 rooms' 8 booths (gridshot, flick, tracking, reaction) and the Recoil Lab's 2;
+  - the grenade yard (11 dummies).
+- **build_mode_check** passes: `map_manifest.json`, `collision.json` (the brushes as convex volumes) and
+  `placements.json` (the spawns) are written from the code by `export_brushes`, and a test keeps them equal to it. The
+  build editor refuses the map (it has a merge profile).
+- **Snow and ice surfaces:**
+  - physical ids `snow` and `ice`: they stop bullets; collision documents and the materials spec accept them;
+  - impact kinds Snow (white powder off the soil's puff) and Ice (pale chips, the glass's star crack), as atlas
+    aliases;
+  - footsteps processed from the game's gravel and concrete steps with ffmpeg (`make_footsteps.sh`).
+- **THE gun range** (`vetf_sim::maps::GUN_RANGE`):
+  - The main menu's GUN RANGE hosts the fjord range.
+  - It is the ice moon's map in the registry, with a thumbnail from concept 09.
+  - `is_gun_range` keeps the RANGE mode with no lobby for it and for The Yard.
+  - The Yard has left the registry (HOST GAME, the ship console); `--host range` still builds it until its code goes.
+- **Pinned by:**
+  - `maps::fjord_range::tests`: spawns; the tunnel's distances and walls; every target seen from the bays and the
+    nest; the nest's ramp; doors; heights; the inlet's steps; shore and cliffs; the slide tunnel; the zipline;
+    stations, pads and dummies on walkable ground; the deployed kit and its materials; the build-mode files; the
+    brush budget.
+  - `maps::fjord_range::stations`: the modes' own checks.
+  - `fjord::tests`: data, lux to lumens, the aurora's geometry, snow and ice surfaces, and hosting the map headless.
+  - `lighting::tests::the_fjord_range_is_deep_polar_night`; the registry, menu and console tests.
+- **Not yet / not verified:**
+  - Nothing ran in a window except the look-dev shots (the user playtests).
+  - Lamp levels, the aurora's brightness (unlit, so its exposure response is a guess), the snow's brightness under
+    the floods, the mirror-quilted textures' repetition on the cliffs, and the merge's draw count in a real frame are
+    for the playtest.
+  - Static targets (gallery, core line) still spawn only through the range modes.
+  - The tutorial is a plan (FJORD_RANGE.md section 7).
+
+## 88. The range after its first playtest: one main range, simple close boards, consoles you use in the world (2026-10-13)
+
+DIRECTION_LOG 37: "the big range not each lane hast to be a range, it should just be one, the holo should be closer and
+the consols dont show for half of them, concosle can be more like this and the point halo much simpler", with a
+reference screenshot of another game's range console and score board (function and layout only; ours is our own,
+in the fjord's style). Code: `vetf_sim::drill` (`console`, `run`), `val_etf/src/range` (`console`, `board`, `menu`,
+`host`). Data: `range_modes.ron` (`console`), `range_stations.ron` (`fjord_range`, from
+`design/maps/range/diagrams/make_fjord_stations.py`, which this round owns). Protocol 37.
+
+- **One main range.** The fjord's 8 lane stations and the field station are now ONE station, MAIN RANGE (an Arena):
+  one console on bay 5's bench, one board, the whole field from 8 to 298 m (so the deck offers no TUNNEL band; the
+  nest does). Its owner shoots from any bay; the drill, distance, behaviour and difficulty are set once for the whole
+  range. The nest's four spots are one SNIPER NEST station. The fjord now has 15 stations (was 25).
+- **Several players: one run at a time, no queue** (the simplest rule that fits). Whoever starts a station's run owns
+  it; while it counts down or runs nobody else can start it or change its options (`StationState::may_configure`),
+  the console says IN USE with the owner and the clock, and only the owner (or the host) can stop it. Once it is done,
+  stopped, or its owner leaves or walks off, anyone can set it up and start it. Others' shots still pass through the
+  run's targets.
+- **Why half the consoles did not show:** a console was only ever an interact point in the station data; the map had
+  to build a body for it. The Yard's builder got console brushes (section 86), but the fjord's level was written from
+  the older Yard code: only its side-room booths have a console box (`fjord_range.rs` builds one beside each pad), so 8
+  of its 25 stations had a visible console and the other 17 (the lanes, the field, the nest, the arena, the Recoil Lab,
+  the yard) pointed at empty air. Not a mesh, culling, interior or `map_perf` problem. **Fix:** the game draws every
+  station's console itself, from the station data, on every map (`range::console`), so a console never depends on the
+  map's geometry. The old booth boxes stay (the map's); the new consoles stand in front of the pads.
+- **The console** (all sizes and colours `range_modes.ron` `console`): an angled screen (0.62 x 0.38 m, sloping 40
+  degrees from flat) at bench height about 0.85 m in front of the shooter's mark, in a dark graphite frame with a cream
+  hood over it, a cream back and a teal strip under it. Where a bench is under it (the main range, the Recoil Lab) it
+  sits on the bench on a dark plinth; elsewhere on a cream column with a dark foot. Its screen is a UI drawn into a
+  texture by its own camera (as the boards are): the station's name and state (READY, STARTS IN 3, the clock with the
+  owner's name when it is someone else's run, DONE), one big button (START; STOP for the owner; IN USE; RESET DUMMIES
+  in the grenade yard), a finished run's numbers (score, kills, HS %, ACC %, AVG), the option rows with − and +
+  (DRILL, DISTANCE, BEHAVIOUR, DIFFICULTY; TIME or ORBS for the orb drills; DUMMY ARMOR in the yard;
+  `vetf_sim::drill::console`), ALL OPTIONS and a LOOK + F hint. Teal on dark glass with scanlines; the item under the
+  crosshair lights cream. It redraws only when it changes, within 30 m.
+- **Using it:** the view ray meets the screen within `interact.ron` reach; the item under the crosshair lights up and
+  the HUD prompt says what F does (`[F]  START`, `[F]  DISTANCE +`, `[F]  IN USE`). F works it: START with the setup
+  the console shows, STOP, or an option stepped. A stepped option is the station's (`StationAction::Configure`, the
+  host checks it and refuses it while a run is on), so everyone's console and the board show it. ALL OPTIONS, or F on
+  the console off its items, opens the full menu (custom distances, round sizes, armor, the gun) as before. Stepping
+  wraps round, skips the bands a station does not reach and the drills it cannot run (the nest has no AR mode now: no
+  band of it reaches the nest's pads), and gives a new drill its defaults (the difficulty kept).
+- **Boards, closer and much simpler.** Every board but the arena's (it stays on the scoreboard frame over the
+  backstop) hangs a few metres ahead of its mark and over its eye: the main range's 7 m ahead over the lanes (4 x 1.2
+  m), the nest's 6 m ahead, the booths' 4 m ahead, the Recoil Lab's 4 m, the yard's 3 m off the throw deck. A board
+  shows **SCORE** and **REMAINING** (TIME for timed or endless drills, START IN during the countdown) as two big
+  numbers, the drill's name and phase over them (READY, GET READY, DONE, STOPPED) and the best score small under them;
+  the yard's DUMMIES and ARMOR. Nothing else: no owner, setup, HS % or ACC % on it.
+- **The results card:** for 5 s after a run, the HUD's counter becomes a results card: the drill, DONE or STOPPED,
+  SCORE and BEST, then KILLS (or HITS), HS %, ACC % and AVG. The console's screen keeps them until the next setup.
+- **On the wire:** `StationAction::Configure(Setup)` (protocol 37; 36 was main's range modes).
+- **Pinned by:**
+  - `vetf_sim::drill::tests`: the main range runs one player's drill at a time (start, options and stop refused for
+    others, free once done); console options step round, skip unreachable bands and drills, keep valid setups.
+  - `maps::fjord_range::stations`: the fjord's stations (one main range, no lane stations); consoles in front of their
+    marks at bench height, clear of what they stand on and in sight; boards a few metres ahead, over the eye, in sight.
+  - `range::console`: the screen faces the shooter and rays find its items; every station's console is a whole prop
+    standing on its floor (bench consoles on the main range and the Recoil Lab); the screen's words (START, STOP, IN
+    USE, locked options, results, the yard); **every station gets a visible console** (the spawn system in an app).
+  - `range::menu`: F on console items (start, step, stop, one run at a time) and the prompt's words; the results card.
+  - `range::board`: the two numbers, the countdown, NEW BEST, a timed drill's clock, no other words.
+  - `app_tests::the_main_range_runs_one_players_drill_at_a_time`: on the fjord range over the network, the host's run
+    on the main range refuses a joined client's start, option and stop; the client runs the nest meanwhile; after the
+    host's stop the client sets the main range up and takes it over.
+- **Not verified:** nothing ran in a window (the user playtests). The console's look in the game, its screen's text
+  sizes, the board's numbers at their distance, the crosshair-on-screen feel and the plinth on the bench are untested
+  by eye; a Blender look-dev render of the console (the same parts and sizes, a mock of its screen) is the closest:
+  `design/systems/range_console/console_three_quarter.jpg` and `console_shooter_view.jpg`.
+  The consoles have no collision.
+
+## 89. The fjord range's art pass: strata cliffs, painted rock and soft snow, a modular HQ and deck (2026-10-13)
+
+DIRECTION_LOG 37: "the map feels kinda cheap". The quality bar is the theme B concepts, the fjord's night concepts
+and the Showhome v3 kit's level of detail, within 700 k triangles. The user added: "like the mountain textures for
+sure dont work and snow textures". So the rock and the snow were redone from scratch, alongside the HQ.
+
+- **Rock and snow textures** (`assets/maps/fjord_range/src/gen_textures.py`, Krea2 text-to-image, no LoRA):
+  - **rock** (`fj_rock2`): painted, stylized strata (big flat planes, cool blue-grey, lighter upper edges, navy cracks);
+  - **snow** (`fj_snow2`): soft and clean, gentle blue shading, a few glints, no swirls or blotches;
+  - also new: trodden snow, ice, cream panel, graphite, concrete, sandbag fabric and a lit room interior for the
+    windows (every window shows a different slice of it);
+  - procedural: hazard stripes, a signs atlas in the game's Barlow lettering, a steam plume.
+  - **No mirror tiling:** the old wrapper's mirror quilt made the kaleidoscopes the user saw. Each texture is now
+    generated plain, its large-scale light and dark taken out, and made to wrap by a **minimum-error cut** across
+    each axis (`process_textures.py`). Its overlap is cut along the seam where the two sides agree best, so there is
+    no mirror and no ghosting.
+  - **Variation the texture cannot give comes from vertex colours,** which the game multiplies in (every kit mesh has
+    COLOR_0):
+    - the snow ground's tint drifts over 30-50 m, and paths are trodden blue-grey;
+    - each strata band's rock is lighter at its top edge and darker under the ledge above;
+    - the bands alternate cool and warm.
+- **The landscape** (`kit_terrain.py`):
+  - **Strata cliffs** along the art's cliff foot: a stack of rock bands (5-11 m, gently tilted) with big flat facets
+    and snowy ledges between them. Buttresses and bays swing the face up to 13 m in or out, and tops vary from 45 to
+    115 m.
+  - A **snow drift** at the foot hides the collision's 2 m steps.
+  - The **tunnel's mouth** is cut out and framed by a portal.
+  - **One faceted heightfield** covers everything round the site: the mountainside behind the cliffs, the slopes
+    south of the site where the cliffs fade, and the far shore across the fjord, rising to snow-capped mountains up to
+    2 km out. It is clamped under the cliff faces and never crosses the tunnel. Its faces are snow or rock by slope.
+  - **The site's snow ground** is every snow slab tessellated at 2 m, with:
+    - soft lumps (at most 10 cm, never under the collision);
+    - drifts against walls (22 cm at the wall);
+    - trodden paths between the doors and areas;
+    - flat ground where lines are painted and people shoot (the field, the arena, the yard, the course, the pad).
+  - **Snow banks:** the berms, the field's ends and the arena's backstop are wind-shaped mounds, flat on top (people
+    stand there), with a low drift toe.
+  - **Water, shore and floes:** water out to the fjord's mouth, a snow bank over the shore's steps, shore ice and
+    about 70 floes.
+- **The built kit** (`kit_buildings.py`): every brush is dressed face by face, and faces another brush covers are left
+  out.
+  - **Exterior walls:** cream panels between chamfered dark pilasters, a dark plinth and cornice, recessed windows with
+    lit interiors and teal strips. The HQ adds big corner blocks, a slatted hangar door over the landing pad (its ring,
+    cross and edge lights), entrance portals, canopies, roof plant with fans, vents with steam, antennas with a
+    beacon, a dish, rails and wind-drifted snow along the roofs' edges.
+  - **Interiors:** a dark wainscot, cream panels, an acoustic upper band, a teal dado strip, and ceilings with light
+    panels.
+  - **The deck:** beams at every divider, a front beam on four columns, a light bar over each bench (the bay lamps
+    moved under them), the amber firing line, and dividers (dark frame, cream panel, teal strip).
+  - **The tunnel:** a chunky lit portal, a ribbed lining, teal strips, ceiling lights, and gantries with lamps over the
+    400 and 500 m lines.
+  - **The side rooms:** dark target walls with a holo frame, booth counters and corridor lockers.
+  - **The arena:** chamfered cover with caps, teal lines and hazard ends; lit pads with dark rims and glowing corners;
+    the stand's railing (posts, rail, glass) and downlights; the scoreboard's frame.
+  - **The grenade yard:** concrete panel walls with joints and copings, dark door and window jambs, sandbags, jersey
+    barriers, the blast pit's rim and rings, and the throw arcs.
+- **Props** (`kit_props.py`): each box of the level's new prop list (`vetf_sim::maps::fjord_range::props`, exported
+  beside the brushes) gets a piece built inside it, so the collision matches the art.
+  - Benches, dividers, deck columns, flood masts (a tapered mast, a lamp head and a junction box), lane markers and
+    distance posts with number signs.
+  - In the Ready Room: the weapon and halo walls, loadout benches, mannequin pads, the holo ops table and wall screens.
+  - On the HQ: roof parapets, plant units, vents and canopies.
+  - Booth counters, lockers, cover, the arena's platform and tower, sandbags, jerseys and plate posts.
+  - Crates and cases, and 24 small snowy pines at the cliff foot and by the shore.
+  - The props that bring their own collision were added to the level for this pass: columns, roof units and vents,
+    parapets, canopies, counters, lockers, sandbags, barriers, crates, cases and pine trunks.
+  - Cable runs, area signs and steam have no collision.
+- **The game:**
+  - The fjord's camera culls at 2.5 km (`data/fjord_range.ron` `camera_far_m`; Bevy's projection is infinite
+    reverse-Z, so the far plane only culls; other maps keep 1 km). The aurora moved to 2.3 km, behind the mountains.
+  - Seven lamps were added: downlights under the two canopies, a wash over the hangar door and the pad, and four
+    wall-washers at the HQ's south and side facades, for 59 in all.
+  - The side rooms' old console boxes are gone (the game draws consoles from the station data, section 88).
+- **Numbers:**
+  - The kit is 264 k triangles in 332 meshes (phase 2: 16 k in 258).
+    - Built: 55 k.
+    - Land: 210 k (the snow ground 86 k, the mountainside and far mountains 63 k, and the cliffs, banks, shore and
+      water 61 k).
+  - It uses 39 `M_FJ_*` materials and 31 textures. Each mesh is one material in a 128 m cell (the far terrain uses
+    256 m cells, and the runtime merge keeps them).
+  - There are 1747 collision brushes and 59 lamps.
+- **Pinned by:** `maps::fjord_range::tests::every_kit_prop_has_its_collision` (each prop's box is a brush) and
+  `the_kit_is_deployed_and_dressed` (the art pass's materials), plus `fjord::tests` (the far plane on the hosted map,
+  the aurora inside it).
+- **Not verified in play:** apart from six fixed look-dev shots, nothing ran in a window (the user playtests). Blender
+  review renders (Cycles, a night light close to the game's) and those shots are the closest:
+  - `art/briefs/fjord_range/phase3/`: rock and snow before and after at close, 20 m and 200 m
+    (`before_after_rock.jpg`, `before_after_snow.jpg`), the areas (`review_*.jpg`), the new textures, and the six
+    in-game look-dev shots (`lookdev_*.jpg`, the game's own lighting).
+  - In the game, the snow's brightness under the floods, the rock's tint under the deep-night light, the window
+    glow, the merge's draw count, and how the 2.5 km cull feels are for the playtest.
+
+## 90. Landfall Valley: the names, one version per map, and the ground pass (2026-10-13)
+
+DIRECTION_LOG 38: "could we fix the terrain on the extraction map now? make sure we only how one version of the map
+in the game, and give it a proper name ... lets pause [the POIs] just fix the terrains and like the bridges and so,
+then we can already use the map". No POI was added or changed.
+
+- **Names** (ids unchanged, so saves, tests and the build tools keep working):
+  - `extraction` is **Landfall Valley** (still tagged WIP: the raid is not in yet). `showhome` (the v2 map) is **Model
+    Row**, `wervik_town` is **Old Haven** (WIP).
+  - **WERVIK (TEST)** and **Showhome v3 full** have no card in HOST GAME or on the ship console. `--host wervik` and
+    `--host showhome_full` still load them, and Landfall Valley still loads `showhome_full`'s content in its hot zone.
+    Showhome v3 and Showhome v3 (opt) both stay for the FPS comparison.
+  - The Esc menu, the Tab scoreboard and the lobby's settings row showed the map's id ("EXTRACTION", "SHOWHOME"); they
+    show its name now (`showhome_v3::map_title`), like the minimap, the loading screen and RECENT. HOST GAME's help no
+    longer says "on Showhome" for every map.
+- **The audit** (`assets/maps/extraction/src/audit_terrain.py`, `data/audit_report.json`) samples what the game draws
+  and collides with, and names every problem with its position. Before this pass it found, among others:
+  - **the highway's asphalt buried**: the 34 m ribbon sampled the ground only at its edges, which the 1 m grid had
+    already bent down onto the slopes, so the terrain stood up to 17 cm over the asphalt along most of the deck;
+  - **steps at the decks**: the Dirt Bridge's west end 32 cm down (the Showhome slot's flat ground reaches its
+    bridgehead) and its east end 26 cm up; the Weir's 30 and 38 cm (more than the 35 cm step); the Road Bridge's 5 cm;
+  - **the overpass**: its gravel drawn flat, up to 22 cm off its sloping collision, an end 12 cm under the ground,
+    and the highway's mesh-fence clip standing across its west end, an invisible wall;
+  - **the underpass**: a hedgerow and the same fence clip across its portals, the highway's median and barrier hulls
+    diving into the cut and through the tunnel, its slab up to 33 cm under the drawn deck;
+  - **hedgerows** running into the river (one right across it), across the Old Road at U1, the storage road, the
+    lanes and the paths (18 crossings, with solid hedge collision); 35 shrubs and trees on roads and 21 in the river;
+  - **roads and paths**: terrain through the paths by up to 49 cm (ditches and hedge banks), 22 junctions with two
+    ribbons at the same height (z-fighting), kerbs as floating strips with no face, the plant road's bed burying the
+    plant's gate apron (40 cm), a hedge bank's ridge through the container park's yard, hay on roads and banks.
+- **The fixes, in the build** (`terrain.py`, `build_map_data.py`; `assets/maps/extraction/NOTES.md` "The ground pass"):
+  - every road and path has a bed, level across and flat past its surface; paths cross ditches on culverts and cut
+    hedge banks; a road meets a POI's yard and the Showhome slot at their levels;
+  - the highway deck is flat to a gravel shoulder (a straight gravel strip over the land cover's 1 m steps);
+  - **decks**: terrain.py sets each deck's ends (where its road crosses them, on the bank tops) and its level
+    (`terrain.json` `crossings`: the river bridges at the bank tops, C1 at the Showhome slot's 0, the Weir at the
+    plant's yard, the overpass at its road's own levels) and gives each end a landing; the road holds the level onto
+    the deck. The Old Road's asphalt and markings now run across C2, and the Forest Track's gravel across O1;
+  - ribbons are fitted over the ground (no point under it) and ranked in height (a main road over a street over a
+    track over a path); kerbs and pavements have faces;
+  - the highway's furniture stands on its deck profile (over the U1 cut too), U1's slab follows the deck, and the
+    fence opens where a road crosses the corridor's edge (O1, U1);
+  - hedgerows open for every road and path and stop short of the river and the highway; nothing is planted on a
+    road, a deck or the river's riprap; hay keeps off roads and banks and reaches the ground on a slope; fence rails
+    follow the ground; the greybox cars got wheels.
+- **Cost:** the static kit went from 537 k to 551 k triangles (+2.6 %: the gravel tracks' extra row, the shoulders,
+  kerb faces, wheels, fence rails); 5317 collision volumes (was 5412: hedge pieces gone); 11 200 plants (was 11 342).
+- **Pinned by:** `maps::extraction::ground_tests`: `roads_paths_and_the_highway_lie_on_their_ground` (the kit's road
+  surfaces against the terrain and what is under them), `the_decks_meet_their_roads_and_banks_level`,
+  `a_runner_sprints_across_every_bridge` (the movement code over C1, C2 and O1, both ways: it found the overpass's
+  fence clip) and `nothing_stands_on_a_road_a_deck_or_in_the_river`.
+- **Left as found** (POI work is paused): paths that run up to the substation's fence, the forester's hut, the market
+  garden's shed and the plant's gate house; a pylon leg on a farm path; the land cover's 1 m steps between classes
+  (field and forest edges, seen mostly from above). The audit's other remaining `fix` lines are surfaces hidden under
+  floors or in walls (the pump house, the U1 walls' tops in the embankment, the jetty's piles).
+- **Not verified in play:** apart from six fixed look-dev shots (`lookdev_*.jpg`: the highway, C1, U1, O1, the Weir,
+  C2, in the game's renderer), nothing ran in a window. Blender review renders (Cycles, the game's 1 m terrain,
+  VIBRANT) are in `assets/maps/extraction/renders/landfall/`: `<view>_vibrant_before.jpg` and `_after.jpg` for 31
+  spots, `sheet_crossings.jpg`, `sheet_highway.jpg`, `sheet_roads.jpg` and `overview_sheet.jpg`. How the crossings
+  feel at a sprint and a jetpack's height, and the terrain LODs over the roads at range, are for the playtest.
+
+## 91. The version line, accounts without a server, and the launcher's own look (2026-10-13)
+
+DIRECTION_LOG 39: "can we make it ingame shows the same number like the launcher? can we make the laucher good
+looking, have an account page where use can delete and watch their data, (are name chances possible? maybe we work
+with id's and use a display name) can they move their account to other devices? how do we make sure it can only be
+online one at a time?" Then, on the launcher: "dont use same art in launcher like in game pls". The design is
+`design/systems/ACCOUNTS.md`. Code: `crates/vetf_account` (new, shared by the game and the launcher),
+`val_etf/src/social/{account,service,wire,book,history,ui/profile,ui/friends}.rs`, `val_etf/src/config.rs`,
+`vetf_launcher/src/{account,stage,core,settings}.rs` and `vetf_launcher/src/gui/`. Data: `social.ron` (`account`).
+The game's match protocol is unchanged (still 37); the friends protocol keeps its ALPN.
+
+- **The version line.** Every release gets a `version.txt` next to the game exe (hashed in the manifest), and the
+  launcher also passes `SHARDLINE_VERSION` when it starts the game, so releases from before this change show their
+  number too. The main menu reads "v0.1.5 · Bevy 0.19 · lightyear 0.30". A build that did not come from a release
+  (`cargo run`, `make_dist.cmd`) says "v0.1.0-dev".
+- **IDs and names.** The ID is the account key (today's `identity.ron`, so every player keeps their ID and friend
+  code; nothing to migrate). The display name changes any time, in the game or on the launcher's ACCOUNT page, with
+  the same rules (`vetf_account::names`, checked against `first_run::validate_name`). Friends see a new name on
+  their next presence poll. Friend rows, request rows, blocked rows, "add from a match" rows and the friend request
+  toast show the short ID (`SLF-7Q3M…K2PD`) next to the name.
+- **Newest sign-in wins** (ACCOUNTS.md section 4).
+  - Each PC has a random device id (`device.ron`). Starting the game is a sign-in: the presence endpoint reads the
+    account's **beacon** first, then makes a record signed by the account key whose `seq` is one above everything it
+    knows and at least the clock in ms (a hybrid logical clock). Ties break on time, then device id, the same way
+    everywhere.
+  - The beacon is a pkarr record on the n0 relay under a key derived from the account key, so only the account's
+    PCs can find it. The running game reads it every 60 s and writes its record at sign-in and every 30 min. The
+    pkarr timestamp is set above the stored one, so a PC with a slow clock can still replace it.
+  - Friends pass records on: a presence question carries the asker's record and the newest one it holds for the
+    player asked; the answer carries the answering PC's record and the newest one it holds for the asker. These are
+    optional JSON fields: older builds ignore them, and tests check old and new messages both ways.
+  - A valid newer record from another PC signs this PC out (`account.ron` `signed_out`): the presence endpoint stops,
+    a toast says "Signed in on another PC", and COMMS > PROFILE > ACCOUNT shows it with **SIGN IN HERE**. A match in
+    progress is untouched (it runs on its own session keys). Two copies of the game on one PC share a device id and
+    never sign each other out.
+- **Moving an account** (launcher > ACCOUNT).
+  - **Pairing code:** SEND shows `XXXX-XXXX-XXXX` (50 random bits and a 10-bit check, 10 minutes, one use).
+    Argon2id stretches it into a rendezvous Iroh key the old PC listens as (ALPN `shardline/transfer/1`), a proof key
+    (the new PC proves it knows the code, so a relay that sees the rendezvous id gets nothing) and a seal key
+    (XChaCha20-Poly1305 on top of QUIC's TLS). The new PC installs the bundle and signs in; the old PC marks itself
+    "moved".
+  - **Backup file:** Argon2id (64 MiB, 3 passes) with XChaCha20-Poly1305, the header as associated data; at least 8
+    characters of password. Import replaces the PC's account after a confirm, and the PC becomes the active one.
+  - The bundle holds the key, profile, friends, history, settings, loadouts, recent games, hotbar and the newest
+    sign-in record. It never holds `device.ron`.
+- **Delete my data.** Every player whose game knows you is sent a signed `forget` (friends, requests and the players
+  in your history). An updated game takes you off every list, keeps a block but erases its name, and replaces you
+  with FORGOTTEN in its history; an old build answers `bad`. Then the wipe runs: the whole game config folder, the
+  launcher's personal files, and the install folder's log and caches. The release key and the installed game stay.
+  The page says plainly that copies elsewhere can't be forced.
+- **The launcher holds off while the game runs.** The game holds `game.lock` in its config folder, and the launcher
+  changes no account file while it is held. A `--profile` launcher gives its game its own config folder
+  (`VETF_CONFIG_DIR`), like a second PC.
+- **The launcher's look** is its own, not the game's art, shapes or frames:
+  - graphite surfaces with soft rounded corners;
+  - one ember accent (`#FF6A2B`) for PLAY and main actions, with the game's teal only as an echo for online and ok;
+  - Windows' Segoe UI, read from the system font folder at run time, never shipped;
+  - a mark (a shard cut by a line) and a PLAY backdrop, both drawn in code (no image files, no Krea2).
+
+  The layout is a header (wordmark, account, game version), a navigation rail (PLAY, NEWS, ACCOUNT, NETWORK, LOG,
+  PUBLISH), a big PLAY, release notes on PLAY and NEWS, and a compact PLAY-only view when the window is small. The
+  publisher's tools are unchanged: BUILD & PUBLISH, Build friend launcher, and the zip path with OPEN FOLDER and
+  COPY PATH. Paths show as `%APPDATA%` and the like, never the Windows user name, and the default name stays
+  UNKNOWN. The launcher is now version 1.1.0.
+- **Installing** (the user: "can we isntall it on pc with shortcut? maybe an install.exe?"). The launcher installs
+  itself; there is no separate installer (`vetf_launcher::setup`, the Windows shell through the `windows` crate's
+  `IShellLinkW`).
+  - **First run from anywhere else** (Downloads, the unzipped zip): a dialog offers INSTALL. It copies the launcher
+    to `%LOCALAPPDATA%\SHARDLINE\launcher\`, writes its icon (`SHARDLINE.ico`, the mark drawn in code), makes a Start
+    Menu shortcut "SHARD∕LINE" and, ticked by default, a Desktop one, then restarts from the installed copy.
+    Self-update keeps updating that copy. RUN WITHOUT INSTALLING keeps working, and the choice is remembered.
+  - **PLAY > This PC** shows the install with CREATE SHORTCUTS and UNINSTALL. UNINSTALL removes exactly what
+    `install.json` lists (the shortcuts, the icon, the copy); the running copy is deleted a few seconds after it
+    closes. Game files and the account stay: ACCOUNT > Delete my data removes them, now with a box for the installed
+    game.
+  - **Per user only:** the user's own Start Menu and Desktop (known folders, so a OneDrive Desktop works), never
+    machine-wide, no admin rights. A `--profile` launcher installs into its own folder, with a shortcut named
+    after the profile. A file name can't hold "/", so the names use "∕" (U+2215, a division slash).
+  - **Publisher:** `Launcher - publisher.cmd` builds, copies to `%LOCALAPPDATA%\SHARDLINE\publisher\`, runs
+    `--create-shortcuts --publisher` (Desktop and Start Menu "SHARD∕LINE Launcher (publisher)") and prints each step.
+    `Launcher.cmd` starts the installed publisher launcher and builds it first if it is missing. PUBLISH has CREATE
+    SHORTCUTS.
+  - The window has the mark as its icon.
+- **Screenshots:** `shardline_launcher --shots <folder>` renders every page with made-up data (no network, no files
+  touched). The 13 pictures are in `design/ui/launcher/`, including the INSTALL dialog.
+- **Pinned by:**
+  - `vetf_account` (24 tests): backup round trip, wrong password and edited file; transfer over loopback, wrong
+    code, a dialer without the code; the takeover rule, the clock skew and the ties; beacon encoding and timestamps;
+    forget signatures; wipe completeness; names; the catalogue.
+  - `val_etf` social tests: old/new wire messages; a forget honoured only from the account itself; the book and
+    history forgetting; gossip passing the newest record; two local presence endpoints signing the old PC out
+    through the beacon and through a friend.
+  - `config` and `menu::copy` for the version line.
+  - `vetf_launcher::account` (export then import, the game lock, delete, paths) and `stage`/`swarm` for
+    `version.txt`.
+  - `vetf_launcher::setup` and `icon`:
+    - install copies the launcher into a temp folder, and uninstall removes exactly that;
+    - real `.lnk` files are written in temp Start Menu and Desktop folders and read back through the shell (target,
+      `--publisher`, icon);
+    - the known folders are the user's own, never all users';
+    - the icon's PNGs sit where the `.ico` says.
+- **Not verified in play:** nothing ran over the internet. The pkarr beacon and pairing codes through n0's relays,
+  the takeover between two real PCs, and the forget reaching friends are for the playtest.
+- **The checks' list grows by one crate:** `cargo clippy -p vetf_account` and `cargo test -p vetf_account` (it is
+  also a default member, so a bare `cargo test` runs it).

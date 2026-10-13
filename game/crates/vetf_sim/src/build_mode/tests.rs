@@ -336,6 +336,21 @@ fn build_mode_warnings_and_invalid_data_are_explicit() {
     let report = inspect_map(&assets(), "showhome_v3").unwrap();
     assert!(report.warnings.iter().any(|w| w.code == "no_spawns"));
     assert!(report.warnings.iter().any(|w| w.code == "pending_proposals"));
+    // The optimized core (DESIGN_DELTAS 84) inspects as the core: the same kit, placements and map version.
+    let opt = inspect_map(&assets(), "showhome_v3_opt").unwrap();
+    assert_eq!(opt.map_id, "showhome_v3_opt");
+    assert_eq!(
+        (&opt.map_version_sha256, &opt.kit_sha256, &opt.placements_sha256),
+        (&report.map_version_sha256, &report.kit_sha256, &report.placements_sha256)
+    );
+    assert_eq!((opt.instances, opt.spawns, opt.player_clips), (report.instances, report.spawns, report.player_clips));
+    // ShowhomeFull inspects the same folder: the core and its extension layer.
+    let full = inspect_map(&assets(), "showhome_full").unwrap();
+    assert_eq!(full.map_id, "showhome_full");
+    assert_eq!(
+        (full.fixed_collision_volumes, full.kit_sha256.as_str()),
+        (report.fixed_collision_volumes, report.kit_sha256.as_str())
+    );
 }
 
 #[test]

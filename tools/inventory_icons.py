@@ -24,7 +24,7 @@ OUT = os.path.join(ROOT, "game", "assets", "ui", "inventory")
 # render name -> (folder, game id, max size)
 GUNS = {"gun_mako": "ar7_mako", "gun_warden": "vk50_warden", "gun_hornet": "hx9_hornet", "gun_heron": "dm4_heron",
         "gun_bison": "bk12_bison", "gun_mastiff": "hc50_mastiff", "gun_wren": "fp57_wren"}
-FRAMES = {"frame_r6": "rearview", "frame_c3": "workframe", "frame_rain": "standard"}
+FRAMES = {"frame_r6": "rearview", "frame_c3": "workframe", "frame_rain": "standard", "frame_sc2": "scrap_claw"}
 
 
 def trim(src, dst, max_w, max_h):

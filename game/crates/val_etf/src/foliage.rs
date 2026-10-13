@@ -814,30 +814,7 @@ fn build_foliage(
             perceptual_roughness: 0.95,
             ..core_material
         });
-        let envelopes = if let Some(preview) = preview.as_ref() {
-            preview
-                .0
-                .foliage
-                .iter()
-                .map(|v| {
-                    (
-                        Vec3::from_array(v.local_bounds_bevy.min.map(|x| x as f32)),
-                        Vec3::from_array(v.local_bounds_bevy.max.map(|x| x as f32)),
-                        Mat4::from_cols_array(&v.transform_bevy.map(|x| x as f32)),
-                        v.density as f32,
-                        v.tint.clone(),
-                    )
-                })
-                .collect::<Vec<_>>()
-        } else {
-            level
-                .world
-                .brushes
-                .iter()
-                .filter(|b| b.look == Look::Hedge && b.ramp.is_none())
-                .map(|b| (b.min, b.max, Mat4::IDENTITY, 1., String::new()))
-                .collect()
-        };
+        let envelopes = envelopes(preview.as_deref().map(|p| &*p.0), &level);
         let tree_material = std_materials.add(StandardMaterial {
             base_color: Color::linear_rgb(0.18, 0.24, 0.095),
             perceptual_roughness: 0.95,
@@ -850,7 +827,7 @@ fn build_foliage(
         } else {
             MAX_EYE
         };
-        for (k, (min, max, matrix, multiplier, tint)) in envelopes.into_iter().enumerate() {
+        for (k, Envelope { min, max, matrix, density: multiplier, tint }) in envelopes.into_iter().enumerate() {
             if multiplier < 0. {
                 continue;
             }
@@ -859,7 +836,10 @@ fn build_foliage(
                 let p = matrix.transform_point3(p);
                 let n = matrix.transform_vector3(n).normalize_or_zero();
                 let probe = p + n * 0.15;
-                faces_play_area(p, n, play, max_eye) && !level.world.any_aabb_contains(probe, solid)
+                // Inside the brush itself, not only its box: a turned prop's own foliage volume has a box much
+                // bigger than it, which would bury the prop's cards.
+                faces_play_area(p, n, play, max_eye)
+                    && !level.world.any_aabb_contains(probe, |b| solid(b) && inside_planes(b, probe))
             };
             let shell = hedge_shell(min, max, centre, h, density * multiplier, k as u64, visible);
             cards += shell.cards();
@@ -890,6 +870,53 @@ fn build_foliage(
         Preset::from_index(q).label(),
         t0.elapsed().as_secs_f32() * 1000.0
     );
+}
+
+/// Whether `p` is inside every plane of a brush (a brush without planes is its box).
+fn inside_planes(b: &Brush, p: Vec3) -> bool {
+    b.planes.iter().all(|plane| plane.normal.dot(p) <= plane.dist)
+}
+
+/// One leaf shell's envelope: bounds in a local frame, that frame's matrix in the world, the density multiplier and
+/// the palette token.
+#[derive(Debug, Clone)]
+pub(crate) struct Envelope {
+    pub min: Vec3,
+    pub max: Vec3,
+    pub matrix: Mat4,
+    pub density: f32,
+    pub tint: String,
+}
+
+/// The hedge envelopes of a level: a v3-style map's authored and editable foliage plus its placed props' hedge
+/// proxies (the rose bushes and climbers, the planter beds, the hedge blocks), or else the level's hedge brushes.
+pub(crate) fn envelopes(preview: Option<&vetf_sim::maps::showhome_v3::CorePreview>, level: &Level) -> Vec<Envelope> {
+    let Some(preview) = preview else {
+        return level
+            .world
+            .brushes
+            .iter()
+            .filter(|b| b.look == Look::Hedge && b.ramp.is_none())
+            .map(|b| Envelope { min: b.min, max: b.max, matrix: Mat4::IDENTITY, density: 1., tint: String::new() })
+            .collect();
+    };
+    let f = |v: [f64; 3]| Vec3::from_array(v.map(|x| x as f32));
+    let m = |v: &[f64; 16]| Mat4::from_cols_array(&v.map(|x| x as f32));
+    let authored = preview.foliage.iter().map(|v| Envelope {
+        min: f(v.local_bounds_bevy.min),
+        max: f(v.local_bounds_bevy.max),
+        matrix: m(&v.transform_bevy),
+        density: v.density as f32,
+        tint: v.tint.clone(),
+    });
+    let props = preview.prop_foliage.iter().map(|v| Envelope {
+        min: f(v.local_bounds_bevy.min),
+        max: f(v.local_bounds_bevy.max),
+        matrix: m(&v.transform_bevy),
+        density: 1.,
+        tint: "sage_hedge".into(),
+    });
+    authored.chain(props).collect()
 }
 
 /// The textured hedge boxes are hidden while the leaf shells stand in for them (shown again on LOW).
@@ -1133,5 +1160,145 @@ mod tests {
         let hu = hedge_uniform(&d);
         assert_eq!(hu.wind_dir.w, 0.0);
         assert!((hu.wind_dir.truncate() - d.wind.dir()).length() < 1e-6);
+    }
+
+    /// The catalog props with hedge proxies (the rose bushes and climbers, the rose hedge frame, the planter beds,
+    /// the old hedge blocks), with their proxies.
+    fn proxy_props(
+        root: &std::path::Path,
+        catalog: &vetf_sim::build_mode::PropCatalog,
+    ) -> Vec<(String, Vec<vetf_sim::build_mode::foliage::GlbHedgeProxy>)> {
+        use vetf_sim::build_mode::{collision::glb_json_file, foliage::glb_hedge_proxies};
+        catalog
+            .props
+            .iter()
+            .map(|d| (d.id.clone(), glb_hedge_proxies(glb_json_file(&root.join(&d.glb)).unwrap()).unwrap()))
+            .filter(|(_, proxies)| !proxies.is_empty())
+            .collect()
+    }
+
+    /// `base` with one of every proxy prop added near its first prop, each turned, the first also tilted and scaled.
+    fn with_proxy_props(
+        base: &vetf_sim::build_mode::Placements,
+        props: &[(String, Vec<vetf_sim::build_mode::foliage::GlbHedgeProxy>)],
+    ) -> vetf_sim::build_mode::Placements {
+        let mut p = base.clone();
+        let at = p.instances.first().map_or(p.origin, |i| i.position);
+        for (k, (prop_id, _)) in props.iter().enumerate() {
+            let mut row = p.instances[0].clone();
+            row.id = format!("test_proxy_{k}_{prop_id}");
+            row.prop_id = prop_id.clone();
+            row.position = [at[0] + 3.0 * k as f64, at[1] + 2.0, at[2]];
+            row.yaw_deg = 23.0 + 41.0 * k as f64;
+            row.tilt_deg = (k == 0).then_some([4.0, -3.0]);
+            row.scale = if k == 0 { 1.25 } else { 1.0 };
+            row.mode = "all".into();
+            row.lootable = false;
+            row.locked = false;
+            row.color_variant = None;
+            p.instances.push(row);
+        }
+        p
+    }
+
+    /// On every map family that places catalog props, a placed prop's hedge proxy (its `FOL_*` volume, or an old
+    /// hedge box) either keeps its own material, so it shows, or takes the hedge material (hidden while the shells
+    /// draw) with a leaf shell whose envelope holds it. One of every proxy prop is added to each map (turned, one
+    /// tilted and scaled), and on these maps every one of them must get its shell (the roses' bushes are drawn).
+    #[test]
+    fn placed_hedge_proxies_show_or_get_a_shell_on_every_map_family() {
+        use crate::showhome_kit::{drawn_as_hedge, preview_prop_transform};
+        use vetf_sim::maps::{extraction, showhome_v3, wervik};
+        let root = crate::config::assets_root();
+        let catalog = vetf_sim::build_mode::PropCatalog::load(&root.join("props/catalog.json")).unwrap();
+        let props = proxy_props(root, &catalog);
+        for id in ["rose_bush", "rose_bush_small", "rose_bush_large", "rose_arch", "trellis_panel_roses"] {
+            assert!(props.iter().any(|(p, _)| p == id), "{id} has a hedge proxy");
+        }
+        assert!(props.iter().any(|(p, _)| p == "hedge_frame_roses"), "the rose hedge frame has a hedge proxy");
+        let core = showhome_v3::load(root).unwrap();
+        let full = showhome_v3::load_with_placements(root, showhome_v3::FULL_MAP_ID, None).unwrap();
+        let ext = extraction::load(root).unwrap();
+        let variant = ext.manifest.showhome_v3.clone().expect("extraction has its Showhome slot");
+        let slot = ext.showhome.as_ref().unwrap();
+        let test = wervik::TEST.load(root).unwrap();
+        let town = wervik::TOWN.load(root).unwrap();
+        let families = [
+            ("showhome_v3", {
+                showhome_v3::load_with_placements(
+                    root,
+                    showhome_v3::MAP_ID,
+                    Some(&with_proxy_props(&core.placements, &props)),
+                )
+            }),
+            ("showhome_full", {
+                showhome_v3::load_with_placements(
+                    root,
+                    showhome_v3::FULL_MAP_ID,
+                    Some(&with_proxy_props(&full.placements, &props)),
+                )
+            }),
+            (
+                "extraction",
+                showhome_v3::load_with_placements(root, &variant, Some(&with_proxy_props(&slot.placements, &props))),
+            ),
+            ("wervik", wervik::TEST.load_with_placements(root, Some(&with_proxy_props(&test.placements, &props)))),
+            ("wervik_town", wervik::TOWN.load_with_placements(root, Some(&with_proxy_props(&town.placements, &props)))),
+        ];
+        let h = embedded().hedge;
+        for (family, preview) in families {
+            let preview = preview.unwrap_or_else(|e| panic!("{family}: {e}"));
+            let shells = envelopes(Some(&preview), &preview.level);
+            let mut checked = 0;
+            for row in preview.placements.instances.iter().filter(|r| r.mode == "all" || r.mode == preview.asset_mode) {
+                let Some((_, proxies)) = props.iter().find(|(id, _)| *id == row.prop_id) else { continue };
+                let pose = preview_prop_transform(row, preview.origin).to_matrix();
+                for proxy in proxies {
+                    checked += 1;
+                    let hidden = drawn_as_hedge(
+                        &preview.level.name,
+                        &proxy.mesh,
+                        &proxy.material,
+                        Some(&row.id),
+                        &preview.prop_foliage,
+                    );
+                    // Without its envelope it would stay visible (never a hole).
+                    assert!(!drawn_as_hedge(&preview.level.name, &proxy.mesh, &proxy.material, Some(&row.id), &[]));
+                    assert!(hidden, "{family}: {} {} gets its leaf shell", row.id, proxy.mesh);
+                    // Its corners, posed the way the game poses the prop, are inside a shell's envelope.
+                    let node = pose * Mat4::from_cols_array(&proxy.node.to_cols_array().map(|v| v as f32));
+                    let (lo, hi) = (proxy.bounds.min.map(|v| v as f32), proxy.bounds.max.map(|v| v as f32));
+                    let corners = (0..8).map(|c| {
+                        node.transform_point3(Vec3::new(
+                            if c & 1 == 0 { lo[0] } else { hi[0] },
+                            if c & 2 == 0 { lo[1] } else { hi[1] },
+                            if c & 4 == 0 { lo[2] } else { hi[2] },
+                        ))
+                    });
+                    let corners = corners.collect::<Vec<_>>();
+                    let shell = shells.iter().find(|e| {
+                        let to_local = e.matrix.inverse();
+                        corners.iter().all(|&c| {
+                            let l = to_local.transform_point3(c);
+                            l.cmpge(e.min - Vec3::splat(2e-3)).all() && l.cmple(e.max + Vec3::splat(2e-3)).all()
+                        })
+                    });
+                    let shell = shell.unwrap_or_else(|| panic!("{family}: no shell holds {} {}", row.id, proxy.mesh));
+                    let centre = (shell.min + shell.max) * 0.5;
+                    let cards =
+                        hedge_shell(shell.min, shell.max, centre, &h, h.density[2] * shell.density, 1, |_, _| true);
+                    assert!(cards.cards() > 0, "{family}: the shell of {} {} has leaves", row.id, proxy.mesh);
+                }
+            }
+            assert!(
+                checked >= props.iter().map(|(_, p)| p.len()).sum::<usize>(),
+                "{family}: the added props are placed"
+            );
+        }
+        // The authored maps place the roses themselves: the Showhome campus and the extraction map's slot.
+        for (family, preview) in [("showhome_full", &full), ("extraction", slot)] {
+            let roses = preview.prop_foliage.iter().filter(|f| f.mesh.contains("rose")).count();
+            assert!(roses > 0, "{family}: its placed roses have leaf shells");
+        }
     }
 }

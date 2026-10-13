@@ -939,6 +939,546 @@
       }
     },
     {
+      "name": "FOL_hedge_EXT_Estate_P1_side0_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          296.6,
+          664.4,
+          0
+        ],
+        "max": [
+          297.4,
+          670.7,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P1_side0_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          296.6,
+          625.0,
+          0
+        ],
+        "max": [
+          297.4,
+          664.4,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P1_side1_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          322.6,
+          664.4,
+          0
+        ],
+        "max": [
+          323.4,
+          670.7,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P1_side1_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          322.6,
+          625.0,
+          0
+        ],
+        "max": [
+          323.4,
+          664.4,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P1_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          297.4,
+          625.0,
+          0
+        ],
+        "max": [
+          322.6,
+          625.8,
+          2.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_side0_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          416.6,
+          664.4,
+          0
+        ],
+        "max": [
+          417.4,
+          670.7,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_side0_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          416.6,
+          625.0,
+          0
+        ],
+        "max": [
+          417.4,
+          664.4,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_side1_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          442.6,
+          664.4,
+          0
+        ],
+        "max": [
+          443.4,
+          670.7,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_side1_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          442.6,
+          625.0,
+          0
+        ],
+        "max": [
+          443.4,
+          664.4,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          417.4,
+          625.0,
+          0
+        ],
+        "max": [
+          442.6,
+          625.8,
+          2.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side0_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          304.6,
+          582.3,
+          0
+        ],
+        "max": [
+          305.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side0_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          304.6,
+          588.6,
+          0
+        ],
+        "max": [
+          305.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side1_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          330.6,
+          582.3,
+          0
+        ],
+        "max": [
+          331.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side1_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          330.6,
+          588.6,
+          0
+        ],
+        "max": [
+          331.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side2_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          356.6,
+          582.3,
+          0
+        ],
+        "max": [
+          357.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side2_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          356.6,
+          588.6,
+          0
+        ],
+        "max": [
+          357.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side3_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          382.6,
+          582.3,
+          0
+        ],
+        "max": [
+          383.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side3_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          382.6,
+          588.6,
+          0
+        ],
+        "max": [
+          383.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side4_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          408.6,
+          582.3,
+          0
+        ],
+        "max": [
+          409.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side4_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          408.6,
+          588.6,
+          0
+        ],
+        "max": [
+          409.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side5_front",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          434.6,
+          582.3,
+          0
+        ],
+        "max": [
+          435.4,
+          588.6,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_side5_back",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          434.6,
+          588.6,
+          0
+        ],
+        "max": [
+          435.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_back_west",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          304.6,
+          619.2,
+          0
+        ],
+        "max": [
+          330.6,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S_back_east",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          409.4,
+          619.2,
+          0
+        ],
+        "max": [
+          435.4,
+          620.0,
+          2.2
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_front0",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          441.0,
+          670.25,
+          0
+        ],
+        "max": [
+          442.55,
+          670.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_front1",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          434.85,
+          670.25,
+          0
+        ],
+        "max": [
+          437.6,
+          670.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_P2_front2",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          417.45,
+          670.25,
+          0
+        ],
+        "max": [
+          433.05,
+          670.95,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S5_front0",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          409.45,
+          582.05,
+          0
+        ],
+        "max": [
+          425.05,
+          582.75,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S5_front1",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          426.85,
+          582.05,
+          0
+        ],
+        "max": [
+          429.6,
+          582.75,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "FOL_hedge_EXT_Estate_S5_front2",
+      "foliage": "hedge",
+      "density": 1,
+      "tint": "sage_hedge",
+      "aabb": {
+        "min": [
+          433.0,
+          582.05,
+          0
+        ],
+        "max": [
+          434.55,
+          582.75,
+          0.9
+        ]
+      }
+    },
+    {
       "name": "FOL_bush_EXT_park_planter_0",
       "foliage": "bush",
       "density": 1,

@@ -32,6 +32,7 @@ DRIVEWAYS = [[351.9, 681, 355.3, 712], [377.7, 681, 381.1, 712], [403.9, 681, 40
 BACK_LANE = [331, 728, 409, 735]
 HOUSE_Y = 697.0          # footprint centre (front wall 691.85, back wall 702.15)
 HALF = 6.15              # half the footprint width along X
+DEPTH_HALF = 5.15        # half the footprint depth along Y
 WALL = .30
 
 
@@ -71,6 +72,43 @@ def _copy_faces(ob, indices, name, matrix=None, flip=False):
         bmesh.ops.transform(bm, matrix=ob.matrix_world.inverted() @ matrix @ ob.matrix_world, verts=bm.verts)
     if flip:
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return new
+
+
+def _strip_copy(ob, cut_x, g, cx, keep, name, matrix):
+    """New object: ob's faces beyond the plane x = cut_x on the gable side (g * (x - cx) > g * (cut_x - cx)), cut
+    exactly at that plane, filtered by keep(centre, normal), then transformed by `matrix` (a mirror) and flipped.
+    None when nothing is left."""
+    me = ob.data.copy()
+    new = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(new)
+    new.matrix_world = ob.matrix_world.copy()
+    mw = new.matrix_world
+    inv = mw.inverted()
+    rot = mw.to_3x3()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=inv @ Vector((cut_x, 0, 0)),
+                           plane_no=(inv.to_3x3() @ Vector((1, 0, 0))).normalized(), dist=1e-5)
+    limit = g * (cut_x - cx) + 1e-4
+    doomed = []
+    for f in bm.faces:
+        c = mw @ f.calc_center_median()
+        if not (g * (c.x - cx) > limit and keep(c, (rot @ f.normal).normalized())):
+            doomed.append(f)
+    bmesh.ops.delete(bm, geom=doomed, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    if not bm.faces:
+        bm.free()
+        bpy.data.objects.remove(new, do_unlink=True)
+        return None
+    bmesh.ops.transform(bm, matrix=inv @ matrix @ mw, verts=bm.verts)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
     me.update()
@@ -289,12 +327,19 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
             idx = _faces_where(ob, lambda c, n: on_party(c) and abs(n.x) > .9 and n.x * -g > 0)
             _delete_faces(ob, idx)
             removed += len(idx)
-    # 3. Mirror the gable facade layer: panels, backing, trims, frames, door leaves and the reveal faces.
+    # 3. Mirror the gable facade layer: panels, backing, trims, frames, door leaves and the reveal faces. Near the
+    # corners (the last 0.3 m) only what lies on the gable plane itself is taken: the printed corner's gable side and
+    # its 5 cm round. Without them the second gable stopped 0.3 m short of both corners and the corners were open
+    # slits through the house (playtest 2026-10-13, estate homes).
+    def on_corner(c):
+        return g * (c.x - cx) >= HALF - .056 and 4.85 <= abs(c.y - HOUSE_Y) <= DEPTH_HALF + .01
+
     mirrored = []
     for ob in visuals:
         part = ob.name.split('_SH3_')[-1] if '_SH3_' in ob.name else ob.name
-        if part.startswith(('Roof_', 'Solar_')):
-            continue
+        tail = ob.name.split('SH3_' + sid + '_')[-1]          # Roof_roof, Trim_trim, Shell_printed, ...
+        if tail.startswith(('Roof_', 'Solar_')):
+            continue                                          # the roof's party end: step 3b
         if part.startswith('Shell_printed') or part.startswith('Interior_'):
             # Only the faces lining an opening (its reveals), never the wall faces themselves.
             def test(c, n, ops=openings):
@@ -303,7 +348,7 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
                 return any(o[0] - .03 <= c.y <= o[2] + .03 and o[1] - .03 <= c.z <= o[3] + .03 for o in ops)
         else:
             def test(c, n):
-                return on_gable(c) and not (abs(n.x) > .9 and n.x * g < 0)
+                return (on_gable(c) or on_corner(c)) and not (abs(n.x) > .9 and n.x * g < 0)
         idx = _faces_where(ob, test)
         if not idx:
             continue
@@ -313,6 +358,36 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
         new['part'] = 'home_' + hid
         new['source'] = 'mirrored from the same house gable end'
         mirrored.append(new.name)
+    # 3b. The roof's party end. The core's roof stops at the party line, so standing alone it ended 0.4 m short of the
+    # mirrored barge board (an open slab edge, an open gap above the gable, no gutter end). The gable end's overhang
+    # strip beyond the party line's mirror - shingles, ridge cap, eave soffits, fascia, gutters - is cut off at that
+    # line and mirrored onto the party end, and the roof slabs' collision gets the same strip.
+    cut_x = cx + g * (HALF - WALL / 2)
+    for ob in visuals:
+        tail = ob.name.split('SH3_' + sid + '_')[-1]
+        if tail.startswith('Roof_'):
+            keep = lambda c, n: True
+        elif tail.startswith('Trim_'):
+            keep = lambda c, n: abs(c.y - HOUSE_Y) >= 4.85     # the eaves; the verge trims came with step 3
+        else:
+            continue
+        new = _strip_copy(ob, cut_x, g, cx, keep, 'EXT_' + hid + '_PartyRoof_' + tail, mirror)
+        if new is None:
+            continue
+        C.parent_keep(new, root)
+        new['home'] = hid
+        new['part'] = 'home_' + hid
+        new['source'] = 'the gable end roof overhang, mirrored onto the party end'
+        mirrored.append(new.name)
+    for r in [r for r in rows if '_Roof_' in r['name']]:
+        end = [v for v in r['vertices'] if g * (v[0] - cx) > HALF + .1]          # the verge end's cross-section
+        if len(end) < 3:
+            continue
+        verts = [tuple(mirror @ Vector(v)) for v in end] + [tuple(mirror @ Vector((cut_x, v[1], v[2]))) for v in end]
+        co = E.hull_collision('EXT_' + hid + '_PartyRoof_Overhang' + r['name'].split('_')[-1], verts, r['phys'], root,
+                              walkable=False)
+        co['home'] = hid
+        cols.append(co)
     # 4. Cut the openings through the party wall's own faces (outer printed face, core, inner plaster); the ones
     # behind the fitted kitchen stay solid and get a weathered board over the mirrored frame outside.
     cut = 0
@@ -359,10 +434,19 @@ def finish_party_wall(root, hid, sid, centre, visuals, cols, M):
     closed = [o for o in cols if 'ExposedGable' in o.name]
     loft = [o for o in cols if o.name.endswith('_PartyGable_Loft')]
     if loft and not closed:
-        # The core's loft gable half stays as the collision behind the mirrored gable cladding.
+        # The core's loft gable half stays as the collision behind the mirrored gable cladding, and the gable's own
+        # 0.30 m loft wall, mirrored, fills the 15 cm the wall was thickened by: the cladding looked closed out there
+        # but bullets went into a slot behind it (check_shell_leaks.py, 2026-10-13).
         r = C.collision_rows([loft[0]])[0]
         gable = dict(collision=loft[0].name, visual='mirrored gable cladding',
                      thickness_m=round(r['aabb']['max'][0] - r['aabb']['min'][0], 3))
+        own = [row for row in rows if row['name'].endswith('_Gable_Loft') and not row['name'].endswith('_PartyGable_Loft')]
+        if own:
+            verts = [tuple(mirror @ Vector(v)) for v in own[0]['vertices']]
+            co = E.hull_collision('EXT_' + hid + '_PartyGable_Mirrored', verts, own[0]['phys'], root, walkable=False)
+            co['home'] = hid
+            cols.append(co)
+            gable.update(collision=[loft[0].name, co.name], thickness_m=WALL)
     if closed:
         r = C.collision_rows([closed[0]])[0]
         verts = [tuple(mirror @ Vector(v)) for v in r['vertices']]

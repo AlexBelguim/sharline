@@ -8,9 +8,11 @@
 //! - [`manifest`]: signed release manifests. [`install`]: the install folder. [`download`]: swarm fetching.
 //! - [`publish`]: the publisher's tools (cargo build, friend launcher zip).
 
+pub mod account;
 pub mod core;
 pub mod download;
 pub mod embedded;
+pub mod icon;
 pub mod install;
 pub mod manifest;
 pub mod proto;
@@ -18,6 +20,7 @@ pub mod publish;
 pub mod rates;
 pub mod selfupdate;
 pub mod settings;
+pub mod setup;
 pub mod stage;
 pub mod testutil;
 pub mod version;

@@ -18,9 +18,19 @@ pub fn tagline() -> String {
     format!("Working title · prototype {}", short.join("."))
 }
 
-/// Version line 1: "v0.1.0-proto · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
+/// Version line 1: the launcher's release, "v0.1.5 · Bevy 0.19 · lightyear 0.30" (the micro role upper-cases it).
+/// A build that did not come from a release says so: "v0.1.0-dev · …" (the crate version).
 pub fn version_line() -> String {
-    format!("v{}-proto · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION"))
+    version_line_for(crate::config::release_version())
+}
+
+/// [`version_line`] for a given release version (None: a dev build).
+pub fn version_line_for(release: Option<&str>) -> String {
+    let v = match release {
+        Some(v) => v.to_string(),
+        None => format!("{}-dev", env!("CARGO_PKG_VERSION")),
+    };
+    format!("v{v} · Bevy 0.19 · lightyear 0.30")
 }
 
 /// Version line 2: the network facts instead of the mockup's region / relay ("UDP 47820 · " and
@@ -179,10 +189,10 @@ pub fn agent_micro(s: &LoadoutSummary) -> String {
     }
 }
 
-/// MAX PLAYERS help: "2–10 · 5 v 5 max on Showhome".
+/// MAX PLAYERS help: "2–10 · 5 v 5 max" (any map: the map's own cap is the stepper's).
 pub fn max_players_help(cap: u32, tdm_max: u32) -> String {
     let half = tdm_max / 2;
-    format!("2–{cap} · {half} v {half} max on Showhome")
+    format!("2–{cap} · {half} v {half} max")
 }
 
 /// MAX PLAYERS help in free-for-all: "2–8 · everyone for themselves".
@@ -192,19 +202,21 @@ pub fn ffa_max_players_help(cap: u32) -> String {
 
 /// CREATE LOBBY's help in free-for-all.
 pub fn ffa_create_help(score_limit: u32) -> String {
-    format!("Opens a Free-for-all lobby on Showhome · first to {score_limit} kills.")
+    format!("Opens a Free-for-all lobby · first to {score_limit} kills.")
 }
 
-/// A map's mode and name for RECENT: "TDM · Showhome", "FFA · Showhome", "Gun range"; just "Showhome" when
-/// the entry does not know its mode (files from older builds).
+/// A map's mode and name for RECENT: "TDM · Model Row", "FFA · Landfall Valley (WIP)", "Gun range"; just
+/// "Model Row" when the entry does not know its mode (files from older builds). Names are `map_title`'s; an id it
+/// does not know is shown capitalised.
 pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     use vetf_net::MatchMode;
-    let map = map.to_ascii_lowercase();
-    if map == "range" || mode == Some(MatchMode::Range) {
+    let map = map.trim().to_ascii_lowercase();
+    if vetf_sim::maps::is_gun_range(&map) || mode == Some(MatchMode::Range) {
         return "Gun range".into();
     }
-    let name = if crate::showhome_v3::is_v3(&map) || crate::showhome_v3::is_wervik(&map) {
-        crate::showhome_v3::map_title(&map).to_owned()
+    let title = crate::showhome_v3::map_title(&map);
+    let name = if title != map {
+        title.to_owned()
     } else {
         let mut c = map.chars();
         c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
@@ -216,7 +228,7 @@ pub fn mode_map_label(map: &str, mode: Option<vetf_net::MatchMode>) -> String {
     }
 }
 
-/// A RECENT row's subline: "TDM · Showhome · code 6000-105E-PC", "Gun range · 192.168.1.40:47820", or
+/// A RECENT row's subline: "TDM · Model Row · code 6000-105E-PC", "Gun range · 192.168.1.40:47820", or
 /// "TDM · last seen 2 days ago" after a day.
 pub fn recent_subline(
     map: &str,
@@ -244,7 +256,7 @@ pub fn recent_subline(
 
 /// CREATE LOBBY's help while it starts the match directly (phase 1, before the lobby screen).
 pub fn create_help(score_limit: u32) -> String {
-    format!("Starts Team Deathmatch on Showhome · first to {score_limit}.")
+    format!("Starts Team Deathmatch · first to {score_limit}.")
 }
 
 pub const HOST_INTRO: &str =
@@ -338,28 +350,18 @@ mod tests {
     fn the_player_card_describes_the_default_loadout() {
         let d = GameData::embedded();
         let c = default_choice(&d);
-        // The gun range: the core and every magazine.
-        let s = summary(&c, &d, MatchMode::Range);
-        assert_eq!(loadout_line(&c, &s, &d), "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · Mender H2 T2");
-        let slots = mag_slots(&s);
-        assert_eq!(slots.iter().filter(|m| m.is_some()).count(), c.mags.len());
-        assert_eq!(slots[0], Some(("STD".into(), AmmoKind::Standard)));
-        assert_eq!(slots[5], None, "unused slots show a dash");
-        // The default Mender Scout (H2 T2) is LIGHT, whatever the mockup's sample copy says.
-        assert_eq!(agent_halo(&s), Some(("T2 MENDER".into(), 2)));
-        assert_eq!(agent_micro(&s), "· LIGHT · AR-7 MAKO");
-        assert_eq!(gear_text(s.gear_cost, s.gear_budget), ("4 PTS".into(), false), "no budget in the range");
-        // Team deathmatch and free-for-all: one halo in an armor tier (H2 T2 makes T2), six magazines of one
-        // ammo type.
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        // Every mode, the gun range too (user, 2026-10-12): one halo in an armor tier (H2 T2 makes T2), six magazines
+        // of one ammo type. Team deathmatch and free-for-all count the points against their total; the range has none.
+        for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
             let line = "Default loadout · AR-7 Mako (holo, std stock, 30 mag) · T2 halo H2 T2 A2 L2";
-            assert_eq!(loadout_line(&c, &s, &d), line);
+            assert_eq!(loadout_line(&c, &s, &d), line, "{mode:?}");
             assert_eq!(agent_halo(&s), Some(("T2 HALO".into(), 2)));
             assert_eq!(agent_micro(&s), "· MEDIUM · AR-7 MAKO");
             assert_eq!(s.one_ammo(), Some(("STD".into(), AmmoKind::Standard, 6)));
             assert_eq!(mags_count(6), "× 6");
-            assert_eq!(gear_text(s.gear_cost, s.gear_budget), ("2 / 8".into(), false));
+            let points = if mode == MatchMode::Range { "2 PTS" } else { "2 / 8" };
+            assert_eq!(gear_text(s.gear_cost, s.gear_budget), (points.into(), false), "{mode:?}");
         }
     }
 
@@ -378,9 +380,8 @@ mod tests {
         assert_eq!(agent_halo(&s), None);
         assert_eq!(agent_micro(&s), "NO HALO · AR-7 MAKO");
         assert_eq!(mag_slots(&s)[0], Some(("AP II".into(), AmmoKind::ArmorPiercing)));
-        assert_eq!(s.one_ammo(), None, "mixed magazines");
-        // the deathmatch NO HALO pick (DIRECTION_LOG 18) reads the same: no tier, no empty halo chip
-        for mode in [MatchMode::Tdm, MatchMode::Ffa] {
+        // the NO HALO pick (DIRECTION_LOG 18) reads the same in every mode: no tier, no empty halo chip
+        for mode in MatchMode::ALL {
             let s = summary(&c, &d, mode);
             assert_eq!((s.armor_tier, s.armor_name.as_str()), (Some(0), "NO HALO"));
             assert!(loadout_line(&c, &s, &d).ends_with(" · No halo"), "{mode:?}");
@@ -427,7 +428,10 @@ mod tests {
     fn gear_version_and_network_lines() {
         assert_eq!(gear_text(4, Some(13)), ("4 / 13".into(), false));
         assert_eq!(gear_text(14, Some(13)), ("14 / 13".into(), true));
-        assert!(version_line().starts_with(&format!("v{}-proto", env!("CARGO_PKG_VERSION"))));
+        // The launcher's release number, as the launcher shows it (DIRECTION_LOG 39); a dev build says "-dev".
+        assert_eq!(version_line_for(Some("0.1.5")), "v0.1.5 · Bevy 0.19 · lightyear 0.30");
+        assert_eq!(version_line_for(None), format!("v{}-dev · Bevy 0.19 · lightyear 0.30", env!("CARGO_PKG_VERSION")));
+        assert!(version_line().ends_with(" · Bevy 0.19 · lightyear 0.30"));
         assert!(tagline().ends_with("prototype 0.1"));
         let (head, tail, warn) = network_line(47820, Some(Ipv4Addr::new(192, 168, 1, 23)));
         assert_eq!((head.as_str(), tail.as_str(), warn), ("UDP 47820 · ", "LAN 192.168.1.23", false));
@@ -438,22 +442,26 @@ mod tests {
     #[test]
     fn host_and_recent_copy_from_data() {
         let d = GameData::embedded();
-        assert_eq!(max_players_help(10, d.rules.tdm.max_players), "2–10 · 5 v 5 max on Showhome");
-        assert_eq!(create_help(50), "Starts Team Deathmatch on Showhome · first to 50.");
+        assert_eq!(max_players_help(10, d.rules.tdm.max_players), "2–10 · 5 v 5 max");
+        assert_eq!(create_help(50), "Starts Team Deathmatch · first to 50.");
         assert_eq!(ffa_max_players_help(d.rules.ffa.max_players), "2–8 · everyone for themselves");
-        assert_eq!(ffa_create_help(25), "Opens a Free-for-all lobby on Showhome · first to 25 kills.");
+        assert_eq!(ffa_create_help(25), "Opens a Free-for-all lobby · first to 25 kills.");
         let now = 1_700_000_000;
         let (tdm, ffa) = (Some(vetf_net::MatchMode::Tdm), Some(vetf_net::MatchMode::Ffa));
         assert_eq!(
             recent_subline("showhome", tdm, "6000-105E-PC", false, now, now),
-            "TDM · Showhome · code 6000-105E-PC"
+            "TDM · Model Row · code 6000-105E-PC"
         );
         // A free-for-all lobby is remembered as one (it used to read TDM: the label came from the map).
         assert_eq!(
             recent_subline("showhome", ffa, "6000-105E-PC", false, now, now),
-            "FFA · Showhome · code 6000-105E-PC"
+            "FFA · Model Row · code 6000-105E-PC"
         );
-        assert_eq!(mode_map_label("showhome", None), "Showhome", "an old entry without its mode");
+        assert_eq!(mode_map_label("showhome", None), "Model Row", "an old entry without its mode");
+        // DIRECTION_LOG 38's names: the ids stay, players see the new names.
+        assert_eq!(mode_map_label("extraction", Some(vetf_net::MatchMode::Ffa)), "FFA · Landfall Valley (WIP)");
+        assert_eq!(mode_map_label("wervik_town", None), "Old Haven (WIP)");
+        assert_eq!(mode_map_label("arena", None), "Arena", "an id nobody names is capitalised");
         assert_eq!(
             recent_subline("range", Some(vetf_net::MatchMode::Range), "192.168.1.40:47820", true, now - 60, now),
             "Gun range · 192.168.1.40:47820"

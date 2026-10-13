@@ -54,6 +54,9 @@
         sand: (stops: true),
         asphalt: (stops: true),
         paving: (stops: true),
+        // the fjord range's ground (DIRECTION_LOG 36): packed snow and ice stop bullets like the other ground
+        snow: (stops: true),
+        ice: (stops: true),
     },
     // Power with standard ammo: .338 > .50 > 5.56 > 5.7 > 9 mm > 12 gauge pellets (a slug: see `ammo`).
     calibers: {

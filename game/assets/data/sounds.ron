@@ -218,6 +218,16 @@
             files: ["movement/step_wood_1.ogg", "movement/step_wood_2.ogg", "movement/step_wood_3.ogg"],
             category: Movement, volume: 0.17, pitch_jitter: 0.06, class: "step",
         ),
+        // The fjord range's snow and ice (DIRECTION_LOG 36): the gravel and concrete steps processed with ffmpeg
+        // (assets/maps/fjord_range/src/make_footsteps.sh).
+        "movement/step_snow": (
+            files: ["movement/step_snow_1.ogg", "movement/step_snow_2.ogg", "movement/step_snow_3.ogg"],
+            category: Movement, volume: 0.3, pitch_jitter: 0.07, class: "step",
+        ),
+        "movement/step_ice": (
+            files: ["movement/step_ice_1.ogg", "movement/step_ice_2.ogg", "movement/step_ice_3.ogg"],
+            category: Movement, volume: 0.26, pitch_jitter: 0.06, class: "step",
+        ),
         "movement/jump": (
             files: ["movement/jump.ogg"], category: Movement, volume: 0.55, pitch_jitter: 0.06, class: "movement",
         ),
@@ -301,6 +311,36 @@
             files: ["weapons/knife_hit_1.ogg", "weapons/knife_hit_2.ogg"], category: Weapons, volume: 0.8,
             pitch_jitter: 0.06, class: "impact",
         ),
+        // SCRAP CLAW's claw (DIRECTION_LOG 30; src/frames/swipe.rs): the hydraulic hiss of a swipe's wind-up, heard
+        // where the robot stands (the tell before a swipe), and the claw's heavy whoosh when your own lands.
+        // Placeholders: copies of the hatch's hiss (hub/hatch_hiss.ogg) and the knife's whoosh
+        // (weapons/knife_throw_*.ogg) under the claw's own names, re-pitched here: the hiss higher and shorter, the
+        // whoosh lower and heavier.
+        "combat/claw_hiss": (
+            files: ["combat/claw_hiss.ogg"], category: Abilities, volume: 0.6, pitch: 1.3, pitch_jitter: 0.05,
+            class: "movement",
+        ),
+        "combat/claw_swipe": (
+            files: ["combat/claw_swipe_1.ogg", "combat/claw_swipe_2.ogg"], category: Abilities, volume: 0.6,
+            pitch: 0.65, pitch_jitter: 0.06,
+        ),
+        // SCRAP CLAW's energy (DIRECTION_LOG 34; src/frames/claw_fx.rs), all heard where the robot is: the speed burst's
+        // hydraulic hiss (the claw's hiss, lower and longer: a steam blast; the enemy's tell), the guard's clank as the
+        // claw comes up (the equip clack, lower and heavier), and a bullet ringing off the raised claw (the knife's
+        // metal hit, higher). Placeholders: copies of combat/claw_hiss.ogg, weapons/equip.ogg and weapons/knife_hit_*.ogg
+        // under the energy's own names, re-pitched here.
+        "combat/claw_burst": (
+            files: ["combat/claw_burst.ogg"], category: Abilities, volume: 0.8, pitch: 0.8, pitch_jitter: 0.05,
+            class: "movement",
+        ),
+        "combat/claw_guard": (
+            files: ["combat/claw_guard.ogg"], category: Abilities, volume: 0.7, pitch: 0.6, pitch_jitter: 0.04,
+            class: "movement",
+        ),
+        "combat/claw_block": (
+            files: ["combat/claw_block_1.ogg", "combat/claw_block_2.ogg"], category: Hits, volume: 0.7, pitch: 1.45,
+            pitch_jitter: 0.08, class: "impact",
+        ),
         // The EMP and the corrosive gas (throwables round; synthesized placeholders, scratchpad sfx_gen.py): the
         // pulse (a crack, crackling arcs, a power-down whine over a thump) heard where it goes off; the sting a
         // stunned robot hears (a digital glitch, not spatial); the gas canister venting (a pop, then a hiss easing
@@ -375,6 +415,8 @@
         grass: "movement/step_grass",
         gravel: "movement/step_gravel",
         wood: "movement/step_wood",
+        snow: "movement/step_snow",
+        ice: "movement/step_ice",
         silent_below_mps: 3.0,
         cadence_base_hz: 1.2,
         cadence_per_mps: 0.3,
@@ -396,6 +438,7 @@
     ambience: {
         "showhome": "ambient/showhome_loop",
         "range": "ambient/range_loop",
+        "fjord_range": "ambient/range_loop",
     },
 
     // The shield tink's pitch per halo tier of the arc that was hit, T1..T4 (about two semitones a tier).

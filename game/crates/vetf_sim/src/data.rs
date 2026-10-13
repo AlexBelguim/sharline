@@ -64,6 +64,17 @@ pub enum WeaponClass {
     HandCannon,
 }
 
+impl WeaponClass {
+    /// Fired with one hand (a frame with one hand for guns, SCRAP CLAW, holds these only): the pistols and the hand
+    /// cannons. (No machine pistol exists yet; one would join them here.)
+    pub fn one_handed(self) -> bool {
+        matches!(self, WeaponClass::Pistol | WeaponClass::HandCannon)
+    }
+}
+
+/// What the loadout calls the one-handed guns ([`WeaponClass::one_handed`]).
+pub const ONE_HANDED_GUNS: &str = "pistols and hand cannons";
+
 /// Which weapon slot a gun goes in (weapon slots round): a main gun (PRIMARY, and PRIMARY 2 where a mode allows a
 /// second) or the SIDEARM.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -1353,6 +1364,10 @@ pub struct HitboxSpec {
     pub zone: Zone,
     pub center: (f32, f32, f32),
     pub half: (f32, f32, f32),
+    /// A raised claw guard's box (SCRAP CLAW's `claw_guard` profile): a bullet from the front that meets it first is
+    /// blocked ([`crate::hitbox::guard_blocks`]); from the side or behind it is its zone.
+    #[serde(default)]
+    pub guard: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1500,12 +1515,12 @@ impl RulesFile {
         }
     }
 
-    /// The loadout rules of a mode with picks and points: team deathmatch and free-for-all share one
-    /// ([`DeathmatchLoadout`]); the gun range has none (any halo core, a tier per arc, ammo per magazine).
+    /// The loadout rules of a mode: every mode sells the same picks ([`DeathmatchLoadout`]: an armor tier on the one
+    /// halo core, one ammo type in all its magazines). The gun range takes them too (user, 2026-10-12: the range's
+    /// loadout is the deathmatch one), with no points limit (`gear::gear_budget`). `Option` for a mode without picks.
     pub fn fixed_loadout(&self, mode: Mode) -> Option<&DeathmatchLoadout> {
         match mode {
-            Mode::Tdm | Mode::Ffa => Some(&self.deathmatch_loadout),
-            Mode::Range => None,
+            Mode::Tdm | Mode::Ffa | Mode::Range => Some(&self.deathmatch_loadout),
         }
     }
 }
@@ -2459,6 +2474,7 @@ impl GameData {
         self.interact.validate().map_err(DataError::Invalid)?;
         self.hitboxes.validate().map_err(DataError::Invalid)?;
         self.frames.validate(&self.hitboxes).map_err(DataError::Invalid)?;
+        self.frames.validate_guns(&self.weapons).map_err(DataError::Invalid)?;
         self.loot.validate(self).map_err(DataError::Invalid)?;
         self.validate_slots()?;
         self.validate_net()?;

@@ -4,7 +4,7 @@ use crate::build_mode::collision::{
     CollisionDocument, ConvexVolume, design_basis, design_to_bevy, design_to_bevy_matrix,
     glb_node_world_matrices_lenient, instance_design_matrix, instantiate_props,
 };
-use crate::build_mode::foliage::{FoliageExport, export_foliage};
+use crate::build_mode::foliage::{FoliageExport, PropFoliage, export_foliage, prop_foliage};
 use crate::build_mode::{BuildError, FoliageVolume, Placements, PlayerClip, PropCatalog};
 use crate::interact::{DoorPiece, DoorSpec};
 use crate::level::{Level, SpawnPoint, Team};
@@ -18,15 +18,31 @@ use std::{
 
 pub const MAP_ID: &str = "showhome_v3";
 pub const FULL_MAP_ID: &str = "showhome_full";
+/// Showhome v3 drawn with its performance profile (DESIGN_DELTAS 84, `data/map_perf.ron`): the same map (content,
+/// collision, spawns: everything [`canonical_id`] reads is [`MAP_ID`]'s), under its own id so the renderer can tell it
+/// apart from the original and the two can be compared side by side.
+pub const OPTIMIZED_MAP_ID: &str = "showhome_v3_opt";
 pub const TITLE: &str = "Showhome v3 Core";
 pub const FULL_TITLE: &str = "ShowhomeFull";
 
+/// The authored map whose content a name loads: the optimized core is the core.
 pub fn canonical_id(name: &str) -> Option<&'static str> {
     match name.trim().to_ascii_lowercase().as_str() {
-        "showhome_v3" | "showhome_v3_core" => Some(MAP_ID),
+        "showhome_v3" | "showhome_v3_core" | "showhome_v3_opt" | "showhome_v3_optimized" => Some(MAP_ID),
         "showhome_full" | "showhomefull" | "showhome_v3_full" => Some(FULL_MAP_ID),
         _ => None,
     }
+}
+
+/// Whether a name is the optimized core ([`OPTIMIZED_MAP_ID`]).
+pub fn is_optimized(name: &str) -> bool {
+    matches!(name.trim().to_ascii_lowercase().as_str(), "showhome_v3_opt" | "showhome_v3_optimized")
+}
+
+/// The id a loaded level goes by: the optimized core keeps its own (the match state and the renderer use it), any
+/// other name its canonical id.
+pub fn level_id(name: &str) -> Option<&'static str> {
+    if is_optimized(name) { Some(OPTIMIZED_MAP_ID) } else { canonical_id(name) }
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +57,8 @@ pub struct CorePreview {
     pub play_bounds_design: [f64; 4],
     pub fixed_foliage: Vec<FoliageVolume>,
     pub foliage: Vec<FoliageExport>,
+    /// The placed props' hedge proxies (rose bushes, climbers, planter beds): the renderer grows their leaf shells.
+    pub prop_foliage: Vec<PropFoliage>,
     pub asset_mode: String,
 }
 #[derive(Deserialize)]
@@ -179,6 +197,7 @@ pub fn load_with_placements(
         volumes.retain(|v| v.phys != "foliage_dense" && v.phys != "foliage_thin");
     }
     volumes.extend(instantiate_props(assets_root, &catalog, &p, Some(mode))?);
+    let prop_foliage = prop_foliage(assets_root, &catalog, &p, Some(mode))?;
     let editable = export_foliage(&p, Some(mode))?;
     volumes.extend(editable.iter().map(|f| f.collision.clone()));
     let mut fixed_document = Placements::empty(id);
@@ -205,7 +224,8 @@ pub fn load_with_placements(
         manifest.tdm_play_bounds_design.unwrap_or([330., 620., 410., 670.35])
     };
     let doors = doors.into_iter().map(|(_, d)| d).collect();
-    let mut level = Level { name: id.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10., doors };
+    let name = level_id(variant_id).unwrap_or(id);
+    let mut level = Level { name: name.into(), world, ziplines: vec![], spawns: vec![], kill_y: -10., doors };
     level.pose_doors(&[]);
     level.spawns = distributed_spawns(&level.world, &p, bounds, full)?;
     Ok(CorePreview {
@@ -219,6 +239,7 @@ pub fn load_with_placements(
         play_bounds_design: bounds,
         fixed_foliage: fixed,
         foliage,
+        prop_foliage,
         asset_mode: mode.into(),
     })
 }
@@ -330,6 +351,8 @@ pub fn look_for_phys(phys: &str) -> Look {
         "foliage_dense" | "foliage_thin" => Look::Hedge,
         "glass" => Look::Glass,
         "water" => Look::Water,
+        "snow" => Look::Snow,
+        "ice" => Look::Ice,
         "concrete" | "brick" => Look::Concrete,
         "drywall" | "cladding" => Look::Wall,
         _ => Look::Prop,
@@ -597,6 +620,34 @@ mod tests {
         assert!(world.raycast(Vec3::new(0.5, 2., 0.5), Vec3::NEG_Y, 3.).is_some());
     }
 
+    /// The optimized core (DESIGN_DELTAS 84) is the core: the same placements, collision, doors and spawns, under its
+    /// own level name; only how it is drawn differs (val_etf's `map_perf`).
+    #[test]
+    fn the_optimized_core_has_the_cores_collision_and_spawns_under_its_own_name() {
+        let core = load(&assets()).unwrap();
+        let opt = load_with_placements(&assets(), OPTIMIZED_MAP_ID, None).unwrap();
+        assert_eq!(opt.level.name, OPTIMIZED_MAP_ID);
+        assert_eq!(core.level.name, MAP_ID, "the original keeps its name");
+        let renamed = Level { name: MAP_ID.into(), ..opt.level.clone() };
+        assert_eq!(renamed, core.level, "collision, spawns, doors and kill height are identical");
+        assert_eq!(opt.level.spawns, core.level.spawns);
+        assert_eq!(opt.level.world.brushes.len(), core.level.world.brushes.len());
+        assert_eq!(opt.volumes.len(), core.volumes.len());
+        assert_eq!(opt.kit_scenes, core.kit_scenes, "the same art kit scenes");
+        assert_eq!(opt.placements.instances.len(), core.placements.instances.len());
+        assert_eq!(opt.placements.map_id, MAP_ID, "its content is the core's");
+        assert_eq!(opt.placements_source, core.placements_source);
+        assert_eq!(editor_path(&assets(), OPTIMIZED_MAP_ID), editor_path(&assets(), MAP_ID));
+        for name in ["showhome_v3_opt", " Showhome_V3_Optimized "] {
+            assert_eq!(canonical_id(name), Some(MAP_ID), "{name}");
+            assert_eq!(level_id(name), Some(OPTIMIZED_MAP_ID), "{name}");
+            assert!(is_optimized(name));
+        }
+        assert_eq!(level_id("showhome_v3_core"), Some(MAP_ID));
+        assert_eq!(level_id("ShowhomeFull"), Some(FULL_MAP_ID));
+        assert!(!is_optimized(MAP_ID) && level_id("range").is_none());
+    }
+
     #[test]
     fn full_map_loads_campus_without_inner_tdm_traps_and_distributes_ffa_pool() {
         let p = load_with_placements(&assets(), FULL_MAP_ID, None).unwrap();
@@ -617,6 +668,56 @@ mod tests {
             let c = s.pos + Vec3::Y * 0.9;
             assert!(!p.level.world.trace_solid(c, c, Vec3::new(0.32, 0.9, 0.32)).start_solid);
         }
+    }
+
+    /// No prop placed at grade stands over a hole in the deck (playtest 2026-10-13: a storage rack and its boxes
+    /// floated over the vehicle ramp's pit). The parts of each placed prop that reach down to its base (a crane's jib
+    /// may pass over) keep clear of the deck's openings: the ramp's roof opening and the open foundation.
+    #[test]
+    fn full_map_props_at_grade_stand_clear_of_the_deck_openings() {
+        let p = load_with_placements(&assets(), FULL_MAP_ID, None).unwrap();
+        let report: serde_json::Value =
+            serde_json::from_slice(&fs::read(assets().join("maps/showhome_v3/extension/parking_report.json")).unwrap())
+                .unwrap();
+        let rect = |v: &serde_json::Value| -> [f64; 4] {
+            let a = v.as_array().expect("a rectangle");
+            [0, 1, 2, 3].map(|i| a[i].as_f64().unwrap())
+        };
+        let foundation = report["foundation_building_index"].as_u64().unwrap() as usize;
+        let openings = [
+            ("vehicle ramp", rect(&report["vehicle_ramp"]["roof_opening"])),
+            ("open foundation", rect(&report["building_bounds"][foundation])),
+        ];
+        let base: std::collections::BTreeMap<&str, f64> =
+            p.placements.instances.iter().map(|r| (r.id.as_str(), r.position[2])).collect();
+        let to_design = design_to_bevy_matrix(p.origin).inverse();
+        let (mut checked, mut bad) = (0, vec![]);
+        for v in &p.volumes {
+            let Some(id) = v.extras.get("instance_id").and_then(|i| i.as_str()) else { continue };
+            let z0 = base[id];
+            if z0 < -0.5 {
+                continue; // a prop in the basement stands on its floor
+            }
+            let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
+            for q in &v.vertices {
+                let d = to_design.transform_point3(glam::DVec3::from_array(*q)).to_array();
+                for k in 0..3 {
+                    lo[k] = lo[k].min(d[k]);
+                    hi[k] = hi[k].max(d[k]);
+                }
+            }
+            if lo[2] > z0 + 0.3 {
+                continue; // not a part that stands on the ground
+            }
+            checked += 1;
+            for (name, o) in &openings {
+                if hi[0].min(o[2]) - lo[0].max(o[0]) > 0.05 && hi[1].min(o[3]) - lo[1].max(o[1]) > 0.05 {
+                    bad.push(format!("{id} ({}) stands over the {name}", v.name));
+                }
+            }
+        }
+        assert!(checked > 1000, "the props' ground parts were found ({checked})");
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     #[test]

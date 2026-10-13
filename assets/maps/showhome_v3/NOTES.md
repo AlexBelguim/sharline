@@ -33,9 +33,42 @@ One home design, authored in a home frame (u = garden facade 0 to driveway facad
 - **Greenhouse:** the vegetable garden's walk-through greenhouse (aluminium apex frame, glass panes with player clips, a sliding door, staging, beds, three panes gone and five cracked) has two foliage-system plant volumes inside, the overgrown left bed and a clump by the grow bag (thin foliage: players brush through).
 - Street dressing: the removal truck and its spilled load, an estate car with its tailgate open on the drive, a burnt-out car, an open hatchback and an open microcar on the cross street, luggage, household barricades, decals (leaves, weeds, oil, tyre marks, cracks, puddles, soot, rust). The four abandoned cars are TRELLIS placeholders (`assets/props/vehicles/_trellis`, review sheet `abandoned_cars_sheet.png`) with hand-specified convex hulls: open boots are real pockets, the burnt car's empty window band has no hull.
 
+## 2026-10-13 seam fixes (playtest: see-through cladding, roof edges, gutters, stair well)
+
+The game culls back faces, so a one-sided face seen from behind is a hole. `check_shell_leaks.py` checks the exported
+GLBs for that: wherever the collision is solid and a camera can stand in front of it (a flood fill of the reachable
+air), rays into the solid must meet a front-facing triangle before they leave it; it also reports flipped faces after
+welding. `render_seam_review.py` renders the playtest spots from the game's GLBs with the culling emulated in Cycles
+(`--style vibrant` swaps in the vibrant set). Both run headless in Blender; see their docstrings.
+
+- **Cladding joints.** Every fibre-cement field has the dark joint floor 9 mm behind the panel crests (`JD`, v2's
+  `C_JOINT` plane that the v3 rebuild had lost) and reveals round the field, so the 14 mm joints read as shadow lines
+  instead of slits through the wall. The gable's joint floor runs on behind the eave band and up the triangle to the
+  roof's underside, where the printed fill now reaches too (the 3 cm shadow gap looked into the loft). The fallen panel
+  shows its membrane in a lined recess.
+- **Roof edges.** Closed barge boards from 2 cm over the shingles to 26 cm under the slab, 6 mm proud of the shingle
+  ends (the slab's verge edge was open above the old boards: a dashed line from the side); the verge soffit runs into
+  the wall; the eave fascia starts inside the board.
+- **Gutters and ridge caps.** `sweep_closed` orients every face by the profile's winding; `S.sweep` turned faces "away
+  from the centroid", which flipped the inside of the half-round gutter, so from above the game culled it.
+- **Stair well.** The last riser up to the landing and the party wall between the two floors close the well (from the
+  stair the landing floor was paper-thin with the kitchen showing under it). Interior wall faces are cut per room in
+  front of them: a strip under the upper-floor sills that ran across two bedrooms sampled the partition and was dropped.
+- **Garages.** Thresholds in the side door and under the shutter; the north gable's ground-floor strip beside the
+  garage (which stands 15 cm back) is printed.
+- **Chimney.** The half stack's party face is drawn: unseen inside the joined stack, it closes a home standing alone
+  (the extension's street homes and the estate's closed homes, see extension/NOTES.md).
+
+Collision is unchanged. Leak rays on the core's walls, slabs and roofs: 440,165 of 27.3 M before, 484 after (rays
+that meet a shingle course's edge exactly, and the ends of the rounded corners: sub-millimetre). Flipped faces: the
+gutters' and ridge caps' are gone; the curtains and glass shards are two-faced on purpose.
+
 ## Ownership and files
 
 - kit/houses.glb and kit/ground.glb: fixed architecture/terrain, UVs, per-material meshes and physical material extras.
+  The soil pad round the core's hedges (x 290..450, y 600..671 outside the core) is its own mesh, `SH3_FarField_soil`
+  (build_core.py; `split_far_field.py` patches an existing GLB): the extraction map hides it like the extension's
+  `EXT_FarField_*` backdrop, so its terrain and the estate's gardens are the ground there (estate V2).
 - collision.json: fixed convex collision only, world design axes, inside dot(n,p)<=d.
 - kit/ground_steps.json: kerbs and decks included in collision.json; do not add them twice.
 - kit/foliage.json: volumes for the game's bushes/hedges; FOL meshes are preview silhouettes, not final leaves.

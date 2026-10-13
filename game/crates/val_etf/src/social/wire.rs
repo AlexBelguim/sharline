@@ -7,10 +7,17 @@
 //! - **Strangers** only get to send a friend request (and are told nothing else: [`Response::NotFriends`]).
 //! - **Blocked** players get [`Response::NotFriends`] for everything; their friend requests are dropped while
 //!   looking delivered.
+//! - **Anyone** may send [`Request::Forget`] (it only removes what we hold about the sender) and gets `ok`.
+//!
+//! Versions: the ALPN stays `shardline/friends/1`. Fields added later are optional and left out when empty (the
+//! sign-in records on [`Request::Presence`] and [`Response::Status`], ACCOUNTS.md 4.3), so older builds see the
+//! messages they know and ignore extra fields; a request kind an older build does not know gets `bad`, never a
+//! crash.
 
 use super::book::{Policy, clean_name};
 use super::identity::PeerKey;
 use serde::{Deserialize, Serialize};
+use vetf_account::{Forget, SignIn};
 
 pub const ALPN: &[u8] = b"shardline/friends/1";
 pub const MAX_MESSAGE: usize = 4096;
@@ -49,8 +56,14 @@ impl Activity {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Request {
-    /// How are you (friends only)?
-    Presence,
+    /// How are you (friends only)? `sign_in`: the asker's own sign-in record; `yours`: the newest record the asker
+    /// holds for the player it asks (newest sign-in wins, ACCOUNTS.md 4.3).
+    Presence {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sign_in: Option<SignIn>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        yours: Option<SignIn>,
+    },
     /// Be my friend (anyone may ask): `name` is the asker's.
     Befriend { name: String },
     /// I accepted your request.
@@ -62,6 +75,15 @@ pub enum Request {
     /// Let me into your game (friends only): `session_key` (hex) is the key my game will connect with, which a
     /// friends-only host lets in.
     Join { session_key: String },
+    /// Forget me: the sender deleted its data (ACCOUNTS.md 6.1). Signed by the sender's account key.
+    Forget { proof: Forget },
+}
+
+impl Request {
+    /// A presence question without sign-in records (the presence endpoint adds them).
+    pub fn presence() -> Request {
+        Request::Presence { sign_in: None, yours: None }
+    }
 }
 
 /// Why there is no way in.
@@ -75,12 +97,20 @@ pub enum NoJoin {
     Full,
 }
 
+// Small JSON messages: the sign-in records on `Status` make it the biggest variant, which is fine.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[allow(clippy::large_enum_variant)]
 pub enum Response {
+    /// Our name and what we do; `sign_in`: this PC's sign-in record; `yours`: the newest record we hold for the
+    /// asker's account (it may sign the asking PC out).
     Status {
         name: String,
         activity: Activity,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sign_in: Option<SignIn>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        yours: Option<SignIn>,
     },
     /// Not a friend (or blocked): nothing more to say.
     NotFriends,
@@ -101,6 +131,13 @@ pub enum Response {
     },
     /// The request did not parse.
     Bad,
+}
+
+impl Response {
+    /// A presence answer without sign-in records (the presence endpoint adds them).
+    pub fn status(name: String, activity: Activity) -> Response {
+        Response::Status { name, activity, sign_in: None, yours: None }
+    }
 }
 
 /// How a friend gets into our current game (kept up to date by the game; read by the endpoint).
@@ -157,6 +194,8 @@ pub enum Notice {
     },
     /// A friend asked how we are: they are online (worth asking them back soon if we thought them offline).
     Seen,
+    /// They deleted their data and asked us to forget them (the signature checked).
+    Forget,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -179,6 +218,14 @@ impl Answer {
 
 /// Our answer to `from`'s request (see the module docs for who gets what).
 pub fn answer(policy: &Policy, me: &Me, from: PeerKey, req: &Request) -> Answer {
+    // Forget comes first: blocked players and strangers may ask too (it only removes what we hold about them), and
+    // everyone gets the same `ok`, so the answer tells nothing.
+    if let Request::Forget { proof } = req {
+        return match proof.verify_from(&from.0) {
+            true => Answer::with(Response::Ok, Notice::Forget),
+            false => Answer::just(Response::Ok),
+        };
+    }
     let friend = policy.friends.contains(&from);
     if policy.blocked.contains(&from) {
         // A blocked player's request looks delivered, and nothing else is answered.
@@ -186,8 +233,8 @@ pub fn answer(policy: &Policy, me: &Me, from: PeerKey, req: &Request) -> Answer 
         return Answer::just(r);
     }
     match req {
-        Request::Presence if friend => {
-            Answer::with(Response::Status { name: me.name.clone(), activity: me.activity.clone() }, Notice::Seen)
+        Request::Presence { .. } if friend => {
+            Answer::with(Response::status(me.name.clone(), me.activity.clone()), Notice::Seen)
         }
         Request::Befriend { name } if friend || policy.outgoing.contains(&from) => {
             Answer::with(Response::Accepted { name: me.name.clone() }, Notice::Mutual { name: clean_name(name) })
@@ -262,11 +309,11 @@ mod tests {
     #[test]
     fn presence_only_answers_friends() {
         let (p, me) = (policy(), me());
-        let a = answer(&p, &me, k(1), &Request::Presence);
-        assert_eq!(a.response, Response::Status { name: "WREN".into(), activity: me.activity.clone() });
+        let a = answer(&p, &me, k(1), &Request::presence());
+        assert_eq!(a.response, Response::status("WREN".into(), me.activity.clone()));
         assert_eq!(a.notice, Some(Notice::Seen));
         for stranger in [k(2), k(4), k(6)] {
-            let a = answer(&p, &me, stranger, &Request::Presence);
+            let a = answer(&p, &me, stranger, &Request::presence());
             assert_eq!(a.response, Response::NotFriends, "{stranger:?} learns nothing");
             assert_eq!(a.notice, None);
         }
@@ -329,7 +376,7 @@ mod tests {
     #[test]
     fn messages_round_trip() {
         let requests = [
-            Request::Presence,
+            Request::presence(),
             Request::Befriend { name: "ASH".into() },
             Request::Accept { name: "WREN".into() },
             Request::Unfriend,
@@ -340,8 +387,8 @@ mod tests {
             assert_eq!(decode::<Request>(&encode(r)).as_ref(), Some(r));
         }
         let responses = [
-            Response::Status { name: "WREN".into(), activity: Activity::Menu },
-            Response::Status { name: "WREN".into(), activity: Activity::Match { room: room() } },
+            Response::status("WREN".into(), Activity::Menu),
+            Response::status("WREN".into(), Activity::Match { room: room() }),
             Response::NotFriends,
             Response::Pending,
             Response::Accepted { name: "WREN".into() },
@@ -353,9 +400,81 @@ mod tests {
         for r in &responses {
             assert_eq!(decode::<Response>(&encode(r)).as_ref(), Some(r));
         }
-        assert_eq!(String::from_utf8(encode(&Request::Presence)).unwrap(), r#"{"kind":"presence"}"#);
+        assert_eq!(String::from_utf8(encode(&Request::presence())).unwrap(), r#"{"kind":"presence"}"#);
         assert_eq!(decode::<Request>(br#"{"kind":"launch_missiles"}"#), None, "unknown requests do not parse");
         assert_eq!(decode::<Request>(&vec![b' '; MAX_MESSAGE + 1]), None, "too big");
         assert!(encode(&Request::Invite { name: "W".repeat(16), room: room() }).len() < MAX_MESSAGE);
+    }
+
+    fn signed(n: u8) -> (vetf_account::SignIn, PeerKey) {
+        let key = iroh::SecretKey::from_bytes(&[n; 32]);
+        (vetf_account::SignIn::new(&key, vetf_account::DeviceId([n; 16]), 7, 8), PeerKey::of(key.public()))
+    }
+
+    /// Builds from before accounts and after talk to each other: the old messages are exactly what an old build
+    /// sent, an old build reads the new ones (extra fields ignored), and the new request kind gets `bad` there.
+    #[test]
+    fn old_and_new_builds_understand_each_other() {
+        // The friends protocol as builds before accounts had it.
+        #[derive(Deserialize, Serialize, Debug, PartialEq)]
+        #[serde(tag = "kind", rename_all = "snake_case")]
+        enum OldRequest {
+            Presence,
+            Befriend { name: String },
+        }
+        #[derive(Deserialize, Serialize, Debug, PartialEq)]
+        #[serde(tag = "kind", rename_all = "snake_case")]
+        enum OldResponse {
+            Status { name: String, activity: Activity },
+            Ok,
+            Bad,
+        }
+        let (rec, _) = signed(3);
+        // New to old: records ride along and are ignored.
+        let new_presence = Request::Presence { sign_in: Some(rec), yours: Some(rec) };
+        assert_eq!(serde_json::from_slice::<OldRequest>(&encode(&new_presence)).unwrap(), OldRequest::Presence);
+        let new_status =
+            Response::Status { name: "WREN".into(), activity: Activity::Menu, sign_in: Some(rec), yours: None };
+        assert_eq!(
+            serde_json::from_slice::<OldResponse>(&encode(&new_status)).unwrap(),
+            OldResponse::Status { name: "WREN".into(), activity: Activity::Menu }
+        );
+        // An old build does not know `forget`: it does not parse there (the old game answers `bad`).
+        let forget = Request::Forget { proof: vetf_account::Forget::new(&iroh::SecretKey::from_bytes(&[4; 32]), 1) };
+        assert!(serde_json::from_slice::<OldRequest>(&encode(&forget)).is_err());
+        assert_eq!(decode::<Request>(&encode(&forget)), Some(forget.clone()));
+        // Old to new: an old build's messages read as the new ones without records.
+        assert_eq!(decode::<Request>(&serde_json::to_vec(&OldRequest::Presence).unwrap()), Some(Request::presence()));
+        let old_status =
+            serde_json::to_vec(&OldResponse::Status { name: "ASH".into(), activity: Activity::Menu }).unwrap();
+        assert_eq!(decode::<Response>(&old_status), Some(Response::status("ASH".into(), Activity::Menu)));
+        assert_eq!(String::from_utf8(encode(&Request::presence())).unwrap(), r#"{"kind":"presence"}"#, "unchanged");
+        assert!(
+            encode(&Response::Status {
+                name: "W".repeat(16),
+                activity: Activity::Match { room: room() },
+                sign_in: Some(rec),
+                yours: Some(rec)
+            })
+            .len()
+                < MAX_MESSAGE
+        );
+    }
+
+    /// A forget is honoured only from the account that signed it; everyone gets the same `ok`.
+    #[test]
+    fn forget_only_counts_from_the_account_itself() {
+        let (p, me) = (policy(), me());
+        let key = iroh::SecretKey::from_bytes(&[6; 32]);
+        let from = PeerKey::of(key.public());
+        let proof = vetf_account::Forget::new(&key, 5);
+        // Even a blocked player may ask to be forgotten.
+        let mut p2 = p.clone();
+        p2.blocked.insert(from);
+        let a = answer(&p2, &me, from, &Request::Forget { proof });
+        assert_eq!((a.response, a.notice), (Response::Ok, Some(Notice::Forget)));
+        // Someone passing on another player's forget over their own link: ok, and nothing happens.
+        let a = answer(&p, &me, k(1), &Request::Forget { proof });
+        assert_eq!((a.response, a.notice), (Response::Ok, None));
     }
 }

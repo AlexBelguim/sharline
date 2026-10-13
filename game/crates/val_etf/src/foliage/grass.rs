@@ -778,7 +778,7 @@ fn grass_env() -> Option<&'static str> {
     ENV.get_or_init(|| std::env::var("VETF_GRASS").ok()).as_deref()
 }
 
-fn is_lawn(name: &str) -> bool {
+pub(crate) fn is_lawn(name: &str) -> bool {
     let canonical = name
         .rsplit_once('.')
         .filter(|(_, suffix)| suffix.chars().all(|c| c.is_ascii_digit()))

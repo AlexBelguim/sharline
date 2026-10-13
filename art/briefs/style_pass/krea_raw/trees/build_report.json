@@ -1,0 +1,162 @@
+{
+ "0": {
+  "species": "oak",
+  "raw": "leaf_oak_s31.jpg",
+  "cover": 0.639,
+  "mean_srgb": [
+   75,
+   141,
+   47
+  ]
+ },
+ "1": {
+  "species": "oak",
+  "raw": "leaf_oak_s31.jpg",
+  "cover": 0.628,
+  "mean_srgb": [
+   75,
+   141,
+   46
+  ]
+ },
+ "2": {
+  "species": "oak",
+  "raw": "leaf_oak_s31.jpg",
+  "cover": 0.623,
+  "mean_srgb": [
+   75,
+   141,
+   47
+  ]
+ },
+ "3": {
+  "species": "birch",
+  "raw": "leaf_birch_s31.jpg",
+  "cover": 0.634,
+  "mean_srgb": [
+   145,
+   185,
+   60
+  ]
+ },
+ "4": {
+  "species": "birch",
+  "raw": "leaf_birch_s47.jpg",
+  "cover": 0.641,
+  "mean_srgb": [
+   145,
+   186,
+   60
+  ]
+ },
+ "5": {
+  "species": "poplar",
+  "raw": "leaf_poplar_s47.jpg",
+  "cover": 0.605,
+  "mean_srgb": [
+   85,
+   152,
+   74
+  ]
+ },
+ "6": {
+  "species": "poplar",
+  "raw": "leaf_poplar_s47.jpg",
+  "cover": 0.642,
+  "mean_srgb": [
+   85,
+   153,
+   75
+  ]
+ },
+ "7": {
+  "species": "pine",
+  "raw": "leaf_pine_s47.jpg",
+  "cover": 0.625,
+  "mean_srgb": [
+   42,
+   111,
+   85
+  ]
+ },
+ "8": {
+  "species": "pine",
+  "raw": "leaf_pine_s31.jpg",
+  "cover": 0.644,
+  "mean_srgb": [
+   41,
+   110,
+   85
+  ]
+ },
+ "9": {
+  "species": "pine",
+  "raw": "leaf_pine_s47.jpg",
+  "cover": 0.611,
+  "mean_srgb": [
+   42,
+   111,
+   85
+  ]
+ },
+ "10": {
+  "species": "apple",
+  "raw": "leaf_apple_s47.jpg",
+  "cover": 0.634,
+  "mean_srgb": [
+   93,
+   158,
+   55
+  ]
+ },
+ "11": {
+  "species": "apple",
+  "raw": "leaf_apple_s47.jpg",
+  "cover": 0.639,
+  "mean_srgb": [
+   93,
+   158,
+   55
+  ]
+ },
+ "12": {
+  "species": "apple_fruit",
+  "raw": "leaf_apple_fruit_s47.jpg",
+  "cover": 0.635,
+  "mean_srgb": [
+   100,
+   144,
+   53
+  ]
+ },
+ "13": {
+  "species": "hawthorn",
+  "raw": "leaf_hawthorn_s47.jpg",
+  "cover": 0.619,
+  "mean_srgb": [
+   76,
+   114,
+   46
+  ]
+ },
+ "14": {
+  "species": "hazel",
+  "raw": "leaf_hazel_s31.jpg",
+  "cover": 0.643,
+  "mean_srgb": [
+   111,
+   168,
+   55
+  ]
+ },
+ "15": {
+  "species": "hazel",
+  "raw": "leaf_hazel_s31.jpg",
+  "cover": 0.639,
+  "mean_srgb": [
+   112,
+   168,
+   55
+  ]
+ }
+}

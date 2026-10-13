@@ -35,12 +35,14 @@ pub struct WervikMap {
     aliases: &'static [&'static str],
 }
 
-/// WERVIK (TEST): the ship console's Wervik slot.
+/// WERVIK (TEST): the made-up street block. It has no card in HOST GAME or on the ship console any more
+/// (DIRECTION_LOG 38: one version per map); `--host wervik` still loads it.
 pub const TEST: WervikMap =
     WervikMap { id: "wervik", title: "WERVIK (TEST)", folder: "wervik", aliases: &["wervik_test"] };
-/// WERVIK TOWN: the real centre, phase B round 1.
+/// OLD HAVEN (DIRECTION_LOG 38; the colony's first town): the real Wervik centre, phase B round 1. Its id stays
+/// `wervik_town`.
 pub const TOWN: WervikMap =
-    WervikMap { id: "wervik_town", title: "WERVIK TOWN (WIP)", folder: "wervik_town", aliases: &[] };
+    WervikMap { id: "wervik_town", title: "Old Haven (WIP)", folder: "wervik_town", aliases: &[] };
 pub const MAPS: [WervikMap; 2] = [TEST, TOWN];
 
 /// WERVIK (TEST)'s id, title and folder (the town kit's textures and arrays live in that folder too).
@@ -147,6 +149,7 @@ impl WervikMap {
         }
         // Every prop is in every mode (the maps have no extraction layer yet).
         volumes.extend(instantiate_props(assets_root, &catalog, &p, Some("tdm"))?);
+        let prop_foliage = crate::build_mode::foliage::prop_foliage(assets_root, &catalog, &p, Some("tdm"))?;
         let mut world = CollisionWorld::default();
         for v in &volumes {
             world.push(brush(v));
@@ -182,6 +185,7 @@ impl WervikMap {
             play_bounds_design: manifest.play_bounds_design,
             fixed_foliage: vec![],
             foliage: vec![],
+            prop_foliage,
             asset_mode: "tdm".into(),
         })
     }

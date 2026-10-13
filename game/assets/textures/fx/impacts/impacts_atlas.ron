@@ -11,6 +11,8 @@
         Glass: [16, 17, 18, 19],
         Pavement: [20, 21, 22, 23],
         Soil: [24, 25, 26, 27],
+        Snow: [24, 25, 26, 27],
+        Ice: [16, 17, 18, 19],
     },
     // Kinds with a paint layer (the surface bent or lifted, tinted with its colour).
     paint: [Cladding, Wood, Metal],

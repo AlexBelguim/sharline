@@ -39,7 +39,7 @@ pub struct Columns {
 /// The focusable items of each column of `page`, as rows of items, in the order the page shows them.
 pub fn columns(draft: &Draft, data: &GameData, arc: Zone, page: Page) -> Columns {
     // The guns the edited slot takes (and NONE for PRIMARY 2 or the SIDEARM).
-    let mut guns: Vec<Act> = data.offered_for(draft.editing_kind()).map(|(i, _)| Act::Weapon(i)).collect();
+    let mut guns: Vec<Act> = draft.tab_guns(data).into_iter().map(|(i, _)| Act::Weapon(i)).collect();
     if draft.editing != WeaponSlot::Primary {
         guns.push(Act::NoGun);
     }
@@ -239,7 +239,7 @@ mod tests {
         let cols = columns(&dr, &d, Zone::Torso, Page::Inventory);
         assert_eq!(cols.cols.len(), 3);
         let left = &cols.cols[0];
-        assert_eq!(left[0], [Act::Frame(0), Act::Frame(1), Act::Frame(3)], "STANDARD, REARVIEW and WORKFRAME");
+        assert_eq!(left[0], [Act::Frame(0), Act::Frame(1), Act::Frame(3), Act::Frame(4)], "STANDARD, REARVIEW, WORKFRAME, SCRAP CLAW");
         assert_eq!(left[1], [Act::EditSlot(WeaponSlot::Primary), Act::OpenGunEdit(WeaponSlot::Primary)]);
         assert_eq!(left[2], [Act::EditSlot(WeaponSlot::Sidearm), Act::OpenGunEdit(WeaponSlot::Sidearm)]);
         assert_eq!(left.len(), 3, "no PRIMARY 2 in team deathmatch");

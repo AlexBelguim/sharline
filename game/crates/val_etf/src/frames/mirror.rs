@@ -6,19 +6,27 @@
 //! view camera's fog, sky, ambient light and grading, so it sees exactly what the eye would see turned round: no
 //! wallhack. Its picture is small and redrawn a few times a second (`hz`), nothing past `far_m` is drawn (the fog
 //! closes in before it), and the camera is switched off whenever the mirror is hidden: while aiming down sights,
-//! dead, under a screen, or with Settings > HUD > REAR-VIEW MIRROR off. A frame without the passive has no camera at
-//! all. Additive: nothing in `hud.rs` changes.
+//! dead, under a screen, or with Settings > HUD > REAR-VIEW MIRROR off (or its key, N by default). A frame without the
+//! passive has no camera at all. Additive: nothing in `hud.rs` changes.
+//!
+//! Cheap (playtest 2026-10-12, "too many fps"): no shadow cascades for its camera unless `shadows` (Bevy builds the
+//! sun's cascades for every active camera; [`drop_mirror_cascades`] empties the mirror's, so its view samples no
+//! shadow map and renders no shadow pass), no MSAA, no debanding, a texture LOD bias (`mip_bias`), a 256 x 86 picture
+//! at 12 Hz. Without shadows a body in the shade behind you is lit in the mirror; the occlusion stays the eye's.
 
 use crate::AppState;
-use crate::client::LocalControl;
+use crate::client::{BindDevices, LocalControl};
 use crate::config::Data;
 use crate::render::{VIEW_NEAR, ViewCamera};
 use crate::screens::Screens;
-use crate::settings::Settings;
+use crate::settings::{Action, Settings};
 use crate::ui_kit as kit;
+use bevy::camera::Exposure;
 use bevy::camera::RenderTarget;
-use bevy::light::Skybox;
+use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
+use bevy::light::{Cascades, SimulationLightSystems, Skybox};
 use bevy::prelude::*;
+use bevy::render::camera::MipBias;
 use bevy::render::render_resource::TextureFormat;
 use bevy::render::view::{ColorGrading, Msaa};
 use bevy::transform::TransformSystems;
@@ -30,12 +38,47 @@ pub struct MirrorPlugin;
 
 impl Plugin for MirrorPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, keep_mirror.run_if(in_state(AppState::InGame)))
+        app.add_systems(Update, (toggle_key, keep_mirror).chain().run_if(in_state(AppState::InGame)))
             .add_systems(
                 PostUpdate,
-                drive_mirror.before(TransformSystems::Propagate).run_if(in_state(AppState::InGame)),
+                (
+                    drive_mirror.before(TransformSystems::Propagate),
+                    drop_mirror_cascades
+                        .after(SimulationLightSystems::UpdateDirectionalLightCascades)
+                        .before(SimulationLightSystems::UpdateLightFrusta),
+                )
+                    .run_if(in_state(AppState::InGame)),
             )
             .add_systems(OnExit(AppState::InGame), drop_mirror);
+    }
+}
+
+/// The REAR-VIEW MIRROR key (N by default; Settings > Controls): the same switch as Settings > HUD, saved with the
+/// settings. Not while a screen covers the match or the game is paused.
+fn toggle_key(
+    mut devices: BindDevices,
+    mut settings: ResMut<Settings>,
+    screens: Res<Screens>,
+    control: Res<LocalControl>,
+) {
+    if !screens.is_empty() || control.paused {
+        return;
+    }
+    if settings.keybinds.just_pressed(Action::RearView, &devices.read()) {
+        settings.hud.rear_view = !settings.hud.rear_view;
+        info!("rear-view mirror {}", if settings.hud.rear_view { "on" } else { "off" });
+    }
+}
+
+/// No shadow cascades for the mirror's camera (unless its `shadows`): Bevy builds the sun's cascades for every
+/// active camera; an empty list for the mirror means no shadow pass is rendered for it and its view samples no shadow
+/// map (`get_cascade_index` finds no cascade: lit).
+fn drop_mirror_cascades(mirror: Option<Res<Mirror>>, mut lights: Query<&mut Cascades>) {
+    let Some(m) = mirror.filter(|m| !m.spec.shadows) else { return };
+    for mut c in &mut lights {
+        if c.cascades.get(&m.camera).is_some_and(|v| !v.is_empty()) {
+            c.cascades.insert(m.camera, Vec::new());
+        }
     }
 }
 
@@ -106,7 +149,10 @@ fn spawn_mirror(commands: &mut Commands, images: &mut Assets<Image>, spec: RearV
                 far: spec.far_m,
                 ..default()
             }),
+            // Cheap: no MSAA, no debanding, a texture LOD bias.
             Msaa::Off,
+            DebandDither::Disabled,
+            MipBias(spec.mip_bias),
             Transform::default(),
             DespawnOnExit(AppState::InGame),
         ))
@@ -196,7 +242,14 @@ fn drive_mirror(
     mirror: Option<ResMut<Mirror>>,
     me: Query<(&Vitals, Option<&PlayerWeapon>), With<Controlled>>,
     view: Query<
-        (&Transform, Option<&DistanceFog>, Option<&ColorGrading>, Option<&Skybox>, Option<&AmbientLight>),
+        (
+            &Transform,
+            Option<&DistanceFog>,
+            Option<&ColorGrading>,
+            Option<&Skybox>,
+            Option<&AmbientLight>,
+            (Option<&Tonemapping>, Option<&Exposure>, Option<&Camera>),
+        ),
         (With<ViewCamera>, Without<MirrorCamera>),
     >,
     mut cameras: Query<(&mut Camera, &mut Transform), (With<MirrorCamera>, Without<ViewCamera>)>,
@@ -224,7 +277,9 @@ fn drive_mirror(
         }
     }
     let Ok((mut camera, mut transform)) = cameras.get_mut(m.camera) else { return };
-    let Some((eye, fog, grading, sky, ambient)) = view.iter().next().filter(|_| shown) else {
+    let Some((eye, fog, grading, sky, ambient, (tonemapping, exposure, view_camera))) =
+        view.iter().next().filter(|_| shown)
+    else {
         camera.is_active = false;
         m.shown = false;
         return;
@@ -254,6 +309,16 @@ fn drive_mirror(
         Some(a) => c.insert(a.clone()),
         None => c.remove::<AmbientLight>(),
     };
+    // the map's LIGHTING STYLE (lighting.rs): its tonemapper, exposure and background
+    if let Some(t) = tonemapping {
+        c.insert(*t);
+    }
+    if let Some(e) = exposure {
+        c.insert(*e);
+    }
+    if let Some(v) = view_camera {
+        camera.clear_color = v.clear_color;
+    }
 }
 
 #[cfg(test)]

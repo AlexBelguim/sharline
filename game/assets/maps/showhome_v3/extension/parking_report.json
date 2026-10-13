@@ -8919,7 +8919,7 @@
       "yaw_deg": 180
     }
   ],
-  "triangles": 7589,
+  "triangles": 10835,
   "collision_volumes": 300,
   "min_collision_thickness_m": 0.03,
   "uv_ok": true,

@@ -74,6 +74,8 @@ impl CollisionDocument {
                 "sand",
                 "asphalt",
                 "paving",
+                "snow",
+                "ice",
                 "water",
             ];
             if !allowed.contains(&v.phys.as_str())
@@ -197,6 +199,8 @@ struct Node {
     matrix: Option<[f64; 16]>,
     #[serde(default)]
     children: Vec<usize>,
+    #[serde(default)]
+    mesh: Option<usize>,
 }
 impl Node {
     fn local(&self) -> DMat4 {
@@ -239,7 +243,40 @@ pub fn glb_node_world_matrices_lenient(bytes: &[u8]) -> Result<BTreeMap<String, 
     node_world_matrices(glb_json_lenient(bytes)?)
 }
 
+/// The JSON chunk of a GLB file, read without the binary chunk (as [`glb_json_lenient`]).
+pub fn glb_json_file(path: &Path) -> Result<serde_json::Value, BuildError> {
+    use std::io::Read;
+    let mut file = fs::File::open(path)?;
+    let mut head = [0u8; 20];
+    file.read_exact(&mut head)?;
+    let u32_at = |offset: usize| u32::from_le_bytes(head[offset..offset + 4].try_into().unwrap());
+    if u32_at(0) != 0x46546c67 || u32_at(4) != 2 || u32_at(16) != 0x4e4f534a {
+        return Err(BuildError::Invalid(format!("Invalid GLB header in {}", path.display())));
+    }
+    let mut chunk = vec![0; u32_at(12) as usize];
+    file.read_exact(&mut chunk)?;
+    Ok(serde_json::from_slice(&chunk)?)
+}
+
+/// A GLB node: its name, its mesh (an index into `meshes`) and its matrix in the scene.
+pub struct GlbNode {
+    pub name: String,
+    pub mesh: Option<usize>,
+    pub world: DMat4,
+}
+
 fn node_world_matrices(json: serde_json::Value) -> Result<BTreeMap<String, DMat4>, BuildError> {
+    let mut result = BTreeMap::new();
+    for node in glb_nodes(json)? {
+        if !node.name.is_empty() && result.insert(node.name.clone(), node.world).is_some() {
+            return Err(BuildError::Invalid(format!("Duplicate GLB node {}", node.name)));
+        }
+    }
+    Ok(result)
+}
+
+/// Every node of a GLB's JSON chunk, in the file's order, with its matrix in the scene.
+pub fn glb_nodes(json: serde_json::Value) -> Result<Vec<GlbNode>, BuildError> {
     let graph: Nodes = serde_json::from_value(json)?;
     let mut parents = vec![None; graph.nodes.len()];
     for (parent, node) in graph.nodes.iter().enumerate() {
@@ -277,12 +314,10 @@ fn node_world_matrices(json: serde_json::Value) -> Result<BTreeMap<String, DMat4
     }
     let mut cache = vec![None; graph.nodes.len()];
     let mut visiting = vec![false; graph.nodes.len()];
-    let mut result = BTreeMap::new();
+    let mut result = Vec::with_capacity(graph.nodes.len());
     for (i, node) in graph.nodes.iter().enumerate() {
-        let matrix = world(i, &graph.nodes, &parents, &mut cache, &mut visiting)?;
-        if !node.name.is_empty() && result.insert(node.name.clone(), matrix).is_some() {
-            return Err(BuildError::Invalid(format!("Duplicate GLB node {}", node.name)));
-        }
+        let world = world(i, &graph.nodes, &parents, &mut cache, &mut visiting)?;
+        result.push(GlbNode { name: node.name.clone(), mesh: node.mesh, world });
     }
     Ok(result)
 }

@@ -13,7 +13,7 @@ pub const FILE: &str = "settings.ron";
 
 /// The settings file format this build writes (`version` in the file). A file from before versions reads as 0.
 /// Each version that moves a default has a step in [`Settings::migrate`].
-pub const SETTINGS_VERSION: u32 = 3;
+pub const SETTINGS_VERSION: u32 = 5;
 
 macro_rules! choice {
     ($(#[$m:meta])* $name:ident { $($var:ident = $label:literal),+ $(,)? }) => {
@@ -92,6 +92,16 @@ choice!(
 );
 choice!(DamageFlash { Off = "OFF", Soft = "SOFT", Full = "FULL" });
 choice!(TextSize { S = "S", M = "M", L = "L" });
+choice!(
+    /// Map textures: the vibrant set (DIRECTION_LOG 31: saturated, clean, cartoon-leaning, as the Showhome and the
+    /// concept art) or the originals, per map family as `game/assets/data/look.ron` sets them (`texture_style`).
+    TextureStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+);
+choice!(
+    /// Map lighting (DIRECTION_LOG 32): the concept art's warm sun, deeper cool shadows, clear blue sky, light fog and
+    /// a little more colour, or every map's look from before the lighting pass (`game/assets/data/lighting.ron`).
+    LightingStyle { Vibrant = "VIBRANT", Original = "ORIGINAL" }
+);
 
 impl KillFeed {
     pub fn lines(self) -> usize {
@@ -303,6 +313,10 @@ section!(VideoSettings from defaults.video {
     ssr: bool,
     motion_blur: bool,
     vignette: bool,
+    /// TEXTURE STYLE: the vibrant map textures or the originals (`texture_style`).
+    texture_style: TextureStyle,
+    /// LIGHTING STYLE: the vibrant map lighting or the original (`lighting`).
+    lighting_style: LightingStyle,
 });
 
 section!(AudioSettings from defaults.audio {
@@ -777,8 +791,37 @@ impl Settings {
         if self.version < 3 {
             self.migrate_v3(defaults);
         }
+        if self.version < 4 {
+            self.migrate_v4();
+        }
+        if self.version < 5 {
+            self.migrate_v5(defaults);
+        }
         self.version = SETTINGS_VERSION;
         true
+    }
+
+    /// Version 5 (SCRAP CLAW's claw swipe): Melee does something now and gets a default key (5). A file where Melee is
+    /// unbound (its old default) takes it, unless the player uses that key for something else (no clash is made).
+    fn migrate_v5(&mut self, d: &Settings) {
+        if self.keybinds.get(Action::Melee) != [None, None] {
+            return;
+        }
+        let before = self.keybinds.clone();
+        self.keybinds.0.insert(Action::Melee, d.keybinds.get(Action::Melee));
+        if self.keybinds.conflicts().iter().any(|((x, _), _)| *x == Action::Melee) {
+            self.keybinds = before;
+        }
+    }
+
+    /// Version 4 (user, 2026-10-12: "the wheel gun switch should not be a thing, it messes up the zoom"): the mouse
+    /// wheel leaves next / previous weapon, whichever slot holds it; it is the scope's zoom only. Keys bound to them
+    /// stay.
+    fn migrate_v4(&mut self) {
+        for a in [Action::WeaponNext, Action::WeaponPrev] {
+            let slots = self.keybinds.get(a).map(|b| b.filter(|b| !matches!(b, Binding::WheelUp | Binding::WheelDown)));
+            self.keybinds.0.insert(a, slots);
+        }
     }
 
     /// Version 2 (weapon slots round): 1 / 2 / 3 draw the weapons (melee leaves 3), Q opens the weapon wheel (the
@@ -1201,6 +1244,57 @@ mod tests {
         let (back, ran) = migrated(&text);
         assert!(!ran);
         assert_eq!(back, s);
+    }
+
+    /// Version 5 (SCRAP CLAW's claw swipe): a version 4 file with Melee unbound (the old default) gets its new default
+    /// key, 5; one whose player put something else on 5 keeps Melee unbound (no clash), and one that bound Melee keeps
+    /// it.
+    #[test]
+    fn melee_gets_its_key_unless_the_player_uses_it() {
+        let d = embedded();
+        let five = Some(Binding::Key(KeyCode::Digit5));
+        assert_eq!(d.defaults.keybinds.slot(Action::Melee, 0), five, "Melee's default is 5");
+        assert!(!Action::Melee.later(), "it does something now (SCRAP CLAW)");
+        assert!(d.defaults.keybinds.conflicts().is_empty());
+        let v4 = |edit: &dyn Fn(&mut Settings)| {
+            let mut s = d.defaults.clone();
+            s.version = 4;
+            s.keybinds.set(Action::Melee, 0, None);
+            edit(&mut s);
+            let text = ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap();
+            migrated(&text)
+        };
+        let (s, ran) = v4(&|_| {});
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert_eq!(s.keybinds.slot(Action::Melee, 0), five);
+        let (s, _) = v4(&|s| s.keybinds.set(Action::ThrowSmoke, 0, Some(Binding::Key(KeyCode::Digit5))));
+        assert_eq!(s.keybinds.get(Action::Melee), [None, None], "5 is the player's smoke");
+        assert!(s.keybinds.conflicts().is_empty());
+        let (s, _) = v4(&|s| s.keybinds.set(Action::Melee, 0, Some(Binding::Key(KeyCode::KeyJ))));
+        assert_eq!(s.keybinds.slot(Action::Melee, 0), Some(Binding::Key(KeyCode::KeyJ)), "their own key stays");
+    }
+
+    /// Version 4: the mouse wheel leaves next / previous weapon (it is the scope's zoom only), from either slot; keys
+    /// the player bound to them stay; the zoom and the jump keep the wheel. New players have them unbound.
+    #[test]
+    fn version_4_takes_the_wheel_off_the_weapon_cycle() {
+        let d = &embedded().defaults;
+        assert_eq!(d.keybinds.get(Action::WeaponNext), [None, None], "unbound by default");
+        assert_eq!(d.keybinds.get(Action::WeaponPrev), [None, None]);
+        let mut v3 = d.clone();
+        v3.version = 3;
+        v3.keybinds.set(Action::WeaponNext, 0, Some(Binding::WheelUp));
+        v3.keybinds.set(Action::WeaponPrev, 0, Some(Binding::Key(KeyCode::KeyK)));
+        v3.keybinds.set(Action::WeaponPrev, 1, Some(Binding::WheelDown));
+        let text = ron::ser::to_string_pretty(&v3, ron::ser::PrettyConfig::default()).unwrap();
+        let (s, ran) = migrated(&text);
+        assert!(ran && s.version == SETTINGS_VERSION);
+        assert_eq!(s.keybinds.get(Action::WeaponNext), [None, None], "the wheel is gone");
+        assert_eq!(s.keybinds.get(Action::WeaponPrev), [Some(Binding::Key(KeyCode::KeyK)), None], "a key stays");
+        assert_eq!(s.keybinds.get(Action::ZoomIn), d.keybinds.get(Action::ZoomIn), "the zoom keeps the wheel");
+        assert_eq!(s.keybinds.get(Action::Jump), d.keybinds.get(Action::Jump));
+        let (_, again) = migrated(&ron::ser::to_string_pretty(&s, ron::ser::PrettyConfig::default()).unwrap());
+        assert!(!again, "once");
     }
 
     #[test]

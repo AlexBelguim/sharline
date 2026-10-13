@@ -11,8 +11,12 @@
 //! poses, the sway and kick, the sprint pose, the mag check, a dry pull, the holster for a grenade or an item. During
 //! a reload the left hand goes to the magazine, down out of view and back (`first_person.reload`). A shoulder that
 //! is too far for its hand moves toward it (it is out of view). The arms show only when the gun does: through a
-//! magnified optic, with the gun holstered away, dead or in the editor, they hide with it.
+//! magnified optic, with the gun holstered away, dead or in the editor, they hide with it. On SCRAP CLAW the left
+//! arm is the crane claw: it rests low on the left edge of the view, sweeps across it in a swipe, its jaws open and
+//! shut, and it rises in front as the guard ([`super::claw`]); melee only, there is no gun and the right hand rests
+//! free, low on the right.
 
+use super::claw::{ClawRig, RESTING, claw_clock, claw_motion, guard_blend, reach_turn};
 use super::rain::{
     FALLBACK_MODEL, PlayerAnimData, SOCKET_HAND_L, SOCKET_HAND_R, body_files, frame_model, model_file, model_files,
     pick_model, rig_key,
@@ -29,7 +33,7 @@ use bevy::world_serialization::WorldInstanceReady;
 use lightyear::prelude::*;
 use serde::Deserialize;
 use std::collections::HashMap;
-use vetf_net::{PlayerLoadout, PlayerWeapon};
+use vetf_net::{PlayerItems, PlayerLoadout, PlayerMove, PlayerWeapon};
 use vetf_sim::weapon::WeaponAction;
 
 pub struct FpArmsPlugin;
@@ -156,6 +160,8 @@ pub struct FpRig {
     /// From the arms' root down to each clavicle (the upper arms' parents).
     above_r: Vec<Entity>,
     above_l: Vec<Entity>,
+    /// SCRAP CLAW's claw jaws, on arms with a claw for a left hand.
+    claw: Option<ClawRig>,
 }
 
 /// The arms of the body our frame wears (else Rain's) on each viewmodel lens; new arms when the frame changes.
@@ -256,23 +262,35 @@ fn fp_arms_ready(
         warn!("the first-person arms lack their finger bones");
         return;
     };
+    let claw = ClawRig::new(
+        |n| found.get(n).copied(),
+        |e| parents.get(e).ok().map(ChildOf::parent),
+        |e| transforms.get(e).ok().copied(),
+    );
     commands.entity(root).insert(FpRig {
         above_r: above(&right),
         above_l: above(&left),
         right,
         left,
         hands: [hand_r, hand_l],
+        claw,
     });
 }
 
 // ---------------------------------------------------------------------------------------------- each frame
 
-/// After the viewmodel has moved: the arms shown with the gun, both hands onto it.
+/// After the viewmodel has moved: the arms shown with the gun, both hands onto it. On a melee-only frame (SCRAP CLAW)
+/// there is no gun: the arms show with the view (hidden with it: dead, the editor), the right hand rests low on the
+/// right, bobbing with the stride, and the claw rests, swipes or rises as the guard.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn pose_fp_arms(
     data: Res<PlayerAnimData>,
     game: Res<Data>,
-    me: Query<Option<&PlayerWeapon>, With<Controlled>>,
+    time: Res<Time>,
+    me: Query<
+        (Option<&PlayerWeapon>, Option<&PlayerLoadout>, Option<&PlayerItems>, Option<&PlayerMove>),
+        With<Controlled>,
+    >,
     viewmodel: Query<(&Transform, &Visibility, Option<&Children>), (With<Viewmodel>, Without<FpArms>)>,
     grips: Query<&GunGrips>,
     parents: Query<&ChildOf>,
@@ -284,7 +302,18 @@ fn pose_fp_arms(
     let Some((vm, vm_vis, children)) = viewmodel.iter().next() else { return };
     let gun = children.into_iter().flatten().find_map(|c| grips.get(*c).ok().map(|g| (*c, g)));
     // A reload's length, taken when it starts.
-    let left_s = me.iter().next().flatten().and_then(|w| match w.0.action {
+    let (weapon, loadout, items, mv) = me.iter().next().unwrap_or((None, None, None, None));
+    // A frame whose left arm is a claw (SCRAP CLAW): the left arm is the claw, off the gun; melee only, no gun at all.
+    let spec = game.frame(loadout.map_or("", |l| l.0.frame.as_str()));
+    let one_handed = spec.claw_arm();
+    let melee = spec.melee_only();
+    let swipe = spec.claw().map(|c| c.swipe).unwrap_or(RESTING);
+    let tick_hz = (1.0 / game.tick_dt()).round() as u32;
+    let claw_state = items.map(|it| it.0.claw).unwrap_or_default();
+    let (since, after) = claw_clock(&claw_state, &swipe, tick_hz);
+    let motion = claw_motion(&data.claw, &swipe, since, after);
+    let up = guard_blend(&claw_state, spec, tick_hz);
+    let left_s = weapon.filter(|_| !melee).and_then(|w| match w.0.action {
         WeaponAction::Reloading { left, .. } => Some(left as f32 * game.tick_dt()),
         _ => None,
     });
@@ -295,27 +324,63 @@ fn pose_fp_arms(
             0.0
         }
     };
+    let hands = &data.hands;
     for (rig, mut vis, mut root_t) in &mut arms {
-        let Some((gun_root, grip)) = gun.filter(|_| *vm_vis != Visibility::Hidden) else {
+        let shown = *vm_vis != Visibility::Hidden;
+        // The gun and where each hand holds it: its grip kinds, its support socket; melee only, the view's own place
+        // (where a gun would be) and the default grips.
+        let held = gun.filter(|_| shown && !melee);
+        if !shown || (held.is_none() && !melee) {
             vis.set_if_neq(Visibility::Hidden);
             continue;
-        };
+        }
         vis.set_if_neq(Visibility::Inherited);
         *root_t = Transform { translation: v3(f.body), rotation: face_ahead(), scale: Vec3::splat(f.scale) };
         let root_affine = root_t.compute_affine();
-        let g = vm.compute_affine() * transforms.get(gun_root).map_or(Affine3A::IDENTITY, |t| t.compute_affine());
-        // Each hand's grip kind: its socket's place from the gun's socket, and its fingers.
-        let hands = &data.hands;
-        let (grip_r, grip_l) = (hands.grip(&grip.right_kind, true), hands.grip(&grip.support_kind, false));
-        let right_target = g * grip_place(grip_r);
-        let support = support_frame(grip, gun_root, &transforms, &parents)
-            .unwrap_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)))
-            * grip_place(grip_l);
+        let (g, grip_r, grip_l, support) = match held {
+            Some((gun_root, grip)) => {
+                let g =
+                    vm.compute_affine() * transforms.get(gun_root).map_or(Affine3A::IDENTITY, |t| t.compute_affine());
+                // Each hand's grip kind: its socket's place from the gun's socket, and its fingers.
+                let (grip_r, grip_l) = (hands.grip(&grip.right_kind, true), hands.grip(&grip.support_kind, false));
+                let support = support_frame(grip, gun_root, &transforms, &parents)
+                    .unwrap_or_else(|| Affine3A::from_translation(v3(data.hold.pistol_support)))
+                    * grip_place(grip_l);
+                (g, grip_r, grip_l, support)
+            }
+            None => {
+                let (grip_r, grip_l) = (hands.grip("", true), hands.grip("", false));
+                let support = Affine3A::from_translation(v3(data.hold.pistol_support)) * grip_place(grip_l);
+                (vm.compute_affine(), grip_r, grip_l, support)
+            }
+        };
+        let right_target = if melee {
+            // The free right hand: low on the right, the hand turned down, bobbing with the stride when moving.
+            let speed = mv.map_or(0.0, |m| m.0.horizontal_speed());
+            let stride = (speed / game.movement.speed.jog.max(0.1)).min(1.5);
+            let bob = data.claw.fp_free_bob_m * stride * (time.elapsed_secs() * std::f32::consts::TAU * 1.6).sin();
+            let rot = g.to_scale_rotation_translation().1 * Quat::from_rotation_x(-0.9);
+            Affine3A::from_rotation_translation(rot, v3(data.claw.fp_free_r) + Vec3::Y * bob)
+        } else {
+            g * grip_place(grip_r)
+        };
         let left_target = match left_s {
+            _ if one_handed => {
+                // The claw: where its swipe (or its rest, low on the left) puts it, lined up with the arm; raised as
+                // the guard, up in front with the claw pointing up.
+                let swing_at = motion.place(|k| data.claw.first_person(k));
+                let (_, turn, was) = (g * support).to_scale_rotation_translation();
+                let s = v3(f.shoulder_l);
+                let swing_turn = reach_turn(turn, was - s, swing_at - s);
+                let (guard_at, guard_dir) = data.claw.guard_place(true);
+                let (socket_rot, hand_axis) = left_hand_now(rig, root_affine, &transforms);
+                let guard_turn = reach_turn(socket_rot, hand_axis, guard_dir);
+                Affine3A::from_rotation_translation(swing_turn.slerp(guard_turn, up), swing_at.lerp(guard_at, up))
+            }
             Some(l) => left_on_reload(&f.reload, 1.0 - l / total.max(1e-3), |at| match at {
                 LeftAt::Hand => g * support,
                 LeftAt::Mag => {
-                    let mag = grip.mag.unwrap_or(Vec3::ZERO) - Vec3::Y * f.mag_drop_m;
+                    let mag = held.and_then(|(_, gr)| gr.mag).unwrap_or(Vec3::ZERO) - Vec3::Y * f.mag_drop_m;
                     g * Affine3A::from_translation(mag) * Affine3A::from_quat(support.to_scale_rotation_translation().1)
                 }
                 LeftAt::Pouch => {
@@ -336,14 +401,36 @@ fn pose_fp_arms(
             let s = shoulder_for(shoulder, target.translation.into(), limb.reach(), f.reach);
             reach(&mut transforms, parent, arm, target, s + pole, 1.0, Some(s));
         }
-        // The fingers round what each hand holds (the left hand's reload pose while it is off the gun).
+        // The fingers round what each hand holds (the left hand's reload pose while it is off the gun, and the free
+        // right hand's on a melee-only frame); a claw's jaws open and shut instead (shut as the guard).
+        let right_pose = if melee { hands.reload_pose.as_str() } else { grip_r.pose.as_str() };
         let left_pose = if left_s.is_some() { hands.reload_pose.as_str() } else { grip_l.pose.as_str() };
-        for (hand, pose) in rig.hands.iter().zip([grip_r.pose.as_str(), left_pose]) {
-            if let Some(p) = hands.pose(pose) {
+        for (k, (hand, pose)) in rig.hands.iter().zip([right_pose, left_pose]).enumerate() {
+            if let Some(p) = hands.pose(pose)
+                && (k == 0 || !one_handed)
+            {
                 hand.apply(&mut transforms, p, 1.0);
             }
         }
+        if let (true, Some(claw)) = (one_handed, &rig.claw) {
+            claw.pose(&mut transforms, motion.jaw_deg + (data.claw.guard_deg - motion.jaw_deg) * up);
+        }
     }
+}
+
+/// The left hand's socket rotation and its bone's axis (the claw's direction) in the arms' root frame, as posed now.
+fn left_hand_now(
+    rig: &FpRig,
+    root: Affine3A,
+    transforms: &Query<&mut Transform, (Without<FpArms>, Without<Viewmodel>)>,
+) -> (Quat, Vec3) {
+    let above =
+        rig.above_l[1..].iter().filter_map(|e| transforms.get(*e).ok()).fold(root, |acc, t| acc * t.compute_affine());
+    let at = |e: Entity| transforms.get(e).map_or(Affine3A::IDENTITY, |t| t.compute_affine());
+    let hand = above * at(rig.left.upper) * at(rig.left.lower) * at(rig.left.hand);
+    let socket = hand * at(rig.left.socket);
+    let (_, hand_rot, _) = hand.to_scale_rotation_translation();
+    (socket.to_scale_rotation_translation().1, hand_rot * Vec3::Y)
 }
 
 #[cfg(test)]

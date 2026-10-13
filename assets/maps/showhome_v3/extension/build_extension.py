@@ -27,6 +27,8 @@ import ramp_zone as RZ
 import apartment_interiors as AI
 import material_yards as MY
 import earthworks as EW
+import estate as ESTATE
+ESTATE_REPORT={}
 FLAT_ROWS=[]
 CAMP_ROWS=[]
 from gltf_shared import read,save,externalize
@@ -330,6 +332,7 @@ def tree(root,name,x,y,h):
 
 def gardens(root):
     TREES.extend(R.build_gardens(root,FOL,SG.PARK_TREES+WS.DECK_TREES));SG.shrubs(root,FOL)
+    ESTATE_REPORT.update(ESTATE.build(root,FOL))
     SG.park_features(root,FOL)
     SG.polygon_slabs(root,[[418.6,689.2,419.6,697.0],[431.9,700.0,432.9,723.4],[392.4,685.7,393.6,691.5]])
     hedge(root,'site_back_west',(339,903.8,0),(377,905,3.4));hedge(root,'site_back_east',(394,903.8,0),(429,905,3.4))
@@ -482,7 +485,7 @@ def placements(root,catalog):
     place('site_office_stairs',(456,869,0))
     for x,y,yaw in WS.TRUCKS:place('moving_truck',(x,y,0),yaw)
     place_rows(WS.EQUIPMENT)
-    place_rows(CAMP_ROWS);place_rows(RZ.placements());place_rows(R.TREE_ROWS)
+    place_rows(CAMP_ROWS);place_rows(RZ.placements());place_rows(R.TREE_ROWS);place_rows(ESTATE.placements())
     for pos in COMMUNAL_PLANTERS:place('organic_planter_bench',pos,90)
     MATERIAL_CLUSTERS.extend(CLUTTER.place_clusters(place,[MY.LAYDOWN,MY.REBAR,CAMPS.RAIDER]))
     MATERIAL_REQUEST_STATUS.extend(CLUTTER.place_ready_requests(place,catalog,[MY.LAYDOWN,MY.REBAR,CAMPS.RAIDER]))
@@ -723,7 +726,10 @@ def main():
     if '--only-props' in sys.argv:return
     C.bc.reset_scene();E.reset();materials();root=C.empty('EXTENSION_Phase2_Origin');root['frame']='design world XYZ metres';root['phase']=2
     ground(root);TRACK_REPORT.extend(TRACKS.build(root,FOOTPRINTS+HOME_PLOTS+APARTMENT_BOUNDS+PIT_RECTS+[PARK.RAMP_EXCAVATION,[443.9,681,450.1,847],SG.PARK]));far_fields(root);homes(root);gardens(root);communal_greens(root);apartment(root);BASEMENT.update(PARK.build_basement(root,M,APARTMENT_BOUNDS));BS.build(root,BASEMENT,APARTMENT_BOUNDS,[[APT.CORE[0]+dx,APT.CORE[1]+dy,APT.CORE[2]+dx,APT.CORE[3]+dy] for dx,dy in APT.SHIFTS]);BASEMENT['ramp_zone']=RZ.build(root);_cr,BASEMENT['camps']=CAMPS.build(root,BASEMENT['parking_bays']);CAMP_ROWS.extend(_cr);APT_REPORT.update(APT.build(root));_fr,APT_REPORT['interiors']=AI.build(root);FLAT_ROWS.extend(_fr);DECK_REPORT.update(SG.deck_surfaces(root,BASEMENT['roof_rectangles'],WS.DECK_ZONES));DECK_REPORT.update(SG.paver_wear(root,FOL));FOOTING.update(WS.half_poured_footing(root,PIT_RECTS[3]));
-    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog);MOUNDS.extend(EW.build_heaps(root));DECALS.append(SG.decals(root,WS.decal_spots()+WS.basement_decals()+WS.paver_decals()+RZ.decal_spots()))
+    ACCESS_REPORT.update(ACCESS.road(root));placements(root,catalog)
+    # No prop at grade may stand over the ramp's pit or the open foundation (playtest 2026-10-13: a rack floated there).
+    over=WS.props_over_openings(INST,catalog,[('vehicle ramp',PARK.RAMP_EXCAVATION),('open foundation',APARTMENT_BOUNDS[3])]);assert not over,over
+    MOUNDS.extend(EW.build_heaps(root));DECALS.append(SG.decals(root,WS.decal_spots()+WS.basement_decals()+WS.paver_decals()+RZ.decal_spots()))
     fixed=C.visuals();C.audit_visuals(fixed);cols=[o for o in bpy.context.scene.objects if o.name.startswith('COL_')]
     PART_TRIANGLES.update(part_triangles(fixed));MERGE_REPORT.update(merge_static(fixed));fixed=C.visuals()
     rows=C.export_collision(OUT/'collision.json',cols,'design world XYZ metres; phase2 fixed geometry only; instance collisions remain in reusable prop catalog')
@@ -738,7 +744,7 @@ def main():
     C.export_glb(OUT/'extension.glb',[root]+fixed+[o for o in bpy.context.scene.objects if o.type=='LIGHT']);externalize(OUT/'extension.glb',HERE/'textures');finalize_ground_contract();BASEMENT['exported_light_ranges']=set_light_ranges(OUT/'extension.glb');GB.restore_preview()
     parts={}
     for ob in fixed:parts.setdefault(ob.get('part','other'),[]).append(ob)
-    report=dict(schema=1,source_revision=SOURCE_REVISION,phase=2,frame='design world XYZ metres; glTF=(x,z,-y)',homes=HOMES,residential_plots=HOME_PLOTS,driveways=DRIVEWAYS,house_attached_garages=0,site_bounds=SITE_BOUNDS,cabin_stacks=CABIN_STACKS,trees=TREES,interior_furniture_qa=FURNITURE_QA,building_stages=APT_REPORT,deck_surfaces=DECK_REPORT,half_poured_footing=FOOTING,ground_decals=DECALS,truck_route=WS.LANES,missing_placeholder_props=MISSING_PROPS,park=dict(bounds=SG.PARK,playground_position_m=[425.5,709,0],surfaces=[dict(kind=k,rect=r) for k,r in SG.PARK_SURFACES]),communal_courtyard=dict(bounds=COMMUNAL_BOUNDS,organic_planter_positions_m=COMMUNAL_PLANTERS,planter_yaw_deg=90,integrated_timber_benches=True,foliage='existing runtime volumes; no leaf cards'),apartment=dict(bounds=APARTMENT_BOUNDS[0],building_bounds=APARTMENT_BOUNDS,count=4,standing_count=3,foundation_count=1,foundation_building_index=3,yaw_deg=APARTMENT_YAW_DEG,source_pivot_m=list(APARTMENT_PIVOT),centre_m=[358,777,0],nearest_edge_setback_delta_m=28,front="+X",stair_entry_m=[371.6,753.1,0],copy_shift_m=list(APARTMENT_COPY_SHIFT),storeys=5,floor_elevations_m=[0,3.2,6.4,9.6,12.8],roof_elevation_m=16,stairs=STAIRS),stairs=route,parking_basement=BASEMENT,gravel_access=ACCESS_REPORT,tracked_paths=TRACK_REPORT,material_clusters=MATERIAL_CLUSTERS,material_request_status=MATERIAL_REQUEST_STATUS,pending_loose_material_meshes=[r for r in json.loads((OUT/'loose_material_requests.json').read_text())['assets'] if not catalog.get(r['requested_id'])],pits=PITS,mounds=MOUNDS,fixed_triangles=C.triangles(fixed),triangles_per_part=PART_TRIANGLES,fixed_meshes=len(fixed),static_merge=MERGE_REPORT,fixed_collision_volumes=len(rows),foliage_volumes=len(FOL),prop_instances=len(INST),prop_ids=sorted({r['prop_id'] for r in INST}),new_reusable_props=[catalog[pid] for pid in NEW_IDS],terrain_bounds=[310,685,SITE_END_X,SITE_END_Y],core_overlap=False,roadside_driveway_finish_aprons_y=[681,685],original_builders_executed=False,source='existing v3 source homes plus original procedural construction helpers',user_placements_preserved=True,runtime='asset handoff; no new game runtime')
+    report=dict(schema=1,source_revision=SOURCE_REVISION,phase=2,frame='design world XYZ metres; glTF=(x,z,-y)',homes=HOMES,residential_plots=HOME_PLOTS,driveways=DRIVEWAYS,house_attached_garages=0,site_bounds=SITE_BOUNDS,cabin_stacks=CABIN_STACKS,trees=TREES,interior_furniture_qa=FURNITURE_QA,building_stages=APT_REPORT,deck_surfaces=DECK_REPORT,half_poured_footing=FOOTING,ground_decals=DECALS,truck_route=WS.LANES,missing_placeholder_props=MISSING_PROPS,park=dict(bounds=SG.PARK,playground_position_m=[425.5,709,0],surfaces=[dict(kind=k,rect=r) for k,r in SG.PARK_SURFACES]),communal_courtyard=dict(bounds=COMMUNAL_BOUNDS,organic_planter_positions_m=COMMUNAL_PLANTERS,planter_yaw_deg=90,integrated_timber_benches=True,foliage='existing runtime volumes; no leaf cards'),apartment=dict(bounds=APARTMENT_BOUNDS[0],building_bounds=APARTMENT_BOUNDS,count=4,standing_count=3,foundation_count=1,foundation_building_index=3,yaw_deg=APARTMENT_YAW_DEG,source_pivot_m=list(APARTMENT_PIVOT),centre_m=[358,777,0],nearest_edge_setback_delta_m=28,front="+X",stair_entry_m=[371.6,753.1,0],copy_shift_m=list(APARTMENT_COPY_SHIFT),storeys=5,floor_elevations_m=[0,3.2,6.4,9.6,12.8],roof_elevation_m=16,stairs=STAIRS),stairs=route,parking_basement=BASEMENT,gravel_access=ACCESS_REPORT,tracked_paths=TRACK_REPORT,estate=ESTATE_REPORT,material_clusters=MATERIAL_CLUSTERS,material_request_status=MATERIAL_REQUEST_STATUS,pending_loose_material_meshes=[r for r in json.loads((OUT/'loose_material_requests.json').read_text())['assets'] if not catalog.get(r['requested_id'])],pits=PITS,mounds=MOUNDS,fixed_triangles=C.triangles(fixed),triangles_per_part=PART_TRIANGLES,fixed_meshes=len(fixed),static_merge=MERGE_REPORT,fixed_collision_volumes=len(rows),foliage_volumes=len(FOL),prop_instances=len(INST),prop_ids=sorted({r['prop_id'] for r in INST}),new_reusable_props=[catalog[pid] for pid in NEW_IDS],terrain_bounds=[310,685,SITE_END_X,SITE_END_Y],core_overlap=False,roadside_driveway_finish_aprons_y=[681,685],original_builders_executed=False,source='existing v3 source homes plus original procedural construction helpers',user_placements_preserved=True,runtime='asset handoff; no new game runtime')
     C.write(OUT/'report.json',report)
     jj,_=read(OUT/'extension.glb');assert all('uri' in i and 'bufferView' not in i for i in jj.get('images',[]));assert all(m.get('extras',{}).get('phys') in C.PHYS for m in jj['materials']);assert all('TEXCOORD_0' in p['attributes'] for m in jj['meshes'] for p in m['primitives'])
     C.write(OUT/'QA.json',dict(passed=True,phys_ok=True,uv_ok=True,external_images_ok=True,convex_collision_ok=True,min_collision_thickness_m=min(r['thickness_m'] for r in rows),stairs_route_ok=True,stairs_capsule_height_m=1.9,stairs_capsule_diameter_m=.64,stairs_clear_width_m=1.4,door_clearances_ok=True,detached_gable_closed=True,core_fixed_geometry_unchanged=True,user_placements_preserved=True,triangles_per_part=report['triangles_per_part']))

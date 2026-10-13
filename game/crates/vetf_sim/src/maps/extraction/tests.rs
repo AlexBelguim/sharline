@@ -44,7 +44,8 @@ fn the_map_loads_with_terrain_greybox_trees_and_an_index() {
         let b = Vec3::from_array(v.aabb.max.map(|x| x as f32));
         (lo.min(a), hi.max(b))
     });
-    assert!(lo.x > 270.0 && hi.x < 520.0 && -hi.z > 590.0 && -lo.z < 930.0, "Showhome v3 at world {lo}..{hi}");
+    // (estate V2: the south row's gardens and the green by the Old Road reach down to y 560)
+    assert!(lo.x > 270.0 && hi.x < 520.0 && -hi.z > 555.0 && -lo.z < 930.0, "Showhome v3 at world {lo}..{hi}");
     // Its public street (y 673-681) opens onto the map at both ends, and neither the TDM entrance barriers and clips
     // (mode tdm) nor the standalone map's campus walls are in this map: a player walks off the street at both ends
     // and into the driveway.

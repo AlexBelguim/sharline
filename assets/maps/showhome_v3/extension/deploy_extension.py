@@ -29,7 +29,7 @@ OWN_PROPS = ['site_fence_bay', 'site_fence_bay_rubber', 'site_fence_bay_tarp', '
              'extinguisher_cabinet', 'site_container', 'site_container_rust',
              'rebar_rack', 'rebar_cage', 'scaffold_bundle', 'rock_cluster', 'rubble_cluster', 'pit_ladder',
              'dewatering_pump', 'kit_tree_oak_b', 'kit_tree_apple', 'kit_tree_birch_b', 'kit_tree_hawthorn',
-             'kit_tree_hazel', 'kit_tree_beech']
+             'kit_tree_hazel', 'kit_tree_beech', 'closed_home_sage', 'closed_home_clay', 'closed_home_cedar']
 
 
 def main():
@@ -69,6 +69,10 @@ def main():
     byid.update({r['id']: r for r in chosen})
     current['props'] = [byid[i] for i in order] + [r for r in chosen if r['id'] not in order]
     catpath.write_text(json.dumps(current, indent=2) + '\n', encoding='utf8')
+    # Derived albedo variants (the even basement lanes) take their TEXTURE STYLE VIBRANT copy from their parent's.
+    sys.path.insert(0, str(HERE / 'textures/_src'))
+    import derive_variants
+    print('VIBRANT COPIES', derive_variants.stage_vibrant(D.ASSETS / 'maps'))
     print('STAGED extension and', len(chosen), 'props; user placements preserved')
 
 

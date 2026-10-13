@@ -62,6 +62,15 @@ impl Loadout {
         Self { frame: frame.into(), ..self }
     }
 
+    /// The same loadout on frame `frame` if that frame can hold every gun it carries, else on the default frame: a
+    /// variant's fixed guns (SKYSHOT's Warden) win over a one-handed frame (SCRAP CLAW), not the other way round.
+    pub fn wearing(self, data: &GameData, frame: &str) -> Self {
+        let guns: Vec<&crate::data::WeaponSpec> =
+            self.slots().filter_map(|s| self.gun(s)).map(|g| g.spec(data)).collect();
+        let id = data.frames.holding(frame, guns).to_string();
+        self.with_frame(id)
+    }
+
     /// The frame this loadout's body is (the default for an empty or unknown id).
     pub fn frame<'a>(&self, data: &'a GameData) -> &'a crate::frame::FrameSpec {
         data.frame(&self.frame)
@@ -70,6 +79,11 @@ impl Loadout {
     /// This loadout's hitbox profile ([`crate::hitbox::Pose::body`]).
     pub fn body(&self, data: &GameData) -> u8 {
         data.body_of(&self.frame)
+    }
+
+    /// This loadout's hitbox profile now: its claw guard's while it is up (SCRAP CLAW, [`GameData::body_now`]).
+    pub fn body_now(&self, data: &GameData, items: &ItemState) -> u8 {
+        data.body_now(&self.frame, &items.claw)
     }
 
     /// The same loadout with these extra guns (PRIMARY 2 and the SIDEARM).
@@ -191,6 +205,10 @@ pub struct PlayerEvents {
     /// F (Interact) was pressed this tick and grabbed no zipline: the host looks for a door or a pick-up
     /// ([`crate::interact::target`]).
     pub interact: bool,
+    /// SCRAP CLAW's claw: a swipe started (the hiss) or lands this tick (the host looks for what it meets).
+    pub claw: crate::claw::ClawEvents,
+    /// SCRAP CLAW's energy: the speed burst started, the guard rose or dropped.
+    pub abilities: crate::claw::AbilityEvents,
 }
 
 /// What the player's 40 mm grenades did this tick.
@@ -219,7 +237,8 @@ pub struct ThrowEvents {
 }
 
 /// What changes a player's speed: the gun they carry, an item in use, wounds, a streak's bounty, the halo's
-/// weight and the frame (its `move_speed_mult`). Aiming and firing never do (user direction 2026-10-08).
+/// weight and the frame (its `move_speed_mult`; SCRAP CLAW's speed burst and raised guard). Aiming and firing never
+/// do (user direction 2026-10-08).
 pub fn move_modifiers(
     data: &GameData,
     loadout: &Loadout,
@@ -227,10 +246,15 @@ pub fn move_modifiers(
     items: &ItemState,
     wounds: &Wounds,
 ) -> MoveModifiers {
+    let frame = loadout.frame(data);
     let held = loadout.held(ws);
     let spec = held.spec(data);
-    let gear = spec.move_mult_held * held.mods.move_mult;
-    let mut speed = gear * loadout.frame(data).move_speed_mult;
+    // A melee-only frame (SCRAP CLAW) carries no gun: its stowed PRIMARY weighs nothing.
+    let gear = if frame.melee_only() { 1.0 } else { spec.move_mult_held * held.mods.move_mult };
+    let mut speed = gear * frame.move_speed_mult;
+    if let Some(a) = frame.claw_abilities() {
+        speed *= items.claw.speed_mult(a);
+    }
     if items.using.is_some() {
         speed *= data.items.use_move_mult;
     }
@@ -289,6 +313,33 @@ pub fn step(
 ) -> PlayerEvents {
     let dt = data.tick_dt();
     let input = input.sanitized();
+    let frame = loadout.frame(data);
+    let melee_only = frame.melee_only();
+    let ads = crate::input::Buttons::ADS;
+    // SCRAP CLAW's energy first (the burst and the guard change this tick's speed): the burst on the frame's ability
+    // key, the guard on the aim button (a melee-only frame has no sights), each while the claw is free (no item in
+    // use, not mantling, no throwable in hand).
+    let abilities = match frame.claw_abilities() {
+        Some(a) => {
+            let free = items.using.is_none()
+                && ms.mode != MoveMode::Mantle
+                && items.throw.selected.is_none()
+                && !items.throw.busy();
+            let guard_held = melee_only && input.buttons.held(ads);
+            items.claw.step_abilities(a, input.ability, guard_held, free, data.net.tick_hz)
+        }
+        None => Default::default(),
+    };
+    // A melee-only frame never draws, fires, aims, reloads or checks its stowed PRIMARY: the gun's keys reach no
+    // gun (primary fire and the aim button are the claw's, below and above).
+    let mut gun_input = input;
+    if melee_only {
+        use crate::input::Buttons as B;
+        let gun_keys = B::FIRE | B::ADS | B::RELOAD | B::MAG_CHECK | B::FIRE_MODE | B::UGL | B::LASER;
+        gun_input.buttons.set(gun_keys, false);
+        gun_input.reload_slot = 0;
+        gun_input.slot = 0;
+    }
     let mods = move_modifiers(data, loadout, ws, items, wounds);
     let interact_press = input.buttons.pressed(ws.prev_buttons, crate::input::Buttons::INTERACT);
     let movement = movement::step(data, level, ms, &input, &mods, dt);
@@ -297,7 +348,7 @@ pub fn step(
     // A weapon slot picked (1/2/3, the wheel): a throwable in hand (not yet thrown) is put away for it, and the gun
     // goes away for the new one unless an item or a throw keeps the hands busy, or a mantle.
     let mut holster_started = None;
-    if let Some(to) = input.slot_pick().filter(|s| loadout.gun(*s).is_some()) {
+    if let Some(to) = gun_input.slot_pick().filter(|s| loadout.gun(*s).is_some()) {
         if items.throw.selected.is_some() && items.throw.windup.is_none() && items.throw.slash == 0 {
             items.throw.selected = None;
             items.throw.charge_ticks = 0;
@@ -313,10 +364,10 @@ pub fn step(
     let hands_free = matches!(ws.action, WeaponAction::Ready | WeaponAction::MagChecking { .. });
     // No item while a throw is in hand.
     let throwing = items.throw.busy();
-    let item_ev = items.step(&data.items, &loadout.kit, &input, hands_free && !throwing, lowered, data.net.tick_hz);
+    let item_ev = items.step(&data.items, &loadout.kit, &gun_input, hands_free && !throwing, lowered, data.net.tick_hz);
     // The gun stays down while an item is in hand and on the tick it is put away, except when a reload
     // cancelled it: that one-tick request must reach the weapon, or it would be lost.
-    let reload_request = input.buttons.held(crate::input::Buttons::RELOAD) || input.reload_slot != 0;
+    let reload_request = gun_input.buttons.held(crate::input::Buttons::RELOAD) || gun_input.reload_slot != 0;
     // A throw: with the gun idle (not reloading), no item in hand, and not mantling (a sprint is fine).
     let can_throw = hands_free
         && items.using.is_none()
@@ -339,12 +390,12 @@ pub fn step(
         || item_ev.finished.is_some()
         || (item_ev.cancelled && !reload_request)
         || items.throw.busy();
-    let mut weapon_input = input;
+    let mut weapon_input = gun_input;
     if items.throw.busy() || items.throw.block_mouse || hand.released.is_some() {
         weapon_input.buttons.set(crate::input::Buttons::FIRE | crate::input::Buttons::ADS, false);
     }
     // The UGL: a press waits for the gun to come up (it raises the gun from a sprint as a trigger pull does).
-    env.raise = items.gl.press(input.buttons);
+    env.raise = items.gl.press(gun_input.buttons);
     let held = loadout.held(ws).clone();
     let mut weapon = ws.step(data, &held, &weapon_input, &env);
     weapon.holster_started = holster_started;
@@ -415,7 +466,22 @@ pub fn step(
     let throw =
         ThrowEvents { started: hand.started, launched, slash_started: hand.slash_started, slashed: hand.slashed };
     let interact = interact_press && !movement.zip_attached;
-    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact }
+    // SCRAP CLAW's swipe (Melee; on a melee-only frame primary fire too, held: again as soon as it can, unless a
+    // throwable is in hand): the claw is its own arm, so a gun stays up and keeps firing; it waits while the hands
+    // climb (a mantle), hold an item, or the guard is up. Other frames have no claw: the key does nothing.
+    let claw = match frame.claw() {
+        Some(c) => {
+            let free = items.using.is_none() && ms.mode != MoveMode::Mantle && items.claw.guard.is_none();
+            let fire = melee_only
+                && input.buttons.held(crate::input::Buttons::FIRE)
+                && items.throw.selected.is_none()
+                && !items.throw.busy()
+                && hand.released.is_none();
+            items.claw.step(&c.swipe, input.melee || fire, free, data.net.tick_hz)
+        }
+        None => Default::default(),
+    };
+    PlayerEvents { movement, weapon, items: item_ev, throw, grenade, interact, claw, abilities }
 }
 
 #[cfg(test)]

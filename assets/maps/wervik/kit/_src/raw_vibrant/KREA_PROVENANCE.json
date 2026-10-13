@@ -1,0 +1,54 @@
+{
+  "limewash": {
+    "seed": 520101,
+    "prompt": "Uniform close-up of fresh lime wash paint on a smooth wall, one continuous surface with no joints, no gaps and no lines, clean creamy warm white with very soft pale cream and faint peach tints, smooth even painted surface, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text, bright clean cheerful colours, freshly painted, no dirt, no stains, no grime",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "seamless": "made periodic by the kit builder (variance-preserving cross-fade)",
+    "output": "raw_vibrant/limewash.png",
+    "secs": 46.9
+  },
+  "render": {
+    "seed": 520111,
+    "prompt": "Uniform close-up of a smooth freshly painted cement render wall, one continuous surface with no joints, no gaps and no lines, clean warm cream and vanilla white, gentle soft painted shading, faint smooth trowel marks, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text, bright clean cheerful colours, freshly painted, no dirt, no stains, no grime",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "seamless": "made periodic by the kit builder (variance-preserving cross-fade)",
+    "output": "raw_vibrant/render.png",
+    "secs": 19.7
+  },
+  "plinth_stone": {
+    "seed": 520223,
+    "prompt": "Macro close-up of a smooth flat sandstone surface texture filling the whole frame, one continuous surface with no joints, no gaps and no lines, no edges, no cracks, no separate stones, warm honey sandstone with soft ochre, peach and light caramel tints, clean smooth painted surface, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text, bright clean cheerful colours, freshly painted, no dirt, no stains, no grime",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "seamless": "made periodic by the kit builder (variance-preserving cross-fade)",
+    "output": "raw_vibrant/plinth_stone.png",
+    "secs": 16.6
+  },
+  "sett_stone": {
+    "seed": 520233,
+    "prompt": "Macro close-up of a smooth flat sandstone surface texture filling the whole frame, one continuous surface with no joints, no gaps and no lines, no edges, no cracks, no separate stones, warm honey and buff sandstone with soft peach, rose and ochre tints, clean smooth painted surface, hand-painted stylized game texture in the style of Overwatch and Valorant, broad confident painterly brush strokes, clean simple shapes, soft hand-painted colour variation, flat even lighting, no shadows, top-down orthographic view filling the whole frame, no borders, no objects, no text, bright clean cheerful colours, freshly painted, no dirt, no stains, no grime",
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler": "euler/simple",
+    "loras": [],
+    "workflow": "tools/comfy_gen.py text-to-image",
+    "seamless": "made periodic by the kit builder (variance-preserving cross-fade)",
+    "output": "raw_vibrant/sett_stone.png",
+    "secs": 13.5
+  }
+}

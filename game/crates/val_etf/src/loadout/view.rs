@@ -152,19 +152,27 @@ impl View<'_> {
                 d.problems(self.data, self.ctx.budget),
                 d.gear(self.data).total(),
             )),
-            Section::Tabs => hash_of(&(guns, &d.locked)),
-            Section::Preview => {
-                hash_of(&(guns, parts, self.st.pop, preview, self.model.is_some(), self.has_model, &d.locked))
-            }
-            Section::Slots => hash_of(&(guns, parts, self.st.pop, self.ctx)),
+            Section::Tabs => hash_of(&(guns, &d.locked, &d.frame)),
+            Section::Preview => hash_of(&(
+                guns,
+                parts,
+                self.st.pop,
+                preview,
+                self.model.is_some(),
+                self.has_model,
+                &d.locked,
+                d.melee_only,
+            )),
+            Section::Slots => hash_of(&(guns, parts, self.st.pop, self.ctx, d.melee_only)),
             Section::Mags => hash_of(&(
                 &d.mags,
                 guns,
                 self.st.pop,
                 self.st.drag.map(|g| (g.from, g.active, g.over)),
                 self.st.flash.map(|f| f > 0.0),
+                d.melee_only,
             )),
-            Section::Stats => hash_of(&(guns, parts, self.st.pop, preview)),
+            Section::Stats => hash_of(&(guns, parts, self.st.pop, preview, d.melee_only)),
             Section::Halo => hash_of(&(d.halo, self.st.arc, &d.mags, guns, self.ctx)),
             Section::Popover | Section::GunPopover => {
                 hash_of(&(self.st.pop, guns, parts, &d.mags, d.halo, self.ctx, self.page == s.page()))
@@ -172,7 +180,7 @@ impl View<'_> {
             Section::Ghost => hash_of(&self.st.drag.filter(|g| g.active).map(|g| (g.from, d.mags.get(g.from)))),
             // Every pick card turns red when it would go over the total: each depends on the other picks.
             Section::Armor => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
-            Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0)),
+            Section::Ammo => hash_of(&(&d.mags, guns, d.halo, parts, self.ctx, self.st.flash[0] > 0.0, d.melee_only)),
             Section::Result => hash_of(&(d.halo, &d.mags, guns, parts, self.ctx)),
             Section::Frame => hash_of(&d.frame),
             Section::Ports => hash_of(&(
@@ -201,6 +209,16 @@ impl View<'_> {
     }
 
     fn build(&self, s: Section, p: &mut ChildSpawnerCommands) {
+        // A melee-only frame (SCRAP CLAW, DIRECTION_LOG 34) carries no guns: the claw in the gun tabs and the preview,
+        // and no attachment, magazine, stats or ammo cards.
+        if self.edit.draft.melee_only {
+            match s {
+                Section::Tabs => return self.claw_tab(p),
+                Section::Preview => return self.claw_preview(p),
+                Section::Slots | Section::Mags | Section::Stats | Section::Ammo => return,
+                _ => {}
+            }
+        }
         match s {
             Section::TopBar => self.top_bar(p),
             Section::Tabs => self.tabs(p),
@@ -562,8 +580,15 @@ impl View<'_> {
                 TextLayout::no_wrap(),
             ));
         }
+        // A gun the frame cannot hold (SCRAP CLAW: one-handed guns only): the rule, by name.
+        let gun_rule = problems
+            .contains(&super::model::Problem::OneHanded)
+            .then(|| self.data.frame(&d.frame).gun_rule())
+            .flatten();
         if self.warned {
             p.spawn(raw(f, TextRole::Hint, "Over the points: fix it, or press Esc again to discard", BAD));
+        } else if let Some(rule) = gun_rule {
+            p.spawn(raw(f, TextRole::Hint, rule, BAD));
         } else if let Some((used, budget)) = over {
             let hint = if self.ctx.simple() {
                 format!("Over by {}: lower the armor, the ammo or the magazine", used - budget)
@@ -575,6 +600,8 @@ impl View<'_> {
             p.spawn(raw(f, TextRole::Hint, "Dead: your picks go into your next life", TEXT_MID));
         } else if self.ctx.lobby {
             p.spawn(raw(f, TextRole::Hint, "Lobby: you wear it as soon as you confirm", TEXT_MID));
+        } else if self.ctx.in_match && self.ctx.instant() {
+            p.spawn(raw(f, TextRole::Hint, "Gun range: you wear it as soon as you confirm", TEXT_MID));
         } else if self.ctx.in_match {
             p.spawn(raw(f, TextRole::Hint, "In match: changes apply on your next spawn", WARN));
         }
@@ -589,6 +616,53 @@ impl View<'_> {
         if !enabled {
             confirm.insert(Disabled);
         }
+    }
+
+    /// A melee-only frame's tab where the gun tabs go: its claw, and that it carries no guns.
+    fn claw_tab(&self, p: &mut ChildSpawnerCommands) {
+        let f = self.fonts;
+        let name = self.data.frame(&self.edit.draft.frame).passive.as_ref().map_or("CLAW", |pa| pa.label());
+        p.spawn((
+            Node {
+                flex_grow: 1.0,
+                height: px(62),
+                padding: UiRect::horizontal(px(16)),
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::Center,
+                border: UiRect::all(px(1)),
+                ..default()
+            },
+            BackgroundColor(W07),
+            BorderColor::all(TEXT_HI),
+            TAB,
+        ))
+        .with_children(|t| {
+            t.spawn((f.text(name, Face::Display, 700, 22.0, TEXT_MID, 0.08), Ink, TextLayout::no_wrap()));
+            t.spawn((f.text("MELEE ONLY · NO GUNS", Face::Display, 600, 12.0, TEXT_LOW, 0.18), TextLayout::no_wrap()));
+        });
+    }
+
+    /// A melee-only frame's preview: what the claw does on which key.
+    fn claw_preview(&self, p: &mut ChildSpawnerCommands) {
+        let f = self.fonts;
+        p.spawn(Node {
+            position_type: PositionType::Absolute,
+            left: px(0),
+            right: px(0),
+            top: px(0),
+            bottom: px(0),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            row_gap: px(8),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(f.text("THE CLAW IS ITS WEAPON", Face::Display, 700, 22.0, TEXT_MID, 0.08));
+            for line in claw_lines() {
+                c.spawn(f.text(line, Face::Display, 600, 13.0, TEXT_LOW, 0.12));
+            }
+        });
     }
 
     fn tabs(&self, p: &mut ChildSpawnerCommands) {
@@ -639,9 +713,10 @@ impl View<'_> {
                 }
             });
         }
-        let kind = d.editing_kind();
+        // The guns the frame takes in this slot (SCRAP CLAW: pistols and hand cannons only, in every slot).
+        let guns = d.tab_guns(self.data);
         let none = d.editing != vetf_sim::weapon::WeaponSlot::Primary && d.locked.is_none();
-        let n = (self.data.offered_for(kind).count() + none as usize).max(1);
+        let n = (guns.len() + none as usize).max(1);
         // Next to the slots a tab under 150 px gets the smallest type and less padding.
         let narrow = (872.0 - if chips { 130.0 } else { 0.0 }) / (n as f32) < 150.0;
         let pad = if narrow { 10.0 } else { 16.0 };
@@ -656,7 +731,7 @@ impl View<'_> {
         let silhouettes = n <= 3;
         // A variant's own loadout (SKYSHOT): its gun's tab alone.
         let locked = d.locked.is_some();
-        for (i, w) in self.data.offered_for(kind).filter(|(_, w)| !locked || w.id == d.weapon) {
+        for (i, w) in guns.into_iter().filter(|(_, w)| !locked || w.id == d.weapon) {
             let on = w.id == d.gun();
             p.spawn((
                 Button,
@@ -1743,4 +1818,14 @@ pub(super) fn silhouette(weapon: &str) -> Option<Icon> {
 
 fn icon_by_name(name: &str) -> Icon {
     Icon::ALL.iter().copied().find(|i| i.file() == name).unwrap_or(Icon::Mako)
+}
+
+/// What a melee-only frame's preview says (SCRAP CLAW, DIRECTION_LOG 34).
+pub fn claw_lines() -> [&'static str; 4] {
+    [
+        "FIRE · MELEE: SWIPE",
+        "AIM: GUARD, BLOCKS BULLETS FROM THE FRONT",
+        "SIGNATURE: SPEED BURST",
+        "ENERGY PAYS FOR THE GUARD AND THE BURST",
+    ]
 }

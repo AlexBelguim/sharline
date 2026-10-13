@@ -1,5 +1,6 @@
 // Per-zone hitboxes in player-local space (Bevy axes: +Y up, -Z = the way the player faces, feet at the origin).
-// The boxes are mirror-symmetric, so handedness does not matter here.
+// The standard boxes are mirror-symmetric, so handedness does not matter for them; a profile may not be (`claw`):
+// facing -Z, the body's right is +X and its left -X.
 // Front-view sizes come from the range training dummy (design/maps/range/diagrams/layout_data.py, DUMMY_ZONES);
 // depths are placeholders. Checked against Rain, the player model (assets/characters/rain/, DESIGN_DELTAS 51): her
 // head in her idle stance spans about 1.39-1.67 m (chin to scalp), so the head box sits 6.5 cm lower than the
@@ -32,6 +33,42 @@
             (zone: head, center: (0.0, 1.495, 0.0), half: (0.11, 0.09, 0.12)),
             (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
             (zone: arms, center: (-0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+            (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+        ]),
+        // SCRAP CLAW's SC2 (DIRECTION_LOG 30: "the hitboxes match the shapes"): the standard boxes, but the left arm is
+        // the crane arm and its claw, counted as the arm: a bigger target is the price of the bigger weapon. Fitted to
+        // sc2.glb with the claw hanging as the game poses it (player_anim.ron `claw.hang`; render/rain.rs
+        // `the_claw_profile_holds_the_claw` checks every vertex): the crane arm stands out to x -0.39 and its hoses
+        // reach 0.12 m behind; the claw hangs from the wrist (0.85 m) to 0.51 m, a little ahead of the thigh, 0.28 m
+        // across with its jaws a little open.
+        (id: "claw", scale: (1.0, 1.0, 1.0), boxes: [
+            (zone: head, center: (0.0, 1.535, 0.0), half: (0.11, 0.13, 0.12)),
+            (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
+            // The crane arm, shoulder to wrist: x -0.40 to -0.19, 0.80-1.42 m up, z -0.11 to 0.13.
+            (zone: arms, center: (-0.295, 1.11, 0.01), half: (0.105, 0.31, 0.12)),
+            // The claw under the wrist: x -0.345 to -0.045, 0.50-0.85 m up, z -0.235 to 0.035 (ahead of the thigh).
+            (zone: arms, center: (-0.195, 0.675, -0.1), half: (0.15, 0.175, 0.135)),
+            (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
+            (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+            (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
+        ]),
+        // SCRAP CLAW with its guard up (DIRECTION_LOG 34; frames.ron `guard_hitbox`): the claw raised in front of the
+        // chest and chin (player_anim.ron `claw.guard`), the hanging claw's box gone. The raised forearm and claw are
+        // one box tagged `guard`: a bullet from the front (frames.ron `front_arc_deg`) that meets it first is blocked;
+        // from the side or behind it is an arm. Fitted to sc2.glb in the guard pose (render/rain.rs
+        // `the_guard_profile_holds_the_raised_claw`): the upper arm x -0.25 to -0.10, 1.05-1.31 m, z -0.21 to 0.01 (and
+        // the shoulder drum above it); the forearm x -0.21 to 0.08, 1.05-1.28 m, z -0.39 to -0.11; the claw x -0.04 to
+        // 0.19, 1.21-1.54 m, z -0.50 to -0.25. Above 1.55 m the head is open.
+        (id: "claw_guard", scale: (1.0, 1.0, 1.0), boxes: [
+            (zone: head, center: (0.0, 1.535, 0.0), half: (0.11, 0.13, 0.12)),
+            (zone: torso, center: (0.0, 1.1125, 0.0), half: (0.22, 0.2925, 0.14)),
+            // The crane arm's upper arm, from the shoulder forward: x -0.27 to -0.09, 1.04-1.42 m, z -0.21 to 0.07.
+            (zone: arms, center: (-0.18, 1.23, -0.07), half: (0.09, 0.19, 0.14)),
+            // The raised forearm and claw in front of the chest: the guard. x -0.22 to 0.20, 1.04-1.55 m, z -0.51 to
+            // -0.10.
+            (zone: arms, center: (-0.01, 1.295, -0.305), half: (0.21, 0.255, 0.205), guard: true),
             (zone: arms, center: (0.25, 1.11, 0.0), half: (0.06, 0.31, 0.07)),
             (zone: legs, center: (-0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),
             (zone: legs, center: (0.11, 0.41, 0.0), half: (0.075, 0.41, 0.09)),

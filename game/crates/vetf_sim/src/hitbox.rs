@@ -60,6 +60,8 @@ pub struct ZoneBox {
     pub center: Vec3,
     pub half: Vec3,
     pub yaw: f32,
+    /// A raised claw guard's box (`hitboxes.ron` `guard`): [`guard_blocks`].
+    pub guard: bool,
 }
 
 impl ZoneBox {
@@ -112,8 +114,28 @@ pub fn zone_boxes<'a>(data: &'a GameData, pose: &Pose) -> impl Iterator<Item = Z
             center: pose.pos + rot * c,
             half: Vec3::new(b.half.0 * kx, b.half.1 * ky * s, b.half.2 * kz),
             yaw: pose.yaw,
+            guard: b.guard,
         }
     })
+}
+
+/// Whether a raised claw guard on this pose (its body is the guard's profile, [`GameData::body_now`]) blocks a
+/// bullet flying from `origin` along `dir`: the first box the ray meets is a guard box, and the bullet comes from the
+/// front, within `front_arc_deg` of the body's facing either side (a shot from the side or behind that meets the
+/// raised claw hits it as its zone). Where it is blocked.
+pub fn guard_blocks(data: &GameData, pose: &Pose, origin: Vec3, dir: Vec3, front_arc_deg: f32) -> Option<Vec3> {
+    let dir = dir.normalize_or_zero();
+    let (b, t) =
+        zone_boxes(data, pose).filter_map(|b| b.ray(origin, dir).map(|t| (b, t))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    if !b.guard {
+        return None;
+    }
+    let facing = Quat::from_rotation_y(pose.yaw) * Vec3::NEG_Z;
+    let to_shooter = Vec3::new(origin.x - pose.pos.x, 0.0, origin.z - pose.pos.z).normalize_or_zero();
+    if to_shooter == Vec3::ZERO || facing.angle_between(to_shooter) > front_arc_deg.to_radians() + 1e-4 {
+        return None;
+    }
+    Some(origin + dir * t)
 }
 
 /// The zone a thing that met a body at `height` over its feet lands on (a thrown knife, which meets the body's capsule,
@@ -201,6 +223,25 @@ impl PoseHistory {
             (Some(a), Some(b)) => a.pos.distance(b.pos) * tick_hz as f32 / 2.0,
             _ => 0.0,
         }
+    }
+}
+
+/// What a claim is checked against at a past tick: a player's recorded poses ([`PoseHistory`]), or anything else that
+/// knows where its zone boxes were then (a range drill's target, posed from its motion: `crate::drill`).
+pub trait Rewind {
+    /// Its zone boxes at the (fractional) tick; `None` when it is not known then.
+    fn boxes_at(&self, data: &GameData, tick: f32) -> Option<Vec<ZoneBox>>;
+    /// How fast it moved around the tick (m/s), for the hitbox inflation.
+    fn speed_at(&self, tick: f32, tick_hz: u32) -> f32;
+}
+
+impl Rewind for PoseHistory {
+    fn boxes_at(&self, data: &GameData, tick: f32) -> Option<Vec<ZoneBox>> {
+        self.sample(tick).map(|pose| zone_boxes(data, &pose).collect())
+    }
+
+    fn speed_at(&self, tick: f32, tick_hz: u32) -> f32 {
+        PoseHistory::speed_at(self, tick, tick_hz)
     }
 }
 
@@ -336,7 +377,7 @@ fn check_hit(
     round: crate::penetration::Round,
     zone: Zone,
     point: Vec3,
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Verdict {
@@ -352,11 +393,11 @@ fn check_hit(
     }
     let max_rewind = v.max_rewind_s * hz as f32;
     let view = view_tick.clamp(server_tick as f32 - max_rewind, server_tick as f32);
-    let Some(pose) = victim.sample(view) else {
+    let Some(boxes) = victim.boxes_at(data, view) else {
         return Verdict::Rejected(Reject::NoHistory);
     };
     let inflate = v.hitbox_inflate_m + v.hitbox_inflate_per_speed_s * victim.speed_at(view, hz);
-    if !zone_boxes(data, &pose).any(|b| b.zone == zone && b.contains(point, inflate)) {
+    if !boxes.iter().any(|b| b.zone == zone && b.contains(point, inflate)) {
         return Verdict::Rejected(Reject::Hitbox);
     }
     let flight = data.penetration.trace(world, origin, dir, along, round);
@@ -375,7 +416,7 @@ pub fn validate_claim(
     world: &CollisionWorld,
     shot: &FiredShot,
     claim: &HitClaim,
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Verdict {
@@ -402,7 +443,7 @@ pub fn validate_pellets(
     seed: u64,
     claim: &HitClaim,
     pellets: &[PelletHit],
-    victim: &PoseHistory,
+    victim: &(impl Rewind + ?Sized),
     server_tick: u32,
     max_range_m: f32,
 ) -> Vec<(u8, Verdict)> {

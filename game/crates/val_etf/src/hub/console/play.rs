@@ -784,31 +784,40 @@ mod tests {
         let mut pick = PlayPick::from_host(&reg, &host);
         assert_eq!((pick.body.as_str(), pick.map.as_str(), pick.mode.as_str()), ("ocean_moon", "showhome", "tdm"));
         pick.pick_mode(&reg, "ffa");
-        pick.pick_body(&reg, "range_moon");
-        assert_eq!((pick.map.as_str(), pick.mode.as_str()), ("range", "range"), "the range has only its own mode");
+        // The gun range is the fjord range on the ice moon (DIRECTION_LOG 36).
+        pick.pick_body(&reg, "ice_moon");
+        assert_eq!(
+            (pick.map.as_str(), pick.mode.as_str()),
+            ("fjord_range", "range"),
+            "the range has only its own mode"
+        );
         pick.pick_mode(&reg, "tdm");
         assert_eq!(pick.mode, "range", "no TDM on the range");
         pick.apply(&reg, &mut host);
-        assert_eq!((host.map.as_str(), host.mode), ("range", vetf_net::MatchMode::Range));
+        assert_eq!((host.map.as_str(), host.mode), ("fjord_range", vetf_net::MatchMode::Range));
         pick.pick_map(&reg, "showhome_v3");
         assert_eq!((pick.body.as_str(), pick.mode.as_str()), ("ocean_moon", "tdm"));
         pick.pick_mode(&reg, "skyshot");
         pick.apply(&reg, &mut host);
         assert_eq!((host.map.as_str(), host.mode), ("showhome_v3", vetf_net::MatchMode::Tdm), "SKYSHOT is a TDM");
         assert!(pick.launchable(&reg));
-        pick.pick_body(&reg, "ice_moon");
-        assert!(pick.map.is_empty() && !pick.launchable(&reg), "nothing on the ice moon yet");
+        // The range moon has nothing since The Yard left (its body stays on the star map).
+        pick.pick_body(&reg, "range_moon");
+        assert!(pick.map.is_empty() && !pick.launchable(&reg), "nothing on the range moon now");
     }
 
-    /// The planet's first map is EXTRACTION; WERVIK (TEST) shows but cannot be hosted until its files are in.
+    /// The planet's first map is LANDFALL VALLEY (`extraction`); OLD HAVEN (`wervik_town`) shows but cannot be
+    /// hosted until its files are in. WERVIK (TEST) is not offered (DIRECTION_LOG 38).
     #[test]
-    fn the_wervik_slot_waits_for_its_files() {
+    fn the_old_haven_slot_waits_for_its_files() {
         let (reg, _) = setup();
         let mut pick = PlayPick::from_host(&reg, &setup().1);
         pick.pick_body(&reg, "planet");
         assert_eq!(pick.map, "extraction");
-        pick.pick_map(&reg, "wervik");
-        assert_eq!(pick.launchable(&reg), reg.available("wervik"));
+        assert!(reg.maps_on("planet").all(|m| m.id != "wervik"), "no Wervik test card");
+        pick.pick_map(&reg, "wervik_town");
+        assert_eq!(pick.map, "wervik_town");
+        assert_eq!(pick.launchable(&reg), reg.available("wervik_town"));
     }
 
     #[test]

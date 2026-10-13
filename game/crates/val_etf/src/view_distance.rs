@@ -1,5 +1,5 @@
-//! View distance (`assets/data/view_distance.ron`): how LOD switches fade, how LOD follows a scope's zoom, and each
-//! map's distance fog.
+//! View distance (`assets/data/view_distance.ron`): how LOD switches fade and how LOD follows a scope's zoom. Each
+//! map's distance fog is its lighting's (`lighting.ron`, `lighting.rs`).
 //!
 //! - **Crossfades.** Every LOD switch fades with a dither over a band either side of it ([`Fade::at`]): a few
 //!   metres near the camera, a share of the distance further out, so no LOD pops in.
@@ -10,8 +10,8 @@
 //!   not every frame of the ADS blend: while the lens is on its way to a known zoom, part-way there, so the LODs
 //!   change inside the zoom-in (or zoom-out) and never pop on the settled scope image; else once it settled.
 //!   Players and loot carry no `VisibilityRange`: they are never distance-culled.
-//! - **Fog.** Per map (`maps`), applied by the map's own view setup (`extraction::view_settings`). Fog is by
-//!   distance, so a scope sees the same fog as the naked eye.
+//! - **Fog.** Per map and LIGHTING STYLE in `lighting.ron` (`lighting.rs`). Fog is by distance, so a scope sees the
+//!   same fog as the naked eye.
 
 use crate::AppState;
 use crate::client::LocalControl;
@@ -21,7 +21,6 @@ use bevy::camera::visibility::VisibilityRange;
 use bevy::prelude::*;
 use lightyear::prelude::Controlled;
 use serde::Deserialize;
-use std::collections::HashMap;
 use std::ops::Range;
 use vetf_net::{PlayerLoadout, PlayerWeapon};
 
@@ -71,25 +70,10 @@ pub struct ZoomLod {
     pub lead: f32,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
-pub struct MapFog {
-    pub srgb: (f32, f32, f32),
-    pub start_m: f32,
-    pub end_m: f32,
-}
-
-#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
-pub struct MapView {
-    #[serde(default)]
-    pub fog: Option<MapFog>,
-}
-
 #[derive(Resource, Debug, Clone, Deserialize, PartialEq)]
 pub struct ViewDistanceData {
     pub fade: Fade,
     pub zoom: ZoomLod,
-    #[serde(default)]
-    pub maps: HashMap<String, MapView>,
 }
 
 const EMBEDDED: &str = include_str!("../../../assets/data/view_distance.ron");
@@ -272,12 +256,15 @@ mod tests {
     }
 
     #[test]
-    fn the_data_file_parses_and_has_the_extraction_fog() {
+    fn the_data_file_parses() {
         let d = embedded();
-        let fog = d.maps["extraction"].fog.expect("extraction fog");
-        // fight ranges stay clear
-        assert!(fog.start_m >= 150.0 && fog.end_m > fog.start_m, "{fog:?}");
         assert!(d.zoom.step > 1.0 && d.zoom.max >= 12.0);
+        // The extraction map's fog moved to lighting.ron; fight ranges stay clear in every style.
+        let lighting = crate::lighting::Lighting::embedded();
+        for style in [crate::settings::LightingStyle::Original, crate::settings::LightingStyle::Vibrant] {
+            let fog = &lighting.get("extraction", style).fog;
+            assert!(fog.start_m >= 150.0 && fog.end_m > fog.start_m, "{fog:?}");
+        }
     }
 
     #[test]

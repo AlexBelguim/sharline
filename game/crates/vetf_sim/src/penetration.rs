@@ -44,10 +44,14 @@ pub enum Phys {
     Asphalt,
     Paving,
     Water,
+    /// Packed snow (the fjord range, DIRECTION_LOG 36).
+    Snow,
+    /// Ice.
+    Ice,
 }
 
 impl Phys {
-    pub const ALL: [Phys; 20] = [
+    pub const ALL: [Phys; 22] = [
         Phys::Glass,
         Phys::WoodThin,
         Phys::WoodThick,
@@ -68,6 +72,8 @@ impl Phys {
         Phys::Asphalt,
         Phys::Paving,
         Phys::Water,
+        Phys::Snow,
+        Phys::Ice,
     ];
 
     /// The id the art and `collision.json` use.
@@ -93,6 +99,8 @@ impl Phys {
             Phys::Asphalt => "asphalt",
             Phys::Paving => "paving",
             Phys::Water => "water",
+            Phys::Snow => "snow",
+            Phys::Ice => "ice",
         }
     }
 
@@ -111,7 +119,10 @@ impl Phys {
             Look::Water => Phys::Water,
             Look::Vehicle | Look::Metal | Look::Target => Phys::MetalHeavy,
             Look::Ground => Phys::Soil,
+            Look::Snow => Phys::Snow,
             Look::Gravel => Phys::Gravel,
+            Look::Ice => Phys::Ice,
+            Look::Rock => Phys::Concrete,
             Look::Asphalt => Phys::Asphalt,
             Look::Paving => Phys::Paving,
             Look::CladSage | Look::CladClay => Phys::Cladding,

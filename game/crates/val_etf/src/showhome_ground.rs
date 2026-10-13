@@ -7,6 +7,7 @@
 use crate::AppState;
 use crate::config::CurrentLevel;
 use crate::map_materials::{DepthQuality, GroundRelief, SurfaceDepthData, SurfaceDepthLevel};
+use crate::texture_style::LookData;
 use bevy::asset::{AssetId, RenderAssetUsages};
 use bevy::gltf::{GltfMaterialExtras, GltfMaterialName};
 use bevy::image::{ImageAddressMode, ImageArrayLayout, ImageLoaderSettings, ImageSampler, ImageSamplerDescriptor};
@@ -31,7 +32,10 @@ impl Plugin for ShowhomeGroundPlugin {
             .add_systems(OnEnter(AppState::InGame), load_ground_arrays)
             .add_systems(
                 Update,
-                (apply_ground_depth, install_ground_materials.run_if(in_state(AppState::InGame)))
+                (
+                    apply_ground_depth,
+                    (restyle_ground_arrays, install_ground_materials).chain().run_if(in_state(AppState::InGame)),
+                )
                     .chain()
                     .after(crate::video::apply_surface_depth),
             );
@@ -139,6 +143,8 @@ struct GroundArrays {
     normal: Handle<Image>,
     orm: Handle<Image>,
     height: Handle<Image>,
+    /// The other albedo array (the texture style switched), loading; the ground materials take it once it is in.
+    next_albedo: Option<Handle<Image>>,
     ready: bool,
     failed: bool,
 }
@@ -149,52 +155,119 @@ struct GroundMaterialCache(HashMap<AssetId<StandardMaterial>, Handle<ShowhomeGro
 #[derive(Component)]
 pub struct GroundBlendInstalled;
 
+/// Load one packed array: `rows` layers stacked vertically, repeating, sRGB for colour; heights are R16Uint and live
+/// in the render world only.
+fn load_array(server: &AssetServer, path: String, srgb: bool, rows: u32, height: bool) -> Handle<Image> {
+    server
+        .load_builder()
+        .with_settings(move |s: &mut ImageLoaderSettings| {
+            s.is_srgb = srgb;
+            s.array_layout = Some(ImageArrayLayout::RowCount { rows });
+            s.asset_usage = if height {
+                RenderAssetUsages::RENDER_WORLD
+            } else {
+                RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD
+            };
+            s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
+                address_mode_u: ImageAddressMode::Repeat,
+                address_mode_v: ImageAddressMode::Repeat,
+                ..ImageSamplerDescriptor::linear()
+            });
+            if height {
+                s.texture_format = Some(TextureFormat::R16Uint);
+            }
+        })
+        .load(path)
+}
+
+#[allow(clippy::too_many_arguments)]
 fn load_ground_arrays(
     mut commands: Commands,
     server: Res<AssetServer>,
     level: Res<CurrentLevel>,
     loaded: Option<Res<GroundArrays>>,
     mut cache: ResMut<GroundMaterialCache>,
+    look: Res<LookData>,
+    settings: Option<Res<crate::settings::Settings>>,
+    mut exists: Local<HashMap<String, bool>>,
 ) {
     let set = array_set_for(&level.name);
-    if loaded.is_some_and(|l| l.set == set) || !crate::showhome_kit::is_showhome(&level) {
+    // The fjord range's kit has no blended ground: it never needs the arrays.
+    if loaded.is_some_and(|l| l.set == set)
+        || !crate::showhome_kit::is_showhome(&level)
+        || crate::showhome_v3::is_fjord(&level.name)
+    {
         return;
     }
     // Another map's set (if any) goes: its images, and the ground materials made with them.
     cache.0.clear();
     let (dir, _) = ARRAY_SETS[set];
     let info = array_set(set);
+    // the albedo in the player's texture style (look.ron: Wervik's has a vibrant copy)
+    let albedo = format!("{dir}/albedo_array.png");
+    let style = crate::texture_style::player_style(settings.as_deref());
+    let albedo = crate::texture_style::styled_path(&look, style, &mut exists, &albedo).unwrap_or(albedo);
     let load = |name: &str, srgb: bool, rows: u32, height: bool| {
-        server
-            .load_builder()
-            .with_settings(move |s: &mut ImageLoaderSettings| {
-                s.is_srgb = srgb;
-                s.array_layout = Some(ImageArrayLayout::RowCount { rows });
-                s.asset_usage = if height {
-                    RenderAssetUsages::RENDER_WORLD
-                } else {
-                    RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD
-                };
-                s.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                    address_mode_u: ImageAddressMode::Repeat,
-                    address_mode_v: ImageAddressMode::Repeat,
-                    ..ImageSamplerDescriptor::linear()
-                });
-                if height {
-                    s.texture_format = Some(TextureFormat::R16Uint);
-                }
-            })
-            .load(format!("{dir}/{name}_array.png"))
+        load_array(&server, format!("{dir}/{name}_array.png"), srgb, rows, height)
     };
     commands.insert_resource(GroundArrays {
         set,
-        albedo: load("albedo", true, info.colour_rows, false),
+        albedo: load_array(&server, albedo, true, info.colour_rows, false),
         normal: load("normal", false, info.colour_rows, false),
         orm: load("orm", false, info.colour_rows, false),
         height: load("height", false, info.height_rows, true),
+        next_albedo: None,
         ready: false,
         failed: false,
     });
+}
+
+/// The texture style for the ground arrays' albedo (`texture_style`): when the player switches it, the other albedo
+/// array loads, and once it is in, every ground material made with the old one takes it (no frame without ground).
+#[allow(clippy::too_many_arguments)]
+fn restyle_ground_arrays(
+    look: Res<LookData>,
+    settings: Option<Res<crate::settings::Settings>>,
+    server: Res<AssetServer>,
+    arrays: Option<ResMut<GroundArrays>>,
+    mut materials: ResMut<Assets<ShowhomeGroundMaterial>>,
+    mut kit_mips: Option<ResMut<crate::showhome_kit::KitMipState>>,
+    mut exists: Local<HashMap<String, bool>>,
+) {
+    let Some(mut arrays) = arrays else { return };
+    let style = crate::texture_style::player_style(settings.as_deref());
+    let path = |h: &Handle<Image>| h.path().map(|p| crate::texture_style::normalize(&p.path().to_string_lossy()));
+    let Some(current) = path(&arrays.albedo) else { return };
+    match crate::texture_style::styled_path(&look, style, &mut exists, &current) {
+        Some(want) if want != current => {
+            if arrays.next_albedo.as_ref().and_then(path).as_deref() != Some(want.as_str()) {
+                let rows = array_set(arrays.set).colour_rows;
+                arrays.next_albedo = Some(load_array(&server, want, true, rows, false));
+            }
+        }
+        _ => arrays.next_albedo = None,
+    }
+    let Some(next) = arrays.next_albedo.clone() else { return };
+    if server.load_state(next.id()).is_failed() {
+        warn!("texture style: the ground albedo {:?} could not load; keeping the current one", next.path());
+        arrays.next_albedo = None;
+        return;
+    }
+    if !server.is_loaded_with_dependencies(next.id()) {
+        return;
+    }
+    let old = arrays.albedo.id();
+    let users: Vec<_> = materials.iter().filter(|(_, m)| m.extension.albedo.id() == old).map(|(id, _)| id).collect();
+    for id in users {
+        if let Some(mut m) = materials.get_mut(id) {
+            m.extension.albedo = next.clone();
+        }
+    }
+    arrays.albedo = next;
+    arrays.next_albedo = None;
+    if let Some(kit) = kit_mips.as_deref_mut() {
+        kit.rescan();
+    }
 }
 
 /// Contract fallback for older GLBs. Fresh kit exports include this in material extras.

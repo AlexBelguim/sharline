@@ -61,6 +61,7 @@ def roof_bot(u):return roof_top(u)-RT
 GF_SILL=.80;GF_HEAD=2.40;UF_SILL=4.00;UF_HEAD=5.60;DOOR_HEAD=2.40;KIT_SILL=1.05;BATH_SILL=4.40
 IDOOR_HEAD=2.20;UDOOR_HEAD=ZU+2.20
 STAIR_U0,STAIR_U1,STAIR_V0=4.94,9.44,10.85      # top end, bottom end, open side (to PC-.15=12.0)
+GARAGE_U0=.15                                    # the attached garage's garden wall, set back from the garden facade
 VOID_U1=8.20
 # ------------------------------------------------------------------------------------------------ materials
 FAM={k:json.loads((C.V2/'manifest.json').read_text(encoding='utf8'))['materials'] for k in ('m',)}['m']
@@ -149,6 +150,51 @@ def rects_minus(R,holes):
     hs=[(max(R[0],h[0]),max(R[1],h[1]),min(R[2],h[2]),min(R[3],h[3])) for h in holes]
     hs=[h for h in hs if h[2]-h[0]>1e-5 and h[3]-h[1]>1e-5]
     return S.rect_subtract(R,hs) if hs else [R]
+def spans_minus(a0,a1,cuts):
+    """[a0, a1] minus the given (lo, hi) intervals."""
+    out=[(a0,a1)]
+    for lo,hi in sorted(cuts):
+        nxt=[]
+        for p,q in out:
+            if hi<=p or lo>=q:nxt.append((p,q));continue
+            if lo>p:nxt.append((p,lo))
+            if hi<q:nxt.append((hi,q))
+        out=nxt
+    return [(p,q) for p,q in out if q-p>1e-4]
+JD=.009                        # panel joint depth: the dark joint floor sits 9 mm behind the panel crests (v2 C_JOINT)
+def sweep_closed(acc,path,profile,mat,col=WHITE,strip=None,rep=None,ulen=4.0):
+    """S.sweep with every face oriented by the profile's winding instead of by its centroid. S.sweep turns a face
+    'away from the centroid', which flips the faces of a concave profile (the inside of the half-round gutter faced
+    down, so from above the game culled it and the gutter showed only as its rims; playtest 2026-10-13). Closed:
+    end caps included."""
+    path=[V(p) for p in path];Z=V((0,0,1));n=len(path);m=len(profile)
+    area=sum(profile[j][0]*profile[(j+1)%m][1]-profile[(j+1)%m][0]*profile[j][1] for j in range(m))
+    ccw=1.0 if area>0 else -1.0
+    frames=[]
+    for i in range(n):
+        d_in=(path[i]-path[i-1]).normalized() if i>0 else None;d_out=(path[i+1]-path[i]).normalized() if i<n-1 else None
+        l_in=Z.cross(d_in).normalized() if d_in else None;l_out=Z.cross(d_out).normalized() if d_out else None
+        if l_in and l_out:lm=(l_in+l_out).normalized();frames.append(lm*(1.0/max(lm.dot(l_in),.2)))
+        else:frames.append(l_in or l_out)
+    rings=[[path[i]+frames[i]*a+Z*b for a,b in profile] for i in range(n)]
+    plen=[0.0]
+    for i in range(1,n):plen.append(plen[-1]+(path[i]-path[i-1]).length)
+    per=[0.0]
+    for j in range(1,m+1):a,b=profile[j-1],profile[j%m];per.append(per[-1]+math.hypot(a[0]-b[0],a[1]-b[1]))
+    for i in range(n-1):
+        seg_l=Z.cross((path[i+1]-path[i]).normalized()).normalized()
+        for j in range(m):
+            j2=(j+1)%m;da=profile[j2][0]-profile[j][0];db=profile[j2][1]-profile[j][1]
+            want=seg_l*(ccw*db)+Z*(-ccw*da)               # the profile edge's outward normal
+            q=[rings[i][j],rings[i+1][j],rings[i+1][j2],rings[i][j2]]
+            if strip:
+                v0,v1=S.STRIPS[strip];vv=[v0+(per[j]/per[-1])*(v1-v0),v0+(per[j+1]/per[-1])*(v1-v0)]
+                uv=[(plen[i]/ulen,vv[0]),(plen[i+1]/ulen,vv[0]),(plen[i+1]/ulen,vv[1]),(plen[i]/ulen,vv[1])]
+            else:uv=S.uv_box(rep or 1.0)
+            acc.poly(q,mat,uv,col,want=want)
+    f=S.uv_trim(strip,0,None) if strip else S.uv_box(rep or 1.0)
+    acc.poly(rings[0],mat,f,col,want=-(path[1]-path[0]).normalized())
+    acc.poly(rings[-1],mat,f,col,want=(path[-1]-path[-2]).normalized())
 # ------------------------------------------------------------------------------------------------ the home
 class Op:
     def __init__(s,facade,a0,a1,z0,z1,kind,role,floor,state='glass'):
@@ -277,7 +323,9 @@ class Home:
         else:clad=(TL,ZU+BAND,PC-PIL,ZE);grid=GRID_L
         timber=s.timber and f=='drive'
         if s.north and f=='gable':
-            cover=cover+[(span[0],0.0,span[1],ZU)]               # inside the attached garage
+            # inside the attached garage; its garden wall stands 15 cm back from the garden facade, so the gable's
+            # ground-floor strip beside it stays printed (it was an open slit: check_shell_leaks.py)
+            cover=cover+[(GARAGE_U0,0.0,span[1],ZU)]
         bay=(8.90,0.0,PC-PIL,ZU) if timber else None             # cedar entrance bay round the front door
         # printed concrete everywhere outside the cladding zone (and the timber bay)
         base=[(span[0],0.0,span[1],ZE)]
@@ -295,6 +343,30 @@ class Home:
         else:
             s.panels(axis,sign,cout,clad,holes,grid,f)
         for o in s.ops_on(f):s.opening_art(o,axis,sign,cout,cin,f)
+    def reveal_ring(s,axis,sign,c,R,d0,d1,holes,col,edges='lrbt'):
+        """Strips round the rectangle R (along, z) from d0 to d1 behind the wall plane, facing into R: they close the
+        step down to a recessed joint floor. Stretches of an edge that run along an opening are left to its reveals."""
+        acc=s.acc['clad'];ua=1-axis;a0,z0,a1,z1=R;e=1e-4
+        def strip(pa,pb,want):
+            q=[ppt(axis,c-sign*d0,*pa),ppt(axis,c-sign*d0,*pb),ppt(axis,c-sign*d1,*pb),ppt(axis,c-sign*d1,*pa)]
+            acc.poly(q,'clad',S.uv_box(2.4),col,want=want)
+        for edge in edges:
+            if edge in 'bt':
+                z=z0 if edge=='b' else z1
+                cuts=[(h[0],h[2]) for h in holes if h[1]<=z+e and h[3]>=z-e]
+                for p,q in spans_minus(a0,a1,cuts):strip((p,z),(q,z),(0,0,1 if edge=='b' else -1))
+            else:
+                a=a0 if edge=='l' else a1
+                cuts=[(h[1],h[3]) for h in holes if h[0]<=a+e and h[2]>=a-e]
+                w=[0,0,0];w[ua]=1 if edge=='l' else -1
+                for p,q in spans_minus(z0,z1,cuts):strip((a,p),(a,q),w)
+    def joint_floor(s,axis,sign,c,R,holes,skip=(),edges='lrbt'):
+        """The dark joint floor 9 mm behind a panel field (v2's C_JOINT plane, lost in the v3 rebuild): the 14 mm
+        panel joints read as shadow lines again instead of slits through the wall (playtest 2026-10-13)."""
+        col=mul(s.team['clad'],S.C_JOINT[0])
+        for (a0,z0,a1,z1) in rects_minus(R,list(holes)+list(skip)):
+            quad(s.acc['clad'],axis,sign,c-sign*JD,a0,a1,z0,z1,'clad',S.uv_box(2.4),col)
+        s.reveal_ring(axis,sign,c,R,0.0,JD,holes,col,edges)
     def band(s,axis,sign,c,a0,a1,z0,z1,strip='sill_cream',d=.016):
         lo=ppt(axis,c,a0,z0);hi=ppt(axis,c+sign*d,a1,z1)
         S.box(s.acc['trim'],[min(p,q) for p,q in zip(lo,hi)],[max(p,q) for p,q in zip(lo,hi)],'trim',S.C_TRIM,S.trim_box_uv(strip,1 if axis==0 else 0),skip=((axis,-sign),))
@@ -305,6 +377,7 @@ class Home:
         if cols[-1]<R[2]-1e-6:cols=cols+[R[2]]
         rows=sorted({R[1],R[3]}|{o[1] for o in holes if R[1]<o[1]<R[3]}|{o[3] for o in holes if R[1]<o[3]<R[3]})
         sills=[(o[0],o[2],o[1]) for o in holes if o[1]>R[1]]
+        gone=[]
         for i in range(len(cols)-1):
             for j in range(len(rows)-1):
                 cell=(cols[i],rows[j],cols[i+1],rows[j+1])
@@ -313,6 +386,7 @@ class Home:
                 if (f,i,j)==s.missing_panel:
                     # abandoned: a panel has come off, showing the dark membrane and two battens behind it
                     quad(s.acc['clad'],axis,sign,c-sign*.032,cell[0],cell[2],cell[1],cell[3],'paint',S.uv_box(1.0),S.C_DARK)
+                    s.reveal_ring(axis,sign,c,cell,JD,.032,holes,mul(S.C_DARK,1.1));gone.append(cell)
                     for zz in (cell[1]+.35,cell[3]-.35):
                         lo=ppt(axis,c-sign*.032,cell[0],zz-.03);hi=ppt(axis,c-sign*.012,cell[2],zz+.03)
                         S.box(s.acc['clad'],[min(x,y) for x,y in zip(lo,hi)],[max(x,y) for x,y in zip(lo,hi)],'timber',(.8,.75,.7),S.uv_box(1.0),skip=((axis,-sign),))
@@ -322,6 +396,9 @@ class Home:
                 streak=.90 if any(a<=cell[0]+.01 and cell[2]<=b+.01 and abs(z-cell[3])<.02 for a,b,z in sills) else 1.0
                 col=tuple(min(1.0,t*jit*h*streak) for t,h in zip(s.team['clad'],hue))
                 S.bevel_panel(s.acc['clad'],(axis,sign,c),poly,'clad',col,S.uv_box(2.4,s.rng.random(),s.rng.random()*.3))
+        # The gable's joint floor runs on behind the eave band, where the triangle's (gable_end) takes over.
+        top=R[3]+(BAND if f=='gable' else 0.0)
+        s.joint_floor(axis,sign,c,(R[0],R[1],R[2],top),holes,skip=gone,edges='lrb' if f=='gable' else 'lrbt')
     def cedar(s,axis,sign,c,R,holes,grid,trims=True):
         """Vertical cedar boards (the timber front): textured face on the wall plane, dark aluminium cover trims
         on every module joint (so the timber front keeps the same window grid as the panels opposite)."""
@@ -492,9 +569,24 @@ class Home:
         for name,r in rooms.items():
             if inside(r,u,v,.02):return name
         return None
+    def room_cuts(s,axis,sign,c,z):
+        """Where the rooms in front of a wall start and end along it (its partitions), at height z."""
+        rooms=GF_ROOMS if z<ZU-.05 else s.rooms_uf;k=1-axis;out=set()
+        for r in rooms.values():
+            lo,hi=(r[0],r[2]) if axis==0 else (r[1],r[3])          # the room's extent across the wall
+            if lo-.06<=c+sign*.05<=hi+.06:out|={r[k],r[k+2]}
+        return out
     def iface(s,axis,sign,c,a0,a1,z0,z1,holes):
-        """Interior wall face, painted per room (sampled 5 cm in front of it), skirting along the floor."""
+        """Interior wall face, painted per room (sampled 5 cm in front of it), skirting along the floor. Each strip is
+        cut where the rooms in front of it change: a strip under a row of windows that ran across two rooms had its
+        sample point on the partition between them and was dropped, so the upper floor's outer walls were open
+        under the sills and over the window heads (playtest 2026-10-13, check_shell_leaks.py)."""
+        pieces=[]
         for (p0,q0,p1,q1) in rects_minus((a0,z0,a1,z1),holes):
+            cuts=sorted(x for x in s.room_cuts(axis,sign,c,(q0+q1)/2) if p0+1e-4<x<p1-1e-4)
+            edges=[p0]+cuts+[p1]
+            pieces+=[(edges[i],q0,edges[i+1],q1) for i in range(len(edges)-1)]
+        for (p0,q0,p1,q1) in pieces:
             mid=ppt(axis,c+sign*.05,(p0+p1)/2,(q0+q1)/2);room=s.room_at(mid.x,mid.y,mid.z)
             if room is None:continue
             col=s.paint.get(room,(1,1,1))
@@ -573,6 +665,11 @@ class Home:
         # slab edges round the stair well, facing into the well
         quad(s.acc['interior'],1,1,STAIR_V0,STAIR_U0,VOID_U1,ZS,ZU,'trim',S.uv_trim('sill_cream',0,2,ZS,ZU-ZS))
         quad(s.acc['interior'],0,-1,VOID_U1,STAIR_V0,PC-.15,ZS,ZU,'trim',S.uv_trim('sill_cream',1,2,ZS,ZU-ZS))
+        # ... and the two sides the well lacked (playtest 2026-10-13: from the stair the landing floor looked paper-thin
+        # with the kitchen showing under it): the stair's top end, the last riser up to the landing's slab edge, and
+        # the party wall between the two floors, which the room faces above and below leave out.
+        quad(s.acc['interior'],0,1,STAIR_U0,STAIR_V0,PC-.15,ZS,ZU,'paint',S.uv_box(1.0),S.C_INT_WHITE)
+        quad(s.acc['interior'],1,-1,PC-.15,STAIR_U0,VOID_U1,ZS,ZU,'wall',uvw(s.M['wall']['repeat_m'],s.blk),s.paint['hall'])
         s.radiators()
     def light(s,u,v,z,watts,room):
         """A real point light (exported as KHR_lights_punctual, RAW units: W -> cd). Warm, short range, no shadows
@@ -859,20 +956,21 @@ class Home:
             q=[V((ue,-VERGE,roof_bot(ue))),V((uw,-VERGE,roof_bot(uw))),V((uw,PC,roof_bot(uw))),V((ue,PC,roof_bot(ue)))]
             acc.poly(q,'trim',S.uv_trim('sill_cream',1,None),S.C_TRIM,want=(0,0,-1))
             zf0,zf1=roof_bot(ue)-.06,roof_top(ue)+.012
-            S.box(s.acc['trim'],(min(ue,ue-sgn*.025),-VERGE-.01,zf0),(max(ue,ue-sgn*.025),PC,zf1),'trim',WHITE,S.trim_box_uv('fascia_dark',1))
+            # (the fascia starts inside the closed barge board, so its end never stands proud of the board's face)
+            S.box(s.acc['trim'],(min(ue,ue-sgn*.025),-VERGE+.02,zf0),(max(ue,ue-sgn*.025),PC,zf1),'trim',WHITE,S.trim_box_uv('fascia_dark',1))
             R1,R2=.075,.062;prof=[(R1*math.cos(math.radians(180+180*k/8)),R1*math.sin(math.radians(180+180*k/8))) for k in range(9)]+[(R2*math.cos(math.radians(360-180*k/8)),R2*math.sin(math.radians(360-180*k/8))) for k in range(9)]
             gx=ue+sgn*.08
             # path along v, profile (lateral,up): lateral is left of travel (+v travel -> left is -u)
             path=[V((gx,-VERGE,0)),V((gx,PC,0))]
             prof2=[(-a if sgn>0 else a,b+zf0+.04) for a,b in prof]
-            S.sweep(s.acc['trim'],path,prof2,'trim',WHITE,strip='gutter_dark')
-        # ridge cap over this home's half
+            sweep_closed(s.acc['trim'],path,prof2,'trim',WHITE,strip='gutter_dark')
+        # ridge cap over this home's half (a chevron: concave, so its faces are oriented by the profile's winding)
         prof=[(-.17,-.155),(0.0,.018),(.17,-.155),(.17,-.167),(0.0,.006),(-.17,-.167)]
         prof=[(a,b+RIDGE) for a,b in prof]
         b=-VERGE
         while b<PC-1e-4:
             bb=min(PC,b+.5)
-            S.sweep(acc,[V((D/2,b+.0015,0)),V((D/2,bb-.0015,0))],[(-x,y) for x,y in prof],'roof_edge',WHITE,rep=2.0,ulen=2.0);b=bb
+            sweep_closed(acc,[V((D/2,b+.0015,0)),V((D/2,bb-.0015,0))],[(-x,y) for x,y in prof],'roof_edge',WHITE,rep=2.0,ulen=2.0);b=bb
         s.gable_end();s.solar();s.chimney();s.downpipes()
     def unblk(s,b):return BL-b if s.north else b
     def gable_end(s):
@@ -895,25 +993,40 @@ class Home:
                 if area<.03:continue
                 jit=1.0+s.rng.uniform(-.05,.05);col=tuple(min(1.0,t*jit) for t in s.team['clad'])
                 S.bevel_panel(s.acc['clad'],pl,poly,'clad',col,S.uv_box(2.4,s.rng.random(),.2))
-        # printed fill in the triangle outside the panel columns (the tower strips continue up)
+        # Behind the panels the joint floor fills the triangle right up to the roof's underside, and the printed fill
+        # outside the panel columns meets it too: the 3 cm shadow gap under the verge used to look into the loft.
+        exact=[(-1.0,1.0,Z0R-RT),(1.0,1.0,Z0R-RT+D)]              # z <= roof underside, both slopes
+        jc=mul(s.team['clad'],S.C_JOINT[0])
+        poly=S.rect_poly(TG,z0,D-TG,RIDGE)
+        for hp in exact:poly=S.clip_poly(poly,*hp)
+        s.acc['clad'].poly([V((p[0],JD,p[1])) for p in poly],'clad',S.uv_box(2.4),jc,want=(0,-1,0))
+        for u,w in ((TG,1),(D-TG,-1)):
+            zt=roof_bot(u)
+            s.acc['clad'].poly([V((u,0.0,z0)),V((u,JD,z0)),V((u,JD,zt)),V((u,0.0,zt))],'clad',S.uv_box(2.4),jc,want=(w,0,0))
         for (a0,a1) in ((0.0,TG),(D-TG,D)):
             poly=S.rect_poly(a0,z0,a1,RIDGE)
-            for hp in clip:poly=S.clip_poly(poly,*hp)
+            for hp in exact:poly=S.clip_poly(poly,*hp)
             if len(poly)>=3:s.acc['shell'].poly([V((p[0],0.0,p[1])) for p in poly],'printed',uvw(S.PRINT_REP,s.blk),(.92,.92,.92),want=(0,-1,0))
-        # barge boards along both verges (cream, under the roof edge)
+        # Barge boards along both verges, closed boxes from 2 cm over the shingles to 26 cm under the roof slab: they
+        # close the slab's verge edge, which was open above the old boards (the roof edge read as a dashed line from
+        # the side; playtest 2026-10-13). The board stands 6 mm proud of the shingle ends and runs 3 mm past the fascia.
+        uvb=S.uv_trim('sill_cream',0,None)
+        for sgn in (-1,1):
+            ue=-OVER if sgn<0 else D+OVER;ua=ue+sgn*.003
+            nrm=V((sgn,0,1)).normalized()
+            def side(v,ua=ua):
+                return [V((ua,v,roof_bot(ua)-.26)),V((D/2,v,RIDGE-RT-.26)),V((D/2,v,RIDGE+.02)),V((ua,v,roof_top(ua)+.02))]
+            F,B=side(-VERGE-.006),side(-VERGE+.04)
+            acc=s.acc['trim']
+            acc.poly(F,'trim',uvb,S.C_TRIM,want=(0,-1,0))
+            acc.poly(B,'trim',uvb,S.C_TRIM,want=(0,1,0))
+            acc.poly([F[0],F[1],B[1],B[0]],'trim',uvb,S.C_TRIM,want=-nrm)
+            acc.poly([F[3],F[2],B[2],B[3]],'trim',uvb,S.C_TRIM,want=nrm)
+            acc.poly([F[0],B[0],B[3],F[3]],'trim',uvb,S.C_TRIM,want=(sgn,0,0))
+        # verge soffit under the overhang at the gable, on into the wall past the joint floor's plane
         for sgn in (-1,1):
             ue=-OVER if sgn<0 else D+OVER
-            a=V((ue,-VERGE,roof_bot(ue)-.02));b=V((D/2,-VERGE,RIDGE-RT-.02))
-            n=V((0,-1,0))
-            up=V((0,0,1))
-            q=[a,b,b-up*.24,a-up*.24]
-            s.acc['trim'].poly(q,'trim',S.uv_trim('sill_cream',0,None),S.C_TRIM,want=n)
-            s.acc['trim'].poly([a+V((0,.04,0)),b+V((0,.04,0)),b+V((0,.04,-.24)),a+V((0,.04,-.24))],'trim',S.uv_trim('sill_cream',0,None),S.C_TRIM,want=(0,1,0))
-            s.acc['trim'].poly([a-up*.24,b-up*.24,b+V((0,.04,-.24)),a+V((0,.04,-.24))],'trim',S.uv_trim('sill_cream',0,None),S.C_TRIM,want=(0,0,-1))
-        # verge soffit under the overhang at the gable
-        for sgn in (-1,1):
-            ue=-OVER if sgn<0 else D+OVER
-            q=[V((ue,-VERGE,roof_bot(ue))),V((D/2,-VERGE,RIDGE-RT)),V((D/2,0.0,RIDGE-RT)),V((ue,0.0,roof_bot(ue)))]
+            q=[V((ue,-VERGE,roof_bot(ue))),V((D/2,-VERGE,RIDGE-RT)),V((D/2,.015,RIDGE-RT)),V((ue,.015,roof_bot(ue)))]
             s.acc['trim'].poly(q,'trim',S.uv_trim('sill_cream',0,None),S.C_TRIM,want=(0,0,-1))
     def solar(s):
         """A tidy 2 x 4 array per slope per home, centred in the home's span, on rails 2 cm over the shingles."""
@@ -934,12 +1047,14 @@ class Home:
                     cen=P((a+b)/2,(t0+t1)/2,.014)
                     for p,q in ring:acc.poly([p,q,q+n*.0055,p+n*.0055],'trim',S.uv_trim('solar_frame',0,None),WHITE,want=(p+q)/2-cen)
     def chimney(s):
-        """Half of the shared stack straddling the party wall on the ridge (the party face is internal)."""
+        """Half of the shared stack straddling the party wall on the ridge. Its party face is drawn too: inside the
+        joined stack it meets the neighbour's back to back and is never seen, but a home standing alone (the extension's
+        street homes, the estate's closed homes) would otherwise show an open half chimney (check_shell_leaks.py)."""
         a0,a1=D/2-.55,D/2+.55;b0=PC-.6;zb=RIDGE-.9;zt=RIDGE+1.2
-        S.box(s.acc['roof'],(a0,b0,zb),(a1,PC,zt),'printed',(.92,.92,.92),uvw(S.PRINT_REP,s.blk),skip=((1,1),(2,-1)))
+        S.box(s.acc['roof'],(a0,b0,zb),(a1,PC,zt),'printed',(.92,.92,.92),uvw(S.PRINT_REP,s.blk),skip=((2,-1),))
         # Solid now that the TDM core has no ceiling (jetpack / low-gravity jumps reach the ridge).
         s.solid('Chimney',(a0,b0,zb),(a1,PC,zt+.1),'concrete')
-        S.box(s.acc['trim'],(a0-.05,b0-.05,zt),(a1+.05,PC,zt+.1),'trim',S.C_TRIM,S.trim_box_uv('coping_cream',0),skip=((1,1),))
+        S.box(s.acc['trim'],(a0-.05,b0-.05,zt),(a1+.05,PC,zt+.1),'trim',S.C_TRIM,S.trim_box_uv('coping_cream',0))
         S.box(s.acc['trim'],(D/2-.09,PC-.38,zt+.1),(D/2+.09,PC-.2,zt+.42),'trim',WHITE,S.trim_box_uv('plain_dark',2))
         S.box(s.acc['trim'],(a0-.02,b0-.02,zb),(a1+.02,PC,RIDGE-.3),'trim',WHITE,S.trim_box_uv('flashing_dark',0),skip=((2,-1),(2,1),(1,1)))
     def tube(s,acc,pts,r,mat,col,uv,n=10,cap=False):
@@ -1031,7 +1146,7 @@ class Home:
         """Attached single garage on the north gable (home frame v -5.85..0): half-open roller shutter to the
         drive (slide-only 1.1 m gap), a side door to the garden, a door into the living room, and a standable
         terrace on its roof with glass balustrades and a dark timber privacy screen on the garden side."""
-        g0=-5.85;u0=.15;acc=s.acc['shell']
+        g0=-5.85;u0=GARAGE_U0;acc=s.acc['shell']
         sh0,sh1=-5.15,-1.15;SH=1.1
         side=(-4.3,-3.2)
         walls=[('GardenWall',0,u0,u0+TO,g0,0.0,[(side[0],ZF,side[1],ZF+2.2)],-1),('StreetWall',1,g0,g0+TO,u0,D,[],-1),('DriveWall',0,D-TO,D,g0,0.0,[(sh0,0.0,sh1,2.6)],1)]
@@ -1052,6 +1167,11 @@ class Home:
         s.helper.corner((D,g0),(1,0),(0,-1),0.0,ZU,w=.45)
         s.solid('GarageFloor',(u0,g0,-.25),(D,0.0,ZF),'concrete')
         hquad(s.acc['interior'],u0+TO,g0+TO,D-TO,0.0,ZF,'concrete',uvw(2.0,s.blk),(.85,.84,.82))
+        # thresholds across the wall in the side door and under the shutter, and the 3 cm step out to the drive (the
+        # floor slab's top showed through the openings as a hole: check_shell_leaks.py)
+        hquad(s.acc['interior'],u0,side[0],u0+TO,side[1],ZF,'concrete',uvw(2.0,s.blk),(.85,.84,.82))
+        hquad(s.acc['interior'],D-TO,sh0,D,sh1,ZF,'concrete',uvw(2.0,s.blk),(.85,.84,.82))
+        quad(s.acc['interior'],0,1,D,sh0,sh1,0.0,ZF,'concrete',uvw(2.0,s.blk),(.8,.79,.77))
         s.solid('GarageRoof',(u0,g0,ZS),(D,0.0,ZU),'concrete')
         hquad(s.acc['interior'],u0+TO,g0+TO,D-TO,0.0,ZS,'wall',uvw(2.0,s.blk),s.paint['garage'],up=False)
         # roof deck boards, coping edges

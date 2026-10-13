@@ -104,6 +104,14 @@ pub struct HostThrows {
     /// The level and match phase the world belongs to: a new map or phase (the lobby, a match starting or
     /// ending) clears it.
     key: Option<(String, Option<MatchPhase>)>,
+    /// Bodies that are no players for the grenades and knives to meet (the gun range's grenade-yard dummies,
+    /// `range::host`), set before this tick's step.
+    pub dummies: Vec<Body>,
+    /// This tick's 40 mm grenade blasts, EMP pulses and knives that met a dummy (thrower's id and where), for the
+    /// grenade yard.
+    pub tick_blasts: Vec<(ThrowId, Vec3)>,
+    pub tick_pulses: Vec<(ThrowId, Vec3)>,
+    pub tick_knives: Vec<(ThrowId, u64, Vec3)>,
 }
 
 impl HostThrows {
@@ -168,6 +176,9 @@ pub(crate) fn host_step(
     }
     let t = &data.throwables;
     let dt = data.tick_dt();
+    host.tick_blasts.clear();
+    host.tick_pulses.clear();
+    host.tick_knives.clear();
     for l in launched.read() {
         // This internal event came from the authoritative player tick, which captured its team.
         let launch = l.launch;
@@ -180,6 +191,7 @@ pub(crate) fn host_step(
         .iter()
         .filter(|(_, _, _, _, v, ..)| !v.health.dead)
         .map(|(_, id, _, _, _, mv, ..)| Body::of(&data, id.0, &mv.0))
+        .chain(host.dummies.iter().copied())
         .collect();
     let mut blasts = Vec::new();
     let mut settled = Vec::new();
@@ -191,6 +203,7 @@ pub(crate) fn host_step(
                 let team = host.teams.remove(&id).flatten();
                 send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Emp, at, team });
                 pulses.push((id, at, team));
+                host.tick_pulses.push((id, at));
             }
             WorldEvent::Burst { id, kind: ThrowKind::Gas, at } => {
                 // Every client gets the cells as filled here, with the level and its doors as they are now.
@@ -218,12 +231,16 @@ pub(crate) fn host_step(
             WorldEvent::KnifeHit { id, body, at } => {
                 let team = host.teams.get(&id).copied().flatten();
                 send_to_every_client(&mut news, ThrowNews::KnifeHit { id, victim: body, at });
+                if host.dummies.iter().any(|d| d.id == body) {
+                    host.tick_knives.push((id, body, at));
+                }
                 knives.push(Stab { thrower: id.owner, team, victim: body, at, slash: None });
             }
             WorldEvent::Blast { id, at, struck } => {
                 let team = host.teams.remove(&id).flatten();
                 send_to_every_client(&mut news, ThrowNews::Burst { id, kind: ThrowKind::Grenade, at, team });
                 blasts.push(Blast { id, at, team, on_body: struck.is_some() });
+                host.tick_blasts.push((id, at));
                 if struck.is_some() {
                     settled.push(id);
                 }
@@ -1353,6 +1370,25 @@ mod tests {
         assert_eq!(arc(&app, b), 0.0, "the arc is gone");
         assert!(hp(&app, b) < full, "and health burns after it: {}", hp(&app, b));
         assert!(hp(&app, a) < hp(&app, b), "the bare one burned longer");
+    }
+
+    /// Markers see gas as the bots do: straight through it (DIRECTION_LOG 32: the gas is no smoke), from outside and
+    /// from inside it, while a view in it is in the gas.
+    #[test]
+    fn markers_see_through_gas() {
+        use vetf_sim::gas::{GasCloud, flood_fill};
+        let d = GameData::embedded();
+        let t = &d.throwables;
+        let level = yard();
+        let at = Vec3::new(0.0, 0.0, -10.0);
+        let mut cloud = GasCloud::new(&t.gas, ThrowId { owner: 1, seq: 1 }, at, flood_fill(&t.gas, &level.world, at));
+        cloud.age = ((t.gas.spread_s + 0.5) / DT) as u32;
+        let mut v = ThrowView::default();
+        v.gases.push(GasView { cloud, team: None });
+        let eye = Vec3::new(0.0, 1.6, 0.0);
+        assert!(v.in_gas(t, DT, Vec3::new(0.0, 1.2, -10.0)), "the line runs through the gas");
+        assert!(!v.veiled(t, DT, eye, Vec3::new(0.0, 1.6, -20.0)), "through it");
+        assert!(!v.veiled(t, DT, Vec3::new(0.0, 1.6, -10.0), eye), "from inside it out");
     }
 
     /// Markers see smoke as the bots do; a shot through a cloud cuts a tunnel (only through the clouds it

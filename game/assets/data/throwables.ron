@@ -65,8 +65,10 @@
         hold_s: 15.0,
         fade_s: 3.0,
         // It hides what is behind it from sight (bots, markers) while its density is at least this (0..1), for a
-        // line running at least sight_chord_m through it (the thin rim does not).
-        sight_min_density: 0.35,
+        // line running at least sight_chord_m through it (the thin rim does not). The denser look (DIRECTION_LOG 32,
+        // throwable_fx.ron `thickness`) stays a wall longer as the cloud thins, so the sight rule holds on with it:
+        // 0.25 (was 0.35), where the look's middle lets about a fifth through, as the old look did at 0.35.
+        sight_min_density: 0.25,
         sight_chord_m: 1.2,
         // Smoke puts out fire: a burning area goes out once the cloud reaches douse_overlap_m past the fire's
         // edge (a smoke landing in fire, or fire spreading under smoke).

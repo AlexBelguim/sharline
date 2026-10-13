@@ -1,0 +1,83 @@
+// The map texture style (DIRECTION_LOG 31). Each map family's VIBRANT textures are copies of its originals under the
+// same file names in a parallel folder (made by tools/style_pass: graded, and the extraction terrain repainted with
+// Krea2); the originals are never changed. Settings > Video > TEXTURE STYLE picks VIBRANT or ORIGINAL for the player.
+// With VIBRANT, a family whose `texture_style` is Vibrant here shows its vibrant copies; a family set to Original
+// keeps its originals either way. A texture without a vibrant copy always shows its original.
+//
+// `folders`: (original folder, vibrant folder), asset paths under game/assets. Any image a material uses from an
+// original folder (base colour, normal, ORM, occlusion, emissive) is swapped for its copy when the copy exists.
+// `material_colours` (optional): with VIBRANT, these glTF materials (by name) take this base colour factor (linear
+// RGB, it multiplies their texture), for surfaces whose colour is a factor over a shared neutral texture; ORIGINAL
+// gives them back their own.
+(
+    families: [
+        (
+            // WERVIK (TEST) and WERVIK TOWN: the kit's families and the ground arrays' albedo
+            name: "wervik",
+            texture_style: Vibrant,
+            folders: [
+                ("maps/wervik/textures", "maps/wervik/textures_vibrant"),
+                ("maps/wervik/ground_arrays", "maps/wervik/ground_arrays_vibrant"),
+            ],
+        ),
+        (
+            // the extraction map: terrain (with its own normals), static kit (sites, roads, farms, fill), trees
+            name: "extraction",
+            texture_style: Vibrant,
+            folders: [("maps/extraction/textures", "maps/extraction/textures_vibrant")],
+            // a colourful land, a little futuristic: warm walls and paving, clay roofs, teal tanks, panels and metal,
+            // sage fences, bright vehicles, tarps and accents, teal water (the static kit's factor colours)
+            material_colours: {
+                "M_X_Wall": (0.95, 0.82, 0.62),
+                "M_X_Concrete": (0.82, 0.74, 0.6),
+                "M_X_ConcreteDark": (0.55, 0.5, 0.44),
+                "M_X_Tank": (0.62, 0.86, 0.8),
+                "M_X_Metal": (0.2, 0.5, 0.56),
+                "M_X_Roof": (0.62, 0.26, 0.16),
+                "M_X_Brick": (0.72, 0.3, 0.18),
+                "M_X_Accent": (1.0, 0.55, 0.08),
+                "M_X_Hay": (0.95, 0.72, 0.3),
+                "M_X_PRoof": (0.08, 0.26, 0.28),
+                "M_X_PPanel": (1.0, 0.9, 0.72),
+                "M_X_PPanelBlue": (0.25, 0.6, 0.72),
+                "M_X_PFence": (0.3, 0.55, 0.32),
+                "M_X_PRoofSheet": (0.45, 0.6, 0.5),
+                "M_X_PSheet": (1.0, 0.92, 0.78),
+                "M_X_SSheet": (0.75, 0.9, 0.88),
+                "M_X_PTile": (0.7, 0.62, 0.5),
+                "M_X_PConcreteDark": (0.95, 0.85, 0.7),
+                "M_X_Kerb": (1.0, 0.96, 0.9),
+                "M_X_Paving": (1.0, 0.95, 0.86),
+                "M_X_CarRed": (0.75, 0.12, 0.08),
+                "M_X_CarBlue": (0.12, 0.35, 0.65),
+                "M_X_FTarpGreen": (0.2, 0.5, 0.2),
+                "M_X_FTarpBlue": (0.08, 0.35, 0.65),
+                "M_X_Water": (0.06, 0.25, 0.3),
+            },
+        ),
+        (
+            // the Showhome v3 extension's worksite (yards, pits, basement parking, finished blocks); its copies
+            // exist only for images the core Showhome and the catalog props never use, so the Showhome is unchanged
+            name: "worksite",
+            texture_style: Vibrant,
+            folders: [("maps/showhome_v3/textures", "maps/showhome_v3/textures_vibrant")],
+            // the worksite in the concept palette: warm sand frames, safety-yellow guardrails, teal scaffold, cool-tinted
+            // fence frames, coloured material stacks and bins (review 2026-10-13)
+            material_colours: {
+                "M_V3_ExtensionConcrete": (1.0, 0.78, 0.55),
+                "M_V3_ExtensionTimber": (1.0, 0.68, 0.08),
+                "M_V3_ExtensionSteel": (0.18, 0.56, 0.6),
+                "M_V3_ExtGalvanised": (0.7, 0.9, 0.92),
+                "M_V3_ConcreteBlock": (0.55, 0.74, 0.5),
+                "M_CementBag": (1.0, 0.62, 0.12),
+                "M_BagStripe": (0.62, 0.06, 0.04),
+                "M_V3_ExtSteelHeavy": (0.75, 0.18, 0.06),
+                "M_EXT_BinGreen": (0.05, 0.32, 0.1),
+                "M_EXT_BinGrey": (0.08, 0.24, 0.27),
+                "M_V3_GL_BinGreen": (0.08, 0.38, 0.14),
+                "M_V3_InsulationWrap": (1.0, 0.55, 0.06),
+                "M_V3_InsulationFibre": (1.0, 0.72, 0.62),
+            },
+        ),
+    ],
+)

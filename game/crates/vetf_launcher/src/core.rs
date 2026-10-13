@@ -289,6 +289,8 @@ struct Inner {
     cancel: Arc<AtomicBool>,
     shutdown: tokio::sync::watch::Sender<bool>,
     log_file: Mutex<Option<std::fs::File>>,
+    /// "Delete my data" ran: nothing more is written to the data folder (settings, peers, log).
+    no_save: AtomicBool,
 }
 
 /// The launcher core. Cheap to clone; all clones share one endpoint.
@@ -384,6 +386,7 @@ impl Core {
             cancel: Arc::new(AtomicBool::new(false)),
             shutdown,
             log_file: Mutex::new(log_file),
+            no_save: AtomicBool::new(false),
             cfg,
         });
         let router = Router::builder(endpoint).accept(ALPN, Handler(Arc::downgrade(&inner))).spawn();
@@ -441,7 +444,9 @@ impl Core {
             s.clone()
         };
         if after != before {
-            if let Err(e) = after.save(&self.inner.cfg.paths.settings_file()) {
+            if self.inner.no_save.load(Ordering::Relaxed) {
+                // Deleted data stays deleted until the launcher starts again.
+            } else if let Err(e) = after.save(&self.inner.cfg.paths.settings_file()) {
                 self.inner.log(format!("Could not save settings: {e}"));
             }
             if after.auto_update && !before.auto_update {
@@ -513,6 +518,12 @@ impl Core {
         if dir.join("assets").join("data").join("rules.ron").is_file() {
             cmd.env("VETF_ASSETS", dir.join("assets"));
         }
+        // The game's version line shows this release (releases from before `version.txt` too).
+        cmd.env(stage::VERSION_ENV, v.as_str());
+        // A `--profile` launcher keeps its own game config (account, friends, settings), like a second PC.
+        if let Some(dir) = &self.inner.cfg.paths.game_config {
+            cmd.env("VETF_CONFIG_DIR", dir);
+        }
         // The game's console output goes to game.log (handy for crash reports) instead of a console window.
         if let Ok(log) = std::fs::File::create(store.root().join("game.log"))
             && let Ok(err) = log.try_clone()
@@ -533,6 +544,27 @@ impl Core {
     /// Publisher: stage, hash, sign and commit a release, then seed it.
     pub async fn publish(&self, req: PublishRequest) -> Result<VerifiedManifest> {
         self.inner.clone().publish(req).await
+    }
+
+    /// "Delete my data": from now on nothing is written to the launcher's data folder (settings, the peer cache,
+    /// the log file is closed), so the wipe that follows stays complete until the launcher closes.
+    pub fn forget_local_data(&self) {
+        self.inner.no_save.store(true, Ordering::Relaxed);
+        *lock(&self.inner.log_file) = None;
+    }
+
+    /// The game's config folder for this launcher (a `--profile` has its own).
+    pub fn game_config_dir(&self) -> PathBuf {
+        self.inner.cfg.paths.game_config_dir()
+    }
+
+    /// The internet endpoint (for the account beacon's TLS and DNS setup).
+    pub fn endpoint(&self) -> &Endpoint {
+        &self.inner.endpoint
+    }
+
+    pub fn network(&self) -> NetworkMode {
+        self.inner.cfg.network
     }
 
     /// Stop the network (sends close frames so peers notice at once) and save the peer cache.
@@ -690,6 +722,9 @@ impl Inner {
     }
 
     fn save_peer_cache(&self) {
+        if self.no_save.load(Ordering::Relaxed) {
+            return;
+        }
         let mut list: Vec<CachedPeer> = lock(&self.peers)
             .values()
             .filter(|p| p.last_seen > 0)
@@ -1027,7 +1062,7 @@ impl Inner {
             let store = &me.store;
             let staging = store.begin_staging(&v)?;
             let log = |line: String| me.log(line);
-            let files = stage::stage_release(&req.game_exe, &req.assets_dir, &staging, &log)?;
+            let files = stage::stage_release(&req.game_exe, &req.assets_dir, &staging, v.as_str(), &log)?;
             let launcher = match &req.launcher_exe {
                 Some(exe) => me.stage_launcher(exe, &secret)?,
                 None => None,

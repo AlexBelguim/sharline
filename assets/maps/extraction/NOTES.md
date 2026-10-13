@@ -1,4 +1,4 @@
-# Extraction map: first whole-map pass (`extraction`, "EXTRACTION (WIP)")
+# Landfall Valley: the extraction map (`extraction`, "Landfall Valley (WIP)"; DIRECTION_LOG 38)
 
 The 1300 x 1100 m map of `design/maps/extraction/` (layout v0.2), built as data from the layout: terrain, roads,
 crossings, woods, fields, POI greyboxes and markers, with the real Showhome v3 in its Showhome slot. The real
@@ -18,8 +18,13 @@ Run from `assets/maps/extraction/src/` (Blender: `"C:/Program Files/Blender Foun
    the impostor atlases, `renders/tree_kit_lineup.jpg`). `tree_lod_strip.py` renders the LOD switches of an older kit
    next to the current one (`renders/tree_lod_strip.jpg`; usage in its docstring).
 5. `python build_map_data.py`: static meshes, `collision.json`, `vegetation.json`, `placements.ron`, the manifest.
+   Then `python audit_terrain.py`: the ground audit (roads, decks, river, sites, vegetation, the edge) into
+   `data/audit_report.json`, each problem with its position; after a rebuild its `fix` lines should be only the
+   known, hidden ones (see "The ground pass" below).
 6. `blender -b --factory-startup -P blender_build.py -- --export` (kit GLB), `-- --render all` (review renders;
-   `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster).
+   `-- --render plant_gate plant_control --no-v3` renders named views without the Showhome v3 kit, faster;
+   `-- --render landfall --tag after --terrain-step 1 --vibrant` the ground review views of `review_views.py` into
+   `renders/landfall/`).
 
 Everything is seeded, so a rebuild gives the same files. `placements.ron` holds the editable markers; re-running
 step 5 rewrites it, so copy edits back first.
@@ -45,7 +50,8 @@ step 5 rewrites it, so copy edits back first.
   mixer truck waits at the street's west end. The new homes are the Showhome v3 session's.
 - **Crossings:** Road Bridge (13 m deck, parapets, piers, two wrecks), Dirt Bridge (timber deck, rails, old
   piers), the Weir (sill, 8 piers, 7 gates, railed catwalk), the Overpass, the U1 box tunnel (walls, deck slab,
-  centre pillars), the dike sluice and gate bridge, the sluice-house jetty, the X6 culvert headwall.
+  centre pillars), the dike sluice and gate bridge, the sluice-house jetty, the X6 culvert headwall. Each deck's
+  ends and level are terrain.py's (`terrain.json` `crossings`): level with its road and its banks (the ground pass).
 - **The river cannot be entered** (layout question 3, option A): player clips along both water edges, closed under
   the crossings; bullets and grenades pass them.
 - **Highway:** stalled traffic (about one car every 30 m), the jackknifed lorry, three gantries, a 2 m fence
@@ -121,8 +127,10 @@ step 5 rewrites it, so copy edits back first.
   - zone 8, the chapel crossroads: a south lay-by with a bus shelter and kerb, a zebra crossing to the West Gate
     footpath, a farm-gate stall, direction signs and two stalled cars on the Old Road; and the bus stop by the estate
     link (V2), the layout's greybox shelter rebuilt as the catalog shelter on a north lay-by.
-  The places are named on the minimap and the diagram (`layout_data.FILL_POIS`; `export_layout.py` leaves them out
-  of the build layout). 36 loot spots, 277 dressing props, 79 trees (with the estate's street trees). A sim test
+  The camp, the garden's shed apron and the logging yard keep the field's own cover with patches of trodden dirt
+  (`fill_layout.PAD_COVER` and `WORN`) instead of a gravel rectangle; the polytunnels stand on dirt. The places are
+  named on the minimap and the diagram (`layout_data.FILL_POIS`; `export_layout.py` leaves them out of the build
+  layout). 36 loot spots, 277 dressing props, 79 trees (with the estate's street trees). A sim test
   walks it (`the_fill_plays_as_planned`). Review views `fill_*` (`fill_mats.VIEWS`).
 - **POI greyboxes:** farm, Forester's Hut, substation,
   gas station (canopy, islands, car-wash tunnel, price pylon), sluice house, chapel, 14 field structures, 62 hay
@@ -133,6 +141,45 @@ step 5 rewrites it, so copy edits back first.
   tree every 25-40 m.
 - **Markers** (`placements.ron`): 24 spawns (8 zones x 3, all open for 16-player raids, DIRECTION_LOG 21), the six
   extracts (X3 moved onto the jetty, its layout point is in the water), four bound clips.
+
+## The ground pass (Landfall Valley, DIRECTION_LOG 38; game/DESIGN_DELTAS.md 90)
+
+The map's roads, paths and crossings, made usable before any more POI work. `audit_terrain.py` checks the result.
+
+- **Beds** (`terrain.py` step 6): every road and path is level across and flat `ROAD_FLAT` past its surface (more than
+  a grid cell, so the 1 m triangles under its edges are flat). Paths are smoothed along (`PATH_SIGMA`). Profiles come
+  from the ground before the ditches and hedge banks, so a road crosses a ditch on a culvert and cuts a bank. Near a
+  POI a road eases into the POI's yard level, and leaving the Showhome slot it eases out of z = 0. A bed stops where
+  its surface stops: at the bank tops, at the highway corridor's edge.
+- **The highway** is flat `HW_SHOULDER` past its asphalt. `build_map_data.highway()` lays a gravel strip on that
+  shoulder and stands everything on the deck's own profile (`terrain.json` `highway.profile`), the U1 cut included.
+- **Decks** (`BRIDGES`, `bridge_decks`, `deck_landings`):
+  - Each deck's ends are where its road crosses the crossing's end lines (pushed out until both corners are on the
+    bank tops). Its level: C2 at the bank tops, C1 at 0 (its west end is at the Showhome slot's flat ground), the Weir
+    at the plant's yard, O1 at its road's own level at each end.
+  - The road holds that level for `BRIDGE_LANDING` past each end and eases back over `BRIDGE_RAMP`. Every end gets a
+    landing at its level. `terrain.json` `crossings` carries it all to `build_map_data.py`.
+  - The Old Road's ribbon runs across C2 and the Forest Track's across O1 (`RIBBON_DECKS`), their stations on the deck's
+    axis. At C1 the gravel stops at the timber deck's ends.
+- **Ribbons:** `ribbon(fit=True)` raises a ribbon's vertices just enough that no point of it is under the ground
+  (`conform`; the most it lifts is in `build_report.json` `ribbon_fit_m`). Kinds lie at different heights
+  (`ROAD_LIFT`, 2 mm apart within a kind), so a junction never z-fights; markings, kerbs and pavements stop on a road
+  that outranks theirs. Streets' kerbs and pavements have vertical faces (`curtain`). Gravel tracks get a row every
+  2.5 m.
+- **Hedgerows** open where a road or path crosses or runs along them, and stop short of the river and the highway
+  (`hedge_clearings`; the dropped shrubs still draw their random numbers, so every other plant stays put). Nothing is
+  planted on a road, a deck or the riprap. Hay keeps 3 m off roads and 30 m off the river, and reaches the ground on a
+  slope. The highway fence opens where a road crosses the corridor's edge (`road_crosses`). Fence rails follow the
+  ground every 2.5 m. The greybox cars stand on wheels.
+- **Review:** `review_views.py` holds every crossing, junction, path, site edge and map edge. Run
+  `blender_build.py -- --render landfall --tag before|after --terrain-step 1 --vibrant`, then `python review_sheet.py`
+  for the before/after sheets and the overview map.
+- **Left:**
+  - the land cover's 1 m steps between classes (it is per quad);
+  - paths that end at a POI's fence or building (the substation, the hut, the market garden's shed, the plant's gate
+    house);
+  - the pylon leg on FD_FARM_SOUTH;
+  - surfaces the audit finds under floors and in walls (the pump house, the U1 walls' tops, the jetty's piles).
 
 ## The tree kit (`src/build_tree_kit.py`, `src/tree_species.json`)
 
@@ -151,7 +198,7 @@ the hedge cards (a dark inner mass, lighter leaves on top, lit from the top left
 The hedge sheet stays for hedges and bushes. LOD1 uses the same sheet (the tree atlas's leaf quadrant, a copy of
 it, is no longer used).
 
-**Cover trees**: trunks 1.2-1.8 m across at chest height (veteran oak about 1.7 m, beech about 1.4 m) with a short
+**Cover trees**: trunks 1.75-2 m across at chest height (veteran oak about 2.0 m, beech about 1.75 m) with a
 root flare that sinks into the ground (no surface roots) and a low first fork. Every trunk starts 0.6 m below the
 ground, so it sinks into slopes instead of standing on them. `build_map_data.py` places 149 where fights happen (a few metres inside forest edges,
 about one per 40-80 m in the woods, hedgerow corners and ends, along the roads near the POIs; at least 35 m apart,
@@ -164,7 +211,18 @@ toward their points, one segment a step, bent by the species' tropism (the birch
 up, the pine's branches stay flat). The oak grows its scaffold first (a few far points: 4-6 heavy limbs leaving a
 short bole at different heights), then the twigs. Radii follow the pipe rule (r^2.4 of a branch = the sum over
 its children, a little more each segment so limbs taper), scaled so the trunk has the species' radius, with a root
-flare: oak 0.8-1.0 m across, pine 0.5 m, poplar 0.5 m, birch 0.25-0.3 m.
+flare (`flare` times wider at the ground, fading over `flare_h` metres).
+
+**Stocky trunks** (the user, 2026-10-13: the trees looked "way too thin for their length"; the thick-trunked
+broadleaves "look way better"). Both kits share the skeletons, so the collision is one: chest-height diameter
+now 3.7-12 % of the height (was 1.8-9 %): oak 1.4-1.5 m (was 0.8-1.0), pine 1.0-1.1 m (0.45-0.5), poplar 0.9 m
+(0.5), birch 1.1-1.25 m (0.25-0.33; first 0.55-0.65, doubled again after the user's "the birch ones still look too
+thin", with a flare of 0.7 over 0.9 m: sturdy cartoon birches, `renders/tree_birch_trunks.jpg` before/after from
+`tree_compare_render.py`), apple 0.5 m (0.3). The pines are shorter and less pencil-like (20 and 17.5 m,
+were 23 and 20; crown_frac 0.5). The crowns stay up: no crown was lowered, so a forest keeps its clear view at
+eye level. The lowest leaves (vibrant kit): oak 6.4 / 4.5 m, poplar 4.2, birch 5.7 / 4.3, pine 10.1 / 8.3 (were
+13.1 / 11.5), veteran oak 4.4, beech 6.9, willow 2.5; only the apple (1.5 m) and the shrubs reach eye level.
+`val_etf extraction::trees` tests check the trunk collision against both kits' bark at chest height.
 
 **Leaves: the hedge's own algorithm.** Leaf puffs sit on the outer twigs (the last 1.3-2.2 m before each tip; none
 on the inner underside of a tree's crown, so its limbs show from below). On the union of those puffs the builder
@@ -213,6 +271,30 @@ leaning trunk is followed; finer near the root flare; solid wood: stops bullets 
 canopy (foliage_thin: stops bullets and sight, not players). Shrubs in the woods get a canopy volume. A sim test
 shoots and walks into cover and ordinary trunks and checks both stop at the bark.
 
+### The vibrant trees (TEXTURE STYLE, DIRECTION_LOG 31)
+
+The user likes the hedges and bushes; the trees looked photographic and scraggly next to them (small leaf sprays
+with sky through every crown). Under TEXTURE STYLE VIBRANT the game draws a second kit,
+`trees/tree_kit_vibrant.glb`, in the concept art's look: the same trees (growth, bark and so collision: a test
+compares every bark mesh), their leaf puffs merged into fewer, bigger, rounder clumps (the crown's place and size
+kept: canopy radius 0.88-1.04, height 0.94-1.05 of the original), carrying bigger painted clump cards (0.4-0.85 m,
+8-9 per m2) with softer AO, a warm light on each clump's upper side and a cool one below, and a tone per clump;
+40-60 % of the original's leaf triangles. ORIGINAL keeps `tree_kit.glb`. `extraction/trees.rs` picks the kit by
+the same rule that picks the leaf sheet (VIBRANT, the extraction family Vibrant in look.ron, both files deployed)
+and swaps it live on a style change (the trees on show stay until the other kit is in).
+
+1. `python vibrant_trees.py gen` (Krea2, claims the shared GPU flag): painterly round foliage clumps per species
+   and painted bark, raws in `art/briefs/style_pass/krea_raw/trees/` with their prompts and seeds.
+2. `python vibrant_trees.py build`: `textures_vibrant/tree_leaves.png` (+ normals; the original cell layout, each
+   clump recoloured to its species' saturated green with its painted light kept and red fruit left alone) and
+   `textures_vibrant/tree_atlas.png` (the bark strips: light taken out across each, then made to wrap round).
+3. `blender -b --factory-startup -P build_tree_kit.py -- --vibrant`: the kit, its impostors
+   (`textures_vibrant/tree_impostors*.png`), `renders/*_vibrant.jpg` and `_work/impostors_vibrant/species.json`
+   (for comparison only: the game's species.json stays the original kit's). Its numbers are in
+   `tree_species.json` "vibrant".
+
+`blender_build.py -- --render <views> --vibrant` renders the map as VIBRANT shows it (`extraction_<view>_vibrant.jpg`).
+
 ## Crop rows with the game's instanced grass
 
 Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/foliage/grass.rs`) can grow them:
@@ -245,7 +327,7 @@ Not built yet; the crop textures carry the rows. The grass tufts (`val_etf/src/f
 
 - Terrain: 480 chunks x 4 LODs = 3,948 meshes; around a player about 580k terrain triangles are drawn in all
   directions (16 chunks at 1 m, 72 at 2 m, 288 at 4 m, 104 at 8 m), a third of that in view.
-- Static kit: 703 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
+- Static kit: 702 meshes merged per 128 m chunk and material (16 of them the locked storage doors' own nodes),
   537.2k triangles (the treatment plant and the weir deck about 210k of them, the self-storage site 161k, the fill
   71k (round 2 40k, most of it the polytunnels' film and hoops and the sandbags), the container park 27k). The
   plant's 269, the park's 170 and the storage site's 457 catalog props add about 355k, 150k and 684k triangles at

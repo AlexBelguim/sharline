@@ -239,6 +239,9 @@ pub struct Footsteps {
     pub grass: String,
     pub gravel: String,
     pub wood: String,
+    /// The fjord range's packed snow and ice (DIRECTION_LOG 36).
+    pub snow: String,
+    pub ice: String,
     /// Slower than this on the ground makes no steps: walking and crouching are silent.
     pub silent_below_mps: f32,
     pub cadence_base_hz: f32,
@@ -430,6 +433,8 @@ impl SoundData {
             Surface::Grass => &f.grass,
             Surface::Gravel => &f.gravel,
             Surface::Wood => &f.wood,
+            Surface::Snow => &f.snow,
+            Surface::Ice => &f.ice,
         }
     }
 }
@@ -481,8 +486,17 @@ pub mod cue {
     pub const EMP_JAMMED: &str = "combat/emp_jammed";
     /// The corrosive gas canister's release.
     pub const GAS_RELEASE: &str = "throw/gas_release";
+    /// SCRAP CLAW's claw (`frames/swipe.rs`): the hydraulic hiss of a swipe's wind-up (heard where the robot stands)
+    /// and the whoosh when it lands.
+    pub const CLAW_HISS: &str = "combat/claw_hiss";
+    pub const CLAW_SWIPE: &str = "combat/claw_swipe";
+    /// SCRAP CLAW's energy (DIRECTION_LOG 34, `frames/claw_fx.rs`): the speed burst's hydraulic hiss and steam, the
+    /// guard's clank as it rises, and a bullet ringing off the raised claw.
+    pub const CLAW_BURST: &str = "combat/claw_burst";
+    pub const CLAW_GUARD: &str = "combat/claw_guard";
+    pub const CLAW_BLOCK: &str = "combat/claw_block";
 
-    pub const ALL: [&str; 38] = [
+    pub const ALL: [&str; 43] = [
         DRY_FIRE,
         LOW_MAG,
         MAG_OUT,
@@ -521,6 +535,11 @@ pub mod cue {
         EMP_BURST,
         EMP_JAMMED,
         GAS_RELEASE,
+        CLAW_HISS,
+        CLAW_SWIPE,
+        CLAW_BURST,
+        CLAW_GUARD,
+        CLAW_BLOCK,
     ];
 }
 
@@ -533,14 +552,19 @@ pub enum Surface {
     Grass,
     Gravel,
     Wood,
+    Snow,
+    Ice,
 }
 
-/// The surface of a floor look: Ground is grass, Gravel gravel, Floor (indoor boards) wood, the rest concrete.
+/// The surface of a floor look: Ground is grass, Gravel gravel, Floor (indoor boards) wood, Snow snow, Ice ice, the
+/// rest concrete.
 pub fn surface_of(look: Look) -> Surface {
     match look {
         Look::Ground => Surface::Grass,
         Look::Gravel => Surface::Gravel,
         Look::Floor => Surface::Wood,
+        Look::Snow => Surface::Snow,
+        Look::Ice => Surface::Ice,
         _ => Surface::Concrete,
     }
 }

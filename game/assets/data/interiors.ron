@@ -1,16 +1,37 @@
-// Interior light and the sun's shadow reach, per map (src/render/interior.rs, src/video.rs; DESIGN_DELTAS 42).
+// Interior light and the sun's shadow reach, per map (src/render/interior.rs, src/video.rs; DESIGN_DELTAS 48, 81;
+// DIRECTION_LOG 31: "the underground still feel lit by sunlight it should be darker").
 //
 // The outdoor sky light (`GlobalAmbientLight`, 900 cd/m²) lights every surface alike, covered or not: nothing in the
 // renderer occludes it yet (no baked AO, lightmaps or probes). A covered space looked as bright and flat as the lawn,
 // with the outdoor haze in it. While the view camera is inside an interior volume, it gets its own ambient light, a
-// fraction of the outdoor one, and its fog moves out and darkens. Near an opening it blends back to the outdoor light.
-// Every change eases in over `fade_s`.
+// fraction of the outdoor one, its fog moves out and darkens, and the sun dims to `sun` of its outdoor light. Near an
+// opening it all blends back to the outdoor light. Every change eases in over `fade_s`. A space is then lit by its
+// own lamps (the basement's battens, the camps' fires, the corridors' tubes).
+//
+// The sun itself is kept out by a shadow-only shell round each volume (unless `occlude_sun: false`): a slab under
+// its top face and a wall inside each side face, with the openings cut out. Only the sun sees the shell, so it only
+// casts the sun's shadow: daylight comes in through the openings, near them, and nowhere else, whatever the art's
+// own ceiling does (the ShowhomeFull deck's surfaces and soffit cast no shadow: the kit's flat-ground rule).
 //
 // Volumes and openings are boxes in the map's design frame: x east, y north, z up, in metres, as the map's
-// reports give them. Bevy = (x, z, -y) about the map's design origin; a map without one uses (0, 0, 0).
+// reports give them. Bevy = (x, z, -y) about the map's design origin; a map without one uses (0, 0, 0). A volume with
+// a `frame` (origin, yaw_deg from east toward north) has its box and openings in that frame instead.
+//
+// Per volume:
+// - `ambient`: the ambient light inside, as a fraction of the outdoor ambient. Tune this first if a space reads too
+//   dark or too bright in play.
+// - `sun`: the sun's illuminance while the camera is inside, as a fraction of its outdoor light (1 leaves it).
+// - `occlude_sun`: the shadow-only shell (default on). Off for a space whose windows should let the sun in; its own
+//   walls and roof then cast the shadow.
+// - `blend_m`: toward an opening the outdoor light comes back over this distance. `edge_blend_m`: the same in from
+//   the four side faces (a house with doors and windows all round); 0 where walls bound the box.
+// - `fog_start_m`, `fog_end_m`, `fog_brightness`: the linear fog inside (never closer than outdoors).
 (
     // The time constant of the ease, in seconds. A change is 63 % done after one, 95 % after three.
     fade_s: 0.35,
+    // The shell: 30 cm slabs and walls, 3 cm inside the volume's faces (a deck or a facade on a face is never in its
+    // own occluder's shadow).
+    sun_occluders: (thickness_m: 0.3, inset_m: 0.03),
     // The sun's shadow cascades for a map that `maps` does not list (Bevy's defaults), per SHADOWS level
     // (LOW, MEDIUM, HIGH; settings.ron gives each level's cascade count).
     // - `max_distance_m`: where the cascades end. Past it, everything is sunlit.
@@ -18,9 +39,11 @@
     // A longer reach draws more of the map into the shadow maps and spreads their texels thinner.
     sun_shadows: (max_distance_m: (150.0, 150.0, 150.0), first_cascade_far_m: (10.0, 10.0, 10.0)),
     maps: {
-        // The extraction map (1.3 x 1.1 km): long outdoor sight lines.
+        // The extraction map (1.3 x 1.1 km): long outdoor sight lines. Its Showhome slot is ShowhomeFull in the world
+        // frame (origin 0), so it has ShowhomeFull's basement and houses too.
         "extraction": (
             sun_shadows: Some((max_distance_m: (200.0, 260.0, 320.0), first_cascade_far_m: (12.0, 14.0, 16.0))),
+            include: ["showhome_full"],
             // --- storage (self-storage, phase B: DESIGN_DELTAS 76) ---
             // The self-storage site's covered spaces (assets/maps/extraction/src/storage.py; the yard is at +3.5): the
             // two-storey block's ground floor, goods-in hall and upper floor, and the office. Each box runs from its
@@ -43,6 +66,7 @@
                     // corridors read too dark in play.
                     ambient: 0.16,
                     ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    sun: 0.25,
                     fog_start_m: 120.0,
                     fog_end_m: 600.0,
                     fog_brightness: 0.5,
@@ -58,9 +82,10 @@
                         // the dock door stuck 2.4 m up: the way in from the loading bay
                         (name: "dock door", min: (1191.5, 805.5, 4.7), max: (1194.5, 806.6, 7.7)),
                     ],
-                    // Brighter: the open dock door and the high windows.
+                    // Brighter: the open dock door and the high windows (the sun comes in at the dock door only).
                     ambient: 0.3,
                     ambient_srgb: Some((0.95, 0.94, 0.9)),
+                    sun: 0.4,
                     fog_start_m: 150.0,
                     fog_end_m: 700.0,
                     fog_brightness: 0.6,
@@ -82,6 +107,7 @@
                     ],
                     ambient: 0.16,
                     ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    sun: 0.25,
                     fog_start_m: 120.0,
                     fog_end_m: 600.0,
                     fog_brightness: 0.5,
@@ -98,22 +124,312 @@
                         (name: "shop window", min: (1136.5, 769.2, 4.45), max: (1137.6, 773.0, 6.05), blend_m: Some(1.5)),
                         (name: "back door", min: (1125.8, 773.5, 3.65), max: (1126.9, 774.6, 5.75)),
                     ],
-                    // Windows on every side: a little under half the outdoor ambient.
+                    // Windows on every side: a little under half the outdoor ambient, and the sun through them.
                     ambient: 0.4,
                     ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.7,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                // --- end storage ---
+                // The water treatment plant's buildings (assets/maps/extraction/src/plant.py: walls centred on the
+                // plan's rectangles, floors at the yard +0.15 = -0.53). Each box runs from its floor to its roof
+                // slab inside the walls; its doors are its openings. The screen annex is a roof on columns
+                // (outdoor light).
+                (
+                    name: "water plant control building",
+                    // three floors and the stair core, up to the roof slab's top (the roof is walkable)
+                    min: (828.15, 351.15, -0.53),
+                    max: (869.85, 380.85, 9.97),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "main door", min: (855.0, 380.4, -0.6), max: (859.0, 381.6, 2.0)),
+                        (name: "east door", min: (869.6, 362.0, -0.6), max: (870.6, 363.4, 1.97)),
+                        (name: "south door", min: (846.0, 350.4, -0.6), max: (847.4, 351.6, 1.97)),
+                        // a door onto the open stair tower on every floor
+                        (name: "stair tower doors", min: (827.4, 351.5, -0.6), max: (828.6, 352.9, 9.97)),
+                    ],
+                    // Ribbon windows on every floor: the sun comes in through them.
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.96, 0.95, 0.92)),
+                    sun: 0.7,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "water plant pump house hall",
+                    // the brick hall and its mezzanine, up to the eaves (the roof above is walkable)
+                    min: (654.2, 331.2, -0.53),
+                    max: (683.8, 358.8, 6.5),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "roller door (west)", min: (653.4, 343.4, -0.6), max: (654.6, 346.6, 3.67)),
+                        (name: "east door", min: (683.4, 344.4, -0.6), max: (684.6, 345.6, 1.87)),
+                        (name: "north door", min: (665.9, 358.4, -0.6), max: (667.1, 359.6, 1.87)),
+                        (name: "roof hatch", min: (656.4, 352.9, 5.0), max: (661.0, 354.5, 11.0), blend_m: Some(2.0)),
+                    ],
+                    // Tall small-paned windows between the piers and rooflights: the sun comes in through them.
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.95, 0.94, 0.9)),
+                    sun: 0.7,
+                    occlude_sun: false,
+                    fog_start_m: 150.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.7,
+                ),
+                (
+                    name: "water plant pump house wet well",
+                    // the basement 3.35 m under the hall's floor; its stair comes up through the hatch into the hall
+                    // (the hall's light takes over there)
+                    min: (658.2, 336.2, -3.88),
+                    max: (671.8, 345.8, -0.53),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    ambient: 0.1,
+                    ambient_srgb: Some((0.9, 0.95, 0.94)),
+                    sun: 0.2,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.4,
+                ),
+                (
+                    name: "water plant gate house",
+                    min: (641.15, 321.15, -0.53),
+                    max: (649.85, 329.85, 2.92),
+                    blend_m: 1.5,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "door", min: (644.0, 320.6, -0.6), max: (645.2, 321.6, 1.72))],
+                    // One room, windows onto the deck and the river.
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.96, 0.94, 0.9)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "water plant blower house",
+                    min: (822.15, 320.15, -0.53),
+                    max: (839.85, 333.85, 4.32),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "west door", min: (821.6, 326.0, -0.6), max: (822.6, 328.0, 1.92)),
+                        (name: "east door", min: (839.4, 326.0, -0.6), max: (840.4, 328.0, 1.92)),
+                    ],
+                    // Sheet walls with louvres, no windows.
+                    ambient: 0.2,
+                    ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    sun: 0.3,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "water plant boiler house",
+                    min: (846.15, 296.15, -0.53),
+                    max: (859.85, 309.85, 5.32),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "north door", min: (850.6, 309.4, -0.6), max: (852.0, 310.6, 1.82)),
+                        (name: "west door", min: (845.4, 302.6, -0.6), max: (846.6, 304.0, 1.82)),
+                    ],
+                    // High windows: the sun comes in through them, over the boilers.
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.6,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    name: "water plant press shed",
+                    min: (854.15, 197.15, -0.53),
+                    max: (870.85, 228.85, 6.32),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "north doorway", min: (858.0, 228.4, -0.6), max: (864.0, 229.6, 3.97)),
+                        (name: "south door", min: (858.0, 196.4, -0.6), max: (859.4, 197.6, 1.87)),
+                    ],
+                    // Sheet walls with louvres; the wide north doorway lights the near end.
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.94, 0.95, 0.95)),
+                    sun: 0.45,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    name: "water plant workshop",
+                    min: (871.15, 197.15, -0.53),
+                    max: (887.85, 228.85, 5.32),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        // the roller door is half open: a crouch gap under it
+                        (name: "roller door gap", min: (887.4, 207.0, -0.6), max: (888.6, 213.0, 0.67)),
+                        (name: "east door", min: (887.4, 220.0, -0.6), max: (888.6, 221.4, 1.87)),
+                        (name: "north door", min: (879.6, 228.4, -0.6), max: (881.0, 229.6, 1.87)),
+                    ],
+                    ambient: 0.25,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.4,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "water plant chemical store",
+                    min: (736.125, 256.125, -0.53),
+                    max: (747.875, 265.875, 3.62),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "north door", min: (740.6, 265.5, -0.6), max: (742.0, 266.5, 1.72)),
+                        (name: "south doorway", min: (739.0, 255.5, -0.6), max: (743.0, 256.5, 2.32)),
+                    ],
+                    // A bunded store, no windows.
+                    ambient: 0.2,
+                    ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    sun: 0.3,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+                // The container park (assets/maps/extraction/src/container_park.py; the pad at +1.2): the covered
+                // bays under the ring deck's slab (2.15 m clear, open on the courtyard side all along: that whole face
+                // is the opening, so only their back half is under the deck's light), the underpass under the south
+                // deck (open at both ends) and the e-waste shed (open to the south). The slab and the fill are solid
+                // boxes and cast; the sun comes in from the open side, a little way.
+                (
+                    name: "container park bays, north",
+                    min: (823.0, 647.0, 1.2),
+                    max: (891.0, 653.0, 3.35),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "courtyard side", min: (823.0, 646.4, 0.7), max: (891.0, 647.6, 3.35))],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "container park bays, west",
+                    min: (823.0, 622.0, 1.2),
+                    max: (829.0, 647.0, 3.35),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "courtyard side", min: (828.4, 622.0, 0.7), max: (829.6, 647.0, 3.35))],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "container park bays, east",
+                    min: (885.0, 622.0, 1.2),
+                    max: (891.0, 647.0, 3.35),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "courtyard side", min: (884.4, 622.0, 0.7), max: (885.6, 647.0, 3.35))],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "container park bays, south-west",
+                    min: (823.0, 616.0, 1.2),
+                    max: (852.0, 622.0, 3.35),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "courtyard side", min: (823.0, 621.4, 0.7), max: (852.0, 622.6, 3.35))],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "container park bays, south-east",
+                    min: (862.0, 616.0, 1.2),
+                    max: (891.0, 622.0, 3.35),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "courtyard side", min: (862.0, 621.4, 0.7), max: (891.0, 622.6, 3.35))],
+                    ambient: 0.45,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.8,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "container park underpass",
+                    min: (852.0, 607.0, 1.2),
+                    max: (862.0, 622.0, 3.35),
+                    blend_m: 3.0,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "south portal", min: (852.0, 606.4, 0.7), max: (862.0, 607.6, 3.35)),
+                        (name: "courtyard portal", min: (852.0, 621.4, 0.7), max: (862.0, 622.6, 3.35)),
+                    ],
+                    // A lit tunnel through the fill.
+                    ambient: 0.25,
+                    ambient_srgb: Some((0.93, 0.95, 0.96)),
+                    sun: 0.5,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    name: "container park e-waste shed",
+                    // under the mono-pitch roof (its back eaves at +5.2, its front at +5.7)
+                    min: (843.0, 630.0, 1.2),
+                    max: (871.0, 640.0, 5.1),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "open south side", min: (843.0, 629.4, 0.7), max: (871.0, 630.6, 5.7))],
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.95, 0.95, 0.94)),
+                    sun: 0.75,
+                    occlude_sun: false,
                     fog_start_m: 120.0,
                     fog_end_m: 500.0,
                     fog_brightness: 0.8,
                 ),
             ],
-            // --- end storage ---
         ),
-        // ShowhomeFull: the basement parking under the extension (extension/parking_report.json).
+        // ShowhomeFull: the basement parking under the extension (extension/parking_report.json), the extension's
+        // homes and its finished apartment block; the core's homes come from `showhome_v3`.
         "showhome_full": (
             // Each SHADOWS level has to cover the whole 152 m garage, so its far end does not light up in full sun
             // (it did at 150 m). LOW stops at 200 m, which still covers the garage's 189 m diagonal: LOW has one
             // 1024 px cascade, so every extra metre costs its sharpness and shadow-pass time the most.
             sun_shadows: Some((max_distance_m: (200.0, 240.0, 240.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+            include: ["showhome_v3"],
             volumes: [
                 (
                     name: "basement parking",
@@ -126,9 +442,10 @@
                     // at the opening's edge, and all interior light this far in.
                     blend_m: 2.5,
                     edge_blend_m: 0.0,
-                    // Where the deck is open to the sky (the parking report's roof rectangles leave these out).
-                    // The stair and lift cores are not openings: they lead into the houses, and climbing the stairs
-                    // crosses the top face at the landing, so the change eases in over `fade_s`.
+                    // Where the deck is open to the sky (the parking report's roof rectangles leave these out): the
+                    // sun shines in here, and only here. The stair and lift cores are not openings: they lead into
+                    // the houses, and climbing the stairs crosses the top face at the landing, so the change eases in
+                    // over `fade_s`.
                     openings: [
                         (name: "open foundation (building 3)", min: (397.0, 838.0, -4.0), max: (423.0, 892.0, 2.0)),
                         (name: "vehicle ramp", min: (443.85, 847.0, -4.0), max: (450.15, 873.0, 2.0)),
@@ -137,31 +454,275 @@
                     // the interior test allows, so the lit aisles stand out from dim bays and dark corners (user
                     // feedback 2026-10-11). The light comes from batten rows between the beams: about 120 real
                     // lights, 11 m range, dense along the aisles, sparse and partly dead in the bays
-                    // (extension/report.json `parking_basement.battens`). Tune this number first if the bays read too
-                    // dark in play. No AO is baked into the extension yet.
+                    // (extension/report.json `parking_basement.battens`), and the squatter camps' fires. Tune this
+                    // number first if the bays read too dark in play. No AO is baked into the extension yet.
                     ambient: 0.10,
                     // The ambient light's colour inside (sRGB): a neutral, slightly warm bounce off concrete under
                     // warm work lamps, instead of the outdoor sky-blue.
                     ambient_srgb: Some((0.96, 0.94, 0.90)),
+                    // No direct sun under the deck (the shell), and a quarter of it while the camera is down here:
+                    // the daylight at the ramp and the foundation reads as daylight seen from the dark.
+                    sun: 0.25,
                     // The fog starts beyond the garage's far wall, so it is no longer hazy blue indoors. Whatever
                     // fog is left is darker. The interior never brings the fog closer than outdoors.
                     fog_start_m: 220.0,
                     fog_end_m: 700.0,
                     fog_brightness: 0.4,
                 ),
+                // The extension's three street homes (clones of the core's home, turned to the street): from the
+                // ground floor to the upper floor's ceiling, inside the outer walls (the ceiling slabs' extent).
+                // Doors and windows all round, so the light blends in from every side over `edge_blend_m`, and the
+                // sun comes in through the windows (`occlude_sun: false`: the walls and roof cast).
+                (
+                    name: "extension home, west",
+                    min: (338.15, 692.15, 0.03),
+                    max: (349.85, 701.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "extension home, middle",
+                    min: (364.15, 692.15, 0.03),
+                    max: (375.85, 701.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "extension home, east",
+                    min: (390.15, 692.15, 0.03),
+                    max: (401.85, 701.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    // The finished block (building 0): five floors of corridors and flats over the basement, its
+                    // stair cores down into the garage. Glazed all round.
+                    name: "apartment block",
+                    min: (345.3, 750.3, 0.0),
+                    max: (370.7, 803.7, 16.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.35,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.7,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
             ],
         ),
-        // The TDM core and the original Showhome have no interiors. Their far houses no longer lose their shadows
+        // The TDM core: its four homes (kit/houses_report.json; inside the outer walls, ground floor to the upper
+        // floor's ceiling) and the two north homes' attached garages. The far houses no longer lose their shadows
         // at 150 m on MEDIUM and HIGH. LOW keeps Bevy's 150 m and its cost.
         "showhome_v3": (
             sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
+            volumes: [
+                (
+                    name: "home sage_south",
+                    min: (350.65, 633.15, 0.03),
+                    max: (360.35, 644.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "home sage_north",
+                    min: (350.65, 645.15, 0.03),
+                    max: (360.35, 656.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "home clay_south",
+                    min: (379.65, 633.15, 0.03),
+                    max: (389.35, 644.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                (
+                    name: "home clay_north",
+                    min: (379.65, 645.15, 0.03),
+                    max: (389.35, 656.85, 6.0),
+                    blend_m: 1.5,
+                    edge_blend_m: 1.5,
+                    ambient: 0.4,
+                    ambient_srgb: Some((0.97, 0.94, 0.88)),
+                    sun: 0.75,
+                    occlude_sun: false,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.8,
+                ),
+                // The garages: no windows; the roller shutter is stuck 1.1 m up (a crawl gap onto the drive) and a
+                // side door opens onto the garden.
+                (
+                    name: "garage sage_north",
+                    min: (350.8, 657.15, 0.03),
+                    max: (360.35, 662.7, 2.95),
+                    blend_m: 1.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "shutter gap", min: (360.2, 658.3, -0.5), max: (360.9, 662.3, 1.1)),
+                        (name: "garden door", min: (350.3, 660.35, -0.5), max: (351.0, 661.45, 2.23)),
+                    ],
+                    ambient: 0.2,
+                    ambient_srgb: Some((0.96, 0.94, 0.9)),
+                    sun: 0.35,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    name: "garage clay_north",
+                    min: (379.65, 657.15, 0.03),
+                    max: (389.2, 662.7, 2.95),
+                    blend_m: 1.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "shutter gap", min: (379.1, 658.3, -0.5), max: (379.8, 662.3, 1.1)),
+                        (name: "garden door", min: (389.0, 660.35, -0.5), max: (389.7, 661.45, 2.23)),
+                    ],
+                    ambient: 0.2,
+                    ambient_srgb: Some((0.96, 0.94, 0.9)),
+                    sun: 0.35,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+            ],
         ),
         "showhome": (
             sun_shadows: Some((max_distance_m: (150.0, 220.0, 220.0), first_cascade_far_m: (10.0, 10.0, 10.0))),
         ),
+        // The fjord range at deep polar night (vetf_sim maps/fjord_range.rs, design frame, origin 0; DIRECTION_LOG 36).
+        // Outdoors the night's sky light is low (lighting.ron); these spaces are the base's lit rooms: their ambient is
+        // a share of `interior_brightness` (900), so they read lit against the dark, with their own lamps
+        // (data/fjord_range.ron). The faint planet glow stays out.
+        "fjord_range": (
+            volumes: [
+                (
+                    name: "Ready Room",
+                    min: (-18.0, -40.0, 0.0),
+                    max: (18.0, -10.0, 6.0),
+                    blend_m: 2.5,
+                    openings: [
+                        (name: "north door to the deck", min: (-4.0, -10.5, 0.0), max: (4.0, -9.5, 3.0)),
+                        (name: "west door", min: (-18.5, -20.0, 0.0), max: (-17.5, -15.0, 3.0)),
+                        (name: "east door", min: (17.5, -20.0, 0.0), max: (18.5, -15.0, 3.0)),
+                    ],
+                    ambient: 0.32,
+                    ambient_srgb: Some((0.92, 0.95, 1.0)),
+                    sun: 0.0,
+                    fog_start_m: 400.0,
+                    fog_end_m: 2600.0,
+                    fog_brightness: 1.0,
+                ),
+                (
+                    name: "side hall: the corridor and the four drill rooms",
+                    min: (-76.0, -18.0, 0.0),
+                    max: (-24.0, 22.0, 6.0),
+                    blend_m: 2.0,
+                    openings: [
+                        (name: "east door to the west hall", min: (-24.5, -17.5, 0.0), max: (-23.5, -13.5, 3.0)),
+                        (name: "south door to the grenade yard", min: (-36.0, -18.5, 0.0), max: (-32.0, -17.5, 3.0)),
+                    ],
+                    // dark drill rooms: the holo targets carry them
+                    ambient: 0.22,
+                    ambient_srgb: Some((0.85, 0.95, 1.0)),
+                    sun: 0.0,
+                    fog_start_m: 400.0,
+                    fog_end_m: 2600.0,
+                    fog_brightness: 1.0,
+                ),
+                (
+                    name: "the deck under its roof",
+                    min: (-20.0, -10.0, 0.0),
+                    max: (30.0, 2.0, 4.0),
+                    blend_m: 3.0,
+                    openings: [
+                        (name: "the open front over the field", min: (-20.0, 1.5, 0.0), max: (30.0, 2.5, 4.0)),
+                        (name: "the east door to the bridge", min: (29.5, -9.5, 0.0), max: (30.5, -6.5, 3.0)),
+                    ],
+                    ambient: 0.2,
+                    ambient_srgb: Some((0.9, 0.95, 1.0)),
+                    sun: 0.2,
+                    fog_start_m: 400.0,
+                    fog_end_m: 2600.0,
+                    fog_brightness: 1.0,
+                ),
+                (
+                    name: "Recoil Lab",
+                    min: (22.0, 2.0, 0.0),
+                    max: (30.0, 29.0, 4.0),
+                    blend_m: 2.0,
+                    openings: [(name: "the deck end", min: (22.0, 1.5, 0.0), max: (30.0, 2.5, 4.0))],
+                    ambient: 0.2,
+                    sun: 0.0,
+                    fog_start_m: 400.0,
+                    fog_end_m: 2600.0,
+                    fog_brightness: 1.0,
+                ),
+                (
+                    name: "the tunnel to the 400 and 500 m lines",
+                    min: (-9.0, 308.0, 0.0),
+                    max: (9.0, 512.0, 8.0),
+                    blend_m: 8.0,
+                    openings: [(name: "the portal", min: (-9.0, 307.5, 0.0), max: (9.0, 308.5, 8.0))],
+                    ambient: 0.12,
+                    ambient_srgb: Some((0.85, 0.95, 1.0)),
+                    sun: 0.0,
+                    fog_start_m: 400.0,
+                    fog_end_m: 2600.0,
+                    fog_brightness: 1.0,
+                ),
+            ],
+        ),
         // WERVIK (TEST): the two open corner shops' ground floors (assets/maps/wervik/test_map/out/layout.json
         // `shops`, origin 0). Each opens on the main street and on its side (the side street or the square) through
         // a shop front; the display windows and the door lobbies are its openings, the rest is brick and the ceiling.
+        // The sun comes in through the shop fronts only.
         "wervik": (
             volumes: [
                 (
@@ -177,6 +738,7 @@
                     // A small shop behind big windows: not a basement, so a little under half the outdoor ambient.
                     ambient: 0.45,
                     ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.6,
                     fog_start_m: 120.0,
                     fog_end_m: 500.0,
                     fog_brightness: 0.8,
@@ -193,11 +755,102 @@
                     ],
                     ambient: 0.45,
                     ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.6,
                     fog_start_m: 120.0,
                     fog_end_m: 500.0,
                     fog_brightness: 0.8,
                 ),
             ],
+        ),
+        // WERVIK TOWN: the church (assets/maps/wervik/town/town_landmarks.py; the layout report's
+        // `landmarks.church.frame`: origin at the tower's centre, x along the axis toward the apse (bearing 72°, so
+        // 18° from east toward north), y to the north side, the floor at -1.325) and every open shop's ground floor.
+        "wervik_town": (
+            volumes: [
+                (
+                    // The tower's ground floor and the newel stair up to the belfry floor (+30 m over the church
+                    // floor; the belfry's louvred openings are outdoor light). In through the west portal; the arch
+                    // on the east side leads into the nave.
+                    name: "church tower",
+                    frame: Some((origin: (-176.0, -98.0), yaw_deg: 18.0)),
+                    min: (-3.35, -3.35, -1.325),
+                    max: (4.75, 3.35, 28.675),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    openings: [(name: "west portal", min: (-5.0, -1.7, -1.8), max: (-3.0, 1.7, 4.275))],
+                    ambient: 0.18,
+                    ambient_srgb: Some((0.95, 0.93, 0.9)),
+                    sun: 0.35,
+                    fog_start_m: 120.0,
+                    fog_end_m: 500.0,
+                    fog_brightness: 0.5,
+                ),
+                (
+                    // The nave and both aisles, under the vault (18 m over the floor).
+                    name: "church nave",
+                    frame: Some((origin: (-176.0, -98.0), yaw_deg: 18.0)),
+                    min: (4.75, -15.0, -1.325),
+                    max: (38.0, 15.0, 16.675),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    // A tall, dim space: the light comes from the high windows, the doors and candles.
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.5,
+                    fog_start_m: 150.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    name: "church transept",
+                    frame: Some((origin: (-176.0, -98.0), yaw_deg: 18.0)),
+                    min: (38.0, -21.0, -1.325),
+                    max: (49.0, 21.0, 16.675),
+                    blend_m: 2.5,
+                    edge_blend_m: 0.0,
+                    openings: [
+                        (name: "south portal", min: (41.9, -22.5, -1.8), max: (45.1, -20.5, 3.475)),
+                        (name: "north portal", min: (41.9, 20.5, -1.8), max: (45.1, 22.5, 3.475)),
+                    ],
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.5,
+                    fog_start_m: 150.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.6,
+                ),
+                (
+                    // The choir, its aisles, the apse and the ambulatory round it.
+                    name: "church choir",
+                    frame: Some((origin: (-176.0, -98.0), yaw_deg: 18.0)),
+                    min: (49.0, -13.0, -1.325),
+                    max: (71.0, 13.0, 16.675),
+                    blend_m: 2.0,
+                    edge_blend_m: 0.0,
+                    ambient: 0.3,
+                    ambient_srgb: Some((0.96, 0.93, 0.88)),
+                    sun: 0.5,
+                    fog_start_m: 150.0,
+                    fog_end_m: 600.0,
+                    fog_brightness: 0.6,
+                ),
+            ],
+            // Every open shop's ground-floor room (layout.json `shops`: its four corners, the first edge the shop
+            // front, and its floor): a box in the room's own frame from the floor up, the shop front its opening.
+            layout_rooms: Some((
+                layout: "maps/wervik_town/layout.json",
+                height_m: 3.0,
+                front_depth_m: 0.6,
+                front_top_m: 2.6,
+                blend_m: 2.0,
+                ambient: 0.45,
+                ambient_srgb: Some((0.96, 0.93, 0.88)),
+                sun: 0.6,
+                occlude_sun: true,
+                fog_start_m: 120.0,
+                fog_end_m: 500.0,
+                fog_brightness: 0.8,
+            )),
         ),
     },
 )

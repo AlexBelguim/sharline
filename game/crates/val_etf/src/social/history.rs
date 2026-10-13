@@ -120,6 +120,18 @@ impl MatchHistory {
     pub fn save_to(&self, dir: &std::path::Path) -> Result<(), String> {
         super::save_ron(dir, Self::FILE, self)
     }
+
+    /// A player asked to be forgotten (ACCOUNTS.md 6.1): their name and ID go from every record; the scoreboard rows
+    /// stay, as "FORGOTTEN".
+    pub fn forget(&mut self, key: PeerKey) -> bool {
+        let mut changed = false;
+        for line in self.records.iter_mut().flat_map(|r| r.players.iter_mut()).filter(|l| l.key == Some(key)) {
+            line.key = None;
+            line.name = super::book::FORGOTTEN.into();
+            changed = true;
+        }
+        changed
+    }
 }
 
 /// A player as the final scoreboard has them.
@@ -343,6 +355,28 @@ mod tests {
         std::fs::write(dir.join(MatchHistory::FILE), "not ron").unwrap();
         assert_eq!(MatchHistory::load_from(&dir, max), MatchHistory::default(), "a broken file: an empty history");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A player who asked to be forgotten leaves no name or ID in the history; the row (and the score) stays.
+    #[test]
+    fn a_forgotten_player_is_scrubbed_from_every_record() {
+        let m = ended(MatchMode::Tdm, Some(Team::B), None);
+        let players = [
+            seen(0, false, line("ASH", Some(Team::A), 12, 9, Some(1))),
+            seen(5, true, line("WREN", Some(Team::B), 15, 7, Some(2))),
+            seen(7, false, line("LARK", Some(Team::A), 20, 4, Some(3))),
+        ];
+        let mut h = MatchHistory::default();
+        h.record(build_record(&m, &players, false, 1).unwrap(), 10);
+        h.record(build_record(&m, &players, false, 2).unwrap(), 10);
+        assert!(h.forget(PeerKey([1; 32])));
+        for r in &h.records {
+            assert!(r.players.iter().all(|p| p.key != Some(PeerKey([1; 32])) && p.name != "ASH"));
+            assert_eq!(r.players.iter().filter(|p| p.name == "FORGOTTEN").count(), 1);
+            assert!(r.players.iter().any(|p| p.name == "LARK"), "others stay");
+        }
+        assert!(!h.forget(PeerKey([1; 32])), "nothing left the second time");
+        assert!(!h.forget(PeerKey([9; 32])));
     }
 
     #[test]

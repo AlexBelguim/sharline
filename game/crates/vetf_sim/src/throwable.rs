@@ -1983,6 +1983,14 @@ mod tests {
         // Thinned out.
         w.smokes[0].age = ((s.grow_s + s.hold_s + s.fade_s * 0.9) / DT) as u32;
         assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -20.0)));
+        // Thinning: it hides while its density is at least sight_min_density (DIRECTION_LOG 32: the denser look stays
+        // a wall longer as it thins, so the rule holds on to a quarter, was a third), not below it.
+        let at = |density: f32| ((s.grow_s + s.hold_s + s.fade_s * (1.0 - density)) / DT).round() as u32;
+        w.smokes[0].age = at(s.sight_min_density + 0.05);
+        assert!(w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -20.0)), "still thick enough");
+        w.smokes[0].age = at(s.sight_min_density - 0.05);
+        assert!(!w.sight_blocked(&d, DT, eye, Vec3::new(0.0, 1.6, -20.0)), "thin enough");
+        assert!((0.2..=0.3).contains(&s.sight_min_density), "{}", s.sight_min_density);
     }
 
     /// Playtest round 4 ("down on the ground, not an orb floating above it"): the sight blocker is the low dome the

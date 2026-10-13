@@ -49,4 +49,12 @@
         // Rows per page in HISTORY.
         page_size: 12,
     ),
+    // Newest sign-in wins (design/systems/ACCOUNTS.md): the running game reads the account's beacon (its newest
+    // sign-in record on the n0 pkarr relay) this often, and writes its own record again this often while it is the
+    // active PC. A read or write that takes longer than `beacon_timeout_s` is given up until the next turn.
+    account: (
+        beacon_poll_s: 60.0,
+        beacon_republish_s: 1800.0,
+        beacon_timeout_s: 8.0,
+    ),
 )

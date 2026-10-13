@@ -16,7 +16,10 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## First-time setup (you, once)
 
-1. Double-click **`Launcher - publisher.cmd`** (in the repo's main folder). It builds the launcher and opens it on the Publish tab.
+1. Double-click **`Launcher - publisher.cmd`** (in the repo's main folder). It builds the launcher, installs it in
+   `%LOCALAPPDATA%\SHARDLINE\publisher`, makes a Desktop and Start Menu shortcut "SHARD∕LINE Launcher (publisher)",
+   and opens it on the PUBLISH page. From then on the shortcut (or `Launcher.cmd`) starts it; run
+   `Launcher - publisher.cmd` again after the launcher's own code changed. PUBLISH also has **CREATE SHORTCUTS**.
 2. Check the **Repository** path (it defaults to this checkout) and press **Create release key**.
    - The private key is saved in `%APPDATA%\SHARDLINE\launcher\release_key`. **Back this file up**
      (a USB stick or a password manager). Without it you cannot publish releases that your friends'
@@ -31,12 +34,13 @@ A launcher is in publisher mode only when the release **private key** is on that
 
 ## Publishing a release
 
-1. Start the publisher with `Launcher - publisher.cmd` in the main folder (or keep it open).
-2. On the **Publish** tab, check **Next version** (one up from the last release; edit it if you like) and
+1. Start the publisher from its shortcut or `Launcher.cmd` (or keep it open).
+2. On the **PUBLISH** page, check **Next version** (one up from the last release; edit it if you like) and
    write the **Release notes**.
 3. Press **BUILD & PUBLISH**. The launcher:
    - runs `cargo build --release -p val_etf` (and builds the launcher, so friends get launcher updates too);
-   - copies exactly what the game needs into a new version folder: the exe as `SHARDLINE.exe` and
+   - copies exactly what the game needs into a new version folder: the exe as `SHARDLINE.exe`, `version.txt`
+     (the release version, which the game's main menu shows: "v0.1.5 · Bevy 0.19 · lightyear 0.30"), and
      `game\assets` without local test props, thumbnail caches, raw sources and notes (folders starting with
      `_`, `test_props.ron`, `*.md`, `.blend`, `.psd`, `.py`, ...);
    - refuses to publish if an asset is still a Git LFS pointer (run `git lfs pull` first);
@@ -44,26 +48,42 @@ A launcher is in publisher mode only when the release **private key** is on that
      the minimum launcher version and the new launcher), signs it, and starts sharing it.
 4. **Leave the launcher open** until a friend or two has the release. They then share it further.
 
-Your own PC also installs the release (`%LOCALAPPDATA%\SHARDLINE`), so PLAY on the Play tab runs exactly
+Your own PC also installs the release (`%LOCALAPPDATA%\SHARDLINE`), so PLAY on the PLAY page runs exactly
 what friends get.
 
 ## What friends do
 
-1. Unzip `SHARDLINE-Launcher.zip` somewhere normal, for example `Documents\SHARDLINE` (not Program Files:
-   the launcher updates itself in that folder).
+1. Unzip `SHARDLINE-Launcher.zip` anywhere (Downloads is fine).
 2. Start **SHARDLINE Launcher.exe**. The first time, Windows SmartScreen says "Windows protected your PC"
    because the exe is not code-signed: click **More info**, then **Run anyway**. Once.
-3. If Windows Firewall asks, click **Allow** (private networks are enough).
-4. The launcher finds you (or any friend with the launcher open), downloads the game and installs it.
+3. The launcher offers **INSTALL**: it copies itself to `%LOCALAPPDATA%\SHARDLINE\launcher`, makes a Start Menu
+   shortcut "SHARD∕LINE" (and a Desktop one, ticked by default) with its icon, and restarts from there. It keeps
+   updating itself there. Only for that user: no admin rights, nothing machine-wide. **Run without installing**
+   keeps it running from the zip (PLAY > This PC can install it later).
+4. If Windows Firewall asks, click **Allow** (private networks are enough).
+5. The launcher finds you (or any friend with the launcher open), downloads the game and installs it.
    Then **PLAY**.
+
+PLAY > This PC shows the install, with **CREATE SHORTCUTS** (to make them again) and **UNINSTALL** (removes the
+shortcuts and the installed launcher, exactly what INSTALL made, listed in `install.json`). The game and the account
+stay; ACCOUNT > Delete my data removes those (with a box for the installed game). The shortcut names use "∕" (a
+division slash) because a file name can't hold "/".
 
 The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`. The game's own settings stay in
 `%APPDATA%\shardline` as before. When the game is started with PLAY, its console output goes to
 `%LOCALAPPDATA%\SHARDLINE\game.log` instead of a console window; ask friends for that file after a crash.
 
-## The Play tab
+## The window
 
-- **Installed** and **Latest** versions, a status line, and the release notes.
+A header (the SHARD/LINE mark, your account, the game's version), a rail on the left with the pages (PLAY, NEWS,
+ACCOUNT, NETWORK, LOG, and PUBLISH on the publisher's PC), and a status bar. The look is the launcher's own, not the
+game's menus (DIRECTION_LOG 39): graphite surfaces, one ember accent, Windows' Segoe UI. Pictures of every page:
+`design/ui/launcher/` (made with `--shots`, below).
+
+## PLAY
+
+- The installed version, a status line, the big **PLAY**, and the release notes ("What's new"); NEWS has the
+  notes of the newest and the installed release.
 - **UPDATE** installs the newest release. With **Update automatically** on (the default), the launcher does
   this by itself as soon as a release appears and some open launcher has it.
 - While updating: a progress bar, downloaded / total size, download speed, **ETA**, and **seeds** and
@@ -72,8 +92,8 @@ The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`. The game's 
   - **peers**: open launchers that are still downloading it.
 - **PLAY** starts the installed version (with its own folder as working folder, so it finds its assets).
   It never starts a half-downloaded version.
-- **Keep sharing while open** (on by default) lets other launchers download from you; next to it are your
-  upload speed and how much you have sent this session.
+- **Share the game with friends while open** (on by default) lets other launchers download from you; under it
+  are your upload speed and how much you have sent this session.
 - **Roll back to <version>** switches to the previous version (kept on disk). Automatic updates then pause
   until you press UPDATE.
 - The bar at the bottom always shows the same counters in one line, e.g.
@@ -82,18 +102,38 @@ The game installs to `%LOCALAPPDATA%\SHARDLINE\versions\<version>\`. The game's 
   line. Speeds are averaged over about 4 seconds, so they do not flicker; "—" means nothing is moving (or
   the ETA is unknown).
 
-## The Peers tab (and the Publish tab)
+## ACCOUNT
 
-Every launcher you have met: name (your in-game name by default; change it on the Peers tab) and short ID,
+Your SHARD/LINE account, with no server (`design/systems/ACCOUNTS.md`):
+
+- **Name and player ID.** Change your display name (friends see it the next time they see you online); copy your
+  friend code. The ID never changes.
+- **Signed in.** Only one PC is signed in at a time: the newest sign-in wins. When another PC signs in, this one
+  shows "Signed in on another PC" and **SIGN IN HERE** takes it back.
+- **Move your account to another PC.** **SEND** on the old PC shows a code (`K7Q2-M9XD-4RPA`, ten minutes, one use);
+  type it under **RECEIVE** on the new PC. Or **EXPORT BACKUP** to a password-locked `.slbackup` file and
+  **IMPORT BACKUP** it there (or drop the file on the window). The new PC becomes the active one.
+- **Your data.** Every file the game and the launcher keep about you, with sizes and summaries (VIEW shows one; your
+  secret key is never shown), what is shared with whom, and what is not collected at all.
+- **Delete my data.** Asks every player whose game knows you to forget you, then wipes the game's config folder, the
+  launcher's personal files and the install folder's log and caches. The installed game and the publisher's
+  release key stay.
+
+The game must be closed for anything that changes your account here (the game holds `game.lock` while it runs).
+
+## NETWORK (and PUBLISH)
+
+Every launcher you have met: name (your display name by default; change it on NETWORK) and short ID,
 the newest version it has, how far it is with the current release (**seed 100%** or a progress bar), and
-the speed **from them** and **to them** with the totals for this session. The Publish tab shows the same
+the speed **from them** and **to them** with the totals for this session. The PUBLISH page shows the same
 list under "Seeding", with your upload speed, total uploaded, and the seeds/peers counts.
 
 ## Trying a friend launcher on your own PC
 
 Run the launcher with a profile to get separate folders:
 `"SHARDLINE Launcher.exe" --profile friend1`. It has no release key, so it behaves exactly like a friend's
-launcher and downloads from your publisher launcher.
+launcher and downloads from your publisher launcher. Its game also gets its own config folder
+(`%APPDATA%\shardline-friend1`, passed as `VETF_CONFIG_DIR`), so it is a second "PC" for moving an account too.
 
 ## Firewall, SmartScreen, antivirus
 
@@ -144,8 +184,11 @@ launcher and downloads from your publisher launcher.
 | Unfinished downloads (resume) | `%LOCALAPPDATA%\SHARDLINE\downloads\` |
 | The last game run's output | `%LOCALAPPDATA%\SHARDLINE\game.log` |
 | Launcher settings, identity, known launchers, log | `%APPDATA%\SHARDLINE\launcher\` |
+| Your account, friends, history, game settings | `%APPDATA%\shardline\` (ACCOUNT lists every file) |
 | Release private key (publisher only) | `%APPDATA%\SHARDLINE\launcher\release_key` |
 | The running publisher launcher | `%LOCALAPPDATA%\SHARDLINE\publisher\` |
+| A friend's installed launcher, its icon and `install.json` | `%LOCALAPPDATA%\SHARDLINE\launcher\` |
+| The shortcuts | the user's own Start Menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs`) and Desktop |
 
 ## For developers
 
@@ -153,6 +196,8 @@ launcher and downloads from your publisher launcher.
   localhost (publisher, A, B: A pulls from the publisher, the publisher goes offline, B pulls from A). The
   launcher is not in the workspace's default members, so a bare `cargo build`/`cargo test` skips it.
 - `cargo test -p vetf_launcher -- --ignored` also runs an opt-in test over the internet (n0 relays).
+- `shardline_launcher --shots <folder>` saves a PNG of every page with made-up data and closes (no network, no files
+  read or written but the PNGs). The account logic itself is tested in `vetf_account` (`cargo test -p vetf_account`).
 - Bump `version` in this crate's `Cargo.toml` when the launcher changes. Raise `MIN_LAUNCHER_FOR_RELEASES`
   (`src/core.rs`) only when older launchers would install new releases wrongly; they then update themselves
   first.

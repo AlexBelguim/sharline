@@ -243,6 +243,69 @@ RIVER = Line(extend(L["river"]["line"], 120.0))
 HW = Line(extend(L["highway"]["line"], 160.0))
 CROSS = L["crossings"]
 
+# ------------------------------------------------------------------ the decks and the ground the roads lie on
+# terrain.py decides the decks' ends and levels and the highway deck's profile (terrain.json); the roads meet them
+# there (DIRECTION_LOG 38). A road runs on over the decks in RIBBON_DECKS (its ribbon is the deck's surface); at C1
+# its gravel stops at the timber deck's ends.
+DECKS = TJ["crossings"]
+HW_DECK = TJ["highway"]
+RIBBON_DECKS = ("C2", "O1")
+ROAD_RANK = {"cover": 0, "field": 1, "gravel": 2, "street": 3, "main": 4}
+# Each road kind lies a little higher than the kinds it outranks (a junction never z-fights), and roads of one kind
+# step 2 mm apart (two paths meeting).
+ROAD_LIFT = {"cover": 0.012, "field": 0.019, "gravel": 0.026, "street": 0.033, "main": 0.040}
+RIBBON_ROW = 2.5        # a gravel track's rows across are at most this far apart
+FIT = {}                # the most a ribbon of each material was raised to clear the ground (build_report.json)
+
+
+def deck_geom(cid):
+    """(a, b, unit direction a->b, left normal, length, deck record) of a deck in terrain.json."""
+    c = DECKS[cid]
+    a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
+    L_ = float(np.linalg.norm(b - a))
+    d = (b - a) / L_
+    return a, b, d, np.array([-d[1], d[0]]), L_, c
+
+
+def on_deck(cid, x, y, margin=0.0):
+    """Whether design points lie on a deck's footprint, and the deck's top there (sloping between its two ends)."""
+    a, b, d, nn, L_, c = deck_geom(cid)
+    rel = np.stack([np.asarray(x, float) - a[0], np.asarray(y, float) - a[1]], axis=-1)
+    t = rel @ d
+    o = rel @ nn
+    inside = (t >= -margin) & (t <= L_ + margin) & (np.abs(o) <= c["half_w"] + margin)
+    z = c["top"][0] + (c["top"][1] - c["top"][0]) * np.clip(t / L_, 0.0, 1.0)
+    return inside, z
+
+
+def hw_deck_z(x, y):
+    """The highway deck's level at design points (from its centre-line profile), also over the U1 cut."""
+    _, s, _ = HW.query(np.column_stack([np.atleast_1d(x), np.atleast_1d(y)]))
+    prof = np.asarray(HW_DECK["profile"], float)
+    return np.interp(s / HW_DECK["profile_step"], np.arange(len(prof)), prof)
+
+
+def surface_z(x, y):
+    """The ground a road ribbon lies on: the terrain, or the deck its road runs on over (RIBBON_DECKS)."""
+    z = T.z(x, y)
+    for cid in RIBBON_DECKS:
+        inside, zd = on_deck(cid, x, y, 0.02)
+        z = np.where(inside, zd, z)
+    return z
+
+
+def is_hole(x, y):
+    """Whether design points stand over a terrain hole (another kit's ground: the v3 basement, the plant's wet well)."""
+    gx = (np.asarray(x, float) - T.x0) / T.cell
+    gy = (np.asarray(y, float) - T.y0) / T.cell
+    out = np.zeros(np.shape(gx), bool)
+    for fx in (np.floor, np.ceil):          # the quad's four corners: a quad with a hole corner is not drawn
+        for fy in (np.floor, np.ceil):
+            i = np.clip(fx(gx).astype(int), 0, T.nx - 1)
+            j = np.clip(fy(gy).astype(int), 0, T.ny - 1)
+            out |= T.hole[j, i]
+    return out
+
 
 def in_v3(x, y, margin=0.0):
     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -258,23 +321,82 @@ def in_grid(x, y, margin=2.0):
 
 
 # ------------------------------------------------------------------ roads
-def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None):
-    """A strip between signed offsets off0 < off1 of the polyline P (2 m stations), on the terrain + lift."""
+def conform(V, rows, m, keep, zf, clear=0.004, passes=2):
+    """Raises a ribbon's vertices just enough that no point of its quads lies under the ground (`zf`, + `clear`):
+    between two vertices the 1 m grid's ground can rise over the straight edge (a bank's top, the edge of another
+    road's bed, a crest). Each quad is sampled as it is triangulated; a quad with ground over it lifts its corners by
+    that much. V is (rows + 1) * m vertices, row-major."""
+    X = V[:, 0].reshape(rows + 1, m)
+    Y = V[:, 1].reshape(rows + 1, m)
+    Z = V[:, 2].reshape(rows + 1, m).copy()
+    live = np.ones(m - 1, bool) if keep is None else (np.asarray(keep[:-1]) & np.asarray(keep[1:]))
+    ts = np.linspace(0.0, 1.0, 5)
+    us = np.linspace(0.0, 1.0, 4)
+    for _ in range(passes):
+        raise_q = np.zeros((rows, m - 1))
+        for r_ in range(rows):
+            a0 = np.stack([X[r_, :-1], Y[r_, :-1], Z[r_, :-1]], 1)
+            a1 = np.stack([X[r_, 1:], Y[r_, 1:], Z[r_, 1:]], 1)
+            b1 = np.stack([X[r_ + 1, 1:], Y[r_ + 1, 1:], Z[r_ + 1, 1:]], 1)
+            b0 = np.stack([X[r_ + 1, :-1], Y[r_ + 1, :-1], Z[r_ + 1, :-1]], 1)
+            worst = np.zeros(m - 1)
+            for t in ts:
+                for u in us:
+                    # the quad's two triangles (A0, A1, B1) and (A0, B1, B0), as B.add splits it
+                    p = a0 + (a1 - a0) * (t - u) + (b1 - a0) * u if t >= u else a0 + (b1 - a0) * t + (b0 - a0) * (u - t)
+                    worst = np.maximum(worst, zf(p[:, 0], p[:, 1]) + clear - p[:, 2])
+            raise_q[r_] = np.where(live, np.maximum(worst, 0.0), 0.0)
+        if not raise_q.any():
+            break
+        up = np.zeros_like(Z)
+        for r_ in range(rows):
+            for dr in (0, 1):
+                up[r_ + dr, :-1] = np.maximum(up[r_ + dr, :-1], raise_q[r_])
+                up[r_ + dr, 1:] = np.maximum(up[r_ + dr, 1:], raise_q[r_])
+        Z += up
+    V = V.copy()
+    V[:, 2] = Z.ravel()
+    return V
+
+
+def ribbon_vertices(P, off0, off1, lift, keep=None, zf=None, fit=False, mat=None, row=None):
+    """A ribbon's vertices, (rows + 1) * len(P) of them row by row, its row count and the rows' offsets (rows at most
+    `row` apart; one row across without it)."""
+    zf = zf or T.z
     n, _ = normals2d(P)
-    a = P + n * off0
-    b = P + n * off1
-    za = T.z(a[:, 0], a[:, 1]) + lift
-    zb = T.z(b[:, 0], b[:, 1]) + lift
-    rep = uv_scale or mat_uv_scale(mat)
-    V = np.vstack([np.column_stack([a, za]), np.column_stack([b, zb])])
+    rows = max(1, int(math.ceil((off1 - off0) / row))) if row else 1
+    offs = np.linspace(off0, off1, rows + 1)
     m = len(P)
-    UV = np.vstack([np.column_stack([np.full(m, off0 / rep), s / rep]), np.column_stack([np.full(m, off1 / rep), s / rep])])
-    N = np.tile([0.0, 0.0, 1.0], (2 * m, 1))
+    V = []
+    for o in offs:
+        q = P + n * o
+        V.append(np.column_stack([q, zf(q[:, 0], q[:, 1]) + lift]))
+    V = np.vstack(V)
+    if fit and m > 1:
+        V0 = V[:, 2].copy()
+        V = conform(V, rows, m, keep, zf)
+        if mat:
+            FIT[mat] = max(FIT.get(mat, 0.0), float(np.max(V[:, 2] - V0)))
+    return V, rows, offs
+
+
+def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None, zf=None, fit=False, row=None):
+    """A strip between signed offsets off0 < off1 of the polyline P (2 m stations), on the ground (`zf`, default
+    the terrain) + lift. With `row` it gets rows at most that far apart across, each on the ground, so it follows a
+    ground that is not one plane across it (a gravel track across another road's bed); the roads and the highway
+    lie on level beds and need none. `fit`: no point of it under the ground (conform)."""
+    m = len(P)
+    rep = uv_scale or mat_uv_scale(mat)
+    V, rows, offs = ribbon_vertices(P, off0, off1, lift, keep, zf, fit, mat, row)
+    UV = np.vstack([np.column_stack([np.full(m, o / rep), s / rep]) for o in offs])
+    N = np.tile([0.0, 0.0, 1.0], (len(V), 1))
     faces = []
     for k in range(m - 1):
         if keep is not None and not (keep[k] and keep[k + 1]):
             continue
-        faces.append((k, k + 1, m + k + 1, m + k))          # counter-clockwise from above: faces up
+        for r_ in range(rows):
+            lo, hi = r_ * m, (r_ + 1) * m
+            faces.append((lo + k, lo + k + 1, hi + k + 1, hi + k))          # counter-clockwise from above: faces up
     if not faces:
         return 0
     # split into chunk-sized pieces so the per-chunk merge stays local
@@ -290,9 +412,36 @@ def ribbon(mat, P, s, off0, off1, lift, uv_scale=None, keep=None):
     return len(faces)
 
 
-def dashes(P, s, off, width, dash, gap, lift):
-    keep = (np.mod(s, dash + gap) < dash)
-    return ribbon("Marking", P, s, off - width / 2, off + width / 2, lift, uv_scale=2.0, keep=keep)
+def dashes(P, s, off, width, dash, gap, lift, keep=None, zf=None, fit=False):
+    on = (np.mod(s, dash + gap) < dash)
+    if keep is not None:
+        on &= keep
+    return ribbon("Marking", P, s, off - width / 2, off + width / 2, lift, uv_scale=2.0, keep=on, zf=zf, fit=fit)
+
+
+def curtain(mat, P, keep, off, z_lo, z_hi, face):
+    """A vertical strip along the polyline P at signed offset `off`, from z_lo to z_hi (arrays per station), facing
+    +normal (face = 1) or -normal (-1): a kerb's face toward the road, a pavement's outer edge."""
+    n, _ = normals2d(P)
+    q = P + n * off
+    m = len(P)
+    V = np.vstack([np.column_stack([q, z_lo]), np.column_stack([q, z_hi])])
+    s = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    rep = mat_uv_scale(mat)
+    UV = np.vstack([np.column_stack([s / rep, z_lo / rep]), np.column_stack([s / rep, z_hi / rep])])
+    N = np.vstack([np.column_stack([n * face, np.zeros(m)])] * 2)
+    faces = []
+    for k in range(m - 1):
+        if not (keep[k] and keep[k + 1]):
+            continue
+        f = (k, k + 1, m + k + 1, m + k)
+        faces.append(f if face < 0 else f[::-1])
+    for k0 in range(0, len(faces), 64):
+        fs = faces[k0:k0 + 64]
+        idx = sorted({i for f in fs for i in f})
+        remap = {o: j for j, o in enumerate(idx)}
+        B.add(mat, V[idx], [tuple(remap[i] for i in f) for f in fs], UV[idx], normals=N[idx], key_xy=V[idx[0], :2])
+    return len(faces)
 
 
 def all_roads():
@@ -304,56 +453,172 @@ def all_roads():
     return out
 
 
+def road_ground(r):
+    """The ground a road's ribbon vertices take (its bed, or the deck it runs over); roads() fits each ribbon so no
+    point of it lies under that ground (conform)."""
+    return surface_z
+
+
+def road_lift(r):
+    """How far a road's ribbon lies over its ground: by kind (ROAD_LIFT), 2 mm apart within a kind."""
+    same = [x["id"] for x in all_roads() if x["kind"] == r["kind"]]
+    return ROAD_LIFT[r["kind"]] + 0.002 * (same.index(r["id"]) % 3 if r["id"] in same else 0)
+
+
+def road_stations(r):
+    """A road's 2 m stations, with a station added exactly at each end of its decks (terrain.json puts those ends on
+    the road), so its surface reaches a deck it stops at (C1) and joins the deck it runs over (C2, O1) at its end;
+    over those, the stations sit on the deck's axis, so the road's surface is the deck's whole way across."""
+    P, s = resample(r["line"], 2.0)
+    if len(P) < 2:
+        return P, s
+    for cid, c in DECKS.items():
+        if c.get("road") != r["id"]:
+            continue
+        a, b, d, nn, L_, _ = deck_geom(cid)
+        for end_t in (0.0, L_):
+            t = (P - a) @ d - end_t
+            cross = np.flatnonzero((np.sign(t[:-1]) != np.sign(t[1:])) & (np.abs((P[:-1] - a) @ nn) < 6.0))
+            for k in cross[::-1]:
+                f = t[k] / (t[k] - t[k + 1])
+                if 0.02 < f < 0.98:
+                    P = np.insert(P, k + 1, P[k] + (P[k + 1] - P[k]) * f, axis=0)
+                    s = np.insert(s, k + 1, s[k] + (s[k + 1] - s[k]) * f)
+        if cid in RIBBON_DECKS:
+            t = (P - a) @ d
+            on = (t >= -1e-6) & (t <= L_ + 1e-6) & (np.abs((P - a) @ nn) < c["half_w"])
+            P[on] = a + d[None, :] * t[on, None]
+    return P, s
+
+
+def road_keep(r, P):
+    """Where a road's surface is drawn: in the grid, off Showhome v3's own ground and the terrain's holes, out of the
+    river and the highway corridor, except over a deck it runs on (C2, O1) or through U1; not on a deck it stops at
+    (C1, whose timber is its surface)."""
+    x, y = P[:, 0], P[:, 1]
+    d_r, _, _ = RIVER.query(P)
+    _, _, o_hw = HW.query(P)
+    over = np.zeros(len(P), bool)
+    stop = np.zeros(len(P), bool)
+    for cid, c in DECKS.items():
+        if c.get("road") != r["id"]:
+            continue
+        inside, _ = on_deck(cid, x, y, 0.05)
+        if cid in RIBBON_DECKS:
+            over |= inside
+        else:
+            stop |= on_deck(cid, x, y, -0.05)[0]
+    keep = in_grid(x, y) & ~in_v3(x, y, 0.0) & ((d_r > 25.6) | over)
+    n, _ = normals2d(P)
+    h = r["width"] / 2.0
+    keep &= ~(is_hole(x, y) | is_hole(*(P + n * h).T) | is_hole(*(P - n * h).T))
+    if r["id"] == "OLD_ROAD":
+        u1 = np.array(CROSS["U1"]["at"])
+        keep &= (np.abs(o_hw) > 30.0) | (np.linalg.norm(P - u1, axis=1) < 45.0) | over
+    else:
+        keep &= (np.abs(o_hw) > 30.0) | over
+    return keep & ~stop
+
+
+def outranked(r, P, pad=0.3):
+    """Stations of road r that lie on a road that outranks it (a junction): its markings, kerbs and pavements stop
+    there (its surface lies under the other road's)."""
+    out = np.zeros(len(P), bool)
+    for o in all_roads():
+        if o["id"] == r["id"]:
+            continue
+        rank_o, rank_r = ROAD_RANK[o["kind"]], ROAD_RANK[r["kind"]]
+        if rank_o < rank_r or (rank_o == rank_r and road_lift(o) < road_lift(r)):
+            continue
+        Q, _ = resample(o["line"], 1.0)
+        d, _ = cKDTree(Q).query(P)
+        out |= d < o["width"] / 2.0 + pad
+    return out
+
+
 def roads():
     surf_mat = dict(asphalt="Asphalt", gravel="Gravel", dirt="Dirt", paving="Paving")
     count = 0
     for r in all_roads():
-        P, s = resample(r["line"], 2.0)
+        P, s = road_stations(r)
         if len(P) < 2:
             continue
-        x, y = P[:, 0], P[:, 1]
-        d_r, _, _ = RIVER.query(P)
-        _, _, o_hw = HW.query(P)
-        keep = in_grid(x, y) & ~in_v3(x, y, 0.0) & (d_r > 26.0)
-        if r["id"] == "OLD_ROAD":
-            u1 = np.array(CROSS["U1"]["at"])
-            keep &= (np.abs(o_hw) > 30.0) | (np.linalg.norm(P - u1, axis=1) < 45.0)
-        else:
-            keep &= np.abs(o_hw) > 30.0
+        keep = road_keep(r, P)
         if keep.sum() < 2:
             continue
         h = r["width"] / 2.0
         mat = surf_mat[r["surface"]]
-        lift = 0.035 if r["kind"] in ("main", "street") else 0.025
-        count += ribbon(mat, P, s, -h, h, lift, keep=keep)
+        lift = road_lift(r)
+        count += ribbon(mat, P, s, -h, h, lift, keep=keep, zf=road_ground(r), fit=True,
+                        row=RIBBON_ROW if r["kind"] == "gravel" else None)
+        mark = keep & ~outranked(r, P)
         if r["kind"] == "main":
-            dashes(P, s, 0.0, 0.14, 3.0, 6.0, lift + 0.008)
-            ribbon("Marking", P, s, h - 0.45, h - 0.3, lift + 0.008, uv_scale=2.0, keep=keep)
-            ribbon("Marking", P, s, -h + 0.3, -h + 0.45, lift + 0.008, uv_scale=2.0, keep=keep)
+            dashes(P, s, 0.0, 0.14, 3.0, 6.0, lift + 0.008, keep=mark, zf=surface_z, fit=True)
+            ribbon("Marking", P, s, h - 0.45, h - 0.3, lift + 0.008, uv_scale=2.0, keep=mark, zf=surface_z, fit=True)
+            ribbon("Marking", P, s, -h + 0.3, -h + 0.45, lift + 0.008, uv_scale=2.0, keep=mark, zf=surface_z, fit=True)
         if r["kind"] == "street":
+            # kerbs (0.11 m) and pavements level with them, each with its faces: toward the road and outward
+            n, _ = normals2d(P)
+            kerb_top = lift + 0.11
             for side in (-1, 1):
                 a, b = sorted((side * h, side * (h + 0.22)))
-                ribbon("Kerb", P, s, a, b, lift + 0.11, keep=keep)
+                ribbon("Kerb", P, s, a, b, kerb_top, keep=mark, fit=True)
                 a, b = sorted((side * (h + 0.22), side * (h + 1.8)))
-                ribbon("Paving", P, s, a, b, lift + 0.05, keep=keep)
-            dashes(P, s, 0.0, 0.12, 2.0, 4.0, lift + 0.008)
+                ribbon("Paving", P, s, a, b, kerb_top, keep=mark, fit=True)
+                q = P + n * side * h
+                zq = T.z(q[:, 0], q[:, 1])
+                curtain("Kerb", P, mark, side * h, zq + lift - 0.01, zq + kerb_top, -side)
+                q = P + n * side * (h + 1.8)
+                zq = T.z(q[:, 0], q[:, 1])
+                curtain("Paving", P, mark, side * (h + 1.8), zq - 0.05, zq + kerb_top, side)
+            dashes(P, s, 0.0, 0.12, 2.0, 4.0, lift + 0.008, keep=mark, fit=True)
     REPORT["road_quads"] = count
+    REPORT["ribbon_fit_m"] = {k: round(v, 3) for k, v in sorted(FIT.items())}
+
+
+def road_crosses(p, q, margin=4.0):
+    """Whether a road or path crosses the segment p-q (or passes within `margin` of its crossing point's ends)."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    d = q - p
+    L_ = np.linalg.norm(d)
+    for r in all_roads():
+        R = np.asarray(r["line"], float)
+        for a, b in zip(R[:-1], R[1:]):
+            e = b - a
+            den = d[0] * e[1] - d[1] * e[0]
+            if abs(den) < 1e-9:
+                continue
+            w = a - p
+            t = (w[0] * e[1] - w[1] * e[0]) / den          # along p-q
+            u = (w[0] * d[1] - w[1] * d[0]) / den          # along a-b
+            if -margin / L_ <= t <= 1 + margin / L_ and 0.0 <= u <= 1.0:
+                return True
+    return False
 
 
 def highway():
-    """Deck surface, markings, the median and edge barriers, slope fences, gantries, stalled traffic."""
+    """Deck surface, markings, the median and edge barriers, slope fences, gantries, stalled traffic. Everything on
+    the deck stands on the deck's own profile (terrain.json), so nothing drops into the U1 cut under it."""
     line = extend(L["highway"]["line"], 160.0)
     P, s = resample(line, 2.0)
     keep = in_grid(P[:, 0], P[:, 1], 4.0)
     dh = L["highway"]["deck_half"]
-    ribbon("AsphaltDark", P, s, -dh, dh, 0.03, keep=keep)
+    ribbon("AsphaltDark", P, s, -dh, dh, 0.03, keep=keep, zf=hw_deck_z)
+    # the gravel shoulders on the flat past the asphalt: a straight edge over the land cover's 1 m steps
+    # (on the deck's level, or the terrain where a cutting's slope already rises over it: fitted over the ground)
+    sh = HW_DECK["shoulder"] - 0.4
+
+    def shoulder_z(x, y):
+        return np.maximum(hw_deck_z(x, y), T.z(x, y))
+    ribbon("Gravel", P, s, -dh - sh, -dh, 0.025, keep=keep, zf=shoulder_z, fit=True)
+    ribbon("Gravel", P, s, dh, dh + sh, 0.025, keep=keep, zf=shoulder_z, fit=True)
     for off in (-13.2, 13.2, -1.6, 1.6):
-        ribbon("Marking", P, s, off - 0.1, off + 0.1, 0.04, uv_scale=2.0, keep=keep)
+        ribbon("Marking", P, s, off - 0.1, off + 0.1, 0.04, uv_scale=2.0, keep=keep, zf=hw_deck_z)
     for off in (-5.1, -8.6, 5.1, 8.6):
-        dashes(P[keep], s[keep], off, 0.14, 4.0, 8.0, 0.04)
+        dashes(P[keep], s[keep], off, 0.14, 4.0, 8.0, 0.04, zf=hw_deck_z)
     play = (P[:, 0] > -20) & (P[:, 0] < 1320) & (P[:, 1] > -20) & (P[:, 1] < 1120)
     n, t = normals2d(P)
-    zc = T.z(P[:, 0], P[:, 1])
+    zc = hw_deck_z(P[:, 0], P[:, 1])
     k = 0
     seg = 6                                        # 12 m barrier segments
     for i in range(0, len(P) - seg, seg):
@@ -364,14 +629,18 @@ def highway():
         beam("Concrete", a, b, 0.6, 0.85, name=f"hw_median_{k}")
         for side in (-1, 1):
             o = side * (dh - 0.4)
-            aa = np.array([*(P[i] + n[i] * o), T.z(*(P[i] + n[i] * o))])
-            bb = np.array([*(P[i + seg] + n[i + seg] * o), T.z(*(P[i + seg] + n[i + seg] * o))])
+            aa = np.array([*(P[i] + n[i] * o), zc[i]])
+            bb = np.array([*(P[i + seg] + n[i + seg] * o), zc[i + seg]])
             beam("Metal", aa + [0, 0, 0.35], bb + [0, 0, 0.35], 0.18, 0.4, name=f"hw_rail_{k}_{side}", collide=False)
             beam("Metal", aa, bb, 0.25, 0.75, name=f"hw_railcol_{k}_{side}", visual=False)
-            # 2 m mesh fence at the corridor edge (player clip: mantle over it; bullets and sight pass)
+            # 2 m mesh fence at the corridor edge (player clip: mantle over it; bullets and sight pass); open where a
+            # road crosses the corridor's edge (the Forest Track onto O1, the Old Road into U1: the fence's clip used
+            # to stand across both, DIRECTION_LOG 38)
             o2 = side * (dh + L["highway"]["slope"] + 0.6)
             fa = P[i] + n[i] * o2
             fb = P[i + seg] + n[i + seg] * o2
+            if road_crosses(fa, fb):
+                continue
             za, zb = T.z(*fa), T.z(*fb)
             beam("MetalDark", (fa[0], fa[1], za - 0.2), (fb[0], fb[1], zb - 0.2), 0.12, 2.2, name=f"hw_fence_{k}_{side}",
                  kind="player_clip", visual=False)
@@ -387,8 +656,8 @@ def highway():
         z = zc[j]
         yaw = math.atan2(nn[1], nn[0])
         for side in (-1, 1):
-            q = c + nn * side * (dh + 1.2)
-            emit_box("Metal", (q[0], q[1], T.z(*q) - 0.2), (0.8, 0.8, 8.2), yaw, name=f"gantry_{gi}_post")
+            q = c + nn * side * (dh + HW_DECK["shoulder"] - 0.45)       # on the flat shoulder
+            emit_box("Metal", (q[0], q[1], z - 0.2), (0.8, 0.8, 8.2), yaw, name=f"gantry_{gi}_post")
         emit_box("Metal", (c[0], c[1], z + 7.0), (2 * dh + 3.2, 0.9, 1.0), yaw, name=f"gantry_{gi}_beam")
         for off in (-9.0, 0.0, 9.0):
             q = c + nn * off - tt * 0.6
@@ -408,34 +677,49 @@ def highway():
         off = lanes[rng.integers(0, len(lanes))]
         q = P[j] + n[j] * off
         yaw = math.atan2(t[j][1], t[j][0]) + rng.normal(0, 0.12)
-        vehicle(q, yaw, rng, f"hw_car_{vi}")
+        vehicle(q, yaw, rng, f"hw_car_{vi}", z=float(hw_deck_z(*q)[0]))
         vi += 1
         if rng.random() < 0.35:
             q2 = P[j] + n[j] * (off + (3.5 if off < 14 else -3.5)) + t[j] * rng.uniform(-4, 4)
-            vehicle(q2, yaw + rng.normal(0, 0.2), rng, f"hw_car_{vi}")
+            vehicle(q2, yaw + rng.normal(0, 0.2), rng, f"hw_car_{vi}", z=float(hw_deck_z(*q2)[0]))
             vi += 1
     j = int(np.argmin(np.abs(P[:, 1] - L["highway"]["lorry_y"]) + 1e6 * ~play))
     base = math.atan2(t[j][1], t[j][0])
     cab = P[j] + n[j] * 6.0
-    zc_ = T.z(*cab)
+    zc_ = float(hw_deck_z(*cab)[0])
     emit_box("CarWhite", (cab[0], cab[1], zc_ + 0.3), (2.6, 2.5, 3.0), base + 0.3, name="lorry_cab")
     trailer = cab - np.array([math.cos(base + 0.95), math.sin(base + 0.95)]) * 8.5
-    emit_box("CarRust", (trailer[0], trailer[1], T.z(*trailer) + 0.5), (13.0, 2.6, 3.6), base + 0.95, name="lorry_trailer")
+    zt_ = float(hw_deck_z(*trailer)[0])
+    emit_box("CarRust", (trailer[0], trailer[1], zt_ + 0.5), (13.0, 2.6, 3.6), base + 0.95, name="lorry_trailer")
     REPORT["highway_vehicles"] = vi + 2
 
 
-def vehicle(q, yaw, rng, name, kind=None):
+def vehicle(q, yaw, rng, name, kind=None, z=None):
     kind = kind or rng.choice(["car", "car", "car", "van", "lorry"], p=[0.3, 0.3, 0.2, 0.15, 0.05])
     mat = ["CarWhite", "CarRed", "CarBlue", "CarRust"][int(rng.integers(0, 4))]
-    z = T.z(*q)
+    z = T.z(*q) if z is None else z
     if kind == "car":
         emit_box(mat, (q[0], q[1], z + 0.25), (4.4, 1.8, 0.85), yaw, name=name)
         emit_box(mat, (q[0] - math.cos(yaw) * 0.3, q[1] - math.sin(yaw) * 0.3, z + 1.1), (2.4, 1.6, 0.55), yaw,
                  name=name + "_top")
+        wheels(q, yaw, z, 1.45, 0.8, 0.32)
     elif kind == "van":
         emit_box(mat, (q[0], q[1], z + 0.3), (5.2, 2.0, 2.0), yaw, name=name)
+        wheels(q, yaw, z, 1.75, 0.9, 0.36)
     else:
         emit_box(mat, (q[0], q[1], z + 0.4), (11.0, 2.5, 3.4), yaw, name=name)
+        wheels(q, yaw, z, 4.2, 1.1, 0.48, axles=3)
+
+
+def wheels(q, yaw, z, along, across, r, axles=2):
+    """A greybox vehicle's wheels (visual only): the body stands on them instead of hovering over the ground."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for k in range(axles):
+        f = -along + 2.0 * along * k / (axles - 1)
+        for side in (-1, 1):
+            x = q[0] + ca * f - sa * across * side
+            y = q[1] + sa * f + ca * across * side
+            emit_box("MetalDark", (x, y, z - 0.03), (2 * r, 0.26, 2 * r + 0.03), yaw, collide=False)
 
 
 # ------------------------------------------------------------------ the river: water, clips, crossings, sluice
@@ -504,9 +788,15 @@ def river_x(y):
 
 
 def deck_top(cid):
-    c = CROSS[cid]
-    za, zb = T.z(*c["a"]), T.z(*c["b"])
-    return max(za, zb) + (0.05 if cid != "C3" else 0.3)
+    """A deck's top (its walking level; the higher end of a sloping one): terrain.json's, where the roads and the
+    bank tops meet it (DIRECTION_LOG 38)."""
+    return float(max(DECKS[cid]["top"]))
+
+
+def deck_frame(cid):
+    """span_frame's tuple for a deck's own ends (terrain.json)."""
+    a, b, d, nn, L_, _ = deck_geom(cid)
+    return a, b, d, nn, math.atan2(d[1], d[0]), L_
 
 
 def span_frame(cid, ext=0.0):
@@ -518,13 +808,12 @@ def span_frame(cid, ext=0.0):
 
 
 def crossings():
-    # C2 Road Bridge: concrete girder deck 13 m, 1 m parapets, two piers, two wrecked cars
-    a, b, d, nn, yaw, L_ = span_frame("C2", 1.5)
+    # C2 Road Bridge: concrete girder deck 13 m, 1 m parapets, two piers, two wrecked cars. Its deck lies level with
+    # the Old Road at both bank tops, and the road's own asphalt and markings run on across it (roads()).
+    a, b, d, nn, yaw, L_ = deck_frame("C2")
     top = deck_top("C2")
     mid = (a + b) / 2
     emit_box("Concrete", (mid[0], mid[1], top - 0.9), (L_, 13.0, 0.9), yaw, name="c2_deck")
-    q = mid
-    B.add("Asphalt", *flat_quad(q, L_, 9.0, yaw, top + 0.012, 4.0))
     for side in (-1, 1):
         p = mid + nn * side * 6.3
         emit_box("Concrete", (p[0], p[1], top), (L_, 0.4, 1.0), yaw, name=f"c2_parapet_{side}")
@@ -542,8 +831,9 @@ def crossings():
         emit_box("CarRust", (q[0], q[1], z + 0.25), (4.4, 1.8, 0.85), yaw + yy, name=f"c2_wreck_{k}")
         emit_box("CarRust", (q[0], q[1], z + 1.1), (2.3, 1.6, 0.5), yaw + yy, name=f"c2_wreck_top_{k}")
     side_clips("C2", 6.5, top)
-    # C1 Dirt Bridge: timber deck 4 m on old stone piers, low rails
-    a, b, d, nn, yaw, L_ = span_frame("C1", 1.0)
+    # C1 Dirt Bridge: timber deck 4 m on old stone piers, low rails; level with the Forest Track at both bank tops,
+    # whose gravel stops at its ends (roads())
+    a, b, d, nn, yaw, L_ = deck_frame("C1")
     top = deck_top("C1")
     mid = (a + b) / 2
     emit_box("Wood", (mid[0], mid[1], top - 0.4), (L_, 4.2, 0.4), yaw, name="c1_deck")
@@ -585,8 +875,9 @@ def flat_quad(c, lx, ly, yaw, z, rep):
 
 
 def side_clips(cid, half_w, top, centre=None, half=None):
-    """Player clips above a crossing's parapets or rails (over the water only), up to the clips' ceiling."""
-    a, b, d, nn, yaw, L_ = span_frame(cid, 0.0)
+    """Player clips above a crossing's parapets or rails (over the water only), up to the clips' ceiling, along the
+    deck's own axis (terrain.json) where it has one."""
+    a, b, d, nn, yaw, L_ = deck_frame(cid) if cid in ("C1", "C2") else span_frame(cid, 0.0)
     mid = (a + b) / 2 if centre is None else centre
     hw_ = half if half is not None else half_w + 0.3
     for side in (-1, 1):
@@ -596,18 +887,18 @@ def side_clips(cid, half_w, top, centre=None, half=None):
 
 
 def overpass_and_underpass():
-    # O1: farm-access bridge over the cutting, 5 m deck, 1.1 m parapets, a pier on the median
-    a, b, d, nn, yaw, L_ = span_frame("O1", 1.0)
-    za, zb = T.z(*a), T.z(*b)
+    # O1: farm-access bridge over the cutting, 5 m deck, 1.1 m parapets, a pier on the median. Its deck runs from the
+    # Forest Track's level at one end to its level at the other (terrain.json), and the track's gravel runs on across
+    # it (roads()), so what is drawn is what is walked.
+    a, b, d, nn, yaw, L_ = deck_frame("O1")
+    za, zb = DECKS["O1"]["top"]
     mid = (a + b) / 2
-    top = max(za, zb) + 0.05
     pts = []
     for p, z in ((a, za), (b, zb)):
         for s in (-1, 1):
             q = p + nn * s * 2.5
-            pts += [(q[0], q[1], z - 0.85), (q[0], q[1], z + 0.05)]
+            pts += [(q[0], q[1], z - 0.85), (q[0], q[1], z)]
     emit_hull("Concrete", pts, name="o1_deck")
-    B.add("Gravel", *flat_quad(mid, L_, 4.4, yaw, top + 0.02, 2.0))
     for side in (-1, 1):
         rail = []
         for p, z in ((a, za), (b, zb)):
@@ -618,8 +909,9 @@ def overpass_and_underpass():
         emit_hull("Concrete", rail, name=f"o1_parapet_{side}")
     _, s_mid, _ = HW.query(mid)
     pc, _, _ = HW.at(s_mid[0])
-    zf = T.z(*pc)
-    emit_box("Concrete", (pc[0], pc[1], zf), (1.2, 4.0, top - 0.85 - zf), yaw, name="o1_pier")
+    zf = float(hw_deck_z(*pc)[0])
+    under = float(on_deck("O1", pc[0], pc[1], 1.0)[1]) - 0.85       # the deck's underside over the median
+    emit_box("Concrete", (pc[0], pc[1], zf), (1.2, 4.0, under - zf), yaw, name="o1_pier")
     # U1: the Old Road through the embankment: walls, a deck slab over the carriageways, centre pillars, wing walls
     road = next(r for r in L["roads"] if r["id"] == "OLD_ROAD")
     u1 = np.array(CROSS["U1"]["at"])
@@ -652,10 +944,18 @@ def overpass_and_underpass():
         c = (P[k0] + P[k1]) / 2
         L_ = np.linalg.norm(P[k1] - P[k0]) + 2.0
         yaw = math.atan2(P[k1][1] - P[k0][1], P[k1][0] - P[k0][0])
-        emit_box("ConcreteDark", (c[0], c[1], deck_z - 1.0), (L_, 15.0, 1.0 - 0.005), yaw, name="u1_roof")
+        # the slab's top follows the highway deck over it, just under it (the deck's asphalt is its surface): a 1 m
+        # slab whose four top corners stand on the deck's profile
+        corners = obox_corners((c[0], c[1], 0.0), (L_, 15.0, 0.0), yaw)[:4, :2]
+        tops = hw_deck_z(corners[:, 0], corners[:, 1]) - 0.005
+        emit_hull("ConcreteDark", [(x, y, z) for (x, y), z in zip(corners, tops)]
+                  + [(x, y, z - 1.0) for (x, y), z in zip(corners, tops)], name="u1_roof")
+        under = []
         for k in range(k0, k1 + 1, 4):
-            emit_box("Concrete", (P[k][0], P[k][1], zr[k]), (0.7, 0.7, deck_z - 1.0 - zr[k]), yaw, name=f"u1_pillar_{k}")
-        REPORT["u1_clearance_m"] = round(float(deck_z - 1.0 - zr[roof].max()), 2)
+            z_under = float(hw_deck_z(*P[k])[0]) - 1.005
+            under.append(z_under - zr[k])
+            emit_box("Concrete", (P[k][0], P[k][1], zr[k]), (0.7, 0.7, z_under - zr[k]), yaw, name=f"u1_pillar_{k}")
+        REPORT["u1_clearance_m"] = round(float(min(under)), 2)
 
 
 def sluice():
@@ -798,10 +1098,12 @@ def seg_gapped(a, b, za, zb, zz, gaps):
         s0, s1 = max(0.0, cuts[k]), min(L_, cuts[k + 1])
         if s1 - s0 < 0.3:
             continue
-        p0, p1 = a + d * s0, a + d * s1
-        z0 = za + (zb - za) * s0 / L_
-        z1 = za + (zb - za) * s1 / L_
-        beam("MetalDark", (p0[0], p0[1], z0 + zz), (p1[0], p1[1], z1 + zz), 0.05, 0.06, collide=False)
+        # rails follow the ground in pieces of at most 2.5 m (one per post bay), not a straight line from end to end
+        m = max(1, int(math.ceil((s1 - s0) / 2.5)))
+        for i in range(m):
+            p0, p1 = a + d * (s0 + (s1 - s0) * i / m), a + d * (s0 + (s1 - s0) * (i + 1) / m)
+            z0, z1 = float(T.z(*p0)), float(T.z(*p1))
+            beam("MetalDark", (p0[0], p0[1], z0 + zz), (p1[0], p1[1], z1 + zz), 0.05, 0.06, collide=False)
 
 
 HEIGHT = {
@@ -1042,6 +1344,8 @@ def poi_extras():
 def hay():
     rng = np.random.default_rng(9)
     n = 0
+    road_pts, road_half = road_points()
+    road_tree = cKDTree(road_pts)
     for k, (x, y) in enumerate(L["hay"]):
         if in_v3(np.array([x]), np.array([y]))[0]:
             continue
@@ -1052,8 +1356,14 @@ def hay():
         if fill_layout.cleared(x, y, 2.0) or any(math.hypot(x - hx, y - hy) < 0.5 for hx, hy in fill_layout.HAY_MOVED):
             continue                                  # --- fill: its footprints, and the stacks it moved
         yaw = rng.uniform(0, math.pi)
-        z = T.z(x, y)
-        emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4), yaw, name=f"hay_{k}")
+        # not on a road or path, nor on the river's bank (after its random draw, so the others keep their yaw)
+        d_road, i_road = road_tree.query([x, y])
+        if d_road < road_half[min(i_road, len(road_half) - 1)] + 3.0 or RIVER.query([[x, y]])[0][0] < 30.0:
+            continue
+        foot = obox_corners((x, y, 0.0), (4.2, 2.6, 0.0), yaw)[:4]
+        z = min(float(T.z(x, y)), T.zmin(foot[:, :2]))       # on a slope its low corners reach the ground too
+        emit_box("Hay", (x, y, z - 0.1), (4.2, 2.6, 1.4 + float(T.z(x, y)) - z), yaw, name=f"hay_{k}")
+        z = float(T.z(x, y))
         emit_box("Hay", (x, y, z + 1.3), (2.8, 2.6, 1.0), yaw, name=f"hay_top_{k}")
         n += 1
     REPORT["hay_stacks"] = n
@@ -1150,11 +1460,52 @@ def boundary():
 
 # ------------------------------------------------------------------ hedgerows (collision; the shrubs are vegetation)
 HEDGE_GAPS = []
+HEDGE_CLEAR = []        # per hedgerow: where it stops for a road, a path, the river or the highway (DIRECTION_LOG 38)
+
+
+def road_points():
+    """Every drawn road and path's centre, every metre, with its half width: (points, half widths)."""
+    pts, half = [], []
+    for r in all_roads():
+        P, _ = resample(r["line"], 1.0)
+        if len(P) < 2:
+            continue
+        keep = road_keep(r, P)
+        pts.append(P[keep])
+        half.append(np.full(int(keep.sum()), r["width"] / 2.0))
+    return np.vstack(pts), np.concatenate(half)
+
+
+def hedge_clearings(a, d, L_, roads_):
+    """Stretches (centre, width along the hedgerow) where a hedgerow must not stand: across or along a road or path
+    (with a metre each side), in the river channel and on its banks, in the highway corridor."""
+    pts, half = roads_
+    t = np.arange(0.0, L_ + 0.25, 0.5)
+    Q = a + d[None, :] * t[:, None]
+    dist, idx = cKDTree(pts).query(Q)
+    bad = dist < half[np.minimum(idx, len(half) - 1)] + 1.0
+    dr, _, _ = RIVER.query(Q)
+    _, _, oh = HW.query(Q)
+    bad |= (dr < 28.0) | (np.abs(oh) < 30.0)
+    out = []
+    k = 0
+    while k < len(t):
+        if not bad[k]:
+            k += 1
+            continue
+        j = k
+        while j + 1 < len(t) and bad[j + 1]:
+            j += 1
+        t0, t1 = t[k] - 0.5, t[j] + 0.5
+        out.append(((t0 + t1) / 2, t1 - t0))
+        k = j + 1
+    return out
 
 
 def hedgerows():
     rng = np.random.default_rng(12)
     segs = 0
+    roads_ = road_points()
     for hi, h in enumerate(L["hedgerows"]):
         P = np.asarray(h, float)
         a, b = P[0], P[-1]
@@ -1169,6 +1520,9 @@ def hedgerows():
         gaps += container_park.hedge_gaps(a, d, L_)          # the park's gates through a hedge on its fence line
         gaps += fill_layout.hedge_cuts(a, d, L_)             # --- fill: its cuts through a hedgerow
         HEDGE_GAPS.append((a, d, L_, gaps))
+        clear = hedge_clearings(a, d, L_, roads_)            # roads and paths pass, the river and the highway stay clear
+        HEDGE_CLEAR.append(clear)
+        gaps = gaps + clear
         # the hedge minus its gaps, in pieces of at most 8 m
         spans = [(0.0, L_)]
         for g, w in gaps:
@@ -1363,9 +1717,12 @@ def vegetation():
     ex = Exclusion()
     inst = []   # (variant, x, y, yaw_deg, scale, collide)
 
-    def add(vid, P, scale, collide):
+    def add(vid, P, scale, collide, drop=False):
+        # `drop`: draw its random numbers but leave it out (so every plant after it stays where it was)
         for (x, y), s_ in zip(P, scale):
-            inst.append((VI[vid], float(x), float(y), float(rng.uniform(0, 360)), float(s_), int(collide)))
+            yaw = float(rng.uniform(0, 360))
+            if not drop:
+                inst.append((VI[vid], float(x), float(y), yaw, float(s_), int(collide)))
 
     def pick(mix, n):
         ids = list(mix)
@@ -1441,18 +1798,20 @@ def vegetation():
     add("oak_b", av, rng.uniform(0.85, 1.05, len(av)), True)
     # hedgerows: shrubs every ~2.3 m (none in the gaps), a tree every 25-40 m
     hcount = 0
-    for (a, d, L_, gaps) in HEDGE_GAPS:
+    for (a, d, L_, gaps), clear in zip(HEDGE_GAPS, HEDGE_CLEAR):
         s = rng.uniform(0.5, 1.5)
         nxt_tree = rng.uniform(8, 25)
         while s < L_:
             if not any(abs(s - g) < w / 2 + 0.6 for g, w in gaps):
+                # no shrub or hedge tree where the hedgerow stops for a road, a path, the river or the highway
+                gone = any(abs(s - g) < w / 2 + 0.6 for g, w in clear)
                 q = a + d * s + np.array([-d[1], d[0]]) * rng.uniform(-0.35, 0.35)
                 vid = "hawthorn" if rng.random() < 0.55 else "hazel"
-                add(vid, [q], [rng.uniform(0.85, 1.25)], False)
-                hcount += 1
+                add(vid, [q], [rng.uniform(0.85, 1.25)], False, drop=gone)
+                hcount += 0 if gone else 1
                 if s > nxt_tree:
                     add("oak_a" if rng.random() < 0.6 else "oak_b", [q + np.array([-d[1], d[0]]) * 0.4],
-                        [rng.uniform(0.8, 1.05)], True)
+                        [rng.uniform(0.8, 1.05)], True, drop=gone)
                     nxt_tree = s + rng.uniform(25, 40)
             s += rng.uniform(1.9, 2.6)
     # the tree nursery: young trees in rows every 8 m
@@ -1483,6 +1842,20 @@ def vegetation():
     frng = np.random.default_rng(78)
     for vid, x, y, s_, c in fill.trees():
         inst.append((VI[vid], x, y, float(frng.uniform(0, 360)), s_, c))
+    # nothing grows on a road or path, a deck, in the river or on its riprap (DIRECTION_LOG 38; after every random
+    # draw, so the rest stand where they stood)
+    pts, half = road_points()
+    trunk = {v["id"]: v["collision"]["trunk_r"] for v in SPECIES["variants"]}
+    xy = np.array([(x, y) for _, x, y, *_ in inst])
+    rad = np.array([trunk[VARIANTS[int(v)]] * s_ for v, _, _, _, s_, _ in inst])
+    dist, idx = cKDTree(pts).query(xy)
+    bad = dist < half[np.minimum(idx, len(half) - 1)] + np.maximum(rad, 0.3)
+    dr, _, _ = RIVER.query(xy)
+    bad |= dr < 26.5
+    for cid in DECKS:
+        bad |= on_deck(cid, xy[:, 0], xy[:, 1], 1.5)[0]
+    REPORT["vegetation_cleared"] = int(bad.sum())
+    inst[:] = [it for it, b_ in zip(inst, bad) if not b_]
     # heights, collision flags (backdrop past the bounds: no collision)
     arr = np.asarray([(v, x, y, yw, s_, c) for v, x, y, yw, s_, c in inst], float)
     z = T.z(arr[:, 1], arr[:, 2]) - 0.08
@@ -1668,7 +2041,7 @@ def placements():
 def manifest(v3_files):
     m = dict(
         map_id="extraction",
-        title="EXTRACTION (WIP)",
+        title="Landfall Valley (WIP)",
         frame="design world metres, Bevy = (x, z, -y), origin [0, 0, 0]",
         terrain="terrain/terrain.json",
         kit_scenes=["kit/static.glb"],

@@ -996,7 +996,7 @@ fn nav_actions(
             }
             MenuAction::Nav(NavItem::GunRange) => {
                 state.focus = Focus::Nav(NavItem::GunRange);
-                requests.write(NetRequest::Host { map: "range".into(), lobby: false });
+                requests.write(NetRequest::Host { map: vetf_sim::maps::GUN_RANGE.into(), lobby: false });
             }
             MenuAction::Nav(NavItem::Loadout) => {
                 state.focus = Focus::Nav(NavItem::Loadout);
@@ -1368,7 +1368,9 @@ mod tests {
         assert!(s.open && s.sub == Sub::Join, "JOIN GAME");
         act(&mut app, MenuAction::Nav(NavItem::GunRange));
         let sent: Vec<NetRequest> = app.world_mut().resource_mut::<Messages<NetRequest>>().drain().collect();
-        assert!(sent.iter().any(|r| matches!(r, NetRequest::Host { map, lobby: false } if map == "range")), "{sent:?}");
+        // THE gun range is the fjord range (DIRECTION_LOG 36)
+        let gun_range = |r: &NetRequest| matches!(r, NetRequest::Host { map, lobby: false } if map == "fjord_range");
+        assert!(sent.iter().any(gun_range), "{sent:?}");
         act(&mut app, MenuAction::Nav(NavItem::Loadout));
         assert_eq!(app.world().resource::<Screens>().top(), Some(Screen::Loadout), "LOADOUT is on the main nav");
         act(&mut app, MenuAction::Nav(NavItem::Friends));

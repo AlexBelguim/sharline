@@ -11,6 +11,7 @@ use crate::map_materials::{
     DepthQuality, ShowhomeMaterials, SurfaceDepthData, SurfaceDepthLevel, mip_chain, parallax_scale, r16_to_f16,
 };
 use crate::render::ViewCamera;
+use crate::settings::Settings;
 use bevy::asset::AssetId;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::Aabb;
@@ -53,7 +54,7 @@ impl Plugin for ShowhomeKitPlugin {
     }
 }
 
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ShowhomeKitPart {
     Houses,
     Ground,
@@ -86,14 +87,43 @@ pub struct ShowhomeKitMesh(pub ShowhomeKitPart);
 #[derive(Component)]
 struct ReusedHedgeMaterial;
 
+/// A kit scene root whose scene has spawned (its meshes are tagged [`ShowhomeKitMesh`]); `map_perf` waits for all.
+#[derive(Component)]
+pub(crate) struct KitSceneReady;
+
+/// `map_perf` `settled_scans`: a kit mesh the hedge check, the normal strengths or the depth targets have handled
+/// (they skip it from then on).
+#[derive(Component)]
+struct HedgeChecked;
+#[derive(Component)]
+struct StrengthChecked;
+#[derive(Component)]
+struct DepthChecked;
+
+/// A mesh of a placed catalog prop: the prop's root (it carries the [`PreviewInstanceId`]).
+#[derive(Component, Clone, Copy)]
+struct PlacedPropMesh(Entity);
+
 #[derive(Component)]
 struct NormalStrengths(std::collections::BTreeMap<String, f32>);
 #[derive(Component)]
-struct ImportedNormalStrength(f32);
+pub(crate) struct ImportedNormalStrength(pub(crate) f32);
 #[derive(Resource, Default)]
-struct NormalStrengthState {
+pub(crate) struct NormalStrengthState {
     processed: HashSet<AssetId<StandardMaterial>>,
     images: HashMap<(AssetId<Image>, u32), Handle<Image>>,
+}
+
+impl NormalStrengthState {
+    /// The material's glTF normal strength has been applied.
+    pub(crate) fn is_processed(&self, material: AssetId<StandardMaterial>) -> bool {
+        self.processed.contains(&material)
+    }
+}
+
+/// The current map's `settled_scans` switch (`map_perf`).
+fn settled_scans(data: Option<&crate::map_perf::MapPerfData>, level: Option<&CurrentLevel>) -> bool {
+    crate::map_perf::profile(data, level).settled_scans
 }
 
 struct KitScene {
@@ -111,9 +141,19 @@ struct KitScene {
 struct ShowhomeKitAssets {
     map: String,
     scenes: Vec<KitScene>,
-    sky: Option<Handle<Image>>,
-    sky_prepared: bool,
-    sky_failure_reported: bool,
+    /// The map's own painted sky (the v3 one, or the original Showhome's).
+    own_sky: Option<String>,
+    /// The sky boxes this map has shown: its own and a LIGHTING STYLE's (`lighting.ron` `sky.image`), each loaded
+    /// when first wanted and kept.
+    skies: Vec<KitSky>,
+}
+
+/// A painted cube sky strip, made a cube map once it has loaded ([`prepare_sky`]).
+struct KitSky {
+    path: String,
+    handle: Handle<Image>,
+    prepared: bool,
+    failure_reported: bool,
 }
 
 const SCENES: [(&str, ShowhomeKitPart); 4] = [
@@ -123,13 +163,14 @@ const SCENES: [(&str, ShowhomeKitPart); 4] = [
     ("maps/showhome/backdrop.glb", ShowhomeKitPart::Backdrop),
 ];
 const SKY: &str = "maps/showhome/sky/sky_cube_strip.png";
+/// The authored maps' own sky (Showhome v3, the Wervik maps, the extraction map).
+const V3_SKY: &str = "maps/showhome_v3/sky/sky_cube_strip.png";
 /// The delivered strip is right-handed: build_sky.py paints face +Z with the view toward world +Z (south). Bevy's
 /// skybox samples cube maps left-handed (the direction times (1, 1, -1)), which showed the sky mirrored north to
 /// south (map-kit review K6), so the faces are mirrored in z when the strip is prepared ([`mirror_cube_z`]). Set
-/// this false once build_sky.py writes a left-handed strip.
+/// this false once build_sky.py writes a left-handed strip. (The LIGHTING STYLE VIBRANT sky is a copy of the v3
+/// strip, so it is right-handed too.) The sky box's brightness is the map's lighting (`lighting.ron`).
 const SKY_STRIP_RIGHT_HANDED: bool = true;
-/// Physical brightness, following Bevy's PNG cube-sky example, with the look-dev's 0.65 sky strength.
-const SKY_BRIGHTNESS: f32 = 650.0;
 
 /// Maps that show a Showhome-style kit: Showhome, the v3 maps, the extraction map (v3 in its Showhome slot), and
 /// WERVIK (TEST) (the Wervik town kit, drawn by the same scene, ground, depth and prop systems).
@@ -138,6 +179,7 @@ pub fn is_showhome(level: &CurrentLevel) -> bool {
         || crate::showhome_v3::is_v3(&level.name)
         || crate::extraction::is_extraction(&level.name)
         || crate::showhome_v3::is_wervik(&level.name)
+        || crate::showhome_v3::is_fjord(&level.name)
 }
 
 #[derive(Component)]
@@ -205,13 +247,6 @@ pub fn preview_prop_transform(row: &vetf_sim::build_mode::PropInstance, origin: 
         .with_scale(Vec3::splat(row.scale as f32))
 }
 
-/// Sun compass azimuth is clockwise from design north; Bevy north is -Z. Light local -Z points groundward.
-pub fn sun_transform() -> Transform {
-    let (a, e) = (188.0_f32.to_radians(), 54.0_f32.to_radians());
-    let toward_sun = Vec3::new(a.sin() * e.cos(), e.sin(), -a.cos() * e.cos());
-    Transform::default().looking_to(-toward_sun, Vec3::Y)
-}
-
 fn spawn_kit(
     mut commands: Commands,
     level: Res<CurrentLevel>,
@@ -249,14 +284,7 @@ fn spawn_kit(
                 });
             }
         }
-        if assets.sky.is_none() {
-            assets.sky = Some(
-                server
-                    .load_builder()
-                    .with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true)
-                    .load("maps/showhome_v3/sky/sky_cube_strip.png"),
-            );
-        }
+        assets.own_sky = Some(V3_SKY.into());
         let [x, y, z] = data.origin;
         for scene in assets.scenes.iter().filter(|s| s.part != ShowhomeKitPart::Props) {
             commands
@@ -301,9 +329,8 @@ fn spawn_kit(
                 failure_reported: false,
             })
             .collect();
-        assets.sky =
-            Some(server.load_builder().with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true).load(SKY));
     }
+    assets.own_sky = Some(SKY.into());
     for scene in &assets.scenes {
         commands
             .spawn((
@@ -382,13 +409,13 @@ pub fn lod_range(name: &str) -> Option<(f32, f32)> {
 fn mark_scene_meshes(
     ready: On<WorldInstanceReady>,
     mut commands: Commands,
-    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>)>,
+    roots: Query<(&ShowhomeKitPart, Option<&NormalStrengths>, Has<PreviewInstanceId>)>,
     tree: Query<&Children>,
     meshes: Query<(), With<Mesh3d>>,
     names: Query<(&Name, Option<&GltfMeshName>, Option<&GltfMaterialName>)>,
     view: Option<Res<crate::view_distance::ViewDistanceData>>,
 ) {
-    let Ok((&part, strengths)) = roots.get(ready.entity) else { return };
+    let Ok((&part, strengths, placed)) = roots.get(ready.entity) else { return };
     let mut count = 0;
     for entity in tree.iter_descendants(ready.entity) {
         if !meshes.contains(entity) {
@@ -396,6 +423,9 @@ fn mark_scene_meshes(
         }
         count += 1;
         commands.entity(entity).insert(ShowhomeKitMesh(part));
+        if placed {
+            commands.entity(entity).insert(PlacedPropMesh(ready.entity));
+        }
         // WERVIK TOWN's house LODs: each mesh shows over its range, crossfading at the switches
         if let (Some(view), Ok((name, mesh, _))) = (view.as_deref(), names.get(entity))
             && let Some((from, to)) = mesh.and_then(|m| lod_range(&m.0)).or_else(|| lod_range(name.as_str()))
@@ -416,6 +446,7 @@ fn mark_scene_meshes(
             commands.entity(entity).insert(NotShadowCaster);
         }
     }
+    commands.entity(ready.entity).try_insert(KitSceneReady);
     debug!("Showhome {part:?} scene ready: {count} meshes");
 }
 
@@ -442,15 +473,23 @@ fn scale_normal_image(source: &Image, scale: f32) -> Option<Image> {
     Some(result)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_normal_strengths(
-    meshes: Query<(&ImportedNormalStrength, &MeshMaterial3d<StandardMaterial>)>,
+    mut commands: Commands,
+    level: Option<Res<CurrentLevel>>,
+    perf: Option<Res<crate::map_perf::MapPerfData>>,
+    meshes: Query<(Entity, &ImportedNormalStrength, &MeshMaterial3d<StandardMaterial>), Without<StrengthChecked>>,
     mut state: ResMut<NormalStrengthState>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut summary: Local<(usize, usize, usize, u8)>,
 ) {
-    for (strength, material) in &meshes {
+    let settled = settled_scans(perf.as_deref(), level.as_deref());
+    for (entity, strength, material) in &meshes {
         if state.processed.contains(&material.0.id()) {
+            if settled {
+                commands.entity(entity).try_insert(StrengthChecked);
+            }
             continue;
         }
         let Some(source) = materials.get(&material.0).and_then(|m| m.normal_map_texture.clone()) else { continue };
@@ -579,45 +618,68 @@ fn stop_flat_ground_casters(
     }
 }
 
+/// The sky box this map shows now: the player's LIGHTING STYLE's (`lighting.ron` `sky.image`), else the map's own; a
+/// style's sky that cannot load gives way to the map's own.
+fn wanted_sky(
+    assets: &ShowhomeKitAssets,
+    lighting: &crate::lighting::Lighting,
+    map: &str,
+    settings: Option<&Settings>,
+) -> Option<String> {
+    let own = assets.own_sky.as_deref()?;
+    let styled = crate::lighting::sky_image(lighting, map, settings, own);
+    let failed = assets.skies.iter().any(|s| s.path == styled && s.failure_reported);
+    Some(if failed { own } else { styled }.to_owned())
+}
+
+/// Loads the sky box this map wants, and makes each loaded strip a cube map (once).
 fn prepare_sky(
     level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<Settings>>,
     mut assets: ResMut<ShowhomeKitAssets>,
     mut images: ResMut<Assets<Image>>,
     server: Res<AssetServer>,
 ) {
-    if !is_showhome(&level) || assets.sky_prepared {
+    if !is_showhome(&level) {
         return;
     }
-    let Some(handle) = assets.sky.clone() else { return };
-    if server.load_state(&handle).is_failed() && !assets.sky_failure_reported {
-        warn!("Showhome cube sky could not load: {SKY}");
-        assets.sky_failure_reported = true;
-        return;
+    if let Some(path) = wanted_sky(&assets, &lighting, &level.name, settings.as_deref())
+        && !assets.skies.iter().any(|s| s.path == path)
+    {
+        let handle =
+            server.load_builder().with_settings(|s: &mut ImageLoaderSettings| s.is_srgb = true).load(path.clone());
+        assets.skies.push(KitSky { path, handle, prepared: false, failure_reported: false });
     }
-    let Some(mut image) = images.get_mut(&handle) else { return };
-    // Face order in the delivered strip is +X,-X,+Y,-Y,+Z,-Z, in glTF / Bevy axes, built right-handed
-    // (`SKY_STRIP_RIGHT_HANDED`).
-    if image.texture_descriptor.array_layer_count() == 1 {
-        if image.height() != image.width() * 6 {
-            if !assets.sky_failure_reported {
+    for sky in assets.skies.iter_mut().filter(|s| !s.prepared && !s.failure_reported) {
+        if server.load_state(&sky.handle).is_failed() {
+            warn!("Showhome cube sky could not load: {}", sky.path);
+            sky.failure_reported = true;
+            continue;
+        }
+        let Some(mut image) = images.get_mut(&sky.handle) else { continue };
+        // Face order in the delivered strip is +X,-X,+Y,-Y,+Z,-Z, in glTF / Bevy axes, built right-handed
+        // (`SKY_STRIP_RIGHT_HANDED`).
+        if image.texture_descriptor.array_layer_count() == 1 {
+            if image.height() != image.width() * 6 {
                 error!("Showhome sky strip must be six square faces, found {}x{}", image.width(), image.height());
-                assets.sky_failure_reported = true;
+                sky.failure_reported = true;
+                continue;
             }
-            return;
+            if let Err(error) = image.reinterpret_stacked_2d_as_array(6) {
+                error!("Cannot prepare Showhome cube sky: {error}");
+                sky.failure_reported = true;
+                continue;
+            }
+            let w = image.width() as usize;
+            if SKY_STRIP_RIGHT_HANDED && let Some(data) = image.data.as_mut() {
+                mirror_cube_z(data, w);
+            }
         }
-        if let Err(error) = image.reinterpret_stacked_2d_as_array(6) {
-            error!("Cannot prepare Showhome cube sky: {error}");
-            assets.sky_failure_reported = true;
-            return;
-        }
-        let w = image.width() as usize;
-        if SKY_STRIP_RIGHT_HANDED && let Some(data) = image.data.as_mut() {
-            mirror_cube_z(data, w);
-        }
+        image.texture_view_descriptor =
+            Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
+        sky.prepared = true;
     }
-    image.texture_view_descriptor =
-        Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
-    assets.sky_prepared = true;
 }
 
 /// Mirror a cube map's six stacked faces (+X, -X, +Y, -Y, +Z, -Z, each `w` x `w`, one mip) in z: the map then
@@ -655,59 +717,96 @@ pub fn mirror_cube_z(data: &mut [u8], w: usize) {
     flip_rows(zs);
 }
 
+/// Puts the wanted sky box on the view camera once it is a cube map, and swaps it when the LIGHTING STYLE changes
+/// (the one shown stays until the new one is ready, so the sky never goes blank). Its brightness, like the fog, is
+/// the map's lighting (`lighting::apply_lighting`).
 fn attach_sky(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    lighting: Res<crate::lighting::Lighting>,
+    settings: Option<Res<Settings>>,
     assets: Res<ShowhomeKitAssets>,
-    cameras: Query<Entity, (With<ViewCamera>, Without<Skybox>)>,
+    mut cameras: Query<(Entity, Option<&mut Skybox>), With<ViewCamera>>,
 ) {
-    if !is_showhome(&level) || !assets.sky_prepared {
+    if !is_showhome(&level) {
         return;
     }
-    let Some(handle) = assets.sky.as_ref() else { return };
-    // WERVIK TOWN is half a kilometre of real town seen from a 30 m belfry: its fog starts further out
-    let (start, end) = if vetf_sim::maps::wervik::by_name(&level.name) == Some(vetf_sim::maps::wervik::TOWN) {
-        (220.0, 900.0)
-    } else {
-        (80.0, 420.0)
-    };
+    let Some(path) = wanted_sky(&assets, &lighting, &level.name, settings.as_deref()) else { return };
+    let Some(sky) = assets.skies.iter().find(|s| s.path == path && s.prepared) else { return };
+    let brightness = lighting.get(&level.name, crate::lighting::player_style(settings.as_deref())).sky.brightness;
     // ViewCamera is created by a different OnEnter system. Update sees it after deferred commands apply.
-    for camera in &cameras {
-        commands.entity(camera).insert((
-            Skybox { image: Some(handle.clone()), brightness: SKY_BRIGHTNESS, rotation: Quat::IDENTITY },
-            DistanceFog {
-                color: Color::srgb(0.66, 0.76, 0.86),
-                falloff: FogFalloff::Linear { start, end },
-                ..default()
-            },
-        ));
+    for (camera, skybox) in &mut cameras {
+        match skybox {
+            Some(mut skybox) => {
+                if skybox.image.as_ref() != Some(&sky.handle) {
+                    skybox.image = Some(sky.handle.clone());
+                }
+            }
+            None => {
+                commands.entity(camera).insert(Skybox {
+                    image: Some(sky.handle.clone()),
+                    brightness,
+                    rotation: Quat::IDENTITY,
+                });
+            }
+        }
     }
 }
 
+/// Whether a kit or prop mesh is drawn as a leaf shell: it takes the shared hedge material, which the foliage plugin
+/// hides while it draws the shells (and shows on LOW). The kit's hedge proxies have the authored foliage envelopes
+/// (and the Showhome extension's hedge and canopy materials, on the maps that carry it). A placed prop's proxy is
+/// hidden only when the preview grew a shell for it (`prop_foliage`); otherwise it stays visible, never a hole.
+/// Planter shrubs and backdrop trees have different ownership, so they remain ordinary kit materials.
+pub(crate) fn drawn_as_hedge(
+    level: &str,
+    mesh: &str,
+    material: &str,
+    prop: Option<&str>,
+    prop_foliage: &[vetf_sim::build_mode::foliage::PropFoliage],
+) -> bool {
+    let proxy = vetf_sim::build_mode::foliage::is_hedge_proxy(mesh, material);
+    match prop {
+        Some(instance) => proxy && prop_foliage.iter().any(|f| f.instance_id == instance && f.mesh == mesh),
+        None => {
+            proxy
+                || ((crate::showhome_v3::is_v3(level) || crate::extraction::is_extraction(level))
+                    && matches!(material, "M_V3_ExtensionHedge" | "M_V3_ExtensionTreeCanopy"))
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn reuse_hedge_materials(
     mut commands: Commands,
     level: Res<CurrentLevel>,
+    perf: Option<Res<crate::map_perf::MapPerfData>>,
     library: Option<Res<ShowhomeMaterials>>,
-    meshes: Query<(Entity, &GltfMeshName, &GltfMaterialName), (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>)>,
+    preview: Option<Res<crate::showhome_v3::CurrentV3Preview>>,
+    instances: Query<&PreviewInstanceId>,
+    meshes: Query<
+        (Entity, &GltfMeshName, &GltfMaterialName, Option<&PlacedPropMesh>),
+        (With<ShowhomeKitMesh>, Without<ReusedHedgeMaterial>, Without<HedgeChecked>),
+    >,
 ) {
     if !is_showhome(&level) {
         return;
     }
     let Some(hedge) = library.and_then(|lib| lib.get(Look::Hedge)) else { return };
-    for (entity, mesh, material) in &meshes {
-        // The existing foliage plugin hides the plain hedge by this handle and keeps it visible on LOW.
-        // Planter shrubs and backdrop trees have different ownership, so they remain ordinary kit materials.
-        if ((mesh.0.starts_with("PROP_Hedge") || mesh.0.starts_with("PROP_Arbour"))
-            && matches!(material.0.as_str(), "M_Hedge" | "M_Vine"))
-            || (mesh.0.starts_with("FOL_") && material.0.starts_with("M_V3_FoliageProxy"))
-            || ((crate::showhome_v3::is_v3(&level.name) || crate::extraction::is_extraction(&level.name))
-                && matches!(material.0.as_str(), "M_V3_ExtensionHedge" | "M_V3_ExtensionTreeCanopy"))
-        {
+    let settled = settled_scans(perf.as_deref(), Some(&level));
+    let prop_foliage = preview.as_deref().map_or(&[][..], |p| &p.0.prop_foliage[..]);
+    for (entity, mesh, material, placed) in &meshes {
+        // A prop mesh missing its instance id (it cannot be matched to a shell) is treated as uncovered.
+        let prop = placed.map(|p| instances.get(p.0).map_or("", |id| id.0.as_str()));
+        if drawn_as_hedge(&level.name, &mesh.0, &material.0, prop, prop_foliage) {
             // Reinsert the component so the foliage plugin's Added filter notices async scene arrivals.
             commands
                 .entity(entity)
                 .remove::<MeshMaterial3d<StandardMaterial>>()
                 .insert((MeshMaterial3d(hedge.clone()), ReusedHedgeMaterial));
+        } else if settled {
+            // Its names and prop never change: the answer stays no.
+            commands.entity(entity).try_insert(HedgeChecked);
         }
     }
 }
@@ -725,7 +824,7 @@ fn report_failed_scenes(level: Res<CurrentLevel>, server: Res<AssetServer>, mut 
 }
 
 #[derive(Resource, Default)]
-struct KitMipState {
+pub(crate) struct KitMipState {
     /// Images that have their mips (or need none).
     done: HashSet<AssetId<Image>>,
     /// The last scan left nothing to do: scan again only when the kit's meshes, their materials or the ground
@@ -742,6 +841,13 @@ struct MipJob {
     handle: Handle<Image>,
     bytes: usize,
     task: Task<Option<(Vec<u8>, u32)>>,
+}
+
+impl KitMipState {
+    /// Look at the kit's materials again next frame: an image was swapped into one (the texture style).
+    pub(crate) fn rescan(&mut self) {
+        self.settled = false;
+    }
 }
 
 /// At most this many bytes of base levels are copied into mip jobs at once (one 39-layer ground array is
@@ -994,13 +1100,30 @@ struct KitDepthTarget {
 }
 
 #[derive(Resource)]
-struct KitDepthState {
+pub(crate) struct KitDepthState {
     families: HashMap<String, HeightMetrics>,
     heights: HashMap<String, PendingHeight>,
     targets: HashMap<AssetId<StandardMaterial>, KitDepthTarget>,
     /// Materials that take no depth (glass, metal, untextured, no height map). That depends only on their glTF
     /// fields, which never change, so each is looked at once instead of re-parsed every frame.
     rejected: HashSet<AssetId<StandardMaterial>>,
+    /// `map_perf` `settled_scans`: the style and quality every target was last brought to, with nothing left to load;
+    /// until one of them changes or a new target arrives, a frame has nothing to do.
+    idle: Option<(crate::settings::TextureStyle, DepthQuality)>,
+}
+
+impl KitDepthState {
+    /// Height maps still loading or converting.
+    #[cfg(test)]
+    pub(crate) fn pending_heights(&self) -> usize {
+        self.heights.values().filter(|h| h.source.is_some()).count()
+    }
+
+    /// Depth targets not yet brought to a quality (their height still loading).
+    #[cfg(test)]
+    pub(crate) fn unshown_targets(&self) -> usize {
+        self.targets.values().filter(|t| t.shown.is_none()).count()
+    }
 }
 
 /// The texture manifests whose families the kit depth knows (repeat, relief and metalness per family): the
@@ -1030,7 +1153,13 @@ fn height_families() -> HashMap<String, HeightMetrics> {
 
 impl Default for KitDepthState {
     fn default() -> Self {
-        Self { families: height_families(), heights: HashMap::new(), targets: HashMap::new(), rejected: HashSet::new() }
+        Self {
+            families: height_families(),
+            heights: HashMap::new(),
+            targets: HashMap::new(),
+            rejected: HashSet::new(),
+            idle: None,
+        }
     }
 }
 
@@ -1110,22 +1239,52 @@ fn depth_image(height: &Image) -> Option<Image> {
     Some(depth)
 }
 
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn apply_kit_depth(
-    level: Res<CurrentLevel>,
+    mut commands: Commands,
+    (level, perf): (Res<CurrentLevel>, Option<Res<crate::map_perf::MapPerfData>>),
     quality: Res<SurfaceDepthLevel>,
     data: Res<SurfaceDepthData>,
     mut state: ResMut<KitDepthState>,
     server: Res<AssetServer>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    imported: Query<(&MeshMaterial3d<StandardMaterial>, &GltfMaterialName, &GltfMaterialExtras), With<ShowhomeKitMesh>>,
+    imported: Query<
+        (Entity, &MeshMaterial3d<StandardMaterial>, &GltfMaterialName, &GltfMaterialExtras),
+        (With<ShowhomeKitMesh>, Without<DepthChecked>),
+    >,
+    look: Res<crate::texture_style::LookData>,
+    settings: Option<Res<crate::settings::Settings>>,
+    mut exists: Local<HashMap<String, bool>>,
+    mut style: Local<Option<crate::settings::TextureStyle>>,
 ) {
     if !is_showhome(&level) {
         return;
     }
-    for (handle, name, extras) in &imported {
+    let settled = settled_scans(perf.as_deref(), Some(&level));
+    // The texture style (texture_style.rs): a height with a vibrant copy (a family rebuilt from clean raws) reads
+    // the copy with VIBRANT. On a switch every material takes the other depth once it is in (no frame without).
+    let now = crate::texture_style::player_style(settings.as_deref());
+    if *style != Some(now) {
+        *style = Some(now);
+        for target in state.targets.values_mut() {
+            target.shown = None;
+        }
+    }
+    let q = data.quality.of(quality.0);
+    // Settled scans: every target shows this style and quality and no mesh is new, so nothing can change.
+    if settled && imported.is_empty() && state.idle == Some((now, q)) {
+        return;
+    }
+    let mut height_path = |path: &str| {
+        crate::texture_style::styled_path(&look, now, &mut exists, path).unwrap_or_else(|| path.to_owned())
+    };
+    for (entity, handle, name, extras) in &imported {
         let id = handle.id();
         if state.targets.contains_key(&id) || state.rejected.contains(&id) {
+            if settled {
+                commands.entity(entity).try_insert(DepthChecked);
+            }
             continue;
         }
         let Some(material) = materials.get(&handle.0) else { continue };
@@ -1137,12 +1296,15 @@ fn apply_kit_depth(
                 state.rejected.insert(id);
             }
         }
+        if settled {
+            commands.entity(entity).try_insert(DepthChecked);
+        }
     }
-    let q = data.quality.of(quality.0);
     if q.on() {
         let KitDepthState { targets, heights, .. } = &mut *state;
         for target in targets.values() {
-            heights.entry(target.spec.path.clone()).or_insert_with(|| PendingHeight {
+            let path = height_path(&target.spec.path);
+            heights.entry(path.clone()).or_insert_with(|| PendingHeight {
                 // Read once on the CPU (below) and never drawn: main world only.
                 source: Some(
                     server
@@ -1151,7 +1313,7 @@ fn apply_kit_depth(
                             s.is_srgb = false;
                             s.asset_usage = RenderAssetUsages::MAIN_WORLD;
                         })
-                        .load(target.spec.path.clone()),
+                        .load(path),
                 ),
                 depth: None,
                 failed: false,
@@ -1182,7 +1344,7 @@ fn apply_kit_depth(
     }
     let KitDepthState { targets, heights, .. } = &mut *state;
     for target in targets.values_mut() {
-        let depth = heights.get(&target.spec.path).and_then(|h| h.depth.as_ref());
+        let depth = heights.get(&height_path(&target.spec.path)).and_then(|h| h.depth.as_ref());
         if target.shown == Some(q) || (q.on() && depth.is_none()) {
             continue;
         }
@@ -1200,6 +1362,10 @@ fn apply_kit_depth(
             target.spec.real_geometry,
             q.layers
         );
+    }
+    if settled {
+        let done = heights.values().all(|h| h.source.is_none()) && targets.values().all(|t| t.shown == Some(q));
+        state.idle = done.then_some((now, q));
     }
 }
 

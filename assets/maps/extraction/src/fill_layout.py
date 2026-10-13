@@ -47,6 +47,30 @@ PADS = {
     "F7_YARD": (738.0, 940.0, 770.0, 962.0),
 }
 
+# The yards' land cover where it is not the pads' gravel: None keeps the field's own cover (grass, a hedge-bank),
+# a class name paints it (terrain.py classes). WORN: trodden ground (x, y, radius), dirt with a ragged edge.
+PAD_COVER = {"F4_CAMP": None, "F5_TUNNELS": "dirt", "F5_SHED": None, "F7_YARD": None}
+WORN = [
+    # zone 4, the camp: the longhouse, the fire ring and the tents, the car on blocks, the tower, the caravan
+    (976.0, 644.0, 10.0), (991.0, 637.0, 8.0), (999.0, 647.0, 6.0), (1003.0, 637.0, 4.5), (1006.0, 627.0, 5.5),
+    (992.0, 626.0, 4.5), (985.5, 661.0, 4.5), (962.0, 640.0, 4.5), (985.0, 652.0, 5.0),
+    # zone 5, the packing shed's apron and the beds and tanks by it
+    (150.0, 686.0, 9.0), (147.0, 695.0, 9.0), (172.0, 691.5, 6.5), (186.0, 694.5, 4.5), (199.0, 695.0, 4.0),
+    # zone 7, the logging yard: the cabin, the site cabin, the generator and pickup, the track mouths, the fuel
+    (748.5, 952.0, 7.5), (761.5, 946.5, 6.5), (740.0, 944.0, 6.5), (751.0, 936.0, 6.5), (727.0, 933.0, 5.5),
+    (766.0, 954.5, 4.5), (757.0, 945.0, 6.0),
+]
+
+
+def worn_mask(X, Y):
+    """Where the WORN ground is (numpy arrays of metres): circles with a ragged, deterministic edge."""
+    rag = 0.82 + 0.12 * np.sin(X * 0.83 + Y * 0.21) * np.cos(Y * 0.67 - X * 0.13) + 0.08 * np.sin(X * 0.31 - Y * 0.47)
+    m = np.zeros(np.shape(X), bool)
+    for x, y, r in WORN:
+        m |= np.hypot(X - x, Y - y) < r * rag
+    return m
+
+
 # A new clearing in the Riverside Woods (centres, radii) on the Forest Track: the logging camp (zone 7), its yard
 # reaching east to the site cabin and the fuel tank.
 CLEARINGS = [(738.0, 942.0, 24.0), (762.0, 950.0, 12.0)]

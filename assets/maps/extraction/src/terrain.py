@@ -26,6 +26,18 @@ What shapes the ground (see LAYOUT.md section 1 and the brief):
 - flat pads under every POI, ditches (1 m deep), low hedge banks, road beds with zero cross-fall;
 - the Showhome area at exactly z = 0, the level of the Showhome v3 core and extension, with holes where v3 goes
   below grade (its basement and pits), so the kit drops in unchanged.
+
+The ground pass for Landfall Valley (DIRECTION_LOG 38: "fix the terrains and like the bridges"):
+- every road and path has a bed: level across and flat a little past its surface (ROAD_FLAT, more than a grid cell,
+  so the triangles under its edges are flat too); paths are smoothed along (PATH_SIGMA) and cross a ditch on a
+  culvert and cut through a hedge bank (their profiles come from the ground before those); a road into a POI's yard
+  meets the yard at the yard's level; a road leaving the Showhome slot eases out of its z = 0;
+- the highway deck is flat to a gravel shoulder past its asphalt (HW_SHOULDER), so the asphalt lies on it;
+- the decks (BRIDGES): their ends where their road meets them, on the bank tops corner to corner, at their level
+  (the river bridges at the bank tops, C1 at the Showhome slot's 0, the weir at the plant's yard, the overpass at its
+  road's own levels); the road holds that level onto the deck and eases back after; each deck end has a landing at
+  its level (deck_landings). The decks and the highway deck's profile go into terrain.json for build_map_data.py;
+- no hedge bank in a yard, the river or the highway corridor.
 """
 import hashlib
 import json
@@ -58,6 +70,21 @@ WATER_UP = BANK_TOP - 2.3                # upstream of the weir
 WATER_DN = BANK_TOP - 3.1                # downstream of the weir, to the dike sluice
 RIVER_DEPTH = 1.6
 DIKE_RISE = 5.0
+
+# The ground pass for Landfall Valley (DIRECTION_LOG 38): roads and paths sit on their beds, decks meet their roads.
+# Metres past a carriageway's edge its bed stays flat (more than a 1 m grid cell, so the triangles under the edge
+# are flat; a street's pavement and kerb are 2 m wide).
+ROAD_FLAT = dict(main=1.5, street=2.2, gravel=1.5, field=1.0, cover=0.8)
+PATH_SIGMA = 4.0          # trodden paths: their bed is smoothed this much along them (a ditch is a culvert)
+HW_SHOULDER = 1.2         # the highway deck stays flat (a gravel shoulder) this far past its asphalt
+BRIDGE_LANDING = 3.0      # a road holds its deck's level this far past each deck end ...
+BRIDGE_RAMP = 28.0        # ... then eases back into its own profile over this
+FLAT_EASE = 20.0          # a road leaving the Showhome slot (z = 0) eases into its own profile over this
+# The decks: (crossing, the road over it (None: a path ends at it), metres past the crossing's ends, half width).
+# The river bridges sit at the bank tops (C1 at the Showhome slot's 0: its west end is at the slot's edge), the weir
+# at the plant's yard; the overpass keeps its road's own levels at its ends (bridge_decks).
+BRIDGES = (("C2", "OLD_ROAD", 1.5, 6.5), ("C1", "FOREST_TRACK", 1.0, 2.1), ("O1", "FOREST_TRACK", 1.0, 2.5),
+           ("C3", None, 0.5, 1.6))
 
 # ------------------------------------------------------------------ land-cover classes and render families
 FAMILIES = [
@@ -236,6 +263,120 @@ def at_s(prof, s, step=0.5):
     return np.interp(idx, np.arange(len(prof)), prof)
 
 
+def road_s(dense, s_at, pts):
+    """Arc length along a road's dense line (line_field's) of the point nearest each of `pts`."""
+    out = []
+    for p in pts:
+        k = int(np.argmin(np.linalg.norm(dense - np.asarray(p, float), axis=1)))
+        out.append(float(s_at[k]))
+    return out
+
+
+def near_flat(p, margin):
+    """Whether a design point is within `margin` of the Showhome slot's flat rect (z = 0)."""
+    x0, y0, x1, y1 = SHOWHOME_FLAT
+    return x0 - margin <= p[0] <= x1 + margin and y0 - margin <= p[1] <= y1 + margin
+
+
+def cross_line(line, p, d):
+    """Where a polyline crosses the line through p perpendicular to d (the crossing nearest p)."""
+    t = (line - p) @ d
+    k = np.flatnonzero(np.sign(t[:-1]) != np.sign(t[1:]))
+    if len(k) == 0:
+        return p
+    k = k[np.argmin(np.linalg.norm(line[k] - p, axis=1))]
+    f = t[k] / (t[k] - t[k + 1])
+    return line[k] + (line[k + 1] - line[k]) * f
+
+
+def bridge_decks(g, L, H_fields, river_dense, pad_levels):
+    """The decks of BRIDGES: their ends (design xy, past the crossing's ends by its extension and always on the bank
+    tops), their top at each end and their road. The river decks sit at the bank tops; the overpass keeps its road's
+    own profile at its two ends (the deck slopes between them). Written to terrain.json for build_map_data.py."""
+    tree = cKDTree(river_dense)
+    out = {}
+    for cid, road_id, ext, half_w in BRIDGES:
+        c = L["crossings"][cid]
+        a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
+        d = (b - a) / np.linalg.norm(b - a)
+        if cid == "C3":
+            # the plant's 3.2 m weir deck (plant.weir_deck): off the pier line by its catwalk offset, 0.5 m past the
+            # span's ends
+            weir = json.load(open(os.path.join(HERE, "..", "sites", "treatment_plant", "plan.json"),
+                                  encoding="utf-8"))["weir"]
+            nn = np.array([-d[1], d[0]])
+            up = nn if nn[1] > 0 else -nn
+            a, b = a + up * weir["catwalk_offset"], b + up * weir["catwalk_offset"]
+            half_w = weir["deck_w"] / 2.0
+        line = resample(next(r for r in L["roads"] if r["id"] == road_id)["line"], 0.25) if road_id else None
+
+        def ends(ext):
+            ea, eb = a - d * ext, b + d * ext
+            if line is not None:
+                # where its road crosses the deck's end lines: the deck lines up with the road at both ends
+                ea, eb = cross_line(line, ea, d), cross_line(line, eb, d)
+            return ea, eb
+
+        ea, eb = ends(ext)
+        if cid in ("C1", "C2"):
+            # past the riprap: both ends, corner to corner, on the bank tops (25 m from the river's centre line) with
+            # a metre to spare
+            nn = np.array([-d[1], d[0]]) * half_w
+            while min(tree.query(p)[0] for e in (ea, eb) for p in (e - nn, e + nn)) < 26.0:
+                ext += 0.25
+                ea, eb = ends(ext)
+        if road_id and cid == "O1":
+            road = next(r for r in L["roads"] if r["id"] == road_id)
+            prof = profile(g, H_fields, road["line"], 8.0)
+            dense = resample(road["line"], 0.5)
+            s_at = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(dense, axis=0), axis=1))])
+            sa, sb = road_s(dense, s_at, (ea, eb))
+            top = (float(at_s(prof, np.array([sa]))[0]), float(at_s(prof, np.array([sb]))[0]))
+        elif cid == "C3":
+            # the weir lands in the plant's yard at its east end: the deck at the yard's level, the west bank's
+            # landing eased down to it (deck_landings)
+            yard = round(pad_levels.get("PLANT", BANK_TOP), 3)
+            top = (yard, yard)
+        elif any(near_flat(e, 8.0) for e in (ea, eb)):
+            # an end at the Showhome slot's flat ground (C1's west end): the deck at that level (0), the other bank's
+            # landing raised to it
+            top = (0.0, 0.0)
+        else:
+            top = (BANK_TOP, BANK_TOP)
+        out[cid] = dict(road=road_id, a=ea.round(3).tolist(), b=eb.round(3).tolist(), ext=ext,
+                        top=[round(top[0], 3), round(top[1], 3)], half_w=half_w)
+    return out
+
+
+LANDING_LEN = 3.0         # a deck's landing: this far past its end at the deck's level ...
+LANDING_EASE = 3.0        # ... then eased into the ground round it over this
+
+
+def deck_landings(g, H, decks, d_river, hw_band, corridor):
+    """The ground at each deck end set to the deck's level over the deck's width (plus a metre each side) and
+    LANDING_LEN past the end, eased into the ground round it over LANDING_EASE; never in the river channel or the
+    highway corridor (the deck spans those)."""
+    for cid, c in decks.items():
+        a, b = np.asarray(c["a"], float), np.asarray(c["b"], float)
+        L_ = float(np.linalg.norm(b - a))
+        d = (b - a) / L_
+        nn = np.array([-d[1], d[0]])
+        half = c["half_w"] + 1.0
+        reach = LANDING_LEN + LANDING_EASE
+        sj, si = g.window(np.minimum(a, b) - reach - half, np.maximum(a, b) + reach + half, 1.0)
+        X, Y = g.X[sj, si], g.Y[sj, si]
+        t = (X - a[0]) * d[0] + (Y - a[1]) * d[1]
+        o = np.abs((X - a[0]) * nn[0] + (Y - a[1]) * nn[1])
+        for t_end, z, past in ((0.0, c["top"][0], -t), (L_, c["top"][1], t - L_)):
+            # distance outside the landing box (0 inside it): the deck's own footprint from its middle to its end
+            # (where that is on the bank top: under its end) and LANDING_LEN past it
+            out = np.hypot(np.clip(past - LANDING_LEN, 0.0, None), np.clip(o - half, 0.0, None))
+            w = (1.0 - smoothstep(0.0, LANDING_EASE, out)) * (past >= -L_ / 2.0)
+            w = w * (d_river[sj, si] > 25.0) * (hw_band[sj, si] > corridor)
+            H[sj, si] = H[sj, si] + (z - H[sj, si]) * w
+    return H
+
+
 def to_grid_edge(poly):
     """Boundary woods: vertices drawn past the playable rect (the diagram's -39 / 1137 / 1339 margins) are pushed out
     to the grid edge, so the woods and their hills cover the whole backdrop."""
@@ -309,58 +450,105 @@ def build():
         x0, y0, x1, y1 = s["rect"]
         pad_items.append((s["id"], np.array([[x0 - 3, y0 - 3], [x1 + 3, y0 - 3], [x1 + 3, y1 + 3], [x0 - 3, y1 + 3]]), 8.0))
     pad_items.append(("CHAPEL", np.array([[272.0, 518.0], [286.0, 518.0], [286.0, 532.0], [272.0, 532.0]]), 8.0))
+    pad_levels = {}
+    poi_level = np.zeros((NY, NX))                       # the POI yards alone (a road into a site meets its yard)
+    poi_w = np.zeros((NY, NX))
     for pid, poly, blend in pad_items:
         inside = g.inside(poly)
         if not inside.any():
             continue
         level = float(np.median(H[inside]))
+        pad_levels[pid] = level
         w = 1.0 - smoothstep(0.0, blend, g.dist_outside(inside))
         take = w > pad_w
         pad_level = np.where(take, level, pad_level)
         pad_w = np.maximum(pad_w, w)
         pads |= inside
+        if blend >= 20.0:
+            take = w > poi_w
+            poi_level = np.where(take, level, poi_level)
+            poi_w = np.maximum(poi_w, w)
     H = H + (pad_level - H) * pad_w
+    pad_soft = 1.0 - smoothstep(0.0, 2.0, g.dist_outside(pads))      # in a yard (and 2 m round it)
 
     # --- 4. the Showhome zone at exactly 0 (re-applied at the end)
     zone_w = 1.0 - smoothstep(0.0, FLAT_BLEND, g.dist_outside(zone))
     H = H * (1.0 - zone_w)
 
-    # --- 5. ditches and hedge banks
+    # --- 5. ditches and hedge banks (roads and paths take their profiles from the ground before these: they cross a
+    # ditch on a culvert and cut through a hedge bank, DIRECTION_LOG 38)
+    H_fields = H.copy()
     for d in L["ditches"]:
         dist, *_ = g.line_field(d, 4.0)
         cut = 1.0 * (1.0 - smoothstep(0.6, 2.4, np.nan_to_num(dist, nan=99.0)))
         H -= cut * (1.0 - pad_w) * (1.0 - zone_w)
     cut_w = fill_layout.hedge_cut_weight(X, Y)                # --- fill: where it cuts through a hedgerow
+    # no hedge bank in a yard, the river or the highway corridor (a hedgerow stops there, build_map_data.py)
+    corridor = L["highway"]["deck_half"] + L["highway"]["slope"]          # the corridor's half width
+    _, _, o_hw0, _, _ = g.line_field(hw, 80.0)
+    bank_ok = (1.0 - pad_soft) * (d_river > 27.5) * (np.nan_to_num(np.abs(o_hw0), nan=999.0) > corridor + 1.0)
     for h in L["hedgerows"]:
         dist, *_ = g.line_field(h, 4.0)
-        H += 0.35 * (1.0 - smoothstep(0.4, 2.6, np.nan_to_num(dist, nan=99.0))) * (1.0 - zone_w) * (1.0 - cut_w)
+        H += 0.35 * (1.0 - smoothstep(0.4, 2.6, np.nan_to_num(dist, nan=99.0))) * (1.0 - zone_w) * (1.0 - cut_w) * bank_ok
     # --- fill: Dike Farm's pond, a bowl `depth` deep in the middle, its rim at the ground
     px, py, pr, pdepth = fill_layout.POND
     H -= pdepth * (1.0 - smoothstep(pr * 0.45, pr + 1.2, np.hypot(X - px, Y - py))) * (1.0 - zone_w)
 
-    # --- 6. road beds (zero cross-fall), weakest first so the main road wins
+    # --- 6. road beds (zero cross-fall), weakest first so the main road wins. Each bed is flat a little past its
+    # surface (ROAD_FLAT), so the 1 m grid's triangles under a road's edge are flat too and the road ribbon sits on
+    # the ground across its whole width. Trodden paths get a light bed (smoothed along, level across): they follow
+    # the ground without its bumps (DIRECTION_LOG 38). A road that crosses the river or the highway on a bridge holds
+    # the deck's level at the deck's ends (BRIDGES) and eases back into its own profile on the approaches.
     d_hw, s_hw, o_hw, hw_dense, hw_s = g.line_field(hw, 80.0)
     hw_band = np.nan_to_num(np.abs(o_hw), nan=999.0)
     order = {"cover": 0, "field": 1, "gravel": 2, "street": 3, "main": 4}
-    sigma = {"gravel": 8.0, "street": 12.0, "main": 18.0}
+    sigma = {"cover": PATH_SIGMA, "field": PATH_SIGMA, "gravel": 8.0, "street": 12.0, "main": 18.0}
+    decks = bridge_decks(g, L, H_fields, river_dense, pad_levels)
     old_road = None
     road_masks = []
     for r in sorted(L["roads"], key=lambda r: order[r["kind"]]):
         half = r["width"] / 2.0
-        dist, s, off, dense, s_at = g.line_field(r["line"], half + r["verge"] + 4.0)
+        flat = ROAD_FLAT[r["kind"]]
+        dist, s, off, dense, s_at = g.line_field(r["line"], half + flat + r["verge"] + 4.0)
         dd = np.nan_to_num(dist, nan=999.0)
         road_masks.append((r, dd))
-        if r["kind"] in ("cover", "field"):
-            continue                       # trodden paths follow the ground
-        prof = profile(g, H, r["line"], sigma[r["kind"]])
-        target = at_s(prof, s)
-        w = 1.0 - smoothstep(half + 0.6, half + r["verge"] + 2.5, dd)
-        w = w * (hw_band > 31.0) * (d_river > 27.0)
+        prof = profile(g, H_fields, r["line"], sigma[r["kind"]])
+        prof_s = np.arange(len(prof)) * 0.5
+        # in the Showhome slot (exactly 0, step 11) a road is at 0 too, easing out of it, so it has no step at the
+        # slot's edge
+        in_flat = np.array([near_flat(p, 0.0) for p in resample(r["line"], 0.5)[: len(prof)]])
+        if in_flat.any():
+            gap = np.full(len(prof), 1e9)
+            for k in np.flatnonzero(in_flat):
+                gap = np.minimum(gap, np.abs(prof_s - prof_s[k]))
+            prof = prof * smoothstep(0.0, FLAT_EASE, gap)
+        through = np.zeros_like(dd, bool)                 # where the road runs on to a bridge or through U1
+        for cid, deck in decks.items():
+            if deck["road"] != r["id"]:
+                continue
+            s_a, s_b = road_s(dense, s_at, (deck["a"], deck["b"]))
+            (s0, z0), (s1, z1) = sorted(((s_a, deck["top"][0]), (s_b, deck["top"][1])))
+            level = np.interp(prof_s, [s0, s1], [z0, z1])
+            out = np.maximum(s0 - prof_s, prof_s - s1).clip(0.0)
+            wb = 1.0 - smoothstep(BRIDGE_LANDING, BRIDGE_LANDING + BRIDGE_RAMP, out)
+            prof = prof + (level - prof) * wb
+            reach = BRIDGE_LANDING + BRIDGE_RAMP
+            through |= (dd < 30.0) & (np.nan_to_num(s, nan=-1e9) > s0 - reach) & (np.nan_to_num(s, nan=1e9) < s1 + reach)
+        if r["id"] == "OLD_ROAD":
+            u1 = np.array(L["crossings"]["U1"]["at"])
+            through |= (dd < 30.0) & (np.hypot(X - u1[0], Y - u1[1]) < 75.0)
+        # into a site's yard at the yard's own level (its pad and the pad's blend), so the site's gate and yard
+        # surfaces are not buried under the road's bed
+        target = at_s(prof, s) * (1.0 - poi_w) + poi_level * poi_w
+        w = 1.0 - smoothstep(half + flat, half + flat + r["verge"] + 2.0, dd)
+        # (the bed stops where its surface stops: at the river's bank tops and the highway corridor's edge)
+        w = w * np.where(through, 1.0, (hw_band > corridor + 0.5) * (d_river > 25.5))
         H = H + (target - H) * w
         if r["id"] == "OLD_ROAD":
             old_road = (prof, s, dd)
 
-    # --- 7. the highway: smooth deck, +6 m embankment south, -6 m cutting north, 12 m slopes
+    # --- 7. the highway: smooth deck, +6 m embankment south, -6 m cutting north. The deck is flat to a gravel
+    # shoulder HW_SHOULDER past the asphalt, then the slopes (12 m from the asphalt's edge to the corridor's edge).
     deck_half, slope = L["highway"]["deck_half"], L["highway"]["slope"]
     base = profile(g, H, hw, 90.0)
     P = resample(hw, 0.5)
@@ -368,7 +556,7 @@ def build():
     rel = np.where(P[:, 1] < 700.0, 6.0, np.where(P[:, 1] > 850.0, -6.0, rel))
     deck = ndimage.gaussian_filter1d(base + rel, 40.0, mode="nearest")
     deck_z = at_s(deck, s_hw)
-    t = np.clip((hw_band - deck_half) / slope, 0.0, 1.0)
+    t = np.clip((hw_band - deck_half - HW_SHOULDER) / (slope - HW_SHOULDER), 0.0, 1.0)
     in_corr = hw_band <= deck_half + slope
     H = np.where(in_corr, deck_z + (H - deck_z) * t, H)
     deck_mask = hw_band <= deck_half
@@ -403,6 +591,10 @@ def build():
     H = np.where(in_chan, chan, H)
     # through the dike the channel continues (the sluice structure stands in it)
 
+    # --- 9b. the decks' landings: the ground at each deck end is the deck's own level, across the deck's width and
+    # a few metres past its end, eased back into the ground around (on the bank tops and the cutting's top edges only)
+    H = deck_landings(g, H, decks, d_river, hw_band, deck_half + slope)
+
     # --- 10. the plant's aeration basin (water at -3 below the yard)
     basin = None
     for s in L["structures"]:
@@ -424,7 +616,7 @@ def build():
 
     cover = classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, dike_mask, basin)
     return g, L, H, holes, cover, dict(crest=crest, s_weir=s_weir, river=river_dense.tolist(),
-                                       basin=basin, deck_profile=None)
+                                       basin=basin, deck_profile=deck, decks=decks)
 
 
 def v3_holes(g):
@@ -489,7 +681,12 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
     px, py, pr, _ = fill_layout.POND
     cov[np.hypot(q.X - px, q.Y - py) < pr + 1.0] = C["ditch"]
     pq = at_q(pads.astype(float)) > 0.5
+    field = cov.copy()
     cov[pq] = C["pad_gravel"]
+    for k, cls in fill_layout.PAD_COVER.items():               # --- fill: yards that are not gravel
+        m = q.rect(fill_layout.PADS[k], grow=3.5)
+        cov[m] = field[m] if cls is None else C[cls]
+    cov[fill_layout.worn_mask(q.X, q.Y)] = C["dirt"]
     for p in L["pois"]:
         cls = dict(FARM="dirt", HUT="clearing", CONTAINER="pad_concrete", PLANT="pad_gravel",
                    SUBSTATION="pad_gravel", STORAGE="pad_concrete", GAS="pad_concrete", SLUICE="pad_gravel").get(p["id"])
@@ -497,6 +694,7 @@ def classify(g, L, d_river, hw_band, deck_half, slope, road_masks, pads, zone, d
             cov[q.inside(p["poly"])] = C[cls]
     cov[at_q(dike_mask.astype(float)) > 0.5] = C["dike"]
     hb = at_q(hw_band)
+    # (the shoulder is grass under build_map_data.py's gravel strip, which hides the deck's 1 m steps)
     cov[(hb > deck_half) & (hb <= deck_half + slope)] = C["slope"]
     cov[hb <= deck_half] = C["deck"]
     for r, dd in road_masks:
@@ -552,6 +750,12 @@ def write(g, L, H, holes, cover, info):
         water=dict(bank_top=BANK_TOP, upstream=WATER_UP, downstream=WATER_DN, weir_s=round(info["s_weir"], 2),
                    note="upstream of the weir (north, s < weir_s along the river line) and downstream to the sluice"),
         dike_crest=round(info["crest"], 3),
+        # the decks (build_map_data.py builds them at these ends and levels; their roads meet them there)
+        crossings=info["decks"],
+        # the highway deck's level along its centre line (extended 160 m past the layout's ends), every 0.5 m: the
+        # deck furniture stands on it, also over the U1 cut
+        highway=dict(deck_half=L["highway"]["deck_half"], shoulder=HW_SHOULDER, slope=L["highway"]["slope"],
+                     profile_step=0.5, profile=[round(float(v), 3) for v in info["deck_profile"]]),
         families=FAMILIES,
         classes=[dict(id=cid, name=name, family=fam, tint=list(tint), phys=phys) for cid, name, fam, tint, phys in CLASSES],
         stats=dict(min_z=round(float(H[~holes].min()), 3), max_z=round(float(H[~holes].max()), 3),
